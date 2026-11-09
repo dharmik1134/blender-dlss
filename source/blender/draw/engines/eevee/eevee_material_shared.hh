@@ -48,6 +48,9 @@ enum eMaterialPipeline {
   /* Pipeline for shadow map rendering. */
   MAT_PIPE_SHADOW,
 
+  /* Pipeline for computing light emission color and strength. */
+  MAT_PIPE_LIGHT,
+
   /* Pipeline for surfel capture. */
   MAT_PIPE_CAPTURE,
 };
@@ -70,6 +73,8 @@ enum eMaterialGeometry {
 
   /* Special case: The world background / HDRI environment shader. */
   MAT_GEOM_WORLD,
+  /* Special case: For light shader. Not for light display. */
+  MAT_GEOM_LIGHT,
 };
 
 #ifndef GPU_SHADER

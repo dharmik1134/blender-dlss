@@ -766,6 +766,22 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
   StringRefNull pipeline_info_name;
   /* Pipeline Info. */
   switch (geometry_type) {
+    case MAT_GEOM_LIGHT:
+      switch (pipeline_type) {
+        case MAT_PIPE_LIGHT:
+          pipeline_info_name = "eevee_surf_light_infos_";
+          info.name_ += "_light";
+          info.define("closure_to_rgba", "closure_to_rgba_light");
+          /* Until every vertex shader are ported, we need to bridge the gap here by defining the
+           * pipeline. */
+          info.fragment_source("eevee_surf_light.bsl.hh");
+          info.fragment_function("eevee_surf_light");
+          break;
+        default:
+          BLI_assert(0);
+          break;
+      }
+      break;
     case MAT_GEOM_WORLD:
       switch (pipeline_type) {
         case MAT_PIPE_VOLUME_MATERIAL:
@@ -916,6 +932,14 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
   /* Geometry Info. */
   StringRefNull geometry_info_name;
   switch (geometry_type) {
+    case MAT_GEOM_LIGHT:
+      geometry_info_name = "eevee_geom_light_infos_";
+      info.name_ += "_light";
+      /* Until every vertex shader are ported, we need to bridge the gap here by defining the
+       * pipeline. */
+      info.vertex_source("eevee_geom_light.bsl.hh");
+      info.vertex_function("eevee_geom_light");
+      break;
     case MAT_GEOM_WORLD:
       geometry_info_name = "eevee_geom_world_infos_";
       info.name_ += "_world";
@@ -1244,6 +1268,9 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
       }
       vertex_inputs.clear();
       break;
+    case MAT_GEOM_LIGHT:
+      vertex_inputs.clear();
+      break;
     case MAT_GEOM_WORLD:
       if (pipeline_type == MAT_PIPE_VOLUME_MATERIAL) {
         /* Even if world do not have grid attributes, we use dummy texture binds to pass correct
@@ -1323,6 +1350,9 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
       break;
     case MAT_GEOM_VOLUME:
       domain_type_frag = domain_type_vert = "VolumePoint";
+      break;
+    case MAT_GEOM_LIGHT:
+      domain_type_frag = domain_type_vert = "LightPoint";
       break;
   }
 
@@ -1649,6 +1679,28 @@ GPUMaterial *ShaderModule::world_shader_get(blender::World *blender_world,
       deferred_compilation,
       codegen_callback,
       &thunk);
+  store_node_tree_errors(material_from_tree);
+  return material_from_tree.material;
+}
+
+GPUMaterial *ShaderModule::light_shader_get(blender::Light *blender_light, bNodeTree *nodetree)
+{
+  uint64_t shader_uuid = shader_uuid_from_material_type(
+      MAT_PIPE_LIGHT, MAT_GEOM_LIGHT, MAT_DISPLACEMENT_BUMP);
+
+  CallbackThunk thunk = {this, nullptr};
+
+  GPUMaterialFromNodeTreeResult material_from_tree = GPU_material_from_nodetree(
+      nullptr,
+      nodetree,
+      &blender_light->gpumaterial,
+      blender_light->id.name,
+      GPU_MAT_EEVEE,
+      shader_uuid,
+      false /*deferred_compilation*/,
+      codegen_callback,
+      &thunk,
+      nullptr);
   store_node_tree_errors(material_from_tree);
   return material_from_tree.material;
 }

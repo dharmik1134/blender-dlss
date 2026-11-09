@@ -1778,4 +1778,34 @@ void CapturePipeline::render(View &view)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Shadow Pipeline
+ *
+ * \{ */
+
+void LightPipeline::sync()
+{
+  render_ps_.init();
+
+  {
+    draw::PassMain &pass = render_ps_;
+    pass.state_set(DRW_STATE_WRITE_COLOR);
+    pass.bind_texture(RBUFS_UTILITY_TEX_SLOT, inst_.pipelines.utility_tx);
+    pass.bind_resources(inst_.uniform_data);
+    pass.bind_resources(inst_.sampling);
+  }
+}
+
+PassMain::Sub *LightPipeline::surface_material_add(GPUMaterial *gpumat)
+{
+  return &render_ps_.sub(GPU_material_get_name(gpumat));
+}
+
+void LightPipeline::render(View &view)
+{
+  inst_.manager->submit(render_ps_, view);
+}
+
+/** \} */
+
 }  // namespace blender::eevee

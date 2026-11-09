@@ -18,6 +18,7 @@
 #include "DNA_sdna_type_ids.hh"
 
 #include "BKE_light.h"
+#include <iostream>
 
 namespace blender::eevee {
 
@@ -55,9 +56,10 @@ static eLightType to_light_type(short blender_light_type,
  * \{ */
 
 void Light::sync(ShadowModule &shadows,
+                 LightModule &lights,
                  float4x4 object_to_world,
                  char visibility_flag,
-                 const blender::Light *la,
+                 blender::Light *la,
                  uint64_t light_set_membership,
                  uint64_t shadow_set_membership,
                  float threshold)
@@ -382,6 +384,7 @@ void LightModule::add_world_sun_light(const ObjectKey &key, bool use_diffuse, bo
   light.used = true;
   light.resource_id = 0;
   light.sync(inst_.shadows,
+             inst_.lights,
              float4x4::identity(),
              visibility_flag,
              &la,
@@ -427,11 +430,25 @@ void LightModule::begin_sync()
       add_world_sun_light(world_sunlight_key_[WORLD_SUN_COMBINED], true, true);
     }
   }
+
+  {
+    auto &pass = nodetree_update_ps_;
+    pass.init();
+    pass.framebuffer_set(&nodetree_update_fb_);
+    pass.state_set(DRW_STATE_WRITE_COLOR); /* Note: No actual color output. */
+    pass.shader_set(inst_.shaders.static_shader_get(LIGHT_CULLING_DEBUG));
+    pass.bind_texture(RBUFS_UTILITY_TEX_SLOT, inst_.pipelines.utility_tx);
+    pass.bind_resources(inst_.uniform_data);
+    pass.bind_resources(inst_.sampling);
+    pass.bind_resources(inst_.sphere_probes);
+    pass.bind_resources(inst_.volume_probes);
+    pass.bind_ssbo("lights_buf", &culling_light_buf_);
+  }
 }
 
 void LightModule::sync_light(const ObjectRef &ob_ref)
 {
-  const blender::Light &la = DRW_object_get_data_for_drawing<const blender::Light>(*ob_ref.object);
+  blender::Light &la = DRW_object_get_data_for_drawing<blender::Light>(*ob_ref.object);
   if (use_scene_lights_ == false) {
     return;
   }
@@ -450,6 +467,7 @@ void LightModule::sync_light(const ObjectRef &ob_ref)
   if (inst_.get_recalc_flags(ob_ref) != 0 || !light.initialized) {
     light.initialized = true;
     light.sync(inst_.shadows,
+               inst_.lights,
                ob_ref.object_to_world(),
                ob_ref.object->visibility_flag,
                &la,
@@ -459,6 +477,10 @@ void LightModule::sync_light(const ObjectRef &ob_ref)
   }
   sun_lights_len_ += int(is_sun_light(light.type));
   local_lights_len_ += int(!is_sun_light(light.type));
+
+  if (la.nodetree) {
+    add_light_nodetree_update(&la);
+  }
 }
 
 void LightModule::end_sync()
@@ -641,6 +663,20 @@ void LightModule::update_pass_sync()
   pass.barrier(GPU_BARRIER_SHADER_STORAGE);
 }
 
+void LightModule::add_light_nodetree_update(blender::Light *la)
+{
+  GPUMaterial *mat = inst_.shaders.light_shader_get(la, la->nodetree);
+
+  if (GPU_material_status(mat) != GPU_MAT_SUCCESS) {
+    return;
+  }
+
+  auto &sub = nodetree_update_ps_.sub(GPU_material_get_name(mat));
+  sub.material_set(*inst_.manager, mat);
+  sub.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+  sub.barrier(GPU_BARRIER_SHADER_STORAGE);
+}
+
 void LightModule::debug_pass_sync()
 {
   if (inst_.debug_mode == eDebugMode::DEBUG_LIGHT_CULLING) {
@@ -670,8 +706,20 @@ void LightModule::set_view(View &view, const int2 extent)
   culling_data_buf_.view_is_flipped = view.is_inverted();
   culling_data_buf_.push_update();
 
+  gpu::FrameBuffer *prev_fb = GPU_framebuffer_active_get();
+
+  nodetree_update_fb_.ensure(int2(1));
+
   inst_.manager->submit(culling_ps_, view);
   inst_.manager->submit(update_ps_, view);
+
+  GPU_framebuffer_bind(nodetree_update_fb_);
+  std::cout << "SUBMIT" << nodetree_update_ps_.serialize() << std::endl;
+  inst_.manager->submit(nodetree_update_ps_, view);
+
+  if (prev_fb) {
+    GPU_framebuffer_bind(prev_fb);
+  }
 }
 
 void LightModule::debug_draw(View &view, gpu::FrameBuffer *view_fb)

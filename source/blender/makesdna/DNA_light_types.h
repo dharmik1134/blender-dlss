@@ -168,6 +168,8 @@ struct Light {
   /* Nodes */
   struct bNodeTree *nodetree = nullptr;
 
+  ListBaseT<LinkData> gpumaterial = {nullptr, nullptr};
+
   /* Deprecated. */
   DNA_DEPRECATED float energy_deprecated = 10.0f;
   float _pad2 = 0.0f;

@@ -41,6 +41,7 @@
 #include "eevee_gbuffer_write.bsl.hh"                /* IWYU pragma: export */
 #include "eevee_geom_curves.bsl.hh"                  /* IWYU pragma: export */
 #include "eevee_geom_gsplat.bsl.hh"                  /* IWYU pragma: export */
+#include "eevee_geom_light.bsl.hh"                   /* IWYU pragma: export */
 #include "eevee_geom_mesh.bsl.hh"                    /* IWYU pragma: export */
 #include "eevee_geom_pointcloud.bsl.hh"              /* IWYU pragma: export */
 #include "eevee_geom_types_lib.bsl.hh"               /* IWYU pragma: export */
@@ -114,6 +115,7 @@
 #include "eevee_surf_depth.bsl.hh"                   /* IWYU pragma: export */
 #include "eevee_surf_forward.bsl.hh"                 /* IWYU pragma: export */
 #include "eevee_surf_hybrid.bsl.hh"                  /* IWYU pragma: export */
+#include "eevee_surf_light.bsl.hh"                   /* IWYU pragma: export */
 #include "eevee_surf_occupancy.bsl.hh"               /* IWYU pragma: export */
 #include "eevee_surf_shadow.bsl.hh"                  /* IWYU pragma: export */
 #include "eevee_surf_volume.bsl.hh"                  /* IWYU pragma: export */

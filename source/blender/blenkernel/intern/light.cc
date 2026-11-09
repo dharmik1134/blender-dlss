@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <optional>
 
+#include "GPU_material.hh"
 #include "MEM_guardedalloc.h"
 
 /* Allow using deprecated functionality for .blend file I/O. */
@@ -95,11 +96,16 @@ static void light_copy_data(Main *bmain,
   else {
     la_dst->preview = nullptr;
   }
+
+  la_dst->gpumaterial.clear_no_delete();
 }
 
 static void light_free_data(ID *id)
 {
   Light *la = id_cast<Light *>(id);
+
+  /* Free gpu material before the ntree */
+  GPU_material_free(&la->gpumaterial);
 
   /* is no lib link block, but light extension */
   if (la->nodetree) {
@@ -165,6 +171,8 @@ static void light_blend_read_data(BlendDataReader *reader, ID *id)
 
   BLO_read_struct(reader, PreviewImage, &la->preview);
   BKE_previewimg_blend_read(reader, la->preview);
+
+  la->gpumaterial.clear_no_delete();
 }
 
 IDTypeInfo IDType_ID_LA = {
@@ -213,6 +221,7 @@ Light *BKE_light_add(Main *bmain, const char *name)
 void BKE_light_eval(Depsgraph *depsgraph, Light *la)
 {
   DEG_debug_print_eval(depsgraph, __func__, la->id.name, la);
+  GPU_material_free(&la->gpumaterial);
 }
 
 float BKE_light_power(const Light &light)

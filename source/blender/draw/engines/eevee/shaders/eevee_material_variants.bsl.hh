@@ -16,6 +16,7 @@
 
 #include "eevee_geom_curves.bsl.hh"
 #include "eevee_geom_gsplat.bsl.hh"
+#include "eevee_geom_light.bsl.hh"
 #include "eevee_geom_mesh.bsl.hh"
 #include "eevee_geom_pointcloud.bsl.hh"
 #include "eevee_geom_volume.bsl.hh"
@@ -25,6 +26,7 @@
 #include "eevee_surf_depth.bsl.hh"
 #include "eevee_surf_forward.bsl.hh"
 #include "eevee_surf_hybrid.bsl.hh"
+#include "eevee_surf_light.bsl.hh"
 #include "eevee_surf_occupancy.bsl.hh"
 #include "eevee_surf_shadow.bsl.hh"
 #include "eevee_surf_volume.bsl.hh"
@@ -88,6 +90,7 @@ PipelineGraphic surface_shadow_gsplat(       geom_gsplat,     surf_shadow,      
 PipelineGraphic surface_shadow_mesh(         geom_mesh,       surf_shadow,      gbuffer::PackParameters{.gbuffer_layer_max = 1}, LightEvalConstants{.light_closure_count_reflect = 1, .light_closure_count_transmit = 1}, PipelineConstants{.is_mesh = true,  .is_curves = false, .is_pointcloud = false, .is_gsplat = false, .is_world = false, .use_velocity = false, .use_transparency = false, .use_clip_plane = false, .use_sss = true, .use_raycast = false, .is_shadow_pipe = true,  .is_occupancy_pipe = false, .use_multi_viewport = true, .closure_bin_count = 3, .closure_bin_len = 3});
 PipelineGraphic surface_shadow_pointcloud(   geom_pointcloud, surf_shadow,      gbuffer::PackParameters{.gbuffer_layer_max = 1}, LightEvalConstants{.light_closure_count_reflect = 1, .light_closure_count_transmit = 1}, PipelineConstants{.is_mesh = false, .is_curves = false, .is_pointcloud = true,  .is_gsplat = false, .is_world = false, .use_velocity = false, .use_transparency = false, .use_clip_plane = false, .use_sss = true, .use_raycast = false, .is_shadow_pipe = true,  .is_occupancy_pipe = false, .use_multi_viewport = true, .closure_bin_count = 3, .closure_bin_len = 3});
 //PipelineGraphic surface_shadow_volume(     geom_volume,     surf_shadow); /* N/A */
+PipelineGraphic surface_light_light(         geom_light,      surf_light,       gbuffer::PackParameters{.gbuffer_layer_max = 1}, LightEvalConstants{.light_closure_count_reflect = 1, .light_closure_count_transmit = 1}, PipelineConstants{.is_mesh = false, .is_curves = false, .is_pointcloud = true,  .is_gsplat = false, .is_world = false, .use_velocity = false, .use_transparency = false, .use_clip_plane = false, .use_sss = true, .use_raycast = false, .is_shadow_pipe = true,  .is_occupancy_pipe = false, .use_multi_viewport = false, .closure_bin_count = 1, .closure_bin_len = 1});
 /* clang-format on */
 
 }  // namespace eevee

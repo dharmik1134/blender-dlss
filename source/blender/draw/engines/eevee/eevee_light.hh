@@ -33,6 +33,7 @@
 namespace blender::eevee {
 
 class Instance;
+class LightModule;
 class ShadowModule;
 class ShadowDirectional;
 class ShadowPunctual;
@@ -88,9 +89,10 @@ struct Light : public LightData, NonCopyable {
 #endif
 
   void sync(ShadowModule &shadows,
+            LightModule &lights,
             float4x4 object_to_world,
             char visibility_flag,
-            const blender::Light *la,
+            blender::Light *la,
             uint64_t light_set_membership,
             uint64_t shadow_set_membership,
             float threshold);
@@ -124,6 +126,7 @@ struct Light : public LightData, NonCopyable {
  */
 class LightModule {
   friend ShadowModule;
+  friend Light;
 
  private:
   /* Keep tile count reasonable for memory usage and 2D culling performance. */
@@ -186,6 +189,10 @@ class LightModule {
   /** Debug Culling visualization. */
   PassSimple debug_draw_ps_ = {"LightCulling.Debug"};
 
+  Framebuffer nodetree_update_fb_ = {"nodetree_update_fb_"};
+
+  PassSimple nodetree_update_ps_ = {"Light.NodeTreeUpdate"};
+
  public:
   LightModule(Instance &inst) : inst_(inst) {};
   ~LightModule();
@@ -217,6 +224,8 @@ class LightModule {
   void debug_pass_sync();
 
   void add_world_sun_light(const ObjectKey &key, bool use_diffuse, bool use_glossy);
+
+  void add_light_nodetree_update(blender::Light *la);
 };
 
 /** \} */

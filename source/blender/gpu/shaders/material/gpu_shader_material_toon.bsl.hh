@@ -20,6 +20,8 @@ void node_bsdf_toon(float4 color,
   color = max(color, float4(0.0f));
   N = safe_normalize(N);
 
+  printf("here\n");
+
   /* Fall back to diffuse. */
   ClosureDiffuse diffuse_data;
   diffuse_data.color = color.rgb * weight;

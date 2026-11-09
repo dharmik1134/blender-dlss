@@ -38,6 +38,10 @@ struct WorldPoint {
   float3 lP;
 };
 
+struct LightPoint {
+  float3 uv;
+};
+
 struct VolumePoint {
   float3 lP;
   /* Default derived from local position. */

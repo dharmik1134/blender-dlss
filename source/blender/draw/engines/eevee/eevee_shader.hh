@@ -17,6 +17,7 @@
 #include "BLI_map.hh"
 #include "BLI_mutex.hh"
 
+#include "DNA_light_types.h"
 #include "DRW_render.hh"
 #include "GPU_material.hh"
 #include "GPU_shader.hh"
@@ -290,6 +291,7 @@ class ShaderModule {
                                 bNodeTree *nodetree,
                                 eMaterialPipeline pipeline_type,
                                 bool deferred_compilation);
+  GPUMaterial *light_shader_get(blender::Light *blender_light, bNodeTree *nodetree);
 
   void material_create_info_amend(GPUMaterial *mat, GPUCodegenOutput *codegen);
 
