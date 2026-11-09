@@ -79,4 +79,28 @@ struct AccelerationStructure {
   }
 };
 
+/**
+ * A Fast and Robust Method for Avoiding Self-Intersection
+ * Carsten Wächter and Nikolaus Binder
+ * https://www.realtimerendering.com/raytracinggems/unofficial_RayTracingGems_v1.6.pdf
+ */
+
+/* Normal points outward for rays exiting the surface, else is flipped. */
+float3 offset_ray_origin(const float3 P, const float3 Ng)
+{
+  const float origin = 1.0f / 32.0f;
+  const float float_scale = 1.0f / 65536.0f;
+  const float int_scale = 256.0f;
+
+  int3 of_i = int3(int_scale * Ng.x, int_scale * Ng.y, int_scale * Ng.z);
+
+  float3 p_i = float3(intBitsToFloat(floatBitsToInt(P.x) + ((P.x < 0) ? -of_i.x : of_i.x)),
+                      intBitsToFloat(floatBitsToInt(P.y) + ((P.y < 0) ? -of_i.y : of_i.y)),
+                      intBitsToFloat(floatBitsToInt(P.z) + ((P.z < 0) ? -of_i.z : of_i.z)));
+
+  return float3(abs(P.x) < origin ? P.x + float_scale * Ng.x : p_i.x,
+                abs(P.y) < origin ? P.y + float_scale * Ng.y : p_i.y,
+                abs(P.z) < origin ? P.z + float_scale * Ng.z : p_i.z);
+}
+
 }  // namespace eevee

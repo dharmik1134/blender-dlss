@@ -669,8 +669,15 @@ void raycast_eval(KernelGlobals &kg,
     const eevee::AccelerationStructure &as = kg.acceleration_structure;
     uint self_id = kg.resource_id_get(sd);
 
-    float t_min = 1e-3f; /* TODO: Set to 0 and reject hits against the current triangle if
-                            position == sd.P */
+    if (all(equal(position, sd.P))) {
+      /* Offset the ray origin to avoid self-intersections.
+       * We could discard by triangle primitive ID like Cycles does instead,
+       * but forcing gpu_RayFlagsNoOpaque is expensive. */
+      position = eevee::offset_ray_origin(position,
+                                          dot(direction, sd.Ng) > 0.0f ? float3(sd.Ng) : -sd.Ng);
+    }
+
+    float t_min = 0.0f;
     float t_max = max_distance;
     if (self_only) {
       /* Reduce the number of hit candidates by clipping the ray to the bounding box. */
