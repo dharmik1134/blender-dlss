@@ -6618,6 +6618,13 @@ static wmOperatorStatus texture_paint_image_from_view_exec(bContext *C, wmOperat
                           V3D_OVERLAY_HIDE_OBJECT_XTRAS | V3D_OVERLAY_HIDE_OBJECT_ORIGINS;
   v3d_copy.overlay.texture_paint_mode_opacity = v3d->overlay.texture_paint_mode_opacity;
 
+  Object *paint_ob = BKE_view_layer_active_object_get(CTX_data_view_layer(C));
+  std::optional<CanvasImageData> canvas;
+  if (paint_ob != nullptr) {
+    canvas = BKE_paint_canvas_image_get(settings->imapaint, *paint_ob);
+  }
+  const bool is_float = canvas.has_value() ? BKE_image_is_float(canvas->first) : false;
+
   ibuf = ED_view3d_draw_offscreen_imbuf(depsgraph,
                                         scene,
                                         eDrawType(v3d_copy.shading.type),
@@ -6625,7 +6632,7 @@ static wmOperatorStatus texture_paint_image_from_view_exec(bContext *C, wmOperat
                                         region,
                                         w,
                                         h,
-                                        ImBufFlags::ByteData,
+                                        is_float ? ImBufFlags::FloatData : ImBufFlags::ByteData,
                                         R_ALPHAPREMUL,
                                         nullptr,
                                         false,
@@ -7155,13 +7162,11 @@ static wmOperatorStatus texture_paint_add_texture_paint_slot_exec(bContext *C, w
 
 static void get_default_texture_layer_name_for_object(Object *ob,
                                                       int texture_type,
-                                                      char *dst,
-                                                      int dst_maxncpy)
+                                                      MutableCStr dst)
 {
   Material *ma = BKE_object_material_get(ob, ob->actcol);
   const char *base_name = ma ? &ma->id.name[2] : &ob->id.name[2];
-  BLI_snprintf_utf8(
-      dst, dst_maxncpy, "%s %s", base_name, DATA_(layer_type_items[texture_type].name));
+  SNPRINTF_UTF8(dst, "%s %s", base_name, DATA_(layer_type_items[texture_type].name));
 }
 
 static wmOperatorStatus texture_paint_add_texture_paint_slot_invoke(bContext *C,
@@ -7176,7 +7181,7 @@ static wmOperatorStatus texture_paint_add_texture_paint_slot_invoke(bContext *C,
   /* Set default name. */
   char imagename[MAX_ID_NAME - 2];
   get_default_texture_layer_name_for_object(
-      ob, type, reinterpret_cast<char *>(&imagename), sizeof(imagename));
+      ob, type, MutableCStr(reinterpret_cast<char *>(&imagename), sizeof(imagename)));
   RNA_string_set(op->ptr, "name", imagename);
 
   /* Set default color. Copy the color from nodes, so it matches the existing material.
