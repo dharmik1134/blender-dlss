@@ -58,8 +58,9 @@ void VKBufferDescriptorArray::bind(int slot)
 
 VKBufferDescriptorArray::BufferInfo VKBufferDescriptorArray::buffer_info_get(const Buffer &buffer)
 {
-  /** WARNING: Only vertex and index buffers request
-   * VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, and only if ray queries are supported. */
+  /// WARNING: Only vertex and index buffers request VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, and
+  /// only if ray queries are supported.
+  /// Should we just request them for all buffers by default? Is there any downside?
   if (StorageBuf *const *storage_buf = std::get_if<StorageBuf *>(&buffer);
       storage_buf && *storage_buf)
   {

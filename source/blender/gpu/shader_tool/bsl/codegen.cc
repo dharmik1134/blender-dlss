@@ -279,7 +279,7 @@ struct CodegenContext : NodeErrorHandler {
             left.is_ptr = false;
             return left;
           }
-          /* Index the unsized array of the BDA reference block. */
+          /* Access the array of the BDA reference block. */
           left.str += "._ptr" + string(front) + param.str + string(back);
           left.is_ptr = false;
           return left;

@@ -19,7 +19,6 @@ class StorageBuf;
 class VertBuf;
 class IndexBuf;
 class BufferDescriptorArray;
-/* class TextureDescriptorArray; TODO */
 }  // namespace gpu
 
 gpu::BufferDescriptorArray *GPU_buffer_descriptor_array_create(const char *name, size_t size);
