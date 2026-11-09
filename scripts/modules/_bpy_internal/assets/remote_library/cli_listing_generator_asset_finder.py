@@ -16,6 +16,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import bpy
+import idprop.types
 
 from . import blender_asset_library_openapi as api_models
 from . import hashing
@@ -250,12 +251,32 @@ def _get_asset_meta(asset_data: bpy.types.AssetData) -> api_models.AssetMetadata
         meta.preferred_import_method = asset_data.preferred_import_method
 
     # Convert custom properties.
+    custom_props = _get_custom_properties(asset_data)
+    if custom_props:
+        meta.properties = custom_props
+
+    # Avoid returning an empty AssetMetadataV1.
+    if meta == api_models.AssetMetadataV1():
+        return None
+
+    return meta
+
+
+def _get_custom_properties(container: bpy.types.AssetMetaData |
+                           idprop.types.IDPropertyGroup) -> api_models.CustomPropertiesV1:
+    """Convert custom properties from some container to the API model."""
+
     import rna_prop_ui
 
+    assert isinstance(container, (bpy.types.AssetMetaData, idprop.types.IDPropertyGroup)), f"got {container}"
+
     custom_props: api_models.CustomPropertiesV1 = []
-    for prop_name, prop_value in asset_data.items():
+    for prop_name, prop_value in container.items():
         is_array = isinstance(prop_value, rna_prop_ui.ARRAY_TYPES) and len(prop_value) > 0
         item_value = prop_value[0] if is_array else prop_value
+
+        is_group = False  # Updated in the match statement below.
+        group_items = None
 
         match item_value:
             case bool():
@@ -266,11 +287,28 @@ def _get_asset_meta(asset_data: bpy.types.AssetData) -> api_models.AssetMetadata
                 value_type = api_models.CustomPropertyTypeV1.IDP_STRING
             case float():
                 value_type = api_models.CustomPropertyTypeV1.IDP_FLOAT
+            case idprop.types.IDPropertyGroup():
+                is_group = True
+                # Recursively gather custom properties.
+                group_items = _get_custom_properties(item_value)
+                if not group_items:
+                    # Empty groups are not serialized.
+                    continue
+                # Just a sanity check that the recursive logic works.
+                assert isinstance(group_items, list)
+                assert group_items, "empty groups should not be serialized"
+                assert isinstance(group_items[0], api_models.CustomPropertyV1)
             case _:
                 # Unsupported type, just ignore it.
                 continue
 
-        if is_array:
+        if is_group:
+            custom_prop = api_models.CustomPropertyV1(
+                name=prop_name,
+                type=api_models.CustomPropertyTypeV1.IDP_GROUP,
+                value=group_items,
+            )
+        elif is_array:
             custom_prop = api_models.CustomPropertyV1(
                 name=prop_name,
                 type=api_models.CustomPropertyTypeV1.IDP_ARRAY,
@@ -284,12 +322,7 @@ def _get_asset_meta(asset_data: bpy.types.AssetData) -> api_models.AssetMetadata
 
         custom_props.append(custom_prop)
 
-    if custom_props:
-        meta.properties = custom_props
-
-    if meta == api_models.AssetMetadataV1():
-        return None
-    return meta
+    return custom_props
 
 
 def _save_thumbnail(datablock: bpy.types.ID, thumbnail_path: Path) -> None:
