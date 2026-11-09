@@ -275,10 +275,6 @@ def _get_custom_properties(container: bpy.types.AssetMetaData |
         is_array = isinstance(prop_value, rna_prop_ui.ARRAY_TYPES) and len(prop_value) > 0
         item_value = prop_value[0] if is_array else prop_value
 
-        is_idprop_group = False  # Updated in the match statement below.
-        group_items = None
-        value_type = ''
-
         match item_value:
             case bool():
                 value_type = api_models.CustomPropertyTypeV1.IDP_BOOL
@@ -289,31 +285,39 @@ def _get_custom_properties(container: bpy.types.AssetMetaData |
             case float():
                 value_type = api_models.CustomPropertyTypeV1.IDP_FLOAT
             case idprop.types.IDPropertyGroup():
-                is_idprop_group = True
-                # Recursively gather custom properties.
-                group_items = _get_custom_properties(item_value)
+                value_type = api_models.CustomPropertyTypeV1.IDP_GROUP
             case _:
                 # Unsupported type, just ignore it.
                 continue
 
-        if is_idprop_group:
-            assert group_items is not None
-            custom_prop = api_models.CustomPropertyV1(
-                name=prop_name,
-                type=api_models.CustomPropertyTypeV1.IDP_GROUP,
-                value=group_items,
-            )
-        elif is_array:
+        if is_array:
+            if value_type == api_models.CustomPropertyTypeV1.IDP_GROUP:
+                log.error(
+                    "found array of IDP_GROUP properties, did not expect to see this. Please file a bug report (Blender > Help > Report a Bug...)")
+                continue
+
+            # The values can go into the array directly. They just need conversion
+            # from a BPY container to a Python list.
+            array_items = list(prop_value)
+
             custom_prop = api_models.CustomPropertyV1(
                 name=prop_name,
                 type=api_models.CustomPropertyTypeV1.IDP_ARRAY,
-                value=list(prop_value),
+                value=array_items,
                 itemtype=value_type,
             )
         else:
-            custom_prop = api_models.CustomPropertyV1(
-                name=prop_name, type=value_type, value=prop_value
-            )
+            if value_type == api_models.CustomPropertyTypeV1.IDP_GROUP:
+                # A IDP_GROUP Property is serialized as a list of ID properties, each with their own name.
+                custom_prop = api_models.CustomPropertyV1(
+                    name=prop_name,
+                    type=api_models.CustomPropertyTypeV1.IDP_GROUP,
+                    value=_get_custom_properties(item_value),
+                )
+            else:
+                custom_prop = api_models.CustomPropertyV1(
+                    name=prop_name, type=value_type, value=prop_value
+                )
 
         custom_props.append(custom_prop)
 
