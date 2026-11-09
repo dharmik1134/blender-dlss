@@ -313,8 +313,8 @@ class ShadowModule {
   /** Framebuffer with the atlas_tx attached. */
   Framebuffer render_fb_ = {"shadow_write_framebuffer"};
   /**
-   * Lowers the rate of the pages that are not updated.
-   * Only allocated if supported.
+   * Lowers the shading rate of the pages that are not updated.
+   * Only allocated if hardware support is detected.
    */
   Texture rate_tx_ = {"shadow_rate_tx_"};
 

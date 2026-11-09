@@ -290,10 +290,11 @@ struct RateFinalize {
 /**
  * Virtual shadow-mapping: Shading rate page culling
  *
- * For each tile of the render frame-buffer, use the full shading rate if any view renders a page
- * at this location, otherwise the coarsest rate as all fragments are discarded anyway.
+ * Dispatched with one work-group per tile of the render frame-buffer.
+ * Each rate texel is set to full shading rate if any view renders a page at its tile,
+ * otherwise to the coarsest rate, since all its fragments are discarded anyway.
  */
-[[compute, local_size(8, 8)]]
+[[compute, local_size(SHADOW_VIEW_MAX)]]
 void rate_finalize_main([[resource_table]] RateFinalize &srt,
                         [[work_group_id]] const uint3 group_id,
                         [[local_invocation_index]] const uint local_index)
@@ -304,20 +305,20 @@ void rate_finalize_main([[resource_table]] RateFinalize &srt,
   }
   barrier();
 
-  int view_len = min(srt.statistics_buf.view_needed_count, SHADOW_VIEW_MAX);
-  for (int view_index = int(local_index); view_index < view_len; view_index += 64) {
-    if (srt.render_map_buf[shadow_render_page_index_get(view_index, tile_co)] < SHADOW_MAX_PAGE) {
-      atomicOr(srt.tile_is_updated, 1u);
-    }
+  int view_index = int(local_index);
+  if (view_index < srt.statistics_buf.view_needed_count &&
+      srt.render_map_buf[shadow_render_page_index_get(view_index, tile_co)] < SHADOW_MAX_PAGE)
+  {
+    atomicOr(srt.tile_is_updated, 1u);
   }
   barrier();
 
   uint4 rate = uint4(srt.tile_is_updated != 0u ? 0 : srt.coarsest_rate);
-  int2 texel_start = tile_co * srt.rate_texels_per_tile;
-  for (int y = int(local_index) / 8; y < srt.rate_texels_per_tile; y += 8) {
-    for (int x = int(local_index) % 8; x < srt.rate_texels_per_tile; x += 8) {
-      imageStoreFast(srt.rate_img, texel_start + int2(x, y), rate);
-    }
+  int tile_size = srt.rate_texels_per_tile;
+  int2 texel_start = tile_co * tile_size;
+  for (int i = int(local_index); i < tile_size * tile_size; i += SHADOW_VIEW_MAX) {
+    int2 texel = int2(i % tile_size, i / tile_size);
+    imageStoreFast(srt.rate_img, texel_start + texel, rate);
   }
 }
 
