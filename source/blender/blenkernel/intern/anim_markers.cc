@@ -30,7 +30,8 @@ void TimeMarkers::move_from(TimeMarkers &src)
   BLI_movelisttolist(&list, &src.list);
 }
 
-static int markers_frame_sort(const void *a, const void *b)
+/** Used as a sorting function for markers. Sorts by frame number (ascending). */
+static int markers_frame_cmp(const void *a, const void *b)
 {
   const TimeMarker *marker_a = static_cast<const TimeMarker *>(a);
   const TimeMarker *marker_b = static_cast<const TimeMarker *>(b);
@@ -42,7 +43,7 @@ TimeMarkers TimeMarkers::sorted() const
 {
   TimeMarkers copy;
   copy.copy_from(*this);
-  BLI_listbase_sort(&copy.list, markers_frame_sort);
+  BLI_listbase_sort(&copy.list, markers_frame_cmp);
   return copy;
 }
 

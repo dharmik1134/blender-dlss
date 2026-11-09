@@ -86,16 +86,18 @@ int ED_markers_post_apply_transform(
 /**
  * Return the time of the marker that occurs on a frame closest to the given time.
  */
-int ED_markers_find_nearest_marker_time(TimeMarkers *markers, float x);
+int ED_markers_find_nearest_marker_time(const TimeMarkers *markers, float frame);
 
-void ED_markers_get_minmax(TimeMarkers *markers, short sel, float *r_first, float *r_last);
+void ED_markers_get_minmax(const TimeMarkers *markers, short sel, float *r_first, float *r_last);
 
 /**
  * This function makes a list of all the markers. The only_sel
  * argument is used to specify whether only the selected markers
  * are added.
  */
-void ED_markers_make_cfra_list(TimeMarkers *markers, ListBaseT<CfraElem> *lb, bool only_selected);
+void ED_markers_make_cfra_list(const TimeMarkers *markers,
+                               ListBaseT<CfraElem> *lb,
+                               bool only_selected);
 
 void ED_markers_select_all(TimeMarkers *markers, int action);
 
@@ -127,7 +129,7 @@ void ED_keymap_marker(wmKeyConfig *keyconf);
 /**
  * Debugging only: print debugging prints of list of markers.
  */
-void debug_markers_print_list(TimeMarkers *markers);
+void debug_markers_print_list(const TimeMarkers *markers);
 
 /** \} */
 

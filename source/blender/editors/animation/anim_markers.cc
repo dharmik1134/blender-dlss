@@ -182,16 +182,19 @@ int ED_markers_post_apply_transform(
 
 /* --------------------------------- */
 
-int ED_markers_find_nearest_marker_time(TimeMarkers *markers, float x)
+int ED_markers_find_nearest_marker_time(const TimeMarkers *markers, const float frame)
 {
-  TimeMarker *nearest = nullptr;
+  const TimeMarker *nearest = nullptr;
   if (markers) {
-    nearest = markers->find_nearest(x);
+    nearest = markers->find_nearest(frame);
   }
-  return (nearest) ? (nearest->frame) : round_fl_to_int(x);
+  return nearest ? nearest->frame : round_fl_to_int(frame);
 }
 
-void ED_markers_get_minmax(TimeMarkers *markers, short sel, float *r_first, float *r_last)
+void ED_markers_get_minmax(const TimeMarkers *markers,
+                           const short sel,
+                           float *r_first,
+                           float *r_last)
 {
   float min, max;
 
@@ -290,7 +293,7 @@ static TimeMarker *region_position_is_over_marker(const View2D *v2d,
 
 /** Adds a marker to list of `cfra` elements. */
 static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
-                                    TimeMarker *marker,
+                                    const TimeMarker *marker,
                                     const bool only_selected)
 {
   CfraElem *ce, *cen;
@@ -305,7 +308,7 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
     if (ce->cfra == marker->frame) {
       /* do because of double keys */
       if (marker->flag & TIME_MARKER_SELECTED) {
-        ce->sel = marker->flag;
+        ce->sel = (marker->flag & TIME_MARKER_SELECTED) ? SELECT : 0;
       }
       return;
     }
@@ -323,10 +326,10 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
   }
 
   cen->cfra = marker->frame;
-  cen->sel = marker->flag; /* TODO(redmser): only TIME_MARKER_SELECTED? */
+  cen->sel = (marker->flag & TIME_MARKER_SELECTED) ? SELECT : 0;
 }
 
-void ED_markers_make_cfra_list(TimeMarkers *markers,
+void ED_markers_make_cfra_list(const TimeMarkers *markers,
                                ListBaseT<CfraElem> *lb,
                                const bool only_selected)
 {
@@ -436,7 +439,7 @@ bool ED_markers_region_visible(const ScrArea *area, const ARegion *region)
 
 /* --------------------------------- */
 
-void debug_markers_print_list(TimeMarkers *markers)
+void debug_markers_print_list(const TimeMarkers *markers)
 {
   /* NOTE: do NOT make static or use `ifdef`'s as "unused code".
    * That's too much trouble when we need to use for quick debugging! */
@@ -476,7 +479,7 @@ static void marker_color_get(const TimeMarker *marker, uchar *r_color)
 
 static void draw_marker_name(const uchar *text_color,
                              const uiFontStyle *fstyle,
-                             TimeMarker *marker,
+                             const TimeMarker *marker,
                              float marker_x,
                              float xmax,
                              float text_y)
@@ -532,7 +535,7 @@ static void draw_marker_line(const uchar *color, int xpos, int ymin, int ymax)
   immUnbindProgram();
 }
 
-static int marker_get_icon_id(TimeMarker *marker, int flag)
+static int marker_get_icon_id(const TimeMarker *marker, int flag)
 {
   if (flag & DRAW_MARKERS_LOCAL) {
     return (marker->flag & TIME_MARKER_SELECTED) ? ICON_PMARKER_SEL : ICON_PMARKER;
@@ -543,8 +546,12 @@ static int marker_get_icon_id(TimeMarker *marker, int flag)
   return (marker->flag & TIME_MARKER_SELECTED) ? ICON_MARKER_HLT : ICON_MARKER;
 }
 
-static void draw_marker(
-    const uiFontStyle *fstyle, TimeMarker *marker, int xpos, int xmax, int flag, int region_height)
+static void draw_marker(const uiFontStyle *fstyle,
+                        const TimeMarker *marker,
+                        int xpos,
+                        int xmax,
+                        int flag,
+                        int region_height)
 {
   uchar marker_color[4];
 
@@ -598,7 +605,7 @@ static void draw_markers_background(const rctf *rect)
   immUnbindProgram();
 }
 
-static bool marker_is_in_frame_range(TimeMarker *marker, const int frame_range[2])
+static bool marker_is_in_frame_range(const TimeMarker *marker, const int frame_range[2])
 {
   if (marker->frame < frame_range[0]) {
     return false;

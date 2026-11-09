@@ -87,7 +87,7 @@ struct TimeMarkers {
   }
 
   /**
-   * Returns a shallow copy of this TimeMarkers, sorted by frame number.
+   * Returns a shallow copy of this TimeMarkers, sorted by frame number (ascending).
    *
    * Note that some references, such as system properties, are shared in this copy and can NOT be
    * used independently of the source list.
