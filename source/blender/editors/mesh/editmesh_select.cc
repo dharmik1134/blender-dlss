@@ -589,6 +589,7 @@ struct NearestEdgeUserData {
   bool use_select_bias;
   bool use_cycle;
   int cycle_index_prev;
+  Span<float3> clip_eval_vert_co;
 
   NearestEdgeUserData_Hit hit;
   NearestEdgeUserData_Hit hit_cycle;
@@ -628,7 +629,19 @@ static void find_nearest_edge__doClosest(void *user_data,
   if ((data->vc.rv3d->rflag & RV3D_CLIPPING) && (data->vc.rv3d->clipbb != nullptr)) {
     float vec[3];
 
-    interp_v3_v3v3(vec, eed->v1->co, eed->v2->co, fac);
+    /* Test the evaluated position. */
+    const int v1_index = BM_elem_index_get(eed->v1);
+    const int v2_index = BM_elem_index_get(eed->v2);
+    if ((v1_index >= 0) && (v2_index >= 0) &&
+        (static_cast<size_t>(v1_index) < data->clip_eval_vert_co.size()) &&
+        (static_cast<size_t>(v2_index) < data->clip_eval_vert_co.size()))
+    {
+      interp_v3_v3v3(
+          vec, data->clip_eval_vert_co[v1_index], data->clip_eval_vert_co[v2_index], fac);
+    }
+    else {
+      interp_v3_v3v3(vec, eed->v1->co, eed->v2->co, fac);
+    }
     if (ED_view3d_clipping_test(data->vc.rv3d, vec, true)) {
       return;
     }
@@ -749,6 +762,11 @@ BMEdge *EDBM_edge_find_nearest_ex(ViewContext *vc,
   data.use_select_bias = use_select_bias;
   data.use_cycle = use_cycle;
 
+  /* X-ray edge picking consults the deformed (evaluated) cage only when the view
+   * clips content; otherwise the local BMesh coords suffice. */
+  const bool clip_enabled = (data.vc.rv3d->rflag & RV3D_CLIPPING) &&
+                            (data.vc.rv3d->clipbb != nullptr);
+
   for (; base_index < bases.size(); base_index++) {
     Base *base_iter = bases[base_index];
     ED_view3d_viewcontext_init_object(vc, base_iter->object);
@@ -766,6 +784,19 @@ BMEdge *EDBM_edge_find_nearest_ex(ViewContext *vc,
 
     data.hit.dist = data.hit_cycle.dist = data.hit.dist_bias = data.hit_cycle.dist_bias =
         *dist_px_manhattan_p;
+
+    /* Deformed local vertex positions for the clip-region test. */
+    data.clip_eval_vert_co = Span<float3>();
+    Array<float3> clip_eval_vert_co_storage;
+    if (clip_enabled) {
+      Scene *scene_eval = DEG_get_evaluated(vc->depsgraph, vc->scene);
+      Object *obedit_eval = DEG_get_evaluated(vc->depsgraph, base_iter->object);
+      data.clip_eval_vert_co = BKE_editmesh_vert_coords_when_deformed(
+          vc->depsgraph, scene_eval, obedit_eval, clip_eval_vert_co_storage);
+      if (!data.clip_eval_vert_co.is_empty()) {
+        BM_mesh_elem_index_ensure(bm, BM_VERT);
+      }
+    }
 
     ED_view3d_init_mats_rv3d(vc->obedit, vc->rv3d);
     mesh_foreachScreenEdge(
@@ -2790,6 +2821,8 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
 
     const int cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);
+    /* The last UV map may have been removed in edit-mode, leaving no UV selection to update. */
+    const bool use_uv_select = bm->uv_select_sync_valid && (cd_loop_uv_offset != -1);
     const BMUVSelectPickParams uv_pick_params = {
         /*cd_loop_uv_offset*/ cd_loop_uv_offset,
         /*shared*/ vc.scene->toolsettings->uv_sticky == UV_STICKY_LOCATION,
@@ -2806,7 +2839,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           BM_face_select_set(bm, efa, false);
           BM_select_history_store(bm, efa);
           BM_face_select_set(bm, efa, true);
-          if (bm->uv_select_sync_valid) {
+          if (use_uv_select) {
             BM_face_uvselect_set_pick(bm, efa, true, uv_pick_params);
           }
           break;
@@ -2814,7 +2847,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
         case SEL_OP_SUB: {
           BM_select_history_remove(bm, efa);
           BM_face_select_set(bm, efa, false);
-          if (bm->uv_select_sync_valid) {
+          if (use_uv_select) {
             BM_face_uvselect_set_pick(bm, efa, false, uv_pick_params);
           }
           break;
@@ -2824,14 +2857,14 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           if (!BM_elem_flag_test(efa, BM_ELEM_SELECT)) {
             BM_select_history_store(bm, efa);
             BM_face_select_set(bm, efa, true);
-            if (bm->uv_select_sync_valid) {
+            if (use_uv_select) {
               BM_face_uvselect_set_pick(bm, efa, true, uv_pick_params);
             }
           }
           else {
             BM_select_history_remove(bm, efa);
             BM_face_select_set(bm, efa, false);
-            if (bm->uv_select_sync_valid) {
+            if (use_uv_select) {
               BM_face_uvselect_set_pick(bm, efa, false, uv_pick_params);
             }
           }
@@ -2862,7 +2895,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           BM_edge_select_set(bm, eed, false);
           BM_select_history_store(bm, eed);
           BM_edge_select_set(bm, eed, true);
-          if (bm->uv_select_sync_valid) {
+          if (use_uv_select) {
             BM_edge_uvselect_set_pick(bm, eed, true, uv_pick_params);
           }
           break;
@@ -2870,7 +2903,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
         case SEL_OP_SUB: {
           BM_select_history_remove(bm, eed);
           BM_edge_select_set(bm, eed, false);
-          if (bm->uv_select_sync_valid) {
+          if (use_uv_select) {
             BM_edge_uvselect_set_pick(bm, eed, false, uv_pick_params);
           }
           break;
@@ -2879,14 +2912,14 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           if (!BM_elem_flag_test(eed, BM_ELEM_SELECT)) {
             BM_select_history_store(bm, eed);
             BM_edge_select_set(bm, eed, true);
-            if (bm->uv_select_sync_valid) {
+            if (use_uv_select) {
               BM_edge_uvselect_set_pick(bm, eed, true, uv_pick_params);
             }
           }
           else {
             BM_select_history_remove(bm, eed);
             BM_edge_select_set(bm, eed, false);
-            if (bm->uv_select_sync_valid) {
+            if (use_uv_select) {
               BM_edge_uvselect_set_pick(bm, eed, false, uv_pick_params);
             }
           }
@@ -2914,7 +2947,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           BM_vert_select_set(bm, eve, false);
           BM_select_history_store(bm, eve);
           BM_vert_select_set(bm, eve, true);
-          if (bm->uv_select_sync_valid) {
+          if (use_uv_select) {
             BM_vert_uvselect_set_pick(bm, eve, true, uv_pick_params);
           }
           break;
@@ -2922,7 +2955,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
         case SEL_OP_SUB: {
           BM_select_history_remove(bm, eve);
           BM_vert_select_set(bm, eve, false);
-          if (bm->uv_select_sync_valid) {
+          if (use_uv_select) {
             BM_vert_uvselect_set_pick(bm, eve, false, uv_pick_params);
           }
           break;
@@ -2931,14 +2964,14 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
           if (!BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
             BM_select_history_store(bm, eve);
             BM_vert_select_set(bm, eve, true);
-            if (bm->uv_select_sync_valid) {
+            if (use_uv_select) {
               BM_vert_uvselect_set_pick(bm, eve, true, uv_pick_params);
             }
           }
           else {
             BM_select_history_remove(bm, eve);
             BM_vert_select_set(bm, eve, false);
-            if (bm->uv_select_sync_valid) {
+            if (use_uv_select) {
               BM_vert_uvselect_set_pick(bm, eve, false, uv_pick_params);
             }
           }
@@ -2959,7 +2992,7 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
     }
 
     EDBM_selectmode_flush(bm, em->selectmode);
-    if (bm->uv_select_sync_valid) {
+    if (use_uv_select) {
       BM_mesh_uvselect_mode_flush_only_select(bm);
     }
 
