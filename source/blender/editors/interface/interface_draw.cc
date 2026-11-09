@@ -51,6 +51,8 @@
 #include "GPU_state.hh"
 #include "GPU_uniform_buffer.hh"
 
+#include "SEQ_sound.hh"
+
 /* own include */
 #include "interface_intern.hh"
 
@@ -1726,26 +1728,20 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
     }
 
     if (but_cumap->gradient_type == GRAD_EQ) {
-      static constexpr float SOUND_EQUALIZER_DEFAULT_MIN_FREQ = 20.0f;
-      static constexpr float SOUND_EQUALIZER_DEFAULT_MAX_FREQ = 20000.0f;
       static constexpr float eq_freq_lines[] = {
           20.0f, 50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f, 20000.0f};
       static constexpr float eq_db_lines[] = {-30.0f, -20.0f, -10.0f, 0.0f, 10.0f, 20.0f, 30.0f};
-
       const float font_size = 9.0f * UI_SCALE_FAC;
       const float margin = 2.0f * UI_SCALE_FAC;
       const float pad_y = 3.0f * UI_SCALE_FAC;
-
       const float freq_bar_height = pad_y + font_size + margin;
       const float db_bar_width = 24.0f * UI_SCALE_FAC;
-      const float log_range = log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ /
-                                  SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
 
       /* Vertical frequency grid lines */
       immUniformColor3ubvAlpha(wcol->outline_sel, 64 / fade_factor_uchar);
       immBegin(GPU_PRIM_LINES, ARRAY_SIZE(eq_freq_lines) * 2);
       for (const float f : eq_freq_lines) {
-        const float norm_x = log(f / SOUND_EQUALIZER_DEFAULT_MIN_FREQ) / log_range;
+        const float norm_x = seq::sound_equalizermodifier_linear_to_log(f);
         const float grid_x = rect->xmin + zoomx * (norm_x - offsx);
         immVertex2f(pos, grid_x, rect->ymin + freq_bar_height);
         immVertex2f(pos, grid_x, rect->ymax);
@@ -2043,31 +2039,22 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
   GPU_blend(GPU_BLEND_NONE);
 
   if (but_cumap->gradient_type == GRAD_EQ) {
-    static constexpr float SOUND_EQUALIZER_DEFAULT_MIN_FREQ = 20.0f;
-    static constexpr float SOUND_EQUALIZER_DEFAULT_MAX_FREQ = 20000.0f;
     static constexpr float eq_freq_lines[] = {
         20.0f, 50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f, 20000.0f};
     static constexpr float eq_db_lines[] = {-30.0f, -20.0f, -10.0f, 0.0f, 10.0f, 20.0f, 30.0f};
-
     const float font_size = 9.0f * UI_SCALE_FAC;
     const float margin = 2.0f * UI_SCALE_FAC;
     const float pad_y = 3.0f * UI_SCALE_FAC;
-
     const float freq_bar_height = pad_y + font_size + margin;
     const float min_gap_x = 6.0f * UI_SCALE_FAC;
     const float min_gap_y = 3.0f * UI_SCALE_FAC;
-
     const int font_id = BLF_default();
     BLF_size(font_id, font_size);
     BLF_color3ubv_alpha(font_id, wcol->outline_sel, 128 / fade_factor_uchar);
 
-    const float log_range = log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ /
-                                SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
-
     /* Frequency labels along the bottom. */
     float prev_right = -FLT_MAX;
     const float y_pos = rect->ymin + pad_y;
-
     for (const float f : eq_freq_lines) {
       char label[16];
       const size_t len = (f >= 1000.0f) ?
@@ -2077,9 +2064,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
       float text_width, text_height;
       BLF_width_and_height(font_id, label, len, &text_width, &text_height);
 
-      const float norm_x = log(f / SOUND_EQUALIZER_DEFAULT_MIN_FREQ) / log_range;
+      const float norm_x = seq::sound_equalizermodifier_linear_to_log(f);
       const float grid_x = rect->xmin + zoomx * (norm_x - offsx);
-
       if (grid_x < rect->xmin || grid_x > rect->xmax) {
         continue;
       }
@@ -2096,9 +2082,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
       }
     }
 
-    /* dB labels along the right edge: right-aligned. */
+    /* dB labels along the right edge. */
     float prev_top = -FLT_MAX;
-
     for (const float db : eq_db_lines) {
       char label[16];
       const size_t len = BLI_snprintf_utf8(
@@ -2112,9 +2097,7 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
       if (grid_y < rect->ymin || grid_y > rect->ymax) {
         continue;
       }
-
       float text_y = grid_y - (text_height * 0.5f);
-
       /* Only draw if within bounds and NOT colliding with the bottom frequency row */
       if (text_y < rect->ymin + freq_bar_height || (text_y + text_height) > (rect->ymax - margin))
       {
@@ -2128,7 +2111,6 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
         prev_top = text_y + text_height;
       }
     }
-
     BLF_batch_draw_flush();
     BLF_size(font_id, style_get()->widget.points * UI_SCALE_FAC);
   }
