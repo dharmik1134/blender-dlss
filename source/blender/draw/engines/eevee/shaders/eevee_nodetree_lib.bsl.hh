@@ -675,7 +675,7 @@ void raycast_eval(KernelGlobals &kg,
     if (self_only) {
       /* Reduce the number of hit candidates by clipping the ray to the bounding box. */
       ObjectBounds bounds = as.object_bounds[self_id];
-      // TODO: Should we stop using invalid bounds to disable frustum culling?
+      /** TODO: Should we stop using invalid bounds to disable frustum culling? */
       if (drw_bounds_are_valid(bounds)) {
         IsectBox box = isect_box_setup(bounds.bounding_corners[0].xyz,
                                        bounds.bounding_corners[1].xyz,
@@ -696,6 +696,8 @@ void raycast_eval(KernelGlobals &kg,
         query,
         as.scene_as,
         /* self_only needs to force non-opaque traversal to discard other objects. */
+        /** WATCH: gpu_RayFlagsNoOpaque can be expensive.
+         * Could be a single-object TLAS be a better alternative? */
         self_only ? gpu_RayFlagsNoOpaque : gpu_RayFlagsNone,
         RAY_QUERY_VISIBILITY_RAYCAST,
         position,
