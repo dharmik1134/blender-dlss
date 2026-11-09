@@ -229,70 +229,6 @@ class IMMapStream : public Imf::IStream {
   exr_file_offset_t _exrsize;
 };
 
-/* File Input Stream */
-
-class IFileStream : public Imf::IStream {
- public:
-  IFileStream(const char *filepath) : IStream(filepath)
-  {
-    /* UTF8 file path support on windows. */
-#if defined(WIN32)
-    wchar_t *wfilepath = alloc_utf16_from_8(filepath, 0);
-    ifs.open(wfilepath, std::ios_base::binary);
-    free(wfilepath);
-#else
-    ifs.open(filepath, std::ios_base::binary);
-#endif
-
-    if (!ifs) {
-      Iex::throwErrnoExc();
-    }
-  }
-
-  bool read(char c[], int n) override
-  {
-    if (!ifs) {
-      throw Iex::InputExc("Unexpected end of file.");
-    }
-
-    errno = 0;
-    ifs.read(c, n);
-    return check_error();
-  }
-
-  exr_file_offset_t tellg() override
-  {
-    return std::streamoff(ifs.tellg());
-  }
-
-  void seekg(exr_file_offset_t pos) override
-  {
-    ifs.seekg(pos);
-    check_error();
-  }
-
-  void clear() override
-  {
-    ifs.clear();
-  }
-
- private:
-  bool check_error()
-  {
-    if (!ifs) {
-      if (errno) {
-        Iex::throwErrnoExc();
-      }
-
-      return false;
-    }
-
-    return true;
-  }
-
-  std::ifstream ifs;
-};
-
 /* Memory Output Stream */
 
 struct OMemStream : public OStream {
@@ -1172,8 +1108,9 @@ ExrReadHandle *IMB_exr_open(const char *filepath)
 
   /* avoid crash/abort when we don't have permission to write here */
   try {
-    handle->ifile_stream = new IFileStream(filepath);
-    handle->ifile = new MultiPartInputFile(*(handle->ifile_stream));
+    /* Let OpenEXR open the file itself: it handles UTF-8 paths and reads chunks in parallel at
+     * explicit offsets, without the shared position and lock needed for a custom stream. */
+    handle->ifile = new MultiPartInputFile(filepath);
 
     const Box2i dw = handle->ifile->header(0).dataWindow();
     handle->width = dw.max.x - dw.min.x + 1;
@@ -2610,20 +2547,20 @@ ImBuf *imb_load_filepath_thumbnail_openexr(const char *filepath,
   /* OpenExr uses exceptions for error-handling. */
   try {
 
-    /* The memory-mapped stream is faster, but don't use for huge files as it requires contiguous
+    /* imb_initopenexr() creates a global pool of worker threads. But we thumbnail multiple images
+     * at once, and by default each file will attempt to use the entire pool for itself, stalling
+     * the others. So each thumbnail should use a single thread of the pool.
+     *
+     * The memory-mapped stream is faster, but don't use for huge files as it requires contiguous
      * address space and we are processing multiple files at once (typically one per processor
      * core). The 100 MB limit here is arbitrary, but seems reasonable and conservative. */
     if (BLI_file_size(filepath) < 100 * 1024 * 1024) {
       stream = new IMMapStream(filepath);
+      file = new RgbaInputFile(*stream, 1);
     }
     else {
-      stream = new IFileStream(filepath);
+      file = new RgbaInputFile(filepath, 1);
     }
-
-    /* imb_initopenexr() creates a global pool of worker threads. But we thumbnail multiple images
-     * at once, and by default each file will attempt to use the entire pool for itself, stalling
-     * the others. So each thumbnail should use a single thread of the pool. */
-    file = new RgbaInputFile(*stream, 1);
 
     if (!file->isComplete()) {
       delete file;
