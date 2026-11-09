@@ -482,7 +482,8 @@ class ShapeKeyChannelAPI : public AbstractChannelAPI {
   void set_selected(const bContext & /*C*/,
                     const bool is_selected,
                     const bool do_sync_to_secondary) override
-  {}
+  {
+  }
 
   bool is_selected() const override
   {
@@ -1670,7 +1671,8 @@ void ShapeKeyChannel::gather_channel_settings()
   /* TODO */
 }
 
-void ShapeKeyChannel::set_setting(ChannelSettingKey setting, bool value) {
+void ShapeKeyChannel::set_setting(ChannelSettingKey setting, bool value)
+{
   /* TODO */
 }
 
