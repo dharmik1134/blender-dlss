@@ -93,27 +93,13 @@ void AccelerationStructureModule::sync_object(const ObjectHandle &ob_handle)
   }
 }
 
-static NormalFormat normal_format_get(const gpu::VertBuf *normals)
-{
-  switch (GPU_vertbuf_get_format(normals)->attrs[0].type.format) {
-    default:
-      BLI_assert_unreachable();
-    case gpu::VertAttrType::SNORM_10_10_10_2:
-      return NORMAL_FORMAT_SNORM_10_10_10_2;
-    case gpu::VertAttrType::SNORM_16_16_16_16:
-      return NORMAL_FORMAT_SNORM_16_16_16_16;
-    case gpu::VertAttrType::SFLOAT_32_32_32:
-      return NORMAL_FORMAT_SFLOAT_32_32_32;
-  }
-}
-
 void AccelerationStructureModule::end_sync()
 {
   if (!needs_update_) {
     return;
   }
 
-  /* Setup the descriptor array now that the mesh buffers has been generated. */
+  /* Setup the descriptor array now that the mesh buffers have been generated. */
   for (const auto &[mesh, custom_index] : mesh_to_custom_index_.items()) {
     MeshBatchCache &cache = *mesh->runtime->batch_cache;
 
@@ -123,9 +109,18 @@ void AccelerationStructureModule::end_sync()
     GPU_buffer_descriptor_array_set(indices_, custom_index, indices);
 
     RayQueryMeshInfo &info = mesh_infos_.get_or_resize(custom_index);
-    info.normal_format = normal_format_get(normals);
     info.index_is_32bit = indices->is_32bit();
     info.index_base = indices->index_base_get();
+    switch (GPU_vertbuf_get_format(normals)->attrs[0].type.format) {
+      case gpu::VertAttrType::SNORM_10_10_10_2:
+        info.normal_format = NORMAL_FORMAT_SNORM_10_10_10_2;
+      case gpu::VertAttrType::SNORM_16_16_16_16:
+        info.normal_format = NORMAL_FORMAT_SNORM_16_16_16_16;
+      case gpu::VertAttrType::SFLOAT_32_32_32:
+        info.normal_format = NORMAL_FORMAT_SFLOAT_32_32_32;
+      default:
+        BLI_assert_unreachable();
+    }
   }
   mesh_infos_.push_update();
   instance_id_to_resource_id_.push_update();

@@ -254,10 +254,14 @@ struct MaterialKey {
               eMaterialGeometry geometry,
               eMaterialPipeline pipeline,
               short visibility_flags,
-              bool use_hw_raytracing)  // TODO: Find a better solution, this causes many unnecesary
-                                       // compilations.
+              bool use_hw_raytracing)
       : mat(mat_)
   {
+    /* We have a chicken and egg problem with `use_hw_raytracing`.
+     * Materials without raycast shouldn't care about the flag,
+     * but we don't know if they have a raycast node until GPU_material is created. */
+    /* TODO: Find a better solution, this causes many unnecesary re-compilations. */
+
     options = shader_uuid_from_material_type(pipeline,
                                              geometry,
                                              to_displacement_type(mat_->displacement_method),

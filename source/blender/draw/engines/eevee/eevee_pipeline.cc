@@ -249,7 +249,7 @@ void Prepass::init(DRWState extra_state,
   common_state_ = DRW_STATE_WRITE_DEPTH | DRW_STATE_CLIP_CONTROL_UNIT_RANGE |
                   inst_.film.depth.test_state | extra_state;
   supports_motion_vectors_ = supports_motion_vectors;
-  /* When acceleration structures are enabled, raycast are handled through ray queries. */
+  /* When acceleration structures are enabled, raycasts are handled through ray queries. */
   supports_raycast_visibility_ = supports_raycast_visibility &&
                                  !inst_.acceleration_structure.enabled();
 
