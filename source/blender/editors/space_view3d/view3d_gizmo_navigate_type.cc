@@ -20,6 +20,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_sort_utils.hh"
+#include "BLI_rect.hh"
 
 #include "BKE_context.hh"
 
@@ -38,6 +39,8 @@
 #include "view3d_intern.hh"
 
 namespace blender {
+
+using std::min;
 
 /* Radius of the entire background. */
 #define WIDGET_RADIUS ((U.gizmo_size_navigate_v3d / 2.0f) * UI_SCALE_FAC)
@@ -82,6 +85,20 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
   /* When the cursor is over any of the gizmos (show circle backdrop). */
   const bool is_active = ((gz->state & WM_GIZMO_STATE_HIGHLIGHT) != 0);
 
+  // /* Backdrop blur behind the axes ball. Shares the navigation gizmo's blur setting. */
+  // const ThemeBlur *tb = &ui::theme::theme_get()->tui.navigate_blur;
+  // if (tb->enable) {
+  //   ARegion *region = CTX_wm_region(C);
+  //   const float rad = WIDGET_RADIUS;
+  //   const int cx = int(roundf(gz->matrix_basis[3][0]));
+  //   const int cy = int(roundf(gz->matrix_basis[3][1]));
+
+  //   rcti px;
+  //   BLI_rcti_init(&px, cx - int(rad), cx + int(rad), cy - int(rad), cy + int(rad));
+  //   WM_backdrop_blur_rect_begin(region); // TODO(Tri): Wasteful: begin called per gizmo, the capture refreshes each time
+  //   WM_backdrop_blur_rect(region, px, rad, tb, WM_draw_region_get_viewport(region));
+  // }
+
   /* Background color of the View3D, used to mix colors. */
   float view_color[4];
   ED_view3d_background_color_get(CTX_data_scene(C), CTX_wm_view3d(C), view_color);
@@ -94,6 +111,48 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
   wmGizmoMatrixParams params{};
   params.matrix_offset = matrix_unit;
   WM_gizmo_calc_matrix_final_params(gz, &params, matrix_screen);
+
+  /* Backdrop blur behind each axis ball (not the lines), weaker for negative (back) balls. */
+  const ThemeBlur *tb = &ui::theme::theme_get()->tui.navigate_blur;
+  if (tb->enable) {
+    ARegion *region = CTX_wm_region(C);
+    GPUViewport *merge = WM_draw_region_get_viewport(region);
+
+    /* Gizmo space -> region pixels. */
+    float m4[4][4];
+    mul_m4_m4m4(m4, matrix_screen, gz->matrix_offset);
+
+    WM_backdrop_blur_rect_begin(region);
+
+    /* Blur the circle on hover. */
+    if (is_active) {
+      const float rad = WIDGET_RADIUS;
+      const float cx = matrix_screen[3][0], cy = matrix_screen[3][1];
+      rcti circle;
+      BLI_rcti_init(&circle, int(cx - rad), int(cx + rad), int(cy - rad), int(cy + rad));
+      WM_backdrop_blur_rect(region, circle, rad, tb, merge);
+    }
+
+    for (const auto &o : axis_order) {
+      const bool is_behind = (o.depth <= (AXIS_DEPTH_BIAS * (o.is_pos ? -1 : 1)));
+      if (axis_align == o.axis && is_behind) {
+        continue; /* Same skip as the ball draw. */
+      }
+      const float v[3] = {0, 0, (1.0f - AXIS_HANDLE_SIZE) * (o.is_pos ? 1 : -1)};
+      const float v_final[3] = {v[(o.axis + 2) % 3], v[(o.axis + 1) % 3], v[o.axis]};
+      float center[3];
+      mul_v3_m4v3(center, m4, v_final);
+
+      const float scale = ((o.depth + 1) * 0.08f) + 0.92f;
+      const float rad = WIDGET_RADIUS * AXIS_HANDLE_SIZE * scale;
+
+      rcti px;
+      BLI_rcti_init(&px, int(center[0] - rad), int(center[0] + rad),
+                         int(center[1] - rad), int(center[1] + rad));
+      WM_backdrop_blur_rect(region, px, rad, tb, merge);
+    }
+  }
+
   GPU_matrix_push();
   GPU_matrix_mul(matrix_screen);
 
@@ -152,7 +211,8 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     rect.xmax = rad;
     rect.ymin = -rad;
     rect.ymax = rad;
-    ui::draw_roundbox_4fv(&rect, true, rad, gz->color_hi);
+// !!!(Tri): col has no alpha: blur behind it & draw over it, & the hover circle gz->color_hi keeps its own alpha
+    ui::draw_roundbox_4fv(&rect, true, rad, gz->color_hi); 
     GPU_matrix_pop();
   }
 
@@ -187,6 +247,12 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     float middle_color[4];
     interp_v4_v4v4(middle_color, view_color, axis_color[axis], 0.75f);
 
+    if (tb->enable) {
+      /* Lines: Match the translucent balls. */
+      fading_color[3] *= is_pos ? 0.75f : 0.9f; /* Used by ball's fill as well. */
+      middle_color[3] *= 0.8f;
+    }
+
     GPU_blend(GPU_BLEND_ALPHA);
 
     /* Axis Line. */
@@ -212,6 +278,8 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       immUnbindProgram();
     }
 
+    const bool blur_on = tb->enable;
+
     /* Axis Ball. */
     if (!is_aligned_back) {
       float *inner_color = fading_color;
@@ -220,12 +288,12 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       if (!is_pos) {
         if (is_aligned_front) {
           interp_v4_v4v4(negative_color, float4{1.0f, 1.0f, 1.0f, 1.0f}, axis_color[axis], 0.5f);
-          negative_color[3] = std::min(depth + 1, 1.0f);
+          negative_color[3] = min(depth + 1, 1.0f);
           outline_color = negative_color;
         }
         else {
           interp_v4_v4v4(negative_color, view_color, axis_color[axis], 0.25f);
-          negative_color[3] = std::min(depth + 1, 1.0f);
+          negative_color[3] = min(depth + 1, 1.0f);
           inner_color = negative_color;
         }
       }
@@ -241,8 +309,18 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       rect.xmax = rad;
       rect.ymin = -rad;
       rect.ymax = rad;
+
+      float inner_rgba[4], outline_rgba[4];
+      copy_v4_v4(inner_rgba, inner_color);
+      copy_v4_v4(outline_rgba, outline_color);
+      // if (blur_on) {
+      //   /* Alpha-blended fill: positive balls 0.7, negative already depth-faded. */
+      //   // inner_rgba[3] *= is_pos ? 0.75f : 0.9f; // !!!: fading_color is already multiplied
+      //   /* Alpha-blended outline. */
+      //   outline_rgba[3] *= is_pos ? 0.85f : 0.9f;
+      // }
       ui::draw_roundbox_4fv_ex(
-          &rect, inner_color, nullptr, 0.0f, outline_color, AXIS_RING_WIDTH, rad);
+          &rect, inner_rgba, nullptr, 0.0f, outline_rgba, AXIS_RING_WIDTH, rad);
       GPU_matrix_pop();
     }
 

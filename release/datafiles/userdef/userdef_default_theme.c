@@ -28,11 +28,13 @@
 
 #define THEME_BLUR_DEFAULTS \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 9.0f, .saturation = 1.5f, \
-  .brightness = 1.0f, .dispersion = 0.015f, .noise = 0.02f, THEME_BLUR_GLASS_DEFAULTS
+  .brightness = 1.0f, .contrast = 0.05, .dispersion = 0.015f, .noise = 0.02f,\
+  THEME_BLUR_GLASS_DEFAULTS
 
 #define THEME_BLUR_CRYSTAL \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
-  .brightness = 0.9f, .dispersion = 0.01f, .noise = 0.0f, THEME_BLUR_GLASS_CRYSTAL
+  .brightness = 0.9f, .contrast = 0.09, .dispersion = 0.01f, .noise = 0.0f, \
+  THEME_BLUR_GLASS_CRYSTAL
 
 // TODO(Tri): Add Diamond (Super-Crystall)?
 
@@ -48,11 +50,15 @@
 
 #define WIDGET_BLUR_DEFAULTS \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 9.0f, .blur_saturation = 1.5f, \
-  .blur_brightness = 1.0f, .blur_dispersion = 0.015f, .blur_noise = 0.02f, WIDGET_GLASS_DEFAULTS
+  .blur_brightness = 1.0f, .blur_contrast = 0.05, .blur_dispersion = 0.015f, .blur_noise = 0.02f, \
+  WIDGET_GLASS_DEFAULTS
 
 #define WIDGET_BLUR_CRYSTAL \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
-  .blur_brightness = 0.9f, .blur_dispersion = 0.01f, .blur_noise = 0.0f, WIDGET_GLASS_CRYSTAL
+  .blur_brightness = 0.9f, .blur_contrast = 0.09, .blur_dispersion = 0.01f, .blur_noise = 0.0f, \
+  WIDGET_GLASS_CRYSTAL
+
+#define THEME_BLUR_DIAMOND 1
 
 // TODO(Tri): Increase roundness
 // TODO(Tri): Radial Gradient (Shaded effect)
@@ -337,7 +343,7 @@ const bTheme U_theme_default = {
     .panel_active = RGBA(0x4772b3ff),
     /* Blur options for panels. */
     .panel_blur = {THEME_BLUR_CRYSTAL},
-    .navigate_blur = {THEME_BLUR_CRYSTAL},
+    .navigate_blur = {THEME_BLUR_CRYSTAL}, // THEME_BLUR_DIAMOND
   },
   .regions = {
     .asset_shelf = {
