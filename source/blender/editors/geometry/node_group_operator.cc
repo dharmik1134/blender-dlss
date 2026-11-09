@@ -2038,11 +2038,13 @@ static void add_node_group_operator_button(const bContext *C,
     const asset_system::AssetRepresentation *asset = ed::asset::find_asset_from_weak_ref(
         *C, *asset_ref, CTX_wm_reports(C));
 
-    /* This sets up the layout for online assets if necessary, so users are forced to download the
-     * asset via the context menu first. */
-    asset::draw_asset_menu_item(asset, layout, [&](ui::Layout &sub, BIFIconID asset_icon) {
-      sub.op(ot, std::nullopt, asset_icon, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
-    });
+    if (asset) {
+      /* This sets up the layout for online assets if necessary, so users are forced to download
+       * the asset via the context menu first. */
+      asset::draw_asset_menu_item(asset, layout, [&](ui::Layout &sub, BIFIconID asset_icon) {
+        sub.op(ot, std::nullopt, asset_icon, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
+      });
+    }
   }
   else {
     layout.op(ot, std::nullopt, ICON_NONE, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
