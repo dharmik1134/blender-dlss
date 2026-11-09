@@ -756,30 +756,6 @@ class CapturePipeline {
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Light emission power
- *
- * \{ */
-
-class LightPipeline {
- private:
-  Instance &inst_;
-
-  /* Shadow update pass. */
-  PassMain render_ps_ = {"Light.UpdateColor"};
-
- public:
-  LightPipeline(Instance &inst) : inst_(inst) {};
-
-  PassMain::Sub *surface_material_add(GPUMaterial *gpumat);
-
-  void sync();
-
-  void render(View &view);
-};
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Utility texture
  *
  * 64x64 2D array texture containing LUT tables and blue noises.
@@ -888,7 +864,6 @@ class PipelineModule {
   ShadowPipeline shadow;
   VolumePipeline volume;
   CapturePipeline capture;
-  LightPipeline light;
 
   UtilityTexture utility_tx;
   PipelineInfoData &data;
@@ -906,7 +881,6 @@ class PipelineModule {
         shadow(inst),
         volume(inst),
         capture(inst),
-        light(inst),
         data(data) {};
 
   void begin_sync()
@@ -920,7 +894,6 @@ class PipelineModule {
     shadow.sync();
     volume.sync();
     capture.sync();
-    light.sync();
 
     has_raycast = false;
   }
@@ -995,13 +968,12 @@ class PipelineModule {
         BLI_assert_msg(0, "Volume shaders must register to the volume pipeline directly.");
         return nullptr;
 
+      case MAT_PIPE_LIGHT:
+        /* Should be handled by light module. */
       case MAT_PIPE_PREPASS_PLANAR:
         /* Should be handled by the `probe_capture == MAT_PROBE_PLANAR` case. */
         BLI_assert_unreachable();
         return nullptr;
-
-      case MAT_PIPE_LIGHT:
-        return light.surface_material_add(gpumat);
     }
     return nullptr;
   }

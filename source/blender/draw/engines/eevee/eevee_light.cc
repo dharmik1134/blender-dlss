@@ -56,7 +56,6 @@ static eLightType to_light_type(short blender_light_type,
  * \{ */
 
 void Light::sync(ShadowModule &shadows,
-                 LightModule &lights,
                  float4x4 object_to_world,
                  char visibility_flag,
                  blender::Light *la,
@@ -384,7 +383,6 @@ void LightModule::add_world_sun_light(const ObjectKey &key, bool use_diffuse, bo
   light.used = true;
   light.resource_id = 0;
   light.sync(inst_.shadows,
-             inst_.lights,
              float4x4::identity(),
              visibility_flag,
              &la,
@@ -436,13 +434,12 @@ void LightModule::begin_sync()
     pass.init();
     pass.framebuffer_set(&nodetree_update_fb_);
     pass.state_set(DRW_STATE_WRITE_COLOR); /* Note: No actual color output. */
-    pass.shader_set(inst_.shaders.static_shader_get(LIGHT_CULLING_DEBUG));
     pass.bind_texture(RBUFS_UTILITY_TEX_SLOT, inst_.pipelines.utility_tx);
     pass.bind_resources(inst_.uniform_data);
     pass.bind_resources(inst_.sampling);
     pass.bind_resources(inst_.sphere_probes);
     pass.bind_resources(inst_.volume_probes);
-    pass.bind_ssbo("lights_buf", &culling_light_buf_);
+    pass.bind_ssbo(LIGHT_BUF_SLOT, &light_buf_);
   }
 }
 
@@ -467,7 +464,6 @@ void LightModule::sync_light(const ObjectRef &ob_ref)
   if (inst_.get_recalc_flags(ob_ref) != 0 || !light.initialized) {
     light.initialized = true;
     light.sync(inst_.shadows,
-               inst_.lights,
                ob_ref.object_to_world(),
                ob_ref.object->visibility_flag,
                &la,
@@ -479,7 +475,8 @@ void LightModule::sync_light(const ObjectRef &ob_ref)
   local_lights_len_ += int(!is_sun_light(light.type));
 
   if (la.nodetree) {
-    add_light_nodetree_update(&la);
+    GPUMaterial *mat = inst_.shaders.light_shader_get(&la, la.nodetree);
+    light.gpu_mat = GPU_material_status(mat) != GPU_MAT_SUCCESS ? nullptr : mat;
   }
 }
 
@@ -514,9 +511,18 @@ void LightModule::end_sync()
 
     /* Untag for next sync. */
     light.used = false;
+
+    if (light.gpu_mat != nullptr) {
+      auto &sub = nodetree_update_ps_.sub(GPU_material_get_name(light.gpu_mat));
+      sub.material_set(*inst_.manager, light.gpu_mat);
+      sub.push_constant("light_id", dst_idx);
+      sub.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+    }
   }
   /* This scene data buffer is then immutable after this point. */
   light_buf_.push_update();
+  /* Issue a single barrier after all update. */
+  nodetree_update_ps_.barrier(GPU_BARRIER_SHADER_STORAGE);
 
   /* If exceeding the limit, just trim off the excess to avoid glitchy rendering. */
   if (sun_lights_len_ + local_lights_len_ > CULLING_MAX_ITEM) {
@@ -663,20 +669,6 @@ void LightModule::update_pass_sync()
   pass.barrier(GPU_BARRIER_SHADER_STORAGE);
 }
 
-void LightModule::add_light_nodetree_update(blender::Light *la)
-{
-  GPUMaterial *mat = inst_.shaders.light_shader_get(la, la->nodetree);
-
-  if (GPU_material_status(mat) != GPU_MAT_SUCCESS) {
-    return;
-  }
-
-  auto &sub = nodetree_update_ps_.sub(GPU_material_get_name(mat));
-  sub.material_set(*inst_.manager, mat);
-  sub.draw_procedural(GPU_PRIM_TRIS, 1, 3);
-  sub.barrier(GPU_BARRIER_SHADER_STORAGE);
-}
-
 void LightModule::debug_pass_sync()
 {
   if (inst_.debug_mode == eDebugMode::DEBUG_LIGHT_CULLING) {
@@ -710,12 +702,9 @@ void LightModule::set_view(View &view, const int2 extent)
 
   nodetree_update_fb_.ensure(int2(1));
 
+  inst_.manager->submit(nodetree_update_ps_, view);
   inst_.manager->submit(culling_ps_, view);
   inst_.manager->submit(update_ps_, view);
-
-  GPU_framebuffer_bind(nodetree_update_fb_);
-  std::cout << "SUBMIT" << nodetree_update_ps_.serialize() << std::endl;
-  inst_.manager->submit(nodetree_update_ps_, view);
 
   if (prev_fb) {
     GPU_framebuffer_bind(prev_fb);

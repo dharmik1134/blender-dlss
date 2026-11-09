@@ -32,8 +32,6 @@ namespace eevee {
   interp.P = views.get(0).point_ndc_to_view(out_position.xyz);
   interp.N = float3(1);
 
-  printf("Vert %d\n", vert_id);
-
   out_position = reverse_z::transform(out_position);
 }
 

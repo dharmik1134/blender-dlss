@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /**
- * Background used to shade the world.
- *
- * Outputs shading parameter per pixel using a set of randomized BSDFs.
+ * Light nodetree processing outputing only one value for the whole light.
  */
+
 #pragma once
 
-#include "eevee_attributes_world_lib.bsl.hh" /* IWYU pragma: export */
-#include "eevee_lightprobe.bsl.hh"
+#include "eevee_attributes_light_lib.bsl.hh" /* IWYU pragma: export */
 #include "eevee_nodetree_frag_lib.bsl.hh"
 #include "eevee_pipeline.bsl.hh"
 #include "eevee_surf_common.bsl.hh"
@@ -26,9 +24,11 @@ namespace eevee {
 
 struct SurfLight {
   [[storage(LIGHT_BUF_SLOT, read_write)]] LightData (&lights_buf)[];
+
+  [[push_constant]] int light_id;
 };
 
-[[fragment]] [[early_fragment_tests]]
+[[fragment]]
 void surf_light([[resource_table]] KernelGlobals &kg,
                 [[resource_table]] PipelineConstants &pipe,
                 [[resource_table]] SurfLight &srt,
@@ -42,7 +42,6 @@ void surf_light([[resource_table]] KernelGlobals &kg,
 
   ShadingData sd = init_globals(pipe, uni, interp, view, front_face, frag_co);
 
-  /* View position is passed to keep accuracy. */
   sd.N = float3(1.0f, 0.0f, 0.0f);
   sd.Ng = sd.N;
   sd.P = -sd.N;
@@ -50,8 +49,6 @@ void surf_light([[resource_table]] KernelGlobals &kg,
 
   nodetree_surface(kg, sd, 0.0f);
 
-  printf("Frag\n");
-
-  srt.lights_buf[0].color = sd.emission;
+  srt.lights_buf[srt.light_id].color *= sd.emission;
 }
 }  // namespace eevee

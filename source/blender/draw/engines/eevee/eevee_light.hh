@@ -51,6 +51,8 @@ using LightDataBuf = draw::StorageArrayBuffer<LightData, LIGHT_CHUNK>;
 
 struct Light : public LightData, NonCopyable {
  public:
+  GPUMaterial *gpu_mat = nullptr;
+
   bool initialized = false;
   bool used = false;
 
@@ -89,7 +91,6 @@ struct Light : public LightData, NonCopyable {
 #endif
 
   void sync(ShadowModule &shadows,
-            LightModule &lights,
             float4x4 object_to_world,
             char visibility_flag,
             blender::Light *la,
@@ -224,8 +225,6 @@ class LightModule {
   void debug_pass_sync();
 
   void add_world_sun_light(const ObjectKey &key, bool use_diffuse, bool use_glossy);
-
-  void add_light_nodetree_update(blender::Light *la);
 };
 
 /** \} */
