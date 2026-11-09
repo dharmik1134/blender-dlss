@@ -275,8 +275,9 @@ def _get_custom_properties(container: bpy.types.AssetMetaData |
         is_array = isinstance(prop_value, rna_prop_ui.ARRAY_TYPES) and len(prop_value) > 0
         item_value = prop_value[0] if is_array else prop_value
 
-        is_group = False  # Updated in the match statement below.
+        is_idprop_group = False  # Updated in the match statement below.
         group_items = None
+        value_type = ''
 
         match item_value:
             case bool():
@@ -288,18 +289,15 @@ def _get_custom_properties(container: bpy.types.AssetMetaData |
             case float():
                 value_type = api_models.CustomPropertyTypeV1.IDP_FLOAT
             case idprop.types.IDPropertyGroup():
-                is_group = True
+                is_idprop_group = True
                 # Recursively gather custom properties.
                 group_items = _get_custom_properties(item_value)
-                # Just a sanity check that the recursive logic works.
-                assert isinstance(group_items, list)
-                assert group_items, "empty groups should not be serialized"
-                assert isinstance(group_items[0], api_models.CustomPropertyV1)
             case _:
                 # Unsupported type, just ignore it.
                 continue
 
-        if is_group:
+        if is_idprop_group:
+            assert group_items is not None
             custom_prop = api_models.CustomPropertyV1(
                 name=prop_name,
                 type=api_models.CustomPropertyTypeV1.IDP_GROUP,
