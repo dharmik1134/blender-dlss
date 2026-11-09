@@ -40,6 +40,9 @@ namespace blender::nodes::gpu_field {
 void set_forced(bool forced);
 bool is_forced();
 
+/** Free the GPU buffers that are kept between evaluations, before the GPU module is exited. */
+void free_gpu_resources();
+
 /**
  * Evaluate the fields on the GPU for all elements of the domain and add the results as attributes
  * with GPU storage. Returns whether each field was captured. The fields that weren't have to be

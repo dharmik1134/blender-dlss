@@ -117,6 +117,8 @@
 #include "GPU_shader.hh"
 #include "GPU_thread_context.hh"
 
+#include "NOD_geometry_nodes_gpu_field.hh"
+
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
@@ -732,6 +734,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
     ui::exit();
     GPU_shader_cache_dir_clear_old();
     BKE_image_free_gpu_fallback();
+    nodes::gpu_field::free_gpu_resources();
     GPU_exit();
     DRW_gpu_context_disable_ex(false);
     DRW_gpu_context_destroy();

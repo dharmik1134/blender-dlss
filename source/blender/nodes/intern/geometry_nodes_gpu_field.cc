@@ -10,9 +10,12 @@
 #include <memory>
 #include <sstream>
 
+#include <xxhash.h>
+
 #include "BLI_array.hh"
 #include "BLI_color_types.hh"
 #include "BLI_generic_array.hh"
+#include "BLI_implicit_sharing.hh"
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_math_base_c.hh"
@@ -372,21 +375,27 @@ static bool has_vertex_group(const bke::GeometryComponent &component, const Stri
   }
 }
 
-/** Get the GPU storage of an attribute that can be used for the input without conversion. */
-static const bke::GList::GPUData *find_gpu_attribute(const bke::GeometryComponent &component,
-                                                     const StringRef name,
-                                                     const bke::AttrDomain domain,
-                                                     const CPPType &type)
+/**
+ * Get the storage of an attribute that can be used for the input without interpolation or
+ * conversion, either GPU storage or an array.
+ */
+static const bke::GList::DataVariant *find_plain_attribute(const bke::GeometryComponent &component,
+                                                           const StringRef name,
+                                                           const bke::AttrDomain domain,
+                                                           const int domain_size,
+                                                           const CPPType &type)
 {
   const bke::AttributeStorage *storage = get_attribute_storage(component);
   if (!storage || has_vertex_group(component, name)) {
     return nullptr;
   }
   const bke::Attribute *attribute = storage->lookup(name);
-  if (!attribute || attribute->domain() != domain || attribute->data().cpp_type() != type) {
+  if (!attribute || attribute->domain() != domain || attribute->data().cpp_type() != type ||
+      attribute->data().size() != domain_size)
+  {
     return nullptr;
   }
-  return std::get_if<bke::GList::GPUData>(&attribute->data().data());
+  return &attribute->data().data();
 }
 
 /** An attribute input of the shader, which is loaded from a buffer. */
@@ -397,8 +406,15 @@ struct ShaderInput {
   /** The buffer of a GPU attribute, the owner keeps it alive. */
   const gpu::VertBuf *gpu_buffer = nullptr;
   ImplicitSharingPtr<bke::GList::GPUArrayOwner> gpu_buffer_owner;
-  /** Values evaluated on the CPU, they are uploaded to the GPU. */
-  std::optional<GArray<>> cpu_values;
+  /** Values on the CPU, they are uploaded to the GPU. */
+  GSpan cpu_values;
+  /** Owns #cpu_values when they were evaluated for the input. */
+  std::optional<GArray<>> evaluated_values;
+  /**
+   * Shares #cpu_values when they are the array of an attribute, so that a buffer uploaded before
+   * can be reused, see #InputBufferCache.
+   */
+  const ImplicitSharingInfo *cpu_sharing_info = nullptr;
 };
 
 /**
@@ -661,12 +677,22 @@ class FieldShaderBuilder {
     if (const auto *attribute_input = dynamic_cast<const bke::AttributeFieldInput *>(&field_input))
     {
       input->attribute_name = "geometry_field_input_" + std::to_string(inputs_.size());
-      if (const bke::GList::GPUData *gpu_data = find_gpu_attribute(
-              component_, attribute_input->attribute_name(), domain_, field_input.cpp_type()))
-      {
+      const bke::GList::DataVariant *data = find_plain_attribute(component_,
+                                                                 attribute_input->attribute_name(),
+                                                                 domain_,
+                                                                 domain_size_,
+                                                                 field_input.cpp_type());
+      const auto *gpu_data = data ? std::get_if<bke::GList::GPUData>(data) : nullptr;
+      const auto *array_data = data ? std::get_if<bke::GList::ArrayData>(data) : nullptr;
+      if (gpu_data) {
         /* The values are on the GPU already, no transfer is necessary. */
         input->gpu_buffer = gpu_data->buffer;
         input->gpu_buffer_owner = gpu_data->sharing_info;
+      }
+      else if (array_data) {
+        /* Upload the values of the attribute without copying them first. */
+        input->cpu_values = GSpan(field_input.cpp_type(), array_data->data, domain_size_);
+        input->cpu_sharing_info = array_data->sharing_info.get();
       }
       else {
         /* Get the values on the CPU like the CPU evaluation, including domain interpolation and
@@ -681,7 +707,8 @@ class FieldShaderBuilder {
         }
         GArray<> values(field_input.cpp_type(), domain_size_, NoInitialization());
         varray.materialize_to_uninitialized(values.data());
-        input->cpu_values = std::move(values);
+        input->cpu_values = values.as_span();
+        input->evaluated_values = std::move(values);
       }
     }
     else {
@@ -908,6 +935,171 @@ class FieldShaderBuilder {
  */
 static Mutex dispatch_mutex;
 
+/** Create a device-only buffer with the values. Returns null on failure. */
+static std::shared_ptr<gpu::VertBuf> upload_values(const GSpan values,
+                                                   const GPUTypeInfo &type_info)
+{
+  const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
+  gpu::VertBufPtr buffer(GPU_vertbuf_create_on_device(format, values.size()));
+  if (!GPU_vertbuf_use(buffer.get()) ||
+      !GPU_vertbuf_update_sub(buffer.get(), 0, values.size_in_bytes(), values.data()))
+  {
+    return nullptr;
+  }
+  return buffer;
+}
+
+/**
+ * GPU copies of attribute arrays that were uploaded as inputs, so that arrays that don't change
+ * between evaluations (like the positions of a mesh that isn't deformed) are only uploaded once,
+ * also when several objects use them.
+ *
+ * Arrays are identified by their implicit sharing info, which is kept alive with a weak user so
+ * that it isn't reused for other data. A hash of the values tells whether they changed since they
+ * were uploaded. The version of the sharing info isn't enough for that, because values can be
+ * changed without requesting write access, e.g. through RNA pointers to mesh vertices that were
+ * created before the array was shared with the evaluated mesh. Buffers of freed arrays are removed
+ * with the next lookup, the least recently used ones when the cache gets too large.
+ *
+ * The buffers are used by the contexts of all threads, so the upload is handed to the back-end
+ * before a buffer is added. Commands of other contexts that use it are ordered after the upload
+ * like for #bke::GList::GPUArrayOwner. Only used with Vulkan.
+ */
+class InputBufferCache {
+ private:
+  struct Key {
+    const ImplicitSharingInfo *sharing_info;
+    const void *data;
+    const CPPType *type;
+    int64_t size;
+
+    uint64_t hash() const
+    {
+      return get_default_hash(sharing_info, data, type, size);
+    }
+
+    friend bool operator==(const Key &a, const Key &b) = default;
+  };
+
+  struct Entry {
+    std::shared_ptr<gpu::VertBuf> buffer;
+    XXH128_hash_t values_hash;
+    uint64_t last_use;
+  };
+
+  /** Larger arrays are uploaded every time they are used. */
+  static constexpr int64_t max_size_in_bytes = int64_t(512) << 20;
+
+  Mutex mutex_;
+  Map<Key, Entry> entries_;
+  int64_t size_in_bytes_ = 0;
+  uint64_t use_count_ = 0;
+
+ public:
+  /**
+   * Get a buffer with the values, uploading them when they changed or weren't uploaded before.
+   * Returns null when the upload failed.
+   */
+  std::shared_ptr<gpu::VertBuf> lookup_or_upload(const GSpan values,
+                                                 const ImplicitSharingInfo &sharing_info,
+                                                 const GPUTypeInfo &type_info)
+  {
+    if (values.size_in_bytes() > max_size_in_bytes) {
+      return upload_values(values, type_info);
+    }
+    const Key key{&sharing_info, values.data(), &values.type(), values.size()};
+    /* The values don't change while they are evaluated. Hashing them is much faster than an
+     * upload. */
+    const XXH128_hash_t values_hash = XXH3_128bits(values.data(), values.size_in_bytes());
+    /* Uploading while the mutex is locked avoids uploading the same values on several threads. */
+    std::scoped_lock lock(mutex_);
+    use_count_++;
+    if (Entry *entry = entries_.lookup_ptr(key)) {
+      if (XXH128_isEqual(entry->values_hash, values_hash)) {
+        entry->last_use = use_count_;
+        CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
+        std::shared_ptr<gpu::VertBuf> buffer = entry->buffer;
+        this->remove_expired();
+        return buffer;
+      }
+      this->remove(key);
+    }
+    std::shared_ptr<gpu::VertBuf> buffer = upload_values(values, type_info);
+    if (!buffer) {
+      return nullptr;
+    }
+    GPU_flush();
+    sharing_info.add_weak_user();
+    entries_.add_new(key, {buffer, values_hash, use_count_});
+    size_in_bytes_ += values.size_in_bytes();
+    /* Free unused buffers after allocating the new one, which lets the allocator reuse memory
+     * blocks instead of releasing and allocating them again. */
+    this->remove_expired();
+    this->remove_least_recently_used(key);
+    return buffer;
+  }
+
+  /** Free all buffers, while a GPU context is active. */
+  void clear()
+  {
+    std::scoped_lock lock(mutex_);
+    for (const Key &key : entries_.keys()) {
+      key.sharing_info->remove_weak_user_and_delete_if_last();
+    }
+    entries_.clear();
+    size_in_bytes_ = 0;
+  }
+
+ private:
+  void remove(const Key &key)
+  {
+    entries_.remove_as(key);
+    size_in_bytes_ -= key.size * key.type->size;
+    key.sharing_info->remove_weak_user_and_delete_if_last();
+  }
+
+  void remove_expired()
+  {
+    entries_.remove_if([&](const auto item) {
+      if (!item.key.sharing_info->is_expired()) {
+        return false;
+      }
+      size_in_bytes_ -= item.key.size * item.key.type->size;
+      item.key.sharing_info->remove_weak_user_and_delete_if_last();
+      return true;
+    });
+  }
+
+  void remove_least_recently_used(const Key &key_to_keep)
+  {
+    while (size_in_bytes_ > max_size_in_bytes) {
+      const Key *oldest = nullptr;
+      uint64_t oldest_use = UINT64_MAX;
+      for (const auto item : entries_.items()) {
+        if (item.key != key_to_keep && item.value.last_use < oldest_use) {
+          oldest = &item.key;
+          oldest_use = item.value.last_use;
+        }
+      }
+      if (!oldest) {
+        break;
+      }
+      this->remove(Key(*oldest));
+    }
+  }
+};
+
+static InputBufferCache &input_buffer_cache()
+{
+  static InputBufferCache cache;
+  return cache;
+}
+
+void free_gpu_resources()
+{
+  input_buffer_cache().clear();
+}
+
 static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryComponent &component,
                                                        const bke::AttrDomain domain,
                                                        const int domain_size,
@@ -930,21 +1122,18 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
   }
 
   const Vector<const ShaderInput *> buffer_inputs = builder.buffer_inputs();
-  Array<gpu::VertBufPtr> vulkan_inputs(buffer_inputs.size());
+  Array<std::shared_ptr<gpu::VertBuf>> vulkan_inputs(buffer_inputs.size());
   if (GPU_backend_get_type() == GPU_BACKEND_VULKAN) {
     for (const int i : buffer_inputs.index_range()) {
       const ShaderInput &input = *buffer_inputs[i];
-      if (!input.cpu_values) {
+      if (input.gpu_buffer) {
         continue;
       }
-      const GPUVertFormat input_format = GPU_vertformat_from_attribute(
-          "value", input.type_info.vert_attr_type);
-      const GArray<> &values = *input.cpu_values;
-      vulkan_inputs[i].reset(GPU_vertbuf_create_on_device(input_format, values.size()));
-      if (!GPU_vertbuf_use(vulkan_inputs[i].get()) ||
-          !GPU_vertbuf_update_sub(
-              vulkan_inputs[i].get(), 0, values.size() * values.type().size, values.data()))
-      {
+      vulkan_inputs[i] = input.cpu_sharing_info ?
+                             input_buffer_cache().lookup_or_upload(
+                                 input.cpu_values, *input.cpu_sharing_info, input.type_info) :
+                             upload_values(input.cpu_values, input.type_info);
+      if (!vulkan_inputs[i]) {
         CLOG_DEBUG(&LOG, "Input upload failed, evaluating on the CPU");
         return std::nullopt;
       }
@@ -969,12 +1158,12 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
       }
       else if (vulkan_inputs[i]) {
         GPU_vertbuf_bind_as_ssbo(vulkan_inputs[i].get(), 1 + i);
-        uploaded_values += input.cpu_values->size();
+        uploaded_values += input.cpu_values.size();
       }
       else {
-        const GArray<> &values = *input.cpu_values;
+        const GSpan values = input.cpu_values;
         gpu::StorageBuf *buffer = GPU_storagebuf_create_ex(
-            values.size() * values.type().size, values.data(), GPU_USAGE_STATIC, __func__);
+            values.size_in_bytes(), values.data(), GPU_USAGE_STATIC, __func__);
         GPU_storagebuf_bind(buffer, 1 + i);
         uploaded_buffers.append(buffer);
         uploaded_values += values.size();
