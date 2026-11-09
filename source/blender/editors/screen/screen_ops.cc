@@ -6556,7 +6556,7 @@ static void screen_animation_region_tag_redraw(
   ED_region_tag_redraw(region);
 }
 
-#define PROFILE_AUDIO_SYNC
+// #define PROFILE_AUDIO_SYNC
 
 static wmOperatorStatus screen_animation_step_invoke(bContext *C,
                                                      wmOperator * /*op*/,
