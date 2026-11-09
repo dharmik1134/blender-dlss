@@ -131,10 +131,8 @@ BMesh *BKE_editmesh_bmesh_get_for_write(Mesh *mesh);
 BMesh *BKE_editmesh_bmesh_get_for_write(Object *ob);
 
 /**
- * Get the edit-mode #BMesh for code that needs it to exist. Call this wherever code needs the
- * #BMesh, so that the requirement is stated at the point of use.
- *
- * Only valid for original meshes in edit mode.
+ * Get the edit-mode #BMesh for code that needs it to exist and a #Mesh alternative is not
+ * implemented. Only valid for original meshes in edit mode.
  *
  * \note For now this is the same as #BKE_editmesh_bmesh_get_for_write. Once the #BMesh is created
  * lazily from the #Mesh data, this will build it when necessary, see #163678.
