@@ -129,7 +129,9 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       const float rad = WIDGET_RADIUS;
       const float cx = matrix_screen[3][0], cy = matrix_screen[3][1];
       rcti circle;
-      BLI_rcti_init(&circle, int(cx - rad), int(cx + rad), int(cy - rad), int(cy + rad));
+      BLI_rcti_init(&circle,
+                    int(roundf(cx - rad)), int(roundf(cx + rad)),
+                    int(roundf(cy - rad)), int(roundf(cy + rad)));
       WM_backdrop_blur_rect(region, circle, rad, tb, merge);
     }
 
@@ -147,8 +149,9 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       const float rad = WIDGET_RADIUS * AXIS_HANDLE_SIZE * scale;
 
       rcti px;
-      BLI_rcti_init(&px, int(center[0] - rad), int(center[0] + rad),
-                         int(center[1] - rad), int(center[1] + rad));
+      BLI_rcti_init(&px,
+                    int(roundf(center[0] - rad)), int(roundf(center[0] + rad)),
+                    int(roundf(center[1] - rad)), int(roundf(center[1] + rad)));
       WM_backdrop_blur_rect(region, px, rad, tb, merge);
     }
   }
@@ -206,13 +209,19 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     GPU_matrix_push();
     GPU_matrix_scale_1f(1.0f / rad);
 
+    float hi[4];
+    copy_v4_v4(hi, gz->color_hi);
+    if (tb->enable) {
+      hi[3] *= 0.3f; /* The blur already gives feedback, keep only a faint tint. */
+    }
+ 
     rctf rect{};
     rect.xmin = -rad;
     rect.xmax = rad;
     rect.ymin = -rad;
     rect.ymax = rad;
-// !!!(Tri): col has no alpha: blur behind it & draw over it, & the hover circle gz->color_hi keeps its own alpha
-    ui::draw_roundbox_4fv(&rect, true, rad, gz->color_hi); 
+
+    ui::draw_roundbox_4fv(&rect, true, rad, hi); 
     GPU_matrix_pop();
   }
 

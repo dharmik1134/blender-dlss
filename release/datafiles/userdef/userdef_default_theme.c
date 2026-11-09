@@ -26,6 +26,10 @@
   .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.025f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
+#define THEME_BLUR_GLASS_DIAMOND \
+  .glass_refraction = 0.35f, .glass_curve = 0.4f, .glass_aberration = 0.15f, \
+  .glass_highlight = 0.3f, .glass_edge = 0.15f
+
 #define THEME_BLUR_DEFAULTS \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 9.0f, .saturation = 1.5f, \
   .brightness = 1.0f, .contrast = 0.05, .dispersion = 0.015f, .noise = 0.02f,\
@@ -33,10 +37,13 @@
 
 #define THEME_BLUR_CRYSTAL \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
-  .brightness = 0.9f, .contrast = 0.09, .dispersion = 0.01f, .noise = 0.0f, \
+  .brightness = 0.9f, .contrast = 0.09, .dispersion = 0.01f, .noise = 0.01f, \
   THEME_BLUR_GLASS_CRYSTAL
 
-// TODO(Tri): Add Diamond (Super-Crystall)?
+#define THEME_BLUR_DIAMOND \
+  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 4.0f, .saturation = 2.0f, \
+  .brightness = 1.0f, .contrast = 0.1f, .dispersion = 0.01f, .noise = 0.0f, \
+  THEME_BLUR_GLASS_DIAMOND
 
 // MARK: - Fields of uiWidgetColors
 
@@ -45,6 +52,10 @@
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define WIDGET_GLASS_CRYSTAL \
+  .glass_refraction = 0.3f, .glass_curve = 0.4f, .glass_aberration = 0.15f, \
+  .glass_highlight = 0.3f, .glass_edge = 0.15f
+
+#define WIDGET_GLASS_DIAMOND \
   .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.025f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
@@ -55,10 +66,13 @@
 
 #define WIDGET_BLUR_CRYSTAL \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
-  .blur_brightness = 0.9f, .blur_contrast = 0.09, .blur_dispersion = 0.01f, .blur_noise = 0.0f, \
+  .blur_brightness = 0.9f, .blur_contrast = 0.09, .blur_dispersion = 0.01f, .blur_noise = 0.01f, \
   WIDGET_GLASS_CRYSTAL
 
-#define THEME_BLUR_DIAMOND 1
+#define WIDGET_BLUR_DIAMOND \
+  .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 4.0f, .blur_saturation = 2.0f, \
+  .blur_brightness = 1.0f, .blur_contrast = 0.1, .blur_dispersion = 0.01f, .blur_noise = 0.0f, \
+  WIDGET_GLASS_DIAMOND
 
 // TODO(Tri): Increase roundness
 // TODO(Tri): Radial Gradient (Shaded effect)
@@ -228,7 +242,7 @@ const bTheme U_theme_default = {
       .text = RGBA(0xd9d9d9ff),
       .text_sel = RGBA(0xffffffff),
       .roundness = 0.3f,
-      WIDGET_BLUR_CRYSTAL
+      WIDGET_BLUR_DIAMOND
     },
     .wcol_box = {
       .outline = RGBA(0x3d3d3dff),
@@ -343,7 +357,7 @@ const bTheme U_theme_default = {
     .panel_active = RGBA(0x4772b3ff),
     /* Blur options for panels. */
     .panel_blur = {THEME_BLUR_CRYSTAL},
-    .navigate_blur = {THEME_BLUR_CRYSTAL}, // THEME_BLUR_DIAMOND
+    .navigate_blur = {THEME_BLUR_DIAMOND},
   },
   .regions = {
     .asset_shelf = {
