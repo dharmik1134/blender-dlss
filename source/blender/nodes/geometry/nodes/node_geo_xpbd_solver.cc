@@ -2925,7 +2925,8 @@ class XpbdSolverStep {
 
   float compute_contact_friction(const float point_friction, const float collider_friction) const
   {
-    return math::sqrt(point_friction * collider_friction);
+    /* Attributes and linked sockets are not limited to positive values. */
+    return math::sqrt(std::max(point_friction, 0.0f) * std::max(collider_friction, 0.0f));
   }
 
   float get_max_search_distance(const float delta_time)
