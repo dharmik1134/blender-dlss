@@ -359,12 +359,9 @@ void BKE_curveprofile_selected_handle_set(CurveProfile *profile, int type_1, int
       point->h2 = type_2;
 
       if (type_1 == HD_ALIGN && type_2 == HD_ALIGN) {
-        /* Keep the active handle in place and align the other one to it. With no active handle,
-         * keep the only selected handle in place, otherwise keep `h2` in place (such as in the
-         * instance that both handles are selected and not active, or just the point is selected
-         * and/or active).
-         * Note: the profile's point order is read bottom-right to top-left, so
-         * `h2` is usually the left-hand handle on screen. */
+        /* Keep the active (or only selected) handle in place and align the other one to it,
+         * otherwise keep `h2`.
+         * Note: points run bottom-right to top-left, so `h2` is usually the left-hand handle. */
         const bool keep_h1 = (point->flag & PROF_H1_ACTIVE) ||
                              ((point->flag & PROF_H1_SELECT) &&
                               !(point->flag & (PROF_H2_SELECT | PROF_H2_ACTIVE)));
