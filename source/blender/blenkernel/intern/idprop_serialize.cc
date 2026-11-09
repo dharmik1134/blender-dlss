@@ -700,7 +700,10 @@ class IDPGroupSerializer : public IDPropertySerializer {
       if (subproperty == nullptr) {
         continue;
       }
-      IDP_AddToGroup(result.get(), subproperty);
+      if (!IDP_AddToGroup(result.get(), subproperty)) {
+        /* Duplicate name: the group did not take ownership. */
+        IDP_FreeProperty(subproperty);
+      }
     }
 
     return result;
