@@ -2283,7 +2283,8 @@ void block_end_ex(const bContext *C,
 
   block->endblock = true;
   if (!postpone_callbacks) {
-    /* Post layout callbacks are stored in region data, skip blocks created witouth a region (like the `F3` search menu).  */
+    /* Post layout callbacks are stored in region data, skip blocks created without a region (like
+     * the `F3` search menu).  */
     if (region) {
       block_post_layout_callbacks_exec(C, region, block);
     }
