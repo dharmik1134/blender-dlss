@@ -292,8 +292,11 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus collection_new_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  const bool nested = (event->modifier == KM_SHIFT);
-  RNA_boolean_set(op->ptr, "nested", nested);
+  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "nested");
+  if (prop && !RNA_property_is_set(op->ptr, prop)) {
+    const bool nested = (event->modifier == KM_SHIFT);
+    RNA_boolean_set(op->ptr, "nested", nested);
+  }
   return collection_new_exec(C, op);
 }
 
