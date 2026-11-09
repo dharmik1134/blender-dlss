@@ -291,9 +291,6 @@ def _get_custom_properties(container: bpy.types.AssetMetaData |
                 is_group = True
                 # Recursively gather custom properties.
                 group_items = _get_custom_properties(item_value)
-                if not group_items:
-                    # Empty groups are not serialized.
-                    continue
                 # Just a sanity check that the recursive logic works.
                 assert isinstance(group_items, list)
                 assert group_items, "empty groups should not be serialized"
