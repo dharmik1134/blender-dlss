@@ -96,6 +96,7 @@ class CustomPropertiesTest(unittest.TestCase):
                                                      value='')],
                                          )],
                              ),
+                        Prop(name='panels', type=Types.IDP_GROUP, value=[]),
                         Prop(name='outputs',
                              type=Types.IDP_GROUP,
                              value=[Prop(name='Geometry',
