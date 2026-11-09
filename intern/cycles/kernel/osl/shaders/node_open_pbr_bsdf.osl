@@ -11,6 +11,8 @@
 #define VDF_T closure color
 #define EDF_T closure color
 
+/* A small cutoff number. Same as in `kernel/constants.h`. */
+#define EPS 1e-5
 #define CLOSURE_WEIGHT_CUTOFF 1e-5
 
 struct ThinFilm {
@@ -114,7 +116,7 @@ vector2 openpbr_specular_roughness(float roughness, float anisotropy, Coat coat)
 /* Diffuse. OpenPBR Surface Specification v1.1, Section 3.2.2. */
 BSDF_T openpbr_diffuse(color weighted_base_color, float roughness, normal N)
 {
-  if (roughness > CLOSURE_WEIGHT_CUTOFF) {
+  if (roughness > EPS) {
     return oren_nayar_diffuse_bsdf(N, weighted_base_color, roughness);
   }
   return weighted_base_color * diffuse(N);
@@ -346,17 +348,17 @@ shader node_open_pbr_spec_bsdf(float BaseWeight = 1.0,
   specular.tint = saturate(SpecularColor);
   specular.roughness = saturate(SpecularRoughness);
   specular.anisotropy = saturate(SpecularRoughnessAnisotropy);
-  specular.ior = max(SpecularIOR, 0.0);
+  specular.ior = max(SpecularIOR, EPS);
   /* Transmission. */
   Transmission transmission;
   transmission.weight = saturate(TransmissionWeight);
   /* To avoid numerical problems when a color channel is 0 we clamp it to a minimum of 1e-5 */
-  transmission.tint = clamp(TransmissionColor, color(1e-5), color(1.0));
+  transmission.tint = clamp(TransmissionColor, color(EPS), color(1.0));
   transmission.depth = max(TransmissionDepth, 0.0);
   transmission.scatter = saturate(TransmissionScatter);
   transmission.anisotropy = clamp(TransmissionScatterAnisotropy, -1.0, 1.0);
   transmission.dispersion_scale = saturate(TransmissionDispersionScale);
-  transmission.dispersion_abbe_number = max(TransmissionDispersionAbbeNumber, 0.0);
+  transmission.dispersion_abbe_number = max(TransmissionDispersionAbbeNumber, EPS);
   /* Subsurface. */
   Subsurface sss;
   sss.weight = saturate(SubsurfaceWeight);
@@ -369,7 +371,7 @@ shader node_open_pbr_spec_bsdf(float BaseWeight = 1.0,
   coat.tint = saturate(CoatColor);
   coat.roughness = saturate(CoatRoughness);
   coat.anisotropy = saturate(CoatRoughnessAnisotropy);
-  coat.ior = max(CoatIOR, 0.0);
+  coat.ior = max(CoatIOR, EPS);
   coat.darkening = saturate(CoatDarkening);
   /* Fuzz. */
   float fuzz_weight = saturate(FuzzWeight);

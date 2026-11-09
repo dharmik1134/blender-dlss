@@ -133,6 +133,8 @@ void node_bsdf_open_pbr(const float float_weight,                             //
                         ShadingData &sd,
                         Closure &result)
 {
+  /* A small cutoff number to prevent numerical issues. */
+  constexpr float CLOSURE_EPS = 1e-5f;
   /* Clamp parameters. OpenPBR Surface Specification, Section 5. */
   /* Base. */
   base_weight = saturate(base_weight);
@@ -144,7 +146,7 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   Specular specular;
   specular.tint = saturate(specular_color.rgb);
   specular.roughness = saturate(specular_roughness);
-  specular.ior = max(specular_ior, 0.0f);
+  specular.ior = max(specular_ior, CLOSURE_EPS);
   specular.weight = max(specular_weight, 0.0f);
   /* Not used by EEVEE */
   /* specular.anisotropy = saturate(specular_roughness_anisotropy); */
@@ -152,14 +154,15 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   /* Transmission. */
   Transmission transmission;
   /* To avoid numerical problems when a color channel is 0 we clamp it to a minimum of 1e-5 */
-  transmission.tint = clamp(transmission_color.rgb, float3(1e-5f), float3(1.0f));
+  transmission.tint = clamp(transmission_color.rgb, float3(CLOSURE_EPS), float3(1.0f));
   transmission.weight = saturate(transmission_weight);
   /* Not used by EEVEE
    * transmission.depth = max(transmission_depth, 0.0f);
    * transmission.scatter = saturate(transmission_scatter);
    * transmission.anisotropy = clamp(transmission_scatter_anisotropy, -1.0f, 1.0f);
    * transmission.dispersion_scale = saturate(transmission_dispersion_scale);
-   * transmission.dispersion_abbe_number = max(transmission_dispersion_abbe_number, 0.0f); */
+   * transmission.dispersion_abbe_number = max(transmission_dispersion_abbe_number, CLOSURE_EPS);
+   */
 
   /* Subsurface. */
   Subsurface subsurface;
@@ -175,7 +178,7 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   coat.tint = saturate(coat_color.rgb);
   coat.roughness = saturate(coat_roughness);
   coat.N = normalize_fallback(geometry_coat_normal, sd.N);
-  coat.ior = max(coat_ior, 0.0f);
+  coat.ior = max(coat_ior, CLOSURE_EPS);
   coat.weight = saturate(coat_weight);
   /* Not used by EEVEE.
    * coat.anisotropy = saturate(coat_roughness_anisotropy);

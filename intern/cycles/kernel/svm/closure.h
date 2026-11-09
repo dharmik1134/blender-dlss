@@ -282,7 +282,7 @@ ccl_device_inline float openpbr_specular_ior(const ccl_global SVMNodeOpenPBRBsdf
                                              const float coat_ior,
                                              const bool backfacing)
 {
-  float specular_ior = stack_load(stack, data.specular_ior);
+  float specular_ior = max(stack_load(stack, data.specular_ior), CLOSURE_EPS);
   /* We need to figure out what we should do with the coat_ior and specular_ior
    * when coming from the inside of the object. */
   if (coat_weight > CLOSURE_WEIGHT_CUTOFF) {
@@ -348,7 +348,7 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
   if (coat_weight > CLOSURE_WEIGHT_CUTOFF) {
     Coat coat;
     coat.tint = saturate(stack_load(stack, data.coat_color));
-    coat.ior = stack_load(stack, data.coat_ior);
+    coat.ior = max(stack_load(stack, data.coat_ior), CLOSURE_EPS);
     /* FIXME(OpenPBR): simply invert ior is incorrect, probably should do the same as thin film?
      * Didn't find in the spec how to address backface. Principled BSDF uses original coat IOR
      * without modification. */
@@ -570,8 +570,8 @@ ccl_device
               const float dispersion_scale = saturatef(
                   stack_load(stack, data.transmission_dispersion_scale));
               const float abbe_number = fmaxf(
-                  stack_load(stack, data.transmission_dispersion_abbe_number), 0.0f);
-              const float inv_abbe = safe_divide(dispersion_scale, abbe_number);
+                  stack_load(stack, data.transmission_dispersion_abbe_number), CLOSURE_EPS);
+              const float inv_abbe = dispersion_scale / abbe_number;
               bsdf->ior = backfacing ? 1.0f / ior : ior;
               bsdf->ior = bsdf_glass_ior(sd, bsdf->ior, inv_abbe);
 
@@ -732,7 +732,7 @@ ccl_device
 
       const float coat_weight = saturatef(stack_load(stack, data.coat_weight));
       const float coat_roughness = saturatef(stack_load(stack, data.coat_roughness));
-      float coat_ior = stack_load(stack, data.coat_ior);
+      float coat_ior = max(stack_load(stack, data.coat_ior), CLOSURE_EPS);
       const bool thin_wall = stack_load(stack, data.geometry_thin_walled);
       const bool backfacing = (sd->runtime_flag & SR_BACKFACING) && !thin_wall;
       /* FIXME(OpenPBR): simply invert ior is incorrect, probably should do the same as thin film?
@@ -835,8 +835,8 @@ ccl_device
               const float dispersion_scale = saturatef(
                   stack_load(stack, data.transmission_dispersion_scale));
               const float abbe_number = fmaxf(
-                  stack_load(stack, data.transmission_dispersion_abbe_number), 0.0f);
-              const float inv_abbe = safe_divide(dispersion_scale, abbe_number);
+                  stack_load(stack, data.transmission_dispersion_abbe_number), CLOSURE_EPS);
+              const float inv_abbe = dispersion_scale / abbe_number;
               bsdf->ior = bsdf_glass_ior(sd, modulated_specular_ior, inv_abbe);
               bsdf->T = geometry_tangent;
               bsdf->alpha_x = specular_alpha.x;
