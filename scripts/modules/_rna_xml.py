@@ -19,7 +19,7 @@ def build_property_typemap(skip_classes, skip_typemap):
         if attr.startswith("_"):
             continue
         cls = getattr(bpy.types, attr)
-        if issubclass(cls, skip_classes):
+        if not isinstance(cls, type) or issubclass(cls, skip_classes):
             continue
         bl_rna = getattr(cls, "bl_rna", None)
         # Needed to skip classes added to the modules `__dict__`.
