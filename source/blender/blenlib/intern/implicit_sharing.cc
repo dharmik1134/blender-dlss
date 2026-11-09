@@ -27,8 +27,18 @@ class MEMFreeImplicitSharing : public ImplicitSharingInfo {
  private:
   void delete_self_with_data() override
   {
-    MEM_delete_void(data);
+    if (data != nullptr) {
+      MEM_delete_void(data);
+    }
     MEM_delete(this);
+  }
+
+  void delete_data_only() override
+  {
+    /* Free the data when there are only weak users left, since they may keep the sharing info
+     * alive much longer. */
+    MEM_delete_void(data);
+    data = nullptr;
   }
 };
 
