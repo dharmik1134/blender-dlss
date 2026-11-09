@@ -18,6 +18,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_threads.hh"
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
@@ -6561,6 +6562,12 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
                                                      wmOperator * /*op*/,
                                                      const wmEvent *event)
 {
+  /* This function touches a lot of things that only the main thread should touch.
+   * For example cfra and the animation timer.
+   * If this is not called by the main thread we will run into a lot of race conditions.
+   */
+  BLI_assert(BLI_thread_is_main());
+
   bScreen *screen = CTX_wm_screen(C);
   wmTimer *wt = screen->animtimer;
 
