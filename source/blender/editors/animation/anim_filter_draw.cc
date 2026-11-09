@@ -468,6 +468,9 @@ void ChannelItem::build_row(ui::Layout &layout)
       }
       case DataChannelType::GREASE_PENCIL:
         break;
+      case DataChannelType::SHAPE_KEY:
+        /* TODO */
+        break;
     }
   }
 
@@ -516,6 +519,10 @@ void ChannelItem::build_row(ui::Layout &layout)
       }
 
       case DataChannelType::GREASE_PENCIL:
+        break;
+
+      case DataChannelType::SHAPE_KEY:
+        /* TODO */
         break;
     }
   }

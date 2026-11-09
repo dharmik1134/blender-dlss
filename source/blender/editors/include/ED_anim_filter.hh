@@ -927,6 +927,8 @@ struct CollectionFilters {
   bool text_matches_filter(StringRefNull text) const;
   bool is_data_channel_allowed(DataChannelType channel_type) const;
 
+  bool only_shape_key_value_fcurves = false;
+
   bool operator==(const CollectionFilters &) const = default;
   bool operator!=(const CollectionFilters &) const = default;
 };

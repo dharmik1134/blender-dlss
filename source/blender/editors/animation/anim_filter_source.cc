@@ -190,6 +190,19 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
                  fcu->rna_path_parsed().slice(0, 3)});
     }
 
+    if (arena.filters.only_shape_key_value_fcurves) {
+      /* Only let through fcurves that are for the `value` property of shape keys. */
+      const ParsedRNAPathRef &fcu_data_path = fcu->rna_path_parsed();
+      const int size = fcu_data_path.size();
+      if (size < 3 ||
+          fcu_data_path[size - 1] != rna_path::Item(rna_path::Member{UString("value")}) ||
+          !std::holds_alternative<rna_path::LookupKey>(fcu_data_path[size - 2]) ||
+          fcu_data_path[size - 3] != rna_path::Item(rna_path::Member{UString("key_blocks")}))
+      {
+        skip_fcurve = true;
+      }
+    }
+
     if (!skip_fcurve) {
       PointerRNA fcurve_ptr = RNA_pointer_create_with_parent(channelbag_ptr, RNA_FCurve, fcu);
       FCurveChannel *channel = arena.allocate_data_channel<FCurveChannel>(
@@ -776,16 +789,23 @@ static void collect_object_shape_key_channels(Main &bmain,
   PRF_scope_with_name("ed::animfilter::collect_object_shape_key_channels",
                       ProfileCategory::Editor);
 
-  // TODO: handle animation f-curves.
-  // animrig::Action *action = nullptr;
-  // if (key.adt) {
-  //   action = &key.adt->action->wrap();
-  // }
+  /* We collect data channels in two passes:
+   *
+   * 1. Create `value` f-curve channels for any animated shape keys.
+   * 2. Create shape key channels for any shape keys that aren't animated.
+   *
+   * The latter are basically "sentinels" to ensure that shape keys are represented
+   * even when not animated. But when animated we want to use the standard animation
+   * data code paths, hence the first pass. */
+
+  bool only_shape_key_value_fcurves_old = arena.filters.only_shape_key_value_fcurves;
+  arena.filters.only_shape_key_value_fcurves = true;
+
+  ChannelSourcingContext ctx(arena);
+  collect_channels_for_id(&key.id, ctx);
 
   ChannelTagStack tags;
   assert_tag_count(tags);
-
-  ChannelSourcingContext ctx(arena);
 
   /* Object tag. */
   PointerRNA object_ptr = RNA_id_pointer_create(&object.id);
@@ -837,6 +857,8 @@ static void collect_object_shape_key_channels(Main &bmain,
   tags.pop();
   BLI_assert(tags.is_empty());
   BLI_assert(rna_path_items.is_empty());
+
+  arena.filters.only_shape_key_value_fcurves = only_shape_key_value_fcurves_old;
 }
 
 void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
