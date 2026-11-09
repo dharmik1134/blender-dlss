@@ -2299,7 +2299,7 @@ void apply_brush_texture(const PaintMode paint_mode,
       /* Similar to fixed mode, but projects from brush angle
        * rather than view direction. */
 
-      mul_m4_v3(cache.brush_local_mat.ptr(), symm_point);
+      mul_m4_v3(cache.texture_mat.ptr(), symm_point);
 
       float x = symm_point[0];
       float y = symm_point[1];
@@ -2661,24 +2661,13 @@ float3 calc_motion_normal_from_angle(const ViewContext &vc,
   return motion_normal_local;
 }
 
-void calc_brush_local_mat(const float3 &tip_normal,
-                          const float3 &motion_normal_local,
-                          const float3 &tip_location,
-                          const float radius,
-                          float local_mat[4][4],
-                          float local_mat_inv[4][4])
+float4x4 calc_brush_local_matrix(const float3 &tip_normal,
+                                 const float3 &motion_normal_local,
+                                 const float3 &tip_location,
+                                 const float radius,
+                                 const float tip_scale_x,
+                                 const bool flip_z)
 {
-  float tmat[4][4];
-  float mat[4][4];
-  float scale[4][4];
-  float v[3];
-
-  /* Initialize last column of matrix. */
-  mat[0][3] = 0.0f;
-  mat[1][3] = 0.0f;
-  mat[2][3] = 0.0f;
-  mat[3][3] = 1.0f;
-
   /* Calculate the movement direction for the local matrix.
    * Note that there is a deliberate prioritization here: Our calculations are
    * designed such that the _motion vector_ gets projected into the tangent space;
@@ -2687,24 +2676,36 @@ void calc_brush_local_mat(const float3 &tip_normal,
    * apparent to the user).
    * The Y-axis of the brush-local frame has to lie in the intersection of the tangent plane
    * and the motion plane. */
-  cross_v3_v3v3(v, tip_normal, motion_normal_local);
-  normalize_v3_v3(mat[1], v);
-  /* Get other axes. */
-  cross_v3_v3v3(mat[0], mat[1], tip_normal);
-  copy_v3_v3(mat[2], tip_normal);
+  const float3 z = tip_normal;
+  const float3 y = math::normalize(math::cross(z, motion_normal_local));
+  const float3 x = math::normalize(math::cross(y, z));
 
-  /* Set location. */
-  copy_v3_v3(mat[3], tip_location);
+  const float3 inv_x = math::safe_divide(x, radius);
+  const float3 inv_y = math::safe_divide(y, (radius * tip_scale_x));
+  const float3 inv_z = math::safe_divide(z, (radius * (flip_z ? -1.0f : 1.0f)));
 
-  /* Scale by brush radius. */
-  normalize_m4(mat);
-  scale_m4_fl(scale, radius);
-  mul_m4_m4m4(tmat, mat, scale);
+  const float4x4 rot_scale = float4x4(math::transpose(float3x3(inv_x, inv_y, inv_z)));
+  return math::translate(rot_scale, -tip_location);
+}
 
-  /* Return tmat as is (for converting from local area coords to model-space coords). */
-  copy_m4_m4(local_mat_inv, tmat);
-  /* Return inverse (for converting from model-space coords to local area coords). */
-  invert_m4_m4(local_mat, tmat);
+float4x4 calc_brush_local_matrix(const StrokeCache &cache,
+                                 const Brush &brush,
+                                 const std::optional<float3> &plane_normal,
+                                 const std::optional<float3> &plane_center,
+                                 const bool flip_z)
+{
+  const float3 tip_normal = plane_normal.value_or(eBrushFalloffShape(brush.falloff_shape) ==
+                                                          PAINT_FALLOFF_SHAPE_SPHERE ?
+                                                      cache.sculpt_normal_symm :
+                                                      cache.view_normal_symm);
+  const float3 tip_location = plane_center.value_or(cache.location_symm);
+
+  return calc_brush_local_matrix(tip_normal,
+                                 cache.tip_motion_normal_symm,
+                                 tip_location,
+                                 cache.radius,
+                                 brush.tip_scale_x,
+                                 flip_z);
 }
 
 float3 tilt_apply_to_normal(const Object &object,
@@ -2740,7 +2741,7 @@ float3 tilt_effective_normal_get(const SculptSession &ss, const Brush &brush)
   return tilt_apply_to_normal(ss.cache->sculpt_normal_symm, *ss.cache, brush.tilt_strength_factor);
 }
 
-static void update_brush_local_mat(const Sculpt &sd, Object &ob)
+static void update_brush_texture_matrix(const Sculpt &sd, Object &ob)
 {
   PRF_scope(ProfileCategory::Editor);
   StrokeCache *cache = ob.runtime->sculpt_session->cache;
@@ -2754,13 +2755,8 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
                                   cache->view_normal_symm;
     const float3 motion_normal = calc_motion_normal_from_angle(
         *cache->vc, cache->location_symm, mask_tex->rot + sd.paint.runtime->brush_rotation);
-    float4x4 unused;
-    calc_brush_local_mat(tip_normal,
-                         motion_normal,
-                         cache->location_symm,
-                         cache->radius,
-                         cache->brush_local_mat.ptr(),
-                         unused.ptr());
+    cache->texture_mat = calc_brush_local_matrix(
+        tip_normal, motion_normal, cache->location_symm, cache->radius);
   }
 }
 
@@ -3165,21 +3161,9 @@ static brushes::CursorSampleResult calc_brush_node_mask(const Depsgraph &depsgra
       tip_normal = ss.cache->view_normal_symm;
     }
 
-    if (math::is_zero(ss.cache->grab_delta_symm)) {
-      /* The brush local matrix is degenerate: return an empty index mask. */
-      return {IndexMask(), std::nullopt, std::nullopt};
-    }
-
     tip_normal = tilt_apply_to_normal(tip_normal, *ss.cache, brush.tilt_strength_factor);
 
-    float4x4 brush_local_mat;
-    float4x4 brush_local_mat_inv;
-    calc_brush_local_mat(tip_normal,
-                         ss.cache->tip_motion_normal_symm,
-                         ss.cache->location_symm,
-                         ss.cache->radius,
-                         brush_local_mat.ptr(),
-                         brush_local_mat_inv.ptr());
+    const float4x4 brush_local_mat = calc_brush_local_matrix(*ss.cache, brush, tip_normal);
 
     std::optional<float3> plane_normal = brush.falloff_shape == PAINT_FALLOFF_SHAPE_SPHERE ?
                                              std::optional{tip_normal} :
@@ -3346,15 +3330,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
     update_sculpt_normal(depsgraph, sd, ob, cursor_sample_result);
   }
 
-  update_brush_local_mat(sd, ob);
-
-  /* Cube tipped brushes cannot run on the first brush step due to needing the screen delta to
-   * calculate tip alignment. */
-  if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt) &&
-      stroke_is_first_brush_step_of_symmetry_pass(*ss.cache))
-  {
-    return;
-  }
+  update_brush_texture_matrix(sd, ob);
 
   if (brush.deform_target == BRUSH_DEFORM_TARGET_CLOTH_SIM) {
     if (!ss.cache->cloth_sim) {
@@ -3942,19 +3918,13 @@ static bool need_delta_from_anchored_origin(const Brush &brush)
 }
 
 /* In these brushes the grab delta is calculated from the previous stroke location, which is used
- * to calculate to orientate the brush tip and deformation towards the stroke direction. */
+ * to calculate deformation towards the stroke direction. */
 static bool need_delta_for_tip_orientation(const Brush &brush)
 {
   if (brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_CLOTH) {
     return brush.cloth_deform_type != BRUSH_CLOTH_DEFORM_GRAB;
   }
-  return ELEM(brush.sculpt_brush_type,
-              SCULPT_BRUSH_TYPE_CLAY_STRIPS,
-              SCULPT_BRUSH_TYPE_PINCH,
-              SCULPT_BRUSH_TYPE_MULTIPLANE_SCRAPE,
-              SCULPT_BRUSH_TYPE_CLAY_THUMB,
-              SCULPT_BRUSH_TYPE_NUDGE,
-              SCULPT_BRUSH_TYPE_SNAKE_HOOK);
+  return ELEM(brush.sculpt_brush_type, SCULPT_BRUSH_TYPE_NUDGE, SCULPT_BRUSH_TYPE_SNAKE_HOOK);
 }
 
 static void brush_delta_update(const Depsgraph &depsgraph,
@@ -3978,17 +3948,12 @@ static void brush_delta_update(const Depsgraph &depsgraph,
             SCULPT_BRUSH_TYPE_ELASTIC_DEFORM,
             SCULPT_BRUSH_TYPE_CLOTH,
             SCULPT_BRUSH_TYPE_NUDGE,
-            SCULPT_BRUSH_TYPE_CLAY_STRIPS,
-            SCULPT_BRUSH_TYPE_PLANE,
-            SCULPT_BRUSH_TYPE_PINCH,
-            SCULPT_BRUSH_TYPE_MULTIPLANE_SCRAPE,
-            SCULPT_BRUSH_TYPE_CLAY_THUMB,
             SCULPT_BRUSH_TYPE_SNAKE_HOOK,
             SCULPT_BRUSH_TYPE_POSE,
             SCULPT_BRUSH_TYPE_BOUNDARY,
             SCULPT_BRUSH_TYPE_SMEAR,
             SCULPT_BRUSH_TYPE_THUMB) &&
-      !brush_uses_topology_rake(ss, brush) && !BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt))
+      !brush_uses_topology_rake(ss, brush))
   {
     return;
   }
@@ -6295,33 +6260,6 @@ void ensure_cache(Object &object)
 }
 
 }  // namespace islands
-
-float4x4 cube_tip_init(const Object &ob, const Brush &brush)
-{
-  SculptSession &ss = *ob.runtime->sculpt_session;
-  float4x4 unused;
-  float4x4 mat;
-
-  calc_brush_local_mat(eBrushFalloffShape(brush.falloff_shape) == PAINT_FALLOFF_SHAPE_SPHERE ?
-                           ss.cache->sculpt_normal_symm :
-                           ss.cache->view_normal_symm,
-                       ss.cache->tip_motion_normal_symm,
-                       ss.cache->location_symm,
-                       ss.cache->radius,
-                       unused.ptr(),
-                       mat.ptr());
-  /* NOTE: we ignore the radius scaling done inside of calc_brush_local_mat to
-   * duplicate prior behavior.
-   *
-   * TODO: try disabling this and check that all edge cases work properly.
-   */
-  normalize_m4(mat.ptr());
-
-  const float4x4 scale = math::from_scale<float4x4>(float3(ss.cache->radius));
-  float4x4 tmat = mat * scale;
-  tmat.y_axis() *= brush.tip_scale_x;
-  return math::invert(tmat);
-}
 /** \} */
 
 MeshAttributeData::MeshAttributeData(const Mesh &mesh)

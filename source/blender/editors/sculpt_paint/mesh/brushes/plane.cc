@@ -419,10 +419,6 @@ void do_plane_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
-  if (math::is_zero(ss.cache->grab_delta_symm)) {
-    return;
-  }
-
   float3 normal = plane_normal;
   float3 center = plane_center;
 
@@ -433,16 +429,7 @@ void do_plane_brush(const Depsgraph &depsgraph,
   const float displace = ss.cache->radius * offset * (flip ? -1.0f : 1.0f);
   center += normal * ss.cache->scale * displace;
 
-  float4x4 mat;
-  float4x4 mat_inv;
-  calc_brush_local_mat(normal,
-                       ss.cache->tip_motion_normal_symm,
-                       center,
-                       ss.cache->radius,
-                       mat.ptr(),
-                       mat_inv.ptr());
-  mat_inv.y_axis() *= brush.tip_scale_x;
-  mat = math::invert(mat_inv);
+  const float4x4 mat = calc_brush_local_matrix(*ss.cache, brush, normal, center);
 
   float strength = ss.cache->bstrength;
   float height = brush.plane_height;
@@ -544,7 +531,7 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
   float3 plane_normal;
   calc_brush_plane(depsgraph, brush, ob, initial_node_mask, plane_normal, plane_center);
 
-  if (math::is_zero(ss.cache->grab_delta_symm) || math::is_zero(plane_normal)) {
+  if (math::is_zero(plane_normal)) {
     /* The brush local matrix is degenerate: return an empty index mask. */
     return {IndexMask(), plane_center, plane_normal};
   }
@@ -555,16 +542,8 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
                                 ss.cache->view_normal_symm :
                                 plane_normal;
 
-  float4x4 brush_local_mat;
-  float4x4 brush_local_mat_inv;
-  calc_brush_local_mat(tip_normal,
-                       ss.cache->tip_motion_normal_symm,
-                       plane_center,
-                       ss.cache->radius,
-                       brush_local_mat.ptr(),
-                       brush_local_mat_inv.ptr());
-  brush_local_mat_inv.y_axis() *= brush.tip_scale_x;
-  brush_local_mat = math::invert(brush_local_mat_inv);
+  const float4x4 brush_local_mat = calc_brush_local_matrix(
+      *ss.cache, brush, tip_normal, plane_center);
 
   /* Recompute the node mask using the center of the brush plane as the center.
    *

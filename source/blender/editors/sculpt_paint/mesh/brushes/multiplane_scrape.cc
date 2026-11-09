@@ -572,27 +572,16 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
     area_normal = sample_plane_normal(depsgraph, brush, object, node_mask).value_or(float3(0));
   }
 
-  /* Delay the first daub because grab delta is not setup. */
   if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
     ss.cache->multiplane_scrape_angle = 0.0f;
-    return;
-  }
-
-  if (is_zero_v3(ss.cache->grab_delta_symm)) {
-    return;
   }
 
   area_position += area_normal * ss.cache->scale * displace;
 
   /* Init brush local space matrix. */
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(area_normal, ss.cache->grab_delta_symm);
-  mat.y_axis() = math::cross(area_normal, mat.x_axis());
-  mat.z_axis() = area_normal;
-  mat.location() = ss.cache->location_symm;
-  /* NOTE: #math::normalize behaves differently for some reason. */
-  normalize_m4(mat.ptr());
-  mat = math::invert(mat);
+  const float4x4 mat = calc_brush_local_matrix(
+      area_normal, ss.cache->tip_motion_normal_symm, ss.cache->location_symm, 1.0f);
+  const float4x4 mat_inv = math::invert(mat);
 
   /* Update matrix for the cursor preview. */
   if (ss.cache->mirror_symmetry_pass == 0 && ss.cache->radial_symmetry_pass == 0) {
@@ -659,7 +648,6 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
   float3 plane_no;
   float3 plane_no_rot;
   const float3 y_axis(0.0f, 1.0f, 0.0f);
-  const float4x4 mat_inv = math::invert(mat);
 
   std::array<float4, 2> multiplane_scrape_planes;
 

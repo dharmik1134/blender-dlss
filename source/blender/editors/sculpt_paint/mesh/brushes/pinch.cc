@@ -244,29 +244,12 @@ void do_pinch_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
-  /* delay the first daub because grab delta is not setup */
-  if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
-    return;
-  }
-
-  if (math::is_zero(ss.cache->grab_delta_symm)) {
-    return;
-  }
-
-  const float3 plane_normal = ss.cache->sculpt_normal_symm;
-
-  /* Initialize `mat`. */
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(plane_normal, ss.cache->grab_delta_symm);
-  mat.y_axis() = math::cross(plane_normal, mat.x_axis());
-  mat.z_axis() = plane_normal;
-  mat.location() = ss.cache->location_symm;
-  mat = math::normalize(mat);
-
+  const float4x4 mat = math::invert(
+      calc_brush_local_matrix(*ss.cache, brush, ss.cache->sculpt_normal_symm));
   const std::array<float3, 2> stroke_xz{math::normalize(mat.x_axis()),
                                         math::normalize(mat.z_axis())};
 
-  const float4x4 local_mat = cube_tip_init(object, brush);
+  const float4x4 local_mat = calc_brush_local_matrix(*ss.cache, brush);
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {

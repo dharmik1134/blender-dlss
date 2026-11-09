@@ -160,10 +160,8 @@ void do_clay_thumb_brush(const Depsgraph &depsgraph,
     normal = sample_plane_normal(depsgraph, brush, object, node_mask).value_or(float3(0));
   }
 
-  /* Delay the first daub because grab delta is not setup. */
   if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
     ss.cache->clay_thumb_brush.front_angle = 0.0f;
-    return;
   }
 
   /* Simulate the clay accumulation by increasing the plane angle as more samples are added to the
@@ -174,26 +172,11 @@ void do_clay_thumb_brush(const Depsgraph &depsgraph,
         ss.cache->clay_thumb_brush.front_angle, 0.0f, 60.0f);
   }
 
-  if (math::is_zero(ss.cache->grab_delta_symm)) {
-    return;
-  }
-
-  /* Initialize brush local-space matrix. */
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(normal, ss.cache->grab_delta_symm);
-  mat.y_axis() = math::cross(normal, mat.x_axis());
-  mat.z_axis() = normal;
-  mat.location() = ss.cache->location_symm;
-  /* NOTE: #math::normalize behaves differently for some reason. */
-  normalize_m4(mat.ptr());
-
-  /* Scale brush local space matrix. */
-  float4x4 scale = math::from_scale<float4x4>(float3(ss.cache->radius));
-  const float4x4 tmat = mat * scale;
+  const float4x4 mat = math::invert(calc_brush_local_matrix(*ss.cache, brush, normal));
 
   float3 normal_tilt;
   rotate_v3_v3v3fl(
-      normal_tilt, plane_normal, tmat.x_axis(), DEG2RADF(-ss.cache->clay_thumb_brush.front_angle));
+      normal_tilt, plane_normal, mat.x_axis(), DEG2RADF(-ss.cache->clay_thumb_brush.front_angle));
 
   /* Tilted plane (front part of the brush). */
   float4 plane_tilt;

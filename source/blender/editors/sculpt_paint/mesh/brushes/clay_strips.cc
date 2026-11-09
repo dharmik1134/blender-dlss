@@ -293,18 +293,11 @@ void do_clay_strips_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const bool flip = (ss.cache->bstrength < 0.0f);
 
-  /* Note: This return has to happen *after* the call to calc_brush_plane for now, as
-   * the method is not idempotent and sets variables inside the stroke cache. */
-  if (math::is_zero(ss.cache->grab_delta_symm)) {
-    return;
-  }
-
   const float3 &tip_normal = eBrushFalloffShape(brush.falloff_shape) ==
                                      PAINT_FALLOFF_SHAPE_SPHERE ?
                                  plane_normal :
                                  ss.cache->view_normal_symm;
-  const float4x4 mat = clay_strips::calc_local_matrix(
-      brush, *ss.cache, tip_normal, plane_center, flip);
+  const float4x4 mat = calc_brush_local_matrix(*ss.cache, brush, tip_normal, plane_center, !flip);
 
   const float3 offset = plane_normal * ss.cache->bstrength * ss.cache->radius;
 
@@ -364,37 +357,6 @@ void do_clay_strips_brush(const Depsgraph &depsgraph,
 
 namespace clay_strips {
 
-float4x4 calc_local_matrix(const Brush &brush,
-                           const StrokeCache &cache,
-                           const float3 &tip_normal,
-                           const float3 &plane_center,
-                           const bool flip)
-{
-  /* TODO: the current calculations always behave as if Rake is enabled. Use similar logic to
-   * calc_brush_local_mat in sculpt.cc to fix the issue. */
-
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(tip_normal, cache.grab_delta_symm);
-  mat.y_axis() = math::cross(tip_normal, mat.x_axis());
-  mat.z_axis() = tip_normal;
-
-  /* Flip the z-axis so that the vertices below the plane have positive z-coordinates. When the
-   * brush is inverted, the affected z-coordinates are already positive. */
-  if (!flip) {
-    mat.z_axis() *= -1.0f;
-  }
-
-  mat.location() = plane_center;
-  mat = math::normalize(mat);
-
-  /* Scale brush local space matrix. */
-  const float4x4 scale = math::from_scale<float4x4>(float3(cache.radius));
-  float4x4 tmat = mat * scale;
-  tmat.y_axis() *= brush.tip_scale_x;
-  mat = math::invert(tmat);
-  return mat;
-}
-
 CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
                                   Object &object,
                                   const Brush &brush,
@@ -427,14 +389,15 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
   plane_normal = tilt_apply_to_normal(plane_normal, *ss.cache, brush.tilt_strength_factor);
   plane_center += plane_normal * ss.cache->scale * displace;
 
-  if (math::is_zero(ss.cache->grab_delta_symm) || math::is_zero(plane_normal)) {
+  if (math::is_zero(plane_normal)) {
     /* The brush local matrix is degenerate: return an empty index mask. */
     return {IndexMask(), plane_center, plane_normal};
   }
 
   switch (falloff_shape) {
     case PAINT_FALLOFF_SHAPE_SPHERE: {
-      const float4x4 mat = calc_local_matrix(brush, *ss.cache, plane_normal, plane_center, flip);
+      const float4x4 mat = calc_brush_local_matrix(
+          *ss.cache, brush, plane_normal, plane_center, !flip);
       const IndexMask plane_mask = bke::pbvh::search_nodes(
           pbvh, memory, [&](const bke::pbvh::Node &node) {
             if (node_fully_masked_or_hidden(node)) {
@@ -446,8 +409,8 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
     }
 
     case PAINT_FALLOFF_SHAPE_TUBE: {
-      const float4x4 mat = calc_local_matrix(
-          brush, *ss.cache, ss.cache->view_normal_symm, plane_center, flip);
+      const float4x4 mat = calc_brush_local_matrix(
+          *ss.cache, brush, ss.cache->view_normal_symm, plane_center, !flip);
       const IndexMask plane_mask = bke::pbvh::search_nodes(
           pbvh, memory, [&](const bke::pbvh::Node &node) {
             if (node_fully_masked_or_hidden(node)) {

@@ -50,7 +50,7 @@ static float3x3 calc_vertex_displacement_matrix(const StrokeCache &cache, const 
     scale.xy() *= -1.0f;
   }
 
-  const float3x3 brush_local_mat_inv = float3x3(math::invert(cache.brush_local_mat));
+  const float3x3 texture_local_mat_inv = float3x3(math::invert(cache.texture_mat));
 
   const float3x3 rotation = cache.radial_symmetry_pass ? float3x3(cache.symm_rot_mat) :
                                                          float3x3::identity();
@@ -59,7 +59,7 @@ static float3x3 calc_vertex_displacement_matrix(const StrokeCache &cache, const 
                            (cache.mirror_symmetry_pass & PAINT_SYMM_Y) ? -1.0f : 1.0f,
                            (cache.mirror_symmetry_pass & PAINT_SYMM_Z) ? -1.0f : 1.0f);
 
-  return math::from_scale<float3x3>(mirror_sign) * rotation * brush_local_mat_inv *
+  return math::from_scale<float3x3>(mirror_sign) * rotation * texture_local_mat_inv *
          math::from_scale<float3x3>(scale);
 }
 

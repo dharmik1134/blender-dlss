@@ -315,11 +315,11 @@ struct StrokeCache {
   float3 sculpt_normal_symm = float3(0);
 
   /**
-   * Used for area texture mode, local_mat gets calculated by
-   * calc_brush_local_mat() and used in sculpt_apply_texture().
+   * Used for area texture mode, calculated by #update_brush_texture_matrix
+   * and used in #sculpt_apply_texture.
    * Transforms from model-space coords to local area coords.
    */
-  float4x4 brush_local_mat = float4x4::zero();
+  float4x4 texture_mat = float4x4::zero();
 
   /* used to shift the plane around when doing tiled strokes */
   float3 plane_offset = float3(0);
@@ -625,20 +625,26 @@ void fake_neighbors_free(Object &ob);
  * \{ */
 
 /**
- * Calculates the local matrix of the brush and its inverse, which are used to transform points
- * from object-space to brush-space and vice versa respectively.
+ * Calculates the local matrix of the brush, which transforms points from object-space to
+ * brush-space.
  *
  * \param tip_normal: Tip normal is the sculpt normal under spherical falloff, but when under
  * projected falloff, it is the view normal.
  * \param motion_normal_local: Normal direction of the brush motion. Calculate with
  * calc_motion_normal_from_angle.
  */
-void calc_brush_local_mat(const float3 &tip_normal,
-                          const float3 &motion_normal_local,
-                          const float3 &tip_location,
-                          const float radius,
-                          float local_mat[4][4],
-                          float local_mat_inv[4][4]);
+float4x4 calc_brush_local_matrix(const float3 &tip_normal,
+                                 const float3 &motion_normal_local,
+                                 const float3 &tip_location,
+                                 float radius,
+                                 float tip_scale_x = 1.0f,
+                                 bool flip_z = false);
+
+float4x4 calc_brush_local_matrix(const StrokeCache &cache,
+                                 const Brush &brush,
+                                 const std::optional<float3> &plane_normal = std::nullopt,
+                                 const std::optional<float3> &plane_center = std::nullopt,
+                                 bool flip_z = false);
 
 /**
  * Converts a screen-space angle into an object-space motion normal.
@@ -784,7 +790,6 @@ IndexMask gather_nodes(const bke::pbvh::Tree &pbvh,
 
 const float *brush_frontface_normal_from_falloff_shape(const SculptSession &ss,
                                                        char falloff_shape);
-float4x4 cube_tip_init(const Object &ob, const Brush &brush);
 
 /** Sample the brush's texture value. */
 void apply_brush_texture(PaintMode paint_mode,

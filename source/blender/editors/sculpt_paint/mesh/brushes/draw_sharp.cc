@@ -198,11 +198,12 @@ static void offset_positions(const Depsgraph &depsgraph,
                              const float3 &offset,
                              const IndexMask &node_mask)
 {
+  const SculptSession &ss = *object.runtime->sculpt_session;
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
-  const float4x4 mat = cube_tip_init(object, brush);
+  const float4x4 mat = calc_brush_local_matrix(*ss.cache, brush);
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh: {
       const Mesh &mesh = *id_cast<Mesh *>(object.data);
