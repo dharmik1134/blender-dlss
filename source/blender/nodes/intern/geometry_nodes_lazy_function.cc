@@ -3690,16 +3690,17 @@ struct GeometryNodesLazyFunctionBuilder {
     }
     const bNodeSocket *output_bsocket = bnode.output_sockets()[0];
 
-    /* The menu input is used by the value output and by all the boolean outputs. */
-    Vector<lf::OutputSocket *> output_usages;
+    /* The menu input is used when any of the outputs is used. The other value inputs are used only
+     * if the value output is used (regardless of whether the boolean outputs are used). */
+    Vector<lf::OutputSocket *> all_output_usages;
     for (const bNodeSocket *output_socket : bnode.output_sockets()) {
       if (lf::OutputSocket *lf_usage = graph_params.usage_by_bsocket.lookup_default(output_socket,
                                                                                     nullptr))
       {
-        output_usages.append_non_duplicates(lf_usage);
+        all_output_usages.append_non_duplicates(lf_usage);
       }
     }
-    if (lf::OutputSocket *menu_is_used_socket = this->or_socket_usages(output_usages,
+    if (lf::OutputSocket *menu_is_used_socket = this->or_socket_usages(all_output_usages,
                                                                        graph_params))
     {
       graph_params.usage_by_bsocket.add(switch_input_bsocket, menu_is_used_socket);
