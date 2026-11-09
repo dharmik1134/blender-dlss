@@ -41,11 +41,7 @@ struct ImageCacheKey {
   /** Multilayer. */
   int multi_index = IMA_NO_INDEX;
 
-  friend bool operator==(const ImageCacheKey &a, const ImageCacheKey &b)
-  {
-    return a.udim_type == b.udim_type && a.frame == b.frame && a.tile_number == b.tile_number &&
-           a.view == b.view && a.multi_index == b.multi_index;
-  }
+  friend bool operator==(const ImageCacheKey &a, const ImageCacheKey &b) = default;
 };
 
 /** Insert image buffer into image cache. */
