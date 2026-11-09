@@ -848,8 +848,6 @@ struct SafetyRect {
 };
 /* `interface.cc` */
 
-void but_build_mbut_drawstr(Button *current_button, double value);
-
 void fontscale(float *points, float aspect);
 
 /** Project button or block (but==nullptr) to pixels in region-space. */

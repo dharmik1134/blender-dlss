@@ -1204,7 +1204,7 @@ static bool but_update_from_old_block(Block *block,
     }
 
     but->flag = (but->flag & ~flag_copy) | (oldbut->flag & flag_copy);
-    if((oldbut->flag & BUT_DRAG_MULTI) && (oldbut->flag & BUT_DRIVEN)) {
+    if ((oldbut->flag & BUT_DRAG_MULTI) && (oldbut->flag & BUT_DRIVEN)) {
       but->drawstr = oldbut->drawstr;
     }
   }
@@ -4217,16 +4217,6 @@ static void but_build_drawstr_int(Button *but, int value)
   }
   else if (ELEM(subtype, PROP_PIXEL, PROP_PIXEL_DIAMETER)) {
     but->drawstr += " px";
-  }
-}
-
-void but_build_mbut_drawstr(Button *current_button, double value)
-{
-  if (button_is_float(current_button)) {
-    but_build_drawstr_float(current_button, value);
-  }
-  else {
-    but_build_drawstr_int(current_button, int(value));
   }
 }
 

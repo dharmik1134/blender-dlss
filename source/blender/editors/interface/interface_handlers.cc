@@ -1446,7 +1446,7 @@ static void apply_but_NUM(bContext *C, Button *but, HandleButtonData *data)
 
   button_update_edited(but);
   // if (!button_anim_check_if_driven(but)) {
-    // apply_but_func(C, but);
+  // apply_but_func(C, but);
   // }
 
   apply_but_func(C, but);
@@ -1714,13 +1714,6 @@ static void multibut_states_apply(bContext *C, HandleButtonData *data, Block *bl
       /* Clamp based on soft limits, see #40154. */
       CLAMP(but.active->value, double(but.softmin), double(but.softmax));
     }
-
-    // but_build_mbut_drawstr(&but, but.active->value);
-
-    // button_update_edited(&but);
-    // apply_but_func(C, &but);
-
-    // ED_region_tag_redraw(data->region);
 
     button_execute_end(C, region, &but, active_back);
   }
