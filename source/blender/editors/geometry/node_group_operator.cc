@@ -2044,11 +2044,10 @@ static void add_node_group_operator_button(const bContext *C,
       asset::draw_asset_menu_item(asset, layout, [&](ui::Layout &sub, BIFIconID asset_icon) {
         sub.op(ot, std::nullopt, asset_icon, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
       });
+      return;
     }
   }
-  else {
-    layout.op(ot, std::nullopt, ICON_NONE, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
-  }
+  layout.op(ot, std::nullopt, ICON_NONE, wm::OpCallContext::InvokeRegionWin, UI_ITEM_NONE);
 }
 
 static void catalog_assets_draw(const bContext *C, Menu *menu)
