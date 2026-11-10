@@ -33,7 +33,7 @@ namespace blender {
 
 namespace bke {
 
-/** The shape key whose block #edit_mesh_positions returns, or null when that is #Mesh::position. */
+/** The shape key whose block #edit_mesh_positions returns, or null when for #Mesh::position. */
 static const KeyBlock *edit_mesh_active_key_block(const Mesh &mesh)
 {
   const EditMesh *em = mesh.runtime->edit_mesh.get();
