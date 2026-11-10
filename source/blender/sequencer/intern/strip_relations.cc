@@ -109,9 +109,11 @@ bool evict_caches_if_full(Scene *scene)
     /* Only remove source images if there's more of them than final ones. */
     if (count_source != 0 && (!final_active || count_source > count_final)) {
       evicted_source = source_image_cache_evict(scene);
-      /* Only try to enforce the ratio when the final cache is active. */
-      if (evicted_source && final_active) {
-        const size_t items = divide_ceil_ul(count_source, std::max<size_t>(count_final, 1));
+      /* Only try to enforce the ratio when the final cache is active and has images. With an
+       * empty final cache (e.g. the render pipeline clears it after every frame) there is no
+       * ratio to keep, and dividing by one would evict the entire source cache at once. */
+      if (evicted_source && final_active && count_final != 0) {
+        const size_t items = divide_ceil_ul(count_source, count_final);
         /* Start at "1" to make sure we only try to evict more frames if the ratio is above 1:1. */
         for (size_t i = 1; i < items; i++) {
           if (!source_image_cache_evict(scene)) {
@@ -253,6 +255,15 @@ void relations_invalidate_compositor_users(const Main *bmain, const bNodeTree *n
       for (Strip *strip : lookup_strips_by_compositor_node_group(editing_get(&scene), node_tree)) {
         relations_invalidate_cache(&scene, strip);
       }
+    }
+  }
+}
+
+void relations_invalidate_generator_strips(Scene *scene)
+{
+  for (Strip *strip : query_all_strips_recursive(&editing_get(scene)->seqbase)) {
+    if (strip->is_effect() && !strip->is_effect_with_inputs()) {
+      source_image_cache_invalidate_strip(scene, strip);
     }
   }
 }
@@ -411,23 +422,6 @@ void relations_session_uid_generate(Strip *strip)
   strip->runtime->session_uid = BLI_session_uid_generate();
 }
 
-static bool get_uids_cb(Strip *strip, void *user_data)
-{
-  Set<SessionUID> &used_uids = *static_cast<Set<SessionUID> *>(user_data);
-  const SessionUID &session_uid = strip->runtime->session_uid;
-  if (!session_uid.is_generated()) {
-    printf("Sequence %s does not have UID generated.\n", strip->name);
-    return true;
-  }
-
-  if (used_uids.contains(session_uid)) {
-    printf("Sequence %s has duplicate UID generated.\n", strip->name);
-    return true;
-  }
-  used_uids.add(session_uid);
-  return true;
-}
-
 void relations_check_uids_unique_and_report(const Scene *scene)
 {
   if (scene->ed == nullptr) {
@@ -435,7 +429,20 @@ void relations_check_uids_unique_and_report(const Scene *scene)
   }
 
   Set<SessionUID> used_uids;
-  foreach_strip(&scene->ed->seqbase, get_uids_cb, &used_uids);
+  foreach_strip(&scene->ed->seqbase, [&](Strip *strip) {
+    const SessionUID &session_uid = strip->runtime->session_uid;
+    if (!session_uid.is_generated()) {
+      printf("Sequence %s does not have UID generated.\n", strip->name);
+      return true;
+    }
+
+    if (used_uids.contains(session_uid)) {
+      printf("Sequence %s has duplicate UID generated.\n", strip->name);
+      return true;
+    }
+    used_uids.add(session_uid);
+    return true;
+  });
 }
 
 bool exists_in_seqbase(const Strip *strip, const ListBaseT<Strip> *seqbase)
