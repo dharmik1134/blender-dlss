@@ -16,6 +16,7 @@
 
 #include "BLI_compiler_attrs.hh"
 #include "BLI_enum_flags.hh"
+#include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8_symbols.hh"
 #include "BLI_sys_types.hh" /* size_t */
@@ -746,18 +747,16 @@ void draw_widget_scroll(uiWidgetColors *wcol, const rcti *rect, const rcti *slid
  * field being clipped supports template variables!
  */
 float text_clip_middle_ex(const uiFontStyle *fstyle,
-                          char *str,
+                          MutableCStr str,
                           float okwidth,
                           float minwidth,
-                          size_t str_maxncpy,
                           char rpart_sep,
                           bool clip_right_if_tight = true,
                           bool shorten_template_variables = false);
 
 Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
                                              const char *str,
-                                             char *clipped_str_buf,
-                                             const size_t clipped_str_buf_maxncpy,
+                                             MutableCStr clipped_str_buf,
                                              const float max_line_width,
                                              const int max_lines);
 
@@ -1088,6 +1087,8 @@ void uiPupBlockOperator(bContext *C,
 void popup_block_close(bContext *C, wmWindow *win, Block *block);
 
 bool popup_block_name_exists(const bScreen *screen, StringRef name);
+
+bool popup_region_from_operator(const bScreen *screen, const ARegion *region);
 
 /* Blocks
  *
@@ -1812,12 +1813,11 @@ Button *uiDefIconBlockBut(Block *block,
                           std::optional<StringRef> tip);
 
 /**
- * \param arg: A pointer to string/name, use #button_func_search_set() below to make this work.
+ * \param arg: The string/name buffer, use #button_func_search_set() below to make this work.
  */
 Button *uiDefSearchBut(Block *block,
-                       void *arg,
+                       MutableCStr arg,
                        int icon,
-                       int maxncpy,
                        int x,
                        int y,
                        short width,
@@ -1830,9 +1830,8 @@ Button *uiDefSearchBut(Block *block,
 Button *uiDefSearchButO_ptr(Block *block,
                             wmOperatorType *ot,
                             IDProperty *properties,
-                            void *arg,
+                            MutableCStr arg,
                             int icon,
-                            int maxncpy,
                             int x,
                             int y,
                             short width,
@@ -1945,9 +1944,10 @@ bool search_item_add(SearchItems *items,
  * \param search_create_fn: Function to create the menu.
  * \param search_update_fn: Function to refresh search content after the search text has changed.
  * \param arg: user value.
- * \param free_arg: Set to true if the argument is newly allocated memory for every redraw and
- * should be freed when the button is destroyed.
- * \param search_arg_free_fn: When non-null, use this function to free \a arg.
+ * \param search_arg_free_fn: When non-null, use this function to free \a arg when the button is
+ * destroyed.
+ * \param search_arg_copy_fn: Must be set when \a arg is newly allocated memory for every redraw,
+ * so a copy of it can be passed to \a search_exec_fn.
  * \param search_exec_fn: Function that executes the action, gets \a arg as the first argument.
  * The second argument as the active item-pointer
  * \param active: When non-null, this item-pointer item will be visible and selected,
@@ -1957,10 +1957,27 @@ void button_func_search_set(Button *but,
                             ButtonSearchCreateFn search_create_fn,
                             ButtonSearchUpdateFn search_update_fn,
                             void *arg,
-                            bool free_arg,
                             FreeArgFunc search_arg_free_fn,
+                            ButtonArgNCopy search_arg_copy_fn,
                             ButtonHandleFunc search_exec_fn,
                             void *active);
+template<typename T>
+void button_func_search_set(Button *but,
+                            ButtonSearchCreateFn search_create_fn,
+                            ButtonSearchUpdateFn search_update_fn,
+                            T *arg,
+                            ButtonHandleFunc search_exec_fn,
+                            void *active)
+{
+  button_func_search_set(but,
+                         search_create_fn,
+                         search_update_fn,
+                         arg,
+                         but_func_argN_free<T>,
+                         but_func_argN_copy<T>,
+                         search_exec_fn,
+                         active);
+}
 void button_func_search_set_context_menu(Button *but, ButtonSearchContextMenuFn context_menu_fn);
 void button_func_search_set_tooltip(Button *but, ButtonSearchTooltipFn tooltip_fn);
 void button_func_search_set_listen(Button *but, ButtonSearchListenFn listen_fn);
@@ -2073,6 +2090,10 @@ void button_func_menu_step_set(Button *but, MenuStepFunc func);
 void button_menu_disable_hover_open(Button *but);
 
 void button_func_tooltip_set(Button *but, ButtonToolTipFunc func, void *arg, FreeArgFunc free_arg);
+template<typename T> void button_func_tooltip_set(Button *but, ButtonToolTipFunc func, T *arg)
+{
+  button_func_tooltip_set(but, func, arg, but_func_argN_free<T>);
+}
 /**
  * Enable a tooltip that appears faster than the usual tooltip. If the button has both a quick and
  * a normal tooltip, the quick one is shown first, and expanded to the full one after the usual
@@ -2123,6 +2144,11 @@ void button_func_tooltip_custom_set(Button *but,
                                     ButtonToolTipCustomFunc func,
                                     void *arg,
                                     FreeArgFunc free_arg);
+template<typename T>
+void button_func_tooltip_custom_set(Button *but, ButtonToolTipCustomFunc func, T *arg)
+{
+  button_func_tooltip_custom_set(but, func, arg, but_func_argN_free<T>);
+}
 
 template<typename Func> void button_func_tooltip_custom_set_cpp(Button &but, Func &&func)
 {
@@ -2133,8 +2159,7 @@ template<typename Func> void button_func_tooltip_custom_set_cpp(Button &but, Fun
         const Func &func = *static_cast<Func *>(argN);
         func(C, data);
       },
-      allocated,
-      [](void *arg) { MEM_delete<Func>(static_cast<Func *>(arg)); });
+      allocated);
 }
 
 /**
@@ -2181,7 +2206,7 @@ void button_tooltip_timer_remove(bContext *C, Button *but);
 
 /**
  * Attempt to activate an button referencing an RNA property in the \a region.
- * \param block_name: targets a block in the \a region, if \a block_name is not set it will test
+ * \param block: targets a block in the \a region, when not passed it will test
  * any block in the \a region.
  * \returns `true` if the button gets activated.
  */
@@ -2203,7 +2228,7 @@ bool textbutton_activate_but(const bContext *C, Button *actbut);
  */
 void button_focus_on_enter_event(wmWindow *win, Button *but);
 
-void button_func_hold_set(Button *but, ButtonHandleHoldFunc func, void *argN);
+void button_func_hold_set(Button *but, ButtonHandleHoldFunc func, std::string arg);
 
 PointerRNA *button_extra_operator_icon_add(Button *but,
                                            StringRefNull opname,
@@ -2232,7 +2257,7 @@ struct AutoComplete;
 #define AUTOCOMPLETE_FULL_MATCH 1
 #define AUTOCOMPLETE_PARTIAL_MATCH 2
 
-AutoComplete *autocomplete_begin(const char *startname, size_t maxncpy);
+AutoComplete *autocomplete_begin(const char *startname, size_t maxncpy, bool is_utf8);
 void autocomplete_update_name(AutoComplete *autocpl, StringRef name);
 int autocomplete_end(AutoComplete *autocpl, char *autoname);
 
@@ -2629,6 +2654,7 @@ void template_search_preview(Layout *layout,
  * the property sub-type is `PROP_FILEPATH`.
  * \param name: Label text, the property name is used if unset.
  * \param placeholder: the placeholder text to show in the text widget, when empty.
+ * \param split_name: Edit the parent directory and file/directory name in separate text fields.
  */
 void template_filepath(Layout *layout,
                        const bContext *C,
@@ -2637,7 +2663,8 @@ void template_filepath(Layout *layout,
                        const char *pathselect_op,
                        const char *filter_glob,
                        const std::optional<StringRef> name,
-                       const std::optional<StringRef> placeholder);
+                       const std::optional<StringRef> placeholder,
+                       bool split_name = false);
 
 /**
  * This is creating/editing RNA-Paths
@@ -2892,7 +2919,17 @@ void template_colormanaged_view_settings(Layout *layout,
                                          PointerRNA *ptr,
                                          StringRefNull propname);
 
-int template_recent_files(Layout *layout, int rows);
+enum class RecentFilesFilter : int8_t {
+  All,
+  Project, /**< Files in the active project. */
+  Other,   /**< Files not in the active project. */
+};
+int template_recent_files(Layout *layout,
+                          int rows,
+                          RecentFilesFilter filter = RecentFilesFilter::All,
+                          float project_ratio = 0.5f);
+int template_recent_projects(Layout *layout, int rows);
+void template_project_splash(Layout *layout, bContext *C);
 void template_file_select_path(Layout *layout, bContext *C, FileSelectParams *params);
 
 void template_asset_shelf_popover(
@@ -2903,6 +2940,8 @@ void template_light_linking_collection(
 
 void template_bone_collection_tree(Layout *layout, bContext *C);
 void template_grease_pencil_layer_tree(Layout *layout, bContext *C);
+
+void template_project_asset_libraries_tree(Layout *layout, bContext *C);
 
 void template_tree_interface(Layout *layout, const bContext *C, PointerRNA *ptr);
 /**
@@ -3025,6 +3064,13 @@ struct FontStyleDrawParams {
   FontStyleAlign align;
   uint word_wrap : 1;
   bool word_clip = true;
+  /** Draw the theme text shadow, disabled for hint text for example. */
+  bool use_shadow = true;
+  /**
+   * Draw an outline using the theme text shadow color, ignoring the theme shadow type and offset.
+   * Used to override outlines for example on text drawn over icons.
+   */
+  bool use_outline = false;
 };
 
 /* Styled text draw */
@@ -3243,8 +3289,6 @@ void init_default();
 
 }  // namespace theme
 
-void style_init_default();
-
 void interface_tag_script_reload();
 
 /** Special drawing for toolbar, mainly workarounds for inflexible icon sizing. */
@@ -3290,6 +3334,11 @@ Button *region_views_find_active_item_but(const ARegion *region);
 void region_views_clear_search_highlight(const ARegion *region);
 
 bool region_panels_fits_only_categories(const ARegion *region);
+/**
+ * Ensures the region is wide enough to draw panels' content.
+ * \return true if the region width changed.
+ */
+bool panel_region_visible_width_ensure(ARegion *region);
 
 void register_scene_compositor_effects_panel(ARegionType *region_type);
 
@@ -3303,8 +3352,8 @@ enum class ActivationButtonState : int8_t {
 /**
  * Attempt to activate an button referencing an RNA property. If any other button in the screen is
  * active, it will be deactivated.
- * \param state: Activation state for the button. Some states are specific to certain button types;
- * when an incompatible state is provided, the button will be activated with the
+ * \param target_state: Activation state for the button. Some states are specific to certain button
+ * types; when an incompatible state is provided, the button will be activated with the
  * #ActivationButtonState::Highlight state.
  * \param index: Index of the button that references the RNA property.
  * \return The center point of the button in window coordinates when successfully activated.

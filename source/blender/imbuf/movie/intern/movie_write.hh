@@ -35,6 +35,8 @@ extern "C" {
 #  include "ffmpeg_compat.h"
 }
 
+#  include "BLI_span.hh"
+
 #  ifdef WITH_AUDASPACE
 #    include "BKE_sound_types.hh"
 #  endif
@@ -116,8 +118,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
                              int audio_channels,
                              AVCodecID codec_id,
                              AVFormatContext *of,
-                             char *error,
-                             int error_maxncpy,
+                             MutableCStr error,
                              ReportList *reports);
 /**
  * Write audio up to the given time, but only as long as it doesn't depend on animation after

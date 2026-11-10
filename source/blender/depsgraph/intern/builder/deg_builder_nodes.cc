@@ -1332,6 +1332,11 @@ void DepsgraphNodeBuilder::build_action(bAction *action)
 
   build_idproperties(action->id.properties);
   build_idproperties(action->id.system_properties);
+
+  for (TimeMarker &marker : action->markers) {
+    build_idproperties(marker.prop);
+  }
+
   add_operation_node(&action->id, NodeType::ANIMATION, OperationCode::ANIMATION_EVAL);
 }
 
@@ -2398,6 +2403,9 @@ static bool strip_node_build_cb(Strip *strip, void *user_data)
       nb->build_scene_sequencer(strip->scene);
     }
     ViewLayer *strip_view_layer = BKE_view_layer_find(strip->scene, strip->scene_view_layer_name);
+    if (strip_view_layer == nullptr) {
+      strip_view_layer = BKE_view_layer_default_render(strip->scene);
+    }
     nb->build_scene_speakers(strip->scene, strip_view_layer);
   }
 

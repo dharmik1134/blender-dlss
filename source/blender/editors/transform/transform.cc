@@ -18,6 +18,7 @@
 #include "BKE_layer.hh"
 #include "BKE_mask.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_workspace.hh"
 
 #include "GPU_state.hh"
@@ -622,7 +623,7 @@ static void viewRedrawPost(bContext *C, TransInfo *t)
   if (t->spacetype == SPACE_VIEW3D) {
     /* If auto-keying is enabled, send notifiers that keyframes were added. */
     if (animrig::is_autokey_on(t->scene)) {
-      WM_main_add_notifier(NC_ANIMATION | ND_KEYFRAME | NA_EDITED, nullptr);
+      WM_main_add_notifier(NC_ANIMATION | ND_KEYFRAME | NA_ADDED, nullptr);
     }
 
     /* Redraw UV editor. */
@@ -1113,9 +1114,10 @@ static void tool_settings_update_snap_toggle(TransInfo *t)
 
 wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *event)
 {
-  bool is_navigating = t->vod ? ((static_cast<RegionView3D *>(t->region->regiondata))->rflag &
-                                 RV3D_NAVIGATING) != 0 :
-                                false;
+  bool is_navigating = t->vod ?
+                           ((static_cast<RegionView3D *>(t->region->regiondata))->runtime->tags &
+                            bke::RV3D_TAG_NAVIGATING) != 0 :
+                           false;
 
   /* Handle modal numinput events first, if already activated. */
   if (!is_navigating && ((event->val == KM_PRESS) || (event->type == EVT_MODAL_MAP)) &&
@@ -2294,8 +2296,12 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     if ((t->flag & T_EDIT) && t->obedit_type == OB_MESH) {
 
       FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
-        bool do_skip = false;
+        if (t->flag & T_MODAL) {
+          RNA_property_boolean_set(op->ptr, prop, false);
+          continue;
+        }
+
+        BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
 
         /* Currently only used for two of three most frequent transform ops,
          * can include more ops.
@@ -2304,21 +2310,16 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
         if (ELEM(t->mode, TFM_TRANSLATION, TFM_ROTATION)) {
           if (bm->totvertsel == bm->totvert) {
             /* No need to invalidate if whole mesh is selected. */
-            do_skip = true;
+            continue;
           }
         }
 
-        if (t->flag & T_MODAL) {
-          RNA_property_boolean_set(op->ptr, prop, false);
+        const bool preserve_clnor = RNA_property_boolean_get(op->ptr, prop);
+        if (preserve_clnor) {
+          BKE_editmesh_lnorspace_update(bm);
+          t->flag |= T_CLNOR_REBUILD;
         }
-        else if (!do_skip) {
-          const bool preserve_clnor = RNA_property_boolean_get(op->ptr, prop);
-          if (preserve_clnor) {
-            BKE_editmesh_lnorspace_update(bm);
-            t->flag |= T_CLNOR_REBUILD;
-          }
-          BM_lnorspace_invalidate(bm, true);
-        }
+        BM_lnorspace_invalidate(bm, true);
       }
     }
   }
@@ -2375,7 +2376,7 @@ wmOperatorStatus transformEnd(bContext *C, TransInfo *t)
     else {
       if (t->flag & T_CLNOR_REBUILD) {
         FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-          BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
+          BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
           BM_lnorspace_rebuild(bm, true);
         }
       }
