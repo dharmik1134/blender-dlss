@@ -449,7 +449,7 @@ void ChannelItem::build_row(ui::Layout &layout)
 
     /* We handle the shape key editor specially. A bit hacky, but the shape key editor is weird. */
     if (tree_view.is_shape_key_editor()) {
-      layout.label(channel_.label(), ICON_NONE);
+      PointerRNA key_block_ptr;
 
       switch (data_channel.source_type()) {
         case DataChannelType::FCURVE: {
@@ -458,27 +458,32 @@ void ChannelItem::build_row(ui::Layout &layout)
           BLI_assert(id_tag != nullptr);
 
           PointerRNA id_ptr = id_tag->source_data();
-          PointerRNA ptr;
-          PropertyRNA *prop;
-          if (RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
-            layout.prop(
-                &ptr, prop, fcurve->array_index, 0, UI_ITEM_NONE, "", ICON_NONE, std::nullopt);
+          if (!RNA_path_resolve(&id_ptr, fcurve->rna_path_parsed(), &key_block_ptr, nullptr)) {
+            /* Didn't resolve. This shouldn't happen, because the shape key mode
+             * of the dopesheet always creates fcurve channels with Key IDs
+             * to resolve with. */
+            BLI_assert_unreachable();
+            return;
           }
 
           break;
         }
 
         case DataChannelType::SHAPE_KEY: {
-          /* KeyBlock *key_block = data_channel.get_source<KeyBlock>(); */
-          PointerRNA ptr = data_channel.source();
-          layout.prop(&ptr, "value", UI_ITEM_NONE, "", ICON_NONE);
+          key_block_ptr = data_channel.source();
           break;
         }
 
         default:
-          /* Do nothing: only fcurve and shape key data channels are in the shape key editor. */
-          break;
+          /* Only fcurve and shape key data channels are in the shape key editor. */
+          BLI_assert_unreachable();
+          return;
       }
+
+      layout.prop(&key_block_ptr, "name", UI_ITEM_NONE, "", ICON_NONE);
+      layout.prop(&key_block_ptr, "value", UI_ITEM_NONE, "", ICON_NONE);
+      layout.prop(&key_block_ptr, "mute", UI_ITEM_NONE, "", ICON_NONE);
+
       return;
     }
 
