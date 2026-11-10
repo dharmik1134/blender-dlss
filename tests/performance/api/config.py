@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import fnmatch
 import json
 import pathlib
 
@@ -216,8 +215,7 @@ class TestConfig:
 
             for device in machine.devices:
                 for device_part in device_filter_parts:
-                    if fnmatch.fnmatch(device.id, device_part) or fnmatch.fnmatch(
-                            normalize_device_id(device.id), normalize_device_id(device_part)):
+                    if device.id == device_part or normalize_device_id(device.id) == normalize_device_id(device_part):
                         filtered_device_list.append(device)
                         break
 
