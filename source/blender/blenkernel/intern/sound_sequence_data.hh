@@ -36,6 +36,11 @@ class SequenceEntry;
 class SequenceData : public aud::ILockable {
   friend class SequenceReader;
 
+ public:
+  /// The animated properties of a reference to the scene by entry ID, -1 for the scene, and type.
+  typedef std::map<std::pair<int, AnimateablePropertyType>, std::unique_ptr<AnimateableProperty>>
+      ReferenceProperties;
+
  private:
   /// The specification of readers that don't have their own, like the readers of references.
   const aud::Specs m_specs;
@@ -76,13 +81,16 @@ class SequenceData : public aud::ILockable {
   /// The animated listener orientation.
   AnimateableProperty m_orientation;
 
-  /// The animated properties of a reference to the scene by entry ID, -1 for the scene, and type.
-  typedef std::map<std::pair<int, AnimateablePropertyType>, std::unique_ptr<AnimateableProperty>>
-      ReferenceProperties;
-
   /// The animated properties of references to the scene by reference, see
-  /// getReferenceAnimProperty().
-  std::map<std::vector<int>, ReferenceProperties> m_reference_properties;
+  /// getReferenceProperties(). Readers of a reference keep its properties.
+  std::map<std::vector<int>, std::shared_ptr<ReferenceProperties>> m_reference_properties;
+
+  /**
+   * Retrieves the animated properties of a reference and adds them if they don't exist yet, see
+   * getReferenceProperties().
+   */
+  std::shared_ptr<ReferenceProperties> &ensureReferenceProperties(
+      const std::vector<int> &reference);
 
   /// The mutex for locking.
   mutable std::recursive_mutex m_mutex;
@@ -211,25 +219,34 @@ class SequenceData : public aud::ILockable {
   void remove(std::shared_ptr<SequenceEntry> entry);
 
   /**
-   * Retrieves an animated property that a reference to the scene reads instead of a property of
-   * the scene or of one of its entries. References are the entries of other scenes that play the
-   * scene. With these properties, references can have different animation. Readers use the
-   * volume of the scene and the volume and panning of its entries.
+   * Retrieves the animated properties that a reference to the scene reads instead of properties
+   * of the scene or of its entries, see getReferenceAnimProperty(). References are the entries of
+   * other scenes that play the scene. With these properties, references can have different
+   * animation. The properties of a reference stay the same object while the caller keeps them,
+   * so readers of a reference look them up once.
    * \param reference The IDs of the entries from the scene that a device plays down to the entry
    *        that plays this scene, see SequenceEntry::getID().
+   * \return The properties of the reference, empty if it doesn't have any yet.
+   */
+  std::shared_ptr<const ReferenceProperties> getReferenceProperties(
+      const std::vector<int> &reference);
+
+  /**
+   * Retrieves an animated property of a reference to the scene. Readers use the volume of the
+   * scene and the volume and panning of its entries.
+   * \param properties The properties of the reference, see getReferenceProperties().
    * \param entry The ID of the entry of the property, or -1 for a property of the scene.
    * \param type Which animated property to retrieve.
    * \return A pointer to the animated property, or nullptr if the reference doesn't have it. The
    *         sequence owns the property: the pointer becomes invalid when
    *         setReferenceAnimProperty() replaces the same property, when
-   *         clearReferenceAnimProperties() is called or when the sequence is destroyed. The
-   *         lookup locks the sequence only while it runs, so a caller that uses the pointer while
-   *         another thread can replace or clear the property must hold lock() for as long as it
-   *         uses the pointer, as readers do for a whole read.
+   *         clearReferenceAnimProperties() is called or when the sequence is destroyed. The caller
+   *         must hold lock() for as long as it uses the pointer and during the lookup, as readers
+   *         do for a whole read.
    */
-  AnimateableProperty *getReferenceAnimProperty(const std::vector<int> &reference,
-                                                int entry,
-                                                AnimateablePropertyType type);
+  static AnimateableProperty *getReferenceAnimProperty(const ReferenceProperties &properties,
+                                                       int entry,
+                                                       AnimateablePropertyType type);
 
   /**
    * Retrieves an animated property of a reference to the scene like getReferenceAnimProperty(),

@@ -110,16 +110,16 @@ bool SequenceHandle::updatePosition(double position)
 
 SequenceHandle::SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                                aud::ReadDevice &device,
-                               SequenceData &sequence_data,
-                               const std::vector<int> &reference)
+                               const std::vector<int> &reference,
+                               const SequenceData::ReferenceProperties *reference_properties)
     : m_entry(entry),
       m_valid(true),
       m_status(0),
       m_pos_status(0),
       m_sound_status(0),
       m_device(device),
-      m_sequence_data(sequence_data),
-      m_reference(reference)
+      m_reference(reference),
+      m_reference_properties(reference_properties)
 {
 }
 
@@ -207,12 +207,12 @@ void SequenceHandle::update(double position, float frame, float fps)
   AnimateableProperty *volume = &m_entry->m_volume;
   AnimateableProperty *panning = &m_entry->m_panning;
 
-  if (!m_reference.empty()) {
-    if (AnimateableProperty *reference_volume = m_sequence_data.getReferenceAnimProperty(
-            m_reference, m_entry->m_id, AP_VOLUME))
+  if (m_reference_properties) {
+    if (AnimateableProperty *reference_volume = SequenceData::getReferenceAnimProperty(
+            *m_reference_properties, m_entry->m_id, AP_VOLUME))
       volume = reference_volume;
-    if (AnimateableProperty *reference_panning = m_sequence_data.getReferenceAnimProperty(
-            m_reference, m_entry->m_id, AP_PANNING))
+    if (AnimateableProperty *reference_panning = SequenceData::getReferenceAnimProperty(
+            *m_reference_properties, m_entry->m_id, AP_PANNING))
       panning = reference_panning;
   }
 

@@ -158,20 +158,32 @@ void SequenceData::remove(std::shared_ptr<SequenceEntry> entry)
   m_entry_status++;
 }
 
-AnimateableProperty *SequenceData::getReferenceAnimProperty(const std::vector<int> &reference,
-                                                            int entry,
-                                                            AnimateablePropertyType type)
+std::shared_ptr<SequenceData::ReferenceProperties> &SequenceData::ensureReferenceProperties(
+    const std::vector<int> &reference)
+{
+  std::shared_ptr<ReferenceProperties> &properties = m_reference_properties[reference];
+
+  if (!properties)
+    properties = std::make_shared<ReferenceProperties>();
+
+  return properties;
+}
+
+std::shared_ptr<const SequenceData::ReferenceProperties> SequenceData::getReferenceProperties(
+    const std::vector<int> &reference)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  auto properties = m_reference_properties.find(reference);
+  return ensureReferenceProperties(reference);
+}
 
-  if (properties == m_reference_properties.end())
-    return nullptr;
+AnimateableProperty *SequenceData::getReferenceAnimProperty(const ReferenceProperties &properties,
+                                                            int entry,
+                                                            AnimateablePropertyType type)
+{
+  auto property = properties.find(std::make_pair(entry, type));
 
-  auto property = properties->second.find(std::make_pair(entry, type));
-
-  return property == properties->second.end() ? nullptr : property->second.get();
+  return property == properties.end() ? nullptr : property->second.get();
 }
 
 AnimateableProperty *SequenceData::addReferenceAnimProperty(const std::vector<int> &reference,
@@ -181,8 +193,8 @@ AnimateableProperty *SequenceData::addReferenceAnimProperty(const std::vector<in
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  std::unique_ptr<AnimateableProperty> &property =
-      m_reference_properties[reference][std::make_pair(entry, type)];
+  std::unique_ptr<AnimateableProperty> &property = (*ensureReferenceProperties(
+      reference))[std::make_pair(entry, type)];
 
   if (!property)
     property = std::unique_ptr<AnimateableProperty>(new AnimateableProperty(1, value));
@@ -197,14 +209,22 @@ void SequenceData::setReferenceAnimProperty(const std::vector<int> &reference,
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  m_reference_properties[reference][std::make_pair(entry, type)] = std::move(property);
+  (*ensureReferenceProperties(reference))[std::make_pair(entry, type)] = std::move(property);
 }
 
 void SequenceData::clearReferenceAnimProperties()
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  m_reference_properties.clear();
+  // the properties of references that readers keep stay the same object
+  for (auto it = m_reference_properties.begin(); it != m_reference_properties.end();) {
+    if (it->second.use_count() > 1) {
+      it->second->clear();
+      it++;
+    }
+    else
+      it = m_reference_properties.erase(it);
+  }
 }
 
 }  // namespace blender::bke::sound

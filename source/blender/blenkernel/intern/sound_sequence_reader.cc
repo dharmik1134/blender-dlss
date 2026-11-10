@@ -34,6 +34,9 @@ SequenceReader::SequenceReader(std::shared_ptr<SequenceData> sequence,
       m_reference(std::move(reference))
 {
   m_device.setQuality(quality);
+
+  if (!m_reference.empty())
+    m_reference_properties = sequence->getReferenceProperties(m_reference);
 }
 
 SequenceReader::~SequenceReader() {}
@@ -103,7 +106,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
       if (result < 0) {
         try {
           handle = std::shared_ptr<SequenceHandle>(
-              new SequenceHandle(entry, m_device, *m_sequence, m_reference));
+              new SequenceHandle(entry, m_device, m_reference, m_reference_properties.get()));
           handles.push_back(handle);
         }
         catch (aud::Exception &) {
@@ -129,7 +132,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     while (eit != m_sequence->m_entries.end()) {
       try {
         handle = std::shared_ptr<SequenceHandle>(
-            new SequenceHandle(*eit, m_device, *m_sequence, m_reference));
+            new SequenceHandle(*eit, m_device, m_reference, m_reference_properties.get()));
         handles.push_back(handle);
       }
       catch (aud::Exception &) {
@@ -144,9 +147,9 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 
   AnimateableProperty *volume_property = &m_sequence->m_volume;
 
-  if (!m_reference.empty()) {
-    if (AnimateableProperty *reference_volume = m_sequence->getReferenceAnimProperty(
-            m_reference, -1, AP_VOLUME))
+  if (m_reference_properties) {
+    if (AnimateableProperty *reference_volume = SequenceData::getReferenceAnimProperty(
+            *m_reference_properties, -1, AP_VOLUME))
       volume_property = reference_volume;
   }
 

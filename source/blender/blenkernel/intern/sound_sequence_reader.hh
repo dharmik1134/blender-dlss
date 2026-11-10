@@ -11,6 +11,8 @@
 
 #if defined(WITH_AUDASPACE)
 
+#  include "sound_sequence_data.hh"
+
 #  include <IReader.h>
 #  include <devices/ReadDevice.h>
 
@@ -19,7 +21,6 @@
 namespace blender::bke::sound {
 
 class SequenceHandle;
-class SequenceData;
 
 /**
  * This reader plays back sequenced entries.
@@ -45,6 +46,13 @@ class SequenceReader : public aud::IReader {
    * Saves the sequence the reader belongs to.
    */
   std::shared_ptr<SequenceData> m_sequence;
+
+  /**
+   * The animated properties of the reference that plays the sequence, see
+   * SequenceData::getReferenceProperties(). Null if a device plays the sequence. The handles use
+   * them, so they are destroyed after the handles.
+   */
+  std::shared_ptr<const SequenceData::ReferenceProperties> m_reference_properties;
 
   /**
    * The list of playback handles for the entries.

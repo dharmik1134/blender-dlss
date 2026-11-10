@@ -11,6 +11,8 @@
 
 #if defined(WITH_AUDASPACE)
 
+#  include "sound_sequence_data.hh"
+
 #  include <Audaspace.h>
 
 #  include <memory>
@@ -24,7 +26,6 @@ class I3DHandle;
 
 namespace blender::bke::sound {
 
-class SequenceData;
 class SequenceEntry;
 
 /**
@@ -56,12 +57,13 @@ class SequenceHandle {
   /// The read device this handle is played on.
   aud::ReadDevice &m_device;
 
-  /// The sequence the entry belongs to, whose reader owns this handle.
-  SequenceData &m_sequence_data;
-
   /// The IDs of the entries that play the sequence of the entry, see
   /// SequenceData::getReferenceAnimProperty().
   std::vector<int> m_reference;
+
+  /// The animated properties of the reference, owned by the reader of the reference, or nullptr
+  /// if a device plays the sequence of the entry.
+  const SequenceData::ReferenceProperties *m_reference_properties;
 
   // delete copy constructor and operator=
   SequenceHandle(const SequenceHandle &) = delete;
@@ -84,13 +86,13 @@ class SequenceHandle {
    * Creates a new sequenced handle.
    * \param entry The entry this handle plays.
    * \param device The read device to play on.
-   * \param sequence_data The sequence the entry belongs to.
    * \param reference The IDs of the entries that play the sequence of the entry.
+   * \param reference_properties The animated properties of the reference, or nullptr.
    */
   SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                  aud::ReadDevice &device,
-                 SequenceData &sequence_data,
-                 const std::vector<int> &reference);
+                 const std::vector<int> &reference,
+                 const SequenceData::ReferenceProperties *reference_properties);
 
   /**
    * Destroys the handle.
