@@ -27,11 +27,23 @@ class LocalFileSystem : public FileSystem {
     return Type::LOCAL;
   }
 
+  bool is_available() const override
+  {
+    return true;
+  }
+
+  Capabilities capabilities() const override;
   Result<bool> create_folder(const Entry &entry, bool recursive) override;
   Result<bool> delete_entry(const Entry &entry, bool recursive) override;
   Result<bool> rename(const Entry &entry, const Entry &new_location) override;
-  Result<Vector<Entry>> list_directory(const Entry &entry) const override;
+  Result<Vector<Entry>> list_directory(const Entry &entry,
+                                       OperationContext *ctx = nullptr) const override;
   Result<Stats> get_stats(const Entry &entry) const override;
+  Result<std::unique_ptr<FileReader>> open_read(const Entry &entry,
+                                                OperationContext *ctx = nullptr) const override;
+  Result<bool> download_to_local(const Entry &entry,
+                                 StringRef local_path,
+                                 OperationContext *ctx = nullptr) const override;
 };
 
 class WebDavFileSystem : public FileSystem {
@@ -46,10 +58,13 @@ class WebDavFileSystem : public FileSystem {
     return is_secure_ ? Type::WEBDAV_HTTPS : Type::WEBDAV_HTTP;
   }
 
+  bool is_available() const override;
+  Capabilities capabilities() const override;
   Result<bool> create_folder(const Entry &entry, bool recursive) override;
   Result<bool> delete_entry(const Entry &entry, bool recursive) override;
   Result<bool> rename(const Entry &entry, const Entry &new_location) override;
-  Result<Vector<Entry>> list_directory(const Entry &entry) const override;
+  Result<Vector<Entry>> list_directory(const Entry &entry,
+                                       OperationContext *ctx = nullptr) const override;
   Result<Stats> get_stats(const Entry &entry) const override;
 };
 }  // namespace blender::vfs

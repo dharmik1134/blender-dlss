@@ -18,6 +18,7 @@
 #include "BLI_assert.hh"
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
+#include "BLI_string.hh"
 
 #include "virtual_file_system_intern.hh"
 
@@ -200,8 +201,33 @@ void Entry::normalize()
   if (normalized.empty() || normalized.front() != '/') {
     normalized.insert(normalized.begin(), '/');
   }
-  file_path_ = std::move(normalized);
-  /* TODO: resolve `.` and `..` segments. */
+
+  /* Resolve `.` and `..` segments. `..` stops at the file system root. */
+  std::string resolved = "/";
+  size_t pos = 0;
+  while (pos < normalized.size()) {
+    size_t next = normalized.find('/', pos);
+    if (next == std::string::npos) {
+      next = normalized.size();
+    }
+    const StringRef segment(normalized.data() + pos, int64_t(next - pos));
+    if (!segment.is_empty() && segment != ".") {
+      if (segment == "..") {
+        if (resolved.size() > 1) {
+          const size_t slash = resolved.rfind('/', resolved.size() - 2);
+          resolved.resize(slash == std::string::npos ? 1 : slash);
+        }
+      }
+      else {
+        if (resolved.size() > 1) {
+          resolved.push_back('/');
+        }
+        resolved.append(segment.data(), segment.size());
+      }
+    }
+    pos = next + 1;
+  }
+  file_path_ = std::move(resolved);
 }
 
 std::optional<Entry> Entry::parent() const
@@ -261,6 +287,105 @@ std::optional<Entry> Entry::join(StringRef child_name) const
   BLI_path_join(
       MutableCStr(buffer.data(), int64_t(buffer.size())), file_path_.c_str(), child.c_str());
   return Entry(file_system_->type(), end_point_, StringRef(buffer.data()));
+}
+
+Result<Entry> Entry::join_relative(StringRef relative_path) const
+{
+  if (relative_path.is_empty()) {
+    return Result<Entry>::from_error(ErrorCode::InvalidPath, "Path is empty");
+  }
+  if (relative_path[0] == '/' || relative_path[0] == '\\') {
+    return Result<Entry>::from_error(ErrorCode::InvalidPath,
+                                     "Only relative paths can be joined");
+  }
+
+  Entry result = *this;
+  int64_t start = 0;
+  while (start <= relative_path.size()) {
+    int64_t end = start;
+    while (end < relative_path.size() && relative_path[end] != '/' && relative_path[end] != '\\') {
+      end++;
+    }
+
+    const StringRef component = relative_path.substr(start, end - start);
+    if (!component.is_empty() && component != ".") {
+      if (component == "..") {
+        return Result<Entry>::from_error(ErrorCode::InvalidPath,
+                                         "Parent path components are not allowed");
+      }
+      std::optional<Entry> child = result.join(component);
+      if (!child.has_value()) {
+        return Result<Entry>::from_error(ErrorCode::InvalidPath, "Invalid path component");
+      }
+      result = std::move(*child);
+    }
+
+    if (end >= relative_path.size()) {
+      break;
+    }
+    start = end + 1;
+  }
+  return Result<Entry>::from_value(std::move(result));
+}
+
+Result<std::string> Entry::relative_to(const Entry &base) const
+{
+  if (type() != base.type() || end_point_ != base.end_point_) {
+    return Result<std::string>::from_error(ErrorCode::InvalidPath,
+                                           "Entries belong to different file systems");
+  }
+
+  std::string this_path = file_path_;
+  std::string base_path = base.file_path_;
+  BLI_path_slash_forward_from_native(this_path.data());
+  BLI_path_slash_forward_from_native(base_path.data());
+
+  while (this_path.size() > 1 && this_path.back() == '/') {
+    this_path.pop_back();
+  }
+  while (base_path.size() > 1 && base_path.back() == '/') {
+    base_path.pop_back();
+  }
+
+  if (base_path.size() > this_path.size()) {
+    return Result<std::string>::from_error(ErrorCode::InvalidPath,
+                                           "Base path is not a parent of this path");
+  }
+
+  bool prefix_matches;
+#ifdef WIN32
+  if (type() == Type::LOCAL) {
+    prefix_matches = BLI_strncasecmp(this_path.c_str(), base_path.c_str(), base_path.size()) == 0;
+  }
+  else
+#endif
+  {
+    prefix_matches = this_path.compare(0, base_path.size(), base_path) == 0;
+  }
+  if (!prefix_matches) {
+    return Result<std::string>::from_error(ErrorCode::InvalidPath,
+                                           "Base path is not a parent of this path");
+  }
+
+  if (this_path.size() == base_path.size()) {
+    return Result<std::string>::from_value({});
+  }
+
+  size_t offset = base_path.size();
+  if (path_is_root(base_path)) {
+    if (offset < this_path.size() && this_path[offset] == '/') {
+      offset++;
+    }
+  }
+  else {
+    if (this_path[offset] != '/') {
+      return Result<std::string>::from_error(ErrorCode::InvalidPath,
+                                             "Base path is not a parent of this path");
+    }
+    offset++;
+  }
+
+  return Result<std::string>::from_value(this_path.substr(offset));
 }
 
 std::string Entry::to_string() const
@@ -361,9 +486,49 @@ FileSystem &FileSystem::get(Type type)
   return *local_file_system_;
 }
 
-Result<Vector<Entry>> list_directory(const Entry &entry)
+Result<Vector<Entry>> list_directory(const Entry &entry, OperationContext *ctx)
 {
-  return FileSystem::get(entry.type()).list_directory(entry);
+  return FileSystem::get(entry.type()).list_directory(entry, ctx);
+}
+
+Result<Entry> entry_from_user_path(StringRef path)
+{
+  if (path.is_empty()) {
+    return Result<Entry>::from_error(ErrorCode::InvalidPath, "Path is empty");
+  }
+
+  if (path.startswith("http://") || path.startswith("https://") || path.startswith("file:")) {
+    return Entry::from_url(path);
+  }
+
+  const std::string path_str(path);
+  if (!BLI_path_is_abs_from_cwd(path_str.c_str())) {
+    return Result<Entry>::from_error(ErrorCode::InvalidPath, "Path must be absolute");
+  }
+  return Entry::from_path(Type::LOCAL, "", path);
+}
+
+std::string path_to_ui_string(const Entry &entry)
+{
+  if (entry.type() == Type::LOCAL) {
+    return std::string(entry.path());
+  }
+  return entry.to_string();
+}
+
+Result<std::unique_ptr<FileReader>> FileSystem::open_read(const Entry & /*entry*/,
+                                                          OperationContext * /*ctx*/) const
+{
+  return Result<std::unique_ptr<FileReader>>::from_error(ErrorCode::Unsupported,
+                                                         "Reading is not supported");
+}
+
+Result<bool> FileSystem::download_to_local(const Entry & /*entry*/,
+                                           StringRef /*local_path*/,
+                                           OperationContext * /*ctx*/) const
+{
+  return Result<bool>::from_error(ErrorCode::Unsupported,
+                                  "Downloading is not supported");
 }
 
 bool path_is_root(StringRef path)

@@ -62,11 +62,15 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
 
+#include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
@@ -82,21 +86,48 @@ enum class Type {
 };
 
 /**
+ * Reason an operation failed.
+ *
+ * Kept coarse on purpose: the file browser maps these to user facing messages, while
+ * backends can attach a more detailed (but not necessarily user friendly) message.
+ */
+enum class ErrorCode {
+  None,
+  InvalidPath,
+  NotFound,
+  NotADirectory,
+  AlreadyExists,
+  PermissionDenied,
+  AuthRequired,
+  Network,
+  Unsupported,
+  Cancelled,
+  IOError,
+};
+
+/**
  * Draft result struct for errors that occur when using IO.
  */
 template<typename T = void> struct Result {
   bool success = true;
+  ErrorCode code = ErrorCode::None;
   std::string error_message;
   std::optional<T> value;
 
-  static Result from_error(const char *error_msg) noexcept
+  static Result from_error(ErrorCode error_code, const char *error_msg) noexcept
   {
     Result r{};
     r.success = false;
+    r.code = error_code;
     if (error_msg) {
       r.error_message = error_msg;
     }
     return r;
+  }
+
+  static Result from_error(const char *error_msg) noexcept
+  {
+    return from_error(ErrorCode::IOError, error_msg);
   }
 
   static Result from_value(T value) noexcept
@@ -105,6 +136,41 @@ template<typename T = void> struct Result {
     r.value = std::move(value);
     return r;
   }
+};
+
+/**
+ * Context for long running operations.
+ *
+ * Backends should poll #is_cancelled() regularly and stop with
+ * #Result::from_error(ErrorCode::Cancelled, ...) when it is set. Progress is optional and
+ * expected to be in the `[0, 1]` range.
+ */
+struct OperationContext {
+  const std::atomic<bool> *cancel = nullptr;
+  std::function<void(float)> progress;
+
+  bool is_cancelled() const
+  {
+    return cancel != nullptr && cancel->load(std::memory_order_relaxed);
+  }
+
+  void report_progress(float value) const
+  {
+    if (progress) {
+      progress(value);
+    }
+  }
+};
+
+/** Operations a file system supports. Used by the UI to enable/disable actions. */
+struct Capabilities {
+  bool read = false;
+  bool write = false;
+  bool create_folder = false;
+  bool delete_entry = false;
+  bool rename = false;
+  bool read_stream = false;
+  bool thumbnails = false;
 };
 
 /**
@@ -120,9 +186,30 @@ struct Stats {
   bool is_root = false;
   /** Does the item exist. */
   bool exists = false;
+  /** Item is a link/alias to another item. */
+  bool is_link = false;
+  /** Item is read-only for the current user. */
+  bool read_only = false;
+  /** Item contents are not locally available (cloud placeholder). */
+  bool is_offline = false;
   /** Size of the item, directory = 0 */
   int64_t size = 0;
   int64_t last_modification_time = -1;
+};
+
+/**
+ * Sequential reader for a file.
+ *
+ * Backends that support streaming return an instance from #FileSystem::open_read().
+ */
+class FileReader {
+ public:
+  virtual ~FileReader() = default;
+
+  /** Read up to `r_buffer.size()` bytes. Returns bytes read, 0 on EOF, or -1 on error. */
+  virtual int64_t read(MutableSpan<char> r_buffer) = 0;
+  /** Total size of the file, or -1 when unknown. */
+  virtual int64_t size() const = 0;
 };
 
 /**
@@ -210,6 +297,23 @@ class Entry {
    */
   std::optional<Entry> join(StringRef child_name) const;
 
+  /**
+   * Create a new entry by joining a relative path with multiple components.
+   *
+   * Unlike #join(), this accepts `a/b/c` style paths, which are needed for recursive
+   * listings and `.blend` library paths. `.` components are skipped, `..` components and
+   * absolute paths are rejected.
+   */
+  Result<Entry> join_relative(StringRef relative_path) const;
+
+  /**
+   * Return \a this relative to \a base, or an empty string when they are the same.
+   *
+   * Both entries must belong to the same file system and end point. The comparison is
+   * component-wise, so `/a/bc` is not considered relative to `/a/b`.
+   */
+  Result<std::string> relative_to(const Entry &base) const;
+
   Result<bool> create_directory(bool recursive = false);
   Result<bool> delete_entry(bool recursive = false);
 
@@ -258,11 +362,41 @@ class FileSystem {
   /** Type of file system implemented by this instance. */
   virtual Type type() const = 0;
 
+  /** Is this file system usable in the current build/configuration. */
+  virtual bool is_available() const
+  {
+    return true;
+  }
+
+  /** Operations supported by this file system. */
+  virtual Capabilities capabilities() const
+  {
+    return {};
+  }
+
   virtual Result<bool> create_folder(const Entry &entry, bool recursive = false) = 0;
   virtual Result<bool> delete_entry(const Entry &entry, bool recursive = false) = 0;
   virtual Result<bool> rename(const Entry &entry, const Entry &new_location) = 0;
-  virtual Result<Vector<Entry>> list_directory(const Entry &entry) const = 0;
+  virtual Result<Vector<Entry>> list_directory(const Entry &entry,
+                                               OperationContext *ctx = nullptr) const = 0;
   virtual Result<Stats> get_stats(const Entry &entry) const = 0;
+
+  /**
+   * Open a file for sequential reading.
+   *
+   * The default implementation reports #ErrorCode::Unsupported.
+   */
+  virtual Result<std::unique_ptr<FileReader>> open_read(const Entry &entry,
+                                                        OperationContext *ctx = nullptr) const;
+
+  /**
+   * Copy a file to a local path.
+   *
+   * The default implementation reports #ErrorCode::Unsupported.
+   */
+  virtual Result<bool> download_to_local(const Entry &entry,
+                                         StringRef local_path,
+                                         OperationContext *ctx = nullptr) const;
 };
 
 /**
@@ -270,6 +404,22 @@ class FileSystem {
  *
  * Returns an error when \a entry is not a directory.
  */
-Result<Vector<Entry>> list_directory(const Entry &entry);
+Result<Vector<Entry>> list_directory(const Entry &entry, OperationContext *ctx = nullptr);
+
+/**
+ * Parse a user facing path into an entry.
+ *
+ * Accepts `file://` URLs, `http(s)://` URLs and absolute native paths. Blender's `//`
+ * relative paths and other relative paths are rejected; the caller is responsible for
+ * resolving them first.
+ */
+Result<Entry> entry_from_user_path(StringRef path);
+
+/**
+ * Serialize an entry to the string used by the UI, RNA and bookmarks.
+ *
+ * Local entries keep their native path, virtual entries are returned as a URL.
+ */
+std::string path_to_ui_string(const Entry &entry);
 
 }  // namespace blender::vfs

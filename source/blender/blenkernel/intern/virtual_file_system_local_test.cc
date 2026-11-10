@@ -4,6 +4,9 @@
 
 #include "testing/testing.h"
 
+#include <atomic>
+#include <cstdio>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -98,6 +101,130 @@ TEST_F(VfsLocalTest, entry_normalize_parent_and_join)
   EXPECT_FALSE(dir_entry->join(".").has_value());
   EXPECT_FALSE(dir_entry->join("..").has_value());
   EXPECT_FALSE(dir_entry->join("a/b").has_value());
+}
+
+TEST_F(VfsLocalTest, entry_from_user_path)
+{
+  std::optional<Entry> entry = make_entry(temp_dir);
+  ASSERT_TRUE(entry.has_value());
+
+  Result<Entry> parsed = entry_from_user_path(temp_dir);
+  ASSERT_TRUE(parsed.success);
+  ASSERT_TRUE(parsed.value.has_value());
+  EXPECT_EQ(parsed.value->type(), Type::LOCAL);
+  EXPECT_EQ(std::string(parsed.value->path()), temp_dir);
+  EXPECT_EQ(path_to_ui_string(*parsed.value), temp_dir);
+
+  Result<Entry> parsed_url = entry_from_user_path(entry->to_string());
+  ASSERT_TRUE(parsed_url.success);
+  ASSERT_TRUE(parsed_url.value.has_value());
+  EXPECT_EQ(std::string(parsed_url.value->path()), temp_dir);
+
+  /* Relative paths are rejected, resolving them is the caller's responsibility. */
+  Result<Entry> relative = entry_from_user_path("relative/path");
+  EXPECT_FALSE(relative.success);
+  EXPECT_EQ(relative.code, ErrorCode::InvalidPath);
+
+  /* Remote URLs are parsed as WebDAV. */
+  Result<Entry> remote = entry_from_user_path("https://example.com/some/path");
+  ASSERT_TRUE(remote.success);
+  ASSERT_TRUE(remote.value.has_value());
+  EXPECT_EQ(remote.value->type(), Type::WEBDAV_HTTPS);
+  EXPECT_EQ(remote.value->end_point(), "example.com");
+  EXPECT_EQ(std::string(remote.value->path()), "/some/path");
+  EXPECT_EQ(path_to_ui_string(*remote.value), "https://example.com/some/path");
+  EXPECT_FALSE(FileSystem::get(Type::WEBDAV_HTTPS).is_available());
+}
+
+TEST_F(VfsLocalTest, entry_join_relative_and_relative_to)
+{
+  const std::string dir = path_join("rel");
+  ASSERT_TRUE(BLI_dir_create_recursive(dir.c_str()));
+
+  std::optional<Entry> root = make_entry(dir);
+  ASSERT_TRUE(root.has_value());
+
+  Result<Entry> nested = root->join_relative("a/b.txt");
+  ASSERT_TRUE(nested.success);
+  ASSERT_TRUE(nested.value.has_value());
+  EXPECT_EQ(std::string(nested.value->path()),
+            dir + SEP_STR + "a" + SEP_STR + "b.txt");
+
+  EXPECT_FALSE(root->join_relative("").success);
+  EXPECT_FALSE(root->join_relative("..").success);
+  EXPECT_FALSE(root->join_relative("../escape").success);
+  EXPECT_FALSE(root->join_relative(SEP_STR "absolute").success);
+
+  Result<std::string> relative = nested.value->relative_to(*root);
+  ASSERT_TRUE(relative.success);
+  ASSERT_TRUE(relative.value.has_value());
+  EXPECT_EQ(*relative.value, "a/b.txt");
+
+  Result<std::string> same = root->relative_to(*root);
+  ASSERT_TRUE(same.success);
+  EXPECT_EQ(*same.value, "");
+
+  /* Component boundaries, not string prefixes. */
+  const std::string sibling = path_join("rel2");
+  ASSERT_TRUE(BLI_dir_create_recursive(sibling.c_str()));
+  std::optional<Entry> sibling_entry = make_entry(sibling);
+  ASSERT_TRUE(sibling_entry.has_value());
+  EXPECT_FALSE(sibling_entry->relative_to(*root).success);
+}
+
+TEST_F(VfsLocalTest, open_read_and_download)
+{
+  const std::string file = path_join("read.txt");
+  FILE *handle = BLI_fopen(file.c_str(), "wb");
+  ASSERT_NE(handle, nullptr);
+  ASSERT_EQ(fwrite("hello", 1, 5, handle), 5);
+  fclose(handle);
+
+  std::optional<Entry> entry = make_entry(file);
+  ASSERT_TRUE(entry.has_value());
+
+  FileSystem &local = FileSystem::get(Type::LOCAL);
+  Result<std::unique_ptr<FileReader>> reader = local.open_read(*entry);
+  ASSERT_TRUE(reader.success);
+  ASSERT_TRUE(reader.value.has_value());
+  EXPECT_EQ((*reader.value)->size(), 5);
+
+  char buffer[8] = {};
+  EXPECT_EQ((*reader.value)->read(MutableSpan<char>(buffer, 5)), 5);
+  EXPECT_EQ(std::string(buffer, 5), "hello");
+  EXPECT_EQ((*reader.value)->read(MutableSpan<char>(buffer, 5)), 0);
+
+  const std::string dst = path_join("downloaded.txt");
+  Result<bool> download = local.download_to_local(*entry, dst);
+  ASSERT_TRUE(download.success);
+  EXPECT_TRUE(BLI_is_file(dst.c_str()));
+  EXPECT_EQ(BLI_file_size(dst.c_str()), 5);
+
+  /* Cancellation is reported as an error without leaving a partial file. */
+  std::atomic<bool> cancel = true;
+  OperationContext ctx;
+  ctx.cancel = &cancel;
+  const std::string cancelled_dst = path_join("cancelled.txt");
+  Result<bool> cancelled = local.download_to_local(*entry, cancelled_dst, &ctx);
+  EXPECT_FALSE(cancelled.success);
+  EXPECT_EQ(cancelled.code, ErrorCode::Cancelled);
+  EXPECT_FALSE(BLI_exists(cancelled_dst.c_str()));
+}
+
+TEST_F(VfsLocalTest, list_directory_cancellation)
+{
+  ASSERT_TRUE(BLI_file_touch(path_join("cancel.txt").c_str()));
+
+  std::optional<Entry> dir_entry = make_entry(temp_dir);
+  ASSERT_TRUE(dir_entry.has_value());
+
+  std::atomic<bool> cancel = true;
+  OperationContext ctx;
+  ctx.cancel = &cancel;
+
+  Result<Vector<Entry>> result = list_directory(*dir_entry, &ctx);
+  EXPECT_FALSE(result.success);
+  EXPECT_EQ(result.code, ErrorCode::Cancelled);
 }
 
 TEST_F(VfsLocalTest, stats_file_folder_and_missing)
