@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <functional>
 
+#include "CLG_log.h"
+
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -41,6 +43,9 @@
 #include "../filelist.hh"
 
 namespace blender {
+
+/** Log category for the File Browser VFS read job. Matches `--log vfs`. */
+static CLG_LogRef LOG = {"vfs.readjob"};
 
 /* helper, could probably go in BKE actually? */
 static int groupname_to_code(const char *group)
@@ -280,6 +285,7 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
 
   const vfs::FileSystem &file_system = vfs::FileSystem::get(dir_entry.type());
   if (!file_system.is_available()) {
+    CLOG_WARN(&LOG, "File system is not available for '%s'", root.c_str());
     std::scoped_lock lock(job_params->lock);
     if (job_params->read_error.empty()) {
       job_params->read_error = "File system is not available for \"" + root + "\"";
@@ -287,9 +293,15 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
     return entries_num;
   }
 
+  CLOG_INFO(&LOG, "Reading directory '%s'", root.c_str());
+
   vfs::Result<Vector<vfs::Entry>> dir_entries = vfs::list_directory(dir_entry, &ctx);
   if (!dir_entries.success) {
     if (dir_entries.code != vfs::ErrorCode::Cancelled) {
+      CLOG_WARN(&LOG,
+                "Failed to read directory '%s': %s",
+                root.c_str(),
+                dir_entries.error_message.c_str());
       std::scoped_lock lock(job_params->lock);
       if (job_params->read_error.empty()) {
         job_params->read_error = "Unable to read directory \"" + root + "\"";

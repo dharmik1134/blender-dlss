@@ -16,6 +16,8 @@
 #include <mutex>
 #include <string>
 
+#include "CLG_log.h"
+
 #include "BKE_appdir.hh"
 #include "BKE_blendfile.hh"
 #include "BKE_virtual_file_system.hh"
@@ -27,6 +29,9 @@
 #include "file_intern.hh"
 
 namespace blender {
+
+/** Log category for the File Browser download cache. Matches `--log vfs`. */
+static CLG_LogRef LOG = {"vfs.cache"};
 
 void file_tile_boundbox(const ARegion *region, FileLayout *layout, const int file, rcti *r_bounds)
 {
@@ -116,11 +121,13 @@ bool file_path_download_to_cache(const char *path,
 
   vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(path);
   if (!entry.success || !entry.value.has_value()) {
+    CLOG_WARN(&LOG, "Cannot parse remote path '%s': %s", path, entry.error_message.c_str());
     if (r_error_message) {
       *r_error_message = entry.error_message;
     }
     return false;
   }
+  const std::string entry_path(entry.value->path());
 
   if (entry.value->type() == vfs::Type::LOCAL) {
     /* `file://` URLs refer to the local file system, use the native path. */
@@ -137,6 +144,9 @@ bool file_path_download_to_cache(const char *path,
 
   const vfs::FileSystem &file_system = vfs::FileSystem::get(entry.value->type());
   if (!file_system.is_available()) {
+    CLOG_WARN(&LOG,
+              "Cannot download '%s': file system is not available",
+              entry_path.c_str());
     if (r_error_message) {
       *r_error_message = "File system is not available";
     }
@@ -159,9 +169,12 @@ bool file_path_download_to_cache(const char *path,
   BLI_path_join(cache_path, cache_dir, cache_name.c_str());
 
   if (BLI_is_file(cache_path)) {
+    CLOG_DEBUG(&LOG, "Using cached download for '%s'", entry_path.c_str());
     BLI_strncpy(r_local_path, cache_path, FILE_MAX_LIBEXTRA);
     return true;
   }
+
+  CLOG_INFO(&LOG, "Downloading '%s' into the session cache", entry_path.c_str());
 
   /* Download to a temporary file first, so an interrupted transfer is never reused. */
   char cache_tmp[FILE_MAX];
@@ -174,6 +187,10 @@ bool file_path_download_to_cache(const char *path,
   ctx.cancel = cancel;
   vfs::Result<bool> result = file_system.download_to_local(*entry.value, cache_tmp, &ctx);
   if (!result.success) {
+    CLOG_WARN(&LOG,
+              "Failed to download '%s': %s",
+              entry_path.c_str(),
+              result.error_message.c_str());
     BLI_delete(cache_tmp, false, false);
     if (r_error_message) {
       *r_error_message = result.error_message;
@@ -181,12 +198,15 @@ bool file_path_download_to_cache(const char *path,
     return false;
   }
   if (BLI_rename_overwrite(cache_tmp, cache_path) != 0) {
+    CLOG_WARN(&LOG, "Failed to finalize the cached download for '%s'", entry_path.c_str());
     BLI_delete(cache_tmp, false, false);
     if (r_error_message) {
       *r_error_message = "Could not finalize the download cache";
     }
     return false;
   }
+
+  CLOG_DEBUG(&LOG, "Cached download of '%s' at '%s'", entry_path.c_str(), cache_path);
 
   BLI_strncpy(r_local_path, cache_path, FILE_MAX_LIBEXTRA);
   return true;

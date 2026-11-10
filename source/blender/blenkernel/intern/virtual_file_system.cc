@@ -23,6 +23,9 @@
 #include "virtual_file_system_intern.hh"
 
 namespace blender::vfs {
+
+CLG_LOGREF_DECLARE_GLOBAL(VFS_LOG, "vfs");
+
 static std::unique_ptr<LocalFileSystem> local_file_system_;
 static std::unique_ptr<WebDavFileSystem> webdav_http_file_system_;
 static std::unique_ptr<WebDavFileSystem> webdav_https_file_system_;
@@ -125,6 +128,7 @@ Result<Entry> Entry::from_path(Type file_system_type, StringRef end_point, Strin
 Result<Entry> Entry::from_url(StringRef url)
 {
   if (url.is_empty()) {
+    CLOG_WARN(VFS_LOG, "Cannot create an entry from an empty URL");
     return Result<Entry>::from_error("URL is empty");
   }
 
@@ -172,8 +176,10 @@ Result<Entry> Entry::from_url(StringRef url)
 #endif
 
   if (path.empty()) {
+    CLOG_WARN(VFS_LOG, "URL does not contain a path");
     return Result<Entry>::from_error("URL does not contain a path");
   }
+  CLOG_DEBUG(VFS_LOG, "Created entry from URL (type=%d, path='%s')", int(type), path.c_str());
   return Result<Entry>::from_value(Entry(type, end_point, path));
 }
 
@@ -415,16 +421,33 @@ Result<Stats> Entry::get_stats()
   if (stats_.has_value()) {
     return Result<Stats>::from_value(*stats_);
   }
+  CLOG_TRACE(VFS_LOG, "Reading stats for '%s'", file_path_.c_str());
   Result<Stats> result = file_system_->get_stats(*this);
   if (result.success && result.value.has_value()) {
     stats_ = result.value;
+  }
+  else if (!result.success) {
+    CLOG_DEBUG(VFS_LOG,
+               "Failed to read stats for '%s': %s",
+               file_path_.c_str(),
+               result.error_message.c_str());
   }
   return result;
 }
 
 Result<bool> Entry::create_directory(bool recursive)
 {
+  CLOG_INFO(VFS_LOG,
+            "Creating directory '%s' (recursive=%s)",
+            file_path_.c_str(),
+            recursive ? "true" : "false");
   Result<bool> result = file_system_->create_folder(*this, recursive);
+  if (!result.success) {
+    CLOG_WARN(VFS_LOG,
+              "Failed to create directory '%s': %s",
+              file_path_.c_str(),
+              result.error_message.c_str());
+  }
   /* The entry changed, cached stats are no longer valid. */
   if (result.success) {
     stats_.reset();
@@ -434,7 +457,17 @@ Result<bool> Entry::create_directory(bool recursive)
 
 Result<bool> Entry::delete_entry(bool recursive)
 {
+  CLOG_INFO(VFS_LOG,
+            "Deleting '%s' (recursive=%s)",
+            file_path_.c_str(),
+            recursive ? "true" : "false");
   Result<bool> result = file_system_->delete_entry(*this, recursive);
+  if (!result.success) {
+    CLOG_WARN(VFS_LOG,
+              "Failed to delete '%s': %s",
+              file_path_.c_str(),
+              result.error_message.c_str());
+  }
   if (result.success) {
     stats_.reset();
   }
@@ -443,7 +476,18 @@ Result<bool> Entry::delete_entry(bool recursive)
 
 Result<bool> Entry::move(const Entry &new_location)
 {
+  CLOG_INFO(VFS_LOG,
+            "Moving '%s' to '%s'",
+            file_path_.c_str(),
+            new_location.file_path_.c_str());
   Result<bool> result = file_system_->rename(*this, new_location);
+  if (!result.success) {
+    CLOG_WARN(VFS_LOG,
+              "Failed to move '%s' to '%s': %s",
+              file_path_.c_str(),
+              new_location.file_path_.c_str(),
+              result.error_message.c_str());
+  }
   if (result.success) {
     stats_.reset();
   }
@@ -454,6 +498,7 @@ Result<bool> Entry::move(const Entry &new_location)
 
 void FileSystem::init()
 {
+  CLOG_INFO(VFS_LOG, "Initializing virtual file systems");
   local_file_system_ = std::make_unique<LocalFileSystem>();
   webdav_http_file_system_ = std::make_unique<WebDavFileSystem>(/* is_secure */ false);
   webdav_https_file_system_ = std::make_unique<WebDavFileSystem>(/* is_secure */ true);
@@ -461,6 +506,7 @@ void FileSystem::init()
 
 void FileSystem::exit()
 {
+  CLOG_INFO(VFS_LOG, "Releasing virtual file systems");
   local_file_system_.reset();
   webdav_http_file_system_.reset();
   webdav_https_file_system_.reset();
@@ -488,23 +534,42 @@ FileSystem &FileSystem::get(Type type)
 
 Result<Vector<Entry>> list_directory(const Entry &entry, OperationContext *ctx)
 {
-  return FileSystem::get(entry.type()).list_directory(entry, ctx);
+  const std::string path(entry.path());
+  CLOG_INFO(VFS_LOG, "Listing directory '%s'", path.c_str());
+  Result<Vector<Entry>> result = FileSystem::get(entry.type()).list_directory(entry, ctx);
+  if (result.success) {
+    CLOG_DEBUG(VFS_LOG,
+               "Listed %zu entries in '%s'",
+               size_t(result.value->size()),
+               path.c_str());
+  }
+  else if (result.code != ErrorCode::Cancelled) {
+    CLOG_WARN(VFS_LOG,
+              "Failed to list directory '%s': %s",
+              path.c_str(),
+              result.error_message.c_str());
+  }
+  return result;
 }
 
 Result<Entry> entry_from_user_path(StringRef path)
 {
   if (path.is_empty()) {
+    CLOG_WARN(VFS_LOG, "Cannot create an entry from an empty path");
     return Result<Entry>::from_error(ErrorCode::InvalidPath, "Path is empty");
   }
 
   if (path.startswith("http://") || path.startswith("https://") || path.startswith("file:")) {
+    CLOG_DEBUG(VFS_LOG, "User path is a URL: '%.*s'", int(path.size()), path.data());
     return Entry::from_url(path);
   }
 
   const std::string path_str(path);
   if (!BLI_path_is_abs_from_cwd(path_str.c_str())) {
+    CLOG_WARN(VFS_LOG, "Rejecting relative path '%.*s'", int(path.size()), path.data());
     return Result<Entry>::from_error(ErrorCode::InvalidPath, "Path must be absolute");
   }
+  CLOG_TRACE(VFS_LOG, "User path is a native path: '%.*s'", int(path.size()), path.data());
   return Entry::from_path(Type::LOCAL, "", path);
 }
 

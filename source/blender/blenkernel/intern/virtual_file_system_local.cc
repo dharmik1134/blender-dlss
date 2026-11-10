@@ -330,24 +330,32 @@ Result<std::unique_ptr<FileReader>> LocalFileSystem::open_read(const Entry &entr
   }
 
   const std::string path(entry.path());
+  CLOG_DEBUG(VFS_LOG, "Opening local file '%s'", path.c_str());
   Result<Stats> stats = local_get_stats(path);
   if (!stats.success) {
+    CLOG_WARN(VFS_LOG,
+              "Failed to open '%s': %s",
+              path.c_str(),
+              stats.error_message.c_str());
     return Result<std::unique_ptr<FileReader>>::from_error(stats.code,
                                                            stats.error_message.c_str());
   }
   if (!stats.value->exists) {
+    CLOG_WARN(VFS_LOG, "Failed to open '%s': file does not exist", path.c_str());
     return Result<std::unique_ptr<FileReader>>::from_error(ErrorCode::NotFound,
                                                            "File does not exist");
   }
   if (stats.value->is_folder) {
+    CLOG_WARN(VFS_LOG, "Failed to open '%s': path is a directory", path.c_str());
     return Result<std::unique_ptr<FileReader>>::from_error(ErrorCode::InvalidPath,
                                                            "Path is a directory");
   }
 
   FILE *file = BLI_fopen(path.c_str(), "rb");
   if (file == nullptr) {
-    return Result<std::unique_ptr<FileReader>>::from_error(
-        ErrorCode::IOError, error_message_from_errno("Unable to open file").c_str());
+    const std::string error = error_message_from_errno("Unable to open file");
+    CLOG_WARN(VFS_LOG, "Failed to open '%s': %s", path.c_str(), error.c_str());
+    return Result<std::unique_ptr<FileReader>>::from_error(ErrorCode::IOError, error.c_str());
   }
 
   return Result<std::unique_ptr<FileReader>>::from_value(
@@ -358,6 +366,9 @@ Result<bool> LocalFileSystem::download_to_local(const Entry &entry,
                                                 StringRef local_path,
                                                 OperationContext *ctx) const
 {
+  const std::string src_path(entry.path());
+  const std::string dst_path(local_path);
+  CLOG_INFO(VFS_LOG, "Copying '%s' to local file '%s'", src_path.c_str(), dst_path.c_str());
   Result<std::unique_ptr<FileReader>> reader_result = open_read(entry, ctx);
   if (!reader_result.success) {
     return Result<bool>::from_error(reader_result.code, reader_result.error_message.c_str());

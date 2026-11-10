@@ -8,9 +8,14 @@
 
 #pragma once
 
+#include "CLG_log.h"
+
 #include "BKE_virtual_file_system.hh"
 
 namespace blender::vfs {
+/** Log category for the virtual file system. Enable with `--log vfs`. */
+extern CLG_LogRef *VFS_LOG;
+
 /**
  * Return true when \a path is the root of a file system.
  *

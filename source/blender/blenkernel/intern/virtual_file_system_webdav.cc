@@ -25,6 +25,7 @@ Capabilities WebDavFileSystem::capabilities() const
 
 Result<bool> WebDavFileSystem::create_folder(const Entry & /*entry*/, bool /*recursive*/)
 {
+  CLOG_WARN(VFS_LOG, "WebDAV create folder is not implemented yet");
   BLI_assert_unreachable();
   return Result<bool>::from_error(ErrorCode::Unsupported,
                                   "WebDAV is not implemented yet");
@@ -32,6 +33,7 @@ Result<bool> WebDavFileSystem::create_folder(const Entry & /*entry*/, bool /*rec
 
 Result<bool> WebDavFileSystem::delete_entry(const Entry & /*entry*/, bool /*recursive*/)
 {
+  CLOG_WARN(VFS_LOG, "WebDAV delete is not implemented yet");
   BLI_assert_unreachable();
   return Result<bool>::from_error(ErrorCode::Unsupported,
                                   "WebDAV is not implemented yet");
@@ -39,6 +41,7 @@ Result<bool> WebDavFileSystem::delete_entry(const Entry & /*entry*/, bool /*recu
 
 Result<bool> WebDavFileSystem::rename(const Entry & /*entry*/, const Entry & /*new_location*/)
 {
+  CLOG_WARN(VFS_LOG, "WebDAV rename is not implemented yet");
   BLI_assert_unreachable();
   return Result<bool>::from_error(ErrorCode::Unsupported,
                                   "WebDAV is not implemented yet");
@@ -47,6 +50,7 @@ Result<bool> WebDavFileSystem::rename(const Entry & /*entry*/, const Entry & /*n
 Result<Vector<Entry>> WebDavFileSystem::list_directory(const Entry & /*entry*/,
                                                        OperationContext * /*ctx*/) const
 {
+  CLOG_WARN(VFS_LOG, "WebDAV directory listing is not implemented yet");
   BLI_assert_unreachable();
   return Result<Vector<Entry>>::from_error(ErrorCode::Unsupported,
                                            "WebDAV is not implemented yet");
@@ -54,6 +58,7 @@ Result<Vector<Entry>> WebDavFileSystem::list_directory(const Entry & /*entry*/,
 
 Result<Stats> WebDavFileSystem::get_stats(const Entry & /*entry*/) const
 {
+  CLOG_WARN(VFS_LOG, "WebDAV get stats is not implemented yet");
   BLI_assert_unreachable();
   return Result<Stats>::from_error(ErrorCode::Unsupported,
                                    "WebDAV is not implemented yet");
