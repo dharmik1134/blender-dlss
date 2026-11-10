@@ -70,7 +70,7 @@ class Manager {
     /** Indexed by drawn instance. */
     Span<uint32_t> resource_id;
     /** Indirect draw commands, one per (facing, meshlet) slot of each group (PassMain only). */
-    Span<const DrawCommand> commands;
+    Span<DrawCommand> commands;
   };
 
   struct DataDebugOutput {

@@ -12,6 +12,8 @@
 #include "GPU_batch.hh"
 #include "GPU_ray_tracing.hh"
 
+#include "draw_resource.hh"
+
 namespace blender {
 
 /* Common */
