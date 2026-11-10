@@ -258,22 +258,6 @@ bool button_anim_expression_set(Button *but, const char *str)
   return false;
 }
 
-bool button_anim_check_if_driven(Button *but)
-{
-  FCurve *fcu;
-  ChannelDriver *driver;
-  bool driven, special;
-
-  fcu = but_get_fcurve(but, nullptr, nullptr, &driven, &special);
-
-  // if (fcu && driven) {
-  if (driven) {
-    return true;
-  }
-
-  return false;
-}
-
 bool button_anim_expression_create(Button *but, const char *str)
 {
   bContext *C = static_cast<bContext *>(but->block->evil_C);
