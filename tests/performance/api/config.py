@@ -291,13 +291,13 @@ class TestConfig:
             devices = []
             for device in self.devices:
                 if '+' in device.type and not test.use_combined_devices():
-                    # Combined devices will have a plus in it's device type.
+                    # Combined devices will have a plus in its device type.
                     # E.g. CPU+OPTIX for CPU+GPU Cycles rendering.
                     continue
 
                 device_type_parts = device.type.split('+')
                 if all(device_type_part in supported_device_types for device_type_part in device_type_parts):
-                    # Add the device only if all components are support.
+                    # Add the device only if all components are supported.
                     devices.append(device)
 
             devices = test.remove_redundant_device_types(devices)
