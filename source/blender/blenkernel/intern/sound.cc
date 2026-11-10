@@ -3550,9 +3550,8 @@ AUD_Device BKE_sound_mixdown(const Scene *scene,
 
     bke::sound::Sequence *f = dynamic_cast<bke::sound::Sequence *>(
         scene->runtime->audio.sound_scene.get());
-    f->setSpecs(specs.specs);
-
-    AUD_Handle handle = device->play(f->createQualityReader(aud::ResampleQuality::MEDIUM));
+    AUD_Handle handle = device->play(
+        f->createQualityReader(specs.specs, aud::ResampleQuality::MEDIUM));
     if (handle.get()) {
       handle->seek(start / scene->frames_per_second());
     }
@@ -3677,15 +3676,6 @@ void BKE_sound_unlock()
   g_state.sound_device_mutex.unlock();
   if (g_state.sound_device != nullptr) {
     g_state.sound_device->unlock();
-  }
-}
-
-void BKE_sound_reset_scene_specs(Scene *scene)
-{
-  sound_verify_evaluated_id(&scene->id);
-
-  if (scene->runtime->audio.sound_scene) {
-    scene->runtime->audio.sound_scene->setSpecs(g_state.initialized_specs.specs);
   }
 }
 
@@ -4003,9 +3993,16 @@ static void sound_start_play_scene(Scene *scene)
     audio.playback_handle.reset();
   }
 
-  BKE_sound_reset_scene_specs(scene);
-
-  audio.playback_handle = bke::sound_device_play(g_state.sound_device, audio.sound_scene);
+  /* The reader mixes in the specification of the device. */
+  try {
+    audio.playback_handle = g_state.sound_device->play(
+        audio.sound_scene->createQualityReader(g_state.initialized_specs.specs,
+                                               aud::ResampleQuality::FASTEST),
+        true);
+  }
+  catch (aud::Exception &) {
+    audio.playback_handle = nullptr;
+  }
   if (audio.playback_handle) {
     audio.playback_handle->setLoopCount(-1);
   }
@@ -4789,8 +4786,8 @@ bool bke::sound_mixdown(AUD_Sequence sequence,
 {
   using namespace aud;
   try {
-    sequence->setSpecs(specs.specs);
-    std::shared_ptr<IReader> reader = sequence->createQualityReader(ResampleQuality::MEDIUM);
+    std::shared_ptr<IReader> reader = sequence->createQualityReader(specs.specs,
+                                                                    ResampleQuality::MEDIUM);
     reader->seek(start);
 
     if (!split_channels) {
@@ -4849,7 +4846,6 @@ void BKE_sound_destroy_scene(Scene * /*scene*/) {}
 void BKE_sound_lock() {}
 void BKE_sound_unlock() {}
 void BKE_sound_refresh_callback_bmain(Main * /*bmain*/) {}
-void BKE_sound_reset_scene_specs(Scene * /*scene*/) {}
 void BKE_sound_mute_scene(Scene * /*scene*/, bool /*muted*/) {}
 AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene * /*scene*/, Strip * /*strip*/)
 {

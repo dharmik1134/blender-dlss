@@ -2715,7 +2715,6 @@ void RE_RenderAnim(Render *re,
                           re->main,
                           &scene->id,
                           G.is_break ? BKE_CB_EVT_RENDER_CANCEL : BKE_CB_EVT_RENDER_COMPLETE);
-  BKE_sound_reset_scene_specs(re->pipeline_scene_eval);
 
   render_pipeline_free(re);
 

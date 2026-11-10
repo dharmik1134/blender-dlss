@@ -391,7 +391,6 @@ static void sound_mixdown_startjob(void *customdata, wmJobWorkerStatus *worker_s
                                    sound_mixdown_progress,
                                    worker_status);
 
-  BKE_sound_reset_scene_specs(scene_eval);
   /* Also in background mode, where the job doesn't end. */
   mixdown_job_data->animation_use.reset();
 

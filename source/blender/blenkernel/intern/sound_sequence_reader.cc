@@ -22,10 +22,12 @@
 namespace blender::bke::sound {
 
 SequenceReader::SequenceReader(std::shared_ptr<SequenceData> sequence,
+                               aud::Specs specs,
                                aud::ResampleQuality quality,
                                std::vector<int> reference)
     : m_position(0),
-      m_device(sequence->m_specs),
+      m_specs(specs),
+      m_device(specs),
       m_sequence(sequence),
       m_status(0),
       m_entry_status(0),
@@ -52,7 +54,7 @@ void SequenceReader::seek(int position)
   std::lock_guard<aud::ILockable> lock(*m_sequence);
 
   for (auto &handle : m_handles) {
-    handle->seek(position / (double)m_sequence->m_specs.rate, m_sequence->m_fps);
+    handle->seek(position / (double)m_specs.rate, m_sequence->m_fps);
   }
 }
 
@@ -68,7 +70,7 @@ int SequenceReader::getPosition() const
 
 aud::Specs SequenceReader::getSpecs() const
 {
-  return m_sequence->m_specs;
+  return m_specs;
 }
 
 void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
@@ -76,7 +78,6 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
   std::lock_guard<aud::ILockable> lock(*m_sequence);
 
   if (m_sequence->m_status != m_status) {
-    m_device.changeSpecs(m_sequence->m_specs);
     m_device.setSpeedOfSound(m_sequence->m_speed_of_sound);
     m_device.setDistanceModel(m_sequence->m_distance_model);
     m_device.setDopplerFactor(m_sequence->m_doppler_factor);
@@ -149,7 +150,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
       volume_property = reference_volume;
   }
 
-  aud::Specs specs = m_sequence->m_specs;
+  const aud::Specs specs = m_specs;
   int pos = 0;
   double time = double(m_position) / double(specs.rate);
   float volume, frame;

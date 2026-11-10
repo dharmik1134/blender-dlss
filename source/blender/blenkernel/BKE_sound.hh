@@ -241,8 +241,6 @@ void BKE_sound_destroy_scene(Scene *scene);
 void BKE_sound_lock();
 void BKE_sound_unlock();
 
-void BKE_sound_reset_scene_specs(Scene *scene);
-
 void BKE_sound_mute_scene(Scene *scene, bool muted);
 
 void BKE_sound_update_fps(Main *bmain, Scene *scene);

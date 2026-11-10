@@ -32,6 +32,11 @@ class SequenceReader : public aud::IReader {
   int m_position;
 
   /**
+   * The output specification of the reader.
+   */
+  const aud::Specs m_specs;
+
+  /**
    * The read device used to mix the sounds correctly.
    */
   aud::ReadDevice m_device;
@@ -70,11 +75,13 @@ class SequenceReader : public aud::IReader {
   /**
    * Creates a resampling reader.
    * \param sequence The sequence data.
+   * \param specs The output specification.
    * \param quality Resampling quality vs performance option.
    * \param reference The IDs of the entries that play the sequence, whose animated properties
    *        are read, see SequenceData::getReferenceAnimProperty().
    */
   SequenceReader(std::shared_ptr<SequenceData> sequence,
+                 aud::Specs specs,
                  aud::ResampleQuality quality = aud::ResampleQuality::FASTEST,
                  std::vector<int> reference = std::vector<int>());
 

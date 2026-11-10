@@ -50,19 +50,9 @@ void SequenceData::unlock()
   m_mutex.unlock();
 }
 
-aud::Specs SequenceData::getSpecs()
+aud::Specs SequenceData::getSpecs() const
 {
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
   return m_specs;
-}
-
-void SequenceData::setSpecs(aud::Specs specs)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_specs = specs;
-  m_status++;
 }
 
 float SequenceData::getFPS() const

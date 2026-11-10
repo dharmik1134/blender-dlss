@@ -37,8 +37,8 @@ class SequenceData : public aud::ILockable {
   friend class SequenceReader;
 
  private:
-  /// The target specification.
-  aud::Specs m_specs;
+  /// The specification of readers that don't have their own, like the readers of references.
+  const aud::Specs m_specs;
 
   /// The status of the sequence. Changes every time a non-animated parameter changes.
   int m_status;
@@ -112,16 +112,10 @@ class SequenceData : public aud::ILockable {
   virtual void unlock();
 
   /**
-   * Retrieves the audio output specification.
+   * Retrieves the audio output specification of readers that don't have their own.
    * \return The specification.
    */
-  aud::Specs getSpecs();
-
-  /**
-   * Sets the audio output specification.
-   * \param specs The new specification.
-   */
-  void setSpecs(aud::Specs specs);
+  aud::Specs getSpecs() const;
 
   /**
    * Retrieves the scene's FPS.

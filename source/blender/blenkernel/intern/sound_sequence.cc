@@ -21,14 +21,9 @@ Sequence::Sequence(aud::Specs specs, float fps, bool muted)
   m_sequence = std::shared_ptr<SequenceData>(new SequenceData(specs, fps, muted));
 }
 
-aud::Specs Sequence::getSpecs()
+aud::Specs Sequence::getSpecs() const
 {
   return m_sequence->getSpecs();
-}
-
-void Sequence::setSpecs(aud::Specs specs)
-{
-  m_sequence->setSpecs(specs);
 }
 
 float Sequence::getFPS() const
@@ -122,18 +117,19 @@ void Sequence::clearReferenceAnimProperties()
 
 std::shared_ptr<aud::IReader> Sequence::createReferenceReader(std::vector<int> reference)
 {
-  return std::shared_ptr<aud::IReader>(
-      new SequenceReader(m_sequence, aud::ResampleQuality::FASTEST, std::move(reference)));
+  return std::shared_ptr<aud::IReader>(new SequenceReader(
+      m_sequence, m_sequence->getSpecs(), aud::ResampleQuality::FASTEST, std::move(reference)));
 }
 
-std::shared_ptr<aud::IReader> Sequence::createQualityReader(aud::ResampleQuality quality)
+std::shared_ptr<aud::IReader> Sequence::createQualityReader(aud::Specs specs,
+                                                            aud::ResampleQuality quality)
 {
-  return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, quality));
+  return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, specs, quality));
 }
 
 std::shared_ptr<aud::IReader> Sequence::createReader()
 {
-  return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence));
+  return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, m_sequence->getSpecs()));
 }
 
 }  // namespace blender::bke::sound

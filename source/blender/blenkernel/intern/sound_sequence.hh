@@ -48,16 +48,11 @@ class Sequence : public aud::ISound {
   Sequence(aud::Specs specs, float fps, bool muted);
 
   /**
-   * Retrieves the audio output specification.
+   * Retrieves the audio output specification of readers that don't have their own, like
+   * createReader() and the readers of references.
    * \return The specification.
    */
-  aud::Specs getSpecs();
-
-  /**
-   * Sets the audio output specification.
-   * \param specs The new specification.
-   */
-  void setSpecs(aud::Specs specs);
+  aud::Specs getSpecs() const;
 
   /**
    * Retrieves the scene's FPS.
@@ -199,11 +194,13 @@ class Sequence : public aud::ISound {
   std::shared_ptr<aud::IReader> createReferenceReader(std::vector<int> reference);
 
   /**
-   * Creates a new reader with indicated resampling quality.
+   * Creates a new reader with its own output specification and resampling quality.
+   * \param specs The output specification of the reader.
    * \param quality The resampling quality.
    * \return The new reader.
    */
-  std::shared_ptr<aud::IReader> createQualityReader(aud::ResampleQuality quality);
+  std::shared_ptr<aud::IReader> createQualityReader(aud::Specs specs,
+                                                    aud::ResampleQuality quality);
 
   virtual std::shared_ptr<aud::IReader> createReader();
 };
