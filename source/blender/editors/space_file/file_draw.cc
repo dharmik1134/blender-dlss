@@ -180,11 +180,17 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
 
     char full_path[FILE_MAX_LIBEXTRA];
     filelist_file_get_full_path(files, file, full_path);
+    const bool is_remote = file_path_is_url(full_path);
 
     if (params->recursion_level > 0) {
       char root[FILE_MAX];
       BLI_path_split_dir_part(full_path, root);
       tooltip_text_field_add(tip, root, {}, ui::TIP_STYLE_NORMAL, ui::TIP_LC_NORMAL);
+    }
+
+    if (is_remote) {
+      tooltip_text_field_add(
+          tip, TIP_("Remote file"), {}, ui::TIP_STYLE_NORMAL, ui::TIP_LC_NORMAL);
     }
 
     if (file->redirection_path) {
@@ -211,7 +217,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
                              ui::TIP_LC_ALERT);
     }
 
-    if (file->typeflag & (FILE_TYPE_BLENDER | FILE_TYPE_BLENDER_BACKUP)) {
+    if (!is_remote && (file->typeflag & (FILE_TYPE_BLENDER | FILE_TYPE_BLENDER_BACKUP))) {
       char version_str[128] = {0};
       if (!thumb) {
         /* Load the thumbnail from cache if existing, but don't create if not. */
@@ -239,7 +245,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
         tooltip_text_field_add(tip, {}, {}, ui::TIP_STYLE_SPACER, ui::TIP_LC_NORMAL);
       }
     }
-    else if (file->typeflag & FILE_TYPE_IMAGE) {
+    else if (!is_remote && (file->typeflag & FILE_TYPE_IMAGE)) {
       if (!thumb) {
         /* Load the thumbnail from cache if existing, create if not. */
         thumb = IMB_thumb_manage(full_path, THB_LARGE, THB_SOURCE_IMAGE);
@@ -259,7 +265,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
         }
       }
     }
-    else if (file->typeflag & FILE_TYPE_MOVIE) {
+    else if (!is_remote && (file->typeflag & FILE_TYPE_MOVIE)) {
       if (!thumb) {
         /* This could possibly take a while. */
         thumb = IMB_thumb_manage(full_path, THB_LARGE, THB_SOURCE_MOVIE);
@@ -296,7 +302,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
         }
       }
     }
-    else if (file->typeflag & FILE_TYPE_FTFONT) {
+    else if (!is_remote && (file->typeflag & FILE_TYPE_FTFONT)) {
       float color[4];
       const bTheme *btheme = ui::theme::theme_get();
       rgba_uchar_to_float(color, btheme->tui.wcol_tooltip.text);
@@ -467,6 +473,10 @@ static void file_but_enable_drag(ui::Button *but,
 
       button_drag_set_asset(but, file->asset, import_settings, icon, file->preview_icon_id);
     }
+  }
+  else if (file_path_is_url(path)) {
+    /* Remote entries cannot be dragged as local file paths yet. */
+    return;
   }
   else if (preview_image) {
     button_drag_set_image(but, path, icon, preview_image, scale);
@@ -1736,6 +1746,9 @@ void file_draw_list(const bContext *C, ARegion *region)
     const char *message = [&]() {
       if (!filelist_is_ready(files)) {
         return IFACE_("Loading...");
+      }
+      if (filelist_has_read_error(files)) {
+        return IFACE_("Unable to read directory");
       }
       if (is_filtered) {
         return IFACE_("No results match the search filter");

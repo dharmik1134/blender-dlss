@@ -9,6 +9,7 @@
 #pragma once
 
 #include "BLI_span.hh"
+#include "BLI_string_ref.hh"
 
 #include "DNA_space_types.h"
 
@@ -250,6 +251,14 @@ void file_tools_region_panels_register(ARegionType *art);
 /* `file_utils.cc` */
 
 void file_tile_boundbox(const ARegion *region, FileLayout *layout, int file, rcti *r_bounds);
+
+/**
+ * Check whether \a path is a user facing URL (`http://`, `https://` or `file:`).
+ *
+ * Note that `file:` URLs refer to the local file system, while `http(s)://` URLs refer to a
+ * virtual file system.
+ */
+bool file_path_is_url(StringRef path);
 
 /**
  * If \a path leads to a .blend, remove the trailing slash (if needed).

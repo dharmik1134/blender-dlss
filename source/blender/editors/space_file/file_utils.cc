@@ -9,6 +9,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
+#include "BLI_string_ref.hh"
 
 #include "BKE_blendfile.hh"
 
@@ -39,6 +40,11 @@ void file_path_to_ui_path(const char *path, MutableCStr r_path)
   STRNCPY(tmp_path, path);
   BLI_path_slash_rstrip(tmp_path);
   STRNCPY(r_path, BKE_blendfile_extension_check(tmp_path) ? tmp_path : path);
+}
+
+bool file_path_is_url(StringRef path)
+{
+  return path.startswith("http://") || path.startswith("https://") || path.startswith("file:");
 }
 
 }  // namespace blender

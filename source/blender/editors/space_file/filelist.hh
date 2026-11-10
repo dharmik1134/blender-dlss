@@ -28,6 +28,9 @@ namespace asset_system {
 class AssetLibrary;
 class AssetRepresentation;
 }  // namespace asset_system
+namespace vfs {
+class Entry;
+}  // namespace vfs
 
 struct FileDirEntry;
 
@@ -127,6 +130,10 @@ void filelist_free(FileList *filelist);
  * #filelist_file_get_full_path().
  */
 const char *filelist_dir(const FileList *filelist);
+/** Authoritative root directory entry of the file list, or null when it has no valid root. */
+const vfs::Entry *filelist_dir_entry(const FileList *filelist);
+/** Did the last read job fail to list the current directory? */
+bool filelist_has_read_error(const FileList *filelist);
 bool filelist_is_dir(const FileList *filelist, const char *path);
 /**
  * May modify in place given `dirpath`, which is expected to be #FILE_MAX_LIBEXTRA length.

@@ -31,6 +31,7 @@
 #include "BLI_math_vector_c.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
+#include "BLI_string_ref.hh"
 #include "BLI_task_c.hh"
 #include "BLI_threads.hh"
 
@@ -389,7 +390,17 @@ static int filelist_geticon_file_type_ex(const FileList *filelist,
       }
       else if (filelist) {
         filelist_file_get_full_path(filelist, file, fullpath);
-        BLI_path_slash_ensure(fullpath);
+        if (file_path_is_url(fullpath)) {
+          /* URLs use forward slashes and bookmarks store a trailing slash. */
+          const size_t len = strlen(fullpath);
+          if (len + 1 < sizeof(fullpath) && (len == 0 || fullpath[len - 1] != '/')) {
+            fullpath[len] = '/';
+            fullpath[len + 1] = '\0';
+          }
+        }
+        else {
+          BLI_path_slash_ensure(fullpath);
+        }
       }
       for (; tfsm; tfsm = tfsm->next) {
         if (STREQ(tfsm->path, target)) {
@@ -783,6 +794,13 @@ static bool filelist_cache_previews_push(FileList *filelist, FileDirEntry *entry
   BLI_assert(cache->flags & FLC_PREVIEWS_ACTIVE);
 
   if (entry->preview_icon_id) {
+    return false;
+  }
+
+  /* Preview generation uses local file paths. Virtual file systems are read-only for now and
+   * don't support thumbnails. */
+  const vfs::Entry *root_entry = filelist_dir_entry(filelist);
+  if (root_entry != nullptr && root_entry->type() != vfs::Type::LOCAL) {
     return false;
   }
 
@@ -1195,11 +1213,6 @@ void filelist_setdir_intern(FileList *filelist, StringRef dirpath)
   filelist_set_dir_entry(filelist, *entry.value, true);
 }
 
-static bool filelist_path_is_url(StringRef path)
-{
-  return path.startswith("http://") || path.startswith("https://") || path.startswith("file:");
-}
-
 const char *filelist_dir(const FileList *filelist)
 {
   if (!filelist->dir_string.empty()) {
@@ -1208,8 +1221,27 @@ const char *filelist_dir(const FileList *filelist)
   return filelist->filelist.root;
 }
 
+bool filelist_has_read_error(const FileList *filelist)
+{
+  return (filelist->flags & FL_READ_ERROR) != 0;
+}
+
 bool filelist_is_dir(const FileList *filelist, const char *path)
 {
+  if (file_path_is_url(path)) {
+    vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(path);
+    if (!entry.success || !entry.value.has_value()) {
+      return false;
+    }
+    if (entry.value->type() == vfs::Type::LOCAL) {
+      /* `file://` URLs refer to the local file system, use the native path. */
+      const std::string native_path = vfs::path_to_ui_string(*entry.value);
+      return filelist->check_dir_fn(filelist, const_cast<char *>(native_path.c_str()), false);
+    }
+    /* Virtual paths must not be checked synchronously: the read job validates them and reports
+     * errors without blocking the UI. */
+    return true;
+  }
   return filelist->check_dir_fn(filelist, const_cast<char *>(path), false);
 }
 
@@ -1218,7 +1250,7 @@ void filelist_setdir(FileList *filelist, char dirpath[FILE_MAX_LIBEXTRA])
   const bool allow_invalid = filelist->asset_library_ref != nullptr;
   BLI_assert(strlen(dirpath) < FILE_MAX_LIBEXTRA);
 
-  if (!filelist_path_is_url(dirpath)) {
+  if (!file_path_is_url(dirpath)) {
     BLI_path_abs(dirpath, BKE_main_blendfile_path_from_global());
     BLI_path_normalize_dir(MutableCStr(dirpath, FILE_MAX_LIBEXTRA));
     const bool is_valid_path = filelist->check_dir_fn(filelist, dirpath, !allow_invalid);

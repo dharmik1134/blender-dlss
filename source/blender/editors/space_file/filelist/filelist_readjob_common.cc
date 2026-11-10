@@ -273,6 +273,15 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
   vfs::OperationContext ctx;
   ctx.cancel_flag = stop;
 
+  const vfs::FileSystem &file_system = vfs::FileSystem::get(dir_entry.type());
+  if (!file_system.is_available()) {
+    std::scoped_lock lock(job_params->lock);
+    if (job_params->read_error.empty()) {
+      job_params->read_error = "File system is not available for \"" + root + "\"";
+    }
+    return entries_num;
+  }
+
   vfs::Result<Vector<vfs::Entry>> dir_entries = vfs::list_directory(dir_entry, &ctx);
   if (!dir_entries.success) {
     if (dir_entries.code != vfs::ErrorCode::Cancelled) {

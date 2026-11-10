@@ -21,6 +21,7 @@
 #include "BKE_main.hh"
 #include "BKE_report.hh"
 #include "BKE_screen.hh"
+#include "BKE_virtual_file_system.hh"
 
 #include "BLT_translation.hh"
 
@@ -57,8 +58,143 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
+#include <string>
 
 namespace blender {
+
+/* -------------------------------------------------------------------- */
+/** \name Virtual File System Helpers
+ * \{ */
+
+/** Set \a params->dir from \a entry, ensuring a trailing separator. */
+static bool file_params_dir_set_from_entry(FileSelectParams *params, const vfs::Entry &entry)
+{
+  std::string dir = vfs::path_to_ui_string(entry);
+  if (dir.empty()) {
+    return false;
+  }
+
+  if (entry.type() == vfs::Type::LOCAL) {
+    if (dir.back() != '/' && dir.back() != '\\') {
+      dir += SEP_STR;
+    }
+  }
+  else if (dir.back() != '/') {
+    dir += '/';
+  }
+
+  if (dir.size() >= sizeof(params->dir)) {
+    return false;
+  }
+  STRNCPY(params->dir, dir.c_str());
+  return true;
+}
+
+/** Join a directory and a relative path, using VFS rules for URLs. */
+static bool file_path_join_dir(char *dst, size_t dst_size, const char *dir, const char *name)
+{
+  if (!file_path_is_url(dir)) {
+    BLI_path_join(MutableCStr(dst, dst_size), dir, name);
+    return true;
+  }
+
+  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(dir);
+  if (!entry.success || !entry.value.has_value()) {
+    return false;
+  }
+  vfs::Result<vfs::Entry> child = entry.value->join_relative(name);
+  if (!child.success || !child.value.has_value()) {
+    return false;
+  }
+  const std::string path = vfs::path_to_ui_string(*child.value);
+  if (path.size() >= dst_size) {
+    return false;
+  }
+  BLI_strncpy(dst, path.c_str(), dst_size);
+  return true;
+}
+
+static bool file_path_is_file(const char *path)
+{
+  if (!file_path_is_url(path)) {
+    return BLI_is_file(path);
+  }
+
+  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(path);
+  if (!entry.success || !entry.value.has_value()) {
+    return false;
+  }
+  if (entry.value->type() == vfs::Type::LOCAL) {
+    const std::string native_path = vfs::path_to_ui_string(*entry.value);
+    return BLI_is_file(native_path.c_str());
+  }
+  const vfs::FileSystem &file_system = vfs::FileSystem::get(entry.value->type());
+  if (!file_system.is_available()) {
+    return false;
+  }
+  vfs::Result<vfs::Stats> stats = entry.value->get_stats();
+  return stats.success && stats.value.has_value() && stats.value->exists && !stats.value->is_folder;
+}
+
+static bool file_path_is_dir(const char *path)
+{
+  if (!file_path_is_url(path)) {
+    return BLI_is_dir(path);
+  }
+
+  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(path);
+  if (!entry.success || !entry.value.has_value()) {
+    return false;
+  }
+  if (entry.value->type() == vfs::Type::LOCAL) {
+    const std::string native_path = vfs::path_to_ui_string(*entry.value);
+    return BLI_is_dir(native_path.c_str());
+  }
+  const vfs::FileSystem &file_system = vfs::FileSystem::get(entry.value->type());
+  if (!file_system.is_available()) {
+    /* Don't remove bookmarks for file systems we cannot check. */
+    return true;
+  }
+  vfs::Result<vfs::Stats> stats = entry.value->get_stats();
+  return stats.success && stats.value.has_value() && stats.value->exists && stats.value->is_folder;
+}
+
+enum class FileListVfsCapability {
+  Delete,
+  Rename,
+  CreateFolder,
+};
+
+static bool filelist_vfs_supports(const FileList *files, FileListVfsCapability capability)
+{
+  const vfs::Entry *root_entry = filelist_dir_entry(files);
+  if (root_entry == nullptr || root_entry->type() == vfs::Type::LOCAL) {
+    return true;
+  }
+  const vfs::FileSystem &file_system = vfs::FileSystem::get(root_entry->type());
+  if (!file_system.is_available()) {
+    return false;
+  }
+  const vfs::Capabilities capabilities = file_system.capabilities();
+  switch (capability) {
+    case FileListVfsCapability::Delete:
+      return capabilities.delete_entry;
+    case FileListVfsCapability::Rename:
+      return capabilities.rename;
+    case FileListVfsCapability::CreateFolder:
+      return capabilities.create_folder;
+  }
+  return false;
+}
+
+static bool filelist_root_is_local(const FileList *files)
+{
+  const vfs::Entry *root_entry = filelist_dir_entry(files);
+  return root_entry == nullptr || root_entry->type() == vfs::Type::LOCAL;
+}
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name File Selection Utilities
@@ -193,25 +329,44 @@ static FileSelect file_select_do(bContext *C, int selected_idx, bool do_diropen)
         // XXX error("Path too long, cannot enter this directory");
       }
       else {
-        if (is_parent_dir) {
-          /* Avoids `/../../`. */
-          BLI_path_parent_dir(params->dir);
-
-          if (params->recursion_level > 1) {
-            /* Disable `dirtree` recursion when going up in tree. */
-            params->recursion_level = 0;
-            filelist_setrecursion(sfile->files, params->recursion_level);
+        bool navigated = false;
+        const vfs::Entry *root_entry = filelist_dir_entry(sfile->files);
+        if (root_entry != nullptr && file->redirection_path == nullptr) {
+          if (is_parent_dir) {
+            std::optional<vfs::Entry> parent = root_entry->parent();
+            if (parent.has_value()) {
+              navigated = file_params_dir_set_from_entry(params, *parent);
+            }
+          }
+          else {
+            vfs::Result<vfs::Entry> child = root_entry->join_relative(file->relpath);
+            if (child.success && child.value.has_value()) {
+              navigated = file_params_dir_set_from_entry(params, *child.value);
+            }
           }
         }
-        else if (file->redirection_path) {
-          STRNCPY(params->dir, file->redirection_path);
-          BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
-          BLI_path_normalize_dir(params->dir);
+
+        if (!navigated) {
+          if (is_parent_dir) {
+            /* Avoids `/../../`. */
+            BLI_path_parent_dir(params->dir);
+          }
+          else if (file->redirection_path) {
+            STRNCPY(params->dir, file->redirection_path);
+            BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
+            BLI_path_normalize_dir(params->dir);
+          }
+          else {
+            BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
+            BLI_path_normalize_dir(params->dir);
+            BLI_path_append_dir(params->dir, file->relpath);
+          }
         }
-        else {
-          BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
-          BLI_path_normalize_dir(params->dir);
-          BLI_path_append_dir(params->dir, file->relpath);
+
+        if (is_parent_dir && (params->recursion_level > 1)) {
+          /* Disable `dirtree` recursion when going up in tree. */
+          params->recursion_level = 0;
+          filelist_setrecursion(sfile->files, params->recursion_level);
         }
 
         ED_file_change_dir(C);
@@ -1260,7 +1415,7 @@ static wmOperatorStatus bookmark_cleanup_exec(bContext *C, wmOperator *op)
   for (index = 0; fsme; fsme = fsme_next) {
     fsme_next = fsme->next;
 
-    if (!BLI_is_dir(fsme->path)) {
+    if (!file_path_is_dir(fsme->path)) {
       fsmenu_remove_entry(fsmenu, FS_CATEGORY_BOOKMARKS, index);
       changed = true;
     }
@@ -1620,21 +1775,43 @@ void file_sfile_to_operator_ex(
   PropertyRNA *prop;
   char dir[FILE_MAX];
 
-  STRNCPY(dir, params->dir);
-  BLI_path_slash_ensure(dir);
+  if (file_path_is_url(params->dir)) {
+    STRNCPY(dir, params->dir);
+    const size_t dir_len = strlen(dir);
+    if ((dir_len > 0) && (dir[dir_len - 1] != '/') && (dir_len + 1 < sizeof(dir))) {
+      dir[dir_len] = '/';
+      dir[dir_len + 1] = '\0';
+    }
 
-  /* XXX, not real length */
-  if (params->file[0]) {
-    BLI_path_join(MutableCStr(filepath, FILE_MAX), params->dir, params->file);
+    if (params->file[0]) {
+      if (!file_path_join_dir(filepath, FILE_MAX, params->dir, params->file)) {
+        BLI_strncpy(filepath, dir, FILE_MAX);
+      }
+    }
+    else {
+      BLI_strncpy(filepath, dir, FILE_MAX);
+    }
   }
   else {
-    BLI_strncpy(filepath, dir, FILE_MAX);
+    STRNCPY(dir, params->dir);
+    BLI_path_slash_ensure(dir);
+
+    /* XXX, not real length */
+    if (params->file[0]) {
+      BLI_path_join(MutableCStr(filepath, FILE_MAX), params->dir, params->file);
+    }
+    else {
+      BLI_strncpy(filepath, dir, FILE_MAX);
+    }
   }
 
   if ((prop = RNA_struct_find_property(op->ptr, "relative_path"))) {
     if (RNA_property_boolean_get(op->ptr, prop)) {
-      BLI_path_rel(filepath, BKE_main_blendfile_path(bmain));
-      BLI_path_rel(dir, BKE_main_blendfile_path(bmain));
+      /* URLs are always absolute. */
+      if (!file_path_is_url(filepath)) {
+        BLI_path_rel(filepath, BKE_main_blendfile_path(bmain));
+        BLI_path_rel(dir, BKE_main_blendfile_path(bmain));
+      }
     }
   }
 
@@ -1728,7 +1905,34 @@ void file_operator_to_sfile(Main *bmain, SpaceFile *sfile, wmOperator *op)
   if ((prop = RNA_struct_find_property(op->ptr, "filepath"))) {
     char filepath[FILE_MAX];
     RNA_property_string_get(op->ptr, prop, filepath);
-    BLI_path_split_dir_file(filepath, params->dir, params->file);
+    if (file_path_is_url(filepath)) {
+      vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(filepath);
+      if (entry.success && entry.value.has_value()) {
+        const std::string ui_path = vfs::path_to_ui_string(*entry.value);
+        if (entry.value->type() == vfs::Type::LOCAL) {
+          BLI_path_split_dir_file(ui_path.c_str(), params->dir, params->file);
+        }
+        else {
+          const size_t slash = ui_path.rfind('/');
+          if (slash == std::string::npos) {
+            STRNCPY(params->dir, ui_path.c_str());
+            params->file[0] = '\0';
+          }
+          else {
+            const std::string dir = ui_path.substr(0, slash + 1);
+            const std::string name = ui_path.substr(slash + 1);
+            STRNCPY(params->dir, dir.c_str());
+            STRNCPY(params->file, name.c_str());
+          }
+        }
+      }
+      else {
+        BLI_path_split_dir_file(filepath, params->dir, params->file);
+      }
+    }
+    else {
+      BLI_path_split_dir_file(filepath, params->dir, params->file);
+    }
   }
   else {
     if ((prop = RNA_struct_find_property(op->ptr, "filename"))) {
@@ -1741,7 +1945,9 @@ void file_operator_to_sfile(Main *bmain, SpaceFile *sfile, wmOperator *op)
 
   /* we could check for relative_path property which is used when converting
    * in the other direction but doesn't hurt to do this every time */
-  BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
+  if (!file_path_is_url(params->dir)) {
+    BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
+  }
 
   /* XXX, files and dirs updates missing, not really so important though */
 }
@@ -1749,6 +1955,49 @@ void file_operator_to_sfile(Main *bmain, SpaceFile *sfile, wmOperator *op)
 void file_sfile_filepath_set(SpaceFile *sfile, const char *filepath)
 {
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
+
+  std::string path_storage;
+  if (file_path_is_url(filepath)) {
+    vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(filepath);
+    if (!entry.success || !entry.value.has_value()) {
+      return;
+    }
+
+    if (entry.value->type() != vfs::Type::LOCAL) {
+      const vfs::FileSystem &file_system = vfs::FileSystem::get(entry.value->type());
+      bool is_dir = false;
+      if (file_system.is_available()) {
+        vfs::Result<vfs::Stats> stats = entry.value->get_stats();
+        is_dir = stats.success && stats.value.has_value() && stats.value->exists &&
+                 stats.value->is_folder;
+      }
+
+      if (is_dir) {
+        if (file_params_dir_set_from_entry(params, *entry.value)) {
+          params->file[0] = '\0';
+        }
+      }
+      else {
+        const std::string path = vfs::path_to_ui_string(*entry.value);
+        const size_t slash = path.rfind('/');
+        if (slash == std::string::npos) {
+          STRNCPY(params->dir, path.c_str());
+          params->file[0] = '\0';
+        }
+        else {
+          const std::string dir = path.substr(0, slash + 1);
+          STRNCPY(params->dir, dir.c_str());
+          STRNCPY(params->file, path.c_str() + slash + 1);
+        }
+      }
+      return;
+    }
+
+    /* `file://` URLs refer to the local file system, use the native path. */
+    path_storage = vfs::path_to_ui_string(*entry.value);
+    filepath = path_storage.c_str();
+  }
+
   BLI_assert(BLI_exists(filepath));
 
   if (BLI_is_dir(filepath)) {
@@ -1805,8 +2054,10 @@ bool file_draw_check_exists(SpaceFile *sfile)
     const FileSelectParams *params = ED_fileselect_get_active_params(sfile);
     if (params && (params->flag & FILE_CHECK_EXISTING)) {
       char filepath[FILE_MAX];
-      BLI_path_join(filepath, params->dir, params->file);
-      if (BLI_is_file(filepath)) {
+      if (!file_path_join_dir(filepath, sizeof(filepath), params->dir, params->file)) {
+        return false;
+      }
+      if (file_path_is_file(filepath)) {
         return true;
       }
     }
@@ -1861,6 +2112,9 @@ static wmOperatorStatus file_external_operation_exec(bContext *C, wmOperator *op
   SpaceFile *sfile = CTX_wm_space_file(C);
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
   if (!sfile || !params) {
+    return OPERATOR_CANCELLED;
+  }
+  if (!filelist_root_is_local(sfile->files)) {
     return OPERATOR_CANCELLED;
   }
   char dir[FILE_MAX_LIBEXTRA];
@@ -2000,6 +2254,9 @@ static void file_os_operations_menu_draw(const bContext *C_const, Menu *menu)
   if (!sfile || !params) {
     return;
   }
+  if (!filelist_root_is_local(sfile->files)) {
+    return;
+  }
 
   char dir[FILE_MAX_LIBEXTRA];
   if (filelist_islibrary(sfile->files, dir, nullptr)) {
@@ -2065,6 +2322,9 @@ static bool file_os_operations_menu_poll(const bContext *C_const, MenuType * /*m
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
 
   if (sfile && params) {
+    if (!filelist_root_is_local(sfile->files)) {
+      return false;
+    }
     char dir[FILE_MAX_LIBEXTRA];
     if (filelist_islibrary(sfile->files, dir, nullptr)) {
       return false;
@@ -2139,13 +2399,32 @@ static bool file_execute(bContext *C, SpaceFile *sfile)
       return false;
     }
 
-    if (FILENAME_IS_PARENT(file->relpath)) {
-      BLI_path_parent_dir(params->dir);
+    bool navigated = false;
+    const vfs::Entry *root_entry = filelist_dir_entry(sfile->files);
+    if (root_entry != nullptr && file->redirection_path == nullptr) {
+      if (FILENAME_IS_PARENT(file->relpath)) {
+        std::optional<vfs::Entry> parent = root_entry->parent();
+        if (parent.has_value()) {
+          navigated = file_params_dir_set_from_entry(params, *parent);
+        }
+      }
+      else {
+        vfs::Result<vfs::Entry> child = root_entry->join_relative(file->relpath);
+        if (child.success && child.value.has_value()) {
+          navigated = file_params_dir_set_from_entry(params, *child.value);
+        }
+      }
     }
-    else {
-      BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
-      BLI_path_normalize_native(params->dir);
-      BLI_path_append_dir(params->dir, file->relpath);
+
+    if (!navigated) {
+      if (FILENAME_IS_PARENT(file->relpath)) {
+        BLI_path_parent_dir(params->dir);
+      }
+      else {
+        BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
+        BLI_path_normalize_native(params->dir);
+        BLI_path_append_dir(params->dir, file->relpath);
+      }
     }
     ED_file_change_dir(C);
   }
@@ -2321,17 +2600,30 @@ static wmOperatorStatus file_parent_exec(bContext *C, wmOperator * /*unused*/)
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
 
   if (params) {
-    if (BLI_path_parent_dir(params->dir)) {
+    bool navigated = false;
+    const vfs::Entry *root_entry = filelist_dir_entry(sfile->files);
+    if (root_entry != nullptr) {
+      std::optional<vfs::Entry> parent = root_entry->parent();
+      if (parent.has_value()) {
+        navigated = file_params_dir_set_from_entry(params, *parent);
+      }
+    }
+
+    if (!navigated) {
+      if (!BLI_path_parent_dir(params->dir)) {
+        return OPERATOR_FINISHED;
+      }
       BLI_path_abs(params->dir, BKE_main_blendfile_path(bmain));
       BLI_path_normalize_dir(params->dir);
-      ED_file_change_dir(C);
-      if (params->recursion_level > 1) {
-        /* Disable `dirtree` recursion when going up in tree. */
-        params->recursion_level = 0;
-        filelist_setrecursion(sfile->files, params->recursion_level);
-      }
-      WM_event_add_notifier(C, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
     }
+
+    ED_file_change_dir(C);
+    if (params->recursion_level > 1) {
+      /* Disable `dirtree` recursion when going up in tree. */
+      params->recursion_level = 0;
+      filelist_setrecursion(sfile->files, params->recursion_level);
+    }
+    WM_event_add_notifier(C, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
   }
 
   return OPERATOR_FINISHED;
@@ -2633,7 +2925,7 @@ static wmOperatorStatus filepath_drop_exec(bContext *C, wmOperator *op)
     char filepath[FILE_MAX];
 
     RNA_string_get(op->ptr, "filepath", filepath);
-    if (!BLI_exists(filepath)) {
+    if (!file_path_is_url(filepath) && !BLI_exists(filepath)) {
       BKE_report(op->reports, RPT_ERROR, "File does not exist");
       return OPERATOR_CANCELLED;
     }
@@ -2710,6 +3002,11 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
 
   if (!params) {
     BKE_report(op->reports, RPT_WARNING, "No parent directory given");
+    return OPERATOR_CANCELLED;
+  }
+
+  if (!filelist_vfs_supports(sfile->files, FileListVfsCapability::CreateFolder)) {
+    BKE_report(op->reports, RPT_ERROR, "Creating directories is not supported for this file system");
     return OPERATOR_CANCELLED;
   }
 
@@ -2844,6 +3141,17 @@ static void file_expand_directory(const Main *bmain, FileSelectParams *params)
   if (params->dir[0] == '\0') {
     do_reset = true;
   }
+  else if (file_path_is_url(params->dir)) {
+    /* Convert `file://` URLs to native paths and leave virtual URLs untouched. */
+    vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(params->dir);
+    if (entry.success && entry.value.has_value() &&
+        file_params_dir_set_from_entry(params, *entry.value))
+    {
+      /* The entry parser made the path absolute, no further expansion is needed. */
+      return;
+    }
+    do_reset = true;
+  }
   else if (BLI_path_is_rel(params->dir)) { /* `//` literal. */
     const char *blendfile_path = BKE_main_blendfile_path(bmain);
     if (blendfile_path[0] != '\0') {
@@ -2960,8 +3268,10 @@ void file_directory_enter_handle(bContext *C, void * /*arg_unused*/, void * /*ar
 
   file_expand_directory(bmain, params);
 
+  const bool is_url = file_path_is_url(params->dir);
+
   /* Special case, user may have pasted a path including a file-name into the directory. */
-  if (!filelist_is_dir(sfile->files, params->dir)) {
+  if (!is_url && !filelist_is_dir(sfile->files, params->dir)) {
     char tdir[FILE_MAX_LIBEXTRA];
     char *group, *name;
 
@@ -2984,9 +3294,11 @@ void file_directory_enter_handle(bContext *C, void * /*arg_unused*/, void * /*ar
     }
   }
 
-  /* #file_expand_directory will have made absolute. */
-  BLI_assert(!BLI_path_is_rel(params->dir));
-  BLI_path_normalize_dir(params->dir);
+  if (!is_url) {
+    /* #file_expand_directory will have made absolute. */
+    BLI_assert(!BLI_path_is_rel(params->dir));
+    BLI_path_normalize_dir(params->dir);
+  }
 
   if (filelist_is_dir(sfile->files, params->dir)) {
     /* Avoids flickering when nothing's changed. */
@@ -2995,7 +3307,7 @@ void file_directory_enter_handle(bContext *C, void * /*arg_unused*/, void * /*ar
       ED_file_change_dir(C);
     }
   }
-  else if (!can_create_dir_from_user_input(params->dir)) {
+  else if (is_url || !can_create_dir_from_user_input(params->dir)) {
     const char *lastdir = folderlist_peeklastdir(sfile->folders_prev);
     if (lastdir) {
       STRNCPY(params->dir, lastdir);
@@ -3060,13 +3372,18 @@ void file_filename_enter_handle(bContext *C, void * /*arg_unused*/, void *arg_bu
 
     if (matches == 1) {
       char filepath[sizeof(params->dir)];
-      BLI_path_join(filepath, params->dir, params->file);
+      if (!file_path_join_dir(filepath, sizeof(filepath), params->dir, params->file)) {
+        return;
+      }
 
       /* If directory, open it and empty filename field. */
       if (filelist_is_dir(sfile->files, filepath)) {
-        BLI_path_abs(filepath, BKE_main_blendfile_path(bmain));
-        BLI_path_normalize_dir(filepath);
-        STRNCPY(params->dir, filepath);
+        vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(filepath);
+        if (!entry.success || !entry.value.has_value() ||
+            !file_params_dir_set_from_entry(params, *entry.value))
+        {
+          return;
+        }
         params->file[0] = '\0';
         ED_file_change_dir(C);
         textbutton_activate_but(C, but);
@@ -3229,6 +3546,9 @@ static wmOperatorStatus file_rename_exec(bContext *C, wmOperator * /*op*/)
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
 
   if (params) {
+    if (!filelist_vfs_supports(sfile->files, FileListVfsCapability::Rename)) {
+      return OPERATOR_CANCELLED;
+    }
     file_rename_state_activate(sfile, params->active_file, false);
     ED_area_tag_redraw(area);
   }
@@ -3267,6 +3587,10 @@ static bool file_delete_poll(bContext *C)
     return false;
   }
 
+  if (!filelist_vfs_supports(sfile->files, FileListVfsCapability::Delete)) {
+    return false;
+  }
+
   char dir[FILE_MAX_LIBEXTRA];
   if (filelist_islibrary(sfile->files, dir, nullptr)) {
     return false;
@@ -3300,6 +3624,10 @@ static wmOperatorStatus file_delete_exec(bContext *C, wmOperator *op)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   SpaceFile *sfile = CTX_wm_space_file(C);
+  if (!filelist_vfs_supports(sfile->files, FileListVfsCapability::Delete)) {
+    BKE_report(op->reports, RPT_ERROR, "Deleting is not supported for this file system");
+    return OPERATOR_CANCELLED;
+  }
   int numfiles = filelist_files_ensure(sfile->files);
 
   const char *error_message = nullptr;

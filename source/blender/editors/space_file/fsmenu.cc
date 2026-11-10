@@ -247,7 +247,9 @@ void fsmenu_insert_entry(FSMenu *fsmenu,
     return;
   }
   BLI_assert(!BLI_path_is_rel(path));
-  const bool has_trailing_slash = (path[path_len - 1] == SEP);
+  const bool is_url = STRPREFIX(path, "http://") || STRPREFIX(path, "https://");
+  const char *const sep_str = is_url ? "/" : SEP_STR;
+  const bool has_trailing_slash = BLI_path_slash_is_native_compat(path[path_len - 1]);
   FSMenuEntry *fsm_prev;
   FSMenuEntry *fsm_iter;
   FSMenuEntry *fsm_head;
@@ -262,7 +264,7 @@ void fsmenu_insert_entry(FSMenu *fsmenu,
       }
       /* Compare, with/without the trailing slash in 'path'. */
       const int cmp_ret = BLI_path_ncmp(path, fsm_iter->path, path_len);
-      if (cmp_ret == 0 && STREQ(fsm_iter->path + path_len, has_trailing_slash ? "" : SEP_STR)) {
+      if (cmp_ret == 0 && STREQ(fsm_iter->path + path_len, has_trailing_slash ? "" : sep_str)) {
         if (flag & FS_INSERT_FIRST) {
           if (fsm_iter != fsm_head) {
             fsm_prev->next = fsm_iter->next;
@@ -287,7 +289,7 @@ void fsmenu_insert_entry(FSMenu *fsmenu,
   }
 
   fsm_iter = MEM_new_uninitialized<FSMenuEntry>("fsme");
-  fsm_iter->path = has_trailing_slash ? BLI_strdup(path) : BLI_string_joinN(path, SEP_STR);
+  fsm_iter->path = has_trailing_slash ? BLI_strdup(path) : BLI_string_joinN(path, sep_str);
   fsm_iter->save = (flag & FS_INSERT_SAVE) != 0;
 
   /* If entry is also in another list, use that icon and maybe name. */
