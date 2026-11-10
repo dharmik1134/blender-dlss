@@ -10,11 +10,28 @@
 
 #include "CLG_log.h"
 
+#include <memory>
+
 #include "BKE_virtual_file_system.hh"
 
 namespace blender::vfs {
 /** Log category for the virtual file system. Enable with `--log vfs`. */
 extern CLG_LogRef *VFS_LOG;
+
+/**
+ * Percent-decode `%XX` sequences in \a encoded.
+ *
+ * Invalid or incomplete sequences are kept verbatim.
+ */
+std::string url_percent_decode(StringRef encoded);
+
+/**
+ * Percent-encode \a decoded for use in a URL path.
+ *
+ * `/` and `:` are left unescaped so that path separators and Windows drive
+ * letters stay readable.
+ */
+std::string url_percent_encode(StringRef decoded);
 
 /**
  * Return true when \a path is the root of a file system.
@@ -52,11 +69,15 @@ class LocalFileSystem : public FileSystem {
 };
 
 class WebDavFileSystem : public FileSystem {
+  struct Impl;
+
   /** Does the filesystem use http or https. */
   bool is_secure_ = false;
+  std::unique_ptr<Impl> impl_;
 
  public:
   WebDavFileSystem(bool is_secure);
+  ~WebDavFileSystem() override;
 
   Type type() const override
   {

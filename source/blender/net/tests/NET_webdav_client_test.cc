@@ -14,27 +14,43 @@
 
 namespace blender::net::tests {
 
-/* Canned `207` multistatus reply for PROPFIND. */
+/* Canned `207` multistatus reply for PROPFIND (standard `propstat` nesting). */
 static const char *MULTISTATUS_XML =
     "<?xml version=\"1.0\"?>\n"
     "<D:multistatus xmlns:D=\"DAV:\">\n"
     "  <D:response>\n"
     "    <D:href>/library/</D:href>\n"
-    "    <D:prop>\n"
-    "      <D:displayname>library</D:displayname>\n"
-    "      <D:resourcetype><D:collection/></D:resourcetype>\n"
-    "      <D:getlastmodified>Wed, 21 Oct 2026 07:28:00 GMT</D:getlastmodified>\n"
-    "    </D:prop>\n"
+    "    <D:propstat>\n"
+    "      <D:prop>\n"
+    "        <D:displayname>library</D:displayname>\n"
+    "        <D:resourcetype><D:collection/></D:resourcetype>\n"
+    "        <D:getlastmodified>Wed, 21 Oct 2026 07:28:00 GMT</D:getlastmodified>\n"
+    "      </D:prop>\n"
+    "      <D:status>HTTP/1.1 200 OK</D:status>\n"
+    "    </D:propstat>\n"
     "  </D:response>\n"
     "  <D:response>\n"
     "    <D:href>/library/scene.blend</D:href>\n"
-    "    <D:prop>\n"
-    "      <D:displayname>scene.blend</D:displayname>\n"
-    "      <D:resourcetype/>\n"
-    "      <D:getcontentlength>1234</D:getcontentlength>\n"
-    "      <D:getlastmodified>Wed, 21 Oct 2026 07:28:00 GMT</D:getlastmodified>\n"
-    "      <D:getetag>\"abc123\"</D:getetag>\n"
-    "    </D:prop>\n"
+    "    <D:propstat>\n"
+    "      <D:prop>\n"
+    "        <D:displayname>scene.blend</D:displayname>\n"
+    "        <D:resourcetype/>\n"
+    "        <D:getcontentlength>1234</D:getcontentlength>\n"
+    "        <D:getlastmodified>Wed, 21 Oct 2026 07:28:00 GMT</D:getlastmodified>\n"
+    "        <D:getetag>\"abc123\"</D:getetag>\n"
+    "      </D:prop>\n"
+    "      <D:status>HTTP/1.1 200 OK</D:status>\n"
+    "    </D:propstat>\n"
+    "  </D:response>\n"
+    "</D:multistatus>\n";
+
+/* A per-resource error, as returned for an inaccessible child. */
+static const char *MULTISTATUS_NOT_FOUND_XML =
+    "<?xml version=\"1.0\"?>\n"
+    "<D:multistatus xmlns:D=\"DAV:\">\n"
+    "  <D:response>\n"
+    "    <D:href>/library/missing.blend</D:href>\n"
+    "    <D:status>HTTP/1.1 404 Not Found</D:status>\n"
     "  </D:response>\n"
     "</D:multistatus>\n";
 
@@ -88,9 +104,64 @@ TEST(WebDAVClientTest, PropfindList)
   EXPECT_TRUE(result.resources[0].is_collection);
   EXPECT_EQ(result.resources[0].display_name, "library");
   EXPECT_EQ(result.resources[0].content_length, -1);
+  EXPECT_EQ(result.resources[0].status_code, 0);
+  EXPECT_GT(result.resources[0].last_modified_time, 0);
   EXPECT_FALSE(result.resources[1].is_collection);
   EXPECT_EQ(result.resources[1].content_length, 1234);
   EXPECT_EQ(result.resources[1].etag, "\"abc123\"");
+  EXPECT_GT(result.resources[1].last_modified_time, 0);
+}
+
+TEST(WebDAVClientTest, PropfindPerResourceStatus)
+{
+  net_tests_scheduler_ensure_init();
+
+  StubTransport stub;
+  stub.status = 207;
+  stub.body = MULTISTATUS_NOT_FOUND_XML;
+  WebDAVClient webdav(stub.make_executor());
+
+  WebDAVResult result;
+  Error error = Error::Internal;
+  WebDAVCallbacks callbacks;
+  callbacks.on_complete = [&error, &result](Error err, WebDAVResult &&r) {
+    error = err;
+    result = std::move(r);
+  };
+  const int request_id = webdav.propfind(BASE_URL, Depth::One, std::move(callbacks));
+  ASSERT_GE(request_id, 0);
+  webdav.join();
+
+  EXPECT_EQ(error, Error::None);
+  EXPECT_EQ(result.status_code, 207);
+  ASSERT_EQ(result.resources.size(), 1);
+  EXPECT_EQ(result.resources[0].href, "/library/missing.blend");
+  EXPECT_EQ(result.resources[0].status_code, 404);
+}
+
+TEST(WebDAVClientTest, HeadersProviderAndTimeout)
+{
+  net_tests_scheduler_ensure_init();
+
+  StubTransport stub;
+  stub.status = 201;
+  WebDAVClient webdav(stub.make_executor());
+  webdav.set_timeout_seconds(12);
+  webdav.set_headers_provider([](StringRef /*url*/,
+                                 Vector<std::pair<std::string, std::string>> &headers) {
+    headers.append_as("Authorization", "Bearer test");
+  });
+
+  WebDAVResult result;
+  Error error = Error::Internal;
+  const int request_id = webdav_run(
+      webdav, &WebDAVClient::make_collection, "http://127.0.0.1:8080/new/", &result, &error);
+  ASSERT_GE(request_id, 0);
+
+  EXPECT_TRUE(net_test_has_header(stub.last_request.headers, "Authorization", "Bearer test"));
+  EXPECT_EQ(stub.last_request.timeout_seconds, 12);
+  EXPECT_TRUE(stub.last_request.use_netrc);
+  EXPECT_EQ(error, Error::None);
 }
 
 TEST(WebDAVClientTest, PropfindRecursive)

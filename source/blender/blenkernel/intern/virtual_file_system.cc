@@ -46,6 +46,14 @@ int hex_digit_value(const char c)
   return -1;
 }
 
+bool url_char_is_unreserved(const unsigned char c)
+{
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' ||
+         c == '.' || c == '_' || c == '~';
+}
+
+}  // namespace
+
 std::string url_percent_decode(StringRef encoded)
 {
   std::string result;
@@ -63,12 +71,6 @@ std::string url_percent_decode(StringRef encoded)
     result.push_back(encoded[i]);
   }
   return result;
-}
-
-bool url_char_is_unreserved(const unsigned char c)
-{
-  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' ||
-         c == '.' || c == '_' || c == '~';
 }
 
 std::string url_percent_encode(StringRef decoded)
@@ -89,6 +91,8 @@ std::string url_percent_encode(StringRef decoded)
   }
   return result;
 }
+
+namespace {
 
 /**
  * Make \a path a canonical absolute local file-system path.

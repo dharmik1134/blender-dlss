@@ -95,6 +95,11 @@ struct Request {
   bool follow_redirects = true;
   /** Total request timeout in seconds. 0: no timeout. Default: 0. */
   int timeout_seconds = 0;
+  /**
+   * Let libcurl use the user's `.netrc` (`_netrc` on Windows) for HTTP Basic
+   * authentication. Opt-in, used by the WebDAV client.
+   */
+  bool use_netrc = false;
 };
 
 /** Result of an HTTP request, filled in before #Callbacks::on_complete. */

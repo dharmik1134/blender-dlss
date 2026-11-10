@@ -38,8 +38,16 @@ struct WebDAVResource {
   int64_t content_length = -1;
   /** `getlastmodified` (HTTP-date string as returned by the server). */
   std::string last_modified;
+  /** `getlastmodified` parsed to Unix time, or -1 if missing/unparseable. */
+  int64_t last_modified_time = -1;
   /** `getetag`, quoted form as returned by the server. */
   std::string etag;
+  /**
+   * Per-resource `<status>` code (e.g. `404` for a missing child in a
+   * `Depth: 1` listing). 0 means no status was reported, i.e. the default
+   * successful `propstat` reply.
+   */
+  int status_code = 0;
 };
 
 /** Result of a WebDAV operation. */
@@ -92,6 +100,18 @@ class WebDAVClient : NonCopyable, NonMovable {
    */
   explicit WebDAVClient(std::optional<RequestExecutor> executor = std::nullopt);
   ~WebDAVClient();
+
+  /**
+   * Provider called for every request, after the defaults are applied and
+   * before the request is queued. Used to inject per-endpoint headers such as
+   * `Authorization`. The URL is the full request URL.
+   */
+  using HeadersProvider =
+      std::function<void(StringRef url, Vector<std::pair<std::string, std::string>> &headers)>;
+  void set_headers_provider(HeadersProvider provider);
+
+  /** Total timeout applied to every request. 0 disables the timeout. */
+  void set_timeout_seconds(int seconds);
 
   /** Download `url` to `write_to_path`. */
   int get(StringRef url, StringRef write_to_path, WebDAVCallbacks callbacks);
@@ -154,8 +174,10 @@ class WebDAVClient : NonCopyable, NonMovable {
 
  private:
   HTTPClient http_client_;
+  HeadersProvider headers_provider_;
+  int timeout_seconds_ = 0;
   /* Build the #Request, adapt the callbacks. */
-  int request_(const Request &request, WebDAVCallbacks callbacks, bool parse_propfind_response);
+  int request_(Request request, WebDAVCallbacks callbacks, bool parse_propfind_response);
 };
 
 }  // namespace blender::net

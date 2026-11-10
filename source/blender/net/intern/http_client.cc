@@ -269,6 +269,9 @@ static Error run_curl(RequestTask *task)
   curl_easy_setopt(curl, CURLOPT_URL, req.url.c_str());
   curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, curl_error);
   curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, req.follow_redirects ? 1 : 0);
+  if (req.use_netrc) {
+    curl_easy_setopt(curl, CURLOPT_NETRC, CURL_NETRC_OPTIONAL);
+  }
   if (req.timeout_seconds > 0) {
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, static_cast<long>(req.timeout_seconds));
   }

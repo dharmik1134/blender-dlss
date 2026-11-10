@@ -11,6 +11,9 @@
 
 #include <pugixml.hpp>
 
+#include <curl/curl.h>
+
+#include <cctype>
 #include <cstring>
 #include <stdexcept>
 #include <string>
@@ -54,19 +57,71 @@ static pugi::xml_node child_by_local_name(pugi::xml_node node, const char *local
   return pugi::xml_node();
 }
 
+static std::string trim_copy(const std::string &value)
+{
+  size_t start = 0;
+  while (start < value.size() && std::isspace(static_cast<unsigned char>(value[start]))) {
+    start++;
+  }
+  size_t end = value.size();
+  while (end > start && std::isspace(static_cast<unsigned char>(value[end - 1]))) {
+    end--;
+  }
+  return value.substr(start, end - start);
+}
+
 static std::string text_of(pugi::xml_node node, const char *local)
 {
   pugi::xml_node child = child_by_local_name(node, local);
   if (!child) {
     return std::string();
   }
-  return std::string(child.child_value());
+  return trim_copy(std::string(child.child_value()));
+}
+
+/* Parse `HTTP/1.1 200 OK` (or just `200`) into its status code. */
+static int parse_status_code(const std::string &status)
+{
+  size_t i = 0;
+  while (i < status.size() && !std::isdigit(static_cast<unsigned char>(status[i]))) {
+    i++;
+  }
+  int code = 0;
+  while (i < status.size() && std::isdigit(static_cast<unsigned char>(status[i]))) {
+    code = code * 10 + (status[i] - '0');
+    i++;
+  }
+  return code;
+}
+
+static void read_properties(pugi::xml_node prop, WebDAVResource &resource)
+{
+  resource.display_name = text_of(prop, "displayname");
+  pugi::xml_node resourcetype = child_by_local_name(prop, "resourcetype");
+  if (resourcetype) {
+    resource.is_collection = child_by_local_name(resourcetype, "collection") != nullptr;
+  }
+  pugi::xml_node content_length = child_by_local_name(prop, "getcontentlength");
+  if (content_length) {
+    try {
+      resource.content_length = std::stoll(content_length.child_value());
+    }
+    catch (const std::exception &) {
+      /* Keep the default -1 on a malformed value. */
+    }
+  }
+  resource.last_modified = text_of(prop, "getlastmodified");
+  resource.etag = text_of(prop, "getetag");
 }
 
 /*
  * Parse a `207` multistatus body into #resources. Returns false when the body
  * cannot be parsed or has no top-level `multistatus` element (an empty
  * multistatus is a success with no resources).
+ *
+ * Standard replies nest the properties in `<propstat>`:
+ *   <response><href/><propstat><prop/><status/></propstat></response>
+ * The flat `<response><prop/></response>` form is also accepted.
  */
 static bool parse_multistatus(const std::string &xml, Vector<WebDAVResource> &resources)
 {
@@ -92,25 +147,38 @@ static bool parse_multistatus(const std::string &xml, Vector<WebDAVResource> &re
     }
     WebDAVResource resource;
     resource.href = text_of(response, "href");
-    pugi::xml_node prop = child_by_local_name(response, "prop");
-    if (prop) {
-      resource.display_name = text_of(prop, "displayname");
-      pugi::xml_node resourcetype = child_by_local_name(prop, "resourcetype");
-      if (resourcetype) {
-        resource.is_collection = child_by_local_name(resourcetype, "collection") != nullptr;
+    resource.status_code = parse_status_code(text_of(response, "status"));
+
+    bool props_read = false;
+    for (auto propstat = response.first_child(); propstat; propstat = propstat.next_sibling()) {
+      if (local_name(propstat.name()) != "propstat") {
+        continue;
       }
-      pugi::xml_node content_length = child_by_local_name(prop, "getcontentlength");
-      if (content_length) {
-        try {
-          resource.content_length = std::stoll(content_length.child_value());
-        }
-        catch (const std::exception &) {
-          /* Keep the default -1 on a malformed value. */
-        }
+      const int propstat_status = parse_status_code(text_of(propstat, "status"));
+      if (propstat_status != 0 && (propstat_status < 200 || propstat_status >= 300)) {
+        /* Skip a `404 Not Found` propstat; a later one may hold the properties. */
+        continue;
       }
-      resource.last_modified = text_of(prop, "getlastmodified");
-      resource.etag = text_of(prop, "getetag");
+      if (pugi::xml_node prop = child_by_local_name(propstat, "prop")) {
+        read_properties(prop, resource);
+        props_read = true;
+        break;
+      }
     }
+    if (!props_read) {
+      /* Accept the non-standard flat form used by older servers/tests. */
+      if (pugi::xml_node prop = child_by_local_name(response, "prop")) {
+        read_properties(prop, resource);
+      }
+    }
+
+    if (!resource.last_modified.empty()) {
+      const time_t timestamp = curl_getdate(resource.last_modified.c_str(), nullptr);
+      if (timestamp != time_t(-1)) {
+        resource.last_modified_time = int64_t(timestamp);
+      }
+    }
+
     resources.append(std::move(resource));
   }
 
@@ -140,10 +208,26 @@ WebDAVClient::WebDAVClient(std::optional<RequestExecutor> executor) : http_clien
 
 WebDAVClient::~WebDAVClient() = default;
 
-int WebDAVClient::request_(const Request &request,
+void WebDAVClient::set_headers_provider(HeadersProvider provider)
+{
+  headers_provider_ = std::move(provider);
+}
+
+void WebDAVClient::set_timeout_seconds(int seconds)
+{
+  timeout_seconds_ = (seconds > 0) ? seconds : 0;
+}
+
+int WebDAVClient::request_(Request request,
                            WebDAVCallbacks callbacks,
                            bool parse_propfind_response)
 {
+  request.use_netrc = true;
+  request.timeout_seconds = timeout_seconds_;
+  if (headers_provider_) {
+    headers_provider_(StringRef(request.url), request.headers);
+  }
+
   Callbacks http_callbacks;
   http_callbacks.on_progress = callbacks.on_progress;
   http_callbacks.on_complete = [callbacks, parse_propfind_response](Error error,
