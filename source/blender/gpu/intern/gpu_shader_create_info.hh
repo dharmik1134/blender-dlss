@@ -1454,6 +1454,7 @@ struct ShaderCreateInfo {
   {
     Resource res(*this, Resource::BindType::UNIFORM_BUFFER, slot, cond);
     res.uniformbuf.name = name;
+    BLI_assert_msg(!is_ptr, "Uniform Buffers Descriptor Arrays are not supported");
     res.uniformbuf.type_is_ptr = is_ptr;
     res.uniformbuf.type_name = type_name;
     resources_get_(freq).append(res);
@@ -1471,6 +1472,7 @@ struct ShaderCreateInfo {
   {
     Resource res(*this, Resource::BindType::STORAGE_BUFFER, slot, cond);
     res.storagebuf.qualifiers = qualifiers;
+    BLI_assert_msg(!is_ptr, "Descriptor Arrays should be declared as `buffer_descriptor_array`");
     res.storagebuf.type_is_ptr = is_ptr;
     res.storagebuf.type_name = type_name;
     res.storagebuf.name = name;
@@ -1603,6 +1605,7 @@ struct ShaderCreateInfo {
     BLI_assert_msg(name.find("[") == -1,
                    "Array syntax is forbidden for push constants."
                    "Use the array_size parameter instead.");
+    BLI_assert_msg(!is_ptr, "Pointers in push constants are not supported");
     push_constants_.append_as(
         is_ptr, type, name, array_size, cond ? Conditions(cond) : Conditions());
     interface_names_size_ += name.size() + 1;
