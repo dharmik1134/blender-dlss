@@ -11,17 +11,18 @@ namespace builtin::liquid_glass {
 
 struct Resource {
   [[push_constant]] float4x4 ModelViewProjectionMatrix;
-  [[push_constant]] float4 material;
-  [[push_constant]] float4 material2;
-  [[push_constant]] float4 mask_rect;
-  [[push_constant]] float4 mask_info;
-  [[push_constant]] float4 mask_corners;
-  [[push_constant]] float4 blur_clamp;
-  [[push_constant]] float4 rect_geom;
-  [[push_constant]] float4 rect_icon;
-  [[push_constant]] float4 blur_rect;
-  [[sampler(0)]]    sampler2D region_tx;
-  [[sampler(1)]]    sampler2D blur_tx;
+  [[push_constant]] float4 material;  /* x: saturation, y: brightness, z: noise, w: contrast */
+  [[push_constant]] float4 material2; /* x: dispersion, y: shadow alpha threshold */
+
+  [[push_constant]] float4 mask_rect;    /* Panel center in window pixels (xy), half-size (zw). */
+  [[push_constant]] float4 mask_info;    /* x: corner radius px, y: use rect (0/1), zw: region size px. */
+  [[push_constant]] float4 mask_corners; /* Per-corner rounding: BL, BR, TR, TL (1 = rounded). */
+  [[push_constant]] float4 blur_clamp;   /* Valid UV range (min xy, max zw) for blur taps. */
+  [[push_constant]] float4 rect_geom;    /* Quad rect (xmin, ymin, xmax, ymax), window px. */
+  [[push_constant]] float4 rect_icon;    /* UV rect matching the quad (region texture). */
+  [[push_constant]] float4 blur_rect;    /* Content origin (xy) and scale (zw) in the blur texture. */
+  [[sampler(0)]]    sampler2D region_tx; /* Region color, its alpha drives the fallback mask. */
+  [[sampler(1)]]    sampler2D blur_tx;   /* Blurred backdrop (Kawase level 0). */
 
   [[push_constant]] float4 glass_gradient0;
   [[push_constant]] float4 glass_gradient1;
@@ -375,4 +376,5 @@ struct FragOut {
 
 } // namespace builtin::liquid_glass
 
-PipelineGraphic gpu_shader_2D_backdrop_liquid_glass(builtin::liquid_glass::main_vert, builtin::liquid_glass::main_frag);
+PipelineGraphic gpu_shader_2D_backdrop_liquid_glass(builtin::liquid_glass::main_vert,
+                                                    builtin::liquid_glass::main_frag);

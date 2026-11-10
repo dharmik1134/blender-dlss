@@ -11,17 +11,18 @@ namespace builtin::backdrop_composite {
 
 struct Resource {
   [[push_constant]] float4x4 ModelViewProjectionMatrix;
-  [[push_constant]] float4 material;
-  [[push_constant]] float4 material2;
-  [[push_constant]] float4 mask_rect;
-  [[push_constant]] float4 mask_info;
-  [[push_constant]] float4 mask_corners;
-  [[push_constant]] float4 blur_clamp;
-  [[push_constant]] float4 rect_geom;
-  [[push_constant]] float4 rect_icon;
-  [[push_constant]] float4 blur_rect;
-  [[sampler(0)]]    sampler2D region_tx;
-  [[sampler(1)]]    sampler2D blur_tx;
+  [[push_constant]] float4 material;  /* x: saturation, y: brightness, z: noise, w: contrast */
+  [[push_constant]] float4 material2; /* x: dispersion, y: shadow alpha threshold */
+
+  [[push_constant]] float4 mask_rect;    /* Panel center in window pixels (xy), half-size (zw). */
+  [[push_constant]] float4 mask_info;    /* x: corner radius px, y: use rect (0/1), zw: region size px. */
+  [[push_constant]] float4 mask_corners; /* Per-corner rounding: BL, BR, TR, TL (1 = rounded). */
+  [[push_constant]] float4 blur_clamp;   /* Valid UV range (min xy, max zw) for blur taps. */
+  [[push_constant]] float4 rect_geom;    /* Quad rect (xmin, ymin, xmax, ymax), window px. */
+  [[push_constant]] float4 rect_icon;    /* UV rect matching the quad (region texture). */
+  [[push_constant]] float4 blur_rect;    /* Content origin (xy) and scale (zw) in the blur texture. */
+  [[sampler(0)]]    sampler2D region_tx; /* Region color, its alpha drives the fallback mask. */
+  [[sampler(1)]]    sampler2D blur_tx;   /* Blurred backdrop (Kawase level 0). */
 };
 
 [[vertex]] void main_vert([[resource_table]] const Resource &srt,
@@ -58,13 +59,9 @@ float panel_mask(const Resource &srt, float4 frag_co, float2 t, float a)
     /* Half-pixel anti-aliasing. */
     return clamp(0.5f - distance_to_edge, 0.0f, 1.0f);
   }
-  /* TODO(Tri): TEMP HACK, only used for *overlapping regions* (sidebars, toolbars).
-   * The region alpha holds both the panel and its drop shadow, and we can't tell
-   * them apart. We treat everything above the shadow's maximum alpha (menu_shadow_fac) as "panel". 
-   * As a result panels with alpha below ~25% are not blurred at all. */
-
-  /* TODO(Tri): pass each panel's rect + radius (from Block) and use the
-   * rounded-rect mask above, as already done for floating regions. */
+  /* TODO(Tri): Only pies & tooltips reach this alpha-threshold fallback. The region alpha holds
+   * both the panel and its drop shadow, so everything above menu_shadow_fac counts as "panel"
+   * (alpha below ~25% is not blurred). Give them recorded rects... */
   return smoothstep(srt.material2.y, srt.material2.y + 0.1f, a);
 }
 
@@ -83,6 +80,11 @@ struct FragOut {
 
   float a = texture(srt.region_tx, v_out.texCoord_interp).a;
   float m = panel_mask(srt, frag_co, t, a);
+
+  /* Rect masks (overlap regions) ignore areas the region left transparent. */
+  if (srt.material2.z > 0.0f) {
+    m *= smoothstep(0.0f, srt.material2.z, a);
+  }
 
   float2 uv = srt.blur_rect.xy + t * srt.blur_rect.zw;
   /* Dispersion, scales from the center. */
@@ -116,4 +118,5 @@ struct FragOut {
 
 } // namespace builtin::backdrop_composite
 
-PipelineGraphic gpu_shader_2D_backdrop_composite(builtin::backdrop_composite::main_vert, builtin::backdrop_composite::main_frag);
+PipelineGraphic gpu_shader_2D_backdrop_composite(builtin::backdrop_composite::main_vert,
+                                                 builtin::backdrop_composite::main_frag);

@@ -780,7 +780,7 @@ static void wm_draw_region_backdrop_blur(
     const float material2[4] = {p.dispersion,
                                 p.alpha_threshold >= 0.0f ? p.alpha_threshold :
                                                             btheme->tui.menu_shadow_fac + 0.02f,
-                                0.0f,
+                                (!panel_inner && !items.is_empty()) ? 0.02f : 0.0f,
                                 0.0f};
 
     /* Panel mask: center + half-size (window px), radius + use-rect flag + region size,
@@ -893,6 +893,7 @@ static void wm_draw_region_backdrop_blur(
   GPU_texture_unbind(GPU_offscreen_color_texture(cache.level[0]));
 }
 
+// TODO(Tri): Pies and tooltips record no rect & still use the alpha-threshold mask.
 /* Blur (optionally) then blend, and record the rect as drawn. */
 static void wm_draw_region_blend_backdrop(
   wmWindow *win, ARegion *region, const BackdropBlurParams *blur, const rcti *panel_inner = nullptr)
@@ -1507,10 +1508,23 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 
           wants = tb->enable;
         }
+        /* Headers are meant to be flat Kawase anyway. */
+        p.type = TH_BLUR_KAWASE;
 
-        /* Headers draw no shadow, therefore only ignore near-zero alpha. */
-        if (ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER)) {
-          p.alpha_threshold = 0.02f; /* Draw no shadow, so only ignore near-zero alpha. */
+        // /* Headers draw no shadow, therefore only ignore near-zero alpha. */
+        // if (ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER)) {
+        //   p.alpha_threshold = 0.02f; /* Draw no shadow, so only ignore near-zero alpha. */
+        // }
+
+        /* Headers record no per-element rects: blur the whole region rect, with the shader
+         * masking out the transparent parts by the region alpha. */
+        if (wants && region.runtime->blur_rects.is_empty() &&
+            ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER))
+        {
+          bke::RegionBlurRect whole{};
+          BLI_rcti_init(&whole.rect, 0, region.winx - 1, 0, region.winy - 1);
+          whole.radius = 0.0f; /* Square corners, all flags 0. */
+          region.runtime->blur_rects.append(whole);
         }
 
         wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr);
