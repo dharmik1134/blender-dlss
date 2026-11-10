@@ -81,7 +81,7 @@ def rna_idprop_ui_prop_default_set(item, prop, value):
 
 def rna_idprop_ui_create(
         item, prop, *, default,
-        min=0, max=1,
+        min=None, max=None,
         soft_min=None, soft_max=None,
         description=None,
         overridable=False,

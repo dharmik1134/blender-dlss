@@ -2155,15 +2155,19 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
       IDPropertyUIDataInt *src_int = reinterpret_cast<IDPropertyUIDataInt *>(src);
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_INT:
-          if (is_array && src_int->default_array == nullptr) {
+          if (is_array) {
+            if (src_int->default_array != nullptr) {
+              IDP_ResizeDefaultArray(src_prop);
+              return src;
+            }
             src_int->default_array_len = default_array_len;
-            src_int->default_array = MEM_new_array_zeroed<int>(size_t(src_int->default_array_len),
+            src_int->default_array = MEM_new_array_zeroed<int>(size_t(default_array_len),
                                                                __func__);
-            for (int i = 0; i < src_int->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               src_int->default_array[i] = src_int->default_value;
             }
           }
-          else if (!is_array) {
+          else {
             src_int->default_array_len = 0;
             MEM_SAFE_DELETE(src_int->default_array);
           }
@@ -2181,7 +2185,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
 
           if (is_array) {
             const bool is_src_array = src_int->default_array != nullptr;
-            for (int i = 0; i < src_int->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               const bool default_value = is_src_array ? src_int->default_array[i] != 0 :
                                                         dst->default_value;
               dst->default_array[i] = default_value;
@@ -2201,7 +2205,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = double(src_int->default_value);
           if (is_array) {
             const bool is_src_array = src_int->default_array != nullptr;
-            for (int i = 0; i < src_int->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               const double default_value = is_src_array ? double(src_int->default_array[i]) :
                                                           dst->default_value;
               dst->default_array[i] = default_value;
@@ -2219,15 +2223,19 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
       IDPropertyUIDataBool *src_bool = reinterpret_cast<IDPropertyUIDataBool *>(src);
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_BOOLEAN:
-          if (is_array && src_bool->default_array == nullptr) {
+          if (is_array) {
+            if (src_bool->default_array != nullptr) {
+              IDP_ResizeDefaultArray(src_prop);
+              return src;
+            }
             src_bool->default_array_len = default_array_len;
             src_bool->default_array = MEM_new_array_zeroed<int8_t>(size_t(default_array_len),
                                                                    __func__);
-            for (int i = 0; i < src_bool->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               src_bool->default_array[i] = src_bool->default_value;
             }
           }
-          else if (!is_array) {
+          else {
             src_bool->default_array_len = 0;
             MEM_SAFE_DELETE(src_bool->default_array);
           }
@@ -2243,7 +2251,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = int(src_bool->default_value);
           if (is_array) {
             const bool is_src_array = src_bool->default_array != nullptr;
-            for (int i = 0; i < src_bool->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               const int default_value = is_src_array ? int(src_bool->default_array[i]) :
                                                        dst->default_value;
               dst->default_array[i] = default_value;
@@ -2257,7 +2265,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
                                                                                   dst_type);
           if (is_array) {
             const bool is_src_array = src_bool->default_array != nullptr;
-            for (int i = 0; i < src_bool->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               const double default_value = is_src_array ? double(src_bool->default_array[i]) :
                                                           dst->default_value;
               dst->default_array[i] = default_value;
@@ -2277,15 +2285,18 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
         case IDP_UI_DATA_TYPE_FLOAT:
           /* Reset subtype */
           src_float->base.rna_subtype = 0;
-          if (is_array && src_float->default_array == nullptr) {
+          if (is_array) {
+            if (src_float->default_array != nullptr) {
+              IDP_ResizeDefaultArray(src_prop);
+              return src;
+            }
             src_float->default_array_len = default_array_len;
-            src_float->default_array = MEM_new_array_zeroed<double>(
-                size_t(src_float->default_array_len), __func__);
-            for (int i = 0; i < src_float->default_array_len; i++) {
+            src_float->default_array = MEM_new_array_zeroed<double>(size_t(default_array_len), __func__);
+            for (int i = 0; i < default_array_len; i++) {
               src_float->default_array[i] = src_float->default_value;
             }
           }
-          else if (!is_array) {
+          else {
             src_float->default_array_len = 0;
             MEM_SAFE_DELETE(src_float->default_array);
           }
@@ -2309,7 +2320,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = clamp_double_to_int(src_float->default_value);
           if (is_array) {
             const bool is_src_array = src_float->default_array != nullptr;
-            for (int i = 0; i < src_float->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               const int default_value = is_src_array ?
                                             clamp_double_to_int(src_float->default_array[i]) :
                                             dst->default_value;
@@ -2325,7 +2336,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = src_float->default_value > 0.0f;
           if (is_array) {
             const bool is_src_array = src_float->default_array != nullptr;
-            for (int i = 0; i < src_float->default_array_len; i++) {
+            for (int i = 0; i < default_array_len; i++) {
               const bool default_value = is_src_array ? (src_float->default_array[i] > 0.0f) :
                                                         dst->default_value;
               dst->default_array[i] = default_value;
