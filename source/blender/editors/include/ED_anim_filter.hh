@@ -581,6 +581,11 @@ class AnimationChannel {
     return this->sorting_priority_;
   }
 
+  void set_sorting_priority(int priority)
+  {
+    this->sorting_priority_ = priority;
+  }
+
   const ChannelTagSet &tags() const
   {
     return this->tags_;

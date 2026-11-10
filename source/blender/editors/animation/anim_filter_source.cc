@@ -833,12 +833,33 @@ static void collect_object_shape_key_channels(Main &bmain,
    * even when not animated. But when animated we want to use the standard animation
    * data code paths, hence the first pass. */
 
-  bool only_shape_key_value_fcurves_old = arena.filters.only_shape_key_value_fcurves;
+  /* Get the shape key `value` f-curves. */
+  const bool only_shape_key_value_fcurves_old = arena.filters.only_shape_key_value_fcurves;
   arena.filters.only_shape_key_value_fcurves = true;
-
   ChannelSourcingContext ctx(arena);
   collect_channels_for_id(&key.id, ctx);
+  arena.filters.only_shape_key_value_fcurves = only_shape_key_value_fcurves_old;
 
+  /* Build a set of shape key names that are covered by the fcurves, with their indices in
+   * `data_channels`. */
+  Map<UString, int> shape_key_fcurve_map;
+  int i = 0;
+  for (DataChannel *channel : arena.data_channels) {
+    BLI_assert(channel->source_type() == DataChannelType::FCURVE);
+    const ParsedRNAPathRef fcu_data_path = channel->source().data_as<FCurve>()->rna_path_parsed();
+    const int size = fcu_data_path.size();
+    BLI_assert(size >= 3);
+    BLI_assert(fcu_data_path[size - 1] == rna_path::Item(rna_path::Member{UString("value")}));
+    BLI_assert(fcu_data_path[size - 3] == rna_path::Item(rna_path::Member{UString("key_blocks")}));
+    if (const rna_path::LookupKey *lookup_key = std::get_if<rna_path::LookupKey>(
+            &fcu_data_path[size - 2]))
+    {
+      shape_key_fcurve_map.add(lookup_key->key, i);
+    }
+    i++;
+  }
+
+  /* Create shape key channels for any shape keys not covered by the fcurve channels. */
   ChannelTagStack tags;
   assert_tag_count(tags);
 
@@ -860,18 +881,34 @@ static void collect_object_shape_key_channels(Main &bmain,
    *
    * Loop over the actual shape keys within the list, skipping the basis. */
   int sorting_priority = 0;
-  int shape_key_index =
-      1; /* TODO: shape key indices start at 1...? Double check what's going on. */
+  int shape_key_index = 0;
   Vector<rna_path::Item> rna_path_items;
   rna_path_items.append(rna_path::Member{UString("key_blocks")});
   for (KeyBlock &key_block : key.block) {
+    /* Increment at the top so we don't have to worry about the early continues.
+     *
+     * Note that, weirdly, this is actually correct for `shape_key_index`.  The
+     * basis (first) key is actually index 1, not 0, for some reason. And for
+     * `sorting_priority`, starting at -1 is fine since it's only the relative
+     * values that matter. */
+    shape_key_index++;
+    sorting_priority--;
+
     if (&key_block == key.refkey) {
       /* Skip the basis key. */
-      shape_key_index++;
       continue;
     }
 
-    rna_path_items.append(rna_path::LookupKey{UString(key_block.name)});
+    const UString shapekey_name = UString(key_block.name);
+
+    /* If an fcurve channel for the shape key already exists, assign it the
+     * right sorting priority so that the channels are ordered properly. */
+    if (const int *index = shape_key_fcurve_map.lookup_ptr(shapekey_name)) {
+      arena.data_channels[*index]->set_sorting_priority(sorting_priority);
+      continue;
+    }
+
+    rna_path_items.append(rna_path::LookupKey{shapekey_name});
 
     PointerRNA key_block_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &key_block);
     ShapeKeyChannel *channel = arena.allocate_data_channel<ShapeKeyChannel>(
@@ -880,9 +917,6 @@ static void collect_object_shape_key_channels(Main &bmain,
 
     /* Pop shape key lookup key off the RNA path. */
     rna_path_items.pop_last();
-
-    sorting_priority--;
-    shape_key_index++;
   }
   rna_path_items.pop_last();
 
@@ -892,8 +926,6 @@ static void collect_object_shape_key_channels(Main &bmain,
   tags.pop();
   BLI_assert(tags.is_empty());
   BLI_assert(rna_path_items.is_empty());
-
-  arena.filters.only_shape_key_value_fcurves = only_shape_key_value_fcurves_old;
 }
 
 void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
