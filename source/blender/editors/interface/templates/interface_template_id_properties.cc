@@ -12,6 +12,8 @@
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
 
+#include "BKE_animsys.hh"
+#include "BKE_context.hh"
 #include "BKE_idprop.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
@@ -21,6 +23,7 @@
 #include "UI_tree_view.hh"
 
 #include "RNA_access.hh"
+#include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
 #include "ED_undo.hh"
@@ -172,6 +175,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
   IDProperty *user_properties_;
   IDProperty *idprop_;
   ID *id_;
+  bool is_id_owner_;
 
  public:
   IDPropertyItem(PointerRNA *dataptr, IDProperty *idprop) : dataptr_(dataptr), idprop_(idprop)
@@ -179,6 +183,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
     label_ = idprop_->name;
     user_properties_ = RNA_struct_idprops(dataptr_, false);
     id_ = dataptr_->owner_id;
+    is_id_owner_ = id_ && dataptr_->data == id_;
   }
 
   bool is_editable() const
@@ -193,6 +198,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
 
   bool rename(const bContext &C, StringRefNull new_name) override
   {
+    const std::string old_name = idprop_->name;
     user_properties_->data.children_map->children.remove_contained(idprop_);
     STRNCPY(idprop_->name, new_name.c_str());
     BLI_uniquename(&user_properties_->data.group,
@@ -201,6 +207,17 @@ class IDPropertyItem : public AbstractTreeViewItem {
                    '.',
                    offsetof(IDProperty, name),
                    sizeof(idprop_->name));
+
+    /* Keep animation and drivers pointing to the renamed property. */
+    if (is_id_owner_) {
+      BKE_animdata_fix_paths(*id_,
+                             "",
+                             RNA_path_name_to_infix(old_name),
+                             RNA_path_name_to_infix(idprop_->name),
+                             true,
+                             *CTX_data_main(&C));
+    }
+
     ED_undo_push(&const_cast<bContext &>(C), new_name.c_str());
     /* Update children map after rename, otherwise ends up with dirty idprop list. */
     user_properties_->data.children_map->children.add_new(idprop_);

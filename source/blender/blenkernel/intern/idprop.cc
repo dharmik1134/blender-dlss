@@ -2184,10 +2184,10 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = src_int->default_value != 0;
 
           if (is_array) {
-            const bool is_src_array = src_int->default_array != nullptr;
-            for (int i = 0; i < default_array_len; i++) {
-              const bool default_value = is_src_array ? src_int->default_array[i] != 0 :
-                                                        dst->default_value;
+            const int copy_indices = std::min(src_int->default_array_len, default_array_len);
+            for (int i = 0; i < copy_indices; i++) {
+              const bool default_value = src_int->default_array ? src_int->default_array[i] != 0 :
+                                                                  dst->default_value;
               dst->default_array[i] = default_value;
             }
           }
@@ -2204,10 +2204,11 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->step = float(src_int->step);
           dst->default_value = double(src_int->default_value);
           if (is_array) {
-            const bool is_src_array = src_int->default_array != nullptr;
-            for (int i = 0; i < default_array_len; i++) {
-              const double default_value = is_src_array ? double(src_int->default_array[i]) :
-                                                          dst->default_value;
+            const int copy_indices = std::min(src_int->default_array_len, default_array_len);
+            for (int i = 0; i < copy_indices; i++) {
+              const double default_value = src_int->default_array ?
+                                               double(src_int->default_array[i]) :
+                                               dst->default_value;
               dst->default_array[i] = default_value;
             }
           }
@@ -2250,10 +2251,10 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           IDPropertyUIDataInt *dst = init_uidata<IDPropertyUIDataInt, int>(src_prop, dst_type);
           dst->default_value = int(src_bool->default_value);
           if (is_array) {
-            const bool is_src_array = src_bool->default_array != nullptr;
-            for (int i = 0; i < default_array_len; i++) {
-              const int default_value = is_src_array ? int(src_bool->default_array[i]) :
-                                                       dst->default_value;
+            const int copy_indices = std::min(src_bool->default_array_len, default_array_len);
+            for (int i = 0; i < copy_indices; i++) {
+              const int default_value = src_bool->default_array ? int(src_bool->default_array[i]) :
+                                                                  dst->default_value;
               dst->default_array[i] = default_value;
             }
           }
@@ -2264,10 +2265,11 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           IDPropertyUIDataFloat *dst = init_uidata<IDPropertyUIDataFloat, double>(src_prop,
                                                                                   dst_type);
           if (is_array) {
-            const bool is_src_array = src_bool->default_array != nullptr;
-            for (int i = 0; i < default_array_len; i++) {
-              const double default_value = is_src_array ? double(src_bool->default_array[i]) :
-                                                          dst->default_value;
+            const int copy_indices = std::min(src_bool->default_array_len, default_array_len);
+            for (int i = 0; i < copy_indices; i++) {
+              const double default_value = src_bool->default_array ?
+                                               double(src_bool->default_array[i]) :
+                                               dst->default_value;
               dst->default_array[i] = default_value;
             }
           }
@@ -2283,8 +2285,6 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
       IDPropertyUIDataFloat *src_float = reinterpret_cast<IDPropertyUIDataFloat *>(src);
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_FLOAT:
-          /* Reset subtype */
-          src_float->base.rna_subtype = 0;
           if (is_array) {
             if (src_float->default_array != nullptr) {
               IDP_ResizeDefaultArray(src_prop);
@@ -2320,9 +2320,9 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->step = std::max(1, clamp_double_to_int(src_float->step));
           dst->default_value = clamp_double_to_int(src_float->default_value);
           if (is_array) {
-            const bool is_src_array = src_float->default_array != nullptr;
-            for (int i = 0; i < default_array_len; i++) {
-              const int default_value = is_src_array ?
+            const int copy_indices = std::min(src_float->default_array_len, default_array_len);
+            for (int i = 0; i < copy_indices; i++) {
+              const int default_value = src_float->default_array ?
                                             clamp_double_to_int(src_float->default_array[i]) :
                                             dst->default_value;
               dst->default_array[i] = default_value;
@@ -2336,10 +2336,11 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
                                                                                 dst_type);
           dst->default_value = src_float->default_value > 0.0f;
           if (is_array) {
-            const bool is_src_array = src_float->default_array != nullptr;
-            for (int i = 0; i < default_array_len; i++) {
-              const bool default_value = is_src_array ? (src_float->default_array[i] > 0.0f) :
-                                                        dst->default_value;
+            const int copy_indices = std::min(src_float->default_array_len, default_array_len);
+            for (int i = 0; i < copy_indices; i++) {
+              const bool default_value = src_float->default_array ?
+                                             (src_float->default_array[i] > 0.0f) :
+                                             dst->default_value;
               dst->default_array[i] = default_value;
             }
           }
@@ -2541,6 +2542,11 @@ void IDP_TryConvertProperty(IDProperty *src,
   }
 
   src->ui_data = IDP_TryConvertUIData(src, src_type, dst_type);
+
+  /* Scalar and array float subtypes differ, reset subtype. */
+  if (src_type == IDP_UI_DATA_TYPE_FLOAT && dst_type == IDP_UI_DATA_TYPE_FLOAT) {
+    src->ui_data->rna_subtype = 0;
+  }
 
   if (dst_type == IDP_UI_DATA_TYPE_ID) {
     reinterpret_cast<IDPropertyUIDataID *>(src->ui_data)->id_type = ID_OB;
