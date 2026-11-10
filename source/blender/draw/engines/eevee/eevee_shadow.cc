@@ -1341,7 +1341,9 @@ void ShadowModule::render(View &view, int2 extent)
 
   /* Create attachment-less framebuffer. */
   render_fb_.ensure(int2(SHADOW_TILEMAP_RES * shadow_page_size_));
-  GPU_framebuffer_shading_rate_attach(render_fb_, rate_tx_);
+  if (rate_tx_.is_valid()) {
+    GPU_framebuffer_shading_rate_attach(render_fb_, rate_tx_);
+  }
 
   update_tag_fb_.ensure(int2(SHADOW_TILEMAP_RES));
 
