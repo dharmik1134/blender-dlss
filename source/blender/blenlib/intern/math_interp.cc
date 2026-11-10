@@ -615,53 +615,26 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
     sum = F4DIV(sum, div * divx);
     return F4V(sum);
   }
-  else if (components == 3) {
-    float3 sum(0.0f);
-    for (float y = a.y - uv.y; y < r.y; y += d.y) {
-      float wt = weight<sampler>(abs(y / w1.y));
-      div += wt;
-      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-      if (yi >= 0) {
-        const float *p = s.buffer + s.width * components * yi;
-        float3 sumx(0.0f);
-        for (int j = 0; j < nx; j++)
-          sumx += *(float3 *)(p + xfilter[j].x) * xfilter[j].y;
-        sum += sumx * wt;
-      }
-    }
-    return float4(sum / (div * divx), 1.0f);
-  }
-  else if (components == 2) {
-    float2 sum(0.0f);
-    for (float y = a.y - uv.y; y < r.y; y += d.y) {
-      float wt = weight<sampler>(abs(y / w1.y));
-      div += wt;
-      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-      if (yi >= 0) {
-        const float *p = s.buffer + s.width * components * yi;
-        float2 sumx(0.0f);
-        for (int j = 0; j < nx; j++)
-          sumx += *(float2 *)(p + xfilter[j].x) * xfilter[j].y;
-        sum += sumx * wt;
-      }
-    }
-    return float4(sum / (div * divx), 0.0f, 1.0f);
-  }
   else {
-    float sum = 0.0f;
+    float sum[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     for (float y = a.y - uv.y; y < r.y; y += d.y) {
       float wt = weight<sampler>(abs(y / w1.y));
       div += wt;
       const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
       if (yi >= 0) {
         const float *p = s.buffer + s.width * components * yi;
-        float sumx = 0.0f;
-        for (int j = 0; j < nx; j++)
-          sumx += p[xfilter[j].x] * xfilter[j].y;
-        sum += sumx * wt;
+        for (int j = 0; j < nx; j++) {
+          const float *q = p + xfilter[j].x;
+          const float m = xfilter[j].y * wt;
+          for (int i = 0; i < components; i++)
+            sum[i] += q[i] * m;
+        }
       }
     }
-    return float4(sum / (div * divx), 0.0f, 0.0f, 1.0f);
+    const float m = 1.0f / (div * divx);
+    for (int i = 0; i < components; i++)
+      sum[i] *= m;
+    return *(float4 *)(sum);
   }
 }
 
@@ -686,72 +659,43 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
       xfilter[nx++] = {x1 * components, wt};
   }
   float div = 0.0f;
-  switch (components) {
-    case 4: {
-      F4 sum = F4ZERO();
-      for (float y = a.y - uv.y; y < r.y; y += d.y) {
-        float wt = min(r.y - abs(y), 1.0f);
-        div += wt;
-        const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-        if (yi >= 0) {
-          const float *p = s.buffer + s.width * components * yi;
-          F4 sumx = F4ZERO();
-          for (int j = 0; j < nx; j++)
-            sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
-          sum = F4MADD(sumx, wt, sum);
+  if (components > 3) {
+    F4 sum = F4ZERO();
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = min(r.y - abs(y), 1.0f);
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        F4 sumx = F4ZERO();
+        for (int j = 0; j < nx; j++)
+          sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
+        sum = F4MADD(sumx, wt, sum);
+      }
+    }
+    sum = F4DIV(sum, div * divx);
+    return F4V(sum);
+  }
+  else {
+    float sum[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = min(r.y - abs(y), 1.0f);
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        for (int j = 0; j < nx; j++) {
+          const float *q = p + xfilter[j].x;
+          const float m = xfilter[j].y * wt;
+          for (int i = 0; i < components; i++)
+            sum[i] += q[i] * m;
         }
       }
-      sum = F4DIV(sum, div * divx);
-      return F4V(sum);
     }
-    case 3: {
-      float3 sum(0.0f);
-      for (float y = a.y - uv.y; y < r.y; y += d.y) {
-        float wt = min(r.y - abs(y), 1.0f);
-        div += wt;
-        const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-        if (yi >= 0) {
-          const float *p = s.buffer + s.width * components * yi;
-          float3 sumx(0.0f);
-          for (int j = 0; j < nx; j++)
-            sumx += *(float3 *)(p + xfilter[j].x) * xfilter[j].y;
-          sum += sumx * wt;
-        }
-      }
-      return float4(sum / (div * divx), 1.0f);
-    }
-    case 2: {
-      float2 sum(0.0f);
-      for (float y = a.y - uv.y; y < r.y; y += d.y) {
-        float wt = min(r.y - abs(y), 1.0f);
-        div += wt;
-        const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-        if (yi >= 0) {
-          const float *p = s.buffer + s.width * components * yi;
-          float2 sumx(0.0f);
-          for (int j = 0; j < nx; j++)
-            sumx += *(float2 *)(p + xfilter[j].x) * xfilter[j].y;
-          sum += sumx * wt;
-        }
-      }
-      return float4(sum / (div * divx), 0.0f, 1.0f);
-    }
-    default: {
-      float sum = 0.0f;
-      for (float y = a.y - uv.y; y < r.y; y += d.y) {
-        float wt = min(r.y - abs(y), 1.0f);
-        div += wt;
-        const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-        if (yi >= 0) {
-          const float *p = s.buffer + s.width * components * yi;
-          float sumx = 0.0f;
-          for (int j = 0; j < nx; j++)
-            sumx += p[xfilter[j].x] * xfilter[j].y;
-          sum += sumx * wt;
-        }
-      }
-      return float4(sum / (div * divx), 0.0f, 0.0f, 1.0f);
-    }
+    const float m = 1.0f / (div * divx);
+    for (int i = 0; i < components; i++)
+      sum[i] *= m;
+    return *(float4 *)sum;
   }
 }
 
