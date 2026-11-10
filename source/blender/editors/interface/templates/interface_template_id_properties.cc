@@ -14,6 +14,7 @@
 
 #include "BKE_idprop.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_library.hh"
 #include "BKE_screen.hh"
 #include "BLT_translation.hh"
 
@@ -170,17 +171,24 @@ class IDPropertyItem : public AbstractTreeViewItem {
   PointerRNA *dataptr_;
   IDProperty *user_properties_;
   IDProperty *idprop_;
+  ID *id_;
 
  public:
   IDPropertyItem(PointerRNA *dataptr, IDProperty *idprop) : dataptr_(dataptr), idprop_(idprop)
   {
     label_ = idprop_->name;
     user_properties_ = RNA_struct_idprops(dataptr_, false);
+    id_ = dataptr_->owner_id;
+  }
+
+  bool is_editable() const
+  {
+    return id_ && ID_IS_EDITABLE(id_) && !ID_IS_OVERRIDE_LIBRARY(id_);
   }
 
   bool supports_renaming() const override
   {
-    return true;
+    return this->is_editable();
   }
 
   bool rename(const bContext &C, StringRefNull new_name) override
@@ -234,12 +242,18 @@ class IDPropertyItem : public AbstractTreeViewItem {
 
   std::unique_ptr<ui::AbstractViewItemDragController> create_drag_controller() const override
   {
+    if (!this->is_editable()) {
+      return nullptr;
+    }
     return std::make_unique<IDPropertyDragController>(
         static_cast<IDPropertyView &>(get_tree_view()), user_properties_, idprop_);
   }
 
   std::unique_ptr<ui::TreeViewItemDropTarget> create_drop_target() override
   {
+    if (!this->is_editable()) {
+      return nullptr;
+    }
     return std::make_unique<IDPropertyDropTarget>(
         *this, ui::DropBehavior::Reorder, user_properties_, idprop_);
   }
@@ -302,7 +316,8 @@ static void idproperty_python_prop_add_fn(bContext *C, void *but_arg1, void * /*
   IDProperty *active_prop = static_cast<IDProperty *>(
       BLI_findlink(&user_properties->data.group, state->active_index));
 
-  if (IDP_ui_data_supported(active_prop)) {
+  /* Non-empty means it already was a Python property, re-selecting the type must keep it. */
+  if (IDP_ui_data_supported(active_prop) || active_prop->len > 0) {
     return;
   }
 
@@ -322,19 +337,23 @@ void draw_id_properties_value(ui::Layout *layout, bContext *C, PointerRNA *datap
   const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   IDProperty *user_properties = RNA_struct_idprops(dataptr, false);
 
+  if (state == nullptr || user_properties == nullptr) {
+    return;
+  }
+
   IDProperty *active_prop = static_cast<IDProperty *>(
       BLI_findlink(&user_properties->data.group, state->active_index));
+
+  if (!active_prop) {
+    return;
+  }
 
   PointerRNA prop_ptr = RNA_pointer_create_discrete(id, RNA_IDProperty, active_prop);
   layout->prop(&prop_ptr, "type", UI_ITEM_NONE, "Type", ICON_NONE);
   Button *but = button_last(layout->block());
   button_func_set(but, idproperty_python_prop_add_fn, user_properties, nullptr);
 
-  if (active_prop->ui_data == nullptr) {
-    return;
-  }
-
-  if (!IDP_ui_data_supported(active_prop)) {
+  if ((active_prop->ui_data == nullptr) || !IDP_ui_data_supported(active_prop)) {
     return;
   }
 

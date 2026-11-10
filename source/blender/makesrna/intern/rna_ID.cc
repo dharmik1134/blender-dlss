@@ -1800,6 +1800,10 @@ static void rna_IDProperty_type_set(PointerRNA *ptr, int value)
   char type = -1, subtype = 0;
   eIDPropertyUIDataType ui_data_type = IDP_UI_DATA_TYPE_FLOAT;
 
+  if (value == IDP_UI_DATA_PYTHON && !IDP_ui_data_supported(prop)) {
+    return;
+  }
+
   switch (value) {
     case IDP_UI_DATA_INT:
       type = IDP_INT;
@@ -3278,6 +3282,7 @@ static void rna_def_idproperty_ui(BlenderRNA *brna)
   prop = RNA_def_property(srna, "use_soft_limits", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_ui_text(prop, "Use Soft Limits", "Use soft limits in the UI");
   RNA_def_property_boolean_sdna(prop, nullptr, "base.flag", IDP_UI_USE_SOFT_LIMITS);
+  RNA_def_property_update(prop, 0, "rna_idproperty_ui_float_limits_update");
 
   prop = RNA_def_property(srna, "step", PROP_FLOAT, PROP_NONE);
   RNA_def_property_ui_text(prop, "Step", "Step size");
@@ -3337,6 +3342,7 @@ static void rna_def_idproperty_ui(BlenderRNA *brna)
   prop = RNA_def_property(srna, "use_soft_limits", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_ui_text(prop, "Use Soft Limits", "Use soft limits in the UI");
   RNA_def_property_boolean_sdna(prop, nullptr, "base.flag", IDP_UI_USE_SOFT_LIMITS);
+  RNA_def_property_update(prop, 0, "rna_idproperty_ui_int_limits_update");
 
   prop = RNA_def_property(srna, "step", PROP_INT, PROP_NONE);
   RNA_def_property_ui_text(prop, "Step", "Step size");

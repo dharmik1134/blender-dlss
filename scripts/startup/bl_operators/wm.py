@@ -2237,7 +2237,7 @@ class WM_OT_properties_context_change(Operator):
 
 
 class WM_OT_properties_remove(Operator):
-    """Remvoe the active property"""
+    """Remove the active property"""
     bl_idname = "wm.properties_remove"
     bl_label = "Remove Property"
     bl_options = {'UNDO', 'INTERNAL'}
@@ -2260,9 +2260,9 @@ class WM_OT_properties_remove(Operator):
         rna_idprop_ui_prop_update(item, name)
         del item[name]
 
-        region = context.region
-        active_index = region.active_item_index_get("IDPropertyTreeView", "")
-        region.active_item_index_set("IDPropertyTreeView", "", max(0, active_index - 1))
+        if region := context.region:
+            active_index = region.active_item_index_get("IDPropertyTreeView", "")
+            region.active_item_index_set("IDPropertyTreeView", "", max(0, active_index - 1))
 
         return {'FINISHED'}
 

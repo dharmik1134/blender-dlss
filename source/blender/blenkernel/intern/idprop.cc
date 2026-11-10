@@ -1999,7 +1999,6 @@ static IDPropertyUIData *ui_data_alloc(const eIDPropertyUIDataType type)
     }
     case IDP_UI_DATA_TYPE_ID: {
       IDPropertyUIDataID *ui_data = MEM_new<IDPropertyUIDataID>(__func__);
-      ui_data->id_type = ID_OB;
       return &ui_data->base;
     }
     case IDP_UI_DATA_TYPE_INT: {
@@ -2089,8 +2088,14 @@ void IDP_ResizeDefaultArray(IDProperty *prop)
 template<typename T, typename IDPType>
 static T *init_uidata(IDProperty *prop, eIDPropertyUIDataType type)
 {
-  IDPropertyUIData *src = prop->ui_data;
-  T *dst = reinterpret_cast<T *>(convert_base_ui_data(src, type));
+  T *dst = nullptr;
+  if (prop->ui_data) {
+    IDPropertyUIData *src = prop->ui_data;
+    dst = reinterpret_cast<T *>(convert_base_ui_data(src, type));
+  }
+  else {
+    dst = reinterpret_cast<T *>(ui_data_alloc(type));
+  }
 
   if (prop->type == IDP_ARRAY) {
     dst->default_array_len = prop->len;
@@ -2150,7 +2155,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
       IDPropertyUIDataInt *src_int = reinterpret_cast<IDPropertyUIDataInt *>(src);
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_INT:
-          if (is_array) {
+          if (is_array && src_int->default_array == nullptr) {
             src_int->default_array_len = default_array_len;
             src_int->default_array = MEM_new_array_zeroed<int>(size_t(src_int->default_array_len),
                                                                __func__);
@@ -2158,7 +2163,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
               src_int->default_array[i] = src_int->default_value;
             }
           }
-          else {
+          else if (!is_array) {
             src_int->default_array_len = 0;
             MEM_SAFE_DELETE(src_int->default_array);
           }
@@ -2214,7 +2219,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
       IDPropertyUIDataBool *src_bool = reinterpret_cast<IDPropertyUIDataBool *>(src);
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_BOOLEAN:
-          if (is_array) {
+          if (is_array && src_bool->default_array == nullptr) {
             src_bool->default_array_len = default_array_len;
             src_bool->default_array = MEM_new_array_zeroed<int8_t>(size_t(default_array_len),
                                                                    __func__);
@@ -2222,7 +2227,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
               src_bool->default_array[i] = src_bool->default_value;
             }
           }
-          else {
+          else if (!is_array) {
             src_bool->default_array_len = 0;
             MEM_SAFE_DELETE(src_bool->default_array);
           }
@@ -2272,7 +2277,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
         case IDP_UI_DATA_TYPE_FLOAT:
           /* Reset subtype */
           src_float->base.rna_subtype = 0;
-          if (is_array) {
+          if (is_array && src_float->default_array == nullptr) {
             src_float->default_array_len = default_array_len;
             src_float->default_array = MEM_new_array_zeroed<double>(
                 size_t(src_float->default_array_len), __func__);
@@ -2280,7 +2285,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
               src_float->default_array[i] = src_float->default_value;
             }
           }
-          else {
+          else if (!is_array) {
             src_float->default_array_len = 0;
             MEM_SAFE_DELETE(src_float->default_array);
           }
@@ -2320,8 +2325,6 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = src_float->default_value > 0.0f;
           if (is_array) {
             const bool is_src_array = src_float->default_array != nullptr;
-            dst->default_array_len = default_array_len;
-            dst->default_array = MEM_new_array_zeroed<int8_t>(size_t(default_array_len), __func__);
             for (int i = 0; i < src_float->default_array_len; i++) {
               const bool default_value = is_src_array ? (src_float->default_array[i] > 0.0f) :
                                                         dst->default_value;
@@ -2337,9 +2340,8 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
       break;
     }
     case IDP_UI_DATA_TYPE_UNSUPPORTED:
-      IDPropertyUIData *ui_data = ui_data_alloc(dst_type);
       if (!is_array) {
-        return ui_data;
+        return ui_data_alloc(dst_type);
       }
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_INT: {
@@ -2366,6 +2368,19 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
   return nullptr;
 }
 
+template<typename IDPType> static IDPType convert_value(const double value)
+{
+  if constexpr (std::is_same_v<IDPType, int8_t>) {
+    return value != 0.0;
+  }
+  else if constexpr (std::is_same_v<IDPType, int>) {
+    return int(std::clamp<double>(value, INT_MIN, INT_MAX));
+  }
+  else {
+    return IDPType(value);
+  }
+}
+
 template<typename IDPType>
 static void init_values(IDProperty *src, Span<double> value, const int array_len)
 {
@@ -2374,16 +2389,16 @@ static void init_values(IDProperty *src, Span<double> value, const int array_len
       src->len = array_len;
       src->data.pointer = MEM_new_array_zeroed<IDPType>(size_t(src->len), __func__);
       for (int i = 0; i < src->len; i++) {
-        static_cast<IDPType *>(src->data.pointer)[i] = IDPType((value.size() == 1) ? value[0] :
-                                                                                     value[i]);
+        static_cast<IDPType *>(src->data.pointer)[i] = convert_value<IDPType>(
+            (value.size() == 1) ? value[0] : value[i]);
       }
       return;
     }
     case IDP_INT:
-      IDP_int_set(src, IDPType(value[0]));
+      IDP_int_set(src, convert_value<IDPType>(value[0]));
       return;
     case IDP_BOOLEAN:
-      IDP_bool_set(src, IDPType(value[0]));
+      IDP_bool_set(src, convert_value<IDPType>(value[0]));
       return;
     case IDP_FLOAT:
       IDP_float_set(src, IDPType(value[0]));
@@ -2447,15 +2462,21 @@ void IDP_TryConvertProperty(IDProperty *src,
     case IDP_STRING: {
       if (const char *str = IDP_string_get(src)) {
         double stod = 0.0f;
-        fast_float::from_chars(str, str + strlen(str), stod);
+        /* Byte strings are not null terminated. */
+        const size_t str_len = (src->subtype == IDP_STRING_SUB_BYTE) ? size_t(src->len) :
+                                                                       strlen(str);
+        fast_float::from_chars(str, str + str_len, stod);
         value.append(stod);
         break;
       }
     }
     case IDP_ID:
     default:
-      value.append(0);
       break;
+  }
+
+  if (value.is_empty()) {
+    value.append(0.0);
   }
 
   /* Free previous pointer before changing the type. */
@@ -2508,6 +2529,10 @@ void IDP_TryConvertProperty(IDProperty *src,
   }
 
   src->ui_data = IDP_TryConvertUIData(src, src_type, dst_type);
+
+  if (dst_type == IDP_UI_DATA_TYPE_ID) {
+    reinterpret_cast<IDPropertyUIDataID *>(src->ui_data)->id_type = ID_OB;
+  }
 }
 
 namespace bke::idprop {
