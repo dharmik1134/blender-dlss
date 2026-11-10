@@ -364,7 +364,7 @@ static void rna_userdef_update_cursor_blink(Main *bmain, Scene *scene, PointerRN
 {
   rna_userdef_update(bmain, scene, ptr);
   /* Apply to a cursor that is blinking, or one that should start now the option is off. */
-  if (wmWindowManager *wm = bmain->wm.first()) {
+  if (const wmWindowManager *wm = bmain->wm.first()) {
     for (wmWindow &win : wm->windows) {
       WM_window_text_cursor_blink_stop(&win);
       WM_window_text_cursor_blink_restart(&win);

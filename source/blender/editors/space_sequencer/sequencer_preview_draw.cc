@@ -1175,7 +1175,7 @@ static void text_edit_draw_cursor(const bContext *C, const Strip *strip)
   cursor_coords = coords_region_view_align(ui::view2d_fromcontext(C), cursor_coords);
 
   const float3 descender_offs{0.0f, float(runtime->font_descender), 0.0f};
-  ARegion *region = CTX_wm_region(C);
+  const ARegion *region = CTX_wm_region(C);
 
   bke::TextCursorOverlay &cursor_overlay = *region->runtime->text_cursor_overlay;
 
@@ -1186,7 +1186,7 @@ static void text_edit_draw_cursor(const bContext *C, const Strip *strip)
                              cursor_coords.y,
                              cursor_coords.y + runtime->line_height};
 
-  View2D &v2d = region->v2d;
+  const View2D &v2d = region->v2d;
   cursor_overlay.projection_matrix =
       math::projection::orthographic(
           v2d.cur.xmin, v2d.cur.xmax, v2d.cur.ymin, v2d.cur.ymax, -1.0f, 1.0f) *
@@ -1412,7 +1412,7 @@ static void preview_draw_all_image_overlays(const bContext *C,
                                             const Editing &editing,
                                             const int timeline_frame)
 {
-  SpaceSeq *sseq = CTX_wm_space_seq(C);
+  const SpaceSeq *sseq = CTX_wm_space_seq(C);
   const ARegion *region = CTX_wm_region(C);
   if (!sequencer_preview_image_overlays_poll(
           sseq, region, CTX_wm_manager(C), CTX_data_sequencer_scene(C)))

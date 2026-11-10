@@ -958,7 +958,7 @@ static bool sequencer_preview_region_poll_blink_cursor(const wmWindow *win,
   const SpaceSeq *space_sequencer = area->spacedata.first_as<SpaceSeq>();
   const WorkSpace *workspace = WM_window_get_active_workspace(win);
   const Scene *scene = workspace->sequencer_scene;
-  wmWindowManager *wm = G_MAIN->wm.first();
+  const wmWindowManager *wm = G_MAIN->wm.first();
   return sequencer_preview_image_overlays_poll(space_sequencer, region, wm, scene) &&
          sequencer_text_editing_active_poll(wm, scene);
 }

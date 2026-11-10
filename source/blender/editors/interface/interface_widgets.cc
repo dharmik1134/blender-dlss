@@ -2643,7 +2643,7 @@ static void widget_draw_text(const uiFontStyle *fstyle,
                                        but_pos_ofs - but->ofs,
                                        max_ii(1, int(U.pixelsize * 2)));
 
-      rctf cursor_rect = {
+      const rctf cursor_rect = {
           .xmin = float(rect->xmin + t + align_x_ofs),
           .xmax = float(rect->xmin + t + align_x_ofs + int(2.0f * U.pixelsize)),
           .ymin = float(rect->ymin + U.pixelsize),

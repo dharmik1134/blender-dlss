@@ -3718,7 +3718,7 @@ static void wm_window_tag_redraw_text_cursor_blink(wmWindow *win)
 static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer)
 {
   BLI_assert(win->runtime->text_cursor_timer == timer);
-  ARegion *region = WM_window_focus_region_get(win);
+  const ARegion *region = WM_window_focus_region_get(win);
   if (region == nullptr || !region->runtime->text_cursor_overlay ||
       (timer->time_duration >= TEXT_CURSOR_BLINK_TIMEOUT))
   {

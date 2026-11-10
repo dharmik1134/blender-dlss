@@ -426,9 +426,9 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
  * \param area: The area that owns the region, nullptr for floating regions.
  * \param is_focus: The region receives key events, see #WM_window_focus_region_get.
  */
-static void wm_region_draw_cursor_overlay(wmWindow *window,
-                                          ScrArea *area,
-                                          ARegion &region,
+static void wm_region_draw_cursor_overlay(const wmWindow *window,
+                                          const ScrArea *area,
+                                          const ARegion &region,
                                           const bool is_focus)
 {
   BLI_assert(region.runtime->text_cursor_overlay.has_value());
@@ -1265,7 +1265,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const 
 #endif
 
   const ARegion *focus_region = WM_window_focus_region_get(win);
-  auto draw_cursor_overlay_fn = [&](ScrArea *area, ARegion &region) {
+  const auto draw_cursor_overlay_fn = [&](ScrArea *area, ARegion &region) {
     if (region.runtime->text_cursor_overlay.has_value()) {
       wm_region_draw_cursor_overlay(win, area, region, focus_region == &region);
     }

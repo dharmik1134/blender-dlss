@@ -625,7 +625,7 @@ static bool view3d_main_region_poll_blink_cursor(const wmWindow *win,
   if (!(ob && ob->type == OB_FONT && ob->mode == OB_MODE_EDIT)) {
     return false;
   }
-  View3D *v3d = area->spacedata.first_as<View3D>();
+  const View3D *v3d = area->spacedata.first_as<View3D>();
   if (v3d->flag2 & V3D_HIDE_OVERLAYS) {
     return false;
   }
