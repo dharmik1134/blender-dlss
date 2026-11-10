@@ -103,6 +103,27 @@ TEST(kdtree, SinglePoint)
             -1);
 }
 
+TEST(kdtree, WithStartingDistance)
+{
+  const Array<float3> positions = {float3(1.0f, 2.0f, 3.0f)};
+  const KDTree<float3> tree(positions);
+  EXPECT_EQ(tree.size(), 1);
+
+  EXPECT_EQ(tree.find_nearest(float3(0.0f), 1.0f), -1);
+  EXPECT_EQ(tree.find_nearest(float3(0.0f), 100.0f), 0);
+
+  Array<Nearest> nearest(4);
+  EXPECT_EQ(tree.find_nearest_n(float3(0.0f), 1.0f, nearest), 0);
+  EXPECT_EQ(tree.find_nearest_n(float3(0.0f), 100.0f, nearest), 1);
+
+  EXPECT_EQ(tree.find_nearest_filtered(
+                float3(0.0f), [](const int other) { return other % 2 == 0; }, 1.0f),
+            -1);
+  EXPECT_EQ(tree.find_nearest_filtered(
+                float3(0.0f), [](const int other) { return other % 2 == 0; }, 100.0f),
+            0);
+}
+
 TEST(kdtree, FindNearest)
 {
   const Array<float3> positions = random_points(1000);
