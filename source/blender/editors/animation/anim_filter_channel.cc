@@ -1306,6 +1306,12 @@ template<> GreasePencilLayer *DataChannel::get_source<GreasePencilLayer>() const
   return static_cast<GreasePencilLayer *>(this->source().data);
 }
 
+template<> KeyBlock *DataChannel::get_source<KeyBlock>() const
+{
+  BLI_assert(this->source_type_ == DataChannelType::SHAPE_KEY);
+  return static_cast<KeyBlock *>(this->source().data);
+}
+
 /* ===== F-Curve Channel ===== */
 static std::optional<StringRefNull> last_rna_path_member(const ParsedRNAPathRef path)
 {

@@ -13,6 +13,7 @@
 
 #include "DNA_ID.h"
 #include "DNA_action_types.h"
+#include "DNA_key_types.h"
 #include "DNA_userdef_types.h"
 
 #include "RNA_access.hh"
@@ -268,6 +269,10 @@ class ChannelTreeView : public ui::AbstractTreeView {
   {
     return tree_settings_.show_channel_group_color_rect;
   }
+  bool is_shape_key_editor() const
+  {
+    return tree_settings_.is_shape_key_editor;
+  }
 };
 
 /* A few functions need to be defined after the ChannelTreeView class. */
@@ -441,6 +446,42 @@ void ChannelItem::build_row(ui::Layout &layout)
    * dope sheet where the hide icon is on the right. */
   if (channel_.type() == AnimationChannelType::DATA) {
     DataChannel &data_channel = static_cast<DataChannel &>(channel_);
+
+    /* We handle the shape key editor specially. A bit hacky, but the shape key editor is weird. */
+    if (tree_view.is_shape_key_editor()) {
+      layout.label(channel_.label(), ICON_NONE);
+
+      switch (data_channel.source_type()) {
+        case DataChannelType::FCURVE: {
+          FCurve *fcurve = data_channel.get_source<FCurve>();
+          const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ID);
+          BLI_assert(id_tag != nullptr);
+
+          PointerRNA id_ptr = id_tag->source_data();
+          PointerRNA ptr;
+          PropertyRNA *prop;
+          if (RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
+            layout.prop(
+                &ptr, prop, fcurve->array_index, 0, UI_ITEM_NONE, "", ICON_NONE, std::nullopt);
+          }
+
+          break;
+        }
+
+        case DataChannelType::SHAPE_KEY: {
+          /* KeyBlock *key_block = data_channel.get_source<KeyBlock>(); */
+          PointerRNA ptr = data_channel.source();
+          layout.prop(&ptr, "value", UI_ITEM_NONE, "", ICON_NONE);
+          break;
+        }
+
+        default:
+          /* Do nothing: only fcurve and shape key data channels are in the shape key editor. */
+          break;
+      }
+      return;
+    }
+
     switch (data_channel.source_type()) {
       case DataChannelType::FCURVE: {
         if (tree_view.show_channel_color_rect()) {

@@ -1153,6 +1153,10 @@ struct ChannelTreeSettings {
   bool show_channel_group_color_rect = false;
   bool do_selection_syncing = false;
 
+  /* The shape key editor mode of the dope sheet is weird and specific, so
+   * we just give it its own bool here. */
+  bool is_shape_key_editor = false;
+
   ChannelTreeSettings(const CollectionFilters &filters)
   {
     /* Selection syncing is implicitly enabled when certain filter criteria are met. */
