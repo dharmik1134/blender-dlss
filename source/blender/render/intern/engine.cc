@@ -857,22 +857,6 @@ bool RE_bake_engine(Render *re,
 
 /* Render */
 
-static bool possibly_using_gpu_compositor(const Render *re)
-{
-  if (re->r.compositor_device != SCE_COMPOSITOR_DEVICE_GPU) {
-    return false;
-  }
-
-  /* Note a secondary Render instance from a Render Layers node has a null pipeline scene,
-   * but no compositing is performed for it so we can return false. */
-  const Scene *scene = re->pipeline_scene_eval;
-  if (!scene) {
-    return false;
-  }
-
-  return bke::compositor::is_enabled(*scene, bke::compositor::ExecutionMode::Render);
-}
-
 static void engine_render_view_layer(Render *re,
                                      RenderEngine *engine,
                                      ViewLayer *view_layer_iter,
