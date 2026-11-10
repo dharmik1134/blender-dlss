@@ -1241,14 +1241,12 @@ static IndexMask calculate_search_nodes(const ImageData &image_data,
                                         bke::pbvh::Tree &pbvh,
                                         MutableSpan<PixelNode> pixel_nodes,
                                         IndexMaskMemory &memory,
-                                        const IndexMask &node_mask,
                                         const Bounds<float3> &source_bounds)
 {
   const IndexMask search_nodes = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
         return node.bounds().intersects(source_bounds);
       });
-  BLI_assert(search_nodes.size() >= node_mask.size());
   const IndexMask nodes_to_build = IndexMask::from_predicate(
       search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
   nodes_to_build.foreach_index(
@@ -1678,7 +1676,8 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
 
   IndexMaskMemory memory;
   IndexMask search_nodes = calculate_search_nodes(
-      image_data, pbvh, pixel_nodes, memory, node_mask, search_bounds);
+      image_data, pbvh, pixel_nodes, memory, search_bounds);
+  BLI_assert(search_nodes.size() >= node_mask.size());
 
   const Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
 
