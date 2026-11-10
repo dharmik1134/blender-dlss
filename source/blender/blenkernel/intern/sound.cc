@@ -1979,23 +1979,10 @@ static void sound_write_nested_scene_bake_values(
 namespace bke {
 
 /* Time range of a sequence entry, see #bke::sound::SequenceEntry::move. */
-struct SoundEntryBounds {
-  double begin;
-  double end;
-  double skip;
-
-  bool operator==(const SoundEntryBounds &other) const = default;
-};
-
 /* State of a sequence entry that is read when mixing, apart from values of single frames. */
 struct SoundEntryState {
-  /* Time range, unless it wasn't set since the recording started. */
-  std::optional<SoundEntryBounds> bounds;
+  sound::EntryState entry;
   bool removed = false;
-  AUD_Sound sound;
-  bool muted = false;
-  /* Speaker settings. */
-  std::optional<std::array<float, 8>> speaker;
 
   bool operator==(const SoundEntryState &other) const = default;
 };
@@ -2153,12 +2140,7 @@ struct SoundRecording {
 
 static bke::SoundEntryState sound_entry_state_get(bke::sound::SequenceEntry &entry)
 {
-  /* The getters don't lock, and readers of a recording apply state from other threads. */
-  std::lock_guard<aud::ILockable> lock(entry);
-  bke::SoundEntryState state;
-  state.sound = entry.getSound();
-  state.muted = entry.isMuted();
-  return state;
+  return {*entry.getState()};
 }
 
 static void sound_entry_state_apply(const AUD_Sequence &sequence,
@@ -2169,41 +2151,8 @@ static void sound_entry_state_apply(const AUD_Sequence &sequence,
     sequence->remove(entry);
     return;
   }
-  std::lock_guard<aud::ILockable> lock(*entry);
-  if (state.bounds) {
-    entry->move(state.bounds->begin, state.bounds->end, state.bounds->skip);
-  }
-  entry->setSound(state.sound);
-  if (entry->isMuted() != state.muted) {
-    entry->mute(state.muted);
-  }
-  if (!state.speaker) {
-    return;
-  }
-  const std::array<float, 8> &speaker = *state.speaker;
-  if (entry->getVolumeMaximum() != speaker[0]) {
-    entry->setVolumeMaximum(speaker[0]);
-  }
-  if (entry->getVolumeMinimum() != speaker[1]) {
-    entry->setVolumeMinimum(speaker[1]);
-  }
-  if (entry->getDistanceMaximum() != speaker[2]) {
-    entry->setDistanceMaximum(speaker[2]);
-  }
-  if (entry->getDistanceReference() != speaker[3]) {
-    entry->setDistanceReference(speaker[3]);
-  }
-  if (entry->getAttenuation() != speaker[4]) {
-    entry->setAttenuation(speaker[4]);
-  }
-  if (entry->getConeAngleOuter() != speaker[5]) {
-    entry->setConeAngleOuter(speaker[5]);
-  }
-  if (entry->getConeAngleInner() != speaker[6]) {
-    entry->setConeAngleInner(speaker[6]);
-  }
-  if (entry->getConeVolumeOuter() != speaker[7]) {
-    entry->setConeVolumeOuter(speaker[7]);
+  if (*entry->getState() != state.entry) {
+    entry->setState(std::make_shared<const bke::sound::EntryState>(state.entry));
   }
 }
 
@@ -2270,24 +2219,20 @@ static void sound_entry_update(const Scene *scene,
   fn(recorded.state);
 }
 
-static AUD_SequenceEntry sound_entry_add(const Scene *scene,
-                                         const AUD_Sound &sound,
-                                         const bke::SoundEntryBounds &bounds)
+static AUD_SequenceEntry sound_entry_add(const Scene *scene, const bke::sound::EntryState &state)
 {
   bke::sound::Sequence &sequence = *scene->runtime->audio.sound_scene;
   const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
   if (!recording) {
-    return AUD_SequenceEntry(sequence.add(sound, bounds.begin, bounds.end, bounds.skip));
+    AUD_SequenceEntry entry(sequence.add(state.sound, state.begin, state.end, state.skip));
+    sound_entry_state_apply(scene->runtime->audio.sound_scene, entry, {state});
+    return entry;
   }
   /* Start after all audio until readers reach the frame. */
   const double hidden = std::numeric_limits<double>::infinity();
-  AUD_SequenceEntry entry(sequence.add(sound, hidden, hidden, 0.0));
-  bke::SoundEntryState state;
-  state.bounds = bounds;
-  state.sound = sound;
+  AUD_SequenceEntry entry(sequence.add(state.sound, hidden, hidden, 0.0));
   std::lock_guard lock(recording->state_mutex);
-  recording->entries.add_new(entry,
-                             {scene->runtime->audio.sound_scene, std::nullopt, std::move(state)});
+  recording->entries.add_new(entry, {scene->runtime->audio.sound_scene, std::nullopt, {state}});
   return entry;
 }
 
@@ -2393,14 +2338,14 @@ static bool sound_entry_sound_range(const Scene *scene,
   if (state && state->removed) {
     return false;
   }
-  if (state == nullptr || !state->bounds) {
+  if (state == nullptr) {
     /* Unchanged since the recording started. Strips get their time range whenever their
      * retiming is written. */
     return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
   }
   /* Use an entry with the latest time range and retiming, which readers don't use yet. */
   bke::sound::SequenceEntry latest(
-      nullptr, state->bounds->begin, state->bounds->end, state->bounds->skip, 0);
+      nullptr, state->entry.begin, state->entry.end, state->entry.skip, 0);
   bke::sound::AnimateableProperty &latest_pitch = *latest.getAnimProperty(bke::sound::AP_PITCH);
   sound_property_copy(*pitch, latest_pitch);
   for (const Vector<bke::SoundPropertyWrite> *writes : pitch_writes) {
@@ -3718,8 +3663,10 @@ AUD_SequenceEntry BKE_sound_scene_add_scene_sound(Scene *scene, Strip *strip)
     int frameskip = strip->startofs + strip->anim_startofs;
     const double fps = scene->frames_per_second();
     return sound_entry_add(scene,
-                           strip->scene->runtime->audio.sound_scene,
-                           {startframe / fps, endframe / fps, frameskip / fps});
+                           {strip->scene->runtime->audio.sound_scene,
+                            startframe / fps,
+                            endframe / fps,
+                            frameskip / fps});
   }
   return nullptr;
 }
@@ -3741,12 +3688,14 @@ AUD_SequenceEntry BKE_sound_add_scene_sound(Scene *scene, Strip *strip)
   const double offset_time = strip->sound->offset_time + strip->sound_offset - frameskip / fps;
   if (offset_time >= 0.0f) {
     return sound_entry_add(scene,
-                           strip->sound->runtime->playback_handle,
-                           {startframe / fps + offset_time, endframe / fps, 0.0f});
+                           {strip->sound->runtime->playback_handle,
+                            startframe / fps + offset_time,
+                            endframe / fps,
+                            0.0f});
   }
-  return sound_entry_add(scene,
-                         strip->sound->runtime->playback_handle,
-                         {startframe / fps, endframe / fps, -offset_time});
+  return sound_entry_add(
+      scene,
+      {strip->sound->runtime->playback_handle, startframe / fps, endframe / fps, -offset_time});
 }
 
 void BKE_sound_remove_scene_sound(Scene *scene, AUD_SequenceEntry handle)
@@ -3756,7 +3705,8 @@ void BKE_sound_remove_scene_sound(Scene *scene, AUD_SequenceEntry handle)
 
 void BKE_sound_mute_scene_sound(const Scene *scene, AUD_SequenceEntry handle, bool mute)
 {
-  sound_entry_update(scene, handle, [&](bke::SoundEntryState &state) { state.muted = mute; });
+  sound_entry_update(
+      scene, handle, [&](bke::SoundEntryState &state) { state.entry.muted = mute; });
 }
 
 void BKE_sound_move_scene_sound(const Scene *scene,
@@ -3769,11 +3719,15 @@ void BKE_sound_move_scene_sound(const Scene *scene,
   sound_verify_evaluated_id(&scene->id);
   const double fps = scene->frames_per_second();
   const double offset_time = audio_offset - frameskip / fps;
-  bke::SoundEntryBounds bounds{startframe / fps, endframe / fps, -offset_time};
-  if (offset_time >= 0.0f) {
-    bounds = {startframe / fps + offset_time, endframe / fps, 0.0};
-  }
-  sound_entry_update(scene, handle, [&](bke::SoundEntryState &state) { state.bounds = bounds; });
+  sound_entry_update(scene, handle, [&](bke::SoundEntryState &state) {
+    state.entry.begin = startframe / fps;
+    state.entry.end = endframe / fps;
+    state.entry.skip = -offset_time;
+    if (offset_time >= 0.0f) {
+      state.entry.begin += offset_time;
+      state.entry.skip = 0.0;
+    }
+  });
 }
 
 void BKE_sound_move_scene_sound_defaults(Scene *scene, Strip *strip)
@@ -3806,7 +3760,7 @@ void BKE_sound_update_sequence_handle(const Scene *scene,
 {
 #ifdef WITH_AUDASPACE
   sound_entry_update(
-      scene, handle, [&](bke::SoundEntryState &state) { state.sound = sound_handle; });
+      scene, handle, [&](bke::SoundEntryState &state) { state.entry.sound = sound_handle; });
 #else
   UNUSED_VARS(scene, handle, sound_handle);
 #endif
@@ -4304,8 +4258,9 @@ static void sound_update_base(Scene *scene, Object *object, Set<AUD_SequenceEntr
         if (speaker->sound) {
           sound_entry_update(
               scene, strip_runtime.speaker_handle, [&](bke::SoundEntryState &state) {
-                state.bounds = bke::SoundEntryBounds{
-                    double(strip.start) / scene->frames_per_second(), FLT_MAX, 0.0};
+                state.entry.begin = double(strip.start) / scene->frames_per_second();
+                state.entry.end = FLT_MAX;
+                state.entry.skip = 0.0;
               });
         }
         else {
@@ -4315,11 +4270,12 @@ static void sound_update_base(Scene *scene, Object *object, Set<AUD_SequenceEntr
       }
       else {
         if (speaker->sound) {
-          strip_runtime.speaker_handle = sound_entry_add(
-              scene,
-              speaker->sound->runtime->playback_handle,
-              {double(strip.start) / scene->frames_per_second(), FLT_MAX, 0.0});
-          strip_runtime.speaker_handle->setRelative(false);
+          bke::sound::EntryState state{speaker->sound->runtime->playback_handle,
+                                       double(strip.start) / scene->frames_per_second(),
+                                       FLT_MAX,
+                                       0.0};
+          state.relative = false;
+          strip_runtime.speaker_handle = sound_entry_add(scene, state);
         }
       }
 
@@ -4343,16 +4299,17 @@ static void sound_update_base(Scene *scene, Object *object, Set<AUD_SequenceEntr
                                     &speaker->pitch,
                                     true);
         sound_entry_update(scene, strip_runtime.speaker_handle, [&](bke::SoundEntryState &state) {
-          state.sound = speaker->sound->runtime->playback_handle;
-          state.muted = (strip.flag & NLASTRIP_FLAG_MUTED) || (speaker->flag & SPK_MUTED);
-          state.speaker = std::array<float, 8>{speaker->volume_max,
-                                               speaker->volume_min,
-                                               speaker->distance_max,
-                                               speaker->distance_reference,
-                                               speaker->attenuation,
-                                               speaker->cone_angle_outer,
-                                               speaker->cone_angle_inner,
-                                               speaker->cone_volume_outer};
+          bke::sound::EntryState &entry = state.entry;
+          entry.sound = speaker->sound->runtime->playback_handle;
+          entry.muted = (strip.flag & NLASTRIP_FLAG_MUTED) || (speaker->flag & SPK_MUTED);
+          entry.volume_max = speaker->volume_max;
+          entry.volume_min = speaker->volume_min;
+          entry.distance_max = speaker->distance_max;
+          entry.distance_reference = speaker->distance_reference;
+          entry.attenuation = speaker->attenuation;
+          entry.cone_angle_outer = speaker->cone_angle_outer;
+          entry.cone_angle_inner = speaker->cone_angle_inner;
+          entry.cone_volume_outer = speaker->cone_volume_outer;
         });
       }
     }

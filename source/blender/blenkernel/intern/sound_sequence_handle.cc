@@ -35,11 +35,13 @@ void SequenceHandle::start()
 
   std::lock_guard<aud::ILockable> lock(*m_entry);
 
+  const std::shared_ptr<aud::ISound> &sound = m_entry->m_state->sound;
+
   // let's try playing
-  if (m_entry->m_sound.get()) {
+  if (sound.get()) {
     try {
       // a sequence reads the animated properties of this entry's reference to it
-      std::shared_ptr<Sequence> sequence = std::dynamic_pointer_cast<Sequence>(m_entry->m_sound);
+      std::shared_ptr<Sequence> sequence = std::dynamic_pointer_cast<Sequence>(sound);
 
       if (sequence) {
         std::vector<int> reference = m_reference;
@@ -47,7 +49,7 @@ void SequenceHandle::start()
         m_handle = m_device.play(sequence->createReferenceReader(std::move(reference)), true);
       }
       else
-        m_handle = m_device.play(m_entry->m_sound, true);
+        m_handle = m_device.play(sound, true);
 
       m_3dhandle = std::dynamic_pointer_cast<aud::I3DHandle>(m_handle);
     }
@@ -67,10 +69,12 @@ bool SequenceHandle::updatePosition(double position)
 {
   std::lock_guard<aud::ILockable> lock(*m_entry);
 
+  const EntryState &state = *m_entry->m_state;
+
   if (m_handle.get()) {
     // we currently have a handle, let's check where we are
-    if (position - POSITION_EPSILON >= m_entry->m_end) {
-      if (position >= m_entry->m_end + KEEP_TIME)
+    if (position - POSITION_EPSILON >= state.end) {
+      if (position >= state.end + KEEP_TIME)
         // far end, stopping
         stop();
       else {
@@ -79,13 +83,13 @@ bool SequenceHandle::updatePosition(double position)
         return true;
       }
     }
-    else if (position + POSITION_EPSILON >= m_entry->m_begin) {
+    else if (position + POSITION_EPSILON >= state.begin) {
       // inside, resuming
       m_handle->resume();
       return true;
     }
     else {
-      if (position < m_entry->m_begin - KEEP_TIME)
+      if (position < state.begin - KEEP_TIME)
         // far beginning, stopping
         stop();
       else {
@@ -97,9 +101,7 @@ bool SequenceHandle::updatePosition(double position)
   }
   else {
     // we don't have a handle, let's start if we should be playing
-    if (position + POSITION_EPSILON >= m_entry->m_begin &&
-        position - POSITION_EPSILON <= m_entry->m_end)
-    {
+    if (position + POSITION_EPSILON >= state.begin && position - POSITION_EPSILON <= state.end) {
       start();
       return m_valid;
     }
@@ -191,15 +193,16 @@ void SequenceHandle::update(double position, float frame, float fps)
   // so far everything alright and handle is there, let's keep going
 
   if (m_status != m_entry->m_status) {
-    m_3dhandle->setRelative(m_entry->m_relative);
-    m_3dhandle->setVolumeMaximum(m_entry->m_volume_max);
-    m_3dhandle->setVolumeMinimum(m_entry->m_volume_min);
-    m_3dhandle->setDistanceMaximum(m_entry->m_distance_max);
-    m_3dhandle->setDistanceReference(m_entry->m_distance_reference);
-    m_3dhandle->setAttenuation(m_entry->m_attenuation);
-    m_3dhandle->setConeAngleOuter(m_entry->m_cone_angle_outer);
-    m_3dhandle->setConeAngleInner(m_entry->m_cone_angle_inner);
-    m_3dhandle->setConeVolumeOuter(m_entry->m_cone_volume_outer);
+    const EntryState &state = *m_entry->m_state;
+    m_3dhandle->setRelative(state.relative);
+    m_3dhandle->setVolumeMaximum(state.volume_max);
+    m_3dhandle->setVolumeMinimum(state.volume_min);
+    m_3dhandle->setDistanceMaximum(state.distance_max);
+    m_3dhandle->setDistanceReference(state.distance_reference);
+    m_3dhandle->setAttenuation(state.attenuation);
+    m_3dhandle->setConeAngleOuter(state.cone_angle_outer);
+    m_3dhandle->setConeAngleInner(state.cone_angle_inner);
+    m_3dhandle->setConeVolumeOuter(state.cone_volume_outer);
 
     m_status = m_entry->m_status;
   }
@@ -236,7 +239,7 @@ void SequenceHandle::update(double position, float frame, float fps)
   v2 -= v;
   m_3dhandle->setVelocity(v2 * fps);
 
-  if (m_entry->m_muted)
+  if (m_entry->m_state->muted)
     m_handle->setVolume(0);
 }
 

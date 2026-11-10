@@ -26,25 +26,18 @@ SequenceEntry::SequenceEntry(
       m_pos_status(1),
       m_sound_status(0),
       m_id(id),
-      m_sound(sound),
-      m_begin(begin),
-      m_end(end),
-      m_skip(skip),
-      m_muted(false),
-      m_relative(true),
-      m_volume_max(1.0f),
-      m_volume_min(0),
-      m_distance_max(std::numeric_limits<float>::max()),
-      m_distance_reference(1.0f),
-      m_attenuation(1.0f),
-      m_cone_angle_outer(360),
-      m_cone_angle_inner(360),
-      m_cone_volume_outer(0),
       m_volume(1, 1.0f),
       m_pitch(1, 1.0f),
       m_location(3),
       m_orientation(4)
 {
+  std::shared_ptr<EntryState> state = std::make_shared<EntryState>();
+  state->sound = sound;
+  state->begin = begin;
+  state->end = end;
+  state->skip = skip;
+  m_state = std::move(state);
+
   aud::Quaternion q;
   m_orientation.write(q.get());
   float f = 1;
@@ -64,32 +57,35 @@ void SequenceEntry::unlock()
   m_mutex.unlock();
 }
 
-std::shared_ptr<aud::ISound> SequenceEntry::getSound()
+std::shared_ptr<const EntryState> SequenceEntry::getState()
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
-  return m_sound;
+
+  return m_state;
 }
 
-void SequenceEntry::setSound(std::shared_ptr<aud::ISound> sound)
+void SequenceEntry::setState(std::shared_ptr<const EntryState> state)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  if (m_sound.get() != sound.get()) {
-    m_sound = sound;
+  const EntryState &old = *m_state;
+
+  if (old.sound.get() != state->sound.get())
     m_sound_status++;
-  }
-}
 
-void SequenceEntry::move(double begin, double end, double skip)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  if (m_begin != begin || m_skip != skip || m_end != end) {
-    m_begin = begin;
-    m_skip = skip;
-    m_end = end;
+  if (old.begin != state->begin || old.skip != state->skip || old.end != state->end)
     m_pos_status++;
-  }
+
+  if (old.relative != state->relative || old.volume_max != state->volume_max ||
+      old.volume_min != state->volume_min || old.distance_max != state->distance_max ||
+      old.distance_reference != state->distance_reference ||
+      old.attenuation != state->attenuation || old.cone_angle_outer != state->cone_angle_outer ||
+      old.cone_angle_inner != state->cone_angle_inner ||
+      old.cone_volume_outer != state->cone_volume_outer)
+    m_status++;
+
+  // the replaced state is released by the caller's thread, readers don't keep states
+  m_state = std::move(state);
 }
 
 double SequenceEntry::getSoundPosition(double position, const float fps)
@@ -97,7 +93,9 @@ double SequenceEntry::getSoundPosition(double position, const float fps)
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
   std::lock_guard<aud::ILockable> pitch_lock(m_pitch);
 
-  const double seek_frame = std::max(0.0, (position - m_begin) * fps) + m_skip * fps;
+  const double begin = m_state->begin;
+  const double skip = m_state->skip;
+  const double seek_frame = std::max(0.0, (position - begin) * fps) + skip * fps;
   if (seek_frame <= 0)
     return 0;
 
@@ -110,7 +108,7 @@ double SequenceEntry::getSoundPosition(double position, const float fps)
     return (pitch * double(whole_frames) + pitch * fraction) / fps;
   }
 
-  const int64_t frame_start = int((m_begin - m_skip) * fps);
+  const int64_t frame_start = int((begin - skip) * fps);
   const int64_t buffer_start = m_pitch.getBufferPosition();
   const int64_t last = buffer_start + m_pitch.getBufferLength() - 1;
 
@@ -134,9 +132,9 @@ bool SequenceEntry::getSoundRange(
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
   std::lock_guard<aud::ILockable> pitch_lock(m_pitch);
 
-  begin = std::max(begin, m_begin);
-  if (m_end >= 0)
-    end = std::min(end, m_end);
+  begin = std::max(begin, m_state->begin);
+  if (m_state->end >= 0)
+    end = std::min(end, m_state->end);
   if (begin >= end)
     return false;
 
@@ -144,18 +142,6 @@ bool SequenceEntry::getSoundRange(
   sound_begin = getSoundPosition(begin, fps);
   sound_end = getSoundPosition(end, fps);
   return true;
-}
-
-bool SequenceEntry::isMuted()
-{
-  return m_muted;
-}
-
-void SequenceEntry::mute(bool mute)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_muted = mute;
 }
 
 int SequenceEntry::getID() const
@@ -179,125 +165,6 @@ AnimateableProperty *SequenceEntry::getAnimProperty(AnimateablePropertyType type
     default:
       return nullptr;
   }
-}
-
-bool SequenceEntry::isRelative()
-{
-  return m_relative;
-}
-
-void SequenceEntry::setRelative(bool relative)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  if (m_relative != relative) {
-    m_relative = relative;
-    m_status++;
-  }
-}
-
-float SequenceEntry::getVolumeMaximum()
-{
-  return m_volume_max;
-}
-
-void SequenceEntry::setVolumeMaximum(float volume)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_volume_max = volume;
-  m_status++;
-}
-
-float SequenceEntry::getVolumeMinimum()
-{
-  return m_volume_min;
-}
-
-void SequenceEntry::setVolumeMinimum(float volume)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_volume_min = volume;
-  m_status++;
-}
-
-float SequenceEntry::getDistanceMaximum()
-{
-  return m_distance_max;
-}
-
-void SequenceEntry::setDistanceMaximum(float distance)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_distance_max = distance;
-  m_status++;
-}
-
-float SequenceEntry::getDistanceReference()
-{
-  return m_distance_reference;
-}
-
-void SequenceEntry::setDistanceReference(float distance)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_distance_reference = distance;
-  m_status++;
-}
-
-float SequenceEntry::getAttenuation()
-{
-  return m_attenuation;
-}
-
-void SequenceEntry::setAttenuation(float factor)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_attenuation = factor;
-  m_status++;
-}
-
-float SequenceEntry::getConeAngleOuter()
-{
-  return m_cone_angle_outer;
-}
-
-void SequenceEntry::setConeAngleOuter(float angle)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_cone_angle_outer = angle;
-  m_status++;
-}
-
-float SequenceEntry::getConeAngleInner()
-{
-  return m_cone_angle_inner;
-}
-
-void SequenceEntry::setConeAngleInner(float angle)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_cone_angle_inner = angle;
-  m_status++;
-}
-
-float SequenceEntry::getConeVolumeOuter()
-{
-  return m_cone_volume_outer;
-}
-
-void SequenceEntry::setConeVolumeOuter(float volume)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_cone_volume_outer = volume;
-  m_status++;
 }
 
 }  // namespace blender::bke::sound

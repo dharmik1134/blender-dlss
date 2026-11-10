@@ -15,6 +15,7 @@
 #  include "sound_sequence_data.hh"
 #  include <util/ILockable.h>
 
+#  include <limits>
 #  include <memory>
 #  include <mutex>
 
@@ -25,13 +26,63 @@ class ISound;
 namespace blender::bke::sound {
 
 /**
+ * The state of a sequenced entry that is read when mixing, apart from its animated properties.
+ * Entries replace their state as a whole, so readers always see a consistent one.
+ */
+struct EntryState {
+  /// The sound this entry plays.
+  std::shared_ptr<aud::ISound> sound;
+
+  /// The begin time.
+  double begin = 0;
+
+  /// The end time.
+  double end = 0;
+
+  /// How many seconds are skipped at the beginning.
+  double skip = 0;
+
+  /// Whether the entry is muted.
+  bool muted = false;
+
+  /// Whether the position to the listener is relative or absolute
+  bool relative = true;
+
+  /// Maximum volume.
+  float volume_max = 1.0f;
+
+  /// Minimum volume.
+  float volume_min = 0.0f;
+
+  /// Maximum distance.
+  float distance_max = std::numeric_limits<float>::max();
+
+  /// Reference distance;
+  float distance_reference = 1.0f;
+
+  /// Attenuation
+  float attenuation = 1.0f;
+
+  /// Cone outer angle.
+  float cone_angle_outer = 360.0f;
+
+  /// Cone inner angle.
+  float cone_angle_inner = 360.0f;
+
+  /// Cone outer volume.
+  float cone_volume_outer = 0.0f;
+
+  bool operator==(const EntryState &other) const = default;
+};
+
+/**
  * This class represents a sequenced entry in a sequencer sound.
  */
 class SequenceEntry : public aud::ILockable {
   friend class SequenceHandle;
 
  private:
-  /// The status of the entry. Changes every time a non-animated parameter changes.
+  /// The status of the entry. Changes every time a non-animated 3D parameter changes.
   int m_status;
 
   /// The positional status of the entry. Changes every time the entry is moved.
@@ -43,47 +94,8 @@ class SequenceEntry : public aud::ILockable {
   /// The unique (regarding the sound) ID of the entry.
   int m_id;
 
-  /// The sound this entry plays.
-  std::shared_ptr<aud::ISound> m_sound;
-
-  /// The begin time.
-  double m_begin;
-
-  /// The end time.
-  double m_end;
-
-  /// How many seconds are skipped at the beginning.
-  double m_skip;
-
-  /// Whether the entry is muted.
-  bool m_muted;
-
-  /// Whether the position to the listener is relative or absolute
-  bool m_relative;
-
-  /// Maximum volume.
-  float m_volume_max;
-
-  /// Minimum volume.
-  float m_volume_min;
-
-  /// Maximum distance.
-  float m_distance_max;
-
-  /// Reference distance;
-  float m_distance_reference;
-
-  /// Attenuation
-  float m_attenuation;
-
-  /// Cone outer angle.
-  float m_cone_angle_outer;
-
-  /// Cone inner angle.
-  float m_cone_angle_inner;
-
-  /// Cone outer volume.
-  float m_cone_volume_outer;
+  /// The state of the entry, replaced as a whole and never modified.
+  std::shared_ptr<const EntryState> m_state;
 
   /// The mutex for locking.
   std::recursive_mutex m_mutex;
@@ -125,6 +137,7 @@ class SequenceEntry : public aud::ILockable {
    * \param id The ID of the entry.
    */
   SequenceEntry(std::shared_ptr<aud::ISound> sound, double begin, double end, double skip, int id);
+
   virtual ~SequenceEntry();
 
   /**
@@ -138,24 +151,17 @@ class SequenceEntry : public aud::ILockable {
   virtual void unlock();
 
   /**
-   * Retrieves the sound of the entry.
-   * \return The sound.
+   * Retrieves the state of the entry.
+   * \return The state, which is never modified.
    */
-  std::shared_ptr<aud::ISound> getSound();
+  std::shared_ptr<const EntryState> getState();
 
   /**
-   * Sets the sound of the entry.
-   * \param sound The new sound.
+   * Replaces the state of the entry. Readers apply the changes, restart the sound when it changed
+   * and seek when the entry moved.
+   * \param state The new state.
    */
-  void setSound(std::shared_ptr<aud::ISound> sound);
-
-  /**
-   * Moves the entry.
-   * \param begin The new start time.
-   * \param end The new end time or a negative value if unknown.
-   * \param skip How many seconds to skip at the beginning.
-   */
-  void move(double begin, double end, double skip);
+  void setState(std::shared_ptr<const EntryState> state);
 
   /**
    * Retrieves the part of the sound that is played during a part of the sequence.
@@ -167,18 +173,6 @@ class SequenceEntry : public aud::ILockable {
    * \return Whether the entry is played during the part of the sequence.
    */
   bool getSoundRange(double begin, double end, float fps, double &sound_begin, double &sound_end);
-
-  /**
-   * Retrieves the muting state of the entry.
-   * \return Whether the entry should is muted or not.
-   */
-  bool isMuted();
-
-  /**
-   * Sets the muting state of the entry.
-   * \param mute Whether the entry should be muted or not.
-   */
-  void mute(bool mute);
 
   /**
    * Retrieves the ID of the entry.
@@ -193,134 +187,6 @@ class SequenceEntry : public aud::ILockable {
    *         entry is.
    */
   AnimateableProperty *getAnimProperty(AnimateablePropertyType type);
-
-  /**
-   * Checks whether the source location, velocity and orientation are relative
-   * to the listener.
-   * \return Whether the source is relative.
-   */
-  bool isRelative();
-
-  /**
-   * Sets whether the source location, velocity and orientation are relative
-   * to the listener.
-   * \param relative Whether the source is relative.
-   * \return Whether the action succeeded.
-   */
-  void setRelative(bool relative);
-
-  /**
-   * Retrieves the maximum volume of a source.
-   * \return The maximum volume.
-   */
-  float getVolumeMaximum();
-
-  /**
-   * Sets the maximum volume of a source.
-   * \param volume The new maximum volume.
-   * \return Whether the action succeeded.
-   */
-  void setVolumeMaximum(float volume);
-
-  /**
-   * Retrieves the minimum volume of a source.
-   * \return The minimum volume.
-   */
-  float getVolumeMinimum();
-
-  /**
-   * Sets the minimum volume of a source.
-   * \param volume The new minimum volume.
-   * \return Whether the action succeeded.
-   */
-  void setVolumeMinimum(float volume);
-
-  /**
-   * Retrieves the maximum distance of a source.
-   * If a source is further away from the reader than this distance, the
-   * volume will automatically be set to 0.
-   * \return The maximum distance.
-   */
-  float getDistanceMaximum();
-
-  /**
-   * Sets the maximum distance of a source.
-   * If a source is further away from the reader than this distance, the
-   * volume will automatically be set to 0.
-   * \param distance The new maximum distance.
-   * \return Whether the action succeeded.
-   */
-  void setDistanceMaximum(float distance);
-
-  /**
-   * Retrieves the reference distance of a source.
-   * \return The reference distance.
-   */
-  float getDistanceReference();
-
-  /**
-   * Sets the reference distance of a source.
-   * \param distance The new reference distance.
-   * \return Whether the action succeeded.
-   */
-  void setDistanceReference(float distance);
-
-  /**
-   * Retrieves the attenuation of a source.
-   * \return The attenuation.
-   */
-  float getAttenuation();
-
-  /**
-   * Sets the attenuation of a source.
-   * This value is used for distance calculation.
-   * \param factor The new attenuation.
-   * \return Whether the action succeeded.
-   */
-  void setAttenuation(float factor);
-
-  /**
-   * Retrieves the outer angle of the cone of a source.
-   * \return The outer angle of the cone.
-   */
-  float getConeAngleOuter();
-
-  /**
-   * Sets the outer angle of the cone of a source.
-   * \param angle The new outer angle of the cone.
-   * \return Whether the action succeeded.
-   */
-  void setConeAngleOuter(float angle);
-
-  /**
-   * Retrieves the inner angle of the cone of a source.
-   * \return The inner angle of the cone.
-   */
-  float getConeAngleInner();
-
-  /**
-   * Sets the inner angle of the cone of a source.
-   * \param angle The new inner angle of the cone.
-   * \return Whether the action succeeded.
-   */
-  void setConeAngleInner(float angle);
-
-  /**
-   * Retrieves the outer volume of the cone of a source.
-   * The volume between inner and outer angle is interpolated between inner
-   * volume and this value.
-   * \return The outer volume of the cone.
-   */
-  float getConeVolumeOuter();
-
-  /**
-   * Sets the outer volume of the cone of a source.
-   * The volume between inner and outer angle is interpolated between inner
-   * volume and this value.
-   * \param volume The new outer volume of the cone.
-   * \return Whether the action succeeded.
-   */
-  void setConeVolumeOuter(float volume);
 };
 
 }  // namespace blender::bke::sound
