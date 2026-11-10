@@ -643,6 +643,7 @@ static void imb_gpu_texture_update_region(gpu::Texture *tex,
                                           rcti &r_bounds)
 {
   PRF_scope(ProfileCategory::Draw);
+  printf("%s - %d %d %d %d\n", __func__, x, w, y, h);
   /* The texture may be smaller than the image when its size was limited. */
   const int limit_w = (layer >= 0) ? tile_size.x : GPU_texture_width(tex);
   const int limit_h = (layer >= 0) ? tile_size.y : GPU_texture_height(tex);

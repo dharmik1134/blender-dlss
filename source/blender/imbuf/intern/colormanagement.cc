@@ -71,6 +71,7 @@
 #include "CLG_log.h"
 
 #include "OCIO_api.hh"
+#include "PRF_profile.hh"
 
 namespace blender {
 
@@ -2352,9 +2353,11 @@ void IMB_colormanagement_imbuf_to_float_texture(float *out_buffer,
                                                 const ImBuf *ibuf,
                                                 const bool store_premultiplied)
 {
+  PRF_scope(ProfileCategory::Core);
   /* Float texture are stored in scene linear color space, with premultiplied
    * alpha depending on the image alpha mode. */
   if (ibuf->float_data()) {
+    PRF_scope_with_name("IMB_colormanagement_imbuf_to_float_texture_from_float", ProfileCategory::Core);
     /* Float source buffer. */
     const float *in_buffer = ibuf->float_data();
     const int in_channels = ibuf->channels;
@@ -2398,6 +2401,7 @@ void IMB_colormanagement_imbuf_to_float_texture(float *out_buffer,
     }
   }
   else {
+    PRF_scope_with_name("IMB_colormanagement_imbuf_to_float_texture_from_byte", ProfileCategory::Core);
     /* Byte source buffer. */
     const uchar *in_buffer = ibuf->byte_data();
     const bool use_premultiply = IMB_alpha_affects_rgb(ibuf) && store_premultiplied;
