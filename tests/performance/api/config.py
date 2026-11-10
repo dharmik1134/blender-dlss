@@ -213,8 +213,8 @@ class TestConfig:
 
             filtered_device_list = []
 
-            for device in machine.devices:
-                for device_part in device_filter_parts:
+            for device_part in device_filter_parts:
+                for device in machine.devices:
                     if device.id == device_part or normalize_device_id(device.id) == normalize_device_id(device_part):
                         filtered_device_list.append(device)
                         break
