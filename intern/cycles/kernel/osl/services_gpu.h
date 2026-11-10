@@ -5,6 +5,7 @@
  *
  * Adapted code from Open Shading Language. */
 
+#include "kernel/bvh/bvh.h"
 #include "kernel/geom/attribute.h"
 
 #include "kernel/util/ies.h"
@@ -406,15 +407,35 @@ ccl_device_extern bool rs_pointcloud_write(ccl_private ShaderGlobals * /*sg*/,
 }
 
 ccl_device_extern bool rs_trace(ccl_private ShaderGlobals * /*sg*/,
-                                ccl_private void * /*options*/,
-                                const ccl_private float3 * /*P*/,
-                                const ccl_private float3 * /*dPdx*/,
-                                const ccl_private float3 * /*dPdy*/,
-                                const ccl_private float3 * /*R*/,
-                                const ccl_private float3 * /*dRdx*/,
-                                const ccl_private float3 * /*dRdy*/)
+                                ccl_private OSLTraceOptions *options,
+                                const ccl_private float3 *P,
+                                const ccl_private float3 *dPdx,
+                                const ccl_private float3 *dPdy,
+                                const ccl_private float3 *D,
+                                const ccl_private float3 *dDdx,
+                                const ccl_private float3 *dDdy)
 {
+#ifdef __SHADER_RAYTRACE__
+  Ray ray;
+  ray.P = P ? *P : zero_float3();
+  ray.D = D ? *D : zero_float3();
+  ray.tmin = options->mindist;
+  ray.tmax = options->maxdist;
+  ray.time = 0.0f;
+
+  differential3 dP;
+  dP.dx = dPdx ? *dPdx : zero_float3();
+  dP.dy = dPdy ? *dPdy : zero_float3();
+  ray.dP = differential_make_compact(dP);
+  differential3 dD;
+  dD.dx = dDdx ? *dDdx : zero_float3();
+  dD.dy = dDdy ? *dDdy : zero_float3();
+  ray.dD = differential_make_compact(dD);
+
+  return scene_intersect_shadow(nullptr, &ray, PATH_RAY_VISIBILITY_SHADOW_OPAQUE);
+#else
   return false;
+#endif /* __SHADER_RAYTRACE__ */
 }
 
 ccl_device_extern bool rs_trace_get(ccl_private ShaderGlobals * /*sg*/,
@@ -545,17 +566,26 @@ ccl_device_extern void osl_texture_set_missingcolor_alpha(ccl_private OSLTexture
 }
 
 ccl_device_extern void osl_init_trace_options(ccl_private void * /*oec*/,
-                                              ccl_private void * /*opt*/)
+                                              ccl_private OSLTraceOptions *opt)
 {
+  opt->mindist = 0.0f;
+  opt->maxdist = FLT_MAX;
 }
 
-ccl_device_extern void osl_trace_set_mindist(ccl_private void * /*opt*/, float /*x*/) {}
+ccl_device_extern void osl_trace_set_mindist(ccl_private OSLTraceOptions *opt, float x)
+{
+  opt->mindist = x;
+}
 
-ccl_device_extern void osl_trace_set_maxdist(ccl_private void * /*opt*/, float /*x*/) {}
+ccl_device_extern void osl_trace_set_maxdist(ccl_private OSLTraceOptions *opt, float x)
+{
+  opt->maxdist = x;
+}
 
-ccl_device_extern void osl_trace_set_shade(ccl_private void * /*opt*/, int /*x*/) {}
+ccl_device_extern void osl_trace_set_shade(ccl_private OSLTraceOptions * /*opt*/, int /*x*/) {}
 
-ccl_device_extern void osl_trace_set_traceset(ccl_private void * /*opt*/, const DeviceString /*x*/)
+ccl_device_extern void osl_trace_set_traceset(ccl_private OSLTraceOptions * /*opt*/,
+                                              const DeviceString /*x*/)
 {
 }
 #endif

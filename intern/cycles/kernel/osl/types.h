@@ -145,8 +145,6 @@ struct ShaderGlobals {
 #endif
 };
 
-struct OSLNoiseOptions {};
-
 /* This is copied out of OSL's TextureOpt struct, and it differs between versions.
  * Currently only missingcolor, sblur and tblur are used in Cycles code. */
 
@@ -226,5 +224,13 @@ enum class OSLTextureHandleType : unsigned int { IMAGE = 1, IES = 2, BEVEL = 3, 
 #define OSL_TEXTURE_HANDLE_ENCODE(type, id) ((uintptr_t(type) << 32) | uintptr_t(uint(id)))
 #define OSL_TEXTURE_HANDLE_TYPE(handle) OSLTextureHandleType(uintptr_t(handle) >> 32)
 #define OSL_TEXTURE_HANDLE_ID(handle) int(uint(uintptr_t(handle) & uintptr_t(0xFFFFFFFF)))
+
+/* This structure is a copy of OSL::TraceOpt. */
+struct OSLTraceOptions {
+  float mindist;
+  float maxdist;
+  bool shade;
+  DeviceString /* ustringhash */ traceset;
+};
 
 CCL_NAMESPACE_END

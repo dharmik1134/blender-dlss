@@ -997,7 +997,7 @@ bool OptiXDevice::load_osl_kernels()
     int groupdata_size = 0;
     osl_globals.ss->getattribute(group.get(), "llvm_groupdata_size", groupdata_size);
     if (groupdata_size == 0) {
-      // Old attribute name from our patched OSL version as fallback.
+      /* Old attribute name from our patched OSL version as fallback. */
       osl_globals.ss->getattribute(group.get(), "groupdata_size", groupdata_size);
     }
     if (groupdata_size > 2048) { /* See 'group_data' array in kernel/osl/osl.h */
@@ -1007,6 +1007,14 @@ bool OptiXDevice::load_osl_kernels()
                         groupdata_size));
       return OSLKernel{};
     }
+
+    /* All callers of 'optixTraverse' usually get inlined by the driver during module creation,
+     * which makes the standalone 'osl_trace' and 'rs_trace' functions disappear. To avoid that,
+     * need to mark the implementation OptiX-enabled. To avoid the overhead from two consecutive
+     * functions calls (first 'osl_trace', which would then invoke 'rs_trace') replace any calls to
+     * the 'osl_trace' intrinsic with a call to the patched 'rs_trace' directly (since they have
+     * the same signature anyway). */
+    string_replace(osl_ptx, "osl_trace", "__optix_enabled__rs_trace");
 
     return OSLKernel{std::move(osl_ptx), std::move(fused_name)};
   };
@@ -1082,6 +1090,9 @@ bool OptiXDevice::load_osl_kernels()
     int shadeops_ptx_size = 0;
     osl_globals.ss->getattribute("shadeops_cuda_ptx_size", OSL::TypeDesc::INT, &shadeops_ptx_size);
     string shadeops_ptx(shadeops_ptx_ptr, shadeops_ptx_size);
+
+    string_replace(shadeops_ptx, "rs_trace", "__optix_enabled__rs_trace");
+    string_replace(osl_services_ptx, "rs_trace", "__optix_enabled__rs_trace");
 
     TaskPool pool;
     OptixResult services_result, shadeops_result;
