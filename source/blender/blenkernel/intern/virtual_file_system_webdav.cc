@@ -117,6 +117,40 @@ std::string redact_url(StringRef url)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Stats helpers
+ * \{ */
+
+/** Last component of a virtual path, without a trailing separator. */
+static std::string path_basename(StringRef path)
+{
+  std::string value(path);
+  while (value.size() > 1 && value.back() == '/') {
+    value.pop_back();
+  }
+  const size_t slash = value.rfind('/');
+  return (slash == std::string::npos) ? value : value.substr(slash + 1);
+}
+
+static Stats stats_from_resource(const Entry &entry, const net::WebDAVResource &resource)
+{
+  Stats stats;
+  stats.name = path_basename(entry.path());
+  if (stats.name.empty()) {
+    /* A filesystem root has no basename; the display name is the best fallback. */
+    stats.name = resource.display_name;
+  }
+  stats.is_folder = resource.is_collection;
+  /* `path_is_root()` is Windows-path aware; virtual roots are always `/`. */
+  stats.is_root = entry.path() == "/";
+  stats.exists = true;
+  stats.size = std::max<int64_t>(resource.content_length, 0);
+  stats.last_modification_time = resource.last_modified_time;
+  return stats;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Error mapping and request bridge
  * \{ */
 
@@ -309,6 +343,11 @@ Capabilities WebDavFileSystem::capabilities() const
 {
   Capabilities capabilities;
   capabilities.read = true;
+  capabilities.write = true;
+  capabilities.create_folder = true;
+  capabilities.delete_entry = true;
+  capabilities.rename = true;
+  capabilities.read_stream = true;
   return capabilities;
 }
 
@@ -330,18 +369,162 @@ Result<bool> WebDavFileSystem::rename(const Entry & /*entry*/, const Entry & /*n
   return Result<bool>::from_error(ErrorCode::Unsupported, "WebDAV is not implemented yet");
 }
 
-Result<Vector<Entry>> WebDavFileSystem::list_directory(const Entry & /*entry*/,
-                                                       OperationContext * /*ctx*/) const
+Result<Vector<Entry>> WebDavFileSystem::list_directory(const Entry &entry,
+                                                       OperationContext *ctx) const
 {
-  CLOG_WARN(VFS_LOG, "WebDAV directory listing is not implemented yet");
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<Vector<Entry>>::from_error(ErrorCode::InvalidPath,
+                                             "Entry belongs to a different file system");
+  }
+
+  net::WebDAVClient &client = impl_->get_client();
+  const std::string url = webdav_url(entry, /*trailing_slash=*/true);
+  CLOG_DEBUG(VFS_WEBDAV_LOG, "Listing '%s'", redact_url(url).c_str());
+
+  Result<net::WebDAVResult> request = run_request(
+      client,
+      [&client, &url](net::WebDAVCallbacks callbacks) {
+        return client.propfind(url, net::Depth::One, std::move(callbacks));
+      },
+      ctx);
+  if (!request.success) {
+    return Result<Vector<Entry>>::from_error(request.code, request.error_message.c_str());
+  }
+
+  const net::WebDAVResult &result = *request.value;
+  if (result.status_code != 207) {
+    std::string message;
+    ErrorCode code = error_from_result(net::Error::None, result.status_code, &message);
+    if (code == ErrorCode::None) {
+      code = ErrorCode::IOError;
+      message = "Unexpected response to PROPFIND";
+    }
+    CLOG_WARN(VFS_WEBDAV_LOG,
+              "Listing '%s' failed (status=%ld): %s",
+              redact_url(url).c_str(),
+              result.status_code,
+              message.c_str());
+    return Result<Vector<Entry>>::from_error(code, message.c_str());
+  }
+
+  Vector<Entry> children;
+  children.reserve(result.resources.size());
+  for (const net::WebDAVResource &resource : result.resources) {
+    if (resource.status_code != 0 &&
+        (resource.status_code < 200 || resource.status_code >= 300))
+    {
+      CLOG_DEBUG(VFS_WEBDAV_LOG,
+                 "Skipping '%s' (status=%d)",
+                 redact_url(resource.href).c_str(),
+                 resource.status_code);
+      continue;
+    }
+
+    Result<Entry> child = entry_from_href(resource.href, entry);
+    if (!child.success) {
+      CLOG_DEBUG(VFS_WEBDAV_LOG,
+                 "Skipping '%s': %s",
+                 redact_url(resource.href).c_str(),
+                 child.error_message.c_str());
+      continue;
+    }
+
+    /* A Depth: 1 listing includes the collection itself. */
+    if (child.value->path() == entry.path()) {
+      continue;
+    }
+
+    Result<std::string> relative = child.value->relative_to(entry);
+    if (!relative.success) {
+      CLOG_DEBUG(VFS_WEBDAV_LOG,
+                 "Skipping '%s': not inside the listed folder",
+                 redact_url(resource.href).c_str());
+      continue;
+    }
+
+    child.value->stats_ = stats_from_resource(*child.value, resource);
+    children.append(std::move(*child.value));
+  }
+
+  CLOG_DEBUG(VFS_WEBDAV_LOG,
+             "Listed '%s': %d entries",
+             redact_url(url).c_str(),
+             int(children.size()));
+  return Result<Vector<Entry>>::from_value(std::move(children));
+#else
+  static_cast<void>(entry);
+  static_cast<void>(ctx);
+  CLOG_WARN(VFS_LOG, "WebDAV directory listing is not available in this build");
   return Result<Vector<Entry>>::from_error(ErrorCode::Unsupported,
-                                           "WebDAV is not implemented yet");
+                                           "WebDAV is not available in this build");
+#endif
 }
 
-Result<Stats> WebDavFileSystem::get_stats(const Entry & /*entry*/) const
+Result<Stats> WebDavFileSystem::get_stats(const Entry &entry) const
 {
-  CLOG_WARN(VFS_LOG, "WebDAV get stats is not implemented yet");
-  return Result<Stats>::from_error(ErrorCode::Unsupported, "WebDAV is not implemented yet");
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<Stats>::from_error(ErrorCode::InvalidPath,
+                                     "Entry belongs to a different file system");
+  }
+
+  net::WebDAVClient &client = impl_->get_client();
+  /* Use a trailing slash for collections, so servers do not redirect the request. When the
+   * entry has not been listed, only the root is known to be a collection. */
+  const bool is_folder = entry.cached_stats().has_value() && entry.cached_stats()->is_folder;
+  const std::string url = webdav_url(entry, is_folder || entry.path() == "/");
+  CLOG_DEBUG(VFS_WEBDAV_LOG, "Reading stats for '%s'", redact_url(url).c_str());
+
+  Result<net::WebDAVResult> request = run_request(
+      client,
+      [&client, &url](net::WebDAVCallbacks callbacks) {
+        return client.propfind(url, net::Depth::Zero, std::move(callbacks));
+      },
+      nullptr);
+  if (!request.success) {
+    return Result<Stats>::from_error(request.code, request.error_message.c_str());
+  }
+
+  const net::WebDAVResult &result = *request.value;
+  if (result.status_code != 207) {
+    std::string message;
+    ErrorCode code = error_from_result(net::Error::None, result.status_code, &message);
+    if (code == ErrorCode::None) {
+      code = ErrorCode::IOError;
+      message = "Unexpected response to PROPFIND";
+    }
+    CLOG_WARN(VFS_WEBDAV_LOG,
+              "Reading stats for '%s' failed (status=%ld): %s",
+              redact_url(url).c_str(),
+              result.status_code,
+              message.c_str());
+    return Result<Stats>::from_error(code, message.c_str());
+  }
+
+  for (const net::WebDAVResource &resource : result.resources) {
+    if (resource.status_code != 0 &&
+        (resource.status_code < 200 || resource.status_code >= 300))
+    {
+      continue;
+    }
+    Result<Entry> match = entry_from_href(resource.href, entry);
+    if (!match.success) {
+      continue;
+    }
+    if (match.value->path() != entry.path()) {
+      continue;
+    }
+    return Result<Stats>::from_value(stats_from_resource(*match.value, resource));
+  }
+
+  return Result<Stats>::from_error(ErrorCode::NotFound, "Resource not found");
+#else
+  static_cast<void>(entry);
+  CLOG_WARN(VFS_LOG, "WebDAV get stats is not available in this build");
+  return Result<Stats>::from_error(ErrorCode::Unsupported,
+                                   "WebDAV is not available in this build");
+#endif
 }
 
 }  // namespace blender::vfs

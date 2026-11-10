@@ -382,7 +382,9 @@ Result<std::string> Entry::relative_to(const Entry &base) const
   }
 
   size_t offset = base_path.size();
-  if (path_is_root(base_path)) {
+  /* `path_is_root()` only knows native local roots; a virtual file system root is always `/`. */
+  const bool base_is_root = (type() == Type::LOCAL) ? path_is_root(base_path) : (base_path == "/");
+  if (base_is_root) {
     if (offset < this_path.size() && this_path[offset] == '/') {
       offset++;
     }
