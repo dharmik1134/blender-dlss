@@ -19,10 +19,10 @@ def _run(args):
 
         if device_type == 'CPU':
             use_cpu = True
-        if render_device_type == 'CPU' and not device_type == 'CPU':
+        elif render_device_type == 'CPU':
             render_device_type = device_type
-        if not render_device_type == 'CPU' and not render_device_type == device_type:
-            raise SystemExit("Cycles does not support combining GPUs of different backends."
+        elif render_device_type != device_type:
+            raise SystemExit("Cycles does not support combining GPUs of different backends.\n"
                              f"Current backend: {render_device_type}\n"
                              f"New backend: {device_type}")
 
