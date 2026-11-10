@@ -121,6 +121,12 @@ void EDBM_mesh_normals_update_ex(BMesh *bm, const BMeshNormalsUpdate_Params *par
 void EDBM_mesh_normals_update(BMesh *bm);
 
 void EDBM_selectmode_to_scene(bContext *C);
+/**
+ * Put the object's mesh into edit mode.
+ *
+ * \param add_key_index: Whether the #BMesh will need #CD_SHAPE_KEYINDEX to track vertex identity,
+ * for hooks and vertex parents on a mesh with no shape keys.
+ */
 void EDBM_mesh_make(Object *ob, int select_mode, bool add_key_index);
 /** Replaces the edit-mesh in the object with a new one based on the given mesh. */
 void EDBM_mesh_make_from_mesh(Object *ob, Mesh *src_mesh, int select_mode, bool add_key_index);
@@ -132,6 +138,9 @@ void EDBM_mesh_free_data(EditMesh *em);
  * \warning This can invalidate the #Mesh runtime cache of other objects (for linked duplicates).
  * Most callers should run #DEG_id_tag_update on `ob->data`, see: #46738, #46913.
  * This ensures #BKE_object_free_derived_caches runs on all objects that use this mesh.
+ *
+ * Updates hook and vertex-parent indices for the topology changes made since edit mode was
+ * entered or the last load.
  */
 void EDBM_mesh_load_ex(Main *bmain, Object *ob, bool free_data);
 void EDBM_mesh_load(Main *bmain, Object *ob);
@@ -206,11 +215,6 @@ int *BM_uv_element_map_ensure_unique_index(UvElementMap *element_map);
  * Can we edit UVs for this mesh?
  */
 bool EDBM_uv_check(const Mesh *mesh);
-/**
- * last_sel, use em->act_face otherwise get the last selected face in the edit-selections
- * at the moment, last_sel is mainly useful for making sure the space image doesn't flicker.
- */
-BMFace *EDBM_uv_active_face_get(Mesh *mesh, bool sloppy, bool selected);
 
 void BM_uv_vert_map_free(UvVertMap *vmap);
 UvMapVert *BM_uv_vert_map_at_index(UvVertMap *vmap, unsigned int v);
