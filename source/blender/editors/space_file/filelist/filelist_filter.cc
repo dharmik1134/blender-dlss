@@ -346,7 +346,7 @@ void filelist_filter(FileList *filelist)
 
   /* Filter remap & count how many files are left after filter in a single loop. */
   for (FileListInternEntry &file : filelist->filelist_intern.entries) {
-    if (filelist->filter_fn(&file, filelist->filelist.root, &filelist->filter_data)) {
+    if (filelist->filter_fn(&file, filelist_dir(filelist), &filelist->filter_data)) {
       filtered_tmp[num_filtered++] = &file;
     }
   }

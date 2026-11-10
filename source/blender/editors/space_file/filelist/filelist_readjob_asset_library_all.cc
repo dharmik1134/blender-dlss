@@ -72,7 +72,7 @@ static void filelist_readjob_all_asset_library(FileListReadJob *job_params,
 
         /* Override library info to read this library. */
         job_params->load_asset_library = &nested_library;
-        STRNCPY(filelist->filelist.root, root_path.c_str());
+        filelist_setdir_intern(filelist, root_path);
 
         float progress_this = 0.0f;
         /* Online asset libraries: */

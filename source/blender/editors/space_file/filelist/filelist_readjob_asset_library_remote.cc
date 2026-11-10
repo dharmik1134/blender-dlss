@@ -100,7 +100,7 @@ static void filelist_readjob_remote_asset_library_index_read(
 
     ListBaseT<FileListInternEntry> entries = {nullptr};
 
-    STRNCPY(job_params->cur_relbase, asset_file.c_str());
+    job_params->cur_relbase = asset_file;
     filelist_readjob_list_lib_add_datablock(job_params,
                                             &entries,
                                             &entry.datablock_info,

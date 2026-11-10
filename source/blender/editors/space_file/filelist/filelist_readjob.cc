@@ -53,7 +53,7 @@ static void filelist_readjob_startjob(void *flrjv, wmJobWorkerStatus *worker_sta
     std::scoped_lock lock(flrj->lock);
     BLI_assert((flrj->tmp_filelist == nullptr) && flrj->filelist);
 
-    flrj->tmp_filelist = MEM_dupalloc(flrj->filelist);
+    flrj->tmp_filelist = MEM_new<FileList>(__func__, *flrj->filelist);
 
     flrj->tmp_filelist->filelist.entries.clear_no_delete();
     flrj->tmp_filelist->filelist.entries_num = FILEDIR_NBR_ENTRIES_UNSET;
@@ -148,6 +148,14 @@ static void filelist_readjob_endjob(void *flrjv)
   flrj->filelist->flags &= ~FL_IS_PENDING;
   flrj->filelist->flags |= FL_IS_READY;
 
+  if (!flrj->read_error.empty()) {
+    flrj->filelist->flags |= FL_READ_ERROR;
+    BKE_reportf(&flrj->reports, RPT_ERROR, "%s", flrj->read_error.c_str());
+  }
+  else {
+    flrj->filelist->flags &= ~FL_READ_ERROR;
+  }
+
   WM_reports_from_reports_move(flrj->wm, &flrj->reports);
   BKE_reports_free(&flrj->reports);
 }
@@ -198,7 +206,16 @@ static void filelist_readjob_start_ex(FileList *filelist,
   wmJob *wm_job;
   FileListReadJob *flrj;
 
-  if (!filelist_is_dir(filelist, filelist->filelist.root)) {
+  const vfs::Entry *dir_entry = filelist_dir_entry(filelist);
+  if (dir_entry != nullptr) {
+    if (dir_entry->type() == vfs::Type::LOCAL &&
+        !filelist_is_dir(filelist, filelist_dir(filelist)))
+    {
+      return;
+    }
+  }
+  else if (!filelist->dir_string.empty()) {
+    /* The root could not be parsed, don't attempt to read it. */
     return;
   }
 
@@ -220,7 +237,7 @@ static void filelist_readjob_start_ex(FileList *filelist,
   BKE_report_print_level_set(&flrj->reports, RPT_WARNING);
 
   filelist->flags &= ~(FL_FORCE_RESET | FL_FORCE_RESET_MAIN_FILES | FL_NEED_RESET_GLOB |
-                       FL_RELOAD_ASSET_LIBRARY | FL_IS_READY);
+                       FL_RELOAD_ASSET_LIBRARY | FL_IS_READY | FL_READ_ERROR);
   filelist->flags |= FL_IS_PENDING;
 
   /* The file list type may not support threading so execute immediately. Same when only rereading

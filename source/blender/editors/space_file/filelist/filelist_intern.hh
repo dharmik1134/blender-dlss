@@ -10,7 +10,10 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string>
 
+#include "BKE_virtual_file_system.hh"
 #include "BLI_fileops.hh"
 #include "BLI_map.hh"
 
@@ -199,6 +202,16 @@ struct FileListReadJob;
 struct FileList {
   FileDirEntryArr filelist;
 
+  /**
+   * Authoritative representation of the current directory.
+   *
+   * #filelist.root and #dir_string are derived from this entry. They must never be edited
+   * independently.
+   */
+  std::optional<vfs::Entry> dir;
+  /** Serialized form of #dir for the UI and legacy APIs (native path for local entries). */
+  std::string dir_string;
+
   eFileSelectType type;
   /* The library this list was created for. Stored here so we know when to re-read. */
   AssetLibraryReference *asset_library_ref;
@@ -282,6 +295,8 @@ enum {
   FL_ASSETS_INCLUDE_ONLINE = 1 << 8,
   /** #FileList.filter_glob changed, re-tag entries instead of reading the directory again. */
   FL_NEED_RESET_GLOB = 1 << 9,
+  /** The last read failed, the list may not reflect the requested directory. */
+  FL_READ_ERROR = 1 << 10,
 };
 
 /** #FileList.tags */
@@ -308,6 +323,16 @@ enum class SpecialFileImages {
 };
 
 void filelist_cache_clear(FileListEntryCache *cache, size_t new_size);
+
+/** Authoritative root directory entry of the file list, or null when it has no valid root. */
+const vfs::Entry *filelist_dir_entry(const FileList *filelist);
+/**
+ * Set the root directory from a path or URL without user path normalization or validation.
+ *
+ * Used by read jobs that override the root while loading (nested) asset libraries. Prefer
+ * #filelist_setdir() for user provided paths.
+ */
+void filelist_setdir_intern(FileList *filelist, StringRef dirpath);
 
 FileUID filelist_uid_generate(FileList *filelist);
 

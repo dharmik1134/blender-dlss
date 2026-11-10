@@ -254,6 +254,31 @@ void filelist_file_get_full_path(const FileList *filelist,
     return;
   }
 
+  const vfs::Entry *root_entry = filelist_dir_entry(filelist);
+  if (root_entry != nullptr) {
+    if (FILENAME_IS_CURRENT(file->relpath)) {
+      const std::string path = vfs::path_to_ui_string(*root_entry);
+      BLI_strncpy(r_filepath, path.c_str(), FILE_MAX_LIBEXTRA);
+      return;
+    }
+    if (FILENAME_IS_PARENT(file->relpath)) {
+      std::optional<vfs::Entry> parent = root_entry->parent();
+      if (parent.has_value()) {
+        const std::string path = vfs::path_to_ui_string(*parent);
+        BLI_strncpy(r_filepath, path.c_str(), FILE_MAX_LIBEXTRA);
+        return;
+      }
+    }
+    else {
+      vfs::Result<vfs::Entry> child = root_entry->join_relative(file->relpath);
+      if (child.success && child.value.has_value()) {
+        const std::string path = vfs::path_to_ui_string(*child.value);
+        BLI_strncpy(r_filepath, path.c_str(), FILE_MAX_LIBEXTRA);
+        return;
+      }
+    }
+  }
+
   const char *root = filelist_dir(filelist);
   BLI_path_join(MutableCStr(r_filepath, FILE_MAX_LIBEXTRA), root, file->relpath);
 }
@@ -1120,8 +1145,66 @@ const char *fileentry_uiname(const char *root, FileListInternEntry *entry, char 
   return BLI_strdup(name);
 }
 
+const vfs::Entry *filelist_dir_entry(const FileList *filelist)
+{
+  if (!filelist->dir.has_value()) {
+    return nullptr;
+  }
+  return &*filelist->dir;
+}
+
+/**
+ * Serialize \a entry for the UI, ensuring directory paths end with a separator.
+ *
+ * The trailing separator is expected by legacy path joining code, notably in the read job.
+ */
+static std::string filelist_entry_to_dir_string(const vfs::Entry &entry)
+{
+  std::string dir_string = vfs::path_to_ui_string(entry);
+  if (!dir_string.empty()) {
+    const char last = dir_string.back();
+    if (last != '/' && last != '\\') {
+      dir_string += entry.type() == vfs::Type::LOCAL ? SEP_STR : "/";
+    }
+  }
+  return dir_string;
+}
+
+static void filelist_set_dir_entry(FileList *filelist,
+                                   const vfs::Entry &entry,
+                                   const bool tag_reset)
+{
+  const std::string dir_string = filelist_entry_to_dir_string(entry);
+  const bool changed = !filelist->dir.has_value() || filelist->dir_string != dir_string;
+
+  filelist->dir = entry;
+  filelist->dir_string = dir_string;
+  STRNCPY(filelist->filelist.root, dir_string.c_str());
+
+  if (changed && tag_reset) {
+    filelist->flags |= FL_FORCE_RESET;
+  }
+}
+
+void filelist_setdir_intern(FileList *filelist, StringRef dirpath)
+{
+  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(dirpath);
+  if (!entry.success || !entry.value.has_value()) {
+    return;
+  }
+  filelist_set_dir_entry(filelist, *entry.value, true);
+}
+
+static bool filelist_path_is_url(StringRef path)
+{
+  return path.startswith("http://") || path.startswith("https://") || path.startswith("file:");
+}
+
 const char *filelist_dir(const FileList *filelist)
 {
+  if (!filelist->dir_string.empty()) {
+    return filelist->dir_string.c_str();
+  }
   return filelist->filelist.root;
 }
 
@@ -1135,16 +1218,34 @@ void filelist_setdir(FileList *filelist, char dirpath[FILE_MAX_LIBEXTRA])
   const bool allow_invalid = filelist->asset_library_ref != nullptr;
   BLI_assert(strlen(dirpath) < FILE_MAX_LIBEXTRA);
 
-  BLI_path_abs(dirpath, BKE_main_blendfile_path_from_global());
-  BLI_path_normalize_dir(MutableCStr(dirpath, FILE_MAX_LIBEXTRA));
-  const bool is_valid_path = filelist->check_dir_fn(filelist, dirpath, !allow_invalid);
-  BLI_assert(is_valid_path || allow_invalid);
-  UNUSED_VARS_NDEBUG(is_valid_path);
-
-  if (!STREQ(filelist->filelist.root, dirpath)) {
-    STRNCPY(filelist->filelist.root, dirpath);
-    filelist->flags |= FL_FORCE_RESET;
+  if (!filelist_path_is_url(dirpath)) {
+    BLI_path_abs(dirpath, BKE_main_blendfile_path_from_global());
+    BLI_path_normalize_dir(MutableCStr(dirpath, FILE_MAX_LIBEXTRA));
+    const bool is_valid_path = filelist->check_dir_fn(filelist, dirpath, !allow_invalid);
+    BLI_assert(is_valid_path || allow_invalid);
+    UNUSED_VARS_NDEBUG(is_valid_path);
   }
+
+  vfs::Result<vfs::Entry> dir_entry = vfs::entry_from_user_path(dirpath);
+  if (!dir_entry.success || !dir_entry.value.has_value()) {
+    /* Asset libraries may use an empty root, it gets overridden by their read job. */
+    const bool changed = filelist->dir.has_value() || filelist->dir_string != dirpath;
+    filelist->dir.reset();
+    filelist->dir_string = dirpath;
+    STRNCPY(filelist->filelist.root, dirpath);
+    if (changed) {
+      filelist->flags |= FL_FORCE_RESET;
+    }
+    return;
+  }
+
+  /* Keep native paths in the UI, even when they were provided as `file://` URLs. */
+  const std::string native_path = vfs::path_to_ui_string(*dir_entry.value);
+  if (native_path.size() < FILE_MAX_LIBEXTRA) {
+    BLI_strncpy(dirpath, native_path.c_str(), FILE_MAX_LIBEXTRA);
+  }
+
+  filelist_set_dir_entry(filelist, *dir_entry.value, true);
 }
 
 void filelist_setrecursion(FileList *filelist, const int recursion_level)
@@ -2122,7 +2223,7 @@ bool filelist_islibrary(FileList *filelist, char *dir, char **r_group)
   if (filelist->asset_library) {
     return true;
   }
-  return BKE_blendfile_library_path_explode(filelist->filelist.root, dir, r_group, nullptr);
+  return BKE_blendfile_library_path_explode(filelist_dir(filelist), dir, r_group, nullptr);
 }
 
 }  // namespace blender

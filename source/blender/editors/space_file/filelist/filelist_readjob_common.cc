@@ -11,13 +11,14 @@
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_stack_c.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utils.hh"
+#include "BLI_vector.hh"
 
 #include "BKE_asset.hh"
 #include "BKE_blendfile.hh"
 #include "BKE_idtype.hh"
+#include "BKE_virtual_file_system.hh"
 
 #ifdef WIN32
 #  include "BKE_appdir.hh"
@@ -33,6 +34,8 @@
 #include "filelist_intern.hh"
 
 #include "filelist_readjob.hh"
+
+#include "../filelist.hh"
 
 namespace blender {
 
@@ -60,24 +63,18 @@ static int groupname_to_code(const char *group)
  */
 char *current_relpath_append(const FileListReadJob *job_params, const char *filename)
 {
-  char relbase[sizeof(job_params->cur_relbase)];
-  STRNCPY(relbase, job_params->cur_relbase);
-
   /* Early exit, nothing to join. */
-  if (!relbase[0]) {
+  if (job_params->cur_relbase.empty()) {
     return BLI_strdup(filename);
   }
 
-  BLI_path_slash_ensure(relbase);
+  std::string relpath = job_params->cur_relbase;
+  if (!relpath.empty() && relpath.back() != '/' && relpath.back() != '\\') {
+    relpath += SEP_STR;
+  }
+  relpath += filename;
 
-  char relpath[FILE_MAX_LIBEXTRA];
-  /* Using #BLI_path_join works but isn't needed as `rel_subdir` has a trailing slash. */
-  BLI_string_join(relpath,
-                  /* + 2 to remove "//" relative path prefix. */
-                  BLI_path_is_rel(relbase) ? relbase + 2 : relbase,
-                  filename);
-
-  return BLI_strdup(relpath);
+  return BLI_strdup(relpath.c_str());
 }
 
 /* -------------------------------------------------------------------- */
@@ -242,106 +239,151 @@ static int filelist_add_userfonts(ListBaseT<FileListInternEntry> *entries)
 #endif
 
 static int filelist_readjob_list_dir(FileListReadJob *job_params,
-                                     const char *root,
+                                     const vfs::Entry &dir_entry,
                                      ListBaseT<FileListInternEntry> *entries,
                                      const char *filter_glob,
                                      const bool do_lib,
                                      const char *main_filepath,
-                                     const bool skip_currpar)
+                                     const bool skip_currpar,
+                                     const bool *stop)
 {
-  direntry *files;
   int entries_num = 0;
-  /* Full path of the item. */
-  char full_path[FILE_MAX];
+  const std::string root(dir_entry.path());
 
 #ifdef WIN32
-  char fonts_path[FILE_MAXDIR] = {0};
-  BKE_appdir_font_folder_default(fonts_path);
-  BLI_path_slash_ensure(fonts_path);
-  if (STREQ(root, fonts_path)) {
-    entries_num += filelist_add_userfonts(entries);
+  if (dir_entry.type() == vfs::Type::LOCAL) {
+    char fonts_path[FILE_MAXDIR] = {0};
+    BKE_appdir_font_folder_default(fonts_path);
+    BLI_path_slash_ensure(fonts_path);
+    if (BLI_path_cmp(root.c_str(), fonts_path) == 0) {
+      entries_num += filelist_add_userfonts(entries);
+    }
   }
 #endif
 
-  const int files_num = BLI_filelist_dir_contents(root, &files);
-  if (files) {
-    int i = files_num;
-    while (i--) {
-      FileListInternEntry *entry;
+  /* Keep a parent entry for navigation, matching the previous directory listing behavior. */
+  if (!skip_currpar) {
+    FileListInternEntry *entry = MEM_new<FileListInternEntry>(__func__);
+    entry->relpath = current_relpath_append(job_params, FILENAME_PARENT);
+    entry->typeflag = FILE_TYPE_DIR;
+    BLI_addtail(entries, entry);
+    entries_num++;
+  }
 
-      if (skip_currpar && FILENAME_IS_CURRPAR(files[i].relname)) {
-        continue;
-      }
+  vfs::OperationContext ctx;
+  ctx.cancel_flag = stop;
 
-      entry = MEM_new<FileListInternEntry>(__func__);
-      entry->relpath = current_relpath_append(job_params, files[i].relname);
-      entry->st = files[i].s;
-
-      BLI_path_join(full_path, root, files[i].relname);
-      char *target = full_path;
-
-      /* Set initial file type and attributes. */
-      entry->attributes = BLI_file_attributes(full_path);
-      if (S_ISDIR(files[i].s.st_mode)
-#ifdef __APPLE__
-          && !(ED_path_extension_type(full_path) & FILE_TYPE_BUNDLE)
-#endif
-      )
-      {
-        entry->typeflag = FILE_TYPE_DIR;
-      }
-
-      /* Is this a file that points to another file? */
-      if (entry->attributes & FILE_ATTR_ALIAS) {
-        entry->redirection_path = MEM_new_array_zeroed<char>(FILE_MAXDIR, __func__);
-        if (BLI_file_alias_target(full_path, entry->redirection_path)) {
-          if (BLI_is_dir(entry->redirection_path)) {
-            entry->typeflag = FILE_TYPE_DIR;
-            BLI_path_slash_ensure(MutableCStr(entry->redirection_path, FILE_MAXDIR));
-          }
-          else {
-            entry->typeflag = eFileSel_File_Types(ED_path_extension_type(entry->redirection_path));
-          }
-          target = entry->redirection_path;
-#ifdef WIN32
-          /* On Windows don't show `.lnk` extension for valid shortcuts. */
-          BLI_path_extension_strip(entry->relpath);
-#endif
-        }
-        else {
-          MEM_delete(entry->redirection_path);
-          entry->redirection_path = nullptr;
-          entry->attributes |= FILE_ATTR_HIDDEN;
+  vfs::Result<Vector<vfs::Entry>> dir_entries = vfs::list_directory(dir_entry, &ctx);
+  if (!dir_entries.success) {
+    if (dir_entries.code != vfs::ErrorCode::Cancelled) {
+      std::scoped_lock lock(job_params->lock);
+      if (job_params->read_error.empty()) {
+        job_params->read_error = "Unable to read directory \"" + root + "\"";
+        if (!dir_entries.error_message.empty()) {
+          job_params->read_error += ": " + dir_entries.error_message;
         }
       }
+    }
+    return entries_num;
+  }
 
-      if (!(entry->typeflag & FILE_TYPE_DIR)) {
-        if (do_lib && BKE_blendfile_extension_check(target)) {
-          /* If we are considering .blend files as libraries, promote them to directory status. */
-          entry->typeflag = FILE_TYPE_BLENDER;
-          /* prevent current file being used as acceptable dir */
-          if (BLI_path_cmp(main_filepath, target) != 0) {
-            entry->typeflag |= FILE_TYPE_DIR;
-          }
-        }
-        else {
-          entry->typeflag = eFileSel_File_Types(ED_path_extension_type(target));
-        }
-      }
+  const bool is_local = dir_entry.type() == vfs::Type::LOCAL;
 
-      filelist_entry_glob_tag(entry, filter_glob);
+  for (const vfs::Entry &file : *dir_entries.value) {
+    const std::string full_path(file.path());
+    const std::optional<vfs::Stats> &stats = file.cached_stats();
+    const std::string name = stats.has_value() ? stats->name :
+                                                std::string(BLI_path_basename(full_path.c_str()));
 
-#ifndef WIN32
-      /* Set linux-style dot files hidden too. */
-      if (BLI_path_has_hidden_component(entry->relpath)) {
+    if (skip_currpar && FILENAME_IS_CURRPAR(name.c_str())) {
+      continue;
+    }
+
+    FileListInternEntry *entry = MEM_new<FileListInternEntry>(__func__);
+    entry->relpath = current_relpath_append(job_params, name.c_str());
+    if (stats.has_value()) {
+      entry->st.st_size = stats->size;
+      entry->st.st_mtime = stats->last_modification_time;
+    }
+
+    /* Set initial file type and attributes. */
+    if (is_local) {
+      entry->attributes = BLI_file_attributes(full_path.c_str());
+    }
+    else if (stats.has_value()) {
+      if (stats->is_hidden) {
         entry->attributes |= FILE_ATTR_HIDDEN;
       }
+      if (stats->is_link) {
+        entry->attributes |= FILE_ATTR_ALIAS;
+      }
+      if (stats->read_only) {
+        entry->attributes |= FILE_ATTR_READONLY;
+      }
+      if (stats->is_offline) {
+        entry->attributes |= FILE_ATTR_OFFLINE;
+      }
+    }
+
+    if (stats.has_value() && stats->is_folder
+#ifdef __APPLE__
+        && !(ED_path_extension_type(full_path.c_str()) & FILE_TYPE_BUNDLE)
+#endif
+    )
+    {
+      entry->typeflag = FILE_TYPE_DIR;
+    }
+
+    /* Is this a file that points to another file? */
+    if (entry->attributes & FILE_ATTR_ALIAS) {
+      entry->redirection_path = MEM_new_array_zeroed<char>(FILE_MAXDIR, __func__);
+      if (BLI_file_alias_target(full_path.c_str(), entry->redirection_path)) {
+        if (BLI_is_dir(entry->redirection_path)) {
+          entry->typeflag = FILE_TYPE_DIR;
+          BLI_path_slash_ensure(MutableCStr(entry->redirection_path, FILE_MAXDIR));
+        }
+        else {
+          entry->typeflag = eFileSel_File_Types(ED_path_extension_type(entry->redirection_path));
+        }
+#ifdef WIN32
+        /* On Windows don't show `.lnk` extension for valid shortcuts. */
+        BLI_path_extension_strip(entry->relpath);
+#endif
+      }
+      else {
+        MEM_delete(entry->redirection_path);
+        entry->redirection_path = nullptr;
+        entry->attributes |= FILE_ATTR_HIDDEN;
+      }
+    }
+
+    const char *target = entry->redirection_path ? entry->redirection_path : full_path.c_str();
+
+    if (!(entry->typeflag & FILE_TYPE_DIR)) {
+      if (do_lib && BKE_blendfile_extension_check(target)) {
+        /* If we are considering .blend files as libraries, promote them to directory status. */
+        entry->typeflag = FILE_TYPE_BLENDER;
+        /* prevent current file being used as acceptable dir */
+        if (BLI_path_cmp(main_filepath, target) != 0) {
+          entry->typeflag |= FILE_TYPE_DIR;
+        }
+      }
+      else {
+        entry->typeflag = eFileSel_File_Types(ED_path_extension_type(target));
+      }
+    }
+
+    filelist_entry_glob_tag(entry, filter_glob);
+
+#ifndef WIN32
+    /* Set linux-style dot files hidden too. */
+    if (BLI_path_has_hidden_component(entry->relpath)) {
+      entry->attributes |= FILE_ATTR_HIDDEN;
+    }
 #endif
 
-      BLI_addtail(entries, entry);
-      entries_num++;
-    }
-    BLI_filelist_free(files, files_num);
+    BLI_addtail(entries, entry);
+    entries_num++;
   }
   return entries_num;
 }
@@ -353,7 +395,7 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
  */
 struct TodoDir {
   int level;
-  char *dir;
+  vfs::Entry dir;
 };
 
 /**
@@ -687,28 +729,30 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
 {
   FileList *filelist = job_params->tmp_filelist; /* Use the thread-safe filelist queue. */
   ListBaseT<FileListInternEntry> entries = {nullptr};
-  BLI_Stack *todo_dirs;
-  TodoDir *td_dir;
   char dir[FILE_MAX_LIBEXTRA];
   char filter_glob[FILE_MAXFILE];
-  const char *root = filelist->filelist.root;
   const int max_recursion = filelist->max_recursion;
   int dirs_done_count = 0, dirs_todo_count = 1;
 
   /* The code below assumes the root ends in a slash. It's also not just the code below; weird
    * things happen when it doesn't end in a slash. Better to just enforce it. */
-  BLI_assert_msg(StringRef(filelist->filelist.root).endswith(SEP_STR), filelist->filelist.root);
+  const vfs::Entry *root_entry_ptr = filelist_dir_entry(filelist);
+  BLI_assert(root_entry_ptr != nullptr);
+  if (root_entry_ptr == nullptr) {
+    return;
+  }
+  const vfs::Entry root_entry = *root_entry_ptr;
 
-  todo_dirs = BLI_stack_new(sizeof(*td_dir), __func__);
-  td_dir = static_cast<TodoDir *>(BLI_stack_push_r(todo_dirs));
-  td_dir->level = 1;
+  const char *root = filelist_dir(filelist);
+  BLI_assert_msg(StringRef(root).endswith(SEP_STR), root);
 
-  STRNCPY(dir, filelist->filelist.root);
+  const std::string root_path(root_entry.path());
+  BLI_strncpy(dir, root_path.c_str(), FILE_MAX_LIBEXTRA);
+
+  Vector<TodoDir> todo_dirs;
+  todo_dirs.append({1, root_entry});
+
   STRNCPY(filter_glob, filelist->filter_glob);
-
-  BLI_path_abs(dir, job_params->main_filepath);
-  BLI_path_normalize_dir(dir);
-  td_dir->dir = BLI_strdup(dir);
 
   /* Init the file indexer. */
   FileIndexer indexer_runtime{};
@@ -717,33 +761,18 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
     indexer_runtime.user_data = indexer_runtime.callbacks->init_user_data(dir, sizeof(dir));
   }
 
-  while (!BLI_stack_is_empty(todo_dirs) && !(*stop)) {
+  while (!todo_dirs.is_empty() && !(*stop)) {
     int entries_num = 0;
 
-    char *subdir;
-    char rel_subdir[FILE_MAX_LIBEXTRA];
-    int recursion_level;
-    bool skip_currpar;
-
-    td_dir = static_cast<TodoDir *>(BLI_stack_peek(todo_dirs));
-    subdir = td_dir->dir;
-    recursion_level = td_dir->level;
-    skip_currpar = (recursion_level > 1);
-
-    BLI_stack_discard(todo_dirs);
-
-    /* ARRRG! We have to be very careful *not to use* common `BLI_path_utils.hh` helpers over
-     * entry->relpath itself (nor any path containing it), since it may actually be a datablock
-     * name inside .blend file, which can have slashes and backslashes! See #46827.
-     * Note that in the end, this means we 'cache' valid relative subdir once here,
-     * this is actually better. */
-    STRNCPY(rel_subdir, subdir);
-    BLI_path_abs(rel_subdir, root);
-    BLI_path_normalize_dir(rel_subdir);
-    BLI_path_rel(rel_subdir, root);
+    const TodoDir td_dir = todo_dirs.pop_last();
+    const vfs::Entry &subdir = td_dir.dir;
+    const int recursion_level = td_dir.level;
+    const bool skip_currpar = (recursion_level > 1);
 
     /* Update the current relative base path within the filelist root. */
-    STRNCPY(job_params->cur_relbase, rel_subdir);
+    vfs::Result<std::string> rel_subdir = subdir.relative_to(root_entry);
+    job_params->cur_relbase = (rel_subdir.success && rel_subdir.value.has_value()) ? *rel_subdir.value :
+                                                                                   "";
 
     bool is_lib = false;
     if (do_lib) {
@@ -762,22 +791,26 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
       if (job_params->load_asset_library) {
         list_lib_options |= LIST_LIB_ASSETS_ONLY;
       }
+      const std::string subdir_path(subdir.path());
       std::optional<int> lib_entries_num = filelist_readjob_list_lib(
-          job_params, subdir, &entries, list_lib_options, &indexer_runtime);
+          job_params, subdir_path.c_str(), &entries, list_lib_options, &indexer_runtime);
       if (lib_entries_num) {
         is_lib = true;
         entries_num += *lib_entries_num;
       }
     }
 
-    if (!is_lib && BLI_is_dir(subdir)) {
+    if (!is_lib && (subdir.type() != vfs::Type::LOCAL ||
+                    BLI_is_dir(std::string(subdir.path()).c_str())))
+    {
       entries_num = filelist_readjob_list_dir(job_params,
                                               subdir,
                                               &entries,
                                               filter_glob,
                                               do_lib,
                                               job_params->main_filepath,
-                                              skip_currpar);
+                                              skip_currpar,
+                                              stop);
     }
 
     for (FileListInternEntry &entry : entries) {
@@ -790,15 +823,12 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
       if (filelist_readjob_should_recurse_into_entry(
               max_recursion, is_lib, recursion_level, &entry))
       {
-        /* We have a directory we want to list, add it to todo list!
-         * Using #BLI_path_join works but isn't needed as `root` has a trailing slash. */
-        BLI_string_join(dir, root, entry.relpath);
-        BLI_path_abs(dir, job_params->main_filepath);
-        BLI_path_normalize_dir(dir);
-        td_dir = static_cast<TodoDir *>(BLI_stack_push_r(todo_dirs));
-        td_dir->level = recursion_level + 1;
-        td_dir->dir = BLI_strdup(dir);
-        dirs_todo_count++;
+        /* We have a directory we want to list, add it to todo list! */
+        vfs::Result<vfs::Entry> child_dir = root_entry.join_relative(entry.relpath);
+        if (child_dir.success && child_dir.value.has_value()) {
+          todo_dirs.append({recursion_level + 1, *child_dir.value});
+          dirs_todo_count++;
+        }
       }
     }
 
@@ -808,26 +838,16 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
 
     dirs_done_count++;
     *progress = float(dirs_done_count) / float(dirs_todo_count);
-    MEM_delete(subdir);
   }
 
   /* Finalize and free indexer. */
-  if (indexer_runtime.callbacks->filelist_finished && BLI_stack_is_empty(todo_dirs)) {
+  if (indexer_runtime.callbacks->filelist_finished && todo_dirs.is_empty()) {
     indexer_runtime.callbacks->filelist_finished(indexer_runtime.user_data);
   }
   if (indexer_runtime.callbacks->free_user_data && indexer_runtime.user_data) {
     indexer_runtime.callbacks->free_user_data(indexer_runtime.user_data);
     indexer_runtime.user_data = nullptr;
   }
-
-  /* If we were interrupted by stop, stack may not be empty and we need to free
-   * pending dir paths. */
-  while (!BLI_stack_is_empty(todo_dirs)) {
-    td_dir = static_cast<TodoDir *>(BLI_stack_peek(todo_dirs));
-    MEM_delete(td_dir->dir);
-    BLI_stack_discard(todo_dirs);
-  }
-  BLI_stack_free(todo_dirs);
 }
 
 void filelist_readjob_directories_and_libraries(const bool do_lib,

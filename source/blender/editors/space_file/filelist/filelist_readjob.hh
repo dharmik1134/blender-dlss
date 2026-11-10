@@ -65,6 +65,9 @@ struct FileListReadJob {
 
   ReportList reports;
 
+  /** Set by the read job when a directory could not be listed. Reported in the end job. */
+  std::string read_error;
+
   /**
    * The path currently being read, relative to the filelist root directory.
    * Needed for recursive reading. The full file path is then composed like:
@@ -72,7 +75,7 @@ struct FileListReadJob {
    * (whereby the file name may also be a library path within a .blend, e.g.
    * `Materials/Material.001`).
    */
-  char cur_relbase[1024 + 258 /*FILE_MAX_LIBEXTRA*/] = "";
+  std::string cur_relbase;
 
   /** The current asset library to load. Usually the same as #FileList.asset_library, however
    * sometimes the #FileList one is a combination of multiple other ones ("All" asset library),

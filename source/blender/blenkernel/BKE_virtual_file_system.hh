@@ -146,12 +146,16 @@ template<typename T = void> struct Result {
  * expected to be in the `[0, 1]` range.
  */
 struct OperationContext {
+  /** Atomic cancellation flag, suitable for sharing between threads. */
   const std::atomic<bool> *cancel = nullptr;
+  /** Non-atomic cancellation flag, for callers that already own a plain `bool` flag. */
+  const bool *cancel_flag = nullptr;
   std::function<void(float)> progress;
 
   bool is_cancelled() const
   {
-    return cancel != nullptr && cancel->load(std::memory_order_relaxed);
+    return (cancel != nullptr && cancel->load(std::memory_order_relaxed)) ||
+           (cancel_flag != nullptr && *cancel_flag);
   }
 
   void report_progress(float value) const
