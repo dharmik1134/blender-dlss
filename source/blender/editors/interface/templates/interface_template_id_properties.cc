@@ -312,26 +312,18 @@ void template_tree(ui::Layout *layout, bContext *C, PointerRNA *dataptr, const c
 }
 
 /* Callback to reset object pointer when ID data type is changed. */
-static void idproperty_id_type_set_fn(bContext *C, void *but_arg1, void * /*arg2*/)
+static void idproperty_id_type_set_fn(bContext * /*C*/, void *but_arg1, void * /*arg2*/)
 {
-  const ARegion *region = region_active_item_state_region(*C);
-  const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
-  const IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
-
-  IDProperty *active_prop = static_cast<IDProperty *>(
-      BLI_findlink(&user_properties->data.group, state->active_index));
+  IDProperty *active_prop = static_cast<IDProperty *>(but_arg1);
   id_us_min(IDP_ID_get(active_prop));
   active_prop->data.pointer = nullptr;
 }
 
 /* Callback to convert property to python type when type changed to unsupported. */
-static void idproperty_python_prop_add_fn(bContext *C, void *but_arg1, void * /*arg2*/)
+static void idproperty_python_prop_add_fn(bContext *C, void *but_arg1, void *arg2)
 {
-  const ARegion *region = region_active_item_state_region(*C);
-  const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
-  IDProperty *active_prop = static_cast<IDProperty *>(
-      BLI_findlink(&user_properties->data.group, state->active_index));
+  IDProperty *active_prop = static_cast<IDProperty *>(arg2);
 
   /* Non-empty means it already was a Python property, re-selecting the type must keep it. */
   if (IDP_ui_data_supported(active_prop) || active_prop->len > 0) {
@@ -368,7 +360,7 @@ void draw_id_properties_value(ui::Layout *layout, bContext *C, PointerRNA *datap
   PointerRNA prop_ptr = RNA_pointer_create_discrete(id, RNA_IDProperty, active_prop);
   layout->prop(&prop_ptr, "type", UI_ITEM_NONE, "Type", ICON_NONE);
   Button *but = button_last(layout->block());
-  button_func_set(but, idproperty_python_prop_add_fn, user_properties, nullptr);
+  button_func_set(but, idproperty_python_prop_add_fn, user_properties, active_prop);
 
   if ((active_prop->ui_data == nullptr) || !IDP_ui_data_supported(active_prop)) {
     return;
@@ -434,7 +426,7 @@ void draw_id_properties_value(ui::Layout *layout, bContext *C, PointerRNA *datap
   if (srna == RNA_IDPropertyUIDataID) {
     layout->prop(&propui_ptr, "id_type", UI_ITEM_NONE, "Data-Block type", ICON_NONE);
     Button *but = button_last(layout->block());
-    button_func_set(but, idproperty_id_type_set_fn, user_properties, nullptr);
+    button_func_set(but, idproperty_id_type_set_fn, active_prop, nullptr);
   }
 
   layout->prop(&propui_ptr, "description", UI_ITEM_NONE, "Description", ICON_NONE);

@@ -142,10 +142,7 @@ struct IDPropertyData {
    * group is empty. The order may not be exactly the same as in #group.
    */
   bke::idprop::IDPropertyGroupChildrenSet *children_map = nullptr;
-  /**
-   * NOTE: a `double` is written into two 32bit integers.
-   * For user_properties group, `val` stores active index (see getter/setters in #IDProperty).
-   */
+  /** NOTE: a `double` is written into two 32bit integers. */
   int val = 0, val2 = 0;
 };
 

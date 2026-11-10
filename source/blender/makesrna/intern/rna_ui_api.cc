@@ -2841,6 +2841,7 @@ void RNA_api_ui_layout(StructRNA *srna)
       func, "dataptr", "AnyType", "", "Data pointer from which to take property");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
   parm = RNA_def_string(func, "data_path", nullptr, 0, "", "ID path in string");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
 
   func = RNA_def_function(
       srna, "draw_id_properties_value", "blender::ui::id_properties::draw_id_properties_value");
