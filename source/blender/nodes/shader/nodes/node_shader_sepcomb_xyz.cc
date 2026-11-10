@@ -153,6 +153,8 @@ void register_node_type_sh_sepxyz()
   ntype.eval_elem = file_ns::sh_node_sepxyz_eval_elem;
   ntype.eval_inverse_elem = file_ns::sh_node_sepxyz_eval_inverse_elem;
   ntype.eval_inverse = file_ns::sh_node_sepxyz_eval_inverse;
+  ntype.deduplicate_compare = bke::node_compare_shallow;
+  ntype.deduplicate_hash = bke::node_hash_shallow;
 
   bke::node_register_type(ntype);
 }
@@ -245,6 +247,8 @@ void register_node_type_sh_combxyz()
   ntype.eval_elem = file_ns::sh_node_combxyz_eval_elem;
   ntype.eval_inverse_elem = file_ns::sh_node_combxyz_eval_inverse_elem;
   ntype.eval_inverse = file_ns::sh_node_combxyz_eval_inverse;
+  ntype.deduplicate_compare = bke::node_compare_shallow;
+  ntype.deduplicate_hash = bke::node_hash_shallow;
 
   bke::node_register_type(ntype);
 }

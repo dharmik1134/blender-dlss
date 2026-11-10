@@ -58,6 +58,8 @@ void register_node_type_sh_rgbtobw()
   ntype.declare = file_ns::sh_node_rgbtobw_declare;
   ntype.gpu_fn = file_ns::gpu_shader_rgbtobw;
   ntype.materialx_fn = file_ns::node_shader_materialx;
+  ntype.deduplicate_compare = bke::node_compare_shallow;
+  ntype.deduplicate_hash = bke::node_hash_shallow;
 
   bke::node_register_type(ntype);
 }

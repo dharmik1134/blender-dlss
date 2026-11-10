@@ -298,8 +298,8 @@ TEST_F(SocketValueVariantTest, BatchNodeRemovalMultiInputOrder)
   for (const int index : IndexRange(4)) {
     bNode *source = node_add_node(nullptr, *tree, "GeometryNodeJoinGeometry"_ustr);
     sources.append(source);
-    links.append(&node_add_link(
-        *tree, *source, *source->outputs.first(), *join, *join->inputs.first()));
+    links.append(
+        &node_add_link(*tree, *source, *source->outputs.first(), *join, *join->inputs.first()));
     links.last()->multi_input_sort_id = 3 - index;
   }
   nodes_remove(*tree, {sources[1], sources[3]}, false);
@@ -358,6 +358,64 @@ TEST_F(SocketValueVariantTest, ShaderDeduplicationUsesCanonicalSources)
   EXPECT_EQ(destination->nodes_by_type("ShaderNodeTexCoord"_ustr).size(), 1);
   EXPECT_EQ(destination->nodes_by_type("ShaderNodeMath"_ustr).size(), 2);
   EXPECT_EQ(destination->nodes_by_type("ShaderNodeOutputAOV"_ustr).size(), 3);
+  node_tree_free_tree(*source);
+  node_tree_free_tree(*destination);
+  MEM_delete(source);
+  MEM_delete(destination);
+}
+
+TEST_F(SocketValueVariantTest, AuditedShaderNodeTypesOptedIn)
+{
+  for (const UString idname : {"ShaderNodeVectorMath"_ustr,
+                               "ShaderNodeMixRGB"_ustr,
+                               "ShaderNodeClamp"_ustr,
+                               "ShaderNodeCombineXYZ"_ustr,
+                               "ShaderNodeSeparateXYZ"_ustr,
+                               "ShaderNodeRGBToBW"_ustr,
+                               "ShaderNodeValue"_ustr,
+                               "ShaderNodeRGB"_ustr,
+                               "ShaderNodeEmission"_ustr,
+                               "ShaderNodeBsdfDiffuse"_ustr,
+                               "ShaderNodeBsdfTransparent"_ustr,
+                               "ShaderNodeGamma"_ustr,
+                               "ShaderNodeInvert"_ustr,
+                               "ShaderNodeShaderToRGB"_ustr})
+  {
+    const bke::bNodeType *type = bke::node_type_find(idname);
+    ASSERT_NE(type, nullptr) << idname.c_str();
+    EXPECT_NE(type->deduplicate_compare, nullptr);
+    EXPECT_NE(type->deduplicate_hash, nullptr);
+  }
+}
+
+TEST_F(SocketValueVariantTest, ShaderToRGBNodesDeduplicate)
+{
+  bNodeTree *source = node_tree_add_tree(nullptr, "Source", "ShaderNodeTree");
+  bNodeTree *destination = node_tree_add_tree(nullptr, "Destination", "ShaderNodeTree");
+  bNode *diffuse = node_add_node(nullptr, *source, "ShaderNodeBsdfDiffuse"_ustr);
+  auto add_branch = [&]() {
+    bNode *shader_to_rgb = node_add_node(nullptr, *source, "ShaderNodeShaderToRGB"_ustr);
+    bNode *output = node_add_node(nullptr, *source, "ShaderNodeOutputAOV"_ustr);
+    node_add_link(*source,
+                  *diffuse,
+                  *diffuse->outputs.first(),
+                  *shader_to_rgb,
+                  *shader_to_rgb->inputs.first());
+    node_add_link(
+        *source, *shader_to_rgb, *shader_to_rgb->outputs.first(), *output, *output->inputs.last());
+  };
+  add_branch();
+  add_branch();
+  for (bNodeLink &link : source->links) {
+    link.flag |= NODE_LINK_VALID;
+  }
+  nodes::InlineShaderNodeTreeParams params;
+  ASSERT_TRUE(nodes::inline_shader_node_tree(*source, *destination, params));
+  EXPECT_TRUE(params.r_error_messages.is_empty());
+  destination->ensure_topology_cache();
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeBsdfDiffuse"_ustr).size(), 1);
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeShaderToRGB"_ustr).size(), 1);
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeOutputAOV"_ustr).size(), 2);
   node_tree_free_tree(*source);
   node_tree_free_tree(*destination);
   MEM_delete(source);
