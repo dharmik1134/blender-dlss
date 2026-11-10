@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Alpha (b'c02032f9693d')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-05 07:25+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2026-05-04 00:12+0000\n"
 "Last-Translator: Alessandro Vecchio <alessandrovecchio1907@gmail.com>\n"
 "Language-Team: Italian <https://translate.blender.org/projects/blender-ui/ui/it/>\n"
@@ -24470,112 +24470,272 @@ msgid "Material slot name"
 msgstr "Nome dello slot materiale"
 
 
-msgid "Utilities"
-msgstr "Utilità"
+msgid "Enable Bone Options"
+msgstr "Abilita Opzioni Osso"
 
 
-msgid "Write"
-msgstr "Scrittura"
+msgid "Disable Bone Options"
+msgstr "Disabilita Opzioni Osso"
 
 
-msgid "Read"
-msgstr "Lettura"
+msgid "Mesh Select Mode"
+msgstr "Modalità Selezione Mesh"
 
 
-msgid "Metaball"
-msgstr "Metaball"
+msgid "Face Data"
+msgstr "Dati Faccia"
 
 
-msgid "Proportional Editing Falloff"
-msgstr "Decadimento Modifica Proporzionale"
+msgid "Select by Face Strength"
+msgstr "Seleziona per Intensità delle Facce"
 
 
-msgid "Snap"
-msgstr "Aggancia"
-
-
-msgid "Pivot Point"
-msgstr "Punto di Perno"
-
-
-msgid "Select More/Less"
-msgstr "Seleziona Più/Meno"
-
-
-msgid "Select Loops"
-msgstr "Seleziona Anelli"
-
-
-msgid "Sample"
-msgstr "Campione"
-
-
-msgid "Bone Roll"
-msgstr "Rollio Osso"
-
-
-msgid "Random Mask"
-msgstr "Maschera Casuale"
-
-
-msgid "Face Sets Init"
-msgstr "Init Sets di Facce"
-
-
-msgid "Show/Hide"
-msgstr "Mostra/Nascondi"
+msgid "Set Face Strength"
+msgstr "Imposta Intensità Faccia"
 
 
 msgid "Clean Up"
 msgstr "Ripulisci"
 
 
-msgid "Light Probe"
-msgstr "Sensore di Luce"
-
-
-msgid "Local View"
-msgstr "Vista Locale"
-
-
-msgid "Primitives"
-msgstr "Primitive"
-
-
-msgid "UV Mapping"
-msgstr "Mappatura UV"
-
-
-msgid "Light"
-msgstr "Luce"
-
-
-msgid "Vertex Group Locks"
-msgstr "Blocchi del Gruppo di Vertici"
-
-
-msgid "Mirror"
-msgstr "Specchia"
-
-
-msgid "Apply"
-msgstr "Applica"
-
-
-msgid "Face Sets Edit"
-msgstr "Modifica Sets di Facce"
-
-
 msgid "Merge"
 msgstr "Unisci"
+
+
+msgid "Show/Hide"
+msgstr "Mostra/Nascondi"
+
+
+msgid "Special Characters"
+msgstr "Caratteri Speciali"
+
+
+msgid "Kerning"
+msgstr "Crenatura"
+
+
+msgid "Metaball"
+msgstr "Metaball"
+
+
+msgid "Names"
+msgstr "Nomi"
+
+
+msgid "Bone Roll"
+msgstr "Rollio Osso"
+
+
+msgid "Math"
+msgstr "Matematica"
+
+
+msgid "Utilities"
+msgstr "Utilità"
+
+
+msgid "Pivot Point"
+msgstr "Punto di Perno"
+
+
+msgid "Snap"
+msgstr "Aggancia"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "Decadimento Modifica Proporzionale"
+
+
+msgid "Mask Edit"
+msgstr "Modifica Maschera"
 
 
 msgid "Automasking"
 msgstr "Automascheramento"
 
 
-msgid "Mask Edit"
-msgstr "Modifica Maschera"
+msgid "Face Sets Edit"
+msgstr "Modifica Sets di Facce"
+
+
+msgid "Vertex Group Locks"
+msgstr "Blocchi del Gruppo di Vertici"
+
+
+msgid "Read"
+msgstr "Lettura"
+
+
+msgid "Sample"
+msgstr "Campione"
+
+
+msgid "Write"
+msgstr "Scrittura"
+
+
+msgid "Primitives"
+msgstr "Primitive"
+
+
+msgid "Mirror"
+msgstr "Specchia"
+
+
+msgid "Instances"
+msgstr "Istanze"
+
+
+msgid "UV Mapping"
+msgstr "Mappatura UV"
+
+
+msgid "Local View"
+msgstr "Vista Locale"
+
+
+msgid "Viewpoint"
+msgstr "Punto di vista"
+
+
+msgid "Navigation"
+msgstr "Navigazione"
+
+
+msgid "Align View"
+msgstr "Allinea Vista"
+
+
+msgid "Import"
+msgstr "Importa"
+
+
+msgid "Align View to Active"
+msgstr "Allinea Vista a Attivo"
+
+
+msgid "View Regions"
+msgstr "Regione Vista"
+
+
+msgid "Select More/Less"
+msgstr "Seleziona Più/Meno"
+
+
+msgid "Select Similar"
+msgstr "Seleziona Simili"
+
+
+msgid "Select All by Trait"
+msgstr "Seleziona Tutto per Caratteristica"
+
+
+msgid "Select Linked"
+msgstr "Seleziona Collegati"
+
+
+msgid "Select Loops"
+msgstr "Seleziona Anelli"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Assign Material"
+msgstr "Assegna Materiale"
+
+
+msgid "Light"
+msgstr "Luce"
+
+
+msgid "Light Probe"
+msgstr "Sensore di Luce"
+
+
+msgid "Add Image"
+msgstr "Aggiungi Immagine"
+
+
+msgid "Relations"
+msgstr "Relazioni"
+
+
+msgid "Rigid Body"
+msgstr "Corpo Rigido"
+
+
+msgid "Apply"
+msgstr "Applica"
+
+
+msgid "Track"
+msgstr "Traccia"
+
+
+msgid "Quick Effects"
+msgstr "Effetti Veloci"
+
+
+msgid "Asset"
+msgstr "Risorsa"
+
+
+msgid "Make Single User"
+msgstr "Rendi Utilizzatore Singolo"
+
+
+msgid "Convert"
+msgstr "Converti"
+
+
+msgid "Link/Transfer Data"
+msgstr "Collega/Trasferisci Dati"
+
+
+msgid "Hooks"
+msgstr "Ganci"
+
+
+msgid "Linked"
+msgstr "Collegato"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
+msgid "Face Sets Init"
+msgstr "Init Sets di Facce"
+
+
+msgid "Random Mask"
+msgstr "Maschera Casuale"
+
+
+msgid "Clear Transform"
+msgstr "Cancella Trasformazione"
+
+
+msgid "Adjust"
+msgstr "Regola"
+
+
+msgid "In-Betweens"
+msgstr "Intermedio"
+
+
+msgid "Propagate"
+msgstr "Propaga"
+
+
+msgid "Bone Collections"
+msgstr "Raccolte di Ossa"
+
+
+msgid "Keying"
+msgstr "Keying"
 
 
 msgid "Tracking"
@@ -24584,166 +24744,6 @@ msgstr "Tracciamento"
 
 msgid "Toggle Bone Options"
 msgstr "Attiva/disattiva Opzioni Osso"
-
-
-msgid "Names"
-msgstr "Nomi"
-
-
-msgid "Assign Material"
-msgstr "Assegna Materiale"
-
-
-msgid "Mesh Select Mode"
-msgstr "Modalità Selezione Mesh"
-
-
-msgid "Disable Bone Options"
-msgstr "Disabilita Opzioni Osso"
-
-
-msgid "Enable Bone Options"
-msgstr "Abilita Opzioni Osso"
-
-
-msgid "Bone Collections"
-msgstr "Raccolte di Ossa"
-
-
-msgid "Select Linked"
-msgstr "Seleziona Collegati"
-
-
-msgid "Propagate"
-msgstr "Propaga"
-
-
-msgid "Select All by Trait"
-msgstr "Seleziona Tutto per Caratteristica"
-
-
-msgid "In-Betweens"
-msgstr "Intermedio"
-
-
-msgid "Select Similar"
-msgstr "Seleziona Simili"
-
-
-msgid "Clear Transform"
-msgstr "Cancella Trasformazione"
-
-
-msgid "Hooks"
-msgstr "Ganci"
-
-
-msgid "Link/Transfer Data"
-msgstr "Collega/Trasferisci Dati"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Convert"
-msgstr "Converti"
-
-
-msgid "View Regions"
-msgstr "Regione Vista"
-
-
-msgid "Math"
-msgstr "Matematica"
-
-
-msgid "Make Single User"
-msgstr "Rendi Utilizzatore Singolo"
-
-
-msgid "Align View to Active"
-msgstr "Allinea Vista a Attivo"
-
-
-msgid "Kerning"
-msgstr "Crenatura"
-
-
-msgid "Set Face Strength"
-msgstr "Imposta Intensità Faccia"
-
-
-msgid "Asset"
-msgstr "Risorsa"
-
-
-msgid "Keying"
-msgstr "Keying"
-
-
-msgid "Align View"
-msgstr "Allinea Vista"
-
-
-msgid "Special Characters"
-msgstr "Caratteri Speciali"
-
-
-msgid "Adjust"
-msgstr "Regola"
-
-
-msgid "Select by Face Strength"
-msgstr "Seleziona per Intensità delle Facce"
-
-
-msgid "Navigation"
-msgstr "Navigazione"
-
-
-msgid "Import"
-msgstr "Importa"
-
-
-msgid "Linked"
-msgstr "Collegato"
-
-
-msgid "Rigid Body"
-msgstr "Corpo Rigido"
-
-
-msgid "Viewpoint"
-msgstr "Punto di vista"
-
-
-msgid "Track"
-msgstr "Traccia"
-
-
-msgid "Face Data"
-msgstr "Dati Faccia"
-
-
-msgid "Quick Effects"
-msgstr "Effetti Veloci"
-
-
-msgid "Relations"
-msgstr "Relazioni"
-
-
-msgid "Add Image"
-msgstr "Aggiungi Immagine"
-
-
-msgid "Instances"
-msgstr "Istanze"
-
-
-msgid "Layout"
-msgstr "Layout"
 
 
 msgid "Keyframe Insert Pie"
@@ -36129,6 +36129,10 @@ msgid "Export"
 msgstr "Esporta"
 
 
+msgid "Filepath"
+msgstr "Percorso File"
+
+
 msgctxt "Operator"
 msgid "Remove Importer"
 msgstr "Rimuovi Importatore"
@@ -43950,10 +43954,6 @@ msgid "New Collection"
 msgstr "Nuova Raccolta"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Aggiungi una nuova raccolta all'interno della raccolta selezionata"
-
-
 msgid "Nested"
 msgstr "Nidificato"
 
@@ -47089,10 +47089,6 @@ msgid "Line number to jump to"
 msgstr "Numero di linea a cui saltare"
 
 
-msgid "Filepath"
-msgstr "Percorso File"
-
-
 msgctxt "Operator"
 msgid "Line Number"
 msgstr "Numero Linea"
@@ -50055,60 +50051,60 @@ msgid "Active Palette Color"
 msgstr "Colore Tavolozza Attivo"
 
 
-msgid "Render Pass"
-msgstr "Passaggi Render"
+msgid "Selectability & Visibility"
+msgstr "Selezionabilità e Visibilità"
 
 
 msgid "Shadow Settings"
 msgstr "Impostazioni Ombra"
 
 
-msgid "Auto-Masking"
-msgstr "Auto-Mascheramento"
-
-
-msgid "Measurement"
-msgstr "Misurazione"
-
-
-msgid "Guides"
-msgstr "Guide"
-
-
-msgid "Mesh Edit Mode"
-msgstr "Modalità Modifica Mesh"
-
-
-msgid "Motion Tracking"
-msgstr "Tracciatura Movimento"
-
-
-msgid "Stereoscopy"
-msgstr "Stereoscopia"
-
-
-msgid "Stroke Placement"
-msgstr "Giacitura Tratto"
-
-
-msgid "Transform Orientations"
-msgstr "Assi (Orientamenti Trasformazione)"
-
-
-msgid "Overlays"
-msgstr "Sovrapposizioni"
+msgid "SSAO Settings"
+msgstr "Impostazioni SSAO"
 
 
 msgid "Cavity"
 msgstr "Cavità"
 
 
-msgid "SSAO Settings"
-msgstr "Impostazioni SSAO"
+msgid "Render Pass"
+msgstr "Passaggi Render"
 
 
-msgid "Selectability & Visibility"
-msgstr "Selezionabilità e Visibilità"
+msgid "Overlays"
+msgstr "Sovrapposizioni"
+
+
+msgid "Guides"
+msgstr "Guide"
+
+
+msgid "Motion Tracking"
+msgstr "Tracciatura Movimento"
+
+
+msgid "Mesh Edit Mode"
+msgstr "Modalità Modifica Mesh"
+
+
+msgid "Measurement"
+msgstr "Misurazione"
+
+
+msgid "Transform Orientations"
+msgstr "Assi (Orientamenti Trasformazione)"
+
+
+msgid "Stroke Placement"
+msgstr "Giacitura Tratto"
+
+
+msgid "Stereoscopy"
+msgstr "Stereoscopia"
+
+
+msgid "Auto-Masking"
+msgstr "Auto-Mascheramento"
 
 
 msgid "Chain Scaling"
@@ -50604,6 +50600,10 @@ msgstr "Diagnostiche"
 
 msgid "Helpers"
 msgstr "Assistenti"
+
+
+msgid "Splash Screen"
+msgstr "Schermata Iniziale"
 
 
 msgid "White Balance"
@@ -52749,6 +52749,10 @@ msgid "VBO Collection Rate"
 msgstr "Frequenza Raccolta VBO"
 
 
+msgid "CUDA"
+msgstr "CUDA"
+
+
 msgid "5 Samples"
 msgstr "5 Campioni"
 
@@ -53151,10 +53155,6 @@ msgstr "Trova/Sostituisci"
 
 msgid "CPU"
 msgstr "CPU"
-
-
-msgid "CUDA"
-msgstr "CUDA"
 
 
 msgid "Use device for rendering"
@@ -59974,6 +59974,10 @@ msgid "Multiplier"
 msgstr "Moltiplicatore"
 
 
+msgid "Motion"
+msgstr "Movimento"
+
+
 msgid "Portal"
 msgstr "Portale"
 
@@ -62169,6 +62173,11 @@ msgid "Show"
 msgstr "Mostra"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "Nuovo"
+
+
 msgid "Object Children"
 msgstr "Oggetto Figlio"
 
@@ -62176,11 +62185,6 @@ msgstr "Oggetto Figlio"
 msgctxt "Operator"
 msgid "Hide One Level"
 msgstr "Nascondi Un Livello"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "Nuovo"
 
 
 msgctxt "Operator"
@@ -62676,10 +62680,6 @@ msgstr "Riferimenti API Python"
 
 msgid "Auto-Save Preferences"
 msgstr "Auto Salva Preferenze"
-
-
-msgid "Splash Screen"
-msgstr "Schermata Iniziale"
 
 
 msgid "New Data"
@@ -65451,10 +65451,6 @@ msgid "Reset operator defaults"
 msgstr "Riporta al valore predefinito"
 
 
-msgid "File Not Found"
-msgstr "File Non Trovato"
-
-
 msgid "Anim Player"
 msgstr "Riproduttore Animazione"
 
@@ -67520,22 +67516,6 @@ msgid "Scale X: %s   Y: %s  Z: %s%s %s"
 msgstr "Scala X: %s   Y: %s  Z: %s%s %s"
 
 
-msgid "Time: +%s %s"
-msgstr "Tempo: +%s %s"
-
-
-msgid "Time: %s %s"
-msgstr "Tempo: %s %s"
-
-
-msgid "Time: +%.3f %s"
-msgstr "Tempo: +%.3f %s"
-
-
-msgid "Time: %.3f %s"
-msgstr "Tempo: %.3f %s"
-
-
 msgid "ScaleB: %s%s %s"
 msgstr "ScalaB: %s%s %s"
 
@@ -68179,10 +68159,6 @@ msgstr "Asse U"
 msgctxt "Modifier"
 msgid "To"
 msgstr "A"
-
-
-msgid "Motion"
-msgstr "Movimento"
 
 
 msgid "Along Normals"
@@ -68986,6 +68962,10 @@ msgstr "Salva Come..."
 
 msgid "Don't Save"
 msgstr "Non Salvare"
+
+
+msgid "File Not Found"
+msgstr "File Non Trovato"
 
 
 msgid "Modified"
