@@ -1542,9 +1542,12 @@ class NodeTreeMainUpdater {
       if (node->type_legacy == SH_NODE_SHADERTORGB) {
         node_flags |= ShaderNodeAncestorFlags::ShaderToRGB;
       }
-      else if (node->type_legacy == SH_NODE_LIGHT_ACCUMULATION) {
+      else if (ELEM(node->type_legacy,
+                    SH_NODE_LIGHT_ACCUMULATION,
+                    SH_NODE_LIGHT_ITER_INTERNAL_OUTPUT))
+      {
         /* Reset. We only care about what a lighting node reaches before passing through
-         * LightAccumulation. */
+         * LightAccumulation/LightIter. */
         node_flags = ShaderNodeAncestorFlags::None;
       }
 
