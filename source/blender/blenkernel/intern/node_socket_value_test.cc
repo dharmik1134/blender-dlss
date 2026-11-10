@@ -366,26 +366,61 @@ TEST_F(SocketValueVariantTest, ShaderDeduplicationUsesCanonicalSources)
 
 TEST_F(SocketValueVariantTest, AuditedShaderNodeTypesOptedIn)
 {
-  for (const UString idname : {"ShaderNodeVectorMath"_ustr,
-                               "ShaderNodeMixRGB"_ustr,
-                               "ShaderNodeClamp"_ustr,
-                               "ShaderNodeCombineXYZ"_ustr,
-                               "ShaderNodeSeparateXYZ"_ustr,
-                               "ShaderNodeRGBToBW"_ustr,
-                               "ShaderNodeValue"_ustr,
-                               "ShaderNodeRGB"_ustr,
-                               "ShaderNodeEmission"_ustr,
-                               "ShaderNodeBsdfDiffuse"_ustr,
-                               "ShaderNodeBsdfTransparent"_ustr,
-                               "ShaderNodeGamma"_ustr,
-                               "ShaderNodeInvert"_ustr,
-                               "ShaderNodeShaderToRGB"_ustr})
+  for (const UString idname : {"ShaderNodeVectorMath"_ustr,      "ShaderNodeMixRGB"_ustr,
+                               "ShaderNodeClamp"_ustr,           "ShaderNodeCombineXYZ"_ustr,
+                               "ShaderNodeSeparateXYZ"_ustr,     "ShaderNodeRGBToBW"_ustr,
+                               "ShaderNodeValue"_ustr,           "ShaderNodeRGB"_ustr,
+                               "ShaderNodeEmission"_ustr,        "ShaderNodeBsdfDiffuse"_ustr,
+                               "ShaderNodeBsdfTransparent"_ustr, "ShaderNodeGamma"_ustr,
+                               "ShaderNodeInvert"_ustr,          "ShaderNodeAddShader"_ustr,
+                               "ShaderNodeMixShader"_ustr,       "ShaderNodeBrightContrast"_ustr,
+                               "ShaderNodeHueSaturation"_ustr,   "ShaderNodeBlackbody"_ustr,
+                               "ShaderNodeWavelength"_ustr,      "ShaderNodeFresnel"_ustr,
+                               "ShaderNodeLayerWeight"_ustr,     "ShaderNodeNormal"_ustr,
+                               "ShaderNodeWireframe"_ustr,       "ShaderNodeBackground"_ustr,
+                               "ShaderNodeHoldout"_ustr,         "ShaderNodeShaderToRGB"_ustr})
   {
     const bke::bNodeType *type = bke::node_type_find(idname);
     ASSERT_NE(type, nullptr) << idname.c_str();
     EXPECT_NE(type->deduplicate_compare, nullptr);
     EXPECT_NE(type->deduplicate_hash, nullptr);
   }
+}
+
+TEST_F(SocketValueVariantTest, BackgroundAndHoldoutNodesDeduplicate)
+{
+  auto test_node_type = [](const UString node_type) {
+    bNodeTree *source = node_tree_add_tree(nullptr, "Source", "ShaderNodeTree");
+    bNodeTree *destination = node_tree_add_tree(nullptr, "Destination", "ShaderNodeTree");
+    bNode *first = node_add_node(nullptr, *source, node_type);
+    bNode *second = node_add_node(nullptr, *source, node_type);
+    bNode *add_shader = node_add_node(nullptr, *source, "ShaderNodeAddShader"_ustr);
+    bNode *output = node_add_node(nullptr, *source, "ShaderNodeOutputMaterial"_ustr);
+    node_add_link(
+        *source, *first, *first->outputs.first(), *add_shader, *add_shader->inputs.first());
+    node_add_link(*source,
+                  *second,
+                  *second->outputs.first(),
+                  *add_shader,
+                  *add_shader->inputs.first()->next);
+    node_add_link(
+        *source, *add_shader, *add_shader->outputs.first(), *output, *output->inputs.first());
+    for (bNodeLink &link : source->links) {
+      link.flag |= NODE_LINK_VALID;
+    }
+    nodes::InlineShaderNodeTreeParams params;
+    EXPECT_TRUE(nodes::inline_shader_node_tree(*source, *destination, params));
+    EXPECT_TRUE(params.r_error_messages.is_empty());
+    destination->ensure_topology_cache();
+    EXPECT_EQ(destination->nodes_by_type(node_type).size(), 1);
+    node_tree_free_tree(*source);
+    node_tree_free_tree(*destination);
+    MEM_delete(source);
+    MEM_delete(destination);
+  };
+
+  test_node_type("ShaderNodeBackground"_ustr);
+  test_node_type("ShaderNodeHoldout"_ustr);
 }
 
 TEST_F(SocketValueVariantTest, ShaderToRGBNodesDeduplicate)

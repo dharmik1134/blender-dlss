@@ -53,6 +53,8 @@ void register_node_type_sh_holdout()
   ntype.declare = file_ns::node_declare;
   ntype.gather_link_search_ops = search_link_ops_for_shader_bsdf_node;
   ntype.gpu_fn = file_ns::gpu_shader_rgb;
+  ntype.deduplicate_compare = bke::node_compare_shallow;
+  ntype.deduplicate_hash = bke::node_hash_shallow;
 
   bke::node_register_type(ntype);
 }

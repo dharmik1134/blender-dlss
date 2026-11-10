@@ -97,6 +97,8 @@ void register_node_type_sh_hue_sat()
   ntype.default_width = bke::NodeWidth::_160;
   ntype.gpu_fn = file_ns::gpu_shader_hue_sat;
   ntype.materialx_fn = file_ns::node_shader_materialx;
+  ntype.deduplicate_compare = bke::node_compare_shallow;
+  ntype.deduplicate_hash = bke::node_hash_shallow;
 
   bke::node_register_type(ntype);
 }
