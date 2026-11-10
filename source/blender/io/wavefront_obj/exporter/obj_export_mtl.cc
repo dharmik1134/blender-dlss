@@ -20,11 +20,7 @@
 
 #include "obj_export_mtl.hh"
 
-#include "CLG_log.h"
-
 namespace blender {
-
-static CLG_LogRef LOG = {"io.obj"};
 
 namespace io::obj {
 
@@ -145,12 +141,8 @@ static std::string get_image_filepath(const bNode *tex_node)
   }
 
   if (BKE_image_has_packedfile(tex_image)) {
-    /* Put image in the same directory as the `.MTL` file. */
+    /* Use the filename for the texture reference. */
     const char *filename = BLI_path_basename(tex_image->filepath);
-    CLOG_INFO(&LOG,
-              "Packed image found:'%s'. Unpack and place the image in the same "
-              "directory as the .MTL file.",
-              filename);
     return filename;
   }
 
@@ -473,9 +465,12 @@ static void store_image_textures(const bNode *bsdf_node,
       continue;
     }
     const std::string tex_image_filepath = get_image_filepath(tex_node);
-    if (tex_image_filepath.empty()) {
+    const Image *image = reinterpret_cast<const Image *>(tex_node->id);
+    const bool is_packed = image && BKE_image_has_packedfile(image);
+    if (tex_image_filepath.empty() && !is_packed) {
       continue;
     }
+    value.packed_image = is_packed ? image : nullptr;
 
     /* Find "Mapping" node if connected to texture node. */
     linked_sockets_to_dest_id(tex_node, "Vector", linked_sockets);

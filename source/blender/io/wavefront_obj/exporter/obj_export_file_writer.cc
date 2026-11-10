@@ -11,7 +11,15 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_blender_version.h"
+#include "BKE_image_format.hh"
 #include "BKE_mesh.hh"
+#include "BKE_packedFile.hh"
+#include "BKE_report.hh"
+
+#include "DNA_image_types.h"
+#include "DNA_packedFile_types.h"
+
+#include "IMB_imbuf.hh"
 
 #include "BLI_color_types.hh"
 #include "BLI_enumerable_thread_specific.hh"
@@ -725,10 +733,72 @@ static bool is_non_pbr_map(MTLTexMapType type)
   return type == MTLTexMapType::SpecularExponent || type == MTLTexMapType::Reflection;
 }
 
+static std::string write_packed_image(const Image &image,
+                                      const char *dest_dir,
+                                      const Set<std::string> &reserved_names,
+                                      ReportList *reports)
+{
+  const ImagePackedFile *packed = image.packedfiles.first();
+  if (!packed || packed != image.packedfiles.last() || !packed->packedfile ||
+      !packed->packedfile->data || packed->packedfile->size == 0)
+  {
+    BKE_reportf(
+        reports, RPT_WARNING, "OBJ export: cannot export packed image %s", image.id.name + 2);
+    return "";
+  }
+
+  PackedFile *pf = packed->packedfile;
+  char filename[FILE_MAXFILE];
+  STRNCPY(filename, image.filepath[0] ? BLI_path_basename(image.filepath) : image.id.name + 2);
+  BLI_path_make_safe_filename(filename);
+  const eImbFileType file_type = IMB_test_image_type_from_memory(
+      static_cast<const uchar *>(pf->data), pf->size);
+  if (file_type != IMB_FTYPE_NONE) {
+    BKE_image_path_ext_from_imtype_ensure(filename, BKE_ftype_to_imtype(file_type, nullptr));
+  }
+
+  char filepath[FILE_MAX];
+  for (int suffix = 0;; suffix++) {
+    char candidate[FILE_MAXFILE];
+    STRNCPY(candidate, filename);
+    if (suffix > 0) {
+      char number[32];
+      SNPRINTF(number, "%03d", suffix);
+      if (!BLI_path_suffix(candidate, number, ".")) {
+        BKE_reportf(reports, RPT_WARNING, "OBJ export: packed image filename is too long");
+        return "";
+      }
+    }
+    BLI_path_join(filepath, dest_dir, candidate);
+    bool is_reserved = false;
+    for (const std::string &reserved : reserved_names) {
+      if (BLI_strcasecmp(reserved.c_str(), candidate) == 0) {
+        is_reserved = true;
+        break;
+      }
+    }
+    if (is_reserved) {
+      continue;
+    }
+    if (!BLI_exists(filepath)) {
+      break;
+    }
+    if (BKE_packedfile_compare_to_file("", filepath, pf) == PF_CMP_EQUAL) {
+      return filepath;
+    }
+  }
+
+  if (BKE_packedfile_write_to_file(reports, "", filepath, pf) != RET_OK) {
+    return "";
+  }
+  return filepath;
+}
+
 void MTLWriter::write_materials(const char *blen_filepath,
                                 ePathReferenceMode path_mode,
                                 const char *dest_dir,
-                                bool write_pbr)
+                                bool write_pbr,
+                                ReportList *reports)
 {
   if (mtlmaterials_.is_empty()) {
     return;
@@ -742,12 +812,24 @@ void MTLWriter::write_materials(const char *blen_filepath,
   std::ranges::sort(mtlmaterials_,
                     [](const MTLMaterial &a, const MTLMaterial &b) { return a.name < b.name; });
   Set<std::pair<std::string, std::string>> copy_set;
+  Set<std::string> reserved_names;
+  if (path_mode == PATH_REFERENCE_COPY) {
+    /* Keep packed images from using names needed by copied external textures. */
+    for (const MTLMaterial &material : mtlmaterials_) {
+      for (const MTLTexMap &texture : material.texture_maps) {
+        if (!texture.packed_image && !texture.image_path.empty()) {
+          reserved_names.add(BLI_path_basename(texture.image_path.c_str()));
+        }
+      }
+    }
+  }
+  Map<const Image *, std::string> packed_paths;
   for (const MTLMaterial &mtlmat : mtlmaterials_) {
     fmt_handler_.write_string("");
     fmt_handler_.write_mtl_newmtl(mtlmat.name);
     write_bsdf_properties(mtlmat, write_pbr);
     for (int key = 0; key < int(MTLTexMapType::Count); key++) {
-      const MTLTexMap &tex = mtlmat.texture_maps[key];
+      MTLTexMap tex = mtlmat.texture_maps[key];
       if (!tex.is_valid()) {
         continue;
       }
@@ -756,6 +838,14 @@ void MTLWriter::write_materials(const char *blen_filepath,
       }
       if (write_pbr && is_non_pbr_map((MTLTexMapType)key)) {
         continue;
+      }
+      if (tex.packed_image) {
+        tex.image_path = packed_paths.lookup_or_add_cb(tex.packed_image, [&]() {
+          return write_packed_image(*tex.packed_image, dest_dir, reserved_names, reports);
+        });
+        if (tex.image_path.empty()) {
+          continue;
+        }
       }
       write_texture_map(
           mtlmat, (MTLTexMapType)key, tex, blen_filedir, dest_dir, path_mode, copy_set);

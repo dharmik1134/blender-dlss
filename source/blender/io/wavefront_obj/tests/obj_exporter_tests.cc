@@ -13,12 +13,18 @@
 #include "BKE_appdir.hh"
 #include "BKE_blender_version.h"
 #include "BKE_gtest_base.hh"
+#include "BKE_image.hh"
 #include "BKE_main.hh"
+#include "BKE_packedFile.hh"
 
 #include "BLI_fileops.hh"
+#include "BLI_listbase.hh"
+#include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
 #include "BLO_readfile.hh"
+
+#include "DNA_image_types.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -276,6 +282,50 @@ static bool strings_equal_after_first_lines(const std::string &a, const std::str
 /* From here on, tests are whole file tests, testing for golden output. */
 class OBJExportRegressionTest : public OBJExportTest {
  public:
+  void check_packed_texture(const ePathReferenceMode path_mode, const bool empty_filepath)
+  {
+    ASSERT_TRUE(
+        blendfile_load("io_tests" SEP_STR "blend_geometry" SEP_STR "cubes_with_textures.blend"));
+    Image *image = nullptr;
+    for (Image &candidate : bfile->main->images) {
+      if (STREQ(candidate.id.name + 2, "texture_checker.png")) {
+        image = &candidate;
+        break;
+      }
+    }
+    ASSERT_NE(image, nullptr);
+    const std::string source_path = tests::flags_test_asset_dir() + SEP_STR
+                                    "io_tests" SEP_STR "blend_geometry" SEP_STR
+                                    "texture_checker.png";
+    STRNCPY(image->filepath, source_path.c_str());
+    BKE_image_packfiles(nullptr, image, bfile->main->filepath);
+    ASSERT_TRUE(BKE_image_has_packedfile(image));
+    if (empty_filepath) {
+      image->filepath[0] = 0;
+    }
+    const std::string original_filepath = image->filepath;
+    depsgraph_create(DAG_EVAL_VIEWPORT);
+
+    BKE_tempdir_init(nullptr);
+    const std::string directory = BKE_tempdir_session();
+    const std::string obj_path = directory + "packed_textures.obj";
+    OBJExportParams params;
+    STRNCPY(params.filepath, obj_path.c_str());
+    params.blen_filepath = bfile->main->filepath;
+    params.path_mode = path_mode;
+    export_frame(depsgraph, params, obj_path.c_str());
+
+    const std::string mtl = read_temp_file_in_string(directory + "packed_textures.mtl");
+    EXPECT_NE(mtl.find("map_Kd texture_checker.png\n"), std::string::npos);
+    const std::string image_path = directory + "texture_checker.png";
+    EXPECT_EQ(BKE_packedfile_compare_to_file(
+                  "", image_path.c_str(), image->packedfiles.first()->packedfile),
+              PF_CMP_EQUAL);
+    EXPECT_EQ(original_filepath, image->filepath);
+    EXPECT_TRUE(BKE_image_has_packedfile(image));
+    BKE_tempdir_session_purge();
+  }
+
   /**
    * Export the given blend file with the given parameters and
    * test to see if it matches a golden file (ignoring any difference in Blender version number).
@@ -517,6 +567,26 @@ TEST_F(OBJExportRegressionTest, cubes_vertex_colors)
                                "io_tests" SEP_STR "obj" SEP_STR "cubes_vertex_colors.obj",
                                "",
                                params);
+}
+
+TEST_F(OBJExportRegressionTest, packed_texture_auto)
+{
+  check_packed_texture(PATH_REFERENCE_AUTO, false);
+}
+
+TEST_F(OBJExportRegressionTest, packed_texture_copy)
+{
+  check_packed_texture(PATH_REFERENCE_COPY, false);
+}
+
+TEST_F(OBJExportRegressionTest, unnamed_packed_texture_auto)
+{
+  check_packed_texture(PATH_REFERENCE_AUTO, true);
+}
+
+TEST_F(OBJExportRegressionTest, unnamed_packed_texture_copy)
+{
+  check_packed_texture(PATH_REFERENCE_COPY, true);
 }
 
 TEST_F(OBJExportRegressionTest, material_shaders)

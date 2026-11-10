@@ -175,7 +175,8 @@ class MTLWriter : NonMovable, NonCopyable {
   void write_materials(const char *blen_filepath,
                        ePathReferenceMode path_mode,
                        const char *dest_dir,
-                       bool write_pbr);
+                       bool write_pbr,
+                       ReportList *reports = nullptr);
   StringRefNull mtl_file_path() const;
   /**
    * Add the materials of the given object to #MTLWriter, de-duplicating

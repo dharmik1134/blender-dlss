@@ -324,7 +324,8 @@ static void write_materials(MTLWriter *mtl_writer, const OBJExportParams &export
   mtl_writer->write_materials(export_params.blen_filepath,
                               export_params.path_mode,
                               dest_dir,
-                              export_params.export_pbr_extensions);
+                              export_params.export_pbr_extensions,
+                              export_params.reports);
 }
 
 void export_objects(const OBJExportParams &export_params,

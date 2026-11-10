@@ -14,6 +14,7 @@
 
 namespace blender {
 
+struct Image;
 struct Material;
 
 namespace io::obj {
@@ -36,7 +37,7 @@ extern const char *tex_map_type_to_socket_id[];
 struct MTLTexMap {
   bool is_valid() const
   {
-    return !image_path.empty();
+    return packed_image || !image_path.empty();
   }
 
   /* Target socket which this texture node connects to. */
@@ -44,6 +45,7 @@ struct MTLTexMap {
   float3 scale{1.0f};
   /* Only Flat and Sphere projections are supported. */
   int projection_type = SHD_PROJ_FLAT;
+  const Image *packed_image = nullptr;
   std::string image_path;
   std::string mtl_dir_path;
 };
