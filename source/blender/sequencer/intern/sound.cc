@@ -495,10 +495,10 @@ static uint64_t compressormodifier_get_params_hash(CompressorModifierData *cmd)
 
   XXH3_64bits_update(state, &cmd->threshold, sizeof(cmd->threshold));
   XXH3_64bits_update(state, &cmd->ratio, sizeof(cmd->ratio));
+  XXH3_64bits_update(state, &cmd->knee, sizeof(cmd->knee));
   XXH3_64bits_update(state, &cmd->attack, sizeof(cmd->attack));
   XXH3_64bits_update(state, &cmd->release, sizeof(cmd->release));
   XXH3_64bits_update(state, &cmd->makeup_gain, sizeof(cmd->makeup_gain));
-  XXH3_64bits_update(state, &cmd->knee, sizeof(cmd->knee));
 
   uint64_t hash = XXH3_64bits_digest(state);
   XXH3_freeState(state);
@@ -521,15 +521,21 @@ AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
   }
   CompressorModifierData *cmd = (CompressorModifierData *)smd;
 
+  const float threshold_ratio = std::pow(10.0f, cmd->threshold / 20.0f);
+  const float makeup_gain_ratio = std::pow(10.0f, cmd->makeup_gain / 20.0f);
+  const float knee_ratio = std::pow(10.0f, cmd->knee / 20.0f);
+  const float attack_seconds = cmd->attack / 1000.0f;
+  const float release_seconds = cmd->release / 1000.0f;
+
   AUD_Sound sidechain = AUD_Sound(new aud::PeakDetector(sound_in));
   AUD_Sound sound_out = AUD_Sound(new aud::Compressor(sound_in,
                                                       sidechain,
-                                                      cmd->threshold,
+                                                      threshold_ratio,
                                                       cmd->ratio,
-                                                      cmd->attack,
-                                                      cmd->release,
-                                                      cmd->makeup_gain,
-                                                      cmd->knee));
+                                                      attack_seconds,
+                                                      release_seconds,
+                                                      makeup_gain_ratio,
+                                                      knee_ratio));
   needs_update = true;
   smd->runtime->last_sound_in = sound_in;
   smd->runtime->last_sound_out = sound_out;

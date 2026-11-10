@@ -4869,52 +4869,54 @@ static void rna_def_compressor_modifier(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "threshold");
-  RNA_def_property_range(prop, 0.001, 1.0);
-  RNA_def_property_ui_range(prop, 0.001f, 1.0f, 0.01f, 3);
-  RNA_def_property_ui_text(prop, "Threshold", "Signal level above which compression starts");
+  RNA_def_property_range(prop, -60.0, 0.0);
+  RNA_def_property_ui_range(prop, -60.0f, 0.0f, 0.5f, 1);
+  RNA_def_property_ui_text(prop, "Threshold", "Signal level in dB above which compression starts");
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
   prop = RNA_def_property(srna, "ratio", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "ratio");
-  RNA_def_property_range(prop, 1.0, 20.0);
-  RNA_def_property_ui_range(prop, 1.0f, 20.0f, 0.1f, 1);
+  RNA_def_property_range(prop, 1.0, 30.0);
+  RNA_def_property_ui_range(prop, 1.0f, 30.0f, 0.1f, 1);
   RNA_def_property_ui_text(
-      prop, "Ratio", "Amount of compression applied to signal above the threshold");
-  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "attack", PROP_FLOAT, PROP_TIME_ABSOLUTE);
-  RNA_def_property_float_sdna(prop, nullptr, "attack");
-  RNA_def_property_range(prop, 0.0001, 2.0);
-  RNA_def_property_ui_range(prop, 0.0001f, 2.0f, 0.005f, 4);
-  RNA_def_property_ui_text(
-      prop, "Attack", "How quickly compression applies once threshold is exceeded");
-  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "release", PROP_FLOAT, PROP_TIME_ABSOLUTE);
-  RNA_def_property_float_sdna(prop, nullptr, "release");
-  RNA_def_property_range(prop, 0.001, 9.0);
-  RNA_def_property_ui_range(prop, 0.001f, 9.0f, 0.05f, 3);
-  RNA_def_property_ui_text(
-      prop, "Release", "How quickly compression stops after signal drops below threshold");
-  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
-  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-
-  prop = RNA_def_property(srna, "makeup_gain", PROP_FLOAT, PROP_NONE);
-  RNA_def_property_float_sdna(prop, nullptr, "makeup_gain");
-  RNA_def_property_range(prop, 1.0, 64.0);
-  RNA_def_property_ui_range(prop, 1.0f, 64.0f, 0.1f, 2);
-  RNA_def_property_ui_text(prop, "Makeup Gain", "Output gain to compensate for lost volume");
+      prop, "Ratio", "Ratio by which the signal is reduced once it exceeds the threshold");
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
   prop = RNA_def_property(srna, "knee", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "knee");
-  RNA_def_property_range(prop, 1.0, 8.0);
-  RNA_def_property_ui_range(prop, 1.0f, 8.0f, 0.1f, 2);
-  RNA_def_property_ui_text(prop, "Knee", "Smoothness of transition around the threshold");
+  RNA_def_property_range(prop, 0.0, 30.0);
+  RNA_def_property_ui_range(prop, 0.0f, 30.0f, 0.5f, 1);
+  RNA_def_property_ui_text(
+      prop, "Knee", "Transition width in dB around the threshold (0 dB for hard knee)");
+  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+
+  prop = RNA_def_property(srna, "attack", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "attack");
+  RNA_def_property_range(prop, 0.1, 400.0);
+  RNA_def_property_ui_range(prop, 0.1f, 400.0f, 1.0f, 0);
+  RNA_def_property_ui_text(
+      prop, "Attack", "Time in ms for compression to apply once threshold is exceeded");
+  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+
+  prop = RNA_def_property(srna, "release", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "release");
+  RNA_def_property_range(prop, 1.0, 4000.0);
+  RNA_def_property_ui_range(prop, 1.0f, 4000.0f, 10.0f, 0);
+  RNA_def_property_ui_text(
+      prop, "Release", "Time in ms for compression to stop after signal drops below threshold");
+  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+
+  prop = RNA_def_property(srna, "makeup_gain", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "makeup_gain");
+  RNA_def_property_range(prop, 0.0, 30.0);
+  RNA_def_property_ui_range(prop, 0.0f, 30.0f, 0.5f, 1);
+  RNA_def_property_ui_text(
+      prop, "Makeup Gain", "Gain in dB added to compensate for compressed volume");
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 }

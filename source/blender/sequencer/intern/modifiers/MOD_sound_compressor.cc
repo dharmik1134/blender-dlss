@@ -25,12 +25,12 @@ static void compressormodifier_init_data(StripModifierData *smd)
 {
   CompressorModifierData *cmd = reinterpret_cast<CompressorModifierData *>(smd);
 
-  cmd->threshold = 0.063f;
-  cmd->ratio = 4.0f;
-  cmd->attack = 0.02f;
-  cmd->release = 0.25f;
-  cmd->makeup_gain = 1.0f;
-  cmd->knee = 1.0f;
+  cmd->threshold = -16.0f;
+  cmd->ratio = 3.0f;
+  cmd->knee = 15.0f;
+  cmd->attack = 6.0f;
+  cmd->release = 440.0f;
+  cmd->makeup_gain = 0.0f;
 }
 
 static void compressormodifier_draw(const bContext * /*C*/, Panel *panel)
@@ -42,12 +42,12 @@ static void compressormodifier_draw(const bContext * /*C*/, Panel *panel)
 
   ui::Layout &col = layout.column(false);
 
-  col.prop(ptr, "threshold", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  col.prop(ptr, "ratio", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  col.prop(ptr, "attack", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  col.prop(ptr, "release", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  col.prop(ptr, "makeup_gain", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  col.prop(ptr, "knee", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(ptr, "threshold", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
+  col.prop(ptr, "ratio", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
+  col.prop(ptr, "knee", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
+  col.prop(ptr, "attack", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
+  col.prop(ptr, "release", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
+  col.prop(ptr, "makeup_gain", ui::ITEM_R_SLIDER, std::nullopt, ICON_NONE);
 }
 
 static void compressormodifier_register(ARegionType *region_type)
