@@ -92,5 +92,10 @@ class WebDavFileSystem : public FileSystem {
   Result<Vector<Entry>> list_directory(const Entry &entry,
                                        OperationContext *ctx = nullptr) const override;
   Result<Stats> get_stats(const Entry &entry) const override;
+  Result<std::unique_ptr<FileReader>> open_read(const Entry &entry,
+                                                OperationContext *ctx = nullptr) const override;
+  Result<bool> download_to_local(const Entry &entry,
+                                 StringRef local_path,
+                                 OperationContext *ctx = nullptr) const override;
 };
 }  // namespace blender::vfs

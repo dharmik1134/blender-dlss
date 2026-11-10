@@ -8,13 +8,21 @@
 
 #ifdef WITH_VFS_WEBDAV
 #  include <algorithm>
+#  include <atomic>
 #  include <chrono>
 #  include <condition_variable>
 #  include <cstdint>
+#  include <cstdio>
+#  include <functional>
 #  include <memory>
 #  include <mutex>
 #  include <string>
 #  include <utility>
+
+#  include "BKE_appdir.hh"
+
+#  include "BLI_fileops.hh"
+#  include "BLI_path_utils.hh"
 
 #  include "DNA_userdef_types.h"
 
@@ -308,6 +316,46 @@ Result<net::WebDAVResult> run_request(net::WebDAVClient &client,
 
 /** \} */
 
+namespace {
+
+/** Reader for a downloaded temporary copy; deletes the copy when destroyed. */
+class WebDavFileReader : public FileReader {
+  FILE *file_ = nullptr;
+  std::string path_;
+  int64_t size_ = -1;
+
+ public:
+  WebDavFileReader(FILE *file, std::string path, int64_t size)
+      : file_(file), path_(std::move(path)), size_(size)
+  {
+  }
+
+  ~WebDavFileReader() override
+  {
+    if (file_ != nullptr) {
+      fclose(file_);
+    }
+    if (!path_.empty()) {
+      BLI_delete(path_.c_str(), false, false);
+    }
+  }
+
+  int64_t read(MutableSpan<char> r_buffer) override
+  {
+    if (file_ == nullptr) {
+      return -1;
+    }
+    return int64_t(fread(r_buffer.data(), 1, size_t(r_buffer.size()), file_));
+  }
+
+  int64_t size() const override
+  {
+    return size_;
+  }
+};
+
+}  // namespace
+
 net::WebDAVClient &WebDavFileSystem::Impl::get_client() const
 {
   std::scoped_lock lock(mutex);
@@ -524,6 +572,120 @@ Result<Stats> WebDavFileSystem::get_stats(const Entry &entry) const
   CLOG_WARN(VFS_LOG, "WebDAV get stats is not available in this build");
   return Result<Stats>::from_error(ErrorCode::Unsupported,
                                    "WebDAV is not available in this build");
+#endif
+}
+
+Result<std::unique_ptr<FileReader>> WebDavFileSystem::open_read(const Entry &entry,
+                                                                OperationContext *ctx) const
+{
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<std::unique_ptr<FileReader>>::from_error(
+        ErrorCode::InvalidPath, "Entry belongs to a different file system");
+  }
+
+  /* Download to a temporary file: the API has no streaming reader for this backend. */
+  char temp_dir[FILE_MAX];
+  BLI_path_join(temp_dir, BKE_tempdir_session(), "vfs_open");
+  BLI_dir_create_recursive(temp_dir);
+
+  const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+  static std::atomic<uint64_t> temp_counter{0};
+  const std::string name = std::to_string(std::hash<std::string>{}(url)) + "-" +
+                           std::to_string(temp_counter.fetch_add(1)) + ".tmp";
+  char temp_path[FILE_MAX];
+  BLI_path_join(temp_path, temp_dir, name.c_str());
+  BLI_delete(temp_path, false, false);
+
+  Result<bool> download = this->download_to_local(entry, temp_path, ctx);
+  if (!download.success) {
+    return Result<std::unique_ptr<FileReader>>::from_error(download.code,
+                                                           download.error_message.c_str());
+  }
+
+  FILE *file = BLI_fopen(temp_path, "rb");
+  if (file == nullptr) {
+    BLI_delete(temp_path, false, false);
+    return Result<std::unique_ptr<FileReader>>::from_error(
+        ErrorCode::IOError, "Could not open the downloaded file");
+  }
+
+  const size_t file_size = BLI_file_size(temp_path);
+  const int64_t size = (file_size == size_t(-1)) ? -1 : int64_t(file_size);
+  CLOG_DEBUG(VFS_WEBDAV_LOG,
+             "Opened '%s' from temporary file '%s'",
+             redact_url(url).c_str(),
+             temp_path);
+  return Result<std::unique_ptr<FileReader>>::from_value(
+      std::make_unique<WebDavFileReader>(file, temp_path, size));
+#else
+  static_cast<void>(entry);
+  static_cast<void>(ctx);
+  CLOG_WARN(VFS_LOG, "WebDAV open_read is not available in this build");
+  return Result<std::unique_ptr<FileReader>>::from_error(
+      ErrorCode::Unsupported, "WebDAV is not available in this build");
+#endif
+}
+
+Result<bool> WebDavFileSystem::download_to_local(const Entry &entry,
+                                                 StringRef local_path,
+                                                 OperationContext *ctx) const
+{
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<bool>::from_error(ErrorCode::InvalidPath,
+                                    "Entry belongs to a different file system");
+  }
+  const std::string path(local_path);
+  if (path.empty()) {
+    return Result<bool>::from_error(ErrorCode::InvalidPath, "Local path is empty");
+  }
+
+  net::WebDAVClient &client = impl_->get_client();
+  const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+  CLOG_DEBUG(VFS_WEBDAV_LOG,
+             "Downloading '%s' to '%s'",
+             redact_url(url).c_str(),
+             path.c_str());
+
+  const auto delete_partial = [&path]() { BLI_delete(path.c_str(), false, false); };
+
+  Result<net::WebDAVResult> request = run_request(
+      client,
+      [&client, &url, &path](net::WebDAVCallbacks callbacks) {
+        return client.get(url, path, std::move(callbacks));
+      },
+      ctx);
+  if (!request.success) {
+    delete_partial();
+    return Result<bool>::from_error(request.code, request.error_message.c_str());
+  }
+
+  const long status_code = request.value->status_code;
+  if (status_code != 200 && status_code != 206) {
+    delete_partial();
+    std::string message;
+    ErrorCode code = error_from_result(net::Error::None, status_code, &message);
+    if (code == ErrorCode::None) {
+      code = ErrorCode::IOError;
+      message = "Unexpected response to GET";
+    }
+    CLOG_WARN(VFS_WEBDAV_LOG,
+              "Downloading '%s' failed (status=%ld): %s",
+              redact_url(url).c_str(),
+              status_code,
+              message.c_str());
+    return Result<bool>::from_error(code, message.c_str());
+  }
+
+  return Result<bool>::from_value(true);
+#else
+  static_cast<void>(entry);
+  static_cast<void>(local_path);
+  static_cast<void>(ctx);
+  CLOG_WARN(VFS_LOG, "WebDAV download is not available in this build");
+  return Result<bool>::from_error(ErrorCode::Unsupported,
+                                  "WebDAV is not available in this build");
 #endif
 }
 
