@@ -2291,7 +2291,8 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
               return src;
             }
             src_float->default_array_len = default_array_len;
-            src_float->default_array = MEM_new_array_zeroed<double>(size_t(default_array_len), __func__);
+            src_float->default_array = MEM_new_array_zeroed<double>(size_t(default_array_len),
+                                                                    __func__);
             for (int i = 0; i < default_array_len; i++) {
               src_float->default_array[i] = src_float->default_value;
             }
