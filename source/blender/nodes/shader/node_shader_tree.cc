@@ -45,6 +45,8 @@
 
 #include "NOD_shader.h"
 
+#include "GPU_material.hh"
+
 #include "node_common.h"
 #include "node_exec.hh"
 #include "node_shader_util.hh"
@@ -990,7 +992,7 @@ static bool is_material_lighting_node(bNode &node)
                static_cast<NodeShaderVectTransform *>(node.storage)->convert_to));
 }
 
-static void ntree_shader_setup_custom_lighting_zone(bNodeTree *ntree)
+static bool ntree_shader_setup_custom_lighting_zone(bNodeTree *ntree)
 {
   /* Safeguard to not emit a LIGHT_ITER_INTERNAL_INPUT without a LIGHT_ITER_INTERNAL_OUTPUT raising
    * an assert in the shader dead code optimization. */
@@ -1003,7 +1005,7 @@ static void ntree_shader_setup_custom_lighting_zone(bNodeTree *ntree)
   }
 
   if (!has_light_accumulation) {
-    return;
+    return false;
   }
 
   bNode *zone_input = bke::node_add_static_node(
@@ -1131,6 +1133,8 @@ static void ntree_shader_setup_custom_lighting_zone(bNodeTree *ntree)
   for (bNodeLink *link : links_to_remove) {
     bke::node_remove_link(ntree, *link);
   }
+
+  return true;
 }
 
 void ntreeGPUMaterialNodes(bNodeTree *localtree, GPUMaterial *mat)
@@ -1148,7 +1152,9 @@ void ntreeGPUMaterialNodes(bNodeTree *localtree, GPUMaterial *mat)
     if (output != nullptr) {
       ntree_shader_shader_to_rgba_branches(localtree);
       ntree_shader_weight_tree_invert(localtree, output);
-      ntree_shader_setup_custom_lighting_zone(localtree);
+      if (ntree_shader_setup_custom_lighting_zone(localtree)) {
+        GPU_material_flag_set(mat, GPU_MATFLAG_LIGHTING);
+      }
     }
   }
 
