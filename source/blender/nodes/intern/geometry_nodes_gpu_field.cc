@@ -427,6 +427,22 @@ static int max_inputs_num()
   return std::min(GEOMETRY_FIELD_INPUT_LEN, GPU_max_compute_shader_storage_blocks() - 1);
 }
 
+/**
+ * Check that the output and attribute input buffers of a field fit in storage buffers. The shader
+ * also indexes them with 32-bit unsigned integers in 4-byte units.
+ */
+static bool buffers_fit(const int domain_size,
+                        const CPPType &output_type,
+                        const Set<const fn::FieldInput *> &attribute_inputs)
+{
+  const int64_t max_size = std::min<int64_t>(GPU_max_storage_buffer_size(), int64_t(4) << 32);
+  int64_t type_size = output_type.size;
+  for (const fn::FieldInput *input : attribute_inputs) {
+    type_size = std::max<int64_t>(type_size, input->cpp_type().size);
+  }
+  return int64_t(domain_size) * type_size <= max_size;
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -939,6 +955,10 @@ static Mutex dispatch_mutex;
 static std::shared_ptr<gpu::VertBuf> upload_values(const GSpan values,
                                                    const GPUTypeInfo &type_info)
 {
+  /* The subrange update uses 32-bit byte offsets and lengths. */
+  if (values.size_in_bytes() > UINT_MAX) {
+    return nullptr;
+  }
   const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
   gpu::VertBufPtr buffer(GPU_vertbuf_create_on_device(format, values.size()));
   if (!GPU_vertbuf_use(buffer.get()) ||
@@ -1116,7 +1136,7 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
 
   const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
   gpu::VertBufPtr output(GPU_vertbuf_create_on_device(format, domain_size));
-  if (GPU_backend_get_type() == GPU_BACKEND_VULKAN && !GPU_vertbuf_use(output.get())) {
+  if (!GPU_vertbuf_use(output.get())) {
     CLOG_DEBUG(&LOG, "Output allocation failed, evaluating on the CPU");
     return std::nullopt;
   }
@@ -1254,6 +1274,10 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     }
     if (!fields[i].depends_on_input()) {
       /* Constants are stored as single values on the CPU. */
+      continue;
+    }
+    if (!buffers_fit(domain_size, fields[i].cpp_type(), attribute_inputs)) {
+      CLOG_DEBUG(&LOG, "Buffers are too large for the GPU, evaluating on the CPU");
       continue;
     }
     field_indices.append(i);
