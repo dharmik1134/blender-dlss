@@ -1156,8 +1156,11 @@ static void text_edit_draw_cursor(const bContext *C, const Strip *strip)
   const seq::TextVarsRuntime *runtime = data->runtime;
   const Scene *scene = CTX_data_sequencer_scene(C);
 
-  const float2 view_offs{-scene->r.xsch / 2.0f, -scene->r.ysch / 2.0f};
-  float3x3 transform_mat = seq::image_transform_matrix_get(scene, strip);
+  const float3 view_offs{-scene->r.xsch / 2.0f, -scene->r.ysch / 2.0f, 0.0f};
+  float4x4 transform_mat = float4x4(seq::image_transform_matrix_get(scene, strip));
+  std::swap(transform_mat[2][0], transform_mat[3][0]);
+  std::swap(transform_mat[2][1], transform_mat[3][1]);
+
   const int2 cursor_position = strip_text_cursor_offset_to_position(runtime, data->cursor_offset);
   const float cursor_width = 10;
   float2 cursor_coords = runtime->lines[cursor_position.y].characters[cursor_position.x].position;
@@ -1171,23 +1174,23 @@ static void text_edit_draw_cursor(const bContext *C, const Strip *strip)
 
   cursor_coords = coords_region_view_align(ui::view2d_fromcontext(C), cursor_coords);
 
-  float4x2 cursor_quad = {
-      {cursor_coords.x, cursor_coords.y},
-      {cursor_coords.x, cursor_coords.y + runtime->line_height},
-      {cursor_coords.x + cursor_width, cursor_coords.y + runtime->line_height},
-      {cursor_coords.x + cursor_width, cursor_coords.y},
-  };
-  const float2 descender_offs{0.0f, float(runtime->font_descender)};
+  const float3 descender_offs{0.0f, float(runtime->font_descender), 0.0f};
   ARegion *region = CTX_wm_region(C);
 
-  for (int i : IndexRange(0, 4)) {
-    cursor_quad[i] += descender_offs + view_offs;
-    cursor_quad[i] = math::transform_point(transform_mat, cursor_quad[i]);
-    ui::view2d_view_to_region_fl(
-        &region->v2d, cursor_quad[i].x, cursor_quad[i].y, &cursor_quad[i].x, &cursor_quad[i].y);
-  }
-  ui::theme::get_color_4fv(TH_SEQ_TEXT_CURSOR, region->runtime->text_cursor_overlay->color);
-  region->runtime->text_cursor_overlay->rect = cursor_quad;
+  bke::TextCursorOverlay &cursor_overlay = *region->runtime->text_cursor_overlay;
+
+  ui::theme::get_color_4fv(TH_SEQ_TEXT_CURSOR, cursor_overlay.color);
+
+  cursor_overlay.rect = rctf{cursor_coords.x,
+                             cursor_coords.x + cursor_width,
+                             cursor_coords.y,
+                             cursor_coords.y + runtime->line_height};
+
+  View2D &v2d = region->v2d;
+  cursor_overlay.projection_matrix =
+      math::projection::orthographic(
+          v2d.cur.xmin, v2d.cur.xmax, v2d.cur.ymin, v2d.cur.ymax, -1.0f, 1.0f) *
+      transform_mat * math::from_location<float4x4>(descender_offs + view_offs);
 }
 
 static void text_edit_draw(const bContext *C)

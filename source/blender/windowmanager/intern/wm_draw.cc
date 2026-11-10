@@ -440,7 +440,7 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
     }
   }
 
-  if (std::holds_alternative<std::monostate>(region.runtime->text_cursor_overlay->rect)) {
+  if (!region.runtime->text_cursor_overlay->rect.has_value()) {
     return;
   }
   if (is_focus && !WM_window_text_cursor_is_visible(window)) {
@@ -470,22 +470,9 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
   immUniformColor4fv(color);
 
   /* Draw cursor. */
-  if (const rctf *rect = std::get_if<rctf>(&region.runtime->text_cursor_overlay->rect)) {
-    immRectf(pos, rect->xmin, rect->ymin, rect->xmax, rect->ymax);
-  }
-  else {
-    const float4x2 &quad = std::get<float4x2>(region.runtime->text_cursor_overlay->rect);
-    immBegin(GPU_PRIM_TRIS, 6);
-    for (int i : {0, 1, 2, 2, 3, 0}) {
-      immVertex2f(pos, quad[i][0], quad[i][1]);
-    }
-    immEnd();
-    immBegin(GPU_PRIM_LINES, 4);
-    for (int i : IndexRange(4)) {
-      immVertex2f(pos, quad[i][0], quad[i][1]);
-    }
-    immEnd();
-  }
+  const rctf &rect = *region.runtime->text_cursor_overlay->rect;
+  immRectf(pos, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
+
   immUnbindProgram();
   wmWindowViewport(window);
   GPU_blend(GPU_BLEND_NONE);
