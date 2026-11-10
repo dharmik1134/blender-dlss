@@ -364,7 +364,7 @@ TEST_F(SocketValueVariantTest, ShaderDeduplicationUsesCanonicalSources)
   MEM_delete(destination);
 }
 
-TEST_F(SocketValueVariantTest, AuditedShaderNodeTypesOptedIn)
+TEST_F(SocketValueVariantTest, ShaderNodeTypesOptedIn)
 {
   for (const UString idname : {"ShaderNodeVectorMath"_ustr,      "ShaderNodeMixRGB"_ustr,
                                "ShaderNodeClamp"_ustr,           "ShaderNodeCombineXYZ"_ustr,

@@ -6,10 +6,11 @@
  * \ingroup nodes
  */
 
-#include "CLG_log.h"
 #include <fmt/format.h>
 #include <utility>
 #include <variant>
+
+#include "CLG_log.h"
 
 #include "BKE_compute_context_cache.hh"
 #include "BKE_lib_id.hh"
@@ -2551,7 +2552,7 @@ class ShaderNodesInliner {
 
   uint64_t node_deduplication_hash(Map<bNode *, bNode *> &replacement, const bNode &node)
   {
-    uint64_t hash = get_default_hash(node.typeinfo->deduplicate_hash,
+    uint64_t hash = get_default_hash(node.typeinfo,
                                      node.typeinfo->deduplicate_hash(node),
                                      node.input_sockets().size(),
                                      node.output_sockets().size());
