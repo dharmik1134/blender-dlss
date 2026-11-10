@@ -616,7 +616,6 @@ static void tree_view_buttons(Layout &layout, Layout &context_layout, DynamicOve
 
 static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
 {
-  Layout &box = layout.box();
   PointerRNA *rule_ptr = const_cast<PointerRNA *>(
       layout.context_ptr_get("dynamic_override_rule", RNA_DynamicOverrideRule));
   PointerRNA *rule_prop_ptr = const_cast<PointerRNA *>(
@@ -635,6 +634,7 @@ static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
       return;
     }
 
+    Layout &box = layout.box();
     Layout &rule_row = box.row(true);
     rule_row.prop(rule_ptr, "name", {}, {}, ICON_NONE);
 
@@ -656,7 +656,6 @@ static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
 
       box.separator(1.0f, LayoutSeparatorType::Line);
       Layout &prop_name_row = box.row(true);
-      Layout &prop_original_row = box.split(0.2f, true);
       Layout &prop_override_row = box.split(0.2f, true);
 
       DynamicOverrideRuleIDData &iddata_rule = reinterpret_cast<DynamicOverrideRuleIDData &>(rule);
@@ -678,10 +677,6 @@ static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
       prop_override_row.label("Override:", ICON_NONE);
       prop_override_row.prop(
           &override_values_ptr, rule_property_rna_identifier(property), {}, {}, ICON_NONE);
-      prop_original_row.use_property_decorate_set(true);
-      prop_original_row.label("Original:", ICON_NONE);
-      prop_original_row.prop(
-          &original_values_ptr, rule_property_rna_identifier(property), {}, {}, ICON_NONE);
     }
   }
 }
