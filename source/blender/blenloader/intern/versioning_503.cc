@@ -34,6 +34,7 @@
 #include "BKE_attribute.hh"
 #include "BKE_camera.h"
 #include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_compositor.hh"
 #include "BKE_idprop.hh"
 #include "BKE_main.hh"
@@ -458,11 +459,10 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 9)) {
     for (Brush &brush : bmain->brushes) {
-      if (brush.curve_hardness == nullptr) {
-        brush.curve_hardness = brush.paint_flags & BRUSH_PAINT_UNUSED_2 ?
-                                   BKE_paint_default_curve_inverted() :
-                                   BKE_paint_default_curve();
-      }
+      BKE_curvemapping_free(brush.curve_hardness);
+      brush.curve_hardness = brush.paint_flags & BRUSH_PAINT_UNUSED_2 ?
+                                 BKE_paint_default_curve_inverted() :
+                                 BKE_paint_default_curve();
       if (brush.curve_auto_smooth == nullptr) {
         brush.curve_auto_smooth = BKE_paint_default_curve_inverted();
       }
