@@ -7978,7 +7978,11 @@ static void rna_def_fileselect_params(BlenderRNA *brna)
    * should be the only effective difference between the two. */
   prop = RNA_def_property(srna, "directory", PROP_STRING, PROP_BYTESTRING);
   RNA_def_property_string_sdna(prop, nullptr, "dir");
-  RNA_def_property_ui_text(prop, "Directory", "Directory displayed in the file browser");
+  RNA_def_property_ui_text(prop,
+                           "Directory",
+                           "Directory displayed in the file browser. Native file-system paths are "
+                           "used for local directories; remote directories are represented as "
+                           "URLs");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_FILE_PARAMS, nullptr);
 
   prop = RNA_def_property(srna, "filename", PROP_STRING, PROP_FILENAME);
@@ -8260,7 +8264,9 @@ static void rna_def_filemenu_entry(BlenderRNA *brna)
                                 "rna_FileBrowser_FSMenuEntry_path_get",
                                 "rna_FileBrowser_FSMenuEntry_path_length",
                                 "rna_FileBrowser_FSMenuEntry_path_set");
-  RNA_def_property_ui_text(prop, "Path", "");
+  RNA_def_property_ui_text(prop,
+                           "Path",
+                           "Local file-system path, or URL for a remote location");
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
 
   /* Use #PROP_FILENAME sub-type so the UI can manipulate non-UTF8 names. */

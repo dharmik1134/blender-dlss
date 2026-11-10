@@ -8,6 +8,9 @@
 
 #include "AS_asset_library.hh"
 
+#include <algorithm>
+#include <functional>
+
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
@@ -245,7 +248,8 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
                                      const bool do_lib,
                                      const char *main_filepath,
                                      const bool skip_currpar,
-                                     const bool *stop)
+                                     const bool *stop,
+                                     const std::function<void(float)> &progress)
 {
   int entries_num = 0;
   const std::string root(dir_entry.path());
@@ -272,6 +276,7 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
 
   vfs::OperationContext ctx;
   ctx.cancel_flag = stop;
+  ctx.progress = progress;
 
   const vfs::FileSystem &file_system = vfs::FileSystem::get(dir_entry.type());
   if (!file_system.is_available()) {
@@ -812,14 +817,20 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
     if (!is_lib && (subdir.type() != vfs::Type::LOCAL ||
                     BLI_is_dir(std::string(subdir.path()).c_str())))
     {
-      entries_num = filelist_readjob_list_dir(job_params,
-                                              subdir,
-                                              &entries,
-                                              filter_glob,
-                                              do_lib,
-                                              job_params->main_filepath,
-                                              skip_currpar,
-                                              stop);
+      entries_num = filelist_readjob_list_dir(
+          job_params,
+          subdir,
+          &entries,
+          filter_glob,
+          do_lib,
+          job_params->main_filepath,
+          skip_currpar,
+          stop,
+          /* Map the listing progress of this directory onto the overall recursion progress. */
+          [progress, dirs_done_count, dirs_todo_count](float fraction) {
+            *progress = (float(dirs_done_count) + std::clamp(fraction, 0.0f, 1.0f)) /
+                        float(dirs_todo_count);
+          });
     }
 
     for (FileListInternEntry &entry : entries) {

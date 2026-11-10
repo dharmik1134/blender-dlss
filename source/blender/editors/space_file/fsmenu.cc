@@ -29,6 +29,8 @@
 
 #include "UI_resources.hh"
 
+#include "file_intern.hh"
+
 #include "fsmenu.hh" /* include ourselves */
 
 namespace blender {
@@ -246,8 +248,9 @@ void fsmenu_insert_entry(FSMenu *fsmenu,
   if (path_len == 0) {
     return;
   }
+  /* URLs are absolute, so the relative-path check below is safe for them too. */
   BLI_assert(!BLI_path_is_rel(path));
-  const bool is_url = STRPREFIX(path, "http://") || STRPREFIX(path, "https://");
+  const bool is_url = file_path_is_url(path);
   const char *const sep_str = is_url ? "/" : SEP_STR;
   const bool has_trailing_slash = BLI_path_slash_is_native_compat(path[path_len - 1]);
   FSMenuEntry *fsm_prev;

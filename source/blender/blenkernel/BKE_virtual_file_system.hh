@@ -334,6 +334,12 @@ class Entry {
  * A file system is a way how files and directories are being accessed.
  *
  * Any FileIO operation in Blender would eventually need to use this component.
+ *
+ * File system instances are global, but their methods may be called from worker threads (for
+ * example the File Browser read job). Implementations must therefore be thread-safe and must not
+ * keep per-call state in members without synchronization. `Entry` is value-like and safe to copy
+ * between threads; its stats cache is per-instance, so the UI and a job should each own their
+ * copies.
  */
 class FileSystem {
  public:
