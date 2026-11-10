@@ -614,7 +614,7 @@ static void tree_view_buttons(Layout &layout, Layout &context_layout, DynamicOve
   layout.label("", ICON_TRIA_DOWN);
 }
 
-static void rule_buttons(Layout &layout, DynamicOverride &dynoverride)
+static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
 {
   Layout &box = layout.box();
   PointerRNA *rule_ptr = const_cast<PointerRNA *>(

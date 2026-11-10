@@ -252,7 +252,7 @@ static PointerRNA rna_DynamicOverride_rule_property_add(ID *self_id,
       *self_ptr.data_as<DynamicOverrideRule>(),
       rna_path);
 
-  // WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
   return RNA_pointer_create_with_parent(self_ptr, RNA_DynamicOverrideRuleProperty, result);
 }
 
@@ -277,7 +277,7 @@ static void rna_DynamicOverride_rule_property_remove(ID *self_id,
   bke::dynoverride::rule_property_remove(
       *bmain, *id_cast<DynamicOverride *>(self_id), *dynamic_override_rule, property);
 
-  // WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
 }
 
 static StructRNA *rna_DynamicOverrideRule_override_values__refine(PointerRNA *ptr)
@@ -403,7 +403,7 @@ static PointerRNA rna_DynamicOverride_rule_iddata_ensure(PointerRNA self_ptr,
   DynamicOverrideRuleIDData &result = bke::dynoverride::rule_iddata_ensure_for_id(
       *bmain, *self_ptr.data_as<DynamicOverride>(), *target_id);
 
-  // WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
   return RNA_pointer_create_with_parent(self_ptr, RNA_DynamicOverrideRuleIDData, &result.base);
 }
 
@@ -421,7 +421,7 @@ static void rna_DynamicOverride_rule_remove(DynamicOverride *dynamic_override,
 
   bke::dynoverride::rule_remove(*bmain, *dynamic_override, rule);
 
-  // WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
 }
 
 }  // namespace blender
@@ -661,7 +661,7 @@ static void rna_def_dynamic_override_rule_iddata(BlenderRNA *brna)
                             "DynamicOverrideRuleProperty",
                             "Properties",
                             "List of RNA-based dynamic override rule properties");
-  // RNA_def_property_update(prop, NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  RNA_def_property_update(prop, NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
   rna_def_dynamic_override_rule_properties(brna, prop);
 
   rna_def_dynamic_override_rule_iddata_value_storage(brna);
@@ -751,7 +751,7 @@ static void rna_def_dynamic_override(BlenderRNA *brna)
 
   prop = RNA_def_collection(
       srna, "rules", "DynamicOverrideRule", "Rules", "List of dynamic override rules");
-  RNA_def_property_update(prop, NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  RNA_def_property_update(prop, NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
   rna_def_dynamic_override_rules(brna, prop);
 }
 

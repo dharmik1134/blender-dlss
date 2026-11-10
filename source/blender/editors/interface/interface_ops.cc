@@ -1056,7 +1056,7 @@ static wmOperatorStatus dynamic_override_add_button_exec(bContext *C, wmOperator
   DEG_relations_tag_update(bmain);
 
   /* Outliner e.g. has to be aware of this change. */
-  // WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
 
   return operator_button_property_finish(C, &ptr, prop);
 }
@@ -1143,6 +1143,7 @@ static wmOperatorStatus dynamic_override_remove_button_exec(bContext *C, wmOpera
   }
 
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
 
   return operator_button_property_finish(C, &ptr, prop);
 }

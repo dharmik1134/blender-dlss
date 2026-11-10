@@ -56,6 +56,7 @@ static wmOperatorStatus dynoverride_remove_rule_exec(bContext *C, wmOperator *op
   bke::dynoverride::rule_remove(*bmain, *dynoverride, rule);
 
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
 
   return OPERATOR_FINISHED;
 }
@@ -129,6 +130,7 @@ static wmOperatorStatus dynoverride_remove_rule_property_exec(bContext *C, wmOpe
   }
 
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
   DEG_relations_tag_update(bmain);
 
   return OPERATOR_FINISHED;
