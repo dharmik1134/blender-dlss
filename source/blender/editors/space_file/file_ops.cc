@@ -2415,6 +2415,39 @@ static bool file_execute(bContext *C, SpaceFile *sfile)
 
     file_sfile_to_operator_ex(C, bmain, op, sfile, filepath);
 
+    if (file_path_is_url(filepath)) {
+      /* The file read code only understands local paths, use a cached download. */
+      char local_path[FILE_MAX_LIBEXTRA];
+      std::string error_message;
+      if (!file_path_download_to_cache(filepath, local_path, &error_message)) {
+        BKE_reportf(op->reports,
+                    RPT_ERROR,
+                    "Could not open remote file: %s",
+                    error_message.c_str());
+        return false;
+      }
+      if (strlen(local_path) >= sizeof(filepath)) {
+        BKE_report(op->reports, RPT_ERROR, "Could not open remote file: path is too long");
+        return false;
+      }
+
+      char local_dir[FILE_MAX];
+      char local_file[FILE_MAX];
+      BLI_path_split_dir_file(local_path, local_dir, local_file);
+      BLI_strncpy(filepath, local_path, sizeof(filepath));
+
+      PropertyRNA *prop;
+      if ((prop = RNA_struct_find_property(op->ptr, "filepath"))) {
+        RNA_property_string_set(op->ptr, prop, filepath);
+      }
+      if ((prop = RNA_struct_find_property(op->ptr, "directory"))) {
+        RNA_property_string_set(op->ptr, prop, local_dir);
+      }
+      if ((prop = RNA_struct_find_property(op->ptr, "filename"))) {
+        RNA_property_string_set(op->ptr, prop, local_file);
+      }
+    }
+
     if (BLI_exists(params->dir)) {
       fsmenu_insert_entry(fsmenu,
                           FS_CATEGORY_RECENT,

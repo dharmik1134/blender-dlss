@@ -629,12 +629,21 @@ static void filelist_cache_preview_runf(TaskPool *__restrict pool, void *taskdat
     source = THB_SOURCE_OBJECT_IO;
   }
 
-  IMB_thumb_path_lock(preview->filepath);
-  /* Always generate biggest preview size for now, it's simpler and avoids having to re-generate
-   * in case user switch to a bigger preview size. */
-  ImBuf *imbuf = IMB_thumb_manage(
-      preview->filepath, THB_LARGE, source, &cache->previews_cancel_token);
-  IMB_thumb_path_unlock(preview->filepath);
+  /* Remote files are downloaded into a session cache first; local paths pass through. */
+  char local_path[FILE_MAX_LIBEXTRA];
+  std::string error_message;
+  ImBuf *imbuf = nullptr;
+  if (file_path_download_to_cache(preview->filepath,
+                                  local_path,
+                                  &error_message,
+                                  &cache->previews_cancel_token.atomic_flag()))
+  {
+    IMB_thumb_path_lock(local_path);
+    /* Always generate biggest preview size for now, it's simpler and avoids having to re-generate
+     * in case user switch to a bigger preview size. */
+    imbuf = IMB_thumb_manage(local_path, THB_LARGE, source, &cache->previews_cancel_token);
+    IMB_thumb_path_unlock(local_path);
+  }
 
   if (imbuf) {
     preview->icon_id = BKE_icon_imbuf_create(imbuf);
@@ -794,13 +803,6 @@ static bool filelist_cache_previews_push(FileList *filelist, FileDirEntry *entry
   BLI_assert(cache->flags & FLC_PREVIEWS_ACTIVE);
 
   if (entry->preview_icon_id) {
-    return false;
-  }
-
-  /* Preview generation uses local file paths. Virtual file systems are read-only for now and
-   * don't support thumbnails. */
-  const vfs::Entry *root_entry = filelist_dir_entry(filelist);
-  if (root_entry != nullptr && root_entry->type() != vfs::Type::LOCAL) {
     return false;
   }
 

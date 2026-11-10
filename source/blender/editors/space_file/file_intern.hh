@@ -11,6 +11,9 @@
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
+#include <atomic>
+#include <string>
+
 #include "DNA_space_types.h"
 
 #include "BKE_report.hh"
@@ -267,6 +270,18 @@ bool file_path_is_url(StringRef path);
  * the VFS so that URLs stay valid. Returns false when the result does not fit in \a dst.
  */
 bool file_path_join_dir(char *dst, size_t dst_size, const char *dir, const char *name);
+
+/**
+ * Make \a path available as a local file.
+ *
+ * Local paths are copied unchanged. Virtual paths are downloaded into a URL-keyed session
+ * cache (or a previously downloaded copy is reused). The result is written to
+ * \a r_local_path. Returns false and fills \a r_error_message on failure.
+ */
+bool file_path_download_to_cache(const char *path,
+                                 char r_local_path[FILE_MAX_LIBEXTRA],
+                                 std::string *r_error_message,
+                                 const std::atomic<bool> *cancel = nullptr);
 
 /**
  * If \a path leads to a .blend, remove the trailing slash (if needed).

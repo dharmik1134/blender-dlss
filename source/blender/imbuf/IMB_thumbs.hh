@@ -66,6 +66,12 @@ struct ThumbCancellationToken {
   {
     return is_cancelled_.load(std::memory_order_acquire);
   }
+
+  /** Read-only access for APIs that take an atomic cancellation flag. */
+  const std::atomic<bool> &atomic_flag() const
+  {
+    return is_cancelled_;
+  }
 };
 
 /**
