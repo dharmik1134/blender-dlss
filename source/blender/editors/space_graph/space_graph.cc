@@ -35,6 +35,7 @@
 #include "ED_anim_filter.hh"
 #include "ED_markers.hh"
 #include "ED_screen.hh"
+#include "ED_space_action.hh"
 #include "ED_space_api.hh"
 #include "ED_space_graph.hh"
 #include "ED_time_scrub_ui.hh"
@@ -164,6 +165,13 @@ static void graph_init(wmWindowManager *wm, ScrArea *area)
     wmWindow *win = WM_window_find_by_area(wm, area);
     sipo->ads = MEM_new<bDopeSheet>("GraphEdit DopeSheet");
     sipo->ads->source = win ? id_cast<ID *>(WM_window_get_active_scene(win)) : nullptr;
+  }
+
+  if (sipo->next && sipo->next->spacetype == SPACE_ACTION) {
+    const SpaceAction *dope_sheet = reinterpret_cast<SpaceAction *>(sipo->next);
+    ed::animfilter::sync_dopesheet(dope_sheet->ads, *sipo->ads);
+    ed::animfilter::sync_runtime(dope_sheet->runtime->animfilter_runtime,
+                                 sipo->runtime->animfilter_runtime);
   }
 
   /* force immediate init of any invalid F-Curve colors */
@@ -446,6 +454,19 @@ static void graph_draw_pre(const bContext * /* C */, ScrArea *area)
 {
   SpaceGraph *space_graph = area->spacedata.first_as<SpaceGraph>();
   space_graph->runtime->animfilter_runtime.channel_arena.reset();
+}
+
+static void graph_on_show(ScrArea *area)
+{
+  SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
+
+  if (sipo->next && sipo->next->spacetype == SPACE_ACTION) {
+    const SpaceAction *dope_sheet = reinterpret_cast<SpaceAction *>(sipo->next);
+    ed::animfilter::sync_dopesheet(dope_sheet->ads, *sipo->ads);
+    ed::animfilter::sync_runtime(dope_sheet->runtime->animfilter_runtime,
+                                 sipo->runtime->animfilter_runtime);
+    ed::animfilter::sync_region_sizes(dope_sheet->regionbase, area->regionbase);
+  }
 }
 
 static void graph_channel_region_draw(const bContext *C, ARegion *region)
@@ -1082,6 +1103,7 @@ void ED_spacetype_ipo()
   st->listener = graph_listener;
   st->refresh = graph_refresh;
   st->draw_pre = graph_draw_pre;
+  st->on_show = graph_on_show;
   st->id_remap = graph_id_remap;
   st->foreach_id = graph_foreach_id;
   st->space_subtype_item_extend = graph_space_subtype_item_extend;

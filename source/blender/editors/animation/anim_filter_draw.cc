@@ -466,6 +466,7 @@ void ChannelItem::build_row(ui::Layout &layout)
         }
         break;
       }
+      case DataChannelType::DRIVER:
       case DataChannelType::GREASE_PENCIL:
         break;
       case DataChannelType::SHAPE_KEY:
@@ -517,7 +518,7 @@ void ChannelItem::build_row(ui::Layout &layout)
         }
         break;
       }
-
+      case DataChannelType::DRIVER:
       case DataChannelType::GREASE_PENCIL:
         break;
 

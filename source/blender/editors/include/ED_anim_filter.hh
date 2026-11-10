@@ -366,6 +366,8 @@ class ChannelTagSet {
   const ChannelTagSet &const_this() const;
 };
 
+const ID *find_animated_id_from_tags(const ChannelTagSet &tags);
+
 /**
  * Identifier for an AnimationChannel.
  *
@@ -744,6 +746,9 @@ enum class DataChannelType {
   FCURVE,
   GREASE_PENCIL,
   SHAPE_KEY,
+  /* Drivers are kept separate from FCurves because the relationship should really be that a
+   * driver *has an* FCurve instead of *is an* FCurve. */
+  DRIVER,
 };
 
 /* Stream operators for debug printing to std::cout. */
@@ -842,7 +847,6 @@ class FCurveChannel : public DataChannel {
   /**
    * Looks for an ID in the channel tags. Returns the first one found.
    */
-  const ID *find_animated_id_from_tags() const;
 
   void set_time_mapping(const TimeMapping &time_mapping)
   {
@@ -853,6 +857,21 @@ class FCurveChannel : public DataChannel {
   {
     return this->mapping_;
   }
+
+ protected:
+  void gather_channel_data() override;
+  void gather_channel_settings() override;
+};
+
+class DriverChannel : public DataChannel {
+ public:
+  DriverChannel(const PointerRNA &driver_fcurve_ptr, const ParsedSourcePath source_rna_path);
+
+  StringRefNull label() const override;
+
+  void set_setting(ChannelSettingKey setting, bool value) override;
+  void change_datapoint_selection(SelectionMode mode,
+                                  Bounds<float> range = {-INFINITY, INFINITY}) override;
 
  protected:
   void gather_channel_data() override;
@@ -1272,6 +1291,17 @@ class ChannelArenaHandle {
  * transparently handles those.
  */
 ChannelArenaHandle get_summary_tree_for_context(const bContext &C);
+
+/**
+ * Syncs flags responsible for channel display from one dopesheet to the other.
+ * Used when switching between the Dope Sheet and Graph Editor in the same area. Channel display is
+ * expected to stay the same.
+ */
+void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to);
+
+void sync_runtime(const AnimfilterSpaceRuntime &from, AnimfilterSpaceRuntime &to);
+
+void sync_region_sizes(const ListBaseT<ARegion> &from, ListBaseT<ARegion> &to);
 
 }  // namespace ed::animfilter
 }  // namespace blender
