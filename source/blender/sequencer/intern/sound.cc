@@ -35,10 +35,12 @@
 #include "strip_time.hh"
 
 #ifdef WITH_AUDASPACE
+#  include <fx/Compressor.h>
 #  include <fx/Echo.h>
 #  ifdef WITH_CONVOLUTION
 #    include <fx/Equalizer.h>
 #  endif
+#  include <fx/PeakDetector.h>
 #  include <fx/TimeStretchPitchScale.h>
 #  include <util/Buffer.h>
 #endif
@@ -51,6 +53,7 @@ const SoundModifierWorkerInfo workersSoundModifiers[] = {
     {eSeqModifierType_SoundEqualizer, sound_equalizermodifier_recreator},
     {eSeqModifierType_Pitch, pitchmodifier_recreator},
     {eSeqModifierType_Echo, echomodifier_recreator},
+    {eSeqModifierType_Compressor, compressormodifier_recreator},
     {0, nullptr}};
 
 #ifdef WITH_CONVOLUTION
@@ -473,6 +476,60 @@ AUD_Sound echomodifier_recreator(Strip * /*strip*/,
 
   AUD_Sound sound_out = AUD_Sound(
       new aud::Echo(sound_in, emd->delay, emd->feedback, emd->mix, true));
+  needs_update = true;
+  smd->runtime->last_sound_in = sound_in;
+  smd->runtime->last_sound_out = sound_out;
+  smd->runtime->params_hash = curr_params_hash;
+  return sound_out;
+#else
+  UNUSED_VARS(smd, sound_in, needs_update);
+  return nullptr;
+#endif
+}
+
+#ifdef WITH_AUDASPACE
+static uint64_t compressormodifier_get_params_hash(CompressorModifierData *cmd)
+{
+  XXH3_state_t *state = XXH3_createState();
+  XXH3_64bits_reset(state);
+
+  XXH3_64bits_update(state, &cmd->threshold, sizeof(cmd->threshold));
+  XXH3_64bits_update(state, &cmd->ratio, sizeof(cmd->ratio));
+  XXH3_64bits_update(state, &cmd->attack, sizeof(cmd->attack));
+  XXH3_64bits_update(state, &cmd->release, sizeof(cmd->release));
+  XXH3_64bits_update(state, &cmd->makeup_gain, sizeof(cmd->makeup_gain));
+  XXH3_64bits_update(state, &cmd->knee, sizeof(cmd->knee));
+
+  uint64_t hash = XXH3_64bits_digest(state);
+  XXH3_freeState(state);
+  return hash;
+}
+#endif
+
+AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
+                                       StripModifierData *smd,
+                                       AUD_Sound sound_in,
+                                       bool &needs_update)
+{
+#if defined(WITH_AUDASPACE)
+  const uint64_t curr_params_hash = compressormodifier_get_params_hash(
+      (CompressorModifierData *)smd);
+  if (!needs_update && smd->runtime->last_sound_in == sound_in &&
+      curr_params_hash == smd->runtime->params_hash)
+  {
+    return smd->runtime->last_sound_out;
+  }
+  CompressorModifierData *cmd = (CompressorModifierData *)smd;
+
+  AUD_Sound sidechain = AUD_Sound(new aud::PeakDetector(sound_in));
+  AUD_Sound sound_out = AUD_Sound(new aud::Compressor(sound_in,
+                                                      sidechain,
+                                                      cmd->threshold,
+                                                      cmd->ratio,
+                                                      cmd->attack,
+                                                      cmd->release,
+                                                      cmd->makeup_gain,
+                                                      cmd->knee));
   needs_update = true;
   smd->runtime->last_sound_in = sound_in;
   smd->runtime->last_sound_out = sound_out;

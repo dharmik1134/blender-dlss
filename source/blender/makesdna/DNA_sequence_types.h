@@ -909,6 +909,7 @@ enum eStripModifierType : uint32_t {
   eSeqModifierType_Compositor = 9,
   eSeqModifierType_Pitch = 10,
   eSeqModifierType_Echo = 11,
+  eSeqModifierType_Compressor = 12,
   /* Keep last. */
   NUM_STRIP_MODIFIER_TYPES,
 };
@@ -1056,6 +1057,16 @@ struct EchoModifierData {
   float feedback = 0;
   float mix = 0;
   char _pad[4] = {};
+};
+
+struct CompressorModifierData {
+  StripModifierData modifier;
+  float threshold = 0.063f;
+  float ratio = 4.0f;
+  float attack = 0.02f;
+  float release = 0.25f;
+  float makeup_gain = 1.0f;
+  float knee = 1.0f;
 };
 
 /** \} */
