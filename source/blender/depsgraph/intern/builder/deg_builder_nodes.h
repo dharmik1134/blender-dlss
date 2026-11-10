@@ -266,7 +266,7 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
    * is denoted by its RNA path relative to the `target_prop`. In the interface it is called "Path"
    * and here it is called `rna_path_from_target_prop`. */
   virtual void build_rna_path_id_property(const PointerRNA &target_prop,
-                                        const char *rna_path_from_target_prop);
+                                          const char *rna_path_from_target_prop);
 
   virtual void build_parameters(ID *id);
   virtual void build_dimensions(Object *object);

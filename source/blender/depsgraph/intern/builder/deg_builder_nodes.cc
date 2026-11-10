@@ -1542,7 +1542,7 @@ void DepsgraphNodeBuilder::build_driver_scene_camera_variable(Scene *scene,
 }
 
 void DepsgraphNodeBuilder::build_rna_path_id_property(const PointerRNA &target_prop,
-                                                    const char *rna_path_from_target_prop)
+                                                      const char *rna_path_from_target_prop)
 {
   if (rna_path_from_target_prop == nullptr || rna_path_from_target_prop[0] == '\0') {
     return;
