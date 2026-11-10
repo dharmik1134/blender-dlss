@@ -181,6 +181,8 @@ static bool sequencer_add_draw_check_fn(PointerRNA *ptr, PropertyRNA *prop, void
 static void sequencer_add_ui(bContext * /*C*/, wmOperator *op)
 {
   ui::Layout &layout = *op->layout;
+  layout.use_property_split_set(true);
+  layout.use_property_decorate_set(false);
   SequencerAddData *sad = static_cast<SequencerAddData *>(op->customdata);
 
   bool is_redo_panel = sad == nullptr;
