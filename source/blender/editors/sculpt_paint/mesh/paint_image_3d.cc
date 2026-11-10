@@ -615,8 +615,6 @@ static void activate_scratch_tiles(ImageData &image_data,
       continue;
     }
 
-    /* TODO: Not sure if this is the correct way to prevent a race condition when reinitializing /
-     * resizing allocation. */
     {
       std::scoped_lock allocate_lock(image_data.scratch_mutex);
 
@@ -1268,6 +1266,8 @@ namespace {
 /**
  * Search for the closest point that is strictly closer than a starting distance. The smear brush
  * starts with the distance to the pixel's own position, which it falls back to.
+ *
+ * TODO: Remove this code once we can pass in a starting distance to the generic query functions
  */
 class NearestCloserQuery {
  private:
@@ -1424,7 +1424,6 @@ static void find_nearest_colors(ImageData &image_data,
       exec_mode::grain_size(1));
 }
 
-/** Call \a fn with the start and size of every span of non-zero factors. */
 template<typename Fn> static void foreach_non_zero_span(const Span<float> factors, Fn &&fn)
 {
   int start = 0;
