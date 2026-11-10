@@ -14,6 +14,7 @@
 #  include <cstdint>
 #  include <cstdio>
 #  include <functional>
+#  include <initializer_list>
 #  include <memory>
 #  include <mutex>
 #  include <string>
@@ -154,6 +155,61 @@ static Stats stats_from_resource(const Entry &entry, const net::WebDAVResource &
   stats.size = std::max<int64_t>(resource.content_length, 0);
   stats.last_modification_time = resource.last_modified_time;
   return stats;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Write helpers
+ * \{ */
+
+static bool status_is_accepted(long status_code, std::initializer_list<long> accepted)
+{
+  for (const long accepted_status : accepted) {
+    if (status_code == accepted_status) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static Result<bool> write_error(const char *operation,
+                                const std::string &url,
+                                long status_code)
+{
+  std::string message;
+  ErrorCode code = error_from_result(net::Error::None, status_code, &message);
+  if (code == ErrorCode::None) {
+    code = ErrorCode::IOError;
+    message = "Unexpected response from the server";
+  }
+  CLOG_WARN(VFS_WEBDAV_LOG,
+            "%s '%s' failed (status=%ld): %s",
+            operation,
+            redact_url(url).c_str(),
+            status_code,
+            message.c_str());
+  return Result<bool>::from_error(code, message.c_str());
+}
+
+static Result<bool> run_write(net::WebDAVClient &client,
+                              const char *operation,
+                              const std::string &url,
+                              FunctionRef<int(net::WebDAVCallbacks)> start,
+                              std::initializer_list<long> accepted)
+{
+  CLOG_DEBUG(VFS_WEBDAV_LOG, "%s '%s'", operation, redact_url(url).c_str());
+
+  Result<net::WebDAVResult> request = run_request(client, start, nullptr);
+  if (!request.success) {
+    return Result<bool>::from_error(request.code, request.error_message.c_str());
+  }
+
+  const long status_code = request.value->status_code;
+  if (status_is_accepted(status_code, accepted)) {
+    return Result<bool>::from_value(true);
+  }
+  return write_error(operation, url, status_code);
 }
 
 /** \} */
@@ -399,22 +455,148 @@ Capabilities WebDavFileSystem::capabilities() const
   return capabilities;
 }
 
-Result<bool> WebDavFileSystem::create_folder(const Entry & /*entry*/, bool /*recursive*/)
+Result<bool> WebDavFileSystem::create_folder(const Entry &entry, bool recursive)
 {
-  CLOG_WARN(VFS_LOG, "WebDAV create folder is not implemented yet");
-  return Result<bool>::from_error(ErrorCode::Unsupported, "WebDAV is not implemented yet");
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<bool>::from_error(ErrorCode::InvalidPath,
+                                    "Entry belongs to a different file system");
+  }
+
+  net::WebDAVClient &client = impl_->get_client();
+
+  if (!recursive) {
+    Result<Stats> stats = this->get_stats(entry);
+    if (stats.success && stats.value.has_value() && stats.value->exists) {
+      if (stats.value->is_folder) {
+        return Result<bool>::from_value(true);
+      }
+      return Result<bool>::from_error(ErrorCode::AlreadyExists,
+                                      "A file with the same name already exists");
+    }
+    if (!stats.success && stats.code != ErrorCode::NotFound) {
+      return Result<bool>::from_error(stats.code, stats.error_message.c_str());
+    }
+
+    const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+    return run_write(
+        client,
+        "Creating folder",
+        url,
+        [&client, &url](net::WebDAVCallbacks callbacks) {
+          return client.make_collection(url, std::move(callbacks));
+        },
+        {201, 200, 204});
+  }
+
+  /* Collect the missing ancestors, then create them from the top down. */
+  Vector<Entry> missing;
+  std::optional<Entry> current = entry;
+  while (current.has_value()) {
+    Result<Stats> stats = this->get_stats(*current);
+    if (stats.success && stats.value.has_value() && stats.value->exists) {
+      if (!stats.value->is_folder) {
+        if (current->path() == entry.path()) {
+          return Result<bool>::from_error(ErrorCode::AlreadyExists,
+                                          "A file with the same name already exists");
+        }
+        return Result<bool>::from_error(ErrorCode::NotADirectory,
+                                        "A parent path is not a folder");
+      }
+      break;
+    }
+    if (!stats.success && stats.code != ErrorCode::NotFound) {
+      return Result<bool>::from_error(stats.code, stats.error_message.c_str());
+    }
+    missing.append(*current);
+    current = current->parent();
+  }
+
+  for (int64_t i = int64_t(missing.size()) - 1; i >= 0; i--) {
+    const std::string url = webdav_url(missing[i], /*trailing_slash=*/false);
+    Result<bool> result = run_write(
+        client,
+        "Creating folder",
+        url,
+        [&client, &url](net::WebDAVCallbacks callbacks) {
+          return client.make_collection(url, std::move(callbacks));
+        },
+        {201, 200, 204});
+    if (!result.success) {
+      return result;
+    }
+  }
+
+  return Result<bool>::from_value(true);
+#else
+  static_cast<void>(entry);
+  static_cast<void>(recursive);
+  CLOG_WARN(VFS_LOG, "WebDAV create folder is not available in this build");
+  return Result<bool>::from_error(ErrorCode::Unsupported,
+                                  "WebDAV is not available in this build");
+#endif
 }
 
-Result<bool> WebDavFileSystem::delete_entry(const Entry & /*entry*/, bool /*recursive*/)
+Result<bool> WebDavFileSystem::delete_entry(const Entry &entry, bool recursive)
 {
-  CLOG_WARN(VFS_LOG, "WebDAV delete is not implemented yet");
-  return Result<bool>::from_error(ErrorCode::Unsupported, "WebDAV is not implemented yet");
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<bool>::from_error(ErrorCode::InvalidPath,
+                                    "Entry belongs to a different file system");
+  }
+
+  net::WebDAVClient &client = impl_->get_client();
+  const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+  return run_write(
+      client,
+      "Deleting",
+      url,
+      [&client, &url, recursive](net::WebDAVCallbacks callbacks) {
+        return recursive ? client.delete_recursive(url, std::move(callbacks)) :
+                           client.remove(url, std::move(callbacks));
+      },
+      {200, 204, 207});
+#else
+  static_cast<void>(entry);
+  static_cast<void>(recursive);
+  CLOG_WARN(VFS_LOG, "WebDAV delete is not available in this build");
+  return Result<bool>::from_error(ErrorCode::Unsupported,
+                                  "WebDAV is not available in this build");
+#endif
 }
 
-Result<bool> WebDavFileSystem::rename(const Entry & /*entry*/, const Entry & /*new_location*/)
+Result<bool> WebDavFileSystem::rename(const Entry &entry, const Entry &new_location)
 {
-  CLOG_WARN(VFS_LOG, "WebDAV rename is not implemented yet");
-  return Result<bool>::from_error(ErrorCode::Unsupported, "WebDAV is not implemented yet");
+#ifdef WITH_VFS_WEBDAV
+  if (entry.type() != type()) {
+    return Result<bool>::from_error(ErrorCode::InvalidPath,
+                                    "Entry belongs to a different file system");
+  }
+  if (entry.type() != new_location.type() ||
+      entry.end_point() != new_location.end_point())
+  {
+    return Result<bool>::from_error(ErrorCode::InvalidPath,
+                                    "Cannot move between different file systems");
+  }
+
+  net::WebDAVClient &client = impl_->get_client();
+  const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+  const std::string destination = new_location.to_string();
+  return run_write(
+      client,
+      "Moving",
+      url,
+      [&client, &url, &destination](net::WebDAVCallbacks callbacks) {
+        return client.move(url, destination, /*overwrite=*/false, std::move(callbacks));
+      },
+      {201, 204});
+#else
+  static_cast<void>(entry);
+  static_cast<void>(new_location);
+  CLOG_WARN(VFS_LOG, "WebDAV rename is not available in this build");
+  return Result<bool>::from_error(ErrorCode::Unsupported,
+                                  "WebDAV is not available in this build");
+#endif
 }
 
 Result<Vector<Entry>> WebDavFileSystem::list_directory(const Entry &entry,
