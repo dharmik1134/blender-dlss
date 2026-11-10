@@ -5436,6 +5436,28 @@ void node_tree_free_local_node(bNodeTree &ntree, bNode &node)
   node_rebuild_id_vector(ntree);
 }
 
+static void node_remove_id_users(bNodeTree &ntree, bNode &node)
+{
+  /* Free callback for NodeCustomGroup. */
+  if (node.typeinfo->freefunc_api) {
+    PointerRNA ptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
+
+    node.typeinfo->freefunc_api(&ptr);
+  }
+
+  /* Do user counting. */
+  if (node.id) {
+    id_us_min(node.id);
+  }
+
+  for (bNodeSocket &sock : node.inputs) {
+    socket_value_id_user_decrement(eNodeSocketDatatype(sock.type), sock.default_value);
+  }
+  for (bNodeSocket &sock : node.outputs) {
+    socket_value_id_user_decrement(eNodeSocketDatatype(sock.type), sock.default_value);
+  }
+}
+
 void node_remove_node(
     Main *bmain, bNodeTree &ntree, bNode &node, const bool do_id_user, const bool remove_animation)
 {
@@ -5444,24 +5466,7 @@ void node_remove_node(
   BLI_assert((ntree.id.tag & ID_TAG_LOCALIZED) == 0);
 
   if (do_id_user) {
-    /* Free callback for NodeCustomGroup. */
-    if (node.typeinfo->freefunc_api) {
-      PointerRNA ptr = RNA_pointer_create_discrete(&ntree.id, RNA_Node, &node);
-
-      node.typeinfo->freefunc_api(&ptr);
-    }
-
-    /* Do user counting. */
-    if (node.id) {
-      id_us_min(node.id);
-    }
-
-    for (bNodeSocket &sock : node.inputs) {
-      socket_value_id_user_decrement(eNodeSocketDatatype(sock.type), sock.default_value);
-    }
-    for (bNodeSocket &sock : node.outputs) {
-      socket_value_id_user_decrement(eNodeSocketDatatype(sock.type), sock.default_value);
-    }
+    node_remove_id_users(ntree, node);
   }
 
   if (remove_animation) {
@@ -5484,6 +5489,65 @@ void node_remove_node(
   /* Free node itself. */
   node_free_node(&ntree, node);
   node_rebuild_id_vector(ntree);
+}
+
+void nodes_remove(bNodeTree &ntree, const Span<bNode *> nodes, const bool do_id_user)
+{
+  BLI_assert((ntree.id.tag & ID_TAG_LOCALIZED) == 0);
+  if (nodes.is_empty()) {
+    return;
+  }
+  const Set<bNode *> nodes_to_remove(nodes);
+  if (do_id_user) {
+    for (bNode *node : nodes_to_remove) {
+      node_remove_id_users(ntree, *node);
+    }
+  }
+
+  Set<bNodeSocket *> affected_multi_inputs;
+  for (bNodeLink &link : ntree.links.items_mutable()) {
+    if (nodes_to_remove.contains(link.tonode)) {
+      node_remove_link(&ntree, link);
+    }
+    else if (nodes_to_remove.contains(link.fromnode)) {
+      if (link.tosock->is_multi_input()) {
+        affected_multi_inputs.add(link.tosock);
+      }
+      node_remove_link(&ntree, link);
+    }
+  }
+  Map<bNodeSocket *, Vector<bNodeLink *>> multi_input_links;
+  for (bNodeLink &link : ntree.links) {
+    if (affected_multi_inputs.contains(link.tosock)) {
+      multi_input_links.lookup_or_add_default(link.tosock).append(&link);
+    }
+  }
+  for (Vector<bNodeLink *> &links : multi_input_links.values()) {
+    std::sort(links.begin(), links.end(), [](const bNodeLink *a, const bNodeLink *b) {
+      return a->multi_input_sort_id < b->multi_input_sort_id;
+    });
+    for (const int index : links.index_range()) {
+      links[index]->multi_input_sort_id = index;
+    }
+  }
+
+  for (bNode &node : ntree.nodes) {
+    if (nodes_to_remove.contains(node.parent)) {
+      node_detach_node(ntree, node);
+    }
+  }
+  if (ntree.type == NTREE_TEXTURE && ntree.runtime->execdata) {
+    ntreeTexEndExecTree(ntree.runtime->execdata);
+    ntree.runtime->execdata = nullptr;
+  }
+  for (bNode *node : nodes_to_remove) {
+    BLI_remlink(&ntree.nodes, node);
+  }
+  node_rebuild_id_vector(ntree);
+  BKE_ntree_update_tag_node_removed(&ntree);
+  for (bNode *node : nodes_to_remove) {
+    node_free_node(nullptr, *node);
+  }
 }
 
 static void free_localized_node_groups(bNodeTree *ntree)

@@ -2471,7 +2471,13 @@ class ShaderNodesInliner {
                            const bNode &node_a,
                            const bNode &node_b)
   {
-    if (!bke::node_compare_shallow(node_a, node_b)) {
+    if (node_a.typeinfo != node_b.typeinfo ||
+        node_a.typeinfo->deduplicate_compare != node_b.typeinfo->deduplicate_compare ||
+        node_a.typeinfo->deduplicate_hash != node_b.typeinfo->deduplicate_hash)
+    {
+      return false;
+    }
+    if (!node_a.typeinfo->deduplicate_compare(node_a, node_b)) {
       return false;
     }
 
@@ -2501,7 +2507,12 @@ class ShaderNodesInliner {
         return false;
       }
       if (sources_a.is_empty()) {
-        if (!bke::socket_default_value_compare(sa, sb)) {
+        if (sa.typeinfo->default_value_compare != sb.typeinfo->default_value_compare ||
+            sa.typeinfo->default_value_hash != sb.typeinfo->default_value_hash)
+        {
+          return false;
+        }
+        if (!sa.typeinfo->default_value_compare(sa, sb)) {
           return false;
         }
       }
@@ -2526,7 +2537,12 @@ class ShaderNodesInliner {
       if (!sa.is_available()) {
         continue;
       }
-      if (!bke::socket_default_value_compare(sa, sb)) {
+      if (sa.typeinfo->default_value_compare != sb.typeinfo->default_value_compare ||
+          sa.typeinfo->default_value_hash != sb.typeinfo->default_value_hash)
+      {
+        return false;
+      }
+      if (!sa.typeinfo->default_value_compare(sa, sb)) {
         return false;
       }
     }
@@ -2535,8 +2551,10 @@ class ShaderNodesInliner {
 
   uint64_t node_deduplication_hash(Map<bNode *, bNode *> &replacement, const bNode &node)
   {
-    uint64_t hash = get_default_hash(
-        bke::node_hash_shallow(node), node.input_sockets().size(), node.output_sockets().size());
+    uint64_t hash = get_default_hash(node.typeinfo->deduplicate_hash,
+                                     node.typeinfo->deduplicate_hash(node),
+                                     node.input_sockets().size(),
+                                     node.output_sockets().size());
     Vector<std::pair<const bNode *, int>> sources;
     for (const bNodeSocket *input : node.input_sockets()) {
       hash = get_default_hash(hash, input->is_available());
@@ -2547,7 +2565,9 @@ class ShaderNodesInliner {
       this->collect_input_sources(replacement, *input, sources);
       hash = get_default_hash(hash, sources.size());
       if (sources.is_empty()) {
-        hash = get_default_hash(hash, bke::socket_default_value_hash(*input));
+        hash = get_default_hash(hash,
+                                input->typeinfo->default_value_hash,
+                                input->typeinfo->default_value_hash(*input));
       }
       else {
         for (const auto &source : sources) {
@@ -2558,7 +2578,9 @@ class ShaderNodesInliner {
     for (const bNodeSocket *output : node.output_sockets()) {
       hash = get_default_hash(hash, output->is_available());
       if (output->is_available()) {
-        hash = get_default_hash(hash, bke::socket_default_value_hash(*output));
+        hash = get_default_hash(hash,
+                                output->typeinfo->default_value_hash,
+                                output->typeinfo->default_value_hash(*output));
       }
     }
     return hash;
@@ -2587,6 +2609,33 @@ class ShaderNodesInliner {
 
     for (bNode *node : dst_tree_.toposort_left_to_right()) {
       if (excluded_nodes.contains(node) || node->is_muted()) {
+        continue;
+      }
+      if (!node->typeinfo->deduplicate_compare || !node->typeinfo->deduplicate_hash) {
+        continue;
+      }
+      bool has_uncomparable_socket = false;
+      for (const bNodeSocket *socket : node->input_sockets()) {
+        if (this->socket_is_ignored(*socket)) {
+          continue;
+        }
+        if (!socket->typeinfo->default_value_compare || !socket->typeinfo->default_value_hash) {
+          has_uncomparable_socket = true;
+          break;
+        }
+      }
+      if (!has_uncomparable_socket) {
+        for (const bNodeSocket *socket : node->output_sockets()) {
+          if (this->socket_is_ignored(*socket)) {
+            continue;
+          }
+          if (!socket->typeinfo->default_value_compare || !socket->typeinfo->default_value_hash) {
+            has_uncomparable_socket = true;
+            break;
+          }
+        }
+      }
+      if (has_uncomparable_socket) {
         continue;
       }
       /* Only deduplicate nodes that are actually used, so that, e.g., multiple output nodes are
@@ -2651,9 +2700,12 @@ class ShaderNodesInliner {
 
     /* Finally remove the merged nodes and their remaining (input) links. */
     const bool do_id_user = !(dst_tree_.id.tag & ID_TAG_NO_MAIN);
+    Vector<bNode *> merged_nodes;
+    merged_nodes.reserve(replacement.size());
     for (bNode *merged_node : replacement.keys()) {
-      bke::node_remove_node(nullptr, dst_tree_, *merged_node, do_id_user, false);
+      merged_nodes.append(merged_node);
     }
+    bke::nodes_remove(dst_tree_, merged_nodes, do_id_user);
   }
 
   void position_nodes_in_output_tree()

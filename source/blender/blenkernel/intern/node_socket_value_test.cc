@@ -5,10 +5,13 @@
 #include "BKE_gtest_base.hh"
 #include "BKE_idprop.hh"
 #include "BKE_node.hh"
+#include "BKE_node_runtime.hh"
 #include "BKE_node_socket_value.hh"
 #include "BKE_volume_grid.hh"
 
 #include "BLI_listbase.hh"
+
+#include "DNA_object_types.h"
 
 #include "FN_field.hh"
 #include "FN_field_evaluation.hh"
@@ -249,6 +252,118 @@ TEST_F(SocketValueVariantTest, IntVolumeGridToFloatVolumeGrid)
 
 #endif
 
+TEST_F(SocketValueVariantTest, BatchNodeRemovalLinksAndIndexing)
+{
+  bNodeTree *tree = node_tree_add_tree(nullptr, "Batch Removal", "ShaderNodeTree");
+  bNode *source = node_add_node(nullptr, *tree, "ShaderNodeValue"_ustr);
+  bNode *removed = node_add_node(nullptr, *tree, "ShaderNodeMath"_ustr);
+  bNode *output = node_add_node(nullptr, *tree, "ShaderNodeOutputAOV"_ustr);
+  bNode *frame = node_add_node(nullptr, *tree, "NodeFrame"_ustr);
+  node_attach_node(*tree, *output, *frame);
+  node_add_link(*tree, *source, *source->outputs.first(), *removed, *removed->inputs.first());
+  node_add_link(*tree, *removed, *removed->outputs.first(), *output, *output->inputs.first());
+  node_add_link(*tree, *source, *source->outputs.first(), *output, *output->inputs.last());
+  tree->ensure_topology_cache();
+  const int removed_id = removed->identifier;
+  nodes_remove(*tree, {removed, frame, removed}, false);
+  tree->ensure_topology_cache();
+  EXPECT_EQ(tree->all_nodes().size(), 2);
+  EXPECT_EQ(tree->all_nodes()[0], source);
+  EXPECT_EQ(tree->all_nodes()[1], output);
+  EXPECT_EQ(tree->node_by_id(removed_id), nullptr);
+  EXPECT_EQ(tree->node_by_id(source->identifier), source);
+  EXPECT_EQ(output->parent, nullptr);
+  EXPECT_EQ(tree->links.count(), 1);
+  EXPECT_EQ(tree->links.first()->fromnode, source);
+  EXPECT_EQ(tree->links.first()->tonode, output);
+  for (const int index : tree->all_nodes().index_range()) {
+    EXPECT_EQ(tree->all_nodes()[index]->index(), index);
+  }
+  nodes_remove(*tree, {}, false);
+  EXPECT_EQ(tree->all_nodes().size(), 2);
+  nodes_remove(*tree, {source, output}, false);
+  tree->ensure_topology_cache();
+  EXPECT_TRUE(tree->all_nodes().is_empty());
+  EXPECT_TRUE(tree->links.is_empty());
+  node_tree_free_tree(*tree);
+  MEM_delete(tree);
+}
+
+TEST_F(SocketValueVariantTest, BatchNodeRemovalMultiInputOrder)
+{
+  bNodeTree *tree = node_tree_add_tree(nullptr, "Batch Removal", "GeometryNodeTree");
+  bNode *join = node_add_node(nullptr, *tree, "GeometryNodeJoinGeometry"_ustr);
+  Vector<bNode *> sources;
+  Vector<bNodeLink *> links;
+  for (const int index : IndexRange(4)) {
+    bNode *source = node_add_node(nullptr, *tree, "GeometryNodeJoinGeometry"_ustr);
+    sources.append(source);
+    links.append(&node_add_link(
+        *tree, *source, *source->outputs.first(), *join, *join->inputs.first()));
+    links.last()->multi_input_sort_id = 3 - index;
+  }
+  nodes_remove(*tree, {sources[1], sources[3]}, false);
+  tree->ensure_topology_cache();
+  EXPECT_EQ(tree->links.count(), 2);
+  EXPECT_EQ(links[0]->multi_input_sort_id, 1);
+  EXPECT_EQ(links[2]->multi_input_sort_id, 0);
+  EXPECT_EQ(join->inputs.first()->directly_linked_links().size(), 2);
+  node_tree_free_tree(*tree);
+  MEM_delete(tree);
+}
+
+TEST_F(SocketValueVariantTest, BatchNodeRemovalIDUsers)
+{
+  for (const bool do_id_user : {false, true}) {
+    bNodeTree *tree = node_tree_add_tree(nullptr, "Batch Removal", "GeometryNodeTree");
+    bNode *group = node_add_node(nullptr, *tree, "GeometryNodeGroup"_ustr);
+    bNode *object_info = node_add_node(nullptr, *tree, "GeometryNodeObjectInfo"_ustr);
+    bNodeTree referenced_tree{};
+    referenced_tree.id.us = 2;
+    group->id = &referenced_tree.id;
+    Object object{};
+    object.id.us = 2;
+    object_info->inputs.first()->default_value_typed<bNodeSocketValueObject>()->value = &object;
+    nodes_remove(*tree, {group, object_info, group}, do_id_user);
+    EXPECT_EQ(referenced_tree.id.us, do_id_user ? 1 : 2);
+    EXPECT_EQ(object.id.us, do_id_user ? 1 : 2);
+    node_tree_free_tree(*tree);
+    MEM_delete(tree);
+  }
+}
+
+TEST_F(SocketValueVariantTest, ShaderDeduplicationUsesCanonicalSources)
+{
+  bNodeTree *source = node_tree_add_tree(nullptr, "Source", "ShaderNodeTree");
+  bNodeTree *destination = node_tree_add_tree(nullptr, "Destination", "ShaderNodeTree");
+  for (const int branch : IndexRange(3)) {
+    bNode *coordinates = node_add_node(nullptr, *source, "ShaderNodeTexCoord"_ustr);
+    bNode *math = node_add_node(nullptr, *source, "ShaderNodeMath"_ustr);
+    bNode *output = node_add_node(nullptr, *source, "ShaderNodeOutputAOV"_ustr);
+    math->custom1 = NODE_MATH_MULTIPLY;
+    bNodeSocket *math_input = math->inputs.first();
+    math_input->next->default_value_typed<bNodeSocketValueFloat>()->value = branch == 2 ? 3.0f :
+                                                                                          2.0f;
+    node_add_link(*source, *coordinates, *coordinates->outputs.first(), *math, *math_input);
+    node_add_link(*source, *math, *math->outputs.first(), *output, *output->inputs.last());
+  }
+  for (bNodeLink &link : source->links) {
+    link.flag |= NODE_LINK_VALID;
+  }
+  nodes::InlineShaderNodeTreeParams params;
+  const bool success = nodes::inline_shader_node_tree(*source, *destination, params);
+  EXPECT_TRUE(success);
+  EXPECT_TRUE(params.r_error_messages.is_empty());
+  destination->ensure_topology_cache();
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeTexCoord"_ustr).size(), 1);
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeMath"_ustr).size(), 2);
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeOutputAOV"_ustr).size(), 3);
+  node_tree_free_tree(*source);
+  node_tree_free_tree(*destination);
+  MEM_delete(source);
+  MEM_delete(destination);
+}
+
 TEST(NodeDeduplicationHash, FloatSocketIgnoresMetadataAndSignedZero)
 {
   bNodeSocketValueFloat value_a{};
@@ -318,38 +433,6 @@ TEST(NodeDeduplicationHash, PropertiesIgnoreGroupOrderAndRootName)
   EXPECT_EQ(node_hash_shallow(node_a), node_hash_shallow(node_b));
   node_b.custom1 = 1;
   EXPECT_NE(node_hash_shallow(node_a), node_hash_shallow(node_b));
-}
-
-TEST_F(SocketValueVariantTest, ShaderDeduplicationUsesCanonicalSources)
-{
-  bNodeTree *source = node_tree_add_tree(nullptr, "Source", "ShaderNodeTree");
-  bNodeTree *destination = node_tree_add_tree(nullptr, "Destination", "ShaderNodeTree");
-  for (const int branch : IndexRange(3)) {
-    bNode *coordinates = node_add_node(nullptr, *source, "ShaderNodeTexCoord"_ustr);
-    bNode *math = node_add_node(nullptr, *source, "ShaderNodeMath"_ustr);
-    bNode *output = node_add_node(nullptr, *source, "ShaderNodeOutputAOV"_ustr);
-    math->custom1 = NODE_MATH_MULTIPLY;
-    bNodeSocket *math_input = math->inputs.first();
-    math_input->next->default_value_typed<bNodeSocketValueFloat>()->value = branch == 2 ? 3.0f :
-                                                                                          2.0f;
-    node_add_link(*source, *coordinates, *coordinates->outputs.first(), *math, *math_input);
-    node_add_link(*source, *math, *math->outputs.first(), *output, *output->inputs.last());
-  }
-  for (bNodeLink &link : source->links) {
-    link.flag |= NODE_LINK_VALID;
-  }
-  nodes::InlineShaderNodeTreeParams params;
-  const bool success = nodes::inline_shader_node_tree(*source, *destination, params);
-  EXPECT_TRUE(success);
-  EXPECT_TRUE(params.r_error_messages.is_empty());
-  destination->ensure_topology_cache();
-  EXPECT_EQ(destination->nodes_by_type("ShaderNodeTexCoord"_ustr).size(), 1);
-  EXPECT_EQ(destination->nodes_by_type("ShaderNodeMath"_ustr).size(), 2);
-  EXPECT_EQ(destination->nodes_by_type("ShaderNodeOutputAOV"_ustr).size(), 3);
-  node_tree_free_tree(*source);
-  node_tree_free_tree(*destination);
-  MEM_delete(source);
-  MEM_delete(destination);
 }
 
 }  // namespace blender::bke::tests
