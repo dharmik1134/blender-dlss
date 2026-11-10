@@ -744,8 +744,6 @@ static bool parent_set_with_depsgraph(ReportList *reports,
   else if (is_armature_parent && (ob->type == OB_LATTICE) && (par->type == OB_ARMATURE) &&
            (partype == PAR_ARMATURE_NAME))
   {
-    /* Linked or overridden lattice data can't take vgroup writes, they'd vanish on reload,
-     * see #127683 and #161270. */
     if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
       BKE_reportf(reports,
                   RPT_WARNING,
@@ -758,8 +756,6 @@ static bool parent_set_with_depsgraph(ReportList *reports,
     }
   }
   else if (is_armature_parent && (ob->type == OB_MESH) && (par->type == OB_ARMATURE)) {
-    /* Linked or overridden mesh data can't take vgroup writes, they'd vanish on reload,
-     * see #127683. */
     if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
       BKE_reportf(reports,
                   RPT_WARNING,
@@ -786,8 +782,6 @@ static bool parent_set_with_depsgraph(ReportList *reports,
     invert_m4_m4(ob->parentinv, BKE_object_calc_parent(depsgraph, scene, ob).ptr());
   }
   else if (is_armature_parent && (ob->type == OB_GREASE_PENCIL) && (par->type == OB_ARMATURE)) {
-    /* Linked or overridden grease pencil data can't take vgroup writes, they'd vanish on reload,
-     * see #127683 and #161272. */
     if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
       BKE_reportf(reports,
                   RPT_WARNING,
