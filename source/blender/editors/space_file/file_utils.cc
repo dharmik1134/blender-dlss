@@ -11,7 +11,10 @@
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 
+#include <string>
+
 #include "BKE_blendfile.hh"
+#include "BKE_virtual_file_system.hh"
 
 #include "DNA_screen_types.h"
 
@@ -45,6 +48,29 @@ void file_path_to_ui_path(const char *path, MutableCStr r_path)
 bool file_path_is_url(StringRef path)
 {
   return path.startswith("http://") || path.startswith("https://") || path.startswith("file:");
+}
+
+bool file_path_join_dir(char *dst, size_t dst_size, const char *dir, const char *name)
+{
+  if (!file_path_is_url(dir)) {
+    BLI_path_join(MutableCStr(dst, dst_size), dir, name);
+    return true;
+  }
+
+  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(dir);
+  if (!entry.success || !entry.value.has_value()) {
+    return false;
+  }
+  vfs::Result<vfs::Entry> child = entry.value->join_relative(name);
+  if (!child.success || !child.value.has_value()) {
+    return false;
+  }
+  const std::string path = vfs::path_to_ui_string(*child.value);
+  if (path.size() >= dst_size) {
+    return false;
+  }
+  BLI_strncpy(dst, path.c_str(), dst_size);
+  return true;
 }
 
 }  // namespace blender

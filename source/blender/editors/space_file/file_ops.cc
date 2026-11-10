@@ -91,30 +91,6 @@ static bool file_params_dir_set_from_entry(FileSelectParams *params, const vfs::
   return true;
 }
 
-/** Join a directory and a relative path, using VFS rules for URLs. */
-static bool file_path_join_dir(char *dst, size_t dst_size, const char *dir, const char *name)
-{
-  if (!file_path_is_url(dir)) {
-    BLI_path_join(MutableCStr(dst, dst_size), dir, name);
-    return true;
-  }
-
-  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(dir);
-  if (!entry.success || !entry.value.has_value()) {
-    return false;
-  }
-  vfs::Result<vfs::Entry> child = entry.value->join_relative(name);
-  if (!child.success || !child.value.has_value()) {
-    return false;
-  }
-  const std::string path = vfs::path_to_ui_string(*child.value);
-  if (path.size() >= dst_size) {
-    return false;
-  }
-  BLI_strncpy(dst, path.c_str(), dst_size);
-  return true;
-}
-
 static bool file_path_is_file(const char *path)
 {
   if (!file_path_is_url(path)) {
@@ -2968,7 +2944,8 @@ void FILE_OT_filepath_drop(wmOperatorType *ot)
  * The actual name is returned in `r_dirpath`, `r_dirpath_full` contains the complete path,
  * including the new folder name.
  */
-static bool new_folder_path(const char *parent,
+static bool new_folder_path(const FileList *files,
+                            const char *parent,
                             char r_dirpath_full[FILE_MAX],
                             char r_dirname[FILE_MAXFILE])
 {
@@ -2976,13 +2953,26 @@ static bool new_folder_path(const char *parent,
   int len = 0;
 
   BLI_strncpy(r_dirname, "New Folder", FILE_MAXFILE);
-  BLI_path_join(MutableCStr(r_dirpath_full, FILE_MAX), parent, r_dirname);
+  if (!file_path_join_dir(r_dirpath_full, FILE_MAX, parent, r_dirname)) {
+    return false;
+  }
+
+  auto path_exists = [&]() {
+    if (!file_path_is_url(r_dirpath_full)) {
+      return BLI_exists(r_dirpath_full);
+    }
+    /* Use the already loaded listing instead of a synchronous network request. */
+    return filelist_file_find_path(const_cast<FileList *>(files), r_dirname) != -1;
+  };
+
   /* check whether r_dirpath_full with the name already exists, in this case
    * add number to the name. Check length of generated name to avoid
    * crazy case of huge number of folders each named 'New Folder (x)' */
-  while (BLI_exists(r_dirpath_full) && (len < FILE_MAXFILE)) {
+  while (path_exists() && (len < FILE_MAXFILE)) {
     len = BLI_snprintf_utf8(r_dirname, FILE_MAXFILE, "New Folder(%d)", i);
-    BLI_path_join(MutableCStr(r_dirpath_full, FILE_MAX), parent, r_dirname);
+    if (!file_path_join_dir(r_dirpath_full, FILE_MAX, parent, r_dirname)) {
+      return false;
+    }
     i++;
   }
 
@@ -3022,7 +3012,7 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
 
   if (generate_name) {
     /* create a new, non-existing folder name */
-    if (!new_folder_path(params->dir, dirpath, dirname)) {
+    if (!new_folder_path(sfile->files, params->dir, dirpath, dirname)) {
       BKE_report(op->reports, RPT_ERROR, "Could not create new folder name");
       return OPERATOR_CANCELLED;
     }
@@ -3031,7 +3021,7 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
     char org_path[FILE_MAX];
 
     STRNCPY(org_path, dirpath);
-    if (BLI_path_make_safe(dirpath)) {
+    if (!file_path_is_url(dirpath) && BLI_path_make_safe(dirpath)) {
       BKE_reportf(op->reports,
                   RPT_WARNING,
                   "'%s' given path is OS-invalid, creating '%s' path instead",
@@ -3040,12 +3030,34 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
     }
   }
 
-  /* create the file */
+  const bool is_url = file_path_is_url(dirpath);
+  std::optional<vfs::Entry> created_entry;
+
+  /* create the folder */
   errno = 0;
-  if (!BLI_dir_create_recursive(dirpath) ||
-      /* Should no more be needed,
-       * now that BLI_dir_create_recursive returns a success state - but kept just in case. */
-      !BLI_exists(dirpath))
+  if (is_url) {
+    vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(dirpath);
+    if (!entry.success || !entry.value.has_value()) {
+      BKE_reportf(op->reports,
+                  RPT_ERROR,
+                  "Could not create new folder: %s",
+                  entry.error_message.c_str());
+      return OPERATOR_CANCELLED;
+    }
+    vfs::Result<bool> result = entry.value->create_directory(true);
+    if (!result.success) {
+      BKE_reportf(op->reports,
+                  RPT_ERROR,
+                  "Could not create new folder: %s",
+                  result.error_message.c_str());
+      return OPERATOR_CANCELLED;
+    }
+    created_entry = std::move(entry.value);
+  }
+  else if (!BLI_dir_create_recursive(dirpath) ||
+           /* Should no more be needed,
+            * now that BLI_dir_create_recursive returns a success state - but kept just in case. */
+           !BLI_exists(dirpath))
   {
     BKE_reportf(op->reports,
                 RPT_ERROR,
@@ -3072,7 +3084,12 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
   ED_fileselect_clear(wm, sfile);
 
   if (do_diropen) {
-    STRNCPY(params->dir, dirpath);
+    if (created_entry.has_value()) {
+      file_params_dir_set_from_entry(params, *created_entry);
+    }
+    else {
+      STRNCPY(params->dir, dirpath);
+    }
     ED_file_change_dir(C);
   }
 
@@ -3609,15 +3626,34 @@ static bool file_delete_poll(bContext *C)
 
 static bool file_delete_single(const FileList *files,
                                FileDirEntry *file,
-                               const char **r_error_message)
+                               std::string *r_error_message)
 {
   char filepath[FILE_MAX_LIBEXTRA];
   filelist_file_get_full_path(files, file, filepath);
-  if (BLI_delete_soft(filepath, r_error_message) != 0 || BLI_exists(filepath)) {
+
+  if (!file_path_is_url(filepath)) {
+    /* Keep using the trash for local files, this is not part of the VFS API. */
+    const char *error_message = nullptr;
+    if (BLI_delete_soft(filepath, &error_message) == 0 && !BLI_exists(filepath)) {
+      return true;
+    }
+    if (error_message != nullptr) {
+      *r_error_message = error_message;
+    }
     return false;
   }
 
-  return true;
+  vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(filepath);
+  if (!entry.success || !entry.value.has_value()) {
+    *r_error_message = entry.error_message;
+    return false;
+  }
+  vfs::Result<bool> result = entry.value->delete_entry();
+  if (!result.success) {
+    *r_error_message = result.error_message;
+    return false;
+  }
+  return result.value.value_or(false);
 }
 
 static wmOperatorStatus file_delete_exec(bContext *C, wmOperator *op)
@@ -3630,7 +3666,7 @@ static wmOperatorStatus file_delete_exec(bContext *C, wmOperator *op)
   }
   int numfiles = filelist_files_ensure(sfile->files);
 
-  const char *error_message = nullptr;
+  std::string error_message;
   bool report_error = false;
   errno = 0;
   for (int i = 0; i < numfiles; i++) {
@@ -3645,8 +3681,8 @@ static wmOperatorStatus file_delete_exec(bContext *C, wmOperator *op)
   if (report_error) {
     const char *error_prefix = "Could not delete file or directory: ";
     const char *errno_message = errno ? strerror(errno) : "unknown error";
-    if (error_message != nullptr) {
-      BKE_reportf(op->reports, RPT_ERROR, "%s%s, %s", error_prefix, error_message, errno_message);
+    if (!error_message.empty()) {
+      BKE_reportf(op->reports, RPT_ERROR, "%s%s", error_prefix, error_message.c_str());
     }
     else {
       BKE_reportf(op->reports, RPT_ERROR, "%s%s", error_prefix, errno_message);

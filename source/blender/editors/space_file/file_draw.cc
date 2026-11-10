@@ -44,6 +44,7 @@
 #include "BKE_icons.hh"
 #include "BKE_preferences.h"
 #include "BKE_report.hh"
+#include "BKE_virtual_file_system.hh"
 
 #include "BLO_readfile.hh"
 
@@ -1102,16 +1103,51 @@ static void renamebutton_cb(bContext &C, StringRefNull oldname)
   ARegion *region = CTX_wm_region(&C);
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
 
-  BLI_path_join(orgname, params->dir, oldname.c_str());
+  if (!file_path_join_dir(orgname, sizeof(orgname), params->dir, oldname.c_str())) {
+    WM_global_report(RPT_ERROR, "Could not rename: path too long");
+    WM_report_banner_show(wm, win);
+    return;
+  }
   STRNCPY(filename, params->renamefile);
   BLI_path_make_safe_filename(filename);
-  BLI_path_join(newname, params->dir, filename);
+  if (!file_path_join_dir(newname, sizeof(newname), params->dir, filename)) {
+    WM_global_report(RPT_ERROR, "Could not rename: path too long");
+    WM_report_banner_show(wm, win);
+    STRNCPY(params->renamefile, oldname.c_str());
+    return;
+  }
 
   if (!STREQ(orgname, newname)) {
-    errno = 0;
-    if ((BLI_rename(orgname, newname) != 0) || !BLI_exists(newname)) {
-      WM_global_reportf(
-          RPT_ERROR, "Could not rename: %s", errno ? strerror(errno) : "unknown error");
+    bool success = false;
+    std::string error_message;
+
+    if (file_path_is_url(orgname)) {
+      vfs::Result<vfs::Entry> source = vfs::entry_from_user_path(orgname);
+      vfs::Result<vfs::Entry> target = vfs::entry_from_user_path(newname);
+      if (!source.success || !source.value.has_value()) {
+        error_message = source.error_message;
+      }
+      else if (!target.success || !target.value.has_value()) {
+        error_message = target.error_message;
+      }
+      else {
+        vfs::Result<bool> result = source.value->move(*target.value);
+        success = result.success;
+        if (!success) {
+          error_message = result.error_message;
+        }
+      }
+    }
+    else {
+      errno = 0;
+      success = (BLI_rename(orgname, newname) == 0) && BLI_exists(newname);
+      if (!success) {
+        error_message = errno ? strerror(errno) : "unknown error";
+      }
+    }
+
+    if (!success) {
+      WM_global_reportf(RPT_ERROR, "Could not rename: %s", error_message.c_str());
       WM_report_banner_show(wm, win);
       /* Renaming failed, reset the name for further renaming handling. */
       STRNCPY(params->renamefile, oldname.c_str());

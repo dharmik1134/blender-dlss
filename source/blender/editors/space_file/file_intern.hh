@@ -261,6 +261,14 @@ void file_tile_boundbox(const ARegion *region, FileLayout *layout, int file, rct
 bool file_path_is_url(StringRef path);
 
 /**
+ * Join a directory and a relative path.
+ *
+ * Native directories use Blender's path joining rules, virtual directories are joined through
+ * the VFS so that URLs stay valid. Returns false when the result does not fit in \a dst.
+ */
+bool file_path_join_dir(char *dst, size_t dst_size, const char *dir, const char *name);
+
+/**
  * If \a path leads to a .blend, remove the trailing slash (if needed).
  */
 void file_path_to_ui_path(const char *path, MutableCStr r_path);
