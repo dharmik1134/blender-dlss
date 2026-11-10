@@ -12,38 +12,35 @@
 #include "virtual_file_system_intern.hh"
 
 namespace blender::vfs {
-  WebDavFileSystem::WebDavFileSystem(bool is_secure)
-      : is_secure_(is_secure)
-  {
-  }
+WebDavFileSystem::WebDavFileSystem(bool is_secure) : is_secure_(is_secure) {}
 
-  Result<bool> WebDavFileSystem::create_folder(const Entry&)
-  {
-    BLI_assert_unreachable();
-    return {};
-  }
-
-  Result<bool> WebDavFileSystem::delete_entry(const Entry&, bool)
-  {
-    BLI_assert_unreachable();
-    return {};
-  }
-
-  Result<bool> WebDavFileSystem::rename(const Entry&, const Entry&)
-  {
-    BLI_assert_unreachable();
-    return {};
-  }
-
-  Result<Vector<Entry>> WebDavFileSystem::list_directory() const
-  {
-    BLI_assert_unreachable();
-    return {};
-  }
-
-  Result<Stats> WebDavFileSystem::get_stats() const
-  {
-    BLI_assert_unreachable();
-    return {};
-  }
+Result<bool> WebDavFileSystem::create_folder(const Entry &entry, bool recursive)
+{
+  BLI_assert_unreachable();
+  return {};
 }
+
+Result<bool> WebDavFileSystem::delete_entry(const Entry &entry, bool recursive)
+{
+  BLI_assert_unreachable();
+  return {};
+}
+
+Result<bool> WebDavFileSystem::rename(const Entry &, const Entry &)
+{
+  BLI_assert_unreachable();
+  return {};
+}
+
+Result<Vector<Entry>> WebDavFileSystem::list_directory() const
+{
+  BLI_assert_unreachable();
+  return {};
+}
+
+Result<Stats> WebDavFileSystem::get_stats() const
+{
+  BLI_assert_unreachable();
+  return {};
+}
+}  // namespace blender::vfs
