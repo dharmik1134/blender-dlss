@@ -1445,7 +1445,6 @@ static void apply_but_NUM(bContext *C, Button *but, HandleButtonData *data)
   }
 
   button_update_edited(but);
-
   apply_but_func(C, but);
 
   data->retval = but->retval;
@@ -6420,7 +6419,6 @@ static int do_but_NUM(
       {
         numedit_apply(C, block, but, data);
       }
-
 #ifdef USE_DRAG_MULTINUM
       else if (data->multi_data.has_mbuts) {
         if (data->multi_data.init == HandleButtonMulti::INIT_ENABLE) {
