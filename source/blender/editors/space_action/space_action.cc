@@ -478,7 +478,12 @@ static void action_channel_region_draw(const bContext *C, ARegion *region)
     ChannelTreeSettings settings(channels.filters);
     settings.show_summary = saction->ads.filterflag & ADS_FILTER_SUMMARY;
     settings.setting_blocklist = {ChannelSettingKey::VISIBLE_ANIM_EDITOR};
-    settings.is_shape_key_editor = saction->mode == SACTCONT_SHAPEKEY;
+    if (saction->mode == SACTCONT_SHAPEKEY) {
+      settings.is_shape_key_editor = true;
+      settings.setting_blocklist = {ChannelSettingKey::VISIBLE_ANIM_EDITOR,
+                                    ChannelSettingKey::LOCKED};
+    }
+
     std::unique_ptr<ui::AbstractTreeView> tree_view = build_channel_tree_view(channels, settings);
     draw_channel_tree(*C, std::move(tree_view));
 
