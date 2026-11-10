@@ -477,7 +477,7 @@ struct Resources {
 void vert_main([[resource_table]] const Resources &srt,
                [[resource_table]] const draw::View &views,
                [[vertex_id]] const int vert_id,
-               [[instance_id]] const int inst_id,
+               [[instance_index]] const int inst_id,
                [[position]] float4 &out_position,
                [[out]] VertOut &v_out)
 {
@@ -608,6 +608,7 @@ void frag_main([[resource_table]] Resources &srt,
   for (uchar i = 0; i < GBUFFER_LAYER_MAX; i++) {
     switch (gbuf.layer[i].type) {
       case CLOSURE_BSDF_DIFFUSE_ID:
+      case CLOSURE_BSDF_OREN_NAYAR_ID:
       case CLOSURE_BSDF_TRANSLUCENT_ID:
       case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
       case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:

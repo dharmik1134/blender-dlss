@@ -1000,16 +1000,11 @@ static bool strip_foreach_path_callback(Strip *strip, void *user_data)
     BPathForeachPathData *bpath_data = static_cast<BPathForeachPathData *>(user_data);
 
     if (ELEM(strip->type, STRIP_TYPE_MOVIE, STRIP_TYPE_SOUND) && se) {
-      BKE_bpath_foreach_path_dirfile_fixed_process(bpath_data,
-                                                   strip->data->dirpath,
-                                                   sizeof(strip->data->dirpath),
-                                                   se->filename,
-                                                   sizeof(se->filename));
+      BKE_bpath_foreach_path_dirfile_fixed_process(bpath_data, strip->data->dirpath, se->filename);
     }
     else {
       /* simple case */
-      BKE_bpath_foreach_path_fixed_process(
-          bpath_data, strip->data->dirpath, sizeof(strip->data->dirpath));
+      BKE_bpath_foreach_path_fixed_process(bpath_data, strip->data->dirpath);
     }
   }
   return true;
@@ -1066,7 +1061,8 @@ static void scene_blend_write_compositor_forward_compat(Scene &scene,
 
   temp_nodetree_copy->id.flag |= ID_FLAG_EMBEDDED_DATA;
   temp_nodetree_copy->owner_id = &scene.id;
-  temp_nodetree_copy->id.lib = scene.id.lib;
+  bke::id::id_lib_set(temp_nodetree_copy->id, scene.id.lib);
+  BKE_libblock_owner_bmain_set(temp_nodetree_copy->id, scene.id.owner_bmain_for_write(), false);
   /* Set deprecated chunksize for forward compatibility. */
   temp_nodetree_copy->chunksize = 256;
 
@@ -2719,23 +2715,13 @@ static void prepare_mesh_for_viewport_render(Main *bmain,
     {
       if (check_rendered_viewport_visible(bmain)) {
         Mesh *mesh = id_cast<Mesh *>(obedit->data);
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+        BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
         BMeshToMeshParams params{};
         params.calc_object_remap = true;
         params.update_shapekey_indices = true;
         BM_mesh_bm_to_me(bmain, bm, mesh, &params);
         DEG_id_tag_update(&mesh->id, 0);
       }
-    }
-  }
-
-  /* Same for the dynamic topology sculpt BMesh. */
-  Object *ob_sculpt = BKE_view_layer_active_object_get(view_layer);
-  if (ob_sculpt && (ob_sculpt->mode & OB_MODE_SCULPT) && ob_sculpt->runtime->sculpt_session &&
-      ob_sculpt->runtime->sculpt_session->bm && (ob_sculpt->id.recalc & ID_RECALC_GEOMETRY))
-  {
-    if (check_rendered_viewport_visible(bmain)) {
-      BKE_sculptsession_bm_to_me(ob_sculpt);
     }
   }
 }
@@ -3356,7 +3342,7 @@ void BKE_scene_multiview_filepath_get(const SceneRenderView *srv,
                                       char *r_filepath)
 {
   BLI_strncpy(r_filepath, filepath, FILE_MAX);
-  BLI_path_suffix(r_filepath, FILE_MAX, srv->suffix, "");
+  BLI_path_suffix(MutableCStr(r_filepath, FILE_MAX), srv->suffix, "");
 }
 
 void BKE_scene_multiview_view_filepath_get(const RenderData *rd,
@@ -3377,7 +3363,7 @@ void BKE_scene_multiview_view_filepath_get(const RenderData *rd,
   }
 
   BLI_strncpy(r_filepath, filepath, FILE_MAX);
-  BLI_path_suffix(r_filepath, FILE_MAX, suffix, "");
+  BLI_path_suffix(MutableCStr(r_filepath, FILE_MAX), suffix, "");
 }
 
 const char *BKE_scene_multiview_view_suffix_get(const RenderData *rd, const char *viewname)

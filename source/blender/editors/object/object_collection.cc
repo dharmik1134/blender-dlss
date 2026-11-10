@@ -1218,8 +1218,7 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   char filepath[FILE_MAX];
   RNA_string_get(&properties, "filepath", filepath);
   if (!filepath[0]) {
-    BLI_path_join(
-        filepath, sizeof(filepath), "//", fh->get_default_filename(collection_name).c_str());
+    BLI_path_join(filepath, "//", fh->get_default_filename(collection_name).c_str());
   }
   else {
     const char *filename = BLI_path_basename(filepath);
@@ -1428,7 +1427,7 @@ static void collection_importer_menu_draw(const bContext * /*C*/, Menu *menu)
   /* Add all file handlers capable of being imported to the menu. */
   bool at_least_one = false;
   for (const auto &fh : bke::file_handlers()) {
-    if (STREQ(fh->idname, "IO_FH_usd") && WM_operatortype_find(fh->import_operator, true)) {
+    if (fh->collection_import_enabled && WM_operatortype_find(fh->import_operator, true)) {
       PointerRNA op_ptr = layout.op(
           "COLLECTION_OT_importer_add", fh->label_with_extensions(), ICON_NONE);
       RNA_string_set(&op_ptr, "name", fh->idname);
