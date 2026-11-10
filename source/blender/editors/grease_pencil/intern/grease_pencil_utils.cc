@@ -2192,7 +2192,7 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
     const ViewContext &vc,
     Object *obj,
     int2 screen_pos,
-    const char *vertex_group_name,
+    std::optional<StringRefNull> vertex_group_name,
     bke::AttrDomain domain)
 {
 
@@ -2213,13 +2213,13 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
           const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
 
           /* Skip drawing when it doesn't use the active vertex group. */
-          const int drawing_defgroup_nr = vertex_group_name ?
-                                              BKE_defgroup_name_index(
-                                                  &info.drawing.strokes().vertex_group_names,
-                                                  vertex_group_name) :
-                                              -1;
-          if (vertex_group_name && drawing_defgroup_nr == -1) {
-            continue;
+          int drawing_defgroup_nr = -1;
+          if (vertex_group_name.has_value()) {
+            drawing_defgroup_nr = BKE_defgroup_name_index(
+                &info.drawing.strokes().vertex_group_names, *vertex_group_name);
+            if (drawing_defgroup_nr == -1) {
+              continue;
+            }
           }
 
           /* Get deformation by modifiers. */
@@ -2270,7 +2270,7 @@ ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_spa
     const ViewContext &vc,
     Object *obj,
     int2 screen_pos,
-    const char *vertex_group_name,
+    const std::optional<StringRefNull> vertex_group_name,
     bke::AttrDomain domain)
 {
 
@@ -2290,14 +2290,14 @@ ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_spa
           MutableDrawingInfo info = drawings[i];
           const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
 
+          int drawing_defgroup_nr = -1;
           /* Skip drawing when it doesn't use the active vertex group. */
-          const int drawing_defgroup_nr = vertex_group_name ?
-                                              BKE_defgroup_name_index(
-                                                  &info.drawing.strokes().vertex_group_names,
-                                                  vertex_group_name) :
-                                              -1;
-          if (vertex_group_name && drawing_defgroup_nr == -1) {
-            continue;
+          if (vertex_group_name.has_value()) {
+            drawing_defgroup_nr = BKE_defgroup_name_index(
+                &info.drawing.strokes().vertex_group_names, *vertex_group_name);
+            if (drawing_defgroup_nr == -1) {
+              continue;
+            }
           }
 
           /* Get deformation by modifiers. */

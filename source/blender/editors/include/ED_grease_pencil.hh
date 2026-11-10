@@ -223,14 +223,14 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
     const ViewContext &vc,
     Object *obj,
     int2 screen_pos,
-    const char *vertex_group_name,
+    const std::optional<StringRefNull> vertex_group_name,
     bke::AttrDomain domain);
 
 ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_space(
     const ViewContext &vc,
     Object *obj,
     int2 screen_pos,
-    const char *vertex_group_name,
+    const std::optional<StringRefNull> vertex_group_name,
     bke::AttrDomain domain);
 
 void set_selected_frames_type(bke::greasepencil::Layer &layer,

@@ -500,7 +500,7 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
   Object *object = CTX_data_active_object(&C);
 
   ClosestGreasePencilDrawing closest = find_closest_editable_greasepencil_drawing_screen_space(
-      vc, object, mval, nullptr, bke::AttrDomain::Curve);
+      vc, object, mval, std::nullopt, bke::AttrDomain::Curve);
 
   if (closest.drawing == nullptr) {
     return false;
