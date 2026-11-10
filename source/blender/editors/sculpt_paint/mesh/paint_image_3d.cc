@@ -1237,13 +1237,13 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
   return std::make_unique<SearchData>(std::move(positions), std::move(sources));
 }
 
-static Array<int> calculate_search_nodes(const ImageData &image_data,
-                                         bke::pbvh::Tree &pbvh,
-                                         MutableSpan<PixelNode> pixel_nodes,
-                                         const IndexMask &node_mask,
-                                         const Bounds<float3> &source_bounds)
+static IndexMask calculate_search_nodes(const ImageData &image_data,
+                                        bke::pbvh::Tree &pbvh,
+                                        MutableSpan<PixelNode> pixel_nodes,
+                                        IndexMaskMemory &memory,
+                                        const IndexMask &node_mask,
+                                        const Bounds<float3> &source_bounds)
 {
-  IndexMaskMemory memory;
   const IndexMask search_nodes = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
         return node.bounds().intersects(source_bounds);
@@ -1256,9 +1256,7 @@ static Array<int> calculate_search_nodes(const ImageData &image_data,
         pixel_nodes[i].search_data = build_node_search_data(image_data, pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
-  Array<int> search_node_indices(search_nodes.size());
-  search_nodes.to_indices(search_node_indices.as_mutable_span());
-  return search_node_indices;
+  return search_nodes;
 }
 
 static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int img_width)
@@ -1311,7 +1309,7 @@ static float distance_sq_to_bounds(const float3 &position, const Bounds<float3> 
 static void find_nearest_colors(ImageData &image_data,
                                 float3 delta,
                                 const Span<PixelNode> pixel_nodes,
-                                const Span<int> search_node_indices,
+                                const IndexMask &search_nodes,
                                 const image::TileNumber tile_number)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1369,12 +1367,12 @@ static void find_nearest_colors(ImageData &image_data,
         sample_bounds.pad(delta_length);
 
         Vector<const SearchData *, 16> nearby_data;
-        for (const int node_i : search_node_indices) {
+        search_nodes.foreach_index([&](const int node_i) {
           const SearchData &search_data = *pixel_nodes[node_i].search_data;
           if (!search_data.tree.is_empty() && search_data.bounds.intersects(sample_bounds)) {
             nearby_data.append(&search_data);
           }
-        }
+        });
 
         pixels_to_fill.foreach_index(
             [&](const int tile_pixel_i) {
@@ -1678,15 +1676,16 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   const float radius = ss.cache->radius + math::length(brush_delta);
   const Bounds<float3> search_bounds(location - radius, location + radius);
 
-  const Array<int> search_node_indices = calculate_search_nodes(
-      image_data, pbvh, pixel_nodes, node_mask, search_bounds);
+  IndexMaskMemory memory;
+  IndexMask search_nodes = calculate_search_nodes(
+      image_data, pbvh, pixel_nodes, memory, node_mask, search_bounds);
 
   const Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
 
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
       find_nearest_colors(
-          image_data, brush_delta, pixel_nodes, search_node_indices, dirty_tiles[udim_tile_i]);
+          image_data, brush_delta, pixel_nodes, search_nodes, dirty_tiles[udim_tile_i]);
     }
   });
 
