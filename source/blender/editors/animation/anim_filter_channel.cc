@@ -472,12 +472,13 @@ class PoseBoneChannelAPI : public AbstractChannelAPI {
 };
 
 class ShapeKeyChannelAPI : public AbstractChannelAPI {
+  KeyBlock *shape_key_;
   int shape_key_index_;
   Object *object_;
 
  public:
-  ShapeKeyChannelAPI(int shape_key_index, Object *object)
-      : shape_key_index_(shape_key_index), object_(object)
+  ShapeKeyChannelAPI(KeyBlock *shape_key_ptr, int shape_key_index, Object *object)
+      : shape_key_(shape_key_ptr), shape_key_index_(shape_key_index), object_(object)
   {
   }
 
@@ -485,11 +486,12 @@ class ShapeKeyChannelAPI : public AbstractChannelAPI {
                     const bool is_selected,
                     const bool do_sync_to_secondary) override
   {
+    flag_update(this->shape_key_->flag, KeyBlockFlag::KEYBLOCK_SEL, is_selected);
   }
 
   bool is_selected() const override
   {
-    return false;
+    return flag_is_set(this->shape_key_->flag, KeyBlockFlag::KEYBLOCK_SEL);
   }
 
   void set_active(const bContext &C, bool do_sync_to_secondary) override
@@ -555,7 +557,7 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
       shape_key_index = shape_key_channel->get_shape_key_index();
     }
 
-    return std::make_unique<ShapeKeyChannelAPI>(shape_key_index, object);
+    return std::make_unique<ShapeKeyChannelAPI>(ptr.data_as<KeyBlock>(), shape_key_index, object);
   }
 
   /* Keep last. Most generic channel API. */
