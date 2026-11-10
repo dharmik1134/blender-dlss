@@ -219,8 +219,9 @@ class TestConfig:
                         filtered_device_list.append(device)
                         break
 
-            if len(filtered_device_list) == 0:
-                # No devices were found
+            if len(filtered_device_list) != len(device_filter_parts):
+                print(f"Skipping device combo '{device_filter}' because not all components could be found.")
+                print(f"Components found: {[d.id for d in filtered_device_list]}")
                 continue
 
             if len(filtered_device_list) == 1:
