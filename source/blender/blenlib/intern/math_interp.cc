@@ -764,7 +764,8 @@ void interpolate_ewa_fl(const float *buffer,
     }
     result = F4DIV(result, d);
     memcpy(output, &result, sizeof(result));
-  } else {
+  }
+  else {
     float result[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     for (v = v1; v <= v2; v++) {
       int y = wrap_coord(float(v), height, wrap_v);
