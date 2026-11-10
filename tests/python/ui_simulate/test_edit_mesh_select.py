@@ -136,40 +136,41 @@ def _deselect_all_pick(window):
 
 def view3d_mesh_edit_box_select_vertex_mode():
     """Selecting every vertex of a cube flushes up to its edges and faces."""
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (True, False, False), use_xray=True)
-    assert _get_selection_counts(window) == (0, 0, 0), "setup left something selected"
+    t.assertEqual(_get_selection_counts(window), (0, 0, 0), "setup left something selected")
 
     yield from _box_select(window, *_get_whole_region_box(window))
     verts, edges, faces = _get_selection_counts(window)
-    assert verts == 8, "expected the whole cube, got %d verts" % verts
-    assert edges == 12, "selection did not flush to edges, got %d" % edges
-    assert faces == 6, "selection did not flush to faces, got %d" % faces
+    t.assertEqual(verts, 8, "expected the whole cube")
+    t.assertEqual(edges, 12, "selection did not flush to edges")
+    t.assertEqual(faces, 6, "selection did not flush to faces")
 
     yield from _box_select(window, _get_region_point(window, 0.0, 0.0),
                            _get_region_point(window, 0.02, 0.02))
-    assert _get_selection_counts(window) == (0, 0, 0), "an empty box did not clear the selection"
+    t.assertEqual(_get_selection_counts(window), (0, 0, 0), "an empty box did not clear the selection")
 
 
 def view3d_mesh_edit_box_select_occlusion():
     """Without X-ray, box select skips occluded vertices."""
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (True, False, False), use_xray=False)
 
     yield from _box_select(window, *_get_whole_region_box(window))
     verts = _get_selection_counts(window)[0]
-    assert 0 < verts < 8, "expected the occluded vertices to be skipped, got %d" % verts
+    t.assertGreater(verts, 0)
+    t.assertLess(verts, 8, "expected the occluded vertices to be skipped")
 
     _view3d_area(window).spaces.active.shading.show_xray = True
     yield from _box_select(window, *_get_whole_region_box(window))
-    assert _get_selection_counts(window)[0] == 8, "X-ray should reach the occluded vertices"
+    t.assertEqual(_get_selection_counts(window)[0], 8, "X-ray should reach the occluded vertices")
 
 
 def view3d_mesh_edit_box_select_extend():
     """Extending and subtracting build on the existing selection instead of replacing it."""
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (True, False, False), use_xray=True)
 
@@ -178,27 +179,28 @@ def view3d_mesh_edit_box_select_extend():
 
     yield from _box_select(window, *left)
     after_left = _get_selection_counts(window)[0]
-    assert 0 < after_left < 8, "half the region should be a partial selection, got %d" % after_left
+    t.assertGreater(after_left, 0)
+    t.assertLess(after_left, 8, "half the region should be a partial selection")
 
     yield from _box_select(window, *right, mode='ADD')
-    assert _get_selection_counts(window)[0] == 8, "extending both halves should select everything"
+    t.assertEqual(_get_selection_counts(window)[0], 8, "extending both halves should select everything")
 
     yield from _box_select(window, *left, mode='SUB')
-    assert _get_selection_counts(window)[0] == 8 - after_left, \
-        "subtracting did not remove the left half"
+    t.assertEqual(_get_selection_counts(window)[0], 8 - after_left,
+                  "subtracting did not remove the left half")
 
 
 def view3d_mesh_edit_box_select_face_mode():
     """Face mode selects faces, and flushes down to the vertices and edges they use."""
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (False, False, True), use_xray=True)
 
     yield from _box_select(window, *_get_whole_region_box(window))
     verts, edges, faces = _get_selection_counts(window)
-    assert faces == 6, "expected every face, got %d" % faces
-    assert verts == 8, "face selection did not flush down to vertices, got %d" % verts
-    assert edges == 12, "face selection did not flush down to edges, got %d" % edges
+    t.assertEqual(faces, 6, "expected every face")
+    t.assertEqual(verts, 8, "face selection did not flush down to vertices")
+    t.assertEqual(edges, 12, "face selection did not flush down to edges")
 
 
 def view3d_mesh_edit_box_select_mixed_mode():
@@ -206,7 +208,7 @@ def view3d_mesh_edit_box_select_mixed_mode():
     With vertex and edge select modes, a box crossing an edge but containing none of its vertices
     selects the edge and its vertices.
     """
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (True, True, False), use_xray=True)
 
@@ -214,8 +216,8 @@ def view3d_mesh_edit_box_select_mixed_mode():
     vert_a, vert_b = mesh.edges[0].vertices
     x, y = _project_to_region(window, (mesh.vertices[vert_a].co + mesh.vertices[vert_b].co) / 2.0)
     yield from _box_select(window, (x - 3, y - 3), (x + 3, y + 3))
-    assert _get_selection_counts(window) == (2, 1, 0), \
-        "expected the crossed edge and its vertices, got %r" % (_get_selection_counts(window),)
+    t.assertEqual(_get_selection_counts(window), (2, 1, 0),
+                  "expected the crossed edge and its vertices")
 
 
 # -----------------------------------------------------------------------------
@@ -224,7 +226,7 @@ def view3d_mesh_edit_box_select_mixed_mode():
 
 def view3d_mesh_edit_select_pick_extend():
     """Extending, subtracting and toggling build on the existing selection instead of replacing."""
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (True, False, False), use_xray=False)
 
@@ -232,23 +234,23 @@ def view3d_mesh_edit_select_pick_extend():
     point_a, point_b = _get_vert_region_point(window, first), _get_vert_region_point(window, second)
 
     yield from _select_pick(window, point_a)
-    assert _get_selection_counts(window)[0] == 1, "expected one vertex"
+    t.assertEqual(_get_selection_counts(window)[0], 1, "expected one vertex")
 
     yield from _select_pick(window, point_b, extend=True)
-    assert _get_selection_counts(window)[0] == 2, "extending should keep the first vertex selected"
+    t.assertEqual(_get_selection_counts(window)[0], 2, "extending should keep the first vertex selected")
 
     yield from _select_pick(window, point_a, deselect=True)
-    assert _get_selection_counts(window)[0] == 1, "subtracting should remove only the first vertex"
-    assert first not in {v.index for v in _get_edit_bmesh(window).verts if v.select}, \
-        "the wrong vertex was de-selected"
+    t.assertEqual(_get_selection_counts(window)[0], 1, "subtracting should remove only the first vertex")
+    t.assertNotIn(first, {v.index for v in _get_edit_bmesh(window).verts if v.select},
+                  "the wrong vertex was de-selected")
 
     yield from _select_pick(window, point_a, toggle=True)
-    assert _get_selection_counts(window)[0] == 2, "toggling an unselected vertex should select it"
+    t.assertEqual(_get_selection_counts(window)[0], 2, "toggling an unselected vertex should select it")
     yield from _select_pick(window, point_a, toggle=True)
-    assert _get_selection_counts(window)[0] == 1, "toggling a selected vertex should de-select it"
+    t.assertEqual(_get_selection_counts(window)[0], 1, "toggling a selected vertex should de-select it")
 
     yield from _deselect_all_pick(window)
-    assert _get_selection_counts(window) == (0, 0, 0), "an empty pick did not clear the selection"
+    t.assertEqual(_get_selection_counts(window), (0, 0, 0), "an empty pick did not clear the selection")
 
 
 def view3d_mesh_edit_select_pick_flushes():
@@ -257,15 +259,15 @@ def view3d_mesh_edit_select_pick_flushes():
     selects the face again.
     """
     import bpy
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (False, False, True), use_xray=False)
 
     yield from _select_pick(window, _get_region_point(window, 0.5, 0.5))
     verts, edges, faces = _get_selection_counts(window)
-    assert faces == 1, "expected one face, got %d" % faces
-    assert verts == 4, "face selection did not flush down to vertices, got %d" % verts
-    assert edges == 4, "face selection did not flush down to edges, got %d" % edges
+    t.assertEqual(faces, 1, "expected one face")
+    t.assertEqual(verts, 4, "face selection did not flush down to vertices")
+    t.assertEqual(edges, 4, "face selection did not flush down to edges")
 
     face_verts = [v.index for face in _get_edit_bmesh(window).faces if face.select
                   for v in face.verts]
@@ -275,39 +277,38 @@ def view3d_mesh_edit_select_pick_flushes():
     for i, vert in enumerate(face_verts):
         yield from _select_pick(window, _get_vert_region_point(window, vert), extend=(i > 0))
     verts, edges, faces = _get_selection_counts(window)
-    assert verts == 4, "expected the face's four vertices, got %d" % verts
-    assert faces == 1, "vertex selection did not flush up to the face, got %d" % faces
+    t.assertEqual(verts, 4, "expected the face's four vertices")
+    t.assertEqual(faces, 1, "vertex selection did not flush up to the face")
 
 
 def view3d_mesh_edit_select_pick_active_element():
     """A pick makes the picked element active, in the selection history and as the active face."""
     import bpy
-    e, _t, window = ui.test_window()
+    e, t, window = ui.test_window()
 
     yield from _setup_cube_edit_mode(e, window, (True, False, False), use_xray=False)
 
     first, second = _get_front_verts(window, 2)
 
     yield from _select_pick(window, _get_vert_region_point(window, first))
-    assert _get_active_elements(window)[0] == ("BMVert", first), \
-        "the picked vertex did not become active"
+    t.assertEqual(_get_active_elements(window)[0], ("BMVert", first),
+                  "the picked vertex did not become active")
 
     yield from _select_pick(window, _get_vert_region_point(window, second), extend=True)
-    assert _get_active_elements(window)[0] == ("BMVert", second), \
-        "extending did not move the active element to the newly picked vertex"
+    t.assertEqual(_get_active_elements(window)[0], ("BMVert", second),
+                  "extending did not move the active element to the newly picked vertex")
 
     yield from _select_pick(window, _get_vert_region_point(window, first), extend=True)
-    assert _get_active_elements(window)[0] == ("BMVert", first), \
-        "re-picking a selected vertex did not make it active"
-    assert _get_selection_counts(window)[0] == 2, "re-picking a selected vertex changed the selection"
+    t.assertEqual(_get_active_elements(window)[0], ("BMVert", first),
+                  "re-picking a selected vertex did not make it active")
+    t.assertEqual(_get_selection_counts(window)[0], 2, "re-picking a selected vertex changed the selection")
 
     yield from _select_pick(window, _get_vert_region_point(window, first), deselect=True)
-    assert _get_active_elements(window)[0] != ("BMVert", first), \
-        "a de-selected vertex stayed in the selection history"
+    t.assertNotEqual(_get_active_elements(window)[0], ("BMVert", first),
+                     "a de-selected vertex stayed in the selection history")
 
     bpy.context.scene.tool_settings.mesh_select_mode = (False, False, True)
     yield from _select_pick(window, _get_region_point(window, 0.5, 0.5))
     history, active_face = _get_active_elements(window)
-    assert active_face is not None, "picking a face did not set the active face"
-    assert history == ("BMFace", active_face), \
-        "the active face and the selection history disagree"
+    t.assertIsNotNone(active_face, "picking a face did not set the active face")
+    t.assertEqual(history, ("BMFace", active_face), "the active face and the selection history disagree")
