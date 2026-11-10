@@ -637,6 +637,15 @@ set(LIB
   PRIVATE bf::dependencies::optional::audaspace
 )
 
+if(WITH_CURL)
+  list(APPEND LIB
+    PRIVATE bf::net
+  )
+  if(WITH_PUGIXML)
+    add_definitions(-DWITH_VFS_WEBDAV)
+  endif()
+endif()
+
 if(WITH_BINRELOC)
   list(APPEND LIB
     PRIVATE bf::extern::binreloc

@@ -24,6 +24,7 @@
 #include <string>
 #include <utility>
 
+#include "BLI_fileops.hh"
 #include "BLI_task_c.hh"
 #include "CLG_log.h"
 #include "MEM_guardedalloc.h"
@@ -170,15 +171,15 @@ static void ensure_curl_global()
 
 static long long file_size(FILE *file)
 {
-  const long long current = ftello(file);
+  const int64_t current = BLI_ftell(file);
   if (current < 0) {
     return -1;
   }
-  if (fseeko(file, 0, SEEK_END) != 0) {
+  if (BLI_fseek(file, 0, SEEK_END) != 0) {
     return -1;
   }
-  const long long size = ftello(file);
-  fseeko(file, current, SEEK_SET);
+  const int64_t size = BLI_ftell(file);
+  BLI_fseek(file, current, SEEK_SET);
   return size;
 }
 
@@ -310,8 +311,7 @@ static Error run_curl(RequestTask *task)
     curl_easy_setopt(curl, CURLOPT_READFUNCTION, curl_read_callback);
     curl_easy_setopt(curl, CURLOPT_READDATA, task);
     if (req.upload_range) {
-      if (fseeko(task->upload_file, static_cast<off_t>(req.upload_range->start()), SEEK_SET) != 0)
-      {
+      if (BLI_fseek(task->upload_file, int64_t(req.upload_range->start()), SEEK_SET) != 0) {
         abort_setup("failed to seek upload file: " + *req.upload_from_path);
         return Error::Transfer;
       }
