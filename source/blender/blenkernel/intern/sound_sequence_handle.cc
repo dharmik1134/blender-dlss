@@ -110,6 +110,7 @@ bool SequenceHandle::updatePosition(double position)
 
 SequenceHandle::SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                                aud::ReadDevice &device,
+                               SequenceData &sequence_data,
                                const std::vector<int> &reference)
     : m_entry(entry),
       m_valid(true),
@@ -117,6 +118,7 @@ SequenceHandle::SequenceHandle(std::shared_ptr<SequenceEntry> entry,
       m_pos_status(0),
       m_sound_status(0),
       m_device(device),
+      m_sequence_data(sequence_data),
       m_reference(reference)
 {
 }
@@ -154,7 +156,7 @@ void SequenceHandle::update(double position, float frame, float fps)
     stop();
 
     // seek starts and seeks to the correct position
-    if (!seek(position))
+    if (!seek(position, fps))
       // no handle, aborting
       return;
   }
@@ -171,7 +173,7 @@ void SequenceHandle::update(double position, float frame, float fps)
     }
     else {
       // we don't have a handle, let's see if we can start
-      if (!seek(position))
+      if (!seek(position, fps))
         return;
     }
   }
@@ -181,7 +183,7 @@ void SequenceHandle::update(double position, float frame, float fps)
     m_pos_status = m_entry->m_pos_status;
 
     // position changed, need to seek
-    if (!seek(position))
+    if (!seek(position, fps))
       // lost handle, aborting
       return;
   }
@@ -206,12 +208,11 @@ void SequenceHandle::update(double position, float frame, float fps)
   AnimateableProperty *panning = &m_entry->m_panning;
 
   if (!m_reference.empty()) {
-    if (AnimateableProperty *reference_volume = m_entry->m_sequence_data->getReferenceAnimProperty(
+    if (AnimateableProperty *reference_volume = m_sequence_data.getReferenceAnimProperty(
             m_reference, m_entry->m_id, AP_VOLUME))
       volume = reference_volume;
-    if (AnimateableProperty *reference_panning =
-            m_entry->m_sequence_data->getReferenceAnimProperty(
-                m_reference, m_entry->m_id, AP_PANNING))
+    if (AnimateableProperty *reference_panning = m_sequence_data.getReferenceAnimProperty(
+            m_reference, m_entry->m_id, AP_PANNING))
       panning = reference_panning;
   }
 
@@ -239,7 +240,7 @@ void SequenceHandle::update(double position, float frame, float fps)
     m_handle->setVolume(0);
 }
 
-bool SequenceHandle::seek(double position)
+bool SequenceHandle::seek(double position, const float fps)
 {
   if (!m_valid)
     // sound not valid, aborting
@@ -251,7 +252,7 @@ bool SequenceHandle::seek(double position)
 
   std::lock_guard<aud::ILockable> lock(*m_entry);
 
-  const double seekpos = m_entry->getSoundPosition(position);
+  const double seekpos = m_entry->getSoundPosition(position, fps);
 
   m_handle->setPitch(1.0f);
   m_handle->seek(seekpos);

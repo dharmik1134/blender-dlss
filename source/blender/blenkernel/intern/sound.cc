@@ -2352,9 +2352,11 @@ static bool sound_entry_sound_range(const Scene *scene,
                                     double &r_sound_begin,
                                     double &r_sound_end)
 {
+  /* The entry belongs to the scene's sequence. */
+  const float fps = scene->runtime->audio.sound_scene->getFPS();
   const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
   if (!recording) {
-    return entry->getSoundRange(begin, end, r_sound_begin, r_sound_end);
+    return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
   }
   std::lock_guard lock(recording->state_mutex);
   const std::shared_ptr<bke::sound::AnimateableProperty> pitch = sound_entry_pitch(entry);
@@ -2383,7 +2385,7 @@ static bool sound_entry_sound_range(const Scene *scene,
     }
   }
   if (state == nullptr && pitch_writes.is_empty()) {
-    return entry->getSoundRange(begin, end, r_sound_begin, r_sound_end);
+    return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
   }
   if (state == nullptr && recorded) {
     state = &recorded->state;
@@ -2394,21 +2396,19 @@ static bool sound_entry_sound_range(const Scene *scene,
   if (state == nullptr || !state->bounds) {
     /* Unchanged since the recording started. Strips get their time range whenever their
      * retiming is written. */
-    return entry->getSoundRange(begin, end, r_sound_begin, r_sound_end);
+    return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
   }
   /* Use an entry with the latest time range and retiming, which readers don't use yet. */
-  bke::sound::Sequence &sound_scene = *scene->runtime->audio.sound_scene;
-  bke::sound::Sequence sequence(sound_scene.getSpecs(), sound_scene.getFPS(), false);
-  const AUD_SequenceEntry latest = sequence.add(
-      nullptr, state->bounds->begin, state->bounds->end, state->bounds->skip);
-  bke::sound::AnimateableProperty &latest_pitch = *latest->getAnimProperty(bke::sound::AP_PITCH);
+  bke::sound::SequenceEntry latest(
+      nullptr, state->bounds->begin, state->bounds->end, state->bounds->skip, 0);
+  bke::sound::AnimateableProperty &latest_pitch = *latest.getAnimProperty(bke::sound::AP_PITCH);
   sound_property_copy(*pitch, latest_pitch);
   for (const Vector<bke::SoundPropertyWrite> *writes : pitch_writes) {
     for (const bke::SoundPropertyWrite &write : *writes) {
       sound_property_write_apply(latest_pitch, write);
     }
   }
-  return latest->getSoundRange(begin, end, r_sound_begin, r_sound_end);
+  return latest.getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
 }
 
 /* Record the changes of the evaluated frame. Returns entries that were added since the last

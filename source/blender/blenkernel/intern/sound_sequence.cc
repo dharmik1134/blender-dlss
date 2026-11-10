@@ -91,7 +91,7 @@ std::shared_ptr<SequenceEntry> Sequence::add(std::shared_ptr<aud::ISound> sound,
                                              double end,
                                              double skip)
 {
-  return m_sequence->add(sound, m_sequence, begin, end, skip);
+  return m_sequence->add(sound, begin, end, skip);
 }
 
 void Sequence::remove(std::shared_ptr<SequenceEntry> entry)

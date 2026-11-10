@@ -20,12 +20,8 @@
 
 namespace blender::bke::sound {
 
-SequenceEntry::SequenceEntry(std::shared_ptr<aud::ISound> sound,
-                             double begin,
-                             double end,
-                             double skip,
-                             std::shared_ptr<SequenceData> sequence_data,
-                             int id)
+SequenceEntry::SequenceEntry(
+    std::shared_ptr<aud::ISound> sound, double begin, double end, double skip, int id)
     : m_status(0),
       m_pos_status(1),
       m_sound_status(0),
@@ -34,7 +30,6 @@ SequenceEntry::SequenceEntry(std::shared_ptr<aud::ISound> sound,
       m_begin(begin),
       m_end(end),
       m_skip(skip),
-      m_sequence_data(sequence_data),
       m_muted(false),
       m_relative(true),
       m_volume_max(1.0f),
@@ -97,12 +92,11 @@ void SequenceEntry::move(double begin, double end, double skip)
   }
 }
 
-double SequenceEntry::getSoundPosition(double position)
+double SequenceEntry::getSoundPosition(double position, const float fps)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
   std::lock_guard<aud::ILockable> pitch_lock(m_pitch);
 
-  const double fps = m_sequence_data->getFPS();
   const double seek_frame = std::max(0.0, (position - m_begin) * fps) + m_skip * fps;
   if (seek_frame <= 0)
     return 0;
@@ -134,7 +128,8 @@ double SequenceEntry::getSoundPosition(double position)
   return target_frame / fps;
 }
 
-bool SequenceEntry::getSoundRange(double begin, double end, double &sound_begin, double &sound_end)
+bool SequenceEntry::getSoundRange(
+    double begin, double end, const float fps, double &sound_begin, double &sound_end)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
   std::lock_guard<aud::ILockable> pitch_lock(m_pitch);
@@ -146,8 +141,8 @@ bool SequenceEntry::getSoundRange(double begin, double end, double &sound_begin,
     return false;
 
   // pitch is never negative, so the sound position doesn't decrease
-  sound_begin = getSoundPosition(begin);
-  sound_end = getSoundPosition(end);
+  sound_begin = getSoundPosition(begin, fps);
+  sound_end = getSoundPosition(end, fps);
   return true;
 }
 

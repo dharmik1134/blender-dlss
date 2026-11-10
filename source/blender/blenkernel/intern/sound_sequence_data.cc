@@ -67,6 +67,8 @@ void SequenceData::setSpecs(aud::Specs specs)
 
 float SequenceData::getFPS() const
 {
+  std::lock_guard<std::recursive_mutex> lock(m_mutex);
+
   return m_fps;
 }
 
@@ -143,7 +145,6 @@ AnimateableProperty *SequenceData::getAnimProperty(AnimateablePropertyType type)
 }
 
 std::shared_ptr<SequenceEntry> SequenceData::add(std::shared_ptr<aud::ISound> sound,
-                                                 std::shared_ptr<SequenceData> sequence_data,
                                                  double begin,
                                                  double end,
                                                  double skip)
@@ -151,7 +152,7 @@ std::shared_ptr<SequenceEntry> SequenceData::add(std::shared_ptr<aud::ISound> so
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
   std::shared_ptr<SequenceEntry> entry = std::shared_ptr<SequenceEntry>(
-      new SequenceEntry(sound, begin, end, skip, sequence_data, m_id++));
+      new SequenceEntry(sound, begin, end, skip, m_id++));
 
   m_entries.push_back(entry);
   m_entry_status++;

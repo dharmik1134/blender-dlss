@@ -55,9 +55,6 @@ class SequenceEntry : public aud::ILockable {
   /// How many seconds are skipped at the beginning.
   double m_skip;
 
-  /// reference to sequence_data. Mainly needed to get the FPS of the scene.
-  std::shared_ptr<SequenceData> m_sequence_data;
-
   /// Whether the entry is muted.
   bool m_muted;
 
@@ -113,9 +110,10 @@ class SequenceEntry : public aud::ILockable {
   /**
    * Retrieves the position in the sound that seeking to a sequence position results in.
    * \param position The position in the sequence in seconds.
+   * \param fps The FPS of the sequence.
    * \return The position in the sound in seconds.
    */
-  double getSoundPosition(double position);
+  double getSoundPosition(double position, float fps);
 
  public:
   /**
@@ -124,15 +122,9 @@ class SequenceEntry : public aud::ILockable {
    * \param begin The start time.
    * \param end The end time or a negative value if determined by the sound.
    * \param skip How much seconds should be skipped at the beginning.
-   * \param sequence_data Reference to sequence_data. Mainly needed to get the FPS of the scene.
    * \param id The ID of the entry.
    */
-  SequenceEntry(std::shared_ptr<aud::ISound> sound,
-                double begin,
-                double end,
-                double skip,
-                std::shared_ptr<SequenceData> sequence_data,
-                int id);
+  SequenceEntry(std::shared_ptr<aud::ISound> sound, double begin, double end, double skip, int id);
   virtual ~SequenceEntry();
 
   /**
@@ -169,11 +161,12 @@ class SequenceEntry : public aud::ILockable {
    * Retrieves the part of the sound that is played during a part of the sequence.
    * \param begin The start of the part of the sequence in seconds.
    * \param end The end of the part of the sequence in seconds.
+   * \param fps The FPS of the sequence.
    * \param[out] sound_begin The start position in the sound in seconds.
    * \param[out] sound_end The end position in the sound in seconds.
    * \return Whether the entry is played during the part of the sequence.
    */
-  bool getSoundRange(double begin, double end, double &sound_begin, double &sound_end);
+  bool getSoundRange(double begin, double end, float fps, double &sound_begin, double &sound_end);
 
   /**
    * Retrieves the muting state of the entry.

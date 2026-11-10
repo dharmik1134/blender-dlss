@@ -48,8 +48,11 @@ void SequenceReader::seek(int position)
 
   m_position = position;
 
+  // the same lock order as read(): sequence, then entries
+  std::lock_guard<aud::ILockable> lock(*m_sequence);
+
   for (auto &handle : m_handles) {
-    handle->seek(position / (double)m_sequence->m_specs.rate);
+    handle->seek(position / (double)m_sequence->m_specs.rate, m_sequence->m_fps);
   }
 }
 
@@ -99,7 +102,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
       if (result < 0) {
         try {
           handle = std::shared_ptr<SequenceHandle>(
-              new SequenceHandle(entry, m_device, m_reference));
+              new SequenceHandle(entry, m_device, *m_sequence, m_reference));
           handles.push_back(handle);
         }
         catch (aud::Exception &) {
@@ -124,7 +127,8 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 
     while (eit != m_sequence->m_entries.end()) {
       try {
-        handle = std::shared_ptr<SequenceHandle>(new SequenceHandle(*eit, m_device, m_reference));
+        handle = std::shared_ptr<SequenceHandle>(
+            new SequenceHandle(*eit, m_device, *m_sequence, m_reference));
         handles.push_back(handle);
       }
       catch (aud::Exception &) {

@@ -24,6 +24,7 @@ class I3DHandle;
 
 namespace blender::bke::sound {
 
+class SequenceData;
 class SequenceEntry;
 
 /**
@@ -55,6 +56,9 @@ class SequenceHandle {
   /// The read device this handle is played on.
   aud::ReadDevice &m_device;
 
+  /// The sequence the entry belongs to, whose reader owns this handle.
+  SequenceData &m_sequence_data;
+
   /// The IDs of the entries that play the sequence of the entry, see
   /// SequenceData::getReferenceAnimProperty().
   std::vector<int> m_reference;
@@ -80,10 +84,12 @@ class SequenceHandle {
    * Creates a new sequenced handle.
    * \param entry The entry this handle plays.
    * \param device The read device to play on.
+   * \param sequence_data The sequence the entry belongs to.
    * \param reference The IDs of the entries that play the sequence of the entry.
    */
   SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                  aud::ReadDevice &device,
+                 SequenceData &sequence_data,
                  const std::vector<int> &reference);
 
   /**
@@ -114,9 +120,10 @@ class SequenceHandle {
   /**
    * Seeks the handle to a specific time position.
    * \param position The time to seek to.
+   * \param fps The animation frames per second.
    * \return Whether the handle is valid.
    */
-  bool seek(double position);
+  bool seek(double position, float fps);
 };
 
 }  // namespace blender::bke::sound
