@@ -19,6 +19,8 @@ StrokeStats = collections.namedtuple(
 
 Snapshot = collections.namedtuple("Snapshot", ("colors", "positions"))
 
+SmoothStroke = collections.namedtuple("SmoothStroke", ("radius", "factor"))
+
 
 def _create_test_plane(e, window):
     """
@@ -66,12 +68,8 @@ def _configure_brush(
         tip_roundness=1.0,
         spacing=10,
         size=120,
-        strength=1.0,
-        use_smooth_stroke=False,
-        smooth_stroke_radius=10,
-        smooth_stroke_factor=0.5,
-        rate=0.1,
-        flow=1.0):
+        smooth_stroke=None,
+        rate=0.1):
     import bpy
 
     sculpt = bpy.context.tool_settings.sculpt
@@ -87,19 +85,20 @@ def _configure_brush(
     brush.use_locked_size = 'VIEW'
     brush.use_scene_spacing = 'VIEW'
 
-    brush.strength = strength
+    brush.strength = 1.0
     brush.use_unified_strength = False
 
     brush.stroke_method = stroke_method
 
     brush.rate = rate
-    brush.flow = flow
+    brush.flow = 1.0
     brush.use_flow_pressure = False
     brush.input_samples = 1
     brush.use_unified_input_samples = False
-    brush.use_smooth_stroke = use_smooth_stroke
-    brush.smooth_stroke_radius = smooth_stroke_radius
-    brush.smooth_stroke_factor = smooth_stroke_factor
+    brush.use_smooth_stroke = smooth_stroke is not None
+    if smooth_stroke is not None:
+        brush.smooth_stroke_radius = smooth_stroke.radius
+        brush.smooth_stroke_factor = smooth_stroke.factor
 
     brush.use_pressure_size = False
     brush.use_pressure_strength = False
@@ -431,9 +430,7 @@ def smooth_stroke():
     _configure_brush(
         t,
         stroke_method='DOTS',
-        use_smooth_stroke=True,
-        smooth_stroke_radius=20,
-        smooth_stroke_factor=0.5,
+        smooth_stroke=SmoothStroke(radius=20, factor=0.5),
     )
 
     before = _snapshot(window)
