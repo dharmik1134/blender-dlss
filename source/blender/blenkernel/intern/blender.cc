@@ -89,8 +89,6 @@ void BKE_blender_free()
   MOV_exit();
 
   bke::node_system_exit();
-
-  IDP_struct_type_exit();
 }
 
 /** \} */
