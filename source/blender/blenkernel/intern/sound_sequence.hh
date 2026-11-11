@@ -23,6 +23,7 @@ namespace blender::bke::sound {
 
 class SequenceEntry;
 class SequenceData;
+struct EntryState;
 struct SequenceState;
 
 /**
@@ -111,6 +112,17 @@ class Sequence : public aud::ISound {
    * SequenceData::releaseRemovedEntries().
    */
   void releaseRemovedEntries();
+
+  /**
+   * Replaces the state of one of the entries, see SequenceData::setEntryState().
+   */
+  void setEntryState(const std::shared_ptr<SequenceEntry> &entry,
+                     std::shared_ptr<const EntryState> state);
+
+  /**
+   * Whether readers of the sequence exist.
+   */
+  bool isRead() const;
 
   /**
    * Retrieves an animated property that a reference to the scene reads instead of a property of

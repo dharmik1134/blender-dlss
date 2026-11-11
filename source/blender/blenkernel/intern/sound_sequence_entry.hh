@@ -160,8 +160,10 @@ class SequenceEntry : public aud::ILockable {
    * Replaces the state of the entry. Readers apply the changes, restart the sound when it changed
    * and seek when the entry moved.
    * \param state The new state.
+   * \return The replaced state, for the caller to release after unlocking, see
+   *         SequenceData::setEntryState().
    */
-  void setState(std::shared_ptr<const EntryState> state);
+  std::shared_ptr<const EntryState> setState(std::shared_ptr<const EntryState> state);
 
   /**
    * Retrieves the part of the sound that is played during a part of the sequence.

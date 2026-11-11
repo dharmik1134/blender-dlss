@@ -2143,7 +2143,7 @@ static void sound_entry_state_apply(const AUD_Sequence &sequence,
     return;
   }
   if (*entry->getState() != state.entry) {
-    entry->setState(std::make_shared<const bke::sound::EntryState>(state.entry));
+    sequence->setEntryState(entry, std::make_shared<const bke::sound::EntryState>(state.entry));
   }
 }
 

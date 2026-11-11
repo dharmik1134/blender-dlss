@@ -11,6 +11,7 @@
 
 #if defined(WITH_AUDASPACE)
 
+#  include "sound_sequence.hh"
 #  include "sound_sequence_entry.hh"
 #  include "sound_sequence_reader.hh"
 
@@ -143,12 +144,40 @@ void SequenceData::remove(std::shared_ptr<SequenceEntry> entry)
   releaseRemovedEntries();
 }
 
+void SequenceData::setEntryState(const std::shared_ptr<SequenceEntry> &entry,
+                                 std::shared_ptr<const EntryState> state)
+{
+  // destroyed after unlocking
+  std::shared_ptr<const EntryState> replaced;
+
+  std::lock_guard<std::recursive_mutex> lock(m_mutex);
+
+  std::shared_ptr<aud::ISound> sound = state->sound;
+  replaced = entry->setState(std::move(state));
+
+  // readers of a sequence keep its data, not the sequence that the entry keeps
+  if (replaced->sound != sound && std::dynamic_pointer_cast<Sequence>(replaced->sound))
+    m_replaced_sequences.push_back(replaced->sound);
+}
+
 void SequenceData::releaseRemovedEntries()
 {
   // destroyed after unlocking
   std::vector<std::shared_ptr<SequenceEntry>> released;
+  std::vector<std::shared_ptr<aud::ISound>> released_sequences;
 
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
+
+  // Readers of a sequence are only created from the sequence, if nothing else keeps it, readers
+  // that still keep its data can only drop it.
+  for (auto it = m_replaced_sequences.begin(); it != m_replaced_sequences.end();) {
+    if (it->use_count() == 1 && !std::static_pointer_cast<Sequence>(*it)->isRead()) {
+      released_sequences.push_back(std::move(*it));
+      it = m_replaced_sequences.erase(it);
+    }
+    else
+      it++;
+  }
 
   // Readers only get references to entries that aren't removed, while not holding the lock they
   // can only drop them. An entry that only the sequence keeps can't be used anymore.

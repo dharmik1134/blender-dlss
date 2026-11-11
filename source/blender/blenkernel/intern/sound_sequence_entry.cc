@@ -64,7 +64,7 @@ std::shared_ptr<const EntryState> SequenceEntry::getState()
   return m_state;
 }
 
-void SequenceEntry::setState(std::shared_ptr<const EntryState> state)
+std::shared_ptr<const EntryState> SequenceEntry::setState(std::shared_ptr<const EntryState> state)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
@@ -84,8 +84,9 @@ void SequenceEntry::setState(std::shared_ptr<const EntryState> state)
       old.cone_volume_outer != state->cone_volume_outer)
     m_status++;
 
-  // the replaced state is released by the caller's thread, readers don't keep states
-  m_state = std::move(state);
+  // readers don't keep states, the caller releases the replaced one
+  std::swap(m_state, state);
+  return state;
 }
 
 double SequenceEntry::getSoundPosition(double position, const float fps)

@@ -29,6 +29,7 @@ class ISound;
 namespace blender::bke::sound {
 
 class SequenceEntry;
+struct EntryState;
 
 /**
  * The state of a sequence that is read when mixing, apart from its FPS and animated properties.
@@ -79,6 +80,10 @@ class SequenceData : public aud::ILockable {
 
   /// Removed entries that readers may still play, see releaseRemovedEntries().
   std::vector<std::shared_ptr<SequenceEntry>> m_removed_entries;
+
+  /// Sequences that entries played before their sound was replaced, which readers of the entries
+  /// may still read, see setEntryState().
+  std::vector<std::shared_ptr<aud::ISound>> m_replaced_sequences;
 
   /// The state of the sequence apart from its FPS, replaced as a whole and never modified.
   std::shared_ptr<const SequenceState> m_state;
@@ -193,10 +198,21 @@ class SequenceData : public aud::ILockable {
   void remove(std::shared_ptr<SequenceEntry> entry);
 
   /**
-   * Destroys removed entries that nothing else uses anymore. Readers stop using a removed entry
-   * in their next read, but never destroy it, since the sequence still keeps it, so that entries
-   * and their sounds and animated properties aren't destroyed on a mixing thread. Called when
-   * adding and removing entries; call it regularly from a thread that isn't mixing.
+   * Replaces the state of one of the entries, see SequenceEntry::setState(). When the entry
+   * played another sequence, readers of the entry keep reading it until they notice the change,
+   * so the sequence keeps it until they stopped, see releaseRemovedEntries().
+   * \param entry The entry.
+   * \param state The new state.
+   */
+  void setEntryState(const std::shared_ptr<SequenceEntry> &entry,
+                     std::shared_ptr<const EntryState> state);
+
+  /**
+   * Destroys removed entries and replaced sequences that nothing else uses anymore. Readers stop
+   * using a removed entry in their next read, but never destroy it, since the sequence still
+   * keeps it, so that entries and their sounds and animated properties aren't destroyed on a
+   * mixing thread. Called when adding and removing entries; call it regularly from a thread that
+   * isn't mixing.
    */
   void releaseRemovedEntries();
 

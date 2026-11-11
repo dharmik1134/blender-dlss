@@ -69,6 +69,18 @@ void Sequence::releaseRemovedEntries()
   m_sequence->releaseRemovedEntries();
 }
 
+void Sequence::setEntryState(const std::shared_ptr<SequenceEntry> &entry,
+                             std::shared_ptr<const EntryState> state)
+{
+  m_sequence->setEntryState(entry, std::move(state));
+}
+
+bool Sequence::isRead() const
+{
+  // readers keep the data, only the sequence keeps it otherwise
+  return m_sequence.use_count() > 1;
+}
+
 AnimateableProperty *Sequence::addReferenceAnimProperty(const std::vector<int> &reference,
                                                         int entry,
                                                         AnimateablePropertyType type,
