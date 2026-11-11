@@ -1145,6 +1145,25 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
     else {
       outgoing_links.extend(socket_data->external_sockets);
     }
+    /* Direct links from a group input to a group output are handled when processing the input
+     * socket. Handling them again for the output socket would create a second proxy node for
+     * unconnected inputs, resulting in two links to the same input socket. See #166109. */
+    const bool is_passthrough_output = !is_input &&
+                                       std::any_of(
+                                           socket_data->internal_sockets.begin(),
+                                           socket_data->internal_sockets.end(),
+                                           [&](const NodeAndSocket &origin) {
+                                             if (!origin.node.is_group_input()) {
+                                               return false;
+                                             }
+                                             const bNodeTreeInterfaceSocket *io_input =
+                                                 bke::node_find_interface_input_by_identifier(
+                                                     src_tree, origin.socket_identifier);
+                                             return io_mapping.socket_data.contains(io_input);
+                                           });
+    if (is_passthrough_output) {
+      continue;
+    }
     for (const NodeAndSocket &origin : socket_data->internal_sockets) {
       if (origin.node.is_group_output()) {
         /* Directly connect to external output links. */
