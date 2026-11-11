@@ -149,9 +149,15 @@ void SequenceHandle::stop()
 
 void SequenceHandle::update(double position, float frame, float fps)
 {
-  if (m_sound_status != m_entry->m_sound_status) {
+  int sound_status;
+  {
+    std::lock_guard<aud::ILockable> lock(*m_entry);
+    sound_status = m_entry->m_sound_status;
+  }
+
+  if (m_sound_status != sound_status) {
     // if a new sound has been set, it's possible to get valid again!
-    m_sound_status = m_entry->m_sound_status;
+    m_sound_status = sound_status;
     m_valid = true;
 
     // stop whatever sound has been playing
