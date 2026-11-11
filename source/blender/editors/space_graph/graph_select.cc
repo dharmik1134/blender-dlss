@@ -787,8 +787,8 @@ static void box_select_graphcurves(bAnimContext *ac,
      */
     scaled_rectf.xmin = rectf.xmin;
     scaled_rectf.xmax = rectf.xmax;
-    scaled_rectf.ymin = unit_mapping.unmap(scaled_rectf.ymin);
-    scaled_rectf.ymax = unit_mapping.unmap(scaled_rectf.ymax);
+    scaled_rectf.ymin = unit_mapping.unmap(rectf.ymin);
+    scaled_rectf.ymax = unit_mapping.unmap(rectf.ymax);
 
     const KeyframeEditFunc select_cb = ANIM_editkeyframes_select(selectmode);
     if (rectf_curve_intersection(unit_mapping.offset, unit_mapping.scale, &rectf, &ale, fcu)) {

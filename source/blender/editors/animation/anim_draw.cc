@@ -537,7 +537,6 @@ static void fcurve_scene_coord_range_get(Scene *scene,
 static UnitMapping normalization_factor_get(Scene *scene, FCurve *fcu, const short flag)
 {
   UnitMapping unit_mapping;
-  float factor = 1.0f, offset = 0.0f;
 
   if (flag & ANIM_UNITCONV_RESTORE) {
     unit_mapping.offset = fcu->prev_offset;
@@ -580,28 +579,26 @@ static UnitMapping normalization_factor_get(Scene *scene, FCurve *fcu, const sho
   if (min_coord < max_coord && ulp_diff_ff(min_coord, max_coord) > 256) {
     /* Normalize. */
     const float range = max_coord - min_coord;
-    factor = 2.0f / range;
-    offset = -min_coord - range / 2.0f;
+    unit_mapping.scale = 2.0f / range;
+    unit_mapping.offset = -min_coord - range / 2.0f;
   }
   else {
     /* Skip normalization in 2 cases. Either the y difference of all keyframes is too small to
      * normalize or there are no keys at all in the range. In the first case, the curve should be
      * brought to the 0 line. In the second case we cannot do that since we have no information. */
-    factor = 1.0f;
+    unit_mapping.scale = 1.0f;
     if (min_coord == FLT_MAX) {
-      offset = 0.0f;
+      unit_mapping.offset = 0.0f;
     }
     else {
-      offset = -min_coord;
+      unit_mapping.offset = -min_coord;
     }
   }
 
-  BLI_assert(factor != 0.0f);
-  unit_mapping.offset = offset;
+  BLI_assert(unit_mapping.scale != 0.0f);
 
-  fcu->prev_norm_factor = factor;
-  fcu->prev_offset = offset;
-  unit_mapping.scale = factor;
+  fcu->prev_norm_factor = unit_mapping.scale;
+  fcu->prev_offset = unit_mapping.offset;
   return unit_mapping;
 }
 

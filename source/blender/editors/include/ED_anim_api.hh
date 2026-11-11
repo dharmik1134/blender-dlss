@@ -1129,7 +1129,7 @@ enum eAnimUnitConv_Flags {
 };
 
 /**
- * Get flags used for normalization in ANIM_unit_mapping_get_factor.
+ * Get flags used for normalization in `ANIM_unit_mapping_get`.
  */
 short ANIM_get_normalization_flags(SpaceLink *space_link);
 
@@ -1137,8 +1137,8 @@ short ANIM_get_normalization_flags(SpaceLink *space_link);
  * Represents a linear function for the use in mapping data units to View2D units.
  */
 struct UnitMapping {
-  float offset = 0.0;
-  float scale = 1.0;
+  float offset = 0.0f;
+  float scale = 1.0f;
 
   /**
    * Convert the given data value to View2D space.
@@ -1153,6 +1153,7 @@ struct UnitMapping {
    */
   float unmap(const float v) const
   {
+    BLI_assert(scale != 0.0f);
     return v / scale - offset;
   }
 };
