@@ -109,6 +109,7 @@
 #include "sound_reader_cache.hh"
 #include "sound_sequence.hh"
 #include "sound_sequence_entry.hh"
+#include "sound_sequence_reader.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -444,7 +445,7 @@ static Scene *sound_original_scene(const Scene *scene)
 static void sound_reset_scene_audio_animation_no_lock(Scene *scene);
 static void sound_reset_scene_audio_animation(Scene *scene);
 static void sound_update_scene_objects(Depsgraph *depsgraph, Scene *scene);
-static void sound_publish_scene(Scene *scene, bool publish);
+static void sound_publish_scene(Scene *scene);
 static void sound_discard_scene_audio_animation_cache(Depsgraph *depsgraph, Scene *scene);
 static bool sound_entry_sound_range(const Scene *scene,
                                     const AUD_SequenceEntry &entry,
@@ -1979,24 +1980,6 @@ static void sound_write_nested_scene_bake_values(
 
 namespace bke {
 
-/* Time range of a sequence entry, see #bke::sound::SequenceEntry::move. */
-/* State of a sequence entry that is read when mixing, apart from values of single frames. */
-struct SoundEntryState {
-  sound::EntryState entry;
-  bool removed = false;
-
-  bool operator==(const SoundEntryState &other) const = default;
-};
-
-/* State of a Sequence that is read when mixing, apart from values of single frames. The FPS is
- * unset unless it was set since the recording started, Blender also changes it directly. */
-struct SoundSequenceState {
-  sound::SequenceState sequence;
-  std::optional<float> fps;
-
-  bool operator==(const SoundSequenceState &other) const = default;
-};
-
 /* A value of an animated property that is written for other frames than the evaluated one, like
  * the retiming of strips. */
 struct SoundPropertyWrite {
@@ -2010,18 +1993,11 @@ struct SoundPropertyWrite {
   bool operator==(const SoundPropertyWrite &other) const = default;
 };
 
-/* State of a sequence entry after the evaluated frame, and at the last recorded frame. */
-struct SoundRecordedEntry {
-  AUD_Sequence sequence;
-  /* None for entries that were added since. */
-  std::optional<SoundEntryState> recorded;
-  SoundEntryState state;
-};
-
-/* State of a Sequence after the evaluated frame, and at the last recorded frame. */
-struct SoundRecordedSequence {
-  SoundSequenceState recorded;
-  SoundSequenceState state;
+/* FPS of a Sequence after the evaluated frame, and at the last recorded frame. */
+struct SoundRecordedFPS {
+  /* None until a frame was recorded. */
+  std::optional<float> recorded;
+  float fps = 0.0f;
 };
 
 /* Writes of the evaluated frame, and of the last recorded frame that wrote the property. */
@@ -2030,11 +2006,10 @@ struct SoundRecordedProperty {
   Vector<SoundPropertyWrite> writes;
 };
 
-/* The state that changed at a recorded frame. */
+/* The FPS and property writes that changed at a recorded frame. */
 struct SoundRecordedChanges {
   int frame;
-  Vector<std::tuple<AUD_Sequence, AUD_SequenceEntry, SoundEntryState>> entries;
-  Vector<std::pair<AUD_Sequence, SoundSequenceState>> sequences;
+  Vector<std::pair<AUD_Sequence, float>> fps;
   Vector<std::pair<std::shared_ptr<bke::sound::AnimateableProperty>, Vector<SoundPropertyWrite>>>
       properties;
 };
@@ -2089,12 +2064,20 @@ struct SoundMixedBlock {
 };
 
 /**
- * The movie writer reads the audio of a rendered frame after later frames were evaluated. While
- * a render records its audio, evaluation doesn't change the state of the Sequences that is read
- * when mixing, apart from values of single frames, which are stored per frame instead. Changes
- * are collected per entry, Sequence and property, recorded for the evaluated frame by
- * #BKE_sound_record_scene_audio_animation, and applied when readers reach that frame. Entries,
- * sounds and properties of recorded changes are kept until then.
+ * The movie writer reads the audio of a rendered frame after later frames were evaluated.
+ *
+ * Evaluation changes the entries and states of the Sequences and publishes them, see
+ * #sound_publish_scene. The version of the Sequence of the recording's Scene that evaluating a
+ * frame published is recorded for the frame by #BKE_sound_record_scene_audio_animation, and
+ * readers mix it when they reach that frame. Versions keep the versions of Sequences of Scenes
+ * used by Scene strips that were published with them, and share entry states and versions that
+ * didn't change. Readers release the versions before the one they mix, so that the recorded
+ * versions only cover the frames between the reader and the evaluated frame.
+ *
+ * Values of single frames are stored per frame instead. Other changes of the FPS and animated
+ * properties are not part of versions, they are collected per Sequence and property, recorded for
+ * the evaluated frame, and applied when readers reach that frame. Sequences and properties of
+ * recorded changes are kept until then.
  */
 struct SoundRecording {
   /* Held while evaluating and recording a frame, and while applying the recorded state and
@@ -2102,8 +2085,13 @@ struct SoundRecording {
   std::mutex mutex;
   /* Protects the state below, evaluation changes it from any thread. */
   std::mutex state_mutex;
-  Map<AUD_SequenceEntry, SoundRecordedEntry> entries;
-  Map<AUD_Sequence, SoundRecordedSequence> sequences;
+  /* The Sequence of the recording's Scene, whose versions are recorded. Set when the recording is
+   * created. */
+  AUD_Sequence sequence;
+  /* Recorded versions of #sequence with their frames, in the order of the frames. Starts with the
+   * version that readers mix, or that they mix first, published when the recording started. */
+  Vector<std::pair<int, std::shared_ptr<const bke::sound::TimelineVersion>>> versions;
+  Map<AUD_Sequence, SoundRecordedFPS> fps;
   Map<std::shared_ptr<bke::sound::AnimateableProperty>, SoundRecordedProperty> properties;
   /* Recorded changes that readers didn't reach yet, in the order of their frames. */
   Vector<SoundRecordedChanges> changes;
@@ -2122,10 +2110,9 @@ struct SoundRecording {
   /* Mixdown of the recorded audio, used while holding #mutex. Each block is mixed once with the
    * state of its frame, and kept until all readers read it. */
   AUD_Device mixdown;
-  /* The Sequence that the mixdown mixes the published versions of. While audio is recorded,
-   * readers of the recording change the Sequences, and publish them, see
-   * #sound_recording_apply. */
-  AUD_Sequence mixdown_sequence;
+  /* The reader of #sequence that the mixdown plays, which mixes the recorded version of the frame
+   * that it reads, see #sound_recording_version. */
+  std::shared_ptr<bke::sound::SequenceReader> mixdown_reader;
   aud::DeviceSpecs mixdown_specs;
   int mixdown_readers = 0;
   int64_t mixdown_sample = 0;
@@ -2134,32 +2121,12 @@ struct SoundRecording {
 
 }  // namespace bke
 
-static bke::SoundEntryState sound_entry_state_get(bke::sound::SequenceEntry &entry)
-{
-  return {*entry.getState()};
-}
-
 static void sound_entry_state_apply(const AUD_Sequence &sequence,
                                     const AUD_SequenceEntry &entry,
-                                    const bke::SoundEntryState &state)
+                                    const bke::sound::EntryState &state)
 {
-  if (state.removed) {
-    sequence->remove(entry);
-    return;
-  }
-  if (*entry->getState() != state.entry) {
-    sequence->setEntryState(entry, std::make_shared<const bke::sound::EntryState>(state.entry));
-  }
-}
-
-static void sound_sequence_state_apply(bke::sound::Sequence &sequence,
-                                       const bke::SoundSequenceState &state)
-{
-  if (*sequence.getState() != state.sequence) {
-    sequence.setState(std::make_shared<const bke::sound::SequenceState>(state.sequence));
-  }
-  if (state.fps && sequence.getFPS() != *state.fps) {
-    sequence.setFPS(*state.fps);
+  if (*entry->getState() != state) {
+    sequence->setEntryState(entry, std::make_shared<const bke::sound::EntryState>(state));
   }
 }
 
@@ -2174,70 +2141,61 @@ static void sound_property_write_apply(bke::sound::AnimateableProperty &property
   }
 }
 
-/* While audio of the Scene is recorded, readers of earlier frames use the state of the Sequence at
- * those frames, see #bke::SoundRecording. */
+/* While audio of the Scene is recorded, readers of earlier frames use the FPS and animated
+ * properties of those frames, see #bke::SoundRecording. */
 static std::shared_ptr<bke::SoundRecording> sound_scene_recording(const Scene *scene)
 {
   return scene->runtime->audio.recording.lock();
 }
 
-/* Change the state of an entry of the Scene's Sequence that is read when mixing. */
+/* Change the state of an entry of the Scene's Sequence that is read when mixing. Readers mix it
+ * once it is published. */
 static void sound_entry_update(const Scene *scene,
                                const AUD_SequenceEntry &entry,
-                               const FunctionRef<void(bke::SoundEntryState &state)> fn)
+                               const FunctionRef<void(bke::sound::EntryState &state)> fn)
 {
   sound_verify_evaluated_id(&scene->id);
-  const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
-  if (!recording) {
-    bke::SoundEntryState state = sound_entry_state_get(*entry);
-    fn(state);
-    sound_entry_state_apply(scene->runtime->audio.sound_scene, entry, state);
-    return;
-  }
-  std::lock_guard lock(recording->state_mutex);
-  bke::SoundRecordedEntry &recorded = recording->entries.lookup_or_add_cb(entry, [&]() {
-    const bke::SoundEntryState state = sound_entry_state_get(*entry);
-    return bke::SoundRecordedEntry{scene->runtime->audio.sound_scene, state, state};
-  });
-  fn(recorded.state);
+  bke::sound::EntryState state = *entry->getState();
+  fn(state);
+  sound_entry_state_apply(scene->runtime->audio.sound_scene, entry, state);
 }
 
 static AUD_SequenceEntry sound_entry_add(const Scene *scene, const bke::sound::EntryState &state)
 {
-  bke::sound::Sequence &sequence = *scene->runtime->audio.sound_scene;
-  const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
-  if (!recording) {
-    AUD_SequenceEntry entry(sequence.add(state.sound, state.begin, state.end, state.skip));
-    sound_entry_state_apply(scene->runtime->audio.sound_scene, entry, {state});
-    return entry;
-  }
-  /* Start after all audio until readers reach the frame. */
-  const double hidden = std::numeric_limits<double>::infinity();
-  AUD_SequenceEntry entry(sequence.add(state.sound, hidden, hidden, 0.0));
-  std::lock_guard lock(recording->state_mutex);
-  recording->entries.add_new(entry, {scene->runtime->audio.sound_scene, std::nullopt, {state}});
+  const AUD_Sequence &sequence = scene->runtime->audio.sound_scene;
+  AUD_SequenceEntry entry(sequence->add(state.sound, state.begin, state.end, state.skip));
+  sound_entry_state_apply(sequence, entry, state);
   return entry;
 }
 
-/* Change the state of the Scene's Sequence that is read when mixing. */
+/* Change the state of the Scene's Sequence that is read when mixing, apart from its FPS. Readers
+ * mix it once it is published. */
 static void sound_sequence_update(const Scene *scene,
-                                  const FunctionRef<void(bke::SoundSequenceState &state)> fn)
+                                  const FunctionRef<void(bke::sound::SequenceState &state)> fn)
+{
+  sound_verify_evaluated_id(&scene->id);
+  bke::sound::Sequence &sequence = *scene->runtime->audio.sound_scene;
+  bke::sound::SequenceState state = *sequence.getState();
+  fn(state);
+  if (*sequence.getState() != state) {
+    sequence.setState(std::make_shared<const bke::sound::SequenceState>(state));
+  }
+}
+
+/* Change the FPS of the Scene's Sequence, which readers read with the animated properties. */
+static void sound_sequence_fps_update(const Scene *scene, const float fps)
 {
   sound_verify_evaluated_id(&scene->id);
   const AUD_Sequence &sequence = scene->runtime->audio.sound_scene;
   const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
   if (!recording) {
-    bke::SoundSequenceState state{*sequence->getState()};
-    fn(state);
-    sound_sequence_state_apply(*sequence, state);
+    if (sequence->getFPS() != fps) {
+      sequence->setFPS(fps);
+    }
     return;
   }
   std::lock_guard lock(recording->state_mutex);
-  bke::SoundRecordedSequence &recorded = recording->sequences.lookup_or_add_cb(sequence, [&]() {
-    const bke::SoundSequenceState state{*sequence->getState()};
-    return bke::SoundRecordedSequence{state, state};
-  });
-  fn(recorded.state);
+  recording->fps.lookup_or_add_default(sequence).fps = fps;
 }
 
 /* Write animated values of other frames than the evaluated one. */
@@ -2275,8 +2233,8 @@ static void sound_property_copy(bke::sound::AnimateableProperty &src,
   }
 }
 
-/* Like #bke::sound::SequenceEntry::getSoundRange, for the state of the entry after the evaluated
- * frame, which readers might not use yet. */
+/* Like #bke::sound::SequenceEntry::getSoundRange, for the retiming of the entry after the
+ * evaluated frame, which readers might not use yet. */
 static bool sound_entry_sound_range(const Scene *scene,
                                     const AUD_SequenceEntry &entry,
                                     const double begin,
@@ -2292,23 +2250,13 @@ static bool sound_entry_sound_range(const Scene *scene,
   }
   std::lock_guard lock(recording->state_mutex);
   const std::shared_ptr<bke::sound::AnimateableProperty> pitch = sound_entry_pitch(entry);
-  const bke::SoundEntryState *state = nullptr;
   Vector<const Vector<bke::SoundPropertyWrite> *> pitch_writes;
   for (const bke::SoundRecordedChanges &changes : recording->changes) {
-    for (const auto &[sequence, changed_entry, changed_state] : changes.entries) {
-      if (changed_entry == entry) {
-        state = &changed_state;
-      }
-    }
     for (const auto &[property, writes] : changes.properties) {
       if (property == pitch) {
         pitch_writes.append(&writes);
       }
     }
-  }
-  const bke::SoundRecordedEntry *recorded = recording->entries.lookup_ptr(entry);
-  if (recorded && recorded->recorded != recorded->state) {
-    state = &recorded->state;
   }
   if (const bke::SoundRecordedProperty *property = recording->properties.lookup_ptr(pitch)) {
     /* Writes equal to the recorded ones are pending above or already applied. */
@@ -2316,23 +2264,12 @@ static bool sound_entry_sound_range(const Scene *scene,
       pitch_writes.append(&property->writes);
     }
   }
-  if (state == nullptr && pitch_writes.is_empty()) {
+  if (pitch_writes.is_empty()) {
     return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
   }
-  if (state == nullptr && recorded) {
-    state = &recorded->state;
-  }
-  if (state && state->removed) {
-    return false;
-  }
-  if (state == nullptr) {
-    /* Unchanged since the recording started. Strips get their time range whenever their
-     * retiming is written. */
-    return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
-  }
-  /* Use an entry with the latest time range and retiming, which readers don't use yet. */
-  bke::sound::SequenceEntry latest(
-      nullptr, state->entry.begin, state->entry.end, state->entry.skip, 0);
+  /* Use an entry with the latest retiming, which readers don't use yet. */
+  const std::shared_ptr<const bke::sound::EntryState> state = entry->getState();
+  bke::sound::SequenceEntry latest(nullptr, state->begin, state->end, state->skip, 0);
   bke::sound::AnimateableProperty &latest_pitch = *latest.getAnimProperty(bke::sound::AP_PITCH);
   sound_property_copy(*pitch, latest_pitch);
   for (const Vector<bke::SoundPropertyWrite> *writes : pitch_writes) {
@@ -2343,31 +2280,16 @@ static bool sound_entry_sound_range(const Scene *scene,
   return latest.getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
 }
 
-/* Record the changes of the evaluated frame. Returns entries that were added since the last
- * recorded frame. */
-static Vector<AUD_SequenceEntry> sound_recording_record_changes(bke::SoundRecording &recording,
-                                                                const int frame)
+/* Record the changes of the FPS and animated properties of the evaluated frame. */
+static void sound_recording_record_changes(bke::SoundRecording &recording, const int frame)
 {
   std::lock_guard lock(recording.state_mutex);
   bke::SoundRecordedChanges changes;
   changes.frame = frame;
-  Vector<AUD_SequenceEntry> added;
-  recording.entries.remove_if([&](const auto &item) {
-    bke::SoundRecordedEntry &entry = item.value;
-    if (entry.recorded == entry.state) {
-      return false;
-    }
-    if (!entry.recorded) {
-      added.append(item.key);
-    }
-    changes.entries.append({entry.sequence, item.key, entry.state});
-    entry.recorded = entry.state;
-    return entry.state.removed;
-  });
-  for (const auto item : recording.sequences.items()) {
-    if (item.value.recorded != item.value.state) {
-      changes.sequences.append({item.key, item.value.state});
-      item.value.recorded = item.value.state;
+  for (const auto item : recording.fps.items()) {
+    if (item.value.recorded != item.value.fps) {
+      changes.fps.append({item.key, item.value.fps});
+      item.value.recorded = item.value.fps;
     }
   }
   /* Properties that are not written anymore are not kept, e.g. of removed entries. */
@@ -2384,12 +2306,9 @@ static Vector<AUD_SequenceEntry> sound_recording_record_changes(bke::SoundRecord
     property.writes.clear();
     return false;
   });
-  if (!changes.entries.is_empty() || !changes.sequences.is_empty() ||
-      !changes.properties.is_empty())
-  {
+  if (!changes.fps.is_empty() || !changes.properties.is_empty()) {
     recording.changes.append(std::move(changes));
   }
-  return added;
 }
 
 /* Apply the state recorded up to the frame, before reading audio that belongs to it. */
@@ -2406,15 +2325,14 @@ static void sound_recording_apply(bke::SoundRecording &recording, const int fram
         sound_property_write_apply(*property, write);
       }
     }
-    for (const auto &[sequence, entry, state] : frame_changes.entries) {
-      sound_entry_state_apply(sequence, entry, state);
-    }
-    for (const auto &[sequence, state] : frame_changes.sequences) {
-      sound_sequence_state_apply(*sequence, state);
+    for (const auto &[sequence, fps] : frame_changes.fps) {
+      if (sequence->getFPS() != fps) {
+        sequence->setFPS(fps);
+      }
     }
     applied++;
   }
-  /* Entries, sounds and properties that readers don't use anymore are freed. */
+  /* Sequences and properties that readers don't use anymore are freed. */
   recording.changes.remove(0, applied);
 
   for (const auto item : recording.reference_properties.items()) {
@@ -2435,6 +2353,44 @@ static void sound_recording_apply(bke::SoundRecording &recording, const int fram
     }
     recorded.versions.remove(0, replaced);
   }
+}
+
+/**
+ * The recorded version that audio of the frame is mixed with: the last one that was recorded up
+ * to the frame, see #bke::SoundRecording. Readers only read forward, earlier versions are
+ * destroyed here. The version stays valid until the next call.
+ */
+static const bke::sound::TimelineVersion *sound_recording_version(bke::SoundRecording &recording,
+                                                                  const int frame)
+{
+  /* Destroyed after unlocking. */
+  Vector<std::shared_ptr<const bke::sound::TimelineVersion>> released;
+  std::lock_guard lock(recording.state_mutex);
+  Vector<std::pair<int, std::shared_ptr<const bke::sound::TimelineVersion>>> &versions =
+      recording.versions;
+  int64_t reached = 0;
+  while (reached + 1 < versions.size() && versions[reached + 1].first <= frame) {
+    reached++;
+  }
+  for (const int64_t i : IndexRange(reached)) {
+    released.append(std::move(versions[i].second));
+  }
+  versions.remove(0, reached);
+  return versions.is_empty() ? nullptr : versions.first().second.get();
+}
+
+/* Whether a version of a Sequence has the entry, see #bke::sound::TimelineVersion::entries. */
+static bool sound_version_has_entry(const bke::sound::TimelineVersion &version,
+                                    const bke::sound::SequenceEntry &entry)
+{
+  const int id = entry.getID();
+  const auto it = std::lower_bound(version.entries.begin(),
+                                   version.entries.end(),
+                                   id,
+                                   [](const bke::sound::TimelineEntry &item, const int id) {
+                                     return item.entry->getID() < id;
+                                   });
+  return it != version.entries.end() && it->entry.get() == &entry;
 }
 
 /**
@@ -2671,13 +2627,26 @@ static void sound_recording_record_frame(const std::shared_ptr<bke::SoundRecordi
     }
   }
   sound_recording_attach(recording, scene_eval);
-  const Vector<AUD_SequenceEntry> added = sound_recording_record_changes(*recording, frame);
-  if (recording->has_recorded_frame) {
-    for (const AUD_SequenceEntry &handle : added) {
-      if (audio.speaker_handles.contains(handle)) {
-        /* Speaker entries are created again when their Object is copied. Readers use the new
-         * entry from this frame on, like at the first recorded frame. */
-        sound_hold_recorded_speaker_frame(handle, frame, 1);
+  sound_recording_record_changes(*recording, frame);
+  if (audio.sound_scene == recording->sequence) {
+    /* Evaluation published its changes, also publish later ones. */
+    std::shared_ptr<const bke::sound::TimelineVersion> version = audio.sound_scene->publish();
+    std::shared_ptr<const bke::sound::TimelineVersion> previous;
+    {
+      std::lock_guard lock(recording->state_mutex);
+      /* Readers keep the last recorded version. */
+      previous = recording->versions.last().second;
+      if (version != previous) {
+        recording->versions.append({frame, std::move(version)});
+      }
+    }
+    if (recording->has_recorded_frame) {
+      for (const AUD_SequenceEntry &handle : audio.speaker_handles) {
+        if (!sound_version_has_entry(*previous, *handle)) {
+          /* Speaker entries are created again when their Object is copied. Readers use the new
+           * entry from this frame on, like at the first recorded frame. */
+          sound_hold_recorded_speaker_frame(handle, frame, 1);
+        }
       }
     }
   }
@@ -2924,8 +2893,6 @@ void BKE_sound_end_scene_audio_recording(Depsgraph *depsgraph)
     }
     nested_audio.recording.reset();
   });
-  /* Readers of the recording applied all changes. */
-  sound_publish_scene(scene_eval, true);
   if (audio.animation_cache_type != bke::AudioAnimationCacheType::Explicit) {
     sound_discard_scene_audio_animation_cache(depsgraph, scene_eval);
   }
@@ -2942,6 +2909,11 @@ std::shared_ptr<bke::SoundRecording> BKE_sound_recording_ensure(const Scene *sce
   std::shared_ptr<bke::SoundRecording> recording = audio.recording.lock();
   if (!recording) {
     recording = std::make_shared<bke::SoundRecording>();
+    if (audio.sound_scene) {
+      /* Readers mix the current state until they reach a recorded frame. */
+      recording->sequence = audio.sound_scene;
+      recording->versions.append({INT_MIN, audio.sound_scene->publish()});
+    }
     audio.recording = recording;
   }
   sound_recording_attach(recording, scene);
@@ -3471,20 +3443,18 @@ void BKE_sound_packfile_ensure(Main *bmain, bSound *sound, ReportList *reports)
       reports, sound->filepath, ID_BLEND_PATH(bmain, &sound->id));
 }
 
-AUD_Device BKE_sound_mixdown(const Scene *scene,
-                             const aud::DeviceSpecs &specs,
-                             int start,
-                             float volume)
+static AUD_Device sound_mixdown_device(const Scene *scene,
+                                       const std::shared_ptr<aud::IReader> &reader,
+                                       const aud::DeviceSpecs &specs,
+                                       const int start,
+                                       const float volume)
 {
-  sound_verify_evaluated_id(&scene->id);
   try {
     std::shared_ptr<aud::ReadDevice> device(new aud::ReadDevice(specs));
     device->setQuality(aud::ResampleQuality::MEDIUM);
     device->setVolume(volume);
 
-    /* Readers of the recording publish the changes that they apply. */
-    AUD_Handle handle = device->play(scene->runtime->audio.sound_scene->createPublishedReader(
-        specs.specs, aud::ResampleQuality::MEDIUM));
+    AUD_Handle handle = device->play(reader);
     if (handle.get()) {
       handle->seek(start / scene->frames_per_second());
     }
@@ -3496,6 +3466,20 @@ AUD_Device BKE_sound_mixdown(const Scene *scene,
   }
 }
 
+AUD_Device BKE_sound_mixdown(const Scene *scene,
+                             const aud::DeviceSpecs &specs,
+                             int start,
+                             float volume)
+{
+  sound_verify_evaluated_id(&scene->id);
+  return sound_mixdown_device(scene,
+                              scene->runtime->audio.sound_scene->createPublishedReader(
+                                  specs.specs, aud::ResampleQuality::MEDIUM),
+                              specs,
+                              start,
+                              volume);
+}
+
 void BKE_sound_recording_mixdown_open(bke::SoundRecording &recording,
                                       const Scene *scene,
                                       const aud::DeviceSpecs &specs,
@@ -3505,10 +3489,17 @@ void BKE_sound_recording_mixdown_open(bke::SoundRecording &recording,
 {
   std::lock_guard lock(recording.mutex);
   if (recording.mixdown_readers == 0) {
-    recording.mixdown_sequence = scene->runtime->audio.sound_scene;
-    /* Changes before the recording started may not be published yet. */
-    recording.mixdown_sequence->publish();
-    recording.mixdown = BKE_sound_mixdown(scene, specs, start, volume);
+    sound_verify_evaluated_id(&scene->id);
+    if (recording.sequence) {
+      recording.mixdown_reader = recording.sequence->createVersionReader(
+          specs.specs, aud::ResampleQuality::MEDIUM);
+      {
+        std::lock_guard state_lock(recording.state_mutex);
+        recording.mixdown_reader->setParentVersion(recording.versions.first().second.get());
+      }
+      recording.mixdown = sound_mixdown_device(
+          scene, recording.mixdown_reader, specs, start, volume);
+    }
     recording.mixdown_specs = specs;
     recording.mixdown_sample = sample;
   }
@@ -3534,8 +3525,9 @@ void BKE_sound_recording_mixdown_read(bke::SoundRecording &recording,
   }
   BLI_assert(sample == recording.mixdown_sample);
   sound_recording_apply(recording, frame);
-  /* Replaced versions are destroyed here. */
-  recording.mixdown_sequence->publish();
+  if (recording.mixdown_reader) {
+    recording.mixdown_reader->setParentVersion(sound_recording_version(recording, frame));
+  }
   bke::sound_device_read(recording.mixdown, buffer, length);
   recording.mixdown_sample += length;
   if (recording.mixdown_readers > 1) {
@@ -3552,7 +3544,7 @@ void BKE_sound_recording_mixdown_close(bke::SoundRecording &recording, const int
       [&](bke::SoundMixedBlock &block) { return block.sample >= sample && --block.readers == 0; });
   if (recording.mixdown_readers == 0) {
     recording.mixdown.reset();
-    recording.mixdown_sequence.reset();
+    recording.mixdown_reader.reset();
   }
 }
 
@@ -3624,8 +3616,7 @@ void BKE_sound_mute_scene(Scene *scene, bool muted)
 {
   sound_verify_evaluated_id(&scene->id);
   if (scene->runtime->audio.sound_scene) {
-    sound_sequence_update(scene,
-                          [&](bke::SoundSequenceState &state) { state.sequence.muted = muted; });
+    sound_sequence_update(scene, [&](bke::sound::SequenceState &state) { state.muted = muted; });
   }
 }
 
@@ -3644,10 +3635,10 @@ void BKE_sound_update_scene_listener(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
 
-  sound_sequence_update(scene, [&](bke::SoundSequenceState &state) {
-    state.sequence.speed_of_sound = scene->audio.speed_of_sound;
-    state.sequence.doppler_factor = scene->audio.doppler_factor;
-    state.sequence.distance_model = aud::DistanceModel(scene->audio.distance_model);
+  sound_sequence_update(scene, [&](bke::sound::SequenceState &state) {
+    state.speed_of_sound = scene->audio.speed_of_sound;
+    state.doppler_factor = scene->audio.doppler_factor;
+    state.distance_model = aud::DistanceModel(scene->audio.distance_model);
   });
 }
 
@@ -3697,13 +3688,14 @@ AUD_SequenceEntry BKE_sound_add_scene_sound(Scene *scene, Strip *strip)
 
 void BKE_sound_remove_scene_sound(Scene *scene, AUD_SequenceEntry handle)
 {
-  sound_entry_update(scene, handle, [](bke::SoundEntryState &state) { state.removed = true; });
+  sound_verify_evaluated_id(&scene->id);
+  /* Readers mix the entry until the removal is published. */
+  scene->runtime->audio.sound_scene->remove(handle);
 }
 
 void BKE_sound_mute_scene_sound(const Scene *scene, AUD_SequenceEntry handle, bool mute)
 {
-  sound_entry_update(
-      scene, handle, [&](bke::SoundEntryState &state) { state.entry.muted = mute; });
+  sound_entry_update(scene, handle, [&](bke::sound::EntryState &state) { state.muted = mute; });
 }
 
 void BKE_sound_move_scene_sound(const Scene *scene,
@@ -3716,13 +3708,13 @@ void BKE_sound_move_scene_sound(const Scene *scene,
   sound_verify_evaluated_id(&scene->id);
   const double fps = scene->frames_per_second();
   const double offset_time = audio_offset - frameskip / fps;
-  sound_entry_update(scene, handle, [&](bke::SoundEntryState &state) {
-    state.entry.begin = startframe / fps;
-    state.entry.end = endframe / fps;
-    state.entry.skip = -offset_time;
+  sound_entry_update(scene, handle, [&](bke::sound::EntryState &state) {
+    state.begin = startframe / fps;
+    state.end = endframe / fps;
+    state.skip = -offset_time;
     if (offset_time >= 0.0f) {
-      state.entry.begin += offset_time;
-      state.entry.skip = 0.0;
+      state.begin += offset_time;
+      state.skip = 0.0;
     }
   });
 }
@@ -3757,7 +3749,7 @@ void BKE_sound_update_sequence_handle(const Scene *scene,
 {
 #ifdef WITH_AUDASPACE
   sound_entry_update(
-      scene, handle, [&](bke::SoundEntryState &state) { state.entry.sound = sound_handle; });
+      scene, handle, [&](bke::sound::EntryState &state) { state.sound = sound_handle; });
 #else
   UNUSED_VARS(scene, handle, sound_handle);
 #endif
@@ -4255,10 +4247,10 @@ static void sound_update_base(Scene *scene, Object *object, Set<AUD_SequenceEntr
       {
         if (speaker->sound) {
           sound_entry_update(
-              scene, strip_runtime.speaker_handle, [&](bke::SoundEntryState &state) {
-                state.entry.begin = double(strip.start) / scene->frames_per_second();
-                state.entry.end = FLT_MAX;
-                state.entry.skip = 0.0;
+              scene, strip_runtime.speaker_handle, [&](bke::sound::EntryState &state) {
+                state.begin = double(strip.start) / scene->frames_per_second();
+                state.end = FLT_MAX;
+                state.skip = 0.0;
               });
         }
         else {
@@ -4296,19 +4288,19 @@ static void sound_update_base(Scene *scene, Object *object, Set<AUD_SequenceEntr
                                     scene->r.cfra,
                                     &speaker->pitch,
                                     true);
-        sound_entry_update(scene, strip_runtime.speaker_handle, [&](bke::SoundEntryState &state) {
-          bke::sound::EntryState &entry = state.entry;
-          entry.sound = speaker->sound->runtime->playback_handle;
-          entry.muted = (strip.flag & NLASTRIP_FLAG_MUTED) || (speaker->flag & SPK_MUTED);
-          entry.volume_max = speaker->volume_max;
-          entry.volume_min = speaker->volume_min;
-          entry.distance_max = speaker->distance_max;
-          entry.distance_reference = speaker->distance_reference;
-          entry.attenuation = speaker->attenuation;
-          entry.cone_angle_outer = speaker->cone_angle_outer;
-          entry.cone_angle_inner = speaker->cone_angle_inner;
-          entry.cone_volume_outer = speaker->cone_volume_outer;
-        });
+        sound_entry_update(
+            scene, strip_runtime.speaker_handle, [&](bke::sound::EntryState &entry) {
+              entry.sound = speaker->sound->runtime->playback_handle;
+              entry.muted = (strip.flag & NLASTRIP_FLAG_MUTED) || (speaker->flag & SPK_MUTED);
+              entry.volume_max = speaker->volume_max;
+              entry.volume_min = speaker->volume_min;
+              entry.distance_max = speaker->distance_max;
+              entry.distance_reference = speaker->distance_reference;
+              entry.attenuation = speaker->attenuation;
+              entry.cone_angle_outer = speaker->cone_angle_outer;
+              entry.cone_angle_inner = speaker->cone_angle_inner;
+              entry.cone_volume_outer = speaker->cone_volume_outer;
+            });
       }
     }
   }
@@ -4337,16 +4329,12 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
   Set<const Scene *> visited_scenes = {scene};
   sound_foreach_nested_scene(scene, visited_scenes, [](Scene &nested_scene) {
     if (nested_scene.runtime->audio.sound_scene) {
-      sound_sequence_update(&nested_scene, [&](bke::SoundSequenceState &state) {
-        state.fps = float(nested_scene.frames_per_second());
-      });
+      sound_sequence_fps_update(&nested_scene, float(nested_scene.frames_per_second()));
     }
   });
   sound_update_scene_objects(depsgraph, scene);
 
-  /* While audio of the Scene is recorded, readers of the recording change the Sequences and
-   * publish them. */
-  sound_publish_scene(scene, !sound_scene_recording(scene));
+  sound_publish_scene(scene);
 }
 
 /**
@@ -4356,15 +4344,13 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
  * Scenes used by Scene strips are published with the Scene, so that readers mix them with the
  * same evaluation.
  */
-static void sound_publish_scene(Scene *scene, const bool publish)
+static void sound_publish_scene(Scene *scene)
 {
   if (!scene->runtime->audio.sound_scene) {
     return;
   }
-  if (publish) {
-    /* Replaced versions are destroyed here. */
-    scene->runtime->audio.sound_scene->publish();
-  }
+  /* Replaced versions are destroyed here. */
+  scene->runtime->audio.sound_scene->publish();
 
   /* Destroy removed entries that readers and replaced versions stopped using here instead of on a
    * mixing thread. */

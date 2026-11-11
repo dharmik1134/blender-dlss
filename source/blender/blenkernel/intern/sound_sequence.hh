@@ -25,6 +25,8 @@ class SequenceEntry;
 class SequenceData;
 struct EntryState;
 struct SequenceState;
+class SequenceReader;
+struct TimelineVersion;
 
 /**
  * This sound represents sequenced entries to play a sound scene.
@@ -85,9 +87,11 @@ class Sequence : public aud::ISound {
   /**
    * Publishes the entries and state of the sequence and of the sequences it plays as new
    * versions, which readers of published versions read from then on, see
-   * SequenceData::publish(). Replaced versions are destroyed by the calling thread.
+   * SequenceData::publish(). Replaced versions that nothing else keeps are destroyed by the
+   * calling thread.
+   * \return The published version of the sequence.
    */
-  void publish();
+  std::shared_ptr<const TimelineVersion> publish();
 
   /**
    * Retrieves one of the animated properties of the sound.
@@ -196,6 +200,16 @@ class Sequence : public aud::ISound {
    * \return The new reader.
    */
   std::shared_ptr<aud::IReader> createPublishedReader(aud::Specs specs,
+                                                      aud::ResampleQuality quality);
+
+  /**
+   * Creates a reader that mixes the version of the sequence that its owner sets with
+   * SequenceReader::setParentVersion(), like a version that publish() returned earlier.
+   * \param specs The output specification of the reader.
+   * \param quality The resampling quality.
+   * \return The new reader.
+   */
+  std::shared_ptr<SequenceReader> createVersionReader(aud::Specs specs,
                                                       aud::ResampleQuality quality);
 
   virtual std::shared_ptr<aud::IReader> createReader();

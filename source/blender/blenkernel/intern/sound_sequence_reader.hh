@@ -35,8 +35,8 @@ class SequenceReader : public aud::IReader {
     /** The latest published version of the sequence, see SequenceData::publish(). */
     Published,
     /**
-     * The version of the sequence that the reader of the entry playing it provides, see
-     * setParentVersion().
+     * The version of the sequence that the reader of the entry playing it provides, or the owner
+     * of the reader, see setParentVersion().
      */
     Parent,
   };
@@ -48,8 +48,9 @@ class SequenceReader : public aud::IReader {
   const Source m_source;
 
   /**
-   * The version that a Parent reader mixes, owned by the version of the sequence that plays it.
-   * Only used while the reader of that sequence reads, which keeps the version.
+   * The version that a Parent reader mixes, owned by the version of the sequence that plays it,
+   * or by the owner of the reader. Only used while the reader of that sequence reads, which keeps
+   * the version, or while the owner keeps it.
    */
   const TimelineVersion *m_parent_version;
 
@@ -154,8 +155,10 @@ class SequenceReader : public aud::IReader {
 
   /**
    * Sets the version that a Parent reader mixes, see Source::Parent. Called by the handle that
-   * plays the reader before each read and seek, while holding the lock of the playing sequence.
-   * \param version The version, which the version of the playing sequence keeps.
+   * plays the reader before each read and seek, while holding the lock of the playing sequence,
+   * or by the owner of the reader before reading it.
+   * \param version The version, which the version of the playing sequence or the owner keeps
+   *        while the reader uses it.
    */
   void setParentVersion(const TimelineVersion *version);
 

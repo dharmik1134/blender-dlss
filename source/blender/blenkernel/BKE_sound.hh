@@ -134,7 +134,8 @@ void BKE_sound_recording_mixdown_open(bke::SoundRecording &recording,
                                       int64_t sample);
 /**
  * Read the mixed audio that starts at \a sample, with the state recorded up to \a frame. Readers
- * hold the lock of #BKE_sound_recording_lock. Frames must not decrease.
+ * hold the lock of #BKE_sound_recording_lock. Frames must not decrease. Recorded state of earlier
+ * frames is released.
  */
 void BKE_sound_recording_mixdown_read(
     bke::SoundRecording &recording, int64_t sample, int frame, unsigned char *buffer, int length);
@@ -205,17 +206,19 @@ int BKE_sound_scene_audio_frame(const Depsgraph *depsgraph, const Scene *scene);
  * values for each Scene strip, for the frames that it plays during the frame, see
  * #BKE_sound_bake_animation and #BKE_sound_recording_references_recorded.
  *
- * Other audio state that evaluating the frame changed, such as muting, time ranges or sounds of
- * the Sequence entries, is recorded for the frame in the recording of
- * #BKE_sound_recording_ensure. Values of frames that the mixdown of the recording doesn't read
- * anymore are discarded, unless the Scene has an Explicit cache.
+ * The version of the Sequences that evaluating the frame published, with the muting, time ranges
+ * and sounds of the Sequence entries, is recorded for the frame in the recording of
+ * #BKE_sound_recording_ensure, as are changes of the FPS and other animated values. Values of
+ * frames that the mixdown of the recording doesn't read anymore are discarded, unless the Scene
+ * has an Explicit cache.
  */
 void BKE_sound_record_scene_audio_animation(Depsgraph *depsgraph);
 /**
  * Recording of the audio state of the evaluated #Scene and the Scenes used by its Scene strips.
- * While it exists, evaluation doesn't change the state that is read when mixing, apart from
- * values of single frames. Its audio is read with #BKE_sound_recording_mixdown_read, which lags
- * behind the evaluated frame and uses the state recorded for the frames that it reads.
+ * Its audio is read with #BKE_sound_recording_mixdown_read, which lags behind the evaluated frame
+ * and uses the state recorded for the frames that it reads: the published versions of the
+ * Sequences, and the FPS and animated values, whose changes evaluation doesn't apply while the
+ * recording exists, apart from values of single frames.
  */
 std::shared_ptr<bke::SoundRecording> BKE_sound_recording_ensure(const Scene *scene);
 /**
