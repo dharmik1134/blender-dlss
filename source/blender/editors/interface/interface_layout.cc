@@ -6250,6 +6250,12 @@ void Layout::context_int_set(StringRef name, int64_t value)
   context_ = CTX_store_add(block->contexts, name, value);
 }
 
+void Layout::context_store_init_new()
+{
+  Block *block = this->block();
+  block->contexts.append(std::make_unique<bContextStore>());
+}
+
 void Layout::context_copy(const bContextStore *context)
 {
   Block *block = this->block();

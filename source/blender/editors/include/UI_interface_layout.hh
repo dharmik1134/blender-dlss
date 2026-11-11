@@ -196,6 +196,8 @@ struct Layout : public Item, NonCopyable, NonMovable {
   [[nodiscard]] std::optional<int64_t> context_int_get(const StringRef name) const;
   void context_int_set(StringRef name, int64_t value);
 
+  void context_store_init_new();
+
   /** Only for convenience. */
   void context_set_from_but(const Button *but);
 

@@ -1330,6 +1330,7 @@ def extension_draw_item(
         extensions_warnings,  # `dict[str, list[str]]`
         show_developer_ui,  # `bool`
 ):
+    layout.context_store_init_new()
     item = item_local or item_remote
     is_installed = item_local is not None
     has_remote = repo_item.remote_url != ""

@@ -752,6 +752,11 @@ static void rna_uiLayoutContextStringSet(Layout *layout, const char *name, const
   layout->context_string_set(name, value);
 }
 
+static void rna_uiLayoutContextStoreInitNew(Layout *layout)
+{
+  layout->context_store_init_new();
+}
+
 static void rna_uiLayoutSeparatorSpacer(Layout *layout)
 {
   layout->separator_spacer();
@@ -2022,6 +2027,8 @@ void RNA_api_ui_layout(StructRNA *srna)
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_string(func, "value", nullptr, 0, "Value", "String to put in context");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+
+  func = RNA_def_function(srna, "context_store_init_new", "rna_uiLayoutContextStoreInitNew");
 
   /* templates */
   func = RNA_def_function(srna, "template_header", "template_header");
