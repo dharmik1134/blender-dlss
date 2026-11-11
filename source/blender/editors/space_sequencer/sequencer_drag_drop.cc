@@ -482,10 +482,7 @@ static bool get_drag_path(const bContext * /*C*/, wmDrag *drag, char r_path[FILE
   /* ID dropped. */
   if (id != nullptr) {
     const ID_Type id_type = GS(id->name);
-    if (id_type == ID_IM) {
-      return false;
-    }
-    else if (id_type == ID_MC) {
+    if (id_type == ID_MC) {
       MovieClip *clip = id_cast<MovieClip *>(id);
       BLI_strncpy(r_path, clip->filepath, FILE_MAX);
     }
@@ -628,11 +625,16 @@ static void draw_strip_in_view(bContext *C, wmWindow * /*win*/, wmDrag *drag, co
       }
     }
 
-    if (is_filepath && (sseq->timeline_overlay.flag & SEQ_TIMELINE_SHOW_STRIP_SOURCE)) {
-      Main *bmain = CTX_data_main(C);
-      BLI_path_rel(path, BKE_main_blendfile_path(bmain));
-      text_array[len_text_arr++] = text_sep;
-      text_array[len_text_arr++] = path;
+    if (sseq->timeline_overlay.flag & SEQ_TIMELINE_SHOW_STRIP_SOURCE) {
+      if(is_filepath) {
+        Main *bmain = CTX_data_main(C);
+        BLI_path_rel(path, BKE_main_blendfile_path(bmain));
+        text_array[len_text_arr++] = text_sep;
+        text_array[len_text_arr++] = path;
+      } else if (path[0] != '\0') {
+        text_array[len_text_arr++] = text_sep;
+        text_array[len_text_arr++] = path;
+      }
     }
 
     if (sseq->timeline_overlay.flag & SEQ_TIMELINE_SHOW_STRIP_DURATION) {
@@ -984,7 +986,7 @@ static void sequencer_dropboxes_add_to_lb(ListBaseT<wmDropBox> *lb)
   drop->on_exit = sequencer_drop_on_exit;
 }
 
-static bool image_path_drop_preview_poll(bContext *C, wmDrag *drag, const wmEvent * /*event*/)
+static bool image_path_drop_preview_poll(bContext * /*C*/, wmDrag *drag, const wmEvent * /*event*/)
 {
   if (drag->type == WM_DRAG_PATH) {
     const eFileSel_File_Types file_type = eFileSel_File_Types(WM_drag_get_path_file_type(drag));
@@ -1012,7 +1014,7 @@ static bool movieclip_drop_preview_poll(bContext * /*C*/, wmDrag *drag, const wm
   return WM_drag_is_ID_type(drag, ID_MC);
 }
 
-static bool image_datablock_drop_preview_poll(bContext *C, wmDrag *drag, const wmEvent *event)
+static bool image_datablock_drop_preview_poll(bContext * /*C*/, wmDrag *drag, const wmEvent * /*event*/)
 {
   return WM_drag_is_ID_type(drag, ID_IM);
 }
