@@ -8149,6 +8149,32 @@ static int do_but_COLORBAND(
   window_to_block(data->region, block, &mx, &my);
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
+    /* Show hints in the status bar. */
+    if (!data->changed_wokspace_status) {
+      WorkspaceStatus status(C);
+      status.item(IFACE_("Edit Color"), ICON_MOUSE_LMB_2X);
+      status.item(IFACE_("Add Stop"), ICON_EVENT_CTRL, ICON_MOUSE_LMB);
+      data->changed_wokspace_status = true;
+    }
+    if (event->type == LEFTMOUSE && event->val == KM_DBL_CLICK) {
+      /* On double click, open the color picker for the active color stop. */
+      ColorBand *coba = reinterpret_cast<ColorBand *>(but->poin);
+      for (Button &but_color : block->buttons()) {
+        if (but_color.type == ButtonType::Color &&
+            but_color.rnapoin.data == coba->data + coba->cur)
+        {
+          /* Temporarily move the color button to the active stop so the popup opens here. */
+          const rctf rect_orig = but_color.rect;
+          but_color.rect = but->rect;
+          but_color.rect.xmin = but_color.rect.xmax = but->rect.xmin +
+                                                      coba->data[coba->cur].pos *
+                                                          BLI_rctf_size_x(&but->rect);
+          handle_button_activate(C, data->region, &but_color, BUTTON_ACTIVATE_OPEN);
+          but_color.rect = rect_orig;
+          return WM_UI_HANDLER_BREAK;
+        }
+      }
+    }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {
       ColorBand *coba = reinterpret_cast<ColorBand *>(but->poin);
 
