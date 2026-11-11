@@ -17,6 +17,7 @@ __all__ = (
     "keep_open",
     "poll_sweep",
     "test_window",
+    "view3d_startup_area_maximized",
 )
 
 
@@ -53,6 +54,16 @@ def call_menu(e, text: str):
     yield e.f3()
     yield e.text_unicode(text.replace(" -> ", " \u25b8 "))
     yield e.ret()
+
+
+def view3d_startup_area_maximized(e):
+    """
+    Set the 3D viewport and set the area full-screen so no other regions.
+    """
+    yield e.shift.f5()                  # 3D Viewport.
+    yield e.ctrl.alt.space()            # Full-screen.
+    yield e.a()                         # Select all.
+    yield e.delete().ret()              # Delete all.
 
 
 def get_window_area_by_type(window, space_type):

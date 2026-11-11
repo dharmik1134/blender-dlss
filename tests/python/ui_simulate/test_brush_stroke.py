@@ -8,7 +8,7 @@ This file does not run anything, its methods are accessed for tests by ``run_ble
 from typing import Any, NamedTuple as _NamedTuple
 
 import modules.ui_test_utils as ui
-from test_sculpt import _view3d_startup_area_maximized
+
 
 COLOR_EPSILON = 1e-6
 
@@ -210,7 +210,7 @@ def _stroke_from_to(e, start, end, steps=10):
 def _setup_sculpt_plane(e, window):
     import bpy
 
-    yield from _view3d_startup_area_maximized(e)
+    yield from ui.view3d_startup_area_maximized(e)
     yield from _create_test_plane(e, window)
     yield e.ctrl.tab().s()
     yield
