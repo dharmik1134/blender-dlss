@@ -59,7 +59,6 @@ static void node_register()
   geo_node_type_base(&ntype, "GeometryNodeGreasePencilMaterialInfo"_ustr);
   ntype.ui_name = "Grease Pencil Material Info";
   ntype.ui_description = "Retrieve information from a Grease Pencil material";
-  ntype.enum_name_legacy = "REPLACE_MATERIAL";
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.default_width = bke::NodeWidth::_200;
   ntype.declare = node_declare;
