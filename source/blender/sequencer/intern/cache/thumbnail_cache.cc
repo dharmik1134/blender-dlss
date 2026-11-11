@@ -16,6 +16,7 @@
 #include "BLI_vector.hh"
 
 #include "BKE_context.hh"
+#include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 #include "BKE_mask.hh"
@@ -545,9 +546,9 @@ void ThumbGenerationJob::run_fn(void *customdata, wmJobWorkerStatus *worker_stat
               get_id_copy(job->cache_, request, cur_id_copy, cur_source_generation));
           if (image != nullptr) {
             ImageUser image_user = {};
-            image_user->framenr = request.frame_index + 1;
+            image_user.framenr = request.frame_index + 1;
 
-            thumb = BKE_image_acquire_ibuf(img, &user, nullptr);
+            thumb = BKE_image_acquire_ibuf(image, &image_user, nullptr);
           }
 }
         else if (request.strip_type == STRIP_TYPE_MOVIE) {
@@ -896,7 +897,7 @@ void thumbnail_cache_invalidate_strip(Scene *scene, const Strip *strip)
           }
         }
       }
-      else if (strip->type == STRIP_TYPE_IAMGE && strip->image) {
+      else if (strip->type == STRIP_TYPE_IMAGE && strip->image) {
         invalidated |= cache->invalidate_entry(ThumbnailCache::SourceKey(&strip->image->id));
       }
       else if (strip->type == STRIP_TYPE_MOVIECLIP && strip->clip) {

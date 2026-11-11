@@ -826,7 +826,7 @@ void do_version_image_datablock_strips(Main *bmain, Scene *scene)
       StripElem *s_elem = &strip->data->stripdata[0];
  
       char filepath[FILE_MAX];
-      BLI_path_join(filepath, sizeof(filepath), strip->data->dirpath, s_elem->filename);
+      BLI_path_join(filepath, strip->data->dirpath, s_elem->filename);
         
       Image *image = BKE_image_load_exists(bmain, filepath);;
         

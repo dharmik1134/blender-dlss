@@ -776,7 +776,7 @@ class SEQUENCER_MT_add_clip(Menu):
 
 class SEQUENCER_MT_add_image(Menu):
     bl_label = "Image"
-    bl_translation_context = i18n_contexts.id_movieclip
+    bl_translation_context = i18n_contexts.id_image
 
     def draw(self, _context):
         layout = self.layout
@@ -785,10 +785,14 @@ class SEQUENCER_MT_add_image(Menu):
         layout.operator("sequencer.image_strip_load", text="Open...", translate=False, icon='FILEBROWSER')
         layout.separator()
 
+        has_images = False
         if bpy.data.images:
             for image in bpy.data.images:
-                layout.operator("sequencer.image_strip_add", text=image.name, translate=False).image = image.name
-        else:
+                if image.type != 'RENDER_RESULT' and image.type != 'COMPOSITING':
+                    layout.operator("sequencer.image_strip_add", text=image.name, translate=False).image = image.name
+                    has_images = True
+            
+        if not has_images:
             layout.label(text="No Items Available")
 
 

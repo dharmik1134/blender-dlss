@@ -790,8 +790,8 @@ static void draw_seq_text_get_source(const Strip *strip, MutableCStr r_source)
   /* Set source for the most common types. */
   switch (strip->type) {
     case STRIP_TYPE_IMAGE: {
-      if (strip->image != nullptr) {
-        BLI_strncpy_utf8(r_source, strip->image->id.name + 2, source_maxncpy);
+       if (strip->image != nullptr) {
+        STRNCPY_UTF8(r_source, strip->image->id.name + 2);
       }
       break;
     }

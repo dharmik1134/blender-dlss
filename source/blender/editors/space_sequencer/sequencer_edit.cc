@@ -4074,18 +4074,6 @@ void SEQUENCER_OT_change_effect_type(wmOperatorType *ot)
 /** \name Change Data/Files Operator
  * \{ */
 
-static void frame_filename_set(char *dst,
-                               size_t dst_maxncpy,
-                               const char *filename_stripped,
-                               const int frame,
-                               const int numdigits,
-                               const char *ext)
-{
-  BLI_strncpy(dst, filename_stripped, dst_maxncpy);
-  BLI_path_frame(dst, dst_maxncpy, frame, numdigits);
-  BLI_path_extension_ensure(dst, dst_maxncpy, ext);
-}
-
 // TODO: GD;; Reimplement/Remove
 static wmOperatorStatus sequencer_change_path_exec(bContext *C, wmOperator *op)
 {
@@ -4140,8 +4128,8 @@ static wmOperatorStatus sequencer_change_path_exec(bContext *C, wmOperator *op)
       BLI_path_frame_strip(filename_stripped, ext);
 
       for (ImageFrame &frame : range.frames) {
-        frame_filename_set(
-            se->filename, sizeof(se->filename), filename_stripped, frame.framenr, numdigits, ext);
+      // frame_filename_set(
+        //    se->filename, sizeof(se->filename), filename_stripped, frame.framenr, numdigits, ext);
         se++;
       }
 
