@@ -60,7 +60,7 @@ struct BackdropBlurParams {
   float glass_refraction = 0, glass_curve = 0, glass_aberration = 0, glass_highlight = 0,
         glass_edge = 0;
   /* Region-specific mask. For values less than 0 derive from `menu_shadow_fac`.*/
-  float alpha_threshold = -1.0f;
+  float alpha_threshold = 0.02f; /* 0.02 for fallback safety. */
 };
 
 /** Capture + blur chain textures & capture bookkeeping. One per window. */

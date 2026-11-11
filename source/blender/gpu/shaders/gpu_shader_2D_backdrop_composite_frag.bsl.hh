@@ -59,9 +59,7 @@ float panel_mask(const Resource &srt, float4 frag_co, float2 t, float a)
     /* Half-pixel anti-aliasing. */
     return clamp(0.5f - distance_to_edge, 0.0f, 1.0f);
   }
-  /* TODO(Tri): Only pies & tooltips reach this alpha-threshold fallback. The region alpha holds
-   * both the panel and its drop shadow, so everything above menu_shadow_fac counts as "panel"
-   * (alpha below ~25% is not blurred). Give them recorded rects... */
+
   return smoothstep(srt.material2.y, srt.material2.y + 0.1f, a);
 }
 

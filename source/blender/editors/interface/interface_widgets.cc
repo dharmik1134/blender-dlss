@@ -786,6 +786,8 @@ static void round_box_edges(WidgetBase *wt, int roundboxalign, const rcti *rect,
 /** \name Shape Preset Mini API
  * \{ */
 
+// TODO(Tri): Separate PR
+
 /* based on button rect, return scaled array of triangles */
 static void shape_preset_init_trias_ex(WidgetTrias *tria,
                                        const rcti *rect,
@@ -966,6 +968,18 @@ static void shape_preset_trias_from_rect_dash(WidgetTrias *tria, const rcti *rec
   tria->center[0] = rect->xmin + 0.5f * BLI_rcti_size_y(rect);
   tria->center[1] = rect->ymin + 0.5f * BLI_rcti_size_y(rect);
   tria->size = 0.5f * BLI_rcti_size_y(rect);
+}
+
+/** Record a fully rounded rect (region pixels) so the window backdrop blur can mask it. */
+void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius)
+{
+  bke::RegionBlurRect item{};
+  item.rect = rect;
+  item.radius = radius;
+  for (int i = 0; i < 4; i++) {
+    item.corners[i] = 1.0f;
+  }
+  region->runtime->blur_rects.append(item);
 }
 
 /** \} */
@@ -6071,6 +6085,11 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     // }
   }
 
+  // TODO(Tri): comment
+  if (but->emboss == EmbossType::PieMenu) {
+    region_blur_rect_add(region, *rect, widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme));
+  }
+
   if ((but->editstr) || (UNLIKELY(but->flag & BUT_DRAG_MULTI) && button_drag_multi_edit_get(but)))
   {
     state.is_text_input = true;
@@ -6516,6 +6535,15 @@ void draw_tooltip_background(const uiStyle * /*style*/, Block * /*block*/, const
   wt->state(wt, &STATE_INFO_NULL, EmbossType::Undefined);
   /* wt->draw_block ends up using same function to draw the tooltip as menu_back */
   wt->draw_block(&wt->wcol, rect, 0, 0, 1.0f);
+}
+
+float tooltip_background_radius()
+{
+  WidgetType *wt = widget_type(WidgetStyle::Tooltip);
+  /* Without it, the radius would come from stale colors. */
+  wt->state(wt, &STATE_INFO_NULL, EmbossType::Undefined);
+
+  return widget_radius_from_zoom(1.0f, &wt->wcol);
 }
 
 void draw_menu_item(const uiFontStyle *fstyle,

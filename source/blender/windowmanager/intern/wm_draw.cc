@@ -776,10 +776,10 @@ static void wm_draw_region_backdrop_blur(
   auto composite = [&](const rcti *inner, const float radius, const float corners[4]) {
     /* x: saturation, y: brightness, z: noise, w: contrast factor. */
     const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
-    /* x: dispersion, y: alpha treated as "not panel" (see alpha_threshold). */
+    /* x: dispersion, y: alpha treated as "not panel" (fallback mask only),
+     * z: minimum region alpha for rect masks (0 = ignore region alpha). */
     const float material2[4] = {p.dispersion,
-                                p.alpha_threshold >= 0.0f ? p.alpha_threshold :
-                                                            btheme->tui.menu_shadow_fac + 0.02f,
+                                p.alpha_threshold,
                                 (!panel_inner && !items.is_empty()) ? 0.02f : 0.0f,
                                 0.0f};
 
@@ -1481,7 +1481,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           /* Toolbar: its own widget style; it draws no shadow, so only ignore near-zero alpha. */
           const uiWidgetColors &w = theme->tui.wcol_toolbar_item;
           p = blur_params_from_wcol(w);
-          p.alpha_threshold = 0.02f;
+          p.alpha_threshold = 0.02f; // !!!
           wants = w.blur && w.inner[3] < 255;
         }
         /* Blur for sidebars. */
@@ -1545,12 +1545,13 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   wm_draw_callbacks(win);
   wmWindowViewport(win);
 
-// MARK: - Blend in floating regions (menus, pop-overs).
   /* Always draw, not only when screen tagged. */
-  if (win->runtime->gesture.first_) { // !!!(Tri): Merged from Main
+  if (win->runtime->gesture.first_) {
     wm_gesture_draw(win);
     wmWindowViewport(win);
   }
+
+// MARK: - Blend in floating regions (menus, pop-overs).
 
   /* Blend in floating regions (menus). */
   for (ARegion &region : screen->regionbase) {
@@ -1563,8 +1564,8 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
     p.corner_radius = wcol->roundness * U.widget_unit;
 
     rcti inner;
-    const bool have_rect = rect_mask &&
-                           ui::region_popup_mask(&region, &inner, p.corners, &p.corner_radius);
+    const bool have_rect = 
+        rect_mask && ui::region_popup_mask(&region, &inner, p.corners, &p.corner_radius);
     const bool wants = wcol->blur && wcol->inner[3] < 255;
     wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, have_rect ? &inner : nullptr);
   }
