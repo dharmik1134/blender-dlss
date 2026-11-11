@@ -687,11 +687,10 @@ BLI_INLINE_METHOD bool Result::is_interpolated(const ResultType type)
 
 template<typename T> BLI_INLINE T cast_to(const float4 &v)
 {
-  return T(v);
-}
-template<> float cast_to<float>(const float4 &v)
-{
-  return v.x;
+  if constexpr (std::is_same_v<T, float>)
+    return v.x;
+  else
+    return T(v);
 }
 
 template<typename T> BLI_INLINE_METHOD constexpr bool Result::is_interpolated()
