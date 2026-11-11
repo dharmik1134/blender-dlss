@@ -135,6 +135,9 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       WM_backdrop_blur_rect(region, circle, rad, tb, merge);
     }
 
+    /* Axes gizmo are way too small for default blur settings. */
+    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 0.5f);
+
     for (const auto &o : axis_order) {
       const bool is_behind = (o.depth <= (AXIS_DEPTH_BIAS * (o.is_pos ? -1 : 1)));
       if (axis_align == o.axis && is_behind) {
@@ -152,7 +155,7 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       BLI_rcti_init(&px,
                     int(roundf(center[0] - rad)), int(roundf(center[0] + rad)),
                     int(roundf(center[1] - rad)), int(roundf(center[1] + rad)));
-      WM_backdrop_blur_rect(region, px, rad, tb, merge);
+      WM_backdrop_blur_rect(region, px, rad, &ball_blur, merge);
     }
   }
 
@@ -322,12 +325,14 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       float inner_rgba[4], outline_rgba[4];
       copy_v4_v4(inner_rgba, inner_color);
       copy_v4_v4(outline_rgba, outline_color);
-      // if (blur_on) {
-      //   /* Alpha-blended fill: positive balls 0.7, negative already depth-faded. */
-      //   // inner_rgba[3] *= is_pos ? 0.75f : 0.9f; // !!!: fading_color is already multiplied
-      //   /* Alpha-blended outline. */
-      //   outline_rgba[3] *= is_pos ? 0.85f : 0.9f;
-      // }
+      if (blur_on) {
+        /* Same alpha for the ring as for the fill, so the ball doesn't get a solid edge. */
+        outline_rgba[3] = inner_rgba[3];
+
+        if (!is_pos && !is_aligned_front) {
+          copy_v3_v3(outline_rgba, inner_rgba); /* Negative ring takes the fill color too. */
+        }
+      }
       ui::draw_roundbox_4fv_ex(
           &rect, inner_rgba, nullptr, 0.0f, outline_rgba, AXIS_RING_WIDTH, rad);
       GPU_matrix_pop();

@@ -137,4 +137,12 @@ BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
                                        int2 size_px,
                                        float radius);
 
+/** Copy of \a tb with its effect strengthened by \a factor (0.1 = +10%). For small elements
+ * such as the axes balls, or to emphasize selected and active items. */
+ThemeBlur WM_backdrop_blur_intensified(const ThemeBlur &tb, float factor);
+
+/** Copy of \a p with its effect strengthened by \a factor (0.1 = +10%): the same scaling as
+ * #WM_backdrop_blur_intensified, for emphasized items recorded in #RegionBlurRect::strength. */
+BackdropBlurParams blur_params_intensified(const BackdropBlurParams &p, const float factor);
+
 }  // namespace blender

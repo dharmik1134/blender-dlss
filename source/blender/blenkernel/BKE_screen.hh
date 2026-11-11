@@ -632,6 +632,7 @@ struct RegionBlurRect {
   rcti rect;
   float radius;
   float corners[4]; /* BL, BR, TR, TL: 1 = rounded. */
+  float strength = 0.0f; /* Effect intensification (0.1 = +10%), for emphasized items. */
 };
 
 struct ARegionRuntime {

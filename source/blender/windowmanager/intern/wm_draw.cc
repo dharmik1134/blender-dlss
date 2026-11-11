@@ -707,8 +707,7 @@ static void wm_draw_region_backdrop_blur(
 {
   const bTheme *btheme = ui::theme::theme_get();
   const float radius = p.radius;
-  const Span<bke::RegionBlurRect> items = panel_inner ? Span<bke::RegionBlurRect>() :
-                                                        region->runtime->blur_rects.as_span();
+  const Span<bke::RegionBlurRect> items = region->runtime->blur_rects.as_span();
 
   if (radius < 0.5f || !region->runtime->draw_buffer || ED_region_blend_alpha(region) < 1.0f) {
     return; /* Disabled, or slide animation (M1 limit). */
@@ -773,7 +772,10 @@ static void wm_draw_region_backdrop_blur(
   /* Draws the blurred backdrop through one mask shape: `inner` (region px), its corner
    * `radius`, and per-corner enable flags. With `inner == nullptr` the shader falls back to
    * the alpha-threshold mask. */
-  auto composite = [&](const rcti *inner, const float radius, const float corners[4]) {
+  auto composite = [&](const BackdropBlurParams &p, 
+                       const rcti *inner,
+                       const float radius,
+                       const float corners[4]) {
     /* x: saturation, y: brightness, z: noise, w: contrast factor. */
     const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
     /* x: dispersion, y: alpha treated as "not panel" (fallback mask only),
@@ -862,6 +864,11 @@ static void wm_draw_region_backdrop_blur(
     GPU_blend(GPU_BLEND_NONE);
   };
 
+  /* Popups and other regions with a single exact mask rect (menus, popovers). Per-item rects
+   * recorded below are composited separately, in addition to this one. */
+  if (panel_inner) {
+    composite(p, panel_inner, p.corner_radius, p.corners);
+  }
   if (!items.is_empty()) {
     /* Overlap regions: one masked draw per recorded element (toolbar button, sidebar panel). */
     GPU_scissor_test(true);
@@ -876,17 +883,18 @@ static void wm_draw_region_backdrop_blur(
 //         BLI_rcti_size_x(&wr), BLI_rcti_size_y(&wr));
 
       /* Each draw covers the whole region, so clip it to this element (+1 px AA margin). */
-      GPU_scissor(wr.xmin + it.rect.xmin - 1, // !!!
+      GPU_scissor(wr.xmin + it.rect.xmin - 1,
                   wr.ymin + it.rect.ymin - 1,
                   BLI_rcti_size_x(&it.rect) + 3,
                   BLI_rcti_size_y(&it.rect) + 3);
-      composite(&it.rect, it.radius, it.corners);
+      composite(it.strength > 0.0f ? blur_params_intensified(p, it.strength) : p,
+                &it.rect, it.radius, it.corners);
     }
     GPU_scissor_test(false);
   }
-  else { // !!!: Always failing here for toolbar-items; FIXED
-    /* Popups: a single rect, or null for the alpha-threshold fallback. */
-    composite(panel_inner, p.corner_radius, p.corners);
+
+  if (!panel_inner && items.is_empty()) {
+    composite(p, nullptr, p.corner_radius, p.corners);
   }
 
   GPU_texture_unbind(region_tx);
@@ -1508,23 +1516,36 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 
           wants = tb->enable;
         }
-        /* Headers are meant to be flat Kawase anyway. */
-        p.type = TH_BLUR_KAWASE;
 
         // /* Headers draw no shadow, therefore only ignore near-zero alpha. */
         // if (ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER)) {
         //   p.alpha_threshold = 0.02f; /* Draw no shadow, so only ignore near-zero alpha. */
         // }
 
-        /* Headers record no per-element rects: blur the whole region rect, with the shader
-         * masking out the transparent parts by the region alpha. */
-        if (wants && region.runtime->blur_rects.is_empty() &&
-            ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER))
-        {
-          bke::RegionBlurRect whole{};
-          BLI_rcti_init(&whole.rect, 0, region.winx - 1, 0, region.winy - 1);
-          whole.radius = 0.0f; /* Square corners, all flags 0. */
-          region.runtime->blur_rects.append(whole);
+        // /* Headers record no per-element rects: blur the whole region rect, with the shader
+        //  * masking out the transparent parts by the region alpha. */
+        // if (wants && region.runtime->blur_rects.is_empty() &&
+        //     ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER))
+        // {
+        //   bke::RegionBlurRect whole{};
+        //   BLI_rcti_init(&whole.rect, 0, region.winx - 1, 0, region.winy - 1);
+        //   whole.radius = 0.0f; /* Square corners, all flags 0. */
+        //   region.runtime->blur_rects.append(whole);
+
+        //   /* Headers are meant to be flat Kawase anyway. */
+        //   p.type = TH_BLUR_KAWASE;
+        // }
+        const bool is_flat_region = ELEM(
+            region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER);
+        if (wants && is_flat_region) {
+          /* Headers are flat: Kawase only. Runs every frame, the rect list persists. */
+          p.type = TH_BLUR_KAWASE;
+          if (region.runtime->blur_rects.is_empty()) {
+            bke::RegionBlurRect whole{};
+            BLI_rcti_init(&whole.rect, 0, region.winx - 1, 0, region.winy - 1);
+            whole.radius = 0.0f; /* Square corners, all flags 0. */
+            region.runtime->blur_rects.append(whole);
+          }
         }
 
         wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr);

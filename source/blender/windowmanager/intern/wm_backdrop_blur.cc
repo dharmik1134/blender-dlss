@@ -354,6 +354,38 @@ static GPUOffScreen *blur_offscreen_create(int2 size)
   return ofs;
 }
 
+/** Copy of \a tb with its effect strengthened by \a factor (0.1 = +10%). For small elements
+ * such as the axes balls, or to emphasize selected and active items. */
+ThemeBlur WM_backdrop_blur_intensified(const ThemeBlur &tb, float factor)
+{
+  ThemeBlur r = tb;
+  const float k = 1.0f + factor;
+  r.glass_refraction *= k;
+  r.glass_curve *= k;
+  r.glass_aberration *= k;
+  r.glass_highlight *= k;
+  r.dispersion *= k;
+  r.saturation = 1.0f + (tb.saturation - 1.0f) * k; /* Scale the deviation from neutral. */
+  r.contrast *= k;
+  /* Radius stays: a bigger blur would swallow a small element. */
+  return r;
+}
+
+BackdropBlurParams blur_params_intensified(const BackdropBlurParams &p, const float factor)
+{
+  BackdropBlurParams r = p;
+  const float k = 1.0f + factor;
+  r.glass_refraction *= k;
+  r.glass_curve *= k;
+  r.glass_aberration *= k;
+  r.glass_highlight *= k;
+  r.dispersion *= k;
+  r.saturation = 1.0f + (p.saturation - 1.0f) * k; /* Scale the deviation from neutral. */
+  r.contrast *= k;
+  /* Radius stays: a bigger blur would swallow a small element. */
+  return r;
+}
+
 // MARK: - Cache
 
 bool BackdropBlurCache::ensure(int2 new_size)
@@ -499,7 +531,7 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
   const float2 rect_size(BLI_rcti_size_x(&rect), BLI_rcti_size_y(&rect));
 
   const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
-  const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f}; // TODO(Tri): Alpha?
+  const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f}; // TODO(Tri): Alpha? 
 
   const float half_x = 0.5f * rect_size.x, half_y = 0.5f * rect_size.y;
   const float mask_rect[4] = {rect.xmin + half_x, rect.ymin + half_y, half_x, half_y};

@@ -52,7 +52,8 @@ bool region_has_blocks(const ARegion *region);
 bool region_popup_mask(const ARegion *region, rcti *r_rect, float r_corners[4], float *r_radius);
 
 /** Record a fully rounded rect (region pixels) so the window backdrop blur can mask it. */
-void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius);
+void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius,
+                          const float strength = 0.0f);
 /** Corner radius (region pixels) the tooltip background is drawn with. */
 float tooltip_background_radius();
 

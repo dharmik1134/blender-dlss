@@ -970,12 +970,17 @@ static void shape_preset_trias_from_rect_dash(WidgetTrias *tria, const rcti *rec
   tria->size = 0.5f * BLI_rcti_size_y(rect);
 }
 
+static constexpr float BLUR_EMPHASIS = 0.5f;
+
 /** Record a fully rounded rect (region pixels) so the window backdrop blur can mask it. */
-void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius)
+void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius,
+                          const float strength)
 {
   bke::RegionBlurRect item{};
   item.rect = rect;
   item.radius = radius;
+  item.strength = strength;
+
   for (int i = 0; i < 4; i++) {
     item.corners[i] = 1.0f;
   }
@@ -6064,7 +6069,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
   // }
 
 
-  if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item) { // !!!(Tri): Toolbar Items don't go through this branch?
+  if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item) {
   //  if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item &&
   //      ELEM(but->type, ButtonType::But, ButtonType::Decorator) && but_is_tool(but) &&
   //      BLI_rcti_size_x(rect) < region->winx - 2 * U.pixelsize * 4) { // !!!(Tri): More aggressive button filter
@@ -6077,6 +6082,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     item.corners[1] = (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f;
     item.corners[2] = (roundboxalign & CNR_TOP_RIGHT) ? 1.0f : 0.0f;
     item.corners[3] = (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f;
+    item.strength = (but->flag & (UI_SELECT | UI_HOVER)) ? BLUR_EMPHASIS : 0.0f;
     region->runtime->blur_rects.append(item);
 
     // if (region->regiontype == RGN_TYPE_TOOLS) {
@@ -6085,9 +6091,25 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     // }
   }
 
-  // TODO(Tri): comment
+  /* Pie items are separate rounded rects with no shared background must be recorded. */
   if (but->emboss == EmbossType::PieMenu) {
-    region_blur_rect_add(region, *rect, widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme));
+    // region_blur_rect_add(
+    //     region, *rect, widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme));
+    region_blur_rect_add(
+        region, *rect,
+        widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme),
+        (but->flag & (UI_HOVER | UI_SELECT)) ? BLUR_EMPHASIS : 0.0f);
+  }
+
+  /* Emphasized (hovered or selected) menu items and tabs get a stronger blur.
+   * Note that menu items & tabs in popups are recorded in addition to the popup’s own
+   * rect, so one popup now draws its whole rect plus the emphasized item. */
+  if ((wt->wcol_theme == &tui->wcol_menu_item && (but->flag & UI_HOVER)) ||
+      (wt->wcol_theme == &tui->wcol_tab && (but->flag & UI_SELECT)))
+  {
+    region_blur_rect_add(region, *rect,
+                         widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme),
+                         BLUR_EMPHASIS);
   }
 
   if ((but->editstr) || (UNLIKELY(but->flag & BUT_DRAG_MULTI) && button_drag_multi_edit_get(but)))

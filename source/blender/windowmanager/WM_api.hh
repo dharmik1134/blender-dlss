@@ -576,7 +576,7 @@ void WM_window_decoration_style_flags_set(const wmWindow *win,
  */
 void WM_window_decoration_style_apply(const wmWindow *win, const bScreen *screen = nullptr);
 
-// TODO(Tri): Find a more appropriate place?
+// TODO(Tri): Find a more appropriate place in file?
 /** Start of a node-editor redraw: forget the previous capture. */
 void WM_backdrop_blur_rect_begin(const ARegion *region);
 /** Blur what is behind a node (\a rect_px and \a radius_px in region pixels). Call before the
@@ -586,6 +586,10 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, float radius_px
                            GPUViewport *merge_source = nullptr);
 /** A node was drawn into \a rect_px: later captures overlapping it must refresh. */
 void WM_backdrop_blur_rect_done(const ARegion *region, const rcti &rect_px);
+
+/** Copy of \a tb with its effect strengthened by \a factor (0.1 = +10%). For small elements
+ * such as the axes balls, or to emphasize selected and active items. */
+ThemeBlur WM_backdrop_blur_intensified(const ThemeBlur &tb, float factor);
 
 /* `wm_files.cc`. */
 
