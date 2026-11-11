@@ -70,6 +70,39 @@ _ext_base_pkg_idname = "bl_ext"
 _ext_base_pkg_idname_with_dot = _ext_base_pkg_idname + "."
 
 
+def _extensions_package_dirpath(repo_directory, pkg_id):
+    """Resolve a package ID to its installed directory.
+
+    Remote repositories keep the ID == directory-name invariant. Local-only
+    repositories may use a different directory name, so ask the repository
+    cache instead of reconstructing the path from the ID.
+    """
+    try:
+        pkg_dirpath = repo_cache_store_ensure().pkg_dirpath_from_id_ensure(
+            repo_directory,
+            pkg_id,
+            error_fn=print,
+            ignore_missing=True,
+        )
+    except ValueError:
+        pkg_dirpath = None
+    if pkg_dirpath is not None:
+        return pkg_dirpath
+
+    # Only remote repositories may safely fall back to an ID-named directory.
+    # For local-only repositories a missing mapping can mean an ambiguous ID;
+    # falling back could operate on an unrelated directory with the same name.
+    repo_item = next(
+        (repo for repo in extension_repos_read(include_disabled=True)
+         if os.path.normcase(os.path.abspath(repo.directory)) ==
+         os.path.normcase(os.path.abspath(repo_directory))),
+        None,
+    )
+    if repo_item is not None and not repo_item.remote_url:
+        return None
+    return os.path.join(repo_directory, pkg_id)
+
+
 def url_append_defaults(url):
     import sys
     from .bl_extension_utils import url_append_query_for_blender
@@ -325,8 +358,8 @@ def _extensions_repo_uninstall_stale_package_fallback(
 
     paths_stale = []
     for pkg_id in pkg_id_sequence:
-        path_abs = os.path.join(repo_directory, pkg_id)
-        if not os.path.exists(path_abs):
+        path_abs = _extensions_package_dirpath(repo_directory, pkg_id)
+        if path_abs is None or not os.path.exists(path_abs):
             continue
         paths_stale.append(path_abs)
 
@@ -349,8 +382,8 @@ def _extensions_repo_install_stale_package_clear(
 
     paths_not_stale = []
     for pkg_id in pkg_id_sequence:
-        path_abs = os.path.join(repo_directory, pkg_id)
-        if not os.path.exists(path_abs):
+        path_abs = _extensions_package_dirpath(repo_directory, pkg_id)
+        if path_abs is None or not os.path.exists(path_abs):
             continue
         paths_not_stale.append(path_abs)
 
@@ -503,8 +536,14 @@ def extension_theme_enable(repo_directory, pkg_idname):
     from .bl_extension_utils import (
         pkg_theme_file_list,
     )
-    # Enable the theme.
-    theme_dir, theme_files = pkg_theme_file_list(repo_directory, pkg_idname)
+    # Resolve local-only package IDs to their physical directory while keeping
+    # the ID-named path convention for remote repositories.
+    pkg_dirpath = _extensions_package_dirpath(repo_directory, pkg_idname)
+    if pkg_dirpath is None:
+        return
+    theme_dir, theme_files = pkg_theme_file_list(
+        repo_directory, pkg_idname, pkg_dirpath=pkg_dirpath,
+    )
 
     # NOTE: a theme package can contain multiple themes, in this case just use the first
     # as the list is sorted and picking any theme is arbitrary if there are multiple.
@@ -1049,7 +1088,7 @@ def _extension_asset_library_name_and_url_from_manifest(filepath, pkg_id, *, err
         return None
     if manifest_dict.get("type") != "asset-library":
         return None
-    # Match the cache store which ignores packages whose ID doesn't match their directory.
+    # Keep the requested package ID authoritative even when its directory name differs.
     if manifest_dict.get("id") != pkg_id:
         return None
     name = manifest_dict.get("name")
@@ -1060,22 +1099,32 @@ def _extension_asset_library_name_and_url_from_manifest(filepath, pkg_id, *, err
     return name, remote_url.rstrip("/")
 
 
-def _extension_asset_libraries_installed():
-    # Package directories of enabled repositories from directory listings only, no manifests are read.
-    # Repositories that can't be listed (not created yet or on a disconnected drive) are skipped,
-    # keeping their entries.
+def _extension_asset_libraries_installed(repo_cache_store):
+    # Keep remote repositories on their directory-name invariant. Local-only repositories
+    # use manifest IDs, so their installed IDs must come from the local manifest cache.
+    # Repositories that can't be accessed are skipped, keeping their entries.
     installed = {}
     for repo_item in extension_repos_read():
-        try:
-            names = os.listdir(repo_item.directory)
-        except OSError:
-            continue
-        # Match `repository_iter_package_dirs`.
-        installed[repo_item.module] = (repo_item.directory, {
-            name for name in names
-            if not name.startswith((".", "_")) and name.isidentifier() and
-            os.path.isdir(os.path.join(repo_item.directory, name))
-        })
+        if repo_item.remote_url:
+            try:
+                names = os.listdir(repo_item.directory)
+            except OSError:
+                continue
+            pkg_ids = {
+                name for name in names
+                if not name.startswith((".", "_")) and name.isidentifier() and
+                os.path.isdir(os.path.join(repo_item.directory, name))
+            }
+        else:
+            pkg_manifest_local = next(iter(repo_cache_store.pkg_manifest_from_local_ensure(
+                error_fn=print,
+                ignore_missing=True,
+                directory_subset={repo_item.directory},
+            )), None)
+            if pkg_manifest_local is None:
+                continue
+            pkg_ids = set(pkg_manifest_local)
+        installed[repo_item.module] = (repo_item.directory, pkg_ids)
     return installed
 
 
@@ -1104,7 +1153,7 @@ def extension_asset_libraries_sync(repo_cache_store, *, error_fn):
     repo_cache_store.asset_libraries_dirty_clear()
     extension_repos_asset_library_auth_update(repo_cache_store, error_fn=error_fn)
     asset_libraries = bpy.context.preferences.filepaths.asset_libraries
-    installed = _extension_asset_libraries_installed()
+    installed = _extension_asset_libraries_installed(repo_cache_store)
 
     libraries_remove = []
     ids_known = set()
@@ -1133,7 +1182,11 @@ def extension_asset_libraries_sync(repo_cache_store, *, error_fn):
             extension_id = extension_asset_library_id(repo_module, pkg_id)
             if extension_id in ids_known:
                 continue
-            manifest_filepath = os.path.join(directory, pkg_id, PKG_MANIFEST_FILENAME_TOML)
+            pkg_dirpath = _extensions_package_dirpath(directory, pkg_id)
+            if pkg_dirpath is None:
+                # The local package ID is missing or ambiguous.
+                continue
+            manifest_filepath = os.path.join(pkg_dirpath, PKG_MANIFEST_FILENAME_TOML)
             result = _extension_asset_library_name_and_url_from_manifest(manifest_filepath, pkg_id, error_fn=error_fn)
             if result is None:
                 continue
@@ -1317,7 +1370,9 @@ def pkg_wheel_filter(
     if not wheels_rel:
         return None
 
-    pkg_dirpath = os.path.join(repo_directory, pkg_id)
+    pkg_dirpath = _extensions_package_dirpath(repo_directory, pkg_id)
+    if pkg_dirpath is None:
+        return None
 
     wheels_abs = []
     for filepath_rel in wheels_rel:
@@ -3993,7 +4048,11 @@ class EXTENSIONS_OT_package_theme_disable(Operator):
 
     def execute(self, context):
         repo_item = extension_repos_read_index(self.repo_index)
-        dirpath = os.path.join(repo_item.directory, self.pkg_id)
+        if repo_item is None:
+            return {'CANCELLED'}
+        dirpath = _extensions_package_dirpath(repo_item.directory, self.pkg_id)
+        if dirpath is None or not os.path.isdir(dirpath):
+            return {'CANCELLED'}
         if os.path.samefile(dirpath, os.path.dirname(context.preferences.themes[0].filepath)):
             bpy.ops.preferences.reset_default_theme()
         return {'FINISHED'}
