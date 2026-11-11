@@ -1217,8 +1217,8 @@ bool BKE_curveprofile_equals(const CurveProfile *a_ptr, const CurveProfile *b_pt
   for (const int i : IndexRange(a.path_len)) {
     const CurveProfilePoint &a_point = a.path[i];
     const CurveProfilePoint &b_point = b.path[i];
-    if (a_point.x != b_point.x || a_point.y != b_point.y || a_point.flag != b_point.flag ||
-        a_point.h1 != b_point.h1 || a_point.h2 != b_point.h2)
+    if (a_point.x != b_point.x || a_point.y != b_point.y || a_point.h1 != b_point.h1 ||
+        a_point.h2 != b_point.h2)
     {
       return false;
     }
