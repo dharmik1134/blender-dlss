@@ -41,23 +41,25 @@ def _create_test_plane(e, window):
     yield e.numpad_7().numpad_period()
 
 
-def _activate_brush(brush_name):
+def _activate_brush(t, brush_name):
     import bpy
 
     sculpt = bpy.context.tool_settings.sculpt
-    if sculpt.brush.name != brush_name:
-        bpy.ops.brush.asset_activate(
-            asset_library_type='ESSENTIALS',
-            relative_asset_identifier=(
-                'brushes/essentials_brushes-mesh_sculpt.blend/Brush/{}'.format(brush_name)
-            ),
-        )
-        if sculpt.brush.name != brush_name:
-            raise RuntimeError("Failed to activate brush {!r}".format(brush_name))
+    if sculpt.brush.name == brush_name:
+        return sculpt.brush
+
+    result = bpy.ops.brush.asset_activate(
+        asset_library_type='ESSENTIALS',
+        relative_asset_identifier=(
+            'brushes/essentials_brushes-mesh_sculpt.blend/Brush/{}'.format(brush_name)
+        ),
+    )
+    t.assertEqual(result, {'FINISHED'})
     return sculpt.brush
 
 
 def _configure_brush(
+        t,
         brush_name="Paint Hard",
         *,
         stroke_method="SPACE",
@@ -73,7 +75,7 @@ def _configure_brush(
     import bpy
 
     sculpt = bpy.context.tool_settings.sculpt
-    brush = _activate_brush(brush_name)
+    brush = _activate_brush(t, brush_name)
 
     brush.use_unified_color = False
     brush.color = (0.0, 0.0, 0.0)
@@ -216,7 +218,7 @@ def spacing_on_press():
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
     # Setup paint brush.
-    _configure_brush()
+    _configure_brush(t)
 
     before = _snapshot(window)
 
@@ -235,7 +237,7 @@ def spacing_on_small_drag():
 
     # Setup a paint brush that needs movement.
     # Spacing is set to 100 to test whether spacing affects whether an early dab is put down. It should not.
-    _configure_brush(tip_roundness=0.5, spacing=100)
+    _configure_brush(t, tip_roundness=0.5, spacing=100)
 
     before = _snapshot(window)
 
@@ -252,7 +254,7 @@ def anchored():
     start = (center[0], center[1])
     end = (start[0] + 30, start[1])
 
-    _configure_brush(stroke_method='ANCHORED')
+    _configure_brush(t, stroke_method='ANCHORED')
 
     before = _snapshot(window)
 
@@ -278,7 +280,7 @@ def dots():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    _configure_brush(stroke_method='DOTS')
+    _configure_brush(t, stroke_method='DOTS')
 
     before = _snapshot(window)
 
@@ -309,7 +311,7 @@ def drag_dot():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    _configure_brush(stroke_method='DRAG_DOT', size=40)
+    _configure_brush(t, stroke_method='DRAG_DOT', size=40)
 
     before = _snapshot(window)
     previous_min = None
@@ -341,7 +343,7 @@ def move_on_to_mesh():
     area = ui.get_window_area_by_type(window, 'VIEW_3D')
     outside = (area.x + int(area.width * 0.08), center[1])
 
-    _configure_brush()
+    _configure_brush(t)
 
     before = _snapshot(window)
 
@@ -366,7 +368,7 @@ def line():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    _configure_brush(stroke_method='LINE')
+    _configure_brush(t, stroke_method='LINE')
 
     before = _snapshot(window)
 
@@ -397,7 +399,7 @@ def airbrush():
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
     # The airbrush keeps adding dabs while the brush is held down.
-    _configure_brush(brush_name='Airbrush', stroke_method='AIRBRUSH', size=300, rate=0.01)
+    _configure_brush(t, brush_name='Airbrush', stroke_method='AIRBRUSH', size=300, rate=0.01)
 
     before = _snapshot(window)
 
@@ -427,6 +429,7 @@ def smooth_stroke():
 
     # Using DOTS because bugs with the SPACE stroke method might cause more delay before first dab is applied.
     _configure_brush(
+        t,
         stroke_method='DOTS',
         use_smooth_stroke=True,
         smooth_stroke_radius=20,
