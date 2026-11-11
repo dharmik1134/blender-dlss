@@ -452,6 +452,9 @@ static void refresh_node_sockets_animation_inout(Main &bmain,
   }
   const std::optional<std::pair<animrig::Action *, animrig::Slot *>> action_and_slot =
       animrig::get_action_slot_pair(ntree.id);
+  if (!action_and_slot && ntree.adt->drivers.is_empty()) {
+    return;
+  }
 
   Map<UString, int> new_index_by_identifier;
   for (const int new_i : new_sockets.index_range()) {
