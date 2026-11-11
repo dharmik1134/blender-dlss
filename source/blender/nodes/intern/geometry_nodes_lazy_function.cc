@@ -2970,7 +2970,11 @@ struct GeometryNodesLazyFunctionBuilder {
       }
       default: {
         if (node_type->geometry_node_execute) {
-          this->build_geometry_node(bnode, graph_params);
+          const lf::Node &lf_node = this->build_geometry_node(bnode, graph_params);
+          if (bnode.is_type("GeometryNodeExportTest"_ustr)) {
+            mapping_->possible_side_effect_node_map.add(
+                bnode.identifier, static_cast<const lf::FunctionNode *>(&lf_node));
+          }
           break;
         }
         const NodeMultiFunctions::Item &fn_item = node_multi_functions_.try_get(bnode);
@@ -3204,7 +3208,7 @@ struct GeometryNodesLazyFunctionBuilder {
     }
   }
 
-  void build_geometry_node(const bNode &bnode, BuildGraphParams &graph_params)
+  lf::Node &build_geometry_node(const bNode &bnode, BuildGraphParams &graph_params)
   {
     auto &lazy_function = scope_.construct<LazyFunctionForGeometryNode>(bnode, *lf_graph_info_);
     lf::Node &lf_node = graph_params.lf_graph.add_function(lazy_function);
@@ -3272,6 +3276,8 @@ struct GeometryNodesLazyFunctionBuilder {
     }
 
     this->build_standard_node_input_socket_usage(bnode, graph_params);
+
+    return lf_node;
   }
 
   void build_standard_node_input_socket_usage(const bNode &bnode, BuildGraphParams &graph_params)

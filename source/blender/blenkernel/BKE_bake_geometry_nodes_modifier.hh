@@ -17,6 +17,7 @@
 #include "BKE_bake_items_paths.hh"
 #include "BKE_bake_items_serialize.hh"
 #include "BKE_bake_values.hh"
+#include "BKE_geometry_set.hh"
 
 #include "DNA_modifier_types.h"
 
@@ -86,6 +87,21 @@ struct NodeBakeCache {
   void reset();
 };
 
+/**
+ * Exported data that corresponds to an export node.
+ */
+struct NodeExportCache {
+  struct Frame {
+    SubFrame frame;
+    std::string path;
+    bke::GeometrySet geometry;
+  };
+
+  std::unique_ptr<Frame> current_frame;
+
+  void reset();
+};
+
 struct SimulationNodeCache {
   NodeBakeCache bake;
 
@@ -103,19 +119,35 @@ struct BakeNodeCache {
   void reset();
 };
 
+struct ExportNodeCache {
+  NodeExportCache export_cache;
+
+  void reset();
+};
+
+// TODO Should be outside of "bake" namespace
 struct ModifierCache {
   mutable Mutex mutex;
   /**
-   * Set of nested node IDs (see #bNestedNodeRef) that is expected to be baked in the next
+   * Set of nested node IDs (see #bNestedNodeRef) that are expected to be baked in the next
    * evaluation. This is filled and cleared by the bake operator.
    */
   Set<int> requested_bakes;
+  /**
+   * Set of nested node IDs (see #bNestedNodeRef) that is expected to be exported in the next
+   * evaluation. This is filled and cleared by the export operator.
+   */
+  Set<int> requested_exports;
   Map<int, std::unique_ptr<SimulationNodeCache>> simulation_cache_by_id;
   Map<int, std::unique_ptr<BakeNodeCache>> bake_cache_by_id;
+  Map<int, std::unique_ptr<ExportNodeCache>> export_cache_by_id;
 
   SimulationNodeCache *get_simulation_node_cache(const int id);
   BakeNodeCache *get_bake_node_cache(const int id);
   NodeBakeCache *get_node_bake_cache(const int id);
+
+  ExportNodeCache *get_export_node_cache(const int id);
+  NodeExportCache *get_node_export_cache(const int id);
 
   void reset_cache(int id);
 };

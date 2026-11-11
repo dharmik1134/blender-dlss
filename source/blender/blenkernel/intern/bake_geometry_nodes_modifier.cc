@@ -37,10 +37,22 @@ void BakeNodeCache::reset()
   new (this) BakeNodeCache();
 }
 
+void ExportNodeCache::reset()
+{
+  std::destroy_at(this);
+  new (this) ExportNodeCache();
+}
+
 void NodeBakeCache::reset()
 {
   std::destroy_at(this);
   new (this) NodeBakeCache();
+}
+
+void NodeExportCache::reset()
+{
+  std::destroy_at(this);
+  new (this) NodeExportCache();
 }
 
 IndexRange NodeBakeCache::frame_range() const
@@ -76,12 +88,29 @@ NodeBakeCache *ModifierCache::get_node_bake_cache(const int id)
   return nullptr;
 }
 
+ExportNodeCache *ModifierCache::get_export_node_cache(const int id)
+{
+  std::unique_ptr<ExportNodeCache> *ptr = this->export_cache_by_id.lookup_ptr(id);
+  return ptr ? (*ptr).get() : nullptr;
+}
+
+NodeExportCache *ModifierCache::get_node_export_cache(const int id)
+{
+  if (ExportNodeCache *cache = this->get_export_node_cache(id)) {
+    return &cache->export_cache;
+  }
+  return nullptr;
+}
+
 void ModifierCache::reset_cache(const int id)
 {
   if (SimulationNodeCache *cache = this->get_simulation_node_cache(id)) {
     cache->reset();
   }
   if (BakeNodeCache *cache = this->get_bake_node_cache(id)) {
+    cache->reset();
+  }
+  if (ExportNodeCache *cache = this->get_export_node_cache(id)) {
     cache->reset();
   }
 }

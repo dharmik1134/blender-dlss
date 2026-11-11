@@ -93,6 +93,7 @@ set(SRC
   nodes/node_geo_evaluate_at_index.cc
   nodes/node_geo_evaluate_closure.cc
   nodes/node_geo_evaluate_on_domain.cc
+  nodes/node_geo_export_test.cc
   nodes/node_geo_extrude_mesh.cc
   nodes/node_geo_field_average.cc
   nodes/node_geo_field_min_and_max.cc
@@ -325,6 +326,7 @@ set(SRC
   include/NOD_geo_closure.hh
   include/NOD_geo_closure_to_list.hh
   include/NOD_geo_combine_list.hh
+  include/NOD_geo_export.hh
   include/NOD_geo_field_to_grid.hh
   include/NOD_geo_field_to_list.hh
   include/NOD_geo_foreach_geometry_element.hh

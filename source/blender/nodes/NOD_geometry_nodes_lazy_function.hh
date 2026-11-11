@@ -118,6 +118,18 @@ using Behavior = std::variant<PassThrough, StoreNewState, ReadSingle, ReadInterp
 
 }  // namespace sim_output
 
+namespace geo_export {
+
+struct Ignore {};
+
+struct Export {
+  std::function<void(const StringRef path, const bke::GeometrySet &geometry)> store_fn;
+};
+
+using Behavior = std::variant<Ignore, Export>;
+
+}  // namespace geo_export
+
 /** Controls the behavior of one simulation zone. */
 struct SimulationZoneBehavior {
   sim_input::Behavior input;
@@ -144,6 +156,16 @@ struct BakeNodeBehavior {
 class GeoNodesBakeParams {
  public:
   virtual BakeNodeBehavior *get(const int id) const = 0;
+};
+
+struct ExportNodeBehavior {
+  geo_export::Behavior behavior;
+};
+
+// TODO Seems like all these ***Params classes could be one?
+class GeoNodesExportParams {
+ public:
+  virtual ExportNodeBehavior *get(const int id) const = 0;
 };
 
 struct GeoNodesSideEffectNodes {
@@ -229,6 +251,10 @@ struct GeoNodesCallData {
    * Optional injected behavior for bake nodes.
    */
   GeoNodesBakeParams *bake_params = nullptr;
+  /**
+   * Optional injected behavior for export nodes.
+   */
+  GeoNodesExportParams *export_params = nullptr;
   /**
    * Some nodes should be executed even when their output is not used (e.g. active viewer nodes and
    * the node groups they are contained in).
@@ -474,6 +500,8 @@ std::unique_ptr<LazyFunction> get_index_switch_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info);
 std::unique_ptr<LazyFunction> get_bake_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
+// std::unique_ptr<LazyFunction> get_export_lazy_function(
+//     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
 std::unique_ptr<LazyFunction> get_menu_switch_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info);
 std::unique_ptr<LazyFunction> get_menu_switch_node_boolean_outputs_lazy_function(

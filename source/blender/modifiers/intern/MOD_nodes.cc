@@ -764,6 +764,30 @@ static void find_side_effect_nodes_for_baking(const NodesModifierData &nmd,
   }
 }
 
+/**
+ * This ensures that export nodes are actually evaluated. Otherwise they will not be executed due
+ * to not having any outputs.
+ */
+static void find_side_effect_nodes_for_export(const NodesModifierData &nmd,
+                                              const ModifierEvalContext &ctx,
+                                              nodes::GeoNodesSideEffectNodes &r_side_effect_nodes)
+{
+  if (!nmd.runtime->cache) {
+    return;
+  }
+  if (!DEG_is_active(ctx.depsgraph)) {
+    /* Only the active depsgraph can bake. */
+    return;
+  }
+  bake::ModifierCache &modifier_cache = *nmd.runtime->cache;
+  for (const bNestedNodeRef &ref : nmd.node_group->nested_node_refs_span()) {
+    if (!modifier_cache.requested_exports.contains(ref.id)) {
+      continue;
+    }
+    find_side_effect_nodes_for_nested_node(ctx, nmd, ref.id, r_side_effect_nodes);
+  }
+}
+
 static void find_side_effect_nodes_for_active_gizmos(
     const NodesModifierData &nmd,
     const ModifierEvalContext &ctx,
@@ -828,6 +852,7 @@ static void find_side_effect_nodes(const NodesModifierData &nmd,
   }
 
   find_side_effect_nodes_for_baking(nmd, ctx, r_side_effect_nodes);
+  find_side_effect_nodes_for_export(nmd, ctx, r_side_effect_nodes);
   find_side_effect_nodes_for_active_gizmos(
       nmd, ctx, *wm, r_side_effect_nodes, r_verbose_log_contexts);
 }
@@ -1726,6 +1751,78 @@ static void add_data_block_items_writeback(const ModifierEvalContext &ctx,
       });
 }
 
+class NodesModifierExportParams : public nodes::GeoNodesExportParams {
+ private:
+  const NodesModifierData &nmd_;
+  const ModifierEvalContext &ctx_;
+  Main *bmain_;
+  SubFrame current_frame_;
+  bake::ModifierCache *modifier_cache_;
+  bool depsgraph_is_active_;
+
+ public:
+  struct DataPerNode {
+    nodes::ExportNodeBehavior behavior;
+  };
+
+  mutable Map<int, std::unique_ptr<DataPerNode>> data_by_node_id;
+
+  NodesModifierExportParams(NodesModifierData &nmd, const ModifierEvalContext &ctx)
+      : nmd_(nmd), ctx_(ctx)
+  {
+    const Depsgraph *depsgraph = ctx_.depsgraph;
+    current_frame_ = DEG_get_ctime(depsgraph);
+    modifier_cache_ = nmd.runtime->cache.get();
+    depsgraph_is_active_ = DEG_is_active(depsgraph);
+    bmain_ = DEG_get_bmain(depsgraph);
+  }
+
+  nodes::ExportNodeBehavior *get(const int id) const override
+  {
+    if (!modifier_cache_) {
+      return nullptr;
+    }
+    std::lock_guard lock{modifier_cache_->mutex};
+    return &this->data_by_node_id
+                .lookup_or_add_cb(id,
+                                  [&]() {
+                                    auto data = std::make_unique<DataPerNode>();
+                                    this->init_export_behavior(id, data->behavior);
+                                    return data;
+                                  })
+                ->behavior;
+    return nullptr;
+  }
+
+ private:
+  void init_export_behavior(const int id, nodes::ExportNodeBehavior &behavior) const
+  {
+    bake::ExportNodeCache &node_cache = *modifier_cache_->export_cache_by_id.lookup_or_add_cb(
+        id, []() { return std::make_unique<bake::ExportNodeCache>(); });
+    // const NodesModifierBake &bake = *nmd_.find_bake(id);
+
+    if (depsgraph_is_active_) {
+      if (modifier_cache_->requested_exports.contains(id)) {
+        /* This node is exported during the current evaluation. */
+        auto &store_info = behavior.behavior.emplace<nodes::geo_export::Export>();
+        store_info.store_fn = [modifier_cache = modifier_cache_,
+                               node_cache = &node_cache,
+                               current_frame = current_frame_](const StringRef path,
+                                                               const bke::GeometrySet &geometry) {
+          std::lock_guard lock{modifier_cache->mutex};
+          auto frame_cache = std::make_unique<bake::NodeExportCache::Frame>();
+          frame_cache->frame = current_frame;
+          frame_cache->path = path;
+          frame_cache->geometry = std::move(geometry);
+
+          node_cache->export_cache.current_frame = std::move(frame_cache);
+        };
+        return;
+      }
+    }
+  }
+};
+
 static void modifyGeometry(ModifierData *md,
                            const ModifierEvalContext *ctx,
                            bke::GeometrySet &geometry_set)
@@ -1793,6 +1890,8 @@ static void modifyGeometry(ModifierData *md,
   call_data.simulation_params = &simulation_params;
   NodesModifierBakeParams bake_params{*nmd, *ctx};
   call_data.bake_params = &bake_params;
+  NodesModifierExportParams export_params{*nmd, *ctx};
+  call_data.export_params = &export_params;
 
   Set<ComputeContextHash> verbose_log_contexts;
   if (logging_enabled(ctx)) {

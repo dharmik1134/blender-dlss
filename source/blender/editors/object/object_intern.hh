@@ -361,6 +361,14 @@ void OBJECT_OT_geometry_node_bake_unpack_single(wmOperatorType *ot);
 
 }  // namespace bake_simulation
 
+/* object_nodes_export.cc */
+
+namespace nodes_export {
+
+void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot);
+
+}
+
 /* `object_random.cc` */
 
 void TRANSFORM_OT_vertex_random(wmOperatorType *ot);
