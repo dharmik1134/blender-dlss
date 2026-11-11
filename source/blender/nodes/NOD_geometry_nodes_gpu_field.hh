@@ -6,12 +6,13 @@
  * \ingroup nodes
  *
  * Experimental evaluation of fields with GPU compute shaders. The shader is generated with a GPU
- * material from the GPU functions of the nodes that created the field (#bke::bNodeType::gpu_fn),
- * like the shader operations of the compositor. The evaluated values stay in a GPU buffer that is
- * only read back when the values are accessed on the CPU (see #bke::GList::GPUData).
+ * material from the GPU implementations of the multi-functions of the field (see
+ * #NOD_multi_function_gpu.hh), like the shader operations of the compositor. The evaluated values
+ * stay in a GPU buffer that is only read back when the values are accessed on the CPU (see
+ * #bke::GList::GPUData).
  *
- * Only some nodes, implicit conversions and field inputs are supported. Fields that use anything
- * else are evaluated on the CPU as usual.
+ * Only some multi-functions and field inputs are supported. Fields that use anything else are
+ * evaluated on the CPU as usual.
  */
 
 #pragma once

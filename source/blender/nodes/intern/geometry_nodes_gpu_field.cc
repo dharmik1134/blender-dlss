@@ -19,15 +19,12 @@
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_math_base_c.hh"
-#include "BLI_math_matrix_types.hh"
 #include "BLI_mutex.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
 
 #include "DNA_customdata_types.h"
-#include "DNA_node_types.h"
-#include "DNA_texture_types.h"
 
 #include "BKE_anonymous_attribute_id.hh"
 #include "BKE_attribute_storage.hh"
@@ -37,10 +34,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_list.hh"
 #include "BKE_mesh.hh"
-#include "BKE_node.hh"
-#include "BKE_node_runtime.hh"
 #include "BKE_pointcloud.hh"
-#include "BKE_type_conversions.hh"
 
 #include "FN_field_evaluation.hh"
 
@@ -58,11 +52,10 @@
 #include "gpu_shader_create_info.hh"
 #include "gpu_shader_geometry_field_defines.hh"
 
-#include "IMB_colormanagement.hh"
-
 #include "CLG_log.h"
 
 #include "NOD_geometry_nodes_gpu_field.hh"
+#include "NOD_multi_function_gpu.hh"
 
 #include "geometry_nodes_gpu_field_operation.hh"
 
@@ -159,170 +152,6 @@ static std::optional<GPUTypeInfo> get_gpu_type_info(const CPPType &type)
                        gpu::VertAttrType::SINT_32};
   }
   return std::nullopt;
-}
-
-/**
- * The GPU functions of shader nodes don't always behave like the multi-functions of geometry
- * nodes. Operations whose GPU function handles some finite inputs differently are evaluated on the
- * CPU: inverse square root and power with zero, logarithm with base one, arcsine and arccosine out
- * of their domain, the compare epsilon and scalar map range with equal bounds or negative steps.
- * Arctangent 2 with a negative zero and the hyperbolic tangent of large values give wrong results
- * with fast math.
- *
- * Results of the other operations differ by rounding, because shaders are compiled with fast math.
- * Rounding a quotient (modulo, wrap, snap, ping-pong and stepped map range) or testing a dot
- * product (refract, face forward) can change the result by a whole step at the boundaries, and
- * noise with many octaves amplifies the differences like any small change of its inputs. For
- * non-finite inputs the results can differ completely.
- */
-static bool node_type_is_supported(const bNode &node)
-{
-  const StringRef idname = node.idname;
-  if (ELEM(idname, "ShaderNodeCombineXYZ", "ShaderNodeSeparateXYZ", "ShaderNodeClamp")) {
-    return true;
-  }
-  if (idname == "ShaderNodeMath") {
-    return !ELEM(node.custom1,
-                 NODE_MATH_POWER,
-                 NODE_MATH_LOGARITHM,
-                 NODE_MATH_INV_SQRT,
-                 NODE_MATH_ARCSINE,
-                 NODE_MATH_ARCCOSINE,
-                 NODE_MATH_ARCTAN2,
-                 NODE_MATH_TANH,
-                 NODE_MATH_COMPARE);
-  }
-  if (idname == "ShaderNodeVectorMath") {
-    return node.custom1 != NODE_VECTOR_MATH_POWER;
-  }
-  if (idname == "ShaderNodeMapRange") {
-    const NodeMapRange &storage = *static_cast<const NodeMapRange *>(node.storage);
-    return storage.data_type == CD_PROP_FLOAT3;
-  }
-  if (idname == "ShaderNodeTexNoise") {
-    /* The texture mapping isn't used in geometry nodes, but the GPU function applies it. That
-     * only gives the same result when it is the identity. */
-    const TexMapping &mapping = static_cast<const NodeTexBase *>(node.storage)->tex_mapping;
-    return float4x4(mapping.mat) == float4x4::identity() && mapping.type != TEXMAP_TYPE_NORMAL &&
-           !(mapping.flag & (TEXMAP_CLIP_MIN | TEXMAP_CLIP_MAX));
-  }
-  return false;
-}
-
-/** Implicit conversions with GPU functions (from the compositor) that match the CPU conversion. */
-struct ConversionInfo {
-  const CPPType *from;
-  const CPPType *to;
-  const char *function;
-};
-
-static Span<ConversionInfo> get_supported_conversions()
-{
-  static const Array<ConversionInfo> conversions = {
-      {&CPPType::get<float>(), &CPPType::get<float3>(), "float_to_float3"},
-      {&CPPType::get<float>(), &CPPType::get<ColorGeometry4f>(), "float_to_color"},
-      {&CPPType::get<int>(), &CPPType::get<float>(), "int_to_float"},
-      {&CPPType::get<int>(), &CPPType::get<float3>(), "int_to_float3"},
-      {&CPPType::get<int>(), &CPPType::get<ColorGeometry4f>(), "int_to_color"},
-      {&CPPType::get<float3>(), &CPPType::get<float>(), "float3_to_float"},
-      {&CPPType::get<float3>(), &CPPType::get<ColorGeometry4f>(), "float3_to_color"},
-      {&CPPType::get<ColorGeometry4f>(), &CPPType::get<float3>(), "color_to_float3"},
-      {&CPPType::get<ColorGeometry4f>(), &CPPType::get<float>(), "color_to_float"},
-  };
-  return conversions;
-}
-
-static const ConversionInfo *find_conversion(const fn::FieldOperation &operation)
-{
-  if (operation.inputs().size() != 1 || operation.multi_function().param_amount() != 2) {
-    return nullptr;
-  }
-  const CPPType &from = operation.inputs()[0].cpp_type();
-  const CPPType &to = operation.output_cpp_type(0);
-  const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
-  for (const ConversionInfo &info : get_supported_conversions()) {
-    if (*info.from != from || *info.to != to) {
-      continue;
-    }
-    if (conversions.get_conversion_multi_function(mf::DataType::ForSingle(from),
-                                                  mf::DataType::ForSingle(to)) !=
-        &operation.multi_function())
-    {
-      return nullptr;
-    }
-    return &info;
-  }
-  return nullptr;
-}
-
-static GPUType gpu_type_from_socket(const bNodeSocket &socket)
-{
-  switch (socket.type) {
-    case SOCK_FLOAT:
-      return GPU_FLOAT;
-    case SOCK_INT:
-      return GPU_INT;
-    case SOCK_BOOLEAN:
-      return GPU_BOOL;
-    case SOCK_VECTOR:
-      switch (socket.default_value_typed<bNodeSocketValueVector>()->dimensions) {
-        case 2:
-          return GPU_VEC2;
-        case 3:
-          return GPU_VEC3;
-        case 4:
-          return GPU_VEC4;
-      }
-      return GPU_NONE;
-    case SOCK_RGBA:
-      return GPU_VEC4;
-    default:
-      return GPU_NONE;
-  }
-}
-
-static const char *set_function_for_gpu_type(const GPUType type)
-{
-  switch (type) {
-    case GPU_FLOAT:
-      return "set_value";
-    case GPU_VEC2:
-      /* From the compositor library. */
-      return "set_float2";
-    case GPU_VEC3:
-      return "set_rgb";
-    case GPU_VEC4:
-      return "set_rgba";
-    case GPU_INT:
-      return "set_int";
-    case GPU_BOOL:
-      return "set_bool";
-    default:
-      return nullptr;
-  }
-}
-
-/** The input sockets that correspond to the parameters of the multi-function of the node. */
-static Vector<int> node_function_input_sockets(const bNode &node)
-{
-  Vector<int> indices;
-  for (const bNodeSocket *socket : node.input_sockets()) {
-    if (socket->is_available() && socket->typeinfo->geometry_nodes_default_value) {
-      indices.append(socket->index());
-    }
-  }
-  return indices;
-}
-
-static Vector<int> node_function_output_sockets(const bNode &node)
-{
-  Vector<int> indices;
-  for (const bNodeSocket *socket : node.output_sockets()) {
-    if (socket->is_available() && socket->typeinfo->geometry_nodes_default_value) {
-      indices.append(socket->index());
-    }
-  }
-  return indices;
 }
 
 /** \} */
@@ -464,17 +293,10 @@ class FieldShaderBuilder {
   GPUMaterial *material_ = nullptr;
   bool failed_ = false;
 
-  /** GPU node stacks of the compiled operations. Their values are referenced by the graph. */
-  struct OperationStacks {
-    Array<GPUNodeStack> inputs;
-    Array<GPUNodeStack> outputs;
-    /** The link of every output of the multi-function. */
-    Vector<GPUNodeLink *> output_links;
-  };
-  Map<const fn::FieldOperation *, std::unique_ptr<OperationStacks>> operations_;
+  /** The link of every output of the compiled operations. */
+  Map<const fn::FieldOperation *, Array<GPUNodeLink *>> operation_links_;
   Map<const fn::FieldInput *, GPUNodeLink *> input_links_;
   Vector<std::unique_ptr<ShaderInput>> inputs_;
-  float3 luminance_coefficients_;
 
  public:
   FieldShaderBuilder(const bke::GeometryComponent &component,
@@ -488,7 +310,6 @@ class FieldShaderBuilder {
         field_(field),
         output_type_(output_type)
   {
-    IMB_colormanagement_get_luminance_coefficients(luminance_coefficients_);
   }
 
   ~FieldShaderBuilder()
@@ -538,38 +359,7 @@ class FieldShaderBuilder {
     if (!checked.add(&operation)) {
       return true;
     }
-    if (const auto *node_operation = dynamic_cast<const NodeFieldOperation *>(&operation)) {
-      const bNode &node = node_operation->node();
-      if (!node.typeinfo->gpu_fn || !node_type_is_supported(node)) {
-        CLOG_DEBUG(&LOG, "Unsupported node: %s", node.idname);
-        return false;
-      }
-      const Vector<int> input_sockets = node_function_input_sockets(node);
-      if (input_sockets.size() != operation.inputs().size()) {
-        CLOG_DEBUG(&LOG, "Unexpected inputs of node: %s", node.idname);
-        return false;
-      }
-      for (const int i : input_sockets.index_range()) {
-        const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(
-            operation.inputs()[i].cpp_type());
-        if (!type_info ||
-            type_info->gpu_type != gpu_type_from_socket(node.input_socket(input_sockets[i])))
-        {
-          CLOG_DEBUG(&LOG,
-                     "Unsupported input type of node %s: %s",
-                     node.idname,
-                     operation.inputs()[i].cpp_type().name().c_str());
-          return false;
-        }
-      }
-      if (node_function_output_sockets(node).size() !=
-          operation.multi_function().param_amount() - operation.inputs().size())
-      {
-        CLOG_DEBUG(&LOG, "Unexpected outputs of node: %s", node.idname);
-        return false;
-      }
-    }
-    else if (!find_conversion(operation)) {
+    if (!has_gpu_implementation(operation.multi_function())) {
       CLOG_DEBUG(
           &LOG, "Unsupported function: %s", operation.multi_function().debug_name().c_str());
       return false;
@@ -664,11 +454,11 @@ class FieldShaderBuilder {
       return this->link_field_input(*input->node, *type_info);
     }
     if (const auto *multi_fn = std::get_if<fn::GField::MultiFn>(&field_ref.variant())) {
-      const OperationStacks *stacks = this->ensure_operation(*multi_fn->node);
-      if (!stacks) {
+      const Array<GPUNodeLink *> *links = this->ensure_operation(*multi_fn->node);
+      if (!links) {
         return nullptr;
       }
-      return stacks->output_links[multi_fn->output_i];
+      return (*links)[multi_fn->output_i];
     }
     return nullptr;
   }
@@ -740,119 +530,26 @@ class FieldShaderBuilder {
     return link;
   }
 
-  const OperationStacks *ensure_operation(const fn::FieldOperation &operation)
+  /** Get the link of every output of the operation, adding its nodes to the graph if necessary. */
+  const Array<GPUNodeLink *> *ensure_operation(const fn::FieldOperation &operation)
   {
-    if (const std::unique_ptr<OperationStacks> *stacks = operations_.lookup_ptr(&operation)) {
-      return stacks->get();
+    if (const Array<GPUNodeLink *> *links = operation_links_.lookup_ptr(&operation)) {
+      return links;
     }
-    std::unique_ptr<OperationStacks> stacks;
-    if (const auto *node_operation = dynamic_cast<const NodeFieldOperation *>(&operation)) {
-      stacks = this->compile_node_operation(*node_operation);
-    }
-    else if (const ConversionInfo *conversion = find_conversion(operation)) {
-      stacks = this->compile_conversion(operation, *conversion);
-    }
-    if (!stacks) {
-      return nullptr;
-    }
-    const OperationStacks *result = stacks.get();
-    operations_.add_new(&operation, std::move(stacks));
-    return result;
-  }
-
-  static void init_node_stack(const bNodeSocket &socket, GPUNodeStack &stack)
-  {
-    stack.end = false;
-    stack.link = nullptr;
-    stack.sockettype = socket.type;
-    stack.type = gpu_type_from_socket(socket);
-    stack.value = GPU_node_stack_default_value(stack.type);
-    stack.hasinput = false;
-    stack.hasoutput = false;
-  }
-
-  std::unique_ptr<OperationStacks> compile_node_operation(const NodeFieldOperation &operation)
-  {
-    const bNode &node = operation.node();
-    auto stacks = std::make_unique<OperationStacks>();
-    stacks->inputs.reinitialize(node.input_sockets().size() + 1);
-    stacks->outputs.reinitialize(node.output_sockets().size() + 1);
-    stacks->inputs.last().end = true;
-    stacks->outputs.last().end = true;
-    for (const int i : node.input_sockets().index_range()) {
-      init_node_stack(node.input_socket(i), stacks->inputs[i]);
-    }
-    for (const int i : node.output_sockets().index_range()) {
-      init_node_stack(node.output_socket(i), stacks->outputs[i]);
-    }
-
-    const Vector<int> input_sockets = node_function_input_sockets(node);
-    for (const int i : input_sockets.index_range()) {
-      GPUNodeStack &stack = stacks->inputs[input_sockets[i]];
-      stack.link = this->link_field(operation.inputs()[i]);
-      if (!stack.link) {
+    const mf::MultiFunction &fn = operation.multi_function();
+    Array<GPUNodeLink *> input_links(operation.inputs().size());
+    for (const int i : operation.inputs().index_range()) {
+      input_links[i] = this->link_field(operation.inputs()[i]);
+      if (!input_links[i]) {
         return nullptr;
       }
-      stack.hasinput = true;
     }
-    /* Other inputs are unavailable and not used, but the GPU functions expect them to be linked,
-     * like in the compositor. A set function makes the link usable more than once. */
-    for (const int i : node.input_sockets().index_range()) {
-      GPUNodeStack &stack = stacks->inputs[i];
-      if (stack.link || stack.type == GPU_NONE) {
-        continue;
-      }
-      const char *set_function = set_function_for_gpu_type(stack.type);
-      if (!set_function) {
-        return nullptr;
-      }
-      GPU_link(material_, set_function, GPU_constant(stack), &stack.link);
-    }
-
-    const Vector<int> output_sockets = node_function_output_sockets(node);
-    for (const int socket_index : output_sockets) {
-      stacks->outputs[socket_index].hasoutput = true;
-    }
-
-    if (!node.typeinfo->gpu_fn(material_,
-                               const_cast<bNode *>(&node),
-                               nullptr,
-                               stacks->inputs.data(),
-                               stacks->outputs.data()))
-    {
+    Array<GPUNodeLink *> output_links(fn.param_amount() - input_links.size(), nullptr);
+    MultiFunctionGPULinkParams params{material_, input_links, output_links};
+    if (!link_gpu(fn, params) || output_links.as_span().contains(nullptr)) {
       return nullptr;
     }
-    for (const int socket_index : output_sockets) {
-      GPUNodeLink *link = stacks->outputs[socket_index].link;
-      if (!link) {
-        return nullptr;
-      }
-      stacks->output_links.append(link);
-    }
-    return stacks;
-  }
-
-  std::unique_ptr<OperationStacks> compile_conversion(const fn::FieldOperation &operation,
-                                                      const ConversionInfo &conversion)
-  {
-    GPUNodeLink *input_link = this->link_field(operation.inputs()[0]);
-    if (!input_link) {
-      return nullptr;
-    }
-    auto stacks = std::make_unique<OperationStacks>();
-    GPUNodeLink *link;
-    if (conversion.from->is<ColorGeometry4f>() && conversion.to->is<float>()) {
-      GPU_link(material_,
-               conversion.function,
-               input_link,
-               GPU_constant(luminance_coefficients_),
-               &link);
-    }
-    else {
-      GPU_link(material_, conversion.function, input_link, &link);
-    }
-    stacks->output_links.append(link);
-    return stacks;
+    return &operation_links_.lookup_or_add(&operation, std::move(output_links));
   }
 
   static void generate_code_cb(void *thunk, GPUMaterial *material, GPUCodegenOutput *codegen)
