@@ -57,8 +57,6 @@
 #include "NOD_geometry_nodes_gpu_field.hh"
 #include "NOD_multi_function_gpu.hh"
 
-#include "geometry_nodes_gpu_field_operation.hh"
-
 namespace blender::nodes::gpu_field {
 
 static CLG_LogRef LOG = {"nodes.gpu_field"};
@@ -73,20 +71,6 @@ void set_forced(const bool forced)
 bool is_forced()
 {
   return gpu_evaluation_forced;
-}
-
-NodeFieldOperation::NodeFieldOperation(const bNode &node,
-                                       std::shared_ptr<const mf::MultiFunction> fn,
-                                       Vector<fn::GField> inputs)
-    : fn::FieldOperation(std::move(fn), std::move(inputs)), node_(node)
-{
-}
-
-NodeFieldOperation::NodeFieldOperation(const bNode &node,
-                                       const mf::MultiFunction &fn,
-                                       Vector<fn::GField> inputs)
-    : fn::FieldOperation(fn, std::move(inputs)), node_(node)
-{
 }
 
 /* -------------------------------------------------------------------- */

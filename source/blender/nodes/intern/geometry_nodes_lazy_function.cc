@@ -63,7 +63,6 @@
 
 #include "GEO_foreach_geometry.hh"
 
-#include "geometry_nodes_gpu_field_operation.hh"
 #include "list_function_eval.hh"
 #include "volume_grid_function_eval.hh"
 
@@ -468,8 +467,7 @@ static void execute_multi_function_on_value_variant__field(
     const MultiFunction &fn,
     const std::shared_ptr<MultiFunction> &owned_fn,
     const Span<SocketValueVariant *> input_values,
-    const Span<SocketValueVariant *> output_values,
-    const bNode *source_node)
+    const Span<SocketValueVariant *> output_values)
 {
   /* Convert all inputs into fields, so that they can be used as input in the new field. */
   Vector<GField> input_fields;
@@ -479,18 +477,7 @@ static void execute_multi_function_on_value_variant__field(
 
   /* Construct the new field node. */
   ImplicitSharingPtr<fn::FieldOperation> operation;
-  if (source_node) {
-    /* Remember the node, so that the field can be evaluated on the GPU. */
-    if (owned_fn) {
-      operation = ImplicitSharingPtr<fn::FieldOperation>(MEM_new<gpu_field::NodeFieldOperation>(
-          __func__, *source_node, owned_fn, std::move(input_fields)));
-    }
-    else {
-      operation = ImplicitSharingPtr<fn::FieldOperation>(MEM_new<gpu_field::NodeFieldOperation>(
-          __func__, *source_node, fn, std::move(input_fields)));
-    }
-  }
-  else if (owned_fn) {
+  if (owned_fn) {
     operation = fn::FieldOperation::from(owned_fn, std::move(input_fields));
   }
   else {
@@ -516,8 +503,7 @@ static void execute_multi_function_on_value_variant__field(
     const Span<SocketValueVariant *> input_values,
     const Span<SocketValueVariant *> output_values,
     GeoNodesUserData *user_data,
-    std::string &r_error_message,
-    const bNode *source_node)
+    std::string &r_error_message)
 {
   /* Check input types which determine how the function is evaluated. */
   bool any_input_is_field = false;
@@ -545,8 +531,7 @@ static void execute_multi_function_on_value_variant__field(
         fn, owned_fn, input_values, output_values, user_data, r_error_message);
   }
   if (any_input_is_field) {
-    execute_multi_function_on_value_variant__field(
-        fn, owned_fn, input_values, output_values, source_node);
+    execute_multi_function_on_value_variant__field(fn, owned_fn, input_values, output_values);
     return true;
   }
   execute_multi_function_on_value_variant__single(fn, input_values, output_values, user_data);
@@ -758,8 +743,7 @@ class LazyFunctionForMultiFunctionNode : public LazyFunction {
                                                  input_values,
                                                  output_values,
                                                  &eval_user_data,
-                                                 error_message,
-                                                 &node_))
+                                                 error_message))
     {
       set_default_remaining_node_outputs(params, node_);
       if (!error_message.empty()) {
