@@ -178,19 +178,10 @@ def _move_to(e, position):
     yield
 
 
-def _press(e):
-    e.leftmouse.press()
-    yield
-
-
-def _release(e):
-    e.leftmouse.release()
-    yield
-
-
 def _stroke_from_to(e, start, end, steps=10):
     yield from _move_to(e, start)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
 
     for i in range(1, steps + 1):
         factor = i / steps
@@ -198,7 +189,8 @@ def _stroke_from_to(e, start, end, steps=10):
         y = start[1] + (end[1] - start[1]) * factor
         yield from _move_to(e, (x, y))
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
 
 
 def _setup_sculpt_plane(e, window):
@@ -222,8 +214,10 @@ def spacing_on_press():
     before = _snapshot(window)
 
     yield from _move_to(e, center)
-    yield from _press(e)
-    yield from _release(e)
+    e.leftmouse.press()
+    yield
+    e.leftmouse.release()
+    yield
 
     _assert_changed(t, before, _snapshot(window))
 
@@ -258,13 +252,15 @@ def anchored():
     before = _snapshot(window)
 
     yield from _move_to(e, start)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
     # Anchored strokes use the drag distance as the brush radius, pressing alone does nothing.
     _assert_unchanged(t, before, _snapshot(window))
 
     yield from _move_to(e, end)
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
     drag_stats = _assert_changed(t, before, _snapshot(window))
 
     t.assertIsNotNone(drag_stats.bounds_min)
@@ -284,7 +280,8 @@ def dots():
     before = _snapshot(window)
 
     yield from _move_to(e, center)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
 
     after = _snapshot(window)
     _assert_changed(t, before, after)
@@ -301,7 +298,8 @@ def dots():
         _assert_changed(t, before, after)
         before = after
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
 
 
 def drag_dot():
@@ -316,7 +314,8 @@ def drag_dot():
     previous_min = None
 
     yield from _move_to(e, center)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
 
     move_steps = 3
     pixels_per_step = 60
@@ -331,7 +330,8 @@ def drag_dot():
             t.assertGreater(stats.bounds_min[0], previous_min[0])
         previous_min = stats.bounds_min
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
 
 
 def move_on_to_mesh():
@@ -347,7 +347,8 @@ def move_on_to_mesh():
     before = _snapshot(window)
 
     yield from _move_to(e, outside)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
     _assert_unchanged(t, before, _snapshot(window))
 
     # Moving while still outside the mesh should not start painting.
@@ -358,7 +359,8 @@ def move_on_to_mesh():
     yield from _move_to(e, center)
     _assert_changed(t, before, _snapshot(window))
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
 
 
 def line():
@@ -372,7 +374,8 @@ def line():
     before = _snapshot(window)
 
     yield from _move_to(e, center)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
     _assert_unchanged(t, before, _snapshot(window))
 
     move_steps = 10
@@ -384,7 +387,8 @@ def line():
     # Nothing is painted until the stroke is confirmed.
     _assert_unchanged(t, before, _snapshot(window))
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
 
     _assert_changed(t, before, _snapshot(window))
 
@@ -403,13 +407,15 @@ def airbrush():
     before = _snapshot(window)
 
     yield from _move_to(e, center)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
     # Let real time pass so the airbrush timer can add more dabs.
     yield from ui.idle_until(lambda: False, timeout=0.1)
     short = _snapshot(window)
     yield from ui.idle_until(lambda: False, timeout=0.1)
     long = _snapshot(window)
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
 
     _assert_changed(t, before, short)
     _assert_changed(t, short, long)
@@ -436,7 +442,8 @@ def smooth_stroke():
     before = _snapshot(window)
 
     yield from _move_to(e, center)
-    yield from _press(e)
+    e.leftmouse.press()
+    yield
 
     yield from _move_to(e, (center[0] + 15, center[1]))
 
@@ -446,4 +453,5 @@ def smooth_stroke():
     yield from _move_to(e, (center[0] + 21, center[1]))
     _assert_changed(t, before, _snapshot(window))
 
-    yield from _release(e)
+    e.leftmouse.release()
+    yield
