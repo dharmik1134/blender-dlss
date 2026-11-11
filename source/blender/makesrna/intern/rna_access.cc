@@ -892,6 +892,12 @@ PropertyRNA *RNA_struct_find_property(PointerRNA *ptr, const UString identifier)
   return nullptr;
 }
 
+bool RNA_property_is_shadowed(PointerRNA &ptr, PropertyRNA &prop)
+{
+  const PropertyRNA *found_prop = RNA_struct_find_property(&ptr, RNA_property_identifier(&prop));
+  return found_prop && found_prop != &prop;
+}
+
 static const char *rna_property_type_identifier(PropertyType prop_type)
 {
   switch (prop_type) {
@@ -7238,11 +7244,8 @@ std::string RNA_pointer_as_string_id(bContext *C, PointerRNA *ptr)
     if (STREQ(propname, "rna_type")) {
       continue;
     }
-    /* TODO: Comment on why shadowed properties are skipped. */
-    if (const PropertyRNA *found_prop = RNA_struct_find_property(ptr, propname)) {
-      if (found_prop != prop) {
-        continue;
-      }
+    if (RNA_property_is_shadowed(*ptr, *prop)) {
+      continue;
     }
 
     if (first_time == 0) {
