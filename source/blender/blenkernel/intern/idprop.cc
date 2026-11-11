@@ -2504,7 +2504,7 @@ void IDP_TryConvertProperty(IDProperty *src,
     MEM_SAFE_DELETE_VOID(src->data.pointer);
   }
 
-  const int array_len = ((src->len > 1) && (src->type != IDP_STRING)) ? src->len : 3;
+  const int array_len = ((src->len > 0) && (src->type != IDP_STRING)) ? src->len : 3;
 
   /* Change property type and reset array length. */
   src->type = eIDPropertyType(type);

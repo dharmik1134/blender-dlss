@@ -1135,13 +1135,10 @@ bool BPy_IDProperty_Map_ValidateAndCreate(PyObject *key, IDProperty *group, PyOb
       /* Take ownership of the existing property's UI data. */
       const eIDPropertyUIDataType src_type = IDP_ui_data_type(prop_exist);
 
-      /* Set length to update default array inside ui_data. */
-      prop_exist->len = new_prop->len;
-      new_prop->ui_data = IDP_TryConvertUIData(prop_exist, src_type, IDP_ui_data_type(new_prop));
+      /* Move UI data to the new property, so its type and length are used for conversion. */
+      new_prop->ui_data = prop_exist->ui_data;
       prop_exist->ui_data = nullptr;
-    }
-    else {
-      new_prop->ui_data = IDP_ui_data_ensure(new_prop);
+      new_prop->ui_data = IDP_TryConvertUIData(new_prop, src_type, IDP_ui_data_type(new_prop));
     }
   }
   /* Copy over the 'overridable' flag from existing property. */

@@ -284,11 +284,13 @@ static bool idprop_ui_data_update_int(IDProperty *idprop, PyObject *args, PyObje
     ui_data.soft_min = *soft_min;
     ui_data.soft_min = std::max(ui_data.soft_min, ui_data.min);
     ui_data.soft_max = std::max(ui_data.soft_min, ui_data.soft_max);
+    ui_data.base.flag |= IDP_UI_USE_SOFT_LIMITS;
   }
   if (soft_max) {
     ui_data.soft_max = *soft_max;
     ui_data.soft_max = std::min(ui_data.soft_max, ui_data.max);
     ui_data.soft_min = std::min(ui_data.soft_min, ui_data.soft_max);
+    ui_data.base.flag |= IDP_UI_USE_SOFT_LIMITS;
   }
   if (step) {
     ui_data.step = *step;
@@ -570,11 +572,13 @@ static bool idprop_ui_data_update_float(IDProperty *idprop, PyObject *args, PyOb
     ui_data.soft_min = *soft_min;
     ui_data.soft_min = std::max(ui_data.soft_min, ui_data.min);
     ui_data.soft_max = std::max(ui_data.soft_min, ui_data.soft_max);
+    ui_data.base.flag |= IDP_UI_USE_SOFT_LIMITS;
   }
   if (soft_max) {
     ui_data.soft_max = *soft_max;
     ui_data.soft_max = std::min(ui_data.soft_max, ui_data.max);
     ui_data.soft_min = std::min(ui_data.soft_min, ui_data.soft_max);
+    ui_data.base.flag |= IDP_UI_USE_SOFT_LIMITS;
   }
   if (step) {
     ui_data.step = float(*step);
