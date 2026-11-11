@@ -80,10 +80,12 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 {
   std::lock_guard<aud::ILockable> lock(*m_sequence);
 
+  const SequenceState &state = *m_sequence->m_state;
+
   if (m_sequence->m_status != m_status) {
-    m_device.setSpeedOfSound(m_sequence->m_speed_of_sound);
-    m_device.setDistanceModel(m_sequence->m_distance_model);
-    m_device.setDopplerFactor(m_sequence->m_doppler_factor);
+    m_device.setSpeedOfSound(state.speed_of_sound);
+    m_device.setDistanceModel(state.distance_model);
+    m_device.setDopplerFactor(state.doppler_factor);
 
     m_status = m_sequence->m_status;
   }
@@ -174,7 +176,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     }
 
     volume_property->read(frame, &volume);
-    if (m_sequence->m_muted)
+    if (state.muted)
       volume = 0.0f;
     m_device.setVolume(volume);
 

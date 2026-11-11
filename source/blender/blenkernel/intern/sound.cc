@@ -1987,19 +1987,10 @@ struct SoundEntryState {
   bool operator==(const SoundEntryState &other) const = default;
 };
 
-struct SoundListener {
-  float speed_of_sound;
-  float doppler_factor;
-  aud::DistanceModel distance_model;
-
-  bool operator==(const SoundListener &other) const = default;
-};
-
-/* State of a Sequence that is read when mixing, apart from values of single frames. Values that
- * were not set since the recording started are unset. */
+/* State of a Sequence that is read when mixing, apart from values of single frames. The FPS is
+ * unset unless it was set since the recording started, Blender also changes it directly. */
 struct SoundSequenceState {
-  std::optional<bool> muted;
-  std::optional<SoundListener> listener;
+  sound::SequenceState sequence;
   std::optional<float> fps;
 
   bool operator==(const SoundSequenceState &other) const = default;
@@ -2159,24 +2150,11 @@ static void sound_entry_state_apply(const AUD_Sequence &sequence,
 static void sound_sequence_state_apply(bke::sound::Sequence &sequence,
                                        const bke::SoundSequenceState &state)
 {
-  if (state.muted && sequence.isMuted() != *state.muted) {
-    sequence.mute(*state.muted);
+  if (*sequence.getState() != state.sequence) {
+    sequence.setState(std::make_shared<const bke::sound::SequenceState>(state.sequence));
   }
   if (state.fps && sequence.getFPS() != *state.fps) {
     sequence.setFPS(*state.fps);
-  }
-  if (!state.listener) {
-    return;
-  }
-  const bke::SoundListener &listener = *state.listener;
-  if (sequence.getSpeedOfSound() != listener.speed_of_sound) {
-    sequence.setSpeedOfSound(listener.speed_of_sound);
-  }
-  if (sequence.getDopplerFactor() != listener.doppler_factor) {
-    sequence.setDopplerFactor(listener.doppler_factor);
-  }
-  if (sequence.getDistanceModel() != listener.distance_model) {
-    sequence.setDistanceModel(listener.distance_model);
   }
 }
 
@@ -2244,13 +2222,17 @@ static void sound_sequence_update(const Scene *scene,
   const AUD_Sequence &sequence = scene->runtime->audio.sound_scene;
   const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
   if (!recording) {
-    bke::SoundSequenceState state;
+    bke::SoundSequenceState state{*sequence->getState()};
     fn(state);
     sound_sequence_state_apply(*sequence, state);
     return;
   }
   std::lock_guard lock(recording->state_mutex);
-  fn(recording->sequences.lookup_or_add_default(sequence).state);
+  bke::SoundRecordedSequence &recorded = recording->sequences.lookup_or_add_cb(sequence, [&]() {
+    const bke::SoundSequenceState state{*sequence->getState()};
+    return bke::SoundRecordedSequence{state, state};
+  });
+  fn(recorded.state);
 }
 
 /* Write animated values of other frames than the evaluated one. */
@@ -3578,9 +3560,11 @@ void BKE_sound_create_scene(Scene *scene)
   specs.rate = aud::RATE_48000;
   audio.sound_scene = std::make_shared<bke::sound::Sequence>(
       specs, scene->frames_per_second(), scene->audio.flag & AUDIO_MUTE);
-  audio.sound_scene->setSpeedOfSound(scene->audio.speed_of_sound);
-  audio.sound_scene->setDopplerFactor(scene->audio.doppler_factor);
-  audio.sound_scene->setDistanceModel(aud::DistanceModel(scene->audio.distance_model));
+  bke::sound::SequenceState state = *audio.sound_scene->getState();
+  state.speed_of_sound = scene->audio.speed_of_sound;
+  state.doppler_factor = scene->audio.doppler_factor;
+  state.distance_model = aud::DistanceModel(scene->audio.distance_model);
+  audio.sound_scene->setState(std::make_shared<const bke::sound::SequenceState>(state));
   audio.playback_handle = nullptr;
   audio.sound_scrub_handle = nullptr;
   audio.speaker_handles.clear();
@@ -3628,7 +3612,8 @@ void BKE_sound_mute_scene(Scene *scene, bool muted)
 {
   sound_verify_evaluated_id(&scene->id);
   if (scene->runtime->audio.sound_scene) {
-    sound_sequence_update(scene, [&](bke::SoundSequenceState &state) { state.muted = muted; });
+    sound_sequence_update(scene,
+                          [&](bke::SoundSequenceState &state) { state.sequence.muted = muted; });
   }
 }
 
@@ -3648,9 +3633,9 @@ void BKE_sound_update_scene_listener(Scene *scene)
   sound_verify_evaluated_id(&scene->id);
 
   sound_sequence_update(scene, [&](bke::SoundSequenceState &state) {
-    state.listener = bke::SoundListener{scene->audio.speed_of_sound,
-                                        scene->audio.doppler_factor,
-                                        aud::DistanceModel(scene->audio.distance_model)};
+    state.sequence.speed_of_sound = scene->audio.speed_of_sound;
+    state.sequence.doppler_factor = scene->audio.doppler_factor;
+    state.sequence.distance_model = aud::DistanceModel(scene->audio.distance_model);
   });
 }
 

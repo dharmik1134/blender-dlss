@@ -23,15 +23,15 @@ SequenceData::SequenceData(aud::Specs specs, float fps, bool muted)
       m_status(0),
       m_entry_status(0),
       m_id(0),
-      m_muted(muted),
       m_fps(fps),
-      m_speed_of_sound(343.3f),
-      m_doppler_factor(1),
-      m_distance_model(aud::DISTANCE_MODEL_INVERSE_CLAMPED),
       m_volume(1, 1.0f),
       m_location(3),
       m_orientation(4)
 {
+  std::shared_ptr<SequenceState> state = std::make_shared<SequenceState>();
+  state->muted = muted;
+  m_state = std::move(state);
+
   aud::Quaternion q;
   m_orientation.write(q.get());
   float f = 1;
@@ -69,55 +69,25 @@ void SequenceData::setFPS(float fps)
   m_fps = fps;
 }
 
-void SequenceData::mute(bool muted)
+std::shared_ptr<const SequenceState> SequenceData::getState() const
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  m_muted = muted;
+  return m_state;
 }
 
-bool SequenceData::isMuted() const
-{
-  return m_muted;
-}
-
-float SequenceData::getSpeedOfSound() const
-{
-  return m_speed_of_sound;
-}
-
-void SequenceData::setSpeedOfSound(float speed)
+void SequenceData::setState(std::shared_ptr<const SequenceState> state)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  m_speed_of_sound = speed;
-  m_status++;
-}
+  const SequenceState &old = *m_state;
 
-float SequenceData::getDopplerFactor() const
-{
-  return m_doppler_factor;
-}
+  if (old.speed_of_sound != state->speed_of_sound || old.doppler_factor != state->doppler_factor ||
+      old.distance_model != state->distance_model)
+    m_status++;
 
-void SequenceData::setDopplerFactor(float factor)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_doppler_factor = factor;
-  m_status++;
-}
-
-aud::DistanceModel SequenceData::getDistanceModel() const
-{
-  return m_distance_model;
-}
-
-void SequenceData::setDistanceModel(aud::DistanceModel model)
-{
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
-
-  m_distance_model = model;
-  m_status++;
+  // the replaced state is released by the caller's thread, readers don't keep states
+  m_state = std::move(state);
 }
 
 AnimateableProperty *SequenceData::getAnimProperty(AnimateablePropertyType type)

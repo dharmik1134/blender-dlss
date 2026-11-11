@@ -31,6 +31,26 @@ namespace blender::bke::sound {
 class SequenceEntry;
 
 /**
+ * The state of a sequence that is read when mixing, apart from its FPS and animated properties.
+ * Sequences replace their state as a whole, so readers always see a consistent one.
+ */
+struct SequenceState {
+  /// Whether the whole scene is muted.
+  bool muted = false;
+
+  /// Speed of Sound.
+  float speed_of_sound = 343.3f;
+
+  /// Doppler factor.
+  float doppler_factor = 1.0f;
+
+  /// Distance model.
+  aud::DistanceModel distance_model = aud::DISTANCE_MODEL_INVERSE_CLAMPED;
+
+  bool operator==(const SequenceState &other) const = default;
+};
+
+/**
  * This class represents sequenced entries to play a sound scene.
  */
 class SequenceData : public aud::ILockable {
@@ -45,7 +65,7 @@ class SequenceData : public aud::ILockable {
   /// The specification of readers that don't have their own, like the readers of references.
   const aud::Specs m_specs;
 
-  /// The status of the sequence. Changes every time a non-animated parameter changes.
+  /// The status of the sequence. Changes every time a listener setting changes.
   int m_status;
 
   /// The entry status. Changes every time an entry is removed or added.
@@ -57,20 +77,11 @@ class SequenceData : public aud::ILockable {
   /// The sequenced entries.
   std::list<std::shared_ptr<SequenceEntry>> m_entries;
 
-  /// Whether the whole scene is muted.
-  bool m_muted;
+  /// The state of the sequence apart from its FPS, replaced as a whole and never modified.
+  std::shared_ptr<const SequenceState> m_state;
 
   /// The FPS of the scene.
   float m_fps;
-
-  /// Speed of Sound.
-  float m_speed_of_sound;
-
-  /// Doppler factor.
-  float m_doppler_factor;
-
-  /// Distance model.
-  aud::DistanceModel m_distance_model;
 
   /// The animated volume.
   AnimateableProperty m_volume;
@@ -138,58 +149,17 @@ class SequenceData : public aud::ILockable {
   void setFPS(float fps);
 
   /**
-   * Sets the muting state of the scene.
-   * \param muted Whether the scene is muted.
+   * Retrieves the state of the sequence apart from its FPS.
+   * \return The state, which is never modified.
    */
-  void mute(bool muted);
+  std::shared_ptr<const SequenceState> getState() const;
 
   /**
-   * Retrieves the muting state of the scene.
-   * \return Whether the scene is muted.
+   * Replaces the state of the sequence apart from its FPS. Readers apply changed listener
+   * settings.
+   * \param state The new state.
    */
-  bool isMuted() const;
-
-  /**
-   * Retrieves the speed of sound.
-   * This value is needed for doppler effect calculation.
-   * \return The speed of sound.
-   */
-  float getSpeedOfSound() const;
-
-  /**
-   * Sets the speed of sound.
-   * This value is needed for doppler effect calculation.
-   * \param speed The new speed of sound.
-   */
-  void setSpeedOfSound(float speed);
-
-  /**
-   * Retrieves the doppler factor.
-   * This value is a scaling factor for the velocity vectors of sources and
-   * listener which is used while calculating the doppler effect.
-   * \return The doppler factor.
-   */
-  float getDopplerFactor() const;
-
-  /**
-   * Sets the doppler factor.
-   * This value is a scaling factor for the velocity vectors of sources and
-   * listener which is used while calculating the doppler effect.
-   * \param factor The new doppler factor.
-   */
-  void setDopplerFactor(float factor);
-
-  /**
-   * Retrieves the distance model.
-   * \return The distance model.
-   */
-  aud::DistanceModel getDistanceModel() const;
-
-  /**
-   * Sets the distance model.
-   * \param model distance model.
-   */
-  void setDistanceModel(aud::DistanceModel model);
+  void setState(std::shared_ptr<const SequenceState> state);
 
   /**
    * Retrieves one of the animated properties of the sequence.

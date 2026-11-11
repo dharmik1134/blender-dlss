@@ -23,6 +23,7 @@ namespace blender::bke::sound {
 
 class SequenceEntry;
 class SequenceData;
+struct SequenceState;
 
 /**
  * This sound represents sequenced entries to play a sound scene.
@@ -67,58 +68,16 @@ class Sequence : public aud::ISound {
   void setFPS(float fps);
 
   /**
-   * Sets the muting state of the scene.
-   * \param muted Whether the scene is muted.
+   * Retrieves the state of the scene apart from its FPS, see SequenceData::getState().
+   * \return The state.
    */
-  void mute(bool muted);
+  std::shared_ptr<const SequenceState> getState() const;
 
   /**
-   * Retrieves the muting state of the scene.
-   * \return Whether the scene is muted.
+   * Replaces the state of the scene apart from its FPS, see SequenceData::setState().
+   * \param state The new state.
    */
-  bool isMuted() const;
-
-  /**
-   * Retrieves the speed of sound.
-   * This value is needed for doppler effect calculation.
-   * \return The speed of sound.
-   */
-  float getSpeedOfSound() const;
-
-  /**
-   * Sets the speed of sound.
-   * This value is needed for doppler effect calculation.
-   * \param speed The new speed of sound.
-   */
-  void setSpeedOfSound(float speed);
-
-  /**
-   * Retrieves the doppler factor.
-   * This value is a scaling factor for the velocity vectors of sources and
-   * listener which is used while calculating the doppler effect.
-   * \return The doppler factor.
-   */
-  float getDopplerFactor() const;
-
-  /**
-   * Sets the doppler factor.
-   * This value is a scaling factor for the velocity vectors of sources and
-   * listener which is used while calculating the doppler effect.
-   * \param factor The new doppler factor.
-   */
-  void setDopplerFactor(float factor);
-
-  /**
-   * Retrieves the distance model.
-   * \return The distance model.
-   */
-  aud::DistanceModel getDistanceModel() const;
-
-  /**
-   * Sets the distance model.
-   * \param model distance model.
-   */
-  void setDistanceModel(aud::DistanceModel model);
+  void setState(std::shared_ptr<const SequenceState> state);
 
   /**
    * Retrieves one of the animated properties of the sound.

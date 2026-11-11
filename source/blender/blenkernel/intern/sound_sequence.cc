@@ -36,44 +36,14 @@ void Sequence::setFPS(float fps)
   m_sequence->setFPS(fps);
 }
 
-void Sequence::mute(bool muted)
+std::shared_ptr<const SequenceState> Sequence::getState() const
 {
-  m_sequence->mute(muted);
+  return m_sequence->getState();
 }
 
-bool Sequence::isMuted() const
+void Sequence::setState(std::shared_ptr<const SequenceState> state)
 {
-  return m_sequence->isMuted();
-}
-
-float Sequence::getSpeedOfSound() const
-{
-  return m_sequence->getSpeedOfSound();
-}
-
-void Sequence::setSpeedOfSound(float speed)
-{
-  m_sequence->setSpeedOfSound(speed);
-}
-
-float Sequence::getDopplerFactor() const
-{
-  return m_sequence->getDopplerFactor();
-}
-
-void Sequence::setDopplerFactor(float factor)
-{
-  m_sequence->setDopplerFactor(factor);
-}
-
-aud::DistanceModel Sequence::getDistanceModel() const
-{
-  return m_sequence->getDistanceModel();
-}
-
-void Sequence::setDistanceModel(aud::DistanceModel model)
-{
-  m_sequence->setDistanceModel(model);
+  m_sequence->setState(std::move(state));
 }
 
 AnimateableProperty *Sequence::getAnimProperty(AnimateablePropertyType type)
