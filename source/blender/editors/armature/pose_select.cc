@@ -1382,14 +1382,14 @@ void POSE_OT_select_grouped(wmOperatorType *ot)
 /* Add the given selection flags to the bone flags. */
 static void bone_selection_flags_add(bPoseChannel *pchan, const ePchan_Flag new_selection_flags)
 {
-  pchan->flag |= new_selection_flags;
+  pchan->flag |= (new_selection_flags & POSE_SELECTED_ALL);
 }
 
 /* Set the bone flags to the given selection flags. */
 static void bone_selection_flags_set(bPoseChannel *pchan, const ePchan_Flag new_selection_flags)
 {
   pchan->flag &= ~(POSE_SELECTED_ALL);
-  pchan->flag |= new_selection_flags;
+  pchan->flag |= (new_selection_flags & POSE_SELECTED_ALL);
 }
 
 /**
