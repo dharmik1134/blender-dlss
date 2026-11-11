@@ -154,7 +154,6 @@ void light_eval_frag([[resource_table]] LightEval &srt,
 
   ctx.P = P;
   ctx.Ng = Ng;
-  ctx.V = V;
   ctx.texel = frag_co.xy;
   ctx.thickness = thickness;
   ctx.receiver_light_set = 0;
@@ -296,6 +295,7 @@ void sphere_eval_frag([[resource_table]] LightEvalIterator &lights,
       switch (cl.type) {
         case CLOSURE_BSSRDF_BURLEY_ID:
         case CLOSURE_BSDF_DIFFUSE_ID:
+        case CLOSURE_BSDF_OREN_NAYAR_ID:
         case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
           albedo_front += cl.color;
           break;
@@ -331,7 +331,6 @@ void sphere_eval_frag([[resource_table]] LightEvalIterator &lights,
   light::EvalCtx<false> ctx;
   ctx.P = P;
   ctx.Ng = Ng;
-  ctx.V = V;
   ctx.texel = frag_co.xy;
   ctx.thickness = thickness;
   ctx.receiver_light_set = 0;
@@ -432,6 +431,7 @@ void planar_eval_frag([[resource_table]] PlanarProbeEval & /*srt*/,
         }
         case CLOSURE_BSSRDF_BURLEY_ID:
         case CLOSURE_BSDF_DIFFUSE_ID:
+        case CLOSURE_BSDF_OREN_NAYAR_ID:
           albedo_front += cl.color;
           break;
         case CLOSURE_BSDF_TRANSLUCENT_ID:
@@ -505,7 +505,6 @@ void planar_eval_frag([[resource_table]] PlanarProbeEval & /*srt*/,
   light::EvalCtx<false> ctx;
   ctx.P = P;
   ctx.Ng = Ng;
-  ctx.V = V;
   ctx.texel = frag_co.xy;
   ctx.thickness = thickness;
   ctx.receiver_light_set = 0;
