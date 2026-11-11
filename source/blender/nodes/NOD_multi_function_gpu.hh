@@ -134,6 +134,16 @@ class StaticFunctionsGPUBuilder {
   virtual void add(const mf::MultiFunction &fn, LinkGPUFn link) = 0;
 };
 
+/**
+ * Add the GPU implementations of static multi-functions of nodes. They are called once, when the
+ * GPU implementations are used for the first time.
+ */
+void add_combine_xyz_gpu_functions(StaticFunctionsGPUBuilder &builder);
+void add_math_gpu_functions(StaticFunctionsGPUBuilder &builder);
+void add_vector_math_gpu_functions(StaticFunctionsGPUBuilder &builder);
+void add_clamp_gpu_functions(StaticFunctionsGPUBuilder &builder);
+void add_map_range_gpu_functions(StaticFunctionsGPUBuilder &builder);
+
 /** Whether the function has a GPU implementation. This doesn't need a GPU context. */
 bool has_gpu_implementation(const mf::MultiFunction &fn);
 

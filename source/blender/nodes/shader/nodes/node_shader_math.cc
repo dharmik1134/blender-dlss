@@ -11,8 +11,11 @@
 
 #include "BKE_node.hh"
 
+#include "FN_multi_function_registry.hh"
+
 #include "NOD_inverse_eval_params.hh"
 #include "NOD_math_functions.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_socket_search_link.hh"
 #include "NOD_value_elem_eval.hh"
 
@@ -450,7 +453,56 @@ NODE_SHADER_MATERIALX_BEGIN
 #endif
 NODE_SHADER_MATERIALX_END
 
+/**
+ * The shader functions don't always behave like the multi-functions. Operations whose shader
+ * function handles some finite inputs differently are evaluated on the CPU: inverse square root
+ * and power with zero, logarithm with base one, arcsine and arccosine out of their domain and the
+ * compare epsilon. Arctangent 2 with a negative zero and the hyperbolic tangent of large values
+ * give wrong results with fast math.
+ *
+ * Results of the other operations differ by rounding, because shaders are compiled with fast
+ * math. Rounding a quotient (modulo, wrap, snap and ping-pong) can change the result by a whole
+ * step at the boundaries. For non-finite inputs the results can differ completely.
+ */
+static bool operation_supports_gpu(const int operation)
+{
+  return !ELEM(operation,
+               NODE_MATH_POWER,
+               NODE_MATH_LOGARITHM,
+               NODE_MATH_INV_SQRT,
+               NODE_MATH_ARCSINE,
+               NODE_MATH_ARCCOSINE,
+               NODE_MATH_ARCTAN2,
+               NODE_MATH_TANH,
+               NODE_MATH_COMPARE);
+}
+
 }  // namespace nodes::node_shader_math_cc
+
+void nodes::gpu_field::add_math_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  for (const EnumPropertyItem *item = rna_enum_node_math_items; item->identifier != nullptr;
+       item++)
+  {
+    if (item->identifier[0] == '\0' || !node_shader_math_cc::operation_supports_gpu(item->value)) {
+      continue;
+    }
+    const FloatMathOperationInfo *info = get_float_math_operation_info(item->value);
+    if (!info || info->shader_name.is_empty()) {
+      continue;
+    }
+    const mf::MultiFunction &fn = fn::multi_function::registry::lookup(info->multi_function_name);
+    /* The shader functions take the three inputs of the node: `math_add(a, b, c, result)`. The
+     * inputs of the multi-function are the available inputs, which are always the first ones. */
+    const int inputs_num = fn.param_amount() - 1;
+    Vector<ShaderFunctionCall::Input> inputs;
+    for (const int i : IndexRange(3)) {
+      inputs.append(i < inputs_num ? ShaderFunctionCall::parameter(i, GPU_FLOAT) :
+                                     ShaderFunctionCall::unused(GPU_FLOAT));
+    }
+    builder.add(fn, ShaderFunctionCall{info->shader_name.c_str(), inputs, {{GPU_FLOAT, 0}}});
+  }
+}
 
 void register_node_type_sh_math()
 {

@@ -15,6 +15,7 @@
 #include "BLI_noise_varray.hh"
 
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 
 #include "RNA_access.hh"
 
@@ -180,7 +181,7 @@ static int node_shader_gpu_tex_noise(GPUMaterial *mat,
       mat, node, name, in, out, GPU_constant(&normalize), GPU_constant(&compute_color));
 }
 
-class NoiseFunction : public mf::MultiFunction {
+class NoiseFunction : public gpu_field::MultiFunctionWithGPU {
  private:
   int dimensions_;
   int type_;
@@ -375,6 +376,39 @@ class NoiseFunction : public mf::MultiFunction {
     hash.add(dimensions_);
     hash.add(type_);
     hash.add(normalize_);
+  }
+
+  bool link_gpu(gpu_field::MultiFunctionGPULinkParams &params) const override
+  {
+    using Call = gpu_field::ShaderFunctionCall;
+    /* The shader functions take all inputs of the node, of which only some are available, the
+     * normalize option and whether the color is computed: `node_noise_tex_fbm_3d(co, w, scale,
+     * detail, roughness, lacunarity, offset, gain, distortion, normalize, compute_color, value,
+     * color)`. The texture mapping of the node isn't used, like on the CPU. */
+    int param = 0;
+    const auto input = [&](const bool available, const GPUType type) {
+      return available ? Call::parameter(param++, type) : Call::unused(type);
+    };
+    Call call{gpu_shader_get_name(dimensions_, type_)};
+    call.inputs.append(input(ELEM(dimensions_, 2, 3, 4), GPU_VEC3));
+    call.inputs.append(input(ELEM(dimensions_, 1, 4), GPU_FLOAT));
+    call.inputs.append(input(true, GPU_FLOAT));
+    call.inputs.append(input(true, GPU_FLOAT));
+    call.inputs.append(input(true, GPU_FLOAT));
+    call.inputs.append(input(true, GPU_FLOAT));
+    call.inputs.append(input(ELEM(type_,
+                                  SHD_NOISE_RIDGED_MULTIFRACTAL,
+                                  SHD_NOISE_HYBRID_MULTIFRACTAL,
+                                  SHD_NOISE_HETERO_TERRAIN),
+                             GPU_FLOAT));
+    call.inputs.append(input(
+        ELEM(type_, SHD_NOISE_RIDGED_MULTIFRACTAL, SHD_NOISE_HYBRID_MULTIFRACTAL), GPU_FLOAT));
+    call.inputs.append(input(true, GPU_FLOAT));
+    call.inputs.append(Call::constant(normalize_ ? 1.0f : 0.0f));
+    /* Like the GPU function of the node, where both outputs are available in geometry nodes. */
+    call.inputs.append(Call::constant(1.0f));
+    call.outputs = {{GPU_FLOAT, 0}, {GPU_VEC4, 1}};
+    return gpu_field::link_shader_function(call, params);
   }
 };
 

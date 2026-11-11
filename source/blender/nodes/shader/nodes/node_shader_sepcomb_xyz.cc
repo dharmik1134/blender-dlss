@@ -12,6 +12,7 @@
 
 #include "NOD_inverse_eval_params.hh"
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_value_elem_eval.hh"
 
 namespace blender {
@@ -36,7 +37,7 @@ static int gpu_shader_sepxyz(GPUMaterial *mat,
   return GPU_stack_link(mat, node, "separate_xyz", in, out);
 }
 
-class MF_SeparateXYZ : public mf::MultiFunction {
+class MF_SeparateXYZ : public nodes::gpu_field::MultiFunctionWithGPU {
  public:
   MF_SeparateXYZ()
   {
@@ -85,6 +86,17 @@ class MF_SeparateXYZ : public mf::MultiFunction {
         }
       });
     });
+  }
+
+  bool link_gpu(nodes::gpu_field::MultiFunctionGPULinkParams &params) const override
+  {
+    /* `separate_xyz(vec, x, y, z)`. */
+    return GPU_link(params.material,
+                    "separate_xyz",
+                    params.inputs[0],
+                    &params.outputs[0],
+                    &params.outputs[1],
+                    &params.outputs[2]);
   }
 };
 
@@ -177,13 +189,18 @@ static int gpu_shader_combxyz(GPUMaterial *mat,
   return GPU_stack_link(mat, node, "combine_xyz", in, out);
 }
 
-static void sh_node_combxyz_build_multi_function(NodeMultiFunctionBuilder &builder)
+static const mf::MultiFunction &get_combine_fn()
 {
   static auto fn = mf::build::SI3_SO<float, float, float, float3>(
       "Combine Vector",
       [](float x, float y, float z) { return float3(x, y, z); },
       mf::build::exec_presets::AllSpanOrSingle());
-  builder.set_matching_fn(fn);
+  return fn;
+}
+
+static void sh_node_combxyz_build_multi_function(NodeMultiFunctionBuilder &builder)
+{
+  builder.set_matching_fn(get_combine_fn());
 }
 
 static void sh_node_combxyz_eval_elem(value_elem::ElemEvalParams &params)
@@ -226,6 +243,17 @@ NODE_SHADER_MATERIALX_BEGIN
 NODE_SHADER_MATERIALX_END
 
 }  // namespace nodes::node_shader_sepcomb_xyz_cc::comb
+
+void nodes::gpu_field::add_combine_xyz_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  /* `combine_xyz(x, y, z, vec)`. */
+  builder.add(nodes::node_shader_sepcomb_xyz_cc::comb::get_combine_fn(),
+              ShaderFunctionCall{"combine_xyz",
+                                 {ShaderFunctionCall::parameter(0, GPU_FLOAT),
+                                  ShaderFunctionCall::parameter(1, GPU_FLOAT),
+                                  ShaderFunctionCall::parameter(2, GPU_FLOAT)},
+                                 {{GPU_VEC3, 0}}});
+}
 
 void register_node_type_sh_combxyz()
 {

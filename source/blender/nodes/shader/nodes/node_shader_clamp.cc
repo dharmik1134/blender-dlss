@@ -13,6 +13,7 @@
 #include "FN_multi_function_builder.hh"
 
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -51,12 +52,17 @@ static int gpu_shader_clamp(GPUMaterial *mat,
              GPU_stack_link(mat, node, "clamp_range", in, out);
 }
 
-static void sh_node_clamp_build_multi_function(NodeMultiFunctionBuilder &builder)
+static const mf::MultiFunction &get_minmax_fn()
 {
-  static auto minmax_fn = mf::build::SI3_SO<float, float, float, float>(
+  static auto fn = mf::build::SI3_SO<float, float, float, float>(
       "Clamp (Min Max)",
       [](float value, float min, float max) { return std::min(std::max(value, min), max); });
-  static auto range_fn = mf::build::SI3_SO<float, float, float, float>(
+  return fn;
+}
+
+static const mf::MultiFunction &get_range_fn()
+{
+  static auto fn = mf::build::SI3_SO<float, float, float, float>(
       "Clamp (Range)", [](float value, float a, float b) {
         if (a < b) {
           return clamp_f(value, a, b);
@@ -64,13 +70,17 @@ static void sh_node_clamp_build_multi_function(NodeMultiFunctionBuilder &builder
 
         return clamp_f(value, b, a);
       });
+  return fn;
+}
 
+static void sh_node_clamp_build_multi_function(NodeMultiFunctionBuilder &builder)
+{
   int clamp_type = builder.node().custom1;
   if (clamp_type == NODE_CLAMP_MINMAX) {
-    builder.set_matching_fn(minmax_fn);
+    builder.set_matching_fn(get_minmax_fn());
   }
   else {
-    builder.set_matching_fn(range_fn);
+    builder.set_matching_fn(get_range_fn());
   }
 }
 
@@ -96,6 +106,18 @@ NODE_SHADER_MATERIALX_BEGIN
 NODE_SHADER_MATERIALX_END
 
 }  // namespace nodes::node_shader_clamp_cc
+
+void nodes::gpu_field::add_clamp_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  /* `clamp_minmax(value, min, max, result)` and `clamp_range(value, min, max, result)`. */
+  const Vector<ShaderFunctionCall::Input> inputs = {ShaderFunctionCall::parameter(0, GPU_FLOAT),
+                                                    ShaderFunctionCall::parameter(1, GPU_FLOAT),
+                                                    ShaderFunctionCall::parameter(2, GPU_FLOAT)};
+  builder.add(node_shader_clamp_cc::get_minmax_fn(),
+              ShaderFunctionCall{"clamp_minmax", inputs, {{GPU_FLOAT, 0}}});
+  builder.add(node_shader_clamp_cc::get_range_fn(),
+              ShaderFunctionCall{"clamp_range", inputs, {{GPU_FLOAT, 0}}});
+}
 
 void register_node_type_sh_clamp()
 {

@@ -262,6 +262,11 @@ static const Map<const mf::MultiFunction *, LinkGPUFn> &static_functions_gpu()
   static const Map<const mf::MultiFunction *, LinkGPUFn> map = []() {
     StaticFunctionsGPUMapBuilder builder;
     add_conversion_gpu_functions(builder);
+    add_combine_xyz_gpu_functions(builder);
+    add_math_gpu_functions(builder);
+    add_vector_math_gpu_functions(builder);
+    add_clamp_gpu_functions(builder);
+    add_map_range_gpu_functions(builder);
     return std::move(builder.map);
   }();
   return map;
