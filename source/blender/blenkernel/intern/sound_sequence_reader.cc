@@ -91,58 +91,49 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
   }
 
   if (m_sequence->m_entry_status != m_entry_status) {
-    std::list<std::shared_ptr<SequenceHandle>> handles;
-
+    // both lists are sorted by entry ID, keep the handles of entries that still exist
     auto hit = m_handles.begin();
     auto eit = m_sequence->m_entries.begin();
 
-    int result;
-    std::shared_ptr<SequenceHandle> handle;
-
     while (hit != m_handles.end() && eit != m_sequence->m_entries.end()) {
-      handle = *hit;
-      std::shared_ptr<SequenceEntry> entry = *eit;
-
-      result = handle->compare(entry);
+      const int result = (*hit)->compare(*eit);
 
       if (result < 0) {
+        // the entry of the handle was removed
+        (*hit)->stop();
+        hit = m_handles.erase(hit);
+      }
+      else if (result == 0) {
+        hit++;
+        eit++;
+      }
+      else {
+        // the entry was added before the handle's entry
         try {
-          handle = std::shared_ptr<SequenceHandle>(
-              new SequenceHandle(entry, m_device, m_reference, m_reference_properties.get()));
-          handles.push_back(handle);
+          m_handles.insert(hit,
+                           std::make_shared<SequenceHandle>(
+                               *eit, m_device, m_reference, m_reference_properties.get()));
         }
         catch (aud::Exception &) {
         }
         eit++;
       }
-      else if (result == 0) {
-        handles.push_back(handle);
-        hit++;
-        eit++;
-      }
-      else {
-        handle->stop();
-        hit++;
-      }
     }
 
     while (hit != m_handles.end()) {
       (*hit)->stop();
-      hit++;
+      hit = m_handles.erase(hit);
     }
 
     while (eit != m_sequence->m_entries.end()) {
       try {
-        handle = std::shared_ptr<SequenceHandle>(
-            new SequenceHandle(*eit, m_device, m_reference, m_reference_properties.get()));
-        handles.push_back(handle);
+        m_handles.push_back(std::make_shared<SequenceHandle>(
+            *eit, m_device, m_reference, m_reference_properties.get()));
       }
       catch (aud::Exception &) {
       }
       eit++;
     }
-
-    m_handles = handles;
 
     m_entry_status = m_sequence->m_entry_status;
   }
