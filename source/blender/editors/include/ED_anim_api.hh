@@ -1134,7 +1134,9 @@ enum eAnimUnitConv_Flags {
 short ANIM_get_normalization_flags(SpaceLink *space_link);
 
 /**
- * Represents a linear function for the use in mapping data units to View2D units.
+ * Represents a linear polynomial function for the use in mapping data units to View2D units.
+ * For example, in case of angles, the data is always in radians, while the View2D may be showing
+ * the data in degrees.
  */
 struct UnitMapping {
   float offset = 0.0f;
