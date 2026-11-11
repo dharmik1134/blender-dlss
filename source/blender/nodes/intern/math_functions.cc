@@ -7,6 +7,7 @@
  */
 
 #include "NOD_math_functions.hh"
+#include "NOD_multi_function_gpu.hh"
 
 #include "FN_multi_function_registry.hh"
 
@@ -22,7 +23,7 @@ static const mf::MultiFunction *get_base_multi_function(const bNode &node)
   return &fn::multi_function::registry::lookup(info->multi_function_name);
 }
 
-class ClampWrapperFunction : public mf::MultiFunction {
+class ClampWrapperFunction : public gpu_field::MultiFunctionWithGPU {
  private:
   const mf::MultiFunction &fn_;
 
@@ -52,6 +53,23 @@ class ClampWrapperFunction : public mf::MultiFunction {
     static constexpr int8_t id = 0;
     hash.add(&id);
     fn_.hash_unique(hash);
+  }
+
+  bool has_gpu_implementation() const override
+  {
+    return gpu_field::has_gpu_implementation(fn_);
+  }
+
+  bool link_gpu(gpu_field::MultiFunctionGPULinkParams &params) const override
+  {
+    if (!gpu_field::link_gpu(fn_, params)) {
+      return false;
+    }
+    GPUNodeLink *&result = params.outputs.last();
+    const float min = 0.0f;
+    const float max = 1.0f;
+    return GPU_link(
+        params.material, "clamp_value", result, GPU_constant(&min), GPU_constant(&max), &result);
   }
 };
 

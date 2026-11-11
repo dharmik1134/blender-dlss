@@ -16,6 +16,7 @@
 #include "NOD_inverse_eval_params.hh"
 #include "NOD_math_functions.hh"
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_socket_search_link.hh"
 #include "NOD_value_elem_eval.hh"
 
@@ -569,7 +570,109 @@ NODE_SHADER_MATERIALX_BEGIN
 #endif
 NODE_SHADER_MATERIALX_END
 
+/**
+ * The call of the shader function of an operation, which takes the four inputs and two outputs of
+ * the node: `vector_math_add(a, b, c, scale, vector, value)`. The parameters of the multi-function
+ * are the available sockets, see #node_shader_update_vector_math.
+ *
+ * Power is evaluated on the CPU, because its shader function handles some finite inputs
+ * differently. Results of the other operations differ by rounding, because shaders are compiled
+ * with fast math. Rounding a quotient (modulo, wrap and snap) or testing a dot product (refract,
+ * face forward) can change the result by a whole step at the boundaries.
+ */
+static std::optional<gpu_field::ShaderFunctionCall> get_gpu_function_call(const int operation)
+{
+  using Call = gpu_field::ShaderFunctionCall;
+  const FloatMathOperationInfo *info = get_float3_math_operation_info(operation);
+  if (!info) {
+    return std::nullopt;
+  }
+  const Call::Input vector_0 = Call::parameter(0, GPU_VEC3);
+  const Call::Input vector_1 = Call::parameter(1, GPU_VEC3);
+  const Call::Input unused_vector = Call::unused(GPU_VEC3);
+  const Call::Input unused_float = Call::unused(GPU_FLOAT);
+  Call call{info->shader_name.c_str()};
+  switch (operation) {
+    case NODE_VECTOR_MATH_SINE:
+    case NODE_VECTOR_MATH_COSINE:
+    case NODE_VECTOR_MATH_TANGENT:
+    case NODE_VECTOR_MATH_CEIL:
+    case NODE_VECTOR_MATH_FLOOR:
+    case NODE_VECTOR_MATH_LENGTH:
+    case NODE_VECTOR_MATH_ABSOLUTE:
+    case NODE_VECTOR_MATH_FRACTION:
+    case NODE_VECTOR_MATH_NORMALIZE:
+    case NODE_VECTOR_MATH_SIGN:
+    case NODE_VECTOR_MATH_ROUND:
+      call.inputs = {vector_0, unused_vector, unused_vector, unused_float};
+      break;
+    case NODE_VECTOR_MATH_ADD:
+    case NODE_VECTOR_MATH_SUBTRACT:
+    case NODE_VECTOR_MATH_MULTIPLY:
+    case NODE_VECTOR_MATH_DIVIDE:
+    case NODE_VECTOR_MATH_CROSS_PRODUCT:
+    case NODE_VECTOR_MATH_PROJECT:
+    case NODE_VECTOR_MATH_REFLECT:
+    case NODE_VECTOR_MATH_DOT_PRODUCT:
+    case NODE_VECTOR_MATH_DISTANCE:
+    case NODE_VECTOR_MATH_SNAP:
+    case NODE_VECTOR_MATH_MODULO:
+    case NODE_VECTOR_MATH_MINIMUM:
+    case NODE_VECTOR_MATH_MAXIMUM:
+      call.inputs = {vector_0, vector_1, unused_vector, unused_float};
+      break;
+    case NODE_VECTOR_MATH_WRAP:
+    case NODE_VECTOR_MATH_FACEFORWARD:
+    case NODE_VECTOR_MATH_MULTIPLY_ADD:
+      call.inputs = {vector_0, vector_1, Call::parameter(2, GPU_VEC3), unused_float};
+      break;
+    case NODE_VECTOR_MATH_SCALE:
+      call.inputs = {vector_0, unused_vector, unused_vector, Call::parameter(1, GPU_FLOAT)};
+      break;
+    case NODE_VECTOR_MATH_REFRACT:
+      call.inputs = {vector_0, vector_1, unused_vector, Call::parameter(2, GPU_FLOAT)};
+      break;
+    default:
+      return std::nullopt;
+  }
+  if (ELEM(operation,
+           NODE_VECTOR_MATH_LENGTH,
+           NODE_VECTOR_MATH_DISTANCE,
+           NODE_VECTOR_MATH_DOT_PRODUCT))
+  {
+    call.outputs = {{GPU_VEC3, -1}, {GPU_FLOAT, 0}};
+  }
+  else {
+    call.outputs = {{GPU_VEC3, 0}, {GPU_FLOAT, -1}};
+  }
+  if (operation == NODE_VECTOR_MATH_DIVIDE) {
+    call.same_inputs_name = "vector_math_divide_self";
+  }
+  else if (operation == NODE_VECTOR_MATH_SNAP) {
+    call.same_inputs_name = "vector_math_snap_self";
+  }
+  return call;
+}
+
 }  // namespace nodes::node_shader_vector_math_cc
+
+void nodes::gpu_field::add_vector_math_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  for (const EnumPropertyItem *item = rna_enum_node_vec_math_items; item->identifier != nullptr;
+       item++)
+  {
+    if (item->identifier[0] == '\0') {
+      continue;
+    }
+    std::optional<ShaderFunctionCall> call = node_shader_vector_math_cc::get_gpu_function_call(
+        item->value);
+    if (!call) {
+      continue;
+    }
+    const FloatMathOperationInfo &info = *get_float3_math_operation_info(item->value);
+    builder.add(fn::multi_function::registry::lookup(info.multi_function_name), std::move(*call));
+  }
+}
 
 void register_node_type_sh_vect_math()
 {

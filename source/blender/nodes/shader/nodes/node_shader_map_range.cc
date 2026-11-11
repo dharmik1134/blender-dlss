@@ -18,6 +18,7 @@
 #include "FN_multi_function_builder.hh"
 
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "RNA_access.hh"
@@ -316,6 +317,62 @@ template<bool Clamp> static auto build_vector_stepped()
       mf::build::exec_presets::SomeSpanOrSingle<0>());
 }
 
+/** The functions of the vector data type, which have a GPU implementation. */
+static const mf::MultiFunction *get_vector_fn(const int interpolation_type, const bool clamp)
+{
+  switch (interpolation_type) {
+    case NODE_MAP_RANGE_LINEAR: {
+      if (clamp) {
+        static auto fn = build_vector_linear<true>();
+        return &fn;
+      }
+      static auto fn = build_vector_linear<false>();
+      return &fn;
+    }
+    case NODE_MAP_RANGE_STEPPED: {
+      if (clamp) {
+        static auto fn = build_vector_stepped<true>();
+        return &fn;
+      }
+      static auto fn = build_vector_stepped<false>();
+      return &fn;
+    }
+    case NODE_MAP_RANGE_SMOOTHSTEP: {
+      static auto fn = mf::build::SI5_SO<float3, float3, float3, float3, float3, float3>(
+          "Vector Map Range Smoothstep",
+          [](const float3 &value,
+             const float3 &from_min,
+             const float3 &from_max,
+             const float3 &to_min,
+             const float3 &to_max) -> float3 {
+            float3 factor = math::safe_divide(value - from_min, from_max - from_min);
+            clamp_v3(factor, 0.0f, 1.0f);
+            factor = (float3(3.0f) - 2.0f * factor) * (factor * factor);
+            return factor * (to_max - to_min) + to_min;
+          },
+          mf::build::exec_presets::SomeSpanOrSingle<0>());
+      return &fn;
+    }
+    case NODE_MAP_RANGE_SMOOTHERSTEP: {
+      static auto fn = mf::build::SI5_SO<float3, float3, float3, float3, float3, float3>(
+          "Vector Map Range Smootherstep",
+          [](const float3 &value,
+             const float3 &from_min,
+             const float3 &from_max,
+             const float3 &to_min,
+             const float3 &to_max) -> float3 {
+            float3 factor = math::safe_divide(value - from_min, from_max - from_min);
+            clamp_v3(factor, 0.0f, 1.0f);
+            factor = factor * factor * factor * (factor * (factor * 6.0f - 15.0f) + 10.0f);
+            return factor * (to_max - to_min) + to_min;
+          },
+          mf::build::exec_presets::SomeSpanOrSingle<0>());
+      return &fn;
+    }
+  }
+  return nullptr;
+}
+
 static void sh_node_map_range_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
   const NodeMapRange &storage = node_storage(builder.node());
@@ -324,66 +381,7 @@ static void sh_node_map_range_build_multi_function(NodeMultiFunctionBuilder &bui
 
   switch (storage.data_type) {
     case CD_PROP_FLOAT3:
-      switch (interpolation_type) {
-        case NODE_MAP_RANGE_LINEAR: {
-          if (clamp) {
-            static auto fn = build_vector_linear<true>();
-            builder.set_matching_fn(fn);
-          }
-          else {
-            static auto fn = build_vector_linear<false>();
-            builder.set_matching_fn(fn);
-          }
-          break;
-        }
-        case NODE_MAP_RANGE_STEPPED: {
-          if (clamp) {
-            static auto fn = build_vector_stepped<true>();
-            builder.set_matching_fn(fn);
-          }
-          else {
-            static auto fn = build_vector_stepped<false>();
-            builder.set_matching_fn(fn);
-          }
-          break;
-        }
-        case NODE_MAP_RANGE_SMOOTHSTEP: {
-          static auto fn = mf::build::SI5_SO<float3, float3, float3, float3, float3, float3>(
-              "Vector Map Range Smoothstep",
-              [](const float3 &value,
-                 const float3 &from_min,
-                 const float3 &from_max,
-                 const float3 &to_min,
-                 const float3 &to_max) -> float3 {
-                float3 factor = math::safe_divide(value - from_min, from_max - from_min);
-                clamp_v3(factor, 0.0f, 1.0f);
-                factor = (float3(3.0f) - 2.0f * factor) * (factor * factor);
-                return factor * (to_max - to_min) + to_min;
-              },
-              mf::build::exec_presets::SomeSpanOrSingle<0>());
-          builder.set_matching_fn(fn);
-          break;
-        }
-        case NODE_MAP_RANGE_SMOOTHERSTEP: {
-          static auto fn = mf::build::SI5_SO<float3, float3, float3, float3, float3, float3>(
-              "Vector Map Range Smootherstep",
-              [](const float3 &value,
-                 const float3 &from_min,
-                 const float3 &from_max,
-                 const float3 &to_min,
-                 const float3 &to_max) -> float3 {
-                float3 factor = math::safe_divide(value - from_min, from_max - from_min);
-                clamp_v3(factor, 0.0f, 1.0f);
-                factor = factor * factor * factor * (factor * (factor * 6.0f - 15.0f) + 10.0f);
-                return factor * (to_max - to_min) + to_min;
-              },
-              mf::build::exec_presets::SomeSpanOrSingle<0>());
-          builder.set_matching_fn(fn);
-          break;
-        }
-        default:
-          break;
-      }
+      builder.set_matching_fn(get_vector_fn(interpolation_type, clamp));
       break;
     case CD_PROP_FLOAT:
       switch (interpolation_type) {
@@ -519,6 +517,35 @@ NODE_SHADER_MATERIALX_BEGIN
 NODE_SHADER_MATERIALX_END
 
 }  // namespace nodes::node_shader_map_range_cc
+
+void nodes::gpu_field::add_map_range_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using Call = ShaderFunctionCall;
+  /* The shader functions take the float and vector inputs of the node, of which only the vector
+   * ones are available, and the clamp option: `vector_map_range_linear(value, from_min, from_max,
+   * to_min, to_max, steps, v_value, v_from_min, v_from_max, v_to_min, v_to_max, v_steps,
+   * use_clamp, result, v_result)`. The float data type is evaluated on the CPU, because its shader
+   * functions handle equal bounds and negative steps differently. */
+  const auto add = [&](const int interpolation_type, const bool clamp, const char *name) {
+    const bool stepped = interpolation_type == NODE_MAP_RANGE_STEPPED;
+    Vector<Call::Input> inputs(6, Call::unused(GPU_FLOAT));
+    for (const int i : IndexRange(5)) {
+      inputs.append(Call::parameter(i, GPU_VEC3));
+    }
+    inputs.append(stepped ? Call::parameter(5, GPU_VEC3) : Call::unused(GPU_VEC3));
+    inputs.append(Call::constant(clamp ? 1.0f : 0.0f));
+    builder.add(*node_shader_map_range_cc::get_vector_fn(interpolation_type, clamp),
+                Call{name, inputs, {{GPU_FLOAT, -1}, {GPU_VEC3, 0}}});
+  };
+  add(NODE_MAP_RANGE_LINEAR, false, "vector_map_range_linear");
+  add(NODE_MAP_RANGE_LINEAR, true, "vector_map_range_linear");
+  add(NODE_MAP_RANGE_STEPPED, false, "vector_map_range_stepped");
+  add(NODE_MAP_RANGE_STEPPED, true, "vector_map_range_stepped");
+  /* The same function is used with and without the clamp option, which doesn't change the result.
+   * Pass the default of the option. */
+  add(NODE_MAP_RANGE_SMOOTHSTEP, true, "vector_map_range_smoothstep");
+  add(NODE_MAP_RANGE_SMOOTHERSTEP, true, "vector_map_range_smootherstep");
+}
 
 void register_node_type_sh_map_range()
 {
