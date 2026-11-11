@@ -597,12 +597,14 @@ static void draw_fcurve_samples(const View2D &v2d, const FCurve *fcu, const floa
 /**
  * Helper func - just draw the F-Curve by sampling the visible region
  * (for drawing curves with modifiers).
+ *
+ * \param id can be a nullptr and is only used if `use_nla_remap` is true.
  */
-static void draw_fcurve_curve(bAnimContext *ac,
-                              ID *id,
-                              const FCurve *fcu_,
+static void draw_fcurve_curve(const FCurve *fcu_,
                               const View2D *v2d,
                               const uint pos,
+                              const UnitMapping &unit_mapping,
+                              const ID *id,
                               const bool use_nla_remap,
                               const bool draw_extrapolation)
 {
@@ -615,10 +617,6 @@ static void draw_fcurve_curve(bAnimContext *ac,
   /* disable any drivers */
   FCurve fcurve_for_draw = *fcu_;
   fcurve_for_draw.driver = nullptr;
-
-  /* compute unit correction factor */
-  const UnitMapping unit_mapping = ANIM_unit_mapping_get(
-      ac->scene, id, &fcurve_for_draw, ANIM_get_normalization_flags(ac->sl));
 
   /* Note about sampling frequency:
    * Ideally, this is chosen such that we have 1-2 pixels = 1 segment
@@ -729,22 +727,21 @@ static void draw_fcurve_curve(bAnimContext *ac,
 }
 
 /* helper func - draw a samples-based F-Curve */
-static void draw_fcurve_curve_samples(bAnimContext *ac,
-                                      ID *id,
-                                      FCurve *fcu,
+static void draw_fcurve_curve_samples(FCurve &fcu,
                                       const View2D &v2d,
+                                      const UnitMapping &unit_mapping,
                                       const uint shdr_pos,
                                       const bool draw_extrapolation)
 {
-  if (!draw_extrapolation && fcu->totvert == 1) {
+  if (!draw_extrapolation && fcu.totvert == 1) {
     return;
   }
 
-  FPoint *prevfpt = fcu->fpt;
+  FPoint *prevfpt = fcu.fpt;
   FPoint *fpt = prevfpt + 1;
   float fac, v[2];
-  int b = fcu->totvert;
-  int count = fcu->totvert;
+  int b = fcu.totvert;
+  int count = fcu.totvert;
 
   const bool extrap_left = draw_extrapolation && prevfpt->vec[0] > v2d.cur.xmin;
   if (extrap_left) {
@@ -758,8 +755,6 @@ static void draw_fcurve_curve_samples(bAnimContext *ac,
 
   /* apply unit mapping */
   GPU_matrix_push();
-  const UnitMapping unit_mapping = ANIM_unit_mapping_get(
-      ac->scene, id, fcu, ANIM_get_normalization_flags(ac->sl));
   GPU_matrix_scale_2f(1.0f, unit_mapping.scale);
   GPU_matrix_translate_2f(0.0f, unit_mapping.offset);
 
@@ -770,8 +765,8 @@ static void draw_fcurve_curve_samples(bAnimContext *ac,
     v[0] = v2d.cur.xmin;
 
     /* y-value depends on the interpolation */
-    if ((fcu->extend == FCURVE_EXTRAPOLATE_CONSTANT) || (fcu->flag & FCURVE_INT_VALUES) ||
-        (fcu->totvert == 1))
+    if ((fcu.extend == FCURVE_EXTRAPOLATE_CONSTANT) || (fcu.flag & FCURVE_INT_VALUES) ||
+        (fcu.totvert == 1))
     {
       /* just extend across the first keyframe's value */
       v[1] = prevfpt->vec[1];
@@ -805,8 +800,8 @@ static void draw_fcurve_curve_samples(bAnimContext *ac,
     v[0] = v2d.cur.xmax;
 
     /* y-value depends on the interpolation */
-    if ((fcu->extend == FCURVE_EXTRAPOLATE_CONSTANT) || (fcu->flag & FCURVE_INT_VALUES) ||
-        (fcu->totvert == 1))
+    if ((fcu.extend == FCURVE_EXTRAPOLATE_CONSTANT) || (fcu.flag & FCURVE_INT_VALUES) ||
+        (fcu.totvert == 1))
     {
       /* based on last keyframe's value */
       v[1] = prevfpt->vec[1];
@@ -1017,10 +1012,9 @@ static void expand_key_bounds(const BezTriple *left_key, const BezTriple *right_
 }
 
 /* Helper function - draw one repeat of an F-Curve (using Bezier curve approximations). */
-static void draw_fcurve_curve_keys(bAnimContext *ac,
-                                   ID *id,
-                                   FCurve &fcu,
+static void draw_fcurve_curve_keys(FCurve &fcu,
                                    const View2D &v2d,
+                                   const UnitMapping &unit_mapping,
                                    const uint pos,
                                    const bool draw_extrapolation)
 {
@@ -1030,8 +1024,6 @@ static void draw_fcurve_curve_keys(bAnimContext *ac,
 
   /* Apply unit mapping. */
   GPU_matrix_push();
-  const UnitMapping unit_mapping = ANIM_unit_mapping_get(
-      ac->scene, id, &fcu, ANIM_get_normalization_flags(ac->sl));
   GPU_matrix_scale_2f(1.0f, unit_mapping.scale);
   GPU_matrix_translate_2f(0.0f, unit_mapping.offset);
 
@@ -1158,6 +1150,9 @@ static void draw_fcurve(bAnimContext *ac,
   /* map keyframes for drawing if scaled F-Curve */
   ANIM_nla_mapping_apply_if_needed_fcurve(ale, fcu, false, false);
 
+  const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+      ac->scene, ale->id, fcu, ANIM_get_normalization_flags(ac->sl));
+
   /* draw curve:
    * - curve line may be result of one or more destructive modifiers or just the raw data,
    *   so we need to check which method should be used
@@ -1230,17 +1225,22 @@ static void draw_fcurve(bAnimContext *ac,
        * the curve itself. Afterward, we go back and redo the keyframe remapping so the controls
        * are drawn properly. */
       ANIM_nla_mapping_apply_if_needed_fcurve(ale, fcu, true, false);
-      draw_fcurve_curve(
-          ac, ale->id, fcu, &v2d, shdr_pos, ANIM_nla_mapping_allowed(ale), draw_extrapolation);
+      draw_fcurve_curve(fcu,
+                        &v2d,
+                        shdr_pos,
+                        unit_mapping,
+                        ale->id,
+                        ANIM_nla_mapping_allowed(ale),
+                        draw_extrapolation);
       ANIM_nla_mapping_apply_if_needed_fcurve(ale, fcu, false, false);
     }
     else if (((fcu->bezt) || (fcu->fpt)) && (fcu->totvert)) {
       /* just draw curve based on defined data (i.e. no modifiers) */
       if (fcu->bezt) {
-        draw_fcurve_curve_keys(ac, ale->id, *fcu, v2d, shdr_pos, draw_extrapolation);
+        draw_fcurve_curve_keys(*fcu, v2d, unit_mapping, shdr_pos, draw_extrapolation);
       }
       else if (fcu->fpt) {
-        draw_fcurve_curve_samples(ac, ale->id, fcu, v2d, shdr_pos, draw_extrapolation);
+        draw_fcurve_curve_samples(*fcu, v2d, unit_mapping, shdr_pos, draw_extrapolation);
       }
     }
 
@@ -1272,9 +1272,6 @@ static void draw_fcurve(bAnimContext *ac,
       }
     }
     else if (((fcu->bezt) || (fcu->fpt)) && (fcu->totvert)) {
-      const UnitMapping unit_mapping = ANIM_unit_mapping_get(
-          ac->scene, ale->id, fcu, ANIM_get_normalization_flags(ac->sl));
-
       /* apply unit-scaling to all values via OpenGL */
       GPU_matrix_push();
       GPU_matrix_scale_2f(1.0f, unit_mapping.scale);
@@ -1476,9 +1473,10 @@ void graph_draw_ghost_curves(bAnimContext *ac, const SpaceGraph *sipo, const Vie
      * - draw with a fixed opacity of 2
      */
     immUniformColor3fvAlpha(fcu.color, 0.5f);
-
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+        ac->scene, nullptr, &fcu, ANIM_get_normalization_flags(ac->sl));
     /* simply draw the stored samples */
-    draw_fcurve_curve_samples(ac, nullptr, &fcu, v2d, shdr_pos, draw_extrapolation);
+    draw_fcurve_curve_samples(fcu, v2d, unit_mapping, shdr_pos, draw_extrapolation);
   }
 
   immUnbindProgram();
