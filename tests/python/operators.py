@@ -245,6 +245,70 @@ def main():
             "expectedCubeEdgeFaceAddEdge",
             [OperatorSpecEditMode("edge_face_add", {}, "VERT", {4, 5})],
         ),
+
+        SpecMeshTest(
+            "SplitQuadEdgeFaceAddDissolve",
+            "testSplitQuadEdgeFaceAddDissolve",
+            "expectedSplitQuadEdgeFaceAddDissolve",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {0, 1, 2, 3, 4, 5})],
+        ),
+
+        SpecMeshTest(
+            "SplitQuadMultiEdgeFaceAddDissolve",
+            "testSplitQuadMultiEdgeFaceAddDissolve",
+            "expectedSplitQuadMultiEdgeFaceAddDissolve",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {0, 1, 2, 3, 4, 5, 6, 7, 8})],
+        ),
+
+        SpecMeshTest(
+            "SplitQuadMultiEdgeFaceAddNoDissolve",
+            "testSplitQuadMultiEdgeFaceAddNoDissolve",
+            "expectedSplitQuadMultiEdgeFaceAddNoDissolve",
+            [OperatorSpecEditMode("edge_face_add", {"angle_limit": 0}, "VERT", {0, 1, 2, 3, 4, 5, 6, 7, 8})],
+        ),
+
+        SpecMeshTest(
+            "HemiEdgeFaceAddNoDissolve",
+            "testHemiEdgeFaceAddNoDissolve",
+            "expectedHemiEdgeFaceAddNoDissolve",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(57)})],
+        ),
+
+        SpecMeshTest(
+            "HemiEdgeFaceAddDissolve",
+            "testHemiEdgeFaceAddDissolve",
+            "expectedHemiEdgeFaceAddDissolve",
+            [OperatorSpecEditMode("edge_face_add", {"angle_limit": 1.4835}, "VERT", {idx for idx in range(57)})],
+        ),
+
+        SpecMeshTest(
+            "SquashHemiEdgeFaceAddDissolve",
+            "testSquashHemiEdgeFaceAddDissolve",
+            "expectedSquashHemiEdgeFaceAddDissolve",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(57)})],
+        ),
+
+        SpecMeshTest(
+            "CylinderEdgeFaceAddFillCap",
+            "testCylinderEdgeFaceAddFillCap",
+            "expectedCylinderEdgeFaceAddFillCap",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(64)})],
+        ),
+
+        SpecMeshTest(
+            "PinchedCylinderEdgeFaceAddFillCap",
+            "testPinchedCylinderEdgeFaceAddFillCap",
+            "expectedPinchedCylinderEdgeFaceAddFillCap",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(63)})],
+        ),
+
+        SpecMeshTest(
+            "ShellsEdgeFaceAddFillWins",
+            "testShellsEdgeFaceAddFillWins",
+            "expectedShellsEdgeFaceAddFillWins",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(63)})],
+        ),
+
         # edge rotate
         SpecMeshTest(
             "CubeEdgeRotate",

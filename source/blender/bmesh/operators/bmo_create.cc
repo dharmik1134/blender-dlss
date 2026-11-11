@@ -11,6 +11,8 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_set.hh"
 
 #include "bmesh.hh"
 
@@ -20,6 +22,8 @@ namespace blender {
 
 #define ELE_NEW 1
 #define ELE_OUT 2
+
+static Vector<BMEdge *> edgenet_build_exclusion_list(BMesh *bm, float angle_limit);
 
 void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
 {
@@ -141,8 +145,50 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
   /* -------------------------------------------------------------------- */
   /* EdgeNet Create */
   if (tote != 0) {
-    /* call edgenet prepare op so additional face creation cases work */
 
+    /* Special case - when 2-manifold open shells are fully selected we hide them from edgenet
+     * create this is needed for dissolve to behave more consistently.
+     *
+     * The following examples illustrate the problem
+     * 1. A fully selected 2-manifold 2-faced open shell made of faces joined by single edge
+     *    (such as a quad split down the middle)
+     * 2. A fully selected 2-manifold N-faced open shell made of faces joined by single edges
+     *    (such as a grid)
+     * 3. A fully selected 2-manifold N-faced open shell made of faces joined by multiple edges
+     *    (such as a grid where the interior edges have been subdivided)
+     *
+     * Currently edgenet will reject the first, which falls through to dissolve below. It will not
+     * reject the second or third, which leads to an inconsistent user experience with respect to
+     * the behavior of the dissolve fall-through. Since this is a issue specifically for contextual
+     * create, the least intrusive solution is to build a list of excluded edges to hide from
+     * edgenet create.
+     *
+     * Note that the exclusion list is crafted specifically to preserve two other behaviors present
+     * today that users rely on:
+     * 1. Filling holes in selections.
+     * 2. Filling holes in non-planar sheets
+     *
+     * It achieves the first by counting the number of boundary loops incident on a shell. If the
+     * number is not exactly one, the exclusion list is empty and edgenet create proceeds as
+     * normal. This means that operations like capping the ends of cylinders work as expected.
+     *
+     * It achieves the second by calculating the average face-area-weighted normal for the entire
+     * shell and comparing each face normal against it. If the angle between any face in the shell
+     * and this normal is greater than a given tolerance, the shell is considered non-planar and
+     * it's boundary is not added to the exclusion list. This means that operations like capping
+     * the ends of cones or hemispheres works as expected.
+     */
+    Vector<BMEdge *> exclusion_list;
+    float angle_limit = BMO_slot_float_get(op->slots_in, "angle_limit");
+    if (totf != 0 && angle_limit > 0.0f) {
+      exclusion_list = edgenet_build_exclusion_list(bm, angle_limit);
+    }
+    for (BMEdge *excluded_edge : exclusion_list) {
+      /* Assumes face selection has been flushed to edges. */
+      BMO_edge_flag_disable(bm, excluded_edge, ELE_NEW);
+    }
+
+    /* call edgenet prepare op so additional face creation cases work */
     BMOperator op_sub;
     BMO_op_initf(bm, &op_sub, op->flag, "edgenet_prepare edges=%fe", ELE_NEW);
     BMO_op_exec(bm, &op_sub);
@@ -168,10 +214,16 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
     }
 
     BMO_op_finish(bm, &op_sub);
+
+    /* Unhide the exclusion list */
+    for (BMEdge *excluded_edge : exclusion_list) {
+      BMO_edge_flag_enable(bm, excluded_edge, ELE_NEW);
+    }
   }
 
   /* -------------------------------------------------------------------- */
   /* Dissolve Face */
+
   if (totf != 0) { /* should be (totf > 1)... see below */
     /* NOTE: allow this to run on single faces so running on a single face
      * won't go on to create a face, treating them as random */
@@ -296,4 +348,181 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
   }
 }
 
+static BMLoop *edgenet_boundary_loop_next(BMLoop *l, BMVert *v)
+{
+  while (true) {
+    l = BM_loop_other_edge_loop(l, v);
+    if (l->radial_next == l) {
+      return l; /* boundary edge */
+    }
+    l = l->radial_next;
+  }
+}
+
+static int edgenet_find_shell_boundaries(Span<BMFace *> faces)
+{
+
+  Set<BMLoop *> visited;
+  int boundaries = 0;
+  for (const BMFace *face : faces) {
+    BMLoop *first_loop = BM_FACE_FIRST_LOOP(face);
+    BMLoop *current_loop = first_loop;
+    do {
+      /* If we aren't on a boundary edge, then this is not a valid place to start traversal. */
+      if (current_loop->radial_next->f != face) {
+        continue;
+      }
+
+      if (visited.contains(current_loop)) {
+        continue;
+      }
+
+      boundaries++;
+      BMLoop *boundary_loop = current_loop;
+      BMVert *boundary_vert = current_loop->next->v;
+      do {
+        visited.add(boundary_loop);
+
+        boundary_loop = edgenet_boundary_loop_next(boundary_loop, boundary_vert);
+        boundary_vert = BM_edge_other_vert(boundary_loop->e, boundary_vert);
+      } while (boundary_loop != current_loop);
+    } while ((current_loop = current_loop->next) != first_loop);
+  }
+  return boundaries;
+}
+
+static bool edgenet_has_unhandled_topology(BMFace *f)
+{
+  BMLoop *first_loop = BM_FACE_FIRST_LOOP(f);
+  BMLoop *current_loop = first_loop;
+  do {
+    if (BM_edge_face_count_is_over(current_loop->e, 2) || !BM_vert_is_manifold(current_loop->v)) {
+      return true;
+    }
+  } while ((current_loop = current_loop->next) != first_loop);
+  return false;
+}
+
+static bool edgenet_has_boundary_loop(BMFace *f)
+{
+  BMLoop *first_loop = BM_FACE_FIRST_LOOP(f);
+  BMLoop *current_loop = first_loop;
+  do {
+    if (current_loop->radial_next->f == current_loop->f) {
+      return true;
+    }
+  } while ((current_loop = current_loop->next) != first_loop);
+  return false;
+}
+
+static bool edgenet_shell_is_planar(Span<BMFace *> shell, const float angle_limit)
+{
+  /* This is a heuristic - we are taking an area weighted average normal as a measure
+   *  of where the surface is "pointing". Any normals that deviate from this average too much
+   *  we take as an indicator the surface is too curved to safely dissolve.
+   */
+  float average_normal[3] = {0.0f, 0.0f, 0.0f};
+  for (BMFace *face : shell) {
+    madd_v3_v3fl(average_normal, face->no, BM_face_calc_area(face));
+  }
+  if (normalize_v3(average_normal) == 0.0f) {
+    /* Normals cancel out: geometrically we are close to a sphere */
+    return false;
+  }
+  const float cos_limit = cosf(angle_limit);
+  for (BMFace *face : shell) {
+    if (dot_v3v3(face->no, average_normal) < cos_limit) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static Vector<BMEdge *> edgenet_build_exclusion_list(BMesh *bm, float angle_limit)
+{
+  int *groups_array = MEM_new_array_uninitialized<int>(bm->totface, __func__);
+  int (*group_index)[2];
+
+  const int group_tot = BM_mesh_calc_face_groups(
+      bm, groups_array, &group_index, nullptr, nullptr, nullptr, 0, BM_EDGE);
+
+  BM_mesh_elem_table_ensure(bm, BM_FACE);
+
+  Vector<BMEdge *> exclusion_list;
+  for (int group_idx = 0; group_idx < group_tot; group_idx++) {
+    const int start = group_index[group_idx][0];
+    const int length = group_index[group_idx][1];
+    const Span<int> face_indices(groups_array + start, length);
+
+    /* We don't want to pay for more expensive checks in the common case
+     * so first we filter by the one gate that has to be passed for the
+     * feature to apply at all - the shell is completely selected.
+     */
+    bool all_selected = true;
+    for (int idx : face_indices) {
+      BMFace *group_face = BM_face_at_index(bm, idx);
+      if (!BMO_face_flag_test(bm, group_face, ELE_NEW)) {
+        all_selected = false;
+        break;
+      }
+    }
+    if (!all_selected) {
+      continue;
+    }
+
+    /* Second check - is the shell even open? */
+    bool has_boundary_edges = false;
+    for (int idx : face_indices) {
+      BMFace *group_face = BM_face_at_index(bm, idx);
+
+      if (edgenet_has_boundary_loop(group_face)) {
+        has_boundary_edges = true;
+        break;
+      }
+    }
+    if (!has_boundary_edges) {
+      continue;
+    }
+
+    /* Finally and probably most expensive check - non-manifold conditions. */
+    bool has_unhandled_topology = false;
+    for (int idx : face_indices) {
+      BMFace *group_face = BM_face_at_index(bm, idx);
+      if (edgenet_has_unhandled_topology(group_face)) {
+        has_unhandled_topology = true;
+        break;
+      }
+    }
+    if (has_unhandled_topology) {
+      continue;
+    }
+
+    Vector<BMFace *> shell;
+    shell.reserve(face_indices.size());
+    for (const int idx : face_indices) {
+      shell.append(BM_face_at_index(bm, idx));
+    }
+
+    int boundaries = edgenet_find_shell_boundaries(shell);
+    if (boundaries != 1) {
+      continue;
+    }
+
+    if (!edgenet_shell_is_planar(shell, angle_limit)) {
+      continue;
+    }
+
+    for (BMFace *face : shell) {
+      BMLoop *first_loop = BM_FACE_FIRST_LOOP(face);
+      BMLoop *current_loop = first_loop;
+      do {
+        exclusion_list.append(current_loop->e);
+      } while ((current_loop = current_loop->next) != first_loop);
+    }
+  }
+  MEM_delete(groups_array);
+  MEM_delete(group_index);
+
+  return exclusion_list;
+}
 }  // namespace blender

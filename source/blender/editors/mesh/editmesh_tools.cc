@@ -947,13 +947,15 @@ static wmOperatorStatus edbm_add_edge_face_exec(bContext *C, wmOperator *op)
      * geometry with single vert or single edge selection. */
     ele_desel = edbm_add_edge_face_exec__tricky_extend_sel(bm);
 #endif
+    const float angle_limit = RNA_float_get(op->ptr, "angle_limit");
     if (!EDBM_op_init(bm,
                       &bmop,
                       op,
-                      "contextual_create geom=%hfev mat_nr=%i use_smooth=%b",
+                      "contextual_create geom=%hfev mat_nr=%i use_smooth=%b angle_limit=%f",
                       BM_ELEM_SELECT,
                       em->mat_nr,
-                      use_smooth))
+                      use_smooth,
+                      angle_limit))
     {
       continue;
     }
@@ -1013,6 +1015,8 @@ static wmOperatorStatus edbm_add_edge_face_exec(bContext *C, wmOperator *op)
 
 void MESH_OT_edge_face_add(wmOperatorType *ot)
 {
+  PropertyRNA *prop;
+
   /* identifiers */
   ot->name = "Make Edge/Face";
   ot->description = "Add an edge or face to selected";
@@ -1024,6 +1028,18 @@ void MESH_OT_edge_face_add(wmOperatorType *ot)
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  prop = RNA_def_float_rotation(ot->srna,
+                                "angle_limit",
+                                0,
+                                nullptr,
+                                0.0f,
+                                DEG2RADF(180.0f),
+                                "Max Shell Angle",
+                                "Dissolve open surfaces flatter than this instead of filling them",
+                                0.0f,
+                                DEG2RADF(90.0f));
+  RNA_def_property_float_default(prop, DEG2RADF(35.0f));
 }
 
 /** \} */

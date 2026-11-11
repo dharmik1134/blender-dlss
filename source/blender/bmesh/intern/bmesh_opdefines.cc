@@ -906,6 +906,9 @@ static BMOpDefine bmo_contextual_create_def = {
         {"mat_nr", BMO_OP_SLOT_INT},
         /* Set smooth shading on newly created faces. */
         {"use_smooth", BMO_OP_SLOT_BOOL},
+        /* Angle limit for dissolving fully selected open surfaces instead of filling them,
+         * 0 disables (the default). */
+        {"angle_limit", BMO_OP_SLOT_FLT},
         {{'\0'}},
     },
     /*slot_types_out*/
