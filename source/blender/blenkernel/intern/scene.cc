@@ -2729,23 +2729,13 @@ static void prepare_mesh_for_viewport_render(Main *bmain,
     {
       if (check_rendered_viewport_visible(bmain)) {
         Mesh *mesh = id_cast<Mesh *>(obedit->data);
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+        BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
         BMeshToMeshParams params{};
         params.calc_object_remap = true;
         params.update_shapekey_indices = true;
         BM_mesh_bm_to_me(bmain, bm, mesh, &params);
         DEG_id_tag_update(&mesh->id, 0);
       }
-    }
-  }
-
-  /* Same for the dynamic topology sculpt BMesh. */
-  Object *ob_sculpt = BKE_view_layer_active_object_get(view_layer);
-  if (ob_sculpt && (ob_sculpt->mode & OB_MODE_SCULPT) && ob_sculpt->runtime->sculpt_session &&
-      ob_sculpt->runtime->sculpt_session->bm && (ob_sculpt->id.recalc & ID_RECALC_GEOMETRY))
-  {
-    if (check_rendered_viewport_visible(bmain)) {
-      BKE_sculptsession_bm_to_me(ob_sculpt);
     }
   }
 }
