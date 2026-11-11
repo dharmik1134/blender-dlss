@@ -35,6 +35,7 @@
 #include "BKE_layer.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GHOST_ISystem.hh"
 #include "GHOST_IWindow.hh"
@@ -419,6 +420,28 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
   wmWindowViewport(win);
 }
 
+#ifdef WITH_INPUT_IME
+/**
+ * Draw the IME composition preview over the region,
+ * using the cursor from the last refresh, see #ED_region_do_draw.
+ */
+static void wm_region_draw_ime(const wmWindow *win, const ScrArea *area, const ARegion *region)
+{
+  if (!region->runtime->ime_cursor) {
+    return;
+  }
+  const wmIMEData *ime_data = WM_window_IME_data_get(win, region);
+  if (ime_data == nullptr) {
+    return;
+  }
+  wmViewport(&region->winrct);
+  wmOrtho2_region_pixelspace(region);
+  ui::theme::theme_set(area->spacetype, region->regiontype);
+  wm_window_IME_region_preview_draw(region, *ime_data, *region->runtime->ime_cursor);
+  wmWindowViewport(win);
+}
+#endif
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -439,7 +462,7 @@ static bool wm_draw_region_stereo_set(Main *bmain,
   switch (area->spacetype) {
     case SPACE_IMAGE: {
       if (region->regiontype == RGN_TYPE_WINDOW) {
-        SpaceImage *sima = static_cast<SpaceImage *>(area->spacedata.first);
+        SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
         sima->iuser.multiview_eye = sview;
         return true;
       }
@@ -447,17 +470,18 @@ static bool wm_draw_region_stereo_set(Main *bmain,
     }
     case SPACE_VIEW3D: {
       if (region->regiontype == RGN_TYPE_WINDOW) {
-        View3D *v3d = static_cast<View3D *>(area->spacedata.first);
+        View3D *v3d = area->spacedata.first_as<View3D>();
         if (v3d->camera && v3d->camera->type == OB_CAMERA) {
           RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-          RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) :
-                                                     nullptr;
+          RenderEngine *engine = rv3d->runtime->view_render ?
+                                     RE_view_engine_get(rv3d->runtime->view_render) :
+                                     nullptr;
           if (engine && !(engine->type->flag & RE_USE_STEREO_VIEWPORT)) {
             return false;
           }
 
           Camera *cam = id_cast<Camera *>(v3d->camera->data);
-          CameraBGImage *bgpic = static_cast<CameraBGImage *>(cam->bg_images.first);
+          CameraBGImage *bgpic = cam->bg_images.first();
           v3d->multiview_eye = sview;
           if (bgpic) {
             bgpic->iuser.multiview_eye = sview;
@@ -469,7 +493,7 @@ static bool wm_draw_region_stereo_set(Main *bmain,
     }
     case SPACE_NODE: {
       if (region->regiontype == RGN_TYPE_WINDOW) {
-        SpaceNode *snode = static_cast<SpaceNode *>(area->spacedata.first);
+        SpaceNode *snode = area->spacedata.first_as<SpaceNode>();
         if ((snode->flag & SNODE_BACKDRAW) && ED_node_is_compositor(snode)) {
           Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
           ima->eye = sview;
@@ -479,7 +503,7 @@ static bool wm_draw_region_stereo_set(Main *bmain,
       break;
     }
     case SPACE_SEQ: {
-      SpaceSeq *sseq = static_cast<SpaceSeq *>(area->spacedata.first);
+      SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
       sseq->multiview_eye = sview;
 
       if (region->regiontype == RGN_TYPE_PREVIEW) {
@@ -537,11 +561,13 @@ static void wm_region_test_render_do_draw(const Scene *scene,
   /* Tag region for redraw from render engine preview running inside of it. */
   if (area->spacetype == SPACE_VIEW3D && region->regiontype == RGN_TYPE_WINDOW) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-    RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) : nullptr;
+    RenderEngine *engine = rv3d->runtime->view_render ?
+                               RE_view_engine_get(rv3d->runtime->view_render) :
+                               nullptr;
     GPUViewport *viewport = WM_draw_region_get_viewport(region);
 
     if (engine && (engine->flag & RE_ENGINE_DO_DRAW)) {
-      View3D *v3d = static_cast<View3D *>(area->spacedata.first);
+      View3D *v3d = area->spacedata.first_as<View3D>();
       rcti border_rect;
 
       /* Do partial redraw when possible. */
@@ -567,7 +593,7 @@ static void wm_region_test_xr_do_draw(const wmWindowManager *wm,
 {
   if ((area->spacetype == SPACE_VIEW3D) && (region->regiontype == RGN_TYPE_WINDOW)) {
     if (ED_view3d_is_region_xr_mirror_active(
-            wm, static_cast<const View3D *>(area->spacedata.first), region))
+            wm, static_cast<const View3D *>(area->spacedata.first_), region))
     {
       ED_region_tag_redraw_no_rebuild(region);
     }
@@ -817,7 +843,7 @@ static void wm_draw_region_unbind(ARegion *region)
   }
 }
 
-static void wm_draw_region_blit(ARegion *region, int view)
+static void wm_draw_region_blit(ARegion *region, int view, const bool mask_alpha)
 {
   if (!region->runtime->draw_buffer) {
     return;
@@ -839,9 +865,13 @@ static void wm_draw_region_blit(ARegion *region, int view)
    * viewports are transparent where nothing was rendered, leading to un-wanted transparency.
    *
    * Everything else drawn into the window blends with #GPU_BLEND_ALPHA which leaves an opaque
-   * desination opaque, so masking here is enough to keep the window opaque for the whole frame,
-   * see #WM_window_csd_draw_corner_mask. */
-  GPU_color_mask(true, true, true, false);
+   * destination opaque, so masking here is enough to keep the window opaque for the whole frame,
+   * see #WM_window_csd_draw_corner_mask.
+   *
+   * Off-screens are not cleared, so there the region alpha must be written. */
+  if (mask_alpha) {
+    GPU_color_mask(true, true, true, false);
+  }
 
   if (region->runtime->draw_buffer->viewport) {
     GPU_viewport_draw_to_screen(region->runtime->draw_buffer->viewport, view, &region->winrct);
@@ -851,7 +881,9 @@ static void wm_draw_region_blit(ARegion *region, int view)
         region->runtime->draw_buffer->offscreen, region->winrct.xmin, region->winrct.ymin);
   }
 
-  GPU_color_mask(true, true, true, true);
+  if (mask_alpha) {
+    GPU_color_mask(true, true, true, true);
+  }
 }
 
 gpu::Texture *wm_draw_region_texture(ARegion *region, int view)
@@ -979,6 +1011,8 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   CTX_wm_area_set(C, area);
   GPU_debug_group_begin(wm_area_name(area));
 
+  bool is_any_region_drawn = false;
+
   /* Compute UI layouts for dynamically size regions. */
   for (ARegion &region : area->regionbase) {
     if (region.flag & RGN_FLAG_POLL_FAILED) {
@@ -994,6 +1028,14 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
     if ((region.runtime->visible || ignore_visibility) && region.runtime->do_draw &&
         region.runtime->type && region.runtime->type->layout)
     {
+      /* Call space-level pre-draw callback if this is the first region to be laid out. */
+      if (!is_any_region_drawn) {
+        if (area->type->draw_pre) {
+          area->type->draw_pre(C, area);
+        }
+        is_any_region_drawn = true;
+      }
+
       CTX_wm_region_set(C, &region);
       ED_region_do_layout(C, &region);
       CTX_wm_region_set(C, nullptr);
@@ -1014,6 +1056,15 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   for (ARegion &region : area->regionbase) {
     if (!region.runtime->visible || !region.runtime->do_draw) {
       continue;
+    }
+
+    /* Call space-level pre-draw callback if it wasn't called yet, which can happen when none of
+     * the regions had a layout callback. */
+    if (!is_any_region_drawn) {
+      if (area->type->draw_pre) {
+        area->type->draw_pre(C, area);
+      }
+      is_any_region_drawn = true;
     }
 
     CTX_wm_region_set(C, &region);
@@ -1056,7 +1107,18 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
     GPU_debug_group_end();
 
     region.runtime->do_draw = 0;
+
+    region.runtime->post_block_layout_fns.clear();
+
+    /* Clear temporary update flag. */
+    region.flag &= ~RGN_FLAG_SEARCH_FILTER_UPDATE;
+
     CTX_wm_region_set(C, nullptr);
+  }
+
+  /* Call space-level post-draw callback, but only if there was at least one region drawn. */
+  if (is_any_region_drawn && area->type->draw_post) {
+    area->type->draw_post(C, area);
   }
 
   CTX_wm_area_set(C, nullptr);
@@ -1112,7 +1174,7 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
   }
 }
 
-static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
+static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const bool mask_alpha)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   bScreen *screen = WM_window_get_active_screen(win);
@@ -1148,7 +1210,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 
       if (region.overlap == false) {
         /* Blit from off-screen buffer. */
-        wm_draw_region_blit(&region, view);
+        wm_draw_region_blit(&region, view, mask_alpha);
       }
     }
   }
@@ -1159,7 +1221,10 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (!region.runtime->visible) {
         continue;
       }
-      const bool do_paint_cursor = (wm->runtime->paintcursors.first &&
+#ifdef WITH_INPUT_IME
+      wm_region_draw_ime(win, area, &region);
+#endif
+      const bool do_paint_cursor = (wm->runtime->paintcursors.first() &&
                                     &region == screen->active_region);
       const bool do_draw_overlay = (region.runtime->type && region.runtime->type->draw_overlay);
       if (!(do_paint_cursor || do_draw_overlay)) {
@@ -1202,6 +1267,12 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   wm_draw_callbacks(win);
   wmWindowViewport(win);
 
+  /* Always draw, not only when screen tagged. */
+  if (win->runtime->gesture.first_) {
+    wm_gesture_draw(win);
+    wmWindowViewport(win);
+  }
+
   /* Blend in floating regions (menus). */
   for (ARegion &region : screen->regionbase) {
     if (!region.runtime->visible) {
@@ -1210,14 +1281,8 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
     wm_draw_region_blend(&region, 0, true);
   }
 
-  /* Always draw, not only when screen tagged. */
-  if (win->runtime->gesture.first) {
-    wm_gesture_draw(win);
-    wmWindowViewport(win);
-  }
-
   /* Needs pixel coords in screen. */
-  if (wm->runtime->drags.first) {
+  if (wm->runtime->drags.first_) {
     wm_drags_draw(C, win);
     wmWindowViewport(win);
   }
@@ -1266,20 +1331,20 @@ static void wm_draw_window(bContext *C, wmWindow *win)
   /* Now we draw into the window frame-buffer, in full window coordinates. */
   if (!stereo) {
     /* Regular mono drawing. */
-    wm_draw_window_onscreen(C, win, -1);
+    wm_draw_window_onscreen(C, win, -1, true);
   }
   else if (win->stereo3d_format->display_mode == S3D_DISPLAY_PAGEFLIP) {
     /* For page-flip we simply draw to both back buffers. */
     GPU_backbuffer_bind(GPU_BACKBUFFER_RIGHT);
-    wm_draw_window_onscreen(C, win, 1);
+    wm_draw_window_onscreen(C, win, 1, true);
 
     GPU_backbuffer_bind(GPU_BACKBUFFER_LEFT);
-    wm_draw_window_onscreen(C, win, 0);
+    wm_draw_window_onscreen(C, win, 0, true);
   }
   else if (ELEM(win->stereo3d_format->display_mode, S3D_DISPLAY_ANAGLYPH, S3D_DISPLAY_INTERLACE)) {
     /* For anaglyph and interlace, we draw individual regions with
      * stereo frame-buffers using different shaders. */
-    wm_draw_window_onscreen(C, win, -1);
+    wm_draw_window_onscreen(C, win, -1, true);
   }
   else {
     /* Determine desired offscreen format depending on HDR availability. */
@@ -1305,19 +1370,22 @@ static void wm_draw_window(bContext *C, wmWindow *win)
       for (int view = 0; view < 2; view++) {
         /* Draw view into offscreen buffer. */
         GPU_offscreen_bind(offscreen, false);
-        wm_draw_window_onscreen(C, win, view);
+        wm_draw_window_onscreen(C, win, view, false);
         GPU_offscreen_unbind(offscreen, false);
 
         /* Draw offscreen buffer to screen. */
         GPU_texture_bind(texture, 0);
 
         wmWindowViewport(win);
+        /* Keep the window alpha opaque, see #wm_draw_region_blit. */
+        GPU_color_mask(true, true, true, false);
         if (win->stereo3d_format->display_mode == S3D_DISPLAY_SIDEBYSIDE) {
           wm_stereo3d_draw_sidebyside(win, view);
         }
         else {
           wm_stereo3d_draw_topbottom(win, view);
         }
+        GPU_color_mask(true, true, true, true);
 
         GPU_texture_unbind(texture);
       }
@@ -1326,7 +1394,7 @@ static void wm_draw_window(bContext *C, wmWindow *win)
     }
     else {
       /* Still draw something in case of allocation failure. */
-      wm_draw_window_onscreen(C, win, 0);
+      wm_draw_window_onscreen(C, win, 0, true);
     }
   }
 
@@ -1481,7 +1549,7 @@ uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_
   const uint rect_len = win_size[0] * win_size[1];
   uint8_t *rect = MEM_new_array_uninitialized<uint8_t>(4 * rect_len, __func__);
   GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
+  wm_draw_window_onscreen(C, win, -1, false);
   GPU_offscreen_unbind(offscreen, false);
   GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
   GPU_offscreen_free(offscreen);
@@ -1519,7 +1587,7 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
 
   float rect_pixel[4];
   GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
+  wm_draw_window_onscreen(C, win, -1, false);
   GPU_offscreen_unbind(offscreen, false);
   GPU_offscreen_read_color_region(offscreen, GPU_DATA_FLOAT, pos[0], pos[1], 1, 1, rect_pixel);
   GPU_offscreen_free(offscreen);
@@ -1527,9 +1595,24 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
   return true;
 }
 
+/**
+ * Return true when the front-buffer can be read reliably.
+ */
+static bool wm_window_pixels_read_use_frontbuffer()
+{
+  if ((WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) == 0) {
+    return false;
+  }
+  /* Not part of #WM_capabilities_flag as it depends on the GPU driver, not GHOST. */
+  if (GPU_frontbuffer_read_workaround()) {
+    return false;
+  }
+  return true;
+}
+
 uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
 {
-  if (WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) {
+  if (wm_window_pixels_read_use_frontbuffer()) {
     return WM_window_pixels_read_from_frontbuffer(CTX_wm_manager(C), win, r_size);
   }
   return WM_window_pixels_read_from_offscreen(C, win, r_size);
@@ -1537,7 +1620,7 @@ uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
 
 bool WM_window_pixels_read_sample(bContext *C, wmWindow *win, const int pos[2], float r_col[3])
 {
-  if (WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) {
+  if (wm_window_pixels_read_use_frontbuffer()) {
     WM_window_pixels_read_sample_from_frontbuffer(CTX_wm_manager(C), win, pos, r_col);
     return true;
   }

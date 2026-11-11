@@ -171,8 +171,8 @@ static int replace_if_different(const char *tmpfile, const char *dep_files[])
 
   char orgfile[4096];
 
-  STRNCPY(orgfile, tmpfile);
-  orgfile[strlen(orgfile) - strlen(TMP_EXT)] = '\0'; /* Strip `.tmp`. */
+  const size_t orgfile_len = STRNCPY_RLEN(orgfile, tmpfile);
+  orgfile[orgfile_len - strlen(TMP_EXT)] = '\0'; /* Strip `.tmp`. */
 
   fp_org = fopen(orgfile, "rb");
 
@@ -350,20 +350,24 @@ static void rna_print_id_get(FILE *f, PropertyDefRNA * /*dp*/)
   fprintf(f, "    ID *id = ptr->owner_id;\n");
 }
 
-static void rna_construct_function_name(
-    char *buffer, int size, const char *structname, const char *propname, const char *type)
+static void rna_construct_function_name(MutableCStr buffer,
+                                        const char *structname,
+                                        const char *propname,
+                                        const char *type)
 {
-  BLI_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
+  SNPRINTF(buffer, "%s_%s_%s", structname, propname, type);
 }
 
-static void rna_construct_wrapper_function_name(
-    char *buffer, int size, const char *structname, const char *propname, const char *type)
+static void rna_construct_wrapper_function_name(MutableCStr buffer,
+                                                const char *structname,
+                                                const char *propname,
+                                                const char *type)
 {
   if (type == nullptr || type[0] == '\0') {
-    BLI_snprintf(buffer, size, "%s_%s", structname, propname);
+    SNPRINTF(buffer, "%s_%s", structname, propname);
   }
   else {
-    BLI_snprintf(buffer, size, "%s_%s_%s", structname, propname, type);
+    SNPRINTF(buffer, "%s_%s_%s", structname, propname, type);
   }
 }
 
@@ -389,7 +393,7 @@ static char *rna_alloc_function_name(const char *structname,
                                      const char *type)
 {
   char buffer[2048];
-  rna_construct_function_name(buffer, sizeof(buffer), structname, propname, type);
+  rna_construct_function_name(buffer, structname, propname, type);
   return static_cast<char *>(rna_alloc_from_buffer(buffer, strlen(buffer) + 1));
 }
 
@@ -397,9 +401,7 @@ static StructRNA *rna_find_struct(const char *identifier)
 {
   StructDefRNA *ds;
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (ds->srna->identifier == identifier) {
       return ds->srna;
     }
@@ -412,9 +414,7 @@ static const char *rna_find_type(const StringRef type)
 {
   StructDefRNA *ds;
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (ds->dnaname == type) {
       return ds->srna->identifier.c_str();
     }
@@ -427,9 +427,7 @@ static const char *rna_find_dna_type(const char *type)
 {
   StructDefRNA *ds;
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (ds->srna->identifier == type) {
       return ds->dnaname.c_str();
     }
@@ -1200,7 +1198,7 @@ static char *rna_def_property_set_func(
         if (type && (type->flag & STRUCT_ID)) {
           /* Check if pointers between datablocks are allowed. */
           fprintf(f,
-                  "    if (value.data && ptr->owner_id && value.owner_id && "
+                  "    if (value && ptr->has_owner_id() && value.has_owner_id() && "
                   "!BKE_id_can_use_id(*ptr->owner_id, *value.owner_id)) {\n");
           fprintf(f, "      return;\n");
           fprintf(f, "    }\n");
@@ -1211,13 +1209,13 @@ static char *rna_def_property_set_func(
           fprintf(f, "\n    if (data->%s) {\n", dp->dnaname.c_str());
           fprintf(f, "        id_us_min((ID *)data->%s);\n", dp->dnaname.c_str());
           fprintf(f, "    }\n");
-          fprintf(f, "    if (value.data) {\n");
+          fprintf(f, "    if (value) {\n");
           fprintf(f, "        id_us_plus((ID *)value.data);\n");
           fprintf(f, "    }\n");
         }
         else if (type && (type->flag & STRUCT_ID)) {
           /* Still mark linked data as used if not reference counting. */
-          fprintf(f, "    if (value.data) {\n");
+          fprintf(f, "    if (value) {\n");
           fprintf(f, "        id_lib_extern((ID *)value.data);\n");
           fprintf(f, "    }\n");
         }
@@ -1813,7 +1811,7 @@ static char *rna_def_property_lookup_string_func(FILE *f,
           rna_safe_id(prop->identifier));
 
   fprintf(f, "    while (iter.valid) {\n");
-  fprintf(f, "        if (iter.ptr.data) {\n");
+  fprintf(f, "        if (iter.ptr) {\n");
   fprintf(f,
           "            int namelen = %s_%s_length(&iter.ptr);\n",
           item_name_base->identifier.c_str(),
@@ -2278,11 +2276,8 @@ static void rna_def_property_wrapper_funcs(FILE *f, StructDefRNA *dsrna, Propert
 {
   if (dp->prop->getlength) {
     char funcname[2048];
-    rna_construct_wrapper_function_name(funcname,
-                                        sizeof(funcname),
-                                        dsrna->srna->identifier.c_str(),
-                                        dp->prop->identifier.c_str(),
-                                        "get_length");
+    rna_construct_wrapper_function_name(
+        funcname, dsrna->srna->identifier.c_str(), dp->prop->identifier.c_str(), "get_length");
     fprintf(f, "int %s(PointerRNA *ptr, int *arraylen)\n", funcname);
     fprintf(f, "{\n");
     fprintf(f, "\treturn %s(ptr, arraylen);\n", rna_function_string(dp->prop->getlength));
@@ -2304,7 +2299,7 @@ static void rna_def_function_wrapper_funcs(FILE *f, StructDefRNA *dsrna, Functio
   }
 
   rna_construct_wrapper_function_name(
-      funcname, sizeof(funcname), srna->identifier.c_str(), func->identifier.c_str(), "func");
+      funcname, srna->identifier.c_str(), func->identifier.c_str(), "func");
 
   rna_generate_static_parameter_prototypes(f, srna, dfunc, funcname, 0);
 
@@ -2342,7 +2337,7 @@ static void rna_def_function_wrapper_funcs(FILE *f, StructDefRNA *dsrna, Functio
     WRITE_PARAM("reports");
   }
 
-  dparm = static_cast<PropertyDefRNA *>(dfunc->cont.properties.first);
+  dparm = dfunc->cont.properties.first();
   for (; dparm; dparm = dparm->next) {
     if (dparm->prop == func->c_ret) {
       continue;
@@ -2370,7 +2365,7 @@ static void rna_def_function_funcs(FILE *f, StructDefRNA *dsrna, FunctionDefRNA 
   PropertyType type;
   const char *funcname, *valstr;
   const char *ptrstr;
-  const bool has_data = (dfunc->cont.properties.first != nullptr);
+  const bool has_data = (dfunc->cont.properties.first() != nullptr);
   int flag, flag_parameter, pout, cptr, first;
 
   srna = dsrna->srna;
@@ -2413,7 +2408,7 @@ static void rna_def_function_funcs(FILE *f, StructDefRNA *dsrna, FunctionDefRNA 
     fprintf(f, "\tStructRNA *_type;\n");
   }
 
-  dparm = static_cast<PropertyDefRNA *>(dfunc->cont.properties.first);
+  dparm = dfunc->cont.properties.first();
   for (; dparm; dparm = dparm->next) {
     type = dparm->prop->type;
     flag = dparm->prop->flag;
@@ -2500,7 +2495,7 @@ static void rna_def_function_funcs(FILE *f, StructDefRNA *dsrna, FunctionDefRNA 
     fprintf(f, "\t_data = (char *)_parms->data;\n");
   }
 
-  dparm = static_cast<PropertyDefRNA *>(dfunc->cont.properties.first);
+  dparm = dfunc->cont.properties.first();
   for (; dparm; dparm = dparm->next) {
     type = dparm->prop->type;
     flag = dparm->prop->flag;
@@ -2625,7 +2620,7 @@ static void rna_def_function_funcs(FILE *f, StructDefRNA *dsrna, FunctionDefRNA 
       fprintf(f, "reports");
     }
 
-    dparm = static_cast<PropertyDefRNA *>(dfunc->cont.properties.first);
+    dparm = dfunc->cont.properties.first();
     for (; dparm; dparm = dparm->next) {
       if (dparm->prop == func->c_ret) {
         continue;
@@ -2713,9 +2708,7 @@ static void rna_auto_types()
 {
   StructDefRNA *ds;
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     /* DNA name for Screen is patched in 2.5, we do the reverse here. */
     if (!ds->dnaname.is_empty()) {
       if (ds->dnaname == "Screen") {
@@ -3015,7 +3008,7 @@ static void rna_generate_internal_property_prototypes(BlenderRNA * /*brna*/,
     base = base->base;
   }
 
-  if (srna->cont.properties.first) {
+  if (srna->cont.properties.first()) {
     fprintf(f, "\n");
   }
 
@@ -3041,7 +3034,7 @@ static void rna_generate_parameter_prototypes(BlenderRNA * /*brna*/,
             parm.identifier.c_str());
   }
 
-  if (func->cont.properties.first) {
+  if (func->cont.properties.first()) {
     fprintf(f, "\n");
   }
 }
@@ -3939,7 +3932,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
           "\tStructRNA *srna = RNA_%s;\n",
           srna->identifier.c_str());
 
-  prop = static_cast<PropertyRNA *>(srna->cont.properties.first);
+  prop = srna->cont.properties.first();
   if (prop) {
     fprintf(f,
             "\tsrna->cont.properties = {&rna_%s_%s, ",
@@ -3950,7 +3943,7 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
     fprintf(f, "\tsrna->cont.properties = {nullptr, ");
   }
 
-  prop = static_cast<PropertyRNA *>(srna->cont.properties.last);
+  prop = srna->cont.properties.last_as<PropertyRNA>();
   if (prop) {
     fprintf(f, "&rna_%s_%s};\n", srna->identifier.c_str(), prop->identifier.c_str());
   }
@@ -4047,10 +4040,10 @@ static void rna_generate_struct_register_func(BlenderRNA * /*brna*/, StructRNA *
               "\t\tfunc->cont.properties = {&rna_%s_%s_%s, &rna_%s_%s_%s};\n",
               srna->identifier.c_str(),
               func->identifier.c_str(),
-              static_cast<PropertyRNA *>(func->cont.properties.first)->identifier.c_str(),
+              func->cont.properties.first()->identifier.c_str(),
               srna->identifier.c_str(),
               func->identifier.c_str(),
-              static_cast<PropertyRNA *>(func->cont.properties.last)->identifier.c_str());
+              func->cont.properties.last_as<PropertyRNA>()->identifier.c_str());
     }
     fprintf(f, "\t\tfunc->identifier = ");
     rna_print_c_string(f, func->identifier.c_str());
@@ -4091,9 +4084,15 @@ struct RNAProcessItem {
 };
 
 static RNAProcessItem PROCESS_ITEMS[] = {
+    /* This starting block of files define parent types that is used in other RNA files.
+     * Because of this, these can't be put in alphabetical order in the main list below
+     * because the parent types need to be defined before they are used.
+     */
     {"rna_rna.cc", nullptr, RNA_def_rna},
     {"rna_ID.cc", nullptr, RNA_def_ID},
     {"rna_texture.cc", "rna_texture_api.cc", RNA_def_texture},
+    {"rna_userdef.cc", nullptr, RNA_def_userdef},
+
     {"rna_action.cc", "rna_action_api.cc", RNA_def_action},
     {"rna_animation.cc", "rna_animation_api.cc", RNA_def_animation},
     {"rna_animviz.cc", nullptr, RNA_def_animviz},
@@ -4132,6 +4131,11 @@ static RNAProcessItem PROCESS_ITEMS[] = {
     {"rna_shader_fx.cc", nullptr, RNA_def_shader_fx},
     {"rna_nla.cc", nullptr, RNA_def_nla},
     {"rna_nodetree.cc", nullptr, RNA_def_nodetree},
+    {"rna_nodes_compositor.cc", nullptr, RNA_def_nodes_compositor},
+    {"rna_nodes_function.cc", nullptr, RNA_def_nodes_function},
+    {"rna_nodes_geometry.cc", nullptr, RNA_def_nodes_geometry},
+    {"rna_nodes_shader.cc", nullptr, RNA_def_nodes_shader},
+    {"rna_nodes_texture.cc", nullptr, RNA_def_nodes_texture},
     {"rna_node_socket.cc", nullptr, RNA_def_node_socket_subtypes},
     {"rna_node_tree_interface.cc", nullptr, RNA_def_node_tree_interface},
     {"rna_object.cc", "rna_object_api.cc", RNA_def_object},
@@ -4160,7 +4164,6 @@ static RNAProcessItem PROCESS_ITEMS[] = {
 #ifdef WITH_USD
     {"rna_usd.cc", nullptr, RNA_def_usd},
 #endif
-    {"rna_userdef.cc", nullptr, RNA_def_userdef},
     {"rna_vfont.cc", "rna_vfont_api.cc", RNA_def_vfont},
     {"rna_volume.cc", nullptr, RNA_def_volume},
     {"rna_wm.cc", "rna_wm_api.cc", RNA_def_wm},
@@ -4243,18 +4246,14 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
   fprintf(f, "/* Auto-generated Functions. */\n\n");
   fprintf(f, "namespace blender {\n\n");
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (!filename || ds->filename == filename) {
       rna_generate_internal_property_prototypes(brna, ds->srna, f);
       rna_generate_function_prototypes(brna, ds->srna, f);
     }
   }
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (!filename || ds->filename == filename) {
       for (PropertyDefRNA &dp : ds->cont.properties) {
         rna_def_property_funcs(f, ds->srna, &dp);
@@ -4262,15 +4261,13 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
     }
   }
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (!filename || ds->filename == filename) {
       for (PropertyDefRNA &dp : ds->cont.properties) {
         rna_def_property_wrapper_funcs(f, ds, &dp);
       }
 
-      for (dfunc = static_cast<FunctionDefRNA *>(ds->functions.first); dfunc;
+      for (dfunc = ds->functions.first(); dfunc;
            dfunc = static_cast<FunctionDefRNA *>(dfunc->cont.next))
       {
         rna_def_function_wrapper_funcs(f, ds, dfunc);
@@ -4281,9 +4278,7 @@ static void rna_generate(BlenderRNA *brna, FILE *f, const char *filename, const 
     }
   }
 
-  for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-       ds = static_cast<StructDefRNA *>(ds->cont.next))
-  {
+  for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
     if (!filename || ds->filename == filename) {
       rna_generate_struct_register_func(brna, ds->srna, f);
     }
@@ -4338,9 +4333,7 @@ static int rna_preprocess(const char *outfile, const char *public_header_outfile
         fprintf(stderr, "Error: DefRNA.animate left disabled in %s\n", PROCESS_ITEMS[i].filename);
       }
 
-      for (ds = static_cast<StructDefRNA *>(DefRNA.structs.first); ds;
-           ds = static_cast<StructDefRNA *>(ds->cont.next))
-      {
+      for (ds = DefRNA.structs.first(); ds; ds = static_cast<StructDefRNA *>(ds->cont.next)) {
         if (ds->filename.is_empty()) {
           ds->filename = PROCESS_ITEMS[i].filename;
         }
