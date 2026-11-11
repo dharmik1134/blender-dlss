@@ -41,6 +41,8 @@ __all__ = (
     "pkg_manifest_dict_from_archive_or_error",
     "pkg_manifest_archive_url_abs_from_remote_url",
 
+    "repository_package_id_to_dirpath",
+
     "python_versions_from_wheel_python_tag",
 
     "CommandBatch",
@@ -334,6 +336,7 @@ def repository_iter_package_dirs(
         *,
         error_fn: Callable[[Exception], None],
         ignore_missing: bool = False,
+        directory_name_is_identifier: bool = True,
 ) -> Iterator[os.DirEntry[str]]:
     try:
         dir_entries = os.scandir(directory)
@@ -355,14 +358,93 @@ def repository_iter_package_dirs(
         if dirname.startswith((".", "_")):
             continue
 
-        # Report any paths that cannot be used.
-        if not dirname.isidentifier():
+        # Remote repositories import packages from directories named after their IDs.
+        # Local-only repositories resolve IDs from manifests, so their directory names
+        # do not need to be valid Python identifiers.
+        if directory_name_is_identifier and not dirname.isidentifier():
             error_fn(Exception("\"{:s}\" is not a supported module name, skipping".format(
                 os.path.join(directory, dirname)
             )))
             continue
 
         yield entry
+
+
+def repository_package_id_to_dirpath(
+        directory: str,
+        *,
+        error_fn: Callable[[Exception], None],
+        ignore_missing: bool = False,
+) -> dict[str, str]:
+    """Return a mapping from manifest package IDs to their on-disk directories.
+
+    Local-only repositories allow a package directory name to differ from the
+    ID declared in ``blender_manifest.toml`` (including non-identifier names).
+    Keep callers from reconstructing
+    paths from IDs, and reject duplicate IDs rather than silently choosing one.
+    """
+    pkg_id_to_dirpath = {}
+    pkg_id_duplicates = set()
+
+    for entry in repository_iter_package_dirs(
+            directory,
+            error_fn=error_fn,
+            ignore_missing=ignore_missing,
+            directory_name_is_identifier=False,
+    ):
+        filepath_toml = os.path.join(entry.path, PKG_MANIFEST_FILENAME_TOML)
+        if not os.path.isfile(filepath_toml):
+            continue
+        try:
+            item_local = toml_from_filepath(filepath_toml)
+        except Exception as ex:
+            error_fn(ex)
+            continue
+
+        if item_local is None:
+            continue
+
+        pkg_id = repository_id_with_error_fn(
+            item_local,
+            repo_directory=directory,
+            error_fn=error_fn,
+        )
+        if pkg_id is None:
+            continue
+
+        if (error_str := pkg_manifest_dict_is_valid_or_error(item_local, from_repo=False, strict=False)):
+            error_fn(ValueError("{:s}: {:s}".format(filepath_toml, error_str)))
+            continue
+
+        # IDs are also Python package module names (`bl_ext.<repo>.<id>`).
+        if not pkg_id.isidentifier():
+            error_fn(ValueError("Invalid package ID \"{:s}\" in {:s}".format(pkg_id, filepath_toml)))
+            continue
+
+        if pkg_id in pkg_id_duplicates:
+            error_fn(ValueError(
+                "Duplicate package ID \"{:s}\" in local repository, ignoring \"{:s}\"".format(
+                    pkg_id, entry.path,
+                ),
+            ))
+            continue
+
+        if pkg_id in pkg_id_to_dirpath:
+            error_fn(ValueError(
+                "Duplicate package ID \"{:s}\" in local repository: "
+                "\"{:s}\" and \"{:s}\"; ignoring both packages".format(
+                    pkg_id,
+                    pkg_id_to_dirpath[pkg_id],
+                    entry.path,
+                ),
+            ))
+            del pkg_id_to_dirpath[pkg_id]
+            pkg_id_duplicates.add(pkg_id)
+            continue
+
+        pkg_id_to_dirpath[pkg_id] = entry.path
+
+    return pkg_id_to_dirpath
 
 
 def license_info_to_text(license_list: Sequence[str]) -> str:
@@ -389,8 +471,16 @@ def license_info_to_text(license_list: Sequence[str]) -> str:
 # Public Stand-Alone Utilities
 #
 
-def pkg_theme_file_list(directory: str, pkg_idname: str) -> tuple[str, list[str]]:
-    theme_dir = os.path.join(directory, pkg_idname)
+def pkg_theme_file_list(
+        directory: str,
+        pkg_idname: str,
+        *,
+        pkg_dirpath: str | None = None,
+) -> tuple[str, list[str]]:
+    # Callers that know the repository type can supply the resolved directory.
+    # Keep the historical ID-named path as the default for remote repositories
+    # and existing callers.
+    theme_dir = pkg_dirpath if pkg_dirpath is not None else os.path.join(directory, pkg_idname)
     theme_files = [
         filename for entry in os.scandir(theme_dir)
         if ((not entry.is_dir()) and
@@ -747,7 +837,15 @@ def json_to_filepath(filepath_json: str, data: Any) -> None:
 
 def pkg_make_obsolete_for_testing(local_dir: str, pkg_id: str) -> None:
     import re
-    filepath = os.path.join(local_dir, pkg_id, PKG_MANIFEST_FILENAME_TOML)
+    pkg_dirpath_by_id = repository_package_id_to_dirpath(
+        local_dir,
+        error_fn=print,
+        ignore_missing=True,
+    )
+    pkg_dirpath = pkg_dirpath_by_id.get(pkg_id)
+    if pkg_dirpath is None:
+        raise ValueError("Package ID is missing or ambiguous: {!r}".format(pkg_id))
+    filepath = os.path.join(pkg_dirpath, PKG_MANIFEST_FILENAME_TOML)
     # Weak! use basic matching to replace the version, not nice but OK as a debugging option.
     with open(filepath, "r", encoding="utf-8") as fh:
         data = fh.read()
@@ -1874,6 +1972,7 @@ class _RepoDataSource_TOML_FILES(_RepoDataSource_ABC):
         )
 
         pkg_manifest_map: dict[str, PkgManifest_Normalized] = {}
+        pkg_id_duplicates = set()
         for dirname in mtime_for_each_package.keys():
             filepath_toml = os.path.join(self._directory, dirname, PKG_MANIFEST_FILENAME_TOML)
             try:
@@ -1896,6 +1995,24 @@ class _RepoDataSource_TOML_FILES(_RepoDataSource_ABC):
             # Apply generated variables before filtering.
             pkg_manifest_dict_apply_build_generated_table(item_local)
 
+            if pkg_idname in pkg_id_duplicates:
+                error_fn(ValueError(
+                    "Duplicate package ID \"{:s}\" in local repository; ignoring \"{:s}\"".format(
+                        pkg_idname, dirname,
+                    ),
+                ))
+                continue
+
+            if pkg_idname in pkg_manifest_map:
+                error_fn(ValueError(
+                    "Duplicate package ID \"{:s}\" in local repository; ignoring both packages".format(
+                        pkg_idname,
+                    ),
+                ))
+                del pkg_manifest_map[pkg_idname]
+                pkg_id_duplicates.add(pkg_idname)
+                continue
+
             if repository_filter_skip(item_local, self._filter_params, error_fn):
                 continue
 
@@ -1908,7 +2025,7 @@ class _RepoDataSource_TOML_FILES(_RepoDataSource_ABC):
             )) is None:
                 continue
 
-            pkg_manifest_map[dirname] = value
+            pkg_manifest_map[pkg_idname] = value
 
         # Begin: transform to list with ID's in item.
         # TODO: this transform can probably be removed and the internal format can change
@@ -1936,7 +2053,11 @@ class _RepoDataSource_TOML_FILES(_RepoDataSource_ABC):
 
         mtime_for_each_package: dict[str, int] = {}
 
-        for entry in repository_iter_package_dirs(directory, error_fn=error_fn):
+        for entry in repository_iter_package_dirs(
+                directory,
+                error_fn=error_fn,
+                directory_name_is_identifier=False,
+        ):
             dirname = entry.name
             filepath_toml = os.path.join(directory, dirname, PKG_MANIFEST_FILENAME_TOML)
             mtime_for_each_package[dirname] = file_mtime_or_none_with_error_fn(filepath_toml, error_fn=error_fn) or 0
@@ -1961,7 +2082,11 @@ class _RepoDataSource_TOML_FILES(_RepoDataSource_ABC):
         assert os.path.isdir(directory)
 
         package_count = 0
-        for entry in repository_iter_package_dirs(directory, error_fn=error_fn):
+        for entry in repository_iter_package_dirs(
+                directory,
+                error_fn=error_fn,
+                directory_name_is_identifier=False,
+        ):
             dirname = entry.name
             mtime_ref = mtime_for_each_package.get(dirname)
             if mtime_ref is None:
@@ -1994,6 +2119,7 @@ class _RepoCacheEntry:
         "remote_url",
 
         "_pkg_manifest_local",
+        "_pkg_dirpath_by_id",
         "_pkg_manifest_remote",
         "_pkg_manifest_remote_data_source",
         "_pkg_manifest_remote_warning_shown",
@@ -2012,6 +2138,7 @@ class _RepoCacheEntry:
         # Manifest data per package loaded from the packages local JSON.
         # TODO(@ideasman42): use `_RepoDataSource_ABC` for `pkg_manifest_local`.
         self._pkg_manifest_local: dict[str, PkgManifest_Normalized] | None = None
+        self._pkg_dirpath_by_id: dict[str, str] | None = None
         self._pkg_manifest_remote: dict[str, PkgManifest_Normalized] | None = None
         self._pkg_manifest_remote_data_source: _RepoDataSource_ABC = (
             _RepoDataSource_JSON(directory, filter_params) if remote_url else
@@ -2078,16 +2205,21 @@ class _RepoCacheEntry:
             error_fn: Callable[[Exception], None],
             ignore_missing: bool = False,
     ) -> dict[str, PkgManifest_Normalized] | None:
-        # Important for local-only repositories (where the directory name defines the ID).
+        # Remote repositories retain the invariant that the directory name
+        # matches the manifest ID. Local-only repositories use the manifest ID
+        # as identity and keep the directory path separately.
         has_remote = self.remote_url != ""
 
         if self._pkg_manifest_local is None:
             pkg_manifest_local = {}
+            pkg_dirpath_by_id = {}
+            pkg_id_duplicates = set()
 
             for entry in repository_iter_package_dirs(
                     self.directory,
                     ignore_missing=ignore_missing,
                     error_fn=error_fn,
+                    directory_name_is_identifier=has_remote,
             ):
                 dirname = entry.name
                 filepath_toml = os.path.join(self.directory, dirname, PKG_MANIFEST_FILENAME_TOML)
@@ -2114,12 +2246,31 @@ class _RepoCacheEntry:
                             "Skipping package with inconsistent name: directory \"{:s}\" doesn't match manifest id \"{:s}\"".format(
                                 dirname, pkg_idname, ))
                         continue
-                else:
-                    pkg_idname = dirname
-
                 # Validate so local-only packages with invalid manifests aren't used.
                 if (error_str := pkg_manifest_dict_is_valid_or_error(item_local, from_repo=False, strict=False)):
                     error_fn(Exception(error_str))
+                    continue
+
+                if pkg_idname in pkg_id_duplicates:
+                    error_fn(ValueError(
+                        "Duplicate package ID \"{:s}\" in local repository, ignoring \"{:s}\"".format(
+                            pkg_idname, entry.path,
+                        ),
+                    ))
+                    continue
+
+                if pkg_idname in pkg_dirpath_by_id:
+                    error_fn(ValueError(
+                        "Duplicate package ID \"{:s}\" in local repository: "
+                        "\"{:s}\" and \"{:s}\"; ignoring both packages".format(
+                            pkg_idname,
+                            pkg_dirpath_by_id[pkg_idname],
+                            entry.path,
+                        ),
+                    ))
+                    del pkg_dirpath_by_id[pkg_idname]
+                    del pkg_manifest_local[pkg_idname]
+                    pkg_id_duplicates.add(pkg_idname)
                     continue
 
                 if (value := PkgManifest_Normalized.from_dict_with_error_fn(
@@ -2130,9 +2281,26 @@ class _RepoCacheEntry:
                         error_fn=error_fn,
                 )) is not None:
                     pkg_manifest_local[pkg_idname] = value
+                    pkg_dirpath_by_id[pkg_idname] = entry.path
                 del value
             self._pkg_manifest_local = pkg_manifest_local
+            self._pkg_dirpath_by_id = pkg_dirpath_by_id
         return self._pkg_manifest_local
+
+    def pkg_dirpath_from_id_ensure(
+            self,
+            pkg_id: str,
+            *,
+            error_fn: Callable[[Exception], None],
+            ignore_missing: bool = False,
+    ) -> str | None:
+        """Return the installed package directory for an ID in this repository."""
+        self.pkg_manifest_from_local_ensure(
+            error_fn=error_fn,
+            ignore_missing=ignore_missing,
+        )
+        assert self._pkg_dirpath_by_id is not None
+        return self._pkg_dirpath_by_id.get(pkg_id)
 
     def pkg_manifest_from_remote_ensure(
             self,
@@ -2149,6 +2317,7 @@ class _RepoCacheEntry:
 
     def force_local_refresh(self) -> None:
         self._pkg_manifest_local = None
+        self._pkg_dirpath_by_id = None
 
     def assetlib_auth_method(
             self,
@@ -2245,6 +2414,42 @@ class RepoCacheStore:
                     ignore_missing=ignore_missing,
                     error_fn=error_fn,
                 )
+        raise ValueError("Directory {:s} not a known repo".format(directory))
+
+    def pkg_dirpath_from_id_ensure(
+            self,
+            directory: str,
+            pkg_id: str,
+            *,
+            error_fn: Callable[[Exception], None],
+            ignore_missing: bool = False,
+    ) -> str | None:
+        """Resolve a package ID to its installed directory in a known repository."""
+        for repo_entry in self._repos:
+            if directory == repo_entry.directory:
+                return repo_entry.pkg_dirpath_from_id_ensure(
+                    pkg_id,
+                    error_fn=error_fn,
+                    ignore_missing=ignore_missing,
+                )
+        raise ValueError("Directory {:s} not a known repo".format(directory))
+
+    def pkg_dirpath_map_from_id_ensure(
+            self,
+            directory: str,
+            *,
+            error_fn: Callable[[Exception], None],
+            ignore_missing: bool = False,
+    ) -> dict[str, str]:
+        """Return cached package ID -> directory mappings for a known repository."""
+        for repo_entry in self._repos:
+            if directory == repo_entry.directory:
+                repo_entry.pkg_manifest_from_local_ensure(
+                    error_fn=error_fn,
+                    ignore_missing=ignore_missing,
+                )
+                assert repo_entry._pkg_dirpath_by_id is not None
+                return dict(repo_entry._pkg_dirpath_by_id)
         raise ValueError("Directory {:s} not a known repo".format(directory))
 
     def pkg_manifest_from_remote_ensure(
