@@ -1631,6 +1631,12 @@ int pyrna_pydict_to_props(PointerRNA *ptr,
     if (STREQ(arg_name, "rna_type")) {
       continue;
     }
+    /* TODO: Comment on why shadowed properties are skipped. */
+    if (const PropertyRNA *found_prop = RNA_struct_find_property(ptr, arg_name)) {
+      if (found_prop != prop) {
+        continue;
+      }
+    }
 
     if (kw == nullptr) {
       PyErr_Format(

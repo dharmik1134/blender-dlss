@@ -7238,6 +7238,12 @@ std::string RNA_pointer_as_string_id(bContext *C, PointerRNA *ptr)
     if (STREQ(propname, "rna_type")) {
       continue;
     }
+    /* TODO: Comment on why shadowed properties are skipped. */
+    if (const PropertyRNA *found_prop = RNA_struct_find_property(ptr, propname)) {
+      if (found_prop != prop) {
+        continue;
+      }
+    }
 
     if (first_time == 0) {
       ss << ", ";
