@@ -685,6 +685,15 @@ BLI_INLINE_METHOD bool Result::is_interpolated(const ResultType type)
   return type <= ResultType::Color || type == ResultType::Quaternion;
 }
 
+template<typename T> BLI_INLINE T cast_to(const float4 &v)
+{
+  return T(v);
+}
+template<> float cast_to<float>(const float4 &v)
+{
+  return v.x;
+}
+
 template<typename T> BLI_INLINE_METHOD constexpr bool Result::is_interpolated()
 {
   return is_same_any_v<T, float, float2, float3, float4, Color, math::Quaternion>;
@@ -733,15 +742,11 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
         break;
       case Interpolation::Bilinear:
         if (jacobian.has_value()) { /* Box filter */
-          math::interpolate_box_wrapmode_fl(buffer,
-                                            output,
-                                            size.x,
-                                            size.y,
-                                            sizeof(T) / sizeof(float),
-                                            texel_coordinates - 0.5f,
-                                            math::fast_hypot(jacobian.value()) * float2(size),
-                                            wrap_mode_x,
-                                            wrap_mode_y);
+          return cast_to<T>(sample_rect<math::Sampler::Box>(
+              math::Sampler2D{
+                  buffer, size.x, size.y, sizeof(T) / sizeof(float), wrap_mode_x, wrap_mode_y},
+              texel_coordinates - 0.5f,
+              math::fast_hypot(jacobian.value()) * float2(size)));
         }
         else {
           math::interpolate_bilinear_wrapmode_fl(buffer,
@@ -757,16 +762,11 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
         break;
       case Interpolation::Bicubic:
         if (jacobian.has_value()) {
-          math::interpolate_cubic_bspline_wrapmode_fl(buffer,
-                                                      output,
-                                                      size.x,
-                                                      size.y,
-                                                      sizeof(T) / sizeof(float),
-                                                      texel_coordinates - 0.5f,
-                                                      math::fast_hypot(jacobian.value()) *
-                                                          float2(size),
-                                                      wrap_mode_x,
-                                                      wrap_mode_y);
+          return cast_to<T>(sample_rect<math::Sampler::Bspline>(
+              math::Sampler2D{
+                  buffer, size.x, size.y, sizeof(T) / sizeof(float), wrap_mode_x, wrap_mode_y},
+              texel_coordinates - 0.5f,
+              math::fast_hypot(jacobian.value()) * float2(size)));
         }
         else {
           math::interpolate_cubic_bspline_wrapmode_fl(buffer,

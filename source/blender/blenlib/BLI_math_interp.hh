@@ -522,38 +522,6 @@ struct Sampler2D {
 template<enum Sampler sampler>
 extern float4 sample_rect(const Sampler2D &, const float2 &uv, const float2 &wh);
 
-#ifndef MATH_INTERP_CC
-BLI_INLINE void interpolate_box_wrapmode_fl(const float *buffer,
-                                            float *output,
-                                            int width,
-                                            int height,
-                                            int components,
-                                            const float2 &uv,
-                                            const float2 &wh,
-                                            InterpWrapMode wrap_u,
-                                            InterpWrapMode wrap_v)
-{
-  const float4 v = sample_rect<Sampler::Box>(
-      Sampler2D{buffer, width, height, components, wrap_u, wrap_v}, uv, wh);
-  memcpy(output, &v, components * sizeof(float));
-}
-
-BLI_INLINE void interpolate_cubic_bspline_wrapmode_fl(const float *buffer,
-                                                      float *output,
-                                                      int width,
-                                                      int height,
-                                                      int components,
-                                                      const float2 &uv,
-                                                      const float2 &wh,
-                                                      InterpWrapMode wrap_u,
-                                                      InterpWrapMode wrap_v)
-{
-  const float4 v = sample_rect<Sampler::Bspline>(
-      Sampler2D{buffer, width, height, components, wrap_u, wrap_v}, uv, wh);
-  memcpy(output, &v, components * sizeof(float));
-}
-#endif
-
 }  // namespace math
 
 /* -------------------------------------------------------------------- */
