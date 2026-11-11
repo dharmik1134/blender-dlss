@@ -1481,7 +1481,8 @@ struct OutlinerHideEditData {
   ViewLayer *view_layer;
   SpaceOutliner *space_outliner;
   Set<LayerCollection *> collections_to_edit;
-  Set<Base *> bases_to_edit;
+  Set<Base *> bases_selected;
+  Set<Base *> bases_unselected;
   bool hide_unselected;
 };
 
@@ -1514,11 +1515,18 @@ static TreeTraversalAction outliner_hide_collect_data_to_edit(TreeElement *te, v
     }
   }
   else if ((tselem->type == TSE_SOME_ID) && (te->idcode == ID_OB)) {
-    if (data->hide_unselected != bool(tselem->flag & TSE_SELECTED)) {
-      Object *ob = id_cast<Object *>(tselem->id);
-      BKE_view_layer_synced_ensure(*data->bmain, data->scene, data->view_layer);
-      Base *base = BKE_view_layer_base_find(data->view_layer, ob);
-      data->bases_to_edit.add(base);
+    Object *ob = id_cast<Object *>(tselem->id);
+    BKE_view_layer_synced_ensure(*data->bmain, data->scene, data->view_layer);
+    Base *base = BKE_view_layer_base_find(data->view_layer, ob);
+    if (base == nullptr) {
+      return TRAVERSE_CONTINUE;
+    }
+
+    if (tselem->flag & TSE_SELECTED) {
+      data->bases_selected.add(base);
+    }
+    else {
+      data->bases_unselected.add(base);
     }
   }
 
@@ -1549,8 +1557,17 @@ static wmOperatorStatus outliner_hide_exec(bContext *C, wmOperator *op)
     BKE_layer_collection_set_visible(*bmain, scene, view_layer, layer_collection, false, false);
   }
 
-  for (Base *base : data.bases_to_edit) {
-    base->flag |= BASE_HIDDEN;
+  if (data.hide_unselected) {
+    for (Base *base : data.bases_unselected) {
+      if (!data.bases_selected.contains(base)) {
+        base->flag |= BASE_HIDDEN;
+      }
+    }
+  }
+  else {
+    for (Base *base : data.bases_selected) {
+      base->flag |= BASE_HIDDEN;
+    }
   }
 
   BKE_view_layer_need_resync_tag(view_layer);
