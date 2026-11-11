@@ -76,7 +76,7 @@ static void brush_init_data(ID *id)
   brush->curve_hardness = BKE_paint_default_curve();
   brush->curve_auto_smooth = BKE_paint_default_curve_inverted();
   brush->curve_spacing = BKE_paint_default_curve();
-  brush->curve_offset = BKE_paint_default_curve();
+  brush->curve_plane_offset = BKE_paint_default_curve();
   brush->curve_area_radius = BKE_paint_default_curve();
   brush->curve_flow = BKE_paint_default_curve();
   brush->curve_wet_mix = BKE_paint_default_curve();
@@ -113,7 +113,7 @@ static void brush_copy_data(Main * /*bmain*/,
   brush_dst->curve_hardness = BKE_curvemapping_copy(brush_src->curve_hardness);
   brush_dst->curve_auto_smooth = BKE_curvemapping_copy(brush_src->curve_auto_smooth);
   brush_dst->curve_spacing = BKE_curvemapping_copy(brush_src->curve_spacing);
-  brush_dst->curve_offset = BKE_curvemapping_copy(brush_src->curve_offset);
+  brush_dst->curve_plane_offset = BKE_curvemapping_copy(brush_src->curve_plane_offset);
   brush_dst->curve_area_radius = BKE_curvemapping_copy(brush_src->curve_area_radius);
   brush_dst->curve_flow = BKE_curvemapping_copy(brush_src->curve_flow);
   brush_dst->curve_wet_mix = BKE_curvemapping_copy(brush_src->curve_wet_mix);
@@ -179,7 +179,7 @@ static void brush_free_data(ID *id)
   BKE_curvemapping_free(brush->curve_hardness);
   BKE_curvemapping_free(brush->curve_auto_smooth);
   BKE_curvemapping_free(brush->curve_spacing);
-  BKE_curvemapping_free(brush->curve_offset);
+  BKE_curvemapping_free(brush->curve_plane_offset);
   BKE_curvemapping_free(brush->curve_area_radius);
   BKE_curvemapping_free(brush->curve_flow);
   BKE_curvemapping_free(brush->curve_wet_mix);
@@ -321,8 +321,8 @@ static void brush_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   if (brush->curve_spacing) {
     BKE_curvemapping_blend_write(writer, brush->curve_spacing);
   }
-  if (brush->curve_offset) {
-    BKE_curvemapping_blend_write(writer, brush->curve_offset);
+  if (brush->curve_plane_offset) {
+    BKE_curvemapping_blend_write(writer, brush->curve_plane_offset);
   }
   if (brush->curve_area_radius) {
     BKE_curvemapping_blend_write(writer, brush->curve_area_radius);
@@ -483,12 +483,12 @@ static void brush_blend_read_data(BlendDataReader *reader, ID *id)
     brush->curve_spacing = BKE_paint_default_curve();
   }
 
-  BLO_read_struct(reader, CurveMapping, &brush->curve_offset);
-  if (brush->curve_offset) {
-    BKE_curvemapping_blend_read(reader, brush->curve_offset);
+  BLO_read_struct(reader, CurveMapping, &brush->curve_plane_offset);
+  if (brush->curve_plane_offset) {
+    BKE_curvemapping_blend_read(reader, brush->curve_plane_offset);
   }
   else {
-    brush->curve_offset = BKE_paint_default_curve();
+    brush->curve_plane_offset = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_area_radius);
@@ -1639,7 +1639,7 @@ void common_pressure_curves_init(Brush &brush)
   BKE_curvemapping_init(brush.curve_auto_smooth);
   BKE_curvemapping_init(brush.curve_distance_falloff);
   BKE_curvemapping_init(brush.curve_spacing);
-  BKE_curvemapping_init(brush.curve_offset);
+  BKE_curvemapping_init(brush.curve_plane_offset);
   BKE_curvemapping_init(brush.curve_area_radius);
   BKE_curvemapping_init(brush.curve_flow);
   BKE_curvemapping_init(brush.curve_wet_mix);

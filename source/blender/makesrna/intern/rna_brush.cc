@@ -3077,8 +3077,8 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
-  prop = RNA_def_property(srna, "curve_offset", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_sdna(prop, nullptr, "curve_offset");
+  prop = RNA_def_property(srna, "curve_plane_offset", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "curve_plane_offset");
   RNA_def_property_struct_type(prop, "CurveMapping");
   RNA_def_property_ui_text(
       prop, "Pressure Plane Offset Mapping", "Curve used to map pressure to plane offset");

@@ -109,8 +109,8 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
     for (Brush &brush : bmain->brushes) {
-      if (brush.curve_offset == nullptr) {
-        brush.curve_offset = BKE_paint_default_curve();
+      if (brush.curve_plane_offset == nullptr) {
+        brush.curve_plane_offset = BKE_paint_default_curve();
       }
       if (brush.curve_area_radius == nullptr) {
         brush.curve_area_radius = BKE_paint_default_curve();

@@ -988,8 +988,8 @@ def brush_settings(layout, context, brush, popover=False):
                     unified_row,
                     brush,
                     pressure_name="use_offset_pressure",
-                    curve_visibility_name="show_offset_curve",
-                    custom_curve_name="curve_offset",
+                    curve_visibility_name="show_plane_offset_curve",
+                    custom_curve_name="curve_plane_offset",
                 )
 
             if sculpt_brush_type != 'PLANE':

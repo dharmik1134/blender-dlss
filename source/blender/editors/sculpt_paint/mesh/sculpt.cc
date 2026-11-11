@@ -2981,7 +2981,7 @@ float brush_plane_offset_get(const Brush &brush, const SculptSession &ss)
 {
   return brush.flag & BRUSH_OFFSET_PRESSURE ?
              brush.plane_offset *
-                 BKE_curvemapping_evaluateF(brush.curve_offset, 0, ss.cache->pressure) :
+                 BKE_curvemapping_evaluateF(brush.curve_plane_offset, 0, ss.cache->pressure) :
              brush.plane_offset;
 }
 

@@ -848,7 +848,7 @@ static void rna_def_paint(BlenderRNA *brna)
   rna_def_paint_curve_visibility_flag(
       srna, "show_spacing_curve", "Show Spacing Curve", PAINT_CURVE_SHOW_SPACING);
   rna_def_paint_curve_visibility_flag(
-      srna, "show_offset_curve", "Show Offset Curve", PAINT_CURVE_SHOW_OFFSET);
+      srna, "show_plane_offset_curve", "Show Plane Offset Curve", PAINT_CURVE_SHOW_PLANE_OFFSET);
   rna_def_paint_curve_visibility_flag(
       srna, "show_area_radius_curve", "Show Area Radius Curve", PAINT_CURVE_SHOW_AREA_RADIUS);
   rna_def_paint_curve_visibility_flag(

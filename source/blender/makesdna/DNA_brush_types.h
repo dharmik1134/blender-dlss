@@ -247,7 +247,7 @@ struct Brush {
   struct CurveMapping *curve_hardness = nullptr;
   struct CurveMapping *curve_auto_smooth = nullptr;
   struct CurveMapping *curve_spacing = nullptr;
-  struct CurveMapping *curve_offset = nullptr;
+  struct CurveMapping *curve_plane_offset = nullptr;
   struct CurveMapping *curve_area_radius = nullptr;
   struct CurveMapping *curve_flow = nullptr;
   struct CurveMapping *curve_wet_mix = nullptr;
