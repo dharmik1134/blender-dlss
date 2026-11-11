@@ -17,6 +17,8 @@ __all__ = (
     "stale_pending_stage_paths",
 )
 
+import os
+
 import bpy as _bpy
 _preferences = _bpy.context.preferences
 
@@ -24,6 +26,118 @@ error_encoding = False
 # (name, file, path)
 error_duplicates = []
 addons_fake_modules = {}
+
+
+def _extension_repo_package_dirpath_map(repo_directory):
+    """Return the package ID -> directory map for a local repository.
+
+    Prefer the repository cache so normal extension imports don't re-read every
+    manifest. A caller can still provide a repository directory that isn't
+    registered in the global cache (for example, during discovery with a
+    temporary preferences object), so fall back to a direct scan in that case.
+    """
+    from bl_pkg import bl_extension_utils, repo_cache_store_ensure
+    try:
+        return repo_cache_store_ensure().pkg_dirpath_map_from_id_ensure(
+            repo_directory,
+            error_fn=print,
+            ignore_missing=True,
+        )
+    except ValueError:
+        # An unknown directory is a cache miss, not an import-system error.
+        # Keep compatibility with callers that enumerate an unregistered path.
+        return bl_extension_utils.repository_package_id_to_dirpath(
+            repo_directory,
+            error_fn=print,
+            ignore_missing=True,
+        )
+
+
+def _extension_package_dirpath(repo_directory, pkg_id):
+    """Resolve an installed extension ID to its directory on disk."""
+    for repo in _preferences.extensions.repos:
+        if repo.directory != repo_directory:
+            continue
+        if repo.use_remote_url:
+            return os.path.join(repo_directory, pkg_id)
+        return _extension_repo_package_dirpath_map(repo_directory).get(pkg_id)
+    return os.path.join(repo_directory, pkg_id)
+
+
+def _module_names_from_path(path, package):
+    """List add-on modules, using manifest IDs for local-only repositories."""
+    if not package:
+        yield from _bpy.path.module_names(path, package=package)
+        return
+
+    repo_module = package.rpartition(".")[2]
+    repo = next(
+        (repo for repo in _preferences.extensions.repos if repo.module == repo_module and repo.enabled),
+        None,
+    )
+    if repo is None or repo.use_remote_url:
+        yield from _bpy.path.module_names(path, package=package)
+        return
+
+    for pkg_id, pkg_dirpath in sorted(_extension_repo_package_dirpath_map(path).items()):
+        mod_path = os.path.join(pkg_dirpath, "__init__.py")
+        if os.path.isfile(mod_path):
+            yield "{:s}.{:s}".format(package, pkg_id), mod_path
+
+
+class _ExtensionRepoModuleFinder:
+    """Import local-only extension packages by manifest ID, not folder name."""
+
+    def find_spec(self, fullname, path=None, target=None):
+        # Keep this guard ahead of imports: this finder is first in sys.meta_path,
+        # and importing importlib.util here can recursively invoke find_spec.
+        parts = fullname.split(".")
+        if len(parts) != 3 or parts[0] != _ext_base_pkg_idname:
+            return None
+
+        import importlib.util
+
+        _base, repo_module, pkg_id = parts
+        repo = next(
+            (repo for repo in _preferences.extensions.repos if repo.module == repo_module and repo.enabled),
+            None,
+        )
+        if repo is None or repo.use_remote_url:
+            return None
+
+        pkg_dirpath = _extension_repo_package_dirpath_map(repo.directory).get(pkg_id)
+        if pkg_dirpath is None:
+            # Do not let the standard repository finder fall back to an
+            # ID-named directory when the local manifest ID is ambiguous or
+            # invalid. Raising stops later finders from loading the wrong copy.
+            raise ModuleNotFoundError(
+                "No unambiguous local extension package named {!r} in repository {!r}".format(
+                    pkg_id, repo.module,
+                ),
+                name=fullname,
+            )
+
+        # Let the standard path finder handle packages whose directory already
+        # matches the manifest ID. Only mismatched local package names need an
+        # explicit spec with the actual package directory as its search path.
+        if os.path.basename(os.path.normpath(pkg_dirpath)) == pkg_id:
+            return None
+
+        init_filepath = os.path.join(pkg_dirpath, "__init__.py")
+        if not os.path.isfile(init_filepath):
+            return None
+
+        return importlib.util.spec_from_file_location(
+            fullname,
+            init_filepath,
+            submodule_search_locations=[pkg_dirpath],
+        )
+
+
+def _extension_repo_module_finder_ensure():
+    import sys
+    if not any(isinstance(finder, _ExtensionRepoModuleFinder) for finder in sys.meta_path):
+        sys.meta_path.insert(0, _ExtensionRepoModuleFinder())
 
 # Global cached extensions, set before loading extensions on startup.
 # `{addon_module_name: "Reason for incompatibility", ...}`
@@ -220,7 +334,7 @@ def modules_refresh(*, module_cache=addons_fake_modules):
     modules_stale = set(module_cache.keys())
 
     for path, pkg_id in _paths_with_extension_repos():
-        for mod_name, mod_path in _bpy.path.module_names(path, package=pkg_id):
+        for mod_name, mod_path in _module_names_from_path(path, pkg_id):
             modules_stale.discard(mod_name)
             mod = module_cache.get(mod_name)
             if mod is not None:
@@ -641,7 +755,7 @@ def reset_all(*, reload_scripts=False):
         if not pkg_id:
             _bpy.utils._sys_path_ensure_append(path)
 
-        for mod_name, _mod_path in _bpy.path.module_names(path, package=pkg_id):
+        for mod_name, _mod_path in _module_names_from_path(path, pkg_id):
             is_enabled, is_loaded = check(mod_name)
 
             # first check if reload is needed before changing state.
@@ -999,7 +1113,10 @@ def _extension_compat_cache_update_needed(
             return True
 
         if repo_directory := repos_module_to_directory_map.get(repo_module, ""):
-            pkg_manifest_filepath = join(repo_directory, pkg_id, _ext_manifest_filename_toml)
+            pkg_dirpath = _extension_package_dirpath(repo_directory, pkg_id)
+            pkg_manifest_filepath = (
+                join(pkg_dirpath, _ext_manifest_filename_toml) if pkg_dirpath is not None else ""
+            )
         else:
             pkg_manifest_filepath = ""
 
@@ -1065,7 +1182,10 @@ def _extension_compat_cache_create(
 
     for repo_module, pkg_id in extensions_enabled:
         if repo_directory := repos_module_to_directory_map.get(repo_module, ""):
-            pkg_manifest_filepath = join(repo_directory, pkg_id, _ext_manifest_filename_toml)
+            pkg_dirpath = _extension_package_dirpath(repo_directory, pkg_id)
+            pkg_manifest_filepath = (
+                join(pkg_dirpath, _ext_manifest_filename_toml) if pkg_dirpath is not None else ""
+            )
         else:
             pkg_manifest_filepath = ""
             if print_debug is not None:
@@ -1839,6 +1959,7 @@ def _initialize_extensions_repos_once():
     from _bpy_internal.extensions.junction_module import JunctionModuleHandle
     module_handle = JunctionModuleHandle(_ext_base_pkg_idname)
     module_handle.register_module()
+    _extension_repo_module_finder_ensure()
     _ext_global.module_handle = module_handle
 
     extensions_directory = _bpy.utils.user_resource('EXTENSIONS')
