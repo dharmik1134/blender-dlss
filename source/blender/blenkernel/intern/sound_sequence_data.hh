@@ -77,6 +77,9 @@ class SequenceData : public aud::ILockable {
   /// The sequenced entries.
   std::list<std::shared_ptr<SequenceEntry>> m_entries;
 
+  /// Removed entries that readers may still play, see releaseRemovedEntries().
+  std::vector<std::shared_ptr<SequenceEntry>> m_removed_entries;
+
   /// The state of the sequence apart from its FPS, replaced as a whole and never modified.
   std::shared_ptr<const SequenceState> m_state;
 
@@ -183,10 +186,19 @@ class SequenceData : public aud::ILockable {
                                      double skip);
 
   /**
-   * Removes an entry from the scene.
+   * Removes an entry from the scene. The sequence keeps the entry until no reader uses it
+   * anymore, see releaseRemovedEntries().
    * \param entry The entry to remove.
    */
   void remove(std::shared_ptr<SequenceEntry> entry);
+
+  /**
+   * Destroys removed entries that nothing else uses anymore. Readers stop using a removed entry
+   * in their next read, but never destroy it, since the sequence still keeps it, so that entries
+   * and their sounds and animated properties aren't destroyed on a mixing thread. Called when
+   * adding and removing entries; call it regularly from a thread that isn't mixing.
+   */
+  void releaseRemovedEntries();
 
   /**
    * Retrieves the animated properties that a reference to the scene reads instead of properties

@@ -4327,9 +4327,15 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
       sound_sequence_update(&nested_scene, [&](bke::SoundSequenceState &state) {
         state.fps = float(nested_scene.frames_per_second());
       });
+      nested_scene.runtime->audio.sound_scene->releaseRemovedEntries();
     }
   });
   sound_update_scene_objects(depsgraph, scene);
+
+  /* Destroy removed entries that readers stopped using here instead of on a mixing thread. */
+  if (scene->runtime->audio.sound_scene) {
+    scene->runtime->audio.sound_scene->releaseRemovedEntries();
+  }
 }
 
 /* Speakers and the listener of the Scene. */

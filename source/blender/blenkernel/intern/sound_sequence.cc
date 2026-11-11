@@ -64,6 +64,11 @@ void Sequence::remove(std::shared_ptr<SequenceEntry> entry)
   m_sequence->remove(entry);
 }
 
+void Sequence::releaseRemovedEntries()
+{
+  m_sequence->releaseRemovedEntries();
+}
+
 AnimateableProperty *Sequence::addReferenceAnimProperty(const std::vector<int> &reference,
                                                         int entry,
                                                         AnimateablePropertyType type,

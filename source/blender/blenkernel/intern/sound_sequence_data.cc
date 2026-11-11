@@ -14,6 +14,7 @@
 #  include "sound_sequence_entry.hh"
 #  include "sound_sequence_reader.hh"
 
+#  include <algorithm>
 #  include <mutex>
 
 namespace blender::bke::sound {
@@ -109,23 +110,56 @@ std::shared_ptr<SequenceEntry> SequenceData::add(std::shared_ptr<aud::ISound> so
                                                  double end,
                                                  double skip)
 {
-  std::lock_guard<std::recursive_mutex> lock(m_mutex);
+  std::shared_ptr<SequenceEntry> entry;
 
-  std::shared_ptr<SequenceEntry> entry = std::shared_ptr<SequenceEntry>(
-      new SequenceEntry(sound, begin, end, skip, m_id++));
+  {
+    std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  m_entries.push_back(entry);
-  m_entry_status++;
+    entry = std::shared_ptr<SequenceEntry>(new SequenceEntry(sound, begin, end, skip, m_id++));
+
+    m_entries.push_back(entry);
+    m_entry_status++;
+  }
+
+  releaseRemovedEntries();
 
   return entry;
 }
 
 void SequenceData::remove(std::shared_ptr<SequenceEntry> entry)
 {
+  {
+    std::lock_guard<std::recursive_mutex> lock(m_mutex);
+
+    auto it = std::find(m_entries.begin(), m_entries.end(), entry);
+
+    if (it != m_entries.end()) {
+      m_removed_entries.push_back(std::move(*it));
+      m_entries.erase(it);
+      m_entry_status++;
+    }
+  }
+
+  releaseRemovedEntries();
+}
+
+void SequenceData::releaseRemovedEntries()
+{
+  // destroyed after unlocking
+  std::vector<std::shared_ptr<SequenceEntry>> released;
+
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  m_entries.remove(entry);
-  m_entry_status++;
+  // Readers only get references to entries that aren't removed, while not holding the lock they
+  // can only drop them. An entry that only the sequence keeps can't be used anymore.
+  for (auto it = m_removed_entries.begin(); it != m_removed_entries.end();) {
+    if (it->use_count() == 1) {
+      released.push_back(std::move(*it));
+      it = m_removed_entries.erase(it);
+    }
+    else
+      it++;
+  }
 }
 
 std::shared_ptr<SequenceData::ReferenceProperties> &SequenceData::ensureReferenceProperties(

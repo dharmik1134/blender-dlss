@@ -107,6 +107,12 @@ class Sequence : public aud::ISound {
   void remove(std::shared_ptr<SequenceEntry> entry);
 
   /**
+   * Destroys removed entries that nothing else uses anymore, see
+   * SequenceData::releaseRemovedEntries().
+   */
+  void releaseRemovedEntries();
+
+  /**
    * Retrieves an animated property that a reference to the scene reads instead of a property of
    * the scene or of one of its entries, and adds it if the reference doesn't have it yet, see
    * SequenceData::getReferenceAnimProperty().
