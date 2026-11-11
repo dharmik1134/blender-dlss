@@ -4837,14 +4837,14 @@ void RNA_property_pointer_set(PointerRNA *ptr,
   }
 
   /* Assigning to an IDProperty. */
-
-  if (idprop && IDP_struct_type_info(idprop->type)) {
-    const IDPropertyStructTypeInfo *info = IDP_struct_type_info(idprop->type);
+  const IDPropertyStructTypeInfo *struct_info = idprop ? IDP_struct_type_info(idprop->type) :
+                                                         nullptr;
+  if (struct_info) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "%s: cannot assign to struct '%s'",
                 __func__,
-                info->rna_identifier.c_str());
+                struct_info->rna_identifier.c_str());
     return;
   }
 
