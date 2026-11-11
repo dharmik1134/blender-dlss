@@ -5,26 +5,19 @@
 """
 This file does not run anything, its methods are accessed for tests by ``run_blender_setup.py``.
 """
-from typing import Any, NamedTuple as _NamedTuple
+import collections
 
 import modules.ui_test_utils as ui
 
 
 COLOR_EPSILON = 1e-6
 
+StrokeStats = collections.namedtuple(
+    "StrokeStats",
+    ("changed", "total", "non_finite", "changed_indices", "bounds_min", "bounds_max"),
+)
 
-class StrokeStats(_NamedTuple):
-    changed: int
-    total: int
-    non_finite: int
-    changed_indices: Any
-    bounds_min: Any
-    bounds_max: Any
-
-
-class Snapshot(_NamedTuple):
-    colors: Any
-    positions: Any
+Snapshot = collections.namedtuple("Snapshot", ("colors", "positions"))
 
 
 def _create_test_plane(e, window):
