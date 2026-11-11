@@ -152,6 +152,29 @@ class IMemStream : public Imf::IStream {
     return false;
   }
 
+#if COMBINED_OPENEXR_VERSION >= 30400
+  /* Stateless reads at explicit offsets let OpenEXR read chunks in parallel. */
+  int64_t size() override
+  {
+    return int64_t(_exrsize);
+  }
+
+  bool isStatelessRead() const override
+  {
+    return true;
+  }
+
+  int64_t read(void *buffer, uint64_t size, uint64_t offset) override
+  {
+    if (offset >= _exrsize || size == 0) {
+      return 0;
+    }
+    const uint64_t length = std::min<uint64_t>(size, _exrsize - offset);
+    memcpy(buffer, _exrbuf + offset, length);
+    return length;
+  }
+#endif
+
   exr_file_offset_t tellg() override
   {
     return _exrpos;
@@ -212,6 +235,31 @@ class IMMapStream : public Imf::IStream {
 
     return _exrpos < _exrsize;
   }
+
+#if COMBINED_OPENEXR_VERSION >= 30400
+  /* Stateless reads at explicit offsets let OpenEXR read chunks in parallel. */
+  int64_t size() override
+  {
+    return int64_t(_exrsize);
+  }
+
+  bool isStatelessRead() const override
+  {
+    return true;
+  }
+
+  int64_t read(void *buffer, uint64_t size, uint64_t offset) override
+  {
+    if (offset >= _exrsize || size == 0) {
+      return 0;
+    }
+    const uint64_t length = std::min<uint64_t>(size, _exrsize - offset);
+    if (!BLI_mmap_read(_mmap_file, buffer, offset, length)) {
+      throw Iex::InputExc("Error reading file.");
+    }
+    return length;
+  }
+#endif
 
   exr_file_offset_t tellg() override
   {
