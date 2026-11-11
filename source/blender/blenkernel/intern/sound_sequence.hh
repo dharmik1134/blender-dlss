@@ -30,6 +30,8 @@ struct SequenceState;
  * This sound represents sequenced entries to play a sound scene.
  */
 class Sequence : public aud::ISound {
+  friend class SequenceData;
+  friend class SequenceHandle;
   friend class SequenceReader;
 
  private:
@@ -79,6 +81,13 @@ class Sequence : public aud::ISound {
    * \param state The new state.
    */
   void setState(std::shared_ptr<const SequenceState> state);
+
+  /**
+   * Publishes the entries and state of the sequence and of the sequences it plays as new
+   * versions, which playback readers read from then on, see SequenceData::publish(). Replaced
+   * versions are destroyed by the calling thread.
+   */
+  void publish();
 
   /**
    * Retrieves one of the animated properties of the sound.
@@ -178,6 +187,16 @@ class Sequence : public aud::ISound {
    */
   std::shared_ptr<aud::IReader> createQualityReader(aud::Specs specs,
                                                     aud::ResampleQuality quality);
+
+  /**
+   * Creates a reader that mixes the published versions of the sequence instead of its current
+   * entries, see publish(). Each read uses the latest version.
+   * \param specs The output specification of the reader.
+   * \param quality The resampling quality.
+   * \return The new reader.
+   */
+  std::shared_ptr<aud::IReader> createPlaybackReader(aud::Specs specs,
+                                                     aud::ResampleQuality quality);
 
   virtual std::shared_ptr<aud::IReader> createReader();
 };

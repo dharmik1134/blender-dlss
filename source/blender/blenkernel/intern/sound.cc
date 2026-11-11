@@ -444,6 +444,7 @@ static Scene *sound_original_scene(const Scene *scene)
 static void sound_reset_scene_audio_animation_no_lock(Scene *scene);
 static void sound_reset_scene_audio_animation(Scene *scene);
 static void sound_update_scene_objects(Depsgraph *depsgraph, Scene *scene);
+static void sound_publish_scene(Scene *scene, bool publish);
 static void sound_discard_scene_audio_animation_cache(Depsgraph *depsgraph, Scene *scene);
 static bool sound_entry_sound_range(const Scene *scene,
                                     const AUD_SequenceEntry &entry,
@@ -2919,6 +2920,8 @@ void BKE_sound_end_scene_audio_recording(Depsgraph *depsgraph)
     }
     nested_audio.recording.reset();
   });
+  /* Readers of the recording applied all changes. */
+  sound_publish_scene(scene_eval, true);
   if (audio.animation_cache_type != bke::AudioAnimationCacheType::Explicit) {
     sound_discard_scene_audio_animation_cache(depsgraph, scene_eval);
   }
@@ -3932,11 +3935,12 @@ static void sound_start_play_scene(Scene *scene)
     audio.playback_handle.reset();
   }
 
-  /* The reader mixes in the specification of the device. */
+  /* The reader mixes in the specification of the device, and mixes the published versions of
+   * the Sequence, see #sound_publish_scene. */
   try {
     audio.playback_handle = g_state.sound_device->play(
-        audio.sound_scene->createQualityReader(g_state.initialized_specs.specs,
-                                               aud::ResampleQuality::FASTEST),
+        audio.sound_scene->createPlaybackReader(g_state.initialized_specs.specs,
+                                                aud::ResampleQuality::FASTEST),
         true);
   }
   catch (aud::Exception &) {
@@ -4327,15 +4331,40 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
       sound_sequence_update(&nested_scene, [&](bke::SoundSequenceState &state) {
         state.fps = float(nested_scene.frames_per_second());
       });
-      nested_scene.runtime->audio.sound_scene->releaseRemovedEntries();
     }
   });
   sound_update_scene_objects(depsgraph, scene);
 
-  /* Destroy removed entries that readers stopped using here instead of on a mixing thread. */
-  if (scene->runtime->audio.sound_scene) {
-    scene->runtime->audio.sound_scene->releaseRemovedEntries();
+  /* While audio of the Scene is recorded, readers of the recording change the Sequences. */
+  sound_publish_scene(scene, !sound_scene_recording(scene));
+}
+
+/**
+ * Publish the state of the Sequences of the Scene and of the Scenes used by its Scene strips that
+ * the last changes left, which playback mixes, see #bke::sound::SequenceData::publish. Call it
+ * from the thread that changes the Sequences, after all changes of an evaluation. Versions of
+ * Scenes used by Scene strips are published with the Scene, so that playback mixes them with the
+ * same evaluation.
+ */
+static void sound_publish_scene(Scene *scene, const bool publish)
+{
+  if (!scene->runtime->audio.sound_scene) {
+    return;
   }
+  if (publish) {
+    /* Replaced versions are destroyed here. */
+    scene->runtime->audio.sound_scene->publish();
+  }
+
+  /* Destroy removed entries that readers and replaced versions stopped using here instead of on a
+   * mixing thread. */
+  Set<const Scene *> visited_scenes = {scene};
+  sound_foreach_nested_scene(scene, visited_scenes, [](Scene &nested_scene) {
+    if (nested_scene.runtime->audio.sound_scene) {
+      nested_scene.runtime->audio.sound_scene->releaseRemovedEntries();
+    }
+  });
+  scene->runtime->audio.sound_scene->releaseRemovedEntries();
 }
 
 /* Speakers and the listener of the Scene. */

@@ -46,6 +46,13 @@ void Sequence::setState(std::shared_ptr<const SequenceState> state)
   m_sequence->setState(std::move(state));
 }
 
+void Sequence::publish()
+{
+  // destroys the replaced versions after the sequences are unlocked
+  TimelinePublication publication;
+  m_sequence->publish(publication);
+}
+
 AnimateableProperty *Sequence::getAnimProperty(AnimateablePropertyType type)
 {
   return m_sequence->getAnimProperty(type);
@@ -112,6 +119,13 @@ std::shared_ptr<aud::IReader> Sequence::createQualityReader(aud::Specs specs,
                                                             aud::ResampleQuality quality)
 {
   return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, specs, quality));
+}
+
+std::shared_ptr<aud::IReader> Sequence::createPlaybackReader(aud::Specs specs,
+                                                             aud::ResampleQuality quality)
+{
+  return std::shared_ptr<aud::IReader>(new SequenceReader(
+      m_sequence, specs, quality, std::vector<int>(), SequenceReader::Source::Published));
 }
 
 std::shared_ptr<aud::IReader> Sequence::createReader()

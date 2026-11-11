@@ -24,8 +24,11 @@ namespace blender::bke::sound {
 SequenceReader::SequenceReader(std::shared_ptr<SequenceData> sequence,
                                aud::Specs specs,
                                aud::ResampleQuality quality,
-                               std::vector<int> reference)
-    : m_position(0),
+                               std::vector<int> reference,
+                               const Source source)
+    : m_source(source),
+      m_parent_version(nullptr),
+      m_position(0),
       m_specs(specs),
       m_device(specs),
       m_sequence(sequence),
@@ -40,6 +43,119 @@ SequenceReader::SequenceReader(std::shared_ptr<SequenceData> sequence,
 }
 
 SequenceReader::~SequenceReader() {}
+
+void SequenceReader::setParentVersion(const TimelineVersion *version)
+{
+  m_parent_version = version;
+}
+
+template<typename Iterator, typename Entry>
+void SequenceReader::updateHandles(Iterator eit,
+                                   const Iterator end,
+                                   const Entry &entry,
+                                   const bool add)
+{
+  // both lists are sorted by entry ID, keep the handles of entries that still exist
+  auto hit = m_handles.begin();
+  int index = 0;
+
+  while (hit != m_handles.end() && eit != end) {
+    const int result = (*hit)->compare(entry(*eit));
+
+    if (result < 0) {
+      // the entry of the handle was removed
+      (*hit)->stop();
+      hit = m_handles.erase(hit);
+    }
+    else if (result == 0) {
+      (*hit)->m_index = index;
+      hit++;
+      eit++;
+      index++;
+    }
+    else if (!add) {
+      eit++;
+      index++;
+    }
+    else {
+      // the entry was added before the handle's entry
+      try {
+        auto handle = m_handles.insert(
+            hit,
+            std::make_shared<SequenceHandle>(
+                entry(*eit), m_device, m_reference, m_reference_properties.get()));
+        (*handle)->m_index = index;
+      }
+      catch (aud::Exception &) {
+      }
+      eit++;
+      index++;
+    }
+  }
+
+  while (hit != m_handles.end()) {
+    (*hit)->stop();
+    hit = m_handles.erase(hit);
+  }
+
+  while (add && eit != end) {
+    try {
+      m_handles.push_back(std::make_shared<SequenceHandle>(
+          entry(*eit), m_device, m_reference, m_reference_properties.get()));
+      m_handles.back()->m_index = index;
+    }
+    catch (aud::Exception &) {
+    }
+    eit++;
+    index++;
+  }
+}
+
+const TimelineVersion *SequenceReader::updateVersion(const bool add)
+{
+  const TimelineVersion *version = nullptr;
+
+  switch (m_source) {
+    case Source::Model:
+      return nullptr;
+    case Source::Published:
+      version = m_sequence->m_published.get();
+      break;
+    case Source::Parent:
+      version = m_parent_version;
+      break;
+  }
+
+  // versions with the same entry status have the same entries, the handles keep their index
+  if (version && version->entry_status != m_entry_status) {
+    updateHandles(
+        version->entries.begin(),
+        version->entries.end(),
+        [](const TimelineEntry &entry) -> const std::shared_ptr<SequenceEntry> & {
+          return entry.entry;
+        },
+        add);
+    // without the added handles, the next update adds them
+    if (add)
+      m_entry_status = version->entry_status;
+  }
+
+  return version;
+}
+
+EntryView SequenceReader::entryView(const TimelineVersion *version, const SequenceHandle &handle)
+{
+  if (!version)
+    return handle.modelView();
+
+  const TimelineEntry &entry = version->entries[handle.m_index];
+
+  return {entry.state.get(),
+          entry.status,
+          entry.pos_status,
+          entry.sound_status,
+          entry.sequence < 0 ? nullptr : version->sequences[entry.sequence].get()};
+}
 
 bool SequenceReader::isSeekable() const
 {
@@ -56,8 +172,13 @@ void SequenceReader::seek(int position)
   // the same lock order as read(): sequence, then entries
   std::lock_guard<aud::ILockable> lock(*m_sequence);
 
+  const TimelineVersion *version = updateVersion(false);
+
+  if (m_source != Source::Model && !version)
+    return;
+
   for (auto &handle : m_handles) {
-    handle->seek(position / (double)m_specs.rate, m_sequence->m_fps);
+    handle->seek(entryView(version, *handle), position / (double)m_specs.rate, m_sequence->m_fps);
   }
 }
 
@@ -80,61 +201,35 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 {
   std::lock_guard<aud::ILockable> lock(*m_sequence);
 
-  const SequenceState &state = *m_sequence->m_state;
+  const TimelineVersion *version = updateVersion(true);
 
-  if (m_sequence->m_status != m_status) {
+  if (m_source != Source::Model && !version) {
+    // a Parent reader that wasn't given a version yet, which its handle always does
+    std::fill(buffer, buffer + m_specs.channels * length, 0.0f);
+    m_position += length;
+    eos = false;
+    return;
+  }
+
+  const SequenceState &state = version ? *version->state : *m_sequence->m_state;
+  const int status = version ? version->status : m_sequence->m_status;
+
+  if (status != m_status) {
     m_device.setSpeedOfSound(state.speed_of_sound);
     m_device.setDistanceModel(state.distance_model);
     m_device.setDopplerFactor(state.doppler_factor);
 
-    m_status = m_sequence->m_status;
+    m_status = status;
   }
 
-  if (m_sequence->m_entry_status != m_entry_status) {
-    // both lists are sorted by entry ID, keep the handles of entries that still exist
-    auto hit = m_handles.begin();
-    auto eit = m_sequence->m_entries.begin();
-
-    while (hit != m_handles.end() && eit != m_sequence->m_entries.end()) {
-      const int result = (*hit)->compare(*eit);
-
-      if (result < 0) {
-        // the entry of the handle was removed
-        (*hit)->stop();
-        hit = m_handles.erase(hit);
-      }
-      else if (result == 0) {
-        hit++;
-        eit++;
-      }
-      else {
-        // the entry was added before the handle's entry
-        try {
-          m_handles.insert(hit,
-                           std::make_shared<SequenceHandle>(
-                               *eit, m_device, m_reference, m_reference_properties.get()));
-        }
-        catch (aud::Exception &) {
-        }
-        eit++;
-      }
-    }
-
-    while (hit != m_handles.end()) {
-      (*hit)->stop();
-      hit = m_handles.erase(hit);
-    }
-
-    while (eit != m_sequence->m_entries.end()) {
-      try {
-        m_handles.push_back(std::make_shared<SequenceHandle>(
-            *eit, m_device, m_reference, m_reference_properties.get()));
-      }
-      catch (aud::Exception &) {
-      }
-      eit++;
-    }
-
+  if (!version && m_sequence->m_entry_status != m_entry_status) {
+    updateHandles(
+        m_sequence->m_entries.begin(),
+        m_sequence->m_entries.end(),
+        [](const std::shared_ptr<SequenceEntry> &entry) -> const std::shared_ptr<SequenceEntry> & {
+          return entry;
+        },
+        true);
     m_entry_status = m_sequence->m_entry_status;
   }
 
@@ -163,7 +258,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     len = std::max(len, 1);
 
     for (auto &handle : m_handles) {
-      handle->update(time, frame, m_sequence->m_fps);
+      handle->update(entryView(version, *handle), time, frame, m_sequence->m_fps);
     }
 
     volume_property->read(frame, &volume);

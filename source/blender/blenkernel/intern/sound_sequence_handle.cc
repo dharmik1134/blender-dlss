@@ -14,6 +14,7 @@
 #  include "sound_sequence.hh"
 #  include "sound_sequence_data.hh"
 #  include "sound_sequence_entry.hh"
+#  include "sound_sequence_reader.hh"
 #  include <Exception.h>
 #  include <devices/ReadDevice.h>
 
@@ -24,7 +25,7 @@
 
 namespace blender::bke::sound {
 
-void SequenceHandle::start()
+void SequenceHandle::start(const EntryView &view)
 {
   // we already tried to start, aborting
   if (!m_valid)
@@ -33,9 +34,7 @@ void SequenceHandle::start()
   // in case the sound is playing, we need to stop first
   stop();
 
-  std::lock_guard<aud::ILockable> lock(*m_entry);
-
-  const std::shared_ptr<aud::ISound> &sound = m_entry->m_state->sound;
+  const std::shared_ptr<aud::ISound> &sound = view.state->sound;
 
   // let's try playing
   if (sound.get()) {
@@ -46,7 +45,19 @@ void SequenceHandle::start()
       if (sequence) {
         std::vector<int> reference = m_reference;
         reference.push_back(m_entry->m_id);
-        m_handle = m_device.play(sequence->createReferenceReader(std::move(reference)), true);
+
+        if (view.sequence) {
+          // the sequence is mixed with the versions published with the versions of this entry
+          m_sequence_reader = std::make_shared<SequenceReader>(sequence->m_sequence,
+                                                               sequence->getSpecs(),
+                                                               aud::ResampleQuality::FASTEST,
+                                                               std::move(reference),
+                                                               SequenceReader::Source::Parent);
+          m_sequence_reader->setParentVersion(view.sequence);
+          m_handle = m_device.play(m_sequence_reader, true);
+        }
+        else
+          m_handle = m_device.play(sequence->createReferenceReader(std::move(reference)), true);
       }
       else
         m_handle = m_device.play(sound, true);
@@ -65,11 +76,9 @@ void SequenceHandle::start()
   m_valid = m_handle.get();
 }
 
-bool SequenceHandle::updatePosition(double position)
+bool SequenceHandle::updatePosition(const EntryView &view, double position)
 {
-  std::lock_guard<aud::ILockable> lock(*m_entry);
-
-  const EntryState &state = *m_entry->m_state;
+  const EntryState &state = *view.state;
 
   if (m_handle.get()) {
     // we currently have a handle, let's check where we are
@@ -102,7 +111,7 @@ bool SequenceHandle::updatePosition(double position)
   else {
     // we don't have a handle, let's start if we should be playing
     if (position + POSITION_EPSILON >= state.begin && position - POSITION_EPSILON <= state.end) {
-      start();
+      start(view);
       return m_valid;
     }
   }
@@ -115,6 +124,7 @@ SequenceHandle::SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                                const std::vector<int> &reference,
                                const SequenceData::ReferenceProperties *reference_properties)
     : m_entry(entry),
+      m_index(-1),
       m_valid(true),
       m_status(0),
       m_pos_status(0),
@@ -139,21 +149,33 @@ int SequenceHandle::compare(std::shared_ptr<SequenceEntry> entry) const
   return 1;
 }
 
+EntryView SequenceHandle::modelView() const
+{
+  std::lock_guard<aud::ILockable> lock(*m_entry);
+
+  return {m_entry->m_state.get(),
+          m_entry->m_status,
+          m_entry->m_pos_status,
+          m_entry->m_sound_status,
+          nullptr};
+}
+
 void SequenceHandle::stop()
 {
   if (m_handle.get())
     m_handle->stop();
   m_handle = nullptr;
   m_3dhandle = nullptr;
+  m_sequence_reader = nullptr;
 }
 
-void SequenceHandle::update(double position, float frame, float fps)
+void SequenceHandle::update(const EntryView &view, double position, float frame, float fps)
 {
-  int sound_status;
-  {
-    std::lock_guard<aud::ILockable> lock(*m_entry);
-    sound_status = m_entry->m_sound_status;
-  }
+  const int sound_status = view.sound_status;
+
+  // the played sequence is read with the version of this view, also when seeking it
+  if (m_sequence_reader && m_sound_status == sound_status)
+    m_sequence_reader->setParentVersion(view.sequence);
 
   if (m_sound_status != sound_status) {
     // if a new sound has been set, it's possible to get valid again!
@@ -164,7 +186,7 @@ void SequenceHandle::update(double position, float frame, float fps)
     stop();
 
     // seek starts and seeks to the correct position
-    if (!seek(position, fps))
+    if (!seek(view, position, fps))
       // no handle, aborting
       return;
   }
@@ -175,31 +197,31 @@ void SequenceHandle::update(double position, float frame, float fps)
 
     if (m_handle.get()) {
       // we have a handle, let's update the position
-      if (!updatePosition(position))
+      if (!updatePosition(view, position))
         // lost handle, aborting
         return;
     }
     else {
       // we don't have a handle, let's see if we can start
-      if (!seek(position, fps))
+      if (!seek(view, position, fps))
         return;
     }
   }
 
   std::lock_guard<aud::ILockable> lock(*m_entry);
-  if (m_pos_status != m_entry->m_pos_status) {
-    m_pos_status = m_entry->m_pos_status;
+  if (m_pos_status != view.pos_status) {
+    m_pos_status = view.pos_status;
 
     // position changed, need to seek
-    if (!seek(position, fps))
+    if (!seek(view, position, fps))
       // lost handle, aborting
       return;
   }
 
   // so far everything alright and handle is there, let's keep going
 
-  if (m_status != m_entry->m_status) {
-    const EntryState &state = *m_entry->m_state;
+  if (m_status != view.status) {
+    const EntryState &state = *view.state;
     m_3dhandle->setRelative(state.relative);
     m_3dhandle->setVolumeMaximum(state.volume_max);
     m_3dhandle->setVolumeMinimum(state.volume_min);
@@ -210,7 +232,7 @@ void SequenceHandle::update(double position, float frame, float fps)
     m_3dhandle->setConeAngleInner(state.cone_angle_inner);
     m_3dhandle->setConeVolumeOuter(state.cone_volume_outer);
 
-    m_status = m_entry->m_status;
+    m_status = view.status;
   }
 
   AnimateableProperty *volume = &m_entry->m_volume;
@@ -245,23 +267,32 @@ void SequenceHandle::update(double position, float frame, float fps)
   v2 -= v;
   m_3dhandle->setVelocity(v2 * fps);
 
-  if (m_entry->m_state->muted)
+  if (view.state->muted)
     m_handle->setVolume(0);
 }
 
-bool SequenceHandle::seek(double position, const float fps)
+bool SequenceHandle::seek(const EntryView &view, double position, const float fps)
 {
   if (!m_valid)
     // sound not valid, aborting
     return false;
 
-  if (!updatePosition(position))
+  if (m_sound_status != view.sound_status) {
+    // the sound changed, the next update starts the new one
+    stop();
+    return false;
+  }
+
+  if (m_sequence_reader)
+    m_sequence_reader->setParentVersion(view.sequence);
+
+  if (!updatePosition(view, position))
     // no handle, aborting
     return false;
 
   std::lock_guard<aud::ILockable> lock(*m_entry);
 
-  const double seekpos = m_entry->getSoundPosition(position, fps);
+  const double seekpos = m_entry->getSoundPosition(*view.state, position, fps);
 
   m_handle->setPitch(1.0f);
   m_handle->seek(seekpos);

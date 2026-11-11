@@ -79,6 +79,7 @@ struct EntryState {
  * This class represents a sequenced entry in a sequencer sound.
  */
 class SequenceEntry : public aud::ILockable {
+  friend class SequenceData;
   friend class SequenceHandle;
 
  private:
@@ -121,11 +122,12 @@ class SequenceEntry : public aud::ILockable {
 
   /**
    * Retrieves the position in the sound that seeking to a sequence position results in.
+   * \param state The state of the entry, its current one or a published one.
    * \param position The position in the sequence in seconds.
    * \param fps The FPS of the sequence.
    * \return The position in the sound in seconds.
    */
-  double getSoundPosition(double position, float fps);
+  double getSoundPosition(const EntryState &state, double position, float fps);
 
  public:
   /**

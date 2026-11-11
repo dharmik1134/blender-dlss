@@ -27,11 +27,32 @@ class I3DHandle;
 namespace blender::bke::sound {
 
 class SequenceEntry;
+class SequenceReader;
+struct EntryState;
+
+/**
+ * The state of an entry that a handle plays, from a published version or from the entry.
+ */
+struct EntryView {
+  /// The state of the entry.
+  const EntryState *state;
+
+  /// The status, positional status and sound status of the entry, see SequenceEntry.
+  int status;
+  int pos_status;
+  int sound_status;
+
+  /// The version of the sequence that the entry plays, see TimelineEntry::sequence, or nullptr
+  /// if the handle reads the state of the entry instead of published versions.
+  const TimelineVersion *sequence;
+};
 
 /**
  * Represents a playing sequenced entry.
  */
 class SequenceHandle {
+  friend class SequenceReader;
+
  private:
   /// The entry this handle belongs to.
   std::shared_ptr<SequenceEntry> m_entry;
@@ -41,6 +62,14 @@ class SequenceHandle {
 
   /// The 3D handle in the read device.
   std::shared_ptr<aud::I3DHandle> m_3dhandle;
+
+  /// The reader of the sequence that the entry plays when it reads the versions that the views
+  /// of the entry provide, see EntryView::sequence.
+  std::shared_ptr<SequenceReader> m_sequence_reader;
+
+  /// The index of the entry in the versions that the reader of this handle reads, see
+  /// TimelineVersion::entries.
+  int m_index;
 
   /// Whether the sound is playable.
   bool m_valid;
@@ -71,15 +100,23 @@ class SequenceHandle {
 
   /**
    * Starts playing back the handle.
+   * \param view The state of the entry.
    */
-  void start();
+  void start(const EntryView &view);
 
   /**
    * Updates the handle state depending on position.
+   * \param view The state of the entry.
    * \param position Current playback position in seconds.
    * \return Whether the handle is valid.
    */
-  bool updatePosition(double position);
+  bool updatePosition(const EntryView &view, double position);
+
+  /**
+   * Retrieves the current state of the entry, for readers that don't read published versions.
+   * \return The state, valid while the sequence of the entry is locked.
+   */
+  EntryView modelView() const;
 
  public:
   /**
@@ -113,19 +150,21 @@ class SequenceHandle {
 
   /**
    * Updates the handle for playback.
+   * \param view The state of the entry.
    * \param position The current time during playback.
    * \param frame The current frame during playback.
    * \param fps The animation frames per second.
    */
-  void update(double position, float frame, float fps);
+  void update(const EntryView &view, double position, float frame, float fps);
 
   /**
    * Seeks the handle to a specific time position.
+   * \param view The state of the entry.
    * \param position The time to seek to.
    * \param fps The animation frames per second.
    * \return Whether the handle is valid.
    */
-  bool seek(double position, float fps);
+  bool seek(const EntryView &view, double position, float fps);
 };
 
 }  // namespace blender::bke::sound

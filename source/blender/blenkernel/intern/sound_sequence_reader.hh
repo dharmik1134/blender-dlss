@@ -21,12 +21,38 @@
 namespace blender::bke::sound {
 
 class SequenceHandle;
+struct EntryView;
 
 /**
  * This reader plays back sequenced entries.
  */
 class SequenceReader : public aud::IReader {
+ public:
+  /** What the reader mixes. */
+  enum class Source {
+    /** The current entries and state of the sequence. */
+    Model,
+    /** The latest published version of the sequence, see SequenceData::publish(). */
+    Published,
+    /**
+     * The version of the sequence that the reader of the entry playing it provides, see
+     * setParentVersion().
+     */
+    Parent,
+  };
+
  private:
+  /**
+   * What the reader mixes.
+   */
+  const Source m_source;
+
+  /**
+   * The version that a Parent reader mixes, owned by the version of the sequence that plays it.
+   * Only used while the reader of that sequence reads, which keeps the version.
+   */
+  const TimelineVersion *m_parent_version;
+
   /**
    * The current position.
    */
@@ -79,6 +105,32 @@ class SequenceReader : public aud::IReader {
   SequenceReader(const SequenceReader &) = delete;
   SequenceReader &operator=(const SequenceReader &) = delete;
 
+  /**
+   * Retrieves the version that the reader mixes and updates the handles to its entries. The
+   * sequence must be locked.
+   * \param add Whether to add handles for added entries. Like readers of the current entries,
+   *        seeking only seeks the existing handles, reading adds them.
+   * \return The version, or nullptr if the reader mixes the current entries or a Parent reader
+   *         doesn't have a version.
+   */
+  const TimelineVersion *updateVersion(bool add);
+
+  /**
+   * Removes handles of removed entries and adds handles for added entries, so that the handles
+   * play the entries, which are sorted by their ID.
+   * \param entry Returns the entry of an element of the range.
+   * \param add Whether to add handles for added entries.
+   */
+  template<typename Iterator, typename Entry>
+  void updateHandles(Iterator begin, Iterator end, const Entry &entry, bool add);
+
+  /**
+   * Retrieves the state of the entry of a handle.
+   * \param version The version that the reader mixes, or nullptr.
+   * \param handle The handle.
+   */
+  static EntryView entryView(const TimelineVersion *version, const SequenceHandle &handle);
+
  public:
   /**
    * Creates a resampling reader.
@@ -87,16 +139,25 @@ class SequenceReader : public aud::IReader {
    * \param quality Resampling quality vs performance option.
    * \param reference The IDs of the entries that play the sequence, whose animated properties
    *        are read, see SequenceData::getReferenceAnimProperty().
+   * \param source What the reader mixes.
    */
   SequenceReader(std::shared_ptr<SequenceData> sequence,
                  aud::Specs specs,
                  aud::ResampleQuality quality = aud::ResampleQuality::FASTEST,
-                 std::vector<int> reference = std::vector<int>());
+                 std::vector<int> reference = std::vector<int>(),
+                 Source source = Source::Model);
 
   /**
    * Destroys the reader.
    */
   ~SequenceReader();
+
+  /**
+   * Sets the version that a Parent reader mixes, see Source::Parent. Called by the handle that
+   * plays the reader before each read and seek, while holding the lock of the playing sequence.
+   * \param version The version, which the version of the playing sequence keeps.
+   */
+  void setParentVersion(const TimelineVersion *version);
 
   virtual bool isSeekable() const;
   virtual void seek(int position);

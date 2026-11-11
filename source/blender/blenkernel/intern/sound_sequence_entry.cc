@@ -89,13 +89,13 @@ std::shared_ptr<const EntryState> SequenceEntry::setState(std::shared_ptr<const 
   return state;
 }
 
-double SequenceEntry::getSoundPosition(double position, const float fps)
+double SequenceEntry::getSoundPosition(const EntryState &state, double position, const float fps)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
   std::lock_guard<aud::ILockable> pitch_lock(m_pitch);
 
-  const double begin = m_state->begin;
-  const double skip = m_state->skip;
+  const double begin = state.begin;
+  const double skip = state.skip;
   const double seek_frame = std::max(0.0, (position - begin) * fps) + skip * fps;
   if (seek_frame <= 0)
     return 0;
@@ -140,8 +140,8 @@ bool SequenceEntry::getSoundRange(
     return false;
 
   // pitch is never negative, so the sound position doesn't decrease
-  sound_begin = getSoundPosition(begin, fps);
-  sound_end = getSoundPosition(end, fps);
+  sound_begin = getSoundPosition(*m_state, begin, fps);
+  sound_end = getSoundPosition(*m_state, end, fps);
   return true;
 }
 

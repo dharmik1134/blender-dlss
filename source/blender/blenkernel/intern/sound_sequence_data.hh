@@ -16,6 +16,7 @@
 #  include <respec/Specification.h>
 #  include <util/ILockable.h>
 
+#  include <cstdint>
 #  include <list>
 #  include <map>
 #  include <memory>
@@ -28,8 +29,10 @@ class ISound;
 
 namespace blender::bke::sound {
 
+class SequenceData;
 class SequenceEntry;
 struct EntryState;
+struct TimelineVersion;
 
 /**
  * The state of a sequence that is read when mixing, apart from its FPS and animated properties.
@@ -49,6 +52,81 @@ struct SequenceState {
   aud::DistanceModel distance_model = aud::DISTANCE_MODEL_INVERSE_CLAMPED;
 
   bool operator==(const SequenceState &other) const = default;
+};
+
+/**
+ * An entry of a published version of a sequence, see TimelineVersion.
+ */
+struct TimelineEntry {
+  /// The entry, which identifies the entry across versions and keeps its animated properties.
+  std::shared_ptr<SequenceEntry> entry;
+
+  /// The state of the entry when the version was published.
+  std::shared_ptr<const EntryState> state;
+
+  /// The index of the version of the sequence that the entry plays in TimelineVersion::sequences,
+  /// or -1 if the entry doesn't play a sequence or plays a sequence that plays this one, see
+  /// TimelineVersion::cyclic.
+  int sequence;
+
+  /// The status, positional status and sound status of the entry when the version was published,
+  /// see SequenceEntry. They only increase, so readers notice changes by comparing them.
+  int status;
+  int pos_status;
+  int sound_status;
+};
+
+/**
+ * The entries and state of a sequence as one evaluation of its scene left them, which readers mix
+ * instead of the entries that evaluation changes, see SequenceData::publish(). A version is never
+ * modified. It keeps the versions of the sequences that its entries play which were published
+ * together with it, so that readers of those sequences mix the same evaluation. FPS and animated
+ * properties aren't part of versions, readers read them from the sequence and its entries.
+ */
+struct TimelineVersion {
+  /// Increases with every version published by a sequence, readers notice new versions with it.
+  uint64_t id = 0;
+
+  /// The model status of the sequence that the version was built from, see
+  /// SequenceData::m_model_status.
+  uint64_t model_status = 0;
+
+  /// The entry status of the sequence, the entries of versions with the same status are the same
+  /// in the same order, see SequenceData::m_entry_status.
+  int entry_status = 0;
+
+  /// The status of the listener settings of the sequence, see SequenceData::m_status.
+  int status = 0;
+
+  /// Whether an entry plays a sequence that plays this one, whose version the entry doesn't keep,
+  /// so that versions don't keep each other. Readers mix such entries like readers of the
+  /// current entries, and the sequence is published again with each publication.
+  bool cyclic = false;
+
+  /// The state of the sequence apart from its FPS.
+  std::shared_ptr<const SequenceState> state;
+
+  /// The entries, sorted by their ID.
+  std::vector<TimelineEntry> entries;
+
+  /// The versions of the sequences that entries play, published with this version.
+  std::vector<std::shared_ptr<const TimelineVersion>> sequences;
+
+  /// The indices of the entries that play a sequence, in the order of #sequences.
+  std::vector<int> sequence_entries;
+};
+
+/**
+ * Publishing versions of sequences that play each other, see SequenceData::publish(). Destroying
+ * it destroys replaced versions, which must not happen while holding the lock of a sequence.
+ */
+struct TimelinePublication {
+  /// The version of each sequence published or kept by this publication, nullptr while the
+  /// sequences it plays are published.
+  std::map<const SequenceData *, std::shared_ptr<const TimelineVersion>> versions;
+
+  /// Versions that were replaced, destroyed with the publication.
+  std::vector<std::shared_ptr<const TimelineVersion>> replaced;
 };
 
 /**
@@ -74,6 +152,18 @@ class SequenceData : public aud::ILockable {
 
   /// The next unused ID for the entries.
   int m_id;
+
+  /// Changes every time entries are added or removed, or the state of the sequence or of one of
+  /// its entries is replaced, see publish().
+  uint64_t m_model_status;
+
+  /// The next ID of a published version.
+  uint64_t m_version_id;
+
+  /// The latest published version, never nullptr. Readers that read published versions read it
+  /// while holding the lock without keeping it, so only publish() and the destructor release
+  /// versions.
+  std::shared_ptr<const TimelineVersion> m_published;
 
   /// The sequenced entries.
   std::list<std::shared_ptr<SequenceEntry>> m_entries;
@@ -113,6 +203,13 @@ class SequenceData : public aud::ILockable {
 
   /// The mutex for locking.
   mutable std::recursive_mutex m_mutex;
+
+  /**
+   * Retrieves the data of the sequence that an entry state plays.
+   * \param state The state.
+   * \return The data, or nullptr if the state plays another sound.
+   */
+  static SequenceData *playedSequence(const EntryState &state);
 
   // delete copy constructor and operator=
   SequenceData(const SequenceData &) = delete;
@@ -215,6 +312,19 @@ class SequenceData : public aud::ILockable {
    * isn't mixing.
    */
   void releaseRemovedEntries();
+
+  /**
+   * Publishes the current entries and state as a new version, which readers of published
+   * versions read from then on, see TimelineVersion. Sequences played by the entries are
+   * published first, the new version keeps their versions. Without changes since the last
+   * published version, neither in this sequence nor in the sequences it plays, that version is
+   * kept. Call it from the thread that changes the entries, after a consistent set of changes.
+   * \param publication The publication, which publishes each sequence once and keeps the
+   *        replaced versions. The caller destroys it after this function returns.
+   * \return The published version, or nullptr if the publication is publishing the sequences
+   *         that this sequence plays, see TimelineVersion::cyclic.
+   */
+  std::shared_ptr<const TimelineVersion> publish(TimelinePublication &publication);
 
   /**
    * Retrieves the animated properties that a reference to the scene reads instead of properties
