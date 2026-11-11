@@ -956,13 +956,6 @@ class ShaderNodesInliner {
     preserved_zone.input_node = &copied_node;
   }
 
-  void add_dynamic_repeat_zone_iterations_error(const NodeInContext &repeat_input_node)
-  {
-    this->report_error(repeat_input_node,
-                       TIP_("Iterations input has to be a constant value"),
-                       NodeWarningType::Error);
-  }
-
   void handle_output_socket__repeat_input(const SocketInContext &socket)
   {
     const bNodeTree &tree = socket->owner_tree();
@@ -2297,7 +2290,9 @@ class ShaderNodesInliner {
       const bool is_iterations_input = dst_node.inputs.first_ == &dst_socket &&
                                        dst_node.is_type("GeometryNodeRepeatInput"_ustr);
       if (is_iterations_input) {
-        this->add_dynamic_repeat_zone_iterations_error(original_node);
+        this->report_error(original_node,
+                           TIP_("Iterations input has to be a constant value"),
+                           NodeWarningType::Error);
         this->set_primitive_value_on_socket(dst_socket, PrimitiveSocketValue{0});
         return;
       }
