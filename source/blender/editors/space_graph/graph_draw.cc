@@ -600,7 +600,7 @@ static void draw_fcurve_samples(const View2D &v2d, const FCurve *fcu, const floa
  *
  * \param id can be a nullptr and is only used if `use_nla_remap` is true.
  */
-static void draw_fcurve_curve(const FCurve *fcu_,
+static void draw_fcurve_curve(const FCurve *fcu,
                               const View2D *v2d,
                               const uint pos,
                               const UnitMapping &unit_mapping,
@@ -613,10 +613,6 @@ static void draw_fcurve_curve(const FCurve *fcu_,
   if (ui::view2d_scale_get_x(v2d) <= 0.0f) {
     return;
   }
-
-  /* disable any drivers */
-  FCurve fcurve_for_draw = *fcu_;
-  fcurve_for_draw.driver = nullptr;
 
   /* Note about sampling frequency:
    * Ideally, this is chosen such that we have 1-2 pixels = 1 segment
@@ -664,7 +660,7 @@ static void draw_fcurve_curve(const FCurve *fcu_,
   if (!draw_extrapolation) {
     float fcu_start = 0;
     float fcu_end = 0;
-    BKE_fcurve_calc_range(fcu_, &fcu_start, &fcu_end, false);
+    BKE_fcurve_calc_range(fcu, &fcu_start, &fcu_end, false);
 
     fcu_start = BKE_nla_tweakedit_remap(adt, fcu_start, NLATIME_CONVERT_MAP);
     fcu_end = BKE_nla_tweakedit_remap(adt, fcu_end, NLATIME_CONVERT_MAP);
@@ -711,7 +707,7 @@ static void draw_fcurve_curve(const FCurve *fcu_,
      */
     eval_time = std::min(eval_time, eval_end);
 
-    immVertex2f(pos, scene_time, unit_mapping.map(evaluate_fcurve(&fcurve_for_draw, eval_time)));
+    immVertex2f(pos, scene_time, unit_mapping.map(evaluate_fcurve(fcu, eval_time)));
   }
 
   /* Ensure we include end boundary point.
@@ -721,7 +717,7 @@ static void draw_fcurve_curve(const FCurve *fcu_,
    * eval_start + total_samples * eval_freq < eval_end
    * due to floating point problems.
    */
-  immVertex2f(pos, end_time, unit_mapping.map(evaluate_fcurve(&fcurve_for_draw, eval_end)));
+  immVertex2f(pos, end_time, unit_mapping.map(evaluate_fcurve(fcu, eval_end)));
 
   immEnd();
 }
@@ -1302,8 +1298,6 @@ static void draw_fcurve(bAnimContext *ac,
 
   /* 3) draw driver debugging stuff */
   if ((ac->datatype == ANIMCONT_DRIVERS) && (fcu->flag & FCURVE_ACTIVE)) {
-    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
-        ac->scene, ale->id, fcu, ANIM_get_normalization_flags(ac->sl));
     graph_draw_driver_debug(*fcu, v2d, unit_mapping);
   }
 
