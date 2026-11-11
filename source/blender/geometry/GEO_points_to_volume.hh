@@ -6,6 +6,7 @@
 
 #include "BLI_generic_span.hh"
 #include "BLI_math_base.hh"
+#include "BLI_math_matrix_types.hh"
 #include "BLI_string_ref.hh"
 
 #include "GEO_grid_samplers.hh"
@@ -49,6 +50,41 @@ const CPPType &points_rasterize_attribute_type(const PointRasterizeType rasteriz
 /** Grid type produced by the given rasterization type. */
 const CPPType &points_rasterize_grid_type(const PointRasterizeType rasterize_type);
 
+/** Settings for #points_fit_ellipsoids. */
+struct PointEllipsoidParams {
+  /** Radius of the neighborhood that is analyzed for every point. */
+  float search_radius = 1.0f;
+  /** Largest allowed ratio between the longest and the shortest axis of an ellipsoid. */
+  float max_stretch = 4.0f;
+  /**
+   * Number of neighbors (including the point itself) needed for the full ellipsoid. With fewer
+   * neighbors the shape blends towards a sphere, which is reached at half this number.
+   */
+  int min_neighbors = 20;
+  /** Factor for moving every point towards the weighted mean of its neighborhood. */
+  float smoothing = 1.0f;
+};
+
+/**
+ * Fit an ellipsoid to the neighborhood of every point using weighted principal component
+ * analysis, as described in "Reconstructing Surfaces of Particle-Based Fluids Using Anisotropic
+ * Kernels" (Yu & Turk 2013). The neighbor weights, anisotropy clamp and position smoothing follow
+ * OpenVDB's `points::pca`.
+ *
+ * The ellipsoid size is relative to the point's radius, scaled by how much the neighborhood's
+ * variance differs from that of a uniformly filled search radius. Points with few neighbors keep
+ * a sphere with the point's radius.
+ *
+ * \param r_centers: Point positions, smoothed towards their neighborhood's weighted mean.
+ * \param r_axes: Matrices whose columns are the semi-axes of each ellipsoid, so that they
+ * transform the unit sphere into the ellipsoid.
+ */
+void points_fit_ellipsoids(Span<float3> positions,
+                           Span<float> radii,
+                           const PointEllipsoidParams &params,
+                           MutableSpan<float3> r_centers,
+                           MutableSpan<float3x3> r_axes);
+
 #ifdef WITH_OPENVDB
 
 /**
@@ -64,6 +100,17 @@ bke::VolumeGridData *fog_volume_grid_add_from_points(Volume *volume,
 bke::VolumeGrid<float> points_to_sdf_grid(Span<float3> positions,
                                           Span<float> radii,
                                           float voxel_size);
+
+/**
+ * Create a level set grid from the union of ellipsoids. Values use the same units as
+ * #points_to_sdf_grid, so that both can be used interchangeably.
+ *
+ * \param axes: Matrices transforming the unit sphere into each ellipsoid, see
+ * #points_fit_ellipsoids.
+ */
+bke::VolumeGrid<float> ellipsoids_to_sdf_grid(Span<float3> centers,
+                                              Span<float3x3> axes,
+                                              float voxel_size);
 
 /** True for data types that can be stored as point data grid attributes. */
 bool is_point_attribute_grid_supported(const CPPType &cpp_type);

@@ -7,8 +7,12 @@
  */
 
 #include "BLI_color.hh"
+#include "BLI_enumerable_thread_specific.hh"
+#include "BLI_kdtree_new.hh"
 #include "BLI_math_base.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_rotation.hh"
+#include "BLI_math_solvers.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
@@ -34,6 +38,7 @@
 #  include <openvdb/openvdb.h>
 #  include <openvdb/points/PointConversion.h>
 #  include <openvdb/points/PointTransfer.h>
+#  include <openvdb/tools/Composite.h>
 #  include <openvdb/tools/LevelSetUtil.h>
 #  include <openvdb/tools/Morphology.h>
 #  include <openvdb/tools/ParticlesToLevelSet.h>
@@ -64,6 +69,126 @@ const CPPType &points_rasterize_grid_type(const PointRasterizeType rasterize_typ
   }
   BLI_assert_unreachable();
   return CPPType::get<float>();
+}
+
+/**
+ * Compute the ellipsoid of a point from the weighted covariance of its neighborhood. The
+ * ellipsoid's axes are the eigenvectors. Its stretch along each axis is the eigenvalue, clamped to
+ * the allowed anisotropy and scaled relative to the variance of a fully populated neighborhood,
+ * like the `k_s` factor in Yu & Turk. That keeps the surface thickness consistent between flat
+ * areas, edges and thin sheets. The longest axis is never shorter than the point's radius, so
+ * that tight clusters of points do not shrink.
+ *
+ * \param anisotropy: Factor between a sphere (0) and the full ellipsoid (1).
+ */
+static float3x3 ellipsoid_from_covariance(const float3x3 &covariance,
+                                          const float radius,
+                                          const float max_stretch,
+                                          const float reference_variance,
+                                          const float anisotropy)
+{
+  float3 eigen_values;
+  float3x3 eigen_vectors;
+  if (!BLI_eigen_solve_selfadjoint_m3(covariance.ptr(), eigen_values, eigen_vectors.ptr())) {
+    return float3x3::identity() * radius;
+  }
+  const float max_value = math::reduce_max(eigen_values);
+  if (!(max_value > 0.0f) || !std::isfinite(max_value)) {
+    /* All neighbors are in the same place. */
+    return float3x3::identity() * radius;
+  }
+  float3 stretch = math::max(eigen_values, float3(max_value / max_stretch));
+  stretch /= std::min(max_value, reference_variance);
+  stretch = math::interpolate(float3(1.0f), stretch, anisotropy);
+  float3x3 axes;
+  for (const int i : IndexRange(3)) {
+    axes[i] = eigen_vectors[i] * (radius * stretch[i]);
+  }
+  return axes;
+}
+
+void points_fit_ellipsoids(const Span<float3> positions,
+                           const Span<float> radii,
+                           const PointEllipsoidParams &params,
+                           MutableSpan<float3> r_centers,
+                           MutableSpan<float3x3> r_axes)
+{
+  BLI_assert(radii.size() == positions.size());
+  BLI_assert(r_centers.size() == positions.size());
+  BLI_assert(r_axes.size() == positions.size());
+  const float search_radius = params.search_radius;
+  if (!(search_radius > 0.0f) || positions.is_empty()) {
+    r_centers.copy_from(positions);
+    threading::parallel_for(positions.index_range(), 4096, [&](const IndexRange range) {
+      for (const int i : range) {
+        r_axes[i] = float3x3::identity() * radii[i];
+      }
+    });
+    return;
+  }
+  const float search_radius_inv = math::rcp(search_radius);
+  const float max_stretch = std::max(params.max_stretch, 1.0f);
+  /* Weighted variance along any axis of uniformly distributed points in a ball with the search
+   * radius: `integral(w(r) r^4) / (3 * integral(w(r) r^2)) = 0.15 R^2`. */
+  const float reference_variance = 0.15f * search_radius * search_radius;
+  /* Anisotropy fades in between half of the minimum neighbor count and the full count, to avoid
+   * popping when the number of neighbors changes in an animation. */
+  const float fade_start = 0.5f * float(std::max(params.min_neighbors, 1));
+
+  const KDTree<float3> tree(positions);
+
+  struct Neighbor {
+    int index;
+    float weight;
+  };
+  threading::EnumerableThreadSpecific<Vector<Neighbor>> all_neighbors;
+  threading::parallel_for(positions.index_range(), 256, [&](const IndexRange range) {
+    Vector<Neighbor> &neighbors = all_neighbors.local();
+    for (const int i : range) {
+      const float3 &position = positions[i];
+
+      /* Weighted mean of the neighborhood, with the kernel from Yu & Turk. */
+      neighbors.clear();
+      float weight_sum = 0.0f;
+      float3 mean(0.0f);
+      tree.foreach_in_radius(position, search_radius, [&](const int j, const float distance_sq) {
+        const float weight = 1.0f - math::cube(std::sqrt(distance_sq) * search_radius_inv);
+        neighbors.append({j, weight});
+        weight_sum += weight;
+        mean += positions[j] * weight;
+      });
+      if (weight_sum > 0.0f) {
+        mean /= weight_sum;
+        r_centers[i] = math::interpolate(position, mean, params.smoothing);
+      }
+      else {
+        r_centers[i] = position;
+      }
+
+      const float anisotropy = std::clamp(
+          (float(neighbors.size()) - fade_start) / fade_start, 0.0f, 1.0f);
+      if (anisotropy == 0.0f || !(weight_sum > 0.0f)) {
+        r_axes[i] = float3x3::identity() * radii[i];
+        continue;
+      }
+
+      float3x3 covariance = float3x3::zero();
+      for (const Neighbor &neighbor : neighbors) {
+        const float3 offset = positions[neighbor.index] - mean;
+        const float3 weighted_offset = offset * (neighbor.weight / weight_sum);
+        for (const int col : IndexRange(3)) {
+          covariance[col] += weighted_offset * offset[col];
+        }
+      }
+      /* Ensure exact symmetry for the eigen solver. */
+      covariance[1][0] = covariance[0][1];
+      covariance[2][0] = covariance[0][2];
+      covariance[2][1] = covariance[1][2];
+
+      r_axes[i] = ellipsoid_from_covariance(
+          covariance, radii[i], max_stretch, reference_variance, anisotropy);
+    }
+  });
 }
 
 #ifdef WITH_OPENVDB
@@ -137,6 +262,108 @@ bke::VolumeGrid<float> points_to_sdf_grid(const Span<float3> positions,
                                           const float voxel_size)
 {
   return bke::VolumeGrid<float>(points_to_sdf_grid_impl(positions, radii, voxel_size));
+}
+
+/**
+ * Rasterize an ellipsoid into a narrow-band level set, following the same rules as
+ * #openvdb::tools::ParticlesToLevelSet does for spheres. Everything is in voxel units.
+ *
+ * The distance uses the approximation `k0 * (k0 - 1) / k1`, with `k0 = |A^-1 * p|` and
+ * `k1 = |A^-T * A^-1 * p|`, which is exact on the surface and for spheres.
+ */
+static void rasterize_ellipsoid(const double3 &center,
+                                const double3x3 &axes,
+                                const double half_width,
+                                const float inside,
+                                openvdb::FloatGrid::Accessor &accessor)
+{
+  if (std::abs(math::determinant(axes)) < 1e-12) {
+    return;
+  }
+  const double3x3 axes_inv = math::invert(axes);
+  const double3x3 gradient_matrix = math::transpose(axes_inv) * axes_inv;
+
+  /* The extent of the ellipsoid along each axis is the length of the matrix rows. */
+  const double3x3 axes_transposed = math::transpose(axes);
+  double3 extent;
+  for (const int i : IndexRange(3)) {
+    extent[i] = math::length(axes_transposed[i]) + half_width;
+  }
+  const openvdb::Coord min(int(std::floor(center.x - extent.x)),
+                           int(std::floor(center.y - extent.y)),
+                           int(std::floor(center.z - extent.z)));
+  const openvdb::Coord max(int(std::ceil(center.x + extent.x)),
+                           int(std::ceil(center.y + extent.y)),
+                           int(std::ceil(center.z + extent.z)));
+
+  float value;
+  openvdb::Coord coord;
+  for (coord.x() = min.x(); coord.x() <= max.x(); ++coord.x()) {
+    for (coord.y() = min.y(); coord.y() <= max.y(); ++coord.y()) {
+      for (coord.z() = min.z(); coord.z() <= max.z(); ++coord.z()) {
+        const double3 offset = double3(coord.x(), coord.y(), coord.z()) - center;
+        const double k0 = math::length(axes_inv * offset);
+        const double k1 = math::length(gradient_matrix * offset);
+        const double distance = k1 > 0.0 ? k0 * (k0 - 1.0) / k1 : -half_width;
+        if (distance >= half_width || (!accessor.probeValue(coord, value) && value < 0.0f)) {
+          /* Outside of the narrow band, or inside of an existing level set. */
+          continue;
+        }
+        if (distance <= -half_width) {
+          /* Inside of the narrow band. */
+          accessor.setValueOff(coord, inside);
+          continue;
+        }
+        if (float(distance) < value) {
+          accessor.setValue(coord, float(distance));
+        }
+      }
+    }
+  }
+}
+
+bke::VolumeGrid<float> ellipsoids_to_sdf_grid(const Span<float3> centers,
+                                              const Span<float3x3> axes,
+                                              const float voxel_size)
+{
+  BLI_assert(centers.size() == axes.size());
+  if (!BKE_volume_voxel_size_valid(float3(voxel_size))) {
+    return {};
+  }
+  /* Same background and half width as #points_to_sdf_grid_impl. */
+  const float background = 1.0f;
+  const double half_width = background;
+  const double voxel_size_inv = 1.0 / double(voxel_size);
+
+  threading::EnumerableThreadSpecific<openvdb::FloatGrid::Ptr> local_grids(
+      [&]() { return openvdb::FloatGrid::create(background); });
+  threading::parallel_for(centers.index_range(), 64, [&](const IndexRange range) {
+    openvdb::FloatGrid::Accessor accessor = local_grids.local()->getAccessor();
+    for (const int i : range) {
+      rasterize_ellipsoid(double3(centers[i]) * voxel_size_inv,
+                          double3x3(axes[i]) * voxel_size_inv,
+                          half_width,
+                          -background,
+                          accessor);
+    }
+  });
+
+  openvdb::FloatGrid::Ptr grid;
+  for (openvdb::FloatGrid::Ptr &local_grid : local_grids) {
+    if (!grid) {
+      grid = std::move(local_grid);
+    }
+    else {
+      openvdb::tools::csgUnion(*grid, *local_grid, true);
+    }
+  }
+  if (!grid) {
+    grid = openvdb::FloatGrid::create(background);
+  }
+
+  grid->transform().postScale(voxel_size);
+  grid->setGridClass(openvdb::GRID_LEVEL_SET);
+  return bke::VolumeGrid<float>(std::move(grid));
 }
 
 bke::VolumeGridData *fog_volume_grid_add_from_points(Volume *volume,
