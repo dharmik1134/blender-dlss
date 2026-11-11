@@ -60,7 +60,7 @@ static void node_register()
   ntype.ui_name = "Grease Pencil Material Info";
   ntype.ui_description = "Swap one material with another";
   ntype.enum_name_legacy = "REPLACE_MATERIAL";
-  ntype.nclass = NODE_CLASS_GEOMETRY;
+  ntype.nclass = NODE_CLASS_INPUT;
   ntype.default_width = bke::NodeWidth::_200;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
