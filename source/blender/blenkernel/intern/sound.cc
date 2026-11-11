@@ -2122,6 +2122,10 @@ struct SoundRecording {
   /* Mixdown of the recorded audio, used while holding #mutex. Each block is mixed once with the
    * state of its frame, and kept until all readers read it. */
   AUD_Device mixdown;
+  /* The Sequence that the mixdown mixes the published versions of. While audio is recorded,
+   * readers of the recording change the Sequences, and publish them, see
+   * #sound_recording_apply. */
+  AUD_Sequence mixdown_sequence;
   aud::DeviceSpecs mixdown_specs;
   int mixdown_readers = 0;
   int64_t mixdown_sample = 0;
@@ -3478,10 +3482,9 @@ AUD_Device BKE_sound_mixdown(const Scene *scene,
     device->setQuality(aud::ResampleQuality::MEDIUM);
     device->setVolume(volume);
 
-    bke::sound::Sequence *f = dynamic_cast<bke::sound::Sequence *>(
-        scene->runtime->audio.sound_scene.get());
-    AUD_Handle handle = device->play(
-        f->createQualityReader(specs.specs, aud::ResampleQuality::MEDIUM));
+    /* Readers of the recording publish the changes that they apply. */
+    AUD_Handle handle = device->play(scene->runtime->audio.sound_scene->createPublishedReader(
+        specs.specs, aud::ResampleQuality::MEDIUM));
     if (handle.get()) {
       handle->seek(start / scene->frames_per_second());
     }
@@ -3502,6 +3505,9 @@ void BKE_sound_recording_mixdown_open(bke::SoundRecording &recording,
 {
   std::lock_guard lock(recording.mutex);
   if (recording.mixdown_readers == 0) {
+    recording.mixdown_sequence = scene->runtime->audio.sound_scene;
+    /* Changes before the recording started may not be published yet. */
+    recording.mixdown_sequence->publish();
     recording.mixdown = BKE_sound_mixdown(scene, specs, start, volume);
     recording.mixdown_specs = specs;
     recording.mixdown_sample = sample;
@@ -3528,6 +3534,8 @@ void BKE_sound_recording_mixdown_read(bke::SoundRecording &recording,
   }
   BLI_assert(sample == recording.mixdown_sample);
   sound_recording_apply(recording, frame);
+  /* Replaced versions are destroyed here. */
+  recording.mixdown_sequence->publish();
   bke::sound_device_read(recording.mixdown, buffer, length);
   recording.mixdown_sample += length;
   if (recording.mixdown_readers > 1) {
@@ -3544,6 +3552,7 @@ void BKE_sound_recording_mixdown_close(bke::SoundRecording &recording, const int
       [&](bke::SoundMixedBlock &block) { return block.sample >= sample && --block.readers == 0; });
   if (recording.mixdown_readers == 0) {
     recording.mixdown.reset();
+    recording.mixdown_sequence.reset();
   }
 }
 
@@ -3939,8 +3948,8 @@ static void sound_start_play_scene(Scene *scene)
    * the Sequence, see #sound_publish_scene. */
   try {
     audio.playback_handle = g_state.sound_device->play(
-        audio.sound_scene->createPlaybackReader(g_state.initialized_specs.specs,
-                                                aud::ResampleQuality::FASTEST),
+        audio.sound_scene->createPublishedReader(g_state.initialized_specs.specs,
+                                                 aud::ResampleQuality::FASTEST),
         true);
   }
   catch (aud::Exception &) {
@@ -4335,15 +4344,16 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
   });
   sound_update_scene_objects(depsgraph, scene);
 
-  /* While audio of the Scene is recorded, readers of the recording change the Sequences. */
+  /* While audio of the Scene is recorded, readers of the recording change the Sequences and
+   * publish them. */
   sound_publish_scene(scene, !sound_scene_recording(scene));
 }
 
 /**
  * Publish the state of the Sequences of the Scene and of the Scenes used by its Scene strips that
- * the last changes left, which playback mixes, see #bke::sound::SequenceData::publish. Call it
+ * the last changes left, which readers mix, see #bke::sound::SequenceData::publish. Call it
  * from the thread that changes the Sequences, after all changes of an evaluation. Versions of
- * Scenes used by Scene strips are published with the Scene, so that playback mixes them with the
+ * Scenes used by Scene strips are published with the Scene, so that readers mix them with the
  * same evaluation.
  */
 static void sound_publish_scene(Scene *scene, const bool publish)
@@ -4763,8 +4773,9 @@ bool bke::sound_mixdown(AUD_Sequence sequence,
 {
   using namespace aud;
   try {
-    std::shared_ptr<IReader> reader = sequence->createQualityReader(specs.specs,
-                                                                    ResampleQuality::MEDIUM);
+    /* Evaluation publishes the Sequence, see #sound_publish_scene. */
+    std::shared_ptr<IReader> reader = sequence->createPublishedReader(specs.specs,
+                                                                      ResampleQuality::MEDIUM);
     reader->seek(start);
 
     if (!split_channels) {

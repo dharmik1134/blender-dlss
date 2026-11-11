@@ -121,8 +121,8 @@ std::shared_ptr<aud::IReader> Sequence::createQualityReader(aud::Specs specs,
   return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, specs, quality));
 }
 
-std::shared_ptr<aud::IReader> Sequence::createPlaybackReader(aud::Specs specs,
-                                                             aud::ResampleQuality quality)
+std::shared_ptr<aud::IReader> Sequence::createPublishedReader(aud::Specs specs,
+                                                              aud::ResampleQuality quality)
 {
   return std::shared_ptr<aud::IReader>(new SequenceReader(
       m_sequence, specs, quality, std::vector<int>(), SequenceReader::Source::Published));

@@ -84,8 +84,8 @@ class Sequence : public aud::ISound {
 
   /**
    * Publishes the entries and state of the sequence and of the sequences it plays as new
-   * versions, which playback readers read from then on, see SequenceData::publish(). Replaced
-   * versions are destroyed by the calling thread.
+   * versions, which readers of published versions read from then on, see
+   * SequenceData::publish(). Replaced versions are destroyed by the calling thread.
    */
   void publish();
 
@@ -195,8 +195,8 @@ class Sequence : public aud::ISound {
    * \param quality The resampling quality.
    * \return The new reader.
    */
-  std::shared_ptr<aud::IReader> createPlaybackReader(aud::Specs specs,
-                                                     aud::ResampleQuality quality);
+  std::shared_ptr<aud::IReader> createPublishedReader(aud::Specs specs,
+                                                      aud::ResampleQuality quality);
 
   virtual std::shared_ptr<aud::IReader> createReader();
 };
