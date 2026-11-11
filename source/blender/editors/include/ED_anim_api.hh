@@ -1132,10 +1132,35 @@ enum eAnimUnitConv_Flags {
  * Get flags used for normalization in ANIM_unit_mapping_get_factor.
  */
 short ANIM_get_normalization_flags(SpaceLink *space_link);
+
+/**
+ * Represents a linear function for the use in mapping data units to View2D units.
+ */
+struct UnitMapping {
+  float offset = 0.0;
+  float scale = 1.0;
+
+  /**
+   * Convert the given data value to View2D space.
+   */
+  float map(const float v) const
+  {
+    return (v + offset) * scale;
+  }
+
+  /**
+   * Convert the given View2D value back to data space.
+   */
+  float unmap(const float v) const
+  {
+    return v / scale - offset;
+  }
+};
+
 /**
  * Get unit conversion factor for given ID + F-Curve.
  */
-float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag, float *r_offset);
+UnitMapping ANIM_unit_mapping_get(Scene *scene, ID *id, FCurve *fcu, short flag);
 
 /** \} */
 
