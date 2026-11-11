@@ -91,6 +91,7 @@ set(SRC
   intern/inverse_eval.cc
   intern/list_function_eval.cc
   intern/math_functions.cc
+  intern/multi_function_gpu.cc
   intern/node_caller_ui.cc
   intern/node_common.cc
   intern/node_declaration.cc
@@ -153,6 +154,7 @@ set(SRC
   NOD_math_functions.hh
   NOD_menu_value.hh
   NOD_multi_function.hh
+  NOD_multi_function_gpu.hh
   NOD_nested_node_id.hh
   NOD_node_declaration.hh
   NOD_node_extra_info.hh
