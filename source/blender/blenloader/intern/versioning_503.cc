@@ -463,12 +463,6 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       brush.curve_hardness = brush.paint_flags & BRUSH_PAINT_UNUSED_2 ?
                                  BKE_paint_default_curve_inverted() :
                                  BKE_paint_default_curve();
-      if (brush.curve_auto_smooth == nullptr) {
-        brush.curve_auto_smooth = BKE_paint_default_curve_inverted();
-      }
-      if (brush.curve_spacing == nullptr) {
-        brush.curve_spacing = BKE_paint_default_curve();
-      }
     }
   }
 
