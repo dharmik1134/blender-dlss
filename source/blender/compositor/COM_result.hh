@@ -246,6 +246,9 @@ class Result {
   bool is_interpolated() const;
   static bool is_interpolated(ResultType);
   template<typename T> static constexpr bool is_interpolated();
+  
+  /* Cast float4 from sample_rect to image data type */
+  template<typename T> static T cast_to(const float4 &v);
 
   /* Returns the appropriate texture format based on the result's type and precision. This is
    * identical to the gpu_texture_format static method. This will match the format of the allocated
@@ -685,17 +688,17 @@ BLI_INLINE_METHOD bool Result::is_interpolated(const ResultType type)
   return type <= ResultType::Color || type == ResultType::Quaternion;
 }
 
-template<typename T> BLI_INLINE T cast_to(const float4 &v)
+template<typename T> BLI_INLINE_METHOD constexpr bool Result::is_interpolated()
+{
+  return is_same_any_v<T, float, float2, float3, float4, Color, math::Quaternion>;
+}
+
+template<typename T> BLI_INLINE_METHOD T Result::cast_to(const float4 &v)
 {
   if constexpr (std::is_same_v<T, float>)
     return v.x;
   else
     return T(v);
-}
-
-template<typename T> BLI_INLINE_METHOD constexpr bool Result::is_interpolated()
-{
-  return is_same_any_v<T, float, float2, float3, float4, Color, math::Quaternion>;
 }
 
 template<typename T, bool CouldBeSingleValue>
