@@ -167,17 +167,12 @@ enum class MTexRole { Color, Mask };
 
 struct MTexSlot {
   const MTex *mtex;
-  bool is_secondary;
+  bool is_primary;
 };
 
 struct MTexAccessor {
-  MTexSlot color;
-  MTexSlot mask;
-
-  const MTexSlot &get(MTexRole role) const
-  {
-    return role == MTexRole::Color ? color : mask;
-  }
+  const MTexSlot color;
+  const MTexSlot mask;
 };
 
 MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush, PaintMode paint_mode);

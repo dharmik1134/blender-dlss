@@ -968,37 +968,25 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
 
 const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  if (ELEM(paint_mode, PaintMode::Sculpt, PaintMode::Vertex)) {
-    return &brush->mtex;
-  }
-  return &brush->mask_mtex;
+  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, paint_mode);
+  return accessor.mask.mtex;
 }
 
 const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  if (ELEM(paint_mode, PaintMode::Sculpt, PaintMode::Vertex)) {
-    return &brush->mask_mtex;
-  }
-  return &brush->mtex;
+  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, paint_mode);
+  return accessor.color.mtex;
 }
 
 MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush, PaintMode mode)
 {
-  MTexAccessor accessor;
-
   switch (mode) {
     case PaintMode::Vertex:
     case PaintMode::Sculpt:
-      accessor.color = {&brush.mask_mtex, true};
-      accessor.mask = {&brush.mtex, false};
-      break;
+      return {{&brush.mask_mtex, false}, {&brush.mtex, true}};
     default:
-      accessor.color = {&brush.mtex, false};
-      accessor.mask = {&brush.mask_mtex, true};
-      break;
+      return {{&brush.mtex, true}, {&brush.mask_mtex, false}};
   }
-
-  return accessor;
 }
 
 float BKE_brush_sample_tex_3d(const Paint *paint,
