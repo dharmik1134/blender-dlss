@@ -59,8 +59,6 @@ class GeoNodeExportTest(unittest.TestCase):
         cls.tempdir = pathlib.Path(cls._tempdir.name)
 
     def setUp(self):
-        # self.assertTrue(args.testdir.exists(),
-        #                 'Test dir {0} should exist'.format(args.testdir))
         pass
 
     def tearDown(self):

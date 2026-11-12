@@ -4,7 +4,6 @@
 
 #include <fmt/format.h>
 
-#include "BKE_bake_values.hh"
 #include "BKE_context.hh"
 
 #include "UI_interface_layout.hh"
@@ -44,11 +43,6 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Geometry>("Geometry"_ustr);
 }
 
-static void node_operators()
-{
-  // socket_items::ops::make_common_operators<BakeItemsAccessor>();
-}
-
 static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
   ExportDrawContext ctx;
@@ -80,59 +74,6 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   draw_common_export_settings(C, ctx, layout);
 }
 
-// void exec_ignore(GeoNodeExecParams params)
-// {
-//   /* Nothing to do. */
-//   params.set_default_remaining_outputs();
-// }
-
-// void exec_store(GeoNodeExecParams params, const geo_export::Export &info)
-// {
-//   std::string path = params.extract_input<std::string>("Path"_ustr);
-//   GeometrySet geometry = params.extract_input<GeometrySet>("Geometry"_ustr);
-//   info.store_fn(std::move(path), std::move(geometry));
-// }
-
-// static void node_geo_exec(GeoNodeExecParams params)
-// {
-//   const bNode &node = params.node();
-//   GeoNodesUserData &user_data = *params.user_data();
-//   // GeoNodesLocalUserData &local_user_data = *params.local_user_data();
-//   if (!user_data.call_data->self_object()) {
-//     /* The self object is currently required for generating anonymous attribute names. */
-//     params.set_default_remaining_outputs();
-//     return;
-//   }
-//   if (!user_data.call_data->export_params) {
-//     params.set_default_remaining_outputs();
-//     return;
-//   }
-//   std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node.identifier);
-//   if (!found_id) {
-//     params.set_default_remaining_outputs();
-//     return;
-//   }
-//   if (found_id->is_in_loop || found_id->is_in_closure) {
-//     /* Unsupported node context, ignore. */
-//     exec_ignore(params);
-//     return;
-//   }
-//   ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
-//   if (!behavior) {
-//     params.set_default_remaining_outputs();
-//     return;
-//   }
-//   if (std::get_if<geo_export::Ignore>(&behavior->behavior)) {
-//     exec_ignore(params);
-//   }
-//   else if (auto *info = std::get_if<geo_export::Export>(&behavior->behavior)) {
-//     exec_store(params, *info);
-//   }
-//   else {
-//     BLI_assert_unreachable();
-//   }
-// }
-
 static void node_register()
 {
   static bke::bNodeType ntype;
@@ -143,8 +84,6 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
-  ntype.register_operators = node_operators;
-  // ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
