@@ -485,8 +485,7 @@ static Mesh *normalEditModifier_do(NormalEditModifierData *enmd,
   std::optional<bke::AttributeMetaData> meta_data = attributes.lookup_meta_data("custom_normal");
 
   if (meta_data.has_value() && meta_data->data_type == bke::AttrType::Float3) {
-    /* If there already are free normals, don't overwrite them. */
-    return result;
+    bke::mesh_custom_normals_to_tangent_space(*result);
   }
 
   bke::SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>(
