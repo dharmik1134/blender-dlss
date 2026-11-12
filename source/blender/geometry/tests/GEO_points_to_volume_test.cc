@@ -41,7 +41,7 @@ static int center_index(const int resolution)
 }
 
 /**
- * Weighted variance of the neighborhood of  center along  axis, for a neighborhood that is
+ * Weighted variance of the neighborhood of \a center along \a axis, for a neighborhood that is
  * symmetric around the center, so that the mean is the center itself.
  */
 static float symmetric_variance(const Span<float3> positions,
