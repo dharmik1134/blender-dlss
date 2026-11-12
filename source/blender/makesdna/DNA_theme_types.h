@@ -311,6 +311,13 @@ typedef struct ThemeUI {
   unsigned char panel_text[4];
   unsigned char panel_active[4];
 
+  /* Sidebar and tool-properties (overlapping region) panels. Tweaking only their alpha leaves
+   * panels in other editors untouched. */
+  unsigned char sidebar_panel_header[4];
+  unsigned char sidebar_panel_back[4];
+  unsigned char sidebar_panel_sub_back[4];
+  char _pad4[4];
+
   /* Blur for sidebar panels. */ // TODO(Tri): Add shaded as well?
   ThemeBlur panel_blur;
   /* Blur for navigation gizmo overlay. */

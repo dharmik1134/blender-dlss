@@ -3573,6 +3573,10 @@ static void widget_state_menu_item(WidgetType *wt,
     color_blend_v3_v3(wt->wcol.text, wt->wcol.inner, 0.5f);
   }
   else if (state->but_flag & (BUT_ACTIVE_DEFAULT | UI_SELECT_DRAW)) {
+    /* With backdrop blur on, let the menu's blur show through the hovered item. */
+    if (theme::theme_get()->tui.wcol_menu_back.blur) {
+      wt->wcol.inner[3] = uchar(wt->wcol.inner[3] * 0.75f);
+    }
     /* Currently-selected item. */
     copy_v4_v4_uchar(wt->wcol.inner, wt->wcol.inner_sel);
     copy_v4_v4_uchar(wt->wcol.outline, wt->wcol.outline_sel);
@@ -3589,7 +3593,9 @@ static void widget_state_menu_item(WidgetType *wt,
     color_blend_v3_v3(wt->wcol.inner, wt->wcol.text, 0.2f);
     color_blend_v3_v3(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
     copy_v3_v3_uchar(wt->wcol.text, wt->wcol.text_sel);
-    wt->wcol.inner[3] = 255;
+    
+    /* With backdrop blur on, let the menu's blur show through the hovered item. */
+    wt->wcol.inner[3] = theme::theme_get()->tui.wcol_menu_back.blur ? 191 : 255; /* 0.75 */
     wt->wcol.text[3] = 255;
   }
   /* Subtle background for larger preview buttons, so text and icons feel connected (esp. for while
@@ -6101,16 +6107,20 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
         (but->flag & (UI_HOVER | UI_SELECT)) ? BLUR_EMPHASIS : 0.0f);
   }
 
-  /* Emphasized (hovered or selected) menu items and tabs get a stronger blur.
-   * Note that menu items & tabs in popups are recorded in addition to the popup’s own
-   * rect, so one popup now draws its whole rect plus the emphasized item. */
-  if ((wt->wcol_theme == &tui->wcol_menu_item && (but->flag & UI_HOVER)) ||
-      (wt->wcol_theme == &tui->wcol_tab && (but->flag & UI_SELECT)))
-  {
-    region_blur_rect_add(region, *rect,
-                         widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme),
-                         BLUR_EMPHASIS);
-  }
+  /* !!!(Tri): emphasized (hovered/selected) menu items and tabs are intentionally not recorded.
+   * A second composite over popup's own blur reads as a separate glass pane cutting a hole
+   * in the menu. */
+  /* TODO(Tri): Revisit if the blur can be composited additively. */
+  // /* Emphasized (hovered or selected) menu items and tabs get a stronger blur.
+  //  * Note that menu items & tabs in popups are recorded in addition to the popup’s own
+  //  * rect, so one popup now draws its whole rect plus the emphasized item. */
+  // if ((wt->wcol_theme == &tui->wcol_menu_item && (but->flag & UI_HOVER)) ||
+  //     (wt->wcol_theme == &tui->wcol_tab && (but->flag & UI_SELECT)))
+  // {
+  //   region_blur_rect_add(region, *rect,
+  //                        widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme),
+  //                        BLUR_EMPHASIS);
+  // }
 
   if ((but->editstr) || (UNLIKELY(but->flag & BUT_DRAG_MULTI) && button_drag_multi_edit_get(but)))
   {

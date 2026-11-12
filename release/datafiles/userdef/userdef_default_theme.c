@@ -110,7 +110,7 @@ const bTheme U_theme_default = {
       .text = RGBA(0xe6e6e6ff),
       .text_sel = RGBA(0xffffffff),
       .roundness = 0.5f,
-      WIDGET_BLUR_CRYSTAL
+      WIDGET_BLUR_DIAMOND
     },
     .wcol_text = {
       .outline = RGBA(0x3d3d3dff),
@@ -328,7 +328,6 @@ const bTheme U_theme_default = {
     .icon_alpha = 1.0f,
     .icon_saturation = 0.5f,
     .widget_text_cursor = RGBA(0x71a8ffff),
-// TODO(Tri): Blur Axes & Gizmos
     .xaxis = RGBA(0xff3352ff),
     .yaxis = RGBA(0x8bdc00ff),
     .zaxis = RGBA(0x2890ffff),
@@ -347,7 +346,7 @@ const bTheme U_theme_default = {
     .icon_shading = RGBA(0xcc6670ff),
     .icon_folder = RGBA(0xccad63ff),
     .icon_autokey = RGBA(0xab3c48ff),
-    .panel_roundness = 0.4f,
+    .panel_roundness = 0.6f, // TODO(Tri): Change number field and radio buts to 0.6?
     .panel_header = RGBA(0x3d3d3dff),
     .panel_back = RGBA(0x3d3d3dff),
     .panel_sub_back = RGBA(0x0000001f),
@@ -355,6 +354,9 @@ const bTheme U_theme_default = {
     .panel_title = RGBA(0xe6e6e6ff),
     .panel_text = RGBA(0xe6e6e6ff),
     .panel_active = RGBA(0x4772b3ff),
+    .sidebar_panel_header = RGBA(0x30303066),
+    .sidebar_panel_back = RGBA(0x30303066),
+    .sidebar_panel_sub_back = RGBA(0x0000001f),
     /* Blur options for panels. */
     .panel_blur = {THEME_BLUR_CRYSTAL},
     .navigate_blur = {THEME_BLUR_DIAMOND},
@@ -437,7 +439,7 @@ const bTheme U_theme_default = {
     .back_grad = RGBA(0x30303000),
     .text = RGBA(0xe6e6e6ff),
     .text_hi = RGBA(0xffffffff),
-    .header = RGBA(0x303030b3),
+    .header = RGBA(0x30303066),
     .grid = RGBA(0x54545480),
     .grid_major = RGBA(0x545454ff),
     .grid_axis_brightness = 0.46f,

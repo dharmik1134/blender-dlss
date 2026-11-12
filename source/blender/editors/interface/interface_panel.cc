@@ -23,6 +23,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
+#include "BLI_math_color_c.hh"
 
 #include "BLT_translation.hh"
 
@@ -1288,6 +1289,32 @@ static void panel_draw_softshadow(const rctf *box_rect,
   draw_dropshadow(&shadow_rect, radius, shadow_width, 1.0f, shadow_alpha);
 }
 
+/* Sidebar and tool-properties panels float over the scene, so they use their own colors. */
+// static ThemeColorID panel_theme_id(const ARegion *region, const ThemeColorID regular)
+
+static void panel_color_get(const ARegion *region,
+                            const ThemeColorID id,
+                            float r_color[4])
+{
+  const bool is_sidebar = region->overlap &&
+                          ELEM(region->regiontype, RGN_TYPE_UI, RGN_TYPE_TOOL_PROPS);
+  if (is_sidebar) {
+    const ThemeUI &tui = theme::theme_get()->tui;
+    const uchar *src = nullptr;
+    switch (id) {
+      case TH_PANEL_HEADER: src = tui.sidebar_panel_header; break;
+      case TH_PANEL_BACK: src = tui.sidebar_panel_back; break;
+      case TH_PANEL_SUB_BACK: src = tui.sidebar_panel_sub_back; break;
+      default: break;
+    }
+    if (src) {
+      rgba_uchar_to_float(r_color, src);
+      return;
+    }
+  }
+  theme::get_color_4fv(id, r_color);
+}
+
 static void panel_draw_aligned_backdrop(const ARegion *region,
                                         const Panel *panel,
                                         const rcti *rect,
@@ -1333,7 +1360,7 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
       theme::get_color_4fv(TH_BACK, panel_backcolor);
     }
     else {
-      theme::get_color_4fv((is_subpanel ? TH_PANEL_SUB_BACK : TH_PANEL_BACK), panel_backcolor);
+      panel_color_get(region, is_subpanel ? TH_PANEL_SUB_BACK : TH_PANEL_BACK, panel_backcolor);
     }
 
     rctf box_rect;
@@ -1345,7 +1372,8 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
     draw_roundbox_4fv(&box_rect, true, radius, panel_backcolor);
 
     float subpanel_backcolor[4];
-    theme::get_color_4fv(TH_PANEL_SUB_BACK, subpanel_backcolor);
+    panel_color_get(region, TH_PANEL_SUB_BACK, subpanel_backcolor);
+
     draw_layout_panels_backdrop(region, panel, radius, subpanel_backcolor);
   }
 
@@ -1373,7 +1401,7 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
       theme::get_color_type_4fv(TH_MATCH, SPACE_PROPERTIES, panel_headercolor);
     }
     else {
-      theme::get_color_4fv(TH_PANEL_HEADER, panel_headercolor);
+      panel_color_get(region, TH_PANEL_HEADER, panel_headercolor);
     }
 
     draw_roundbox_corner_set(is_open ? CNR_TOP_RIGHT | CNR_TOP_LEFT : CNR_ALL);

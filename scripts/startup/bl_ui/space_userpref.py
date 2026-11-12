@@ -1265,6 +1265,13 @@ class USERPREF_PT_theme_interface_panel(ThemePanel, CenterAlignMixIn, Panel):
         flow = layout.grid_flow(row_major=False, columns=2, even_columns=True, even_rows=False, align=False)
 
         col = flow.column()
+        col.prop(ui, "sidebar_panel_header", text="Sidebar Header")
+
+        col = col.column(align=True)
+        col.prop(ui, "sidebar_panel_back", text="Sidebar Background")
+        col.prop(ui, "sidebar_panel_sub_back", text="Sidebar Sub-Panel")
+
+        col = flow.column()
         col.prop(ui, "panel_header", text="Header")
 
         col = col.column(align=True)
