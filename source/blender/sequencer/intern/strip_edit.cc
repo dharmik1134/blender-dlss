@@ -76,8 +76,8 @@ bool edit_strip_swap(Scene *scene, Strip *strip_a, Strip *strip_b, const char **
 
   /* swap back names so animation fcurves don't get swapped */
   STRNCPY(name, strip_a->name + 2);
-  BLI_strncpy(strip_a->name + 2, strip_b->name + 2, sizeof(strip_b->name) - 2);
-  BLI_strncpy(strip_b->name + 2, name, sizeof(strip_b->name) - 2);
+  STRNCPY(MutableCStr(strip_a->name).drop_front(2), strip_b->name + 2);
+  STRNCPY(MutableCStr(strip_b->name).drop_front(2), name);
 
   /* swap back opacity, and overlay mode */
   std::swap(strip_a->blend_mode, strip_b->blend_mode);
@@ -192,9 +192,17 @@ bool edit_move_strip_to_seqbase(Scene *scene,
                                 Strip *strip,
                                 ListBaseT<Strip> *dst_seqbase)
 {
+  Strip *old_meta = lookup_meta_by_strip(scene->ed, strip);
+  if (old_meta != nullptr) {
+    relations_invalidate_cache_raw(scene, old_meta);
+  }
+
   /* Move to meta. */
   BLI_remlink(seqbase, strip);
   BLI_addtail(dst_seqbase, strip);
+  strip_lookup_invalidate(scene->ed);
+
+  /* Invalidate the strip, as well as its new parent meta strip (after being moved above). */
   relations_invalidate_cache(scene, strip);
 
   /* Update meta. */
