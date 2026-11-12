@@ -361,7 +361,7 @@ static void wm_block_splash_close_on_fileselect(bContext *C, void *arg1, void * 
   }
 
   if (has_fileselect) {
-    wm_block_splash_close(C, static_cast<ui::Block *>(arg1));
+    popup_block_close(C, win, static_cast<ui::Block *>(arg1));
   }
 }
 
