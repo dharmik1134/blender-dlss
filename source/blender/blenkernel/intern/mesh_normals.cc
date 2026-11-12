@@ -1728,7 +1728,9 @@ void mesh_custom_normals_to_free(Mesh &mesh)
 void mesh_custom_normals_to_tangent_space(Mesh &mesh)
 {
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  if (!attributes.contains("custom_normal")) {
+  std::optional<bke::AttributeMetaData> meta_data = attributes.lookup_meta_data("custom_normal");
+
+  if (!meta_data.has_value() || meta_data->data_type != bke::AttrType::Float3) {
     return;
   }
   Array<float3> corner_normals(mesh.corner_normals());
