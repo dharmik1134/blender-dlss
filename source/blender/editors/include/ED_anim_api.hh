@@ -1084,7 +1084,10 @@ float ANIM_nla_tweakedit_remap(bAnimListElem *ale, float cframe, eNlaTime_Conver
 void ANIM_nla_mapping_apply_fcurve(AnimData *adt, FCurve *fcu, bool restore, bool only_keys);
 
 /**
- * Same as above, but only if `ANIM_nla_mapping_allowed(ale)` returns `true`.
+ * This modifies the FCurve such that the FCurves are in Scene time according to their NLA strip.
+ *
+ * \deprecated Use `ANIM_nla_time_mapping_get` instead. That can also convert to/from Scene time,
+ * but doesn't require modifying the FCurve.
  */
 void ANIM_nla_mapping_apply_if_needed_fcurve(bAnimListElem *ale,
                                              FCurve *fcu,

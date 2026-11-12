@@ -698,7 +698,8 @@ static void draw_fcurve_curve(const FCurve *fcu,
   /* TODO: perhaps we should have 1.0 frames
    * as upper limit so that curves don't get too distorted? */
   float pixels_per_sample = 1.5f;
-  const float2 pixels_per_unit = calculate_pixels_per_unit(*v2d, {time_mapping.scale, 1.0f});
+  /* Not passing time scale here so we clamp below. */
+  const float2 pixels_per_unit = calculate_pixels_per_unit(*v2d, {1.0f, 1.0f});
   /* The distance between samples in FCurve frames. */
   float sample_frequency = pixels_per_sample / pixels_per_unit.x;
 
@@ -718,6 +719,8 @@ static void draw_fcurve_curve(const FCurve *fcu,
     /* "Higher Precision" but slower - especially on larger windows (e.g. #40372) */
     sample_frequency = std::max(sample_frequency, 0.00001f);
   }
+  /* Now the sample frequency is converted to FCurve units. */
+  sample_frequency = sample_frequency / fabsf(time_mapping.scale);
 
   /* Start and end frame in FCurve time between which we sample. */
   TimeRange draw_range(v2d->cur.xmin, v2d->cur.xmax);
@@ -791,14 +794,15 @@ static void draw_fcurve_curve_samples(FCurve &fcu,
   int count = fcu.totvert;
 
   /* The View2D range in FCurve time. */
-  const float2 draw_range(time_mapping.unmap(v2d.cur.xmin), time_mapping.unmap(v2d.cur.xmax));
+  TimeRange draw_range(v2d.cur.xmin, v2d.cur.xmax);
+  draw_range.unmap(time_mapping);
 
-  const bool extrap_left = draw_extrapolation && prevfpt->vec[0] > draw_range[0];
+  const bool extrap_left = draw_extrapolation && prevfpt->vec[0] > draw_range.start;
   if (extrap_left) {
     count++;
   }
 
-  const bool extrap_right = draw_extrapolation && (prevfpt + b - 1)->vec[0] < draw_range[1];
+  const bool extrap_right = draw_extrapolation && (prevfpt + b - 1)->vec[0] < draw_range.end;
   if (extrap_right) {
     count++;
   }
@@ -807,7 +811,7 @@ static void draw_fcurve_curve_samples(FCurve &fcu,
 
   /* extrapolate to left? - left-side of view comes before first keyframe? */
   if (extrap_left) {
-    v[0] = draw_range[0];
+    v[0] = draw_range.start;
 
     /* y-value depends on the interpolation */
     if ((fcu.extend == FCURVE_EXTRAPOLATE_CONSTANT) || (fcu.flag & FCURVE_INT_VALUES) ||
@@ -842,7 +846,7 @@ static void draw_fcurve_curve_samples(FCurve &fcu,
 
   /* extrapolate to right? (see code for left-extrapolation above too) */
   if (extrap_right) {
-    v[0] = draw_range[1];
+    v[0] = draw_range.end;
 
     /* y-value depends on the interpolation */
     if ((fcu.extend == FCURVE_EXTRAPOLATE_CONSTANT) || (fcu.flag & FCURVE_INT_VALUES) ||
@@ -1072,11 +1076,10 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
   curve_vertices.append(
       {fcu.bezt[index_range.first()].vec[1][0], fcu.bezt[index_range.first()].vec[1][1]});
 
-  const float2 pixels_per_unit = calculate_pixels_per_unit(
-      v2d, {time_mapping.scale, unit_mapping.scale});
-  const int window_width = BLI_rcti_size_x(&v2d.mask);
-  const float v2d_frame_range = BLI_rctf_size_x(&v2d.cur);
-  const float pixel_width = v2d_frame_range / window_width;
+  float2 pixels_per_unit = calculate_pixels_per_unit(v2d,
+                                                     {time_mapping.scale, unit_mapping.scale});
+  pixels_per_unit[0] = max_ff(pixels_per_unit[0], 0.0001);
+  const float pixel_width = 1 / pixels_per_unit[0];
   const float samples_per_pixel = 0.66f;
   const float evaluation_step = pixel_width / samples_per_pixel;
 
