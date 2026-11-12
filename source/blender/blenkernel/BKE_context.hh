@@ -183,7 +183,7 @@ bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
                              int64_t value);
 bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
                                  bContextStore *context,
-                                 const bContextStore *context);
+                                 const bContextStore *copy_from_context);
 const bContextStore *CTX_store_get(const bContext *C);
 void CTX_store_set(bContext *C, const bContextStore *store);
 const PointerRNA *CTX_store_ptr_lookup(const bContextStore *store,

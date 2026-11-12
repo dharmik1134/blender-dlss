@@ -155,7 +155,7 @@ static bContextStore *ctx_store_extend(Vector<std::unique_ptr<bContextStore>> &c
     contexts.append(std::make_unique<bContextStore>(context->entries, false));
   }
   else {
-    /* Make a empty the context. */
+    /* Make a empty context. */
     contexts.append(std::make_unique<bContextStore>());
   }
 
