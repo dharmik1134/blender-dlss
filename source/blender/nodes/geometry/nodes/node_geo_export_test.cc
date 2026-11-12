@@ -80,58 +80,58 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   draw_common_export_settings(C, ctx, layout);
 }
 
-void exec_ignore(GeoNodeExecParams params)
-{
-  /* Nothing to do. */
-  params.set_default_remaining_outputs();
-}
+// void exec_ignore(GeoNodeExecParams params)
+// {
+//   /* Nothing to do. */
+//   params.set_default_remaining_outputs();
+// }
 
-void exec_store(GeoNodeExecParams params, const geo_export::Export &info)
-{
-  std::string path = params.extract_input<std::string>("Path"_ustr);
-  GeometrySet geometry = params.extract_input<GeometrySet>("Geometry"_ustr);
-  info.store_fn(std::move(path), std::move(geometry));
-}
+// void exec_store(GeoNodeExecParams params, const geo_export::Export &info)
+// {
+//   std::string path = params.extract_input<std::string>("Path"_ustr);
+//   GeometrySet geometry = params.extract_input<GeometrySet>("Geometry"_ustr);
+//   info.store_fn(std::move(path), std::move(geometry));
+// }
 
-static void node_geo_exec(GeoNodeExecParams params)
-{
-  const bNode &node = params.node();
-  GeoNodesUserData &user_data = *params.user_data();
-  // GeoNodesLocalUserData &local_user_data = *params.local_user_data();
-  if (!user_data.call_data->self_object()) {
-    /* The self object is currently required for generating anonymous attribute names. */
-    params.set_default_remaining_outputs();
-    return;
-  }
-  if (!user_data.call_data->export_params) {
-    params.set_default_remaining_outputs();
-    return;
-  }
-  std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node.identifier);
-  if (!found_id) {
-    params.set_default_remaining_outputs();
-    return;
-  }
-  if (found_id->is_in_loop || found_id->is_in_closure) {
-    /* Unsupported node context, ignore. */
-    exec_ignore(params);
-    return;
-  }
-  ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
-  if (!behavior) {
-    params.set_default_remaining_outputs();
-    return;
-  }
-  if (std::get_if<geo_export::Ignore>(&behavior->behavior)) {
-    exec_ignore(params);
-  }
-  else if (auto *info = std::get_if<geo_export::Export>(&behavior->behavior)) {
-    exec_store(params, *info);
-  }
-  else {
-    BLI_assert_unreachable();
-  }
-}
+// static void node_geo_exec(GeoNodeExecParams params)
+// {
+//   const bNode &node = params.node();
+//   GeoNodesUserData &user_data = *params.user_data();
+//   // GeoNodesLocalUserData &local_user_data = *params.local_user_data();
+//   if (!user_data.call_data->self_object()) {
+//     /* The self object is currently required for generating anonymous attribute names. */
+//     params.set_default_remaining_outputs();
+//     return;
+//   }
+//   if (!user_data.call_data->export_params) {
+//     params.set_default_remaining_outputs();
+//     return;
+//   }
+//   std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node.identifier);
+//   if (!found_id) {
+//     params.set_default_remaining_outputs();
+//     return;
+//   }
+//   if (found_id->is_in_loop || found_id->is_in_closure) {
+//     /* Unsupported node context, ignore. */
+//     exec_ignore(params);
+//     return;
+//   }
+//   ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
+//   if (!behavior) {
+//     params.set_default_remaining_outputs();
+//     return;
+//   }
+//   if (std::get_if<geo_export::Ignore>(&behavior->behavior)) {
+//     exec_ignore(params);
+//   }
+//   else if (auto *info = std::get_if<geo_export::Export>(&behavior->behavior)) {
+//     exec_store(params, *info);
+//   }
+//   else {
+//     BLI_assert_unreachable();
+//   }
+// }
 
 static void node_register()
 {
@@ -144,7 +144,7 @@ static void node_register()
   ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.register_operators = node_operators;
-  ntype.geometry_node_execute = node_geo_exec;
+  // ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
@@ -213,104 +213,105 @@ void draw_common_export_settings(bContext *C, ExportDrawContext &ctx, ui::Layout
   // ui::Layout &settings_col = layout.column(false);
 }
 
-// namespace node_geo_export_cc {
+namespace node_geo_export_cc {
 
-// class LazyFunctionForExportNode final : public LazyFunction {
-//   const bNode &node_;
+/* Note: Export nodes need a specialized lazy function because
+ * 1. They need to be marked as a possible side effect node by the lazy function builder.
+ * 2. They need to execute even without any "required" outputs, which the generic lazy function
+ * does not allow.
+ */
 
-//  public:
-//   LazyFunctionForExportNode(const bNode &node,
-//                             const char *debug_name,
-//                             GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
-//       : node_(node)
-//   {
-//     debug_name_ = debug_name;
+class LazyFunctionForExportNode final : public LazyFunction {
+  const bNode &node_;
 
-//     MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
-//     const bNodeSocket &path_bsocket = node.input_socket(0);
-//     const bNodeSocket &geometry_bsocket = node.input_socket(1);
-//     lf_index_by_bsocket[path_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
-//         "Path", CPPType::get<SocketValueVariant>());
-//     lf_index_by_bsocket[geometry_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
-//         "Geometry", CPPType::get<SocketValueVariant>());
-//   }
+ public:
+  LazyFunctionForExportNode(const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
+      : node_(node)
+  {
+    debug_name_ = "Export";
 
-//   void execute_impl(lf::Params &params, const lf::Context &context) const final
-//   {
-//     GeoNodesUserData &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
-//     // GeoNodesLocalUserData &local_user_data = *static_cast<GeoNodesLocalUserData *>(
-//     //     context.local_user_data);
-//     if (!user_data.call_data->self_object()) {
-//       /* The self object is currently required for generating anonymous attribute names. */
-//       this->set_default_outputs(params);
-//       return;
-//     }
-//     if (!user_data.call_data->export_params) {
-//       this->set_default_outputs(params);
-//       return;
-//     }
-//     std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data,
-//     node_.identifier); if (!found_id) {
-//       this->set_default_outputs(params);
-//       return;
-//     }
-//     if (found_id->is_in_loop || found_id->is_in_closure) {
-//       /* Unsupported node context, ignore. */
-//       this->ignore(params);
-//       return;
-//     }
-//     ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
-//     if (!behavior) {
-//       this->set_default_outputs(params);
-//       return;
-//     }
-//     if (std::get_if<geo_export::Ignore>(&behavior->behavior)) {
-//       this->ignore(params);
-//     }
-//     else if (auto *info = std::get_if<geo_export::Export>(&behavior->behavior)) {
-//       this->store(params, user_data, *info);
-//     }
-//     else {
-//       BLI_assert_unreachable();
-//     }
-//   }
+    MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
+    const bNodeSocket &path_bsocket = node.input_socket(0);
+    const bNodeSocket &geometry_bsocket = node.input_socket(1);
+    lf_index_by_bsocket[path_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
+        "Path", CPPType::get<SocketValueVariant>());
+    lf_index_by_bsocket[geometry_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
+        "Geometry", CPPType::get<SocketValueVariant>());
+  }
 
-//   void set_default_outputs(lf::Params &params) const
-//   {
-//     set_default_remaining_node_outputs(params, node_);
-//   }
+  void execute_impl(lf::Params &params, const lf::Context &context) const final
+  {
+    GeoNodesUserData &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
+    // GeoNodesLocalUserData &local_user_data = *static_cast<GeoNodesLocalUserData *>(
+    //     context.local_user_data);
+    if (!user_data.call_data->self_object()) {
+      /* The self object is currently required for generating anonymous attribute names. */
+      this->set_default_outputs(params);
+      return;
+    }
+    if (!user_data.call_data->export_params) {
+      this->set_default_outputs(params);
+      return;
+    }
+    std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node_.identifier);
+    if (!found_id) {
+      this->set_default_outputs(params);
+      return;
+    }
+    if (found_id->is_in_loop || found_id->is_in_closure) {
+      /* Unsupported node context, ignore. */
+      this->ignore(params);
+      return;
+    }
+    ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
+    if (!behavior) {
+      this->set_default_outputs(params);
+      return;
+    }
+    if (std::get_if<geo_export::Ignore>(&behavior->behavior)) {
+      this->ignore(params);
+    }
+    else if (auto *info = std::get_if<geo_export::Export>(&behavior->behavior)) {
+      this->store(params, *info);
+    }
+    else {
+      BLI_assert_unreachable();
+    }
+  }
 
-//   void ignore(lf::Params &params) const
-//   {
-//     /* Nothing to do. */
-//     this->set_default_outputs(params);
-//   }
+  void set_default_outputs(lf::Params &params) const
+  {
+    set_default_remaining_node_outputs(params, node_);
+  }
 
-//   void store(lf::Params &params,
-//              GeoNodesUserData &user_data,
-//              bke::bake::BakeDataBlockMap *data_block_map,
-//              const geo_export::Export &info) const
-//   {
-//     params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(
-//           i);
-//     // std::optional<bke::bake::BakeValues> bake_values = this->get_bake_values_from_inputs(
-//     //     params, data_block_map);
-//     // if (!bake_values) {
-//     //   /* Wait for inputs to be computed. */
-//     //   return;
-//     // }
-//     info.export_fn(std::move(*bake_values));
-//   }
-// };
+  void ignore(lf::Params &params) const
+  {
+    /* Nothing to do. */
+    this->set_default_outputs(params);
+  }
 
-// }  // namespace node_geo_export_cc
+  void store(lf::Params &params, const geo_export::Export &info) const
+  {
+    bke::SocketValueVariant *path_ptr =
+        params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(0);
+    bke::SocketValueVariant *geometry_ptr =
+        params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(1);
+    if (!path_ptr || !geometry_ptr) {
+      /* Wait for inputs to be computed. */
+      return;
+    }
+    info.store_fn(path_ptr->extract<std::string>(), geometry_ptr->extract<GeometrySet>());
+  }
+};
 
-// std::unique_ptr<LazyFunction> get_export_lazy_function(
-//     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
-// {
-//   namespace file_ns = nodes::node_geo_export_cc;
-//   return std::make_unique<file_ns::LazyFunctionForExportNode>(node, lf_graph_info);
-// }
+}  // namespace node_geo_export_cc
+
+std::unique_ptr<LazyFunction> get_export_lazy_function(
+    const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
+{
+  namespace file_ns = nodes::node_geo_export_cc;
+  return std::make_unique<file_ns::LazyFunctionForExportNode>(node, lf_graph_info);
+}
 
 };  // namespace nodes
 

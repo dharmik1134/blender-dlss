@@ -123,7 +123,7 @@ namespace geo_export {
 struct Ignore {};
 
 struct Export {
-  std::function<void(const StringRef path, const bke::GeometrySet &geometry)> store_fn;
+  std::function<void(const StringRef path, bke::GeometrySet geometry)> store_fn;
 };
 
 using Behavior = std::variant<Ignore, Export>;
@@ -500,8 +500,8 @@ std::unique_ptr<LazyFunction> get_index_switch_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info);
 std::unique_ptr<LazyFunction> get_bake_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
-// std::unique_ptr<LazyFunction> get_export_lazy_function(
-//     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
+std::unique_ptr<LazyFunction> get_export_lazy_function(
+    const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
 std::unique_ptr<LazyFunction> get_menu_switch_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info);
 std::unique_ptr<LazyFunction> get_menu_switch_node_boolean_outputs_lazy_function(

@@ -2970,11 +2970,7 @@ struct GeometryNodesLazyFunctionBuilder {
       }
       default: {
         if (node_type->geometry_node_execute) {
-          const lf::Node &lf_node = this->build_geometry_node(bnode, graph_params);
-          if (bnode.is_type("GeometryNodeExportTest"_ustr)) {
-            mapping_->possible_side_effect_node_map.add(
-                bnode.identifier, static_cast<const lf::FunctionNode *>(&lf_node));
-          }
+          this->build_geometry_node(bnode, graph_params);
           break;
         }
         const NodeMultiFunctions::Item &fn_item = node_multi_functions_.try_get(bnode);
@@ -2984,6 +2980,10 @@ struct GeometryNodesLazyFunctionBuilder {
         }
         if (bnode.is_type("NodeEnableOutput"_ustr)) {
           this->build_enable_output_node(bnode, graph_params);
+          break;
+        }
+        if (bnode.is_type("GeometryNodeExportTest"_ustr)) {
+          this->build_export_node(bnode, graph_params);
           break;
         }
         if (bnode.is_undefined()) {
@@ -3208,7 +3208,7 @@ struct GeometryNodesLazyFunctionBuilder {
     }
   }
 
-  lf::Node &build_geometry_node(const bNode &bnode, BuildGraphParams &graph_params)
+  void build_geometry_node(const bNode &bnode, BuildGraphParams &graph_params)
   {
     auto &lazy_function = scope_.construct<LazyFunctionForGeometryNode>(bnode, *lf_graph_info_);
     lf::Node &lf_node = graph_params.lf_graph.add_function(lazy_function);
@@ -3276,8 +3276,6 @@ struct GeometryNodesLazyFunctionBuilder {
     }
 
     this->build_standard_node_input_socket_usage(bnode, graph_params);
-
-    return lf_node;
   }
 
   void build_standard_node_input_socket_usage(const bNode &bnode, BuildGraphParams &graph_params)
@@ -3493,6 +3491,32 @@ struct GeometryNodesLazyFunctionBuilder {
     for (const int i : IndexRange(items_num)) {
       graph_params.usage_by_bsocket.add(&bnode.input_socket(i), &lf_usage_node.output(0));
     }
+  }
+
+  void build_export_node(const bNode &bnode, BuildGraphParams &graph_params)
+  {
+    std::unique_ptr<LazyFunction> lazy_function = get_export_lazy_function(bnode, *lf_graph_info_);
+    lf::FunctionNode &lf_node = graph_params.lf_graph.add_function(*lazy_function);
+    scope_.add(std::move(lazy_function));
+    for (const int i : bnode.input_sockets().index_range()) {
+      const bNodeSocket &bsocket = bnode.input_socket(i);
+      this->add_to_socket_map(
+          graph_params,
+          bsocket,
+          lf_node.input(mapping_->lf_index_by_bsocket[bsocket.index_in_tree()]));
+    }
+    for (const int i : bnode.output_sockets().index_range()) {
+      const bNodeSocket &bsocket = bnode.output_socket(i);
+      this->add_to_socket_map(
+          graph_params,
+          bsocket,
+          lf_node.output(mapping_->lf_index_by_bsocket[bsocket.index_in_tree()]));
+    }
+
+    mapping_->possible_side_effect_node_map.add(bnode.identifier, &lf_node);
+
+    // TODO is this needed?
+    // this->build_export_node_socket_usage(bnode, graph_params);
   }
 
   void build_switch_node(const bNode &bnode, BuildGraphParams &graph_params)

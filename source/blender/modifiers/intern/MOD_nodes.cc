@@ -1808,7 +1808,7 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
         store_info.store_fn = [modifier_cache = modifier_cache_,
                                node_cache = &node_cache,
                                current_frame = current_frame_](const StringRef path,
-                                                               const bke::GeometrySet &geometry) {
+                                                               bke::GeometrySet geometry) {
           std::lock_guard lock{modifier_cache->mutex};
           auto frame_cache = std::make_unique<bake::NodeExportCache::Frame>();
           frame_cache->frame = current_frame;
