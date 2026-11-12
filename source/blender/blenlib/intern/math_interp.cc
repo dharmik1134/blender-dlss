@@ -543,14 +543,12 @@ void interpolate_cubic_mitchell_fl(
 #  define F4P(p) _mm_loadu_ps(p)
 #  define F4MADD(a, b, c) _mm_add_ps(_mm_mul_ps(a, _mm_set1_ps(b)), c);
 #  define F4DIV(a, b) _mm_div_ps(a, _mm_set1_ps(b))
-#  define F4V(a) *(float4 *)(&a)
 #else
 #  define F4 float4
 #  define F4ZERO(c) float4(0.0f)
 #  define F4P(p) (*(float4 *)(p))
 #  define F4MADD(a, b, c) ((a) * (b) + (c))
 #  define F4DIV(a, b) ((a) / (b))
-#  define F4V(a) a
 #endif
 
 /**************************************************************************
@@ -655,6 +653,8 @@ void interpolate_ewa_fl(const float *buffer,
                         InterpWrapMode wrap_u,
                         InterpWrapMode wrap_v)
 {
+  BLI_assert(components > 0 && components <= 4);
+
   /* Scaling `dxt` / `dyt` by full resolution can cause overflow because of huge A/B/C and esp.
    * F values, scaling by aspect ratio alone does the opposite, so try something in between
    * instead. */
@@ -789,8 +789,7 @@ void interpolate_ewa_fl(const float *buffer,
       }
     }
     for (int i = 0; i < components; i++)
-      result[i] /= d;
-    memcpy(output, result, sizeof(result));
+      output[i] = result[i] / d;
   }
 }
 
