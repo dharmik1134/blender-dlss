@@ -24,13 +24,6 @@ struct Object;
 
 namespace nodes {
 
-/** Settings for what should be exported. These can be defined by the node, the modifier, the
- * scene, or some combination. */
-struct ExportParams {
-  std::optional<IndexRange> frame_range;
-  bool export_still;
-};
-
 /** Contextual data for the export node UI. */
 struct ExportDrawContext {
   const bNode *node;
@@ -39,7 +32,6 @@ struct ExportDrawContext {
   const Object *object;
   const NodesModifierData *nmd;
   bool is_exportable_in_current_context;
-  ExportParams params;
 };
 
 [[nodiscard]] bool get_export_draw_context(const bContext *C,

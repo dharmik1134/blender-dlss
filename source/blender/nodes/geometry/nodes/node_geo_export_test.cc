@@ -28,16 +28,6 @@ namespace nodes::node_geo_export_test_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.use_custom_socket_order();
-  b.allow_any_socket_order();
-
-  b.add_default_layout();
-
-  const bNode *node = b.node_or_null();
-  if (!node) {
-    return;
-  }
-
   b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
   b.add_input<decl::Geometry>("Geometry"_ustr);
 }
@@ -64,13 +54,8 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 
   layout.active_set(ctx.is_exportable_in_current_context);
 
-  {
-    ui::Layout &col = layout.column(false);
-
-    draw_export_button_row(ctx, col, true);
-  }
-
-  draw_common_export_settings(C, ctx, layout);
+  ui::Layout &col = layout.column(false);
+  draw_export_button_row(ctx, col, true);
 }
 
 static void node_register()
@@ -112,14 +97,6 @@ bool get_export_draw_context(const bContext *C, const bNode &node, ExportDrawCon
   }
   r_ctx.nested_node_id = export_id->id;
   r_ctx.is_exportable_in_current_context = !export_id->is_in_loop && !export_id->is_in_closure;
-
-  // TODO gather parameters
-  // const Scene *scene = CTX_data_scene(C);
-  // r_ctx.frame_range = bke::bake::get_node_bake_frame_range(
-  //     *scene, *r_ctx.object, *r_ctx.nmd, r_ctx.bake->id);
-  // r_ctx.export_still = node.type_legacy == GEO_NODE_BAKE &&
-  //                    r_ctx.bake->bake_mode == NODES_MODIFIER_BAKE_MODE_STILL;
-
   return true;
 }
 
@@ -141,14 +118,6 @@ void draw_export_button_row(const ExportDrawContext &ctx,
     RNA_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
     RNA_int_set(&ptr, "export_id", ctx.nested_node_id);
   }
-}
-
-void draw_common_export_settings(bContext *C, ExportDrawContext &ctx, ui::Layout &layout)
-{
-  layout.use_property_split_set(true);
-  layout.use_property_decorate_set(false);
-
-  // ui::Layout &settings_col = layout.column(false);
 }
 
 namespace node_geo_export_cc {
