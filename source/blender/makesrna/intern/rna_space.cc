@@ -715,6 +715,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "DNA_anim_types.h"
 #  include "DNA_asset_types.h"
 #  include "DNA_key_types.h"
+#  include "DNA_modifier_types.h"
 #  include "DNA_scene_types.h"
 #  include "DNA_screen_types.h"
 #  include "DNA_sequence_types.h"
@@ -730,6 +731,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 
 #  include "BKE_anim_data.hh"
 #  include "BKE_brush.hh"
+#  include "BKE_compute_context_cache.hh"
 #  include "BKE_context.hh"
 #  include "BKE_global.hh"
 #  include "BKE_icons.hh"
@@ -3212,6 +3214,40 @@ static void rna_SpaceNodeEditor_cursor_location_from_region(SpaceNode *snode,
   cursor_location[1] /= UI_SCALE_FAC;
 
   ED_node_cursor_location_set(snode, cursor_location);
+}
+
+static void rna_SpaceNodeEditor_find_nested_node_id(const PointerRNA *modifier_ptr,
+                                                    const bNode *node,
+                                                    int *r_id,
+                                                    bool *r_valid)
+{
+  *r_id = 0;
+  *r_valid = false;
+
+  BLI_assert(modifier_ptr);
+  BLI_assert(node);
+  const Object *ob = blender::id_cast<const Object *>(modifier_ptr->owner_id);
+  const NodesModifierData *nmd = modifier_ptr->data_as<NodesModifierData>();
+  BLI_assert(ob);
+  BLI_assert(nmd);
+
+  if (!nmd->node_group || ID_MISSING(nmd->node_group)) {
+    return;
+  }
+
+  bke::ComputeContextCache compute_context_cache;
+  const bke::DataBlockComputeContext &object_context = compute_context_cache.for_data_block(
+      nullptr, ob->id);
+  const bke::GeometryNodesModifierComputeContext &modifier_context =
+      compute_context_cache.for_geometry_nodes_modifier(&object_context, *nmd);
+  if (std::optional<nodes::FoundNestedNodeID> nested_id =
+          ed::space_node::find_nested_node_id_in_root(
+              *nmd->node_group, &modifier_context, node->identifier))
+  {
+    *r_id = nested_id->id;
+    *r_valid = true;
+    return;
+  }
 }
 
 static void rna_SpaceClipEditor_clip_set(PointerRNA *ptr,

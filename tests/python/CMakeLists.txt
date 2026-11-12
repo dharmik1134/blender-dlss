@@ -1367,6 +1367,18 @@ if(TEST_SRC_DIR_EXISTS)
 endif()
 
 # ------------------------------------------------------------------------------
+# GEOMETRY EXPORT NODE TESTS
+# ------------------------------------------------------------------------------
+
+if(TEST_SRC_DIR_EXISTS)
+  add_blender_test(
+    geo_node_export
+    "${TEST_SRC_DIR}/modeling/geometry_nodes/export/export_nodes.blend"
+    --python ${TEST_PYTHON_DIR}/geo_node_export_test.py
+  )
+endif()
+
+# ------------------------------------------------------------------------------
 # SCREENSHOT TESTS
 # ------------------------------------------------------------------------------
 

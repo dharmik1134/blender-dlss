@@ -125,6 +125,22 @@ void RNA_api_space_node(StructRNA *srna)
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_int(func, "y", 0, INT_MIN, INT_MAX, "y", "Region y coordinate", -10000, 10000);
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+
+  func = RNA_def_function(srna, "find_nested_node_id", "rna_SpaceNodeEditor_find_nested_node_id");
+  RNA_def_function_ui_description(func, "Find a stable id to identify bake and export nodes");
+  RNA_def_function_flag(func, FUNC_NO_SELF);
+  parm = RNA_def_pointer(func,
+                         "modifier",
+                         "NodesModifier",
+                         "Modifier",
+                         "Nodes modifier defining the root compute context of the node");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED | PARM_RNAPTR);
+  parm = RNA_def_pointer(func, "node", "Node", "Node", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_int(func, "id", 0, INT_MIN, INT_MAX, "Node", "", INT_MIN, INT_MAX);
+  RNA_def_function_output(func, parm);
+  parm = RNA_def_boolean(func, "valid", false, "Valid", "True if a nested node id was found");
+  RNA_def_function_output(func, parm);
 }
 
 void RNA_api_space_text(StructRNA *srna)

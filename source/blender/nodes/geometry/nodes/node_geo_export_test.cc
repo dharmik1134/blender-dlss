@@ -40,7 +40,7 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
 
-  b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH);
+  b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
   b.add_input<decl::Geometry>("Geometry"_ustr);
 }
 

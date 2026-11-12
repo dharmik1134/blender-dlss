@@ -276,6 +276,7 @@ set(INC
   ../../../../intern/cycles/blender
   ../../../../intern/memutil
   ../../../../intern/mantaflow/extern
+  ../../../../intern/profile
 
   # RNA_prototypes.hh
   ${CMAKE_CURRENT_BINARY_DIR}/../../makesrna/
