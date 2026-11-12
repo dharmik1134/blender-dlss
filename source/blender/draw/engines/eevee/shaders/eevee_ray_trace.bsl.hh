@@ -32,7 +32,7 @@ struct Resources {
   [[sampler(4)]] sampler2D hiz_front_tx;
   [[sampler(5)]] sampler2D hiz_back_tx;
 
-  [[image(0, read, SFLOAT_16_16_16_16)]] const image2D ray_data_img;
+  [[image(0, read, RAYTRACE_RAYDATA_FORMAT)]] const image2D ray_data_img;
   [[image(1, write, RAYTRACE_RAYTIME_FORMAT)]] image2D ray_time_img;
   [[image(2, write, RAYTRACE_RADIANCE_FORMAT)]] image2D ray_radiance_img;
 };
@@ -210,7 +210,7 @@ struct Resources {
 
   [[sampler(2)]] sampler2DDepth depth_tx;
 
-  [[image(0, read_write, SFLOAT_16_16_16_16)]] image2D ray_data_img;
+  [[image(0, read_write, RAYTRACE_RAYDATA_FORMAT)]] image2D ray_data_img;
   [[image(1, write, RAYTRACE_RAYTIME_FORMAT)]] image2D ray_time_img;
   [[image(2, write, RAYTRACE_RADIANCE_FORMAT)]] image2D ray_radiance_img;
 };
@@ -346,7 +346,7 @@ struct Resources {
 
   [[sampler(1)]] sampler2DDepth depth_tx;
 
-  [[image(0, read, SFLOAT_16_16_16_16)]] const image2D ray_data_img;
+  [[image(0, read, RAYTRACE_RAYDATA_FORMAT)]] const image2D ray_data_img;
   [[image(1, write, RAYTRACE_RAYTIME_FORMAT)]] image2D ray_time_img;
   [[image(2, write, RAYTRACE_RADIANCE_FORMAT)]] image2D ray_radiance_img;
 };

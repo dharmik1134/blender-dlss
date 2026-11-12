@@ -29,9 +29,6 @@
 
 namespace eevee::raytracing::denoise {
 
-/* Below this roughness, neighbor pixels reflect other parts of the scene and are not reused. */
-static constexpr float no_filter_roughness_threshold = 0.05f;
-
 float4 bilinear_weights_from_subpixel_coord(float2 co)
 {
   /* From top left in clockwise order. */
@@ -52,12 +49,6 @@ struct TileBuffer {
   }
 };
 
-struct UpsamplingResult {
-  float3 radiance;
-  float hit_time;
-  float weight_sum;
-};
-
 struct DenoiseSpatial {
   [[specialization_constant(2)]] int raytrace_resolution_scale;
   [[specialization_constant(false)]] bool skip_denoise;
@@ -65,7 +56,7 @@ struct DenoiseSpatial {
 
   [[sampler(3)]] sampler2DDepth depth_tx;
 
-  [[image(0, read, SFLOAT_16_16_16_16)]] image2D ray_data_img;
+  [[image(0, read, RAYTRACE_RAYDATA_FORMAT)]] image2D ray_data_img;
   [[image(1, read, RAYTRACE_RAYTIME_FORMAT)]] image2D ray_time_img;
   [[image(2, read, RAYTRACE_RADIANCE_FORMAT)]] image2D ray_radiance_img;
 
@@ -113,60 +104,6 @@ struct DenoiseSpatial {
 
     return max(epsilon_weight, depth_weight * normal_weight);
   }
-
-  /* Simple bilateral upsampling of the tracing resolution without any denoising. */
-  UpsamplingResult upsample_no_denoise([[resource_table]] const gbuffer::Reader &reader,
-                                       [[resource_table]] const Uniform &uni,
-                                       ViewMatrices view,
-                                       int2 texel_fullres,
-                                       int2 texel_nearest,
-                                       float2 bilinear_co) const
-  {
-    float center_depth = reverse_z::read(texelFetch(depth_tx, texel_fullres, 0).r);
-    float2 center_uv = float2(texel_fullres) * uni.raytrace_buf.full_resolution_inv;
-    float3 center_N = reader.read_bin(texel_fullres, closure_index).N;
-    float3 center_P = view.point_screen_to_world(float3(center_uv, center_depth));
-
-    float4 bilinear_weights = bilinear_weights_from_subpixel_coord(bilinear_co);
-
-    float4 bilateral_weights = float4(
-        sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(0, 1)),
-        sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(1, 1)),
-        sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(1, 0)),
-        sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(0, 0)));
-
-    float4 ray_pdf_inv = float4(imageLoad(ray_data_img, texel_nearest + int2(0, 1)).w,
-                                imageLoad(ray_data_img, texel_nearest + int2(1, 1)).w,
-                                imageLoad(ray_data_img, texel_nearest + int2(1, 0)).w,
-                                imageLoad(ray_data_img, texel_nearest + int2(0, 0)).w);
-    float4 ray_validity = float4(not(equal(ray_pdf_inv, float4(0.0f))));
-
-    float4 ray_radiance0 = imageLoad(ray_radiance_img, texel_nearest + int2(0, 1));
-    float4 ray_radiance1 = imageLoad(ray_radiance_img, texel_nearest + int2(1, 1));
-    float4 ray_radiance2 = imageLoad(ray_radiance_img, texel_nearest + int2(1, 0));
-    float4 ray_radiance3 = imageLoad(ray_radiance_img, texel_nearest + int2(0, 0));
-
-    float4 ray_time = float4(imageLoad(ray_time_img, texel_nearest + int2(0, 1)).r,
-                             imageLoad(ray_time_img, texel_nearest + int2(1, 1)).r,
-                             imageLoad(ray_time_img, texel_nearest + int2(1, 0)).r,
-                             imageLoad(ray_time_img, texel_nearest + int2(0, 0)).r);
-    /* Ignore invalid rays when searching for the closest hit. */
-    ray_time = mix(float4(1.0e10f), ray_time, ray_validity);
-
-    float4 weights = ray_validity * bilinear_weights * bilateral_weights;
-    float weight_sum = reduce_add(weights);
-
-    float3 radiance;
-    radiance = colorspace::log_from_scene_linear(ray_radiance0.rgb) * weights.x;
-    radiance += colorspace::log_from_scene_linear(ray_radiance1.rgb) * weights.y;
-    radiance += colorspace::log_from_scene_linear(ray_radiance2.rgb) * weights.z;
-    radiance += colorspace::log_from_scene_linear(ray_radiance3.rgb) * weights.w;
-    radiance *= safe_rcp(weight_sum);
-
-    return {.radiance = colorspace::scene_linear_from_log(radiance),
-            .hit_time = reduce_min(ray_time),
-            .weight_sum = weight_sum};
-  }
 };
 
 /**
@@ -211,9 +148,42 @@ void spatial_main([[resource_table]] DenoiseSpatial &srt,
       return;
     }
 
-    auto [radiance, hit_time_unused, weight_sum_unused] = srt.upsample_no_denoise(
-        reader, uni, view, texel_fullres, texel_nearest, bilinear_co);
-    imageStore(srt.out_radiance_img, texel_fullres, float4(radiance, 0.0f));
+    /* Simple bilateral upsampling without any denoising. */
+    float center_depth = reverse_z::read(texelFetch(srt.depth_tx, texel_fullres, 0).r);
+    float2 center_uv = float2(texel_fullres) * uni.raytrace_buf.full_resolution_inv;
+    float3 center_N = reader.read_bin(texel_fullres, srt.closure_index).N;
+    float3 center_P = view.point_screen_to_world(float3(center_uv, center_depth));
+
+    float4 bilinear_weights = bilinear_weights_from_subpixel_coord(bilinear_co);
+
+    float4 bilateral_weights = float4(
+        srt.sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(0, 1)),
+        srt.sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(1, 1)),
+        srt.sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(1, 0)),
+        srt.sample_weight_get(reader, uni, view, center_N, center_P, texel_nearest + int2(0, 0)));
+
+    float4 ray_pdf_inv = float4(imageLoad(srt.ray_data_img, texel_nearest + int2(0, 1)).w,
+                                imageLoad(srt.ray_data_img, texel_nearest + int2(1, 1)).w,
+                                imageLoad(srt.ray_data_img, texel_nearest + int2(1, 0)).w,
+                                imageLoad(srt.ray_data_img, texel_nearest + int2(0, 0)).w);
+    float4 ray_validity = float4(not(equal(ray_pdf_inv, float4(0.0f))));
+
+    float4 ray_radiance0 = imageLoad(srt.ray_radiance_img, texel_nearest + int2(0, 1));
+    float4 ray_radiance1 = imageLoad(srt.ray_radiance_img, texel_nearest + int2(1, 1));
+    float4 ray_radiance2 = imageLoad(srt.ray_radiance_img, texel_nearest + int2(1, 0));
+    float4 ray_radiance3 = imageLoad(srt.ray_radiance_img, texel_nearest + int2(0, 0));
+
+    float4 weights = ray_validity * bilinear_weights * bilateral_weights;
+
+    float4 radiance;
+    radiance = colorspace::log_from_scene_linear(ray_radiance0) * weights.x;
+    radiance += colorspace::log_from_scene_linear(ray_radiance1) * weights.y;
+    radiance += colorspace::log_from_scene_linear(ray_radiance2) * weights.z;
+    radiance += colorspace::log_from_scene_linear(ray_radiance3) * weights.w;
+    radiance *= safe_rcp(radiance.w);
+    radiance = colorspace::scene_linear_from_log(radiance);
+
+    imageStore(srt.out_radiance_img, texel_fullres, radiance);
     return;
   }
 
@@ -280,22 +250,6 @@ void spatial_main([[resource_table]] DenoiseSpatial &srt,
 
   /* Compute filter size and needed sample count */
   float apparent_roughness = closure.perceived_roughness();
-  bool is_smooth = apparent_roughness < no_filter_roughness_threshold;
-
-  if (is_smooth && srt.raytrace_resolution_scale > 1) {
-    /* Interpolate the tracing resolution to avoid blocky artifacts. */
-    auto [radiance, hit_time, weight_sum] = srt.upsample_no_denoise(
-        reader, uni, view, texel_fullres, texel_nearest, bilinear_co);
-    /* Fall back to spatial filtering if the rays are invalid. */
-    if (weight_sum > 0.0f) {
-      float hit_depth = view.depth_view_to_screen(scene_z - hit_time);
-      imageStoreFast(srt.out_radiance_img, texel_fullres, float4(radiance, 0.0f));
-      imageStoreFast(srt.out_variance_img, texel_fullres, float4(0.0f));
-      imageStoreFast(srt.out_hit_depth_img, texel_fullres, float4(hit_depth));
-      return;
-    }
-  }
-
   /* Max filter size at 0.25 roughness. */
   float filter_size_factor = saturate(apparent_roughness * 8.0f);
   uint sample_count = 1u + uint(floor(15.0f * filter_size_factor + 0.5f));
@@ -308,10 +262,6 @@ void spatial_main([[resource_table]] DenoiseSpatial &srt,
     /* Filter at least 1 trace pixel to fight the undersampling. */
     min_filter_radius = 1.5f;
     sample_count = max(sample_count, 5u);
-  }
-  else if (is_smooth) {
-    /* Only use the center pixel which is always the first sample. */
-    sample_count = 1u;
   }
 
   float3 rgb_moment = float3(0.0f);
@@ -745,7 +695,7 @@ void bilateral_main([[resource_table]] DenoiseBilateral &srt,
   float3 in_radiance = imageLoadFast(srt.in_radiance_img, texel_fullres).rgb;
 
   bool is_background = (center_depth == 0.0f);
-  bool is_smooth = (roughness < no_filter_roughness_threshold);
+  bool is_smooth = (roughness < 0.05f);
   bool is_low_variance = (variance < 0.1f);
 
   /* Width of the box filter in pixels. */

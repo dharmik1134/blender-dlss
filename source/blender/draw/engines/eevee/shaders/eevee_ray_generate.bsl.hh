@@ -46,7 +46,7 @@ struct RayGenerate {
   [[specialization_constant(0)]] int closure_index;
 
   [[storage(4, read)]] const uint (&tiles_coord_buf)[];
-  [[image(0, write, SFLOAT_16_16_16_16)]] image2D out_ray_data_img;
+  [[image(0, write, RAYTRACE_RAYDATA_FORMAT)]] image2D out_ray_data_img;
 };
 
 /**
@@ -90,10 +90,8 @@ void generate_rays([[resource_table]] RayGenerate &srt,
 
   BsdfSample samp = ray_generate_direction(noise.xy, closure, V, thickness);
 
-  /* Store inverse pdf to speedup denoising.
-   * Limit to the smallest non-0 value that the format can encode.
-   * Strangely it does not correspond to the IEEE spec. */
-  float inv_pdf = (samp.pdf == 0.0f) ? 0.0f : max(6e-8f, 1.0f / samp.pdf);
+  /* Store inverse pdf to speedup denoising. */
+  float inv_pdf = (samp.pdf == 0.0f) ? 0.0f : 1.0f / samp.pdf;
   imageStoreFast(srt.out_ray_data_img, texel, float4(samp.direction, inv_pdf));
 }
 
