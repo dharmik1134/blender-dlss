@@ -125,8 +125,8 @@ struct bContextStore {
 
   bContextStore() = default;
 
-  /** Creates a copy of the \a other context store. The resulting context store would contain values from
-   * hierarchy parents of the \a other context. */
+  /** Creates a copy of the \a other context store. The resulting context store would contain
+   * values from \a other ancestors. */
   bContextStore(const bContextStore &other);
   bContextStore &operator=(const bContextStore &other);
 

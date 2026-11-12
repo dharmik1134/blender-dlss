@@ -193,12 +193,17 @@ bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
   ctx->entries.append(bContextStoreEntry{name, value});
   return ctx;
 }
+
+/** Copies context store values from the \a src_context and its ancertos into \a dest_context,
+ * while avoiding duplicate name entries. */
 static void ctx_store_add_all_unique(bContextStore *dest_context, const bContextStore *src_context)
 {
+  /* Filters values with by type and name. */
   Set<StringRef> strings_names;
   Set<StringRef> int_names;
   Set<std::pair<StringRef, StructRNA *>> rna_names;
   Vector<const bContextStoreEntry *> unique_entries;
+
   while (src_context) {
     for (const bContextStoreEntry &entry : src_context->entries) {
       if (std::holds_alternative<std::string>(entry.value)) {
