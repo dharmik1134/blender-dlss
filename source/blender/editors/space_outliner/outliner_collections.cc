@@ -1514,10 +1514,10 @@ static TreeTraversalAction outliner_hide_collect_data_to_edit(TreeElement *te, v
     }
   }
   else if ((tselem->type == TSE_SOME_ID) && (te->idcode == ID_OB)) {
-    if (data->hide_unselected != bool(tselem->flag & TSE_SELECTED)) {
-      Object *ob = id_cast<Object *>(tselem->id);
-      BKE_view_layer_synced_ensure(*data->bmain, data->scene, data->view_layer);
-      Base *base = BKE_view_layer_base_find(data->view_layer, ob);
+    Object *ob = id_cast<Object *>(tselem->id);
+    BKE_view_layer_synced_ensure(*data->bmain, data->scene, data->view_layer);
+    Base *base = BKE_view_layer_base_find(data->view_layer, ob);
+    if (data->hide_unselected != bool(base->flag & BASE_SELECTED)) {
       data->bases_to_edit.add(base);
     }
   }
