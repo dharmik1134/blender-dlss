@@ -1155,7 +1155,7 @@ static wmOperatorStatus armature_select_deform_exec(bContext *C, wmOperator *op)
       }
 
       const bool is_deform = !(bone->flag & BONE_NO_DEFORM);
-      const bool select = (mode == BoneDeform::DEFORM) ? is_deform : !is_deform;
+      const bool select = is_deform == (mode == BoneDeform::DEFORM);
       if (select) {
         pose_do_bone_select({&pchan, bone}, SEL_SELECT);
       }
