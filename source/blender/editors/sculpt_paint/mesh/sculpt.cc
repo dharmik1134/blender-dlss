@@ -967,7 +967,8 @@ static bool brush_uses_topology_rake(const SculptSession &ss, const Brush &brush
  */
 static int sculpt_brush_needs_normal(const SculptSession &ss, const Brush &brush)
 {
-  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(
+      &brush, ss.cache->paint->runtime, PaintMode::Sculpt);
   return ((bke::brush::supports_normal_weight(brush) &&
            (bke::brush::normal_weight_get(brush, ss.cache->toggle_settings.invert) > 0.0f)) ||
           ELEM(brush.sculpt_brush_type,
@@ -2256,7 +2257,7 @@ void apply_brush_texture(const PaintMode paint_mode,
                          float4 &r_rgba)
 {
   const StrokeCache &cache = *ss.cache;
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  const MTex *mtex = BKE_brush_mask_texture_get(&brush, cache.paint->runtime, paint_mode);
 
   if (!mtex->tex) {
     *r_value = 1.0f;
@@ -2735,7 +2736,8 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
 
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-    const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+    const MTex *mask_tex = BKE_brush_mask_texture_get(
+        brush, sd.paint.runtime, PaintMode::Sculpt);
     const float3 tip_normal = eBrushFalloffShape(brush->falloff_shape) ==
                                       PAINT_FALLOFF_SHAPE_SPHERE ?
                                   cache->sculpt_normal_symm :
@@ -3616,7 +3618,7 @@ static void sculpt_fix_noise_tear(const Sculpt &sd, Object &ob)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
+  const MTex *mtex = BKE_brush_mask_texture_get(&brush, sd.paint.runtime, PaintMode::Sculpt);
 
   if (ss.multires_modifier && mtex->tex && mtex->tex->type == TEX_NOISE) {
     multires_stitch_grids(&ob);
@@ -4752,7 +4754,8 @@ std::optional<float3> SculptPaintStroke::get_location(const float2 mouse, bool f
 static void brush_init_tex(const Sculpt &sd, SculptSession &ss)
 {
   const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(
+      brush, sd.paint.runtime, PaintMode::Sculpt);
 
   /* Init mtex nodes. */
   if (mask_tex->tex && mask_tex->tex->nodetree) {
@@ -5541,7 +5544,8 @@ void SculptPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &strok
 static void brush_exit_tex(Sculpt &sd)
 {
   Brush *brush = BKE_paint_brush(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(
+      brush, sd.paint.runtime, PaintMode::Sculpt);
 
   if (mask_tex->tex && mask_tex->tex->nodetree) {
     ntreeTexEndExecTree(mask_tex->tex->nodetree->runtime->execdata);
@@ -7500,7 +7504,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == factors.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  const MTex *mtex = BKE_brush_mask_texture_get(
+      &brush, ss.cache->paint->runtime, paint_mode);
   if (!mtex->tex) {
     return;
   }
@@ -7529,7 +7534,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == factors.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  const MTex *mtex = BKE_brush_mask_texture_get(
+      &brush, ss.cache->paint->runtime, paint_mode);
   if (!mtex->tex) {
     return;
   }

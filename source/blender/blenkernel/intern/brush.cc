@@ -966,26 +966,46 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
   BKE_brush_tag_unsaved_changes(b);
 }
 
-const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint_mode)
+const MTex *BKE_brush_mask_texture_get(const Brush *brush,
+                                       const bke::PaintRuntime *runtime,
+                                       const PaintMode paint_mode)
 {
-  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, paint_mode);
+  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, runtime, paint_mode);
   return accessor.mask.mtex;
 }
 
-const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode paint_mode)
+const MTex *BKE_brush_color_texture_get(const Brush *brush,
+                                        const bke::PaintRuntime *runtime,
+                                        const PaintMode paint_mode)
 {
-  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, paint_mode);
+  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, runtime, paint_mode);
   return accessor.color.mtex;
 }
 
-MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush, PaintMode mode)
+static MTexSlot brush_texture_slot_get(const Brush &brush,
+                                       const bke::PaintRuntime *runtime,
+                                       const MTex *mtex,
+                                       const bool is_primary)
+{
+  return {mtex,
+          is_primary ? &runtime->tex_mouse : &runtime->mask_tex_mouse,
+          is_primary ? &runtime->brush_rotation : &runtime->brush_rotation_sec,
+          is_primary ? &brush.stencil_pos : &brush.mask_stencil_pos,
+          is_primary ? &brush.stencil_dimension : &brush.mask_stencil_dimension};
+}
+
+MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush,
+                                            const bke::PaintRuntime *runtime,
+                                            PaintMode mode)
 {
   switch (mode) {
     case PaintMode::Vertex:
     case PaintMode::Sculpt:
-      return {{&brush.mask_mtex, false}, {&brush.mtex, true}};
+      return {{brush_texture_slot_get(brush, runtime, &brush.mask_mtex, false)},
+              {brush_texture_slot_get(brush, runtime, &brush.mtex, true)}};
     default:
-      return {{&brush.mtex, true}, {&brush.mask_mtex, false}};
+      return {{brush_texture_slot_get(brush, runtime, &brush.mtex, true)},
+              {brush_texture_slot_get(brush, runtime, &brush.mask_mtex, false)}};
   }
 }
 
