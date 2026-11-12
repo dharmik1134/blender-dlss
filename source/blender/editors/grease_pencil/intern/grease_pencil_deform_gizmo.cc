@@ -297,12 +297,14 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
     MutableSpan<float> radii = strokes.radius_for_write();
 
     selected_points.foreach_index([&](const int point_i) {
-      const float2 pos_2d = float2(math::transform_point(mat_inv2, src_positions_i[point_i]));
+      const float3 pos_3d_mat = math::transform_point(mat_inv2, src_positions_i[point_i]);
+      const float2 pos_2d = float2(pos_3d_mat);
+      const float depth = pos_3d_mat.z;
 
       const float3 pos_3d_out = (*homography_mat) * float3(pos_2d, 1.0f);
       const float2 pos_2d_out = float2(pos_3d_out.x, pos_3d_out.y) / pos_3d_out.z;
 
-      positions[point_i] = math::transform_point(mat2, float3(pos_2d_out, 0.0f));
+      positions[point_i] = math::transform_point(mat2, float3(pos_2d_out, depth));
 
       if (deform_group->is_scale_thickness) {
         radii[point_i] = src_radii_i[point_i] * scale_fac / pos_3d_out.z;
@@ -387,8 +389,9 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
     MutableSpan<float> radii = strokes.radius_for_write();
 
     auto deform_position = [&](const float3 pos) {
-      const float2 pos_2d = float2(math::transform_point(mat_inv2, pos)) / deform_group->box_size +
-                            float2(0.5f);
+      const float3 pos_3d_mat = math::transform_point(mat_inv2, pos);
+      const float depth = pos_3d_mat.z;
+      const float2 pos_2d = float2(pos_3d_mat) / deform_group->box_size + float2(0.5f);
 
       const float2 local_uv = math::fract(pos_2d * (deform_group->subdivisions + 1));
       const int2 grid_xy = int2(math::floor(pos_2d * (deform_group->subdivisions + 1)));
@@ -427,7 +430,7 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
         }
       }
 
-      return math::transform_point(mat2, float3(pos_2d_out, 0.0f));
+      return math::transform_point(mat2, float3(pos_2d_out, depth));
     };
 
     selected_points.foreach_index([&](const int point_i) {
