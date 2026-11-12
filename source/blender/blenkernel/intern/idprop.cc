@@ -2535,7 +2535,7 @@ void IDP_TryConvertProperty(IDProperty *src,
       break;
     case IDP_UI_DATA_TYPE_UNSUPPORTED: {
       /* handled in `idproperty_python_prop_add_fn` */
-      return;
+      break;
     }
     default:
       break;
