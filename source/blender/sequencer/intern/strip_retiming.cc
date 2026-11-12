@@ -1021,15 +1021,6 @@ class RetimingRange {
   {
   }
 
-  RetimingRange duplicate()
-  {
-    RetimingRange new_range = RetimingRange(start, end, speed, type);
-    for (int i = 0; i < speed_table.size(); i++) {
-      new_range.speed_table.append(speed_table[i]);
-    }
-    return new_range;
-  }
-
   /* Create new range representing overlap of 2 ranges.
    * Returns overlapping range. */
   RetimingRange operator*(const RetimingRange &rhs_range)
@@ -1177,7 +1168,7 @@ class RetimingRangeData {
           range.end = rhs_range.start;
         }
         else if (range.intersect_type(rhs_range) == INSIDE) {
-          RetimingRange left_range = range.duplicate();
+          RetimingRange left_range = range;
           left_range.end = rhs_range.start;
           range.start = rhs_range.end + 1;
 
@@ -1227,7 +1218,7 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
   if (correct_pitch) {
     sound_handle = BKE_sound_ensure_time_stretch_effect(strip, scene_fps);
     BKE_sound_set_scene_sound_pitch_constant_range(
-        strip->runtime->scene_sound, 0, strip->start + strip->content_length(), 1.0f);
+        scene, strip->runtime->scene_sound, 0, strip->start + strip->content_length(), 1.0f);
   }
   else {
     strip->runtime->clear_sound_time_stretch();
@@ -1238,7 +1229,7 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
   if (strip->anim_startofs > 0) {
     const int strip_start = strip->content_start();
     BKE_sound_set_scene_sound_pitch_constant_range(
-        strip->runtime->scene_sound, strip_start - strip->anim_startofs, strip_start, 1.0f);
+        scene, strip->runtime->scene_sound, strip_start - strip->anim_startofs, strip_start, 1.0f);
   }
 
   const int sound_offset = strip->rounded_sound_offset(scene_fps);
@@ -1250,11 +1241,11 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
         const int frame = range.start + i;
         if (correct_pitch) {
           BKE_sound_set_scene_sound_time_stretch_at_frame(
-              sound_handle, frame - strip->start, 1.0 / range.speed_table[i], true);
+              scene, sound_handle, frame - strip->start, 1.0 / range.speed_table[i]);
         }
         else {
           BKE_sound_set_scene_sound_pitch_at_frame(
-              strip->runtime->scene_sound, frame + sound_offset, range.speed_table[i], true);
+              scene, strip->runtime->scene_sound, frame + sound_offset, range.speed_table[i]);
         }
       }
     }
@@ -1262,10 +1253,11 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
       if (correct_pitch) {
         const float speed = range.speed == 0.0f ? 1.0f : 1.0f / range.speed;
         BKE_sound_set_scene_sound_time_stretch_constant_range(
-            sound_handle, range.start - strip->start, range.end - strip->start, speed);
+            scene, sound_handle, range.start - strip->start, range.end - strip->start, speed);
       }
       else {
-        BKE_sound_set_scene_sound_pitch_constant_range(strip->runtime->scene_sound,
+        BKE_sound_set_scene_sound_pitch_constant_range(scene,
+                                                       strip->runtime->scene_sound,
                                                        range.start + sound_offset,
                                                        range.end + sound_offset,
                                                        range.speed);
@@ -1274,7 +1266,7 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
   }
 
   if (correct_pitch) {
-    BKE_sound_update_sequence_handle(strip->runtime->scene_sound, sound_handle);
+    BKE_sound_update_sequence_handle(scene, strip->runtime->scene_sound, sound_handle);
   }
 }
 
