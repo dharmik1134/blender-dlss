@@ -312,7 +312,7 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
  * obvious loop instead of being embedded into a much larger parent function.
  */
 template<int UnrollAmount, typename ElementFn, typename... ParamTags, typename... Args>
-#ifndef _MSC_VER
+#if !defined(_MSC_VER) || defined(__clang__)
 [[gnu::flatten, gnu::noinline]]
 #endif
 inline void evaluate_element_wise_flattened(const ElementFn &element_fn,
