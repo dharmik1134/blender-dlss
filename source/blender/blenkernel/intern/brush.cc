@@ -1853,6 +1853,7 @@ bool implements_3d_texture_paint(const Brush &brush)
     case IMAGE_PAINT_BRUSH_TYPE_DRAW:
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
     case IMAGE_PAINT_BRUSH_TYPE_SMEAR:
+    case IMAGE_PAINT_BRUSH_TYPE_SOFTEN:
       return true;
     default:
       return false;

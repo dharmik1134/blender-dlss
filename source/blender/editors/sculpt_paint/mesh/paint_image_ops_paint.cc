@@ -706,6 +706,14 @@ static void do_brush_action(const Depsgraph &depsgraph,
                               node_mask);
       break;
     }
+    case IMAGE_PAINT_BRUSH_TYPE_SOFTEN:
+      do_3d_image_blur_brush(depsgraph,
+                             image_paint_settings,
+                             brush,
+                             ob,
+                             *mode_data->image_data,
+                             mask_data,
+                             node_mask);
     default:
       /* TODO: Implement the rest of them... */
       BLI_assert(0);

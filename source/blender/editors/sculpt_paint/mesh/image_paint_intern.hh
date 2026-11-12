@@ -127,5 +127,13 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                              ImageData &image_data,
                              ImageData *mask_data,
                              const IndexMask &node_mask);
+
+void do_3d_image_blur_brush(const Depsgraph &depsgraph,
+                            const ImagePaintSettings &paint,
+                            const Brush &brush,
+                            Object &ob,
+                            ImageData &image_data,
+                            ImageData *mask_data,
+                            const IndexMask &node_mask);
 /** \} */
 }  // namespace blender::ed::sculpt_paint::image
