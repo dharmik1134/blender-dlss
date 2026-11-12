@@ -606,7 +606,7 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.vertex_input_dynamic_state = false;
   }
 
-  /* AMD official Linux driver always reads layer 0 for all layers in subpassLoad. The Vulkan spec
+  /* AMD official driver always reads layer 0 for all layers in subpassLoad. The Vulkan spec
    * (VUID-StandaloneSpirv-OpTypeImage-06214) requires the layer to be implicit from the fragment
    * position.
    */
