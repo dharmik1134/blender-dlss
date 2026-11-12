@@ -259,16 +259,19 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
           post_barriers.append(barrier);
         }
 
-        /* After image_tracker.end() reverts tracked image layouts back to the default layout,
-         * sync the global resource state tracker so subsequent barriers use the correct
-         * oldLayout. */
+        /* Sync the global state to the pre-scope layout recorded by the tracker, so subsequent
+         * barriers use the correct oldLayout. Falls back to #to_default_image_layout for images
+         * that were never written to (UNDEFINED base). */
         for (const VKRenderGraphImage &link : render_graph.linked_images(end_rendering_scope)) {
           VKResourceStateTracker::Resource &resource = render_graph.resources_.get_image_resource(
               link.resource.handle);
           if (resource.use_subresource_tracking()) {
             VKResourceBarrierState &state = resource.barrier_state;
-            state.image_layout = to_default_image_layout(link.vk_image_aspect,
-                                                         use_dynamic_rendering_local_read_);
+            VkImageLayout base = image_tracker.base_layouts.lookup(resource.image.vk_image);
+            state.image_layout = (base == VK_IMAGE_LAYOUT_UNDEFINED) ?
+                                     to_default_image_layout(link.vk_image_aspect,
+                                                             use_dynamic_rendering_local_read_) :
+                                     base;
           }
         }
       }
@@ -292,8 +295,11 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
               link.resource.handle);
           if (resource.use_subresource_tracking()) {
             VKResourceBarrierState &state = resource.barrier_state;
-            state.image_layout = to_default_image_layout(link.vk_image_aspect,
-                                                         use_dynamic_rendering_local_read_);
+            VkImageLayout base = image_tracker.base_layouts.lookup(resource.image.vk_image);
+            state.image_layout = (base == VK_IMAGE_LAYOUT_UNDEFINED) ?
+                                     to_default_image_layout(link.vk_image_aspect,
+                                                             use_dynamic_rendering_local_read_) :
+                                     base;
           }
         }
       }
@@ -344,8 +350,11 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
             link.resource.handle);
         if (resource.use_subresource_tracking()) {
           VKResourceBarrierState &state = resource.barrier_state;
-          state.image_layout = to_default_image_layout(link.vk_image_aspect,
-                                                       use_dynamic_rendering_local_read_);
+          VkImageLayout base = image_tracker.base_layouts.lookup(resource.image.vk_image);
+          state.image_layout = (base == VK_IMAGE_LAYOUT_UNDEFINED) ?
+                                   to_default_image_layout(link.vk_image_aspect,
+                                                           use_dynamic_rendering_local_read_) :
+                                   base;
         }
       }
 
@@ -1162,7 +1171,7 @@ void VKCommandBuilder::ImageTracker::update(VkImage vk_image,
   }
 
   const VkImageLayout old_layout = current_layout(vk_image, subimage);
-  changes.append({vk_image, new_layout, aspect, subimage});
+  changes.append({vk_image, new_layout, old_layout, aspect, subimage});
 
   /* We should be able to do better. BOTTOM/TOP is really a worst case barrier. */
   r_barrier.src_stage_mask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
@@ -1213,6 +1222,11 @@ void VKCommandBuilder::ImageTracker::suspend(Barrier &r_barrier)
   int64_t start_index = command_builder.vk_image_memory_barriers_.size();
   r_barrier.image_memory_barriers = IndexRange::from_begin_size(start_index, 0);
   for (const SubImageChange &change : changes) {
+    VkImageLayout base = base_layouts.lookup(change.vk_image);
+    if (base == VK_IMAGE_LAYOUT_UNDEFINED) {
+      base = to_default_image_layout(change.vk_image_aspect,
+                                     command_builder.use_dynamic_rendering_local_read_);
+    }
     command_builder.add_image_barrier(
         change.vk_image,
         r_barrier,
@@ -1223,8 +1237,7 @@ void VKCommandBuilder::ImageTracker::suspend(Barrier &r_barrier)
             VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
             VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
         change.vk_image_layout,
-        to_default_image_layout(change.vk_image_aspect,
-                                command_builder.use_dynamic_rendering_local_read_),
+        base,
         change.vk_image_aspect,
         change.subimage);
     r_barrier.image_memory_barriers = r_barrier.image_memory_barriers.with_new_end(
@@ -1257,6 +1270,11 @@ void VKCommandBuilder::ImageTracker::resume(Barrier &r_barrier)
   r_barrier.image_memory_barriers = IndexRange::from_begin_size(start_index, 0);
 
   for (const SubImageChange &change : changes) {
+    VkImageLayout base = base_layouts.lookup(change.vk_image);
+    if (base == VK_IMAGE_LAYOUT_UNDEFINED) {
+      base = to_default_image_layout(change.vk_image_aspect,
+                                     command_builder.use_dynamic_rendering_local_read_);
+    }
     command_builder.add_image_barrier(
         change.vk_image,
         r_barrier,
@@ -1266,8 +1284,7 @@ void VKCommandBuilder::ImageTracker::resume(Barrier &r_barrier)
         VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
             VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
             VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
-        to_default_image_layout(change.vk_image_aspect,
-                                command_builder.use_dynamic_rendering_local_read_),
+        base,
         change.vk_image_layout,
         change.vk_image_aspect,
         change.subimage);

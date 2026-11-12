@@ -110,6 +110,8 @@ class VKCommandBuilder {
     struct SubImageChange {
       VkImage vk_image;
       VkImageLayout vk_image_layout;
+      /* Layout before this change. `suspend`/`resume` use it as the barrier oldLayout. */
+      VkImageLayout previous_layout;
       VkImageAspectFlags vk_image_aspect;
       VKSubImageRange subimage;
     };
