@@ -17,6 +17,7 @@
 
 #include "BLI_dial_2d.hh"
 #include "BLI_math_base_safe.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -133,6 +134,7 @@ static void cage2d_draw_box_interaction(const float color[4],
                                         const int highlighted,
                                         const float size[2],
                                         const float margin[2],
+                                        const float2 pivot,
                                         const float line_width,
                                         const bool is_solid,
                                         const int draw_options)
@@ -334,12 +336,26 @@ static void cage2d_draw_box_interaction(const float color[4],
       break;
     }
 
+    case ED_GIZMO_CAGE2D_PART_PIVOT:
+      ARRAY_SET_ITEMS(verts[0], pivot.x - margin[0] / 2, pivot.y - margin[1] / 2);
+      ARRAY_SET_ITEMS(verts[1], pivot.x + margin[0] / 2, pivot.y + margin[1] / 2);
+      ARRAY_SET_ITEMS(verts[2], pivot.x - margin[0] / 2, pivot.y + margin[1] / 2);
+      ARRAY_SET_ITEMS(verts[3], pivot.x + margin[0] / 2, pivot.y - margin[1] / 2);
+      verts_len = 4;
+      if (is_solid) {
+        prim_type = GPU_PRIM_TRI_FAN;
+      }
+      else {
+        prim_type = GPU_PRIM_LINES;
+      }
+
+      break;
     case ED_GIZMO_CAGE2D_PART_TRANSLATE:
       if (draw_options & ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE) {
-        ARRAY_SET_ITEMS(verts[0], -margin[0] / 2, -margin[1] / 2);
-        ARRAY_SET_ITEMS(verts[1], margin[0] / 2, margin[1] / 2);
-        ARRAY_SET_ITEMS(verts[2], -margin[0] / 2, margin[1] / 2);
-        ARRAY_SET_ITEMS(verts[3], margin[0] / 2, -margin[1] / 2);
+        ARRAY_SET_ITEMS(verts[0], pivot.x - margin[0] / 2, pivot.y - margin[1] / 2);
+        ARRAY_SET_ITEMS(verts[1], pivot.x + margin[0] / 2, pivot.y + margin[1] / 2);
+        ARRAY_SET_ITEMS(verts[2], pivot.x - margin[0] / 2, pivot.y + margin[1] / 2);
+        ARRAY_SET_ITEMS(verts[3], pivot.x + margin[0] / 2, pivot.y - margin[1] / 2);
         verts_len = 4;
         if (is_solid) {
           prim_type = GPU_PRIM_TRI_FAN;
@@ -490,6 +506,7 @@ static void imm_draw_point_aspect_2d(
 
 static void cage2d_draw_rect_wire(const rctf *r,
                                   const float margin[2],
+                                  const float2 pivot,
                                   const float color[3],
                                   const int transform_flag,
                                   const int draw_options,
@@ -532,16 +549,18 @@ static void cage2d_draw_rect_wire(const rctf *r,
     immEnd();
   }
 
-  if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE) {
-    if (draw_options & ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE) {
+  if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE ||
+      transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_PIVOT)
+  {
+    if (draw_options & ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE ||
+        transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_PIVOT)
+    {
       const float rad[2] = {margin[0] / 2, margin[1] / 2};
-      const float center[2] = {BLI_rctf_cent_x(r), BLI_rctf_cent_y(r)};
-
       immBegin(GPU_PRIM_LINES, 4);
-      immVertex3f(pos, center[0] - rad[0], center[1] - rad[1], 0.0f);
-      immVertex3f(pos, center[0] + rad[0], center[1] + rad[1], 0.0f);
-      immVertex3f(pos, center[0] + rad[0], center[1] - rad[1], 0.0f);
-      immVertex3f(pos, center[0] - rad[0], center[1] + rad[1], 0.0f);
+      immVertex3f(pos, pivot.x - rad[0], pivot.y - rad[1], 0.0f);
+      immVertex3f(pos, pivot.x + rad[0], pivot.y + rad[1], 0.0f);
+      immVertex3f(pos, pivot.x + rad[0], pivot.y - rad[1], 0.0f);
+      immVertex3f(pos, pivot.x - rad[0], pivot.y + rad[1], 0.0f);
       immEnd();
     }
   }
@@ -709,6 +728,8 @@ static void gizmo_cage2d_draw_intern(wmGizmo *gz,
   const int draw_options = RNA_enum_get(gz->ptr, "draw_options");
 
   const float size_real[2] = {dims[0] / 2.0f, dims[1] / 2.0f};
+  float2 pivot;
+  RNA_float_get_array(gz->ptr, "pivot", pivot);
 
   WM_gizmo_calc_matrix_final(gz, matrix_final);
 
@@ -755,14 +776,25 @@ static void gizmo_cage2d_draw_intern(wmGizmo *gz,
         for (int i = 0; i < ARRAY_SIZE(scale_parts); i++) {
           GPU_select_load_id(select_id | scale_parts[i]);
           cage2d_draw_box_interaction(
-              gz->color, scale_parts[i], size, margin, gz->line_width, true, draw_options);
+              gz->color, scale_parts[i], size, margin, pivot, gz->line_width, true, draw_options);
         }
+      }
+      if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_PIVOT) {
+        GPU_select_load_id(select_id | ED_GIZMO_CAGE2D_PART_PIVOT);
+        cage2d_draw_box_interaction(gz->color,
+                                    ED_GIZMO_CAGE2D_PART_PIVOT,
+                                    size,
+                                    margin,
+                                    pivot,
+                                    gz->line_width,
+                                    true,
+                                    draw_options);
       }
       if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE) {
         const int transform_part = ED_GIZMO_CAGE2D_PART_TRANSLATE;
         GPU_select_load_id(select_id | transform_part);
         cage2d_draw_box_interaction(
-            gz->color, transform_part, size, margin, gz->line_width, true, draw_options);
+            gz->color, transform_part, size, margin, pivot, gz->line_width, true, draw_options);
       }
       if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_ROTATE) {
         GPU_select_load_id(select_id | ED_GIZMO_CAGE2D_PART_ROTATE);
@@ -770,6 +802,7 @@ static void gizmo_cage2d_draw_intern(wmGizmo *gz,
                                     ED_GIZMO_CAGE2D_PART_ROTATE,
                                     size_real,
                                     margin,
+                                    pivot,
                                     gz->line_width,
                                     true,
                                     draw_options);
@@ -806,8 +839,14 @@ static void gizmo_cage2d_draw_intern(wmGizmo *gz,
       }
 
       if (show) {
-        cage2d_draw_box_interaction(
-            gz->color, gz->highlight_part, size_real, margin, gz->line_width, false, draw_options);
+        cage2d_draw_box_interaction(gz->color,
+                                    gz->highlight_part,
+                                    size_real,
+                                    margin,
+                                    pivot,
+                                    gz->line_width,
+                                    false,
+                                    draw_options);
       }
 
       if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_ROTATE) {
@@ -815,6 +854,7 @@ static void gizmo_cage2d_draw_intern(wmGizmo *gz,
                                     ED_GIZMO_CAGE2D_PART_ROTATE,
                                     size_real,
                                     margin,
+                                    pivot,
                                     gz->line_width,
                                     false,
                                     draw_options);
@@ -829,8 +869,10 @@ static void gizmo_cage2d_draw_intern(wmGizmo *gz,
       float outline_line_width = gz->line_width + 3.0f;
 
       if (draw_style == ED_GIZMO_CAGE2D_STYLE_BOX_TRANSFORM) {
-        cage2d_draw_rect_wire(&r, margin, black, transform_flag, draw_options, outline_line_width);
-        cage2d_draw_rect_wire(&r, margin, color, transform_flag, draw_options, gz->line_width);
+        cage2d_draw_rect_wire(
+            &r, margin, pivot, black, transform_flag, draw_options, outline_line_width);
+        cage2d_draw_rect_wire(
+            &r, margin, pivot, color, transform_flag, draw_options, gz->line_width);
 
         /* Edge handles. */
         cage2d_draw_rect_edge_handles(&r, gz->highlight_part, size_real, margin, color, true);
@@ -896,21 +938,17 @@ static void gizmo_cage2d_draw(const bContext * /*C*/, wmGizmo *gz)
 
 static int gizmo_cage2d_get_cursor(wmGizmo *gz)
 {
-  int highlight_part = gz->highlight_part;
-
-  if (gz->parent_gzgroup->type->flag & WM_GIZMOGROUPTYPE_3D) {
-    return WM_CURSOR_NSEW_SCROLL;
-  }
-
-  switch (highlight_part) {
+  switch (gz->highlight_part) {
+    case ED_GIZMO_CAGE2D_PART_PIVOT:
+      return WM_CURSOR_MOVE;
     case ED_GIZMO_CAGE2D_PART_TRANSLATE:
-      return WM_CURSOR_NSEW_SCROLL;
+      return WM_CURSOR_HAND;
     case ED_GIZMO_CAGE2D_PART_SCALE_MIN_X:
     case ED_GIZMO_CAGE2D_PART_SCALE_MAX_X:
-      return WM_CURSOR_NSEW_SCROLL;
+      return WM_CURSOR_EW_ARROW;
     case ED_GIZMO_CAGE2D_PART_SCALE_MIN_Y:
     case ED_GIZMO_CAGE2D_PART_SCALE_MAX_Y:
-      return WM_CURSOR_NSEW_SCROLL;
+      return WM_CURSOR_NS_ARROW;
 
     /* TODO: diagonal cursor. */
     case ED_GIZMO_CAGE2D_PART_SCALE_MIN_X_MIN_Y:
@@ -1054,8 +1092,10 @@ namespace {
 struct RectTransformInteraction {
   float orig_mouse[2];
   float orig_matrix_offset[4][4];
+  float orig_pivot[2];
   Dial *dial;
   bool use_temp_uniform;
+  bool use_temp_pivot;
 };
 
 }  // namespace
@@ -1082,6 +1122,7 @@ static wmOperatorStatus gizmo_cage2d_invoke(bContext *C, wmGizmo *gz, const wmEv
   RectTransformInteraction *data = MEM_new_zeroed<RectTransformInteraction>("cage_interaction");
 
   copy_m4_m4(data->orig_matrix_offset, gz->matrix_offset);
+  RNA_float_get_array(gz->ptr, "pivot", data->orig_pivot);
 
   if (gizmo_window_project_2d(C, gz, float2(int2(event->mval)), 2, false, data->orig_mouse) == 0) {
     zero_v2(data->orig_mouse);
@@ -1172,6 +1213,8 @@ static wmOperatorStatus gizmo_cage2d_modal(bContext *C,
       return OPERATOR_RUNNING_MODAL;
     }
   }
+  const bool use_temp_pivot = (event->modifier & KM_ALT) != 0;
+  data->use_temp_pivot = use_temp_pivot;
 
   float point_local[2];
 
@@ -1222,10 +1265,18 @@ static wmOperatorStatus gizmo_cage2d_modal(bContext *C,
     unit_m4(matrix_rotate);
     rotate_m4(matrix_rotate, 'Z', -angle);
 
-    zero_v3(matrix_rotate[3]);
-    transform_pivot_set_m4(matrix_rotate, data->orig_matrix_offset[3]);
+    float2 pivot;
+    RNA_float_get_array(gz->ptr, "pivot", pivot);
+    transform_pivot_set_m4(
+        matrix_rotate, math::transform_point(float4x4(gz->matrix_offset), float3(pivot, 0.0f)));
 
     mul_m4_m4m4(gz->matrix_offset, matrix_rotate, data->orig_matrix_offset);
+  }
+  else if (gz->highlight_part == ED_GIZMO_CAGE2D_PART_PIVOT) {
+    const float2 pivot = float2(math::transform_point(math::invert(float4x4(gz->matrix_offset)),
+                                                      float3(float2(point_local), 0.0f)));
+
+    RNA_float_set_array(gz->ptr, "pivot", pivot);
   }
   else {
     /* scale */
@@ -1233,12 +1284,12 @@ static wmOperatorStatus gizmo_cage2d_modal(bContext *C,
     const int draw_style = RNA_enum_get(gz->ptr, "draw_style");
 
     float pivot[2];
-    if (transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE) {
-      gizmo_pivot_from_scale_part(gz->highlight_part, pivot);
-      mul_v2_v2(pivot, dims);
+    if (data->use_temp_pivot) {
+      RNA_float_get_array(gz->ptr, "pivot", pivot);
     }
     else {
-      RNA_float_get_array(gz->ptr, "pivot", pivot);
+      gizmo_pivot_from_scale_part(gz->highlight_part, pivot);
+      mul_v2_v2(pivot, dims);
     }
 
     float curr_mouse[2];
@@ -1383,6 +1434,7 @@ static void gizmo_cage2d_exit(bContext *C, wmGizmo *gz, const bool cancel)
   /* reset properties */
   if (gz_prop->type != nullptr) {
     WM_gizmo_target_property_float_set_array(C, gz, gz_prop, &data->orig_matrix_offset[0][0]);
+    RNA_float_set_array(gz->ptr, "pivot", data->orig_pivot);
   }
 
   copy_m4_m4(gz->matrix_offset, data->orig_matrix_offset);
@@ -1422,6 +1474,7 @@ static void GIZMO_GT_cage_2d(wmGizmoType *gzt)
       {ED_GIZMO_CAGE_XFORM_FLAG_ROTATE, "ROTATE", 0, "Rotate", ""},
       {ED_GIZMO_CAGE_XFORM_FLAG_SCALE, "SCALE", 0, "Scale", ""},
       {ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM, "SCALE_UNIFORM", 0, "Scale Uniform", ""},
+      {ED_GIZMO_CAGE_XFORM_FLAG_PIVOT, "PIVOT", 0, "Transform the Pivot", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
   static const EnumPropertyItem rna_enum_draw_options[] = {

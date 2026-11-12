@@ -753,6 +753,7 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
 
     copy_m4_m4(gz->matrix_space, mat.ptr());
     RNA_float_set_array(gz->ptr, "dimensions", box->size());
+    RNA_float_set_array(gz->ptr, "pivot", float2(0.0f));
 
     for (const int i : deform_group->control_points.index_range()) {
       wmGizmo *gz2 = deform_group->control_points[i].gizmos;
@@ -813,12 +814,11 @@ static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
   RNA_enum_set(deform_group->transform_border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE |
-                   ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_SIGNED);
+                   ED_GIZMO_CAGE_XFORM_FLAG_SCALE | ED_GIZMO_CAGE_XFORM_FLAG_SCALE_SIGNED |
+                   ED_GIZMO_CAGE_XFORM_FLAG_PIVOT);
 
-  RNA_enum_set(deform_group->transform_border->ptr,
-               "draw_options",
-               ED_GIZMO_CAGE_DRAW_FLAG_XFORM_CENTER_HANDLE |
-                   ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
+  RNA_enum_set(
+      deform_group->transform_border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
 
   gzgroup->customdata = deform_group;
   gzgroup->customdata_free = [](void *customdata) {

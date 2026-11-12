@@ -111,6 +111,7 @@ enum {
   ED_GIZMO_CAGE_XFORM_FLAG_SCALE = (1 << 2),         /* Scales */
   ED_GIZMO_CAGE_XFORM_FLAG_SCALE_UNIFORM = (1 << 3), /* Scales uniformly */
   ED_GIZMO_CAGE_XFORM_FLAG_SCALE_SIGNED = (1 << 4),  /* Negative scale allowed */
+  ED_GIZMO_CAGE_XFORM_FLAG_PIVOT = (1 << 5),         /* Transform the pivot */
 };
 
 /* draw_style */
@@ -158,6 +159,8 @@ enum {
   ED_GIZMO_CAGE2D_PART_SCALE_MAX_X_MAX_Y,
 
   ED_GIZMO_CAGE2D_PART_ROTATE,
+
+  ED_GIZMO_CAGE2D_PART_PIVOT,
 };
 
 /** #wmGizmo.highlight_part */
