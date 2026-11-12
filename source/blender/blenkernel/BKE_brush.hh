@@ -146,8 +146,12 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
                               float4 &rgba,
                               int thread,
                               ImagePool *pool);
-float BKE_brush_sample_masktex(
-    const Paint *paint, Brush *br, const float2 &point, int thread, ImagePool *pool);
+float BKE_brush_sample_masktex(const Paint *paint,
+                               const Brush *br,
+                               const MTexSlot *mtex_slot,
+                               const float2 &point,
+                               int thread,
+                               ImagePool *pool);
 
 /**
  * Get the mask texture for this given object mode.
