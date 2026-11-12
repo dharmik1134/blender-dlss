@@ -720,7 +720,9 @@ static void draw_fcurve_curve(const FCurve *fcu,
     sample_frequency = std::max(sample_frequency, 0.00001f);
   }
   /* Now the sample frequency is converted to FCurve units. */
-  sample_frequency = sample_frequency / fabsf(time_mapping.scale);
+  if (fabsf(time_mapping.scale) != 0.0f) {
+    sample_frequency = sample_frequency / fabsf(time_mapping.scale);
+  }
 
   /* Start and end frame in FCurve time between which we sample. */
   TimeRange draw_range(v2d->cur.xmin, v2d->cur.xmax);
