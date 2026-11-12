@@ -701,6 +701,8 @@ namespace {
 
 /** The data of a paint step shared between brush types. */
 struct PaintStepContext : NonCopyable, NonMovable {
+  const Depsgraph &depsgraph;
+  const Object &object;
   const Brush &brush;
   const SculptSession &ss;
   const StrokeCache &cache;
@@ -715,17 +717,22 @@ struct PaintStepContext : NonCopyable, NonMovable {
   const ImageData *mask_data;
   bool is_mask_inverted;
 
+  const auto_mask::Cache *automasking;
+
   PaintStepContext(const Depsgraph &depsgraph,
                    const ImagePaintSettings &paint_settings,
                    const Brush &brush,
                    const Object &ob,
                    const ImageData *mask_data)
-      : brush(brush),
+      : depsgraph(depsgraph),
+        object(ob),
+        brush(brush),
         ss(*ob.runtime->sculpt_session),
         cache(*ss.cache),
         positions_eval(bke::pbvh::vert_positions_eval(depsgraph, ob)),
         mask_data(mask_data),
-        is_mask_inverted((paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0)
+        is_mask_inverted((paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0),
+        automasking(cache.automasking.get())
   {
     const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
     corner_verts = mesh.corner_verts();
@@ -765,6 +772,71 @@ struct PixelRun {
 
 }  // namespace
 
+static Array<float3> calc_tri_automask_factors(const Depsgraph &depsgraph,
+                                               const Object &object,
+                                               const auto_mask::Cache &automasking,
+                                               const bke::pbvh::MeshNode &node,
+                                               const Span<int> corner_verts,
+                                               const Span<int3> corner_tris,
+                                               const Span<int> tri_indices,
+                                               BitVector<> &brush_test)
+{
+  PRF_scope(ProfileCategory::Editor);
+  IndexMaskMemory memory;
+  const IndexMask tested_tris = IndexMask::from_predicate(
+      tri_indices.index_range(), memory, [&](const int64_t i) { return brush_test[i]; });
+
+  Array<int> verts(tested_tris.size() * 3);
+  tested_tris.foreach_index(
+      [&](const int64_t i, const int64_t pos) {
+        const int3 &tri = corner_tris[tri_indices[i]];
+        for (const int j : IndexRange(3)) {
+          verts[pos * 3 + j] = corner_verts[tri[j]];
+        }
+      },
+      exec_mode::grain_size(4096));
+
+  Array<float> vert_factors(verts.size(), 1.0f);
+  auto_mask::calc_vert_factors(depsgraph, object, automasking, node, verts, vert_factors);
+
+  Array<float3> tri_factors(tri_indices.size(), float3(0.0f));
+  tested_tris.foreach_index(
+      [&](const int64_t i, const int64_t pos) {
+        const float3 factors(
+            vert_factors[pos * 3], vert_factors[pos * 3 + 1], vert_factors[pos * 3 + 2]);
+        if (factors == float3(0.0f)) {
+          brush_test[i].reset();
+        }
+        else {
+          tri_factors[i] = factors;
+        }
+      },
+      exec_mode::grain_size(4096));
+  return tri_factors;
+}
+
+static void apply_automask_factors(const float3 &tri_automask_factors,
+                                   const float3 &tri_v0,
+                                   const float3 &tri_v1,
+                                   const float3 &tri_v2,
+                                   const Span<float3> row_positions,
+                                   const MutableSpan<float> factors)
+{
+  /* Compute the barycentric weights only for the first and last position in the row. Since the
+   * factors for a row will be a linear function, we can just compute the ends and then interpolate
+   * linearly. */
+  float3 weights_start;
+  float3 weights_end;
+  interp_weights_tri_v3(weights_start, tri_v0, tri_v1, tri_v2, row_positions.first());
+  interp_weights_tri_v3(weights_end, tri_v0, tri_v1, tri_v2, row_positions.last());
+  const float start = math::dot(weights_start, tri_automask_factors);
+  const float end = math::dot(weights_end, tri_automask_factors);
+  const float delta = factors.size() > 1 ? (end - start) / (factors.size() - 1) : end;
+  for (const int i : factors.index_range()) {
+    factors[i] *= std::clamp(start + delta * i, 0.0f, 1.0f);
+  }
+}
+
 template<typename Fn>
 static void foreach_pixel_tri_row(const UDIMTilePixels &tile_data,
                                   Span<float3x3> pixel_to_position_mats,
@@ -800,6 +872,7 @@ static void foreach_pixel_tri_row(const UDIMTilePixels &tile_data,
 template<typename Fn>
 static void foreach_run(const PaintStepContext &ctx,
                         ImageData &image_data,
+                        const bke::pbvh::MeshNode &node,
                         PixelNode &pixel_node,
                         Fn &&fn)
 {
@@ -822,6 +895,19 @@ static void foreach_run(const PaintStepContext &ctx,
     BLI_assert(!ctx.corner_tri_faces.is_empty());
     apply_selection_filter(
         ctx.corner_tri_faces, pixel_node.uv_primitives.tri_indices, ctx.select_poly, brush_test);
+  }
+
+  Array<float3> tri_automask_factors;
+  if (ctx.automasking) {
+    /* This updates brush_test if a triangle is completly masked by auto masking. */
+    tri_automask_factors = calc_tri_automask_factors(ctx.depsgraph,
+                                                     ctx.object,
+                                                     *ctx.automasking,
+                                                     node,
+                                                     ctx.corner_verts,
+                                                     ctx.corner_tris,
+                                                     pixel_node.uv_primitives.tri_indices,
+                                                     brush_test);
   }
 
   bool pixels_updated = false;
@@ -944,6 +1030,19 @@ static void foreach_run(const PaintStepContext &ctx,
                       tri_row_x,
                       run_y);
                 }
+                if (ctx.automasking) {
+                  const int3 &tri =
+                      ctx.corner_tris[pixel_node.uv_primitives.tri_indices[uv_prim_index]];
+                  const float3 &tri_v0 = ctx.positions_eval[ctx.corner_verts[tri[0]]];
+                  const float3 &tri_v1 = ctx.positions_eval[ctx.corner_verts[tri[1]]];
+                  const float3 &tri_v2 = ctx.positions_eval[ctx.corner_verts[tri[2]]];
+                  apply_automask_factors(tri_automask_factors[uv_prim_index],
+                                         tri_v0,
+                                         tri_v1,
+                                         tri_v2,
+                                         tri_positions,
+                                         tri_factors);
+                }
 
                 /* Track which subset of the run has non-zero factors. */
                 int tri_active_begin = -1;
@@ -1040,13 +1139,14 @@ static void do_paint_pixels(const PaintStepContext &ctx,
                             const PaintBlendSettings &blend_settings,
                             const float4 &brush_color,
                             ImageData &image_data,
-                            bke::pbvh::Node & /*node*/,
+                            const bke::pbvh::MeshNode &node,
                             PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
 
   foreach_run(ctx,
               image_data,
+              node,
               pixel_node,
               [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
                 /* Blend pixels with computed factors. */
@@ -1091,7 +1191,7 @@ static void prepare_scratch_tiles(ImageData &image_data)
 
 static void calc_pixel_factors(const PaintStepContext &ctx,
                                ImageData &image_data,
-                               bke::pbvh::Node & /*node*/,
+                               const bke::pbvh::MeshNode &node,
                                PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1109,6 +1209,7 @@ static void calc_pixel_factors(const PaintStepContext &ctx,
   foreach_run(
       ctx,
       image_data,
+      node,
       pixel_node,
       [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData & /*tls*/) {
         PRF_scope_with_name("calc_pixel_factors_run", ProfileCategory::Editor);

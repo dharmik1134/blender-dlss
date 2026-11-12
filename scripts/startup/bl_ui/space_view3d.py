@@ -1204,7 +1204,16 @@ class VIEW3D_HT_header(Header):
 
     @staticmethod
     def _texture_mask_icon(ipaint):
-        mask_enabled = ipaint.use_stencil_layer or ipaint.use_cavity
+        if show_experimental_texture_paint(ipaint.brush):
+            automasking = ipaint.mesh_automasking_settings
+            mask_enabled = (
+                automasking.use_automasking_cavity or
+                automasking.use_automasking_cavity_inverted or
+                automasking.use_automasking_view_normal or 
+                ipaint.use_stencil_layer
+            )
+        else:
+            mask_enabled = ipaint.use_stencil_layer or ipaint.use_cavity
         return 'CLIPUV_DEHLT' if mask_enabled else 'CLIPUV_HLT'
 
 
