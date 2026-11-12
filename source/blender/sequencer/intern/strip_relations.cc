@@ -145,8 +145,7 @@ bool evict_caches_if_full(Scene *scene)
     trim_pixel_pool_to_cache_budget(scene);
   } while (is_cache_full(scene) && (evicted_final || evicted_source));
 
-  /* Did we evict anything to free up the cache? */
-  return !(evicted_final || evicted_source);
+  return is_cache_full(scene);
 }
 
 static void update_range_with_effects(const Scene *scene, const Strip *strip, int2 &r_range)
