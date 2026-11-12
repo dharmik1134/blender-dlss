@@ -1136,15 +1136,10 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
 static void draw_fcurve(bAnimContext *ac,
                         const SpaceGraph *sipo,
                         const View2D &v2d,
-                        bAnimListElem *ale)
+                        FCurve *fcu,
+                        const TimeMapping &time_mapping,
+                        const UnitMapping &unit_mapping)
 {
-  FCurve *fcu = static_cast<FCurve *>(ale->key_data);
-  FModifier *fcm = find_active_fmodifier(&fcu->modifiers);
-
-  const TimeMapping time_mapping = ANIM_nla_time_mapping_get(*ale);
-  const UnitMapping unit_mapping = ANIM_unit_mapping_get(
-      ac->scene, ale->id, fcu, ANIM_get_normalization_flags(ac->sl));
-
   GPU_matrix_push();
   GPU_matrix_translate_2f(time_mapping.offset, 0.0f);
   GPU_matrix_scale_2f(time_mapping.scale, unit_mapping.scale);
@@ -1245,6 +1240,7 @@ static void draw_fcurve(bAnimContext *ac,
   {
     if (!BKE_fcurve_are_keyframes_usable(*fcu) && !(fcu->fpt && fcu->totvert)) {
       /* only draw controls if this is the active modifier */
+      FModifier *fcm = find_active_fmodifier(&fcu->modifiers);
       if ((fcu->flag & FCURVE_ACTIVE) && (fcm)) {
         switch (fcm->type) {
           case FMODIFIER_TYPE_ENVELOPE: /* envelope */
@@ -1486,18 +1482,25 @@ void graph_draw_curves(bAnimContext *ac,
    */
   bAnimListElem *ale_active_fcurve = nullptr;
   for (bAnimListElem &ale : anim_data) {
-    const FCurve *fcu = static_cast<FCurve *>(ale.key_data);
+    FCurve *fcu = static_cast<FCurve *>(ale.key_data);
     if ((fcu->flag & FCURVE_ACTIVE) && !ale_active_fcurve) {
       ale_active_fcurve = &ale;
       continue;
     }
-    draw_fcurve(ac, sipo, v2d, &ale);
+    const TimeMapping time_mapping = ANIM_nla_time_mapping_get(ale);
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+        ac->scene, ale.id, fcu, ANIM_get_normalization_flags(ac->sl));
+    draw_fcurve(ac, sipo, v2d, fcu, time_mapping, unit_mapping);
   }
 
   /* Draw the active FCurve last so that it (especially the active keyframe)
    * shows on top of the other curves. */
   if (ale_active_fcurve != nullptr) {
-    draw_fcurve(ac, sipo, v2d, ale_active_fcurve);
+    FCurve *fcu = static_cast<FCurve *>(ale_active_fcurve->key_data);
+    const TimeMapping time_mapping = ANIM_nla_time_mapping_get(*ale_active_fcurve);
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+        ac->scene, ale_active_fcurve->id, fcu, ANIM_get_normalization_flags(ac->sl));
+    draw_fcurve(ac, sipo, v2d, fcu, time_mapping, unit_mapping);
   }
 
   /* free list of curves */
