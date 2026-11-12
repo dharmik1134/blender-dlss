@@ -7,10 +7,7 @@
  */
 
 #include <algorithm>
-#include <cfloat>
 #include <cmath>
-#include <cstdio>
-#include <cstring>
 
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_types.hh"
@@ -25,7 +22,6 @@
 #include "BKE_anim_data.hh"
 #include "BKE_curve.hh"
 #include "BKE_fcurve.hh"
-#include "BKE_nla.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"
@@ -733,12 +729,6 @@ static void draw_fcurve_curve(const FCurve *fcu,
     float fcu_start = 0;
     float fcu_end = 0;
     BKE_fcurve_calc_range(fcu, &fcu_start, &fcu_end, false);
-
-    /* Account for reversed NLA strip effect. */
-    if (fcu_end < fcu_start) {
-      std::swap(fcu_start, fcu_end);
-    }
-
     /* Clamp to graph editor rendering bounds. */
     draw_range.start = max_ff(draw_range.start, fcu_start);
     draw_range.end = min_ff(draw_range.end, fcu_end);
@@ -1499,8 +1489,8 @@ void graph_draw_ghost_curves(bAnimContext *ac, const SpaceGraph *sipo, const Vie
     GPU_matrix_push();
     GPU_matrix_scale_2f(1.0f, unit_mapping.scale);
     GPU_matrix_translate_2f(0.0f, unit_mapping.offset);
-    /* We cannot pass a TimeOffset here since we no longer know which Strip this FCurve belongs to.
-     * The offset and scale needs to be baked in at the time of ghost creation. */
+    /* We cannot pass a TimeMapping here since we no longer know which Strip this FCurve belongs
+     * to. The offset and scale needs to be baked in at the time of ghost creation. */
     draw_fcurve_curve_samples(fcu, v2d, {}, shdr_pos, draw_extrapolation);
     GPU_matrix_pop();
   }

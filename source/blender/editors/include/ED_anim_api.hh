@@ -1172,15 +1172,6 @@ struct TimeMapping {
   /* Used for the NLA where the scale is not done at 0, but at the start of the action. */
   float scale_offset = 0.0f;
 
-  TimeMapping combine(float offset, float scale, float scale_offset) const
-  {
-    TimeMapping combined;
-    combined.offset = offset + this->offset;
-    combined.scale = scale * this->scale;
-    combined.scale_offset = scale_offset + this->scale_offset;
-    return combined;
-  }
-
   float map(const float t) const
   {
     /* y = (x-a) * b + c */
