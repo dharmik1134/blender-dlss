@@ -6,8 +6,6 @@
  * \ingroup bke
  */
 
-#include "PRF_profile.hh"
-
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -719,7 +717,6 @@ static Set<const ImBuf *> image_multilayer_ibufs(const Image &ima)
 
 void BKE_image_free_old_buffers(Main *bmain)
 {
-  PRF_scope(ProfileCategory::Draw);
   static int64_t lasttime = 0;
   const int64_t ctime = BLI_time_now_seconds_i();
 
@@ -5129,7 +5126,6 @@ ImBuf *BKE_image_acquire_multilayer_view_ibuf(const RenderData &render_data,
 
 void BKE_image_release_ibuf(Image *ima, ImBuf *ibuf, void *lock)
 {
-  PRF_scope(ProfileCategory::Draw);
   if (lock != nullptr) {
     /* for getting image during threaded render / compositing, need to release */
     if (lock == ima) {

@@ -162,7 +162,6 @@ gpu::BottomLevelAS *DRW_cache_object_surface_blas_get(Object *ob)
 Span<Batch *> DRW_cache_object_surface_material_get(Object *ob,
                                                     const Span<const GPUMaterial *> materials)
 {
-  PRF_scope(ProfileCategory::Draw);
   switch (ob->type) {
     case OB_MESH:
       return DRW_cache_mesh_surface_shaded_get(ob, materials);
@@ -245,7 +244,6 @@ Span<Batch *> DRW_cache_mesh_surface_shaded_get(Object *ob,
 
 Span<Batch *> DRW_cache_mesh_surface_texpaint_get(Object *ob)
 {
-  PRF_scope(ProfileCategory::Draw);
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_texpaint(*ob,
                                                    DRW_object_get_data_for_drawing<Mesh>(*ob));
@@ -253,7 +251,6 @@ Span<Batch *> DRW_cache_mesh_surface_texpaint_get(Object *ob)
 
 Batch *DRW_cache_mesh_surface_texpaint_single_get(Object *ob)
 {
-  PRF_scope(ProfileCategory::Draw);
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_texpaint_single(
       *ob, DRW_object_get_data_for_drawing<Mesh>(*ob));
@@ -261,7 +258,6 @@ Batch *DRW_cache_mesh_surface_texpaint_single_get(Object *ob)
 
 Batch *DRW_cache_mesh_surface_vertpaint_get(Object *ob)
 {
-  PRF_scope(ProfileCategory::Draw);
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_vertpaint(*ob,
                                                     DRW_object_get_data_for_drawing<Mesh>(*ob));
@@ -269,7 +265,6 @@ Batch *DRW_cache_mesh_surface_vertpaint_get(Object *ob)
 
 Batch *DRW_cache_mesh_surface_sculptcolors_get(Object *ob)
 {
-  PRF_scope(ProfileCategory::Draw);
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_sculpt(*ob, DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
@@ -493,7 +488,6 @@ Batch *DRW_cache_particles_get_edit_tip_points(Object *object,
 
 void drw_batch_cache_validate(Object *ob)
 {
-  PRF_scope(ProfileCategory::Draw);
   switch (ob->type) {
     case OB_MESH:
       DRW_mesh_batch_cache_validate(DRW_object_get_data_for_drawing<Mesh>(*ob));

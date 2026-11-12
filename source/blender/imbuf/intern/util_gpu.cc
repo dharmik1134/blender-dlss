@@ -231,14 +231,13 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
                                  const bool is_grayscale,
                                  GPUTextureUpload &r_upload)
 {
-  PRF_scope(ProfileCategory::Draw);
+  PRF_scope(ProfileCategory::GPU);
   const GPUTextureConversion conversion = imb_gpu_texture_conversion(
       source_buffer, is_grayscale, premultiplied_alpha);
 
   int channels;
 
   if (conversion == GPUTextureConversion::Byte) {
-    PRF_scope_with_name("get_gpu_texture_data_byte", ProfileCategory::Draw);
     /* Convert to byte buffer. */
     r_upload.tmp_ibuf = IMB_allocImBuf(
         src_size.x, src_size.y, ImBufFlags::ByteData | ImBufFlags::UninitializedPixels);
@@ -258,7 +257,6 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
     channels = 4;
   }
   else if (conversion == GPUTextureConversion::Float) {
-    PRF_scope_with_name("get_gpu_texture_data_float", ProfileCategory::Draw);
     /* Convert to float buffer. */
     r_upload.tmp_ibuf = IMB_allocImBuf(
         src_size.x, src_size.y, ImBufFlags::FloatData | ImBufFlags::UninitializedPixels);
@@ -278,7 +276,6 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
     channels = 4;
   }
   else {
-    PRF_scope_with_name("get_gpu_texture_data_no_conversion", ProfileCategory::Draw);
     /* No conversion needed, point directly into the source buffer. */
     channels = source_buffer->float_data() ? source_buffer->channels : 4;
     const int64_t offset = int64_t(channels) *
@@ -298,7 +295,6 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
 
   /* Rescale. */
   if (scaled_size.has_value()) {
-    PRF_scope_with_name("get_gpu_texture_data_rescale", ProfileCategory::Draw);
     const bool is_float = (r_upload.format == GPU_DATA_FLOAT);
     ImBuf *buffer = IMB_allocImBuf(scaled_size->x,
                                    scaled_size->y,
@@ -343,7 +339,6 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
 
   /* Convert to grayscale. */
   if (is_grayscale) {
-    PRF_scope_with_name("get_gpu_texture_data_greyscale", ProfileCategory::Draw);
     ImBuf *buffer = IMB_allocImBuf(size.x, size.y, ImBufFlags::Zero);
 
     if (buffer == nullptr) {

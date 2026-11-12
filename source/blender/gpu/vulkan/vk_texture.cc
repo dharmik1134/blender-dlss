@@ -380,7 +380,6 @@ void VKTexture::update_sub(int mip,
                            VKPixelBuffer *pixel_buffer,
                            const uint unpack_row_length)
 {
-  PRF_scope(ProfileCategory::Draw);
   BLI_assert(!is_texture_view());
 
   const bool is_compressed = (format_flag_ & GPU_FORMAT_COMPRESSED);
@@ -440,7 +439,6 @@ void VKTexture::update_sub(int mip,
 
   const bool use_host_image_copy = !has_data_ && data != nullptr && allow_host_image_copy_;
   if (use_host_image_copy) {
-    PRF_scope_with_name("update_sub_use_host_image_copy", ProfileCategory::Draw);
     VkImageAspectFlags vk_image_aspects = to_vk_image_aspect_single_bit(
         to_vk_image_aspect_flag_bits(device_format_), false);
     VkHostImageLayoutTransitionInfoEXT image_layout_transition = {
@@ -483,7 +481,6 @@ void VKTexture::update_sub(int mip,
   VKBuffer staging_buffer;
   VKResourceWithHandle<VkBuffer> buffer = {};
   if (data) {
-    PRF_scope_with_name("update_sub_not_use_image_copy", ProfileCategory::Draw);
     staging_buffer.create(device_memory_size,
                           VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
                           VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
@@ -497,14 +494,12 @@ void VKTexture::update_sub(int mip,
      * other cases we unpack the rows to reduce the size of the staging buffer and data transfer.
      */
     if (is_sequential_packed) {
-      PRF_scope_with_name("update_sub_is_sequential_packed", ProfileCategory::Draw);
       /* Data has already been converted, only need to copy.
        * NOTE: Don't use multi-threaded copy as staging buffer is optimized for sequential access.
        */
       memcpy(staging_buffer.mapped_memory_get(), data, device_memory_size);
     }
     else {
-      PRF_scope_with_name("update_sub_not_is_sequential_packed", ProfileCategory::Draw);
       BLI_assert_msg(!is_compressed,
                      "Compressed data with unpack_row_length != 0 is not supported.");
       BLI_assert_msg(extent[2] <= 1,
@@ -522,7 +517,6 @@ void VKTexture::update_sub(int mip,
     staging_buffer.flush_mapped_memory();
   }
   else {
-    PRF_scope_with_name("update_sub_not_use_image_copy_empty", ProfileCategory::Draw);
     BLI_assert(pixel_buffer);
     buffer = pixel_buffer->buffer_get().resource();
   }

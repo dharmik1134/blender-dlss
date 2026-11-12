@@ -411,7 +411,7 @@ void Instance::begin_sync()
 
 void Instance::object_sync(ObjectRef &ob_ref, Manager & /*manager*/)
 {
-  PRF_scope_with_name("eevee::object_sync", ProfileCategory::Draw);
+  PRF_scope(ProfileCategory::Draw);
   if (skip_render_) {
     return;
   }

@@ -37,7 +37,6 @@ void wmViewport(const rcti *winrct)
 
 void wmPartialViewport(rcti *drawrct, const rcti *winrct, const rcti *partialrct)
 {
-  PRF_scope(ProfileCategory::Draw);
   /* Setup part of the viewport for partial redraw. */
   bool scissor_pad;
 

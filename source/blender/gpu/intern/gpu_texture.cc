@@ -515,7 +515,7 @@ void GPU_texture_update_sub(gpu::Texture *tex,
                             int depth,
                             uint unpack_row_length)
 {
-  PRF_scope(ProfileCategory::Draw);
+  PRF_scope(ProfileCategory::GPU);
   int offset[3] = {offset_x, offset_y, offset_z};
   int extent[3] = {width, height, depth};
   tex->update_sub(0, offset, extent, data_format, pixels, unpack_row_length);
@@ -732,7 +732,6 @@ void GPU_texture_swizzle_set(gpu::Texture *texture, const char swizzle[4])
 
 void GPU_texture_free(gpu::Texture *texture)
 {
-  PRF_scope(ProfileCategory::Draw);
   Texture *tex = texture;
   tex->refcount--;
 
@@ -990,7 +989,6 @@ bool GPU_texture_has_signed_format(const gpu::Texture *texture)
 
 bool GPU_texture_has_compressed_format(const gpu::Texture *texture)
 {
-  PRF_scope(ProfileCategory::Draw);
   return (texture->format_flag_get() & GPU_FORMAT_COMPRESSED) != 0;
 }
 

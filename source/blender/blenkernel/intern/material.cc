@@ -896,7 +896,6 @@ int BKE_id_material_used_with_fallback_eval(const ID &id)
 
 int BKE_object_material_used_with_fallback_eval(const Object &ob)
 {
-  PRF_scope(ProfileCategory::Draw);
   const ID *data = get_evaluated_object_data_with_materials(&ob);
   return BKE_id_material_used_with_fallback_eval(*data);
 }

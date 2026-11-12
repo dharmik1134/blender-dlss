@@ -361,7 +361,6 @@ void ED_view3d_draw_setup_view(const wmWindowManager *wm,
                                const float winmat[4][4],
                                const rcti *rect)
 {
-  PRF_scope(ProfileCategory::Draw);
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
 #ifdef WITH_XR_OPENXR
@@ -1676,7 +1675,6 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
 
 static void view3d_draw_view(const bContext *C, ARegion *region)
 {
-  PRF_scope(ProfileCategory::Draw);
   ED_view3d_draw_setup_view(CTX_wm_manager(C),
                             CTX_wm_window(C),
                             CTX_data_expect_evaluated_depsgraph(C),
@@ -1707,7 +1705,6 @@ RenderEngineType *ED_view3d_engine_type(const Scene *scene, int drawtype)
 
 static void view3d_update_viewer_path(const bContext *C)
 {
-  PRF_scope(ProfileCategory::Draw);
   View3D *v3d = CTX_wm_view3d(C);
   WorkSpace *workspace = CTX_wm_workspace(C);
   /* Always use viewer path from workspace, pinning is not supported currently. */

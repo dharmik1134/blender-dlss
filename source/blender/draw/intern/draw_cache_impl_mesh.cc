@@ -454,7 +454,6 @@ void DRW_mesh_batch_cache_validate(Mesh &mesh)
 
 static MeshBatchCache *mesh_batch_cache_get(Mesh &mesh)
 {
-  PRF_scope(ProfileCategory::Draw);
   return mesh.runtime->batch_cache;
 }
 
@@ -475,7 +474,6 @@ static void mesh_batch_cache_check_vertex_group(MeshBatchCache &cache,
 
 static void mesh_batch_cache_request_surface_batches(Mesh &mesh, MeshBatchCache &cache)
 {
-  PRF_scope(ProfileCategory::Draw);
   cache.batch_requested |= (MBC_SURFACE | MBC_SURFACE_PER_MAT);
   DRW_batch_request(&cache.batch.surface);
 
@@ -650,7 +648,6 @@ void DRW_mesh_batch_cache_free(draw::MeshBatchCache *batch_cache)
 
 static void texpaint_request_active_uv(MeshBatchCache &cache, Object &object, Mesh &mesh)
 {
-  PRF_scope(ProfileCategory::Draw);
   mesh_cd_calc_active_uv_layer(object, mesh, cache.cd_needed);
 
   BLI_assert(!cache.cd_needed.uv.is_empty() &&
@@ -788,7 +785,6 @@ Span<Batch *> DRW_mesh_batch_cache_get_surface_shaded(Object &object,
 
 Span<Batch *> DRW_mesh_batch_cache_get_surface_texpaint(Object &object, Mesh &mesh)
 {
-  PRF_scope(ProfileCategory::Draw);
   MeshBatchCache &cache = *mesh_batch_cache_get(mesh);
   texpaint_request_active_uv(cache, object, mesh);
   mesh_batch_cache_request_surface_batches(mesh, cache);

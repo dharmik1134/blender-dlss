@@ -991,7 +991,6 @@ static void foreach_obref_in_scene(
     FunctionRef<DrawFilter(Object &, const DupliObject *dupli)> should_draw_object_cb,
     FunctionRef<void(ObjectRef &)> draw_object_cb)
 {
-  PRF_scope(ProfileCategory::Draw);
   DupliList duplilist;
   Map<InstancesKey, VectorList<DupliObject *>> dupli_map;
 
@@ -1159,7 +1158,6 @@ static void foreach_obref_in_scene(
 
 void DRW_cache_free_old_batches(Main *bmain)
 {
-  PRF_scope(ProfileCategory::Draw);
   using namespace blender::draw;
   Scene *scene;
   static int lasttime = 0;

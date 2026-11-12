@@ -394,7 +394,6 @@ imbuf::ChangesetID IMB_partial_update_changeset_id_next()
 
 imbuf::ChangesetID IMB_partial_update_changeset_id_current()
 {
-  PRF_scope(ProfileCategory::Draw);
   return imbuf::ChangesetID(atomic_load_uint64(&g_change_id_counter));
 }
 
@@ -428,7 +427,6 @@ void IMB_mark_dirty(ImBuf *ibuf)
 
 void IMB_partial_update_flush(ImBuf *ibuf)
 {
-  PRF_scope(ProfileCategory::Draw);
   std::scoped_lock lock(ibuf->partial_update_mutex);
   Tracker &tracker = tracker_ensure(ibuf);
   tracker.update_resolution(ibuf);
@@ -437,7 +435,6 @@ void IMB_partial_update_flush(ImBuf *ibuf)
 
 Changes IMB_partial_update_collect(ImBuf *ibuf, const imbuf::ChangesetID last_changeset_id)
 {
-  PRF_scope(ProfileCategory::Draw);
   std::scoped_lock lock(ibuf->partial_update_mutex);
   Tracker &tracker = tracker_ensure(ibuf);
 

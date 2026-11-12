@@ -244,7 +244,6 @@ const char *GPU_framebuffer_get_name(gpu::FrameBuffer *fb)
 
 void GPU_framebuffer_bind(gpu::FrameBuffer *fb)
 {
-  PRF_scope(ProfileCategory::Draw);
   const bool enable_srgb = true;
   /* Disable custom loadstore and bind. */
   fb->set_use_explicit_loadstore(false);
@@ -495,7 +494,6 @@ void GPU_framebuffer_clear_depth_stencil(gpu::FrameBuffer *fb,
                                          float clear_depth,
                                          uint clear_stencil)
 {
-  PRF_scope(ProfileCategory::Draw);
   GPU_framebuffer_clear(
       fb, GPU_DEPTH_BIT | GPU_STENCIL_BIT, double4{}, clear_depth, clear_stencil);
 }

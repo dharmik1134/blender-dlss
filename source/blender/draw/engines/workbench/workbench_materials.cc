@@ -43,7 +43,6 @@ Material::Material(blender::Object &ob, bool random)
 
 MaterialTexture::MaterialTexture(Manager &manager, Object *ob, int material_index)
 {
-  PRF_scope(ProfileCategory::Draw);
   const blender::bNode *node = nullptr;
 
   blender::Image *image = nullptr;
