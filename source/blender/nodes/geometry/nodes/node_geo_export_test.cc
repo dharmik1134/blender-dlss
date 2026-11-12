@@ -33,7 +33,6 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   b.add_default_layout();
 
-  // const bNodeTree *ntree = b.tree_or_null();
   const bNode *node = b.node_or_null();
   if (!node) {
     return;
@@ -181,13 +180,6 @@ class LazyFunctionForExportNode final : public LazyFunction {
   void execute_impl(lf::Params &params, const lf::Context &context) const final
   {
     GeoNodesUserData &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
-    // GeoNodesLocalUserData &local_user_data = *static_cast<GeoNodesLocalUserData *>(
-    //     context.local_user_data);
-    if (!user_data.call_data->self_object()) {
-      /* The self object is currently required for generating anonymous attribute names. */
-      this->set_default_outputs(params);
-      return;
-    }
     if (!user_data.call_data->export_params) {
       this->set_default_outputs(params);
       return;
