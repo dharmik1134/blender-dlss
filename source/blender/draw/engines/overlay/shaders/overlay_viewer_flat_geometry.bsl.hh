@@ -37,7 +37,7 @@ struct Resources {
 
   [[push_constant]] const int2 gpu_attr_0;
   [[push_constant]] const int2 gpu_attr_1;
-  /* Full width of the edges in pixels, before UI scale. */
+  /* Full width of the edges in pixels. */
   [[push_constant]] const float edge_width;
 };
 
@@ -62,8 +62,7 @@ Vert load_vertex([[resource_table]] const Resources &srt,
   vert.world_pos = model.point_object_to_world(object_pos);
   /* Move the line towards the camera by its width, to avoid intersecting with surfaces and other
    * overlays that it lies on. */
-  float pixel_size = mul_project_m4_v3_zfac(view, theme.pixel_fac, vert.world_pos) *
-                     theme.sizes.pixel;
+  float pixel_size = mul_project_m4_v3_zfac(view, theme.pixel_fac, vert.world_pos);
   float3 to_camera = view.world_incident_vector(vert.world_pos);
   vert.world_pos += to_camera * (srt.edge_width * pixel_size);
   vert.hs_P = view.point_world_to_homogenous(vert.world_pos);
@@ -138,7 +137,7 @@ void vert([[resource_table]] const Resources &srt,
   float2 line_dir = (line_len > 1e-6f) ? line_vec / line_len : float2(1.0f, 0.0f);
   float2 line_perp = float2(-line_dir.y, line_dir.x);
 
-  float half_size = srt.edge_width * 0.5f * theme.sizes.pixel;
+  float half_size = srt.edge_width * 0.5f;
   /* Add 1px for anti-aliasing. */
   float half_size_aa = half_size + 1.0f;
 
@@ -166,16 +165,14 @@ void vert([[resource_table]] const Resources &srt,
 
 [[fragment]]
 void frag([[resource_table]] const Resources &srt,
-          [[resource_table]] const Uniform &uni,
           [[in]] const VertOut &v_in,
           [[out]] FragOut &frag_out)
 {
-  float width = srt.edge_width * uni.uniform_buf.sizes.pixel;
   /* Distance in pixels from the edge of the line, anti-aliased with a smooth falloff. */
-  float dist = abs(v_in.edge_coord) - (width * 0.5f - 0.5f);
+  float dist = abs(v_in.edge_coord) - (srt.edge_width * 0.5f - 0.5f);
   float coverage = 1.0f - smoothstep(LINE_SMOOTH_START, LINE_SMOOTH_END, dist);
   /* Fade out lines that are thinner than a pixel instead of making them thinner. */
-  coverage *= min(width, 1.0f);
+  coverage *= min(srt.edge_width, 1.0f);
 
   frag_out.color = v_in.final_color;
   frag_out.color.a *= coverage;

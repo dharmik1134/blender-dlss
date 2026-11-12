@@ -84,7 +84,7 @@ class ViewerFlatGeometry : Overlay {
         const float line_width = line_width_get(ob_ref);
         if (line_width > 0.0f) {
           if (Batch *batch = DRW_mesh_batch_cache_get_viewer_color_loose_edges(mesh)) {
-            edges_ps_.push_constant("edge_width", line_width);
+            edges_ps_.push_constant("edge_width", line_width * U.pixelsize);
             edges_ps_.draw_expand(batch, GPU_PRIM_TRIS, 2, 1, res_handle);
           }
         }
