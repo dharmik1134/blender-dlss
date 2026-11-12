@@ -82,14 +82,21 @@ static std::string text_of(pugi::xml_node node, const char *local)
 /* Parse `HTTP/1.1 200 OK` (or just `200`) into its status code. */
 static int parse_status_code(const std::string &status)
 {
-  size_t i = 0;
-  while (i < status.size() && !std::isdigit(static_cast<unsigned char>(status[i]))) {
-    i++;
-  }
+  /* The status code is the last digit run: `HTTP/1.1 200 OK` has the protocol
+   * version digits before it and the reason phrase after it. */
   int code = 0;
-  while (i < status.size() && std::isdigit(static_cast<unsigned char>(status[i]))) {
-    code = code * 10 + (status[i] - '0');
-    i++;
+  bool in_run = false;
+  for (const char c : status) {
+    if (std::isdigit(static_cast<unsigned char>(c))) {
+      if (!in_run) {
+        code = 0;
+        in_run = true;
+      }
+      code = code * 10 + (c - '0');
+    }
+    else {
+      in_run = false;
+    }
   }
   return code;
 }
