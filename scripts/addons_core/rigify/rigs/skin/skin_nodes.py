@@ -15,7 +15,8 @@ from ...utils.naming import NameSides, make_derived_name, get_name_base_and_side
 from ...utils.bones import BoneUtilityMixin, set_bone_widget_transform
 from ...utils.widgets_basic import create_cube_widget, create_sphere_widget
 from ...utils.mechanism import MechanismUtilityMixin
-from ...utils.rig import get_parent_rigs
+from ...utils.rig import get_parent_rigs, get_rigify_type
+from ...utils.errors import MetarigError
 
 from ...utils.node_merger import MainMergeNode, QueryMergeNode, BaseMergeNode
 
@@ -276,7 +277,13 @@ class ControlBoneNode(MainMergeNode, BaseSkinNode):
                 self.mirror_sides_x.add(node.name_split.side)
                 self.mirror_sides_z.add(node.name_split.side_z)
 
-        assert self.mirror_siblings[self.name_split] is self
+        other = self.mirror_siblings[self.name_split]
+
+        if other is not self:
+            raise MetarigError(
+                f"Bone '{self.org}' is used by two rigs.\n"
+                f"Connected bones can't have different rig types, "
+                f"disconnect the bone where the new rig type starts.")
 
         # Remove sides that merged with a mirror from the name
         side_x = Side.MIDDLE if len(self.mirror_sides_x) > 1 else self.name_split.side
