@@ -163,9 +163,9 @@ Strip *add_movieclip_strip(Scene *scene, ListBaseT<Strip> *seqbase, LoadData *lo
   return strip;
 }
 
-float get_image_len(LoadData *load_data, Scene *scene)
+float get_image_len(LoadData *load_data, double scene_fps)
 {
-  int default_len = default_strip_length(scene->frames_per_second());
+  int default_len = default_strip_length(scene_fps);
 
   Image *image = load_data->image;
   if(image == nullptr){
@@ -280,7 +280,7 @@ Strip *add_image_strip(Main *bmain, Scene *scene, ListBaseT<Strip> *seqbase, Loa
   Strip *strip = strip_alloc(
       seqbase, load_data->start_frame, load_data->channel, STRIP_TYPE_IMAGE);
   strip->image = load_data->image;
-  strip->len = get_image_len(load_data, scene);
+  strip->len = get_image_len(load_data, scene->frames_per_second());
   id_us_ensure_real(id_cast<ID *>(load_data->image));
 
   if (!ELEM(load_data->image->source, IMA_SRC_SEQUENCE, IMA_SRC_MOVIE)) {
@@ -569,7 +569,7 @@ static void add_reload_new_file_impl(
       load_data->image = strip->image;
       load_data->image_frames_count = strip->content_length();
 
-      int new_len = get_image_len(load_data, scene);
+      int new_len = get_image_len(load_data, scene->frames_per_second());
       MEM_delete(load_data);
       load_data = nullptr;
 

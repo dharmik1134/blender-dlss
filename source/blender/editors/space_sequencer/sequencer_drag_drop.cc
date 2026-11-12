@@ -479,6 +479,7 @@ static bool get_drag_path(const bContext * /*C*/, wmDrag *drag, char r_path[FILE
   }
 
   ID *id = WM_drag_get_local_ID(drag, 0);
+
   /* ID dropped. */
   if (id != nullptr) {
     const ID_Type id_type = GS(id->name);
@@ -798,14 +799,18 @@ static void sound_drop_on_enter(wmDropBox *drop, wmDrag * /*drag*/)
   }
 }
 
-static void image_drop_on_enter(wmDropBox *drop, wmDrag * /*drag*/)
+static void image_drop_on_enter(wmDropBox *drop, wmDrag * drag)
 {
   if (generic_drop_draw_handling(drop)) {
     return;
   }
 
   SeqDropCoords *coords = static_cast<SeqDropCoords *>(drop->draw_data);
-  coords->strip_length = seq::default_strip_length(coords->fps);
+
+  seq::LoadData load_data = {};
+  load_data.image = id_cast<Image *>(WM_drag_get_local_ID(drag, ID_IM));
+  
+  coords->strip_length = seq::get_image_len(&load_data, coords->fps);
   coords->num_channels = 1;
 }
 
@@ -914,6 +919,7 @@ static void sequencer_dropboxes_add_to_lb(ListBaseT<wmDropBox> *lb)
       lb, "SEQUENCER_OT_image_strip_load", image_path_drop_poll, sequencer_drop_copy, nullptr, nullptr);
   drop->draw_droptip = nop_draw_droptip_fn;
   drop->draw_in_view = draw_strip_in_view;
+  // TODO: gd;; For path loading, we should smoehow get the length from the file path
   drop->on_enter = image_drop_on_enter;
   drop->on_exit = sequencer_drop_on_exit;
 
