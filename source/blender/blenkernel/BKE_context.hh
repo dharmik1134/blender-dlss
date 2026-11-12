@@ -119,8 +119,19 @@ struct bContextStoreEntry {
 };
 
 struct bContextStore {
+  bContextStore *parent = nullptr;
   Vector<bContextStoreEntry> entries;
   bool used = false;
+
+  bContextStore() = default;
+
+  /** Creates a copy of the \a other context store. The resulting context store would contain values from
+   * hierarchy parents of the \a other context. */
+  bContextStore(const bContextStore &other);
+  bContextStore &operator=(const bContextStore &other);
+
+  bContextStore &operator=(bContextStore &&other) = delete;
+  bContextStore(bContextStore &&other) = delete;
 };
 
 namespace asset_system {
@@ -183,7 +194,7 @@ bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
                              int64_t value);
 bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
                                  bContextStore *context,
-                                 const bContextStore *copy_from_context);
+                                 const bContextStore *src_context);
 const bContextStore *CTX_store_get(const bContext *C);
 void CTX_store_set(bContext *C, const bContextStore *store);
 const PointerRNA *CTX_store_ptr_lookup(const bContextStore *store,
