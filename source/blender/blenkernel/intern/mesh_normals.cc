@@ -1729,7 +1729,6 @@ void mesh_custom_normals_to_tangent_space(Mesh &mesh)
 {
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
   std::optional<bke::AttributeMetaData> meta_data = attributes.lookup_meta_data("custom_normal");
-
   if (!meta_data.has_value() || meta_data->data_type != bke::AttrType::Float3) {
     return;
   }
