@@ -112,8 +112,8 @@ static float2 calculate_pixels_per_unit(const View2D &v2d, const float2 unit_sca
 
   const float v2d_frame_range = BLI_rctf_size_x(&v2d.cur);
   const float v2d_value_range = BLI_rctf_size_y(&v2d.cur);
-  const float2 pixels_per_unit = {(window_width / v2d_frame_range) * unit_scale[0],
-                                  (window_height / v2d_value_range) * unit_scale[1]};
+  const float2 pixels_per_unit = {(window_width / v2d_frame_range) * fabs(unit_scale[0]),
+                                  (window_height / v2d_value_range) * fabs(unit_scale[1])};
   return pixels_per_unit;
 }
 
