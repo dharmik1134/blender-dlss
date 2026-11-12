@@ -59,7 +59,7 @@ union IDPropertyTemplate {
  * \note as a start to move away from the stupid #IDP_New function,
  * this type has its own allocation function.
  */
-IDProperty *IDP_NewIDPArray(StringRef name) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
+IDProperty *IDP_NewIDPArray(StringRef name) ATTR_WARN_UNUSED_RESULT;
 /**
  * \param flag: the ID creation/copying flags (`LIB_ID_CREATE_...`), same as passed to
  * #BKE_id_copy_ex.
@@ -414,7 +414,7 @@ void IDP_foreach_property(IDProperty *id_property_root,
                           FunctionRef<void(IDProperty *id_property)> callback);
 
 /* Format IDProperty as strings */
-char *IDP_reprN(const IDProperty *prop, uint *r_len);
+[[nodiscard]] char *IDP_reprN(const IDProperty *prop, uint *r_len) ATTR_MALLOC;
 void IDP_repr_fn(const IDProperty *prop,
                  void (*str_append_fn)(void *user_data, const char *str, uint str_len),
                  void *user_data);

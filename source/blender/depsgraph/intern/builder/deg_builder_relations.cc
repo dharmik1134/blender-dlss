@@ -19,8 +19,10 @@
 #include "DNA_modifier_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_set.hh"
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_action_types.h"
 #include "DNA_anim_types.h"
@@ -62,13 +64,14 @@
 #include "BKE_constraint.h"
 #include "BKE_effect.h"
 #include "BKE_fcurve_driver.h"
-#include "BKE_gpencil_modifier_legacy.h"
 #include "BKE_grease_pencil.hh"
+#include "BKE_grease_pencil_modifiers.h"
 #include "BKE_idprop.hh"
 #include "BKE_image.hh"
 #include "BKE_key.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_query.hh"
+#include "BKE_mask.hh"
 #include "BKE_material.hh"
 #include "BKE_mball.hh"
 #include "BKE_modifier.hh"
@@ -783,21 +786,21 @@ void DepsgraphRelationBuilder::build_object(Object *object)
   build_object_modifiers(object);
 
   /* Grease Pencil Modifiers. */
-  if (object->greasepencil_modifiers.first != nullptr) {
+  if (object->greasepencil_modifiers.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_gpencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
+    BKE_grease_pencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
   }
 
   /* Shader FX. */
-  if (object->shader_fx.first != nullptr) {
+  if (object->shader_fx.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
     BKE_shaderfx_foreach_ID_link(object, modifier_walk, &data);
   }
 
   /* Constraints. */
-  if (object->constraints.first != nullptr) {
+  if (object->constraints.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
     BKE_constraints_id_loop(&object->constraints, constraint_walk, IDWALK_NOP, &data);
@@ -806,7 +809,7 @@ void DepsgraphRelationBuilder::build_object(Object *object)
   /* Object constraints. */
   OperationKey object_transform_simulation_init_key(
       &object->id, NodeType::TRANSFORM, OperationCode::TRANSFORM_SIMULATION_INIT);
-  if (object->constraints.first != nullptr) {
+  if (object->constraints.first() != nullptr) {
     OperationKey constraint_key(
         &object->id, NodeType::TRANSFORM, OperationCode::TRANSFORM_CONSTRAINTS);
     /* Constraint relations. */
@@ -840,7 +843,7 @@ void DepsgraphRelationBuilder::build_object(Object *object)
   build_object_data(object);
 
   /* Particle systems. */
-  if (object->particlesystem.first != nullptr) {
+  if (object->particlesystem.first() != nullptr) {
     build_particle_systems(object);
   }
 
@@ -987,9 +990,7 @@ void DepsgraphRelationBuilder::build_object_modifiers(Object *object)
 
 void DepsgraphRelationBuilder::build_object_data(Object *object)
 {
-  if (object->type == OB_EMPTY &&
-      (!BLI_listbase_is_empty(&object->modifiers) || object->instance_collection))
-  {
+  if (object->type == OB_EMPTY && !BLI_listbase_is_empty(&object->modifiers)) {
     build_object_data_empty(object);
     return;
   }
@@ -1101,6 +1102,22 @@ void DepsgraphRelationBuilder::build_object_data_speaker(Object *object)
   ComponentKey speaker_key(&speaker->id, NodeType::AUDIO);
   ComponentKey object_key(&object->id, NodeType::AUDIO);
   add_relation(speaker_key, object_key, "Speaker Update");
+
+  /* Speaker handles, including those from nested Scenes, belong to the graph's root Scene.
+   * Explicit caches include their evaluated properties and transforms. Only user edits invalidate
+   * that cache; Automatic preparation continues to evaluate Speakers at the current frame. */
+  OperationKey scene_cache_key(
+      &graph_->scene->id, NodeType::CACHE, OperationCode::AUDIO_CACHE_INVALIDATE);
+  const int flags = RELATION_FLAG_FLUSH_USER_EDIT_ONLY | RELATION_CHECK_BEFORE_ADD;
+  add_relation(ComponentKey(&object->id, NodeType::TRANSFORM),
+               scene_cache_key,
+               "Speaker Transform -> Audio Cache",
+               flags);
+  /* Speaker data animation targets Parameters, not the Audio placeholder. */
+  add_relation(ComponentKey(&speaker->id, NodeType::PARAMETERS),
+               scene_cache_key,
+               "Speaker Parameters -> Audio Cache",
+               flags);
 }
 
 void DepsgraphRelationBuilder::build_object_parent(Object *object)
@@ -1612,6 +1629,12 @@ void DepsgraphRelationBuilder::build_constraints(ID *id,
 
 void DepsgraphRelationBuilder::build_animdata(ID *id)
 {
+  /* A Scene's animation can be reached through multiple Scene strips or view layers. */
+  if (id->id_type() == ID_SCE && built_map_.check_is_built_and_tag(id, BuilderMap::TAG_ANIMATION))
+  {
+    return;
+  }
+
   /* Images. */
   build_animation_images(id);
   /* Animation curves, NLA, and Animation datablock. */
@@ -1767,7 +1790,7 @@ void DepsgraphRelationBuilder::build_animdata_nlastrip_targets(ID *id,
       build_animdata_action_targets(
           id, strip.action_slot_handle, adt_key, operation_from, strip.act);
     }
-    else if (strip.strips.first != nullptr) {
+    else if (strip.strips.first() != nullptr) {
       build_animdata_nlastrip_targets(id, adt_key, operation_from, &strip.strips);
     }
   }
@@ -1790,13 +1813,19 @@ void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
     build_driver(id, &fcu);
 
     /* prevent driver from occurring before its own animation... */
-    if (adt->action || adt->nla_tracks.first) {
+    if (adt->action || adt->nla_tracks.first_) {
       add_relation(adt_key, driver_key, "AnimData Before Drivers");
     }
 
     if (data_path_maybe_shared(*id, fcu.rna_path())) {
       add_relation(driver_unshare_key, driver_key, "Un-share shared data before drivers");
     }
+  }
+
+  /* Un-sharing writes to the driven properties, which can also be written by the animation. */
+  OperationKey animation_exit_key(id, NodeType::ANIMATION, OperationCode::ANIMATION_EXIT);
+  if (has_node(animation_exit_key) && has_node(driver_unshare_key)) {
+    add_relation(animation_exit_key, driver_unshare_key, "AnimData Before Un-share");
   }
 }
 
@@ -1865,6 +1894,10 @@ void DepsgraphRelationBuilder::build_action(bAction *dna_action)
   build_idproperties(dna_action->id.properties);
   build_idproperties(dna_action->id.system_properties);
 
+  for (TimeMarker &marker : dna_action->markers) {
+    build_idproperties(marker.prop);
+  }
+
   animrig::Action &action = dna_action->wrap();
   if (!action.is_empty()) {
     TimeSourceKey time_src_key;
@@ -1901,7 +1934,7 @@ void DepsgraphRelationBuilder::build_driver_data(ID *id, FCurve *fcu)
   }
   /* Parse the RNA path to find the target property pointer. */
   RNAPathKey property_entry_key(id, rna_path.c_str(), RNAPointerSource::ENTRY);
-  if (RNA_pointer_is_null(&property_entry_key.ptr)) {
+  if (!property_entry_key.ptr) {
     /* TODO(sergey): This would only mean that driver is broken.
      * so we can't create relation anyway. However, we need to avoid
      * adding drivers which are known to be buggy to a dependency
@@ -2140,7 +2173,7 @@ void DepsgraphRelationBuilder::build_driver_rna_path_variable(const OperationKey
                                                               const char *rna_path)
 {
   RNAPathKey variable_exit_key(target_prop, rna_path, RNAPointerSource::EXIT);
-  if (RNA_pointer_is_null(&variable_exit_key.ptr)) {
+  if (!variable_exit_key.ptr) {
     return;
   }
   if (is_same_bone_dependency(variable_exit_key, self_key) ||
@@ -2622,7 +2655,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
                OperationKey(&object->id, NodeType::INSTANCING, OperationCode::INSTANCE_GEOMETRY),
                "Transform -> Instance Geometry");
   /* Shader FX. */
-  if (object->shader_fx.first != nullptr) {
+  if (object->shader_fx.first() != nullptr) {
     ModifierUpdateDepsgraphContext ctx = {};
     ctx.scene = scene_;
     ctx.object = object;
@@ -2684,7 +2717,7 @@ void DepsgraphRelationBuilder::build_object_data_geometry(Object *object)
   Key *key = BKE_key_from_object(object);
   if (key != nullptr) {
     if (key->adt != nullptr) {
-      if (key->adt->action || key->adt->nla_tracks.first) {
+      if (key->adt->action || key->adt->nla_tracks.first_) {
         ComponentKey obdata_key(object->data, NodeType::GEOMETRY);
         ComponentKey adt_key(&key->id, NodeType::ANIMATION);
         add_relation(adt_key, obdata_key, "Animation");
@@ -3371,8 +3404,10 @@ void DepsgraphRelationBuilder::build_mask(Mask *mask)
   build_parameters(mask_id);
   /* Own mask animation. */
   OperationKey mask_animation_key(mask_id, NodeType::ANIMATION, OperationCode::MASK_ANIMATION);
-  TimeSourceKey time_src_key;
-  add_relation(time_src_key, mask_animation_key, "TimeSrc -> Mask Animation");
+  if (BKE_mask_is_animated(*mask)) {
+    TimeSourceKey time_src_key;
+    add_relation(time_src_key, mask_animation_key, "TimeSrc -> Mask Animation");
+  }
   /* Final mask evaluation. */
   OperationKey mask_eval_key(mask_id, NodeType::PARAMETERS, OperationCode::MASK_EVAL);
   add_relation(mask_animation_key, mask_eval_key, "Mask Animation -> Mask Eval");
@@ -3482,6 +3517,7 @@ void DepsgraphRelationBuilder::build_sound(bSound *sound)
 
 struct Seq_build_prop_cb_data {
   DepsgraphRelationBuilder *builder;
+  Scene *scene;
   ComponentKey sequencer_key;
   bool has_audio_strips;
 };
@@ -3505,7 +3541,10 @@ static bool strip_build_prop_cb(Strip *strip, void *user_data)
   }
   if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
     BLI_assert(strip->scene_view_layer_name != nullptr);
-    if (strip->flag & SEQ_SCENE_STRIPS) {
+    const bool use_child_sequencer = (strip->flag & SEQ_SCENE_STRIPS) &&
+                                     strip->scene->ed != nullptr;
+    if (use_child_sequencer) {
+      cd->builder->build_animdata(&strip->scene->id);
       cd->builder->build_scene_sequencer(strip->scene);
       ComponentKey sequence_scene_audio_key(&strip->scene->id, NodeType::AUDIO);
       cd->builder->add_relation(
@@ -3513,8 +3552,19 @@ static bool strip_build_prop_cb(Strip *strip, void *user_data)
       ComponentKey sequence_scene_key(&strip->scene->id, NodeType::SEQUENCER);
       cd->builder->add_relation(
           sequence_scene_key, cd->sequencer_key, "Sequence Scene -> Sequencer");
+      OperationKey scene_cache_key(
+          &cd->scene->id, NodeType::CACHE, OperationCode::AUDIO_CACHE_INVALIDATE);
+      OperationKey strip_scene_cache_key(
+          &strip->scene->id, NodeType::CACHE, OperationCode::AUDIO_CACHE_INVALIDATE);
+      cd->builder->add_relation(strip_scene_cache_key,
+                                scene_cache_key,
+                                "Sequence Scene Audio Cache",
+                                RELATION_FLAG_FLUSH_USER_EDIT_ONLY | RELATION_CHECK_BEFORE_ADD);
     }
     ViewLayer *strip_view_layer = BKE_view_layer_find(strip->scene, strip->scene_view_layer_name);
+    if (strip_view_layer == nullptr) {
+      strip_view_layer = BKE_view_layer_default_render(strip->scene);
+    }
     cd->builder->build_scene_speakers(strip->scene, strip_view_layer);
   }
   if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
@@ -3561,12 +3611,17 @@ void DepsgraphRelationBuilder::build_scene_sequencer(Scene *scene)
   /* Make sure dependencies from sequences data goes to the sequencer evaluation. */
   ComponentKey sequencer_key(&scene->id, NodeType::SEQUENCER);
 
-  Seq_build_prop_cb_data cb_data = {this, sequencer_key, false};
+  Seq_build_prop_cb_data cb_data = {this, scene, sequencer_key, false};
 
   seq::foreach_strip(&scene->ed->seqbase, strip_build_prop_cb, &cb_data);
   if (cb_data.has_audio_strips) {
     add_relation(sequencer_key, scene_audio_key, "Sequencer -> Audio");
   }
+  OperationKey scene_cache_key(&scene->id, NodeType::CACHE, OperationCode::AUDIO_CACHE_INVALIDATE);
+  add_relation(sequencer_key,
+               scene_cache_key,
+               "Sequencer -> Audio Cache",
+               RELATION_FLAG_FLUSH_USER_EDIT_ONLY);
 }
 
 void DepsgraphRelationBuilder::build_scene_audio(Scene *scene)
@@ -3576,11 +3631,11 @@ void DepsgraphRelationBuilder::build_scene_audio(Scene *scene)
   OperationKey scene_sound_eval_key(&scene->id, NodeType::AUDIO, OperationCode::SOUND_EVAL);
   add_relation(scene_audio_entry_key, scene_audio_volume_key, "Audio Entry -> Volume");
   add_relation(scene_audio_volume_key, scene_sound_eval_key, "Audio Volume -> Sound");
-
-  if (scene->audio.flag & AUDIO_VOLUME_ANIMATED) {
-    ComponentKey scene_anim_key(&scene->id, NodeType::ANIMATION);
-    add_relation(scene_anim_key, scene_audio_volume_key, "Animation -> Audio Volume");
-  }
+  OperationKey scene_cache_key(&scene->id, NodeType::CACHE, OperationCode::AUDIO_CACHE_INVALIDATE);
+  add_relation(scene_audio_volume_key,
+               scene_cache_key,
+               "Audio Volume -> Audio Cache",
+               RELATION_FLAG_FLUSH_USER_EDIT_ONLY | RELATION_CHECK_BEFORE_ADD);
 }
 
 void DepsgraphRelationBuilder::build_scene_speakers(Scene *scene, ViewLayer *view_layer)
@@ -3592,6 +3647,70 @@ void DepsgraphRelationBuilder::build_scene_speakers(Scene *scene, ViewLayer *vie
       continue;
     }
     build_object(base.object);
+  }
+}
+
+void DepsgraphRelationBuilder::build_scene_audio_cache_invalidation_relations()
+{
+  Vector<OperationNode *> cache_operations;
+  for (OperationNode *operation : graph_->operations) {
+    if (operation->opcode == OperationCode::AUDIO_CACHE_INVALIDATE) {
+      cache_operations.append(operation);
+    }
+  }
+
+  for (OperationNode *cache_operation : cache_operations) {
+    Set<OperationNode *> visited_operations;
+    Set<OperationNode *> invalidation_sources;
+    Vector<OperationNode *> operations_to_visit = {cache_operation};
+    visited_operations.add_new(cache_operation);
+
+    while (!operations_to_visit.is_empty()) {
+      OperationNode *operation = operations_to_visit.pop_last();
+      for (Relation *relation : operation->inlinks) {
+        if (relation->from->type != NodeType::OPERATION) {
+          continue;
+        }
+        OperationNode *dependency = static_cast<OperationNode *>(relation->from);
+        if (dependency->opcode == OperationCode::AUDIO_CACHE_INVALIDATE) {
+          /* Nested #Scene cache invalidation propagates through the explicit cache relation. */
+          continue;
+        }
+        if (dependency->opcode == OperationCode::DRIVER) {
+          /* Driver dependencies are evaluated live and are not part of the automatic cache. */
+          continue;
+        }
+        if (dependency->opcode == OperationCode::COPY_ON_EVAL &&
+            dependency->owner->owner->id_orig->id_type() == ID_SCE)
+        {
+          /* A #Scene contains many settings unrelated to audio. Relevant #Scene changes reach the
+           * cache through its Audio or Sequencer components. */
+          continue;
+        }
+        if ((relation->flag & RELATION_FLAG_NO_FLUSH) &&
+            dependency->opcode == OperationCode::COPY_ON_EVAL)
+        {
+          invalidation_sources.add(dependency);
+        }
+        if (visited_operations.add(dependency)) {
+          operations_to_visit.append(dependency);
+        }
+      }
+    }
+    /* Copy-on-eval relations intentionally do not normally propagate updates to dependent
+     * evaluation. The audio cache is derived state, however, and must be invalidated by a user
+     * edit to any input in its dependency closure. Add direct invalidation-only relations from
+     * upstream copy-on-eval operations discovered in the completed graph, without duplicating
+     * audio dependency knowledge or causing the dependent evaluation operations to run. Scene
+     * copy-on-eval is deliberately a traversal boundary because a #Scene contains unrelated data;
+     * relevant #Scene changes reach the cache through its Audio or Sequencer components instead.
+     */
+    for (OperationNode *invalidation_source : invalidation_sources) {
+      graph_->add_new_relation(invalidation_source,
+                               cache_operation,
+                               "Audio Cache Invalidation",
+                               RELATION_FLAG_FLUSH_USER_EDIT_ONLY);
+    }
   }
 }
 

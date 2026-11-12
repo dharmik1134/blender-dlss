@@ -59,8 +59,8 @@
 #include "BKE_constraint.h"
 #include "BKE_curve.hh"
 #include "BKE_fcurve_driver.h"
-#include "BKE_gpencil_modifier_legacy.h"
 #include "BKE_grease_pencil.hh"
+#include "BKE_grease_pencil_modifiers.h"
 #include "BKE_idprop.hh"
 #include "BKE_image.hh"
 #include "BKE_key.hh"
@@ -804,19 +804,19 @@ void DepsgraphNodeBuilder::build_object(int base_index,
   /* Modifiers. */
   build_object_modifiers(object);
   /* Grease Pencil Modifiers. */
-  if (object->greasepencil_modifiers.first != nullptr) {
+  if (object->greasepencil_modifiers.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
-    BKE_gpencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
+    BKE_grease_pencil_modifiers_foreach_ID_link(object, modifier_walk, &data);
   }
   /* Shader FX. */
-  if (object->shader_fx.first != nullptr) {
+  if (object->shader_fx.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
     BKE_shaderfx_foreach_ID_link(object, modifier_walk, &data);
   }
   /* Constraints. */
-  if (object->constraints.first != nullptr) {
+  if (object->constraints.first() != nullptr) {
     BuilderWalkUserData data;
     data.builder = this;
     BKE_constraints_id_loop(&object->constraints, constraint_walk, IDWALK_NOP, &data);
@@ -835,7 +835,7 @@ void DepsgraphNodeBuilder::build_object(int base_index,
    * pose for proxy. */
   build_animdata(&object->id);
   /* Particle systems. */
-  if (object->particlesystem.first != nullptr) {
+  if (object->particlesystem.first() != nullptr) {
     build_particle_systems(object, is_visible);
   }
   /* Force field Texture. */
@@ -1101,7 +1101,7 @@ void DepsgraphNodeBuilder::build_object_transform(Object *object)
         [ob_cow](blender::Depsgraph *depsgraph) { BKE_object_eval_parent(depsgraph, ob_cow); });
   }
   /* Object constraints. */
-  if (object->constraints.first != nullptr) {
+  if (object->constraints.first() != nullptr) {
     build_object_constraints(object);
   }
   /* Rest of transformation update. */
@@ -1240,6 +1240,12 @@ void DepsgraphNodeBuilder::build_object_shading(Object *object)
 
 void DepsgraphNodeBuilder::build_animdata(ID *id)
 {
+  /* A Scene's animation can be reached through multiple Scene strips or view layers. */
+  if (id->id_type() == ID_SCE && built_map_.check_is_built_and_tag(id, BuilderMap::TAG_ANIMATION))
+  {
+    return;
+  }
+
   /* Special handling for animated images/sequences. */
   build_animation_images(id);
   /* Regular animation. */
@@ -1285,7 +1291,7 @@ void DepsgraphNodeBuilder::build_animdata_nlastrip_targets(ListBaseT<NlaStrip> *
     if (strip.act != nullptr) {
       build_action(strip.act);
     }
-    else if (strip.strips.first != nullptr) {
+    else if (strip.strips.first() != nullptr) {
       build_animdata_nlastrip_targets(&strip.strips);
     }
   }
@@ -1326,6 +1332,11 @@ void DepsgraphNodeBuilder::build_action(bAction *action)
 
   build_idproperties(action->id.properties);
   build_idproperties(action->id.system_properties);
+
+  for (TimeMarker &marker : action->markers) {
+    build_idproperties(marker.prop);
+  }
+
   add_operation_node(&action->id, NodeType::ANIMATION, OperationCode::ANIMATION_EVAL);
 }
 
@@ -1540,7 +1551,8 @@ void DepsgraphNodeBuilder::build_rigidbody(Scene *scene)
    *    and/or not affected by the sim for instance).
    *
    * 3) "Pull Results" - grab the specific transforms applied for a specific
-   *    object - performed as part of object's transform-stack building. */
+   *    object - performed as part of object's transform-stack building.
+   */
 
   /* Create nodes --------------------------------------------------------- */
 
@@ -1612,8 +1624,7 @@ void DepsgraphNodeBuilder::build_rigidbody(Scene *scene)
 
 void DepsgraphNodeBuilder::build_particle_systems(Object *object, bool is_object_visible)
 {
-  /**
-   * Particle Systems Nodes
+  /* Particle Systems Nodes
    * ======================
    *
    * There are two types of nodes associated with representing
@@ -1733,9 +1744,8 @@ void DepsgraphNodeBuilder::build_empty_object(Object *object)
   Scene *scene_cow = get_cow_datablock(scene_);
   Object *object_cow = get_cow_datablock(object);
 
-  const bool can_have_geometry = !BLI_listbase_is_empty(&object->modifiers) ||
-                                 object->instance_collection;
-  if (!can_have_geometry) {
+  const bool has_modifiers = !BLI_listbase_is_empty(&object->modifiers);
+  if (!has_modifiers) {
     if (deg_eval_copy_is_expanded(&object_cow->id)) {
       /* The empty might have had modifiers previously, so it might still have cached evaluated
        * geometry. Usually this would be freed by #BKE_object_eval_uber_data during the next
@@ -2388,10 +2398,14 @@ static bool strip_node_build_cb(Strip *strip, void *user_data)
   }
   if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
     BLI_assert(strip->scene_view_layer_name != nullptr);
-    if (strip->flag & SEQ_SCENE_STRIPS) {
+    if ((strip->flag & SEQ_SCENE_STRIPS) && strip->scene->ed != nullptr) {
+      nb->build_animdata(&strip->scene->id);
       nb->build_scene_sequencer(strip->scene);
     }
     ViewLayer *strip_view_layer = BKE_view_layer_find(strip->scene, strip->scene_view_layer_name);
+    if (strip_view_layer == nullptr) {
+      strip_view_layer = BKE_view_layer_default_render(strip->scene);
+    }
     nb->build_scene_speakers(strip->scene, strip_view_layer);
   }
 
@@ -2439,6 +2453,7 @@ void DepsgraphNodeBuilder::build_scene_sequencer(Scene *scene)
 
 void DepsgraphNodeBuilder::build_scene_audio(Scene *scene)
 {
+  build_scene_audio_cache(scene);
   if (built_map_.check_is_built_and_tag(scene, BuilderMap::TAG_SCENE_AUDIO)) {
     return;
   }
@@ -2447,7 +2462,9 @@ void DepsgraphNodeBuilder::build_scene_audio(Scene *scene)
       &scene->id, NodeType::AUDIO, OperationCode::AUDIO_ENTRY);
   audio_entry_node->set_as_entry();
 
-  add_operation_node(&scene->id, NodeType::AUDIO, OperationCode::SOUND_EVAL);
+  OperationNode *sound_eval_node = add_operation_node(
+      &scene->id, NodeType::AUDIO, OperationCode::SOUND_EVAL);
+  sound_eval_node->set_as_exit();
 
   Scene *scene_cow = get_cow_datablock(scene);
   add_operation_node(&scene->id,
@@ -2456,6 +2473,24 @@ void DepsgraphNodeBuilder::build_scene_audio(Scene *scene)
                      [scene_cow](blender::Depsgraph *depsgraph) {
                        BKE_scene_update_tag_audio_volume(depsgraph, scene_cow);
                      });
+}
+
+void DepsgraphNodeBuilder::build_scene_audio_cache(Scene *scene)
+{
+  if (built_map_.check_is_built_and_tag(scene, BuilderMap::TAG_SCENE_AUDIO_CACHE)) {
+    return;
+  }
+
+  Scene *scene_cow = get_cow_datablock(scene);
+  OperationNode *operation = add_operation_node(&scene->id,
+                                                NodeType::CACHE,
+                                                OperationCode::AUDIO_CACHE_INVALIDATE,
+                                                [scene_cow](blender::Depsgraph * /*depsgraph*/) {
+                                                  BKE_sound_invalidate_scene_audio_animation_cache(
+                                                      scene_cow);
+                                                });
+  /* A relation rebuild can change the cache dependency closure. */
+  operation->tag_update(graph_, DEG_UPDATE_SOURCE_RELATIONS);
 }
 
 void DepsgraphNodeBuilder::build_scene_speakers(Scene *scene, ViewLayer *view_layer)

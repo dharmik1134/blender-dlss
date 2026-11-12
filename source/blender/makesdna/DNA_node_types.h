@@ -39,6 +39,8 @@ class bNodeTreeRuntime;
 class bNodeRuntime;
 class bNodeSocketRuntime;
 }  // namespace bke
+
+struct bNodeInternalLink;
 namespace bke {
 class bNodeTreeZones;
 class bNodeTreeZone;
@@ -110,6 +112,7 @@ enum eNodeSocketDatatype : short {
   SOCK_MASK = 22,
   SOCK_SOUND = 23,
   SOCK_INT_VECTOR = 24,
+  SOCK_DYNAMIC = 25,
 };
 
 /** Socket shape. */
@@ -181,15 +184,15 @@ enum eViewerNodeShortcut {
   NODE_VIEWER_SHORTCUT_NONE = 0,
   /* Users can set custom keys to shortcuts,
    * but shortcuts should always be referred to as enums. */
-  NODE_VIEWER_SHORCTUT_SLOT_1 = 1,
-  NODE_VIEWER_SHORCTUT_SLOT_2 = 2,
-  NODE_VIEWER_SHORCTUT_SLOT_3 = 3,
-  NODE_VIEWER_SHORCTUT_SLOT_4 = 4,
-  NODE_VIEWER_SHORCTUT_SLOT_5 = 5,
-  NODE_VIEWER_SHORCTUT_SLOT_6 = 6,
-  NODE_VIEWER_SHORCTUT_SLOT_7 = 7,
-  NODE_VIEWER_SHORCTUT_SLOT_8 = 8,
-  NODE_VIEWER_SHORCTUT_SLOT_9 = 9
+  NODE_VIEWER_SHORTCUT_SLOT_1 = 1,
+  NODE_VIEWER_SHORTCUT_SLOT_2 = 2,
+  NODE_VIEWER_SHORTCUT_SLOT_3 = 3,
+  NODE_VIEWER_SHORTCUT_SLOT_4 = 4,
+  NODE_VIEWER_SHORTCUT_SLOT_5 = 5,
+  NODE_VIEWER_SHORTCUT_SLOT_6 = 6,
+  NODE_VIEWER_SHORTCUT_SLOT_7 = 7,
+  NODE_VIEWER_SHORTCUT_SLOT_8 = 8,
+  NODE_VIEWER_SHORTCUT_SLOT_9 = 9
 };
 
 enum NodeWarningPropagation : int8_t {
@@ -215,8 +218,7 @@ enum eNode_Flag : int {
   NODE_MUTED = 1 << 9,
   // NODE_CUSTOM_NAME = 1 << 10, /* Deprecated, dirty. */
   // NODE_CONST_OUTPUT = 1 << 11, /* Deprecated, dirty. */
-  /** Node is always behind others. */
-  NODE_BACKGROUND = 1 << 12,
+  // NODE_BACKGROUND = 1 << 12, /* Deprecated, dirty. */
   /** Automatic flag for nodes included in transforms */
   // NODE_TRANSFORM = 1 << 13, /* Deprecated, dirty. */
 
@@ -332,6 +334,7 @@ ENUM_OPERATORS(GeometryNodeAssetTraitFlag);
 
 enum CompositorNodeAssetTraitFlag {
   COMPOSIT_NODE_ASSET_STRIP_MODIFIER = (1 << 0),
+  COMPOSIT_NODE_ASSET_SCENE_EFFECT = (1 << 1),
 };
 ENUM_OPERATORS(CompositorNodeAssetTraitFlag);
 
@@ -464,7 +467,7 @@ enum eNodeProxy_Flag : char {
 };
 
 /* Conductive fresnel types */
-enum eNodeConducetiveFresnel_Type : short {
+enum eNodeConductiveFresnel_Type : short {
   SHD_PHYSICAL_CONDUCTOR = 0,
   SHD_CONDUCTOR_F82 = 1,
 };
@@ -476,6 +479,12 @@ enum eNodeGlossy_Dist : short {
   SHD_GLOSSY_GGX = 2,
   SHD_GLOSSY_ASHIKHMIN_SHIRLEY = 3,
   SHD_GLOSSY_MULTI_GGX = 4,
+};
+
+/* Light evaluation mode. */
+enum eNodeLightEval_Mode : short {
+  SHD_LIGHT_EVAL_DIFFUSE = 0,
+  SHD_LIGHT_EVAL_GLOSSY = 1,
 };
 
 /* sheen distributions */
@@ -493,6 +502,7 @@ enum eNodeVectorTransform_Space : short {
   SHD_VECT_TRANSFORM_SPACE_WORLD = 0,
   SHD_VECT_TRANSFORM_SPACE_OBJECT = 1,
   SHD_VECT_TRANSFORM_SPACE_CAMERA = 2,
+  SHD_VECT_TRANSFORM_SPACE_LIGHT = 3,
 };
 
 /** #NodeShaderAttribute.type */
@@ -501,6 +511,7 @@ enum eNodeShader_AttributeType : short {
   SHD_ATTRIBUTE_OBJECT = 1,
   SHD_ATTRIBUTE_INSTANCER = 2,
   SHD_ATTRIBUTE_VIEW_LAYER = 3,
+  SHD_ATTRIBUTE_LIGHT = 4,
 };
 
 /* toon modes */
@@ -1412,6 +1423,7 @@ enum NodeGeometryMergeLayersMode {
 enum NodeGeometryGreasePencilStrokeType : int8_t {
   GEO_NODE_GREASE_PENCIL_STROKE = 0,
   GEO_NODE_GREASE_PENCIL_FILL = 1,
+  GEO_NODE_GREASE_PENCIL_BOTH = 2,
 };
 
 struct bNodeStack {
@@ -1741,6 +1753,7 @@ struct bNode {
   int index() const;
   StringRefNull label_or_name() const;
   bool is_muted() const;
+  bool is_selected() const;
   bool is_reroute() const;
   bool is_frame() const;
   bool is_group() const;
@@ -1760,7 +1773,7 @@ struct bNode {
 
   const nodes::NodeDeclaration *declaration() const;
   /** A span containing all internal links when the node is muted. */
-  Span<bNodeLink> internal_links() const;
+  Span<bNodeInternalLink> internal_links() const;
 
   /* This node is reroute which is not logically connected to any source of value. */
   bool is_dangling_reroute() const;
@@ -1903,7 +1916,11 @@ struct bNodeTree {
   /** Width of the current view. Used to store and set zoom level. */
   float view_width = 0.0f;
 
-  char _pad[4];
+  /**
+   * Seed used when generating the next #bNode.identifier randomly. Using a more predictable seed
+   * helps keeping .blend files more stable.
+   */
+  uint32_t next_node_identifier_seed = 0;
 
   ListBaseT<bNode> nodes;
   ListBaseT<bNodeLink> links;
@@ -2041,7 +2058,8 @@ struct bNodeTree {
   Span<bNode *> group_input_nodes();
   Span<const bNode *> group_input_nodes() const;
 
-  /** Zones in the node tree. Currently there are only simulation zones in geometry nodes. */
+  /** Zones in the node tree. This is a valid but empty structure if no zones exist in the node
+   * tree. It is nullptr if the zones in the node tree are malformed. */
   const bke::bNodeTreeZones *zones() const;
 
   /**
@@ -2481,7 +2499,7 @@ struct NodeDefocus {
 
   char bktype = 0;
   DNA_DEPRECATED char gamco = 0;
-  char no_zbuf = 0;
+  char no_zbuf = 1;
   char _pad0 = {};
   float fstop = 0;
   float maxblur = 0;
@@ -2580,7 +2598,10 @@ struct NodeConvertColorSpace {
   DNA_DEFINE_CXX_METHODS(NodeConvertColorSpace)
 
   char from_color_space[64] = "";
+  char from_interop_id[64] = "";
+
   char to_color_space[64] = "";
+  char to_interop_id[64] = "";
 };
 
 struct NodeConvertToDisplay {
@@ -3072,7 +3093,7 @@ struct NodeInputIntVector {
 struct NodeInputColor {
   DNA_DEFINE_CXX_METHODS(NodeInputColor)
 
-  float color[4] = {};
+  float color[4] = {0.5f, 0.5f, 0.5f, 1.0f};
 };
 
 struct NodeInputString {
@@ -3474,7 +3495,7 @@ struct NodeGeometryViewer {
 
   /** #eCustomDataType. */
   int8_t data_type_legacy = 0;
-  /** #AttrDomain. */
+  /** #AttrDomainSelection. */
   int8_t domain = 0;
 
   char _pad[2] = {};
@@ -3755,6 +3776,25 @@ struct NodeIndexSwitch {
 #endif
 };
 
+struct CombineListItem {
+  int identifier = 0;
+};
+
+struct NodeCombineList {
+  DNA_DEFINE_CXX_METHODS(NodeCombineList)
+
+  CombineListItem *items = nullptr;
+  int items_num = 0;
+  int next_identifier = 0;
+  eNodeSocketDatatype data_type = {};
+
+  char _pad[6] = {};
+#ifdef __cplusplus
+  Span<CombineListItem> items_span() const;
+  MutableSpan<CombineListItem> items_span();
+#endif
+};
+
 struct GeometryNodeFieldToGridItem {
   eNodeSocketDatatype data_type = {};
   char _pad[2] = {};
@@ -3990,6 +4030,14 @@ struct NodeStoreBundleItem {
   eNodeSocketDatatype socket_type = {};
   NodeSocketInterfaceStructureType structure_type = NodeSocketInterfaceStructureType::Auto;
   char _pad = {};
+};
+
+struct NodeComment {
+  char *text = nullptr;
+  TextboxState textbox_state_node;
+  TextboxState textbox_state_panel;
+  /* NOTE: This had a "flag" property before, and the first bit may be set in older .blend files.
+   * Therefore, if a new flag is added, this might need to be zeroed in versioning. */
 };
 
 }  // namespace blender

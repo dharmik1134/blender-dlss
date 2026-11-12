@@ -162,9 +162,8 @@ static void insert_graph_keys(bAnimContext *ac, eGraphKeys_InsertKey_Types mode)
       FCurve *fcu = static_cast<FCurve *>(ale.key_data);
 
       short mapping_flag = ANIM_get_normalization_flags(ac->sl);
-      float offset;
-      float unit_scale = ANIM_unit_mapping_get_factor(
-          ac->scene, ale.id, static_cast<FCurve *>(ale.key_data), mapping_flag, &offset);
+      const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+          ac->scene, ale.id, static_cast<FCurve *>(ale.key_data), mapping_flag);
 
       float x, y;
 
@@ -178,7 +177,7 @@ static void insert_graph_keys(bAnimContext *ac, eGraphKeys_InsertKey_Types mode)
 
       /* Normalize units of cursor's value. */
       if (sipo) {
-        y = (sipo->cursorVal / unit_scale) - offset;
+        y = unit_mapping.unmap(sipo->cursorVal);
       }
       else {
         y = 0.0f;
@@ -345,11 +344,10 @@ static wmOperatorStatus graphkeys_click_insert_exec(bContext *C, wmOperator *op)
     /* Apply inverse unit-mapping to value to get correct value for F-Curves. */
     {
       const short mapping_flag = ANIM_get_normalization_flags(ac.sl);
-      float offset;
-      const float scale = ANIM_unit_mapping_get_factor(
-          ac.scene, ale->id, fcu, mapping_flag | ANIM_UNITCONV_RESTORE, &offset);
+      const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+          ac.scene, ale->id, fcu, mapping_flag | ANIM_UNITCONV_RESTORE);
 
-      val = val * scale - offset;
+      val = val * unit_mapping.scale - unit_mapping.offset;
     }
 
     KeyframeSettings settings = get_keyframe_settings(true);
@@ -1406,9 +1404,6 @@ void GRAPH_OT_bake_keys(wmOperatorType *ot)
 
 /** \} */
 
-/* ************************************************************************** */
-/* EXTRAPOLATION MODE AND KEYFRAME HANDLE SETTINGS */
-
 /* -------------------------------------------------------------------- */
 /** \name Set Extrapolation-Type Operator
  * \{ */
@@ -1481,7 +1476,7 @@ static void setexpo_graph_keys(bAnimContext *ac, short mode)
         /* Remove all the modifiers fitting this description. */
         FModifier *fcm, *fcn = nullptr;
 
-        for (fcm = static_cast<FModifier *>(fcu->modifiers.first); fcm; fcm = fcn) {
+        for (fcm = fcu->modifiers.first(); fcm; fcm = fcn) {
           fcn = fcm->next;
 
           if (fcm->type == FMODIFIER_TYPE_CYCLES) {
@@ -1781,9 +1776,6 @@ void GRAPH_OT_handle_type(wmOperatorType *ot)
 }
 
 /** \} */
-
-/* ************************************************************************** */
-/* EULER FILTER */
 
 /* -------------------------------------------------------------------- */
 /** \name 'Euler Filter' Operator
@@ -2123,9 +2115,6 @@ void GRAPH_OT_euler_filter(wmOperatorType *ot)
 
 /** \} */
 
-/* ************************************************************************** */
-/* SNAPPING */
-
 /* -------------------------------------------------------------------- */
 /** \name Jump to Selected Frames Operator
  * \{ */
@@ -2158,12 +2147,10 @@ static KeyframeEditData sum_selected_keyframes(bAnimContext *ac)
   for (bAnimListElem &ale : anim_data) {
     short mapping_flag = ANIM_get_normalization_flags(ac->sl);
     KeyframeEditData current_ked;
-    float offset;
-    float unit_scale = ANIM_unit_mapping_get_factor(ac->scene,
-                                                    ale.id,
-                                                    static_cast<FCurve *>(ale.key_data),
-                                                    mapping_flag | ANIM_UNITCONV_ONLYKEYS,
-                                                    &offset);
+    const UnitMapping unit_mapping = ANIM_unit_mapping_get(ac->scene,
+                                                           ale.id,
+                                                           static_cast<FCurve *>(ale.key_data),
+                                                           mapping_flag | ANIM_UNITCONV_ONLYKEYS);
 
     memset(&current_ked, 0, sizeof(current_ked));
 
@@ -2179,7 +2166,7 @@ static KeyframeEditData sum_selected_keyframes(bAnimContext *ac)
 
     ked.f1 += current_ked.f1;
     ked.i1 += current_ked.i1;
-    ked.f2 += (current_ked.f2 + offset * current_ked.i1) * unit_scale;
+    ked.f2 += (current_ked.f2 + unit_mapping.offset * current_ked.i1) * unit_mapping.scale;
     ked.i2 += current_ked.i2;
   }
 
@@ -2244,6 +2231,12 @@ void GRAPH_OT_frame_jump(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Keyframe Jump Operator (Deprecated)
+ * \{ */
+
 static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
 {
   BKE_report(op->reports, RPT_WARNING, "Deprecated operator, use screen.keyframe_jump instead");
@@ -2267,6 +2260,12 @@ void GRAPH_OT_keyframe_jump(wmOperatorType *ot)
   /* properties */
   RNA_def_boolean(ot->srna, "next", true, "Next Keyframe", "");
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Snap Cursor Value Operator
+ * \{ */
 
 /* snap 2D cursor value to the average value of selected keyframe */
 static wmOperatorStatus graphkeys_snap_cursor_value_exec(bContext *C, wmOperator * /*op*/)
@@ -2371,8 +2370,8 @@ static void snap_graph_keys(bAnimContext *ac, short mode)
   memset(&ked, 0, sizeof(KeyframeEditData));
   ked.scene = ac->scene;
   if (mode == GRAPHKEYS_SNAP_NEAREST_MARKER) {
-    ked.time_marker_list.first = (ac->markers) ? ac->markers->first : nullptr;
-    ked.time_marker_list.last = (ac->markers) ? ac->markers->last : nullptr;
+    ked.time_marker_list.first_ = (ac->markers) ? ac->markers->first_ : nullptr;
+    ked.time_marker_list.last_ = (ac->markers) ? ac->markers->last() : nullptr;
   }
   else if (mode == GRAPHKEYS_SNAP_VALUE) {
     cursor_value = (sipo) ? sipo->cursorVal : 0.0f;
@@ -2396,11 +2395,10 @@ static void snap_graph_keys(bAnimContext *ac, short mode)
     /* Normalize cursor value (for normalized F-Curves display). */
     if (mode == GRAPHKEYS_SNAP_VALUE) {
       short mapping_flag = ANIM_get_normalization_flags(ac->sl);
-      float offset;
-      float unit_scale = ANIM_unit_mapping_get_factor(
-          ac->scene, ale.id, static_cast<FCurve *>(ale.key_data), mapping_flag, &offset);
+      const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+          ac->scene, ale.id, static_cast<FCurve *>(ale.key_data), mapping_flag);
 
-      ked.f1 = (cursor_value / unit_scale) - offset;
+      ked.f1 = unit_mapping.unmap(cursor_value);
     }
 
     /* Perform snapping. */
@@ -2702,14 +2700,13 @@ static void mirror_graph_keys(bAnimContext *ac, short mode)
     /* Apply unit corrections. */
     if (mode == GRAPHKEYS_MIRROR_VALUE) {
       short mapping_flag = ANIM_get_normalization_flags(ac->sl);
-      float offset;
-      float unit_scale = ANIM_unit_mapping_get_factor(ac->scene,
-                                                      ale.id,
-                                                      static_cast<FCurve *>(ale.key_data),
-                                                      mapping_flag | ANIM_UNITCONV_ONLYKEYS,
-                                                      &offset);
+      const UnitMapping unit_mapping = ANIM_unit_mapping_get(ac->scene,
+                                                             ale.id,
+                                                             static_cast<FCurve *>(ale.key_data),
+                                                             mapping_flag |
+                                                                 ANIM_UNITCONV_ONLYKEYS);
 
-      ked.f1 = (cursor_value - offset) / unit_scale;
+      ked.f1 = (cursor_value - unit_mapping.offset) / unit_mapping.scale;
     }
 
     /* Perform actual mirroring. */
@@ -2829,9 +2826,6 @@ void GRAPH_OT_smooth(wmOperatorType *ot)
 }
 
 /** \} */
-
-/* ************************************************************************** */
-/* F-CURVE MODIFIERS */
 
 /* -------------------------------------------------------------------- */
 /** \name Add F-Modifier Operator
@@ -2999,7 +2993,7 @@ static wmOperatorStatus graph_fmodifier_delete_exec(bContext *C, wmOperator *op)
     }
 
     if (mode == RemovalMode::FIRST) {
-      if (FModifier *first = static_cast<FModifier *>(fcu->modifiers.first)) {
+      if (FModifier *first = fcu->modifiers.first()) {
         fmods_to_delete.append(first);
       }
     }
@@ -3257,9 +3251,6 @@ void GRAPH_OT_fmodifier_paste(wmOperatorType *ot)
 }
 
 /** \} */
-
-/* ************************************************************************** */
-/* Drivers */
 
 /* -------------------------------------------------------------------- */
 /** \name Copy Driver Variables Operator

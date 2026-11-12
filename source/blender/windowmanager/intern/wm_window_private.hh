@@ -15,8 +15,11 @@ struct GHOST_CSD_Layout;
 
 namespace blender {
 
+struct ARegion;
+struct ARegionIMECursor;
 struct bContext;
 struct bScreen;
+struct wmIMEData;
 struct wmWindow;
 
 /* *************** Message box *************** */
@@ -73,6 +76,30 @@ void WM_window_csd_draw_titlebar_ex(const int win_size[2],
                                     float alpha);
 void WM_window_csd_draw_titlebar(const wmWindow *win);
 
+/**
+ * Cut the window's corners away so the compositor rounds them, see
+ * #WM_WINDOW_CSD_CORNER_RADIUS.
+ *
+ * Must run *after* everything else has been drawn into the window's frame-buffer: unlike the
+ * title bar the bottom corners are covered by editor areas and the status bar.
+ *
+ * A no-op unless the window's frame-buffer has an alpha channel (see #GHOST_IWindow::hasAlpha)
+ * and the window is neither maximized nor full-screen.
+ */
+void WM_window_csd_draw_corner_mask(const wmWindow *win);
+
+/**
+ * Reset the window's alpha channel to opaque.
+ *
+ * For full-screen windows, which draw no decorations (see #WM_window_is_csd) and so never run
+ * the clear in #WM_window_csd_draw_titlebar_ex, yet still have the alpha channel that was
+ * requested for rounded corners. Nothing else in the frame writes it: regions are copied in with
+ * their alpha masked off and everything drawn on top only preserves what's already there.
+ *
+ * A no-op unless the window's frame-buffer has an alpha channel (see #GHOST_IWindow::hasAlpha).
+ */
+void WM_window_csd_clear_alpha(const wmWindow *win);
+
 /* wm_window_csd_layout.cc */
 
 /**
@@ -80,6 +107,15 @@ void WM_window_csd_draw_titlebar(const wmWindow *win);
  * window. Not applied when maximized or full-screen.
  */
 #define WM_WINDOW_CSD_RESIZE_MARGIN_SIZE 10
+
+/**
+ * Radius (in points) of the rounded window corners, matching GNOME's window decorations.
+ * Not applied when maximized or full-screen.
+ *
+ * Shared with GHOST via #GHOST_CSD_Params::corner_radius so the surfaces opaque region
+ * excludes the same corners that #WM_window_csd_draw_corner_mask cuts away.
+ */
+#define WM_WINDOW_CSD_CORNER_RADIUS 12
 
 /**
  * Apply fractional scale for client side decorations.
@@ -99,5 +135,23 @@ int WM_window_csd_layout_callback(const int window_size[2],
                                   GHOST_CSD_Elem *csd_elems);
 
 const GHOST_CSD_Layout *WM_window_csd_layout_get();
+
+#ifdef WITH_INPUT_IME
+
+/* wm_window_ime_draw.cc */
+
+/**
+ * Draw the composition preview for a region.
+ * The editor keeps drawing its own cursor, this only draws the pre-edit text on the RHS.
+ * The box is axis-aligned.
+ *
+ * \param ime_data: The composition, see #WM_window_IME_data_get.
+ * \param cursor: As reported by `cursor_ime` on #ARegionIMECursorState::PositionSet.
+ */
+void wm_window_IME_region_preview_draw(const ARegion *region,
+                                       const wmIMEData &ime_data,
+                                       const ARegionIMECursor &cursor);
+
+#endif /* WITH_INPUT_IME */
 
 }  // namespace blender
