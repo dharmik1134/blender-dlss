@@ -548,14 +548,14 @@ void interpolate_cubic_mitchell_fl(
 #  define F4P(p) _mm_loadu_ps(p)
 #  define F4MADD(a, b, c) _mm_add_ps(_mm_mul_ps(a, _mm_set1_ps(b)), c);
 #  define F4DIV(a, b) _mm_div_ps(a, _mm_set1_ps(b))
-#  define F4V(a) *(float4 *)(&a)
+#  define F4float4(a) *(float4 *)(&a)
 #else
 #  define F4 float4
 #  define F4ZERO(c) float4(0.0f)
 #  define F4P(p) (*(float4 *)(p))
 #  define F4MADD(a, b, c) ((a) * (b) + (c))
 #  define F4DIV(a, b) ((a) / (b))
-#  define F4V(a) a
+#  define F4float4(a) (a)
 #endif
 
 /* Offset from start of row and weight. Names are xy to match BSL code */
@@ -581,6 +581,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
   const float2 a = floor(uv - r + 1.0f);
   const float2 d = ceil(r / 16.0f);
   const int components = s.components;
+  BLI_assert(components > 0 && components <= 4);
   /* precompute the horizontal filter so it can be reused */
   Fentry xfilter[33];
   float divx = 0.0f;
@@ -608,7 +609,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
       }
     }
     sum = F4DIV(sum, div * divx);
-    return F4V(sum);
+    return F4float4(sum);
   }
   else {
     float sum[4] = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -642,6 +643,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
   const float2 a = floor(uv - r + 1.0f);
   const float2 d = ceil(r / 8.0f);
   const int components = s.components;
+  BLI_assert(components > 0 && components <= 4);
   /* precompute the horizontal filter so it can be reused */
   Fentry xfilter[33];
   float divx = 0.0f;
@@ -669,7 +671,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
       }
     }
     sum = F4DIV(sum, div * divx);
-    return F4V(sum);
+    return F4float4(sum);
   }
   else {
     float sum[4] = {0.0f, 0.0f, 0.0f, 1.0f};
