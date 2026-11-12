@@ -972,6 +972,179 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
   }
 }
 
+/*
+ * Tests that a compute write between two rendering scopes is synchronized outside the scopes.
+ *
+ * The first scope writes the image as a color attachment, a dispatch writes it as a shader image,
+ * and the second scope reads it back. A barrier recorded inside a rendering scope may only use
+ * framebuffer-space stages (VUID-vkCmdPipelineBarrier-srcStageMask-09556), so the COMPUTE stage
+ * of the dispatch must not leak into any barrier between the second begin_rendering and its
+ * end_rendering.
+ */
+TEST_P(VKRenderGraphTestRender, begin_draw_dispatch_draw_end__compute_access_between_scopes)
+{
+  VkHandle<VkImage> image(1u);
+  VkHandle<VkImageView> image_view(2u);
+  VkHandle<VkPipelineLayout> pipeline_layout(4u);
+  VkHandle<VkPipeline> pipeline(3u);
+  VkHandle<VkDescriptorSet> descriptor_set(5u);
+  const bool local_read = use_dynamic_rendering_local_read;
+
+  resources.add_image(image, false);
+
+  /* Adds a draw node that accesses the image with the given access flags. */
+  auto add_draw = [&](const VkAccessFlags access_flags) {
+    VKResourceAccessInfo access_info = {};
+    access_info.images.append({image,
+                               access_flags,
+                               VK_IMAGE_ASPECT_COLOR_BIT,
+                               {0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS}});
+    VKNodeData<VKDrawNode> node = render_graph->alloc_node<VKDrawNode>();
+    node.data.first_instance = 0;
+    node.data.first_vertex = 0;
+    node.data.instance_count = 1;
+    node.data.vertex_count = 4;
+    node.data.graphics.pipeline_data.push_constants_range = IndexRange(0);
+    node.data.graphics.pipeline_data.vk_descriptor_set = VK_NULL_HANDLE;
+    node.data.graphics.pipeline_data.vk_pipeline = pipeline;
+    node.data.graphics.pipeline_data.vk_pipeline_layout = pipeline_layout;
+    node.data.graphics.viewport.viewports.append(VkViewport{});
+    node.data.graphics.viewport.scissors.append(VkRect2D{});
+
+    VKDrawNode::CreateInfo draw_create_info(access_info);
+    node.finalize(*render_graph, draw_create_info);
+  };
+
+  /* First scope: write to the image as color attachment. */
+  {
+    VKResourceAccessInfo access_info = {};
+    access_info.images.append(
+        {image,
+         VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+         VK_IMAGE_ASPECT_COLOR_BIT,
+         {0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS}});
+    VKBeginRenderingNode::CreateInfo begin_rendering(access_info);
+    begin_rendering.node_data.color_attachments[0].sType =
+        VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
+    begin_rendering.node_data.color_attachments[0].imageLayout = color_attachment_layout();
+    begin_rendering.node_data.color_attachments[0].imageView = image_view;
+    begin_rendering.node_data.color_attachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    begin_rendering.node_data.color_attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    begin_rendering.node_data.vk_rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    begin_rendering.node_data.vk_rendering_info.colorAttachmentCount = 1;
+    begin_rendering.node_data.vk_rendering_info.layerCount = 1;
+    begin_rendering.node_data.vk_rendering_info.pColorAttachments =
+        begin_rendering.node_data.color_attachments;
+
+    render_graph->add_node(begin_rendering);
+  }
+
+  add_draw(VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+
+  /* The dispatch writes the image as a shader image, requiring #VK_IMAGE_LAYOUT_GENERAL. */
+  {
+    VKResourceAccessInfo access_info = {};
+    access_info.images.append({image,
+                               VK_ACCESS_SHADER_WRITE_BIT,
+                               VK_IMAGE_ASPECT_COLOR_BIT,
+                               {0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS}});
+    VKDispatchNode::CreateInfo dispatch_info(access_info);
+    dispatch_info.dispatch_node.pipeline_data.vk_pipeline = pipeline;
+    dispatch_info.dispatch_node.pipeline_data.vk_pipeline_layout = pipeline_layout;
+    dispatch_info.dispatch_node.pipeline_data.vk_descriptor_set = descriptor_set;
+    dispatch_info.dispatch_node.group_count_x = 1;
+    dispatch_info.dispatch_node.group_count_y = 1;
+    dispatch_info.dispatch_node.group_count_z = 1;
+    render_graph->add_node(dispatch_info);
+  }
+
+  /* Second scope: read the image back as an input attachment (or as a sampled texture without
+   * local read). */
+  add_draw(local_read ? VK_ACCESS_INPUT_ATTACHMENT_READ_BIT : VK_ACCESS_SHADER_READ_BIT);
+
+  {
+    VKEndRenderingNode::CreateInfo end_rendering = {};
+    render_graph->add_node(end_rendering);
+  }
+
+  submit(render_graph, command_buffer);
+
+  const std::string attachment_layout = color_attachment_layout_str();
+  const char *read_access = local_read ? "VK_ACCESS_INPUT_ATTACHMENT_READ_BIT" :
+                                        "VK_ACCESS_SHADER_READ_BIT";
+  const char *read_layout = local_read ? attachment_layout.c_str() : "VK_IMAGE_LAYOUT_GENERAL";
+
+  /* Two scopes: the dispatch between them forces a scope end and a restart. */
+  EXPECT_EQ(17, log.size());
+  EXPECT_EQ(2, count_log_entries(log, "begin_rendering("));
+  EXPECT_EQ(2, count_log_entries(log, "end_rendering()"));
+  EXPECT_EQ(1, count_log_entries(log, "dispatch("));
+
+  /* The attachments start in the default layout. */
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT" +
+          endl() + " - image_barrier(src_access_mask=, dst_access_mask=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT, "
+          "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, old_layout=VK_IMAGE_LAYOUT_UNDEFINED, "
+          "new_layout=" +
+          color_attachment_layout_str() + ", image=0x1, subresource_range=" +
+          endl() + "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
+          "base_array_layer=0, layer_count=4294967295  )" +
+          endl() + ")",
+      log[0]);
+
+  /* The dispatch's write requires GENERAL; the transitions are synchronized outside the scopes.
+   */
+  int general_transitions = 0;
+  for (const std::string &entry : log) {
+    if (entry.find("new_layout=VK_IMAGE_LAYOUT_GENERAL") != std::string::npos) {
+      general_transitions++;
+    }
+  }
+  EXPECT_EQ(local_read ? 1 : 2, general_transitions);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT" +
+          endl() + " - image_barrier(src_access_mask=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT, "
+          "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, dst_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "old_layout=" +
+          color_attachment_layout_str() + ", new_layout=VK_IMAGE_LAYOUT_GENERAL, image=0x1, "
+          "subresource_range=" + endl() +
+          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
+          "base_array_layer=0, layer_count=4294967295  )" +
+          endl() + ")",
+      log[8]);
+  EXPECT_EQ("dispatch(group_count_x=1, group_count_y=1, group_count_z=1)", log[11]);
+
+  /* The compute write is waited on with a COMPUTE src stage, recorded before the scope restarts.
+   */
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT" +
+          endl() + " - image_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, dst_access_mask=" +
+          read_access + ", old_layout=VK_IMAGE_LAYOUT_GENERAL, new_layout=" + read_layout +
+          ", image=0x1, subresource_range=" + endl() +
+          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
+          "base_array_layer=0, layer_count=4294967295  )" +
+          endl() + ")",
+      log[12]);
+
+  /* The scope restarts with a LOAD, and the second scope contains no barriers: a clipped stage
+   * mask would show up as TOP_OF_PIPE or ALL_COMMANDS there. */
+  EXPECT_EQ(
+      "begin_rendering(p_rendering_info=flags=, render_area=" +
+          endl() + "  offset=" + endl() + "    x=0, y=0  , extent=" + endl() +
+          "    width=0, height=0  , layer_count=1, view_mask=0, color_attachment_count=1, "
+          "p_color_attachments=" + endl() +
+          "  image_view=0x2, image_layout=" + color_attachment_layout_str() +
+          ", resolve_mode=VK_RESOLVE_MODE_NONE, resolve_image_view=0, "
+          "resolve_image_layout=VK_IMAGE_LAYOUT_UNDEFINED, load_op=VK_ATTACHMENT_LOAD_OP_LOAD, "
+          "store_op=VK_ATTACHMENT_STORE_OP_STORE" + endl() + ")",
+      log[14]);
+  EXPECT_EQ("draw(vertex_count=4, instance_count=1, first_vertex=0, first_instance=0)", log[15]);
+  EXPECT_EQ("end_rendering()", log[16]);
+}
+
 INSTANTIATE_TEST_SUITE_P(, VKRenderGraphTestRender, ::testing::Values(true, false));
 
 }  // namespace blender::gpu::render_graph
