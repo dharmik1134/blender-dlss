@@ -1161,9 +1161,52 @@ struct UnitMapping {
 };
 
 /**
+ * Maps from FCurve to Scene time.
+ * This assumes that the mapping is linear, no curve time remapping allowed.
+ * `UnitMapping` is a subset of this and the structs can probably be merged.
+ * The function this represents comes from the NLA system.
+ */
+struct TimeMapping {
+  float offset = 0.0f;
+  float scale = 1.0f;
+  /* Used for the NLA where the scale is not done at 0, but at the start of the action. */
+  float scale_offset = 0.0f;
+
+  TimeMapping combine(float offset, float scale, float scale_offset) const
+  {
+    TimeMapping combined;
+    combined.offset = offset + this->offset;
+    combined.scale = scale * this->scale;
+    combined.scale_offset = scale_offset + this->scale_offset;
+    return combined;
+  }
+
+  float map(const float t) const
+  {
+    /* y = (x-a) * b + c */
+    return (t - this->scale_offset) * scale + offset;
+  }
+
+  float unmap(const float t) const
+  {
+    /* x = (y-c) / b + a */
+    if (this->scale == 0.0f) {
+      return t;
+    }
+    return (t - this->offset) / this->scale + this->scale_offset;
+  }
+};
+
+/**
  * Get unit conversion factor for given ID + F-Curve.
  */
 UnitMapping ANIM_unit_mapping_get(Scene *scene, ID *id, FCurve *fcu, short flag);
+
+/**
+ * Returns the strip mapping for the given animfilter element.
+ * This should not be used for evaluation since it ignores the animated strip time.
+ */
+TimeMapping ANIM_nla_time_mapping_get(bAnimListElem &ale);
 
 /** \} */
 
