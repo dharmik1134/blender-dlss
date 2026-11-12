@@ -487,10 +487,16 @@ static void block_bounds_calc_text(Block *block, float offset)
     }
 
     (*col_bt)->rect.xmin = x1addval;
-    (*col_bt)->rect.xmax = max_ff(x1addval + i + block->bounds, offset + block->minbounds);
+    (*col_bt)->rect.xmax = max_ff(x1addval + i + block->bounds, offset + block->minbounds); // 
 
     button_update((*col_bt).get()); /* clips text again */
   }
+}
+
+float popup_min_width(const float height, const float aspect, const float factor)
+{
+  const float max_width = 16.0f * UI_UNIT_X / aspect;
+  return min_ff(factor * height, max_width);
 }
 
 void block_bounds_calc(Block *block)
@@ -515,6 +521,29 @@ void block_bounds_calc(Block *block)
     block->rect.ymin -= block->bounds;
     block->rect.xmax += block->bounds;
     block->rect.ymax += block->bounds;
+  }
+
+  /* Popups: keep tall menus from becoming narrow slivers. */
+  if (block->bounds_type == BLOCK_BOUNDS_POPUP_MOUSE ||
+      block->bounds_type == BLOCK_BOUNDS_POPUP_MENU)
+  {
+    const float width  = BLI_rctf_size_x(&block->rect);
+    const float height = BLI_rctf_size_y(&block->rect);
+    const float want   = popup_min_width(height, block->aspect, 0.6f);
+
+    if (width < want) {
+      const float old_edge = block->rect.xmax - block->bounds; /* Right edge of the content. */
+      const float extra = want - width;
+
+      /* Make the buttons follow the extra width. */
+      for (Button &b : block->buttons()) {
+        if (b.rect.xmax >= old_edge - 1.0f) {
+          b.rect.xmax += extra;
+          button_update(&b);
+        }
+      }
+      block->rect.xmax += extra;
+    }
   }
 
   block->rect.xmax = block->rect.xmin + max_ff(BLI_rctf_size_x(&block->rect), block->minbounds);
@@ -664,7 +693,7 @@ void block_bounds_set_text(Block *block, int addval)
   block->bounds_type = BLOCK_BOUNDS_TEXT;
 }
 
-void block_bounds_set_popup(Block *block, int addval, const int bounds_offset[2])
+void block_bounds_set_popup(Block *block, int addval, const int bounds_offset[2]) // 
 {
   block->bounds = addval;
   block->bounds_type = BLOCK_BOUNDS_POPUP_MOUSE;
@@ -2223,7 +2252,7 @@ void block_end_ex(const bContext *C,
 
   /* handle pending stuff */
   if (block->layouts.first_) {
-    block_layout_resolve(block);
+    block_layout_resolve(block); //
   }
   block_align_calc(block, region);
   if ((block->flag & BLOCK_LOOP) && (block->flag & BLOCK_NUMSELECT) &&

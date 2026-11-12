@@ -656,6 +656,37 @@ ListBaseT<LayoutPanelState> &popup_persistent_layout_panel_states(StringRef idna
   return popup_states.lookup_key_as(idname)->states;
 }
 
+/* Keeps tall popups from becoming narrow slivers: width is at least half the height (capped).
+ * Proportions like this read better for any menu, and also suit the glass lens edge. */
+static void popup_block_min_width_apply(Block *block)
+{
+  const float width = BLI_rctf_size_x(&block->rect);
+  const float height = BLI_rctf_size_y(&block->rect);
+  const float min_width = popup_min_width(height, block->aspect);
+
+  if (width >= min_width) {
+    return;
+  }
+
+  const float extra = min_width - width;
+  const float old_xmax = block->rect.xmax;
+  const float bounds = block->bounds / block->aspect;
+
+  /* Stretch the buttons that reach the right edge, so rows (and their right-aligned
+   * shortcut text) follow the wider background. */
+  for (Button &bt : block->buttons()) {
+    if (bt.rect.xmax >= old_xmax - bounds - 1.0f) {
+      bt.rect.xmax += extra;
+    }
+  }
+
+  block->rect.xmax += extra;
+  block->safety.xmax += extra;
+  for (SafetyRect &sr : block->saferct) {
+    sr.safety.xmax += extra;
+  }
+}
+
 void popup_dummy_panel_set(ARegion *region, Block *block, StringRef idname)
 {
   Panel *&panel = region->runtime->popup_block_panel;
@@ -842,13 +873,17 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
       block_translate(block, 0, -unit_half);
     }
 
+    /* Very tall, narrow popups look poor with the blur's lens edge (seam along the diagonal), so
+     * keep the width at least half the height, capped so huge menus don't become absurdly wide. */
+    popup_block_min_width_apply(block);
+
     /* clip block with window boundary */
     popup_block_clip(window, block);
 
     /* Avoid menu moving down and losing cursor focus by keeping it at the same height when the
      * popup is displaced down by at least one window unit. */
     if (handle->refresh && (handle->prev_block_rect.ymax - block->rect.ymax) > 1.0f) {
-      if (block->bounds_type != BLOCK_BOUNDS_POPUP_CENTER) {
+      if (block->bounds_type != BLOCK_BOUNDS_POPUP_CENTER) { //
         const float offset = handle->prev_block_rect.ymax - block->rect.ymax;
         block_translate(block, 0, offset);
         block->rect.ymin = handle->prev_block_rect.ymin;

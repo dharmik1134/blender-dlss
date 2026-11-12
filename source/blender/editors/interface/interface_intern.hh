@@ -1239,6 +1239,10 @@ PopupBlockHandle *popup_menu_create(bContext *C,
                                     void *arg,
                                     bool can_refresh);
 
+/** Minimum width for a popup of the given height: tall menus get at least half their height
+ * (capped), so they don't become narrow slivers. \a aspect is #Block::aspect. */
+float popup_min_width(float height, float aspect, const float factor = 0.5f);
+
 /* `interface_region_popover.cc` */
 
 using PopoverCreateFunc = std::function<void(bContext *, Layout *, PanelType *)>;
