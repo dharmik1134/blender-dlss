@@ -1036,8 +1036,8 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     const float2 point_2d = point.xy();
     float x, y;
 
-    x = point_2d[0] - br->stencil_pos[0];
-    y = point_2d[1] - br->stencil_pos[1];
+    x = point_2d[0] - (*mtex_slot->stencil_pos)[0];
+    y = point_2d[1] - (*mtex_slot->stencil_pos)[1];
 
     if (rotation > 0.001f || rotation < -0.001f) {
       const float angle = atan2f(y, x) + rotation;
@@ -1047,12 +1047,14 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
       y = flen * sinf(angle);
     }
 
-    if (fabsf(x) > br->stencil_dimension[0] || fabsf(y) > br->stencil_dimension[1]) {
+    if (fabsf(x) > (*mtex_slot->stencil_dimension)[0] ||
+        fabsf(y) > (*mtex_slot->stencil_dimension)[1])
+    {
       zero_v4(rgba);
       return 0.0f;
     }
-    x /= (br->stencil_dimension[0]);
-    y /= (br->stencil_dimension[1]);
+    x /= (*mtex_slot->stencil_dimension)[0];
+    y /= (*mtex_slot->stencil_dimension)[1];
 
     float3 co(x, y, 0.0f);
     hasrgb = RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, rgba);
@@ -1066,10 +1068,10 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
       /* keep coordinates relative to mouse */
 
-      rotation -= paint_runtime->brush_rotation;
+      rotation -= *mtex_slot->rotation;
 
-      x = point_2d[0] - paint_runtime->tex_mouse[0];
-      y = point_2d[1] - paint_runtime->tex_mouse[1];
+      x = point_2d[0] - mtex_slot->tex_mouse->x;
+      y = point_2d[1] - mtex_slot->tex_mouse->y;
 
       /* use pressure adjusted size for fixed mode */
       invradius = 1.0f / paint_runtime->pixel_radius;
@@ -1084,10 +1086,10 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
       y = point_2d[1];
     }
     else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= paint_runtime->brush_rotation;
+      rotation -= *mtex_slot->rotation;
       /* these contain a random coordinate */
-      x = point_2d[0] - paint_runtime->tex_mouse[0];
-      y = point_2d[1] - paint_runtime->tex_mouse[1];
+      x = point_2d[0] - mtex_slot->tex_mouse->x;
+      y = point_2d[1] - mtex_slot->tex_mouse->y;
 
       invradius = 1.0f / paint_runtime->pixel_radius;
     }
