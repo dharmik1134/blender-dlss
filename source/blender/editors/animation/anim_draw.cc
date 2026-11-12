@@ -417,6 +417,12 @@ TimeMapping ANIM_nla_time_mapping_get(bAnimListElem &ale)
     return {};
   }
   TimeMapping time_mapping;
+  if (strip->flag & NLASTRIP_FLAG_REVERSE) {
+    time_mapping.scale = -strip->scale;
+    time_mapping.offset = strip->end;
+    time_mapping.scale_offset = strip->actstart;
+    return time_mapping;
+  }
   time_mapping.scale = strip->scale;
   time_mapping.offset = strip->start;
   time_mapping.scale_offset = strip->actstart;
