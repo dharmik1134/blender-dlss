@@ -195,15 +195,16 @@ static float falloff_value_vertex_get(const SculptSession &ss,
     return expand_cache.vert_falloff[vert];
   }
   const Brush *brush = expand_cache.brush;
-  const MTex *mtex = BKE_brush_mask_texture_get(
-      brush, expand_cache.paint->runtime, PaintMode::Sculpt);
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      *brush, expand_cache.paint->runtime, PaintMode::Sculpt);
+  const MTex *mtex = texture_accessor.mask.mtex;
   if (!mtex->tex) {
     return expand_cache.vert_falloff[vert];
   }
 
   float4 rgba;
   const float avg = BKE_brush_sample_tex_3d(
-      expand_cache.paint, brush, mtex, position, rgba, 0, ss.tex_pool);
+      expand_cache.paint, brush, &texture_accessor.mask, position, rgba, 0, ss.tex_pool);
 
   const float distortion = (avg - 0.5f) * expand_cache.texture_distortion_strength *
                            expand_cache.max_vert_falloff;

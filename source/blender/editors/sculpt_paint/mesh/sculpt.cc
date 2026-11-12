@@ -2257,7 +2257,9 @@ void apply_brush_texture(const PaintMode paint_mode,
                          float4 &r_rgba)
 {
   const StrokeCache &cache = *ss.cache;
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, cache.paint->runtime, paint_mode);
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      brush, cache.paint->runtime, paint_mode);
+  const MTex *mtex = texture_accessor.mask.mtex;
 
   if (!mtex->tex) {
     *r_value = 1.0f;
@@ -2270,7 +2272,8 @@ void apply_brush_texture(const PaintMode paint_mode,
 
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
-    *r_value = BKE_brush_sample_tex_3d(cache.paint, &brush, mtex, point, r_rgba, 0, ss.tex_pool);
+    *r_value = BKE_brush_sample_tex_3d(
+        cache.paint, &brush, &texture_accessor.mask, point, r_rgba, 0, ss.tex_pool);
   }
   else {
     /* If the active area is being applied for symmetry, flip it
@@ -2309,7 +2312,7 @@ void apply_brush_texture(const PaintMode paint_mode,
           cache.vc->region, symm_point, cache.projection_mat);
       const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
       *r_value = BKE_brush_sample_tex_3d(
-          cache.paint, &brush, mtex, point_3d, r_rgba, 0, ss.tex_pool);
+          cache.paint, &brush, &texture_accessor.mask, point_3d, r_rgba, 0, ss.tex_pool);
     }
   }
 }

@@ -1011,7 +1011,7 @@ MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush,
 
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
-                              const MTex *mtex,
+                              const MTexSlot *mtex_slot,
                               const float3 &point,
                               float4 &rgba,
                               const int thread,
@@ -1020,6 +1020,8 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
   const bke::PaintRuntime *paint_runtime = paint->runtime;
   float intensity = 1.0;
   bool hasrgb = false;
+
+  const MTex *mtex = mtex_slot->mtex;
 
   if (mtex == nullptr || mtex->tex == nullptr) {
     intensity = 1;

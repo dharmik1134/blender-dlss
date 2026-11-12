@@ -5692,8 +5692,9 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Color texture (alpha used as mask). */
             if (ps->is_texbrush) {
-              const MTex *mtex = BKE_brush_color_texture_get(
-                  brush, ps->paint->runtime, PaintMode::Texture3D);
+              const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+                  *brush, ps->paint->runtime, PaintMode::Texture3D);
+              const MTex *mtex = texture_accessor.color.mtex;
               float3 samplecos;
               float4 texrgba;
 
@@ -5710,7 +5711,7 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
               /* NOTE: for clone and smear,
                * we only use the alpha, could be a special function */
               BKE_brush_sample_tex_3d(
-                  ps->paint, brush, mtex, samplecos, texrgba, thread_index, pool);
+                  ps->paint, brush, &texture_accessor.color, samplecos, texrgba, thread_index, pool);
 
               copy_v3_v3(texrgb, texrgba);
               custom_mask *= texrgba[3];

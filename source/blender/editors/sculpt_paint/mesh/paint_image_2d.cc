@@ -401,6 +401,8 @@ static ImBuf *brush_painter_imbuf_new(
 
   const bool is_float = cache->is_float;
   const bool is_texbrush = cache->is_texbrush;
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      *brush, paint->runtime, PaintMode::Texture2D);
 
   int x, y, thread = 0;
   float brush_rgb[3];
@@ -438,8 +440,8 @@ static ImBuf *brush_painter_imbuf_new(
 
       if (is_texbrush) {
         brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-        const MTex *mtex = &brush->mtex;
-        BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, rgba, thread, pool);
+        BKE_brush_sample_tex_3d(
+            painter->paint, brush, &texture_accessor.color, texco, rgba, thread, pool);
         if (cache->is_srgb) {
           IMB_colormanagement_scene_linear_to_srgb_v3(rgba, rgba);
         }
@@ -486,7 +488,6 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
 {
   const Paint *paint = painter->paint;
   Brush *brush = painter->brush;
-  const MTex *mtex = &brush->mtex;
   BrushPainterCache *cache = &tile->cache;
 
   rctf tex_mapping = painter->tex_mapping;
@@ -495,6 +496,8 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
   const bool is_float = cache->is_float;
   const bool is_texbrush = cache->is_texbrush;
   const bool use_texture_old = (oldtexibuf != nullptr);
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      *brush, paint->runtime, PaintMode::Texture2D);
 
   int x, y, thread = 0;
   float brush_rgb[3];
@@ -536,7 +539,8 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
       if (!use_texture_old) {
         if (is_texbrush) {
           brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-          BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, rgba, thread, pool);
+          BKE_brush_sample_tex_3d(
+              painter->paint, brush, &texture_accessor.color, texco, rgba, thread, pool);
           if (cache->is_srgb) {
             IMB_colormanagement_scene_linear_to_srgb_v3(rgba, rgba);
           }

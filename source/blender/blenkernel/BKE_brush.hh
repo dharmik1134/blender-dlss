@@ -29,6 +29,7 @@ struct ImBuf;
 struct ImagePool;
 struct Main;
 struct MTex;
+struct MTexSlot;
 struct Paint;
 struct Scene;
 struct UnifiedPaintSettings;
@@ -140,7 +141,7 @@ float BKE_brush_curve_strength(const Brush *br, float p, float len);
  */
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
-                              const MTex *mtex,
+                              const MTexSlot *mtex_slot,
                               const float3 &point,
                               float4 &rgba,
                               int thread,
