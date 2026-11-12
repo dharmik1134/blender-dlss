@@ -240,7 +240,6 @@ class Instance : public DrawEngine {
 
   void object_sync(draw::ObjectRef &ob_ref, draw::Manager &manager) final
   {
-    PRF_scope(ProfileCategory::Draw);
     if (do_prepass) {
       prepass.object_sync(manager, ob_ref, *draw_ctx);
     }

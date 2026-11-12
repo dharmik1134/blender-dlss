@@ -22,6 +22,8 @@
 #include "DRW_render.hh"
 #include "ED_view3d.hh"
 
+#include "PRF_profile.hh"
+
 #include "RE_engine.h"
 
 #include "DRW_engine.hh"

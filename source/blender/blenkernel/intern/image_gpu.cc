@@ -38,6 +38,7 @@
 #include "CLG_log.h"
 
 #include "PRF_profile.hh"
+
 #include "image_intern.hh"
 
 namespace blender {

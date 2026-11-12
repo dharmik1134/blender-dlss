@@ -23,6 +23,8 @@
 #include "GPU_storage_buffer.hh"
 #include "GPU_texture.hh"
 
+#include "PRF_profile.hh"
+
 #include "gpu_capabilities_private.hh"
 #include "gpu_context_private.hh"
 #include "gpu_shader_private.hh"

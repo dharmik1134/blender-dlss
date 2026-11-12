@@ -34,6 +34,8 @@
 #include "GPU_work_in_flight.hh"
 #include "IMB_imbuf_types.hh"
 
+#include "PRF_profile.hh"
+
 #include "RE_pipeline.h"
 
 #include "eevee_instance.hh"

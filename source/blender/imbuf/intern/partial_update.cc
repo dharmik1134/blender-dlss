@@ -20,7 +20,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "PRF_profile.hh"
 #include "atomic_ops.h"
 
 namespace blender {

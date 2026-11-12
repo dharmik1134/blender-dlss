@@ -17,7 +17,6 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 #include "GPU_viewport.hh"
-#include "PRF_profile.hh"
 
 #include "WM_api.hh"
 

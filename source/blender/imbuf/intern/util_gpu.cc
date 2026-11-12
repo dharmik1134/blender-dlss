@@ -30,6 +30,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
+
 #include "PRF_profile.hh"
 
 namespace blender {

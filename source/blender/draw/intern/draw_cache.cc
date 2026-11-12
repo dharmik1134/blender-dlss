@@ -35,6 +35,8 @@
 #include "GPU_batch_utils.hh"
 #include "GPU_capabilities.hh"
 
+#include "PRF_profile.hh"
+
 #include "draw_cache.hh"
 #include "draw_cache_impl.hh"
 #include "draw_common_c.hh"

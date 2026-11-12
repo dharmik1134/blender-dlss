@@ -80,6 +80,8 @@
 #include "UI_interface.hh"
 #include "UI_resources.hh"
 
+#include "PRF_profile.hh"
+
 #include "RE_engine.h"
 
 #include "WM_api.hh"

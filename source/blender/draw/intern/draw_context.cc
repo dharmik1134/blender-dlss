@@ -77,6 +77,8 @@
 #include "GPU_uniform_buffer.hh"
 #include "GPU_viewport.hh"
 
+#include "PRF_profile.hh"
+
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 

@@ -31,6 +31,8 @@
 #include "GPU_context.hh"
 #include "IMB_imbuf_types.hh"
 
+#include "PRF_profile.hh"
+
 #include "RE_engine.h"
 #include "RE_pipeline.h"
 

@@ -13,6 +13,8 @@
 #include "GPU_framebuffer.hh"
 #include "GPU_texture.hh"
 
+#include "PRF_profile.hh"
+
 #include "gpu_backend.hh"
 #include "gpu_context_private.hh"
 #include "gpu_framebuffer_private.hh"

@@ -28,6 +28,8 @@
 #include "BKE_screen.hh"
 #include "BKE_workspace.hh"
 
+#include "PRF_profile.hh"
+
 #include "RNA_access.hh"
 
 #include "WM_api.hh"

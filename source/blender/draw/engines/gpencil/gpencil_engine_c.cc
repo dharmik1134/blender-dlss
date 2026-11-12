@@ -631,7 +631,6 @@ tObject *Instance::object_sync_do(Object *ob, ResourceHandleRange res_handle)
 
 void Instance::object_sync(ObjectRef &ob_ref, Manager &manager)
 {
-  PRF_scope(ProfileCategory::Draw);
   Object *ob = ob_ref.object;
 
   /* object must be visible */

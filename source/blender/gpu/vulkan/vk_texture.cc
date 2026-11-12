@@ -27,8 +27,6 @@
 
 #include "BKE_global.hh"
 
-#include "PRF_profile.hh"
-
 namespace blender::gpu {
 
 static VkImageAspectFlags to_vk_image_aspect_single_bit(const VkImageAspectFlags format,

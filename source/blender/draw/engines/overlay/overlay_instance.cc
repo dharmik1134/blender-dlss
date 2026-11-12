@@ -14,6 +14,8 @@
 #include "BKE_paint.hh"
 #include "BKE_view3d_runtime.hh"
 
+#include "PRF_profile.hh"
+
 #include "draw_common_c.hh"
 #include "draw_debug.hh"
 #include "overlay_instance.hh"
