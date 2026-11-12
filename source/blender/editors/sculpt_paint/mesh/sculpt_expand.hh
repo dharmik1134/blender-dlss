@@ -13,6 +13,8 @@
 #include "BLI_set.hh"
 #include "DNA_scene_types.h"
 
+#include "BKE_brush.hh"
+
 namespace blender {
 
 struct Brush;
@@ -108,6 +110,7 @@ struct Cache {
   /* Texture distortion data. */
   const Brush *brush;
   const Paint *paint;
+  MTexAccessor texture_accessor;
   Scene *scene;
 
   /* Controls how much texture distortion will be applied to the current falloff */

@@ -176,20 +176,20 @@ const MTex *BKE_brush_color_texture_get(const Brush *brush,
 enum class MTexRole { Color, Mask };
 
 struct MTexSlot {
-  const MTex *mtex;
+  const MTex *mtex = nullptr;
   /* tex_mouse or mask_tex_mouse */
-  const float2 *tex_mouse;
+  const float2 *tex_mouse = nullptr;
   /* brush_rotation or brush_rotation_sec */
-  const float *rotation;
+  const float *rotation = nullptr;
   /* stencil_pos or mask_stencil_pos */
-  const float (*stencil_pos)[2];
+  const float (*stencil_pos)[2] = nullptr;
   /* stencil_dimension or mask_stencil_dimension */
-  const float (*stencil_dimension)[2];
+  const float (*stencil_dimension)[2] = nullptr;
 };
 
 struct MTexAccessor {
-  const MTexSlot color;
-  const MTexSlot mask;
+  MTexSlot color;
+  MTexSlot mask;
 };
 
 MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush,

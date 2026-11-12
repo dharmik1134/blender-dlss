@@ -5445,6 +5445,8 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
   LinkNode *node;
   ProjPixel *projPixel;
   Brush *brush = ps->brush;
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      *brush, ps->paint->runtime, PaintMode::Texture3D);
 
   int last_index = -1;
   ProjPaintImage *last_projIma = nullptr;
@@ -5684,8 +5686,6 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Mask texture. */
             if (ps->is_maskbrush) {
-              const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-                  *brush, ps->paint->runtime, PaintMode::Texture3D);
               float texmask = BKE_brush_sample_masktex(ps->paint,
                                                        ps->brush,
                                                        &texture_accessor.mask,
@@ -5698,8 +5698,6 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Color texture (alpha used as mask). */
             if (ps->is_texbrush) {
-              const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-                  *brush, ps->paint->runtime, PaintMode::Texture3D);
               const MTex *mtex = texture_accessor.color.mtex;
               float3 samplecos;
               float4 texrgba;

@@ -195,16 +195,14 @@ static float falloff_value_vertex_get(const SculptSession &ss,
     return expand_cache.vert_falloff[vert];
   }
   const Brush *brush = expand_cache.brush;
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      *brush, expand_cache.paint->runtime, PaintMode::Sculpt);
-  const MTex *mtex = texture_accessor.mask.mtex;
-  if (!mtex->tex) {
+  const MTexSlot &mask_slot = expand_cache.texture_accessor.mask;
+  if (mask_slot.mtex == nullptr || !mask_slot.mtex->tex) {
     return expand_cache.vert_falloff[vert];
   }
 
   float4 rgba;
   const float avg = BKE_brush_sample_tex_3d(
-      expand_cache.paint, brush, &texture_accessor.mask, position, rgba, 0, ss.tex_pool);
+      expand_cache.paint, brush, &mask_slot, position, rgba, 0, ss.tex_pool);
 
   const float distortion = (avg - 0.5f) * expand_cache.texture_distortion_strength *
                            expand_cache.max_vert_falloff;
@@ -2833,6 +2831,8 @@ static void cache_initial_config_set(bContext *C, wmOperator *op, Cache &expand_
   expand_cache.brush = BKE_paint_brush_for_read(&sd.paint);
 
   if (expand_cache.brush) {
+    expand_cache.texture_accessor = BKE_brush_texture_accessor_get(
+        *expand_cache.brush, expand_cache.paint->runtime, PaintMode::Sculpt);
     BKE_curvemapping_init(expand_cache.brush->curve_distance_falloff);
     copy_v3_v3(expand_cache.fill_color, BKE_brush_color_get(paint, expand_cache.brush));
     expand_cache.fill_color[3] = 1.0f;

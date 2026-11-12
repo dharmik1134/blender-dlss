@@ -2248,20 +2248,18 @@ static float brush_strength(const Sculpt &sd, const StrokeCache &cache)
   return 0.0f;
 }
 
-void apply_brush_texture(const PaintMode paint_mode,
-                         const SculptSession &ss,
+void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
+                         const MTexSlot &mask_slot,
                          const float brush_point[3],
                          const int thread_id,
                          float *r_value,
                          float4 &r_rgba)
 {
   const StrokeCache &cache = *ss.cache;
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      brush, cache.paint->runtime, paint_mode);
-  const MTex *mtex = texture_accessor.mask.mtex;
+  const MTex *mtex = mask_slot.mtex;
 
-  if (!mtex->tex) {
+  if (mtex == nullptr || mtex->tex == nullptr) {
     *r_value = 1.0f;
     copy_v4_fl(r_rgba, 1.0f);
     return;
@@ -2273,7 +2271,7 @@ void apply_brush_texture(const PaintMode paint_mode,
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
     *r_value = BKE_brush_sample_tex_3d(
-        cache.paint, &brush, &texture_accessor.mask, point, r_rgba, 0, ss.tex_pool);
+        cache.paint, &brush, &mask_slot, point, r_rgba, 0, ss.tex_pool);
   }
   else {
     /* If the active area is being applied for symmetry, flip it
@@ -2312,7 +2310,7 @@ void apply_brush_texture(const PaintMode paint_mode,
           cache.vc->region, symm_point, cache.projection_mat);
       const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
       *r_value = BKE_brush_sample_tex_3d(
-          cache.paint, &brush, &texture_accessor.mask, point_3d, r_rgba, 0, ss.tex_pool);
+          cache.paint, &brush, &mask_slot, point_3d, r_rgba, 0, ss.tex_pool);
     }
   }
 }
@@ -7504,8 +7502,10 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == factors.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, ss.cache->paint->runtime, paint_mode);
-  if (!mtex->tex) {
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      brush, ss.cache->paint->runtime, paint_mode);
+  const MTexSlot &mask_slot = texture_accessor.mask;
+  if (mask_slot.mtex == nullptr || mask_slot.mtex->tex == nullptr) {
     return;
   }
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
@@ -7518,7 +7518,7 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(
-        paint_mode, ss, brush, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+        ss, brush, mask_slot, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
 
     factors[i] *= texture_value;
   }
@@ -7533,8 +7533,10 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == factors.size());
 
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, ss.cache->paint->runtime, paint_mode);
-  if (!mtex->tex) {
+  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
+      brush, ss.cache->paint->runtime, paint_mode);
+  const MTexSlot &mask_slot = texture_accessor.mask;
+  if (mask_slot.mtex == nullptr || mask_slot.mtex->tex == nullptr) {
     return;
   }
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
@@ -7547,7 +7549,7 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(
-        paint_mode, ss, brush, positions[i], thread_id, &texture_value, texture_rgba);
+        ss, brush, mask_slot, positions[i], thread_id, &texture_value, texture_rgba);
 
     factors[i] *= texture_value;
   }

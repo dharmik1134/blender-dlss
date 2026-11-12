@@ -787,9 +787,9 @@ const float *brush_frontface_normal_from_falloff_shape(const SculptSession &ss,
 float4x4 cube_tip_init(const Object &ob, const Brush &brush);
 
 /** Sample the brush's texture value. */
-void apply_brush_texture(PaintMode paint_mode,
-                         const SculptSession &ss,
+void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
+                         const MTexSlot &mask_slot,
                          const float brush_point[3],
                          int thread_id,
                          float *r_value,
