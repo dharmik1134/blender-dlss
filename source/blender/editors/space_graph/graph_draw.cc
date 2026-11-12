@@ -43,6 +43,7 @@ namespace blender {
 
 static void graph_draw_driver_debug(const FCurve &fcu,
                                     const View2D &v2d,
+                                    const TimeMapping &time_mapping,
                                     const UnitMapping &unit_mapping);
 
 /* -------------------------------------------------------------------- */
@@ -1276,8 +1277,9 @@ static void draw_fcurve(bAnimContext *ac,
 
   /* 3) draw driver debugging stuff */
   if ((ac->datatype == ANIMCONT_DRIVERS) && (fcu->flag & FCURVE_ACTIVE)) {
-    graph_draw_driver_debug(*fcu, v2d, unit_mapping);
+    graph_draw_driver_debug(*fcu, v2d, time_mapping, unit_mapping);
   }
+
   GPU_matrix_pop();
 }
 
@@ -1294,6 +1296,7 @@ static void draw_fcurve(bAnimContext *ac,
  */
 static void graph_draw_driver_debug(const FCurve &fcu,
                                     const View2D &v2d,
+                                    const TimeMapping &time_mapping,
                                     const UnitMapping &unit_mapping)
 {
   const ChannelDriver *driver = fcu.driver;
@@ -1308,6 +1311,9 @@ static void graph_draw_driver_debug(const FCurve &fcu,
 
   immUniform1i("colors_len", 0); /* Simple dashes. */
 
+  /* The View2D range in FCurve time. */
+  const float2 draw_range(time_mapping.unmap(v2d.cur.xmin), time_mapping.unmap(v2d.cur.xmax));
+  const float2 value_range(unit_mapping.unmap(v2d.cur.ymin), unit_mapping.unmap(v2d.cur.ymax));
   /* No curve to modify/visualize the result?
    * => We still want to show the 1-1 default...
    */
@@ -1326,11 +1332,11 @@ static void graph_draw_driver_debug(const FCurve &fcu,
      */
     immBegin(GPU_PRIM_LINES, 2);
 
-    t = v2d.cur.xmin;
-    immVertex2f(shdr_pos, t, unit_mapping.map(t));
+    t = draw_range[0];
+    immVertex2f(shdr_pos, t, t);
 
-    t = v2d.cur.xmax;
-    immVertex2f(shdr_pos, t, unit_mapping.map(t));
+    t = draw_range[1];
+    immVertex2f(shdr_pos, t, t);
 
     immEnd();
   }
@@ -1339,10 +1345,10 @@ static void graph_draw_driver_debug(const FCurve &fcu,
   if ((driver->flag & DRIVER_FLAG_INVALID) == 0) {
     /* grab "coordinates" for driver outputs */
     const float x = driver->curval;
-    const float y = fcu.runtime->curval * unit_mapping.scale;
+    const float y = fcu.runtime->curval;
 
     /* Only draw indicators if the point is in range. */
-    if (x >= v2d.cur.xmin) {
+    if (x >= draw_range[0]) {
       float co[2];
 
       /* draw dotted lines leading towards this point from both axes ....... */
@@ -1351,13 +1357,13 @@ static void graph_draw_driver_debug(const FCurve &fcu,
       immUniform1f("udash_factor", 0.5f);
       GPU_line_width(1.0f);
 
-      immBegin(GPU_PRIM_LINES, (y <= v2d.cur.ymax) ? 4 : 2);
+      immBegin(GPU_PRIM_LINES, (y <= value_range[1]) ? 4 : 2);
 
       /* x-axis lookup */
       co[0] = x;
 
-      if (y <= v2d.cur.ymax) {
-        co[1] = v2d.cur.ymax + 1.0f;
+      if (y <= value_range[1]) {
+        co[1] = value_range[1] + 1.0f;
         immVertex2fv(shdr_pos, co);
 
         co[1] = y;
@@ -1367,7 +1373,7 @@ static void graph_draw_driver_debug(const FCurve &fcu,
       /* y-axis lookup */
       co[1] = y;
 
-      co[0] = v2d.cur.xmin - 1.0f;
+      co[0] = draw_range[0] - 1.0f;
       immVertex2fv(shdr_pos, co);
 
       co[0] = x;
