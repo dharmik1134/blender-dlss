@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #pragma once
+#include "BLI_math_vector_types.hh"
 
 /** \file
  * \ingroup bli
@@ -11,6 +12,12 @@
 namespace blender {
 
 template<typename T> struct Bounds {
+ private:
+  using VecT = std::conditional_t<std::is_arithmetic_v<T>, VecBase<float, 1>, T>;
+  static_assert(sizeof(VecT) == sizeof(T));
+  static constexpr int DIMENSIONS = VecT::type_length;
+
+ public:
   T min;
   T max;
   Bounds() = default;

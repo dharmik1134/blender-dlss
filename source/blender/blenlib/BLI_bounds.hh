@@ -592,10 +592,11 @@ template<typename T> inline bool Bounds<T>::contains(const T &point) const
 
 template<typename T> inline bool Bounds<T>::intersects(const Bounds<T> &other) const
 {
-  if (bounds::intersect(*this, other)) {
-    return true;
+  bool result = true;
+  for (int i = 0; i < DIMENSIONS; i++) {
+    result &= VecT(this->min)[i] <= VecT(other.max)[i] && VecT(this->max)[i] >= VecT(other.min)[i];
   }
-  return false;
+  return result;
 }
 
 template<typename T> inline bool Bounds<T>::intersects_segment(const T &start, const T &end) const

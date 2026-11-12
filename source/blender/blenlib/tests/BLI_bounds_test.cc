@@ -187,6 +187,47 @@ TEST(bounds, Contains)
   }
 }
 
+TEST(bounds, Intersects2D)
+{
+  /* Test Cases:
+   * - Completely contained
+   * - Partially intersecting
+   * - Edge touching
+   * - Point touching
+   * - Not intersecting
+   * - 2D & 1D
+   */
+  Bounds<int2> bounds1(int2(-2, -2), int2(2, 2));
+  Array<Bounds<int2>> test_bounds1 = {
+      {int2(-1, -1), int2(1, 1)},
+      {int2(-3, -3), int2(-1, -1)},
+      {int2(-4, -2), int2(-2, 2)},
+      {int2(-4, -4), int2(-2, -2)},
+      {int2(-4, -4), int2(-3, -3)},
+      {int2(0, -4), int2(0, 4)},
+  };
+  Array<bool> expected1 = {true, true, true, true, false, true};
+
+  for (const int i : test_bounds1.index_range()) {
+    EXPECT_EQ(bounds1.intersects(test_bounds1[i]), expected1[i]);
+  }
+
+  Bounds<float2> bounds2(float2(-2.0f, -2.0f), float2(2.0f, 2.0f));
+  Array<Bounds<float2>> test_bounds2 = {
+      {float2(-1.0f, -1.0f), float2(1.0f, 1.0f)},
+      {float2(-3.0f, -3.0f), float2(-1.0f, -1.0f)},
+      {float2(-4.0f, -2.0f), float2(-2.0f, 2.0f)},
+      {float2(-4.0f, -4.0f), float2(-2.0f, -2.0f)},
+      {float2(-4.0f, -4.0f), float2(-3.0f, -3.0f)},
+      {float2(0.0f, -4.0f), float2(0.0f, 4.0f)},
+  };
+  Array<bool> expected2 = {true, true, true, true, false, true};
+
+  for (const int i : test_bounds2.index_range()) {
+    EXPECT_EQ(bounds2.intersects(test_bounds2[i]), expected2[i]);
+  }
+}
+
 TEST(bounds, IntersectSegment1D)
 {
   Bounds<int> bounds1(-1, 6);
