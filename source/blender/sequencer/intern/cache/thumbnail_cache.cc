@@ -727,7 +727,10 @@ static ImBuf *query_thumbnail(ThumbnailCache &cache,
      * One copy per source is shared across all frame requests. Lifetime is handled in
      * run_fn (worker takes ownership) and ThumbnailCache::clear(). */
     const ID *source_id = nullptr;
-    if (strip->type == STRIP_TYPE_MOVIECLIP && strip->clip != nullptr) {
+    if (strip->type == STRIP_TYPE_IMAGE && strip->image != nullptr) {
+      source_id = &strip->image->id;
+    }
+    else if (strip->type == STRIP_TYPE_MOVIECLIP && strip->clip != nullptr) {
       source_id = &strip->clip->id;
     }
     else if (strip->type == STRIP_TYPE_MASK && strip->mask != nullptr) {
