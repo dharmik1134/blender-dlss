@@ -15,7 +15,7 @@ from ...utils.naming import NameSides, make_derived_name, get_name_base_and_side
 from ...utils.bones import BoneUtilityMixin, set_bone_widget_transform
 from ...utils.widgets_basic import create_cube_widget, create_sphere_widget
 from ...utils.mechanism import MechanismUtilityMixin
-from ...utils.rig import get_parent_rigs, get_rigify_type
+from ...utils.rig import get_parent_rigs
 from ...utils.errors import MetarigError
 
 from ...utils.node_merger import MainMergeNode, QueryMergeNode, BaseMergeNode
