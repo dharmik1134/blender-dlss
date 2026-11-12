@@ -982,6 +982,25 @@ const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode pain
   return &brush->mtex;
 }
 
+MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush, PaintMode mode)
+{
+  MTexAccessor accessor;
+
+  switch (mode) {
+    case PaintMode::Vertex:
+    case PaintMode::Sculpt:
+      accessor.color = {&brush.mask_mtex, true};
+      accessor.mask = {&brush.mtex, false};
+      break;
+    default:
+      accessor.color = {&brush.mtex, false};
+      accessor.mask = {&brush.mask_mtex, true};
+      break;
+  }
+
+  return accessor;
+}
+
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
                               const MTex *mtex,
