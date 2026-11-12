@@ -257,30 +257,35 @@ static wmOperatorStatus start_export_job(bContext *C,
   job->op = op;
   WM_locked_interface_set(job->wm, true);
 
-  if (mode == ExportRequestsMode::Sync) {
-    wmJobWorkerStatus worker_status{};
-    export_geometry_nodes_startjob(job, &worker_status);
-    export_geometry_nodes_endjob(job);
-    MEM_delete(job);
-    return OPERATOR_FINISHED;
+  switch (mode) {
+    case ExportRequestsMode::Sync: {
+      wmJobWorkerStatus worker_status{};
+      export_geometry_nodes_startjob(job, &worker_status);
+      export_geometry_nodes_endjob(job);
+      MEM_delete(job);
+      return OPERATOR_FINISHED;
+    }
+    case ExportRequestsMode::Async: {
+      wmJob *wm_job = WM_jobs_get(job->wm,
+                                  CTX_wm_window(C),
+                                  job->scene,
+                                  "Exporting nodes...",
+                                  WM_JOB_PROGRESS,
+                                  WM_JOB_TYPE_EXPORT_GEOMETRY_NODES);
+
+      WM_jobs_customdata_set(
+          wm_job, job, [](void *job) { MEM_delete(static_cast<ExportGeometryNodesJob *>(job)); });
+      WM_jobs_timer(wm_job, 0.1, NC_OBJECT | ND_MODIFIER, NC_OBJECT | ND_MODIFIER);
+      WM_jobs_callbacks(
+          wm_job, export_geometry_nodes_startjob, nullptr, nullptr, export_geometry_nodes_endjob);
+
+      WM_jobs_start(CTX_wm_manager(C), wm_job);
+      WM_event_add_modal_handler(C, op);
+      return OPERATOR_RUNNING_MODAL;
+    }
   }
 
-  wmJob *wm_job = WM_jobs_get(job->wm,
-                              CTX_wm_window(C),
-                              job->scene,
-                              "Exporting nodes...",
-                              WM_JOB_PROGRESS,
-                              WM_JOB_TYPE_EXPORT_GEOMETRY_NODES);
-
-  WM_jobs_customdata_set(
-      wm_job, job, [](void *job) { MEM_delete(static_cast<ExportGeometryNodesJob *>(job)); });
-  WM_jobs_timer(wm_job, 0.1, NC_OBJECT | ND_MODIFIER, NC_OBJECT | ND_MODIFIER);
-  WM_jobs_callbacks(
-      wm_job, export_geometry_nodes_startjob, nullptr, nullptr, export_geometry_nodes_endjob);
-
-  WM_jobs_start(CTX_wm_manager(C), wm_job);
-  WM_event_add_modal_handler(C, op);
-  return OPERATOR_RUNNING_MODAL;
+  return OPERATOR_CANCELLED;
 }
 
 static Vector<NodeExportRequest> export_single_node_gather_export_request(bContext *C,
@@ -337,13 +342,11 @@ static Vector<NodeExportRequest> export_single_node_gather_export_request(bConte
 
 static wmOperatorStatus export_single_node_invoke(bContext *C,
                                                   wmOperator *op,
-                                                  const wmEvent * /*event*/)
+                                                  const wmEvent *event)
 {
-  Vector<NodeExportRequest> requests = export_single_node_gather_export_request(C, op);
-  if (requests.is_empty()) {
-    return OPERATOR_CANCELLED;
-  }
-  return start_export_job(C, std::move(requests), op, ExportRequestsMode::Async);
+  RNA_boolean_set(op->ptr, "execute_async", true);
+  return WM_operator_props_popup_confirm_ex(
+      C, op, event, std::nullopt, /*confirm_text=*/IFACE_("Export"), /*cancel_default=*/true);
 }
 
 static wmOperatorStatus export_single_node_exec(bContext *C, wmOperator *op)
@@ -352,7 +355,11 @@ static wmOperatorStatus export_single_node_exec(bContext *C, wmOperator *op)
   if (requests.is_empty()) {
     return OPERATOR_CANCELLED;
   }
-  return start_export_job(C, std::move(requests), op, ExportRequestsMode::Sync);
+
+  const ExportRequestsMode mode = RNA_boolean_get(op->ptr, "execute_async") ?
+                                      ExportRequestsMode::Async :
+                                      ExportRequestsMode::Sync;
+  return start_export_job(C, std::move(requests), op, mode);
 }
 
 static wmOperatorStatus export_single_node_modal(bContext *C,
@@ -371,21 +378,30 @@ static void single_export_operator_props(wmOperatorType *ot)
 {
   WM_operator_properties_id_lookup(ot, false);
 
-  RNA_def_string(ot->srna,
-                 "modifier_name",
-                 nullptr,
-                 0,
-                 "Modifier Name",
-                 "Name of the modifier that contains the node");
-  RNA_def_int(ot->srna,
-              "export_id",
-              0,
-              0,
-              INT32_MAX,
-              "Export ID",
-              "Nested node id of the node",
-              0,
-              INT32_MAX);
+  PropertyRNA *prop;
+  prop = RNA_def_string(ot->srna,
+                        "modifier_name",
+                        nullptr,
+                        0,
+                        "Modifier Name",
+                        "Name of the modifier that contains the node");
+  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = RNA_def_int(ot->srna,
+                     "export_id",
+                     0,
+                     0,
+                     INT32_MAX,
+                     "Export ID",
+                     "Nested node id of the node",
+                     0,
+                     INT32_MAX);
+  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = RNA_def_boolean(ot->srna,
+                         "execute_async",
+                         false,
+                         "Execute Async",
+                         "Execute asynchronously as a modal operator");
+  RNA_def_property_flag(prop, PROP_HIDDEN);
 }
 
 void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
@@ -393,6 +409,7 @@ void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
   ot->name = "Export Geometry Node";
   ot->description = "Export a single node";
   ot->idname = "OBJECT_OT_geometry_node_export_single";
+  ot->flag = OPTYPE_REGISTER;
 
   ot->invoke = export_single_node_invoke;
   ot->exec = export_single_node_exec;
