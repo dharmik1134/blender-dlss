@@ -5183,7 +5183,10 @@ static Button *def_but_rna(Block *block,
      * access it. */
     const PointerRNA pptr = RNA_property_pointer_get(ptr, prop);
     if (pptr && RNA_struct_is_ID(pptr.type)) {
-      but->context = CTX_store_add(block->contexts, "id", &pptr);
+      bContextStore *ctx = CTX_store_add(
+          block->contexts, const_cast<bContextStore *>(but->context), "id", &pptr);
+      ctx->used = true;
+      but->context = ctx;
     }
   }
 
@@ -5933,14 +5936,16 @@ PointerRNA *button_operator_ptr_ensure(Button *but)
 
 void button_context_ptr_set(Block *block, Button *but, const StringRef name, const PointerRNA *ptr)
 {
-  bContextStore *ctx = CTX_store_add(block->contexts, name, ptr);
+  bContextStore *ctx = CTX_store_add(
+      block->contexts, const_cast<bContextStore *>(but->context), name, ptr);
   ctx->used = true;
   but->context = ctx;
 }
 
 void button_context_int_set(Block *block, Button *but, const StringRef name, const int64_t value)
 {
-  bContextStore *ctx = CTX_store_add(block->contexts, name, value);
+  bContextStore *ctx = CTX_store_add(
+      block->contexts, const_cast<bContextStore *>(but->context), name, value);
   ctx->used = true;
   but->context = ctx;
 }

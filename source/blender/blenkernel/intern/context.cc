@@ -141,55 +141,63 @@ void CTX_free(bContext *C)
 /* store */
 
 /**
- * Append a new context store to \a contexts, copying entries from the previous one if any.
+ * Append a new context store to \a contexts, copying entries from \a context.
  */
-static bContextStore *ctx_store_extend(Vector<std::unique_ptr<bContextStore>> &contexts)
+static bContextStore *ctx_store_extend(Vector<std::unique_ptr<bContextStore>> &contexts,
+                                       bContextStore *context)
 {
-  /* ensure we have a context to put the entry in, if it was already used
-   * we have to copy the context to ensure */
-  if (contexts.is_empty()) {
-    contexts.append(std::make_unique<bContextStore>());
+  if (context) {
+    /* Return the #context if is not in use. */
+    if (context->used == false) {
+      return context;
+    }
+    /* Make a copy of the #context. */
+    contexts.append(std::make_unique<bContextStore>(context->entries, false));
   }
-  else if (contexts.last()->used) {
-    auto new_ctx = std::make_unique<bContextStore>(bContextStore{contexts.last()->entries, false});
-    contexts.append(std::move(new_ctx));
+  else {
+    /* Make a empty the context. */
+    contexts.append(std::make_unique<bContextStore>());
   }
 
   return contexts.last().get();
 }
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              const StringRef name,
                              const PointerRNA *ptr)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
+  bContextStore *ctx = ctx_store_extend(contexts, context);
   ctx->entries.append(bContextStoreEntry{name, *ptr});
   return ctx;
 }
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              const StringRef name,
                              const StringRef str)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
+  bContextStore *ctx = ctx_store_extend(contexts, context);
   ctx->entries.append(bContextStoreEntry{name, std::string{str}});
   return ctx;
 }
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              const StringRef name,
                              const int64_t value)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
+  bContextStore *ctx = ctx_store_extend(contexts, context);
   ctx->entries.append(bContextStoreEntry{name, value});
   return ctx;
 }
 
 bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
-                                 const bContextStore *context)
+                                 bContextStore *context,
+                                 const bContextStore *copy_from_context)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
-  for (const bContextStoreEntry &src_entry : context->entries) {
+  bContextStore *ctx = ctx_store_extend(contexts, context);
+  for (const bContextStoreEntry &src_entry : copy_from_context->entries) {
     ctx->entries.append(src_entry);
   }
   return ctx;

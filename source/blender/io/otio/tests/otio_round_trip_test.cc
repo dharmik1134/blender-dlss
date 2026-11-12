@@ -121,7 +121,7 @@ class OTIOTest : public BlendfileLoadingBaseTest {
   void set_sequencer_scene(Scene *scene)
   {
     PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-    CTX_store_set(C, CTX_store_add(context_store, "sequencer_scene", &scene_ptr));
+    CTX_store_set(C, CTX_store_add(context_store, nullptr, "sequencer_scene", &scene_ptr));
   }
 
   void export_otio(Scene *scene)

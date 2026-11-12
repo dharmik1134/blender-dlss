@@ -170,15 +170,19 @@ bContext *CTX_copy(const bContext *C);
 /* Stored Context */
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              StringRef name,
                              const PointerRNA *ptr);
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              StringRef name,
                              StringRef str);
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              StringRef name,
                              int64_t value);
 bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
+                                 bContextStore *context,
                                  const bContextStore *context);
 const bContextStore *CTX_store_get(const bContext *C);
 void CTX_store_set(bContext *C, const bContextStore *store);

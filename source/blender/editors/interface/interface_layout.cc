@@ -5131,6 +5131,10 @@ void LayoutInternal::init_from_parent(Layout *litem, Layout *layout, int align)
   litem->active_ = true;
   litem->enabled_ = true;
   litem->context_ = layout->context_;
+  if (layout->context_) {
+    /* Freeze layout context when is referenced by any child layout. */
+    layout->context_->used = true;
+  }
   litem->redalert_ = layout->redalert_;
   litem->w_ = layout->w_;
   litem->emboss_ = layout->emboss_;
@@ -6220,7 +6224,7 @@ const PointerRNA *Layout::context_ptr_get(const StringRef name, const StructRNA 
 void Layout::context_ptr_set(StringRef name, const PointerRNA *ptr)
 {
   Block *block = this->block();
-  context_ = CTX_store_add(block->contexts, name, ptr);
+  context_ = CTX_store_add(block->contexts, context_, name, ptr);
 }
 std::optional<StringRefNull> Layout::context_string_get(const StringRef name) const
 {
@@ -6233,7 +6237,7 @@ std::optional<StringRefNull> Layout::context_string_get(const StringRef name) co
 void Layout::context_string_set(StringRef name, StringRef value)
 {
   Block *block = this->block();
-  context_ = CTX_store_add(block->contexts, name, value);
+  context_ = CTX_store_add(block->contexts, context_, name, value);
 }
 
 std::optional<int64_t> Layout::context_int_get(const StringRef name) const
@@ -6247,13 +6251,13 @@ std::optional<int64_t> Layout::context_int_get(const StringRef name) const
 void Layout::context_int_set(StringRef name, int64_t value)
 {
   Block *block = this->block();
-  context_ = CTX_store_add(block->contexts, name, value);
+  context_ = CTX_store_add(block->contexts, context_, name, value);
 }
 
 void Layout::context_copy(const bContextStore *context)
 {
   Block *block = this->block();
-  context_ = CTX_store_add_all(block->contexts, context);
+  context_ = CTX_store_add_all(block->contexts, context_, context);
 }
 
 void uiLayoutSetTooltipFunc(
