@@ -324,8 +324,6 @@ enum class SpecialFileImages {
 
 void filelist_cache_clear(FileListEntryCache *cache, size_t new_size);
 
-/** Authoritative root directory entry of the file list, or null when it has no valid root. */
-const vfs::Entry *filelist_dir_entry(const FileList *filelist);
 /**
  * Set the root directory from a path or URL without user path normalization or validation.
  *
