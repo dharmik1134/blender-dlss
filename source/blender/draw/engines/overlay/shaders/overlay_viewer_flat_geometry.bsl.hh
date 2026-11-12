@@ -20,15 +20,6 @@
 
 namespace overlay::viewer_flat_geometry {
 
-/** Port of #mul_project_m4_v3_zfac: the world space size of a pixel at the given position. */
-float mul_project_m4_v3_zfac(ViewMatrices view, float pixel_fac, float3 co)
-{
-  float3 vP = view.point_world_to_view(co);
-  float4x4 winmat = view.winmat;
-  return pixel_fac *
-         (winmat[0][3] * vP.x + winmat[1][3] * vP.y + winmat[2][3] * vP.z + winmat[3][3]);
-}
-
 /* -------------------------------------------------------------------- */
 /** \name Edges
  *
