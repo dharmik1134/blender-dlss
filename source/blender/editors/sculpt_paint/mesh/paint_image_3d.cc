@@ -1153,8 +1153,10 @@ static void calc_pixel_factors(const PaintStepContext &ctx,
       });
 }
 
-static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image_data,
-                                                          const PixelNode &pixel_node)
+static void build_node_per_pixel_data(const ImageData &image_data,
+                                      const PixelNode &pixel_node,
+                                      Array<float3, 0> &r_positions,
+                                      Array<PixelSource, 0> &r_sources)
 {
   PRF_scope(ProfileCategory::Editor);
   struct RunRef {
@@ -1193,8 +1195,8 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
   offset_data.append(0);
   const OffsetIndices offsets = offset_indices::accumulate_counts_to_offsets(offset_data);
 
-  Array<float3, 0> positions(offsets.total_size());
-  Array<PixelSource, 0> sources(offsets.total_size());
+  r_positions.reinitialize(offsets.total_size());
+  r_sources.reinitialize(offsets.total_size());
   threading::parallel_for(run_refs.index_range(), 256, [&](const IndexRange range) {
     for (const int run_ref_i : range) {
       const RunRef &run_ref = run_refs[run_ref_i];
@@ -1224,15 +1226,14 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
                               if (pixel_node.uv_primitives.original_tris[uv_prim_index]) {
                                 const int img_start = run_y * run_ref.tile_width + tri_row_x;
                                 for (const int pixel_i : IndexRange(tri_row_size)) {
-                                  positions[dst] = P_start + P_delta * pixel_i;
-                                  sources[dst] = {tile_data.tile_number, img_start + pixel_i};
+                                  r_positions[dst] = P_start + P_delta * pixel_i;
+                                  r_sources[dst] = {tile_data.tile_number, img_start + pixel_i};
                                   dst++;
                                 }
                               }
                             });
     }
   });
-  return std::make_unique<SearchData>(std::move(positions), std::move(sources));
 }
 
 static IndexMask calculate_search_nodes(const ImageData &image_data,
@@ -1249,7 +1250,11 @@ static IndexMask calculate_search_nodes(const ImageData &image_data,
       search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
   nodes_to_build.foreach_index(
       [&](const int i) {
-        pixel_nodes[i].search_data = build_node_search_data(image_data, pixel_nodes[i]);
+        Array<float3, 0> positions;
+        Array<PixelSource, 0> sources;
+        build_node_per_pixel_data(image_data, pixel_nodes[i], positions, sources);
+        pixel_nodes[i].search_data = std::make_unique<SearchData>(positions);
+        pixel_nodes[i].source_data = std::make_unique<PixelSourceData>(sources);
       },
       exec_mode::grain_size(1));
   return search_nodes;
@@ -1340,35 +1345,37 @@ static void find_nearest_colors(ImageData &image_data,
 
               /* Search the closest nodes first so the others are more likely to be skipped. */
               Vector<std::pair<float, int>, 16> candidates;
-              for (const int i: nearby_node_indices) {
-                const SearchData &search_data = *pixel_nodes[i].search_data;
+              for (const int node_i : nearby_node_indices) {
+                const SearchData &search_data = *pixel_nodes[node_i].search_data;
                 const float distance_sq = distance_sq_to_bounds(sample_position,
                                                                 search_data.bounds);
                 if (distance_sq < delta_sq) {
-                  candidates.append({distance_sq, i});
+                  candidates.append({distance_sq, node_i});
                 }
               }
               std::ranges::sort(candidates,
                                 [](const auto &a, const auto &b) { return a.first < b.first; });
 
-              const SearchData *nearest_data = nullptr;
+              int nearest_node_index = -1;
               int nearest_index = -1;
               float nearest_distance_sq = delta_sq;
-              for (const auto &[bounds_distance_sq, search_data] : candidates) {
+              for (const auto &[bounds_distance_sq, node_i] : candidates) {
                 if (bounds_distance_sq >= nearest_distance_sq) {
                   break;
                 }
+                const SearchData &search_data = *pixel_nodes[node_i].search_data;
                 float point_distance_sq;
-                const int index = search_data->tree.find_nearest(
+                const int index = search_data.tree.find_nearest(
                     sample_position, delta_sq, &point_distance_sq);
                 if (index != -1 && point_distance_sq < nearest_distance_sq) {
-                  nearest_data = search_data;
+                  nearest_node_index = node_i;
                   nearest_index = index;
                   nearest_distance_sq = point_distance_sq;
                 }
               }
-              if (nearest_data) {
-                const PixelSource &source = nearest_data->sources[nearest_index];
+              if (nearest_node_index != -1) {
+                const PixelSourceData &source_data = *pixel_nodes[nearest_node_index].source_data;
+                const PixelSource &source = source_data.sources[nearest_index];
                 scratch_tile_colors[tile_pixel_i] = scene_linear_pixel_get(image_data.processors,
                                                                            image_data.data_buffers,
                                                                            source.tile_number,
@@ -1476,93 +1483,11 @@ static void do_apply_tile(const PaintBlendSettings &blend_settings,
 /** \name Smooth helpers
  * \{ */
 
-static std::unique_ptr<SearchData> build_node_grid_data(const ImageData &image_data,
-                                                        const PixelNode &pixel_node)
-{
-  PRF_scope(ProfileCategory::Editor);
-  struct RunRef {
-    const UDIMTilePixels *tile_data;
-    int tile_width;
-    int run_i;
-  };
-
-  /* Pixels only covered by border extension triangles aren't sampled, since their colors are only
-   * extrapolated from the original ones. Count the rest per run to fill them in parallel. */
-  Vector<RunRef> run_refs;
-  Vector<int> offset_data;
-  for (const UDIMTilePixels &tile_data : pixel_node.tiles) {
-    const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number,
-                                                                        nullptr);
-    if (image_buffer == nullptr) {
-      continue;
-    }
-    const int num_runs = tile_data.pixel_row_run_starts.size() - 1;
-    for (const int run_i : IndexRange(num_runs)) {
-      const int run_begin = tile_data.pixel_row_run_starts[run_i];
-      const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
-
-      int run_size = 0;
-      for (int k = run_begin; k < run_end; k++) {
-        const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
-        if (pixel_node.uv_primitives.original_tris[tri_row.uv_primitive_index]) {
-          run_size += int(tri_row.num_pixels);
-        }
-      }
-      run_refs.append({&tile_data, image_buffer->x, run_i});
-      offset_data.append(run_size);
-    }
-  }
-  BLI_assert(run_refs.size() == offset_data.size());
-  offset_data.append(0);
-  const OffsetIndices offsets = offset_indices::accumulate_counts_to_offsets(offset_data);
-
-  Array<float3, 0> positions(offsets.total_size());
-  Array<PixelSource, 0> sources(offsets.total_size());
-  threading::parallel_for(run_refs.index_range(), 256, [&](const IndexRange range) {
-    for (const int run_ref_i : range) {
-      const RunRef &run_ref = run_refs[run_ref_i];
-
-      const UDIMTilePixels &tile_data = *run_ref.tile_data;
-      const int run_i = run_ref.run_i;
-
-      const int run_begin = tile_data.pixel_row_run_starts[run_i];
-      const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
-
-      const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
-      const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
-
-      int dst = offsets[run_ref_i].start();
-      foreach_pixel_tri_row(tile_data,
-                            pixel_node.uv_primitives.pixel_to_position,
-                            run_x,
-                            run_y,
-                            run_begin,
-                            run_end,
-                            [&](const int uv_prim_index,
-                                const int /* tri_row_offset */,
-                                const int tri_row_size,
-                                const int tri_row_x,
-                                const float3 P_start,
-                                const float3 P_delta) {
-                              if (pixel_node.uv_primitives.original_tris[uv_prim_index]) {
-                                const int img_start = run_y * run_ref.tile_width + tri_row_x;
-                                for (const int pixel_i : IndexRange(tri_row_size)) {
-                                  positions[dst] = P_start + P_delta * pixel_i;
-                                  sources[dst] = {tile_data.tile_number, img_start + pixel_i};
-                                  dst++;
-                                }
-                              }
-                            });
-    }
-  });
-  return std::make_unique<SearchData>(std::move(positions), std::move(sources));
-}
-
 static void build_grid_nodes(const ImageData &image_data,
-                                  bke::pbvh::Tree &pbvh,
-                                  MutableSpan<PixelNode> pixel_nodes,
-                                  IndexMaskMemory &memory,
-                                  const Bounds<float3> &source_bounds)
+                             bke::pbvh::Tree &pbvh,
+                             MutableSpan<PixelNode> pixel_nodes,
+                             IndexMaskMemory &memory,
+                             const Bounds<float3> &source_bounds)
 {
   const IndexMask search_nodes = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
@@ -1572,7 +1497,12 @@ static void build_grid_nodes(const ImageData &image_data,
       search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
   nodes_to_build.foreach_index(
       [&](const int i) {
-        pixel_nodes[i].search_data = build_node_grid_data(image_data, pixel_nodes[i]);
+        Array<float3, 0> positions;
+        Array<PixelSource, 0> sources;
+        build_node_per_pixel_data(image_data, pixel_nodes[i], positions, sources);
+        pixel_nodes[i].source_data = std::make_unique<PixelSourceData>(sources);
+
+        /* TODO: Iterate over and add to hash grid */
       },
       exec_mode::grain_size(1));
 }
@@ -1628,59 +1558,11 @@ static void calc_average_color(ImageData &image_data,
           return;
         }
 
-        /* Only the nodes close enough to this tile's sample positions can contain a pixel closer
-         * than a sampling pixel's own position. */
-        Bounds<float3> sample_bounds(scratch_tile_positions[pixels_to_fill.first()] + delta);
-        pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
-          math::min_max(
-              scratch_tile_positions[tile_pixel_i] + delta, sample_bounds.min, sample_bounds.max);
-        });
-        sample_bounds.pad(delta_length);
-
-        Vector<const SearchData *, 16> nearby_data;
-        search_nodes.foreach_index([&](const int node_i) {
-          const SearchData &search_data = *pixel_nodes[node_i].search_data;
-          if (!search_data.tree.is_empty() && search_data.bounds.intersects(sample_bounds)) {
-            nearby_data.append(&search_data);
-          }
-        });
-
         pixels_to_fill.foreach_index(
             [&](const int tile_pixel_i) {
-              const float3 sample_position = scratch_tile_positions[tile_pixel_i] + delta;
+              const float3 sample_position = scratch_tile_positions[tile_pixel_i];
 
-              /* Search the closest nodes first so the others are more likely to be skipped. */
-              Vector<std::pair<float, const SearchData *>, 16> candidates;
-              for (const SearchData *search_data : nearby_data) {
-                const float distance_sq = distance_sq_to_bounds(sample_position,
-                                                                search_data->bounds);
-                if (distance_sq < delta_sq) {
-                  candidates.append({distance_sq, search_data});
-                }
-              }
-              std::ranges::sort(candidates,
-                                [](const auto &a, const auto &b) { return a.first < b.first; });
-
-              NearestCloserQuery query(delta_sq);
-              const SearchData *nearest_data = nullptr;
-              for (const auto &[bounds_distance_sq, search_data] : candidates) {
-                const float distance_sq = query.max_distance_sq();
-                if (bounds_distance_sq >= distance_sq) {
-                  break;
-                }
-                search_data->tree.search(query, sample_position);
-                if (query.max_distance_sq() < distance_sq) {
-                  nearest_data = search_data;
-                }
-              }
-              if (nearest_data) {
-                const PixelSource &source = nearest_data->sources[query.index()];
-                scratch_tile_colors[tile_pixel_i] = scene_linear_pixel_get(image_data.processors,
-                                                                           image_data.data_buffers,
-                                                                           source.tile_number,
-                                                                           source.img_index);
-                return;
-              }
+              /* TODO: Get interpolated value */
 
               /* Fallback to the current pixel if nothing else can be found */
               const int scratch_tile_x = tile_pixel_i % SCRATCH_TILE_SIZE;
