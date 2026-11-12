@@ -483,7 +483,7 @@ void VKShaderInterface::init_descriptor_set_layout_info(
     descriptor_set_layout_info_.vk_shader_stage_flags = VK_SHADER_STAGE_ALL_GRAPHICS;
   }
   /* Subpass inputs are the first bindings of the descriptor set layout. The binding index is
-   * therefore the position within `info.subpass_inputs_`. */
+   * therefore the position within #info.subpass_inputs_. */
   descriptor_set_layout_info_.bindings.append_n_times(
       supports_local_read ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT :
                             VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,

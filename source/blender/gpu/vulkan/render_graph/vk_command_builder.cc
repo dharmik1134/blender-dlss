@@ -16,19 +16,19 @@
 
 namespace blender::gpu::render_graph {
 
-/**
+/*
  * Pipeline stages that can be used by a pipeline barrier recorded inside a rendering scope
- * (`vkCmdBeginRendering`/`vkCmdEndRendering`). Only framebuffer-space stages are allowed.
+ * (#vkCmdBeginRendering/#vkCmdEndRendering). Only framebuffer-space stages are allowed.
  */
 static constexpr VkPipelineStageFlags framebuffer_space_stage_mask =
     VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
     VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
 
-/**
+/*
  * Expand the combination pipeline stage flags into the individual stages they represent.
  *
- * `ALL_GRAPHICS` and `ALL_COMMANDS` are single bits and can't be used in a bitwise AND with
- * individual stages.
+ * #VK_PIPELINE_STAGE_ALL_COMMANDS_BIT and #VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT are single bits
+ * and can't be used in a bitwise AND with individual stages.
  */
 static VkPipelineStageFlags expand_pipeline_stages(VkPipelineStageFlags stages)
 {
@@ -49,10 +49,10 @@ static VkPipelineStageFlags expand_pipeline_stages(VkPipelineStageFlags stages)
   return result;
 }
 
-/**
+/*
  * Is the image link an attachment of the rendering scope (dynamic rendering local read)?
  *
- * Attachments stay in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR` for the whole scope, so accesses
+ * Attachments stay in #VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR for the whole scope, so accesses
  * to them have to be synchronized from within the scope.
  */
 static bool image_link_within_rendering(const VKRenderGraphImage &link)
@@ -74,10 +74,10 @@ static bool image_link_filter_matches(const VKRenderGraphImage &link, ImageLinkF
   return false;
 }
 
-/**
+/*
  * The default image layout of a resource when it is no longer used as an attachment.
  *
- * `use_local_read` is `VKResourceStateTracker::use_dynamic_rendering_local_read`.
+ * #use_local_read is #VKResourceStateTracker::use_dynamic_rendering_local_read.
  */
 static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect, bool use_local_read)
 {
@@ -804,9 +804,9 @@ void VKCommandBuilder::add_image_barriers(VKRenderGraph &render_graph,
                                           Barrier &r_barrier,
                                           Barrier &r_within_rendering_barrier)
 {
-  /* Links that are synchronized from outside the rendering scope. A node that is recorded inside a
-   * scope can still depend on compute, transfer or an earlier rendering scope; those barriers are
-   * recorded as group pre-barriers, before `vkCmdBeginRendering`. */
+  /* Links that are synchronized from outside the rendering scope. A node that is recorded inside
+   * a scope can still depend on compute, transfer or an earlier rendering scope; those barriers
+   * are recorded as group pre-barriers, before #vkCmdBeginRendering. */
   const ImageLinkFilter outside_filter = rendering_active ? ImageLinkFilter::OUTSIDE_RENDERING :
                                                             ImageLinkFilter::ALL;
   r_barrier.image_memory_barriers = IndexRange(vk_image_memory_barriers_.size(), 0);
@@ -988,7 +988,7 @@ void VKCommandBuilder::add_image_write_barriers(VKRenderGraph &render_graph,
       resource_state.vk_access = link.vk_access_flags;
       resource_state.vk_pipeline_stages = node_stages;
       if (wait_access != VK_ACCESS_NONE && (wait_access & ~link.vk_access_flags) != 0) {
-        /* Memory-only barrier; see the comment in `add_image_read_barriers`. */
+        /* Memory-only barrier; see the comment in #add_image_read_barriers. */
         add_image_barrier(resource.image.vk_image,
                           r_barrier,
                           wait_access,
@@ -1090,13 +1090,13 @@ void VKCommandBuilder::add_image_barrier(VkImage vk_image,
 /** \name Sub-resource tracking
  * \{ */
 
-/**
+/*
  * Do both sub-resource ranges share a layer and a mipmap level.
  */
 static bool subimage_ranges_overlap(const VKSubImageRange &a, const VKSubImageRange &b)
 {
-  /* `VK_REMAINING_*` is ~0u, so adding the base results in an end that is larger than any
-   * sub-resource that is addressed by a barrier. */
+  /* #VK_REMAINING_ARRAY_LAYERS and #VK_REMAINING_MIP_LEVELS are ~0u, so adding the base results
+   * in an end that is larger than any sub-resource that is addressed by a barrier. */
   const uint64_t a_layer_end = uint64_t(a.layer_base) + a.layer_count;
   const uint64_t b_layer_end = uint64_t(b.layer_base) + b.layer_count;
   const uint64_t a_mipmap_end = uint64_t(a.mipmap_level) + a.mipmap_count;
@@ -1171,7 +1171,7 @@ void VKCommandBuilder::ImageTracker::update(VkImage vk_image,
   }
 
   const VkImageLayout old_layout = current_layout(vk_image, subimage);
-  changes.append({vk_image, new_layout, old_layout, aspect, subimage});
+  changes.append({vk_image, new_layout, aspect, subimage});
 
   /* We should be able to do better. BOTTOM/TOP is really a worst case barrier. */
   r_barrier.src_stage_mask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;

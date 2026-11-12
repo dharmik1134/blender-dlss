@@ -185,7 +185,7 @@ class VKResourceStateTracker {
   Mutex mutex;
 
   /**
-   * Does the device support `VK_KHR_dynamic_rendering_local_read`?
+   * Does the device support #VK_KHR_dynamic_rendering_local_read?
    *
    * The tracked image layout depends on it, so it is stored here instead of on the device. That
    * keeps the render graph usable without an initialized device (unit tests).

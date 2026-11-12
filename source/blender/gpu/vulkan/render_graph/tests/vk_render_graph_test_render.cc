@@ -549,12 +549,12 @@ TEST_P(VKRenderGraphTestRender, begin_draw_begin_draw_end__layered_input_attachm
   }
 }
 
-/**
- * Regression test for `VUID-VkImageMemoryBarrier-oldLayout-01197`: a layered image is a color
+/*
+ * Regression test for VUID-VkImageMemoryBarrier-oldLayout-01197: a layered image is a color
  * attachment while a shader writes another layer of it in the same rendering scope.
  *
- * Only layer 0 is attached and stays in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR`. The image
- * tracker switches layer 1 to `VK_IMAGE_LAYOUT_GENERAL` and back at the end of the scope.
+ * Only layer 0 is attached and stays in #VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR. The image
+ * tracker switches layer 1 to #VK_IMAGE_LAYOUT_GENERAL and back at the end of the scope.
  * Access-only barriers have to be limited to their subresources, otherwise they claim a layout for
  * layer 1 and the revert barrier becomes invalid.
  */
@@ -618,7 +618,7 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__layered_attachment_lay
   /* Layer 0 is written as color attachment. */
   add_draw(VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
            {0, 1, 0, 1});
-  /* Layer 1 is written by a shader, requiring `VK_IMAGE_LAYOUT_GENERAL`. */
+  /* Layer 1 is written by a shader, requiring #VK_IMAGE_LAYOUT_GENERAL. */
   add_draw(VK_ACCESS_SHADER_WRITE_BIT, {0, 1, 1, 1});
   /* Layer 0 is read back as an input attachment within the same rendering scope. */
   add_draw(VK_ACCESS_INPUT_ATTACHMENT_READ_BIT, {0, 1, 0, 1});
@@ -841,7 +841,7 @@ TEST_P(VKRenderGraphTestRender, begin_draw_end__layered_depth)
  * Tests a rendering scope with three sub passes: write, read back as an input attachment, write
  * again.
  *
- * With local read the scope stays open, so there is one `begin_rendering`/`end_rendering` pair and
+ * With local read the scope stays open, so there is one begin_rendering/end_rendering pair and
  * the sub pass transitions are synchronized by an in-scope barrier without layout changes.
  */
 TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
@@ -878,7 +878,7 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
     node.finalize(*render_graph, draw_create_info);
   };
 
-  /* Adds a begin_rendering node that attaches the image as color attachment 0. When `attach` is
+  /* Adds a begin_rendering node that attaches the image as color attachment 0. When #attach is
    * false the image view is null and the image is read back as a sampled texture instead. */
   auto add_begin_rendering = [&](VkAttachmentLoadOp load, bool attach, VkAccessFlags access) {
     VKResourceAccessInfo access_info = {};
@@ -1071,7 +1071,7 @@ TEST_P(VKRenderGraphTestRender, begin_draw_dispatch_draw_end__compute_access_bet
 
   const std::string attachment_layout = color_attachment_layout_str();
   const char *read_access = local_read ? "VK_ACCESS_INPUT_ATTACHMENT_READ_BIT" :
-                                        "VK_ACCESS_SHADER_READ_BIT";
+                                         "VK_ACCESS_SHADER_READ_BIT";
   const char *read_layout = local_read ? attachment_layout.c_str() : "VK_IMAGE_LAYOUT_GENERAL";
 
   /* Two scopes: the dispatch between them forces a scope end and a restart. */
@@ -1084,11 +1084,13 @@ TEST_P(VKRenderGraphTestRender, begin_draw_dispatch_draw_end__compute_access_bet
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, "
       "dst_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT" +
-          endl() + " - image_barrier(src_access_mask=, dst_access_mask=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT, "
+          endl() +
+          " - image_barrier(src_access_mask=, "
+          "dst_access_mask=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT, "
           "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, old_layout=VK_IMAGE_LAYOUT_UNDEFINED, "
           "new_layout=" +
-          color_attachment_layout_str() + ", image=0x1, subresource_range=" +
-          endl() + "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
+          color_attachment_layout_str() + ", image=0x1, subresource_range=" + endl() +
+          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
           "base_array_layer=0, layer_count=4294967295  )" +
           endl() + ")",
       log[0]);
@@ -1105,11 +1107,14 @@ TEST_P(VKRenderGraphTestRender, begin_draw_dispatch_draw_end__compute_access_bet
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, "
       "dst_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT" +
-          endl() + " - image_barrier(src_access_mask=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT, "
+          endl() +
+          " - image_barrier(src_access_mask=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT, "
           "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, dst_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
           "old_layout=" +
-          color_attachment_layout_str() + ", new_layout=VK_IMAGE_LAYOUT_GENERAL, image=0x1, "
-          "subresource_range=" + endl() +
+          color_attachment_layout_str() +
+          ", new_layout=VK_IMAGE_LAYOUT_GENERAL, image=0x1, "
+          "subresource_range=" +
+          endl() +
           "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
           "base_array_layer=0, layer_count=4294967295  )" +
           endl() + ")",
@@ -1121,7 +1126,8 @@ TEST_P(VKRenderGraphTestRender, begin_draw_dispatch_draw_end__compute_access_bet
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
       "dst_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT" +
-          endl() + " - image_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, dst_access_mask=" +
+          endl() +
+          " - image_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, dst_access_mask=" +
           read_access + ", old_layout=VK_IMAGE_LAYOUT_GENERAL, new_layout=" + read_layout +
           ", image=0x1, subresource_range=" + endl() +
           "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
@@ -1132,14 +1138,15 @@ TEST_P(VKRenderGraphTestRender, begin_draw_dispatch_draw_end__compute_access_bet
   /* The scope restarts with a LOAD, and the second scope contains no barriers: a clipped stage
    * mask would show up as TOP_OF_PIPE or ALL_COMMANDS there. */
   EXPECT_EQ(
-      "begin_rendering(p_rendering_info=flags=, render_area=" +
-          endl() + "  offset=" + endl() + "    x=0, y=0  , extent=" + endl() +
+      "begin_rendering(p_rendering_info=flags=, render_area=" + endl() + "  offset=" + endl() +
+          "    x=0, y=0  , extent=" + endl() +
           "    width=0, height=0  , layer_count=1, view_mask=0, color_attachment_count=1, "
-          "p_color_attachments=" + endl() +
-          "  image_view=0x2, image_layout=" + color_attachment_layout_str() +
+          "p_color_attachments=" +
+          endl() + "  image_view=0x2, image_layout=" + color_attachment_layout_str() +
           ", resolve_mode=VK_RESOLVE_MODE_NONE, resolve_image_view=0, "
           "resolve_image_layout=VK_IMAGE_LAYOUT_UNDEFINED, load_op=VK_ATTACHMENT_LOAD_OP_LOAD, "
-          "store_op=VK_ATTACHMENT_STORE_OP_STORE" + endl() + ")",
+          "store_op=VK_ATTACHMENT_STORE_OP_STORE" +
+          endl() + ")",
       log[14]);
   EXPECT_EQ("draw(vertex_count=4, instance_count=1, first_vertex=0, first_instance=0)", log[15]);
   EXPECT_EQ("end_rendering()", log[16]);

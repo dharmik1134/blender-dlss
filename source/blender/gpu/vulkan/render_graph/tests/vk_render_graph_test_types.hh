@@ -538,15 +538,15 @@ class VKRenderGraphTest : public ::testing::Test {
   std::unique_ptr<CommandBufferLog> command_buffer;
   /**
    * Build the render graph as if the device supports local read: attachments stay in
-   * `RENDERING_LOCAL_READ` and are read back instead of restarting the scope.
+   * #RENDERING_LOCAL_READ and are read back instead of restarting the scope.
    */
   bool use_dynamic_rendering_local_read = true;
 };
 
 /**
- * Runs the same test with and without `VK_KHR_dynamic_rendering_local_read`.
+ * Runs the same test with and without #VK_KHR_dynamic_rendering_local_read.
  *
- * Tests that check attachment layouts should use `color_attachment_layout()`, so both
+ * Tests that check attachment layouts should use #color_attachment_layout(), so both
  * configurations can share the test.
  */
 class VKRenderGraphTest_P : public VKRenderGraphTest,

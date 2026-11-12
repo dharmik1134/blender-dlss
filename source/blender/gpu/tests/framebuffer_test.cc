@@ -575,12 +575,12 @@ GPU_TEST(framebuffer_subpass_input_clearops)
  * Test reading a layered texture as a sub-pass input.
  *
  * EEVEE reads the layered G-buffer header as a sub-pass input while rendering into another
- * attachment. Covers both reading it as an input attachment (`subpassLoad`) and the emulation by
+ * attachment. Covers both reading it as an input attachment (#subpassLoad) and the emulation by
  * sampling the attachment.
  *
- * NOTE: a sub-pass input is read at the fragment's `(x, y, layer)`. The first sub-pass writes a
+ * Note: a sub-pass input is read at the fragment's (x, y, layer). The first sub-pass writes a
  * value that depends on the layer, so a driver that always reads layer 0 (documented on Adreno on
- * Windows) fails the per-layer `read_data_a` assertion for layers other than 0.
+ * Windows) fails the per-layer #read_data_a assertion for layers other than 0.
  */
 static void test_framebuffer_subpass_input_layered()
 {
@@ -652,9 +652,9 @@ static void test_framebuffer_subpass_input_layered()
   int *read_data_a = static_cast<int *>(GPU_texture_read(texture_a, GPU_DATA_INT, 0));
   int *read_data_b = static_cast<int *>(GPU_texture_read(texture_b, GPU_DATA_INT, 0));
   for (int layer : IndexRange(layers)) {
-    /* `read_data_b` is the direct write (no sub-pass input): one value per layer. */
+    /* #read_data_b is the direct write (no sub-pass input): one value per layer. */
     EXPECT_EQ(read_data_b[layer], 0x12345678 + layer * 0x1000000);
-    /* `read_data_a` went through the sub-pass input: the per-layer term must survive a correct
+    /* #read_data_a went through the sub-pass input: the per-layer term must survive a correct
      * read; a read-layer-0 driver drops it and fails this assertion for layers other than 0. */
     EXPECT_EQ(read_data_a[layer], 0x12345678 + 495 + layer * 1000 + layer * 0x1000000);
   }
@@ -699,9 +699,9 @@ static void test_framebuffer_subpass_input_new_write_attachment()
       {GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(texture_a), GPU_ATTACHMENT_TEXTURE(texture_b)});
   GPU_framebuffer_bind(framebuffer);
 
-  /* NOTE: no clear after bind: the first draw must open the rendering scope with the states of
+  /* Note: no clear after bind: the first draw must open the rendering scope with the states of
    * the first sub-pass only, which doesn't attach color attachment 1. A clear here would open
-   * the scope with the all-`WRITE` bind-time states and mask the bug. */
+   * the scope with the all-WRITE bind-time states and mask the bug. */
 
   /* Writes color attachment 0. */
   ShaderCreateInfo create_info_write_a("gpu_framebuffer_subpass_input_test");

@@ -919,7 +919,7 @@ std::string VKShader::vertex_interface_declare(const shader::ShaderCreateInfo &i
   return ss.str();
 }
 
-/* Returns the component type of a type. e.g. `int2` -> `int`. */
+/* Returns the component type of a type. e.g. int2 -> int. */
 static Type to_component_type(const Type &type)
 {
   switch (type) {
@@ -1022,7 +1022,7 @@ std::string VKShader::fragment_interface_declare(const shader::ShaderCreateInfo 
 
   if (use_local_read) {
     /* Bindings are allocated first in the descriptor set layout, so the binding index is the
-     * position within `info.subpass_inputs_`. */
+     * position within #info.subpass_inputs_. */
     uint32_t subpass_input_binding_index = 0;
     for (const ShaderCreateInfo::SubpassIn &input : info.subpass_inputs_) {
       std::string input_attachment_name = "gpu_input_attachment_";
@@ -1044,14 +1044,14 @@ std::string VKShader::fragment_interface_declare(const shader::ShaderCreateInfo 
           typePrefix = ' ';
           break;
       }
-      /* NOTE: A non arrayed `subpassInput` is used, even when the source declares a 2D array
-       * input; the spec requires this (`VUID-StandaloneSpirv-OpTypeImage-06214`) and the layer is
+      /* Note: a non arrayed subpassInput is used, even when the source declares a 2D array
+       * input; the spec requires this (VUID-StandaloneSpirv-OpTypeImage-06214) and the layer is
        * implicit (the fragment's position). Some drivers ignore the layer and always read layer 0,
-       * see `framebuffer_subpass_input_layered`.
+       * see #framebuffer_subpass_input_layered.
        *
-       * `input_attachment_index` is the color attachment index, as
-       * `VkRenderingInputAttachmentIndexInfo` is not set. The binding is the position within
-       * `info.subpass_inputs_`. */
+       * #input_attachment_index is the color attachment index, as
+       * #VkRenderingInputAttachmentIndexInfo is not set. The binding is the position within
+       * #info.subpass_inputs_. */
       ss << "layout(input_attachment_index = " << (input.index)
          << ", binding = " << (subpass_input_binding_index++) << ") uniform " << typePrefix
          << "subpassInput " << input_attachment_name << "; \n";

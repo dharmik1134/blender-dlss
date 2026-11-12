@@ -29,7 +29,7 @@ struct LayeredImageBinding {
  * Determines which image links are processed when extracting barriers for a node.
  *
  * With dynamic rendering local read the synchronization between two sub-passes has to be recorded
- * from within the rendering scope, see `VKCommandBuilder::within_rendering_barrier_list_`.
+ * from within the rendering scope, see #VKCommandBuilder::within_rendering_barrier_list_.
  */
 enum class ImageLinkFilter {
   /** Process all image links. Used when no rendering scope is active. */
@@ -110,8 +110,6 @@ class VKCommandBuilder {
     struct SubImageChange {
       VkImage vk_image;
       VkImageLayout vk_image_layout;
-      /* Layout before this change. `suspend`/`resume` use it as the barrier oldLayout. */
-      VkImageLayout previous_layout;
       VkImageAspectFlags vk_image_aspect;
       VKSubImageRange subimage;
     };
@@ -123,14 +121,14 @@ class VKCommandBuilder {
      * Needs to be called before the barriers of the VKNodeType::BEGIN_RENDERING node are
      * extracted, as those change the layout of the attachments.
      *
-     * `node_handle` must be a VKNodeType::BEGIN_RENDERING node.
+     * #node_handle must be a VKNodeType::BEGIN_RENDERING node.
      */
     void prepare(const VKRenderGraph &render_graph, NodeHandle node_handle);
 
     /**
      * Start tracking the layout changes of the rendering scope.
      *
-     * `node_handle` must be a VKNodeType::BEGIN_RENDERING node.
+     * #node_handle must be a VKNodeType::BEGIN_RENDERING node.
      */
     void begin(const VKRenderGraph &render_graph, NodeHandle node_handle);
 
@@ -173,7 +171,7 @@ class VKCommandBuilder {
      * Suspend tracking.
      *
      * Temporarily transition all modified sub-resources back to the default layout of the image.
-     * NOTE: Only call this method when rendering will be resumed, otherwise use `end`.
+     * Note: only call this method when rendering will be resumed, otherwise use #end.
      */
     void suspend(Barrier &r_barrier);
 
@@ -211,17 +209,17 @@ class VKCommandBuilder {
 
   /**
    * Barriers that are recorded inside the rendering scope, just before the commands of the node
-   * they belong to. A barrier recorded before `vkCmdBeginRendering` cannot order against writes
+   * they belong to. A barrier recorded before #vkCmdBeginRendering cannot order against writes
    * that happen inside the scope, so sub-pass synchronization has to be recorded here.
    */
   Vector<Barrier> within_rendering_barrier_list_;
   /**
-   * Per node (indexed by its index into the `node_handles` passed to `build_nodes`) the range of
-   * `within_rendering_barrier_list_` that is recorded just before its commands.
+   * Per node (indexed by its index into the #node_handles passed to #build_nodes) the range of
+   * #within_rendering_barrier_list_ that is recorded just before its commands.
    */
   Vector<Barriers> node_pre_barriers_;
 
-  /** Copy of `VKResourceStateTracker::use_dynamic_rendering_local_read`. */
+  /** Copy of #VKResourceStateTracker::use_dynamic_rendering_local_read. */
   bool use_dynamic_rendering_local_read_ = false;
 
  public:
@@ -270,8 +268,8 @@ class VKCommandBuilder {
    * Build the pipeline barriers that should be recorded before any other commands of the node
    * group the given node is part of is being recorded.
    *
-   * When `rendering_active`, the node is recorded inside a rendering scope and the barriers that
-   * have to be recorded from within that scope end up in `r_within_rendering_barrier`.
+   * When #rendering_active, the node is recorded inside a rendering scope and the barriers that
+   * have to be recorded from within that scope end up in #r_within_rendering_barrier.
    */
   void build_pipeline_barriers(VKRenderGraph &render_graph,
                                NodeHandle node_handle,

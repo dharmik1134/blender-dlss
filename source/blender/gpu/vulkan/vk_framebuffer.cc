@@ -361,8 +361,8 @@ void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
     }
   }
 
-  /* Keep the rendering scope open: `GPU_ATTACHMENT_READ` means the attachment is read as an input
-   * attachment, so it has to stay attached and is bound with `image_bind`. */
+  /* Keep the rendering scope open: #GPU_ATTACHMENT_READ means the attachment is read as an input
+   * attachment, so it has to stay attached and is bound with #image_bind. */
   for (int index : IndexRange(color_attachment_states.size())) {
     if (color_attachment_states[index] != GPU_ATTACHMENT_READ) {
       continue;

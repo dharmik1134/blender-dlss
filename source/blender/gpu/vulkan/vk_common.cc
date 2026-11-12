@@ -957,7 +957,7 @@ VkImageUsageFlags to_vk_image_usage(const eGPUTextureUsage usage,
         result |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
         result |= VK_IMAGE_USAGE_SAMPLED_BIT;
         if (extensions.dynamic_rendering_local_read) {
-          /* Needed to keep the image in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR`. */
+          /* Needed to keep the image in #VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR. */
           result |= VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
         }
       }
