@@ -66,9 +66,6 @@ struct NodeExportRequest {
   Object *object;
   NodesModifierData *nmd;
   int export_id;
-
-  int frame_start;
-  int frame_end;
 };
 
 struct ExportGeometryNodesJob {
@@ -81,6 +78,15 @@ struct ExportGeometryNodesJob {
   std::string error_message;
   /** Unlike #error_message, this keeps the frames that have been written already. */
   std::string write_error_message;
+};
+
+enum class ExportFramesMode {
+  /** Export only the current frame. */
+  CurrentFrame,
+  /** Export animation of the scene frame range. */
+  SceneRange,
+  /** Export animation of a custom frame range. */
+  CustomRange,
 };
 
 static void request_exports_in_modifier_cache(ExportGeometryNodesJob &job)
@@ -107,25 +113,36 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
   G.is_rendering = true;
   G.is_break = false;
 
-  int global_export_start_frame = INT32_MAX;
-  int global_export_end_frame = INT32_MIN;
-
-  for (NodeExportRequest &request : job.export_requests) {
-    global_export_start_frame = std::min(global_export_start_frame, request.frame_start);
-    global_export_end_frame = std::max(global_export_end_frame, request.frame_end);
+  int export_start_frame, export_end_frame;
+  const ExportFramesMode mode = ExportFramesMode(RNA_enum_get(job.op->ptr, "frames_mode"));
+  switch (mode) {
+    case ExportFramesMode::CurrentFrame:
+      export_start_frame = job.scene->r.cfra;
+      export_end_frame = job.scene->r.cfra;
+      break;
+    case ExportFramesMode::SceneRange:
+      export_start_frame = job.scene->r.sfra;
+      export_end_frame = job.scene->r.efra;
+      break;
+    case ExportFramesMode::CustomRange:
+      export_start_frame = RNA_int_get(job.op->ptr, "start_frame");
+      export_end_frame = RNA_int_get(job.op->ptr, "end_frame");
+      break;
+    default:
+      BLI_assert_unreachable();
+      return;
   }
 
   worker_status->progress = 0.0f;
   worker_status->do_update = true;
 
-  const int frames_to_export = global_export_end_frame - global_export_start_frame + 1;
+  const int frames_to_export = export_end_frame - export_start_frame + 1;
 
   const float frame_step_size = 1.0f;
   const float progress_per_frame = frame_step_size / frames_to_export;
   const int old_frame = job.scene->r.cfra;
 
-  for (float frame_f = global_export_start_frame; frame_f <= global_export_end_frame;
-       frame_f += frame_step_size)
+  for (float frame_f = export_start_frame; frame_f <= export_end_frame; frame_f += frame_step_size)
   {
     const SubFrame frame{frame_f};
 
@@ -233,13 +250,9 @@ static void export_geometry_nodes_endjob(void *customdata)
 }
 
 enum class ExportRequestsMode {
-  /**
-   * Export all requests before returning from the function.
-   */
+  /** Export all requests before returning from the function. */
   Sync,
-  /**
-   * Start a parallel job and return before the export is done.
-   */
+  /** Start a parallel job and return before the export is done. */
   Async
 };
 
@@ -323,18 +336,6 @@ static Vector<NodeExportRequest> export_single_node_gather_export_request(bConte
   request.nmd = &nmd;
   request.export_id = export_id;
 
-  // TODO
-  const bool export_still = true;
-  if (export_still) {
-    const int current_frame = scene->r.cfra;
-    request.frame_start = current_frame;
-    request.frame_end = current_frame;
-  }
-  else {
-    request.frame_start = scene->r.sfra;
-    request.frame_end = scene->r.efra;
-  }
-
   Vector<NodeExportRequest> requests;
   requests.append(std::move(request));
   return requests;
@@ -376,6 +377,25 @@ static wmOperatorStatus export_single_node_modal(bContext *C,
 
 static void single_export_operator_props(wmOperatorType *ot)
 {
+  static EnumPropertyItem frames_mode_items[] = {
+      {int(ExportFramesMode::CurrentFrame),
+       "CURRENT_FRAME",
+       0,
+       "Current Frame",
+       "Export only the current frame"},
+      {int(ExportFramesMode::SceneRange),
+       "SCENE_RANGE",
+       0,
+       "Scene Range",
+       "Export animation of the scene frame range"},
+      {int(ExportFramesMode::CustomRange),
+       "CUSTOM_RANGE",
+       0,
+       "Custom Range",
+       "Export animation of a custom frame range"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   WM_operator_properties_id_lookup(ot, false);
 
   PropertyRNA *prop;
@@ -402,6 +422,50 @@ static void single_export_operator_props(wmOperatorType *ot)
                          "Execute Async",
                          "Execute asynchronously as a modal operator");
   RNA_def_property_flag(prop, PROP_HIDDEN);
+
+  RNA_def_enum(ot->srna,
+               "frames_mode",
+               frames_mode_items,
+               int(ExportFramesMode::CurrentFrame),
+               "Frames Mode",
+               "Mode of selecting frames to export");
+  RNA_def_int(ot->srna,
+              "start_frame",
+              1,
+              INT_MIN,
+              INT_MAX,
+              "Start Frame",
+              "Start frame used for custom frame range",
+              INT_MIN,
+              INT_MAX);
+  RNA_def_int(ot->srna,
+              "end_frame",
+              250,
+              INT_MIN,
+              INT_MAX,
+              "End Frame",
+              "End frame used for custom frame range",
+              INT_MIN,
+              INT_MAX);
+}
+
+static void single_export_operator_ui(bContext * /*C*/, wmOperator *op)
+{
+  ui::Layout &layout = *op->layout;
+
+  layout.use_property_split_set(true);
+  layout.use_property_decorate_set(false);
+
+  layout.prop(op->ptr, "frames_mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
+
+  {
+    const ExportFramesMode mode = ExportFramesMode(RNA_enum_get(op->ptr, "frames_mode"));
+    ui::Layout &row = layout.row(true);
+    row.enabled_set(mode == ExportFramesMode::CustomRange);
+    row.use_property_split_set(false);
+    row.prop(op->ptr, "start_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    row.prop(op->ptr, "end_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
 }
 
 void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
@@ -415,6 +479,7 @@ void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
   ot->exec = export_single_node_exec;
   ot->modal = export_single_node_modal;
   ot->poll = ED_operator_object_active_editable;
+  ot->ui = single_export_operator_ui;
 
   single_export_operator_props(ot);
 }
