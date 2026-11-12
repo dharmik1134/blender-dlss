@@ -3642,6 +3642,9 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
   Vector<Batch *> &batches = batch_cache.batches;
   batches.resize(pbvh.nodes_num(), nullptr);
   batch_cache.dirty.resize(pbvh.nodes_num(), true);
+  const Bounds<float3> pbvh_bounds = bke::pbvh::bounds_get(pbvh);
+  const float3 pbvh_center = math::midpoint(pbvh_bounds.min, pbvh_bounds.max);
+  const float4 bounding_sphere = float4(pbvh_center, math::length(pbvh_bounds.max - pbvh_center));
   nodes_to_update.foreach_index(
       [&](const int node_index) {
         const bool has_ibo = !ibos.is_empty() && ibos[node_index] != nullptr;
@@ -3664,6 +3667,7 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
           for (gpu::VertBuf *vbo : attr_vbos) {
             GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), vbo, false);
           }
+          batches[node_index]->meshlet_resync(bounding_sphere);
         }
       },
       exec_mode::grain_size(64));
@@ -3711,6 +3715,9 @@ Span<Batch *> DrawCacheImpl::ensure_lines_batches(const Object &object,
   Vector<Batch *> &batches = batch_cache.batches;
   batches.resize(pbvh.nodes_num(), nullptr);
   batch_cache.dirty.resize(pbvh.nodes_num(), true);
+  const Bounds<float3> pbvh_bounds = bke::pbvh::bounds_get(pbvh);
+  const float3 pbvh_center = math::midpoint(pbvh_bounds.min, pbvh_bounds.max);
+  const float4 bounding_sphere = float4(pbvh_center, math::length(pbvh_bounds.max - pbvh_center));
   nodes_to_update.foreach_index(
       [&](const int node_index) {
         if (lines[node_index] == nullptr) {
@@ -3728,6 +3735,7 @@ Span<Batch *> DrawCacheImpl::ensure_lines_batches(const Object &object,
           GPU_batch_init(
               batches[node_index]->gpu_batch(), GPU_PRIM_LINES, nullptr, lines[node_index].get());
           GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), position.vbo.get(), false);
+          batches[node_index]->meshlet_resync(bounding_sphere);
         }
       },
       exec_mode::grain_size(64));
