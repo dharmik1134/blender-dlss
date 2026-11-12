@@ -79,6 +79,9 @@
 
 namespace blender {
 
+using std::min;
+using std::max;
+
 #ifdef WITH_OPENSUBDIV
 #  include "BKE_subsurf.hh"
 #endif
@@ -282,7 +285,7 @@ static void wm_software_cursor_draw_bitmap(const float system_scale,
    * we should scale to the output. This use case is currently not accounted for. */
   const int scale = (WM_capabilities_flag() & WM_CAPABILITY_CURSOR_RGBA) ?
                         1 :
-                        std::max(1, round_fl_to_int(system_scale));
+                        max(1, round_fl_to_int(system_scale));
 
   unit_m4(gl_matrix);
 
@@ -796,7 +799,7 @@ static void wm_draw_region_backdrop_blur(
       mask_rect[1] = wr.ymin + 0.5f * (inner->ymin + inner->ymax);
       mask_rect[2] = 0.5f * BLI_rcti_size_x(inner);
       mask_rect[3] = 0.5f * BLI_rcti_size_y(inner);
-      mask_info[0] = std::min(radius, std::min(mask_rect[2], mask_rect[3]));
+      mask_info[0] = min(radius, min(mask_rect[2], mask_rect[3]));
       mask_info[1] = 1.0f;
     }
 
@@ -839,10 +842,10 @@ static void wm_draw_region_backdrop_blur(
     /* w: gradient length px (x, y, z: shadow, currently off). */
     const float shadow[4] = {a.shadowStrength, a.shadowBlur, a.shadowDrop, float(reg_size.x)};
 
-    const float min_dim = 2.0f * std::min(mask_rect[2], mask_rect[3]);
+    const float min_dim = 2.0f * min(mask_rect[2], mask_rect[3]);
     /* z: rim band px, w: rim scale. x, y unused. */
     const float params[4] = {
-        0.0f, 0.0f, std::max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
+        0.0f, 0.0f, max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
     /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
     const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
                            p.glass_aberration * min_dim, p.glass_highlight};
@@ -882,11 +885,20 @@ static void wm_draw_region_backdrop_blur(
 //         it.rect.xmin, it.rect.ymin, it.rect.xmax, it.rect.ymax,
 //         BLI_rcti_size_x(&wr), BLI_rcti_size_y(&wr));
 
+      /* For a region at the bottom of the window
+       * (wr.ymin == 0, such as the status bar or the Modeling and UV tabs’ headers), 
+       * wr.ymin + rect.ymin - 1 is -1 that would assert on certain kernels. */
+      const int sx0 = max(wr.xmin + it.rect.xmin - 1, 0);
+      const int sy0 = max(wr.ymin + it.rect.ymin - 1, 0);
+      const int sx1 = min(wr.xmin + it.rect.xmax + 2, win_size.x);
+      const int sy1 = min(wr.ymin + it.rect.ymax + 2, win_size.y);
+      if (sx1 <= sx0 || sy1 <= sy0) {
+        continue;
+      }
+
       /* Each draw covers the whole region, so clip it to this element (+1 px AA margin). */
-      GPU_scissor(wr.xmin + it.rect.xmin - 1,
-                  wr.ymin + it.rect.ymin - 1,
-                  BLI_rcti_size_x(&it.rect) + 3,
-                  BLI_rcti_size_y(&it.rect) + 3);
+      GPU_scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+
       composite(it.strength > 0.0f ? blur_params_intensified(p, it.strength) : p,
                 &it.rect, it.radius, it.corners);
     }
