@@ -695,6 +695,8 @@ static bool paint_draw_cursor_overlay(Paint *paint, Brush *brush, int x, int y, 
 static bool paint_draw_alpha_overlay(
     Paint *paint, Brush *brush, ViewContext *vc, int x, int y, float zoom, PaintMode mode)
 {
+  /* TODO: This function does not always return true when an overlay is active. Also, texture
+   * overlay is always grayed out for sculpt mode. */
   /* Color means that primary brush texture is colored and
    * secondary is used for alpha/mask control. */
   bool col = ELEM(mode, PaintMode::Texture3D, PaintMode::Texture2D, PaintMode::Vertex);
