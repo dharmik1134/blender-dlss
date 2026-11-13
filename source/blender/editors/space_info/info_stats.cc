@@ -186,7 +186,7 @@ static void stats_object(Object *ob,
       /* we assume evaluated mesh is already built, this strictly does stats now. */
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob);
       /* TODO: Add enum option to control instance count in stats. */
-      if (!objects_gset.add(mesh_eval)) {
+      if (!objects_gset.add(mesh_eval) && v3d_local && v3d_local->overlay.stats_type == V3D_STATS_ORIGINAL) {
         break;
       }
       stats_mesheval(mesh_eval, is_selected, stats);

@@ -7256,6 +7256,8 @@ class VIEW3D_PT_overlay_text(Panel):
         sub = split.column(align=True)
         sub.prop(overlay, "show_text", text="General Info")
         sub.prop(overlay, "show_stats", text="Statistics")
+        if overlay.show_stats:
+            sub.prop(overlay, "stats_display_type", expand=True)
 
         sub = split.column(align=True)
         sub.prop(overlay, "show_performance", text="Performance")

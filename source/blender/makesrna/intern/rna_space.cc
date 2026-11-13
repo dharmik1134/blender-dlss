@@ -5224,6 +5224,12 @@ static void rna_def_space_view3d_overlay(BlenderRNA *brna)
   StructRNA *srna;
   PropertyRNA *prop;
 
+  static const EnumPropertyItem stats_display_type_items[] = {
+      {V3D_STATS_ORIGINAL, "ORIGINAL", 0, "Originial", "Unique stats"},
+      {V3D_STATS_EVALUATED, "EVALUATED", 0, "Evaluated", "All evaluated data"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   srna = RNA_def_struct(brna, "View3DOverlay", nullptr);
   RNA_def_struct_sdna(srna, "View3D");
   RNA_def_struct_nested(brna, srna, "SpaceView3D");
@@ -5328,6 +5334,12 @@ static void rna_def_space_view3d_overlay(BlenderRNA *brna)
   prop = RNA_def_property(srna, "show_stats", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_STATS);
   RNA_def_property_ui_text(prop, "Show Statistics", "Display scene statistics overlay text");
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+
+  prop = RNA_def_property(srna, "stats_display_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "overlay.stats_type");
+  RNA_def_property_enum_items(prop, stats_display_type_items);
+  RNA_def_property_ui_text(prop, "Mesh data stats type", "Show unique or all evaluated mesh stats");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
 
   prop = RNA_def_property(srna, "show_performance", PROP_BOOLEAN, PROP_NONE);

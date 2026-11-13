@@ -357,6 +357,12 @@ enum eView3DOverlay_WPaintFlag : int {
 };
 ENUM_OPERATORS(eView3DOverlay_WPaintFlag)
 
+enum eView3DOverlayStatsType : char {
+  V3D_STATS_ORIGINAL = 0,
+  V3D_STATS_EVALUATED = 1,
+};
+ENUM_OPERATORS(eView3DOverlayStatsType)
+
 /** #View3D.around */
 enum eView3D_Around : int {
   /* center of the bounding box */
@@ -673,6 +679,9 @@ struct View3DOverlay {
 
   /** Curves sculpt mode settings. */
   float sculpt_curves_cage_opacity = 0;
+
+  eView3DOverlayStatsType stats_type = V3D_STATS_ORIGINAL;
+  char _pad[7] = {};
 };
 
 struct View3D_Runtime {
