@@ -1502,7 +1502,8 @@ static void emit_from_particles_task_cb(void *__restrict userdata,
       /* Find particle distance from the kdtree. */
       const float range = data->solid + data->smooth;
       float nearest_dist_sq;
-      const int nearest_index = data->tree->find_nearest(ray_start, &nearest_dist_sq);
+      const int nearest_index = data->tree->find_nearest(
+          ray_start, std::numeric_limits<float>::max(), &nearest_dist_sq);
       const float nearest_dist = std::sqrt(nearest_dist_sq);
 
       if (nearest_dist < range) {
@@ -3224,8 +3225,7 @@ static Mesh *create_liquid_geometry(FluidDomainSettings *fds,
   float time_mult = fds->dx / (DT_DEFAULT * (25.0f / scene->frames_per_second()));
 
   if (use_speedvectors) {
-    velocities = attributes.lookup_or_add_for_write_only_span<float3>("velocity",
-                                                                      AttrDomain::Point);
+    velocities = attributes.ensure_for_write_only_span<float3>("velocity", AttrDomain::Point);
   }
 
   /* Loop for vertices and normals. */
@@ -3277,7 +3277,7 @@ static Mesh *create_liquid_geometry(FluidDomainSettings *fds,
     }
   }
 
-  bke::SpanAttributeWriter material_indices = attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter material_indices = attributes.ensure_for_write_span<int>(
       "material_index", AttrDomain::Face);
 
   /* Loop for triangles. */
