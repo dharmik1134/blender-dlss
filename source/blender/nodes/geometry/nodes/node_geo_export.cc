@@ -2,8 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include <fmt/format.h>
-
 #include "BKE_context.hh"
 
 #include "UI_interface_layout.hh"
@@ -22,14 +20,14 @@
 
 #include "node_geometry_util.hh"
 
-namespace blender {
+namespace blender::nodes {
 
-namespace nodes::node_geo_export_test_cc {
+namespace node_geo_export_text_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
   b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
-  b.add_input<decl::Geometry>("Geometry"_ustr);
+  b.add_input<decl::String>("Text"_ustr);
 }
 
 static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
@@ -44,37 +42,55 @@ static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   draw_export_button_row(ctx, col);
 }
 
-static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
+static void node_register()
+{
+  static bke::bNodeType ntype;
+  geo_node_type_base(&ntype, "GeometryNodeExportText"_ustr);
+  ntype.ui_name = "Export Text";
+  ntype.ui_description = "Export a text string to a file";
+  ntype.nclass = NODE_CLASS_OUTPUT;
+  ntype.declare = node_declare;
+  ntype.draw_buttons = node_layout;
+  bke::node_register_type(ntype);
+}
+NOD_REGISTER_NODE(node_register)
+
+}  // namespace node_geo_export_text_cc
+
+namespace node_geo_export_obj_cc {
+
+static void node_declare(NodeDeclarationBuilder &b)
+{
+  b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
+  b.add_input<decl::Geometry>("Geometry"_ustr).supported_type(GeometryComponent::Type::Mesh);
+}
+
+static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
   ExportDrawContext ctx;
   const bNode &node = *static_cast<const bNode *>(ptr->data);
   if (!get_export_draw_context(C, node, ctx)) {
     return;
   }
-
   layout.active_set(ctx.is_exportable_in_current_context);
-
   ui::Layout &col = layout.column(false);
-  draw_export_button_row(ctx, col, true);
+  draw_export_button_row(ctx, col);
 }
 
 static void node_register()
 {
   static bke::bNodeType ntype;
-  geo_node_type_base(&ntype, "GeometryNodeExportTest"_ustr);
-  ntype.ui_name = "Export Test";
-  ntype.ui_description = "Export input data to files";
+  geo_node_type_base(&ntype, "GeometryNodeExportOBJ"_ustr);
+  ntype.ui_name = "Export OBJ";
+  ntype.ui_description = "Export geometry to OBJ";
   ntype.nclass = NODE_CLASS_OUTPUT;
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
-  ntype.draw_buttons_ex = node_layout_ex;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace nodes::node_geo_export_test_cc
-
-namespace nodes {
+}  // namespace node_geo_export_obj_cc
 
 bool get_export_draw_context(const bContext *C, const bNode &node, ExportDrawContext &r_ctx)
 {
@@ -128,7 +144,11 @@ namespace node_geo_export_cc {
  * does not allow.
  */
 
-class LazyFunctionForExportNode final : public LazyFunction {
+class LazyFunctionForExportNode : public LazyFunction {
+ public:
+  using Format = bke::bake::NodeExportCache::Format;
+
+ private:
   const bNode &node_;
 
  public:
@@ -139,11 +159,11 @@ class LazyFunctionForExportNode final : public LazyFunction {
 
     MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
     const bNodeSocket &path_bsocket = node.input_socket(0);
-    const bNodeSocket &geometry_bsocket = node.input_socket(1);
+    const bNodeSocket &data_bsocket = node.input_socket(1);
     lf_index_by_bsocket[path_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
         "Path", CPPType::get<SocketValueVariant>());
-    lf_index_by_bsocket[geometry_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
-        "Geometry", CPPType::get<SocketValueVariant>());
+    lf_index_by_bsocket[data_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
+        "Data", CPPType::get<SocketValueVariant>());
   }
 
   void execute_impl(lf::Params &params, const lf::Context &context) const final
@@ -194,13 +214,35 @@ class LazyFunctionForExportNode final : public LazyFunction {
   {
     bke::SocketValueVariant *path_ptr =
         params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(0);
-    bke::SocketValueVariant *geometry_ptr =
+    bke::SocketValueVariant *data_ptr =
         params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(1);
-    if (!path_ptr || !geometry_ptr) {
+    std::optional<Format> format = this->try_get_format_or_request(params);
+    if (!path_ptr || !data_ptr || !format) {
       /* Wait for inputs to be computed. */
       return;
     }
-    info.store_fn(path_ptr->extract<std::string>(), std::move(*geometry_ptr));
+
+    info.store_fn(path_ptr->extract<std::string>(), std::move(*data_ptr), std::move(*format));
+  }
+
+  virtual std::optional<Format> try_get_format_or_request(lf::Params &params) const = 0;
+};
+
+class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
+  using LazyFunctionForExportNode::LazyFunctionForExportNode;
+
+  std::optional<Format> try_get_format_or_request(lf::Params & /*params*/) const override
+  {
+    return bke::bake::OBJExportFormat{};
+  }
+};
+
+class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
+  using LazyFunctionForExportNode::LazyFunctionForExportNode;
+
+  std::optional<Format> try_get_format_or_request(lf::Params & /*params*/) const override
+  {
+    return bke::bake::TextExportFormat{};
   }
 };
 
@@ -210,9 +252,16 @@ std::unique_ptr<LazyFunction> get_export_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
 {
   namespace file_ns = nodes::node_geo_export_cc;
-  return std::make_unique<file_ns::LazyFunctionForExportNode>(node, lf_graph_info);
+
+  if (node.is_type("GeometryNodeExportOBJ"_ustr)) {
+    return std::make_unique<file_ns::LazyFunctionForExportNode__OBJ>(node, lf_graph_info);
+  }
+  if (node.is_type("GeometryNodeExportText"_ustr)) {
+    return std::make_unique<file_ns::LazyFunctionForExportNode__Text>(node, lf_graph_info);
+  }
+
+  BLI_assert_unreachable();
+  return nullptr;
 }
 
-};  // namespace nodes
-
-}  // namespace blender
+}  // namespace blender::nodes

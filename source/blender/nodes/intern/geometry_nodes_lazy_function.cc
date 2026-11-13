@@ -2982,7 +2982,9 @@ struct GeometryNodesLazyFunctionBuilder {
           this->build_enable_output_node(bnode, graph_params);
           break;
         }
-        if (bnode.is_type("GeometryNodeExportTest"_ustr)) {
+        if (bnode.is_type("GeometryNodeExportOBJ"_ustr) ||
+            bnode.is_type("GeometryNodeExportText"_ustr))
+        {
           this->build_export_node(bnode, graph_params);
           break;
         }

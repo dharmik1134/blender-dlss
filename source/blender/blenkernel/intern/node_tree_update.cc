@@ -2144,7 +2144,8 @@ class NodeTreeMainUpdater {
        * Those are the nodes that we want to store settings for at a higher level. */
       for (const UString idname : {"GeometryNodeSimulationOutput"_ustr,
                                    "GeometryNodeBake"_ustr,
-                                   "GeometryNodeExportTest"_ustr})
+                                   "GeometryNodeExportOBJ"_ustr,
+                                   "GeometryNodeExportText"_ustr})
       {
         for (const bNode *node : ntree.nodes_by_type(idname)) {
           nested_node_paths.append({node->identifier, -1});

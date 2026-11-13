@@ -37,6 +37,7 @@
 #include "BKE_modifier.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_node_socket_value.hh"
 #include "BKE_packedFile.hh"
 #include "BKE_path_templates.hh"
 #include "BKE_report.hh"
@@ -76,9 +77,11 @@ struct ExportGeometryNodesJob {
   Vector<NodeExportRequest> export_requests;
   wmOperator *op;
   std::string error_message;
-  /** Unlike #error_message, this keeps the frames that have been written already. */
-  std::string write_error_message;
 };
+
+static bool export_text_file(const StringRefNull filepath,
+                             const StringRefNull text,
+                             std::string &error_message);
 
 enum class ExportFramesMode {
   /** Export only the current frame. */
@@ -142,6 +145,9 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
   const float progress_per_frame = frame_step_size / frames_to_export;
   const int old_frame = job.scene->r.cfra;
 
+  /* Base path for relative file names. */
+  const char *relbase = BKE_main_blendfile_path(job.bmain);
+
   for (float frame_f = export_start_frame; frame_f <= export_end_frame; frame_f += frame_step_size)
   {
     const SubFrame frame{frame_f};
@@ -159,7 +165,7 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
     clear_requested_exports_in_modifier_cache(job);
 
-    const std::string frame_file_name = bake::frame_to_file_name(frame);
+    // const std::string frame_file_name = bake::frame_to_file_name(frame);
 
     for (NodeExportRequest &request : job.export_requests) {
       NodesModifierData &nmd = *request.nmd;
@@ -179,45 +185,34 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
       std::cout << "EXPORT frame " << frame_cache.frame.frame() << std::endl;
 
-      // TODO do the writing here
-      // if (request.path.has_value()) {
-      //   char meta_path[FILE_MAX];
-      //   BLI_path_join(
-      //       meta_path, request.path->meta_dir.c_str(), (frame_file_name + ".json").c_str());
-      //   BLI_file_ensure_parent_dir_exists(meta_path);
-      //   bake::DiskBlobWriter blob_writer{request.path->blobs_dir, frame_file_name};
-      //   std::ostringstream meta_stream;
-      //   bake::serialize_bake(frame_cache.values, blob_writer, *request.blob_sharing,
-      //   meta_stream); const std::string meta_data = meta_stream.str(); if (!blob_writer.finish()
-      //   || !write_meta_file(meta_path, meta_data)) {
-      //     blob_writer.remove_files();
-      //     /* The cache should only contain frames that are on disk. Free the frame outside of
-      //     the
-      //      * lock because freeing volume grids is multi-threaded. */
-      //     std::unique_ptr<bake::FrameCache> unwritten_frame;
-      //     {
-      //       std::lock_guard lock{modifier_cache.mutex};
-      //       unwritten_frame = export_cache->frames.pop_last();
-      //     }
-      //     if (job.write_error_message.empty()) {
-      //       job.write_error_message = fmt::format(
-      //           fmt::runtime(TIP_("Stopped baking because frame {} could not be written to
-      //           {}")), frame.frame(), request.path->bake_dir.value_or(request.path->meta_dir));
-      //     }
-      //     continue;
-      //   }
-      //   written_size += blob_writer.written_size();
-      //   written_size += meta_data.size();
-      //   /* Keep the current frame in memory, it is the input of the next simulation step. */
-      //   free_frames_written_to_disk(
-      //       modifier_cache, *export_cache, *request.path, meta_path, frame);
+      char absolute_filepath[FILE_MAX];
+      StringRef(frame_cache.path).copy_bytes_truncated(absolute_filepath);
+      BLI_path_abs(absolute_filepath, relbase);
+
+      std::visit(
+          [&]<typename T>(const T &format) -> bool {
+            if constexpr (std::is_same_v<T, bake::TextExportFormat>) {
+              const std::string *text = frame_cache.data.get_if<std::string>();
+              BLI_assert(text);
+              return export_text_file(absolute_filepath, *text, job.error_message);
+            }
+            else if constexpr (std::is_same_v<T, bake::OBJExportFormat>) {
+              return true;
+            }
+            else {
+              BLI_assert_unreachable_static_t(T);
+            }
+          },
+          frame_cache.format);
+
+      // if (!job.error_message.empty()) {
       // }
 
       /* Reset cache after export. */
       export_cache->reset();
     }
 
-    if (!job.write_error_message.empty()) {
+    if (!job.error_message.empty()) {
       break;
     }
 
@@ -243,9 +238,6 @@ static void export_geometry_nodes_endjob(void *customdata)
 
   if (!job.error_message.empty()) {
     BKE_report(job.op->reports, RPT_ERROR, job.error_message.c_str());
-  }
-  if (!job.write_error_message.empty()) {
-    BKE_report(job.op->reports, RPT_ERROR, job.write_error_message.c_str());
   }
 }
 
@@ -482,6 +474,27 @@ void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
   ot->ui = single_export_operator_ui;
 
   single_export_operator_props(ot);
+}
+
+static bool export_text_file(const StringRefNull filepath,
+                             const StringRefNull text,
+                             std::string &error_message)
+{
+  FILE *outfile = BLI_fopen(filepath.c_str(), "wb");
+  if (!outfile) {
+    error_message = "Cannot open file " + filepath;
+    return false;
+  }
+
+  fwrite(text.c_str(), 1, text.size(), outfile);
+
+  if (std::fclose(outfile) != 0) {
+    error_message = "Error: could not close file '" + filepath +
+                    "' properly, it may be corrupted.";
+    return false;
+  }
+
+  return true;
 }
 
 }  // namespace ed::object::nodes_export

@@ -87,14 +87,20 @@ struct NodeBakeCache {
   void reset();
 };
 
+struct TextExportFormat {};
+struct OBJExportFormat {};
+
 /**
  * Exported data that corresponds to an export node.
  */
 struct NodeExportCache {
+  using Format = std::variant<TextExportFormat, OBJExportFormat>;
+
   struct Frame {
     SubFrame frame;
     std::string path;
     bke::SocketValueVariant data;
+    Format format;
   };
 
   std::unique_ptr<Frame> current_frame;

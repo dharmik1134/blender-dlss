@@ -37,6 +37,7 @@
 #include "BLI_math_quaternion_types.hh"
 #include "BLI_multi_value_map.hh"
 
+#include "BKE_bake_geometry_nodes_modifier.hh"
 #include "BKE_bake_values.hh"
 #include "BKE_node_tree_zones.hh"
 
@@ -123,7 +124,9 @@ namespace geo_export {
 struct Ignore {};
 
 struct Export {
-  std::function<void(const StringRef path, bke::SocketValueVariant data)> store_fn;
+  using Format = bke::bake::NodeExportCache::Format;
+
+  std::function<void(const StringRef path, bke::SocketValueVariant data, Format format)> store_fn;
 };
 
 using Behavior = std::variant<Ignore, Export>;
