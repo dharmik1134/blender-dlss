@@ -479,22 +479,171 @@ static void separate_fill_islands(bke::CurvesGeometry &dst,
  *  4: Repeat for every `subject` fill.
  */
 
-static int intersect(const float2 &P1,
-                     const float2 &P2,
-                     const float2 &Q1,
-                     const float2 &Q2,
-                     float *r_alpha_P,
-                     float *r_alpha_Q)
+/**
+ * From Foster
+ * Theses are the intersecting cases:
+ *
+ * P   Q
+ *  \ /
+ *   X
+ *  / \
+ * Q   P
+ *
+ * P--T--P
+ *    |
+ *    |
+ *    Q
+ *
+ * Q--T--Q
+ *    |
+ *    |
+ *    P
+ *
+ * Q
+ * |
+ * |
+ * V--P
+ *
+ * Theses are the overlapping cases:
+ *
+ * P---P
+ *   Q---Q
+ *
+ * P-----P
+ *   Q-Q
+ *
+ * Q-----Q
+ *   P-P
+ *
+ * P----P
+ * Q--Q
+ *
+ */
+enum class IntersectionType : int8_t {
+  None,
+  X,
+  T_Q,
+  T_P,
+  V,
+  X_Overlap,
+  T_Q_Overlap,
+  T_P_Overlap,
+  V_Overlap,
+};
+
+constexpr float epsilon_cross = 0.0001f;
+constexpr float epsilon_edge_factor = 0.0001f;
+
+static bool is_close(const float a, const float b, const float eps)
 {
-  double r_lambda;
-  double r_mu;
-  const int val = isect_seg_seg_v2_lambda_mu_db(
-      double2(P1), double2(P2), double2(Q1), double2(Q2), &r_lambda, &r_mu);
+  return math::abs(a - b) < eps;
+}
 
-  *r_alpha_P = r_lambda;
-  *r_alpha_Q = r_mu;
+/* TODO. */
+static float A(const float2 P, const float2 Q, const float2 R)
+{
+  return (Q.x - P.x) * (R.y - P.y) - (Q.y - P.y) * (R.x - P.x);
+}
 
-  return val;
+static IntersectionType intersect(const float2 &P1,
+                                  const float2 &P2,
+                                  const float2 &Q1,
+                                  const float2 &Q2,
+                                  float *r_alpha_P,
+                                  float *r_alpha_Q)
+{
+  const float A_P1_Q1_Q2 = A(P1, Q1, Q2);
+  const float A_P2_Q1_Q2 = A(P2, Q1, Q2);
+  const float A_Q1_P1_P2 = A(Q1, P1, P2);
+  const float A_Q2_P1_P2 = A(Q2, P1, P2);
+
+  if (is_close(A_P1_Q1_Q2, 0.0f, epsilon_cross) && is_close(A_P2_Q1_Q2, 0.0f, epsilon_cross) &&
+      is_close(A_Q1_P1_P2, 0.0f, epsilon_cross) && is_close(A_Q2_P1_P2, 0.0f, epsilon_cross))
+  {
+    /* Collinear. */
+
+    const float factor_a = math::dot(Q1 - P1, P2 - P1) / math::dot(P2 - P1, P2 - P1);
+    const float factor_b = math::dot(P1 - Q1, Q2 - Q1) / math::dot(Q2 - Q1, Q2 - Q1);
+
+    const bool is_a_0 = is_close(factor_a, 0.0f, epsilon_edge_factor);
+    const bool is_b_0 = is_close(factor_b, 0.0f, epsilon_edge_factor);
+    const bool is_a_1 = is_close(factor_a, 1.0f, epsilon_edge_factor);
+    const bool is_b_1 = is_close(factor_b, 1.0f, epsilon_edge_factor);
+    const bool is_a_in_0_1 = factor_a > 0.0f && factor_a < 1.0f && !is_a_0 && !is_a_1;
+    const bool is_b_in_0_1 = factor_b > 0.0f && factor_b < 1.0f && !is_b_0 && !is_b_1;
+    const bool is_a_out_0_1 = (factor_a < 0.0f || factor_a > 1.0f) && !is_a_0 && !is_a_1;
+    const bool is_b_out_0_1 = (factor_b < 0.0f || factor_b > 1.0f) && !is_b_0 && !is_b_1;
+
+    if (is_a_in_0_1 && is_b_in_0_1) {
+      *r_alpha_P = factor_a;
+      *r_alpha_Q = factor_b;
+      return IntersectionType::X_Overlap;
+    }
+
+    if (is_a_out_0_1 && is_b_in_0_1) {
+      *r_alpha_P = 0.0f;
+      *r_alpha_Q = factor_b;
+      return IntersectionType::T_Q_Overlap;
+    }
+
+    if (is_a_in_0_1 && is_b_out_0_1) {
+      *r_alpha_P = factor_a;
+      *r_alpha_Q = 0.0f;
+      return IntersectionType::T_P_Overlap;
+    }
+
+    if (is_a_0 && is_b_0) {
+      *r_alpha_P = 0.0f;
+      *r_alpha_Q = 0.0f;
+      return IntersectionType::V_Overlap;
+    }
+
+    return IntersectionType::None;
+  }
+
+  if (is_close(A_P1_Q1_Q2, A_P2_Q1_Q2, epsilon_cross)) {
+    /* Parallel. */
+
+    return IntersectionType::None;
+  }
+
+  /* Intersecting. */
+
+  const float factor_a = A_P1_Q1_Q2 / (A_P1_Q1_Q2 - A_P2_Q1_Q2);
+  const float factor_b = A_Q1_P1_P2 / (A_Q1_P1_P2 - A_Q2_P1_P2);
+
+  const bool is_a_0 = is_close(factor_a, 0.0f, epsilon_edge_factor);
+  const bool is_b_0 = is_close(factor_b, 0.0f, epsilon_edge_factor);
+  const bool is_a_1 = is_close(factor_a, 1.0f, epsilon_edge_factor);
+  const bool is_b_1 = is_close(factor_b, 1.0f, epsilon_edge_factor);
+  const bool is_a_in_0_1 = factor_a < 1.0f && factor_a > 0.0f && !is_a_0 && !is_a_1;
+  const bool is_b_in_0_1 = factor_b < 1.0f && factor_b > 0.0f && !is_b_0 && !is_b_1;
+
+  if (is_a_0 && is_b_0) {
+    *r_alpha_P = 0.0f;
+    *r_alpha_Q = 0.0f;
+    return IntersectionType::V;
+  }
+
+  if (is_a_0 && is_b_in_0_1) {
+    *r_alpha_P = 0.0f;
+    *r_alpha_Q = factor_b;
+    return IntersectionType::T_Q;
+  }
+
+  if (is_a_in_0_1 && is_b_0) {
+    *r_alpha_P = factor_a;
+    *r_alpha_Q = 0.0f;
+    return IntersectionType::T_P;
+  }
+
+  if (is_a_in_0_1 && is_b_in_0_1) {
+    *r_alpha_P = factor_a;
+    *r_alpha_Q = factor_b;
+    return IntersectionType::X;
+  }
+
+  return IntersectionType::None;
 }
 
 struct BooleanData {
@@ -559,17 +708,37 @@ static void find_intersections_between_curves(
       }
 
       float alpha_a, alpha_b;
-      const int val = intersect(positions[point_i1],
-                                positions[point_i2],
-                                positions[point_j1],
-                                positions[point_j2],
-                                &alpha_a,
-                                &alpha_b);
-      if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
+      const IntersectionType val = intersect(positions[point_i1],
+                                             positions[point_i2],
+                                             positions[point_j1],
+                                             positions[point_j2],
+                                             &alpha_a,
+                                             &alpha_b);
+      if (ELEM(val,
+               IntersectionType::X,
+               IntersectionType::T_Q,
+               IntersectionType::T_P,
+               IntersectionType::V,
+               IntersectionType::T_Q_Overlap,
+               IntersectionType::T_P_Overlap,
+               IntersectionType::V_Overlap))
+      {
         r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
         r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
         r_intersections.append(
             create_intersection(point_i1, point_j1, alpha_a, alpha_b, curve_i, curve_j));
+      }
+
+      if (val == IntersectionType::X_Overlap) {
+        r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
+        r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
+        r_intersections.append(
+            create_intersection(point_i1, point_j1, 0.0f, alpha_b, curve_i, curve_j));
+
+        r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
+        r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
+        r_intersections.append(
+            create_intersection(point_i1, point_j1, alpha_a, 0.0f, curve_i, curve_j));
       }
     }
   }
