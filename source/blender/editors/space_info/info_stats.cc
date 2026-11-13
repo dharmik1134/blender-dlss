@@ -865,7 +865,7 @@ static void stats_row(int col1,
 void ED_info_draw_stats(
     Main *bmain, Scene *scene, ViewLayer *view_layer, View3D *v3d, int x, int *y, int height)
 {
-  //BLI_assert(v3d->localvd == nullptr || v3d_local->localvd != nullptr);
+  // BLI_assert(v3d->localvd == nullptr || v3d_local->localvd != nullptr);
   SceneStatsFmt stats_fmt;
   if (!format_stats(bmain, scene, view_layer, v3d, &stats_fmt)) {
     return;
