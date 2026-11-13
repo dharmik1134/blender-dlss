@@ -55,7 +55,7 @@ bool region_popup_mask(const ARegion *region, rcti *r_rect, float r_corners[4], 
 void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius,
                           const float strength = 0.0f);
 /** Corner radius (region pixels) the tooltip background is drawn with. */
-float tooltip_background_radius();
+float tooltip_background_radius(const rcti &rect);
 
 class AbstractGridView;
 class AbstractTreeView;

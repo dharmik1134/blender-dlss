@@ -970,7 +970,7 @@ static void shape_preset_trias_from_rect_dash(WidgetTrias *tria, const rcti *rec
   tria->size = 0.5f * BLI_rcti_size_y(rect);
 }
 
-static constexpr float BLUR_EMPHASIS = 0.5f;
+static constexpr float BLUR_EMPHASIS = 0.7f;
 
 /** Record a fully rounded rect (region pixels) so the window backdrop blur can mask it. */
 void region_blur_rect_add(ARegion *region, const rcti &rect, const float radius,
@@ -3419,6 +3419,23 @@ static float widget_radius_from_rcti(const rcti *rect, const uiWidgetColors *wco
   return wcol->roundness * BLI_rcti_size_y(rect);
 }
 
+/* Menu backgrounds scale the corner radius with the popup size, so big menus (splash screen,
+ * long context menus) get proportionally round corners instead of a tiny fixed-pixel radius.
+ * Never smaller than the regular radius, never larger than half the short side. */
+static float menu_back_radius(const rcti *rect, const uiWidgetColors *wcol, const float zoom)
+{
+  const float base = widget_radius_from_zoom(zoom, wcol);
+  if (!wcol->blur) {
+    return base;
+  }
+
+  const float short_side = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)));
+  const float factor     = short_side / 3.0f;
+  fprintf(stderr, "short_side=%f, factor=%f, roundness=%f\n", short_side, factor, wcol->roundness);
+  const float relative = wcol->roundness * factor;
+  return min_ff(max_ff(base, relative), 0.5f * short_side);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -3664,7 +3681,8 @@ static void widget_menu_back(uiWidgetColors *wcol,
   const int roundboxalign = menu_back_roundbox_align(block_flag, direction);
 
   GPU_blend(GPU_BLEND_ALPHA);
-  const float radius = widget_radius_from_zoom(zoom, wcol);
+  /* Size dependant (Not fixed-pixel count) radius. */
+  const float radius = menu_back_radius(rect, wcol, zoom);
   widget_softshadow(rect, roundboxalign, radius);
 
   round_box_edges(&wtb, roundboxalign, rect, radius);
@@ -6256,7 +6274,8 @@ void draw_menu_back(uiStyle * /*style*/, Block *block, const rcti *rect)
 
     block->drawn_rect = *rect;
     block->drawn_corners = menu_back_roundbox_align(block->flag, direction);
-    block->drawn_radius = widget_radius_from_zoom(zoom, &wt->wcol);
+    /* Size dependant (Not fixed-pixel count) radius. */
+    block->drawn_radius = menu_back_radius(rect, &wt->wcol, zoom);
     block->drawn_valid = true;
 
     if (block->alert_level != BlockAlertLevel::None) {
@@ -6569,13 +6588,13 @@ void draw_tooltip_background(const uiStyle * /*style*/, Block * /*block*/, const
   wt->draw_block(&wt->wcol, rect, 0, 0, 1.0f);
 }
 
-float tooltip_background_radius()
+float tooltip_background_radius(const rcti &rect)
 {
   WidgetType *wt = widget_type(WidgetStyle::Tooltip);
   /* Without it, the radius would come from stale colors. */
   wt->state(wt, &STATE_INFO_NULL, EmbossType::Undefined);
 
-  return widget_radius_from_zoom(1.0f, &wt->wcol);
+  return menu_back_radius(&rect, &wt->wcol, 1.0f);
 }
 
 void draw_menu_item(const uiFontStyle *fstyle,

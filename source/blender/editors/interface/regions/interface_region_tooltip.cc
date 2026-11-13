@@ -190,7 +190,7 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
   draw_tooltip_background(style_get(), nullptr, &bbox);
 
   /* Record the drawn shape so the window blur can mask it exactly. */
-  region_blur_rect_add(region, data->bbox, tooltip_background_radius());
+  region_blur_rect_add(region, data->bbox, tooltip_background_radius(data->bbox));
 
   /* set background_color */
   rgb_uchar_to_float(background_color, theme->inner);
