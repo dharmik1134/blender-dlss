@@ -544,7 +544,18 @@ Result<bool> WebDavFileSystem::delete_entry(const Entry &entry, bool recursive)
   }
 
   net::WebDAVClient &client = impl_->get_client();
-  const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+  Result<Stats> stats = this->get_stats(entry);
+  if (!stats.success) {
+    if (stats.code == ErrorCode::NotFound) {
+      return Result<bool>::from_error(ErrorCode::NotFound, "Entry does not exist");
+    }
+    return Result<bool>::from_error(stats.code, stats.error_message.c_str());
+  }
+  if (!stats.value.has_value() || !stats.value->exists) {
+    return Result<bool>::from_error(ErrorCode::NotFound, "Entry does not exist");
+  }
+  /* A collection URL must end in `/` (nginx's DAV module returns `409` otherwise). */
+  const std::string url = webdav_url(entry, /*trailing_slash=*/stats.value->is_folder);
   return run_write(
       client,
       "Deleting",
@@ -578,8 +589,24 @@ Result<bool> WebDavFileSystem::rename(const Entry &entry, const Entry &new_locat
   }
 
   net::WebDAVClient &client = impl_->get_client();
-  const std::string url = webdav_url(entry, /*trailing_slash=*/false);
-  const std::string destination = new_location.to_string();
+  Result<Stats> stats = this->get_stats(entry);
+  if (!stats.success) {
+    if (stats.code == ErrorCode::NotFound) {
+      return Result<bool>::from_error(ErrorCode::NotFound, "Entry does not exist");
+    }
+    return Result<bool>::from_error(stats.code, stats.error_message.c_str());
+  }
+  if (!stats.value.has_value() || !stats.value->exists) {
+    return Result<bool>::from_error(ErrorCode::NotFound, "Entry does not exist");
+  }
+  /* A collection URL must end in `/` (nginx's DAV module returns `409` otherwise),
+   * on both the request URI and the `Destination` header. */
+  const bool is_folder = stats.value->is_folder;
+  const std::string url = webdav_url(entry, /*trailing_slash=*/is_folder);
+  std::string destination = new_location.to_string();
+  if (is_folder && (destination.empty() || destination.back() != '/')) {
+    destination.push_back('/');
+  }
   return run_write(
       client,
       "Moving",

@@ -28,8 +28,9 @@ extern CLG_LogRef *VFS_WEBDAV_LOG;
 /**
  * Serialize \a entry to a WebDAV URL.
  *
- * \param trailing_slash: set for `PROPFIND` on collections and for `MKCOL` (nginx's DAV module
- * rejects a `MKCOL` without a trailing slash with `409`). Keep it off for `MOVE` and `GET`.
+ * \param trailing_slash: set whenever the URL refers to a collection — `PROPFIND`, `MKCOL`,
+ * and the source of `MOVE`/`DELETE` on a folder. nginx's DAV module returns `409` for a
+ * collection without a trailing slash. Keep it off for `GET` and for file URLs.
  */
 std::string webdav_url(const Entry &entry, bool trailing_slash);
 
