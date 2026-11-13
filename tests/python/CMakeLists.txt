@@ -382,6 +382,11 @@ add_blender_test(
 )
 
 add_blender_test(
+  vfs_py_api
+  --python ${CMAKE_CURRENT_LIST_DIR}/bl_vfs_py_api.py
+)
+
+add_blender_test(
   operator_function_py_api
   --python ${CMAKE_CURRENT_LIST_DIR}/bl_operator_function_py_api.py
 )

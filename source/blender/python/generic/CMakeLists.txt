@@ -20,6 +20,7 @@ set(SRC
   py_capi_rna.cc
   py_capi_utils.cc
   python_compat.cc
+  vfs_py_api.cc
 
   bl_math_py_api.hh
   blf_py_api.hh
@@ -29,6 +30,7 @@ set(SRC
   py_capi_rna.hh
   py_capi_utils.hh
   python_compat.hh
+  vfs_py_api.hh
 
   # header-only
   python_utildefines.hh

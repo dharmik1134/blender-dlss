@@ -16,6 +16,7 @@ __all__ = (
     "props",
     "types",
     "utils",
+    "vfs",
 )
 
 
@@ -27,6 +28,7 @@ from _bpy import (
     msgbus,
     props,
     types,
+    vfs,
 )
 
 # python modules
@@ -61,6 +63,7 @@ def main():
         "bpy.app.handlers": app.handlers,
         "bpy.app.translations": app.translations,
         "bpy.types": types,
+        "bpy.vfs": vfs,
     })
 
     # Denormals are flushed to zero on all threads, which makes numpy (before 2.4)
