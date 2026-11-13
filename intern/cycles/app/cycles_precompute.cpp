@@ -50,10 +50,11 @@ static float precompute_ggx_E(const float rough, const float mu, const float3 ra
   return 0.0f;
 }
 
-static float precompute_ggx_glass_E(const float rough,
-                                    const float mu,
-                                    const float eta,
-                                    const float3 rand)
+static float precompute_ggx_transmission_E(const float rough,
+                                           const float mu,
+                                           const float eta,
+                                           const float3 rand,
+                                           const bool refraction_only)
 {
   MicrofacetBsdf bsdf;
   bsdf.weight = one_float3();
@@ -63,7 +64,18 @@ static float precompute_ggx_glass_E(const float rough,
   bsdf.ior = eta;
   bsdf.T = make_float3(1.0f, 0.0f, 0.0f);
 
-  bsdf_microfacet_ggx_glass_setup(&bsdf);
+  if (refraction_only &&
+      (alpha_is_almost_specular(bsdf.alpha_x, bsdf.alpha_y) || fabsf(eta - 1.0f) < 1e-4f))
+  {
+    /* These limits are treated as singular by the sampler. */
+    return fresnel_dielectric(mu, eta, nullptr) < 1.0f ? 1.0f : 0.0f;
+  }
+  if (refraction_only) {
+    bsdf_microfacet_ggx_refraction_setup(&bsdf);
+  }
+  else {
+    bsdf_microfacet_ggx_glass_setup(&bsdf);
+  }
 
   float3 omega_in;
   Spectrum eval;
@@ -84,6 +96,26 @@ static float precompute_ggx_glass_E(const float rough,
     return average(eval) / pdf;
   }
   return 0.0f;
+}
+
+/* Probability that the sampled visible microfacet permits refraction.  Excluding
+ * total internal reflection from the normalization preserves that physical loss. */
+static float precompute_ggx_refraction_possible(const float rough,
+                                                const float mu,
+                                                const float eta,
+                                                const float3 rand)
+{
+  const float alpha = sqr(rough);
+  const float3 wi = make_float3(sqrtf(1.0f - sqr(mu)), 0.0f, mu);
+  float3 H = make_float3(0.0f, 0.0f, 1.0f);
+  if (!alpha_is_almost_specular(alpha, alpha) && fabsf(eta - 1.0f) >= 1e-4f) {
+    float3 X, Y;
+    make_orthonormals(H, &X, &Y);
+    const float3 local_I = make_float3(dot(X, wi), dot(Y, wi), mu);
+    const float3 local_H = microfacet_ggx_sample_vndf(local_I, alpha, alpha, make_float2(rand));
+    H = to_global(local_H, X, Y, H);
+  }
+  return fresnel_dielectric(dot(H, wi), eta, nullptr) < 1.0f ? 1.0f : 0.0f;
 }
 
 static float precompute_ggx_gen_schlick_s(
@@ -149,6 +181,7 @@ struct PrecomputeTerm {
   int samples;
   int nx, ny, nz;
   std::function<float(float, float, float, float3)> evaluation;
+  std::function<float(float, float, float, float3)> normalization = {};
 };
 
 static bool cycles_precompute(std::string name)
@@ -181,7 +214,7 @@ static bool cycles_precompute(std::string name)
       [](const float rough, const float y, const float z, const float3 rand) {
         const float ior = ior_parametrization(z);
         const float mu = mu_parametrization(y);
-        return precompute_ggx_glass_E(rough, mu, ior, rand);
+        return precompute_ggx_transmission_E(rough, mu, ior, rand, false);
       }};
   /* Overall albedo of the GGX microfacet BSDF with dielectric Fresnel,
    * averaged over cosI, for IOR>1. */
@@ -192,7 +225,7 @@ static bool cycles_precompute(std::string name)
       GGX_GLASS_E_RES_IOR,
       [](const float rough, const float mu, const float z, const float3 rand) {
         const float ior = ior_parametrization(z);
-        return 2.0f * mu * precompute_ggx_glass_E(rough, mu, ior, rand);
+        return 2.0f * mu * precompute_ggx_transmission_E(rough, mu, ior, rand, false);
       }};
   /* Overall albedo of the GGX microfacet BSDF with dielectric Fresnel,
    * depending on cosI and roughness, for IOR<1. */
@@ -204,7 +237,7 @@ static bool cycles_precompute(std::string name)
       [](const float rough, const float y, const float z, const float3 rand) {
         const float ior = ior_parametrization(z);
         const float mu = mu_parametrization(y);
-        return precompute_ggx_glass_E(rough, mu, 1.0f / ior, rand);
+        return precompute_ggx_transmission_E(rough, mu, 1.0f / ior, rand, false);
       }};
   /* Overall albedo of the GGX microfacet BSDF with dielectric Fresnel,
    * averaged over cosI, for IOR<1. */
@@ -215,7 +248,62 @@ static bool cycles_precompute(std::string name)
       GGX_GLASS_E_RES_IOR,
       [](const float rough, const float mu, const float z, const float3 rand) {
         const float ior = ior_parametrization(z);
-        return 2.0f * mu * precompute_ggx_glass_E(rough, mu, 1.0f / ior, rand);
+        return 2.0f * mu * precompute_ggx_transmission_E(rough, mu, 1.0f / ior, rand, false);
+      }};
+
+  /* Refraction albedo conditioned on transmission being possible.  Total internal
+   * reflection is not missing scattering energy and must not be compensated. */
+  precompute_terms["ggx_refraction_E"] = {
+      1 << 18,
+      GGX_GLASS_E_RES_ROUGH,
+      GGX_GLASS_E_RES_MU,
+      GGX_GLASS_E_RES_IOR,
+      [](const float rough, const float y, const float z, const float3 rand) {
+        return precompute_ggx_transmission_E(
+            rough, mu_parametrization(y), ior_parametrization(z), rand, true);
+      },
+      [](const float rough, const float y, const float z, const float3 rand) {
+        return precompute_ggx_refraction_possible(
+            rough, mu_parametrization(y), ior_parametrization(z), rand);
+      }};
+  precompute_terms["ggx_refraction_inv_E"] = {
+      1 << 18,
+      GGX_GLASS_E_RES_ROUGH,
+      GGX_GLASS_E_RES_MU,
+      GGX_GLASS_E_RES_IOR,
+      [](const float rough, const float y, const float z, const float3 rand) {
+        return precompute_ggx_transmission_E(
+            rough, mu_parametrization(y), 1.0f / ior_parametrization(z), rand, true);
+      },
+      [](const float rough, const float y, const float z, const float3 rand) {
+        return precompute_ggx_refraction_possible(
+            rough, mu_parametrization(y), 1.0f / ior_parametrization(z), rand);
+      }};
+  precompute_terms["ggx_refraction_Eavg"] = {
+      1 << 21,
+      GGX_GLASS_E_RES_ROUGH,
+      1,
+      GGX_GLASS_E_RES_IOR,
+      [](const float rough, const float mu, const float z, const float3 rand) {
+        return 2.0f * mu *
+               precompute_ggx_transmission_E(rough, mu, ior_parametrization(z), rand, true);
+      },
+      [](const float rough, const float mu, const float z, const float3 rand) {
+        return 2.0f * mu *
+               precompute_ggx_refraction_possible(rough, mu, ior_parametrization(z), rand);
+      }};
+  precompute_terms["ggx_refraction_inv_Eavg"] = {
+      1 << 21,
+      GGX_GLASS_E_RES_ROUGH,
+      1,
+      GGX_GLASS_E_RES_IOR,
+      [](const float rough, const float mu, const float z, const float3 rand) {
+        return 2.0f * mu *
+               precompute_ggx_transmission_E(rough, mu, 1.0f / ior_parametrization(z), rand, true);
+      },
+      [](const float rough, const float mu, const float z, const float3 rand) {
+        return 2.0f * mu *
+               precompute_ggx_refraction_possible(rough, mu, 1.0f / ior_parametrization(z), rand);
       }};
 
   /* Interpolation factor between F0 and F90 for the generalized Schlick Fresnel,
@@ -264,6 +352,7 @@ static bool cycles_precompute(std::string name)
       const int x = i % nx;
       const uint seed = hash_uint2(x, y);
       double sum = 0.0;
+      double normalization = 0.0;
       for (int sample = 0; sample < samples; sample++) {
         const float4 rand = sobol_burley_sample_4D(sample, 0, seed, 0xffffffff);
 
@@ -277,8 +366,12 @@ static bool cycles_precompute(std::string name)
           value = 0.0f;
         }
         sum += (double)value;
+        if (term.normalization) {
+          normalization += term.normalization(rough, mu, ior, make_float3(rand));
+        }
       }
-      data[y * nx + x] = saturatef(float(sum / double(samples)));
+      const double divisor = term.normalization ? normalization : double(samples);
+      data[y * nx + x] = divisor > 0.0 ? saturatef(float(sum / divisor)) : 1.0f;
     });
 
     /* Print data formatted as C++ array */

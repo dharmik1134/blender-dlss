@@ -559,20 +559,31 @@ ccl_device_inline void microfacet_ggx_preserve_energy(KernelGlobals kg,
         kg, rough, y, kernel_data.tables.ggx_E, GGX_E_RES_ROUGH, GGX_E_RES_MU);
     E_avg = lookup_table_read(kg, rough, kernel_data.tables.ggx_Eavg, GGX_E_RES_ROUGH);
   }
-  else if (bsdf->type == CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID) {
-    int ofs = kernel_data.tables.ggx_glass_E;
-    int avg_ofs = kernel_data.tables.ggx_glass_Eavg;
+  else if (bsdf->type == CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID ||
+           bsdf->type == CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID)
+  {
+    const bool refraction = bsdf->type == CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID;
+    int ofs = refraction ? kernel_data.tables.ggx_refraction_E : kernel_data.tables.ggx_glass_E;
+    int avg_ofs = refraction ? kernel_data.tables.ggx_refraction_Eavg :
+                               kernel_data.tables.ggx_glass_Eavg;
     float ior = bsdf->ior;
     if (ior < 1.0f) {
       ior = 1.0f / ior;
-      ofs = kernel_data.tables.ggx_glass_inv_E;
-      avg_ofs = kernel_data.tables.ggx_glass_inv_Eavg;
+      ofs = refraction ? kernel_data.tables.ggx_refraction_inv_E :
+                         kernel_data.tables.ggx_glass_inv_E;
+      avg_ofs = refraction ? kernel_data.tables.ggx_refraction_inv_Eavg :
+                             kernel_data.tables.ggx_glass_inv_Eavg;
     }
     const float z = ior_to_z_index(ior);
     E = lookup_table_read_3D(
         kg, rough, y, z, ofs, GGX_GLASS_E_RES_ROUGH, GGX_GLASS_E_RES_MU, GGX_GLASS_E_RES_IOR);
     E_avg = lookup_table_read_2D(
         kg, rough, z, avg_ofs, GGX_GLASS_E_RES_ROUGH, GGX_GLASS_E_RES_IOR);
+    if (refraction) {
+      /* At extreme IORs very few visible facets transmit. Limit the correction
+       * to avoid amplifying noise in this poorly sampled part of the table. */
+      E = fmaxf(E, 0.05f);
+    }
   }
   else {
     kernel_assert(false);

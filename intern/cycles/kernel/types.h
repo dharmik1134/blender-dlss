@@ -1385,6 +1385,10 @@ struct KernelTables {
   int ggx_glass_Eavg;
   int ggx_glass_inv_E;
   int ggx_glass_inv_Eavg;
+  int ggx_refraction_E;
+  int ggx_refraction_Eavg;
+  int ggx_refraction_inv_E;
+  int ggx_refraction_inv_Eavg;
   int sheen_ltc;
   int ggx_gen_schlick_ior_s;
   int ggx_gen_schlick_s;
