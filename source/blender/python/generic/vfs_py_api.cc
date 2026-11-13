@@ -117,11 +117,7 @@ static PyObject *py_vfs_stats_repr(BPyVfsStats *self)
 }
 
 static PyGetSetDef BPyVfsStats_getsets[] = {
-    {"name",
-     (getter)py_vfs_stats_name,
-     nullptr,
-     "Name of the file or directory.",
-     nullptr},
+    {"name", (getter)py_vfs_stats_name, nullptr, "Name of the file or directory.", nullptr},
     {"is_folder",
      (getter)py_vfs_stats_get_is_folder,
      nullptr,
@@ -137,11 +133,7 @@ static PyGetSetDef BPyVfsStats_getsets[] = {
      nullptr,
      "True when the item is a file-system root.",
      nullptr},
-    {"exists",
-     (getter)py_vfs_stats_get_exists,
-     nullptr,
-     "True when the item exists.",
-     nullptr},
+    {"exists", (getter)py_vfs_stats_get_exists, nullptr, "True when the item exists.", nullptr},
     {"is_link",
      (getter)py_vfs_stats_get_is_link,
      nullptr,
@@ -331,12 +323,7 @@ static PyObject *py_vfs_path_join(BPyVfsPath *self, PyObject *args)
 
   std::optional<vfs::Entry> joined = self->entry->join(StringRef(name));
   if (!joined) {
-    PyObject *py_name = PyUnicode_FromString(name);
-    if (py_name == nullptr) {
-      return nullptr;
-    }
-    PyErr_Format(PyExc_ValueError, "join(): invalid path component '%U'", py_name);
-    Py_DECREF(py_name);
+    PyErr_Format(PyExc_ValueError, "join(): invalid path component '%U'", name_obj);
     return nullptr;
   }
   return py_vfs_path_from_entry(std::move(*joined));

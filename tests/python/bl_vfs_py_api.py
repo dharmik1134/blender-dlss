@@ -168,6 +168,31 @@ class TestVfsDelete(VfsTestCase):
             bpy.vfs.path("/").delete()
 
 
+class TestVfsUnicode(VfsTestCase):
+    def test_unicode_names(self):
+        folder = self.root.join("über datei")
+        folder.create_folder()
+        file_path = os.path.join(self.tmpdir, "über datei", "ファイル.txt")
+        with open(file_path, "w") as f:
+            f.write("text")
+
+        self.assertEqual([str(c) for c in self.root.list_dir()], [str(folder)])
+        file_entry = folder.join("ファイル.txt")
+        self.assertTrue(file_entry.stat().exists)
+        self.assertGreater(file_entry.stat().size, 0)
+
+        folder.rename(self.root.join("naamgeving"))
+        self.assertTrue(folder.stat().exists)
+        self.assertFalse(self.root.join("über datei").stat().exists)
+        folder.delete(recursive=True)
+        self.assertFalse(folder.stat().exists)
+
+    def test_join_error_message_shows_unicode(self):
+        with self.assertRaises(ValueError) as ctx:
+            self.root.join("üñíçødé/sub")
+        self.assertIn("üñíçødé/sub", str(ctx.exception))
+
+
 def main():
     import sys
     sys.argv = [__file__] + (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])

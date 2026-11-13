@@ -147,8 +147,7 @@ TEST_F(VfsLocalTest, entry_join_relative_and_relative_to)
   Result<Entry> nested = root->join_relative("a/b.txt");
   ASSERT_TRUE(nested.success);
   ASSERT_TRUE(nested.value.has_value());
-  EXPECT_EQ(std::string(nested.value->path()),
-            dir + SEP_STR + "a" + SEP_STR + "b.txt");
+  EXPECT_EQ(std::string(nested.value->path()), dir + SEP_STR + "a" + SEP_STR + "b.txt");
 
   EXPECT_FALSE(root->join_relative("").success);
   EXPECT_FALSE(root->join_relative("..").success);
@@ -460,6 +459,46 @@ TEST_F(VfsLocalTest, list_directory)
   std::optional<Entry> file_entry = make_entry(file);
   ASSERT_TRUE(file_entry.has_value());
   EXPECT_FALSE(list_directory(*file_entry).success);
+}
+
+TEST_F(VfsLocalTest, unicode_names)
+{
+  const std::string dir = path_join("üñíçødé");
+  ASSERT_TRUE(BLI_dir_create_recursive(dir.c_str()));
+
+  const std::string file = dir + SEP_STR + "ファイル.txt";
+  ASSERT_TRUE(BLI_file_touch(file.c_str()));
+  FILE *fp = fopen(file.c_str(), "wb");
+  ASSERT_TRUE(fp != nullptr);
+  ASSERT_EQ(fwrite("data", 1, 4, fp), 4u);
+  fclose(fp);
+
+  std::optional<Entry> dir_entry = make_entry(dir);
+  ASSERT_TRUE(dir_entry.has_value());
+  Result<Vector<Entry>> list = list_directory(*dir_entry);
+  ASSERT_TRUE(list.success);
+  ASSERT_TRUE(list.value.has_value());
+  EXPECT_EQ(list.value->size(), int64_t(1));
+  const Entry &entry = (*list.value)[0];
+  ASSERT_TRUE(entry.cached_stats().has_value());
+  EXPECT_EQ(entry.cached_stats()->name, std::string("ファイル.txt"));
+  EXPECT_GT(entry.cached_stats()->size, 0);
+
+  std::string renamed = path_join("über");
+  std::optional<Entry> renamed_entry = make_entry(renamed);
+  ASSERT_TRUE(renamed_entry.has_value());
+  EXPECT_TRUE(dir_entry->move(*renamed_entry).success);
+  EXPECT_FALSE(BLI_is_dir(dir.c_str()));
+  EXPECT_TRUE(BLI_is_dir(renamed.c_str()));
+}
+
+TEST_F(VfsLocalTest, webdav_url_unicode_roundtrip)
+{
+  Result<Entry> parsed = entry_from_user_path("http://host/dir/%C3%BCber%20datei.txt");
+  ASSERT_TRUE(parsed.success);
+  ASSERT_TRUE(parsed.value.has_value());
+  EXPECT_EQ(std::string(parsed.value->path()), std::string("/dir/über datei.txt"));
+  EXPECT_EQ(parsed.value->to_string(), "http://host/dir/%C3%BCber%20datei.txt");
 }
 
 }  // namespace blender::vfs::tests
