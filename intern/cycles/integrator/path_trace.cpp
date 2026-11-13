@@ -584,7 +584,9 @@ void PathTrace::set_denoiser_params(const DenoiseParams &params)
 
     const bool is_cpu_denoising = old_denoiser_params.type == DENOISER_OPENIMAGEDENOISE &&
                                   old_denoiser_params.use_gpu == false;
-    const bool requested_gpu_denoising = effective_denoise_params.type == DENOISER_OPTIX ||
+    const bool always_gpu_denoising = effective_denoise_params.type == DENOISER_DLSS ||
+                                      effective_denoise_params.type == DENOISER_OPTIX;
+    const bool requested_gpu_denoising = always_gpu_denoising ||
                                          (effective_denoise_params.type ==
                                               DENOISER_OPENIMAGEDENOISE &&
                                           effective_denoise_params.use_gpu == true);
@@ -602,7 +604,7 @@ void PathTrace::set_denoiser_params(const DenoiseParams &params)
     /* Optix Denoiser is not supporting CPU devices, so use_gpu option is not
      * shown in the UI and changes in the option value should not be checked. */
     if (old_denoiser_params.type == effective_denoise_params.type &&
-        (is_same_denoising_device_type || effective_denoise_params.type == DENOISER_OPTIX))
+        (is_same_denoising_device_type || always_gpu_denoising))
     {
       denoiser_->set_params(effective_denoise_params);
     }
@@ -800,6 +802,15 @@ void PathTrace::update_display(const RenderWork &render_work)
   }
 
   if (display_) {
+    Device *const device = (big_tile_denoise_work_ && render_state_.has_denoised_result) ?
+                               big_tile_denoise_work_->get_device() :
+                               device_;
+    if (device->have_error()) {
+      /* Don't attempt to update GPU display if the device has errors: the error state will make
+       * wrong decisions to happen about interop, causing more chained bugs. */
+      return;
+    }
+
     LOG_DEBUG << "Perform copy to GPUDisplay work.";
 
     const PassType pass_type = film_->get_display_pass();
@@ -949,13 +960,22 @@ void PathTrace::cancel()
 {
   thread_scoped_lock lock(render_cancel_.mutex);
 
-  render_cancel_.is_requested = true;
+  /* With interactive denoisers like DLSS always render 1 complete sample,
+   * otherwise interactivity becomes bad. Otherwise cancel immediately so
+   * the main thread isn't blocked. */
+  if (!render_scheduler_.is_denoiser_interactive() || get_num_samples_in_buffer() > 1) {
+    render_cancel_.is_requested = true;
+  }
 
   while (render_cancel_.is_rendering) {
     render_cancel_.condition.wait(lock);
   }
 
   render_cancel_.is_requested = false;
+
+  if (display_) {
+    display_->reset();
+  }
 }
 
 int PathTrace::get_num_samples_in_buffer()
@@ -1051,9 +1071,7 @@ void PathTrace::progress_update_if_needed(const RenderWork &render_work)
     const int2 tile_size = get_render_tile_size();
     const uint64_t num_samples_added = uint64_t(tile_size.x) * tile_size.y *
                                        render_work.path_trace.num_samples;
-    const int current_sample = render_work.path_trace.start_sample +
-                               render_work.path_trace.num_samples -
-                               render_work.path_trace.sample_offset;
+    const int current_sample = render_scheduler_.get_total_rendered_samples();
     progress_->add_samples(num_samples_added, current_sample);
   }
 
@@ -1170,10 +1188,8 @@ void PathTrace::process_full_buffer_from_disk(string_view filename)
     set_denoiser_params(denoise_params);
 
     /* Number of samples doesn't matter too much, since the samples count pass will be used. */
-    denoiser_->denoise_buffer(
+    render_state_.has_denoised_result = denoiser_->denoise_buffer(
         full_frame_buffers.params, full_frame_buffers.params, &full_frame_buffers, 0, false);
-
-    render_state_.has_denoised_result = true;
   }
 
   full_frame_state_.render_buffers = &full_frame_buffers;
@@ -1366,16 +1382,20 @@ static string full_device_info_description(const DeviceInfo &device_info)
  *
  * Note that the newlines are placed in a way so that the result can be easily concatenated to the
  * full report. */
-static string device_info_list_report(const string &message, const DeviceInfo &device_info)
+static string device_info_list_report(const string &message,
+                                      const DeviceInfo &device_info,
+                                      const bool show_hardware_raytracing)
 {
   string result = "\n" + message + ": ";
   const string pad(message.length() + 2, ' ');
 
   if (device_info.multi_devices.empty()) {
     result += full_device_info_description(device_info) + "\n";
-    result += pad +
-              "    Hardware Ray-Tracing: " + (device_info.use_hardware_raytracing ? "On" : "Off") +
-              "\n";
+    if (show_hardware_raytracing) {
+      result += pad +
+                "  Hardware Ray-Tracing: " + (device_info.use_hardware_raytracing ? "On" : "Off") +
+                "\n";
+    }
     return result;
   }
 
@@ -1386,8 +1406,10 @@ static string device_info_list_report(const string &message, const DeviceInfo &d
     }
 
     result += full_device_info_description(sub_device_info) + "\n";
-    result += pad + "    Hardware Ray-Tracing: " +
-              (sub_device_info.use_hardware_raytracing ? "On" : "Off") + "\n";
+    if (show_hardware_raytracing) {
+      result += pad + "  Hardware Ray-Tracing: " +
+                (sub_device_info.use_hardware_raytracing ? "On" : "Off") + "\n";
+    }
 
     is_first = false;
   }
@@ -1404,7 +1426,7 @@ static string path_trace_devices_report(const vector<unique_ptr<PathTraceWork>> 
     device_info.multi_devices.push_back(path_trace_work->get_device()->info);
   }
 
-  return device_info_list_report("Path tracing on", device_info);
+  return device_info_list_report("Path tracing on", device_info, true);
 }
 
 static string denoiser_device_report(const Denoiser *denoiser)
@@ -1422,7 +1444,7 @@ static string denoiser_device_report(const Denoiser *denoiser)
     return "";
   }
 
-  return device_info_list_report("Denoising on", denoiser_device->info);
+  return device_info_list_report("Denoising on", denoiser_device->info, false);
 }
 
 string PathTrace::full_report() const

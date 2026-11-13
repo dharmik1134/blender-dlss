@@ -104,8 +104,12 @@
 #define FN18(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18;
 #define FN19(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18; p19;
 #define FN20(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18; p19; p20;
-#define GET_LAST_ARG(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, ...) p20
-#define PARAMS_MAKER(...) GET_LAST_ARG(__VA_ARGS__, FN20, FN19, FN18, FN17, FN16, FN15, FN14, FN13, FN12, FN11, FN10, FN9, FN8, FN7, FN6, FN5, FN4, FN3, FN2, FN1, FN0)
+#define FN21(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18; p19; p20; p21;
+#define FN22(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18; p19; p20; p21; p22;
+#define FN23(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18; p19; p20; p21; p22; p23;
+#define FN24(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24) p1; p2; p3; p4; p5; p6; p7; p8; p9; p10; p11; p12; p13; p14; p15; p16; p17; p18; p19; p20; p21; p22; p23; p24;
+#define GET_LAST_ARG(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, ...) p24
+#define PARAMS_MAKER(...) GET_LAST_ARG(__VA_ARGS__, FN24, FN23, FN22, FN21, FN20, FN19, FN18, FN17, FN16, FN15, FN14, FN13, FN12, FN11, FN10, FN9, FN8, FN7, FN6, FN5, FN4, FN3, FN2, FN1, FN0)
 
 /* Generate a struct containing the entry-point parameters and a "run"
  * method which can access them implicitly via this-> */
@@ -384,11 +388,16 @@ struct MetalRTBlasWrapper {
 };
 #endif
 
+struct MetalSamplerEntry {
+  metal::sampler s;
+};
+
 /* Additional Metal-specific resources which aren't encoded in KernelData.
  * IMPORTANT: If this layout changes, ANCILLARY_SLOT_COUNT and the host-side encoding must change
  * to match. */
 struct MetalAncillaries {
   device TextureParamsMetal *textures;
+  device const MetalSamplerEntry *samplers;
 
 #ifdef __KERNEL_METALRT__
   metalrt_as_type accel_struct;
@@ -406,31 +415,6 @@ struct MetalAncillaries {
 
 #include "util/half.h"
 #include "util/types.h"
-
-enum SamplerType {
-  SamplerFilterNearest_AddressRepeat,
-  SamplerFilterNearest_AddressClampEdge,
-  SamplerFilterNearest_AddressClampZero,
-  SamplerFilterNearest_AddressMirroredRepeat,
-
-  SamplerFilterLinear_AddressRepeat,
-  SamplerFilterLinear_AddressClampEdge,
-  SamplerFilterLinear_AddressClampZero,
-  SamplerFilterLinear_AddressMirroredRepeat,
-
-  SamplerCount
-};
-
-constexpr constant metal::array<metal::sampler, SamplerCount> metal_samplers = {
-    metal::sampler(metal::address::repeat, metal::filter::nearest),
-    metal::sampler(metal::address::clamp_to_edge, metal::filter::nearest),
-    metal::sampler(metal::address::clamp_to_zero, metal::filter::nearest),
-    metal::sampler(metal::address::mirrored_repeat, metal::filter::nearest),
-    metal::sampler(metal::address::repeat, metal::filter::linear),
-    metal::sampler(metal::address::clamp_to_edge, metal::filter::linear),
-    metal::sampler(metal::address::clamp_to_zero, metal::filter::linear),
-    metal::sampler(metal::address::mirrored_repeat, metal::filter::linear),
-};
 
 #ifdef __METAL_GLOBAL_BUILTINS__
 const uint metal_global_id [[thread_position_in_grid]];

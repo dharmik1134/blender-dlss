@@ -58,8 +58,10 @@ struct EffectHandle {
                        const SeqResult &input2);
 };
 
-/** Get the effect handle for a given strip.
- * If `strip` is not an effect strip, returns empty `EffectHandle`. */
+/**
+ * Get the effect handle for a given strip.
+ * If `strip` is not an effect strip, returns empty `EffectHandle`.
+ */
 EffectHandle strip_effect_handle_get(Strip *strip);
 
 EffectHandle strip_blend_mode_handle_get(Strip *strip);
@@ -130,7 +132,6 @@ void solid_color_effect_get_handle(EffectHandle &rval);
 void speed_effect_get_handle(EffectHandle &rval);
 void sub_effect_get_handle(EffectHandle &rval);
 void text_effect_get_handle(EffectHandle &rval);
-void transform_effect_get_handle(EffectHandle &rval);
 void wipe_effect_get_handle(EffectHandle &rval);
 
 /* Given `OpT` that implements an `apply` function:

@@ -85,7 +85,6 @@ set(SRC
   intern/geometry_nodes_foreach_geometry_element_zone.cc
   intern/geometry_nodes_gizmos.cc
   intern/geometry_nodes_lazy_function.cc
-  intern/geometry_nodes_list.cc
   intern/geometry_nodes_physics_bundles.cc
   intern/geometry_nodes_repeat_zone.cc
   intern/geometry_nodes_srna.cc
@@ -119,6 +118,7 @@ set(SRC
   intern/warning.cc
 
   NOD_bundle_type.hh
+  NOD_bundle_type_fwd.hh
   NOD_caller_ui.hh
   NOD_common.hh
   NOD_composite.hh

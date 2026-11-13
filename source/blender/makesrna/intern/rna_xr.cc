@@ -223,7 +223,7 @@ static void rna_XrActionMapBinding_axis1_region_set(PointerRNA *ptr, int value)
 static void rna_XrActionMapBinding_name_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
 #  ifdef WITH_XR_OPENXR
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   if (wm && wm->xr.runtime) {
     ListBaseT<XrActionMap> *actionmaps = WM_xr_actionmaps_get(wm->xr.runtime);
     short idx = WM_xr_actionmap_selected_index_get(wm->xr.runtime);
@@ -546,7 +546,7 @@ static int rna_XrActionMapItem_bindings_length(PointerRNA *ptr)
 static void rna_XrActionMapItem_name_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
 #  ifdef WITH_XR_OPENXR
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   if (wm && wm->xr.runtime) {
     ListBaseT<XrActionMap> *actionmaps = WM_xr_actionmaps_get(wm->xr.runtime);
     short idx = WM_xr_actionmap_selected_index_get(wm->xr.runtime);
@@ -643,7 +643,7 @@ static int rna_XrActionMap_items_length(PointerRNA *ptr)
 static void rna_XrActionMap_name_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
 #  ifdef WITH_XR_OPENXR
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   if (wm && wm->xr.runtime) {
     XrActionMap *actionmap = static_cast<XrActionMap *>(ptr->data);
     WM_xr_actionmap_ensure_unique(wm->xr.runtime, actionmap);
@@ -734,6 +734,33 @@ static bool rna_XrSessionState_is_running(bContext *C)
 #  else
   UNUSED_VARS(C);
   return false;
+#  endif
+}
+
+static void rna_XrSessionState_runtime_name_get(PointerRNA *ptr, char *r_value)
+{
+#  ifdef WITH_XR_OPENXR
+  /* The RNA buffer is only sized for the string, not XR_MAX_RUNTIME_NAME_SIZE. */
+  char name[128]; /* XR_MAX_RUNTIME_NAME_SIZE */
+  const wmXrData *xr = rna_XrSession_wm_xr_data_get(ptr);
+  WM_xr_session_runtime_name_get(xr, name);
+  strcpy(r_value, name);
+#  else
+  UNUSED_VARS(ptr);
+  r_value[0] = '\0';
+#  endif
+}
+
+static int rna_XrSessionState_runtime_name_length(PointerRNA *ptr)
+{
+#  ifdef WITH_XR_OPENXR
+  char name[128]; /* XR_MAX_RUNTIME_NAME_SIZE */
+  const wmXrData *xr = rna_XrSession_wm_xr_data_get(ptr);
+  WM_xr_session_runtime_name_get(xr, name);
+  return strlen(name);
+#  else
+  UNUSED_VARS(ptr);
+  return 0;
 #  endif
 }
 
@@ -1764,6 +1791,7 @@ static void rna_def_xr_component_paths(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(
       func, "component_path", "XrComponentPath", "Component Path", "Added component path");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_XrComponentPath_remove");
@@ -1805,6 +1833,7 @@ static void rna_def_xr_actionmap_bindings(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(
       func, "binding", "XrActionMapBinding", "Binding", "Added action map binding");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "new_from_binding", "rna_XrActionMapBinding_new_from_binding");
@@ -1813,6 +1842,7 @@ static void rna_def_xr_actionmap_bindings(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   parm = RNA_def_pointer(
       func, "result", "XrActionMapBinding", "Binding", "Added action map binding");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_XrActionMapBinding_remove");
@@ -1848,6 +1878,7 @@ static void rna_def_xr_user_paths(BlenderRNA *brna, PropertyRNA *cprop)
       func, "path", nullptr, XR_MAX_USER_PATH_LENGTH, "Path", "OpenXR user path");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(func, "user_path", "XrUserPath", "User Path", "Added user path");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_XrUserPath_remove");
@@ -1885,12 +1916,14 @@ static void rna_def_xr_actionmap_items(BlenderRNA *brna, PropertyRNA *cprop)
                          "Replace any existing item with the same name");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "Added action map item");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "new_from_item", "rna_XrActionMapItem_new_from_item");
   parm = RNA_def_pointer(func, "item", "XrActionMapItem", "Item", "Item to use as a reference");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   parm = RNA_def_pointer(func, "result", "XrActionMapItem", "Item", "Added action map item");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_XrActionMapItem_remove");
@@ -1930,6 +1963,7 @@ static void rna_def_xr_actionmaps(BlenderRNA *brna, PropertyRNA *cprop)
                          "Replace any existing actionmap with the same name");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(func, "actionmap", "XrActionMap", "Action Map", "Added action map");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "new_from_actionmap", "rna_XrActionMap_new_from_actionmap");
@@ -1940,6 +1974,7 @@ static void rna_def_xr_actionmaps(BlenderRNA *brna, PropertyRNA *cprop)
       func, "actionmap", "XrActionMap", "Action Map", "Action map to use as a reference");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   parm = RNA_def_pointer(func, "result", "XrActionMap", "Action Map", "Added action map");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_XrActionMap_remove");
@@ -2484,6 +2519,14 @@ static void rna_def_xr_session_state(BlenderRNA *brna)
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   parm = RNA_def_boolean(func, "result", false, "Result", "");
   RNA_def_function_return(func, parm);
+
+  prop = RNA_def_property(srna, "runtime_name", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop,
+                                "rna_XrSessionState_runtime_name_get",
+                                "rna_XrSessionState_runtime_name_length",
+                                nullptr);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(prop, "Runtime Name", "OpenXR runtime name");
 
   func = RNA_def_function(srna, "reset_to_base_pose", "rna_XrSessionState_reset_to_base_pose");
   RNA_def_function_ui_description(func, "Force resetting of position and rotation deltas");

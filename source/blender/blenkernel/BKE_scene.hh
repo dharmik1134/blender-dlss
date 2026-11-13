@@ -178,7 +178,8 @@ bool BKE_scene_validate_setscene(Main *bmain, Scene *sce);
 /**
  * Return fractional frame number taking into account sub-frames and time
  * remapping. This the time value used by animation, modifiers and physics
- * evaluation. */
+ * evaluation.
+ */
 float BKE_scene_ctime_get(const Scene *scene);
 /**
  * Convert integer frame number to fractional frame number taking into account
@@ -213,6 +214,9 @@ struct ScenePlaybackRange {
 ScenePlaybackRange BKE_scene_get_playback_range(const Scene *scene);
 /**
  * Clamps the current frame to be between the playback bounds which can be the preview range.
+ *
+ * Use #ED_scene_frame_clamp_for_playback to get playback bounds that depend on whether the scene
+ * is instantiated in an existing sequencer editor in the workspace or not.
  */
 void BKE_scene_frame_clamp_for_playback(Scene *scene, bool is_playing_forward);
 

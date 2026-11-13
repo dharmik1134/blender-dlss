@@ -643,7 +643,7 @@ class DOPESHEET_MT_action(Menu):
         layout = self.layout
         layout.operator("anim.merge_animation")
         layout.operator("anim.separate_slots")
-        layout.operator("anim.replace_action")
+        layout.operator("anim.replace_action", text="Replace Action...")
         layout.operator("anim.replace_action_new")
         layout.operator("anim.replace_action_duplicate")
 
@@ -786,7 +786,7 @@ class DOPESHEET_PT_action_slot(Panel):
         except (KeyError, IndexError, AttributeError) as ex:
             idtype_label = str(ex)
 
-        split = layout.split(factor=0.4)
+        split = layout.split(factor=layout.property_split_factor)
         split.alignment = 'RIGHT'
         split.label(text="Type")
         split.alignment = 'LEFT'
@@ -1083,12 +1083,13 @@ class DOPESHEET_PT_dopesheet_overlay(Panel):
 
     def draw(self, context):
         st = context.space_data
+        workspace = context.workspace
         overlay_settings = st.overlays
         layout = self.layout
 
         layout.active = overlay_settings.show_overlays
         row = layout.row()
-        row.active = context.workspace.use_scene_time_sync
+        row.active = workspace.use_strip_scene_range_for_playback
         row.prop(overlay_settings, "show_scene_strip_range")
 
 

@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "BLI_listbase.hh"
+#include "BLI_math_base_c.hh"
 #include "BLI_string_utf8.hh"
 
 #include "DNA_sequence_types.h"
@@ -31,6 +32,7 @@
 #include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
+#include "ED_sequencer.hh"
 #include "ED_util.hh"
 
 #include "SEQ_relations.hh"
@@ -125,7 +127,7 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
   }
 
   /* Kill running jobs. */
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain.wm.first);
+  wmWindowManager *wm = bmain.wm.first();
   WM_jobs_kill_all_from_owner(wm, &scene);
 
   for (wmWindow &win : wm->windows) {
@@ -201,7 +203,8 @@ static bool view_layer_remove_poll(const Scene *scene, const ViewLayer *layer)
   if (act == -1) {
     return false;
   }
-  if ((scene->view_layers.first == scene->view_layers.last) && (scene->view_layers.first == layer))
+  if ((scene->view_layers.first_ == scene->view_layers.last()) &&
+      (scene->view_layers.first_ == layer))
   {
     /* ensure 1 layer is kept */
     return false;
@@ -214,9 +217,7 @@ static void view_layer_remove_unset_nodetrees(const Main *bmain, Scene *scene, V
 {
   int act_layer_index = BLI_findindex(&scene->view_layers, layer);
 
-  for (Scene *sce = static_cast<Scene *>(bmain->scenes.first); sce;
-       sce = static_cast<Scene *>(sce->id.next))
-  {
+  for (Scene *sce = bmain->scenes.first(); sce; sce = static_cast<Scene *>(sce->id.next)) {
     for (SceneCompositorEffect &effect : sce->compositor_effects) {
       if (!effect.node_group || ID_MISSING(effect.node_group)) {
         continue;
@@ -251,8 +252,11 @@ bool ED_scene_view_layer_delete(Main *bmain, Scene *scene, ViewLayer *layer, Rep
 
   /* Stop animation playback of this layer before removing it, as the ScreenAnimData struct
    * has a pointer to it. */
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   ED_screen_animation_stop(bmain, wm, is_using_view_layer);
+
+  /* Kill the compositor job since it might be referencing the viewer layer to be removed. */
+  WM_jobs_kill_type(wm, scene, WM_JOB_TYPE_COMPOSITE);
 
   BLI_remlink(&scene->view_layers, layer);
   BLI_assert(scene->view_layers.is_empty() == false);
@@ -600,6 +604,46 @@ void ED_operatortypes_scene()
   WM_operatortype_append(SCENE_OT_new_sequencer_scene);
 
   WM_operatortype_append(SCENE_OT_drop_scene_asset);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Effective Playback Range
+ * \{ */
+
+ScenePlaybackRange ED_scene_get_effective_playback_range(const bContext &C, const Scene *scene)
+{
+  if (scene->r.flag & SCER_PRV_RANGE) {
+    return {scene->r.psfra, scene->r.pefra};
+  }
+
+  if (ed::vse::is_scene_frame_range_from_strip_needed(C)) {
+    if (const std::optional<ScenePlaybackRange> range = ed::vse::get_scene_strip_frame_range(C)) {
+      return *range;
+    }
+  }
+  return BKE_scene_get_playback_range(scene);
+}
+
+void ED_scene_frame_clamp_for_playback(const bContext &C,
+                                       Scene *scene,
+                                       const bool is_playing_forward)
+{
+  const ScenePlaybackRange range = ED_scene_get_effective_playback_range(C, scene);
+  if (is_playing_forward) {
+    if (scene->r.cfra > range.end_frame) {
+      scene->r.cfra = range.start_frame;
+    }
+  }
+  else {
+    if (scene->r.cfra < range.start_frame) {
+      scene->r.cfra = range.end_frame;
+    }
+  }
+  if (!(scene->r.flag & SCER_ALLOW_PREROLL)) {
+    scene->r.cfra = clamp_i(scene->r.cfra, range.start_frame, range.end_frame);
+  }
 }
 
 /** \} */
