@@ -82,6 +82,7 @@ struct SceneStats {
   uint64_t totgplayer, totgpframe, totgpstroke;
   uint64_t totpoints, totpointsel;
   uint64_t totcurves, totcurvesel;
+  uint64_t totinstances;
 };
 
 struct SceneStatsFmt {
@@ -103,6 +104,7 @@ struct SceneStatsFmt {
       totpointsel[BLI_STR_FORMAT_UINT64_GROUPED_SIZE];
   char totcurves[BLI_STR_FORMAT_UINT64_GROUPED_SIZE],
       totcurvesel[BLI_STR_FORMAT_UINT64_GROUPED_SIZE];
+  char totinstances[BLI_STR_FORMAT_UINT64_GROUPED_SIZE];
 };
 
 static bool stats_mesheval(const Mesh *mesh_eval, bool is_selected, SceneStats *stats)
@@ -185,9 +187,11 @@ static void stats_object(Object *ob,
     case OB_MESH: {
       /* we assume evaluated mesh is already built, this strictly does stats now. */
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob);
-      /* TODO: Add enum option to control instance count in stats. */
-      if (!objects_gset.add(mesh_eval) && v3d->overlay.stats_type == V3D_STATS_ORIGINAL) {
-        break;
+      if (!objects_gset.add(mesh_eval)) {
+        if (v3d->overlay.stats_type == V3D_STATS_ORIGINAL) {
+          break;
+        }
+        stats->totinstances++;
       }
       stats_mesheval(mesh_eval, is_selected, stats);
       break;
@@ -611,6 +615,7 @@ static bool format_stats(
   SCENE_STATS_FMT_INT(totcurves);
   SCENE_STATS_FMT_INT(totcurvesel);
 
+  SCENE_STATS_FMT_INT(totinstances);
 #undef SCENE_STATS_FMT_INT
   return true;
 }
@@ -891,6 +896,7 @@ void ED_info_draw_stats(
     POINTS,
     LIGHTS,
     CURVES,
+    INSTANCES,
     MAX_LABELS_COUNT
   };
   char labels[MAX_LABELS_COUNT][64];
@@ -908,6 +914,7 @@ void ED_info_draw_stats(
   STRNCPY_UTF8(labels[POINTS], IFACE_("Points"));
   STRNCPY_UTF8(labels[LIGHTS], IFACE_("Lights"));
   STRNCPY_UTF8(labels[CURVES], IFACE_("Curves"));
+  STRNCPY_UTF8(labels[INSTANCES], IFACE_("Instances"));
 
   int longest_label = 0;
   for (int i = 0; i < MAX_LABELS_COUNT; ++i) {
@@ -994,6 +1001,9 @@ void ED_info_draw_stats(
     stats_row(col1, labels[EDGES], col2, stats_fmt.totedgesel, stats_fmt.totedge, y, height);
     stats_row(col1, labels[FACES], col2, stats_fmt.totfacesel, stats_fmt.totface, y, height);
     stats_row(col1, labels[TRIS], col2, stats_fmt.tottrisel, stats_fmt.tottri, y, height);
+    if (v3d->overlay.stats_type == V3D_STATS_EVALUATED) {
+      stats_row(col1, labels[INSTANCES], col2, stats_fmt.totinstances, nullptr, y, height);
+    }
   }
 }
 
