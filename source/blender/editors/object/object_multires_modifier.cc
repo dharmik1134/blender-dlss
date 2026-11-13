@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup edobj
+ */
+
 #include "object_intern.hh"
 
 #include "DNA_mesh_types.h"
@@ -10,6 +14,7 @@
 #include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BKE_attribute.hh"
 #include "BKE_context.hh"
 #include "BKE_customdata.hh"
 #include "BKE_main.hh"
@@ -18,7 +23,7 @@
 #include "BKE_report.hh"
 
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string_utf8.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -40,15 +45,15 @@ namespace blender::ed::object {
 
 static bool multires_poll(bContext *C)
 {
-  return edit_modifier_poll_generic(C, &RNA_MultiresModifier, (1 << OB_MESH), true, false);
+  return edit_modifier_poll_generic(C, RNA_MultiresModifier, (1 << OB_MESH), true, false);
 }
 
-static int multires_higher_levels_delete_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_higher_levels_delete_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
   Object *ob = context_active_object(C);
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, ob, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, ob, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
@@ -63,9 +68,9 @@ static int multires_higher_levels_delete_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static int multires_higher_levels_delete_invoke(bContext *C,
-                                                wmOperator *op,
-                                                const wmEvent * /*event*/)
+static wmOperatorStatus multires_higher_levels_delete_invoke(bContext *C,
+                                                             wmOperator *op,
+                                                             const wmEvent * /*event*/)
 {
   if (edit_modifier_invoke_properties(C, op)) {
     return multires_higher_levels_delete_exec(C, op);
@@ -113,35 +118,39 @@ static EnumPropertyItem prop_multires_subdivide_mode_type[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static int multires_subdivide_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_subdivide_exec(bContext *C, wmOperator *op)
 {
   Object *object = context_active_object(C);
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, object, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, object, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
   }
 
-  const MultiresSubdivideModeType subdivide_mode = (MultiresSubdivideModeType)RNA_enum_get(op->ptr,
-                                                                                           "mode");
+  const MultiresSubdivideModeType subdivide_mode = MultiresSubdivideModeType(
+      RNA_enum_get(op->ptr, "mode"));
   multiresModifier_subdivide(object, mmd, subdivide_mode);
+
+  Mesh *mesh = id_cast<Mesh *>(object->data);
+  if (mesh->attributes().contains(".sculpt_mask") &&
+      !CustomData_has_layer(&mesh->corner_data, CD_GRID_PAINT_MASK))
+  {
+    BKE_sculpt_mask_layers_ensure(
+        CTX_data_ensure_evaluated_depsgraph(C), CTX_data_main(C), object, mmd);
+  }
 
   iter_other(CTX_data_main(C), object, true, multires_update_totlevels, &mmd->totlvl);
 
   DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, object);
 
-  if (object->mode & OB_MODE_SCULPT) {
-    /* ensure that grid paint mask layer is created */
-    BKE_sculpt_mask_layers_ensure(
-        CTX_data_ensure_evaluated_depsgraph(C), CTX_data_main(C), object, mmd);
-  }
-
   return OPERATOR_FINISHED;
 }
 
-static int multires_subdivide_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus multires_subdivide_invoke(bContext *C,
+                                                  wmOperator *op,
+                                                  const wmEvent * /*event*/)
 {
   if (edit_modifier_invoke_properties(C, op)) {
     return multires_subdivide_exec(C, op);
@@ -176,12 +185,12 @@ void OBJECT_OT_multires_subdivide(wmOperatorType *ot)
 /** \name Multires Reshape Operator
  * \{ */
 
-static int multires_reshape_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_reshape_exec(bContext *C, wmOperator *op)
 {
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Object *ob = context_active_object(C), *secondob = nullptr;
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, ob, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, ob, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
@@ -216,7 +225,9 @@ static int multires_reshape_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static int multires_reshape_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus multires_reshape_invoke(bContext *C,
+                                                wmOperator *op,
+                                                const wmEvent * /*event*/)
 {
   if (edit_modifier_invoke_properties(C, op)) {
     return multires_reshape_exec(C, op);
@@ -245,11 +256,11 @@ void OBJECT_OT_multires_reshape(wmOperatorType *ot)
 /** \name Multires Save External Operator
  * \{ */
 
-static int multires_external_save_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_external_save_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   Object *ob = context_active_object(C);
-  Mesh *mesh = (ob) ? static_cast<Mesh *>(ob->data) : static_cast<Mesh *>(op->customdata);
+  Mesh *mesh = (ob) ? id_cast<Mesh *>(ob->data) : static_cast<Mesh *>(op->customdata);
   char filepath[FILE_MAX];
   const bool relative = RNA_boolean_get(op->ptr, "relative_path");
 
@@ -269,23 +280,25 @@ static int multires_external_save_exec(bContext *C, wmOperator *op)
 
   CustomData_external_add(&mesh->corner_data, &mesh->id, CD_MDISPS, mesh->corners_num, filepath);
   CustomData_external_write(
-      &mesh->corner_data, &mesh->id, CD_MASK_MESH.lmask, mesh->corners_num, 0);
+      &mesh->corner_data, "", &mesh->id, CD_MASK_MESH.lmask, mesh->corners_num, 0);
 
   return OPERATOR_FINISHED;
 }
 
-static int multires_external_save_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus multires_external_save_invoke(bContext *C,
+                                                      wmOperator *op,
+                                                      const wmEvent * /*event*/)
 {
   Object *ob = context_active_object(C);
-  Mesh *mesh = static_cast<Mesh *>(ob->data);
+  Mesh *mesh = id_cast<Mesh *>(ob->data);
   char filepath[FILE_MAX];
 
   if (!edit_modifier_invoke_properties(C, op)) {
     return OPERATOR_CANCELLED;
   }
 
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, ob, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, ob, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
@@ -301,7 +314,8 @@ static int multires_external_save_invoke(bContext *C, wmOperator *op, const wmEv
 
   op->customdata = mesh;
 
-  SNPRINTF(filepath, "//%s.btx", mesh->id.name + 2);
+  /* While a filename need not be UTF8, at this point the constructed name should be UTF8. */
+  SNPRINTF_UTF8(filepath, "//%s.btx", mesh->id.name + 2);
   RNA_string_set(op->ptr, "filepath", filepath);
 
   WM_event_add_fileselect(C, op);
@@ -339,10 +353,10 @@ void OBJECT_OT_multires_external_save(wmOperatorType *ot)
 /** \name Multires Pack Operator
  * \{ */
 
-static int multires_external_pack_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus multires_external_pack_exec(bContext *C, wmOperator * /*op*/)
 {
   Object *ob = context_active_object(C);
-  Mesh *mesh = static_cast<Mesh *>(ob->data);
+  Mesh *mesh = id_cast<Mesh *>(ob->data);
 
   if (!CustomData_external_test(&mesh->corner_data, CD_MDISPS)) {
     return OPERATOR_CANCELLED;
@@ -373,20 +387,24 @@ void OBJECT_OT_multires_external_pack(wmOperatorType *ot)
 /** \name Multires Apply Base
  * \{ */
 
-static int multires_base_apply_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_base_apply_exec(bContext *C, wmOperator *op)
 {
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   Object *object = context_active_object(C);
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, object, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, object, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
   }
 
+  const ApplyBaseMode mode = RNA_boolean_get(op->ptr, "apply_heuristic") ?
+                                 ApplyBaseMode::ForSubdivision :
+                                 ApplyBaseMode::Base;
+
   ed::sculpt_paint::undo::push_multires_mesh_begin(C, op->type->name);
 
-  multiresModifier_base_apply(depsgraph, object, mmd);
+  multiresModifier_base_apply(depsgraph, object, mmd, mode);
 
   ed::sculpt_paint::undo::push_multires_mesh_end(C, op->type->name);
 
@@ -396,7 +414,9 @@ static int multires_base_apply_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static int multires_base_apply_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus multires_base_apply_invoke(bContext *C,
+                                                   wmOperator *op,
+                                                   const wmEvent * /*event*/)
 {
   if (edit_modifier_invoke_properties(C, op)) {
     return multires_base_apply_exec(C, op);
@@ -417,6 +437,14 @@ void OBJECT_OT_multires_base_apply(wmOperatorType *ot)
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_INTERNAL;
   edit_modifier_properties(ot);
+  PropertyRNA *prop = RNA_def_boolean(
+      ot->srna,
+      "apply_heuristic",
+      true,
+      "Apply Subdivision Heuristic",
+      "Whether or not the final base mesh positions will be slightly altered to account for a new "
+      "subdivision modifier being added");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */
@@ -425,22 +453,24 @@ void OBJECT_OT_multires_base_apply(wmOperatorType *ot)
 /** \name Multires Unsubdivide
  * \{ */
 
-static int multires_unsubdivide_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_unsubdivide_exec(bContext *C, wmOperator *op)
 {
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   Object *object = context_active_object(C);
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, object, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, object, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
   }
 
-  int new_levels = multiresModifier_rebuild_subdiv(depsgraph, object, mmd, 1, true);
+  MultiresUnsubdivideInfo info = {};
+  int new_levels = multiresModifier_rebuild_subdiv(depsgraph, object, mmd, 1, true, info);
   if (new_levels == 0) {
     BKE_report(op->reports, RPT_ERROR, "No valid subdivisions found to rebuild a lower level");
     return OPERATOR_CANCELLED;
   }
+  multiresModifier_unsubdivide_report_if_needed(info, op->reports);
 
   DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, object);
@@ -448,7 +478,9 @@ static int multires_unsubdivide_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static int multires_unsubdivide_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus multires_unsubdivide_invoke(bContext *C,
+                                                    wmOperator *op,
+                                                    const wmEvent * /*event*/)
 {
   if (edit_modifier_invoke_properties(C, op)) {
     return multires_unsubdivide_exec(C, op);
@@ -477,22 +509,24 @@ void OBJECT_OT_multires_unsubdivide(wmOperatorType *ot)
 /** \name Multires Rebuild Subdivisions
  * \{ */
 
-static int multires_rebuild_subdiv_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus multires_rebuild_subdiv_exec(bContext *C, wmOperator *op)
 {
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
   Object *object = context_active_object(C);
-  MultiresModifierData *mmd = (MultiresModifierData *)edit_modifier_property_get(
-      op, object, eModifierType_Multires);
+  MultiresModifierData *mmd = reinterpret_cast<MultiresModifierData *>(
+      edit_modifier_property_get(op, object, eModifierType_Multires));
 
   if (!mmd) {
     return OPERATOR_CANCELLED;
   }
 
-  int new_levels = multiresModifier_rebuild_subdiv(depsgraph, object, mmd, INT_MAX, false);
+  MultiresUnsubdivideInfo info = {};
+  int new_levels = multiresModifier_rebuild_subdiv(depsgraph, object, mmd, INT_MAX, false, info);
   if (new_levels == 0) {
     BKE_report(op->reports, RPT_ERROR, "No valid subdivisions found to rebuild lower levels");
     return OPERATOR_CANCELLED;
   }
+  multiresModifier_unsubdivide_report_if_needed(info, op->reports);
 
   BKE_reportf(op->reports, RPT_INFO, "%d new levels rebuilt", new_levels);
 
@@ -502,7 +536,9 @@ static int multires_rebuild_subdiv_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static int multires_rebuild_subdiv_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus multires_rebuild_subdiv_invoke(bContext *C,
+                                                       wmOperator *op,
+                                                       const wmEvent * /*event*/)
 {
   if (edit_modifier_invoke_properties(C, op)) {
     return multires_rebuild_subdiv_exec(C, op);

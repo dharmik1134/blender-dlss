@@ -2,16 +2,18 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "gpu_shader_common_color_utils.glsl"
+#include "gpu_shader_common_color_utils.bsl.hh"
 
-void node_composite_invert(float fac, vec4 color, float do_rgb, float do_alpha, out vec4 result)
+[[node]]
+void node_composite_invert(
+    float4 color, float factor, bool invert_color, bool invert_alpha, float4 &result)
 {
   result = color;
-  if (do_rgb != 0.0) {
-    result.rgb = 1.0 - result.rgb;
+  if (invert_color) {
+    result.rgb = 1.0f - result.rgb;
   }
-  if (do_alpha != 0.0) {
-    result.a = 1.0 - result.a;
+  if (invert_alpha) {
+    result.a = 1.0f - result.a;
   }
-  result = mix(color, result, fac);
+  result = mix(color, result, factor);
 }

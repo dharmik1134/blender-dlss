@@ -10,9 +10,11 @@
 
 #include "tree_element_id.hh"
 
+namespace blender {
+
 struct Tex;
 
-namespace blender::ed::outliner {
+namespace ed::outliner {
 
 class TreeElementIDTexture final : public TreeElementID {
   Tex &texture_;
@@ -20,10 +22,11 @@ class TreeElementIDTexture final : public TreeElementID {
  public:
   TreeElementIDTexture(TreeElement &legacy_te, Tex &texture);
 
-  void expand(SpaceOutliner &) const override;
+  void expand(SpaceOutliner & /*soops*/) const override;
 
  private:
   void expand_image() const;
 };
 
-}  // namespace blender::ed::outliner
+}  // namespace ed::outliner
+}  // namespace blender

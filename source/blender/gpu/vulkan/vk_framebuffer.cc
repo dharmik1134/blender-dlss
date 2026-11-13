@@ -6,9 +6,11 @@
  * \ingroup gpu
  */
 
-#include "vk_framebuffer.hh"
+#include "BLI_math_color_c.hh"
+
 #include "vk_backend.hh"
 #include "vk_context.hh"
+#include "vk_framebuffer.hh"
 #include "vk_state_manager.hh"
 #include "vk_texture.hh"
 
@@ -42,20 +44,6 @@ VKFrameBuffer::~VKFrameBuffer()
   if (context && context->active_framebuffer_get() == this) {
     context->deactivate_framebuffer();
   }
-  render_pass_free();
-}
-
-void VKFrameBuffer::render_pass_free()
-{
-  VKDevice &device = VKBackend::get().device;
-  if (vk_framebuffer != VK_NULL_HANDLE) {
-    device.discard_pool_for_current_thread().discard_framebuffer(vk_framebuffer);
-    vk_framebuffer = VK_NULL_HANDLE;
-  }
-  if (vk_render_pass != VK_NULL_HANDLE) {
-    device.discard_pool_for_current_thread().discard_render_pass(vk_render_pass);
-    vk_render_pass = VK_NULL_HANDLE;
-  }
 }
 
 /** \} */
@@ -73,15 +61,23 @@ void VKFrameBuffer::bind(bool enabled_srgb)
   }
 
   context.activate_framebuffer(*this);
+  update_size();
+  viewport_reset();
+  scissor_reset();
+
   enabled_srgb_ = enabled_srgb;
   Shader::set_framebuffer_srgb_target(enabled_srgb && srgb_);
   load_stores.fill(default_load_store());
   attachment_states_.fill(GPU_ATTACHMENT_WRITE);
-  viewport_reset();
-  scissor_reset();
+  rendering_attachments_ = 0;
 }
 
-void VKFrameBuffer::vk_viewports_append(Vector<VkViewport> &r_viewports) const
+uint32_t VKFrameBuffer::viewport_size() const
+{
+  return this->multi_viewport_ ? GPU_MAX_VIEWPORTS : 1;
+}
+
+void VKFrameBuffer::vk_viewports_append(Vector<VkViewport, GPU_MAX_VIEWPORTS> &r_viewports) const
 {
   BLI_assert(r_viewports.is_empty());
   for (int64_t index : IndexRange(this->multi_viewport_ ? GPU_MAX_VIEWPORTS : 1)) {
@@ -103,8 +99,8 @@ void VKFrameBuffer::render_area_update(VkRect2D &render_area) const
     scissor_get(scissor_rect);
     render_area.offset.x = clamp_i(scissor_rect[0], 0, width_);
     render_area.offset.y = clamp_i(scissor_rect[1], 0, height_);
-    render_area.extent.width = clamp_i(scissor_rect[2], 1, width_ - scissor_rect[0]);
-    render_area.extent.height = clamp_i(scissor_rect[3], 1, height_ - scissor_rect[1]);
+    render_area.extent.width = clamp_i(scissor_rect[2], 1, max_ii(1, width_ - scissor_rect[0]));
+    render_area.extent.height = clamp_i(scissor_rect[3], 1, max_ii(1, height_ - scissor_rect[1]));
   }
   else {
     render_area.offset.x = 0;
@@ -112,9 +108,18 @@ void VKFrameBuffer::render_area_update(VkRect2D &render_area) const
     render_area.extent.width = width_;
     render_area.extent.height = height_;
   }
+
+#ifndef NDEBUG
+  const VKDevice &device = VKBackend::get().device;
+  BLI_assert(render_area.offset.x + render_area.extent.width <=
+             device.physical_device_properties_get().limits.maxFramebufferWidth);
+  BLI_assert(render_area.offset.y + render_area.extent.height <=
+             device.physical_device_properties_get().limits.maxFramebufferHeight);
+#endif
 }
 
-void VKFrameBuffer::vk_render_areas_append(Vector<VkRect2D> &r_render_areas) const
+void VKFrameBuffer::vk_render_areas_append(
+    Vector<VkRect2D, GPU_MAX_VIEWPORTS> &r_render_areas) const
 {
   BLI_assert(r_render_areas.is_empty());
   VkRect2D render_area;
@@ -122,40 +127,13 @@ void VKFrameBuffer::vk_render_areas_append(Vector<VkRect2D> &r_render_areas) con
   r_render_areas.append_n_times(render_area, this->multi_viewport_ ? GPU_MAX_VIEWPORTS : 1);
 }
 
-bool VKFrameBuffer::check(char err_out[256])
+bool VKFrameBuffer::check(char /*err_out*/[256])
 {
-  bool success = true;
-
-  if (has_gaps_between_color_attachments()) {
-    success = false;
-
-    BLI_snprintf(err_out,
-                 256,
-                 "Framebuffer '%s' has gaps between color attachments. This is not supported by "
-                 "legacy devices using VkRenderPass natively.\n",
-                 name_);
-  }
-
-  return success;
-}
-
-bool VKFrameBuffer::has_gaps_between_color_attachments() const
-{
-  bool empty_slot = false;
-  for (int attachment_index : IndexRange(GPU_FB_COLOR_ATTACHMENT0, GPU_FB_MAX_COLOR_ATTACHMENT)) {
-    const GPUAttachment &attachment = attachments_[attachment_index];
-    if (attachment.tex == nullptr) {
-      empty_slot = true;
-    }
-    else if (empty_slot) {
-      return true;
-    }
-  }
-  return false;
+  return true;
 }
 
 void VKFrameBuffer::build_clear_attachments_depth_stencil(
-    const eGPUFrameBufferBits buffers,
+    const GPUFrameBufferBits buffers,
     float clear_depth,
     uint32_t clear_stencil,
     render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments) const
@@ -172,25 +150,34 @@ void VKFrameBuffer::build_clear_attachments_depth_stencil(
 }
 
 void VKFrameBuffer::build_clear_attachments_color(
-    const float (*clear_colors)[4],
-    const bool multi_clear_colors,
+    Span<double4> clear_colors,
     render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments) const
 {
-  int color_index = 0;
+  const bool missing_srgb_clear_conversion =
+      VKBackend::get().device.workarounds_get().missing_srgb_clear_conversion;
   for (int color_slot = 0; color_slot < GPU_FB_MAX_COLOR_ATTACHMENT; color_slot++) {
     const GPUAttachment &attachment = attachments_[GPU_FB_COLOR_ATTACHMENT0 + color_slot];
     if (attachment.tex == nullptr) {
       continue;
     }
+    VKTexture *color_texture = unwrap(attachment.tex);
+    const bool is_srgb = color_texture &&
+                         (color_texture->format_flag_get() & GPU_FORMAT_SRGB) != 0;
     VkClearAttachment &clear_attachment =
         clear_attachments.attachments[clear_attachments.attachment_count++];
     clear_attachment.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     clear_attachment.colorAttachment = color_slot;
-    eGPUDataFormat data_format = to_data_format(GPU_texture_format(attachment.tex));
-    clear_attachment.clearValue.color = to_vk_clear_color_value(data_format,
-                                                                &clear_colors[color_index]);
-
-    color_index += multi_clear_colors ? 1 : 0;
+    eGPUDataFormat data_format = to_texture_data_format(GPU_texture_format(attachment.tex));
+    double4 clear_color = clear_colors[color_slot];
+    /* Legacy AMD drivers sRGB encode the clear color even when the sRGB image is bound with a
+     * UNORM view (sRGB disabled), so the clear color is decoded to compensate. sRGB views are
+     * encoded correctly and keep the original clear color. */
+    if (srgb_ && !enabled_srgb_ && missing_srgb_clear_conversion && is_srgb) {
+      clear_color.x = srgb_to_linearrgb(float(clear_color.x));
+      clear_color.y = srgb_to_linearrgb(float(clear_color.y));
+      clear_color.z = srgb_to_linearrgb(float(clear_color.z));
+    }
+    clear_attachment.clearValue.color = to_vk_clear_color_value(data_format, clear_color);
   }
 }
 
@@ -202,11 +189,11 @@ void VKFrameBuffer::clear(render_graph::VKClearAttachmentsNode::CreateInfo &clea
 {
   VKContext &context = *VKContext::get();
   rendering_ensure(context);
-  context.render_graph.add_node(clear_attachments);
+  context.render_graph().add_node(clear_attachments);
 }
 
-void VKFrameBuffer::clear(const eGPUFrameBufferBits buffers,
-                          const float clear_color[4],
+void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
+                          const double4 clear_color,
                           float clear_depth,
                           uint clear_stencil)
 {
@@ -217,7 +204,7 @@ void VKFrameBuffer::clear(const eGPUFrameBufferBits buffers,
 
   if (buffers & (GPU_DEPTH_BIT | GPU_STENCIL_BIT)) {
     VKContext &context = *VKContext::get();
-    eGPUWriteMask needed_mask = GPU_WRITE_NONE;
+    GPUWriteMask needed_mask = GPU_WRITE_NONE;
     if (buffers & GPU_DEPTH_BIT) {
       needed_mask |= GPU_WRITE_DEPTH;
     }
@@ -237,16 +224,25 @@ void VKFrameBuffer::clear(const eGPUFrameBufferBits buffers,
           buffers, clear_depth, clear_stencil, clear_attachments);
     }
     else {
-      VKTexture *depth_texture = unwrap(unwrap(depth_tex()));
+      const GPUAttachment &attachment = depth_attachment();
+      VKTexture *depth_texture = unwrap(unwrap(attachment.tex));
       if (depth_texture != nullptr) {
-        depth_texture->clear_depth_stencil(buffers, clear_depth, clear_stencil);
+        depth_texture->clear_depth_stencil(
+            buffers,
+            clear_depth,
+            clear_stencil,
+            attachment.layer == -1 ? std::nullopt : std::make_optional(attachment.layer));
       }
     }
   }
+
   if (buffers & GPU_COLOR_BIT) {
-    float clear_color_single[4];
-    copy_v4_v4(clear_color_single, clear_color);
-    build_clear_attachments_color(&clear_color_single, false, clear_attachments);
+    double4 clear_colors[GPU_FB_MAX_COLOR_ATTACHMENT];
+    for (int color_slot = 0; color_slot < GPU_FB_MAX_COLOR_ATTACHMENT; color_slot++) {
+      clear_colors[color_slot] = clear_color;
+    }
+    build_clear_attachments_color(Span<double4>(clear_colors, GPU_FB_MAX_COLOR_ATTACHMENT),
+                                  clear_attachments);
   }
 
   if (clear_attachments.attachment_count) {
@@ -254,22 +250,20 @@ void VKFrameBuffer::clear(const eGPUFrameBufferBits buffers,
   }
 }
 
-void VKFrameBuffer::clear_multi(const float (*clear_color)[4])
+void VKFrameBuffer::clear_multi(Span<double4> clear_cols)
 {
   render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments = {};
   render_area_update(clear_attachments.vk_clear_rect.rect);
   clear_attachments.vk_clear_rect.baseArrayLayer = 0;
   clear_attachments.vk_clear_rect.layerCount = 1;
 
-  build_clear_attachments_color(clear_color, true, clear_attachments);
+  build_clear_attachments_color(clear_cols, clear_attachments);
   if (clear_attachments.attachment_count) {
     clear(clear_attachments);
   }
 }
 
-void VKFrameBuffer::clear_attachment(GPUAttachmentType /*type*/,
-                                     eGPUDataFormat /*data_format*/,
-                                     const void * /*clear_value*/)
+void VKFrameBuffer::clear_attachment(GPUAttachmentType /*type*/, const double4 /*clear_value*/)
 {
   /* Clearing of a single attachment was added to implement `clear_multi` in OpenGL. As
    * `clear_multi` is supported in Vulkan it isn't needed to implement this method.
@@ -288,7 +282,7 @@ void VKFrameBuffer::attachment_set_loadstore_op(GPUAttachmentType type, GPULoadS
   load_stores[type] = ls;
 }
 
-static VkAttachmentLoadOp to_vk_attachment_load_op(eGPULoadOp load_op)
+static VkAttachmentLoadOp to_vk_attachment_load_op(GPULoadOp load_op)
 {
   switch (load_op) {
     case GPU_LOADACTION_DONT_CARE:
@@ -302,7 +296,7 @@ static VkAttachmentLoadOp to_vk_attachment_load_op(eGPULoadOp load_op)
   return VK_ATTACHMENT_LOAD_OP_LOAD;
 }
 
-static VkAttachmentStoreOp to_vk_attachment_store_op(eGPUStoreOp store_op)
+static VkAttachmentStoreOp to_vk_attachment_store_op(GPUStoreOp store_op)
 {
   switch (store_op) {
     case GPU_STOREACTION_DONT_CARE:
@@ -315,9 +309,10 @@ static VkAttachmentStoreOp to_vk_attachment_store_op(eGPUStoreOp store_op)
 }
 
 static void set_load_store(VkRenderingAttachmentInfo &r_rendering_attachment,
+                           eGPUDataFormat data_format,
                            const GPULoadStore &ls)
 {
-  copy_v4_v4(r_rendering_attachment.clearValue.color.float32, ls.clear_value);
+  r_rendering_attachment.clearValue.color = to_vk_clear_color_value(data_format, ls.clear_value);
   r_rendering_attachment.loadOp = to_vk_attachment_load_op(ls.load_action);
   r_rendering_attachment.storeOp = to_vk_attachment_store_op(ls.store_action);
 }
@@ -331,32 +326,58 @@ static void set_load_store(VkRenderingAttachmentInfo &r_rendering_attachment,
 void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attachment_state,
                                             Span<GPUAttachmentState> color_attachment_states)
 {
-  /* TODO: this is a fallback implementation. We should also provide support for
-   * `VK_EXT_dynamic_rendering_local_read`. This extension is only supported on Windows
-   * platforms (2024Q2), but would reduce the rendering synchronization overhead. */
-  VKContext &context = *VKContext::get();
-  if (is_rendering_) {
-    rendering_end(context);
-
-    /* TODO: this might need a better implementation:
-     * READ -> DONTCARE
-     * WRITE -> LOAD, STORE based on previous value.
-     * IGNORE -> DONTCARE -> IGNORE */
-    load_stores.fill(default_load_store());
-  }
-
   attachment_states_[GPU_FB_DEPTH_ATTACHMENT] = depth_attachment_state;
   attachment_states_.as_mutable_span()
       .slice(GPU_FB_COLOR_ATTACHMENT0, color_attachment_states.size())
       .copy_from(color_attachment_states);
-  for (int index : IndexRange(color_attachment_states.size())) {
-    if (color_attachment_states[index] == GPU_ATTACHMENT_READ) {
-      VKTexture *texture = unwrap(unwrap(color_tex(index)));
-      if (texture) {
-        context.state_manager_get().texture_bind(
-            texture, GPUSamplerState::default_sampler(), index);
+
+  VKContext &context = *VKContext::get();
+  const VKExtensions &extensions = VKBackend::get().device.extensions_get();
+
+  if (!extensions.dynamic_rendering_local_read) {
+    /* End the rendering scope and bind the attachments that are read as textures. */
+    rendering_end(context);
+
+    for (int index : IndexRange(color_attachment_states.size())) {
+      if (color_attachment_states[index] == GPU_ATTACHMENT_READ) {
+        VKTexture *texture = unwrap(unwrap(color_tex(index)));
+        if (texture) {
+          context.state_manager_get().texture_bind(
+              texture, GPUSamplerState::default_sampler(), index);
+        }
       }
     }
+    return;
+  }
+
+  /* A newly written attachment that isn't in the open scope would get a null image view and its
+   * writes discarded, so split the scope and let the next draw re-create it with the updated
+   * states. */
+  for (int index : IndexRange(color_attachment_states.size())) {
+    if (color_attachment_states[index] == GPU_ATTACHMENT_WRITE && is_rendering_ &&
+        !(rendering_attachments_ & (1u << index)))
+    {
+      rendering_end(context);
+    }
+  }
+
+  /* Keep the rendering scope open: #GPU_ATTACHMENT_READ means the attachment is read as an input
+   * attachment, so it has to stay attached and is bound with #image_bind. */
+  for (int index : IndexRange(color_attachment_states.size())) {
+    if (color_attachment_states[index] != GPU_ATTACHMENT_READ) {
+      continue;
+    }
+    VKTexture *texture = unwrap(unwrap(color_tex(index)));
+    if (texture == nullptr) {
+      continue;
+    }
+
+    if (is_rendering_ && !(rendering_attachments_ & (1u << index))) {
+      /* The attachment is not attached to the open scope, so it cannot be read as an input
+       * attachment. Start a scope that includes it. */
+      rendering_end(context);
+    }
+    context.state_manager_get().image_bind(texture, index);
   }
 }
 
@@ -366,7 +387,7 @@ void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
 /** \name Read back
  * \{ */
 
-void VKFrameBuffer::read(eGPUFrameBufferBits plane,
+void VKFrameBuffer::read(GPUFrameBufferBits plane,
                          eGPUDataFormat format,
                          const int area[4],
                          int /*channel_len*/,
@@ -422,7 +443,7 @@ static void blit_aspect(VKContext &context,
       src_texture.width_get() == dst_texture.width_get() &&
       src_texture.height_get() == dst_texture.height_get())
   {
-    src_texture.copy_to(dst_texture, image_aspect);
+    src_texture.copy_to(dst_texture, IndexRange(1), image_aspect);
     return;
   }
 
@@ -448,18 +469,29 @@ static void blit_aspect(VKContext &context,
   region.dstSubresource.mipLevel = 0;
   region.dstSubresource.baseArrayLayer = 0;
   region.dstSubresource.layerCount = 1;
-  region.dstOffsets[0].x = min_ii(dst_offset_x, dst_texture.width_get());
-  region.dstOffsets[0].y = min_ii(dst_offset_y, dst_texture.height_get());
+  region.dstOffsets[0].x = clamp_i(dst_offset_x, 0, dst_texture.width_get());
+  region.dstOffsets[0].y = clamp_i(dst_offset_y, 0, dst_texture.height_get());
   region.dstOffsets[0].z = 0;
-  region.dstOffsets[1].x = min_ii(dst_offset_x + src_texture.width_get(), dst_texture.width_get());
-  region.dstOffsets[1].y = min_ii(dst_offset_y + src_texture.height_get(),
-                                  dst_texture.height_get());
+  region.dstOffsets[1].x = clamp_i(
+      dst_offset_x + src_texture.width_get(), 0, dst_texture.width_get());
+  region.dstOffsets[1].y = clamp_i(
+      dst_offset_y + src_texture.height_get(), 0, dst_texture.height_get());
   region.dstOffsets[1].z = 1;
 
-  context.render_graph.add_node(blit_image);
+  /* Early exit when no pixels needs to be blitted. This should never occur, but has happened
+   * during development as retina displays are not yet detected and the intermediate back-buffer
+   * would be to small, resulting in cropping the full blit source image. */
+  if (region.dstOffsets[0].x == region.dstOffsets[1].x ||
+      region.dstOffsets[0].y == region.dstOffsets[1].y ||
+      region.dstOffsets[0].z == region.dstOffsets[1].z)
+  {
+    return;
+  }
+
+  context.render_graph().add_node(blit_image);
 }
 
-void VKFrameBuffer::blit_to(eGPUFrameBufferBits planes,
+void VKFrameBuffer::blit_to(GPUFrameBufferBits planes,
                             int src_slot,
                             FrameBuffer *dst,
                             int dst_slot,
@@ -566,244 +598,15 @@ int VKFrameBuffer::color_attachments_resource_size() const
 void VKFrameBuffer::rendering_reset()
 {
   is_rendering_ = false;
-}
-
-void VKFrameBuffer::rendering_ensure_render_pass(VKContext &context)
-{
-  render_pass_free();
-
-  depth_attachment_format_ = VK_FORMAT_UNDEFINED;
-  stencil_attachment_format_ = VK_FORMAT_UNDEFINED;
-
-  render_graph::VKResourceAccessInfo access_info;
-  Vector<VkAttachmentDescription> vk_attachment_descriptions;
-  Vector<VkAttachmentReference> color_attachments;
-  Vector<VkAttachmentReference> input_attachments;
-  Vector<VkImageView> vk_image_views;
-
-  uint32_t max_layer_count = 1;
-
-  /* Color attachments */
-  VkAttachmentReference depth_attachment_reference = {0u};
-  for (int color_attachment_index :
-       IndexRange(GPU_FB_COLOR_ATTACHMENT0, GPU_FB_MAX_COLOR_ATTACHMENT))
-  {
-    const GPUAttachment &attachment = attachments_[color_attachment_index];
-    if (attachment.tex == nullptr) {
-      continue;
-    }
-    VKTexture &color_texture = *unwrap(unwrap(attachment.tex));
-    BLI_assert_msg(color_texture.usage_get() & GPU_TEXTURE_USAGE_ATTACHMENT,
-                   "Texture is used as an attachment, but doesn't have the "
-                   "GPU_TEXTURE_USAGE_ATTACHMENT flag.");
-    GPUAttachmentState attachment_state = attachment_states_[color_attachment_index];
-    uint32_t layer_base = max_ii(attachment.layer, 0);
-    int layer_count = color_texture.layer_count();
-    if (attachment.layer == -1 && layer_count != 1) {
-      max_layer_count = max_ii(max_layer_count, layer_count);
-    }
-
-    VKImageViewInfo image_view_info = {
-        eImageViewUsage::Attachment,
-        IndexRange(layer_base,
-                   layer_count != 1 ? max_ii(layer_count - layer_base, 1) : layer_count),
-        IndexRange(attachment.mip, 1),
-        {{'r', 'g', 'b', 'a'}},
-        false,
-        srgb_ && enabled_srgb_,
-        VKImageViewArrayed::DONT_CARE};
-    const VKImageView &image_view = color_texture.image_view_get(image_view_info);
-    // TODO: Use VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL for readonly attachments.
-    VkImageLayout vk_image_layout = (attachment_state == GPU_ATTACHMENT_READ) ?
-                                        VK_IMAGE_LAYOUT_GENERAL :
-                                        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    uint32_t attachment_reference = color_attachment_index - GPU_FB_COLOR_ATTACHMENT0;
-    /* Depth attachment should always be right after the last color attachment. If not shaders
-     * cannot be reused between frame-buffers with and without depth/stencil attachment. */
-    depth_attachment_reference.attachment = attachment_reference + 1;
-
-    VkAttachmentDescription vk_attachment_description = {};
-    vk_attachment_description.format = image_view.vk_format();
-    vk_attachment_description.samples = VK_SAMPLE_COUNT_1_BIT;
-    vk_attachment_description.initialLayout = vk_image_layout;
-    vk_attachment_description.finalLayout = vk_image_layout;
-    vk_attachment_descriptions.append(std::move(vk_attachment_description));
-    vk_image_views.append(image_view.vk_handle());
-
-    switch (attachment_state) {
-      case GPU_ATTACHMENT_WRITE: {
-        color_attachments.append({attachment_reference, vk_image_layout});
-
-        access_info.images.append(
-            {color_texture.vk_image_handle(),
-             VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-             VK_IMAGE_ASPECT_COLOR_BIT,
-             layer_base});
-        break;
-      }
-
-      case GPU_ATTACHMENT_READ: {
-        input_attachments.append({attachment_reference, vk_image_layout});
-        access_info.images.append({color_texture.vk_image_handle(),
-                                   VK_ACCESS_COLOR_ATTACHMENT_READ_BIT,
-                                   VK_IMAGE_ASPECT_COLOR_BIT,
-                                   layer_base});
-        break;
-      }
-
-      case GPU_ATTACHMENT_IGNORE: {
-        input_attachments.append({VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_UNDEFINED});
-        break;
-      }
-    }
-  }
-
-  /* Update the color attachment size attribute. This is used to generate the correct amount of
-   * color blend states in the graphics pipeline. */
-  color_attachment_size = color_attachments.size();
-
-  /* Depth attachment */
-  bool has_depth_attachment = false;
-  for (int depth_attachment_index : IndexRange(GPU_FB_DEPTH_ATTACHMENT, 2)) {
-    const GPUAttachment &attachment = attachments_[depth_attachment_index];
-
-    if (attachment.tex == nullptr) {
-      continue;
-    }
-    has_depth_attachment = true;
-    bool is_stencil_attachment = depth_attachment_index == GPU_FB_DEPTH_STENCIL_ATTACHMENT;
-    VKTexture &depth_texture = *unwrap(unwrap(attachment.tex));
-    BLI_assert_msg(depth_texture.usage_get() & GPU_TEXTURE_USAGE_ATTACHMENT,
-                   "Texture is used as an attachment, but doesn't have the "
-                   "GPU_TEXTURE_USAGE_ATTACHMENT flag.");
-    VkImageAspectFlags depth_texture_aspect = to_vk_image_aspect_flag_bits(
-        depth_texture.device_format_get());
-    bool is_depth_stencil_attachment = depth_texture_aspect & VK_IMAGE_ASPECT_STENCIL_BIT;
-    VkImageLayout vk_image_layout = is_depth_stencil_attachment ?
-                                        VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL :
-                                        VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
-    GPUAttachmentState attachment_state = attachment_states_[GPU_FB_DEPTH_ATTACHMENT];
-    VkImageView depth_image_view = VK_NULL_HANDLE;
-    uint32_t layer_base = max_ii(attachment.layer, 0);
-    if (attachment_state == GPU_ATTACHMENT_WRITE) {
-      VKImageViewInfo image_view_info = {eImageViewUsage::Attachment,
-                                         IndexRange(layer_base, 1),
-                                         IndexRange(attachment.mip, 1),
-                                         {{'r', 'g', 'b', 'a'}},
-                                         is_stencil_attachment,
-                                         false,
-                                         VKImageViewArrayed::DONT_CARE};
-      depth_image_view = depth_texture.image_view_get(image_view_info).vk_handle();
-    }
-    VkAttachmentDescription vk_attachment_description = {};
-    vk_attachment_description.format = to_vk_format(depth_texture.device_format_get());
-    vk_attachment_description.samples = VK_SAMPLE_COUNT_1_BIT;
-    vk_attachment_description.initialLayout = vk_image_layout;
-    vk_attachment_description.finalLayout = vk_image_layout;
-    vk_attachment_descriptions.append(std::move(vk_attachment_description));
-    depth_attachment_reference.layout = vk_image_layout;
-    vk_image_views.append(depth_image_view);
-    access_info.images.append({depth_texture.vk_image_handle(),
-                               VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
-                                   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-                               is_stencil_attachment ?
-                                   static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT |
-                                                                   VK_IMAGE_ASPECT_STENCIL_BIT) :
-                                   static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT),
-                               0});
-
-    VkFormat vk_format = to_vk_format(depth_texture.device_format_get());
-    depth_attachment_format_ = vk_format;
-    if (is_stencil_attachment) {
-      stencil_attachment_format_ = vk_format;
-    }
-  }
-
-  /* Sub-pass description. */
-  VkSubpassDescription vk_subpass_description = {};
-  vk_subpass_description.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-  vk_subpass_description.colorAttachmentCount = color_attachments.size();
-  vk_subpass_description.pColorAttachments = color_attachments.data();
-  vk_subpass_description.inputAttachmentCount = input_attachments.size();
-  vk_subpass_description.pInputAttachments = input_attachments.data();
-  if (has_depth_attachment) {
-    vk_subpass_description.pDepthStencilAttachment = &depth_attachment_reference;
-  }
-
-  VKDevice &device = VKBackend::get().device;
-  /* Render-pass create info. */
-  VkRenderPassCreateInfo vk_render_pass_create_info = {};
-  vk_render_pass_create_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-  vk_render_pass_create_info.subpassCount = 1;
-  vk_render_pass_create_info.pSubpasses = &vk_subpass_description;
-  vk_render_pass_create_info.attachmentCount = vk_attachment_descriptions.size();
-  vk_render_pass_create_info.pAttachments = vk_attachment_descriptions.data();
-  vkCreateRenderPass(device.vk_handle(), &vk_render_pass_create_info, nullptr, &vk_render_pass);
-  debug::object_label(vk_render_pass, name_);
-
-  /* Frame buffer create info */
-  VkFramebufferCreateInfo vk_framebuffer_create_info = {};
-  vk_framebuffer_create_info.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-  vk_framebuffer_create_info.renderPass = vk_render_pass;
-  vk_framebuffer_create_info.attachmentCount = vk_image_views.size();
-  vk_framebuffer_create_info.pAttachments = vk_image_views.data();
-  vk_framebuffer_create_info.width = width_;
-  vk_framebuffer_create_info.height = height_;
-  vk_framebuffer_create_info.layers = max_layer_count;
-  vkCreateFramebuffer(device.vk_handle(), &vk_framebuffer_create_info, nullptr, &vk_framebuffer);
-  debug::object_label(vk_framebuffer, name_);
-
-  /* Begin rendering */
-  render_graph::VKBeginRenderingNode::CreateInfo begin_rendering(access_info);
-  VkRenderPassBeginInfo &begin_info = begin_rendering.node_data.vk_render_pass_begin_info;
-  begin_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-  begin_info.renderPass = vk_render_pass;
-  begin_info.framebuffer = vk_framebuffer;
-  render_area_update(begin_info.renderArea);
-
-  context.render_graph.add_node(begin_rendering);
-
-  /* Load store operations are not supported inside a render pass.
-   * It requires duplicating render passes and frame-buffers to support suspend/resume rendering.
-   * After suspension all the graphics pipelines needs to be created using the resume handles.
-   * Due to command reordering it is unclear when this switch needs to be made and would require
-   * to double the graphics pipelines.
-   *
-   * This all adds a lot of complexity just to support clearing ops on legacy platforms. An easier
-   * solution is to use #vkCmdClearAttachments right after the begin rendering.
-   */
-  if (use_explicit_load_store_) {
-    render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments = {};
-    for (int attachment_index : IndexRange(GPU_FB_MAX_ATTACHMENT)) {
-      GPULoadStore &load_store = load_stores[attachment_index];
-      if (load_store.load_action != GPU_LOADACTION_CLEAR) {
-        continue;
-      }
-
-      bool is_depth = attachment_index < GPU_FB_COLOR_ATTACHMENT0;
-      if (is_depth) {
-        build_clear_attachments_depth_stencil(
-            GPU_DEPTH_BIT, load_store.clear_value[0], 0, clear_attachments);
-      }
-      else {
-        build_clear_attachments_color(&load_store.clear_value, false, clear_attachments);
-      }
-    }
-
-    if (clear_attachments.attachment_count != 0) {
-      render_area_update(clear_attachments.vk_clear_rect.rect);
-      clear_attachments.vk_clear_rect.baseArrayLayer = 0;
-      clear_attachments.vk_clear_rect.layerCount = 1;
-      context.render_graph.add_node(clear_attachments);
-    }
-  }
+  rendering_attachments_ = 0;
 }
 
 void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
-                                                       const VKWorkarounds &workarounds)
+                                                       const VKExtensions &extensions)
 {
   depth_attachment_format_ = VK_FORMAT_UNDEFINED;
   stencil_attachment_format_ = VK_FORMAT_UNDEFINED;
+  rendering_attachments_ = 0;
 
   render_graph::VKResourceAccessInfo access_info;
   render_graph::VKBeginRenderingNode::CreateInfo begin_rendering(access_info);
@@ -812,13 +615,28 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
   render_area_update(begin_rendering.node_data.vk_rendering_info.renderArea);
 
   color_attachment_formats_.clear();
+  int32_t max_filled_slot_index = -1;
   for (int color_attachment_index :
        IndexRange(GPU_FB_COLOR_ATTACHMENT0, GPU_FB_MAX_COLOR_ATTACHMENT))
   {
     const GPUAttachment &attachment = attachments_[color_attachment_index];
     if (attachment.tex == nullptr) {
+      color_attachment_formats_.append(VK_FORMAT_UNDEFINED);
+      VkRenderingAttachmentInfo &attachment_info =
+          begin_rendering.node_data.color_attachments[begin_rendering.node_data.vk_rendering_info
+                                                          .colorAttachmentCount++];
+      attachment_info = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                         nullptr,
+                         VK_NULL_HANDLE,
+                         VK_IMAGE_LAYOUT_UNDEFINED,
+                         VK_RESOLVE_MODE_NONE,
+                         VK_NULL_HANDLE,
+                         VK_IMAGE_LAYOUT_UNDEFINED,
+                         VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+                         VK_ATTACHMENT_STORE_OP_DONT_CARE};
       continue;
     }
+    max_filled_slot_index = color_attachment_index - GPU_FB_COLOR_ATTACHMENT0;
 
     VKTexture &color_texture = *unwrap(unwrap(attachment.tex));
     BLI_assert_msg(color_texture.usage_get() & GPU_TEXTURE_USAGE_ATTACHMENT,
@@ -842,38 +660,61 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
     uint32_t layer_base = max_ii(attachment.layer, 0);
     GPUAttachmentState attachment_state = attachment_states_[color_attachment_index];
     VkFormat vk_format = to_vk_format(color_texture.device_format_get());
-    if (attachment_state == GPU_ATTACHMENT_WRITE) {
+    if (srgb_ && !enabled_srgb_) {
+      if (vk_format == VK_FORMAT_R8G8B8A8_SRGB) {
+        vk_format = VK_FORMAT_R8G8B8A8_UNORM;
+      }
+      if (vk_format == VK_FORMAT_R8G8B8_SRGB) {
+        vk_format = VK_FORMAT_R8G8B8_UNORM;
+      }
+    }
+    bool is_rendering_attachment = attachment_state == GPU_ATTACHMENT_WRITE ||
+                                   (extensions.dynamic_rendering_local_read &&
+                                    attachment_state == GPU_ATTACHMENT_READ);
+    if (is_rendering_attachment) {
       VKImageViewInfo image_view_info = {
           eImageViewUsage::Attachment,
           IndexRange(layer_base,
                      layer_count != 1 ? max_ii(layer_count - layer_base, 1) : layer_count),
           IndexRange(attachment.mip, 1),
           {{'r', 'g', 'b', 'a'}},
-          false,
-          srgb_ && enabled_srgb_,
-          VKImageViewArrayed::DONT_CARE};
+          VKImageViewArrayed::DONT_CARE,
+          vk_format,
+          VK_IMAGE_ASPECT_COLOR_BIT};
       const VKImageView &image_view = color_texture.image_view_get(image_view_info);
       vk_image_view = image_view.vk_handle();
-      vk_format = image_view.vk_format();
+      rendering_attachments_ |= (1u << (color_attachment_index - GPU_FB_COLOR_ATTACHMENT0));
     }
     attachment_info.imageView = vk_image_view;
-    attachment_info.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    set_load_store(attachment_info, load_stores[color_attachment_index]);
+    /* Local read keeps the attachments in this layout for the whole scope, so they can be read
+     * back as an input attachment. */
+    attachment_info.imageLayout = extensions.dynamic_rendering_local_read ?
+                                      VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR :
+                                      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
+    eGPUDataFormat data_format = to_texture_data_format(color_texture.format_get());
+
+    set_load_store(attachment_info, data_format, load_stores[color_attachment_index]);
 
     access_info.images.append(
         {color_texture.vk_image_handle(),
          VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
          VK_IMAGE_ASPECT_COLOR_BIT,
-         layer_base});
+         {uint32_t(attachment.mip),
+          1,
+          layer_base,
+          uint32_t(max_ii(layer_count - layer_base, 1))}});
     color_attachment_formats_.append(
-        (workarounds.dynamic_rendering_unused_attachments && vk_image_view == VK_NULL_HANDLE) ?
+        (!extensions.dynamic_rendering_unused_attachments && vk_image_view == VK_NULL_HANDLE) ?
             VK_FORMAT_UNDEFINED :
             vk_format);
-
-    begin_rendering.node_data.vk_rendering_info.pColorAttachments =
-        begin_rendering.node_data.color_attachments;
   }
-  color_attachment_size = color_attachment_formats_.size();
+  uint32_t color_attachment_size = uint32_t(max_filled_slot_index + 1);
+  color_attachment_formats_.resize(color_attachment_size);
+
+  begin_rendering.node_data.vk_rendering_info.colorAttachmentCount = color_attachment_size;
+  begin_rendering.node_data.vk_rendering_info.pColorAttachments =
+      begin_rendering.node_data.color_attachments;
 
   for (int depth_attachment_index : IndexRange(GPU_FB_DEPTH_ATTACHMENT, 2)) {
     const GPUAttachment &attachment = attachments_[depth_attachment_index];
@@ -895,16 +736,18 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
     GPUAttachmentState attachment_state = attachment_states_[GPU_FB_DEPTH_ATTACHMENT];
     VkImageView depth_image_view = VK_NULL_HANDLE;
     if (attachment_state == GPU_ATTACHMENT_WRITE) {
-      VKImageViewInfo image_view_info = {eImageViewUsage::Attachment,
-                                         IndexRange(max_ii(attachment.layer, 0), 1),
-                                         IndexRange(attachment.mip, 1),
-                                         {{'r', 'g', 'b', 'a'}},
-                                         is_stencil_attachment,
-                                         false,
-                                         VKImageViewArrayed::DONT_CARE};
+      VKImageViewInfo image_view_info = {
+          eImageViewUsage::Attachment,
+          IndexRange(max_ii(attachment.layer, 0), 1),
+          IndexRange(attachment.mip, 1),
+          {{'r', 'g', 'b', 'a'}},
+          VKImageViewArrayed::DONT_CARE,
+          to_vk_format(depth_texture.device_format_get()),
+          is_stencil_attachment ? static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_STENCIL_BIT) :
+                                  static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT)};
       depth_image_view = depth_texture.image_view_get(image_view_info).vk_handle();
     }
-    VkFormat vk_format = (workarounds.dynamic_rendering_unused_attachments &&
+    VkFormat vk_format = (!extensions.dynamic_rendering_unused_attachments &&
                           depth_image_view == VK_NULL_HANDLE) ?
                              VK_FORMAT_UNDEFINED :
                              to_vk_format(depth_texture.device_format_get());
@@ -918,7 +761,7 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
       attachment_info.imageView = depth_image_view;
       attachment_info.imageLayout = vk_image_layout;
 
-      set_load_store(attachment_info, load_stores[depth_attachment_index]);
+      set_load_store(attachment_info, GPU_DATA_FLOAT, load_stores[depth_attachment_index]);
       depth_attachment_format_ = vk_format;
       begin_rendering.node_data.vk_rendering_info.pDepthAttachment =
           &begin_rendering.node_data.depth_attachment;
@@ -930,24 +773,25 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
       attachment_info.imageView = depth_image_view;
       attachment_info.imageLayout = vk_image_layout;
 
-      set_load_store(attachment_info, load_stores[depth_attachment_index]);
+      set_load_store(attachment_info, GPU_DATA_UINT, load_stores[depth_attachment_index]);
       stencil_attachment_format_ = vk_format;
       begin_rendering.node_data.vk_rendering_info.pStencilAttachment =
           &begin_rendering.node_data.stencil_attachment;
     }
 
-    access_info.images.append({depth_texture.vk_image_handle(),
-                               VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
-                                   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-                               is_stencil_attachment ?
-                                   static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT |
-                                                                   VK_IMAGE_ASPECT_STENCIL_BIT) :
-                                   static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT),
-                               0});
+    access_info.images.append(
+        {depth_texture.vk_image_handle(),
+         VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+             VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+         is_depth_stencil_attachment ?
+             static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT |
+                                             VK_IMAGE_ASPECT_STENCIL_BIT) :
+             static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT),
+         {uint32_t(attachment.mip), 1, uint32_t(max_ii(attachment.layer, 0)), 1}});
     break;
   }
 
-  context.render_graph.add_node(begin_rendering);
+  context.render_graph().add_node(begin_rendering);
 }
 
 void VKFrameBuffer::rendering_ensure(VKContext &context)
@@ -960,24 +804,13 @@ void VKFrameBuffer::rendering_ensure(VKContext &context)
     rendering_end(context);
   }
 
-#ifndef NDEBUG
-  if (G.debug & G_DEBUG_GPU) {
-    char message[256];
-    message[0] = '\0';
-    BLI_assert_msg(this->check(message), message);
-  }
-#endif
-
-  const VKWorkarounds &workarounds = VKBackend::get().device.workarounds_get();
+  const VKExtensions &extensions = VKBackend::get().device.extensions_get();
   is_rendering_ = true;
-  if (workarounds.dynamic_rendering) {
-    rendering_ensure_render_pass(context);
-  }
-  else {
-    rendering_ensure_dynamic_rendering(context, workarounds);
-  }
+  rendering_ensure_dynamic_rendering(context, extensions);
   dirty_attachments_ = false;
   dirty_state_ = false;
+  use_explicit_load_store_ = false;
+  load_stores.fill(default_load_store());
 }
 
 VkFormat VKFrameBuffer::depth_attachment_format_get() const
@@ -990,7 +823,7 @@ VkFormat VKFrameBuffer::stencil_attachment_format_get() const
 };
 Span<VkFormat> VKFrameBuffer::color_attachment_formats_get() const
 {
-  return color_attachment_formats_;
+  return color_attachment_formats_.as_span();
 }
 
 void VKFrameBuffer::rendering_end(VKContext &context)
@@ -1000,15 +833,10 @@ void VKFrameBuffer::rendering_end(VKContext &context)
   }
 
   if (is_rendering_) {
-    const VKWorkarounds &workarounds = VKBackend::get().device.workarounds_get();
     render_graph::VKEndRenderingNode::CreateInfo end_rendering = {};
-    end_rendering.vk_render_pass = VK_NULL_HANDLE;
-    if (workarounds.dynamic_rendering) {
-      BLI_assert(vk_render_pass);
-      end_rendering.vk_render_pass = vk_render_pass;
-    }
-    context.render_graph.add_node(end_rendering);
+    context.render_graph().add_node(end_rendering);
     is_rendering_ = false;
+    rendering_attachments_ = 0;
   }
 }
 

@@ -12,6 +12,7 @@
 #include "util/types.h"
 #include "util/vector.h"
 
+#include <atomic>
 #include <variant>
 
 CCL_NAMESPACE_BEGIN
@@ -156,6 +157,12 @@ struct LightTreeLightLink {
 
   void add(const LightTreeLightLink &other)
   {
+    /* other.set_membership is zero when expanding with an empty bucket: in this case there is no
+     * need to mark node as not shareable. */
+    if (other.set_membership == 0) {
+      return;
+    }
+
     if (set_membership == 0) {
       set_membership = other.set_membership;
       shareable = other.shareable;
@@ -178,11 +185,9 @@ struct LightTreeEmitter {
   /* If the emitter is a mesh, point to the root node of its subtree. */
   unique_ptr<LightTreeNode> root;
 
-  union {
-    int light_id; /* Index into device lights array. */
-    int prim_id;  /* Index into an object's local triangle index. */
-  };
-
+  /* Primitive index. */
+  int prim_id;
+  /* Object index. */
   int object_id;
   float3 centroid;
   uint64_t light_set_membership;
@@ -207,7 +212,7 @@ struct LightTreeEmitter {
 
   __forceinline bool is_light() const
   {
-    return !is_mesh() && light_id < 0;
+    return !is_mesh() && prim_id < 0;
   };
 };
 
@@ -417,7 +422,7 @@ class LightTree {
     return make_unique<LightTreeNode>(measure, bit_trial);
   }
 
-  size_t num_emitters()
+  size_t num_emitters() const
   {
     return emitters_.size();
   }

@@ -135,6 +135,12 @@ class BoundBox {
   {
     BoundBox result = BoundBox::empty;
 
+    /* Avoid transforming empty bounding box since the code below performs per-corner transform
+     * which will convert non-valid bounds to valid. */
+    if (!valid()) {
+      return result;
+    }
+
     for (int i = 0; i < 8; i++) {
       float3 p;
 
@@ -189,12 +195,18 @@ __forceinline BoundBox intersect(const BoundBox &a, const BoundBox &b, const Bou
 
 class BoundBox2D {
  public:
-  float left = 0.0f;
-  float right = 1.0f;
-  float bottom = 0.0f;
-  float top = 1.0f;
+  float left, right, bottom, top;
 
   BoundBox2D() = default;
+
+  BoundBox2D(const float2 radius)
+      : left(-radius.x), right(radius.x), bottom(-radius.y), top(radius.y)
+  {
+  }
+
+  enum full_t { full = 0 };
+
+  BoundBox2D(full_t /*unused*/) : left(0.0f), right(1.0f), bottom(0.0f), top(1.0f) {}
 
   bool operator==(const BoundBox2D &other) const
   {
@@ -202,14 +214,19 @@ class BoundBox2D {
             top == other.top);
   }
 
-  float width()
+  float width() const
   {
     return right - left;
   }
 
-  float height()
+  float height() const
   {
     return top - bottom;
+  }
+
+  bool is_empty() const
+  {
+    return width() == 0.0f && height() == 0.0f;
   }
 
   BoundBox2D operator*(float f) const
@@ -256,6 +273,18 @@ class BoundBox2D {
     result.right = ccl::clamp(right, mn, mx);
     result.bottom = ccl::clamp(bottom, mn, mx);
     result.top = ccl::clamp(top, mn, mx);
+
+    return result;
+  }
+
+  BoundBox2D offset(const float2 offset) const
+  {
+    BoundBox2D result;
+
+    result.left = left + offset.x;
+    result.right = right + offset.x;
+    result.bottom = bottom + offset.y;
+    result.top = top + offset.y;
 
     return result;
   }

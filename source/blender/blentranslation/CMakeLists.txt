@@ -5,7 +5,6 @@
 set(INC
   PUBLIC .
   ../makesrna
-  ../../../intern/locale
 )
 
 set(INC_SYS
@@ -14,24 +13,37 @@ set(INC_SYS
 set(SRC
   intern/blt_lang.cc
   intern/blt_translation.cc
+  intern/date_string.cc
 
+  BLT_date_string.hh
   BLT_lang.hh
   BLT_translation.hh
 )
+
+if(WITH_INTERNATIONAL)
+  list(APPEND SRC
+    intern/messages.cc
+    intern/messages.hh
+  )
+
+  if(APPLE)
+    list(APPEND SRC
+      intern/messages_apple.mm
+    )
+  endif()
+endif()
 
 set(LIB
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib
   PRIVATE bf::dna
   PRIVATE bf::imbuf
+  PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
 )
 
 if(WITH_INTERNATIONAL)
   add_definitions(-DWITH_INTERNATIONAL)
-  list(APPEND LIB
-    bf_intern_locale
-  )
 endif()
 
 if(WITH_PYTHON)

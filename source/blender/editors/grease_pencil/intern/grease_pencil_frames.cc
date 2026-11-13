@@ -6,19 +6,21 @@
  * \ingroup edgreasepencil
  */
 
+#include <algorithm>
+
 #include "BKE_curves.hh"
+
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_paint.hh"
-#include "BKE_report.hh"
 
 #include "DEG_depsgraph.hh"
 
-#include "DNA_layer_types.h"
 #include "DNA_scene_types.h"
 
 #include "ANIM_keyframing.hh"
@@ -33,7 +35,9 @@
 
 #include "WM_api.hh"
 
-namespace blender::ed::greasepencil {
+namespace blender {
+
+namespace ed::greasepencil {
 
 void set_selected_frames_type(bke::greasepencil::Layer &layer,
                               const eBezTriple_KeyframeType key_type)
@@ -72,7 +76,7 @@ bool snap_selected_frames(GreasePencil &grease_pencil,
                           const eEditKeyframes_Snap mode)
 {
   bool changed = false;
-  blender::Map<int, int> frame_number_destinations;
+  Map<int, int> frame_number_destinations;
   for (auto [frame_number, frame] : layer.frames().items()) {
     if (!frame.is_selected()) {
       continue;
@@ -230,8 +234,8 @@ void select_frames_at(bke::greasepencil::LayerGroup &layer_group,
                       const int frame_number,
                       const short select_mode)
 {
-  LISTBASE_FOREACH_BACKWARD (GreasePencilLayerTreeNode *, node_, &layer_group.children) {
-    bke::greasepencil::TreeNode &node = node_->wrap();
+  for (GreasePencilLayerTreeNode &node_ : layer_group.children.items_reversed()) {
+    bke::greasepencil::TreeNode &node = node_.wrap();
     if (node.is_group()) {
       select_frames_at(node.as_group(), frame_number, select_mode);
     }
@@ -288,8 +292,8 @@ void select_frames_region(KeyframeEditData *ked,
     }
   }
   else if (node.is_group()) {
-    LISTBASE_FOREACH_BACKWARD (GreasePencilLayerTreeNode *, node_, &node.as_group().children) {
-      select_frames_region(ked, node_->wrap(), tool, select_mode);
+    for (GreasePencilLayerTreeNode &node_ : node.as_group().children.items_reversed()) {
+      select_frames_region(ked, node_.wrap(), tool, select_mode);
     }
   }
 }
@@ -309,8 +313,8 @@ void select_frames_range(bke::greasepencil::TreeNode &node,
     }
   }
   else if (node.is_group()) {
-    LISTBASE_FOREACH_BACKWARD (GreasePencilLayerTreeNode *, node_, &node.as_group().children) {
-      select_frames_range(node_->wrap(), min, max, select_mode);
+    for (GreasePencilLayerTreeNode &node_ : node.as_group().children.items_reversed()) {
+      select_frames_range(node_.wrap(), min, max, select_mode);
     }
   }
 }
@@ -319,10 +323,10 @@ static void append_frame_to_key_edit_data(KeyframeEditData *ked,
                                           const int frame_number,
                                           const GreasePencilFrame &frame)
 {
-  CfraElem *ce = MEM_cnew<CfraElem>(__func__);
+  CfraElem *ce = MEM_new_zeroed<CfraElem>(__func__);
   ce->cfra = float(frame_number);
   ce->sel = frame.is_selected();
-  BLI_addtail(&ked->list, ce);
+  BLI_addtail(&ked->cfra_elem_list, ce);
 }
 
 void create_keyframe_edit_data_selected_frames_list(KeyframeEditData *ked,
@@ -344,7 +348,7 @@ bool ensure_active_keyframe(const Scene &scene,
                             bool &r_inserted_keyframe)
 {
   const int current_frame = scene.r.cfra;
-  if (!layer.has_drawing_at(current_frame) && !blender::animrig::is_autokey_on(&scene)) {
+  if (!layer.has_drawing_at(current_frame) && !animrig::is_autokey_on(&scene)) {
     return false;
   }
 
@@ -355,7 +359,7 @@ bool ensure_active_keyframe(const Scene &scene,
   const bool has_previous_key = previous_key_frame_start.has_value();
   const bool needs_new_drawing = is_first || !has_previous_key ||
                                  (previous_key_frame_start < current_frame);
-  if (blender::animrig::is_autokey_on(&scene) && needs_new_drawing) {
+  if (animrig::is_autokey_on(&scene) && needs_new_drawing) {
     const bool use_additive_drawing = (scene.toolsettings->gpencil_flags &
                                        GP_TOOL_FLAG_RETAIN_LAST) != 0;
     if (has_previous_key && (use_additive_drawing || duplicate_previous_key)) {
@@ -373,15 +377,15 @@ bool ensure_active_keyframe(const Scene &scene,
   return true;
 }
 
-static int insert_blank_frame_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus insert_blank_frame_exec(bContext *C, wmOperator *op)
 {
   using namespace blender::bke::greasepencil;
   Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
-  GreasePencil &grease_pencil = *static_cast<GreasePencil *>(object->data);
+  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   const int current_frame = scene->r.cfra;
   const bool all_layers = RNA_boolean_get(op->ptr, "all_layers");
-  const int duration = RNA_int_get(op->ptr, "duration");
+  const int duration = 0 /* RNA_int_get(op->ptr, "duration") */;
 
   bool changed = false;
   if (all_layers) {
@@ -466,29 +470,27 @@ static bool curves_geometry_is_equal(const bke::CurvesGeometry &curves_a,
   const AttributeAccessor attributes_a = curves_a.attributes();
   const AttributeAccessor attributes_b = curves_b.attributes();
 
-  const Set<StringRefNull> ids_a = attributes_a.all_ids();
-  const Set<StringRefNull> ids_b = attributes_b.all_ids();
-  if (ids_a != ids_b) {
+  const Set<StringRefNull> names_a = attributes_a.all_names();
+  const Set<StringRefNull> names_b = attributes_b.all_names();
+  if (names_a != names_b) {
     return false;
   }
 
-  for (const StringRef id : ids_a) {
-    GAttributeReader attrs_a = attributes_a.lookup(id);
-    GAttributeReader attrs_b = attributes_b.lookup(id);
+  for (const StringRef name : names_a) {
+    GAttributeReader attrs_a = attributes_a.lookup(name);
+    GAttributeReader attrs_b = attributes_b.lookup(name);
 
     if (attributes_varrays_not_equal(attrs_a, attrs_b)) {
       return false;
     }
 
     if (attributes_varrays_span_data_equal(attrs_a, attrs_b)) {
-      return true;
+      continue;
     }
 
     bool attributes_are_equal = true;
 
-    attribute_math::convert_to_static_type(attrs_a.varray.type(), [&](auto dummy) {
-      using T = decltype(dummy);
-
+    attribute_math::to_static_type(attrs_a.varray.type(), [&]<typename T>() {
       const VArray attributes_a = attrs_a.varray.typed<T>();
       const VArray attributes_b = attrs_b.varray.typed<T>();
 
@@ -503,11 +505,11 @@ static bool curves_geometry_is_equal(const bke::CurvesGeometry &curves_a,
   return true;
 }
 
-static int frame_clean_duplicate_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus frame_clean_duplicate_exec(bContext *C, wmOperator *op)
 {
   using namespace blender::bke::greasepencil;
   Object *object = CTX_data_active_object(C);
-  GreasePencil &grease_pencil = *static_cast<GreasePencil *>(object->data);
+  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   const bool selected = RNA_boolean_get(op->ptr, "selected");
 
   bool changed = false;
@@ -576,7 +578,7 @@ static void GREASE_PENCIL_OT_insert_blank_frame(wmOperatorType *ot)
 
   /* callbacks */
   ot->exec = insert_blank_frame_exec;
-  ot->poll = active_grease_pencil_poll;
+  ot->poll = editable_grease_pencil_poll;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
@@ -584,7 +586,16 @@ static void GREASE_PENCIL_OT_insert_blank_frame(wmOperatorType *ot)
   prop = RNA_def_boolean(
       ot->srna, "all_layers", false, "All Layers", "Insert a blank frame in all editable layers");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  RNA_def_int(ot->srna, "duration", 0, 0, MAXFRAME, "Duration", "", 0, 100);
+  prop = RNA_def_int(ot->srna,
+                     "duration",
+                     0,
+                     0,
+                     MAXFRAME,
+                     "Duration",
+                     "WARNING: Has no effect currently, always behaves as if its value was `0`",
+                     0,
+                     100);
+  RNA_def_property_flag(prop, PROP_HIDDEN);
 }
 
 static void GREASE_PENCIL_OT_frame_clean_duplicate(wmOperatorType *ot)
@@ -598,7 +609,7 @@ static void GREASE_PENCIL_OT_frame_clean_duplicate(wmOperatorType *ot)
 
   /* callbacks */
   ot->exec = frame_clean_duplicate_exec;
-  ot->poll = active_grease_pencil_poll;
+  ot->poll = editable_grease_pencil_poll;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
@@ -606,6 +617,17 @@ static void GREASE_PENCIL_OT_frame_clean_duplicate(wmOperatorType *ot)
   prop = RNA_def_boolean(
       ot->srna, "selected", false, "Selected", "Only delete selected keyframes");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+}
+
+KeyframeClipboard &keyframe_clipboard()
+{
+  static KeyframeClipboard clipboard;
+  return clipboard;
+}
+
+void keyframe_clipboard_free()
+{
+  keyframe_clipboard().clear();
 }
 
 bool grease_pencil_copy_keyframes(bAnimContext *ac, KeyframeClipboard &clipboard)
@@ -617,49 +639,41 @@ bool grease_pencil_copy_keyframes(bAnimContext *ac, KeyframeClipboard &clipboard
 
   /* Filter data. */
   const int filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_NODUPLIS);
-  ListBase anim_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
 
   ANIM_animdata_filter(
       ac, &anim_data, eAnimFilter_Flags(filter), ac->data, eAnimCont_Types(ac->datatype));
 
-  LISTBASE_FOREACH (bAnimListElem *, ale, &anim_data) {
+  for (bAnimListElem &ale : anim_data) {
     /* This function only deals with grease pencil layer frames.
-     * This check is needed in the case of a call from the main dopesheet. */
-    if (ale->type != ANIMTYPE_GREASE_PENCIL_LAYER) {
+     * This check is needed in the case of a call from the main dope-sheet. */
+    if (ale.type != ANIMTYPE_GREASE_PENCIL_LAYER) {
       continue;
     }
 
-    GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale->id);
-    Layer *layer = reinterpret_cast<Layer *>(ale->data);
+    GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
+    Layer *layer = reinterpret_cast<Layer *>(ale.data);
     Vector<KeyframeClipboard::DrawingBufferItem> buf;
     FramesMapKeyT layer_first_frame = std::numeric_limits<int>::max();
     FramesMapKeyT layer_last_frame = std::numeric_limits<int>::min();
     for (auto [frame_number, frame] : layer->frames().items()) {
       if (frame.is_selected()) {
         const Drawing *drawing = grease_pencil->get_drawing_at(*layer, frame_number);
-        const int duration = layer->get_frame_duration_at(frame_number);
+        const int duration = 0 /* layer->get_frame_duration_at(frame_number) */;
         buf.append(
             {frame_number, Drawing(*drawing), duration, eBezTriple_KeyframeType(frame.type)});
 
         /* Check the range of this layer only. */
-        if (frame_number < layer_first_frame) {
-          layer_first_frame = frame_number;
-        }
-        if (frame_number > layer_last_frame) {
-          layer_last_frame = frame_number;
-        }
+        layer_first_frame = std::min(frame_number, layer_first_frame);
+        layer_last_frame = std::max(frame_number, layer_last_frame);
       }
     }
     if (!buf.is_empty()) {
       BLI_assert(!clipboard.copy_buffer.contains(layer->name()));
       clipboard.copy_buffer.add_new(layer->name(), {buf, layer_first_frame, layer_last_frame});
       /* Update the range of entire copy buffer. */
-      if (layer_first_frame < clipboard.first_frame) {
-        clipboard.first_frame = layer_first_frame;
-      }
-      if (layer_last_frame > clipboard.last_frame) {
-        clipboard.last_frame = layer_last_frame;
-      }
+      clipboard.first_frame = std::min(layer_first_frame, clipboard.first_frame);
+      clipboard.last_frame = std::max(layer_last_frame, clipboard.last_frame);
     }
   }
 
@@ -709,25 +723,36 @@ bool grease_pencil_paste_keyframes(bAnimContext *ac,
 
   const int offset = calculate_offset(offset_mode, ac->scene->r.cfra, clipboard);
 
-  const int filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_NODUPLIS |
-                      ANIMFILTER_FOREDIT | ANIMFILTER_SEL);
-  ListBase anim_data = {nullptr, nullptr};
-
-  ANIM_animdata_filter(
-      ac, &anim_data, eAnimFilter_Flags(filter), ac->data, eAnimCont_Types(ac->datatype));
-
   /* Check if single channel in buffer (disregard names if so). */
   const bool from_single_channel = clipboard.copy_buffer.size() == 1;
+  bool match_names = !from_single_channel;
 
-  LISTBASE_FOREACH (bAnimListElem *, ale, &anim_data) {
-    /* Only deal with GPlayers (case of calls from general dopesheet). */
-    if (ale->type != ANIMTYPE_GREASE_PENCIL_LAYER) {
+  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+  /* Only paste into selected layers. */
+  int filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_NODUPLIS |
+                ANIMFILTER_FOREDIT | ANIMFILTER_SEL);
+  ANIM_animdata_filter(
+      ac, &anim_data, eAnimFilter_Flags(filter), ac->data, eAnimCont_Types(ac->datatype));
+  if (anim_data.is_empty()) {
+    /* If no layers are selected at all, make even unselected layers "targets" for pasting. */
+    filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_NODUPLIS |
+              ANIMFILTER_FOREDIT);
+    ANIM_animdata_filter(
+        ac, &anim_data, eAnimFilter_Flags(filter), ac->data, eAnimCont_Types(ac->datatype));
+    /* In this case, always match names though (otherwise we would paste from a single channel into
+     * all others). */
+    match_names = true;
+  }
+
+  for (bAnimListElem &ale : anim_data) {
+    /* Only deal with GPlayers (case of calls from general dope-sheet). */
+    if (ale.type != ANIMTYPE_GREASE_PENCIL_LAYER) {
       continue;
     }
-    GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale->id);
-    Layer &layer = *reinterpret_cast<Layer *>(ale->data);
+    GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
+    Layer &layer = *reinterpret_cast<Layer *>(ale.data);
     const std::string layer_name = layer.name();
-    if (!from_single_channel && !clipboard.copy_buffer.contains(layer_name)) {
+    if (match_names && !clipboard.copy_buffer.contains(layer_name)) {
       continue;
     }
     const KeyframeClipboard::LayerBufferItem layer_buffer =
@@ -802,15 +827,23 @@ bool grease_pencil_paste_keyframes(bAnimContext *ac,
   return true;
 }
 
-static int grease_pencil_frame_duplicate_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus grease_pencil_frame_duplicate_exec(bContext *C, wmOperator *op)
 {
   using namespace blender::bke::greasepencil;
   Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
-  GreasePencil &grease_pencil = *static_cast<GreasePencil *>(object->data);
+  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   const bool only_active = !RNA_boolean_get(op->ptr, "all");
   const int current_frame = scene->r.cfra;
   bool changed = false;
+
+  auto insert_duplicate_frame = [&](Layer &layer, std::optional<int> active_frame_number) {
+    if (!active_frame_number.has_value()) {
+      return false;
+    }
+    return grease_pencil.insert_duplicate_frame(
+        layer, active_frame_number.value(), current_frame, false);
+  };
 
   if (only_active) {
     if (!grease_pencil.has_active_layer()) {
@@ -818,14 +851,12 @@ static int grease_pencil_frame_duplicate_exec(bContext *C, wmOperator *op)
     }
     Layer &active_layer = *grease_pencil.get_active_layer();
     const std::optional<int> active_frame_number = active_layer.start_frame_at(current_frame);
-    changed |= grease_pencil.insert_duplicate_frame(
-        active_layer, active_frame_number.value(), current_frame, false);
+    changed |= insert_duplicate_frame(active_layer, active_frame_number);
   }
   else {
     for (Layer *layer : grease_pencil.layers_for_write()) {
       const std::optional<int> active_frame_number = layer->start_frame_at(current_frame);
-      changed |= grease_pencil.insert_duplicate_frame(
-          *layer, active_frame_number.value(), current_frame, false);
+      changed |= insert_duplicate_frame(*layer, active_frame_number);
     }
   }
 
@@ -848,7 +879,7 @@ static void GREASE_PENCIL_OT_frame_duplicate(wmOperatorType *ot)
 
   /* callback */
   ot->exec = grease_pencil_frame_duplicate_exec;
-  ot->poll = active_grease_pencil_poll;
+  ot->poll = editable_grease_pencil_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -857,12 +888,12 @@ static void GREASE_PENCIL_OT_frame_duplicate(wmOperatorType *ot)
       ot->srna, "all", false, "Duplicate all", "Duplicate active keyframes of all layer");
 }
 
-static int grease_pencil_active_frame_delete_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus grease_pencil_active_frame_delete_exec(bContext *C, wmOperator *op)
 {
   using namespace blender::bke::greasepencil;
   Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
-  GreasePencil &grease_pencil = *static_cast<GreasePencil *>(object->data);
+  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   const bool only_active = !RNA_boolean_get(op->ptr, "all");
   const int current_frame = scene->r.cfra;
   bool changed = false;
@@ -906,7 +937,7 @@ static void GREASE_PENCIL_OT_active_frame_delete(wmOperatorType *ot)
 
   /* callback */
   ot->exec = grease_pencil_active_frame_delete_exec;
-  ot->poll = active_grease_pencil_poll;
+  ot->poll = editable_grease_pencil_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -914,7 +945,86 @@ static void GREASE_PENCIL_OT_active_frame_delete(wmOperatorType *ot)
   RNA_def_boolean(ot->srna, "all", false, "Delete all", "Delete active keyframes of all layers");
 }
 
-}  // namespace blender::ed::greasepencil
+static bool grease_pencil_active_breakdown_frame_poll(bContext *C)
+{
+  if (!active_grease_pencil_poll(C)) {
+    return false;
+  }
+  const Object &ob = *CTX_data_active_object(C);
+  const Scene &scene = *CTX_data_scene(C);
+
+  /* Ensure that there is a breakdown keyframe visible at the current frame. */
+  const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob.data);
+  if (const bke::greasepencil::Layer *active_layer = grease_pencil.get_active_layer()) {
+    const GreasePencilFrame *frame = active_layer->frame_at(scene.r.cfra);
+    if (frame && frame->type == BEZT_KEYTYPE_BREAKDOWN) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static wmOperatorStatus grease_pencil_delete_breakdown_frames_exec(bContext *C,
+                                                                   wmOperator * /*op*/)
+{
+  const Object &ob = *CTX_data_active_object(C);
+  const Scene &scene = *CTX_data_scene(C);
+  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob.data);
+  bke::greasepencil::Layer *active_layer = grease_pencil.get_active_layer();
+  const int current_frame = active_layer->start_frame_at(scene.r.cfra).value();
+
+  const Span<int> sorted_keys = active_layer->sorted_keys();
+  const int curr_frame_index = sorted_keys.first_index(current_frame);
+  Vector<int> frame_numbers_to_remove;
+
+  for (int i = curr_frame_index; i <= sorted_keys.size(); i++) {
+    int frame_number = sorted_keys[i];
+    GreasePencilFrame *frame = active_layer->frame_at(frame_number);
+    if (frame && frame->type == BEZT_KEYTYPE_BREAKDOWN) {
+      frame_numbers_to_remove.append(frame_number);
+      continue;
+    }
+    break;
+  }
+  for (int i = curr_frame_index - 1; i >= 0; i--) {
+    int frame_number = sorted_keys[i];
+    GreasePencilFrame *frame = active_layer->frame_at(frame_number);
+    if (frame && frame->type == BEZT_KEYTYPE_BREAKDOWN) {
+      frame_numbers_to_remove.append(frame_number);
+      continue;
+    }
+    break;
+  }
+
+  if (frame_numbers_to_remove.is_empty()) {
+    return OPERATOR_CANCELLED;
+  }
+
+  grease_pencil.remove_frames(*active_layer, frame_numbers_to_remove);
+
+  DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
+  WM_event_add_notifier(C, NC_GPENCIL | NA_EDITED, nullptr);
+
+  return OPERATOR_FINISHED;
+}
+
+static void GREASE_PENCIL_OT_delete_breakdown(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Delete Breakdown Frames";
+  ot->idname = "GREASE_PENCIL_OT_delete_breakdown";
+  ot->description =
+      "Remove breakdown frames generated by interpolating between two Grease Pencil frames";
+
+  /* callback */
+  ot->exec = grease_pencil_delete_breakdown_frames_exec;
+  ot->poll = grease_pencil_active_breakdown_frame_poll;
+
+  /* flags */
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+}
+
+}  // namespace ed::greasepencil
 
 void ED_operatortypes_grease_pencil_frames()
 {
@@ -923,4 +1033,7 @@ void ED_operatortypes_grease_pencil_frames()
   WM_operatortype_append(GREASE_PENCIL_OT_frame_clean_duplicate);
   WM_operatortype_append(GREASE_PENCIL_OT_frame_duplicate);
   WM_operatortype_append(GREASE_PENCIL_OT_active_frame_delete);
+  WM_operatortype_append(GREASE_PENCIL_OT_delete_breakdown);
 }
+
+}  // namespace blender

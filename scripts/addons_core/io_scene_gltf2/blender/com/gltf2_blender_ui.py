@@ -28,7 +28,6 @@ class NODE_OT_GLTF_SETTINGS(bpy.types.Operator):
             space is not None
             and space.type == "NODE_EDITOR"
             and context.object and context.object.active_material
-            and context.object.active_material.use_nodes is True
             and bpy.context.preferences.addons['io_scene_gltf2'].preferences.settings_node_ui is True
         )
 
@@ -53,19 +52,45 @@ def add_gltf_settings_to_menu(self, context):
 # Global UI panel
 
 
+def on_variant_name_update(self, context):
+    # Lazy import to avoid unnecessary NUMPY import on startup.
+    from .gltf2_blender_utils import find_unused_name
+    already_used_names = [v.name for v in bpy.data.scenes[0].gltf2_KHR_materials_variants_variants]
+    already_used_names = [n for idx, n in enumerate(already_used_names) if idx != self.variant_idx]
+    proposed_name = find_unused_name(already_used_names, self.name)
+    if proposed_name != self.name:
+        self.name = find_unused_name(already_used_names, self.name)
+
+
 class gltf2_KHR_materials_variants_variant(bpy.types.PropertyGroup):
     variant_idx: bpy.props.IntProperty()
-    name: bpy.props.StringProperty(name="Variant Name")
+    name: bpy.props.StringProperty(
+        name="Variant Name",
+        update=on_variant_name_update)
 
 
 class SCENE_UL_gltf2_variants(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
+        layout.prop(item, "name", text="", emboss=False)
 
-        if self.layout_type in {'DEFAULT', 'COMPACT'}:
-            layout.prop(item, "name", text="", emboss=False)
+    def filter_items(self, _context, data, property):
+        attributes = getattr(data, property)
+        flags = []
+        indices = [i for i in range(len(attributes))]
 
-        elif self.layout_type in {'GRID'}:
-            layout.alignment = 'CENTER'
+        # Filtering by name
+        if self.filter_name:
+            flags = bpy.types.UI_UL_list.filter_items_by_name(
+                self.filter_name, self.bitflag_filter_item, attributes, "name", reverse=self.use_filter_invert,
+            )
+        if not flags:
+            flags = [self.bitflag_filter_item] * len(attributes)
+
+        # Reorder by name.
+        if self.use_filter_sort_alpha:
+            indices = bpy.types.UI_UL_list.sort_items_by_name(attributes, "name")
+
+        return flags, indices
 
 
 class SCENE_PT_gltf2_variants(bpy.types.Panel):
@@ -75,14 +100,14 @@ class SCENE_PT_gltf2_variants(bpy.types.Panel):
     bl_category = "glTF Variants"
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True
 
     def draw(self, context):
         layout = self.layout
         row = layout.row()
 
-        if bpy.data.scenes[0].get('gltf2_KHR_materials_variants_variants') and len(
+        if bpy.data.scenes[0].gltf2_KHR_materials_variants_variants and len(
                 bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0:
 
             row.template_list(
@@ -115,13 +140,13 @@ class SCENE_OT_gltf2_variant_add(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return True
 
     def execute(self, context):
         var = bpy.data.scenes[0].gltf2_KHR_materials_variants_variants.add()
         var.variant_idx = len(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) - 1
-        var.name = "VariantName"
+        var.name = "Variant Name"
         bpy.data.scenes[0].gltf2_active_variant = len(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) - 1
         return {'FINISHED'}
 
@@ -133,7 +158,7 @@ class SCENE_OT_gltf2_variant_remove(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return len(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0
 
     def execute(self, context):
@@ -172,7 +197,7 @@ class SCENE_OT_gltf2_display_variant(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return len(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0
 
     def execute(self, context):
@@ -200,30 +225,38 @@ class SCENE_OT_gltf2_assign_to_variant(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return len(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0 \
             and bpy.context.object and bpy.context.object.type == "MESH"
 
     def execute(self, context):
-        gltf2_active_variant = bpy.data.scenes[0].gltf2_active_variant
         obj = bpy.context.object
 
         # loop on material slots ( primitives )
         for mat_slot_idx, s in enumerate(obj.material_slots):
             # Check if there is already data for this slot
             found = False
+            variant_found = False
             for i in obj.data.gltf2_variant_mesh_data:
                 if i.material_slot_index == mat_slot_idx and i.material == s.material:
                     found = True
                     variant_primitive = i
+                elif i.material_slot_index == mat_slot_idx and bpy.data.scenes[0].gltf2_active_variant in [
+                        v.variant.variant_idx for v in i.variants]:
+                    # User changed the material, so store the new one (replace instead of add)
+                    found = True
+                    variant_found = True
+                    variant_primitive = i
+                    i.material = s.material
 
             if found is False:
                 variant_primitive = obj.data.gltf2_variant_mesh_data.add()
                 variant_primitive.material_slot_index = mat_slot_idx
                 variant_primitive.material = s.material
 
-            vari = variant_primitive.variants.add()
-            vari.variant.variant_idx = bpy.data.scenes[0].gltf2_active_variant
+            if variant_found is False:
+                vari = variant_primitive.variants.add()
+                vari.variant.variant_idx = bpy.data.scenes[0].gltf2_active_variant
 
         return {'FINISHED'}
 
@@ -236,7 +269,7 @@ class SCENE_OT_gltf2_reset_to_original(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return bpy.context.object and bpy.context.object.type == "MESH" and len(
             context.object.data.gltf2_variant_default_materials) > 0
 
@@ -246,7 +279,6 @@ class SCENE_OT_gltf2_reset_to_original(bpy.types.Operator):
         # loop on material slots ( primitives )
         for mat_slot_idx, s in enumerate(obj.material_slots):
             # Check if there is a default material for this slot
-            found = False
             for i in obj.data.gltf2_variant_default_materials:
                 if i.material_slot_index == mat_slot_idx:
                     s.material = i.default_material
@@ -263,7 +295,7 @@ class SCENE_OT_gltf2_assign_as_original(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return bpy.context.object and bpy.context.object.type == "MESH"
 
     def execute(self, context):
@@ -311,12 +343,32 @@ class MESH_UL_gltf2_mesh_variants(bpy.types.UIList):
 
         vari = item.variant
         layout.context_pointer_set("id", vari)
+        layout.prop(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants[vari.variant_idx],
+                    "name", text="", emboss=False)
 
-        if self.layout_type in {'DEFAULT', 'COMPACT'}:
-            layout.prop(bpy.data.scenes[0].gltf2_KHR_materials_variants_variants[vari.variant_idx],
-                        "name", text="", emboss=False)
-        elif self.layout_type in {'GRID'}:
-            layout.alignment = 'CENTER'
+    def filter_items(self, _context, data, property):
+        attributes = getattr(data, property)
+        flags = []
+        indices = [i for i in range(len(attributes))]
+
+        # Filtering by name
+        if self.filter_name:
+            # Manually filter, as we want to sort on variant name (which is a pointer property).
+            for idx, item in enumerate(attributes):
+                variant_name = bpy.data.scenes[0].gltf2_KHR_materials_variants_variants[item.variant.variant_idx].name
+                if self.filter_name.lower() in variant_name.lower():
+                    flags.append(self.bitflag_filter_item if not self.use_filter_invert else 0)
+                else:
+                    flags.append(0 if not self.use_filter_invert else self.bitflag_filter_item)
+        if not flags:
+            flags = [self.bitflag_filter_item] * len(attributes)
+
+        # Reorder by name.
+        if self.use_filter_sort_alpha:
+            indices.sort(
+                key=lambda i: bpy.data.scenes[0].gltf2_KHR_materials_variants_variants[attributes[i].variant.variant_idx].name)
+
+        return flags, indices
 
 
 class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
@@ -326,8 +378,11 @@ class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
     bl_context = "material"
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         if not bpy.context.object:
+            return False
+        # Enable Variant UI only for Meshes, not Point Clouds (no multiple materials on PC for now)
+        if bpy.context.object.type != "MESH":
             return False
         return bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True \
             and len(bpy.context.object.material_slots) > 0
@@ -338,12 +393,11 @@ class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
         active_material_slots = bpy.context.object.active_material_index
 
         found = False
-        if 'gltf2_variant_mesh_data' in bpy.context.object.data.keys():
-            for idx, prim in enumerate(bpy.context.object.data.gltf2_variant_mesh_data):
-                if prim.material_slot_index == active_material_slots and id(prim.material) == id(
-                        bpy.context.object.material_slots[active_material_slots].material):
-                    found = True
-                    break
+        for idx, prim in enumerate(bpy.context.object.data.gltf2_variant_mesh_data):
+            if prim.material_slot_index == active_material_slots and id(prim.material) == id(
+                    bpy.context.object.material_slots[active_material_slots].material):
+                found = True
+                break
 
         row = layout.row()
         if found is True:
@@ -354,8 +408,7 @@ class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
             row.operator("scene.gltf2_remove_material_variant", icon="REMOVE", text="")
 
             row = layout.row()
-            if 'gltf2_KHR_materials_variants_variants' in bpy.data.scenes[0].keys() and len(
-                    bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0:
+            if bpy.data.scenes[0].gltf2_KHR_materials_variants_variants:
                 row.prop_search(
                     context.object.data,
                     "gltf2_variant_pointer",
@@ -367,8 +420,7 @@ class MESH_PT_gltf2_mesh_variants(bpy.types.Panel):
             else:
                 row.label(text="Please Create a Variant First")
         else:
-            if 'gltf2_KHR_materials_variants_variants' in bpy.data.scenes[0].keys() and len(
-                    bpy.data.scenes[0].gltf2_KHR_materials_variants_variants) > 0:
+            if bpy.data.scenes[0].gltf2_KHR_materials_variants_variants:
                 row.operator("scene.gltf2_variants_slot_add", text="Add a new Variant Slot")
             else:
                 row.label(text="Please Create a Variant First")
@@ -381,7 +433,7 @@ class SCENE_OT_gltf2_variant_slot_add(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         if not bpy.context.object:
             return False
         return len(bpy.context.object.material_slots) > 0
@@ -415,7 +467,7 @@ class SCENE_OT_gltf2_material_to_variant(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         if not bpy.context.object:
             return False
         return len(bpy.context.object.material_slots) > 0 and context.object.data.gltf2_variant_pointer != ""
@@ -457,7 +509,7 @@ class SCENE_OT_gltf2_remove_material_variant(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         if not bpy.context.object:
             return False
         return len(bpy.context.object.material_slots) > 0 and len(bpy.context.object.data.gltf2_variant_mesh_data) > 0
@@ -493,16 +545,30 @@ class gltf2_animation_NLATrackNames(bpy.types.PropertyGroup):
 
 class SCENE_UL_gltf2_animation_track(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
+        row = layout.row()
+        icon = 'SOLO_ON' if index == bpy.data.scenes[0].gltf2_animation_applied else 'SOLO_OFF'
+        row.prop(item, "name", text="", emboss=False)
+        op = row.operator("scene.gltf2_animation_apply", text='', icon=icon)
+        op.index = index
 
-        if self.layout_type in {'DEFAULT', 'COMPACT'}:
-            row = layout.row()
-            icon = 'SOLO_ON' if index == bpy.data.scenes[0].gltf2_animation_applied else 'SOLO_OFF'
-            row.prop(item, "name", text="", emboss=False)
-            op = row.operator("scene.gltf2_animation_apply", text='', icon=icon)
-            op.index = index
+    def filter_items(self, _context, data, property):
+        attributes = getattr(data, property)
+        flags = []
+        indices = [i for i in range(len(attributes))]
 
-        elif self.layout_type in {'GRID'}:
-            layout.alignment = 'CENTER'
+        # Filtering by name
+        if self.filter_name:
+            flags = bpy.types.UI_UL_list.filter_items_by_name(
+                self.filter_name, self.bitflag_filter_item, attributes, "name", reverse=self.use_filter_invert,
+            )
+        if not flags:
+            flags = [self.bitflag_filter_item] * len(attributes)
+
+        # Reorder by name.
+        if self.use_filter_sort_alpha:
+            indices = bpy.types.UI_UL_list.sort_items_by_name(attributes, "name")
+
+        return flags, indices
 
 
 class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
@@ -514,7 +580,7 @@ class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
     index: bpy.props.IntProperty()
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return True
 
     def execute(self, context):
@@ -524,6 +590,8 @@ class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
         # remove all actions from objects
         for obj in bpy.context.scene.objects:
             if obj.animation_data:
+                if obj.animation_data.action is not None:
+                    obj.animation_data.action_slot = None
                 obj.animation_data.action = None
                 obj.matrix_world = obj.gltf2_animation_rest
 
@@ -532,6 +600,8 @@ class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
                     obj.animation_data.action = track.strips[0].action
 
             if obj.type == "MESH" and obj.data and obj.data.shape_keys and obj.data.shape_keys.animation_data:
+                if obj.data.shape_keys.animation_data.action is not None:
+                    obj.data.shape_keys.animation_data.action_slot = None
                 obj.data.shape_keys.animation_data.action = None
                 for idx, data in enumerate(obj.gltf2_animation_weight_rest):
                     obj.data.shape_keys.key_blocks[idx + 1].value = data.val
@@ -539,21 +609,28 @@ class SCENE_OT_gltf2_animation_apply(bpy.types.Operator):
                 for track in [track for track in obj.data.shape_keys.animation_data.nla_tracks if track.name ==
                               track_name and len(track.strips) > 0 and track.strips[0].action is not None]:
                     obj.data.shape_keys.animation_data.action = track.strips[0].action
+                    obj.data.shape_keys.animation_data.action_slot = track.strips[0].action_slot
 
             if obj.type in ["LIGHT", "CAMERA"] and obj.data and obj.data.animation_data:
+                if obj.data.animation_data.action is not None:
+                    obj.data.animation_data.action_slot = None
                 obj.data.animation_data.action = None
                 for track in [track for track in obj.data.animation_data.nla_tracks if track.name ==
                               track_name and len(track.strips) > 0 and track.strips[0].action is not None]:
                     obj.data.animation_data.action = track.strips[0].action
+                    obj.data.animation_data.action_slot = track.strips[0].action_slot
 
         for mat in bpy.data.materials:
             if not mat.node_tree:
                 continue
             if mat.node_tree.animation_data:
+                if mat.node_tree.animation_data.action is not None:
+                    mat.node_tree.animation_data.action_slot = None
                 mat.node_tree.animation_data.action = None
                 for track in [track for track in mat.node_tree.animation_data.nla_tracks if track.name ==
                               track_name and len(track.strips) > 0 and track.strips[0].action is not None]:
                     mat.node_tree.animation_data.action = track.strips[0].action
+                    mat.node_tree.animation_data.action_slot = track.strips[0].action_slot
 
         bpy.data.scenes[0].gltf2_animation_applied = self.index
         return {'FINISHED'}
@@ -566,7 +643,7 @@ class SCENE_PT_gltf2_animation(bpy.types.Panel):
     bl_category = "glTF"
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return bpy.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True
 
     def draw(self, context):
@@ -598,10 +675,15 @@ class SCENE_OT_gltf2_action_filter_refresh(bpy.types.Operator):
     bl_options = {'REGISTER'}
 
     @classmethod
-    def poll(self, context):
+    def poll(cls, context):
         return True
 
     def execute(self, context):
+        # Remove no more existing actions
+        for idx, i in enumerate(bpy.data.scenes[0].gltf_action_filter):
+            if i.action is None:
+                bpy.data.scenes[0].gltf_action_filter.remove(idx)
+
         for action in bpy.data.actions:
             if id(action) in [id(i.action) for i in bpy.data.scenes[0].gltf_action_filter]:
                 continue
@@ -617,13 +699,32 @@ class SCENE_UL_gltf2_filter_action(bpy.types.UIList):
 
         action = item.action
         layout.context_pointer_set("id", action)
+        layout.split().prop(item.action, "name", text="", emboss=False)
+        layout.split().prop(item, "keep", text="", emboss=True)
 
-        if self.layout_type in {'DEFAULT', 'COMPACT'}:
-            layout.split().prop(item.action, "name", text="", emboss=False)
-            layout.split().prop(item, "keep", text="", emboss=True)
+    def filter_items(self, _context, data, property):
+        attributes = getattr(data, property)
+        flags = []
+        indices = [i for i in range(len(attributes))]
 
-        elif self.layout_type in {'GRID'}:
-            layout.alignment = 'CENTER'
+        # Filtering by name
+        if self.filter_name:
+            # Manually filter, as we want to sort on action.name
+            # (So we can not use filter_items_by_name with "name" attribute)
+            for idx, item in enumerate(attributes):
+                if self.filter_name.lower() in item.action.name.lower():
+                    flags.append(self.bitflag_filter_item if not self.use_filter_invert else 0)
+                else:
+                    flags.append(0 if not self.use_filter_invert else self.bitflag_filter_item)
+        if not flags:
+            flags = [self.bitflag_filter_item] * len(attributes)
+
+        # Reorder by name.
+        if self.use_filter_sort_alpha:
+            # Reorder indices by alphabetical order of the name attribute.
+            indices.sort(key=lambda i: attributes[i].action.name)
+
+        return flags, indices
 
 
 def export_panel_animation_action_filter(layout, operator):
@@ -638,6 +739,13 @@ def export_panel_animation_action_filter(layout, operator):
         body.active = operator.export_animations and operator.export_action_filter
 
         row = body.row()
+
+        # Collection Export does not handle correctly property declaration
+        # So use this tweak to avoid spaming the console, waiting for a better solution
+        is_file_browser = bpy.context.space_data.type == 'FILE_BROWSER'
+        if not is_file_browser and not hasattr(bpy.data.scenes[0], "gltf_action_filter"):
+            row.label(text="Please disable/enable 'action filter' to refresh the list")
+            return
 
         if len(bpy.data.actions) > 0:
             row.template_list(
@@ -659,8 +767,7 @@ def export_panel_animation_action_filter(layout, operator):
 def register():
     bpy.utils.register_class(NODE_OT_GLTF_SETTINGS)
     bpy.types.NODE_MT_category_shader_output.append(add_gltf_settings_to_menu)
-    bpy.utils.register_class(SCENE_OT_gltf2_action_filter_refresh)
-    bpy.utils.register_class(SCENE_UL_gltf2_filter_action)
+    action_filter_register()
 
 
 def variant_register():
@@ -692,6 +799,18 @@ def variant_register():
 
 def unregister():
     bpy.utils.unregister_class(NODE_OT_GLTF_SETTINGS)
+    action_filter_unregister()
+
+
+def action_filter_register():
+    bpy.utils.register_class(SCENE_OT_gltf2_action_filter_refresh)
+    bpy.utils.register_class(SCENE_UL_gltf2_filter_action)
+
+
+def action_filter_unregister():
+    if hasattr(bpy.data.scenes[0], "gltf_action_filter"):
+        del bpy.types.Scene.gltf_action_filter
+        del bpy.types.Scene.gltf_action_filter_active
     bpy.utils.unregister_class(SCENE_UL_gltf2_filter_action)
     bpy.utils.unregister_class(SCENE_OT_gltf2_action_filter_refresh)
 

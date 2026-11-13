@@ -10,16 +10,17 @@
 #define DNA_DEPRECATED_ALLOW
 #include <cstring>
 
-#include "fmt/format.h"
+#include <fmt/format.h>
 
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_math_color_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_curve_types.h"
@@ -53,6 +54,8 @@
 #include "WM_types.hh"
 #include "wm_event_types.hh"
 
+namespace blender {
+
 /* Don't use translation strings in versioning!
  * These depend on the preferences already being read.
  * If this is important we can set the translations as part of versioning preferences,
@@ -68,7 +71,6 @@
 
 static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
 {
-
 #define USER_VERSION_ATLEAST(ver, subver) MAIN_VERSION_FILE_ATLEAST(userdef, ver, subver)
 #define FROM_DEFAULT_V4_UCHAR(member) copy_v4_v4_uchar(btheme->member, U_theme_default.member)
 
@@ -93,13 +95,6 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     btheme->space_node.grid_levels = U_theme_default.space_node.grid_levels;
   }
 
-  if (!USER_VERSION_ATLEAST(302, 9)) {
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.list);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.list_title);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.list_text);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.list_text_hi);
-  }
-
   if (!USER_VERSION_ATLEAST(306, 3)) {
     FROM_DEFAULT_V4_UCHAR(space_view3d.face_retopology);
   }
@@ -113,23 +108,12 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     FROM_DEFAULT_V4_UCHAR(space_node.node_zone_repeat);
   }
 
-  if (!USER_VERSION_ATLEAST(400, 14)) {
-    FROM_DEFAULT_V4_UCHAR(space_view3d.asset_shelf.back);
-    FROM_DEFAULT_V4_UCHAR(space_view3d.asset_shelf.header_back);
-  }
-
   if (!USER_VERSION_ATLEAST(400, 24)) {
     FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.inner_sel);
     FROM_DEFAULT_V4_UCHAR(space_sequencer.transition);
   }
 
   if (!USER_VERSION_ATLEAST(400, 27)) {
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_keyframe);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_breakdown);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_movehold);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_keyframe_select);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_breakdown_select);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_movehold_select);
     FROM_DEFAULT_V4_UCHAR(space_sequencer.keyborder);
     FROM_DEFAULT_V4_UCHAR(space_sequencer.keyborder_select);
     FROM_DEFAULT_V4_UCHAR(space_sequencer.transition);
@@ -156,23 +140,8 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
         &userdef->themes, btheme, "Theme", '.', offsetof(bTheme, name), sizeof(btheme->name));
   }
 
-  if (!USER_VERSION_ATLEAST(402, 17)) {
-    FROM_DEFAULT_V4_UCHAR(space_action.keytype_generated);
-    FROM_DEFAULT_V4_UCHAR(space_action.keytype_generated_select);
-  }
-
-  if (!USER_VERSION_ATLEAST(402, 21)) {
-    FROM_DEFAULT_V4_UCHAR(space_image.asset_shelf.back);
-    FROM_DEFAULT_V4_UCHAR(space_image.asset_shelf.header_back);
-  }
-
   if (!USER_VERSION_ATLEAST(402, 47)) {
     FROM_DEFAULT_V4_UCHAR(space_view3d.time_gp_keyframe);
-  }
-
-  if (!USER_VERSION_ATLEAST(403, 1)) {
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_generated);
-    FROM_DEFAULT_V4_UCHAR(space_sequencer.keytype_generated_select);
   }
 
   if (!USER_VERSION_ATLEAST(402, 62)) {
@@ -211,13 +180,303 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
   }
 
   if (!USER_VERSION_ATLEAST(404, 7)) {
-    FROM_DEFAULT_V4_UCHAR(space_view3d.face_front);
+    if (btheme->space_view3d.face_front[0] == 0 && btheme->space_view3d.face_front[1] == 0 &&
+        btheme->space_view3d.face_front[2] == 0xFF && btheme->space_view3d.face_front[3] == 0xB3)
+    {
+      /* Use new default value only if currently set to the old default value. */
+      FROM_DEFAULT_V4_UCHAR(space_view3d.face_front);
+    }
   }
 
   if (!USER_VERSION_ATLEAST(404, 12)) {
     FROM_DEFAULT_V4_UCHAR(space_sequencer.text_strip_cursor);
     FROM_DEFAULT_V4_UCHAR(space_sequencer.selected_text);
   }
+
+  if (!USER_VERSION_ATLEAST(405, 3)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.error);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.warning);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.info);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.success);
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 14)) {
+    FROM_DEFAULT_V4_UCHAR(space_node.node_zone_closure);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 6)) {
+    /* Match the selected/unselected outline colors. */
+    copy_v4_v4_uchar(btheme->tui.wcol_box.outline_sel, U_theme_default.tui.wcol_box.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_list_item.outline_sel,
+                     U_theme_default.tui.wcol_list_item.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_menu.outline_sel, U_theme_default.tui.wcol_menu.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_menu_back.outline_sel,
+                     U_theme_default.tui.wcol_menu_back.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_menu_item.outline_sel,
+                     U_theme_default.tui.wcol_menu_item.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_num.outline_sel, U_theme_default.tui.wcol_num.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_numslider.outline_sel,
+                     U_theme_default.tui.wcol_numslider.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_option.outline_sel, U_theme_default.tui.wcol_option.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_pie_menu.outline_sel,
+                     U_theme_default.tui.wcol_pie_menu.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_progress.outline_sel,
+                     U_theme_default.tui.wcol_progress.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_pulldown.outline_sel,
+                     U_theme_default.tui.wcol_pulldown.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_radio.outline_sel, U_theme_default.tui.wcol_radio.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_regular.outline_sel,
+                     U_theme_default.tui.wcol_regular.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_scroll.outline_sel, U_theme_default.tui.wcol_scroll.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_tab.outline_sel, U_theme_default.tui.wcol_tab.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_text.outline_sel, U_theme_default.tui.wcol_text.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_toggle.outline_sel, U_theme_default.tui.wcol_toggle.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_tool.outline_sel, U_theme_default.tui.wcol_tool.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_toolbar_item.outline_sel,
+                     U_theme_default.tui.wcol_toolbar_item.outline);
+    copy_v4_v4_uchar(btheme->tui.wcol_tooltip.outline_sel,
+                     U_theme_default.tui.wcol_tooltip.outline);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 9)) {
+    FROM_DEFAULT_V4_UCHAR(tui.panel_header);
+    FROM_DEFAULT_V4_UCHAR(tui.panel_back);
+    FROM_DEFAULT_V4_UCHAR(tui.panel_sub_back);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 12)) {
+    FROM_DEFAULT_V4_UCHAR(space_node.syntaxs);
+    FROM_DEFAULT_V4_UCHAR(space_node.syntaxb);
+    FROM_DEFAULT_V4_UCHAR(space_node.syntaxn);
+    FROM_DEFAULT_V4_UCHAR(space_node.syntaxv);
+    FROM_DEFAULT_V4_UCHAR(space_node.syntaxc);
+    FROM_DEFAULT_V4_UCHAR(space_node.syntaxd);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_attribute);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_filter);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_geometry);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_output);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_script);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_shader);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_texture);
+    FROM_DEFAULT_V4_UCHAR(space_node.nodeclass_vector);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 19)) {
+    btheme->tui.menu_shadow_fac = U_theme_default.tui.menu_shadow_fac;
+    btheme->tui.menu_shadow_width = U_theme_default.tui.menu_shadow_width;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 24)) {
+    FROM_DEFAULT_V4_UCHAR(tui.panel_title);
+    FROM_DEFAULT_V4_UCHAR(tui.panel_text);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 29)) {
+    FROM_DEFAULT_V4_UCHAR(space_node.console_output);
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 45)) {
+    FROM_DEFAULT_V4_UCHAR(space_node.node_zone_closure);
+    FROM_DEFAULT_V4_UCHAR(space_node.node_zone_repeat);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 47)) {
+    if (btheme->tui.panel_title[3] == 0) {
+      btheme->tui.panel_title[3] = 255;
+    }
+    if (btheme->tui.panel_text[3] == 0) {
+      btheme->tui.panel_text[3] = 255;
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 50)) {
+    FROM_DEFAULT_V4_UCHAR(common.anim.preview_range);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 52)) {
+    FROM_DEFAULT_V4_UCHAR(tui.waxis);
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 55)) {
+    FROM_DEFAULT_V4_UCHAR(space_node.node_zone_closure);
+    FROM_DEFAULT_V4_UCHAR(space_node.node_zone_repeat);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 56)) {
+    FROM_DEFAULT_V4_UCHAR(common.anim.playhead);
+    FROM_DEFAULT_V4_UCHAR(common.anim.channel_group);
+    FROM_DEFAULT_V4_UCHAR(common.anim.channel_group_active);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 60)) {
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_free);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_auto);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_vect);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_align);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_auto_clamped);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_sel_free);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_sel_auto);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_sel_vect);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_sel_align);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_sel_auto_clamped);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_vertex);
+    FROM_DEFAULT_V4_UCHAR(common.curves.handle_vertex_select);
+    btheme->common.curves.handle_vertex_size = U_theme_default.common.curves.handle_vertex_size;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 69)) {
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_extreme);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_breakdown);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_jitter);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_moving_hold);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_generated);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_selected);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_extreme_selected);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_breakdown_selected);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_jitter_selected);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_moving_hold_selected);
+    FROM_DEFAULT_V4_UCHAR(common.anim.keyframe_generated_selected);
+    FROM_DEFAULT_V4_UCHAR(common.anim.long_key);
+    FROM_DEFAULT_V4_UCHAR(common.anim.long_key_selected);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 74)) {
+    FROM_DEFAULT_V4_UCHAR(tui.panel_active);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 78)) {
+    FROM_DEFAULT_V4_UCHAR(regions.channels.back);
+    FROM_DEFAULT_V4_UCHAR(regions.channels.text);
+    FROM_DEFAULT_V4_UCHAR(regions.channels.text_selected);
+    FROM_DEFAULT_V4_UCHAR(regions.asset_shelf.back);
+    FROM_DEFAULT_V4_UCHAR(regions.asset_shelf.header_back);
+    FROM_DEFAULT_V4_UCHAR(regions.sidebars.back);
+    FROM_DEFAULT_V4_UCHAR(regions.sidebars.tab_back);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 79)) {
+    FROM_DEFAULT_V4_UCHAR(common.anim.channels);
+    FROM_DEFAULT_V4_UCHAR(common.anim.channels_sub);
+    FROM_DEFAULT_V4_UCHAR(common.anim.channel);
+    FROM_DEFAULT_V4_UCHAR(common.anim.channel_selected);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 80)) {
+    FROM_DEFAULT_V4_UCHAR(regions.scrubbing.back);
+    FROM_DEFAULT_V4_UCHAR(regions.scrubbing.text);
+    FROM_DEFAULT_V4_UCHAR(regions.scrubbing.time_marker);
+    FROM_DEFAULT_V4_UCHAR(regions.scrubbing.time_marker_selected);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 91)) {
+    FROM_DEFAULT_V4_UCHAR(space_view3d.bevel);
+    FROM_DEFAULT_V4_UCHAR(space_view3d.seam);
+    FROM_DEFAULT_V4_UCHAR(space_view3d.sharp);
+    FROM_DEFAULT_V4_UCHAR(space_view3d.crease);
+    FROM_DEFAULT_V4_UCHAR(space_view3d.freestyle);
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 93)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.text);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.text_sel);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.item);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.inner);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.inner_sel);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.outline);
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_curve.outline_sel);
+    btheme->tui.wcol_curve.roundness = U_theme_default.tui.wcol_curve.roundness;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 104)) {
+    FROM_DEFAULT_V4_UCHAR(common.anim.scene_strip_range);
+  }
+
+  /* Reset the theme due to compatibility breaking changes in 5.0. */
+  if (!USER_VERSION_ATLEAST(500, 111)) {
+    MEMCPY_STRUCT_AFTER(btheme, &U_theme_default, name);
+    /* Update text styles to match. */
+    for (uiStyle &style : userdef->uistyles) {
+      style.paneltitle.points = 11.0f;
+      style.paneltitle.shadow_legacy = 3;
+      style.paneltitle.shadowalpha_legacy = 0.5f;
+      style.paneltitle.shadowcolor_legacy = 0.0f;
+      style.widget.points = 11.0f;
+      style.widget.shadow_legacy = 1;
+      style.widget.shadowalpha_legacy = 0.5f;
+      style.widget.shadowcolor_legacy = 0.0f;
+      style.tooltip.shadow_legacy = 1;
+      style.tooltip.points = 11.0f;
+      style.tooltip.shadowalpha_legacy = 0.5f;
+      style.tooltip.shadowcolor_legacy = 0.0f;
+    }
+
+    FROM_DEFAULT_V4_UCHAR(space_node.node_outline);
+  }
+
+  if (!USER_VERSION_ATLEAST(501, 3)) {
+    FROM_DEFAULT_V4_UCHAR(space_action.anim_interpolation_other);
+    FROM_DEFAULT_V4_UCHAR(space_action.anim_interpolation_constant);
+    FROM_DEFAULT_V4_UCHAR(space_action.anim_interpolation_linear);
+  }
+
+  if (!USER_VERSION_ATLEAST(501, 19)) {
+    FROM_DEFAULT_V4_UCHAR(space_preferences.match);
+  }
+
+  if (!USER_VERSION_ATLEAST(501, 26)) {
+    FROM_DEFAULT_V4_UCHAR(space_view3d.grid_major);
+  }
+
+  if (!USER_VERSION_ATLEAST(501, 28)) {
+    FROM_DEFAULT_V4_UCHAR(space_view3d.gp_wire_edit);
+  }
+
+  if (!USER_VERSION_ATLEAST(502, 8)) {
+    FROM_DEFAULT_V4_UCHAR(tui.link);
+  }
+
+  if (!USER_VERSION_ATLEAST(502, 32)) {
+    btheme->space_view3d.grid_axis_brightness = U_theme_default.space_view3d.grid_axis_brightness;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 19)) {
+    /* Alpha is now used, but was hardcoded to be opaque before. */
+    btheme->common.anim.playhead[3] = 255;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 26)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.info);
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 27)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.error);
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 31)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.item);
+  }
+
+  if (!USER_VERSION_ATLEAST(504, 6)) {
+    /* Text styling moved from font style to the theme, copy widget style so it looks similar. */
+    FROM_DEFAULT_V4_UCHAR(tui.text_shadow_color);
+    copy_v2_v2_short(btheme->tui.text_shadow_offset, U_theme_default.tui.text_shadow_offset);
+    btheme->tui.text_shadow_type = U_theme_default.tui.text_shadow_type;
+
+    if (const uiStyle *style = userdef->uistyles.first()) {
+      const uiFontStyle &fstyle = style->widget;
+      const float shadow_color[4] = {fstyle.shadowcolor_legacy,
+                                     fstyle.shadowcolor_legacy,
+                                     fstyle.shadowcolor_legacy,
+                                     fstyle.shadowalpha_legacy};
+      rgba_float_to_uchar(btheme->tui.text_shadow_color, shadow_color);
+      btheme->tui.text_shadow_offset[0] = fstyle.shadx_legacy;
+      btheme->tui.text_shadow_offset[1] = fstyle.shady_legacy;
+      btheme->tui.text_shadow_type = ELEM(fstyle.shadow_legacy, 0, 5, 6) ? fstyle.shadow_legacy :
+                                                                           3;
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
@@ -253,14 +512,21 @@ static void do_version_select_mouse(const UserDef *userdef, wmKeyMapItem *kmi)
       break;
     case EVT_TWEAK_S:
       kmi->type = (left) ? LEFTMOUSE : RIGHTMOUSE;
-      kmi->val = KM_CLICK_DRAG;
+      kmi->val = KM_PRESS_DRAG;
       break;
     case EVT_TWEAK_A:
       kmi->type = (left) ? RIGHTMOUSE : LEFTMOUSE;
-      kmi->val = KM_CLICK_DRAG;
+      kmi->val = KM_PRESS_DRAG;
       break;
     default:
       break;
+  }
+}
+
+static void do_version_keyframe_jump(wmKeyMapItem *kmi)
+{
+  if (STREQ(kmi->idname, "GRAPH_OT_keyframe_jump")) {
+    STRNCPY(kmi->idname, "SCREEN_OT_keyframe_jump");
   }
 }
 
@@ -307,24 +573,24 @@ static bool keymap_item_update_tweak_event(wmKeyMapItem *kmi, void * /*user_data
   else {
     kmi->direction = KM_ANY;
   }
-  kmi->val = KM_CLICK_DRAG;
+  kmi->val = KM_PRESS_DRAG;
   return false;
 }
 
 static void keymap_update_brushes_handle_add_item(
-    const blender::StringRef asset_prefix,
-    const blender::StringRef tool_property,
-    const blender::Map<blender::StringRef, blender::StringRefNull> &tool_tool_map,
-    const blender::Map<blender::StringRef, blender::StringRef> &tool_asset_map,
-    const blender::Map<int, blender::StringRef> &id_asset_map,
+    const StringRef asset_prefix,
+    const StringRef tool_property,
+    const Map<StringRef, StringRefNull> &tool_tool_map,
+    const Map<StringRef, StringRef> &tool_asset_map,
+    const Map<int, StringRef> &id_asset_map,
     wmKeyMapItem *kmi)
 {
-  std::optional<blender::StringRef> asset_id = {};
-  std::optional<blender::StringRefNull> tool_id = {};
+  std::optional<StringRef> asset_id = {};
+  std::optional<StringRefNull> tool_id = {};
   if (STREQ(kmi->idname, "WM_OT_tool_set_by_id")) {
     IDProperty *idprop = IDP_GetPropertyFromGroup(kmi->properties, "name");
     if (idprop && (idprop->type == IDP_STRING)) {
-      const blender::StringRef prop_val = IDP_String(idprop);
+      const StringRef prop_val = IDP_string_get(idprop);
       if (!prop_val.startswith("builtin_brush.")) {
         return;
       }
@@ -339,7 +605,7 @@ static void keymap_update_brushes_handle_add_item(
   else if (STREQ(kmi->idname, "PAINT_OT_brush_select")) {
     IDProperty *idprop = IDP_GetPropertyFromGroup(kmi->properties, tool_property);
     if (idprop && (idprop->type == IDP_INT)) {
-      const int prop_val = IDP_Int(idprop);
+      const int prop_val = IDP_int_get(idprop);
       if (id_asset_map.contains(prop_val)) {
         asset_id = id_asset_map.lookup(prop_val);
       }
@@ -351,31 +617,29 @@ static void keymap_update_brushes_handle_add_item(
 
     WM_keymap_item_properties_reset(kmi, nullptr);
     STRNCPY(kmi->idname, "BRUSH_OT_asset_activate");
-    IDP_AddToGroup(
-        kmi->properties,
-        blender::bke::idprop::create("asset_library_type", ASSET_LIBRARY_ESSENTIALS).release());
     IDP_AddToGroup(kmi->properties,
-                   blender::bke::idprop::create("relative_asset_identifier", full_path).release());
+                   bke::idprop::create("asset_library_type", ASSET_LIBRARY_ESSENTIALS).release());
+    IDP_AddToGroup(kmi->properties,
+                   bke::idprop::create("relative_asset_identifier", full_path).release());
   }
   else if (tool_id) {
     WM_keymap_item_properties_reset(kmi, nullptr);
-    IDP_AddToGroup(kmi->properties, blender::bke::idprop::create("name", *tool_id).release());
+    IDP_AddToGroup(kmi->properties, bke::idprop::create("name", *tool_id).release());
   }
 }
 
-static void keymap_update_brushes_handle_remove_item(
-    const blender::StringRef asset_prefix,
-    const blender::StringRef tool_property,
-    const blender::Map<int, blender::StringRef> &id_asset_map,
-    wmKeyMapItem *kmi)
+static void keymap_update_brushes_handle_remove_item(const StringRef asset_prefix,
+                                                     const StringRef tool_property,
+                                                     const Map<int, StringRef> &id_asset_map,
+                                                     wmKeyMapItem *kmi)
 {
-  std::optional<blender::StringRef> asset_id = {};
+  std::optional<StringRef> asset_id = {};
   /* Only the paint.brush_select operator is stored in the default keymap & applicable to be
    * updated if the user removed it in a previous version. */
   if (STREQ(kmi->idname, "PAINT_OT_brush_select")) {
     IDProperty *idprop = IDP_GetPropertyFromGroup(kmi->properties, tool_property);
     if (idprop && (idprop->type == IDP_INT)) {
-      const int prop_val = IDP_Int(idprop);
+      const int prop_val = IDP_int_get(idprop);
       if (id_asset_map.contains(prop_val)) {
         asset_id = id_asset_map.lookup(prop_val);
       }
@@ -387,46 +651,39 @@ static void keymap_update_brushes_handle_remove_item(
 
     WM_keymap_item_properties_reset(kmi, nullptr);
     STRNCPY(kmi->idname, "BRUSH_OT_asset_activate");
-    IDP_AddToGroup(
-        kmi->properties,
-        blender::bke::idprop::create("asset_library_type", ASSET_LIBRARY_ESSENTIALS).release());
     IDP_AddToGroup(kmi->properties,
-                   blender::bke::idprop::create("relative_asset_identifier", full_path).release());
+                   bke::idprop::create("asset_library_type", ASSET_LIBRARY_ESSENTIALS).release());
+    IDP_AddToGroup(kmi->properties,
+                   bke::idprop::create("relative_asset_identifier", full_path).release());
   }
 }
 
-static void keymap_update_brushes(
-    wmKeyMap *keymap,
-    const blender::StringRef asset_prefix,
-    const blender::StringRef tool_property,
-    const blender::Map<blender::StringRef, blender::StringRefNull> &tool_tool_map,
-    const blender::Map<blender::StringRef, blender::StringRef> &tool_asset_map,
-    const blender::Map<int, blender::StringRef> &id_asset_map)
+static void keymap_update_brushes(wmKeyMap *keymap,
+                                  const StringRef asset_prefix,
+                                  const StringRef tool_property,
+                                  const Map<StringRef, StringRefNull> &tool_tool_map,
+                                  const Map<StringRef, StringRef> &tool_asset_map,
+                                  const Map<int, StringRef> &id_asset_map)
 {
-  LISTBASE_FOREACH (wmKeyMapDiffItem *, kmid, &keymap->diff_items) {
-    if (kmid->add_item) {
-      keymap_update_brushes_handle_add_item(asset_prefix,
-                                            tool_property,
-                                            tool_tool_map,
-                                            tool_asset_map,
-                                            id_asset_map,
-                                            kmid->add_item);
+  for (wmKeyMapDiffItem &kmid : keymap->diff_items) {
+    if (kmid.add_item) {
+      keymap_update_brushes_handle_add_item(
+          asset_prefix, tool_property, tool_tool_map, tool_asset_map, id_asset_map, kmid.add_item);
     }
-    if (kmid->remove_item) {
+    if (kmid.remove_item) {
       keymap_update_brushes_handle_remove_item(
-          asset_prefix, tool_property, id_asset_map, kmid->remove_item);
+          asset_prefix, tool_property, id_asset_map, kmid.remove_item);
     }
   }
 }
 
 static void keymap_update_mesh_sculpt_brushes(wmKeyMap *keymap)
 {
-  constexpr blender::StringRef asset_prefix =
-      "brushes/essentials_brushes-mesh_sculpt.blend/Brush/";
-  constexpr blender::StringRef tool_property = "sculpt_tool";
+  constexpr StringRef asset_prefix = "brushes/essentials_brushes-mesh_sculpt.blend/Brush/";
+  constexpr StringRef tool_property = "sculpt_tool";
 
   const auto tool_asset_map = []() {
-    blender::Map<blender::StringRef, blender::StringRef> map;
+    Map<StringRef, StringRef> map;
     map.add_new("builtin_brush.Draw Sharp", "Draw Sharp");
     map.add_new("builtin_brush.Clay", "Clay");
     map.add_new("builtin_brush.Clay Strips", "Clay Strips");
@@ -460,7 +717,7 @@ static void keymap_update_mesh_sculpt_brushes(wmKeyMap *keymap)
   }();
 
   const auto tool_tool_map = []() {
-    blender::Map<blender::StringRef, blender::StringRefNull> map;
+    Map<StringRef, StringRefNull> map;
     map.add_new("builtin_brush.Draw", "builtin.brush");
     map.add_new("builtin_brush.Paint", "builtin_brush.paint");
     map.add_new("builtin_brush.Mask", "builtin_brush.mask");
@@ -469,7 +726,7 @@ static void keymap_update_mesh_sculpt_brushes(wmKeyMap *keymap)
   }();
 
   const auto id_asset_map = []() {
-    blender::Map<int, blender::StringRef> map;
+    Map<int, StringRef> map;
     map.add_new(SCULPT_BRUSH_TYPE_DRAW, "Draw");
     map.add_new(SCULPT_BRUSH_TYPE_DRAW_SHARP, "Draw Sharp");
     map.add_new(SCULPT_BRUSH_TYPE_CLAY, "Clay");
@@ -511,12 +768,11 @@ static void keymap_update_mesh_sculpt_brushes(wmKeyMap *keymap)
 
 static void keymap_update_mesh_vertex_paint_brushes(wmKeyMap *keymap)
 {
-  constexpr blender::StringRef asset_prefix =
-      "brushes/essentials_brushes-mesh_vertex.blend/Brush/";
-  constexpr blender::StringRef tool_property = "vertex_tool";
+  constexpr StringRef asset_prefix = "brushes/essentials_brushes-mesh_vertex.blend/Brush/";
+  constexpr StringRef tool_property = "vertex_tool";
 
   const auto tool_tool_map = []() {
-    blender::Map<blender::StringRef, blender::StringRefNull> map;
+    Map<StringRef, StringRefNull> map;
     map.add_new("builtin_brush.Draw", "builtin.brush");
     map.add_new("builtin_brush.Blur", "builtin_brush.blur");
     map.add_new("builtin_brush.Average", "builtin_brush.average");
@@ -525,7 +781,7 @@ static void keymap_update_mesh_vertex_paint_brushes(wmKeyMap *keymap)
   }();
 
   const auto id_asset_map = []() {
-    blender::Map<int, blender::StringRef> map;
+    Map<int, StringRef> map;
     map.add_new(VPAINT_BRUSH_TYPE_DRAW, "Paint Hard");
     map.add_new(VPAINT_BRUSH_TYPE_BLUR, "Blur");
     map.add_new(VPAINT_BRUSH_TYPE_AVERAGE, "Average");
@@ -538,12 +794,11 @@ static void keymap_update_mesh_vertex_paint_brushes(wmKeyMap *keymap)
 
 static void keymap_update_mesh_weight_paint_brushes(wmKeyMap *keymap)
 {
-  constexpr blender::StringRef asset_prefix =
-      "brushes/essentials_brushes-mesh_weight.blend/Brush/";
-  constexpr blender::StringRef tool_property = "weight_tool";
+  constexpr StringRef asset_prefix = "brushes/essentials_brushes-mesh_weight.blend/Brush/";
+  constexpr StringRef tool_property = "weight_tool";
 
   const auto tool_tool_map = []() {
-    blender::Map<blender::StringRef, blender::StringRefNull> map;
+    Map<StringRef, StringRefNull> map;
     map.add_new("builtin_brush.Draw", "builtin.brush");
     map.add_new("builtin_brush.Blur", "builtin_brush.blur");
     map.add_new("builtin_brush.Average", "builtin_brush.average");
@@ -552,8 +807,8 @@ static void keymap_update_mesh_weight_paint_brushes(wmKeyMap *keymap)
   }();
 
   const auto asset_id_map = []() {
-    blender::Map<int, blender::StringRef> map;
-    map.add_new(WPAINT_BRUSH_TYPE_DRAW, "Paint");
+    Map<int, StringRef> map;
+    map.add_new(WPAINT_BRUSH_TYPE_DRAW, "Add Weight");
     map.add_new(WPAINT_BRUSH_TYPE_BLUR, "Blur");
     map.add_new(WPAINT_BRUSH_TYPE_AVERAGE, "Average");
     map.add_new(WPAINT_BRUSH_TYPE_SMEAR, "Smear");
@@ -565,12 +820,11 @@ static void keymap_update_mesh_weight_paint_brushes(wmKeyMap *keymap)
 
 static void keymap_update_mesh_texture_paint_brushes(wmKeyMap *keymap)
 {
-  constexpr blender::StringRef asset_prefix =
-      "brushes/essentials_brushes-mesh_texture.blend/Brush/";
-  constexpr blender::StringRef tool_property = "image_tool";
+  constexpr StringRef asset_prefix = "brushes/essentials_brushes-mesh_texture.blend/Brush/";
+  constexpr StringRef tool_property = "image_tool";
 
   const auto tool_tool_map = []() {
-    blender::Map<blender::StringRef, blender::StringRefNull> map;
+    Map<StringRef, StringRefNull> map;
     map.add_new("builtin_brush.Draw", "builtin.brush");
     map.add_new("builtin_brush.Soften", "builtin_brush.soften");
     map.add_new("builtin_brush.Smear", "builtin_brush.smear");
@@ -581,7 +835,7 @@ static void keymap_update_mesh_texture_paint_brushes(wmKeyMap *keymap)
   }();
 
   const auto id_asset_map = []() {
-    blender::Map<int, blender::StringRef> map;
+    Map<int, StringRef> map;
     map.add_new(IMAGE_PAINT_BRUSH_TYPE_DRAW, "Paint Hard");
     map.add_new(IMAGE_PAINT_BRUSH_TYPE_SOFTEN, "Blur");
     map.add_new(IMAGE_PAINT_BRUSH_TYPE_SMEAR, "Smear");
@@ -596,6 +850,8 @@ static void keymap_update_mesh_texture_paint_brushes(wmKeyMap *keymap)
 
 void blo_do_versions_userdef(UserDef *userdef)
 {
+  UserDef U_default = {};
+
 /* #UserDef & #Main happen to have the same struct member. */
 #define USER_VERSION_ATLEAST(ver, subver) MAIN_VERSION_FILE_ATLEAST(userdef, ver, subver)
 
@@ -609,7 +865,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
   if (userdef->autokey_mode == 0) {
     /* 'add/replace' but not on */
-    userdef->autokey_mode = 2;
+    userdef->autokey_mode = eAutokey_Mode(2);
   }
   if (userdef->savetime <= 0) {
     userdef->savetime = 1;
@@ -626,12 +882,14 @@ void blo_do_versions_userdef(UserDef *userdef)
   /* If the userdef was created on a different platform, it may have an
    * unsupported GPU backend selected.  If so, pick a supported default. */
 #ifdef __APPLE__
-  if (userdef->gpu_backend == GPU_BACKEND_OPENGL) {
-    userdef->gpu_backend = GPU_BACKEND_METAL;
+  if (userdef->gpu_backend == USER_GPU_BACKEND_OPENGL ||
+      userdef->gpu_backend == USER_GPU_BACKEND_VULKAN)
+  {
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
   }
 #else
-  if (userdef->gpu_backend == GPU_BACKEND_METAL) {
-    userdef->gpu_backend = GPU_BACKEND_OPENGL;
+  if (userdef->gpu_backend == USER_GPU_BACKEND_METAL) {
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
   }
 #endif
 
@@ -711,54 +969,54 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(250, 8)) {
-    LISTBASE_FOREACH (wmKeyMap *, km, &userdef->user_keymaps) {
-      if (STREQ(km->idname, "Armature_Sketch")) {
-        STRNCPY(km->idname, "Armature Sketch");
+    for (wmKeyMap &km : userdef->user_keymaps) {
+      if (STREQ(km.idname, "Armature_Sketch")) {
+        STRNCPY(km.idname, "Armature Sketch");
       }
-      else if (STREQ(km->idname, "View3D")) {
-        STRNCPY(km->idname, "3D View");
+      else if (STREQ(km.idname, "View3D")) {
+        STRNCPY(km.idname, "3D View");
       }
-      else if (STREQ(km->idname, "View3D Generic")) {
-        STRNCPY(km->idname, "3D View Generic");
+      else if (STREQ(km.idname, "View3D Generic")) {
+        STRNCPY(km.idname, "3D View Generic");
       }
-      else if (STREQ(km->idname, "EditMesh")) {
-        STRNCPY(km->idname, "Mesh");
+      else if (STREQ(km.idname, "EditMesh")) {
+        STRNCPY(km.idname, "Mesh");
       }
-      else if (STREQ(km->idname, "UVEdit")) {
-        STRNCPY(km->idname, "UV Editor");
+      else if (STREQ(km.idname, "UVEdit")) {
+        STRNCPY(km.idname, "UV Editor");
       }
-      else if (STREQ(km->idname, "Animation_Channels")) {
-        STRNCPY(km->idname, "Animation Channels");
+      else if (STREQ(km.idname, "Animation_Channels")) {
+        STRNCPY(km.idname, "Animation Channels");
       }
-      else if (STREQ(km->idname, "GraphEdit Keys")) {
-        STRNCPY(km->idname, "Graph Editor");
+      else if (STREQ(km.idname, "GraphEdit Keys")) {
+        STRNCPY(km.idname, "Graph Editor");
       }
-      else if (STREQ(km->idname, "GraphEdit Generic")) {
-        STRNCPY(km->idname, "Graph Editor Generic");
+      else if (STREQ(km.idname, "GraphEdit Generic")) {
+        STRNCPY(km.idname, "Graph Editor Generic");
       }
-      else if (STREQ(km->idname, "Action_Keys")) {
-        STRNCPY(km->idname, "Dopesheet");
+      else if (STREQ(km.idname, "Action_Keys")) {
+        STRNCPY(km.idname, "Dopesheet");
       }
-      else if (STREQ(km->idname, "NLA Data")) {
-        STRNCPY(km->idname, "NLA Editor");
+      else if (STREQ(km.idname, "NLA Data")) {
+        STRNCPY(km.idname, "NLA Editor");
       }
-      else if (STREQ(km->idname, "Node Generic")) {
-        STRNCPY(km->idname, "Node Editor");
+      else if (STREQ(km.idname, "Node Generic")) {
+        STRNCPY(km.idname, "Node Editor");
       }
-      else if (STREQ(km->idname, "Logic Generic")) {
-        STRNCPY(km->idname, "Logic Editor");
+      else if (STREQ(km.idname, "Logic Generic")) {
+        STRNCPY(km.idname, "Logic Editor");
       }
-      else if (STREQ(km->idname, "File")) {
-        STRNCPY(km->idname, "File Browser");
+      else if (STREQ(km.idname, "File")) {
+        STRNCPY(km.idname, "File Browser");
       }
-      else if (STREQ(km->idname, "FileMain")) {
-        STRNCPY(km->idname, "File Browser Main");
+      else if (STREQ(km.idname, "FileMain")) {
+        STRNCPY(km.idname, "File Browser Main");
       }
-      else if (STREQ(km->idname, "FileButtons")) {
-        STRNCPY(km->idname, "File Browser Buttons");
+      else if (STREQ(km.idname, "FileButtons")) {
+        STRNCPY(km.idname, "File Browser Buttons");
       }
-      else if (STREQ(km->idname, "Buttons Generic")) {
-        STRNCPY(km->idname, "Property Editor");
+      else if (STREQ(km.idname, "Buttons Generic")) {
+        STRNCPY(km.idname, "Property Editor");
       }
     }
   }
@@ -811,14 +1069,14 @@ void blo_do_versions_userdef(UserDef *userdef)
       userdef->anisotropic_filter = 1;
     }
 
-    if (userdef->ndof_sensitivity == 0.0f) {
-      userdef->ndof_sensitivity = 1.0f;
+    if (userdef->ndof_translation_sensitivity == 0.0f) {
+      userdef->ndof_translation_sensitivity = 1.0f;
       userdef->ndof_flag = (NDOF_LOCK_HORIZON | NDOF_SHOULD_PAN | NDOF_SHOULD_ZOOM |
                             NDOF_SHOULD_ROTATE);
     }
 
-    if (userdef->ndof_orbit_sensitivity == 0.0f) {
-      userdef->ndof_orbit_sensitivity = userdef->ndof_sensitivity;
+    if (userdef->ndof_rotation_sensitivity == 0.0f) {
+      userdef->ndof_rotation_sensitivity = userdef->ndof_translation_sensitivity;
 
       if (!(userdef->flag & USER_TRACKBALL)) {
         userdef->ndof_flag |= NDOF_TURNTABLE;
@@ -851,10 +1109,10 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(278, 6)) {
     /* Clear preference flags for re-use. */
-    userdef->flag &= ~(USER_FLAG_NUMINPUT_ADVANCED | (1 << 2) | USER_FLAG_UNUSED_3 |
-                       USER_FLAG_UNUSED_6 | USER_FLAG_UNUSED_7 | USER_INTERNET_ALLOW |
-                       USER_DEVELOPER_UI);
-    userdef->uiflag &= ~(USER_HEADER_BOTTOM);
+    userdef->flag &= ~eUserPref_Flag(USER_FLAG_NUMINPUT_ADVANCED | (1 << 2) |
+                                     USER_MENU_CLOSE_LEAVE | USER_FLAG_UNUSED_6 |
+                                     USER_FLAG_UNUSED_7 | USER_INTERNET_ALLOW | USER_DEVELOPER_UI);
+    userdef->uiflag &= ~USER_HEADER_BOTTOM;
     userdef->transopts &= ~(USER_TR_UNUSED_3 | USER_TR_UNUSED_4 | USER_TR_UNUSED_6 |
                             USER_TR_UNUSED_7);
 
@@ -865,8 +1123,8 @@ void blo_do_versions_userdef(UserDef *userdef)
     userdef->gpu_viewport_quality = 0.6f;
 
     /* Reset theme, old themes will not be compatible with minor version updates from now on. */
-    LISTBASE_FOREACH (bTheme *, btheme, &userdef->themes) {
-      MEMCPY_STRUCT_AFTER(btheme, &U_theme_default, name);
+    for (bTheme &btheme : userdef->themes) {
+      MEMCPY_STRUCT_AFTER(&btheme, &U_theme_default, name);
     }
 
     /* Annotations - new layer color
@@ -883,18 +1141,18 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(280, 31)) {
     /* Remove select/action mouse from user defined keymaps. */
-    LISTBASE_FOREACH (wmKeyMap *, keymap, &userdef->user_keymaps) {
-      LISTBASE_FOREACH (wmKeyMapDiffItem *, kmdi, &keymap->diff_items) {
-        if (kmdi->remove_item) {
-          do_version_select_mouse(userdef, kmdi->remove_item);
+    for (wmKeyMap &keymap : userdef->user_keymaps) {
+      for (wmKeyMapDiffItem &kmdi : keymap.diff_items) {
+        if (kmdi.remove_item) {
+          do_version_select_mouse(userdef, kmdi.remove_item);
         }
-        if (kmdi->add_item) {
-          do_version_select_mouse(userdef, kmdi->add_item);
+        if (kmdi.add_item) {
+          do_version_select_mouse(userdef, kmdi.add_item);
         }
       }
 
-      LISTBASE_FOREACH (wmKeyMapItem *, kmi, &keymap->items) {
-        do_version_select_mouse(userdef, kmi);
+      for (wmKeyMapItem &kmi : keymap.items) {
+        do_version_select_mouse(userdef, &kmi);
       }
     }
   }
@@ -912,7 +1170,7 @@ void blo_do_versions_userdef(UserDef *userdef)
       BKE_keyconfig_pref_set_select_mouse(userdef, 1, false);
     }
 
-    userdef->flag &= ~USER_LMOUSESELECT;
+    userdef->flag &= ~eUserPref_Flag(USER_LMOUSESELECT);
   }
 
   if (!USER_VERSION_ATLEAST(280, 38)) {
@@ -942,7 +1200,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
     copy_v3_fl3(userdef->light_ambient, 0.025000, 0.025000, 0.025000);
 
-    userdef->flag &= ~(USER_FLAG_UNUSED_4);
+    userdef->flag &= ~USER_FLAG_UNUSED_4;
 
     userdef->uiflag &= ~(USER_HEADER_FROM_PREF | USER_REGISTER_ALL_USERS);
   }
@@ -954,9 +1212,9 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(280, 44)) {
-    userdef->uiflag &= ~(USER_NO_MULTITOUCH_GESTURES | USER_UIFLAG_UNUSED_1);
-    userdef->uiflag2 &= ~(USER_UIFLAG2_UNUSED_0);
-    userdef->gp_settings &= ~(GP_PAINT_UNUSED_0);
+    userdef->uiflag &= ~USER_NO_MULTITOUCH_GESTURES;
+    userdef->uiflag2 &= ~USER_ALWAYS_SHOW_NUMBER_ARROWS;
+    userdef->gp_settings &= ~GP_PAINT_UNUSED_0;
   }
 
   if (!USER_VERSION_ATLEAST(280, 50)) {
@@ -966,12 +1224,6 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(280, 51)) {
     userdef->move_threshold = 2;
-  }
-
-  if (!USER_VERSION_ATLEAST(280, 58)) {
-    if (userdef->image_draw_method != IMAGE_DRAW_METHOD_GLSL) {
-      userdef->image_draw_method = IMAGE_DRAW_METHOD_AUTO;
-    }
   }
 
   /* Patch to set dupli light-probes and grease-pencil. */
@@ -1090,11 +1342,11 @@ void blo_do_versions_userdef(UserDef *userdef)
       userdef->pixelsize = 1.0f;
     }
     /* Clear old userdef flag for "Camera Parent Lock". */
-    userdef->uiflag &= ~USER_UIFLAG_UNUSED_3;
+    userdef->uiflag &= ~USER_AREA_CORNER_HANDLE;
   }
 
   if (!USER_VERSION_ATLEAST(292, 9)) {
-    if (BLI_listbase_is_empty(&userdef->asset_libraries)) {
+    if (userdef->asset_libraries.is_empty()) {
       BKE_preferences_asset_library_default_add(userdef);
     }
   }
@@ -1108,11 +1360,9 @@ void blo_do_versions_userdef(UserDef *userdef)
     };
     const int replace_table_len = ARRAY_SIZE(replace_table);
 
-    BLI_string_replace_table_exact(
-        userdef->keyconfigstr, sizeof(userdef->keyconfigstr), replace_table, replace_table_len);
-    LISTBASE_FOREACH (wmKeyConfigPref *, kpt, &userdef->user_keyconfig_prefs) {
-      BLI_string_replace_table_exact(
-          kpt->idname, sizeof(kpt->idname), replace_table, replace_table_len);
+    BLI_string_replace_table_exact(userdef->keyconfigstr, replace_table, replace_table_len);
+    for (wmKeyConfigPref &kpt : userdef->user_keyconfig_prefs) {
+      BLI_string_replace_table_exact(kpt.idname, replace_table, replace_table_len);
     }
   }
 
@@ -1148,20 +1398,20 @@ void blo_do_versions_userdef(UserDef *userdef)
      * since it doesn't handle translations and ignores user changes. But this was an alpha build
      * (experimental) feature and the name is just for display in the UI anyway. So it doesn't have
      * to work perfectly at all. */
-    LISTBASE_FOREACH (bUserAssetLibrary *, asset_library, &userdef->asset_libraries) {
+    for (bUserAssetLibrary &asset_library : userdef->asset_libraries) {
       /* Ignores translations, since that would depend on the current preferences (global `U`). */
-      if (STREQ(asset_library->name, "Default")) {
+      if (STREQ(asset_library.name, "Default")) {
         BKE_preferences_asset_library_name_set(
-            userdef, asset_library, BKE_PREFS_ASSET_LIBRARY_DEFAULT_NAME);
+            userdef, &asset_library, BKE_PREFS_ASSET_LIBRARY_DEFAULT_NAME);
       }
     }
   }
 
   if (!USER_VERSION_ATLEAST(300, 40)) {
-    LISTBASE_FOREACH (uiStyle *, style, &userdef->uistyles) {
+    for (uiStyle &style : userdef->uistyles) {
       const int default_title_points = 11; /* UI_DEFAULT_TITLE_POINTS */
-      style->paneltitle.points = default_title_points;
-      style->grouplabel.points = default_title_points;
+      style.paneltitle.points = default_title_points;
+      style.grouplabel.points = default_title_points;
     }
   }
 
@@ -1170,9 +1420,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(302, 5)) {
-    wmKeyConfigFilterItemParams params{};
-    params.check_item = true;
-    params.check_diff_item_add = true;
+    const wmKeyConfigFilterItemParams params = WM_KEY_CONFIG_FILTER_ITEM_ALL;
     BKE_keyconfig_pref_filter_items(userdef, &params, keymap_item_update_tweak_event, nullptr);
   }
 
@@ -1180,18 +1428,14 @@ void blo_do_versions_userdef(UserDef *userdef)
     userdef->dupflag |= USER_DUP_CURVES | USER_DUP_POINTCLOUD;
   }
 
-  /* Set GPU backend to OpenGL. */
+  /* Set GPU backend to the default backend. */
   if (!USER_VERSION_ATLEAST(305, 5)) {
-#ifdef __APPLE__
-    userdef->gpu_backend = GPU_BACKEND_METAL;
-#else
-    userdef->gpu_backend = GPU_BACKEND_OPENGL;
-#endif
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
   }
 
   if (!USER_VERSION_ATLEAST(305, 10)) {
-    LISTBASE_FOREACH (bUserAssetLibrary *, asset_library, &userdef->asset_libraries) {
-      asset_library->import_method = ASSET_IMPORT_APPEND_REUSE;
+    for (bUserAssetLibrary &asset_library : userdef->asset_libraries) {
+      asset_library.import_method = ASSET_IMPORT_APPEND_REUSE;
     }
   }
 
@@ -1208,8 +1452,8 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(306, 5)) {
     if (userdef->pythondir_legacy[0]) {
-      bUserScriptDirectory *script_dir = static_cast<bUserScriptDirectory *>(
-          MEM_callocN(sizeof(*script_dir), "Versioning user script path"));
+      bUserScriptDirectory *script_dir = MEM_new<bUserScriptDirectory>(
+          "Versioning user script path");
 
       STRNCPY(script_dir->dir_path, userdef->pythondir_legacy);
       STRNCPY_UTF8(script_dir->name, DATA_("Untitled"));
@@ -1218,8 +1462,8 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(306, 6)) {
-    LISTBASE_FOREACH (bUserAssetLibrary *, asset_library, &userdef->asset_libraries) {
-      asset_library->flag |= ASSET_LIBRARY_RELATIVE_PATH;
+    for (bUserAssetLibrary &asset_library : userdef->asset_libraries) {
+      asset_library.flag |= ASSET_LIBRARY_RELATIVE_PATH;
     }
   }
 
@@ -1243,7 +1487,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(400, 24)) {
     /* Clear deprecated USER_MENUFIXEDORDER user flag for reuse. */
-    userdef->uiflag &= ~(1 << 23);
+    userdef->uiflag &= ~eUserpref_UI_Flag(1 << 23);
   }
 
   if (!USER_VERSION_ATLEAST(400, 26)) {
@@ -1255,10 +1499,10 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(401, 3)) {
-    LISTBASE_FOREACH (uiStyle *, style, &userdef->uistyles) {
-      style->paneltitle.character_weight = 400;
-      style->grouplabel.character_weight = 400;
-      style->widget.character_weight = 400;
+    for (uiStyle &style : userdef->uistyles) {
+      style.paneltitle.character_weight = 400;
+      style.grouplabel.character_weight = 400;
+      style.widget.character_weight = 400;
     }
   }
 
@@ -1276,18 +1520,17 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(401, 21)) {
-    LISTBASE_FOREACH (wmKeyMap *, km, &userdef->user_keymaps) {
-      if (STREQ(km->idname, "NLA Channels")) {
-        STRNCPY(km->idname, "NLA Tracks");
+    for (wmKeyMap &km : userdef->user_keymaps) {
+      if (STREQ(km.idname, "NLA Channels")) {
+        STRNCPY(km.idname, "NLA Tracks");
       }
     }
   }
 
   if (!USER_VERSION_ATLEAST(402, 36)) {
     /* Reset repositories. */
-    while (!BLI_listbase_is_empty(&userdef->extension_repos)) {
-      BKE_preferences_extension_repo_remove(
-          userdef, static_cast<bUserExtensionRepo *>(userdef->extension_repos.first));
+    while (!userdef->extension_repos.is_empty()) {
+      BKE_preferences_extension_repo_remove(userdef, userdef->extension_repos.first());
     }
 
     BKE_preferences_extension_repo_add_default_remote(userdef);
@@ -1299,10 +1542,6 @@ void blo_do_versions_userdef(UserDef *userdef)
     if (userdef->node_margin == 80) {
       userdef->node_margin = 40;
     }
-  }
-
-  if (!USER_VERSION_ATLEAST(402, 51)) {
-    userdef->sequencer_editor_flag |= USER_SEQ_ED_SIMPLE_TWEAKING;
   }
 
   if (!USER_VERSION_ATLEAST(402, 56)) {
@@ -1348,13 +1587,13 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(403, 12)) {
-    LISTBASE_FOREACH (uiStyle *, style, &userdef->uistyles) {
-      style->tooltip.points = 11.0f; /* UI_DEFAULT_TOOLTIP_POINTS */
-      style->tooltip.character_weight = 400;
-      style->tooltip.shadow = 0;
-      style->tooltip.shady = -1;
-      style->tooltip.shadowalpha = 0.5f;
-      style->tooltip.shadowcolor = 0.0f;
+    for (uiStyle &style : userdef->uistyles) {
+      style.tooltip.points = 11.0f; /* UI_DEFAULT_TOOLTIP_POINTS */
+      style.tooltip.character_weight = 400;
+      style.tooltip.shadow_legacy = 0;
+      style.tooltip.shady_legacy = -1;
+      style.tooltip.shadowalpha_legacy = 0.5f;
+      style.tooltip.shadowcolor_legacy = 0.0f;
     }
   }
   if (!USER_VERSION_ATLEAST(403, 19)) {
@@ -1380,19 +1619,235 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(404, 9)) {
-    LISTBASE_FOREACH (wmKeyMap *, keymap, &userdef->user_keymaps) {
-      if (STREQ("Sculpt", keymap->idname)) {
-        keymap_update_mesh_sculpt_brushes(keymap);
+    for (wmKeyMap &keymap : userdef->user_keymaps) {
+      if (STREQ("Sculpt", keymap.idname)) {
+        keymap_update_mesh_sculpt_brushes(&keymap);
       }
-      else if (STREQ("Vertex Paint", keymap->idname)) {
-        keymap_update_mesh_vertex_paint_brushes(keymap);
+      else if (STREQ("Vertex Paint", keymap.idname)) {
+        keymap_update_mesh_vertex_paint_brushes(&keymap);
       }
-      else if (STREQ("Weight Paint", keymap->idname)) {
-        keymap_update_mesh_weight_paint_brushes(keymap);
+      else if (STREQ("Weight Paint", keymap.idname)) {
+        keymap_update_mesh_weight_paint_brushes(&keymap);
       }
-      else if (STREQ("Image Paint", keymap->idname)) {
-        keymap_update_mesh_texture_paint_brushes(keymap);
+      else if (STREQ("Image Paint", keymap.idname)) {
+        keymap_update_mesh_texture_paint_brushes(&keymap);
       }
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(404, 28)) {
+    userdef->ndof_flag |= NDOF_SHOW_GUIDE_ORBIT_CENTER | NDOF_ORBIT_CENTER_AUTO;
+  }
+
+  if (userdef->border_width == 0) {
+    userdef->border_width = 2;
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 10)) {
+    static const Map<std::string, std::string> keymap_renames = {
+        {"SequencerCommon", "Video Sequence Editor"},
+        {"SequencerPreview", "Preview"},
+
+        {"Sequencer Tool: Cursor", "Preview Tool: Cursor"},
+        {"Sequencer Tool: Sample", "Preview Tool: Sample"},
+        {"Sequencer Tool: Move", "Preview Tool: Move"},
+        {"Sequencer Tool: Rotate", "Preview Tool: Rotate"},
+        {"Sequencer Tool: Scale", "Preview Tool: Scale"},
+
+        {"Sequencer Timeline Tool: Select Box", "Sequencer Tool: Select Box"},
+        {"Sequencer Timeline Tool: Select Box (fallback)",
+         "Sequencer Tool: Select Box (fallback)"},
+
+        {"Sequencer Preview Tool: Tweak", "Preview Tool: Tweak"},
+        {"Sequencer Preview Tool: Tweak (fallback)", "Preview Tool: Tweak (fallback)"},
+        {"Sequencer Preview Tool: Select Box", "Preview Tool: Select Box"},
+        {"Sequencer Preview Tool: Select Box (fallback)", "Preview Tool: Select Box (fallback)"},
+    };
+
+    for (wmKeyMap &keymap : userdef->user_keymaps) {
+      std::string old_name(keymap.idname);
+      if (const std::string *new_name = keymap_renames.lookup_ptr(old_name)) {
+        STRNCPY(keymap.idname, new_name->c_str());
+      }
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 11)) {
+    const wmKeyConfigFilterItemParams params = WM_KEY_CONFIG_FILTER_ITEM_ALL;
+    BKE_keyconfig_pref_filter_items(
+        userdef,
+        &params,
+        [](wmKeyMapItem *kmi, void * /*user_data*/) -> bool {
+          if (kmi->shift == KM_ANY && kmi->ctrl == KM_ANY && kmi->alt == KM_ANY &&
+              kmi->oskey == KM_ANY)
+          {
+            kmi->hyper = KM_ANY;
+          }
+          return false;
+        },
+        nullptr);
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 50)) {
+    for (wmKeyMap &keymap : userdef->user_keymaps) {
+      for (wmKeyMapDiffItem &kmdi : keymap.diff_items) {
+        if (kmdi.remove_item) {
+          do_version_keyframe_jump(kmdi.remove_item);
+        }
+        if (kmdi.add_item) {
+          do_version_keyframe_jump(kmdi.add_item);
+        }
+      }
+
+      for (wmKeyMapItem &kmi : keymap.items) {
+        do_version_keyframe_jump(&kmi);
+      }
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(405, 86)) {
+    if (userdef->gpu_shader_workers > 0) {
+      userdef->shader_compilation_method = USER_SHADER_COMPILE_SUBPROCESS;
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 11)) {
+    /* This used to be USER_GPU_FLAG_UNUSED_0. */
+    userdef->gpu_flag &= ~USER_GPU_FLAG_WORKBENCH_RT_SHADOWS;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 59)) {
+    userdef->preferences_display_type = USER_TEMP_SPACE_DISPLAY_WINDOW;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 76)) {
+    if (userdef->stored_bounds.file.xmin == userdef->stored_bounds.file.xmax) {
+      memcpy(&userdef->stored_bounds, &U_default.stored_bounds, sizeof(userdef->stored_bounds));
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 90)) {
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Basic");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Erase");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Pixel Art");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "IMAGE_AST_brush_paint", "Brushes/Mesh Texture Paint/Utilities");
+
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Basic");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Erase");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Pixel Art");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "VIEW3D_AST_brush_texture_paint", "Brushes/Mesh Texture Paint/Utilities");
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 94)) {
+    /* Force-reset file compression to ON, see #135735. */
+    userdef->flag |= USER_FILECOMPRESS;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 96)) {
+    /* Increase the number of recently-used files if using the old default value. */
+    if (userdef->recent_files == 20) {
+      userdef->recent_files = 200;
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 99)) {
+    userdef->xr_navigation.vignette_intensity = 50.0f;
+    userdef->xr_navigation.turn_amount = DEG2RAD(30);
+    userdef->xr_navigation.turn_speed = DEG2RAD(60);
+    userdef->xr_navigation.flag = USER_XR_NAV_SNAP_TURN;
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 101)) {
+    /* The Copy Global Transform add-on was moved into Blender itself, and thus
+     * is no longer an add-on. */
+    BKE_addon_remove_safe(&userdef->addons, "copy_global_transform");
+  }
+
+  if (!USER_VERSION_ATLEAST(500, 116)) {
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "NODE_AST_compositor", "Camera & Lens Effects");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "NODE_AST_compositor", "Creative");
+    BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+        userdef, "NODE_AST_compositor", "Utilities");
+  }
+
+  if (!USER_VERSION_ATLEAST(501, 17)) {
+    userdef->flag |= USER_HIDE_DOT_DATABLOCK;
+  }
+
+  if (!USER_VERSION_ATLEAST(501, 24)) {
+    /* Increase the base XR vignette value to match the previous default after logic refactor. */
+    /* Can be either 50 or 60 due to an oversight in the original feature (dde9d21b91) where
+     * the DNA default was set 60, but the versioning_userdef set it to 50. */
+    if (ELEM(userdef->xr_navigation.vignette_intensity, 50, 60)) {
+      userdef->xr_navigation.vignette_intensity = 70;
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(502, 13)) {
+    userdef->nodes_stack_limit = 100;
+  }
+
+  if (!USER_VERSION_ATLEAST(502, 35)) {
+    /* Instead of removing the flag entirely, it is forced to be on. Once it is 100% certain the
+     * Remote Asset Libraries feature will be shipped with 5.2 (which depends on other factors than
+     * just code), the flag can be removed. */
+    userdef->experimental.use_remote_asset_libraries = true;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 1)) {
+    userdef->pref_flag |= USER_PREF_FLAG_PROJECT_SAVE;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 2)) {
+    userdef->asset_flag |= USER_ASSETS_USE_ONLINE_ESSENTIALS;
+  }
+
+  /* Make Vulkan default on Linux/Windows x64.
+   * Keep existing option for Apple and Windows on ARM. */
+#ifdef __APPLE__
+#elif defined(WIN32) && (defined(_M_ARM64) || defined(__aarch64__))
+#else
+  if (!USER_VERSION_ATLEAST(503, 10)) {
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
+  }
+#endif
+
+  if (!USER_VERSION_ATLEAST(503, 18)) {
+    const char *remapped_paths[][2] = {
+        {"Camera & Lens Effects", "Compositing/Camera & Lens Effects"},
+        {"Creative", "Compositing/Creative"},
+        {"Utilities", "Compositing/Utilities"},
+        {"Mask", "Compositing/Mask"},
+    };
+    for (const auto &remap : remapped_paths) {
+      if (BKE_preferences_asset_shelf_settings_disable_catalog_path(
+              userdef, "NODE_AST_compositor", remap[0]))
+      {
+        BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+            userdef, "NODE_AST_compositor", remap[1]);
+      }
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 21)) {
+    if (userdef->sequencer_default_strip_length == 0.0f) {
+      userdef->sequencer_default_strip_length = 1.0f;
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(504, 5)) {
+    if (const bTheme *btheme = userdef->themes.first()) {
+      userdef->noodle_curving = btheme->space_node.noodle_curving;
     }
   }
 
@@ -1403,8 +1858,8 @@ void blo_do_versions_userdef(UserDef *userdef)
    * \note Keep this message at the bottom of the function.
    */
 
-  LISTBASE_FOREACH (bTheme *, btheme, &userdef->themes) {
-    do_versions_theme(userdef, btheme);
+  for (bTheme &btheme : userdef->themes) {
+    do_versions_theme(userdef, &btheme);
   }
 #undef USER_VERSION_ATLEAST
 }
@@ -1426,6 +1881,13 @@ void BLO_sanitize_experimental_features_userpref_blend(UserDef *userdef)
 #endif
 
   MEMSET_STRUCT_AFTER(&userdef->experimental, 0, SANITIZE_AFTER_HERE);
+
+  /* Instead of removing the flag entirely, it is forced to be on. Once it is 100% certain the
+   * Remote Asset Libraries feature will be shipped with 5.2 (which depends on other factors than
+   * just code), the flag can be removed. */
+  userdef->experimental.use_remote_asset_libraries = true;
 }
 
 #undef USER_LMOUSESELECT
+
+}  // namespace blender

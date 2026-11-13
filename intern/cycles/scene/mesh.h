@@ -11,11 +11,9 @@
 #include "scene/shader.h"
 
 #include "subd/dice.h"
-#include "subd/patch_table.h"
 
 #include "util/array.h"
 #include "util/boundbox.h"
-#include "util/map.h"
 #include "util/param.h"
 #include "util/set.h"
 #include "util/types.h"
@@ -45,29 +43,25 @@ class Mesh : public Geometry {
  public:
   NODE_DECLARE
 
+  /* Vertices. */
+  size_t num_verts() const;
+
   /* Mesh Triangle */
   struct Triangle {
     int v[3];
 
-    void bounds_grow(const float3 *verts, BoundBox &bounds) const;
+    void bounds_grow(const packed_float3 *verts, BoundBox &bounds) const;
 
-    void motion_verts(const float3 *verts,
-                      const float3 *vert_steps,
-                      const size_t num_verts,
+    void motion_verts(const Attribute *attr_P,
                       const size_t num_steps,
                       const float time,
                       float3 r_verts[3]) const;
 
-    void verts_for_step(const float3 *verts,
-                        const float3 *vert_steps,
-                        const size_t num_verts,
-                        const size_t num_steps,
-                        const size_t step,
-                        float3 r_verts[3]) const;
+    void verts_for_step(const Attribute *attr_P, const size_t step, float3 r_verts[3]) const;
 
-    float3 compute_normal(const float3 *verts) const;
+    float3 compute_normal(const packed_float3 *verts) const;
 
-    bool valid(const float3 *verts) const;
+    bool valid(const packed_float3 *verts) const;
   };
 
   Triangle get_triangle(const size_t i) const
@@ -114,7 +108,7 @@ class Mesh : public Geometry {
     return s;
   }
 
-  bool need_tesselation();
+  bool need_tessellation();
 
   enum SubdivisionType {
     SUBDIVISION_NONE,
@@ -122,17 +116,34 @@ class Mesh : public Geometry {
     SUBDIVISION_CATMULL_CLARK,
   };
 
+  enum SubdivisionBoundaryInterpolation {
+    SUBDIVISION_BOUNDARY_NONE,
+    SUBDIVISION_BOUNDARY_EDGE_ONLY,
+    SUBDIVISION_BOUNDARY_EDGE_AND_CORNER,
+  };
+
+  enum SubdivisionFVarInterpolation {
+    SUBDIVISION_FVAR_LINEAR_NONE,
+    SUBDIVISION_FVAR_LINEAR_CORNERS_ONLY,
+    SUBDIVISION_FVAR_LINEAR_CORNERS_PLUS1,
+    SUBDIVISION_FVAR_LINEAR_CORNERS_PLUS2,
+    SUBDIVISION_FVAR_LINEAR_BOUNDARIES,
+    SUBDIVISION_FVAR_LINEAR_ALL,
+  };
+
+  enum SubdivisionAdaptiveSpace {
+    SUBDIVISION_ADAPTIVE_SPACE_PIXEL,
+    SUBDIVISION_ADAPTIVE_SPACE_OBJECT,
+  };
+
   NODE_SOCKET_API(SubdivisionType, subdivision_type)
+  NODE_SOCKET_API(SubdivisionBoundaryInterpolation, subdivision_boundary_interpolation)
+  NODE_SOCKET_API(SubdivisionFVarInterpolation, subdivision_fvar_interpolation)
 
   /* Mesh Data */
   NODE_SOCKET_API_ARRAY(array<int>, triangles)
-  NODE_SOCKET_API_ARRAY(array<float3>, verts)
   NODE_SOCKET_API_ARRAY(array<int>, shader)
   NODE_SOCKET_API_ARRAY(array<bool>, smooth)
-
-  /* used for storing patch info for subd triangles, only allocated if there are patches */
-  NODE_SOCKET_API_ARRAY(array<int>, triangle_patch) /* must be < 0 for non subd triangles */
-  NODE_SOCKET_API_ARRAY(array<float2>, vert_patch_uv)
 
   /* SubdFaces */
   NODE_SOCKET_API_ARRAY(array<int>, subd_start_corner)
@@ -142,7 +153,6 @@ class Mesh : public Geometry {
   NODE_SOCKET_API_ARRAY(array<int>, subd_ptex_offset)
 
   NODE_SOCKET_API_ARRAY(array<int>, subd_face_corners)
-  NODE_SOCKET_API(int, num_ngons)
 
   NODE_SOCKET_API_ARRAY(array<int>, subd_creases_edge)
   NODE_SOCKET_API_ARRAY(array<float>, subd_creases_weight)
@@ -151,28 +161,20 @@ class Mesh : public Geometry {
   NODE_SOCKET_API_ARRAY(array<float>, subd_vert_creases_weight)
 
   /* Subdivisions parameters */
+  NODE_SOCKET_API(SubdivisionAdaptiveSpace, subd_adaptive_space)
   NODE_SOCKET_API(float, subd_dicing_rate)
   NODE_SOCKET_API(int, subd_max_level)
   NODE_SOCKET_API(Transform, subd_objecttoworld)
 
   AttributeSet subd_attributes;
 
- private:
-  unique_ptr<PackedPatchTable> patch_table;
   /* BVH */
-  size_t vert_offset;
-
-  size_t patch_offset;
-  size_t patch_table_offset;
   size_t face_offset;
   size_t corner_offset;
 
-  size_t num_subd_verts;
+ private:
+  size_t num_subd_added_verts;
   size_t num_subd_faces;
-
-  unordered_map<int, int> vert_to_stitching_key_map; /* real vert index -> stitching index */
-  unordered_multimap<int, int>
-      vert_stitching_map; /* stitching index -> multiple real vert indices */
 
   friend class BVH2;
   friend class BVHBuild;
@@ -189,16 +191,10 @@ class Mesh : public Geometry {
   Mesh();
 
   void resize_mesh(const int numverts, const int numtris);
-  void reserve_mesh(const int numverts, const int numtris);
-  void resize_subd_faces(const int numfaces, const int num_ngons, const int numcorners);
-  void reserve_subd_faces(const int numfaces, const int num_ngons, const int numcorners);
+  void resize_subd_faces(const int numfaces, const int numcorners);
   void reserve_subd_creases(const size_t num_creases);
   void clear_non_sockets();
   void clear(bool preserve_shaders = false) override;
-  void add_vertex(const float3 P);
-  void add_vertex_slow(const float3 P);
-  void add_triangle(const int v0, const int v1, const int v2, const int shader, bool smooth);
-  void add_subd_face(const int *corners, const int num_corners, const int shader_, bool smooth_);
   void add_edge_crease(const int v0, const int v1, const float weight);
   void add_vertex_crease(const int v, const float weight);
 
@@ -206,45 +202,39 @@ class Mesh : public Geometry {
 
   void compute_bounds() override;
   void apply_transform(const Transform &tfm, const bool apply_to_motion) override;
-  void add_face_normals();
   void add_vertex_normals();
-  void add_undisplaced();
+  void add_undisplaced(Scene *scene);
+  void update_generated(Scene *scene);
+  void update_tangents(Scene *scene, bool undisplaced);
 
   void get_uv_tiles(ustring map, unordered_set<int> &tiles) override;
 
   void pack_shaders(Scene *scene, uint *shader);
-  void pack_normals(packed_float3 *vnormal);
-  void pack_verts(packed_float3 *tri_verts,
-                  packed_uint3 *tri_vindex,
-                  uint *tri_patch,
-                  float2 *tri_patch_uv);
-  void pack_patches(uint *patch_data);
+  void pack_triangles(packed_uint3 *tri_vindex);
 
+  bool has_motion_blur() const override;
   PrimitiveType primitive_type() const override;
 
-  void tessellate(DiagSplit *split);
+  void tessellate(SubdParams &params);
 
   SubdFace get_subd_face(const size_t index) const;
-
-  SubdParams *get_subd_params();
-
   size_t get_num_subd_faces() const
   {
     return num_subd_faces;
   }
-
   void set_num_subd_faces(const size_t num_subd_faces_)
   {
     num_subd_faces = num_subd_faces_;
   }
-
-  size_t get_num_subd_verts()
+  size_t get_num_subd_base_verts() const
   {
-    return num_subd_verts;
+    return num_verts() - num_subd_added_verts;
   }
 
  protected:
   void clear(bool preserve_shaders, bool preserve_voxel_data);
+
+  void add_builtin_attributes();
 };
 
 CCL_NAMESPACE_END

@@ -4,9 +4,11 @@
 
 bl_info = {
     'name': 'glTF 2.0 format',
-    'author': 'Julien Duroure, Scurest, Norbert Nopper, Urs Hanselmann, Moritz Becher, Benjamin Schmithüsen, Jim Eckerlein, and many external contributors',
-    "version": (4, 4, 26),
-    'blender': (4, 4, 0),
+    # This is now displayed as the maintainer, so show the foundation.
+    # "author": "Julien Duroure, Scurest, Norbert Nopper, Urs Hanselmann, Moritz Becher, Benjamin Schmithüsen, Jim Eckerlein", # Original Authors
+    'author': "Blender Foundation, Khronos Group",
+    "version": (5, 4, 12),
+    'blender': (5, 3, 0),
     'location': 'File > Import-Export',
     'description': 'Import-Export as glTF 2.0',
     'warning': '',
@@ -54,6 +56,7 @@ from bpy.props import (StringProperty,
                        CollectionProperty)
 from bpy.types import Operator
 from bpy_extras.io_utils import ImportHelper, ExportHelper, poll_file_object_drop
+from bpy.app.translations import pgettext_n as n_
 
 
 #
@@ -111,8 +114,6 @@ def on_export_format_changed(self, context):
 
     # Also change the filter
     sfile.params.filter_glob = '*.glb' if self.export_format == 'GLB' else '*.gltf'
-    # Force update of file list, because update the filter does not update the real file list
-    bpy.ops.file.refresh()
 
 
 def on_export_action_filter_changed(self, context):
@@ -127,28 +128,28 @@ def on_export_action_filter_changed(self, context):
                 item.action = action
 
     else:
-        bpy.data.scenes[0].gltf_action_filter.clear()
-        del bpy.types.Scene.gltf_action_filter
-        del bpy.types.Scene.gltf_action_filter_active
+        if hasattr(bpy.data.scenes[0], 'gltf_action_filter'):
+            bpy.data.scenes[0].gltf_action_filter.clear()
+            del bpy.types.Scene.gltf_action_filter
+            del bpy.types.Scene.gltf_action_filter_active
 
 
 def get_format_items(scene, context):
 
-    items = (('GLB', 'glTF Binary (.glb)',
-              'Exports a single file, with all data packed in binary form. '
-              'Most efficient and portable, but more difficult to edit later'),
-             ('GLTF_SEPARATE', 'glTF Separate (.gltf + .bin + textures)',
-              'Exports multiple files, with separate JSON, binary and texture data. '
-              'Easiest to edit later'))
+    items = (('GLB', n_('glTF Binary (.glb)'),
+              n_('Exports a single file, with all data packed in binary form. '
+                 'Most efficient and portable, but more difficult to edit later')),
+             ('GLTF_SEPARATE', n_('glTF Separate (.gltf + .bin + textures)'),
+              n_('Exports multiple files, with separate JSON, binary and texture data. '
+                 'Easiest to edit later')))
 
-    if bpy.context.preferences.addons['io_scene_gltf2'].preferences \
-            and "allow_embedded_format" in bpy.context.preferences.addons['io_scene_gltf2'].preferences \
-            and bpy.context.preferences.addons['io_scene_gltf2'].preferences['allow_embedded_format']:
+    addon_preferences = bpy.context.preferences.addons['io_scene_gltf2'].preferences
+    if addon_preferences and addon_preferences.allow_embedded_format:
         # At initialization, the preferences are not yet loaded
         # The second line check is needed until the PR is merge in Blender, for github CI tests
-        items += (('GLTF_EMBEDDED', 'glTF Embedded (.gltf)',
-                   'Exports a single file, with all data packed in JSON. '
-                   'Less efficient than binary, but easier to edit later'
+        items += (('GLTF_EMBEDDED', n_('glTF Embedded (.gltf)'),
+                   n_('Exports a single file, with all data packed in JSON. '
+                      'Less efficient than binary, but easier to edit later')
                    ),)
 
     return items
@@ -157,10 +158,20 @@ def get_format_items(scene, context):
 def is_draco_available():
     # Initialize on first use
     if not hasattr(is_draco_available, "draco_exists"):
-        from .io.com import draco as gltf2_io_draco_compression_extension
-        is_draco_available.draco_exists = gltf2_io_draco_compression_extension.dll_exists()
+        from .io.com import library as gltf2_compression_extension
+        is_draco_available.draco_exists = gltf2_compression_extension.dll_exists('bf_intern_draco_bridge', 'Draco')
 
     return is_draco_available.draco_exists
+
+
+def is_meshopt_available():
+    # Initialize on first use
+    if not hasattr(is_meshopt_available, "meshopt_exists"):
+        from .io.com import library as gltf2_compression_extension
+        is_meshopt_available.meshopt_exists = gltf2_compression_extension.dll_exists(
+            'bf_intern_meshopt_bridge', 'MeshOptimizer')
+
+    return is_meshopt_available.meshopt_exists
 
 
 def set_debug_log():
@@ -297,6 +308,12 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default=True,
     )
 
+    export_gltfpack_kn: BoolProperty(
+        name='Keep Named Nodes',
+        description='Restrict some optimization to keep named nodes and meshes attached to named nodes so that named nodes can be transformed externally',
+        default=False,
+    )
+
     # TODO: some stuff in Textures
 
     # TODO: Animations
@@ -351,21 +368,45 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default='AUTO'
     )
 
-    export_image_add_webp: BoolProperty(
-        name='Create WebP',
+    export_image_add_compressed_images: BoolProperty(
+        name='Create Compressed Images',
         description=(
-            "Creates WebP textures for every texture. "
-            "For already WebP textures, nothing happens"
+            "Creates compressed textures (WebP or KTX2)for every texture. "
+            "For already compressed textures, nothing happens"
         ),
         default=False
     )
 
-    export_image_webp_fallback: BoolProperty(
-        name='WebP fallback',
+    export_compressed_images_fallback: BoolProperty(
+        name='Compressed Images Fallback',
         description=(
-            "For all WebP textures, create a PNG fallback texture"
+            "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
         ),
         default=False
+    )
+
+    export_compressed_images_type: EnumProperty(
+        name='Compressed Images Type',
+        items=(('WEBP', 'WebP', 'Use WebP format for compressed textures'),
+               ('KTX2', 'KTX2', 'Use KTX2 format with BasisU supercompression for compressed textures')),
+        description=(
+            "Choose the format for compressed textures fallback (WebP or KTX2 with BasisU supercompression)"
+        ),
+        default='WEBP'
+    )
+
+    export_use_ktx_compression: BoolProperty(
+        name='Zstandard Compression',
+        description='Enable Zstandard compression for (UASTC) non-color KTX2 textures',
+        default=False
+    )
+
+    export_ktx_zstd_level: IntProperty(
+        name='Zstandard Compression Level',
+        description='Set the Zstandard compression level for (UASTC) non-color KTX2 textures (1 is fastest/lowest ratio, 22 is slowest/highest ratio)',
+        default=1,
+        min=1,
+        max=22
     )
 
     export_texture_dir: StringProperty(
@@ -376,7 +417,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
 
     # Keep for back compatibility
     export_jpeg_quality: IntProperty(
-        name='JPEG quality',
+        name='JPEG Quality',
         description='Quality of JPEG export',
         default=75,
         min=0,
@@ -385,7 +426,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
 
     # Keep for back compatibility
     export_image_quality: IntProperty(
-        name='Image quality',
+        name='Image Quality',
         description='Quality of image export',
         default=75,
         min=0,
@@ -393,7 +434,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_keep_originals: BoolProperty(
-        name='Keep original',
+        name='Keep Original',
         description=('Keep original textures files if possible. '
                      'WARNING: if you use more than one texture, '
                      'where pbr standard requires only one, only one texture will be used. '
@@ -420,14 +461,34 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default=False
     )
 
+    export_meshopt_compression_enable: BoolProperty(
+        name='Meshopt Compression',
+        description='Compress mesh using Meshopt',
+        default=False
+    )
+
+    export_meshopt_extension: EnumProperty(
+        name='Meshopt Extension',
+        items=(
+            ('EXT_meshopt_compression',
+             'EXT_meshopt_compression',
+             'Use EXT_meshopt_compression extension for mesh compression'),
+            ('KHR_meshopt_compression',
+             'KHR_meshopt_compression',
+             'Use KHR_meshopt_compression extension for mesh compression'),
+        ),
+        description='Extension to use for meshopt compression',
+        default='EXT_meshopt_compression',
+    )
+
     export_draco_mesh_compression_enable: BoolProperty(
-        name='Draco mesh compression',
+        name='Draco Mesh Compression',
         description='Compress mesh using Draco',
         default=False
     )
 
     export_draco_mesh_compression_level: IntProperty(
-        name='Compression level',
+        name='Compression Level',
         description='Compression level (0 = most speed, 6 = most compression, higher values currently not supported)',
         default=6,
         min=0,
@@ -435,7 +496,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_draco_position_quantization: IntProperty(
-        name='Position quantization bits',
+        name='Position Quantization Bits',
         description='Quantization bits for position values (0 = no quantization)',
         default=14,
         min=0,
@@ -443,7 +504,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_draco_normal_quantization: IntProperty(
-        name='Normal quantization bits',
+        name='Normal Quantization Bits',
         description='Quantization bits for normal values (0 = no quantization)',
         default=10,
         min=0,
@@ -451,7 +512,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_draco_texcoord_quantization: IntProperty(
-        name='Texcoord quantization bits',
+        name='Texcoord Quantization Bits',
         description='Quantization bits for texture coordinate values (0 = no quantization)',
         default=12,
         min=0,
@@ -459,7 +520,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_draco_color_quantization: IntProperty(
-        name='Color quantization bits',
+        name='Color Quantization Bits',
         description='Quantization bits for color values (0 = no quantization)',
         default=10,
         min=0,
@@ -467,7 +528,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_draco_generic_quantization: IntProperty(
-        name='Generic quantization bits',
+        name='Generic Quantization Bits',
         description='Quantization bits for generic values like weights or joints (0 = no quantization)',
         default=12,
         min=0,
@@ -489,19 +550,22 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             ('PLACEHOLDER',
              'Placeholder',
              'Do not export materials, but write multiple primitive groups per mesh, keeping material slot information'),
+            ('VIEWPORT',
+             'Viewport',
+             'Export minimal materials as defined in Viewport display properties'),
             ('NONE',
-             'No export',
+             'No Export',
              'Do not export materials, and combine mesh primitive groups, losing material slot information')),
         description='Export materials',
         default='EXPORT')
 
     export_unused_images: BoolProperty(
-        name='Unused images',
+        name='Unused Images',
         description='Export images not assigned to any material',
         default=False)
 
     export_unused_textures: BoolProperty(
-        name='Prepare Unused textures',
+        name='Prepare Unused Textures',
         description=(
             'Export image texture nodes not assigned to any material. '
             'This feature is not standard and needs an external extension to be included in the glTF file'
@@ -515,14 +579,22 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
              'Export vertex color when used by material'),
             ('ACTIVE', 'Active',
              'Export active vertex color'),
+            ('NAME', 'Name',
+             'Export vertex color with this name'),
             ('NONE', 'None',
              'Do not export vertex color')),
         description='How to export vertex color',
         default='MATERIAL'
     )
 
+    export_vertex_color_name: StringProperty(
+        name='Vertex Color Name',
+        description='Name of vertex color to export',
+        default='Color'
+    )
+
     export_all_vertex_colors: BoolProperty(
-        name='Export all vertex colors',
+        name='Export All Vertex Colors',
         description=(
             'Export all vertex colors, even if not used by any material. '
             'If no Vertex Color is used in the mesh materials, a fake COLOR_0 will be created, '
@@ -532,7 +604,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_active_vertex_color_when_no_material: BoolProperty(
-        name='Export active vertex color when no material',
+        name='Export Active Vertex Color When No Material',
         description='When there is no material on object, export active vertex color',
         default=True
     )
@@ -557,6 +629,12 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             'Export loose points as glTF points, using the material from the first material slot'
         ),
         default=False,
+    )
+
+    export_pointclouds: BoolProperty(
+        name='Point Clouds',
+        description='Export point clouds',
+        default=True
     )
 
     export_cameras: BoolProperty(
@@ -608,10 +686,27 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     # Not starting with "export_", as this is a collection only option
-    at_collection_center: BoolProperty(
-        name="Export at Collection Center",
-        description="Export at Collection center of mass of root objects of the collection",
-        default=False,
+    collection_center_mode: EnumProperty(
+        name="Collection Center",
+        description="Scene origin of exported collection",
+        items=(
+            ('WORLD_ORIGIN', 'World Origin',
+             'Export at world origin as scene origin'),
+            ('CENTER_MASS', 'Center of Mass',
+             'Export at Collection center of mass of root objects of the collection'),
+            ('OBJECT_POSITION', 'Object Position',
+             'Export at object position as scene origin'),
+            ('INSTANCE_OFFSET', 'Instance Offset',
+             'Export at collection Instance Offset as scene origin'),
+        ),
+        default='WORLD_ORIGIN'
+    )
+
+    # TODO: implement it via bpy.types.Collection declaration instead of a StringProperty?
+    collection_center_object: StringProperty(
+        name="Center Object",
+        description="Object to use as exported scene origin",
+        default=""
     )
 
     export_extras: BoolProperty(
@@ -665,6 +760,15 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default=True
     )
 
+    export_sampling_interpolation_fallback: EnumProperty(
+        name='Sampling Interpolation Fallback',
+        items=(('LINEAR', 'Linear', 'Linear interpolation between keyframes'),
+               ('STEP', 'Step', 'No interpolation between keyframes'),
+               ),
+        description='Interpolation fallback for sampled animations, when the property is not keyed',
+        default='LINEAR'
+    )
+
     export_pointer_animation: BoolProperty(
         name='Export Animation Pointer (Experimental)',
         description='Export material, Light & Camera animation as Animation Pointer. '
@@ -673,7 +777,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_animation_mode: EnumProperty(
-        name='Animation mode',
+        name='Animation Mode',
         items=(('ACTIONS', 'Actions',
                 'Export actions (actives and on NLA tracks) as separate animations'),
                ('ACTIVE_ACTIONS', 'Active actions merged',
@@ -744,7 +848,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_optimize_animation_keep_anim_armature: BoolProperty(
-        name='Force keeping channels for bones',
+        name='Force Keeping Channels for Bones',
         description=(
             "If all keyframes are identical in a rig, "
             "force keeping the minimal animation. "
@@ -756,7 +860,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_optimize_animation_keep_anim_object: BoolProperty(
-        name='Force keeping channel for objects',
+        name='Force Keeping Channel for Objects',
         description=(
             "If all keyframes are identical for object transformations, "
             "force keeping the minimal animation"
@@ -765,7 +869,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_optimize_disable_viewport: BoolProperty(
-        name='Disable viewport for other objects',
+        name='Disable Viewport for Other Objects',
         description=(
             "When exporting animations, disable viewport for other objects, "
             "for performance"
@@ -785,7 +889,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_anim_slide_to_zero: BoolProperty(
-        name='Set all glTF Animation starting at 0',
+        name='Set All glTF Animation Starting at 0',
         description=(
             "Set all glTF animation starting at 0.0s. "
             "Can be useful for looping animations"
@@ -803,6 +907,16 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         default=False
     )
 
+    export_merge_animation: EnumProperty(
+        name='Merge Animation',
+        items=(('NLA_TRACK', 'NLA Track Names', 'Merge by NLA Track Names'),
+               ('ACTION', 'Actions', 'Merge by Actions'),
+               ('NONE', 'No Merge', 'Do Not Merge Animations'),
+               ),
+        description='Merge Animations',
+        default='ACTION'
+    )
+
     export_anim_single_armature: BoolProperty(
         name='Export all Armature Actions',
         description=(
@@ -813,7 +927,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_reset_pose_bones: BoolProperty(
-        name='Reset pose bones between actions',
+        name='Reset Pose Bones Between Actions',
         description=(
             "Reset pose bones between each action exported. "
             "This is needed when some bones are not keyed on some animations"
@@ -892,7 +1006,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_morph_reset_sk_data: BoolProperty(
-        name='Reset shape keys between actions',
+        name='Reset Shape Keys Between Actions',
         description=(
             "Reset shape keys between each action exported. "
             "This is needed when some SK channels are not keyed on some animations"
@@ -908,13 +1022,13 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_try_sparse_sk: BoolProperty(
-        name='Use Sparse Accessor if better',
+        name='Use Sparse Accessor if Better',
         description='Try using Sparse Accessor if it saves space',
         default=True
     )
 
     export_try_omit_sparse_sk: BoolProperty(
-        name='Omitting Sparse Accessor if data is empty',
+        name='Omitting Sparse Accessor if Data is Empty',
         description='Omitting Sparse Accessor if data is empty',
         default=False
     )
@@ -935,7 +1049,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_convert_animation_pointer: BoolProperty(
-        name='Convert TRS/weights to Animation Pointer',
+        name='Convert TRS/Weights to Animation Pointer',
         description='Export TRS and weights as Animation Pointer. '
                     'Using KHR_animation_pointer extension',
         default=False
@@ -956,7 +1070,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
 
     # Keep for back compatibility, but no more used
     export_original_specular: BoolProperty(
-        name='Export original PBR Specular',
+        name='Export Original PBR Specular',
         description=(
             'Export original glTF PBR Specular, instead of Blender Principled Shader Specular'
         ),
@@ -975,7 +1089,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
     )
 
     export_extra_animations: BoolProperty(
-        name='Prepare extra animations',
+        name='Prepare Extra Animations',
         description=(
             'Export additional animations.\n'
             'This feature is not standard and needs an external extension to be included in the glTF file'
@@ -1012,29 +1126,14 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
                     setattr(self, k, v)
                 self.will_save_settings = True
 
-                # Update filter if user saved settings
-                if hasattr(self, 'export_format'):
-                    self.filter_glob = '*.glb' if self.export_format == 'GLB' else '*.gltf'
-
             except (AttributeError, TypeError):
                 self.report({"ERROR"}, "Loading export settings failed. Removed corrupted settings")
                 del context.scene[self.scene_key]
 
-        import sys
-        preferences = bpy.context.preferences
-        for addon_name in preferences.addons.keys():
-            try:
-                if hasattr(
-                        sys.modules[addon_name],
-                        'glTF2ExportUserExtension') or hasattr(
-                        sys.modules[addon_name],
-                        'glTF2ExportUserExtensions'):
-                    exporter_extension_layout_draw[addon_name] = sys.modules[addon_name].draw_export if hasattr(
-                        sys.modules[addon_name], 'draw_export') else sys.modules[addon_name].draw
-            except Exception:
-                pass
+        # Update filter if user saved settings or use last used format
+        if hasattr(self, 'export_format'):
+            self.filter_glob = '*.glb' if self.export_format == 'GLB' else '*.gltf'
 
-        self.has_active_exporter_extensions = len(exporter_extension_layout_draw.keys()) > 0
         return ExportHelper.invoke(self, context, event)
 
     def save_settings(self, context):
@@ -1051,17 +1150,17 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             'use_active_scene',
             'collection',
         ]
-        all_props = self.properties
+        all_props = dir(self.properties)
         export_props = {
-            x: getattr(self, x) for x in dir(all_props)
-            if (x.startswith("export_") or x in exceptional) and all_props.get(x) is not None
+            x: getattr(self, x) for x in all_props
+            if (x.startswith("export_") or x in exceptional) and getattr(self, x, None) is not None
         }
         context.scene[self.scene_key] = export_props
 
     def execute(self, context):
         import os
         import datetime
-        import logging
+        from .io.exp.user_extensions import export_user_extensions
         from .io.com.debug import Log
         from .blender.exp import export as gltf2_blender_export
         from .io.com.path import path_to_uri
@@ -1074,6 +1173,14 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         # All custom export settings are stored in this container.
         export_settings = {}
 
+        # Collection Export does not handle correctly props declaration for now
+        # So use this tweak to manage it, waiting for a better solution
+        is_file_browser = context.space_data and context.space_data.type == 'FILE_BROWSER'
+        if not is_file_browser:
+            if not hasattr(context.scene, "gltf_action_filter") and self.export_action_filter:
+                bpy.types.Scene.gltf_action_filter = bpy.props.CollectionProperty(type=GLTF2_filter_action)
+                bpy.types.Scene.gltf_action_filter_active = bpy.props.IntProperty()
+
         # Get log level from parameters
         # If not set, get it from Blender app debug value
         export_settings['gltf_loglevel'] = self.export_loglevel
@@ -1083,7 +1190,9 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         export_settings['exported_images'] = {}
         export_settings['exported_texture_nodes'] = []
         export_settings['additional_texture_export'] = []
-        export_settings['additional_texture_export_current_idx'] = 0
+        export_settings['additional_texture_export_current_idx'] = {}
+        export_settings['material_identifiers'] = {}
+        export_settings['mesh_identifiers'] = {}
 
         export_settings['timestamp'] = datetime.datetime.now()
         export_settings['gltf_export_id'] = self.gltf_export_id
@@ -1097,8 +1206,11 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
 
         export_settings['gltf_format'] = self.export_format
         export_settings['gltf_image_format'] = self.export_image_format
-        export_settings['gltf_add_webp'] = self.export_image_add_webp
-        export_settings['gltf_webp_fallback'] = self.export_image_webp_fallback
+        export_settings['gltf_add_compressed_images'] = self.export_image_add_compressed_images
+        export_settings['gltf_compressed_images_fallback'] = self.export_compressed_images_fallback
+        export_settings['gltf_compressed_images_type'] = self.export_compressed_images_type
+        export_settings['gltf_use_zstd'] = self.export_use_ktx_compression
+        export_settings['gltf_ktx_zstd_level'] = self.export_ktx_zstd_level
         export_settings['gltf_image_quality'] = self.export_image_quality
         export_settings['gltf_copyright'] = self.export_copyright
         export_settings['gltf_texcoords'] = self.export_texcoords
@@ -1106,6 +1218,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         export_settings['gltf_tangents'] = self.export_tangents and self.export_normals
         export_settings['gltf_loose_edges'] = self.use_mesh_edges
         export_settings['gltf_loose_points'] = self.use_mesh_vertices
+        export_settings['gltf_pointclouds'] = self.export_pointclouds
 
         if is_draco_available():
             export_settings['gltf_draco_mesh_compression'] = self.export_draco_mesh_compression_enable
@@ -1117,6 +1230,13 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             export_settings['gltf_draco_generic_quantization'] = self.export_draco_generic_quantization
         else:
             export_settings['gltf_draco_mesh_compression'] = False
+
+        if is_meshopt_available():
+            export_settings['gltf_meshopt_compression'] = self.export_meshopt_compression_enable
+            export_settings['gltf_meshopt_extension'] = self.export_meshopt_extension
+        else:
+            export_settings['gltf_meshopt_compression'] = False
+            export_settings['gltf_meshopt_extension'] = self.export_meshopt_extension
 
         export_settings['gltf_gn_mesh'] = self.export_gn_mesh
 
@@ -1131,9 +1251,17 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         else:
             export_settings['gltf_all_vertex_colors'] = self.export_all_vertex_colors
             export_settings['gltf_active_vertex_color_when_no_material'] = self.export_active_vertex_color_when_no_material
+        if self.export_vertex_color == 'NAME':
+            export_settings['gltf_vertex_color_name'] = self.export_vertex_color_name
+        else:
+            export_settings['gltf_vertex_color_name'] = ""
 
-        export_settings['gltf_unused_textures'] = self.export_unused_textures
-        export_settings['gltf_unused_images'] = self.export_unused_images
+        if self.export_materials == "EXPORT":
+            export_settings['gltf_unused_textures'] = self.export_unused_textures
+            export_settings['gltf_unused_images'] = self.export_unused_images
+        else:
+            export_settings['gltf_unused_textures'] = False
+            export_settings['gltf_unused_images'] = False
 
         export_settings['gltf_visible'] = self.use_visible
         export_settings['gltf_renderable'] = self.use_renderable
@@ -1145,7 +1273,9 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             export_settings['gltf_active_collection_with_nested'] = False
         export_settings['gltf_active_scene'] = self.use_active_scene
         export_settings['gltf_collection'] = self.collection
-        export_settings['gltf_at_collection_center'] = self.at_collection_center
+        export_settings['gltf_collection_center_mode'] = self.collection_center_mode
+        if self.collection_center_mode == 'OBJECT_POSITION':
+            export_settings['gltf_collection_center_object'] = context.scene.objects.get(self.collection_center_object)
 
         export_settings['gltf_selected'] = self.use_selection
         export_settings['gltf_layers'] = True  # self.export_layers
@@ -1163,6 +1293,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         if self.export_animations:
             export_settings['gltf_frame_range'] = self.export_frame_range
             export_settings['gltf_force_sampling'] = self.export_force_sampling
+            export_settings['gltf_sampling_interpolation_fallback'] = self.export_sampling_interpolation_fallback
             if not self.export_force_sampling:
                 export_settings['gltf_def_bones'] = False
                 export_settings['gltf_bake_animation'] = False
@@ -1174,22 +1305,27 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             else:
                 export_settings['gltf_anim_scene_split_object'] = False
 
-            if export_settings['gltf_animation_mode'] in ['NLA_TRACKS', 'SCENE']:
-                export_settings['gltf_export_anim_pointer'] = self.export_pointer_animation
-                if self.export_pointer_animation:
-                    export_settings['gltf_trs_w_animation_pointer'] = self.export_convert_animation_pointer
-                else:
-                    export_settings['gltf_trs_w_animation_pointer'] = False
+            export_settings['gltf_export_anim_pointer'] = self.export_pointer_animation
+            if self.export_pointer_animation:
+                export_settings['gltf_trs_w_animation_pointer'] = self.export_convert_animation_pointer
             else:
                 export_settings['gltf_trs_w_animation_pointer'] = False
-                export_settings['gltf_export_anim_pointer'] = False
+
+            if export_settings['gltf_animation_mode'] != "ACTIONS":
+                export_settings['gltf_merge_animation'] = "NLA_TRACK"
+            else:
+                export_settings['gltf_merge_animation'] = self.export_merge_animation
+
+            if export_settings['gltf_animation_mode'] == "ACTIONS":
+                export_settings['gltf_export_anim_single_armature'] = self.export_anim_single_armature
+            else:
+                export_settings['gltf_export_anim_single_armature'] = False
 
             export_settings['gltf_nla_strips_merged_animation_name'] = self.export_nla_strips_merged_animation_name
             export_settings['gltf_optimize_animation'] = self.export_optimize_animation_size
             export_settings['gltf_optimize_animation_keep_armature'] = self.export_optimize_animation_keep_anim_armature
             export_settings['gltf_optimize_animation_keep_object'] = self.export_optimize_animation_keep_anim_object
             export_settings['gltf_optimize_disable_viewport'] = self.export_optimize_disable_viewport
-            export_settings['gltf_export_anim_single_armature'] = self.export_anim_single_armature
             export_settings['gltf_export_reset_pose_bones'] = self.export_reset_pose_bones
             export_settings['gltf_export_reset_sk_data'] = self.export_morph_reset_sk_data
             export_settings['gltf_bake_animation'] = self.export_bake_animation
@@ -1197,6 +1333,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             export_settings['gltf_anim_slide_to_zero'] = self.export_anim_slide_to_zero
             export_settings['gltf_export_extra_animations'] = self.export_extra_animations
         else:
+            export_settings['gltf_export_anim_pointer'] = False
             export_settings['gltf_trs_w_animation_pointer'] = False
             export_settings['gltf_frame_range'] = False
             export_settings['gltf_force_sampling'] = False
@@ -1259,6 +1396,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             export_settings['gltf_gltfpack_vpi'] = self.export_gltfpack_vpi
 
             export_settings['gltf_gltfpack_noq'] = self.export_gltfpack_noq
+            export_settings['gltf_gltfpack_kn'] = self.export_gltfpack_kn
 
         export_settings['gltf_binary'] = bytearray()
         export_settings['gltf_binaryfilename'] = (
@@ -1266,6 +1404,8 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         )
 
         export_settings['warning_joint_weight_exceed_already_displayed'] = False
+
+        export_settings['image_names'] = []
 
         user_extensions = []
         pre_export_callbacks = []
@@ -1296,6 +1436,9 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         # Initialize logging for export
         export_settings['log'] = Log(export_settings['loglevel'])
 
+        # Pre-export hook
+        export_user_extensions('pre_export_hook', export_settings)
+
         profile = bpy.app.debug_value == 102
         if profile:
             import cProfile
@@ -1320,6 +1463,9 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
 
         export_settings['log'].flush()
 
+        # Post-export hook
+        export_user_extensions('post_export_hook', export_settings)
+
         return res
 
     def draw(self, context):
@@ -1332,7 +1478,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         is_file_browser = context.space_data.type == 'FILE_BROWSER'
 
         export_main(layout, operator, is_file_browser)
-        export_panel_collection(layout, operator, is_file_browser)
+        export_panel_collection(layout, operator, is_file_browser, context)
         export_panel_include(layout, operator, is_file_browser)
         export_panel_transform(layout, operator)
         export_panel_data(layout, operator)
@@ -1355,21 +1501,23 @@ def export_main(layout, operator, is_file_browser):
     if operator.export_format == 'GLTF_EMBEDDED':
         layout.label(
             text="This is the least efficient of the available forms, and should only be used when required.",
-            icon='ERROR')
+            icon='STATUS_WARNING')
 
     layout.prop(operator, 'export_copyright')
     if is_file_browser:
         layout.prop(operator, 'will_save_settings')
 
 
-def export_panel_collection(layout, operator, is_file_browser):
+def export_panel_collection(layout, operator, is_file_browser, context):
     if is_file_browser:
         return
 
     header, body = layout.panel("GLTF_export_collection", default_closed=True)
     header.label(text="Collection")
     if body:
-        body.prop(operator, 'at_collection_center')
+        body.prop(operator, 'collection_center_mode')
+        if operator.collection_center_mode == 'OBJECT_POSITION':
+            body.prop_search(operator, 'collection_center_object', context.scene, 'objects')
 
 
 def export_panel_include(layout, operator, is_file_browser):
@@ -1405,6 +1553,7 @@ def export_panel_data(layout, operator):
     if body:
         export_panel_data_scene_graph(body, operator)
         export_panel_data_mesh(body, operator)
+        export_panel_data_pointclouds(body, operator)
         export_panel_data_material(body, operator)
         export_panel_data_shapekeys(body, operator)
         export_panel_data_armature(body, operator)
@@ -1413,6 +1562,8 @@ def export_panel_data(layout, operator):
 
         if is_draco_available():
             export_panel_data_compression(body, operator)
+        if is_meshopt_available():
+            export_panel_data_meshopt_compression(body, operator)
 
 
 def export_panel_data_scene_graph(layout, operator):
@@ -1449,11 +1600,14 @@ def export_panel_data_mesh(layout, operator):
         if sub_body:
             row = sub_body.row()
             row.prop(operator, 'export_vertex_color')
-            if operator.export_vertex_color == "ACTIVE":
+            row = sub_body.row()
+            if operator.export_vertex_color == "NAME":
+                row.prop(operator, 'export_vertex_color_name')
+            if operator.export_vertex_color in ["ACTIVE", "NAME"]:
                 row = sub_body.row()
                 row.label(
                     text="Note that fully compliant glTF 2.0 engine/viewer will use it as multiplicative factor for base color.",
-                    icon='ERROR')
+                    icon='STATUS_WARNING')
                 row = sub_body.row()
                 row.label(text="If you want to use VC for any other purpose than vertex color, you should use custom attributes.")
             row = sub_body.row()
@@ -1462,6 +1616,15 @@ def export_panel_data_mesh(layout, operator):
             row = sub_body.row()
             row.active = operator.export_vertex_color != "NONE"
             row.prop(operator, 'export_active_vertex_color_when_no_material')
+
+
+def export_panel_data_pointclouds(layout, operator):
+    header, body = layout.panel("GLTF_export_data_pointclouds", default_closed=True)
+    header.use_property_split = False
+    header.prop(operator, "export_pointclouds", text="")
+    header.label(text="Point Clouds")
+    if body:
+        pass
 
 
 def export_panel_data_material(layout, operator):
@@ -1475,15 +1638,26 @@ def export_panel_data_material(layout, operator):
         if operator.export_image_format in ["AUTO", "JPEG", "WEBP"]:
             col.prop(operator, 'export_image_quality')
         col = body.column()
-        col.active = operator.export_image_format != "WEBP" and not operator.export_materials in ['PLACEHOLDER', 'NONE']
-        col.prop(operator, "export_image_add_webp")
+        col.active = operator.export_image_format not in ["WEBP", "KTX2"] and operator.export_materials not in [
+            'PLACEHOLDER', 'NONE', 'VIEWPORT']
+        col.prop(operator, "export_image_add_compressed_images")
         col = body.column()
-        col.active = operator.export_image_format != "WEBP"  and not operator.export_materials in ['PLACEHOLDER', 'NONE']
-        col.prop(operator, "export_image_webp_fallback")
+        col.active = operator.export_image_add_compressed_images
+        col.prop(operator, "export_compressed_images_type")
+        if operator.export_compressed_images_type == "KTX2":
+            col.prop(operator, "export_use_ktx_compression")
+            if operator.export_use_ktx_compression:
+                col.prop(operator, "export_ktx_zstd_level")
+        col = body.column()
+        col.active = operator.export_image_format not in ["WEBP", "KTX2"] and operator.export_materials not in [
+            'PLACEHOLDER', 'NONE', 'VIEWPORT']
+        col.prop(operator, "export_compressed_images_fallback")
 
         header, sub_body = body.panel("GLTF_export_data_material_unused", default_closed=True)
         header.label(text="Unused Textures & Images")
+        header.active = operator.export_materials == "EXPORT"
         if sub_body:
+            sub_body.active = operator.export_materials == "EXPORT"
             row = sub_body.row()
             row.prop(operator, 'export_unused_images')
             row = sub_body.row()
@@ -1561,7 +1735,7 @@ def export_panel_data_compression(layout, operator):
     header, body = layout.panel("GLTF_export_data_compression", default_closed=True)
     header.use_property_split = False
     header.prop(operator, "export_draco_mesh_compression_enable", text="")
-    header.label(text="Compression")
+    header.label(text="Draco Compression")
     if body:
         body.active = operator.export_draco_mesh_compression_enable
 
@@ -1573,6 +1747,18 @@ def export_panel_data_compression(layout, operator):
         col.prop(operator, 'export_draco_texcoord_quantization', text="Tex Coord")
         col.prop(operator, 'export_draco_color_quantization', text="Color")
         col.prop(operator, 'export_draco_generic_quantization', text="Generic")
+
+# TODO: Make sure we can't enable both Draco and Meshopt at the same time
+
+
+def export_panel_data_meshopt_compression(layout, operator):
+    header, body = layout.panel("GLTF_export_data_meshopt_compression", default_closed=True)
+    header.use_property_split = False
+    header.prop(operator, "export_meshopt_compression_enable", text="")
+    header.label(text="Meshopt Compression")
+    if body:
+        body.active = operator.export_meshopt_compression_enable
+        body.prop(operator, 'export_meshopt_extension')
 
 
 def export_panel_animation(layout, operator):
@@ -1587,16 +1773,9 @@ def export_panel_animation(layout, operator):
         if operator.export_animation_mode == "ACTIVE_ACTIONS":
             layout.prop(operator, 'export_nla_strips_merged_animation_name')
 
-        row = body.row()
-        row.active = operator.export_force_sampling and operator.export_animation_mode in [
-            'ACTIONS', 'ACTIVE_ACTIONS', 'BROACAST']
-        row.prop(operator, 'export_bake_animation')
-        if operator.export_animation_mode == "SCENE":
-            body.prop(operator, 'export_anim_scene_split_object')
-        row = body.row()
-
         if operator.export_animation_mode in ["NLA_TRACKS", "SCENE"]:
             export_panel_animation_notes(body, operator)
+        export_panel_animation_bake_and_merge(body, operator)
         export_panel_animation_ranges(body, operator)
         export_panel_animation_armature(body, operator)
         export_panel_animation_shapekeys(body, operator)
@@ -1625,6 +1804,28 @@ def export_panel_animation_notes(layout, operator):
             body.label(text="- baking all objects is active")
 
 
+def export_panel_animation_bake_and_merge(layout, operator):
+    header, body = layout.panel("GLTF_export_animation_bake_and_merge", default_closed=False)
+    header.label(text="Bake & Merge")
+    if body:
+        body.active = operator.export_animations
+
+        row = body.row()
+        row.active = operator.export_force_sampling and operator.export_animation_mode in [
+            'ACTIONS', 'ACTIVE_ACTIONS', 'BROADCAST']
+        row.prop(operator, 'export_bake_animation')
+
+        if operator.export_animation_mode == "SCENE":
+            row = body.row()
+            row.prop(operator, 'export_anim_scene_split_object')
+
+        row = body.row()
+        row.active = operator.export_force_sampling and operator.export_animation_mode in ['ACTIONS']
+        row.prop(operator, 'export_merge_animation')
+
+        row = body.row()
+
+
 def export_panel_animation_ranges(layout, operator):
     header, body = layout.panel("GLTF_export_animation_ranges", default_closed=True)
     header.label(text="Rest & Ranges")
@@ -1647,19 +1848,25 @@ def export_panel_animation_armature(layout, operator):
     if body:
         body.active = operator.export_animations
 
-        body.prop(operator, 'export_anim_single_armature')
-        body.prop(operator, 'export_reset_pose_bones')
+        row = body.row()
+        row.active = operator.export_animation_mode == "ACTIONS"
+        row.prop(operator, 'export_anim_single_armature')
+        row = body.row()
+        row.prop(operator, 'export_reset_pose_bones')
 
 
 def export_panel_animation_shapekeys(layout, operator):
     header, body = layout.panel("GLTF_export_animation_shapekeys", default_closed=True)
+    header.active = operator.export_animations and operator.export_morph
     header.use_property_split = False
     header.prop(operator, "export_morph_animation", text="")
     header.label(text="Shape Keys Animation")
     if body:
-        body.active = operator.export_animations
+        body.active = operator.export_animations and operator.export_morph
 
-        body.prop(operator, 'export_morph_reset_sk_data')
+        row = body.row()
+        row.active = operator.export_morph_animation
+        row.prop(operator, 'export_morph_reset_sk_data')
 
 
 def export_panel_animation_sampling(layout, operator):
@@ -1671,12 +1878,12 @@ def export_panel_animation_sampling(layout, operator):
         body.active = operator.export_animations and operator.export_force_sampling
 
         body.prop(operator, 'export_frame_step')
+        body.prop(operator, 'export_sampling_interpolation_fallback')
 
 
 def export_panel_animation_pointer(layout, operator):
     header, body = layout.panel("GLTF_export_animation_pointer", default_closed=True)
     header.use_property_split = False
-    header.active = operator.export_animations and operator.export_animation_mode in ['NLA_TRACKS', 'SCENE']
     header.prop(operator, "export_pointer_animation", text="")
     header.label(text="Animation Pointer (Experimental)")
     if body:
@@ -1737,6 +1944,7 @@ def export_panel_gltfpack(layout, operator):
         # col = body.column(heading = "Scene", align = True)
         col = body.column(heading="Miscellaneous", align=True)
         col.prop(operator, 'export_gltfpack_noq')
+        col.prop(operator, 'export_gltfpack_kn')
 
 
 def export_panel_user_extension(context, layout):
@@ -1755,16 +1963,22 @@ class ExportGLTF2(bpy.types.Operator, ExportGLTF2_Base, ExportHelper):
 
 
 def menu_func_export(self, context):
-    self.layout.operator(ExportGLTF2.bl_idname, text='glTF 2.0 (.glb/.gltf)')
+    self.layout.operator(
+        ExportGLTF2.bl_idname, text=bpy.types.FileHandler.label_with_extensions('IO_FH_gltf2'))
 
 
 class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
     """Load a glTF 2.0 file"""
     bl_idname = 'import_scene.gltf'
     bl_label = 'Import glTF 2.0'
-    bl_options = {'REGISTER', 'UNDO'}
+    bl_options = {'REGISTER', 'UNDO', 'PRESET'}
 
     filter_glob: StringProperty(default="*.glb;*.gltf", options={'HIDDEN'})
+
+    directory: StringProperty(
+        subtype='DIR_PATH',
+        options={'HIDDEN', 'SKIP_PRESET'},
+    )
 
     files: CollectionProperty(
         name="File Path",
@@ -1844,7 +2058,7 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
     )
 
     import_webp_texture: BoolProperty(
-        name='Import WebP textures',
+        name='Import WebP Textures',
         description=(
             "If a texture exists in WebP format, "
             "loads the WebP texture instead of the fallback PNG/JPEG one"
@@ -1852,8 +2066,23 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
         default=False,
     )
 
+    import_ktx_texture: BoolProperty(
+        name='Import KTX Textures',
+        description=(
+            "If a texture exists in KTX format, "
+            "loads the KTX texture instead of the fallback PNG/JPEG one"
+        ),
+        default=False,
+    )
+
+    import_unused_materials: BoolProperty(
+        name='Import Unused Materials & Images',
+        description='Import materials & Images not assigned to any mesh',
+        default=False,
+    )
+
     import_select_created_objects: BoolProperty(
-        name='Select imported objects',
+        name='Select Imported Objects',
         description='Select created objects at the end of the import',
         default=True,
     )
@@ -1865,6 +2094,24 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
         default=True,
     )
 
+    import_scene_as_collection: BoolProperty(
+        name='Import Scene as Collection',
+        description='Import the scene as a collection',
+        default=True,
+    )
+
+    import_merge_material_slots: BoolProperty(
+        name='Merge Material Slot when possible',
+        description='Merge material slots when possible',
+        default=True,
+    )
+
+    import_point_as_pointcloud: BoolProperty(
+        name='Import Points as Point Cloud',
+        description='Import mesh with only POINTS primitives as Point Cloud objects',
+        default=False,
+    )
+
     def draw(self, context):
         operator = self
         layout = self.layout
@@ -1872,12 +2119,10 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
         layout.use_property_split = True
         layout.use_property_decorate = False  # No animation.
 
-        layout.prop(self, 'import_pack_images')
-        layout.prop(self, 'merge_vertices')
         layout.prop(self, 'import_shading')
-        layout.prop(self, 'guess_original_bind_pose')
         layout.prop(self, 'export_import_convert_lighting_mode')
-        layout.prop(self, 'import_webp_texture')
+        import_mesh_panel(layout, operator)
+        import_texture_panel(layout, operator)
         import_bone_panel(layout, operator)
         import_ux_panel(layout, operator)
 
@@ -1927,9 +2172,8 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
         if self.files:
             # Multiple file import
             ret = {'CANCELLED'}
-            dirname = os.path.dirname(self.filepath)
             for file in self.files:
-                path = os.path.join(dirname, file.name)
+                path = os.path.join(self.directory, file.name)
                 if self.unit_import(path, import_settings) == {'FINISHED'}:
                     ret = {'FINISHED'}
             return ret
@@ -1967,21 +2211,44 @@ class ImportGLTF2(Operator, ConvertGLTF2_Base, ImportHelper):
             return {'CANCELLED'}
 
 
+def import_mesh_panel(layout, operator):
+    header, body = layout.panel("GLTF_import_mesh", default_closed=False)
+    header.label(text="Mesh")
+    if body:
+        body.prop(operator, 'merge_vertices')
+        body.prop(operator, 'import_merge_material_slots')
+        body.prop(operator, 'import_point_as_pointcloud')
+
+
 def import_bone_panel(layout, operator):
     header, body = layout.panel("GLTF_import_bone", default_closed=False)
-    header.label(text="Bones")
+    header.label(text="Bones & Skin")
     if body:
         body.prop(operator, 'bone_heuristic')
         if operator.bone_heuristic == 'BLENDER':
+            body.prop(operator, 'guess_original_bind_pose')
             body.prop(operator, 'disable_bone_shape')
             body.prop(operator, 'bone_shape_scale_factor')
+
 
 def import_ux_panel(layout, operator):
     header, body = layout.panel("GLTF_import_ux", default_closed=False)
     header.label(text="Pipeline")
     if body:
-        body.prop(operator, 'import_select_created_objects')
+        body.prop(operator, 'import_scene_as_collection')
+        if operator.import_scene_as_collection is True:
+            body.prop(operator, 'import_select_created_objects')
         body.prop(operator, 'import_scene_extras')
+
+
+def import_texture_panel(layout, operator):
+    header, body = layout.panel("GLTF_import_texture", default_closed=False)
+    header.label(text="Texture")
+    if body:
+        body.prop(operator, 'import_pack_images')
+        body.prop(operator, 'import_webp_texture')
+        body.prop(operator, 'import_ktx_texture')
+        body.prop(operator, 'import_unused_materials')
 
 
 def import_panel_user_extension(context, layout):
@@ -1990,6 +2257,8 @@ def import_panel_user_extension(context, layout):
 
 
 class GLTF2_filter_action(bpy.types.PropertyGroup):
+    __slots__ = ()
+
     keep: bpy.props.BoolProperty(name="Keep Animation")
     action: bpy.props.PointerProperty(type=bpy.types.Action)
 
@@ -2058,7 +2327,7 @@ class GLTF_AddonPreferences(bpy.types.AddonPreferences):
         if self.allow_embedded_format:
             layout.label(
                 text="This is the least efficient of the available forms, and should only be used when required.",
-                icon='ERROR')
+                icon='STATUS_WARNING')
 
 
 class IO_FH_gltf2(bpy.types.FileHandler):
@@ -2074,7 +2343,7 @@ class IO_FH_gltf2(bpy.types.FileHandler):
 
 
 def menu_func_import(self, context):
-    self.layout.operator(ImportGLTF2.bl_idname, text='glTF 2.0 (.glb/.gltf)')
+    self.layout.operator(ImportGLTF2.bl_idname, text=bpy.types.FileHandler.label_with_extensions("IO_FH_gltf2"))
 
 
 classes = (
@@ -2109,6 +2378,8 @@ def unregister():
     blender_ui.unregister()
     if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is True:
         blender_ui.variant_unregister()
+    if bpy.context.preferences.addons['io_scene_gltf2'].preferences.animation_ui is True:
+        blender_ui.anim_ui_unregister()
 
     for c in classes:
         bpy.utils.unregister_class(c)

@@ -10,9 +10,11 @@
 
 #include "tree_element_id.hh"
 
+namespace blender {
+
 struct Collection;
 
-namespace blender::ed::outliner {
+namespace ed::outliner {
 
 class TreeElementIDCollection final : public TreeElementID {
   Collection &collection_;
@@ -20,7 +22,8 @@ class TreeElementIDCollection final : public TreeElementID {
  public:
   TreeElementIDCollection(TreeElement &legacy_te, Collection &collection);
 
-  void expand(SpaceOutliner &) const override;
+  void expand(SpaceOutliner & /*soops*/) const override;
 };
 
-}  // namespace blender::ed::outliner
+}  // namespace ed::outliner
+}  // namespace blender

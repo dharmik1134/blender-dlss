@@ -8,16 +8,16 @@
 
 #pragma once
 
-#include "draw_common_shader_shared.hh"
+namespace blender {
 
 struct FluidModifierData;
 struct GPUMaterial;
-struct GPUTexture;
-struct GPUUniformBuf;
 
-namespace blender::gpu {
+namespace gpu {
+class Texture;
+class UniformBuf;
 class VertBuf;
-}
+}  // namespace gpu
 struct ModifierData;
 struct Object;
 struct ParticleSystem;
@@ -25,61 +25,49 @@ struct RegionView3D;
 struct ViewLayer;
 struct Scene;
 struct DRWData;
-namespace blender::draw {
-struct CurvesUniformBufPool;
+namespace draw {
 class Manager;
-class CurveRefinePass;
-}  // namespace blender::draw
-
-/* Keep in sync with globalsBlock in shaders */
-BLI_STATIC_ASSERT_ALIGN(GlobalsUboStorage, 16)
-
-void DRW_globals_update();
-void DRW_globals_free();
-
-/* draw_hair.cc */
-
-/**
- * \note Only valid after #DRW_curves_update().
- */
-blender::gpu::VertBuf *DRW_hair_pos_buffer_get(Object *object,
-                                               ParticleSystem *psys,
-                                               ModifierData *md);
-void DRW_hair_duplimat_get(Object *object,
-                           ParticleSystem *psys,
-                           ModifierData *md,
-                           float (*dupli_mat)[4]);
-
-void DRW_hair_init();
-void DRW_hair_free();
+struct CurvesModule;
+struct PointCloudModule;
+struct GSplatModule;
+struct VolumeModule;
+class ObjectRef;
+class View;
+}  // namespace draw
 
 /* draw_curves.cc */
 
-namespace blender::draw {
+namespace draw {
 
-/**
- * \note Only valid after #DRW_curves_update().
- */
-gpu::VertBuf *DRW_curves_pos_buffer_get(Object *object);
-
-void DRW_curves_init(DRWData *drw_data);
-void DRW_curves_ubos_pool_free(CurvesUniformBufPool *pool);
-void DRW_curves_refine_pass_free(CurveRefinePass *pass);
+/* If drw_data is nullptr, DST global is accessed to get it. */
+void DRW_curves_init(DRWData *drw_data = nullptr);
+void DRW_curves_begin_sync(DRWData *drw_data);
+void DRW_curves_module_free(draw::CurvesModule *module);
 void DRW_curves_update(draw::Manager &manager);
-void DRW_curves_free();
 
 /* draw_pointcloud.cc */
 
-void DRW_pointcloud_init();
-void DRW_pointcloud_free();
+/* If drw_data is nullptr, DST global is accessed to get it. */
+void DRW_pointcloud_init(DRWData *drw_data = nullptr);
+void DRW_pointcloud_module_free(draw::PointCloudModule *module);
 
-}  // namespace blender::draw
+/* draw_gsplat.cc  */
+
+void DRW_gsplat_init(DRWData *drw_data = nullptr);
+void DRW_gsplat_begin_sync();
+void DRW_gsplat_module_free(draw::GSplatModule *module);
+void DRW_gsplat_ensure_ellipses(draw::Manager &manager, draw::View &view);
+void DRW_gsplat_ensure_radiance(draw::Manager &manager, draw::View &view);
+void DRW_gsplat_ensure_ellipses_radiance(draw::Manager &manager, draw::View &view);
+bool pointcloud_is_gsplat(Object *ob);
 
 /* draw_volume.cc */
 
-void DRW_volume_init(DRWData *drw_data);
-void DRW_volume_ubos_pool_free(void *pool);
-void DRW_volume_free();
+/* If drw_data is nullptr, DST global is accessed to get it. */
+void DRW_volume_init(DRWData *drw_data = nullptr);
+void DRW_volume_module_free(draw::VolumeModule *module);
+
+}  // namespace draw
 
 /* `draw_fluid.cc` */
 
@@ -92,20 +80,7 @@ void DRW_fluid_ensure_range_field(FluidModifierData *fmd);
 
 void DRW_smoke_free(FluidModifierData *fmd);
 
-void DRW_smoke_init(DRWData *drw_data);
+void DRW_smoke_begin_sync(DRWData *drw_data);
 void DRW_smoke_exit(DRWData *drw_data);
 
-/* `draw_common.cc` */
-
-struct DRW_Global {
-  /** If needed, contains all global/Theme colors
-   * Add needed theme colors / values to DRW_globals_update() and update UBO
-   * Not needed for constant color. */
-  GlobalsUboStorage block;
-  /** Define "globalsBlock" uniform for 'block'. */
-  GPUUniformBuf *block_ubo;
-
-  GPUTexture *ramp;
-  GPUTexture *weight_ramp;
-};
-extern DRW_Global G_draw;
+}  // namespace blender

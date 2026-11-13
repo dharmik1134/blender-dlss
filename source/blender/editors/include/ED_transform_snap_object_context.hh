@@ -8,20 +8,20 @@
 
 #pragma once
 
+#include "DNA_listBase.h"
 #include "DNA_scene_types.h"
+
+namespace blender {
 
 // #define DEBUG_SNAP_TIME
 
-struct BMEdge;
-struct BMFace;
-struct BMVert;
-
 struct ARegion;
 struct Depsgraph;
-struct ListBase;
 struct Object;
 struct Scene;
 struct View3D;
+
+namespace ed::transform {
 
 /* `transform_snap_object.cc` */
 
@@ -37,6 +37,17 @@ enum eSnapOcclusionTest {
   SNAP_OCCLUSION_NEVER = 0,
   SNAP_OCCLUSION_AS_SEEM = 1,
   SNAP_OCCLUSION_ALWAYS = 2,
+};
+
+/** Which elements of a mesh in edit-mode are valid snap targets. */
+enum class SnapEditMeshTarget {
+  /** Every element that isn't hidden. */
+  Visible = 0,
+  /**
+   * Also skip selected elements and elements that use a selected vertex, since they are the ones
+   * being transformed.
+   */
+  VisibleUnselected = 1,
 };
 
 /** used for storing multiple hits */
@@ -69,33 +80,35 @@ struct SnapObjectParams {
   bool use_backface_culling : 1;
   /** Enable to force nearest face snapping to snap to target the source was initially near. */
   bool keep_on_same_target : 1;
+  /**
+   * Allow snapping to include all objects even when a mesh is in edit mode.
+   *
+   * \note Use with care: multiple calls to the snap-context may crash.
+   * See #148788.
+   */
+  bool ignore_editmode_filtering : 1;
 };
 
 struct SnapObjectContext;
-SnapObjectContext *ED_transform_snap_object_context_create(Scene *scene, int flag);
-void ED_transform_snap_object_context_destroy(SnapObjectContext *sctx);
+SnapObjectContext *snap_object_context_create();
+void snap_object_context_destroy(SnapObjectContext *sctx);
 
-/** Callbacks to filter how snap works. */
-void ED_transform_snap_object_context_set_editmesh_callbacks(
-    SnapObjectContext *sctx,
-    bool (*test_vert_fn)(BMVert *, void *user_data),
-    bool (*test_edge_fn)(BMEdge *, void *user_data),
-    bool (*test_face_fn)(BMFace *, void *user_data),
-    void *user_data);
+/** Choose which elements of meshes in edit-mode can be snapped to. */
+void snap_object_context_set_editmesh_target(SnapObjectContext *sctx, SnapEditMeshTarget target);
 
-bool ED_transform_snap_object_project_ray_ex(SnapObjectContext *sctx,
-                                             Depsgraph *depsgraph,
-                                             const View3D *v3d,
-                                             const SnapObjectParams *params,
-                                             const float ray_start[3],
-                                             const float ray_normal[3],
-                                             float *ray_depth,
-                                             /* return args */
-                                             float r_loc[3],
-                                             float r_no[3],
-                                             int *r_index,
-                                             const Object **r_ob,
-                                             float r_obmat[4][4]);
+bool snap_object_project_ray_ex(SnapObjectContext *sctx,
+                                Depsgraph *depsgraph,
+                                const View3D *v3d,
+                                const SnapObjectParams *params,
+                                const float ray_start[3],
+                                const float ray_normal[3],
+                                float *ray_depth,
+                                /* return args */
+                                float r_loc[3],
+                                float r_no[3],
+                                int *r_index,
+                                const Object **r_ob,
+                                float r_obmat[4][4]);
 /**
  * Convenience function for snap ray-casting.
  *
@@ -103,15 +116,15 @@ bool ED_transform_snap_object_project_ray_ex(SnapObjectContext *sctx,
  *
  * \return Snap success
  */
-bool ED_transform_snap_object_project_ray(SnapObjectContext *sctx,
-                                          Depsgraph *depsgraph,
-                                          const View3D *v3d,
-                                          const SnapObjectParams *params,
-                                          const float ray_start[3],
-                                          const float ray_normal[3],
-                                          float *ray_depth,
-                                          float r_co[3],
-                                          float r_no[3]);
+bool snap_object_project_ray(SnapObjectContext *sctx,
+                             Depsgraph *depsgraph,
+                             const View3D *v3d,
+                             const SnapObjectParams *params,
+                             const float ray_start[3],
+                             const float ray_normal[3],
+                             float *ray_depth,
+                             float r_co[3],
+                             float r_no[3]);
 
 /**
  * Fill in a list of all hits.
@@ -120,15 +133,15 @@ bool ED_transform_snap_object_project_ray(SnapObjectContext *sctx,
  * \param sort: Optionally sort the hits by depth.
  * \param r_hit_list: List of #SnapObjectHitDepth (caller must free).
  */
-bool ED_transform_snap_object_project_ray_all(SnapObjectContext *sctx,
-                                              Depsgraph *depsgraph,
-                                              const View3D *v3d,
-                                              const SnapObjectParams *params,
-                                              const float ray_start[3],
-                                              const float ray_normal[3],
-                                              float ray_depth,
-                                              bool sort,
-                                              ListBase *r_hit_list);
+bool snap_object_project_ray_all(SnapObjectContext *sctx,
+                                 Depsgraph *depsgraph,
+                                 const View3D *v3d,
+                                 const SnapObjectParams *params,
+                                 const float ray_start[3],
+                                 const float ray_normal[3],
+                                 float ray_depth,
+                                 bool sort,
+                                 ListBaseT<SnapObjectHitDepth> *r_hit_list);
 
 /**
  * Perform snapping.
@@ -150,22 +163,22 @@ bool ED_transform_snap_object_project_ray_all(SnapObjectContext *sctx,
  * \param r_face_nor: World-space normal of snapped-to target face (optional).
  * \return Snapped-to element, #eSnapMode.
  */
-eSnapMode ED_transform_snap_object_project_view3d_ex(SnapObjectContext *sctx,
-                                                     Depsgraph *depsgraph,
-                                                     const ARegion *region,
-                                                     const View3D *v3d,
-                                                     const eSnapMode snap_to,
-                                                     const SnapObjectParams *params,
-                                                     const float init_co[3],
-                                                     const float mval[2],
-                                                     const float prev_co[3],
-                                                     float *dist_px,
-                                                     float r_loc[3],
-                                                     float r_no[3],
-                                                     int *r_index,
-                                                     const Object **r_ob,
-                                                     float r_obmat[4][4],
-                                                     float r_face_nor[3]);
+eSnapMode snap_object_project_view3d_ex(SnapObjectContext *sctx,
+                                        Depsgraph *depsgraph,
+                                        const ARegion *region,
+                                        const View3D *v3d,
+                                        const eSnapMode snap_to,
+                                        const SnapObjectParams *params,
+                                        const float init_co[3],
+                                        const float mval[2],
+                                        const float prev_co[3],
+                                        float *dist_px,
+                                        float r_loc[3],
+                                        float r_no[3],
+                                        int *r_index,
+                                        const Object **r_ob,
+                                        float r_obmat[4][4],
+                                        float r_face_nor[3]);
 /**
  * Convenience function for performing snapping.
  *
@@ -182,35 +195,38 @@ eSnapMode ED_transform_snap_object_project_view3d_ex(SnapObjectContext *sctx,
  * \param r_no: Snapped world-space normal (optional).
  * \return Snapped-to element, #eSnapMode.
  */
-eSnapMode ED_transform_snap_object_project_view3d(SnapObjectContext *sctx,
-                                                  Depsgraph *depsgraph,
-                                                  const ARegion *region,
-                                                  const View3D *v3d,
-                                                  const eSnapMode snap_to,
-                                                  const SnapObjectParams *params,
-                                                  const float init_co[3],
-                                                  const float mval[2],
-                                                  const float prev_co[3],
-                                                  float *dist_px,
-                                                  /* return args */
-                                                  float r_loc[3],
-                                                  float r_no[3]);
+eSnapMode snap_object_project_view3d(SnapObjectContext *sctx,
+                                     Depsgraph *depsgraph,
+                                     const ARegion *region,
+                                     const View3D *v3d,
+                                     const eSnapMode snap_to,
+                                     const SnapObjectParams *params,
+                                     const float init_co[3],
+                                     const float mval[2],
+                                     const float prev_co[3],
+                                     float *dist_px,
+                                     /* return args */
+                                     float r_loc[3],
+                                     float r_no[3]);
 
 /**
- * see: #ED_transform_snap_object_project_ray_all
+ * see: #snap_object_project_ray_all
  */
-bool ED_transform_snap_object_project_all_view3d_ex(SnapObjectContext *sctx,
-                                                    Depsgraph *depsgraph,
-                                                    const ARegion *region,
-                                                    const View3D *v3d,
-                                                    const SnapObjectParams *params,
-                                                    const float mval[2],
-                                                    float ray_depth,
-                                                    bool sort,
-                                                    ListBase *r_hit_list);
+bool object_project_all_view3d_ex(SnapObjectContext *sctx,
+                                  Depsgraph *depsgraph,
+                                  const ARegion *region,
+                                  const View3D *v3d,
+                                  const SnapObjectParams *params,
+                                  const float mval[2],
+                                  float ray_depth,
+                                  bool sort,
+                                  ListBaseT<SnapObjectHitDepth> *r_hit_list);
 
 #ifdef DEBUG_SNAP_TIME
 void ED_transform_snap_object_time_average_print();
 #else
 #  define ED_transform_snap_object_time_average_print() void(0)
 #endif
+
+}  // namespace ed::transform
+}  // namespace blender

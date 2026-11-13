@@ -6,13 +6,8 @@
 
 #ifdef WITH_EMBREE
 
-#  if EMBREE_MAJOR_VERSION >= 4
-#    include <embree4/rtcore.h>
-#    include <embree4/rtcore_scene.h>
-#  else
-#    include <embree3/rtcore.h>
-#    include <embree3/rtcore_scene.h>
-#  endif
+#  include <embree4/rtcore.h>
+#  include <embree4/rtcore_scene.h>
 
 #  include "bvh/bvh.h"
 #  include "bvh/params.h"
@@ -51,6 +46,7 @@ class BVHEmbree : public BVH {
   void add_instance(Object *ob, const int i);
   void add_curves(const Object *ob, const Hair *hair, const int i);
   void add_points(const Object *ob, const PointCloud *pointcloud, const int i);
+  void add_gsplats(const Object *ob, const PointCloud *pointcloud, const int i);
   void add_triangles(const Object *ob, const Mesh *mesh, const int i);
 
  private:

@@ -1,5 +1,5 @@
 /* SPDX-FileCopyrightText: 2001-2002 NaN Holding BV. All rights reserved.
- * SPDX-FileCopyrightText: 2024 Blender Authors
+ * SPDX-FileCopyrightText: 2024-2025 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -13,68 +13,90 @@
 
 #include "IMB_imbuf_enums.h"
 
-#ifdef WITH_FFMPEG
 struct AVFormatContext;
 struct AVCodecContext;
 struct AVCodec;
 struct AVFrame;
 struct AVPacket;
 struct SwsContext;
+
+#ifdef WITH_FFMPEG
+
+extern "C" {
+#  include <libavutil/pixfmt.h>
+#  include <libavutil/rational.h>
+}
+
 #endif
 
+namespace blender {
+
 struct IDProperty;
-struct MovieIndex;
 
 struct MovieReader {
   enum class State { Uninitialized, Failed, Valid };
-  int ib_flags;
-  State state;
-  int cur_position; /* index  0 = 1e,  1 = 2e, enz. */
-  int duration_in_frames;
-  int frs_sec;
-  double frs_sec_base;
-  double start_offset;
-  int x, y;
-  int video_rotation;
+  ImBufFlags ib_flags = ImBufFlags::Zero;
+  State state = State::Uninitialized;
+  int cur_frame_index = 0; /* index  0 = 1e,  1 = 2e, enz. */
+  int duration_in_frames = 0;
+  int frs_sec = 0;
+  double frs_sec_base = 0.0;
+  double start_offset = 0.0;
+  int x = 0;
+  int y = 0;
+  int video_rotation = 0;
 
   /* for number */
-  char filepath[1024];
+  char filepath[/*FILE_MAX*/ 1024] = {};
 
-  int streamindex;
+  int streamindex = 0;
+
+  bool keep_original_colorspace = false;
 
 #ifdef WITH_FFMPEG
-  AVFormatContext *pFormatCtx;
-  AVCodecContext *pCodecCtx;
-  const AVCodec *pCodec;
-  AVFrame *pFrameRGB;
-  AVFrame *pFrameDeinterlaced;
-  SwsContext *img_convert_ctx;
-  int videoStream;
+  AVFormatContext *format_ctx = nullptr;
+  AVCodecContext *codec_ctx = nullptr;
+  const AVCodec *codec = nullptr;
+  AVFrame *frame_rgb = nullptr;
+  AVFrame *frame_deinterlaced = nullptr;
+  SwsContext *sws_ctx = nullptr;
+  int video_stream_index = 0;
 
-  AVFrame *pFrame;
-  bool pFrame_complete;
-  AVFrame *pFrame_backup;
-  bool pFrame_backup_complete;
+  AVFrame *frame = nullptr;
+  bool frame_complete = false;
+  AVFrame *frame_backup = nullptr;
+  bool frame_backup_complete = false;
 
-  int64_t cur_pts;
-  int64_t cur_key_frame_pts;
-  AVPacket *cur_packet;
+  AVFrame *frame_sw = nullptr;
+  AVPixelFormat src_pix_fmt = AV_PIX_FMT_NONE;
 
-  bool seek_before_decode;
-  bool is_float;
+  int64_t cur_pts = 0;
+  int64_t cur_key_frame_pts = 0;
+  AVPacket *cur_packet = nullptr;
+
+  AVRational frame_rate = {1, 1};
+
+  bool is_float = false;
+
+  /* When set, never seek within the video, and only ever decode one frame.
+   * This is a workaround for some Ogg files that have full audio but only
+   * one frame of "album art" as a video stream in non-Theora format.
+   * ffmpeg crashes/aborts when trying to seek within them
+   * (https://trac.ffmpeg.org/ticket/10755). */
+  bool never_seek_decode_one_frame = false;
 #endif
 
-  char index_dir[768];
+  char proxy_dir[768] = {};
 
-  int proxies_tried;
-  int indices_tried;
+  int proxies_tried = 0;
 
-  MovieReader *proxy_anim[IMB_PROXY_MAX_SLOT];
-  MovieIndex *record_run;
-  MovieIndex *no_gaps;
+  MovieReader *proxy_anim[IMB_PROXY_MAX_SLOT] = {};
 
-  char colorspace[64];
-  char suffix[64]; /* MAX_NAME - multiview */
+  char colorspace[/*MAX_COLORSPACE_NAME*/ 64] = {};
+  /** The maximum name from multi-view. */
+  char suffix[/*MAX_NAME*/ 64] = {};
 
-  IDProperty *metadata;
+  IDProperty *metadata = nullptr;
 };
+
+}  // namespace blender

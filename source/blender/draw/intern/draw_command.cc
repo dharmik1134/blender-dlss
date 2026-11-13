@@ -21,17 +21,24 @@
 
 namespace blender::draw::command {
 
-static gpu::Batch *procedural_batch_get(GPUPrimType primitive)
+Batch *procedural_batch_get(GPUPrimType primitive)
 {
+  /* Safe as function local statics: the procedural batches are not owned, their destructors are
+   * no-ops. */
+  static Batch batch_pts(GPU_PRIM_POINTS);
+  static Batch batch_lines(GPU_PRIM_LINES);
+  static Batch batch_tris(GPU_PRIM_TRIS);
+  static Batch batch_tri_strips(GPU_PRIM_TRI_STRIP);
+
   switch (primitive) {
     case GPU_PRIM_POINTS:
-      return drw_cache_procedural_points_get();
+      return &batch_pts;
     case GPU_PRIM_LINES:
-      return drw_cache_procedural_lines_get();
+      return &batch_lines;
     case GPU_PRIM_TRIS:
-      return drw_cache_procedural_triangles_get();
+      return &batch_tris;
     case GPU_PRIM_TRI_STRIP:
-      return drw_cache_procedural_triangle_strips_get();
+      return &batch_tri_strips;
     default:
       /* Add new one as needed. */
       BLI_assert_unreachable();
@@ -45,9 +52,13 @@ static gpu::Batch *procedural_batch_get(GPUPrimType primitive)
 
 void ShaderBind::execute(RecordingState &state) const
 {
-  if (assign_if_different(state.shader, shader)) {
-    GPU_shader_bind(shader);
+  state.shader_use_specialization = !GPU_shader_get_default_constant_state(shader).is_empty();
+  if (assign_if_different(state.shader, shader) || state.shader_use_specialization) {
+    GPU_shader_bind(shader, state.specialization_constants_get());
   }
+  /* Signal that we can reload the default for a different specialization later on.
+   * However, we keep the specialization_constants state around for compute shaders. */
+  state.specialization_constants_in_use = false;
 }
 
 void FramebufferBind::execute() const
@@ -59,7 +70,7 @@ void SubPassTransition::execute() const
 {
   /* TODO(fclem): Require framebuffer bind to always be part of the pass so that we can track it
    * inside RecordingState. */
-  GPUFrameBuffer *framebuffer = GPU_framebuffer_active_get();
+  gpu::FrameBuffer *framebuffer = GPU_framebuffer_active_get();
   /* Unpack to the real enum type. */
   const GPUAttachmentState states[9] = {
       GPUAttachmentState(depth_state),
@@ -105,6 +116,9 @@ void ResourceBind::execute() const
     case ResourceBind::Type::IndexAsStorageBuf:
       GPU_indexbuf_bind_as_ssbo(is_reference ? *index_buf_ref : index_buf, slot);
       break;
+    case ResourceBind::Type::TopLevelAS:
+      tlas->bind(slot);
+      break;
   }
 }
 
@@ -129,58 +143,63 @@ void PushConstant::execute(RecordingState &state) const
   }
 }
 
-void SpecializeConstant::execute() const
+void SpecializeConstant::execute(command::RecordingState &state) const
 {
   /* All specialization constants should exist as they are not optimized out like uniforms. */
   BLI_assert(location != -1);
 
+  if (state.specialization_constants_in_use == false) {
+    state.specialization_constants = GPU_shader_get_default_constant_state(this->shader);
+    state.specialization_constants_in_use = true;
+  }
+
   switch (type) {
     case SpecializeConstant::Type::IntValue:
-      GPU_shader_constant_int_ex(shader, location, int_value);
+      state.specialization_constants.set_value(location, int_value);
       break;
     case SpecializeConstant::Type::IntReference:
-      GPU_shader_constant_int_ex(shader, location, *int_ref);
+      state.specialization_constants.set_value(location, *int_ref);
       break;
     case SpecializeConstant::Type::UintValue:
-      GPU_shader_constant_uint_ex(shader, location, uint_value);
+      state.specialization_constants.set_value(location, uint_value);
       break;
     case SpecializeConstant::Type::UintReference:
-      GPU_shader_constant_uint_ex(shader, location, *uint_ref);
+      state.specialization_constants.set_value(location, *uint_ref);
       break;
     case SpecializeConstant::Type::FloatValue:
-      GPU_shader_constant_float_ex(shader, location, float_value);
+      state.specialization_constants.set_value(location, float_value);
       break;
     case SpecializeConstant::Type::FloatReference:
-      GPU_shader_constant_float_ex(shader, location, *float_ref);
+      state.specialization_constants.set_value(location, *float_ref);
       break;
     case SpecializeConstant::Type::BoolValue:
-      GPU_shader_constant_bool_ex(shader, location, bool_value);
+      state.specialization_constants.set_value(location, bool_value);
       break;
     case SpecializeConstant::Type::BoolReference:
-      GPU_shader_constant_bool_ex(shader, location, *bool_ref);
+      state.specialization_constants.set_value(location, *bool_ref);
       break;
   }
 }
 
 void Draw::execute(RecordingState &state) const
 {
-  state.front_facing_set(handle.has_inverted_handedness());
-
-  if (GPU_shader_draw_parameters_support() == false) {
-    GPU_batch_resource_id_buf_set(batch, state.resource_id_buf);
-  }
+  state.front_facing_set(res_id.has_inverted_handedness());
 
   /* Use same logic as in `finalize_commands`. */
   uint instance_first = 0;
-  if (handle.raw > 0) {
+  if (res_id.raw > 0) {
     instance_first = state.instance_offset;
     state.instance_offset += instance_len;
   }
 
+  GPU_shader_get_default_constant_state(state.shader).is_empty();
+
+  gpu::Batch *gpu_batch = batch->gpu_batch();
+
   if (is_primitive_expansion()) {
-    /* Expanded drawcall. */
+    /* Expanded draw-call. */
     IndexRange expanded_range = GPU_batch_draw_expanded_parameter_get(
-        batch->prim_type,
+        gpu_batch->prim_type,
         GPUPrimType(expand_prim_type),
         vertex_len,
         vertex_first,
@@ -191,17 +210,21 @@ void Draw::execute(RecordingState &state) const
       return;
     }
 
-    GPU_batch_bind_as_resources(batch, state.shader);
+    GPU_batch_bind_as_resources(gpu_batch, state.shader, state.specialization_constants_get());
 
-    gpu::Batch *gpu_batch = procedural_batch_get(GPUPrimType(expand_prim_type));
-    GPU_batch_set_shader(gpu_batch, state.shader);
-    GPU_batch_draw_advanced(
-        gpu_batch, expanded_range.start(), expanded_range.size(), instance_first, instance_len);
+    gpu::Batch *expand_gpu_batch =
+        procedural_batch_get(GPUPrimType(expand_prim_type))->gpu_batch();
+    GPU_batch_set_shader(expand_gpu_batch, state.shader, state.specialization_constants_get());
+    GPU_batch_draw_advanced(expand_gpu_batch,
+                            expanded_range.start(),
+                            expanded_range.size(),
+                            instance_first,
+                            instance_len);
   }
   else {
-    /* Regular drawcall. */
-    GPU_batch_set_shader(batch, state.shader);
-    GPU_batch_draw_advanced(batch, vertex_first, vertex_len, instance_first, instance_len);
+    /* Regular draw-call. */
+    GPU_batch_set_shader(gpu_batch, state.shader, state.specialization_constants_get());
+    GPU_batch_draw_advanced(gpu_batch, vertex_first, vertex_len, instance_first, instance_len);
   }
 }
 
@@ -215,19 +238,15 @@ void DrawMulti::execute(RecordingState &state) const
     const DrawGroup &group = groups[group_index];
 
     if (group.vertex_len > 0) {
-      gpu::Batch *batch = group.desc.gpu_batch;
+      gpu::Batch *batch = group.desc.batch->gpu_batch();
 
       if (GPUPrimType(group.desc.expand_prim_type) != GPU_PRIM_NONE) {
         /* Bind original batch as resource and use a procedural batch to issue the draw-call. */
-        GPU_batch_bind_as_resources(group.desc.gpu_batch, state.shader);
-        batch = procedural_batch_get(GPUPrimType(group.desc.expand_prim_type));
+        GPU_batch_bind_as_resources(batch, state.shader, state.specialization_constants_get());
+        batch = procedural_batch_get(GPUPrimType(group.desc.expand_prim_type))->gpu_batch();
       }
 
-      if (GPU_shader_draw_parameters_support() == false) {
-        GPU_batch_resource_id_buf_set(batch, state.resource_id_buf);
-      }
-
-      GPU_batch_set_shader(batch, state.shader);
+      GPU_batch_set_shader(batch, state.shader, state.specialization_constants_get());
 
       constexpr intptr_t stride = sizeof(DrawCommand);
       /* We have 2 indirect command reserved per draw group. */
@@ -251,24 +270,27 @@ void DrawMulti::execute(RecordingState &state) const
 
 void DrawIndirect::execute(RecordingState &state) const
 {
-  state.front_facing_set(handle.has_inverted_handedness());
+  state.front_facing_set(res_id.has_inverted_handedness());
 
-  GPU_batch_draw_indirect(batch, *indirect_buf, 0);
+  gpu::Batch *gpu_batch = batch->gpu_batch();
+  GPU_batch_draw_indirect(gpu_batch, *indirect_buf, 0);
 }
 
 void Dispatch::execute(RecordingState &state) const
 {
   if (is_reference) {
-    GPU_compute_dispatch(state.shader, size_ref->x, size_ref->y, size_ref->z);
+    GPU_compute_dispatch(
+        state.shader, size_ref->x, size_ref->y, size_ref->z, state.specialization_constants_get());
   }
   else {
-    GPU_compute_dispatch(state.shader, size.x, size.y, size.z);
+    GPU_compute_dispatch(
+        state.shader, size.x, size.y, size.z, state.specialization_constants_get());
   }
 }
 
 void DispatchIndirect::execute(RecordingState &state) const
 {
-  GPU_compute_dispatch_indirect(state.shader, *indirect_buf);
+  GPU_compute_dispatch_indirect(state.shader, *indirect_buf, state.specialization_constants_get());
 }
 
 void Barrier::execute() const
@@ -278,14 +300,14 @@ void Barrier::execute() const
 
 void Clear::execute() const
 {
-  GPUFrameBuffer *fb = GPU_framebuffer_active_get();
-  GPU_framebuffer_clear(fb, (eGPUFrameBufferBits)clear_channels, color, depth, stencil);
+  gpu::FrameBuffer *fb = GPU_framebuffer_active_get();
+  GPU_framebuffer_clear(fb, GPUFrameBufferBits(clear_channels), double4(color), depth, stencil);
 }
 
 void ClearMulti::execute() const
 {
-  GPUFrameBuffer *fb = GPU_framebuffer_active_get();
-  GPU_framebuffer_multi_clear(fb, (const float(*)[4])colors);
+  gpu::FrameBuffer *fb = GPU_framebuffer_active_get();
+  GPU_framebuffer_multi_clear(fb, Span<double4>(colors, colors_len));
 }
 
 void StateSet::execute(RecordingState &recording_state) const
@@ -305,26 +327,15 @@ void StateSet::execute(RecordingState &recording_state) const
                 to_stencil_op(new_state),
                 to_provoking_vertex(new_state));
 
-  if (new_state & DRW_STATE_SHADOW_OFFSET) {
-    GPU_shadow_offset(true);
+  if (new_state & DRW_STATE_CLIP_CONTROL_UNIT_RANGE) {
+    GPU_clip_control_unit_range(true);
   }
   else {
-    GPU_shadow_offset(false);
+    GPU_clip_control_unit_range(false);
   }
 
   /* TODO: this should be part of shader state. */
   GPU_clip_distances(recording_state.clip_plane_count);
-
-  if (new_state & DRW_STATE_IN_FRONT_SELECT) {
-    /* XXX `GPU_depth_range` is not a perfect solution
-     * since very distant geometries can still be occluded.
-     * Also the depth test precision of these geometries is impaired.
-     * However, it solves the selection for the vast majority of cases. */
-    GPU_depth_range(0.0f, 0.01f);
-  }
-  else {
-    GPU_depth_range(0.0f, 1.0f);
-  }
 
   if (new_state & DRW_STATE_PROGRAM_POINT_SIZE) {
     GPU_program_point_size(true);
@@ -334,7 +345,6 @@ void StateSet::execute(RecordingState &recording_state) const
   }
 }
 
-/* Set state of the GPU module manually. */
 void StateSet::set(DRWState state)
 {
   RecordingState recording_state;
@@ -358,6 +368,29 @@ void StencilSet::execute() const
   GPU_stencil_write_mask_set(write_mask);
   GPU_stencil_compare_mask_set(compare_mask);
   GPU_stencil_reference_set(reference);
+}
+
+void TextureCopy::execute() const
+{
+  gpu::Texture *exec_src = src_is_ref ? *src_ref : src;
+  gpu::Texture *exec_dst = dst_is_ref ? *dst_ref : dst;
+
+  if (!GPU_texture_is_view(exec_src) && !GPU_texture_is_view(exec_dst)) {
+    GPU_texture_copy(exec_dst, exec_src);
+    return;
+  }
+
+  /* WORKAROUND: There are some issues with copies involving texture views.
+   * Needed for the EEVEE Prepass depth copy. */
+  /* TODO(@pragma37): This path should be removed in 5.3 once #158607 lands. */
+  BLI_assert(GPU_texture_has_depth_format(exec_src));
+  gpu::FrameBuffer *src_fb = GPU_framebuffer_create("TextureCopy-tmp-src");
+  gpu::FrameBuffer *dst_fb = GPU_framebuffer_create("TextureCopy-tmp-dst");
+  GPU_framebuffer_ensure_config(&src_fb, {GPU_ATTACHMENT_TEXTURE(exec_src)});
+  GPU_framebuffer_ensure_config(&dst_fb, {GPU_ATTACHMENT_TEXTURE(exec_dst)});
+  GPU_framebuffer_blit(src_fb, 0, dst_fb, 0, GPUFrameBufferBits::GPU_DEPTH_BIT);
+  GPU_framebuffer_free(src_fb);
+  GPU_framebuffer_free(dst_fb);
 }
 
 /** \} */
@@ -563,8 +596,7 @@ std::string Draw::serialize() const
   std::string vert_first = (vertex_first == uint(-1)) ? "from_batch" :
                                                         std::to_string(vertex_first);
   return std::string(".draw(inst_len=") + inst_len + ", vert_len=" + vert_len +
-         ", vert_first=" + vert_first + ", res_id=" + std::to_string(handle.resource_index()) +
-         ")";
+         ", vert_first=" + vert_first + ", res_id=" + std::to_string(res_id.index()) + ")";
 }
 
 std::string DrawMulti::serialize(const std::string &line_prefix) const
@@ -575,11 +607,9 @@ std::string DrawMulti::serialize(const std::string &line_prefix) const
                                         multi_draw_buf->prototype_count_);
 
   /* This emulates the GPU sorting but without the unstable draw order. */
-  std::sort(
-      prototypes.begin(), prototypes.end(), [](const DrawPrototype &a, const DrawPrototype &b) {
-        return (a.group_id < b.group_id) ||
-               (a.group_id == b.group_id && a.res_handle > b.res_handle);
-      });
+  std::ranges::sort(prototypes, [](const DrawPrototype &a, const DrawPrototype &b) {
+    return (a.group_id < b.group_id) || (a.group_id == b.group_id && a.res_id > b.res_id);
+  });
 
   /* Compute prefix sum to have correct offsets. */
   uint prefix_sum = 0u;
@@ -602,11 +632,11 @@ std::string DrawMulti::serialize(const std::string &line_prefix) const
     if (grp.back_facing_counter > 0) {
       for (DrawPrototype &proto : prototypes.slice_safe({offset, grp.back_facing_counter})) {
         BLI_assert(proto.group_id == group_index);
-        ResourceHandle handle(proto.res_handle);
-        BLI_assert(handle.has_inverted_handedness());
+        ResourceID res_id(proto.res_id);
+        BLI_assert(res_id.has_inverted_handedness());
         ss << std::endl
            << line_prefix << "    .proto(instance_len=" << std::to_string(proto.instance_len)
-           << ", resource_id=" << std::to_string(handle.resource_index()) << ", back_face)";
+           << ", resource_id=" << std::to_string(res_id.index()) << ", back_face)";
       }
       offset += grp.back_facing_counter;
     }
@@ -614,11 +644,11 @@ std::string DrawMulti::serialize(const std::string &line_prefix) const
     if (grp.front_facing_counter > 0) {
       for (DrawPrototype &proto : prototypes.slice_safe({offset, grp.front_facing_counter})) {
         BLI_assert(proto.group_id == group_index);
-        ResourceHandle handle(proto.res_handle);
-        BLI_assert(!handle.has_inverted_handedness());
+        ResourceID res_id(proto.res_id);
+        BLI_assert(!res_id.has_inverted_handedness());
         ss << std::endl
            << line_prefix << "    .proto(instance_len=" << std::to_string(proto.instance_len)
-           << ", resource_id=" << std::to_string(handle.resource_index()) << ", front_face)";
+           << ", resource_id=" << std::to_string(res_id.index()) << ", front_face)";
       }
     }
 
@@ -657,19 +687,19 @@ std::string Barrier::serialize() const
 std::string Clear::serialize() const
 {
   std::stringstream ss;
-  if (eGPUFrameBufferBits(clear_channels) & GPU_COLOR_BIT) {
+  if (GPUFrameBufferBits(clear_channels) & GPU_COLOR_BIT) {
     ss << "color=" << color;
-    if (eGPUFrameBufferBits(clear_channels) & (GPU_DEPTH_BIT | GPU_STENCIL_BIT)) {
+    if (GPUFrameBufferBits(clear_channels) & (GPU_DEPTH_BIT | GPU_STENCIL_BIT)) {
       ss << ", ";
     }
   }
-  if (eGPUFrameBufferBits(clear_channels) & GPU_DEPTH_BIT) {
+  if (GPUFrameBufferBits(clear_channels) & GPU_DEPTH_BIT) {
     ss << "depth=" << depth;
-    if (eGPUFrameBufferBits(clear_channels) & GPU_STENCIL_BIT) {
+    if (GPUFrameBufferBits(clear_channels) & GPU_STENCIL_BIT) {
       ss << ", ";
     }
   }
-  if (eGPUFrameBufferBits(clear_channels) & GPU_STENCIL_BIT) {
+  if (GPUFrameBufferBits(clear_channels) & GPU_STENCIL_BIT) {
     ss << "stencil=0b" << std::bitset<8>(stencil) << ")";
   }
   return std::string(".clear(") + ss.str() + ")";
@@ -678,7 +708,7 @@ std::string Clear::serialize() const
 std::string ClearMulti::serialize() const
 {
   std::stringstream ss;
-  for (float4 color : Span<float4>(colors, colors_len)) {
+  for (double4 color : Span<double4>(colors, colors_len)) {
     ss << color << ", ";
   }
   return std::string(".clear_multi(colors={") + ss.str() + "})";
@@ -696,6 +726,11 @@ std::string StencilSet::serialize() const
   ss << ".stencil_set(write_mask=0b" << std::bitset<8>(write_mask) << ", reference=0b"
      << std::bitset<8>(reference) << ", compare_mask=0b" << std::bitset<8>(compare_mask) << ")";
   return ss.str();
+}
+
+std::string TextureCopy::serialize() const
+{
+  return ".texture_copy()";
 }
 
 /** \} */
@@ -726,22 +761,25 @@ void DrawCommandBuf::finalize_commands(Vector<Header, 0> &headers,
 
     int batch_vert_len, batch_vert_first, batch_base_index, batch_inst_len;
     /* Now that GPUBatches are guaranteed to be finished, extract their parameters. */
-    GPU_batch_draw_parameter_get(
-        cmd.batch, &batch_vert_len, &batch_vert_first, &batch_base_index, &batch_inst_len);
+    GPU_batch_draw_parameter_get(cmd.batch->gpu_batch(),
+                                 &batch_vert_len,
+                                 &batch_vert_first,
+                                 &batch_base_index,
+                                 &batch_inst_len);
     /* Instancing attributes are not supported using the new pipeline since we use the base
-     * instance to set the correct resource_id. Workaround is a storage_buf + gl_InstanceID. */
+     * instance to set the correct resource_id. Workaround is a storage_buf + gpu_InstanceIndex. */
     BLI_assert(batch_inst_len == 1);
 
     if (cmd.vertex_len == uint(-1)) {
       cmd.vertex_len = batch_vert_len;
     }
 
-    /* NOTE: Only do this if a handle is present. If a drawcall is using instancing with null
+    /* NOTE: Only do this if a handle is present. If a draw-call is using instancing with null
      * handle, the shader should not rely on `resource_id` at ***all***. This allows procedural
-     * instanced drawcalls with lots of instances with no overhead. */
+     * instanced draw-calls with lots of instances with no overhead. */
     /* TODO(fclem): Think about either fixing this feature or removing support for instancing all
      * together. */
-    if (cmd.handle.raw > 0) {
+    if (cmd.res_id.raw > 0) {
       /* Save correct offset to start of resource_id buffer region for this draw. */
       uint instance_first = resource_id_count;
       resource_id_count += cmd.instance_len;
@@ -749,7 +787,7 @@ void DrawCommandBuf::finalize_commands(Vector<Header, 0> &headers,
       resource_id_buf.get_or_resize(resource_id_count - 1);
 
       /* Copy the resource id for all instances. */
-      uint index = cmd.handle.resource_index();
+      uint index = cmd.res_id.index();
       for (int i = instance_first; i < (instance_first + cmd.instance_len); i++) {
         resource_id_buf[i] = index;
       }
@@ -762,21 +800,16 @@ void DrawCommandBuf::generate_commands(Vector<Header, 0> &headers,
                                        SubPassVector &sub_passes)
 {
   /* First instance ID contains the null handle with identity transform.
-   * This is referenced for drawcalls with no handle. */
+   * This is referenced for draw-calls with no handle. */
   resource_id_buf_.get_or_resize(0) = 0;
   resource_id_count_ = 1;
   finalize_commands(headers, commands, sub_passes, resource_id_count_, resource_id_buf_);
   resource_id_buf_.push_update();
 }
 
-void DrawCommandBuf::bind(RecordingState &state)
+void DrawCommandBuf::bind(RecordingState & /*state*/)
 {
-  if (GPU_shader_draw_parameters_support() == false) {
-    state.resource_id_buf = resource_id_buf_;
-  }
-  else {
-    GPU_storagebuf_bind(resource_id_buf_, DRW_RESOURCE_ID_SLOT);
-  }
+  GPU_storagebuf_bind(resource_id_buf_, DRW_RESOURCE_ID_SLOT);
 }
 
 void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
@@ -796,25 +829,23 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
 
     int batch_vert_len, batch_vert_first, batch_base_index, batch_inst_len;
     /* Now that GPUBatches are guaranteed to be finished, extract their parameters. */
-    GPU_batch_draw_parameter_get(group.desc.gpu_batch,
-                                 &batch_vert_len,
-                                 &batch_vert_first,
-                                 &batch_base_index,
-                                 &batch_inst_len);
+    gpu::Batch *batch = group.desc.batch->gpu_batch();
+    GPU_batch_draw_parameter_get(
+        batch, &batch_vert_len, &batch_vert_first, &batch_base_index, &batch_inst_len);
 
     group.vertex_len = group.desc.vertex_len == 0 ? batch_vert_len : group.desc.vertex_len;
     group.vertex_first = group.desc.vertex_first == -1 ? batch_vert_first :
                                                          group.desc.vertex_first;
     group.base_index = batch_base_index;
     /* Instancing attributes are not supported using the new pipeline since we use the base
-     * instance to set the correct resource_id. Workaround is a storage_buf + gl_InstanceID. */
+     * instance to set the correct resource_id. Workaround is a storage_buf + gpu_InstanceIndex. */
     BLI_assert(batch_inst_len == 1);
     UNUSED_VARS_NDEBUG(batch_inst_len);
 
     if (group.desc.expand_prim_type != GPU_PRIM_NONE) {
-      /* Expanded drawcall. */
+      /* Expanded draw-call. */
       IndexRange vert_range = GPU_batch_draw_expanded_parameter_get(
-          group.desc.gpu_batch->prim_type,
+          batch->prim_type,
           GPUPrimType(group.desc.expand_prim_type),
           group.vertex_len,
           group.vertex_first,
@@ -822,7 +853,7 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
 
       group.vertex_first = vert_range.start();
       group.vertex_len = vert_range.size();
-      /* Override base index to -1 as the generated drawcall will not use an index buffer and do
+      /* Override base index to -1 as the generated draw-call will not use an index buffer and do
        * the indirection manually inside the shader. */
       group.base_index = -1;
     }
@@ -839,7 +870,7 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
   command_buf_.get_or_resize(group_count_ * 2);
 
   if (prototype_count_ > 0) {
-    GPUShader *shader = DRW_shader_draw_command_generate_get();
+    gpu::Shader *shader = DRW_shader_draw_command_generate_get();
     GPU_shader_bind(shader);
     GPU_shader_uniform_1i(shader, "prototype_len", prototype_count_);
     GPU_shader_uniform_1i(shader, "visibility_word_per_draw", visibility_word_per_draw);
@@ -853,26 +884,16 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
     GPU_storagebuf_bind(resource_id_buf_, DRW_RESOURCE_ID_SLOT);
     GPU_compute_dispatch(shader, divide_ceil_u(prototype_count_, DRW_COMMAND_GROUP_SIZE), 1, 1);
     /* TODO(@fclem): Investigate moving the barrier in the bind function. */
-    if (GPU_shader_draw_parameters_support() == false) {
-      GPU_memory_barrier(GPU_BARRIER_VERTEX_ATTRIB_ARRAY);
-    }
-    else {
-      GPU_memory_barrier(GPU_BARRIER_SHADER_STORAGE);
-    }
+    GPU_memory_barrier(GPU_BARRIER_SHADER_STORAGE);
     GPU_storagebuf_sync_as_indirect_buffer(command_buf_);
   }
 
   GPU_debug_group_end();
 }
 
-void DrawMultiBuf::bind(RecordingState &state)
+void DrawMultiBuf::bind(RecordingState & /*state*/)
 {
-  if (GPU_shader_draw_parameters_support() == false) {
-    state.resource_id_buf = resource_id_buf_;
-  }
-  else {
-    GPU_storagebuf_bind(resource_id_buf_, DRW_RESOURCE_ID_SLOT);
-  }
+  GPU_storagebuf_bind(resource_id_buf_, DRW_RESOURCE_ID_SLOT);
 }
 
 /** \} */

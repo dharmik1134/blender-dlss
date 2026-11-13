@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
 #include "BLI_map.hh"
 #include "GPU_texture.hh"
 #include "MEM_guardedalloc.h"
@@ -27,10 +27,14 @@
 @class MTLCommandQueue;
 @class MTLRenderPipelineState;
 
-struct GPUFrameBuffer;
+namespace blender {
+
+namespace gpu {
+class FrameBuffer;
+}  // namespace gpu
 
 /* Texture Update system structs. */
-struct TextureUpdateRoutineSpecialisation {
+struct TextureUpdateRoutineSpecialization {
 
   /* The METAL type of data in input array, e.g. half, float, short, int */
   std::string input_data_type;
@@ -48,7 +52,7 @@ struct TextureUpdateRoutineSpecialisation {
    * be read. */
   bool is_clear;
 
-  bool operator==(const TextureUpdateRoutineSpecialisation &other) const
+  bool operator==(const TextureUpdateRoutineSpecialization &other) const
   {
     return ((input_data_type == other.input_data_type) &&
             (output_data_type == other.output_data_type) &&
@@ -59,11 +63,11 @@ struct TextureUpdateRoutineSpecialisation {
 
   uint64_t hash() const
   {
-    blender::DefaultHash<std::string> string_hasher;
-    return (uint64_t)string_hasher(this->input_data_type + this->output_data_type +
-                                   std::to_string((this->component_count_input << 9) |
-                                                  (this->component_count_output << 5) |
-                                                  (this->is_clear ? 1 : 0)));
+    DefaultHash<std::string> string_hasher;
+    return uint64_t(string_hasher(this->input_data_type + this->output_data_type +
+                                  std::to_string((this->component_count_input << 9) |
+                                                 (this->component_count_output << 5) |
+                                                 (this->is_clear ? 1 : 0))));
   }
 };
 
@@ -78,22 +82,22 @@ enum DepthTextureUpdateMode {
   MTL_DEPTH_UPDATE_MODE_INT32 = 2
 };
 
-struct DepthTextureUpdateRoutineSpecialisation {
+struct DepthTextureUpdateRoutineSpecialization {
   DepthTextureUpdateMode data_mode;
 
-  bool operator==(const DepthTextureUpdateRoutineSpecialisation &other) const
+  bool operator==(const DepthTextureUpdateRoutineSpecialization &other) const
   {
     return ((data_mode == other.data_mode));
   }
 
   uint64_t hash() const
   {
-    return (uint64_t)(this->data_mode);
+    return uint64_t(this->data_mode);
   }
 };
 
 /* Texture Read system structs. */
-struct TextureReadRoutineSpecialisation {
+struct TextureReadRoutineSpecialization {
   std::string input_data_type;
   std::string output_data_type;
   int component_count_input;
@@ -106,7 +110,7 @@ struct TextureReadRoutineSpecialisation {
    * 4 = 32bit Unsigned-Integer Depth. */
   int depth_format_mode;
 
-  bool operator==(const TextureReadRoutineSpecialisation &other) const
+  bool operator==(const TextureReadRoutineSpecialization &other) const
   {
     return ((input_data_type == other.input_data_type) &&
             (output_data_type == other.output_data_type) &&
@@ -117,7 +121,7 @@ struct TextureReadRoutineSpecialisation {
 
   uint64_t hash() const
   {
-    blender::DefaultHash<std::string> string_hasher;
+    DefaultHash<std::string> string_hasher;
     return uint64_t(string_hasher(this->input_data_type + this->output_data_type +
                                   std::to_string((this->component_count_input << 8) +
                                                  this->component_count_output +
@@ -125,7 +129,7 @@ struct TextureReadRoutineSpecialisation {
   }
 };
 
-namespace blender::gpu {
+namespace gpu {
 
 class MTLContext;
 class MTLVertBuf;
@@ -171,13 +175,18 @@ struct MTLSamplerState {
   }
 };
 
-const MTLSamplerState DEFAULT_SAMPLER_STATE = {GPUSamplerState::default_sampler() /*, 0, 9999 */};
+const MTLSamplerState DEFAULT_SAMPLER_STATE = {GPUSamplerState::default_sampler() /* , 0, 9999 */};
 
 class MTLTexture : public Texture {
   friend class MTLContext;
   friend class MTLStateManager;
   friend class MTLFrameBuffer;
   friend class MTLStorageBuf;
+  friend class MTLTexturePool;
+
+  /* Special case: The XR blitting function needs access to the Metal blit encoder and handles
+   * for directly blitting from an UNORM to an SRGB texture without color space conversion. */
+  friend void xr_blit(id<MTLTexture> metal_xr_texture, int ofsx, int ofsy, int width, int height);
 
  private:
   /* Where the textures data comes from. */
@@ -210,7 +219,7 @@ class MTLTexture : public Texture {
   int tex_buffer_metadata_[4];
 
   /* Blit Frame-buffer. */
-  GPUFrameBuffer *blit_fb_ = nullptr;
+  gpu::FrameBuffer *blit_fb_ = nullptr;
   uint blit_fb_slice_ = 0;
   uint blit_fb_mip_ = 0;
 
@@ -227,10 +236,9 @@ class MTLTexture : public Texture {
    *
    * Texture views can also point to external textures, rather than the owned
    * texture if MTL_TEXTURE_MODE_TEXTURE_VIEW is used.
-   * If this mode is used, source_texture points to a GPUTexture from which
+   * If this mode is used, source_texture points to a gpu::Texture from which
    * we pull their texture handle as a root.
    */
-  const GPUTexture *source_texture_ = nullptr;
 
   enum TextureViewDirtyState {
     TEXTURE_VIEW_NOT_DIRTY = 0,
@@ -243,9 +251,6 @@ class MTLTexture : public Texture {
   bool mip_range_dirty_ = false;
 
   bool texture_view_stencil_ = false;
-  int mip_texture_base_level_ = 0;
-  int mip_texture_max_level_ = 1000;
-  int mip_texture_base_layer_ = 0;
   int texture_view_dirty_flags_ = TEXTURE_VIEW_NOT_DIRTY;
 
   /* Max mip-maps for currently allocated texture resource. */
@@ -262,38 +267,37 @@ class MTLTexture : public Texture {
   /* Whether the texture's properties or state has changed (e.g. mipmap range), and re-baking of
    * GPU resource is required. */
   bool is_dirty_;
-  bool is_bound_;
 
  public:
   MTLTexture(const char *name);
   MTLTexture(const char *name,
-             eGPUTextureFormat format,
-             eGPUTextureType type,
+             TextureFormat format,
+             GPUTextureType type,
              id<MTLTexture> metal_texture);
   ~MTLTexture() override;
 
-  void update_sub(
-      int mip, int offset[3], int extent[3], eGPUDataFormat type, const void *data) override;
+  void update_sub(int mip,
+                  int offset[3],
+                  int extent[3],
+                  eGPUDataFormat type,
+                  const void *data,
+                  const uint unpack_row_length) override;
   void update_sub(int offset[3],
                   int extent[3],
                   eGPUDataFormat format,
                   GPUPixelBuffer *pixbuf) override;
 
   void generate_mipmap() override;
-  void copy_to(Texture *dst) override;
-  void clear(eGPUDataFormat format, const void *data) override;
+  void copy_to(Texture *dst, IndexRange mip_levels) override;
+  void clear(const double4 data) override;
   void swizzle_set(const char swizzle_mask[4]) override;
-  void mip_range_set(int min, int max) override;
-  void *read(int mip, eGPUDataFormat type) override;
-
-  /* Remove once no longer required -- will just return 0 for now in MTL path. */
-  uint gl_bindcode_get() const override;
+  void read(int mip, eGPUDataFormat type, void *data) override;
 
   bool is_format_srgb();
   bool texture_is_baked();
   const char *get_name()
   {
-    return name_;
+    return name_.c_str();
   }
 
   bool has_custom_swizzle()
@@ -319,13 +323,15 @@ class MTLTexture : public Texture {
     return tex_buffer_metadata_;
   }
 
+  id<MTLTexture> get_metal_handle();
+  id<MTLTexture> get_metal_handle_base();
+  id<MTLTexture> get_non_srgb_handle();
+  MTLSamplerState get_sampler_state();
+
  protected:
   bool init_internal() override;
   bool init_internal(VertBuf *vbo) override;
-  bool init_internal(GPUTexture *src,
-                     int mip_offset,
-                     int layer_offset,
-                     bool use_stencil) override; /* Texture View */
+  bool init_internal(gpu::Texture *src, bool use_stencil) override; /* Texture View */
 
  private:
   /* Common Constructor, default initialization. */
@@ -340,6 +346,8 @@ class MTLTexture : public Texture {
 
   /* Delete associated Metal GPU resources. */
   void reset();
+
+  void mip_range_set(int min, int max);
   void ensure_mipmaps(int miplvl);
 
   /* Flags a given mip level as being used. */
@@ -358,10 +366,6 @@ class MTLTexture : public Texture {
                      void *r_data);
   void bake_mip_swizzle_view();
 
-  id<MTLTexture> get_metal_handle();
-  id<MTLTexture> get_metal_handle_base();
-  id<MTLTexture> get_non_srgb_handle();
-  MTLSamplerState get_sampler_state();
   void blit(id<MTLBlitCommandEncoder> blit_encoder,
             uint src_x_offset,
             uint src_y_offset,
@@ -387,7 +391,7 @@ class MTLTexture : public Texture {
             uint dst_slice,
             int width,
             int height);
-  GPUFrameBuffer *get_blit_framebuffer(int dst_slice, uint dst_mip);
+  gpu::FrameBuffer *get_blit_framebuffer(int dst_slice, uint dst_mip);
   /* Texture Update function Utilities. */
   /* Metal texture updating does not provide the same range of functionality for type conversion
    * and format compatibility as are available in OpenGL. To achieve the same level of
@@ -401,7 +405,7 @@ class MTLTexture : public Texture {
    *
    * MECHANISM:
    *
-   *  blender::map<INPUT DEFINES STRUCT, compute PSO> update_2d_array_kernel_psos;
+   *  map<INPUT DEFINES STRUCT, compute PSO> update_2d_array_kernel_psos;
    * - Generate compute shader with configured kernel below with variable parameters depending
    *   on input/output format configurations. Do not need to keep source or descriptors around,
    *   just PSO, as same input defines will always generate the same code.
@@ -409,7 +413,7 @@ class MTLTexture : public Texture {
    * - IF datatype IS an exact match e.g. :
    *    - Per-component size matches (e.g. GPU_DATA_UBYTE)
    *                                OR GPU_DATA_10_11_11_REV && GPU_R11G11B10 (equiv)
-   *                                OR D24S8 and GPU_DATA_UINT_24_8
+   *                                OR D24S8 and GPU_DATA_UINT_24_8_DEPRECATED
    *    We can use BLIT ENCODER.
    *
    * OTHERWISE TRIGGER COMPUTE:
@@ -419,34 +423,33 @@ class MTLTexture : public Texture {
    */
   struct TextureUpdateParams {
     int mip_index;
-    int extent[3];          /* Width, Height, Slice on 2D Array tex. */
-    int offset[3];          /* Width, Height, Slice on 2D Array tex. */
-    uint unpack_row_length; /* Number of pixels between bytes in input data. */
+    int extent[3];         /* Width, Height, Slice on 2D Array tex. */
+    int offset[3];         /* Width, Height, Slice on 2D Array tex. */
+    int unpack_row_length; /* Number of pixels between bytes in input data. */
   };
 
   id<MTLComputePipelineState> texture_update_1d_get_kernel(
-      TextureUpdateRoutineSpecialisation specialization);
+      TextureUpdateRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_update_1d_array_get_kernel(
-      TextureUpdateRoutineSpecialisation specialization);
+      TextureUpdateRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_update_2d_get_kernel(
-      TextureUpdateRoutineSpecialisation specialization);
+      TextureUpdateRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_update_2d_array_get_kernel(
-      TextureUpdateRoutineSpecialisation specialization);
+      TextureUpdateRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_update_3d_get_kernel(
-      TextureUpdateRoutineSpecialisation specialization);
+      TextureUpdateRoutineSpecialization specialization);
 
   id<MTLComputePipelineState> mtl_texture_update_impl(
-      TextureUpdateRoutineSpecialisation specialization_params,
-      blender::Map<TextureUpdateRoutineSpecialisation, id<MTLComputePipelineState>>
-          &specialization_cache,
-      eGPUTextureType texture_type);
+      TextureUpdateRoutineSpecialization specialization_params,
+      Map<TextureUpdateRoutineSpecialization, id<MTLComputePipelineState>> &specialization_cache,
+      GPUTextureType texture_type);
 
   /* Depth Update Utilities */
   /* Depth texture updates are not directly supported with Blit operations, similarly, we cannot
    * use a compute shader to write to depth, so we must instead render to a depth target.
    * These processes use vertex/fragment shaders to render texture data from an intermediate
    * source, in order to prime the depth buffer. */
-  GPUShader *depth_2d_update_sh_get(DepthTextureUpdateRoutineSpecialisation specialization);
+  gpu::Shader *depth_2d_update_sh_get(DepthTextureUpdateRoutineSpecialization specialization);
 
   void update_sub_depth_2d(
       int mip, int offset[3], int extent[3], eGPUDataFormat type, const void *data);
@@ -459,24 +462,23 @@ class MTLTexture : public Texture {
   };
 
   id<MTLComputePipelineState> texture_read_1d_get_kernel(
-      TextureReadRoutineSpecialisation specialization);
+      TextureReadRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_read_1d_array_get_kernel(
-      TextureReadRoutineSpecialisation specialization);
+      TextureReadRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_read_2d_get_kernel(
-      TextureReadRoutineSpecialisation specialization);
+      TextureReadRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_read_2d_array_get_kernel(
-      TextureReadRoutineSpecialisation specialization);
+      TextureReadRoutineSpecialization specialization);
   id<MTLComputePipelineState> texture_read_3d_get_kernel(
-      TextureReadRoutineSpecialisation specialization);
+      TextureReadRoutineSpecialization specialization);
 
   id<MTLComputePipelineState> mtl_texture_read_impl(
-      TextureReadRoutineSpecialisation specialization_params,
-      blender::Map<TextureReadRoutineSpecialisation, id<MTLComputePipelineState>>
-          &specialization_cache,
-      eGPUTextureType texture_type);
+      TextureReadRoutineSpecialization specialization_params,
+      Map<TextureReadRoutineSpecialization, id<MTLComputePipelineState>> &specialization_cache,
+      GPUTextureType texture_type);
 
   /* fullscreen blit utilities. */
-  GPUShader *fullscreen_blit_sh_get();
+  gpu::Shader *fullscreen_blit_sh_get();
 
   MEM_CXX_CLASS_ALLOC_FUNCS("MTLTexture")
 };
@@ -491,7 +493,7 @@ class MTLPixelBuffer : public PixelBuffer {
 
   void *map() override;
   void unmap() override;
-  int64_t get_native_handle() override;
+  GPUPixelBufferNativeHandle get_native_handle() override;
   size_t get_size() override;
 
   id<MTLBuffer> get_metal_buffer();
@@ -500,7 +502,7 @@ class MTLPixelBuffer : public PixelBuffer {
 };
 
 /* Utility */
-MTLPixelFormat gpu_texture_format_to_metal(eGPUTextureFormat tex_format);
+MTLPixelFormat gpu_texture_format_to_metal(TextureFormat tex_format);
 size_t get_mtl_format_bytesize(MTLPixelFormat tex_format);
 int get_mtl_format_num_components(MTLPixelFormat tex_format);
 bool mtl_format_supports_blending(MTLPixelFormat format);
@@ -519,7 +521,7 @@ inline std::string tex_data_format_to_msl_type_str(eGPUDataFormat type)
       return "uint";
     case GPU_DATA_UBYTE:
       return "uchar";
-    case GPU_DATA_UINT_24_8:
+    case GPU_DATA_UINT_24_8_DEPRECATED:
       return "uint"; /* Problematic type - but will match alignment. */
     case GPU_DATA_10_11_11_REV:
     case GPU_DATA_2_10_10_10_REV:
@@ -545,7 +547,7 @@ inline std::string tex_data_format_to_msl_texture_template_type(eGPUDataFormat t
       return "uint";
     case GPU_DATA_UBYTE:
       return "ushort";
-    case GPU_DATA_UINT_24_8:
+    case GPU_DATA_UINT_24_8_DEPRECATED:
       return "uint"; /* Problematic type. */
     case GPU_DATA_10_11_11_REV:
     case GPU_DATA_2_10_10_10_REV:
@@ -558,7 +560,7 @@ inline std::string tex_data_format_to_msl_texture_template_type(eGPUDataFormat t
 }
 
 /* Fetch Metal texture type from GPU texture type. */
-inline MTLTextureType to_metal_type(eGPUTextureType type)
+inline MTLTextureType to_metal_type(GPUTextureType type)
 {
   switch (type) {
     case GPU_TEXTURE_1D:
@@ -687,4 +689,15 @@ inline eGPUTextureUsage gpu_usage_from_mtl(MTLTextureUsage mtl_usage)
   return usage;
 }
 
-}  // namespace blender::gpu
+BLI_INLINE MTLTexture *unwrap(Texture *tex)
+{
+  return static_cast<MTLTexture *>(tex);
+}
+
+BLI_INLINE Texture *wrap(MTLTexture *texture)
+{
+  return static_cast<Texture *>(texture);
+}
+
+}  // namespace gpu
+}  // namespace blender

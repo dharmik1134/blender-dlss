@@ -7,7 +7,6 @@
 #include <memory>
 
 #include "BLI_map.hh"
-#include "BLI_string_ref.hh"
 #include "BLI_vector_set.hh"
 
 #include "GPU_material.hh"
@@ -15,16 +14,14 @@
 
 #include "gpu_shader_create_info.hh"
 
-#include "NOD_derived_node_tree.hh"
-
 #include "COM_context.hh"
-#include "COM_operation.hh"
+#include "COM_input_descriptor.hh"
 #include "COM_pixel_operation.hh"
-#include "COM_scheduler.hh"
+#include "COM_shader_node.hh"
 
 namespace blender::compositor {
 
-using namespace nodes::derived_node_tree_types;
+struct Schedule;
 
 /* ------------------------------------------------------------------------------------------------
  * Shader Operation
@@ -61,19 +58,28 @@ class ShaderOperation : public PixelOperation {
    * freed during destruction. */
   GPUMaterial *material_;
   /* A map that associates each node in the compile unit with an instance of its shader node. */
-  Map<DNode, std::unique_ptr<ShaderNode>> shader_nodes_;
+  Map<const bNode *, std::unique_ptr<ShaderNode>> shader_nodes_;
   /* A map that associates the output socket of a node that is not part of the shader operation to
    * the attribute that was created for it. This is used to share the same attribute with all
    * inputs that are linked to the same output socket. */
-  Map<DOutputSocket, GPUNodeLink *> output_to_material_attribute_map_;
+  Map<const bNodeSocket *, GPUNodeLink *> output_to_material_attribute_map_;
+  /* A map that associates implicit inputs to the attributes that were created for them. */
+  Map<ImplicitInputType, GPUNodeLink *> implicit_input_to_material_attribute_map_;
 
  public:
+  /* Shaders operations have a limit on how many outputs and inputs they can support. Inputs use
+   * attributes which can't be more than 15 and outputs use images which can't be more than 8. */
+  static const int maximum_inputs_count = 15;
+  static const int maximum_outputs_count = 8;
+
   /* Construct and compile a GPU material from the given shader compile unit and execution schedule
    * by calling GPU_material_from_callbacks with the appropriate callbacks. */
-  ShaderOperation(Context &context, PixelCompileUnit &compile_unit, const Schedule &schedule);
+  ShaderOperation(Context &context,
+                  NodeTreeEvaluator &node_tree_evaluator,
+                  const ComputeContext &compute_context);
 
   /* Free the GPU material. */
-  ~ShaderOperation();
+  ~ShaderOperation() override;
 
   /* Allocate the output results, bind the shader and all its needed resources, then dispatch the
    * shader. */
@@ -83,18 +89,18 @@ class ShaderOperation : public PixelOperation {
   /* Bind the uniform buffer of the GPU material as well as any color band textures needed by the
    * GPU material.  The compiled shader of the material is given as an argument and assumed to be
    * bound. */
-  void bind_material_resources(GPUShader *shader);
+  void bind_material_resources(gpu::Shader *shader);
 
   /* Bind the input results of the operation to the appropriate textures in the GPU material. The
    * attributes stored in output_to_material_attribute_map_ have names that match the texture
    * samplers in the shader as well as the identifiers of the operation inputs that they correspond
    * to. The compiled shader of the material is given as an argument and assumed to be bound. */
-  void bind_inputs(GPUShader *shader);
+  void bind_inputs(gpu::Shader *shader);
 
   /* Bind the output results of the operation to the appropriate images in the GPU material. The
    * name of the images in the shader match the identifier of their corresponding outputs. The
    * compiled shader of the material is given as an argument and assumed to be bound. */
-  void bind_outputs(GPUShader *shader);
+  void bind_outputs(gpu::Shader *shader);
 
   /* A static callback method of interface ConstructGPUMaterialFn that is passed to
    * GPU_material_from_callbacks to construct the GPU material graph. The thunk parameter will be a
@@ -111,25 +117,45 @@ class ShaderOperation : public PixelOperation {
    *   operation, they are exposed as outputs to the shader operation itself. */
   static void construct_material(void *thunk, GPUMaterial *material);
 
-  /* Link the inputs of the node if needed. Unlinked inputs are ignored as they will be linked by
-   * the node compile method. If the input is linked to a node that is not part of the shader
-   * operation, the input will be exposed as an input to the shader operation and linked to it.
-   * While if the input is linked to a node that is part of the shader operation, then it is linked
-   * to that node in the GPU material node graph. */
-  void link_node_inputs(DNode node);
+  /* Link the inputs of the node if needed. Unlinked inputs will be linked to constant values. If
+   * the input is linked to a node that is not part of the shader operation, the input will be
+   * exposed as an input to the shader operation and linked to it. While if the input is linked to
+   * a node that is part of the shader operation, then it is linked to that node in the GPU
+   * material node graph. */
+  void link_node_inputs(const bNode &node);
+
+  /* Link the GPU stack of the given unavailable input to a constant zero value setter GPU node.
+   * The value is ignored since the socket is unavailable, but the GPU Material compiler expects
+   * all inputs to be linked, even unavailable ones. */
+  void link_node_input_unavailable(const bNodeSocket &input);
+
+  /* Link the GPU stack of the given unlinked input to a constant value setter GPU node that
+   * supplies the value of the unlinked input. */
+  void link_node_input_constant(const bNodeSocket &input);
+
+  /* Given an unlinked input with an implicit input. Declare a new input to the operation for that
+   * implicit input if not done already and link it to the input link of the GPU node stack of the
+   * input socket. */
+  void link_node_input_implicit(const bNodeSocket &input);
 
   /* Given the input socket of a node that is part of the shader operation which is linked to the
    * given output socket of a node that is also part of the shader operation, just link the output
    * link of the GPU node stack of the output socket to the input link of the GPU node stack of the
    * input socket. This essentially establishes the needed links in the GPU material node graph. */
-  void link_node_input_internal(DInputSocket input_socket, DOutputSocket output_socket);
+  void link_node_input_internal(const bNodeSocket &input_socket, const bNodeSocket &output_socket);
 
   /* Given the input socket of a node that is part of the shader operation which is linked to the
    * given output socket of a node that is not part of the shader operation, declare a new
    * operation input and link it to the input link of the GPU node stack of the input socket. An
    * operation input is only declared if no input was already declared for that same output socket
    * before. */
-  void link_node_input_external(DInputSocket input_socket, DOutputSocket output_socket);
+  void link_node_input_external(const bNodeSocket &input_socket, const bNodeSocket &output_socket);
+
+  /* Gets the type of the result associated with the given output socket that is linked to the
+   * given input socket. In the base case, this is just derived from the type of the socket.
+   * However, if it belongs to a node that is outside of the pixel operation, get the type from the
+   * result associated with that output directly. */
+  ResultType get_source_output_type(const bNodeSocket &input, const bNodeSocket &output);
 
   /* Given the input socket of a node that is part of the shader operation which is linked to the
    * given output socket of a node that is not part of the shader operation, declare a new input to
@@ -138,12 +164,12 @@ class ShaderOperation : public PixelOperation {
    * generate_code_for_inputs method, a texture will be added in the shader for each of the
    * declared inputs, having the same name as the attribute. Additionally, code will be emitted to
    * initialize the attributes by sampling their corresponding textures. */
-  void declare_operation_input(DInputSocket input_socket, DOutputSocket output_socket);
+  void declare_operation_input(const bNodeSocket &input_socket, const bNodeSocket &output_socket);
 
   /* Populate the output results of the shader operation for output sockets of the given node that
    * are linked to nodes outside of the shader operation or are used to compute a preview for the
    * node. */
-  void populate_results_for_node(DNode node);
+  void populate_results_for_node(const bNode &node);
 
   /* Given the output socket of a node that is part of the shader operation which is linked to an
    * input socket of a node that is not part of the shader operation, declare a new output to the
@@ -151,7 +177,11 @@ class ShaderOperation : public PixelOperation {
    * generate_code_for_outputs method, an image will be added in the shader for each of the
    * declared outputs. Additionally, code will be emitted to define the storer functions that store
    * the value in the appropriate image identified by the given index. */
-  void populate_operation_result(DOutputSocket output_socket);
+  void populate_operation_result(const bNodeSocket &output_socket);
+
+  /* Inserts an implicit conversion function that converts from the type of the output to the type
+   * of the input if not already the same. We assume the input is already linked. */
+  void convert_input_link_type(const bNodeSocket &input, const bNodeSocket &output);
 
   /* A static callback method of interface GPUCodegenCallbackFn that is passed to
    * GPU_material_from_callbacks to create the shader create info of the GPU material. The thunk
@@ -165,13 +195,13 @@ class ShaderOperation : public PixelOperation {
   /* Add an image in the shader for each of the declared outputs. Additionally, emit code to define
    * the storer functions that store the given value in the appropriate image identified by the
    * given index. */
-  void generate_code_for_outputs(gpu::shader::ShaderCreateInfo &shader_create_info);
+  std::string generate_code_for_outputs(gpu::shader::ShaderCreateInfo &shader_create_info);
 
   /* Add a texture will in the shader for each of the declared inputs/attributes in the operation,
    * having the same name as the attribute. Additionally, emit code to initialize the attributes by
    * sampling their corresponding textures. */
-  void generate_code_for_inputs(GPUMaterial *material,
-                                gpu::shader::ShaderCreateInfo &shader_create_info);
+  std::string generate_code_for_inputs(GPUMaterial *material,
+                                       gpu::shader::ShaderCreateInfo &shader_create_info);
 };
 
 }  // namespace blender::compositor

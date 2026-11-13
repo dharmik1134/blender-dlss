@@ -94,8 +94,7 @@ ccl_device bool ray_disk_intersect(const float3 ray_P,
   const float3 vp = ray_P - disk_P;
   const float dp = dot(vp, disk_N);
   const float cos_angle = dot(disk_N, -ray_D);
-  if (dp * cos_angle > 0.f)  // front of light
-  {
+  if (dp * cos_angle > 0.f) {  // front of light
     const float t = dp / cos_angle;
     if (t < 0.f) { /* Ray points away from the light. */
       return false;
@@ -113,16 +112,16 @@ ccl_device bool ray_disk_intersect(const float3 ray_P,
 }
 
 /* Custom rcp, cross and dot implementations that match Embree bit for bit. */
-ccl_device_forceinline float ray_triangle_rcp(const float x)
+ccl_device_forceinline float ray_triangle_reciprocal(const float x)
 {
 #ifdef __KERNEL_NEON__
   /* Move scalar to vector register and do rcp. */
   __m128 a = {0};
   a = vsetq_lane_f32(x, a, 0);
-  float32x4_t reciprocal = vrecpeq_f32(a);
-  reciprocal = vmulq_f32(vrecpsq_f32(a, reciprocal), reciprocal);
-  reciprocal = vmulq_f32(vrecpsq_f32(a, reciprocal), reciprocal);
-  return vgetq_lane_f32(reciprocal, 0);
+  float32x4_t rt_rcp = vrecpeq_f32(a);
+  rt_rcp = vmulq_f32(vrecpsq_f32(a, rt_rcp), rt_rcp);
+  rt_rcp = vmulq_f32(vrecpsq_f32(a, rt_rcp), rt_rcp);
+  return vgetq_lane_f32(rt_rcp, 0);
 #elif defined(__KERNEL_SSE__)
   const __m128 a = _mm_set_ss(x);
   const __m128 r = _mm_rcp_ss(a);
@@ -214,11 +213,39 @@ ccl_device_forceinline bool ray_triangle_intersect(const float3 ray_P,
     return false;
   }
 
-  const float rcp_uvw = (fabsf(UVW) < 1e-18f) ? 0.0f : ray_triangle_rcp(UVW);
+  const float rcp_uvw = (fabsf(UVW) < 1e-18f) ? 0.0f : ray_triangle_reciprocal(UVW);
   *isect_u = min(U * rcp_uvw, 1.0f);
   *isect_v = min(V * rcp_uvw, 1.0f);
   *isect_t = t;
   return true;
+}
+
+ccl_device_forceinline float2 ray_triangle_uv(const float3 ray_P,
+                                              const float3 ray_D,
+                                              const float3 tri_a,
+                                              const float3 tri_b,
+                                              const float3 tri_c)
+{
+  /* Matches ray_triangle-intersect, for an intersection known to exist. */
+
+  /* Calculate vertices relative to ray origin. */
+  const float3 v0 = tri_a - ray_P;
+  const float3 v1 = tri_b - ray_P;
+  const float3 v2 = tri_c - ray_P;
+
+  /* Calculate triangle edges. */
+  const float3 e0 = v2 - v0;
+  const float3 e1 = v0 - v1;
+  const float3 e2 = v1 - v2;
+
+  /* Compute barycentric coordinates. */
+  const float U = ray_triangle_dot(ray_triangle_cross(e0, v2 + v0), ray_D);
+  const float V = ray_triangle_dot(ray_triangle_cross(e1, v0 + v1), ray_D);
+  const float W = ray_triangle_dot(ray_triangle_cross(e2, v1 + v2), ray_D);
+  const float UVW = U + V + W;
+
+  const float rcp_uvw = (fabsf(UVW) < 1e-18f) ? 0.0f : ray_triangle_reciprocal(UVW);
+  return make_float2(clamp(U * rcp_uvw, 0.0f, 1.0f), clamp(V * rcp_uvw, 0.0f, 1.0f));
 }
 
 ccl_device_forceinline bool ray_triangle_intersect_self(const float3 ray_P,
@@ -339,7 +366,7 @@ ccl_device bool ray_aabb_intersect(const float3 bbox_min,
                                    const float3 ray_D,
                                    ccl_private Interval<float> *t_range)
 {
-  const float3 inv_ray_D = rcp(ray_D);
+  const float3 inv_ray_D = reciprocal(ray_D);
 
   /* Absolute distances to lower and upper box coordinates; */
   const float3 t_lower = (bbox_min - ray_P) * inv_ray_D;
@@ -392,7 +419,7 @@ ccl_device_inline bool ray_infinite_cylinder_intersect(const float3 P,
   return valid && !t_range->is_empty();
 }
 
-/* *
+/**
  * Find the ray segment inside a single-sided cone.
  *
  * \param axis: a unit-length direction around which the cone has a circular symmetry

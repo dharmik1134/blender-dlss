@@ -9,9 +9,16 @@
 
 #include "movie_write.hh"
 
+#include "BLI_string_ref.hh"
+
+#include "DNA_camera_types.h"
+#include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
 #include "MOV_write.hh"
+
+#include "BKE_report.hh"
+#include "BKE_scene.hh"
 
 #ifdef WITH_FFMPEG
 #  include <cstdio>
@@ -19,32 +26,39 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_endian_defines.h"
-#  include "BLI_fileops.h"
-#  include "BLI_math_base.h"
+#  include "BLI_fileops.hh"
+#  include "BLI_math_base.hh"
+#  include "BLI_math_base_c.hh"
+#  include "BLI_math_color_c.hh"
 #  include "BLI_path_utils.hh"
-#  include "BLI_string.h"
-#  include "BLI_threads.h"
-#  include "BLI_utildefines.h"
+#  include "BLI_string.hh"
+#  include "BLI_string_utf8.hh"
+#  include "BLI_task.hh"
+#  include "BLI_utildefines.hh"
 
-#  include "BKE_global.hh"
+#  include "BKE_blender_project.hh"
 #  include "BKE_image.hh"
 #  include "BKE_main.hh"
-#  include "BKE_report.hh"
+#  include "BKE_path_templates.hh"
 
 #  include "IMB_imbuf.hh"
 
 #  include "MOV_enums.hh"
 #  include "MOV_util.hh"
 
+#  include "IMB_colormanagement.hh"
+
+#  include "CLG_log.h"
+
 #  include "ffmpeg_swscale.hh"
 #  include "movie_util.hh"
+#endif
 
+namespace blender {
+
+#ifdef WITH_FFMPEG
+static CLG_LogRef LOG = {"video.write"};
 static constexpr int64_t ffmpeg_autosplit_size = 2'000'000'000;
-
-#  define FF_DEBUG_PRINT \
-    if (G.debug & G_DEBUG_FFMPEG) \
-    printf
 
 static void ffmpeg_dict_set_int(AVDictionary **dict, const char *key, int value)
 {
@@ -52,11 +66,14 @@ static void ffmpeg_dict_set_int(AVDictionary **dict, const char *key, int value)
 }
 
 static void ffmpeg_movie_close(MovieWriter *context);
-static void ffmpeg_filepath_get(MovieWriter *context,
+static bool ffmpeg_filepath_get(MovieWriter *context,
                                 char filepath[FILE_MAX],
+                                const Scene *scene,
+                                const bke::BlenderProject *project,
                                 const RenderData *rd,
                                 bool preview,
-                                const char *suffix);
+                                const char *suffix,
+                                ReportList *reports);
 
 static AVFrame *alloc_frame(AVPixelFormat pix_fmt, int width, int height)
 {
@@ -140,11 +157,191 @@ static const char **get_file_extensions(int format)
   }
 }
 
+static void add_hdr_mastering_display_metadata(AVCodecParameters *codecpar,
+                                               AVCodecContext *c,
+                                               const ImageFormatData *imf)
+{
+  if (c->color_primaries != AVCOL_PRI_BT2020) {
+    return;
+  }
+
+  /* Get max nits from the view transform. */
+  int max_luminance = IMB_colormanagement_view_max_nits(imf->display_settings.display_device,
+                                                        imf->view_settings.view_transform);
+  if (c->color_trc == AVCOL_TRC_ARIB_STD_B67) {
+    /* HLG is max 1000 nits, and also a good guess if not found. */
+    max_luminance = (max_luminance == 0) ? 1000 : std::min(max_luminance, 1000);
+  }
+  else if (c->color_trc == AVCOL_TRC_SMPTEST2084) {
+    /* PQ is max 10000 nits. */
+    max_luminance = std::min(max_luminance, 10000);
+  }
+
+  /* If we don't know anything, don't write metadata. The video player will make some
+   * default assumption, often 1000 nits. */
+  if (max_luminance == 0) {
+    return;
+  }
+
+  AVPacketSideData *side_data = av_packet_side_data_new(&codecpar->coded_side_data,
+                                                        &codecpar->nb_coded_side_data,
+                                                        AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
+                                                        sizeof(AVMasteringDisplayMetadata),
+                                                        0);
+  if (side_data == nullptr) {
+    CLOG_ERROR(&LOG, "Failed to attached mastering display metadata to stream");
+    return;
+  }
+
+  AVMasteringDisplayMetadata *mastering_metadata = reinterpret_cast<AVMasteringDisplayMetadata *>(
+      side_data->data);
+
+  /* Rec.2020 primaries and D65 white point. */
+  mastering_metadata->has_primaries = 1;
+  mastering_metadata->display_primaries[0][0] = av_make_q(34000, 50000);
+  mastering_metadata->display_primaries[0][1] = av_make_q(16000, 50000);
+  mastering_metadata->display_primaries[1][0] = av_make_q(13250, 50000);
+  mastering_metadata->display_primaries[1][1] = av_make_q(34500, 50000);
+  mastering_metadata->display_primaries[2][0] = av_make_q(7500, 50000);
+  mastering_metadata->display_primaries[2][1] = av_make_q(3000, 50000);
+
+  mastering_metadata->white_point[0] = av_make_q(15635, 50000);
+  mastering_metadata->white_point[1] = av_make_q(16450, 50000);
+
+  mastering_metadata->has_luminance = 1;
+  mastering_metadata->min_luminance = av_make_q(1, 10000);
+  mastering_metadata->max_luminance = av_make_q(max_luminance, 1);
+}
+
+/**
+ * \brief Add stereoscopic side data metadata if the output is side-by-side or top-bottom.
+ *
+ * The side data is only added when the scene uses stereoscopic with stereo views and the image
+ * format also contains stereo views.
+ */
+static void add_stereo3d_metadata(AVCodecParameters *codecpar,
+                                  const RenderData &render_data,
+                                  const ImageFormatData &imf)
+{
+  if (!BKE_scene_multiview_is_stereo3d(&render_data)) {
+    return;
+  }
+  if (imf.views_format != R_IMF_VIEWS_STEREO_3D) {
+    return;
+  }
+  if (imf.stereo3d_format.display_mode == S3D_DISPLAY_ANAGLYPH) {
+    return;
+  }
+  if (imf.stereo3d_format.display_mode == S3D_DISPLAY_PAGEFLIP) {
+    /* Could be supported, but requires metadata to be set for each frame. */
+    return;
+  }
+  AVPacketSideData *side_data = av_packet_side_data_new(&codecpar->coded_side_data,
+                                                        &codecpar->nb_coded_side_data,
+                                                        AV_PKT_DATA_STEREO3D,
+                                                        sizeof(AVStereo3D),
+                                                        0);
+  if (side_data == nullptr) {
+    CLOG_ERROR(&LOG, "Failed to attach stereo3d metadata to stream");
+    return;
+  }
+  AVStereo3D *stereo_3d = reinterpret_cast<AVStereo3D *>(side_data->data);
+  AVStereo3DType interlace_type = AV_STEREO3D_LINES;
+  switch (imf.stereo3d_format.interlace_type) {
+    case S3D_INTERLACE_ROW:
+      interlace_type = AV_STEREO3D_LINES;
+      break;
+    case S3D_INTERLACE_COLUMN:
+      interlace_type = AV_STEREO3D_COLUMNS;
+      break;
+    case S3D_INTERLACE_CHECKERBOARD:
+      interlace_type = AV_STEREO3D_CHECKERBOARD;
+      break;
+    default:
+      break;
+  }
+
+  switch (imf.stereo3d_format.display_mode) {
+    case S3D_DISPLAY_SIDEBYSIDE: {
+      stereo_3d->type = AV_STEREO3D_SIDEBYSIDE;
+      stereo_3d->view = AV_STEREO3D_VIEW_PACKED;
+      const bool is_swapped = bool(imf.stereo3d_format.flag & S3D_SIDEBYSIDE_CROSSEYED);
+      if (is_swapped) {
+        stereo_3d->flags |= AV_STEREO3D_FLAG_INVERT;
+      }
+      break;
+    }
+
+    case S3D_DISPLAY_TOPBOTTOM: {
+      stereo_3d->type = AV_STEREO3D_TOPBOTTOM;
+      stereo_3d->view = AV_STEREO3D_VIEW_PACKED;
+      break;
+    }
+
+    case S3D_DISPLAY_INTERLACE: {
+      stereo_3d->type = interlace_type;
+      stereo_3d->view = AV_STEREO3D_VIEW_PACKED;
+      const bool is_swapped = bool(imf.stereo3d_format.flag & S3D_INTERLACE_SWAP);
+      if (is_swapped) {
+        stereo_3d->flags |= AV_STEREO3D_FLAG_INVERT;
+      }
+      break;
+    }
+
+    case S3D_DISPLAY_ANAGLYPH:
+    case S3D_DISPLAY_PAGEFLIP: {
+      BLI_assert_unreachable();
+    }
+  }
+}
+
+static void add_spherical_mapping_metadata(AVCodecParameters *codecpar, const Scene &scene)
+{
+  if (scene.camera == nullptr) {
+    return;
+  }
+  if (scene.camera->type != OB_CAMERA) {
+    return;
+  }
+  const Camera &camera = *reinterpret_cast<const Camera *>(scene.camera->data);
+
+  /* Only create the side data for full equirectangular cameras. */
+  if (camera.type != CAM_PANO) {
+    return;
+  }
+  if (camera.panorama_type != CAM_PANORAMA_EQUIRECTANGULAR) {
+    return;
+  }
+  if (!compare_ff(camera.latitude_min, -M_PI_2, 1e-6) ||
+      !compare_ff(camera.latitude_max, M_PI_2, 1e-6) ||
+      !compare_ff(camera.longitude_min, -M_PI, 1e-6) ||
+      !compare_ff(camera.longitude_max, M_PI, 1e-6))
+  {
+    return;
+  }
+
+  AVPacketSideData *side_data = av_packet_side_data_new(&codecpar->coded_side_data,
+                                                        &codecpar->nb_coded_side_data,
+                                                        AV_PKT_DATA_SPHERICAL,
+                                                        sizeof(AVSphericalMapping),
+                                                        0);
+  if (side_data == nullptr) {
+    CLOG_ERROR(&LOG, "Failed to attach spherical mapping metadata to stream");
+    return;
+  }
+  AVSphericalMapping &spherical = *reinterpret_cast<AVSphericalMapping *>(side_data->data);
+  spherical.projection = AV_SPHERICAL_EQUIRECTANGULAR;
+}
+
 /* Write a frame to the output file */
 static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *reports)
 {
-  int ret, success = 1;
+  bool success = true;
   AVPacket *packet = av_packet_alloc();
+  if (packet == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Could not allocate video packet");
+    return false;
+  }
 
   AVCodecContext *c = context->video_codec;
 
@@ -152,12 +349,12 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
   context->video_time++;
 
   char error_str[AV_ERROR_MAX_STRING_SIZE];
-  ret = avcodec_send_frame(c, frame);
+  int ret = avcodec_send_frame(c, frame);
   if (ret < 0) {
     /* Can't send frame to encoder. This shouldn't happen. */
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-    fprintf(stderr, "Can't send video frame: %s\n", error_str);
-    success = -1;
+    CLOG_ERROR(&LOG, "Can't send video frame: %s", error_str);
+    success = false;
   }
 
   while (ret >= 0) {
@@ -169,26 +366,25 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
     }
     if (ret < 0) {
       av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-      fprintf(stderr, "Error encoding frame: %s\n", error_str);
+      CLOG_ERROR(&LOG, "Error encoding frame: %s", error_str);
+      success = false;
       break;
     }
 
     packet->stream_index = context->video_stream->index;
     av_packet_rescale_ts(packet, c->time_base, context->video_stream->time_base);
-#  ifdef FFMPEG_USE_DURATION_WORKAROUND
-    my_guess_pkt_duration(context->outfile, context->video_stream, packet);
-#  endif
 
-    if (av_interleaved_write_frame(context->outfile, packet) != 0) {
-      success = -1;
+    ret = av_interleaved_write_frame(context->outfile, packet);
+    if (ret < 0) {
+      success = false;
       break;
     }
   }
 
   if (!success) {
-    BKE_report(reports, RPT_ERROR, "Error writing frame");
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-    FF_DEBUG_PRINT("ffmpeg: error writing video frame: %s\n", error_str);
+    BKE_reportf(reports, RPT_ERROR, "Error writing video frame: %s", error_str);
+    CLOG_INFO(&LOG, "ffmpeg: error writing video frame: %s", error_str);
   }
 
   av_packet_free(&packet);
@@ -196,15 +392,120 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
   return success;
 }
 
-/* read and encode a frame of video from the buffer */
-static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *image)
+/* Allocate new ImBuf of the size of the given input which only contains float buffer with pixels
+ * from the input.
+ *
+ * For the float image buffers it is similar to IMB_dupImBuf() but it ensures that the byte buffer
+ * is not allocated.
+ *
+ * For the byte image buffers it is similar to IMB_dupImBuf() followed by IMB_float_from_byte(),
+ * but without temporary allocation, and result containing only single float buffer.
+ *
+ * No color space conversion is performed. The result float buffer might be in a non-linear space
+ * denoted by the float_buffer.colorspace. */
+static ImBuf *alloc_imbuf_for_colorspace_transform(const ImBuf *input_ibuf)
 {
-  const uint8_t *pixels = image->byte_buffer.data;
-  const float *pixels_fl = image->float_buffer.data;
+  if (!input_ibuf) {
+    return nullptr;
+  }
+
+  /* Allocate new image buffer without float buffer just yet.
+   * This allows to properly initialize the number of channels used in the buffer. */
+  /* TODO(sergey): Make it a reusable function.
+   * This is a common pattern used in few areas with the goal to bypass the hardcoded number of
+   * channels used by IMB_allocImBuf(). */
+  ImBuf *result_ibuf = IMB_allocImBuf(input_ibuf->x, input_ibuf->y, ImBufFlags::Zero);
+  result_ibuf->color_mode = input_ibuf->color_mode;
+  result_ibuf->channels = input_ibuf->float_data() ? input_ibuf->channels : 4;
+
+  /* Transfer flags related to color space conversion from the original image buffer. */
+  result_ibuf->flags |= (input_ibuf->flags & ImBufFlags::AlphaChannelPacked);
+
+  if (input_ibuf->float_data()) {
+    /* Simple case: copy pixels from the source image as-is, without any conversion.
+     * The result has the same colorspace as the input. */
+    result_ibuf->float_buffer = input_ibuf->float_buffer;
+  }
+  else {
+    /* Convert byte buffer to float buffer. */
+    /* Allocate float buffer with the proper number of channels. */
+    const size_t num_pixels = IMB_get_pixel_count(input_ibuf);
+    float *buffer = MEM_new_array_uninitialized<float>(num_pixels * result_ibuf->channels,
+                                                       "movie hdr image");
+    result_ibuf->assign_float_data(buffer);
+    IMB_buffer_float_from_byte(result_ibuf->float_data_for_write(),
+                               input_ibuf->byte_data(),
+                               input_ibuf->x,
+                               input_ibuf->y,
+                               result_ibuf->x,
+                               input_ibuf->x);
+  }
+
+  return result_ibuf;
+}
+
+/* Convert interleaved RGBA floats to planar GBRA/GBR and flip vertically, since swscale does not
+ * support packed RGBA float input. Only preserve and un-premultiply alpha when needed. */
+static void float_interleaved_to_planar(const ImBuf *image, AVFrame *frame)
+{
+  const bool use_alpha = frame->format == AV_PIX_FMT_GBRAPF32LE;
+  const size_t linesize = frame->linesize[0];
+  BLI_assert(ELEM(frame->format, AV_PIX_FMT_GBRPF32LE, AV_PIX_FMT_GBRAPF32LE));
+  BLI_assert(frame->linesize[1] == linesize && frame->linesize[2] == linesize &&
+             (!use_alpha || frame->linesize[3] == linesize));
+  const float *pixels = image->float_data();
+  threading::parallel_for(IndexRange(frame->height), 64, [&](const IndexRange y_range) {
+    for (const int64_t y : y_range) {
+      const size_t dst_offset = linesize * (frame->height - y - 1);
+      float *dst_g = reinterpret_cast<float *>(frame->data[0] + dst_offset);
+      float *dst_b = reinterpret_cast<float *>(frame->data[1] + dst_offset);
+      float *dst_r = reinterpret_cast<float *>(frame->data[2] + dst_offset);
+      const float *src = pixels + int64_t(image->x) * y * 4;
+
+      if (use_alpha) {
+        float *dst_a = reinterpret_cast<float *>(frame->data[3] + dst_offset);
+        for (int x = 0; x < frame->width; x++) {
+          float tmp[4];
+          premul_to_straight_v4_v4(tmp, src);
+          *dst_r++ = tmp[0];
+          *dst_g++ = tmp[1];
+          *dst_b++ = tmp[2];
+          *dst_a++ = tmp[3];
+          src += 4;
+        }
+      }
+      else {
+        for (int x = 0; x < frame->width; x++) {
+          *dst_r++ = src[0];
+          *dst_g++ = src[1];
+          *dst_b++ = src[2];
+          src += 4;
+        }
+      }
+    }
+  });
+}
+
+/* read and encode a frame of video from the buffer */
+static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ibuf)
+{
   /* Use float input if needed. */
-  const bool use_float = context->img_convert_frame != nullptr &&
-                         context->img_convert_frame->format != AV_PIX_FMT_RGBA;
+  const bool use_float =
+      context->img_convert_frame != nullptr &&
+      !(context->img_convert_frame->format == AV_PIX_FMT_RGBA &&
+        ELEM(context->img_convert_frame->colorspace, AVCOL_SPC_RGB, AVCOL_SPC_UNSPECIFIED));
+
+  const ImBuf *image = (use_float && input_ibuf->float_data() == nullptr) ?
+                           alloc_imbuf_for_colorspace_transform(input_ibuf) :
+                           input_ibuf;
+
+  const uint8_t *pixels = image->byte_data();
+  const float *pixels_fl = image->float_data();
+
   if ((!use_float && (pixels == nullptr)) || (use_float && (pixels_fl == nullptr))) {
+    if (image != input_ibuf) {
+      IMB_freeImBuf(const_cast<ImBuf *>(image));
+    }
     return nullptr;
   }
 
@@ -221,75 +522,57 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *image)
     rgb_frame = context->current_frame;
   }
 
-  /* Ensure frame is writable. Some video codecs might have made previous frame
-   * shared (i.e. not writable). */
-  av_frame_make_writable(rgb_frame);
-
-  const size_t linesize_dst = rgb_frame->linesize[0];
-  if (use_float) {
-    /* Float image: need to split up the image into a planar format,
-     * because `libswscale` does not support RGBA->YUV conversions from
-     * packed float formats. */
-    BLI_assert_msg(rgb_frame->linesize[1] == linesize_dst &&
-                       rgb_frame->linesize[2] == linesize_dst &&
-                       rgb_frame->linesize[3] == linesize_dst,
-                   "ffmpeg frame should be 4 same size planes for a floating point image case");
-    for (int y = 0; y < height; y++) {
-      size_t dst_offset = linesize_dst * (height - y - 1);
-      float *dst_g = reinterpret_cast<float *>(rgb_frame->data[0] + dst_offset);
-      float *dst_b = reinterpret_cast<float *>(rgb_frame->data[1] + dst_offset);
-      float *dst_r = reinterpret_cast<float *>(rgb_frame->data[2] + dst_offset);
-      float *dst_a = reinterpret_cast<float *>(rgb_frame->data[3] + dst_offset);
-      const float *src = pixels_fl + image->x * y * 4;
-      for (int x = 0; x < image->x; x++) {
-        *dst_r++ = src[0];
-        *dst_g++ = src[1];
-        *dst_b++ = src[2];
-        *dst_a++ = src[3];
-        src += 4;
-      }
-    }
+  /* Ensure frame is writable when filling it. Byte input for swscale is borrowed directly
+   * from the ImBuf below. */
+  if (use_float || context->img_convert_frame == nullptr) {
+    av_frame_make_writable(rgb_frame);
   }
-  else {
-    /* Byte image: flip the image vertically, possibly with endian
-     * conversion. */
+
+  if (use_float) {
+    float_interleaved_to_planar(image, rgb_frame);
+  }
+  else if (context->img_convert_frame == nullptr) {
+    /* Byte image: flip the image vertically. */
+    const size_t linesize_dst = rgb_frame->linesize[0];
     const size_t linesize_src = rgb_frame->width * 4;
     for (int y = 0; y < height; y++) {
       uint8_t *target = rgb_frame->data[0] + linesize_dst * (height - y - 1);
       const uint8_t *src = pixels + linesize_src * y;
 
-#  if ENDIAN_ORDER == L_ENDIAN
+      /* NOTE: this is endianness-sensitive. */
+      /* The target buffer is always expected to contain little-endian RGBA values. */
       memcpy(target, src, linesize_src);
-
-#  elif ENDIAN_ORDER == B_ENDIAN
-      const uint8_t *end = src + linesize_src;
-      while (src != end) {
-        target[3] = src[0];
-        target[2] = src[1];
-        target[1] = src[2];
-        target[0] = src[3];
-
-        target += 4;
-        src += 4;
-      }
-#  else
-#    error ENDIAN_ORDER should either be L_ENDIAN or B_ENDIAN.
-#  endif
     }
   }
 
   /* Convert to the output pixel format, if it's different that Blender's internal one. */
   if (context->img_convert_frame != nullptr) {
-    BLI_assert(context->img_convert_ctx != NULL);
+    BLI_assert(context->sws_ctx != nullptr);
     /* Ensure the frame we are scaling to is writable as well. */
     av_frame_make_writable(context->current_frame);
-    ffmpeg_sws_scale_frame(context->img_convert_ctx, context->current_frame, rgb_frame);
+
+    uint8_t *rgb_data = rgb_frame->data[0];
+    const int rgb_linesize = rgb_frame->linesize[0];
+    if (!use_float) {
+      /* Convert directly from the ImBuf, flipping vertically via negative source stride.
+       * The borrowed pixels are only used during this conversion. */
+      const int linesize_src = image->x * 4;
+      rgb_frame->data[0] = const_cast<uint8_t *>(pixels) + size_t(height - 1) * linesize_src;
+      rgb_frame->linesize[0] = -linesize_src;
+    }
+    sws_scale_frame(context->sws_ctx, context->current_frame, rgb_frame);
+    rgb_frame->data[0] = rgb_data;
+    rgb_frame->linesize[0] = rgb_linesize;
+  }
+
+  if (image != input_ibuf) {
+    IMB_freeImBuf(const_cast<ImBuf *>(image));
   }
 
   return context->current_frame;
 }
 
-static AVRational calc_time_base(uint den, double num, int codec_id)
+static AVRational calc_time_base(uint den, double num, AVCodecID codec_id)
 {
   /* Convert the input 'num' to an integer. Simply shift the decimal places until we get an integer
    * (within a floating point error range).
@@ -331,70 +614,34 @@ static AVRational calc_time_base(uint den, double num, int codec_id)
   return time_base;
 }
 
-static const AVCodec *get_av1_encoder(
-    MovieWriter *context, RenderData *rd, AVDictionary **opts, int rectx, int recty)
+static const AVCodec *get_av1_encoder(MovieWriter *context,
+                                      const ImageFormatData *imf,
+                                      AVDictionary **opts)
 {
-  /* There are three possible encoders for AV1: `libaom-av1`, librav1e, and `libsvtav1`. librav1e
-   * tends to give the best compression quality while `libsvtav1` tends to be the fastest encoder.
-   * One of each will be picked based on the preset setting, and if a particular encoder is not
-   * available, then use the default returned by FFMpeg. */
-  const AVCodec *codec = nullptr;
-  switch (context->ffmpeg_preset) {
-    case FFM_PRESET_BEST:
-      /* `libaom-av1` may produce better VMAF-scoring videos in several cases, but there are cases
-       * where using a different encoder is desirable, such as in #103849. */
-      codec = avcodec_find_encoder_by_name("librav1e");
-      if (!codec) {
-        /* Fallback to `libaom-av1` if librav1e is not found. */
-        codec = avcodec_find_encoder_by_name("libaom-av1");
-      }
-      break;
-    case FFM_PRESET_REALTIME:
-      codec = avcodec_find_encoder_by_name("libsvtav1");
-      break;
-    case FFM_PRESET_GOOD:
-    default:
-      codec = avcodec_find_encoder_by_name("libaom-av1");
-      break;
-  }
+  /* We bundle two AV1 encoders:
+   * - `libaom-av1`: fully featured, produces smaller files, much slower.
+   * - `libsvtav1`: much faster to encode, can't do 4:4:4 or 12 bit.
+   *
+   * We prefer `libsvtav1`, since `libaom-av1` is just very slow, and
+   * also has "keyframes are worse quality" issues like #103849 on some content.
+   */
+  /* Lossless output uses 4:4:4, which requires libaom just like 12-bit output. */
+  const bool requires_libaom = imf->depth == R_IMF_CHAN_DEPTH_12 ||
+                               context->ffmpeg_crf == FFM_CRF_LOSSLESS;
+  const char *encoder_name = requires_libaom ? "libaom-av1" : "libsvtav1";
+  const AVCodec *codec = avcodec_find_encoder_by_name(encoder_name);
 
-  /* Use the default AV1 encoder if the specified encoder wasn't found. */
-  if (!codec) {
+  /* Custom/system FFmpeg builds may omit SVT. Keep the generic fallback for ordinary output,
+   * but do not fallback to encoder that lacks 12-bit or 4:4:4 support. */
+  if (!codec && !requires_libaom) {
     codec = avcodec_find_encoder(AV_CODEC_ID_AV1);
   }
 
   /* Apply AV1 encoder specific settings. */
   if (codec) {
-    if (STREQ(codec->name, "librav1e")) {
-      /* Set "tiles" to 8 to enable multi-threaded encoding. */
-      if (rd->threads > 8) {
-        ffmpeg_dict_set_int(opts, "tiles", rd->threads);
-      }
-      else {
-        ffmpeg_dict_set_int(opts, "tiles", 8);
-      }
-
-      /* Use a reasonable speed setting based on preset. Speed ranges from 0-10.
-       * Must check context->ffmpeg_preset again in case this encoder was selected due to the
-       * absence of another. */
-      switch (context->ffmpeg_preset) {
-        case FFM_PRESET_BEST:
-          ffmpeg_dict_set_int(opts, "speed", 4);
-          break;
-        case FFM_PRESET_REALTIME:
-          ffmpeg_dict_set_int(opts, "speed", 10);
-          break;
-        case FFM_PRESET_GOOD:
-        default:
-          ffmpeg_dict_set_int(opts, "speed", 6);
-          break;
-      }
-      /* Set gop_size as rav1e's "--keyint". */
-      char buffer[64];
-      SNPRINTF(buffer, "keyint=%d", context->ffmpeg_gop_size);
-      av_dict_set(opts, "rav1e-params", buffer, 0);
-    }
-    else if (STREQ(codec->name, "libsvtav1")) {
+    if (STREQ(codec->name, "libsvtav1")) {
+      /* Tune for perceptual visual quality instead of PSNR. */
+      av_dict_set(opts, "svtav1-params", "tune=0", 0);
       /* Set preset value based on ffmpeg_preset.
        * Must check `context->ffmpeg_preset` again in case this encoder was selected due to the
        * absence of another. */
@@ -412,85 +659,11 @@ static const AVCodec *get_av1_encoder(
       }
     }
     else if (STREQ(codec->name, "libaom-av1")) {
-      /* Speed up libaom-av1 encoding by enabling multi-threading and setting tiles. */
+      /* Use structural similarity tuning for general visual quality. */
+      av_dict_set(opts, "tune", "ssim", 0);
+      /* Turn on auto-tiling and row threading. */
+      av_dict_set(opts, "aom-params", "auto-tiles=1", 0);
       ffmpeg_dict_set_int(opts, "row-mt", 1);
-      const char *tiles_string = nullptr;
-      bool tiles_string_is_dynamic = false;
-      if (rd->threads > 0) {
-        /* See if threads is a square. */
-        int threads_sqrt = sqrtf(rd->threads);
-        if (threads_sqrt < 4) {
-          /* Ensure a default minimum. */
-          threads_sqrt = 4;
-        }
-        if (is_power_of_2_i(threads_sqrt) && threads_sqrt * threads_sqrt == rd->threads) {
-          /* Is a square num, therefore just do "sqrt x sqrt" for tiles parameter. */
-          int digits = 0;
-          for (int t_sqrt_copy = threads_sqrt; t_sqrt_copy > 0; t_sqrt_copy /= 10) {
-            ++digits;
-          }
-          /* A char array need only an alignment of 1. */
-          char *tiles_string_mut = (char *)calloc(digits * 2 + 2, 1);
-          BLI_snprintf(tiles_string_mut, digits * 2 + 2, "%dx%d", threads_sqrt, threads_sqrt);
-          tiles_string_is_dynamic = true;
-          tiles_string = tiles_string_mut;
-        }
-        else {
-          /* Is not a square num, set greater side based on longer side, or use a square if both
-           * sides are equal. */
-          int sqrt_p2 = power_of_2_min_i(threads_sqrt);
-          if (sqrt_p2 < 2) {
-            /* Ensure a default minimum. */
-            sqrt_p2 = 2;
-          }
-          int sqrt_p2_next = power_of_2_min_i(int(rd->threads) / sqrt_p2);
-          if (sqrt_p2_next < 1) {
-            sqrt_p2_next = 1;
-          }
-          if (sqrt_p2 > sqrt_p2_next) {
-            /* Ensure sqrt_p2_next is greater or equal to sqrt_p2. */
-            int temp = sqrt_p2;
-            sqrt_p2 = sqrt_p2_next;
-            sqrt_p2_next = temp;
-          }
-          int combined_digits = 0;
-          for (int sqrt_p2_copy = sqrt_p2; sqrt_p2_copy > 0; sqrt_p2_copy /= 10) {
-            ++combined_digits;
-          }
-          for (int sqrt_p2_copy = sqrt_p2_next; sqrt_p2_copy > 0; sqrt_p2_copy /= 10) {
-            ++combined_digits;
-          }
-          /* A char array need only an alignment of 1. */
-          char *tiles_string_mut = (char *)calloc(combined_digits + 2, 1);
-          if (rectx > recty) {
-            BLI_snprintf(tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2_next, sqrt_p2);
-          }
-          else if (rectx < recty) {
-            BLI_snprintf(tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2_next);
-          }
-          else {
-            BLI_snprintf(tiles_string_mut, combined_digits + 2, "%dx%d", sqrt_p2, sqrt_p2);
-          }
-          tiles_string_is_dynamic = true;
-          tiles_string = tiles_string_mut;
-        }
-      }
-      else {
-        /* Thread count unknown, default to 8. */
-        if (rectx > recty) {
-          tiles_string = "4x2";
-        }
-        else if (rectx < recty) {
-          tiles_string = "2x4";
-        }
-        else {
-          tiles_string = "2x2";
-        }
-      }
-      av_dict_set(opts, "tiles", tiles_string, 0);
-      if (tiles_string_is_dynamic) {
-        free((void *)tiles_string);
-      }
       /* libaom-av1 uses "cpu-used" instead of "preset" for defining compression quality.
        * This value is in a range from 0-8. 0 and 8 are extremes, but we will allow 8.
        * Must check context->ffmpeg_preset again in case this encoder was selected due to the
@@ -513,41 +686,64 @@ static const AVCodec *get_av1_encoder(
   return codec;
 }
 
-/* Remap H.264 CRF to H.265 CRF: 17..32 range (23 default) to 20..37 range (28 default).
- * https://trac.ffmpeg.org/wiki/Encode/H.265 */
-static int remap_crf_to_h265_crf(int crf, bool is_10_or_12_bpp)
+/* Match the H.264 quality presets so they produce approximately the same PSNR/VMAF quality. */
+static int remap_crf_to_libaom_crf(int crf)
 {
-  /* 10/12 bit videos seem to need slightly lower CRF value for similar quality. */
-  const int bias = is_10_or_12_bpp ? -3 : 0;
   switch (crf) {
     case FFM_CRF_PERC_LOSSLESS:
-      return 20 + bias;
+      return 15;
     case FFM_CRF_HIGH:
-      return 24 + bias;
+      return 21;
     case FFM_CRF_MEDIUM:
-      return 28 + bias;
+      return 27;
     case FFM_CRF_LOW:
-      return 31 + bias;
+      return 33;
     case FFM_CRF_VERYLOW:
-      return 34 + bias;
+      return 38;
     case FFM_CRF_LOWEST:
-      return 37 + bias;
+      return 44;
+    default:
+      return crf;
   }
-  return crf;
 }
 
-/* 10bpp H264: remap 0..51 range to -12..51 range
- * https://trac.ffmpeg.org/wiki/Encode/H.264#a1.ChooseaCRFvalue */
-static int remap_crf_to_h264_10bpp_crf(int crf)
+static int remap_crf_to_svt_crf(int crf)
 {
-  crf = int(-12.0f + (crf / 51.0f) * 63.0f);
-  crf = max_ii(crf, 0);
-  return crf;
+  switch (crf) {
+    case FFM_CRF_PERC_LOSSLESS:
+      return 17;
+    case FFM_CRF_HIGH:
+      return 25;
+    case FFM_CRF_MEDIUM:
+      return 31;
+    case FFM_CRF_LOW:
+      return 36;
+    case FFM_CRF_VERYLOW:
+      return 42;
+    case FFM_CRF_LOWEST:
+      return 49;
+    default:
+      return crf;
+  }
+}
+
+static const AVCodec *get_prores_encoder(const ImageFormatData *imf, int rectx, int recty)
+{
+  /* The prores_aw encoder currently (April 2025) has issues when encoding alpha with high
+   * resolution but is faster in most cases for similar quality. Use it instead of prores_ks
+   * if possible. (Upstream issue https://trac.ffmpeg.org/ticket/11536) */
+  if (imf->color_mode == ImColorMode::RGBA) {
+    if ((size_t(rectx) * size_t(recty)) > (3840 * 2160)) {
+      return avcodec_find_encoder_by_name("prores_ks");
+    }
+  }
+  return avcodec_find_encoder_by_name("prores_aw");
 }
 
 static void set_quality_rate_options(const MovieWriter *context,
                                      const AVCodecID codec_id,
-                                     const RenderData *rd,
+                                     const FFMpegCodecData *ffcodecdata,
+                                     const ImageFormatData *imf,
                                      AVDictionary **opts)
 {
   AVCodecContext *c = context->video_codec;
@@ -555,9 +751,9 @@ static void set_quality_rate_options(const MovieWriter *context,
   /* Handle constant bit rate (CBR) case. */
   if (!MOV_codec_supports_crf(codec_id) || context->ffmpeg_crf < 0) {
     c->bit_rate = context->ffmpeg_video_bitrate * 1000;
-    c->rc_max_rate = rd->ffcodecdata.rc_max_rate * 1000;
-    c->rc_min_rate = rd->ffcodecdata.rc_min_rate * 1000;
-    c->rc_buffer_size = rd->ffcodecdata.rc_buffer_size * 1024;
+    c->rc_max_rate = ffcodecdata->rc_max_rate * 1000;
+    c->rc_min_rate = ffcodecdata->rc_min_rate * 1000;
+    c->rc_buffer_size = ffcodecdata->rc_buffer_size * 1024;
     return;
   }
 
@@ -565,10 +761,9 @@ static void set_quality_rate_options(const MovieWriter *context,
    * https://trac.ffmpeg.org/wiki/Encode/VP9 */
   c->bit_rate = 0;
 
-  const bool is_10_bpp = rd->im_format.depth == R_IMF_CHAN_DEPTH_10;
-  const bool is_12_bpp = rd->im_format.depth == R_IMF_CHAN_DEPTH_12;
-  const bool av1_librav1e = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "librav1e");
+  const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
   const bool av1_libsvtav1 = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libsvtav1");
+  const bool av1_libaom = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libaom-av1");
 
   /* Handle "lossless" case. */
   if (context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
@@ -584,7 +779,7 @@ static void set_quality_rate_options(const MovieWriter *context,
       /* H.265 needs "lossless" in private params; also make it much less verbose. */
       av_dict_set(opts, "x265-params", "log-level=1:lossless=1", 0);
     }
-    else if (codec_id == AV_CODEC_ID_AV1 && (av1_librav1e || av1_libsvtav1)) {
+    else if (av1_libsvtav1) {
       /* AV1 in some encoders needs qp=0 for lossless. */
       ffmpeg_dict_set_int(opts, "qp", 0);
     }
@@ -597,43 +792,67 @@ static void set_quality_rate_options(const MovieWriter *context,
 
   /* Handle CRF setting cases. */
   int crf = context->ffmpeg_crf;
-
-  if (codec_id == AV_CODEC_ID_H264 && is_10_bpp) {
-    crf = remap_crf_to_h264_10bpp_crf(crf);
+  if (!context->custom_crf) {
+    if (av1_libaom) {
+      crf = remap_crf_to_libaom_crf(crf);
+    }
+    else if (av1_libsvtav1) {
+      crf = remap_crf_to_svt_crf(crf);
+    }
   }
-  else if (codec_id == AV_CODEC_ID_H265) {
-    crf = remap_crf_to_h265_crf(crf, is_10_bpp || is_12_bpp);
+
+  if (codec_id == AV_CODEC_ID_H265) {
     /* Make H.265 much less verbose. */
     av_dict_set(opts, "x265-params", "log-level=1", 0);
   }
 
-  if (av1_librav1e) {
-    /* Remap crf 0..51 to qp 0..255 for AV1 librav1e. */
-    int qp = int(float(crf) / 51.0f * 255.0f);
-    qp = clamp_i(qp, 0, 255);
-    ffmpeg_dict_set_int(opts, "qp", qp);
+  ffmpeg_dict_set_int(opts, "crf", crf);
+}
+
+static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspace)
+{
+  const AVPixFmtDescriptor *pix_fmt_desc = av_pix_fmt_desc_get(c->pix_fmt);
+  const bool is_rgb_format = (pix_fmt_desc->flags & AV_PIX_FMT_FLAG_RGB);
+  const bool rgb_matrix = false;
+
+  int cicp[4];
+  if (colorspace && IMB_colormanagement_space_to_cicp(
+                        colorspace, ColorManagedFileOutput::Video, rgb_matrix, cicp))
+  {
+    /* Note ffmpeg enums are documented to match CICP. */
+    c->color_primaries = AVColorPrimaries(cicp[0]);
+    c->color_trc = AVColorTransferCharacteristic(cicp[1]);
+    c->colorspace = (is_rgb_format) ? AVCOL_SPC_RGB : AVColorSpace(cicp[2]);
+    /* CICP 1 means full range, FFmpeg enum is the other way around. */
+    c->color_range = (is_rgb_format || cicp[3] == 1) ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
   }
-  else if (av1_libsvtav1) {
-    /* libsvtav1 used to take CRF as "qp" parameter, do that. */
-    ffmpeg_dict_set_int(opts, "qp", crf);
+  else if (!is_rgb_format) {
+    /* Most colorspaces will have valid CICP values from the above but if not
+     * set to unspecified (which most players treat as sRGB) */
+    c->color_primaries = AVCOL_PRI_UNSPECIFIED;
+    c->color_trc = AVCOL_TRC_UNSPECIFIED;
+    c->colorspace = AVCOL_SPC_BT709;
+    /* TODO(sergey): Consider making the range an option to cover more use-cases. */
+    c->color_range = AVCOL_RANGE_MPEG;
   }
   else {
-    ffmpeg_dict_set_int(opts, "crf", crf);
+    /* We don't set anything for pure sRGB writing, for backwards compatibility. */
   }
 }
 
 static AVStream *alloc_video_stream(MovieWriter *context,
-                                    RenderData *rd,
+                                    const Scene &scene,
+                                    const ImageFormatData *imf,
                                     AVCodecID codec_id,
                                     AVFormatContext *of,
                                     int rectx,
                                     int recty,
-                                    char *error,
-                                    int error_size)
+                                    MutableCStr error)
 {
   AVStream *st;
   const AVCodec *codec;
   AVDictionary *opts = nullptr;
+  const RenderData *rd = &scene.r;
 
   error[0] = '\0';
 
@@ -648,13 +867,16 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   if (codec_id == AV_CODEC_ID_AV1) {
     /* Use get_av1_encoder() to get the ideal (hopefully) encoder for AV1 based
      * on given parameters, and also set up opts. */
-    codec = get_av1_encoder(context, rd, &opts, rectx, recty);
+    codec = get_av1_encoder(context, imf, &opts);
+  }
+  else if (codec_id == AV_CODEC_ID_PRORES) {
+    codec = get_prores_encoder(imf, rectx, recty);
   }
   else {
     codec = avcodec_find_encoder(codec_id);
   }
   if (!codec) {
-    fprintf(stderr, "Couldn't find valid video codec\n");
+    CLOG_ERROR(&LOG, "Couldn't find valid video codec");
     context->video_codec = nullptr;
     return nullptr;
   }
@@ -699,9 +921,11 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   st->time_base = c->time_base;
 
   c->gop_size = context->ffmpeg_gop_size;
-  c->max_b_frames = context->ffmpeg_max_b_frames;
+  if ((rd->ffcodecdata.flags & FFMPEG_USE_MAX_B_FRAMES) != 0) {
+    c->max_b_frames = context->ffmpeg_max_b_frames;
+  }
 
-  set_quality_rate_options(context, codec_id, rd, &opts);
+  set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);
 
   if (context->ffmpeg_preset) {
     /* 'preset' is used by h.264, 'deadline' is used by WEBM/VP9. I'm not
@@ -723,7 +947,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
         deadline_name = "realtime";
         break;
       default:
-        printf("Unknown preset number %i, ignoring.\n", context->ffmpeg_preset);
+        CLOG_WARN(&LOG, "Unknown preset number %i, ignoring.", context->ffmpeg_preset);
     }
     /* "codec_id != AV_CODEC_ID_AV1" is required due to "preset" already being set by an AV1 codec.
      */
@@ -737,16 +961,19 @@ static AVStream *alloc_video_stream(MovieWriter *context,
 
   /* Be sure to use the correct pixel format(e.g. RGB, YUV) */
 
-  if (codec->pix_fmts) {
-    c->pix_fmt = codec->pix_fmts[0];
+  const enum AVPixelFormat *pix_fmts = ffmpeg_get_pix_fmts(c, codec);
+  if (pix_fmts) {
+    c->pix_fmt = pix_fmts[0];
   }
   else {
     /* makes HuffYUV happy ... */
     c->pix_fmt = AV_PIX_FMT_YUV422P;
   }
 
-  const bool is_10_bpp = rd->im_format.depth == R_IMF_CHAN_DEPTH_10;
-  const bool is_12_bpp = rd->im_format.depth == R_IMF_CHAN_DEPTH_12;
+  const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
+  const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
+  const bool is_16_bpp = imf->depth == R_IMF_CHAN_DEPTH_16;
+
   if (is_10_bpp) {
     c->pix_fmt = AV_PIX_FMT_YUV420P10LE;
   }
@@ -760,9 +987,17 @@ static AVStream *alloc_video_stream(MovieWriter *context,
     c->codec_tag = (('D' << 24) + ('I' << 16) + ('V' << 8) + 'X');
   }
 
+  if (codec_id == AV_CODEC_ID_H265) {
+    /* H.265 needs hvc1 tag for Apple compatibility, see
+     * https://trac.ffmpeg.org/wiki/Encode/H.265#FinalCutandApplestuffcompatibility
+     * Note that in case we are doing H.265 into an XviD container,
+     * this overwrites the tag set above. But that should not be what anyone does. */
+    c->codec_tag = MKTAG('h', 'v', 'c', '1');
+  }
+
   /* Keep lossless encodes in the RGB domain. */
   if (codec_id == AV_CODEC_ID_HUFFYUV) {
-    if (rd->im_format.planes == R_IMF_PLANES_RGBA) {
+    if (imf->color_mode == ImColorMode::RGBA) {
       c->pix_fmt = AV_PIX_FMT_BGRA;
     }
     else {
@@ -778,16 +1013,57 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   }
 
   if (codec_id == AV_CODEC_ID_FFV1) {
-    c->pix_fmt = AV_PIX_FMT_RGB32;
-  }
-
-  if (codec_id == AV_CODEC_ID_QTRLE) {
-    if (rd->im_format.planes == R_IMF_PLANES_RGBA) {
-      c->pix_fmt = AV_PIX_FMT_ARGB;
+    if (imf->color_mode == ImColorMode::BW) {
+      c->pix_fmt = AV_PIX_FMT_GRAY8;
+      if (is_10_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GRAY10;
+      }
+      else if (is_12_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GRAY12;
+      }
+      else if (is_16_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GRAY16;
+      }
+    }
+    else if (imf->color_mode == ImColorMode::RGBA) {
+      c->pix_fmt = AV_PIX_FMT_RGB32;
+      if (is_10_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GBRAP10;
+      }
+      else if (is_12_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GBRAP12;
+      }
+      else if (is_16_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GBRAP16;
+      }
+    }
+    else { /* RGB */
+      c->pix_fmt = AV_PIX_FMT_0RGB32;
+      if (is_10_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GBRP10;
+      }
+      else if (is_12_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GBRP12;
+      }
+      else if (is_16_bpp) {
+        c->pix_fmt = AV_PIX_FMT_GBRP16;
+      }
     }
   }
 
-  if (codec_id == AV_CODEC_ID_VP9 && rd->im_format.planes == R_IMF_PLANES_RGBA) {
+  if (codec_id == AV_CODEC_ID_QTRLE) {
+    if (imf->color_mode == ImColorMode::BW) {
+      c->pix_fmt = AV_PIX_FMT_GRAY8;
+    }
+    else if (imf->color_mode == ImColorMode::RGBA) {
+      c->pix_fmt = AV_PIX_FMT_ARGB;
+    }
+    else { /* RGB */
+      c->pix_fmt = AV_PIX_FMT_RGB24;
+    }
+  }
+
+  if (codec_id == AV_CODEC_ID_VP9 && imf->color_mode == ImColorMode::RGBA) {
     c->pix_fmt = AV_PIX_FMT_YUVA420P;
   }
   else if (ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_VP9, AV_CODEC_ID_AV1) &&
@@ -804,25 +1080,47 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   }
 
   if (codec_id == AV_CODEC_ID_PNG) {
-    if (rd->im_format.planes == R_IMF_PLANES_RGBA) {
+    if (imf->color_mode == ImColorMode::BW) {
+      c->pix_fmt = AV_PIX_FMT_GRAY8;
+    }
+    else if (imf->color_mode == ImColorMode::RGBA) {
       c->pix_fmt = AV_PIX_FMT_RGBA;
+    }
+    else { /* RGB */
+      c->pix_fmt = AV_PIX_FMT_RGB24;
+    }
+  }
+  if (codec_id == AV_CODEC_ID_PRORES) {
+    if ((context->ffmpeg_profile >= FFM_PRORES_PROFILE_422_PROXY) &&
+        (context->ffmpeg_profile <= FFM_PRORES_PROFILE_422_HQ))
+    {
+      c->profile = context->ffmpeg_profile;
+      c->pix_fmt = AV_PIX_FMT_YUV422P10LE;
+    }
+    else if ((context->ffmpeg_profile >= FFM_PRORES_PROFILE_4444) &&
+             (context->ffmpeg_profile <= FFM_PRORES_PROFILE_4444_XQ))
+    {
+      c->profile = context->ffmpeg_profile;
+      c->pix_fmt = AV_PIX_FMT_YUV444P10LE;
+
+      if (imf->color_mode == ImColorMode::RGBA) {
+        c->pix_fmt = AV_PIX_FMT_YUVA444P10LE;
+      }
+    }
+    else {
+      CLOG_ERROR(&LOG, "ffmpeg: invalid profile %d", context->ffmpeg_profile);
     }
   }
 
   if (of->oformat->flags & AVFMT_GLOBALHEADER) {
-    FF_DEBUG_PRINT("ffmpeg: using global video header\n");
+    CLOG_STR_INFO(&LOG, "ffmpeg: using global video header");
     c->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
   }
 
-  /* If output pixel format is not RGB(A), setup colorspace metadata. */
-  const AVPixFmtDescriptor *pix_fmt_desc = av_pix_fmt_desc_get(c->pix_fmt);
-  const bool set_bt709 = (pix_fmt_desc->flags & AV_PIX_FMT_FLAG_RGB) == 0;
-  if (set_bt709) {
-    c->color_range = AVCOL_RANGE_MPEG;
-    c->color_primaries = AVCOL_PRI_BT709;
-    c->color_trc = AVCOL_TRC_BT709;
-    c->colorspace = AVCOL_SPC_BT709;
-  }
+  /* Set colorspace based on display space of image. */
+  const ColorSpace *display_colorspace = IMB_colormangement_display_get_color_space(
+      &imf->view_settings, &imf->display_settings);
+  set_colorspace_options(c, display_colorspace);
 
   /* xasp & yasp got float lately... */
 
@@ -834,7 +1132,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
     c->thread_count = 0;
   }
   else {
-    c->thread_count = BLI_system_thread_count();
+    c->thread_count = MOV_thread_count();
   }
 
   if (codec->capabilities & AV_CODEC_CAP_FRAME_THREADS) {
@@ -849,8 +1147,8 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   if (ret < 0) {
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-    fprintf(stderr, "Couldn't initialize video codec: %s\n", error_str);
-    BLI_strncpy(error, ffmpeg_last_error(), error_size);
+    CLOG_ERROR(&LOG, "Couldn't initialize video codec: %s\n", error_str);
+    STRNCPY(error, ffmpeg_last_error());
     av_dict_free(&opts);
     avcodec_free_context(&c);
     context->video_codec = nullptr;
@@ -861,60 +1159,56 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   /* FFMPEG expects its data in the output pixel format. */
   context->current_frame = alloc_frame(c->pix_fmt, c->width, c->height);
 
-  if (c->pix_fmt == AV_PIX_FMT_RGBA) {
-    /* Output pixel format is the same we use internally, no conversion necessary. */
+  if (c->pix_fmt == AV_PIX_FMT_RGBA && ELEM(c->colorspace, AVCOL_SPC_RGB, AVCOL_SPC_UNSPECIFIED)) {
+    /* Output pixel format and colorspace is the same we use internally, no conversion needed. */
     context->img_convert_frame = nullptr;
-    context->img_convert_ctx = nullptr;
+    context->sws_ctx = nullptr;
   }
   else {
-    /* Output pixel format is different, allocate frame for conversion. */
-    AVPixelFormat src_format = is_10_bpp || is_12_bpp ? AV_PIX_FMT_GBRAPF32LE : AV_PIX_FMT_RGBA;
-    context->img_convert_frame = alloc_frame(src_format, c->width, c->height);
-    context->img_convert_ctx = ffmpeg_sws_get_context(
-        c->width, c->height, src_format, c->width, c->height, c->pix_fmt, SWS_BICUBIC);
-
-    /* Setup BT.709 coefficients for RGB->YUV conversion, if needed. */
-    if (set_bt709) {
-      int *inv_table = nullptr, *table = nullptr;
-      int src_range = 0, dst_range = 0, brightness = 0, contrast = 0, saturation = 0;
-      sws_getColorspaceDetails(context->img_convert_ctx,
-                               &inv_table,
-                               &src_range,
-                               &table,
-                               &dst_range,
-                               &brightness,
-                               &contrast,
-                               &saturation);
-      const int *new_table = sws_getCoefficients(AVCOL_SPC_BT709);
-      sws_setColorspaceDetails(context->img_convert_ctx,
-                               inv_table,
-                               src_range,
-                               new_table,
-                               dst_range,
-                               brightness,
-                               contrast,
-                               saturation);
+    /* Output pixel format is different, allocate frame for conversion.
+     * Setup RGB->YUV conversion with proper coefficients, depending on range and colorspace. */
+    AVPixelFormat src_format = AV_PIX_FMT_RGBA;
+    if (is_10_bpp || is_12_bpp || is_16_bpp) {
+      src_format = MOV_codec_supports_alpha(context->ffmpeg_codec, context->ffmpeg_profile) ?
+                       AV_PIX_FMT_GBRAPF32LE :
+                       AV_PIX_FMT_GBRPF32LE;
     }
+    context->img_convert_frame = alloc_frame(src_format, c->width, c->height);
+    context->sws_ctx = ffmpeg_sws_get_context(c->width,
+                                              c->height,
+                                              src_format,
+                                              true,
+                                              -1,
+                                              c->width,
+                                              c->height,
+                                              c->pix_fmt,
+                                              c->color_range == AVCOL_RANGE_JPEG,
+                                              c->colorspace != AVCOL_SPC_RGB ? c->colorspace : -1,
+                                              SWS_BICUBIC);
   }
 
   avcodec_parameters_from_context(st->codecpar, c);
+
+  add_hdr_mastering_display_metadata(st->codecpar, c, imf);
+  add_stereo3d_metadata(st->codecpar, *rd, *imf);
+  add_spherical_mapping_metadata(st->codecpar, scene);
 
   context->video_time = 0.0f;
 
   return st;
 }
 
-static void ffmpeg_add_metadata_callback(void *data,
-                                         const char *propname,
-                                         char *propvalue,
-                                         int /*propvalue_maxncpy*/)
+static void ffmpeg_add_metadata_callback(void *data, const char *propname, MutableCStr propvalue)
 {
   AVDictionary **metadata = (AVDictionary **)data;
-  av_dict_set(metadata, propname, propvalue, 0);
+  av_dict_set(metadata, propname, propvalue.data(), 0);
 }
 
 static bool start_ffmpeg_impl(MovieWriter *context,
-                              RenderData *rd,
+                              const Scene *scene,
+                              const bke::BlenderProject *project,
+                              const RenderData *rd,
+                              const ImageFormatData *imf,
                               int rectx,
                               int recty,
                               const char *suffix,
@@ -928,37 +1222,46 @@ static bool start_ffmpeg_impl(MovieWriter *context,
   int ret = 0;
 
   context->ffmpeg_type = rd->ffcodecdata.type;
-  context->ffmpeg_codec = AVCodecID(rd->ffcodecdata.codec);
-  context->ffmpeg_audio_codec = AVCodecID(rd->ffcodecdata.audio_codec);
+  context->ffmpeg_codec = mov_av_codec_id_get(rd->ffcodecdata.codec_id_get());
+  context->ffmpeg_audio_codec = mov_av_codec_id_get(rd->ffcodecdata.audio_codec_id_get());
   context->ffmpeg_video_bitrate = rd->ffcodecdata.video_bitrate;
   context->ffmpeg_audio_bitrate = rd->ffcodecdata.audio_bitrate;
   context->ffmpeg_gop_size = rd->ffcodecdata.gop_size;
   context->ffmpeg_autosplit = (rd->ffcodecdata.flags & FFMPEG_AUTOSPLIT_OUTPUT) != 0;
   context->ffmpeg_crf = rd->ffcodecdata.constant_rate_factor;
+  context->custom_crf = rd->ffcodecdata.constant_rate_factor == FFM_CRF_CUSTOM;
+  if (context->custom_crf) {
+    context->ffmpeg_crf = rd->ffcodecdata.custom_constant_rate_factor;
+  }
   context->ffmpeg_preset = rd->ffcodecdata.ffmpeg_preset;
+  context->ffmpeg_profile = 0;
 
   if ((rd->ffcodecdata.flags & FFMPEG_USE_MAX_B_FRAMES) != 0) {
     context->ffmpeg_max_b_frames = rd->ffcodecdata.max_b_frames;
   }
 
   /* Determine the correct filename */
-  ffmpeg_filepath_get(context, filepath, rd, context->ffmpeg_preview, suffix);
-  FF_DEBUG_PRINT(
-      "ffmpeg: starting output to %s:\n"
-      "  type=%d, codec=%d, audio_codec=%d,\n"
-      "  video_bitrate=%d, audio_bitrate=%d,\n"
-      "  gop_size=%d, autosplit=%d\n"
-      "  width=%d, height=%d\n",
-      filepath,
-      context->ffmpeg_type,
-      context->ffmpeg_codec,
-      context->ffmpeg_audio_codec,
-      context->ffmpeg_video_bitrate,
-      context->ffmpeg_audio_bitrate,
-      context->ffmpeg_gop_size,
-      context->ffmpeg_autosplit,
-      rectx,
-      recty);
+  if (!ffmpeg_filepath_get(
+          context, filepath, scene, project, rd, context->ffmpeg_preview, suffix, reports))
+  {
+    return false;
+  }
+  CLOG_INFO(&LOG,
+            "ffmpeg: starting output to %s:\n"
+            "  type=%d, codec=%d, audio_codec=%d,\n"
+            "  video_bitrate=%d, audio_bitrate=%d,\n"
+            "  gop_size=%d, autosplit=%d\n"
+            "  width=%d, height=%d",
+            filepath,
+            context->ffmpeg_type,
+            context->ffmpeg_codec,
+            context->ffmpeg_audio_codec,
+            context->ffmpeg_video_bitrate,
+            context->ffmpeg_audio_bitrate,
+            context->ffmpeg_gop_size,
+            context->ffmpeg_autosplit,
+            rectx,
+            recty);
 
   /* Sanity checks for the output file extensions. */
   exts = get_file_extensions(context->ffmpeg_type);
@@ -975,7 +1278,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
 
   of = avformat_alloc_context();
   if (!of) {
-    BKE_report(reports, RPT_ERROR, "Can't allocate FFmpeg format context");
+    BKE_report(reports, RPT_ERROR, "Cannot allocate FFmpeg format context");
     return false;
   }
 
@@ -1016,14 +1319,23 @@ static bool start_ffmpeg_impl(MovieWriter *context,
       break;
   }
 
-    /* Returns after this must 'goto fail;' */
+  if (context->custom_crf) {
+    if ((video_codec == AV_CODEC_ID_AV1) || (video_codec == AV_CODEC_ID_H264) ||
+        (video_codec == AV_CODEC_ID_H265))
+    {
+      context->ffmpeg_crf = math::clamp(context->ffmpeg_crf, 0, 51);
+    }
+    else if (video_codec == AV_CODEC_ID_VP9) {
+      context->ffmpeg_crf = math::clamp(context->ffmpeg_crf, 0, 63);
+    }
+    else if (video_codec == AV_CODEC_ID_MPEG4) {
+      context->ffmpeg_crf = math::clamp(context->ffmpeg_crf, 1, 31);
+    }
+  }
 
-#  if LIBAVFORMAT_VERSION_MAJOR >= 59
+  /* Returns after this must 'goto fail;' */
+
   of->oformat = fmt;
-#  else
-  /* *DEPRECATED* 2022/08/01 For FFMPEG (<5.0) remove this else branch and the `ifdef` above. */
-  of->oformat = (AVOutputFormat *)fmt;
-#  endif
 
   if (video_codec == AV_CODEC_ID_DVVIDEO) {
     if (rectx != 720) {
@@ -1050,18 +1362,22 @@ static bool start_ffmpeg_impl(MovieWriter *context,
     }
   }
 
+  if (video_codec == AV_CODEC_ID_PRORES) {
+    context->ffmpeg_profile = rd->ffcodecdata.ffmpeg_prores_profile;
+  }
+
   if (video_codec != AV_CODEC_ID_NONE) {
     context->video_stream = alloc_video_stream(
-        context, rd, video_codec, of, rectx, recty, error, sizeof(error));
-    FF_DEBUG_PRINT("ffmpeg: alloc video stream %p\n", context->video_stream);
+        context, *scene, imf, video_codec, of, rectx, recty, error);
+    CLOG_INFO(&LOG, "ffmpeg: alloc video stream %p", context->video_stream);
     if (!context->video_stream) {
       if (error[0]) {
         BKE_report(reports, RPT_ERROR, error);
-        FF_DEBUG_PRINT("ffmpeg: video stream error: %s\n", error);
+        CLOG_INFO(&LOG, "ffmpeg: video stream error: %s", error);
       }
       else {
         BKE_report(reports, RPT_ERROR, "Error initializing video stream");
-        FF_DEBUG_PRINT("ffmpeg: error initializing video stream\n");
+        CLOG_STR_INFO(&LOG, "ffmpeg: error initializing video stream");
       }
       goto fail;
     }
@@ -1074,15 +1390,15 @@ static bool start_ffmpeg_impl(MovieWriter *context,
                                                audio_codec,
                                                of,
                                                error,
-                                               sizeof(error));
+                                               reports);
     if (!context->audio_stream) {
       if (error[0]) {
         BKE_report(reports, RPT_ERROR, error);
-        FF_DEBUG_PRINT("ffmpeg: audio stream error: %s\n", error);
+        CLOG_INFO(&LOG, "ffmpeg: audio stream error: %s", error);
       }
       else {
         BKE_report(reports, RPT_ERROR, "Error initializing audio stream");
-        FF_DEBUG_PRINT("ffmpeg: error initializing audio stream\n");
+        CLOG_STR_INFO(&LOG, "ffmpeg: error initializing audio stream");
       }
       goto fail;
     }
@@ -1090,7 +1406,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
   if (!(fmt->flags & AVFMT_NOFILE)) {
     if (avio_open(&of->pb, filepath, AVIO_FLAG_WRITE) < 0) {
       BKE_report(reports, RPT_ERROR, "Could not open file for writing");
-      FF_DEBUG_PRINT("ffmpeg: could not open file %s for writing\n", filepath);
+      CLOG_INFO(&LOG, "ffmpeg: could not open file %s for writing", filepath);
       goto fail;
     }
   }
@@ -1107,7 +1423,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
                "Could not initialize streams, probably unsupported codec combination");
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-    FF_DEBUG_PRINT("ffmpeg: could not write media header: %s\n", error_str);
+    CLOG_INFO(&LOG, "ffmpeg: could not write media header: %s", error_str);
     goto fail;
   }
 
@@ -1150,20 +1466,17 @@ static void flush_delayed_frames(AVCodecContext *c, AVStream *stream, AVFormatCo
     }
     if (ret < 0) {
       av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-      fprintf(stderr, "Error encoding delayed frame: %s\n", error_str);
+      CLOG_ERROR(&LOG, "Error encoding delayed frame: %s", error_str);
       break;
     }
 
     packet->stream_index = stream->index;
     av_packet_rescale_ts(packet, c->time_base, stream->time_base);
-#  ifdef FFMPEG_USE_DURATION_WORKAROUND
-    my_guess_pkt_duration(outfile, stream, packet);
-#  endif
 
     int write_ret = av_interleaved_write_frame(outfile, packet);
     if (write_ret != 0) {
       av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-      fprintf(stderr, "Error writing delayed frame: %s\n", error_str);
+      CLOG_ERROR(&LOG, "Error writing delayed frame: %s", error_str);
       break;
     }
   }
@@ -1171,12 +1484,21 @@ static void flush_delayed_frames(AVCodecContext *c, AVStream *stream, AVFormatCo
   av_packet_free(&packet);
 }
 
-/* Get the output filename-- similar to the other output formats */
-static void ffmpeg_filepath_get(MovieWriter *context,
+/**
+ * Get the output filename-- similar to the other output formats.
+ *
+ * \param reports: If non-null, will report errors with `RPT_ERROR` level reports.
+ *
+ * \return true on success, false on failure due to errors.
+ */
+static bool ffmpeg_filepath_get(MovieWriter *context,
                                 char filepath[FILE_MAX],
+                                const Scene *scene,
+                                const bke::BlenderProject *project,
                                 const RenderData *rd,
                                 bool preview,
-                                const char *suffix)
+                                const char *suffix,
+                                ReportList *reports)
 {
   char autosplit[20];
 
@@ -1185,7 +1507,7 @@ static void ffmpeg_filepath_get(MovieWriter *context,
   int sfra, efra;
 
   if (!filepath || !exts) {
-    return;
+    return false;
   }
 
   if (preview) {
@@ -1198,9 +1520,24 @@ static void ffmpeg_filepath_get(MovieWriter *context,
   }
 
   BLI_strncpy(filepath, rd->pic, FILE_MAX);
+
+  bke::path_templates::VariableMap template_variables;
+  BKE_add_template_variables_general(template_variables, &scene->id, project);
+  BKE_add_template_variables_for_render_path(template_variables, *scene);
+
+  const Vector<bke::path_templates::Error> errors = BKE_path_apply_template(
+      MutableCStr(filepath, FILE_MAX), template_variables);
+  if (!errors.is_empty()) {
+    BKE_report_path_template_errors(reports, RPT_ERROR, filepath, errors);
+    return false;
+  }
+
   BLI_path_abs(filepath, BKE_main_blendfile_path_from_global());
 
-  BLI_file_ensure_parent_dir_exists(filepath);
+  if (!BLI_file_ensure_parent_dir_exists(filepath)) {
+    CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
+    return false;
+  }
 
   autosplit[0] = '\0';
 
@@ -1219,46 +1556,52 @@ static void ffmpeg_filepath_get(MovieWriter *context,
     }
 
     if (*fe == nullptr) {
-      BLI_strncat(filepath, autosplit, FILE_MAX);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
 
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
-      BLI_strncat(filepath, *exts, FILE_MAX);
+      BLI_path_frame_range(MutableCStr(filepath, FILE_MAX), sfra, efra, 4);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), *exts);
     }
     else {
       *(filepath + strlen(filepath) - strlen(*fe)) = '\0';
-      BLI_strncat(filepath, autosplit, FILE_MAX);
-      BLI_strncat(filepath, *fe, FILE_MAX);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), *fe);
     }
   }
   else {
     if (BLI_path_frame_check_chars(filepath)) {
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
+      BLI_path_frame_range(MutableCStr(filepath, FILE_MAX), sfra, efra, 4);
     }
 
-    BLI_strncat(filepath, autosplit, FILE_MAX);
+    BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
   }
 
-  BLI_path_suffix(filepath, FILE_MAX, suffix, "");
+  BLI_path_suffix(MutableCStr(filepath, FILE_MAX), suffix, "");
+
+  return true;
 }
 
 static void ffmpeg_get_filepath(char filepath[/*FILE_MAX*/ 1024],
+                                const Scene *scene,
+                                const bke::BlenderProject *project,
                                 const RenderData *rd,
                                 bool preview,
-                                const char *suffix)
+                                const char *suffix,
+                                ReportList *reports)
 {
-  ffmpeg_filepath_get(nullptr, filepath, rd, preview, suffix);
+  ffmpeg_filepath_get(nullptr, filepath, scene, project, rd, preview, suffix, reports);
 }
 
 static MovieWriter *ffmpeg_movie_open(const Scene *scene,
-                                      RenderData *rd,
+                                      const bke::BlenderProject *project,
+                                      const RenderData *rd,
+                                      const ImageFormatData *imf,
                                       int rectx,
                                       int recty,
                                       ReportList *reports,
                                       bool preview,
                                       const char *suffix)
 {
-  MovieWriter *context = static_cast<MovieWriter *>(
-      MEM_callocN(sizeof(MovieWriter), "new FFMPEG context"));
+  MovieWriter *context = MEM_new<MovieWriter>("new FFMPEG context");
 
   context->ffmpeg_codec = AV_CODEC_ID_MPEG4;
   context->ffmpeg_audio_codec = AV_CODEC_ID_NONE;
@@ -1273,14 +1616,16 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
   context->ffmpeg_preview = preview;
   context->stamp_data = BKE_stamp_info_from_scene_static(scene);
 
-  bool success = start_ffmpeg_impl(context, rd, rectx, recty, suffix, reports);
+  bool success = start_ffmpeg_impl(
+      context, scene, project, rd, imf, rectx, recty, suffix, reports);
 
   if (success) {
     success = movie_audio_open(context,
                                scene,
                                preview ? rd->psfra : rd->sfra,
                                rd->ffcodecdata.audio_mixrate,
-                               rd->ffcodecdata.audio_volume);
+                               rd->ffcodecdata.audio_volume,
+                               reports);
   }
 
   if (!success) {
@@ -1292,8 +1637,58 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
 
 static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit);
 
+/**
+ * Write the audio of the written video frames as far as it only depends on animation up to
+ * \a frame_final. Earlier files of an autosplit movie are completed and closed first, since the
+ * audio is read in order. Returns whether all audio of the video frames is written.
+ */
+static bool ffmpeg_write_audio(MovieWriter *context, const int frame_final)
+{
+  if (MovieWriter *previous = context->autosplit_previous) {
+    if (!ffmpeg_write_audio(previous, frame_final)) {
+      return false;
+    }
+    context->audio_mixdown_sample = previous->audio_mixdown_sample;
+    context->audio_time_total = previous->audio_time_total;
+    end_ffmpeg_impl(previous, true);
+    MEM_delete(previous);
+    context->autosplit_previous = nullptr;
+  }
+  if (context->audio_stream) {
+    write_audio_frames(context, context->video_time_end, frame_final);
+  }
+  return frame_final == INT_MAX || context->audio_time_total >= context->video_time_end;
+}
+
+#  ifdef WITH_AUDASPACE
+/**
+ * Keep the file of an autosplit movie open until the audio of its last video frames is written,
+ * which depends on animation of frames that are not evaluated yet. The writer continues with a new
+ * file.
+ */
+static void ffmpeg_autosplit_keep_open(MovieWriter *context)
+{
+  MovieWriter *previous = MEM_new<MovieWriter>(__func__, *context);
+  previous->stamp_data = nullptr;
+  context->autosplit_previous = previous;
+  context->outfile = nullptr;
+  context->video_codec = nullptr;
+  context->audio_codec = nullptr;
+  context->video_stream = nullptr;
+  context->audio_stream = nullptr;
+  context->current_frame = nullptr;
+  context->img_convert_frame = nullptr;
+  context->sws_ctx = nullptr;
+  context->audio_input_buffer = nullptr;
+  context->audio_deinterleave_buffer = nullptr;
+}
+#  endif
+
 static bool ffmpeg_movie_append(MovieWriter *context,
-                                RenderData *rd,
+                                const Scene *scene,
+                                const bke::BlenderProject *project,
+                                const RenderData *rd,
+                                const ImageFormatData *imf,
                                 int start_frame,
                                 int frame,
                                 const ImBuf *image,
@@ -1303,22 +1698,37 @@ static bool ffmpeg_movie_append(MovieWriter *context,
   AVFrame *avframe;
   bool success = true;
 
-  FF_DEBUG_PRINT("ffmpeg: writing frame #%i (%ix%i)\n", frame, image->x, image->y);
+  CLOG_INFO(&LOG, "ffmpeg: writing frame #%i (%ix%i)", frame, image->x, image->y);
 
   if (context->video_stream) {
     avframe = generate_video_frame(context, image);
     success = (avframe && write_video_frame(context, avframe, reports));
+  }
+
+  if (success) {
     /* Add +1 frame because we want to encode audio up until the next video frame. */
-    write_audio_frames(
-        context, (frame - start_frame + 1) / (double(rd->frs_sec) / double(rd->frs_sec_base)));
+    context->video_time_end = (frame - start_frame + 1) /
+                              (double(rd->frs_sec) / double(rd->frs_sec_base));
+  }
 
-    if (context->ffmpeg_autosplit) {
-      if (avio_tell(context->outfile->pb) > ffmpeg_autosplit_size) {
-        end_ffmpeg_impl(context, true);
-        context->ffmpeg_autosplit_count++;
+  /* Only write audio whose animation is known, the rest is written when the movie ends. */
+  ffmpeg_write_audio(context, frame);
 
-        success &= start_ffmpeg_impl(context, rd, image->x, image->y, suffix, reports);
+  if (context->ffmpeg_autosplit) {
+    if (avio_tell(context->outfile->pb) > ffmpeg_autosplit_size) {
+#  ifdef WITH_AUDASPACE
+      if (context->audio_stream) {
+        ffmpeg_autosplit_keep_open(context);
       }
+      else
+#  endif
+      {
+        end_ffmpeg_impl(context, true);
+      }
+      context->ffmpeg_autosplit_count++;
+
+      success &= start_ffmpeg_impl(
+          context, scene, project, rd, imf, image->x, image->y, suffix, reports);
     }
   }
 
@@ -1327,17 +1737,19 @@ static bool ffmpeg_movie_append(MovieWriter *context,
 
 static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit)
 {
-  FF_DEBUG_PRINT("ffmpeg: closing\n");
+  CLOG_STR_INFO(&LOG, "ffmpeg: closing");
 
+  /* Write the remaining audio of the written video frames. */
+  ffmpeg_write_audio(context, INT_MAX);
   movie_audio_close(context, is_autosplit);
 
   if (context->video_stream) {
-    FF_DEBUG_PRINT("ffmpeg: flush delayed video frames\n");
+    CLOG_STR_INFO(&LOG, "ffmpeg: flush delayed video frames");
     flush_delayed_frames(context->video_codec, context->video_stream, context->outfile);
   }
 
   if (context->audio_stream) {
-    FF_DEBUG_PRINT("ffmpeg: flush delayed audio frames\n");
+    CLOG_STR_INFO(&LOG, "ffmpeg: flush delayed audio frames");
     flush_delayed_frames(context->audio_codec, context->audio_stream, context->outfile);
   }
 
@@ -1382,9 +1794,9 @@ static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit)
     context->audio_deinterleave_buffer = nullptr;
   }
 
-  if (context->img_convert_ctx != nullptr) {
-    ffmpeg_sws_release_context(context->img_convert_ctx);
-    context->img_convert_ctx = nullptr;
+  if (context->sws_ctx != nullptr) {
+    ffmpeg_sws_release_context(context->sws_ctx);
+    context->sws_ctx = nullptr;
   }
 }
 
@@ -1395,49 +1807,42 @@ static void ffmpeg_movie_close(MovieWriter *context)
   }
   end_ffmpeg_impl(context, false);
   if (context->stamp_data) {
-    MEM_freeN(context->stamp_data);
+    BKE_stamp_data_free(context->stamp_data);
   }
-  MEM_freeN(context);
+  MEM_delete(context);
 }
 
 #endif /* WITH_FFMPEG */
 
-static bool is_imtype_ffmpeg(const char imtype)
-{
-  return ELEM(imtype,
-              R_IMF_IMTYPE_AVIRAW,
-              R_IMF_IMTYPE_AVIJPEG,
-              R_IMF_IMTYPE_FFMPEG,
-              R_IMF_IMTYPE_H264,
-              R_IMF_IMTYPE_XVID,
-              R_IMF_IMTYPE_THEORA,
-              R_IMF_IMTYPE_AV1);
-}
-
-MovieWriter *MOV_write_begin(const char imtype,
-                             const Scene *scene,
-                             RenderData *rd,
+MovieWriter *MOV_write_begin(const Scene *scene,
+                             const bke::BlenderProject *project,
+                             const RenderData *rd,
+                             const ImageFormatData *imf,
                              int rectx,
                              int recty,
                              ReportList *reports,
                              bool preview,
                              const char *suffix)
 {
-  if (!is_imtype_ffmpeg(imtype)) {
+  if (imf->imtype != R_IMF_IMTYPE_FFMPEG) {
+    BKE_report(reports, RPT_ERROR, "Image format is not a movie format");
     return nullptr;
   }
 
   MovieWriter *writer = nullptr;
 #ifdef WITH_FFMPEG
-  writer = ffmpeg_movie_open(scene, rd, rectx, recty, reports, preview, suffix);
+  writer = ffmpeg_movie_open(scene, project, rd, imf, rectx, recty, reports, preview, suffix);
 #else
-  UNUSED_VARS(scene, rd, rectx, recty, reports, preview, suffix);
+  UNUSED_VARS(scene, project, rd, imf, rectx, recty, reports, preview, suffix);
 #endif
   return writer;
 }
 
 bool MOV_write_append(MovieWriter *writer,
-                      RenderData *rd,
+                      const Scene *scene,
+                      const bke::BlenderProject *project,
+                      const RenderData *rd,
+                      const ImageFormatData *imf,
                       int start_frame,
                       int frame,
                       const ImBuf *image,
@@ -1449,10 +1854,11 @@ bool MOV_write_append(MovieWriter *writer,
   }
 
 #ifdef WITH_FFMPEG
-  bool ok = ffmpeg_movie_append(writer, rd, start_frame, frame, image, suffix, reports);
+  bool ok = ffmpeg_movie_append(
+      writer, scene, project, rd, imf, start_frame, frame, image, suffix, reports);
   return ok;
 #else
-  UNUSED_VARS(rd, start_frame, frame, image, suffix, reports);
+  UNUSED_VARS(scene, project, rd, imf, start_frame, frame, image, suffix, reports);
   return false;
 #endif
 }
@@ -1469,17 +1875,22 @@ void MOV_write_end(MovieWriter *writer)
 }
 
 void MOV_filepath_from_settings(char filepath[/*FILE_MAX*/ 1024],
+                                const Scene *scene,
+                                const bke::BlenderProject *project,
                                 const RenderData *rd,
                                 bool preview,
-                                const char *suffix)
+                                const char *suffix,
+                                ReportList *reports)
 {
 #ifdef WITH_FFMPEG
-  if (is_imtype_ffmpeg(rd->im_format.imtype)) {
-    ffmpeg_get_filepath(filepath, rd, preview, suffix);
+  if (rd->im_format.imtype == R_IMF_IMTYPE_FFMPEG) {
+    ffmpeg_get_filepath(filepath, scene, project, rd, preview, suffix, reports);
     return;
   }
 #else
-  UNUSED_VARS(rd, preview, suffix);
+  UNUSED_VARS(scene, project, rd, preview, suffix, reports);
 #endif
   filepath[0] = '\0';
 }
+
+}  // namespace blender

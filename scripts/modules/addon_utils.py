@@ -36,7 +36,23 @@ _extensions_warnings = {}
 _stale_filename = ".~stale~"
 
 
-# called only once at startup, avoids calling 'reset_all', correct but slower.
+# Don't display these in the UI, unless extension development is enabled.
+#
+# NOTE: these add-ons will *not* be included in `bpy.context.preferences.addons`,
+# therefore they cannot have saved preferences. Ideally this would be supported,
+# which could be part of an improvement to store preferences for disabled add-ons.
+# This is the reason we can't include "cycles".
+# See #71486 and follow up discussion on #151863.
+_addons_hidden_core = {
+    "bl_pkg",
+    "io_anim_bvh",
+    "io_curve_svg",
+    "io_mesh_uv_layout",
+    "io_scene_fbx",
+}
+
+
+# Called only once at startup, avoids calling 'reset_all', correct but slower.
 def _initialize_once():
     for path in paths():
         _bpy.utils._sys_path_ensure_append(path)
@@ -45,14 +61,25 @@ def _initialize_once():
 
     _initialize_extensions_repos_once()
 
-    for addon in _preferences.addons:
+    # Enable "core" add-ons first as other add-ons may import them, see: #161928.
+    # Sort for a stable order between sessions.
+    for module_name in sorted(_addons_hidden_core):
         enable(
-            addon.module,
+            module_name,
+            # Ensured by `_initialize_extensions_repos_once`.
+            refresh_handled=True,
+            default_set=False,
+            persistent=True,
+        )
+
+    for addon in _preferences.addons:
+        if (module_name := addon.module) in _addons_hidden_core:
+            continue
+        enable(
+            module_name,
             # Ensured by `_initialize_extensions_repos_once`.
             refresh_handled=True,
         )
-
-    _initialize_ensure_extensions_addon()
 
 
 def paths():
@@ -150,7 +177,7 @@ def _fake_module(mod_name, mod_path, speedy=True):
     try:
         ast_data = ast.parse(data, filename=mod_path)
     except Exception:
-        print("Syntax error 'ast.parse' can't read:", repr(mod_path))
+        print("Syntax error 'ast.parse' cannot read:", repr(mod_path))
         import traceback
         traceback.print_exc()
         ast_data = None
@@ -252,7 +279,7 @@ def check(module_name):
     """
     Returns the loaded state of the addon.
 
-    :arg module_name: The name of the addon and module.
+    :param module_name: The name of the addon and module.
     :type module_name: str
     :return: (loaded_default, loaded_state)
     :rtype: tuple[bool, bool]
@@ -313,17 +340,17 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
     """
     Enables an addon by name.
 
-    :arg module_name: the name of the addon and module.
+    :param module_name: the name of the addon and module.
     :type module_name: str
-    :arg default_set: Set the user-preference.
+    :param default_set: Set the user-preference.
     :type default_set: bool
-    :arg persistent: Ensure the addon is enabled for the entire session (after loading new files).
+    :param persistent: Ensure the addon is enabled for the entire session (after loading new files).
     :type persistent: bool
-    :arg refresh_handled: When true, :func:`extensions_refresh` must have been called with ``module_name``
+    :param refresh_handled: When true, :func:`extensions_refresh` must have been called with ``module_name``
        included in ``addon_modules_pending``.
        This should be used to avoid many calls to refresh extensions when enabling multiple add-ons at once.
     :type refresh_handled: bool
-    :arg handle_error: Called in the case of an error, taking an exception argument.
+    :param handle_error: Called in the case of an error, taking an exception argument.
     :type handle_error: Callable[[Exception], None] | None
     :return: the loaded module or None on failure.
     :rtype: ModuleType
@@ -332,7 +359,7 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
     import os
     import sys
     import importlib
-    from bpy_restrict_state import RestrictBlend
+    from _bpy_restrict_state import RestrictBlend
 
     if handle_error is None:
         def handle_error(ex):
@@ -348,7 +375,10 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
 
     if (is_extension := module_name.startswith(_ext_base_pkg_idname_with_dot)):
         if not refresh_handled:
-            extensions_refresh(addon_modules_pending=[module_name])
+            extensions_refresh(
+                addon_modules_pending=[module_name],
+                handle_error=handle_error,
+            )
 
         # Ensure the extensions are compatible.
         if _extensions_incompatible:
@@ -366,7 +396,12 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
         # NOTE: from now on, before returning None, `extensions_refresh()` must be called
         # to ensure wheels setup in anticipation for this extension being used are removed upon failure.
 
-    # reload if the mtime changes
+    # Reload if the `mtime` changes.
+    #
+    # NOTE(@ideasman42): This isn't intended to be comprehensive add-on change detection.
+    # Add-ons may use many files, depend on libraries, data-files etc.
+    # This is only intended to detect the add-on being fully replaced where checking the files `mtime` is sufficient.
+    # A more robust change detection is possible but adds overhead for situations users are unlikely to face.
     mod = sys.modules.get(module_name)
     # chances of the file _not_ existing are low, but it could be removed
 
@@ -390,7 +425,7 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
                 print("Exception in module unregister():", (mod_file or module_name))
                 handle_error(ex)
                 if is_extension and not refresh_handled:
-                    extensions_refresh()
+                    extensions_refresh(handle_error=handle_error)
                 return None
 
         mod.__addon_enabled__ = False
@@ -406,7 +441,7 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
                 del sys.modules[module_name]
 
                 if is_extension and not refresh_handled:
-                    extensions_refresh()
+                    extensions_refresh(handle_error=handle_error)
                 return None
             mod.__addon_enabled__ = False
 
@@ -478,7 +513,7 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
             if default_set:
                 _addon_remove(module_name)
             if is_extension and not refresh_handled:
-                extensions_refresh()
+                extensions_refresh(handle_error=handle_error)
             return None
 
         if is_extension:
@@ -503,9 +538,12 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
         # 2) Try register collected modules.
         # Removed register_module, addons need to handle their own registration now.
 
+        # Core add-ons are unconditionally enabled and don't support being filtered out.
+        use_owner = is_extension or (module_name not in _addons_hidden_core)
+
         from _bpy import _bl_owner_id_get, _bl_owner_id_set
         owner_id_prev = _bl_owner_id_get()
-        _bl_owner_id_set(module_name)
+        _bl_owner_id_set(module_name if use_owner else "")
 
         # 3) Try run the modules register function.
         try:
@@ -517,7 +555,7 @@ def enable(module_name, *, default_set=False, persistent=False, refresh_handled=
             if default_set:
                 _addon_remove(module_name)
             if is_extension and not refresh_handled:
-                extensions_refresh()
+                extensions_refresh(handle_error=handle_error)
             return None
         finally:
             _bl_owner_id_set(owner_id_prev)
@@ -536,11 +574,11 @@ def disable(module_name, *, default_set=False, refresh_handled=False, handle_err
     """
     Disables an addon by name.
 
-    :arg module_name: The name of the addon and module.
+    :param module_name: The name of the addon and module.
     :type module_name: str
-    :arg default_set: Set the user-preference.
+    :param default_set: Set the user-preference.
     :type default_set: bool
-    :arg handle_error: Called in the case of an error, taking an exception argument.
+    :param handle_error: Called in the case of an error, taking an exception argument.
     :type handle_error: Callable[[Exception], None] | None
     """
     import sys
@@ -579,7 +617,7 @@ def disable(module_name, *, default_set=False, refresh_handled=False, handle_err
         _addon_remove(module_name)
 
     if not refresh_handled:
-        extensions_refresh()
+        extensions_refresh(handle_error=handle_error)
 
     if _bpy.app.debug_python:
         print("\taddon_utils.disable", module_name)
@@ -709,6 +747,12 @@ def module_bl_info(mod, *, info_basis=None):
                 _blender_manual_url_prefix(),
             )
 
+    # Remove the maintainers email while it's not private, showing prominently
+    # could cause maintainers to get direct emails instead of issue tracking systems.
+    import re
+    if "author" in addon_info:
+        addon_info["author"] = re.sub(r"\s*<.*?>", "", addon_info["author"])
+
     addon_info["_init"] = None
     return addon_info
 
@@ -814,7 +858,7 @@ def _stale_pending_check_and_remove_once():
             if stale_handle.is_modified():
                 stale_handle.state_store(check_exists=False)
         except Exception as ex:
-            print("Unexpected error clearing stale data, this is is a bug!", str(ex))
+            print("Unexpected error clearing stale data, this is a bug!", str(ex))
 
     if is_empty:
         try:
@@ -1110,14 +1154,14 @@ def _initialize_extensions_compat_ensure_up_to_date(extensions_directory, extens
 
     if cache_data is not None:
         # NOTE: the exception handling here is fairly paranoid and accounts for invalid values in the loaded cache.
-        # An example would be values expected to be lists/dictionaries being other types (None or strings for e.g.).
+        # An example would be values expected to be lists/dictionaries being other types (None or strings for example).
         # While this should not happen, some bad value should not prevent Blender from loading properly,
         # so report the error and regenerate cache.
         try:
             if _extension_compat_cache_update_needed(cache_data, blender_id, extensions_enabled, print_debug):
                 cache_data = None
         except Exception:
-            print("Extension: unexpected error reading cache, this is is a bug! (regenerating)")
+            print("Extension: unexpected error reading cache, this is a bug! (regenerating)")
             import traceback
             traceback.print_exc()
             cache_data = None
@@ -1145,12 +1189,13 @@ def _initialize_extensions_compat_ensure_up_to_date(extensions_directory, extens
     return updated, wheel_list
 
 
-def _initialize_extensions_compat_ensure_up_to_date_wheels(extensions_directory, wheel_list, debug):
+def _initialize_extensions_compat_ensure_up_to_date_wheels(extensions_directory, wheel_list, debug, error_fn):
     import os
     _extension_sync_wheels(
         local_dir=os.path.join(extensions_directory, ".local"),
         wheel_list=wheel_list,
         debug=debug,
+        error_fn=error_fn,
     )
 
 
@@ -1160,6 +1205,7 @@ def _initialize_extensions_compat_data(
         ensure_wheels,  # `bool`
         addon_modules_pending,  # `Sequence[str] | None`
         use_startup_fastpath,  # `bool`
+        error_fn,  # `Callable[[Exception], None] | None`
 ):
     # WARNING: this function must *never* raise an exception because it would interfere with low level initialization.
     # As the function deals with file IO, use what are typically over zealous exception checks so as to rule out
@@ -1206,17 +1252,26 @@ def _initialize_extensions_compat_data(
             print_debug,
         )
     except Exception:
-        print("Extension: unexpected error detecting cache, this is is a bug!")
+        print("Extension: unexpected error detecting cache, this is a bug!")
         import traceback
         traceback.print_exc()
         updated = False
 
     if ensure_wheels:
         if updated:
+            if error_fn is None:
+                def error_fn(ex):
+                    print("Error:", str(ex))
+
             try:
-                _initialize_extensions_compat_ensure_up_to_date_wheels(extensions_directory, wheel_list, debug)
+                _initialize_extensions_compat_ensure_up_to_date_wheels(
+                    extensions_directory,
+                    wheel_list,
+                    debug,
+                    error_fn=error_fn,
+                )
             except Exception:
-                print("Extension: unexpected error updating wheels, this is is a bug!")
+                print("Extension: unexpected error updating wheels, this is a bug!")
                 import traceback
                 traceback.print_exc()
 
@@ -1337,6 +1392,7 @@ def _extension_sync_wheels(
         local_dir,  # `str`
         wheel_list,  # `list[WheelSource]`
         debug,           # `bool`
+        error_fn,  # `Callable[[Exception], None]`
 ):  # `-> None`
     import os
     import sys
@@ -1358,6 +1414,7 @@ def _extension_sync_wheels(
         local_dir=local_dir,
         local_dir_site_packages=local_dir_site_packages,
         wheel_list=wheel_list,
+        error_fn=error_fn,
         remove_error_fn=remove_error_fn,
         debug=debug,
     )
@@ -1372,12 +1429,6 @@ def _extension_sync_wheels(
 
 # -----------------------------------------------------------------------------
 # Extensions
-
-def _initialize_ensure_extensions_addon():
-    module_name = "bl_pkg"
-    if module_name not in _preferences.addons:
-        enable(module_name, default_set=True, persistent=True)
-
 
 # Module-like class, store singletons.
 class _ext_global:
@@ -1403,7 +1454,7 @@ _ext_manifest_filename_toml = "blender_manifest.toml"
 def _extension_module_name_decompose(package):
     # Returns the repository module name and the extensions ID from an extensions module name (``__package__``).
     #
-    # :arg module_name: The extensions module name.
+    # :param module_name: The extensions module name.
     # :type module_name: str
     # :return: (repo_module_name, extension_id)
     # :rtype: tuple[str, str]
@@ -1615,9 +1666,6 @@ def _initialize_extension_repos_pre(*_):
 @_bpy.app.handlers.persistent
 def _initialize_extension_repos_post(*_, is_first=False):
 
-    # When enabling extensions for the first time, ensure the add-on is enabled.
-    _initialize_ensure_extensions_addon()
-
     do_addons = not is_first
 
     # Map `module_id` -> `dirpath`.
@@ -1804,6 +1852,8 @@ def _initialize_extensions_repos_once():
         ensure_wheels=True,
         addon_modules_pending=None,
         use_startup_fastpath=True,
+        # Runs on startup, fall back to printing.
+        error_fn=None,
     )
 
     # Setup repositories for the first time.
@@ -1819,16 +1869,22 @@ def _initialize_extensions_repos_once():
 # -----------------------------------------------------------------------------
 # Extension Public API
 
-def extensions_refresh(ensure_wheels=True, addon_modules_pending=None):
+def extensions_refresh(
+        ensure_wheels=True,
+        addon_modules_pending=None,
+        handle_error=None,
+):
     """
     Ensure data relating to extensions is up to date.
     This should be called after extensions on the file-system have changed.
 
-    :arg ensure_wheels: When true, refresh installed wheels with wheels used by extensions.
+    :param ensure_wheels: When true, refresh installed wheels with wheels used by extensions.
     :type ensure_wheels: bool
-    :arg addon_modules_pending: Refresh these add-ons by listing their package names, as if they are enabled.
+    :param addon_modules_pending: Refresh these add-ons by listing their package names, as if they are enabled.
        This is needed so wheels can be setup before the add-on is enabled.
     :type addon_modules_pending: Sequence[str] | None
+    :param handle_error: Called in the case of an error, taking an exception argument.
+    :type handle_error: Callable[[Exception], None] | None
     """
 
     # Ensure any changes to extensions refresh `_extensions_incompatible`.
@@ -1837,6 +1893,7 @@ def extensions_refresh(ensure_wheels=True, addon_modules_pending=None):
         ensure_wheels=ensure_wheels,
         addon_modules_pending=addon_modules_pending,
         use_startup_fastpath=False,
+        error_fn=handle_error,
     )
 
 

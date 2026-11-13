@@ -7,6 +7,7 @@ set(INC
   ../../ikplugin
   ../../makesrna
   ../../modifiers
+  ../../nodes
   ../../python
   ../../shader_fx
 
@@ -19,10 +20,12 @@ set(INC_SYS
 
 set(SRC
   add_modifier_assets.cc
+  interface_template_shape_key_tree.cc
   object_add.cc
   object_bake.cc
   object_bake_api.cc
   object_bake_simulation.cc
+  object_camera.cc
   object_collection.cc
   object_constraint.cc
   object_data_transfer.cc
@@ -43,6 +46,7 @@ set(SRC
   object_transform.cc
   object_utils.cc
   object_vgroup.cc
+  object_visual_geometry_to_objects.cc
   object_volume.cc
   object_warp.cc
 
@@ -55,6 +59,7 @@ set(LIB
   PRIVATE bf::blenfont
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib
+  PRIVATE bf::blenloader
   PRIVATE bf::blentranslation
   PRIVATE bf::bmesh
   PRIVATE bf::depsgraph
@@ -62,7 +67,6 @@ set(LIB
   bf_editor_mesh
   bf_editor_metaball
   bf_editor_grease_pencil
-  PRIVATE bf::extern::fmtlib
   PRIVATE bf::functions
   PRIVATE bf::geometry
   PRIVATE bf::gpu
@@ -80,7 +84,6 @@ endif()
 
 if(WITH_EXPERIMENTAL_FEATURES)
   add_definitions(-DWITH_SIMULATION_DATABLOCK)
-  add_definitions(-DWITH_POINT_CLOUD)
 endif()
 
 blender_add_lib(bf_editor_object "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

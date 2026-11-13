@@ -7,7 +7,7 @@
 
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
-#include "BKE_fcurve.hh"
+#include "BKE_gtest_base.hh"
 #include "BKE_idtype.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
@@ -17,40 +17,22 @@
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
 
-#include "BLI_listbase.h"
-#include "BLI_string_utf8.h"
+#include "BLI_listbase.hh"
 
-#include <limits>
-
-#include "CLG_log.h"
 #include "testing/testing.h"
 
 namespace blender::animrig::nla::tests {
 
-class NLASlottedActionTest : public testing::Test {
+class NLASlottedActionTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
   Action *action;
   Object *cube;
 
-  static void SetUpTestSuite()
-  {
-    /* BKE_id_free() hits a code path that uses CLOG, which crashes if not initialized properly. */
-    CLG_init();
-
-    /* To make id_can_have_animdata() and friends work, the `id_types` array needs to be set up. */
-    BKE_idtype_init();
-  }
-
-  static void TearDownTestSuite()
-  {
-    CLG_exit();
-  }
-
   void SetUp() override
   {
     bmain = BKE_main_new();
-    action = static_cast<Action *>(BKE_id_new(bmain, ID_AC, "ACÄnimåtië"));
+    action = BKE_id_new<Action>(bmain, "ACÄnimåtië");
     action->id.us = 0; /* Nothing references this yet. */
     cube = BKE_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
     cube->id.us = 0; /* Nothing references this yet. */
@@ -138,8 +120,8 @@ TEST_F(NLASlottedActionTest, assign_slot_to_multiple_strips)
   strip1->end = 327;
   ASSERT_TRUE(BKE_nlatrack_add_strip(track, strip1, false));
   ASSERT_TRUE(BKE_nlatrack_add_strip(track, strip2, false));
-  ASSERT_EQ(1, BLI_listbase_count(&adt->nla_tracks));
-  ASSERT_EQ(2, BLI_listbase_count(&track->strips));
+  ASSERT_EQ(1, adt->nla_tracks.count());
+  ASSERT_EQ(2, track->strips.count());
 
   nla::unassign_action(*strip1, cube->id);
   nla::unassign_action(*strip2, cube->id);

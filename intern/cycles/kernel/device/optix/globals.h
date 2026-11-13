@@ -12,7 +12,7 @@
 #include "kernel/util/profiler.h"
 
 #include "util/color.h"
-#include "util/texture.h"
+#include "util/types_image.h"
 
 CCL_NAMESPACE_BEGIN
 
@@ -28,15 +28,23 @@ struct KernelParamsOptiX {
   /* Kernel arguments */
   const int *path_index_array;
   float *render_buffer;
-  int offset;
+  uint *shader_eval_cache_miss;
+  int shader_eval_offset;
+
+  /* Init kernel arguments */
+  int num_tiles;
+  int max_tile_work_size;
 
   /* Global scene data and textures */
   KernelData data;
 #define KERNEL_DATA_ARRAY(type, name) const type *name;
+#define KERNEL_DATA_ARRAY_WRITABLE(type, name) type *name;
 #include "kernel/data_arrays.h"
 
   /* Integrator state */
   IntegratorStateGPU integrator_state;
+
+  void *osl_colorsystem;
 };
 
 #ifdef __NVCC__

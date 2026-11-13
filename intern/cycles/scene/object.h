@@ -39,7 +39,8 @@ class Object : public Node {
   NODE_DECLARE
 
   NODE_SOCKET_API(Geometry *, geometry)
-  NODE_SOCKET_API(Transform, tfm)
+  /* Use base API because we need custom setter for tfm. */
+  NODE_SOCKET_API_BASE(Transform, tfm, "tfm")
   BoundBox bounds;
   NODE_SOCKET_API(uint, random_id)
   NODE_SOCKET_API(int, pass_id)
@@ -77,6 +78,10 @@ class Object : public Node {
   /* Set during device update. */
   bool intersects_volume;
 
+  /* Specifies the position of the object in scene->objects and
+   * in the device vectors. Gets set in device_update. */
+  int index;
+
   Object();
   ~Object() override;
 
@@ -90,7 +95,7 @@ class Object : public Node {
   bool use_motion() const;
   float motion_time(const int step) const;
   int motion_step(const float time) const;
-  void update_motion();
+  void update_motion(Scene::MotionType need_motion);
 
   /* Maximum number of motion steps supported (due to Embree). */
   static const uint MAX_MOTION_STEPS = 129;
@@ -109,7 +114,7 @@ class Object : public Node {
   int get_device_index() const;
 
   /* Compute step size from attributes, shaders, transforms. */
-  float compute_volume_step_size() const;
+  float compute_volume_step_size(Progress &progress) const;
 
   /* Check whether this object can be used as light-emissive. */
   bool usable_as_light() const;
@@ -119,11 +124,13 @@ class Object : public Node {
   bool has_light_linking() const;
   bool has_shadow_linking() const;
 
- protected:
-  /* Specifies the position of the object in scene->objects and
-   * in the device vectors. Gets set in device_update. */
-  int index;
+  /* Transform of some object types need to be modified to prevent render issues. */
+  void adjust_volume_tfm(Transform &tfm);
+  void set_tfm(Transform tfm);
+  bool tfm_equals(Transform tfm);
+  void set_motion_tfm(Transform tfm, const int step_index);
 
+ protected:
   /* Reference to the attribute map with object attributes,
    * or 0 if none. Set in update_svm_attributes. */
   size_t attr_map_offset;
@@ -159,6 +166,8 @@ class ObjectManager {
 
   ObjectManager();
   ~ObjectManager();
+
+  void update_interactive_motion(Scene *scene);
 
   void device_update(Device *device, DeviceScene *dscene, Scene *scene, Progress &progress);
   void device_update_transforms(DeviceScene *dscene, Scene *scene, Progress &progress);

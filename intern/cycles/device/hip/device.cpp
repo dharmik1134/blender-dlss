@@ -24,8 +24,11 @@
 
 CCL_NAMESPACE_BEGIN
 
-bool device_hip_init()
+bool device_hip_init(bool *r_meets_driver_requirement)
 {
+  if (r_meets_driver_requirement) {
+    *r_meets_driver_requirement = true;
+  }
 #if !defined(WITH_HIP)
   return false;
 #elif defined(WITH_HIP_DYNLOAD)
@@ -38,32 +41,45 @@ bool device_hip_init()
 
   initialized = true;
   int hipew_result = hipewInit(HIPEW_INIT_HIP);
+
   if (hipew_result == HIPEW_SUCCESS) {
-    VLOG_INFO << "HIPEW initialization succeeded";
-    if (HIPDevice::have_precompiled_kernels()) {
-      VLOG_INFO << "Found precompiled kernels";
+    LOG_INFO << "HIPEW initialization succeeded";
+    if (!hipSupportsDriver()) {
+      LOG_WARNING << "HIP driver version is too old";
+      if (r_meets_driver_requirement) {
+        *r_meets_driver_requirement = false;
+      }
+      /* The device will not be used because it does not meet the driver requirement.
+       * Returning true ensures the real AMD device information is still reported
+       * in the UI. */
+      result = true;
+    }
+    else if (HIPDevice::have_precompiled_kernels()) {
+      LOG_INFO << "HIP: Found precompiled kernels";
       result = true;
     }
     else if (hipewCompilerPath() != nullptr) {
-      VLOG_INFO << "Found HIPCC " << hipewCompilerPath();
+      LOG_INFO << "Found HIPCC " << hipewCompilerPath();
       result = true;
     }
     else {
-      VLOG_INFO << "Neither precompiled kernels nor HIPCC was found,"
-                << " unable to use HIP";
+      LOG_INFO << "Neither precompiled kernels nor HIPCC was found,"
+               << " unable to use HIP";
     }
   }
   else {
     if (hipew_result == HIPEW_ERROR_ATEXIT_FAILED) {
-      VLOG_WARNING << "HIPEW initialization failed: Error setting up atexit() handler";
+      LOG_WARNING << "HIPEW initialization failed: Error setting up atexit() handler";
     }
     else if (hipew_result == HIPEW_ERROR_OLD_DRIVER) {
-      VLOG_WARNING
-          << "HIPEW initialization failed: Driver version too old, requires AMD Radeon Pro "
-             "21.Q4 driver or newer";
+      LOG_WARNING << "HIPEW initialization failed: Driver version too old, requires AMD Adrenalin "
+                     "driver 24.9.1 or newer, or AMD Radeon Pro driver 24.Q4 or newer";
+      if (r_meets_driver_requirement) {
+        *r_meets_driver_requirement = false;
+      }
     }
     else {
-      VLOG_WARNING << "HIPEW initialization failed: Error opening HIP dynamic library";
+      LOG_WARNING << "HIPEW initialization failed: Error opening HIP dynamic library";
     }
   }
 
@@ -91,7 +107,7 @@ unique_ptr<Device> device_hip_create(const DeviceInfo &info,
   (void)profiler;
   (void)headless;
 
-  LOG(FATAL) << "Request to create HIP device without compiled-in support. Should never happen.";
+  LOG_FATAL << "Request to create HIP device without compiled-in support. Should never happen.";
 
   return nullptr;
 #endif
@@ -101,12 +117,10 @@ unique_ptr<Device> device_hip_create(const DeviceInfo &info,
 static hipError_t device_hip_safe_init()
 {
 #  ifdef _WIN32
-  __try
-  {
+  __try {
     return hipInit(0);
   }
-  __except (EXCEPTION_EXECUTE_HANDLER)
-  {
+  __except (EXCEPTION_EXECUTE_HANDLER) {
     /* Ignore crashes inside the HIP driver and hope we can
      * survive even with corrupted HIP installs. */
     fprintf(stderr, "Cycles HIP: driver crashed, continuing without HIP.\n");
@@ -125,7 +139,7 @@ void device_hip_info(vector<DeviceInfo> &devices)
   hipError_t result = device_hip_safe_init();
   if (result != hipSuccess) {
     if (result != hipErrorNoDevice) {
-      fprintf(stderr, "HIP hipInit: %s\n", hipewErrorString(result));
+      LOG_ERROR << "HIP hipInit: " << hipewErrorString(result);
     }
     return;
   }
@@ -133,12 +147,12 @@ void device_hip_info(vector<DeviceInfo> &devices)
   int count = 0;
   result = hipGetDeviceCount(&count);
   if (result != hipSuccess) {
-    fprintf(stderr, "HIP hipGetDeviceCount: %s\n", hipewErrorString(result));
+    LOG_ERROR << "HIP hipGetDeviceCount: " << hipewErrorString(result);
     return;
   }
 
 #  ifdef WITH_HIPRT
-  const bool has_hardware_raytracing = hiprtewInit();
+  const bool has_hardware_raytracing = HIPRTDevice::is_supported();
 #  else
   const bool has_hardware_raytracing = false;
 #  endif
@@ -150,7 +164,7 @@ void device_hip_info(vector<DeviceInfo> &devices)
 
     result = hipDeviceGetName(name, 256, num);
     if (result != hipSuccess) {
-      fprintf(stderr, "HIP :hipDeviceGetName: %s\n", hipewErrorString(result));
+      LOG_ERROR << "HIP hipDeviceGetName: " << hipewErrorString(result);
       continue;
     }
 
@@ -165,19 +179,21 @@ void device_hip_info(vector<DeviceInfo> &devices)
     info.num = num;
 
     info.has_nanovdb = true;
-    info.has_mnee = true;
 
     info.has_gpu_queue = true;
     /* Check if the device has P2P access to any other device in the system. */
     for (int peer_num = 0; peer_num < count && !info.has_peer_memory; peer_num++) {
       if (num != peer_num) {
-        int can_access = 0;
-        hipDeviceCanAccessPeer(&can_access, num, peer_num);
-        info.has_peer_memory = (can_access != 0);
+        if (hipSupportsDevice(peer_num)) {
+          int can_access = 0;
+          hipDeviceCanAccessPeer(&can_access, num, peer_num);
+          info.has_peer_memory = (can_access != 0);
+        }
       }
     }
 
-    info.use_hardware_raytracing = has_hardware_raytracing;
+    /* Disable on RDNA1 due to bug rendering curves in HIP-RT 2.5 or HIP SDK 6.3. */
+    info.use_hardware_raytracing = has_hardware_raytracing && hipIsRDNA2OrNewer(num);
 
     int pci_location[3] = {0, 0, 0};
     hipDeviceGetAttribute(&pci_location[0], hipDeviceAttributePciDomainID, num);
@@ -209,21 +225,21 @@ void device_hip_info(vector<DeviceInfo> &devices)
     hipDeviceGetAttribute(&timeout_attr, hipDeviceAttributeKernelExecTimeout, num);
 
     if (timeout_attr) {
-      VLOG_INFO << "Device is recognized as display.";
+      LOG_INFO << "Device is recognized as display.";
       info.description += " (Display)";
       info.display_device = true;
       display_devices.push_back(info);
     }
     else {
-      VLOG_INFO << "Device has compute preemption or is not used for display.";
+      LOG_INFO << "Device has compute preemption or is not used for display.";
       devices.push_back(info);
     }
 
-    VLOG_INFO << "Added device \"" << info.description << "\" with id \"" << info.id << "\".";
+    LOG_INFO << "Added device \"" << info.description << "\" with id \"" << info.id << "\".";
 
     if (info.denoisers & DENOISER_OPENIMAGEDENOISE) {
-      VLOG_INFO << "Device with id \"" << info.id << "\" supports "
-                << denoiserTypeToHumanReadable(DENOISER_OPENIMAGEDENOISE) << ".";
+      LOG_INFO << "Device with id \"" << info.id << "\" supports "
+               << denoiserTypeToHumanReadable(DENOISER_OPENIMAGEDENOISE) << ".";
     }
   }
 

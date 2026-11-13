@@ -1,11 +1,17 @@
 /* SPDX-FileCopyrightText: 2020 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
+
+/** \file
+ * \ingroup io
+ */
+
 #pragma once
 
 #include "BKE_duplilist.hh"
 
 #include <array>
+#include <cstdint>
 #include <string>
 
 namespace blender::io {
@@ -36,8 +42,9 @@ class PersistentID {
    * "3-0", "3-1", etc. for its duplis. */
   std::string as_object_name_suffix() const;
 
+  uint64_t hash() const;
+
   friend bool operator==(const PersistentID &persistent_id_a, const PersistentID &persistent_id_b);
-  friend bool operator<(const PersistentID &persistent_id_a, const PersistentID &persistent_id_b);
 
  private:
   void copy_values_from(const PIDArray &persistent_id_values);

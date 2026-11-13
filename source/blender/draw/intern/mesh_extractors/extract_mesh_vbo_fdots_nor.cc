@@ -8,6 +8,8 @@
 
 #include "extract_mesh.hh"
 
+#include "GPU_attribute_convert.hh"
+
 namespace blender::draw {
 
 #define NOR_AND_FLAG_DEFAULT 0
@@ -15,80 +17,87 @@ namespace blender::draw {
 #define NOR_AND_FLAG_ACTIVE -1
 #define NOR_AND_FLAG_HIDDEN -2
 
-template<typename GPUType>
-static void extract_face_dot_normals_mesh(const MeshRenderData &mr, MutableSpan<GPUType> normals)
+const GPUVertFormat &get_fdots_nor_format(bool use_hq)
 {
-  convert_normals(mr.face_normals, normals);
-  const GPUType invalid_normal = convert_normal<GPUType>(float3(0));
+  static const GPUVertFormat format = GPU_vertformat_from_attribute(
+      "norAndFlag", gpu::VertAttrType::SNORM_10_10_10_2);
+  static const GPUVertFormat format_hq = GPU_vertformat_from_attribute(
+      "norAndFlag", gpu::VertAttrType::SNORM_16_16_16_16);
+  return use_hq ? format_hq : format;
+}
+
+template<typename GPUType>
+static void extract_face_dot_normals_mapped_bmesh(const MeshRenderData &mr,
+                                                  MutableSpan<GPUType> normals)
+{
+  const Span<float3> face_normals = mr.face_normals;
+  const GPUType invalid_normal = gpu::convert_normal<GPUType>(float3(0));
   threading::parallel_for(IndexRange(mr.faces_num), 4096, [&](const IndexRange range) {
     for (const int i : range) {
       const BMFace *face = bm_original_face_get(mr, i);
+      GPUType value;
       if (!face || BM_elem_flag_test(face, BM_ELEM_HIDDEN)) {
-        normals[i] = invalid_normal;
-        normals[i].w = NOR_AND_FLAG_HIDDEN;
+        value = invalid_normal;
+        value.w = NOR_AND_FLAG_HIDDEN;
       }
-      else if (BM_elem_flag_test(face, BM_ELEM_SELECT)) {
-        normals[i].w = (face == mr.efa_act) ? NOR_AND_FLAG_ACTIVE : NOR_AND_FLAG_SELECT;
+      else {
+        value = gpu::convert_normal<GPUType>(face_normals[i]);
+        if (BM_elem_flag_test(face, BM_ELEM_SELECT)) {
+          value.w = (face == mr.efa_act) ? NOR_AND_FLAG_ACTIVE : NOR_AND_FLAG_SELECT;
+        }
       }
+      normals[i] = value;
     }
   });
 }
 
 template<typename GPUType>
-void extract_face_dot_normals_bm(const MeshRenderData &mr, MutableSpan<GPUType> normals)
+void extract_face_dot_normals_bmesh(const MeshRenderData &mr, MutableSpan<GPUType> normals)
 {
-  const GPUType invalid_normal = convert_normal<GPUType>(float3(0));
+  const GPUType invalid_normal = gpu::convert_normal<GPUType>(float3(0));
   threading::parallel_for(IndexRange(mr.faces_num), 4096, [&](const IndexRange range) {
     for (const int i : range) {
       BMFace *face = BM_face_at_index(mr.bm, i);
+      GPUType value;
       if (BM_elem_flag_test(face, BM_ELEM_HIDDEN)) {
-        normals[i] = invalid_normal;
-        normals[i].w = NOR_AND_FLAG_HIDDEN;
+        value = invalid_normal;
+        value.w = NOR_AND_FLAG_HIDDEN;
       }
       else {
-        normals[i] = convert_normal<GPUType>(bm_face_no_get(mr, face));
-        normals[i].w = (BM_elem_flag_test(face, BM_ELEM_SELECT) ?
-                            ((face == mr.efa_act) ? NOR_AND_FLAG_ACTIVE : NOR_AND_FLAG_SELECT) :
-                            NOR_AND_FLAG_DEFAULT);
+        value = gpu::convert_normal<GPUType>(bm_face_no_get(mr, face));
+        value.w = (BM_elem_flag_test(face, BM_ELEM_SELECT) ?
+                       ((face == mr.efa_act) ? NOR_AND_FLAG_ACTIVE : NOR_AND_FLAG_SELECT) :
+                       NOR_AND_FLAG_DEFAULT);
       }
+      normals[i] = value;
     }
   });
 }
 
-void extract_face_dot_normals(const MeshRenderData &mr, const bool use_hq, gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, const bool use_hq)
 {
+  const GPUVertFormat &format = get_fdots_nor_format(use_hq);
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
+  GPU_vertbuf_data_alloc(*vbo, mr.faces_num);
   if (use_hq) {
-    static GPUVertFormat format = {0};
-    if (format.attr_len == 0) {
-      GPU_vertformat_attr_add(&format, "norAndFlag", GPU_COMP_I16, 4, GPU_FETCH_INT_TO_FLOAT_UNIT);
-    }
-    GPU_vertbuf_init_with_format(vbo, format);
-    GPU_vertbuf_data_alloc(vbo, mr.faces_num);
-    MutableSpan vbo_data = vbo.data<short4>();
-
+    MutableSpan vbo_data = vbo->data<short4>();
     if (mr.extract_type == MeshExtractType::Mesh) {
-      extract_face_dot_normals_mesh(mr, vbo_data);
+      extract_face_dot_normals_mapped_bmesh(mr, vbo_data);
     }
     else {
-      extract_face_dot_normals_bm(mr, vbo_data);
+      extract_face_dot_normals_bmesh(mr, vbo_data);
     }
   }
   else {
-    static GPUVertFormat format = {0};
-    if (format.attr_len == 0) {
-      GPU_vertformat_attr_add(&format, "norAndFlag", GPU_COMP_I10, 4, GPU_FETCH_INT_TO_FLOAT_UNIT);
-    }
-    GPU_vertbuf_init_with_format(vbo, format);
-    GPU_vertbuf_data_alloc(vbo, mr.faces_num);
-    MutableSpan vbo_data = vbo.data<GPUPackedNormal>();
-
+    MutableSpan vbo_data = vbo->data<int1010102_norm>();
     if (mr.extract_type == MeshExtractType::Mesh) {
-      extract_face_dot_normals_mesh(mr, vbo_data);
+      extract_face_dot_normals_mapped_bmesh(mr, vbo_data);
     }
     else {
-      extract_face_dot_normals_bm(mr, vbo_data);
+      extract_face_dot_normals_bmesh(mr, vbo_data);
     }
   }
+  return vbo;
 }
 
 }  // namespace blender::draw

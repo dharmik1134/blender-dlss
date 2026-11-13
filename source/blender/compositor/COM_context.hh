@@ -4,118 +4,101 @@
 
 #pragma once
 
-#include "BLI_math_vector_types.hh"
+#include <cstdint>
+
+#include "BLI_enum_flags.hh"
 #include "BLI_string_ref.hh"
 
-#include "DNA_ID.h"
 #include "DNA_scene_types.h"
-#include "DNA_vec_types.h"
+#include "DNA_sequence_types.h"
+
+#include "BKE_compute_context_cache_fwd.hh"
 
 #include "GPU_shader.hh"
-#include "GPU_texture.hh"
 
 #include "COM_domain.hh"
 #include "COM_meta_data.hh"
-#include "COM_profiler.hh"
 #include "COM_render_context.hh"
 #include "COM_result.hh"
 #include "COM_static_cache_manager.hh"
-#include "COM_texture_pool.hh"
+
+namespace blender {
+struct Main;
+class ComputeContext;
+}  // namespace blender
+
+namespace blender::nodes::eval_log {
+class NodesEvalLog;
+}  // namespace blender::nodes::eval_log
 
 namespace blender::compositor {
+
+/* A bit flag of compositor side effect outputs than can be computed. */
+enum class SideEffectOutputTypes : uint8_t {
+  None = 0,
+  ViewerNode = 1 << 0,
+  FileOutputNode = 1 << 1,
+  NodePreviews = 1 << 2,
+};
+ENUM_OPERATORS(SideEffectOutputTypes)
 
 /* ------------------------------------------------------------------------------------------------
  * Context
  *
  * A Context is an abstract class that is implemented by the caller of the evaluator to provide the
  * necessary data and functionalities for the correct operation of the evaluator. This includes
- * providing input data like render passes and the active scene, as well as references to the data
- * where the output of the evaluator will be written. The class also provides a reference to the
- * texture pool which should be implemented by the caller and provided during construction.
- * Finally, the class have an instance of a static resource manager for acquiring cached resources
- * efficiently. */
+ * providing input data like render passes and the active scene, as well as callbacks to write the
+ * outputs of the compositor. Finally, the class have a reference to a static cache manager and a
+ * compute context cache. */
 class Context {
  private:
-  /* A texture pool that can be used to allocate textures for the compositor efficiently. */
-  TexturePool &texture_pool_;
   /* A static cache manager that can be used to acquire cached resources for the compositor
    * efficiently. */
-  StaticCacheManager cache_manager_;
+  StaticCacheManager &cache_manager_;
+  /* A compute context cache that can be used to acquire compute contexts throughout the compositor
+   * evaluation. */
+  bke::ComputeContextCache &compute_context_cache_;
 
  public:
-  Context(TexturePool &texture_pool);
+  Context(StaticCacheManager &cache_manager, bke::ComputeContextCache &compute_context_cache);
+
+  virtual const Main &get_main() const = 0;
 
   /* Get the compositing scene. */
   virtual const Scene &get_scene() const = 0;
 
-  /* Get the node tree used for compositing. */
-  virtual const bNodeTree &get_node_tree() const = 0;
+  /* Returns the domain that the inputs and outputs of the context will be in. */
+  virtual Domain get_compositing_domain() const = 0;
+
+  /* Write the result of the compositor viewer. */
+  virtual void write_viewer(Result &viewer_result) = 0;
 
   /* True if the compositor should use GPU acceleration. */
   virtual bool use_gpu() const = 0;
 
-  /* Get the OIDN denoiser quality which should be used if the user doesn't explicitly set
-   * denoising quality on a node. */
-  virtual eCompositorDenoiseQaulity get_denoise_quality() const = 0;
+  /* Returns the side effect output types that needs to be computed. */
+  virtual SideEffectOutputTypes needed_side_effect_output_types() const = 0;
 
-  /* True if the compositor should write file outputs, false otherwise. */
-  virtual bool use_file_output() const = 0;
+  /* Returns the compute context of the active viewer if one exists. */
+  virtual const ComputeContext *viewer_compute_context() const = 0;
 
-  /* True if the compositor should compute node previews, false otherwise. */
-  virtual bool should_compute_node_previews() const = 0;
+  /* Get the strip that the compositing modifier is applied to. */
+  virtual const Strip *get_strip() const;
 
-  /* True if the compositor should write the composite output, otherwise, the compositor is assumed
-   * to not support the composite output and just displays its viewer output. In that case, the
-   * composite output will be used as a fallback viewer if no other viewer exists */
-  virtual bool use_composite_output() const = 0;
+  /* Get the pass with the given name in the given view layer and scene. Freeing the pass is the
+   * caller's responsibility. */
+  virtual Result get_pass(const Scene *scene, int view_layer, const char *name);
 
-  /* Get the render settings for compositing. */
-  virtual const RenderData &get_render_data() const = 0;
+  /* Get the render settings for compositing. This could be different from scene->r render settings
+   * in case the render size or other settings needs to be overwritten. */
+  virtual const RenderData &get_render_data() const;
 
-  /* Get the width and height of the render passes and of the output texture returned by the
-   * get_pass and get_output_texture methods respectively. */
-  virtual int2 get_render_size() const = 0;
-
-  /* Get the rectangular region representing the area of the input that the compositor will operate
-   * on. Conversely, the compositor will only update the region of the output that corresponds to
-   * the compositing region. In the base case, the compositing region covers the entirety of the
-   * render region with a lower bound of zero and an upper bound of the render size returned by the
-   * get_render_size method. In other cases, the compositing region might be a subset of the render
-   * region. Callers should check the validity of the region through is_valid_compositing_region(),
-   * since the region can be zero sized. */
-  virtual rcti get_compositing_region() const = 0;
-
-  /* Get the result where the result of the compositor should be written. */
-  virtual Result get_output_result() = 0;
-
-  /* Get the result where the result of the compositor viewer should be written, given the domain
-   * of the result to be viewed, its precision, and whether the output is a non-color data image
-   * that should be displayed without view transform. */
-  virtual Result get_viewer_output_result(Domain domain,
-                                          bool is_data,
-                                          ResultPrecision precision) = 0;
-
-  /* Get the result where the given render pass is stored. */
-  virtual Result get_pass(const Scene *scene, int view_layer, const char *pass_name) = 0;
-
-  /* Get the name of the view currently being rendered. */
-  virtual StringRef get_view_name() const = 0;
+  /* Get the name of the view currently being rendered. If the context is not multi-view, return an
+   * empty string. */
+  virtual StringRef get_view_name() const;
 
   /* Get the precision of the intermediate results of the compositor. */
-  virtual ResultPrecision get_precision() const = 0;
-
-  /* Set an info message. This is called by the compositor evaluator to inform or warn the user
-   * about something, typically an error. The implementation should display the message in an
-   * appropriate place, which can be directly in the UI or just logged to the output stream. */
-  virtual void set_info_message(StringRef message) const = 0;
-
-  /* Returns the ID recalculate flag of the given ID and reset it to zero. The given ID is assumed
-   * to be one that has a DrawDataList and conforms to the IdDdtTemplate.
-   *
-   * The ID recalculate flag is a mechanism through which one can identify if an ID has changed
-   * since the last time the flag was reset, hence why the method reset the flag after querying it,
-   * that is, to ready it to track the next change. */
-  virtual IDRecalcFlag query_id_recalc_flag(ID *id) const = 0;
+  virtual ResultPrecision get_precision() const;
 
   /* Populates the given meta data from the render stamp information of the given render pass. */
   virtual void populate_meta_data_for_pass(const Scene *scene,
@@ -128,30 +111,20 @@ class Context {
    * render pipeline. */
   virtual RenderContext *render_context() const;
 
-  /* Get a pointer to the profiler of this context. It might be null if the compositor context does
-   * not support profiling. */
-  virtual Profiler *profiler() const;
+  /* Returns true if this context is the viewport compositor, as opposed to the interactive
+   * compositor or a final render. */
+  virtual bool is_viewport() const;
 
-  /* Gets called after the evaluation of each compositor operation. See overrides for possible
-   * uses. */
-  virtual void evaluate_operation_post() const;
+  /* Returns a pointer to a nodes evaluation log of the context, this can be nullptr for context
+   * that does not support logging. */
+  virtual nodes::eval_log::NodesEvalLog *nodes_evaluation_log() const;
+
+  /* Returns true if the context supports canceling during evaluation. */
+  virtual bool supports_canceling() const;
 
   /* Returns true if the compositor evaluation is canceled and that the evaluator should stop
    * executing as soon as possible. */
   virtual bool is_canceled() const;
-
-  /* Resets the context's internal structures like texture pool and cache manager. This should be
-   * called before every evaluation. */
-  void reset();
-
-  /* Get the size of the compositing region. See get_compositing_region(). The output size is
-   * sanitized such that it is at least 1 in both dimensions. However, the developer is expected to
-   * gracefully handled zero sizes regions by checking the is_valid_compositing_region method. */
-  int2 get_compositing_region_size() const;
-
-  /* Returns true if the compositing region has a valid size, that is, has at least one pixel in
-   * both dimensions, returns false otherwise. */
-  bool is_valid_compositing_region() const;
 
   /* Get the normalized render percentage of the active scene. */
   float get_render_percentage() const;
@@ -162,11 +135,15 @@ class Context {
   /* Get the current time in seconds of the active scene. */
   float get_time() const;
 
+  /* Get the OIDN denoiser quality which should be used if the user doesn't explicitly set
+   * denoising quality on a node. */
+  eCompositorDenoiseQuality get_denoise_quality() const;
+
   /* Get a GPU shader with the given info name and precision. */
-  GPUShader *get_shader(const char *info_name, ResultPrecision precision);
+  gpu::Shader *get_shader(const char *info_name, ResultPrecision precision);
 
   /* Get a GPU shader with the given info name and context's precision. */
-  GPUShader *get_shader(const char *info_name);
+  gpu::Shader *get_shader(const char *info_name);
 
   /* Create a result of the given type and precision. */
   Result create_result(ResultType type, ResultPrecision precision);
@@ -174,11 +151,11 @@ class Context {
   /* Create a result of the given type using the context's precision. */
   Result create_result(ResultType type);
 
-  /* Get a reference to the texture pool of this context. */
-  TexturePool &texture_pool();
-
   /* Get a reference to the static cache manager of this context. */
   StaticCacheManager &cache_manager();
+
+  /* Get a reference to the compute context cache of this context. */
+  bke::ComputeContextCache &compute_context_cache() const;
 };
 
 }  // namespace blender::compositor

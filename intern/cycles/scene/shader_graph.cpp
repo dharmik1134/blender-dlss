@@ -33,7 +33,7 @@ bool check_node_inputs_traversed(const ShaderNode *node, const ShaderNodeSet &do
 {
   for (const ShaderInput *in : node->inputs) {
     if (in->link) {
-      if (done.find(in->link->parent) == done.end()) {
+      if (!done.contains(in->link->parent)) {
         return false;
       }
     }
@@ -134,6 +134,14 @@ ShaderOutput *ShaderNode::output(ustring name)
   return nullptr;
 }
 
+void ShaderNode::disconnect_unused_input(const char *name)
+{
+  ShaderInput *socket = input(name);
+  if (socket && socket->link) {
+    socket->disconnect();
+  }
+}
+
 void ShaderNode::remove_input(ShaderInput *input)
 {
   assert(input->link == nullptr);
@@ -160,6 +168,8 @@ void ShaderNode::attributes(Shader *shader, AttributeRequestSet *attributes)
     }
   }
 }
+
+void ShaderNode::global_attributes(Shader * /*shader*/, AttributeRequestSet * /*attributes*/) {}
 
 bool ShaderNode::equals(const ShaderNode &other)
 {
@@ -241,20 +251,16 @@ void ShaderGraph::connect(ShaderOutput *from, ShaderInput *to)
   assert(from && to);
 
   if (to->link) {
-    fprintf(stderr, "Cycles shader graph connect: input already connected.\n");
+    LOG_WARNING << "Graph connect: input already connected.";
     return;
   }
 
   if (from->type() != to->type()) {
     /* can't do automatic conversion from closure */
     if (from->type() == SocketType::CLOSURE) {
-      fprintf(stderr,
-              "Cycles shader graph connect: can only connect closure to closure "
-              "(%s.%s to %s.%s).\n",
-              from->parent->name.c_str(),
-              from->name().c_str(),
-              to->parent->name.c_str(),
-              to->name().c_str());
+      LOG_WARNING << "Shader graph connect: can only connect closure to closure ("
+                  << from->parent->name.c_str() << "." << from->name().c_str() << " to "
+                  << to->parent->name.c_str() << "." << to->name().c_str() << ")";
       return;
     }
 
@@ -400,7 +406,7 @@ void ShaderGraph::find_dependencies(ShaderNodeSet &dependencies, ShaderInput *in
   /* find all nodes that this input depends on directly and indirectly */
   ShaderNode *node = (input->link) ? input->link->parent : nullptr;
 
-  if (node != nullptr && dependencies.find(node) == dependencies.end()) {
+  if (node != nullptr && !dependencies.contains(node)) {
     for (ShaderInput *in : node->inputs) {
       find_dependencies(dependencies, in);
     }
@@ -552,7 +558,7 @@ void ShaderGraph::constant_fold(Scene *scene)
        * when possible. Do it before disconnect.
        */
       for (ShaderInput *input : output->links) {
-        if (scheduled.find(input->parent) != scheduled.end()) {
+        if (scheduled.contains(input->parent)) {
           /* Node might not be optimized yet but scheduled already
            * by other dependencies. No need to re-schedule it.
            */
@@ -625,7 +631,7 @@ void ShaderGraph::deduplicate_nodes()
     for (ShaderOutput *output : node->outputs) {
       for (ShaderInput *input : output->links) {
         has_output_links = true;
-        if (scheduled.find(input->parent) != scheduled.end()) {
+        if (scheduled.contains(input->parent)) {
           /* Node might not be optimized yet but scheduled already
            * by other dependencies. No need to re-schedule it.
            */
@@ -663,49 +669,74 @@ void ShaderGraph::deduplicate_nodes()
   }
 
   if (num_deduplicated > 0) {
-    VLOG_DEBUG << "Deduplicated " << num_deduplicated << " nodes.";
+    LOG_TRACE << "Deduplicated " << num_deduplicated << " nodes.";
   }
 }
 
-/* Check whether volume output has meaningful nodes, otherwise
- * disconnect the output.
- */
-void ShaderGraph::verify_volume_output()
+/* Does two optimizations:
+ * - Check whether volume output has meaningful nodes, otherwise disconnect the output.
+ * - Tag volume attribute nodes as supporting stochastic sampling. */
+void ShaderGraph::optimize_volume_output()
 {
-  /* Check whether we can optimize the whole volume graph out. */
   ShaderInput *volume_in = output()->input("Volume");
   if (volume_in->link == nullptr) {
     return;
   }
+
   bool has_valid_volume = false;
-  ShaderNodeSet scheduled;
-  queue<ShaderNode *> traverse_queue;
+
+  using ShaderNodeAndNonLinear = std::pair<ShaderNode *, bool>;
+  set<ShaderNodeAndNonLinear, ShaderNodeIDAndBoolComparator> scheduled;
+  queue<ShaderNodeAndNonLinear> traverse_queue;
+
   /* Schedule volume output. */
-  traverse_queue.push(volume_in->link->parent);
-  scheduled.insert(volume_in->link->parent);
+  traverse_queue.emplace(volume_in->link->parent, false);
+  scheduled.insert({volume_in->link->parent, false});
+
   /* Traverse down the tree. */
   while (!traverse_queue.empty()) {
-    ShaderNode *node = traverse_queue.front();
+    auto [node, nonlinear] = traverse_queue.front();
     traverse_queue.pop();
-    /* Node is fully valid for volume, can't optimize anything out. */
+
+    /* Disable stochastic sampling on node if its contribution is nonlinear.
+     * This defaults to true in the class, so we only need to disable it. */
+    if (nonlinear && node->type == AttributeNode::get_node_type()) {
+      static_cast<AttributeNode *>(node)->stochastic_sample = false;
+    }
+    nonlinear = nonlinear || !node->is_linear_operation();
+
+    /* Node is fully valid for volume, won't be able to optimize it out. */
     if (node->has_volume_support()) {
       has_valid_volume = true;
-      break;
     }
+
     for (ShaderInput *input : node->inputs) {
       if (input->link == nullptr) {
         continue;
       }
-      if (scheduled.find(input->link->parent) != scheduled.end()) {
+      ShaderNode *input_node = input->link->parent;
+      if (scheduled.contains({input_node, nonlinear})) {
         continue;
       }
-      traverse_queue.push(input->link->parent);
-      scheduled.insert(input->link->parent);
+      traverse_queue.emplace(input_node, nonlinear);
+      scheduled.insert({input_node, nonlinear});
     }
   }
+
+  if (LOG_IS_ON(LOG_LEVEL_TRACE)) {
+    for (ShaderNode *node : nodes) {
+      if (node->type == AttributeNode::get_node_type() &&
+          static_cast<AttributeNode *>(node)->stochastic_sample)
+      {
+        LOG_TRACE << "Volume attribute node " << node->name << " uses stochastic sampling";
+      }
+    }
+  }
+
   if (!has_valid_volume) {
-    VLOG_DEBUG << "Disconnect meaningless volume output.";
-    disconnect(volume_in->link);
+    /* We can remove the entire volume shader. */
+    LOG_TRACE << "Disconnect meaningless volume output.";
+    disconnect(volume_in);
   }
 }
 
@@ -721,7 +752,7 @@ void ShaderGraph::break_cycles(ShaderNode *node, vector<bool> &visited, vector<b
       if (on_stack[depnode->id]) {
         /* break cycle */
         disconnect(input);
-        fprintf(stderr, "Cycles shader graph: detected cycle in graph, connection removed.\n");
+        LOG_WARNING << "Shader graph: detected cycle in graph, connection removed.";
       }
       else if (!visited[depnode->id]) {
         /* visit dependencies */
@@ -775,7 +806,7 @@ void ShaderGraph::clean(Scene *scene)
   constant_fold(scene);
   simplify_settings(scene);
   deduplicate_nodes();
-  verify_volume_output();
+  optimize_volume_output();
 
   /* we do two things here: find cycles and break them, and remove unused
    * nodes that don't feed into the output. how cycles are broken is
@@ -924,6 +955,7 @@ void ShaderGraph::refine_bump_nodes()
     ShaderNode *node = nodes[i];
 
     if (node->special_type == SHADER_SPECIAL_TYPE_BUMP && node->input("Height")->link) {
+      BumpNode *bump = static_cast<BumpNode *>(node);
       ShaderInput *bump_input = node->input("Height");
       ShaderNodeSet nodes_bump;
 
@@ -941,12 +973,15 @@ void ShaderGraph::refine_bump_nodes()
        * that any texture coordinates are shifted by dx/dy when sampling. */
       for (ShaderNode *node : nodes_bump) {
         node->bump = SHADER_BUMP_CENTER;
+        node->bump_filter_width = bump->get_filter_width();
       }
       for (const NodePair &pair : nodes_dx) {
         pair.second->bump = SHADER_BUMP_DX;
+        pair.second->bump_filter_width = bump->get_filter_width();
       }
       for (const NodePair &pair : nodes_dy) {
         pair.second->bump = SHADER_BUMP_DY;
+        pair.second->bump_filter_width = bump->get_filter_width();
       }
 
       ShaderOutput *out = bump_input->link;
@@ -992,6 +1027,11 @@ void ShaderGraph::bump_from_displacement(bool use_object_space)
   ShaderNodeSet nodes_displace;
   find_dependencies(nodes_displace, displacement_in);
 
+  /* Add bump node. */
+  BumpNode *bump = create_node<BumpNode>();
+  bump->set_use_object_space(use_object_space);
+  bump->set_distance(1.0f);
+
   /* copy nodes for 3 bump samples */
   ShaderNodeMap nodes_center;
   ShaderNodeMap nodes_dx;
@@ -1005,12 +1045,15 @@ void ShaderGraph::bump_from_displacement(bool use_object_space)
    * that any texture coordinates are shifted by dx/dy when sampling */
   for (const NodePair &pair : nodes_center) {
     pair.second->bump = SHADER_BUMP_CENTER;
+    pair.second->bump_filter_width = bump->get_filter_width();
   }
   for (const NodePair &pair : nodes_dx) {
     pair.second->bump = SHADER_BUMP_DX;
+    pair.second->bump_filter_width = bump->get_filter_width();
   }
   for (const NodePair &pair : nodes_dy) {
     pair.second->bump = SHADER_BUMP_DY;
+    pair.second->bump_filter_width = bump->get_filter_width();
   }
 
   /* add set normal node and connect the bump normal output to the set normal
@@ -1019,11 +1062,7 @@ void ShaderGraph::bump_from_displacement(bool use_object_space)
    * overwrite the shader normal */
   ShaderNode *set_normal = create_node<SetNormalNode>();
 
-  /* add bump node and connect copied graphs to it */
-  BumpNode *bump = create_node<BumpNode>();
-  bump->set_use_object_space(use_object_space);
-  bump->set_distance(1.0f);
-
+  /* Connect copied graphs to bump node. */
   ShaderOutput *out = displacement_in->link;
   ShaderOutput *out_center = nodes_center[out->parent]->output(out->name());
   ShaderOutput *out_dx = nodes_dx[out->parent]->output(out->name());
@@ -1149,9 +1188,17 @@ void ShaderGraph::transform_multi_closure(ShaderNode *node, ShaderOutput *weight
   }
 }
 
+bool ShaderGraph::has_volume_connected()
+{
+  return output()->input("Volume")->link;
+}
+
 int ShaderGraph::get_num_closures()
 {
+  assert(finalized);
+
   int num_closures = 0;
+  int num_volume_closures = 0;
   for (ShaderNode *node : nodes) {
     const ClosureType closure_type = node->get_closure_type();
     if (closure_type == CLOSURE_NONE_ID) {
@@ -1167,9 +1214,9 @@ int ShaderGraph::get_num_closures()
       num_closures += 12;
     }
     else if (CLOSURE_IS_VOLUME(closure_type)) {
-      /* TODO(sergey): Verify this is still needed, since we have special minimized volume
-       * storage for the volume steps. */
-      num_closures += MAX_VOLUME_STACK_SIZE;
+      /* Volume closures are allocated separate to surface closures, and the max size is affected
+       * by the max volume stack size within the current object. */
+      num_volume_closures += MAX_VOLUME_STACK_SIZE;
     }
     else if (closure_type == CLOSURE_BSDF_PHYSICAL_CONDUCTOR ||
              closure_type == CLOSURE_BSDF_F82_CONDUCTOR ||
@@ -1184,15 +1231,20 @@ int ShaderGraph::get_num_closures()
       ++num_closures;
     }
   }
+
+  if (has_volume_connected()) {
+    num_closures = max(num_closures, min(num_volume_closures, MAX_CLOSURE));
+  }
+
   return num_closures;
 }
 
-void ShaderGraph::dump_graph(const char *filename)
+void ShaderGraph::dump_graph(const char *filename, const bool verbose)
 {
   FILE *fd = fopen(filename, "w");
 
   if (fd == nullptr) {
-    printf("Error opening file for dumping the graph: %s\n", filename);
+    LOG_ERROR << "Error opening file for dumping the graph: " << filename;
     return;
   }
 
@@ -1207,6 +1259,9 @@ void ShaderGraph::dump_graph(const char *filename)
     if (!node->inputs.empty()) {
       fprintf(fd, "{");
       for (ShaderInput *socket : node->inputs) {
+        if (!verbose && !socket->link) {
+          continue;
+        }
         if (socket != node->inputs[0]) {
           fprintf(fd, "|");
         }
@@ -1215,18 +1270,29 @@ void ShaderGraph::dump_graph(const char *filename)
       fprintf(fd, "}|");
     }
     fprintf(fd, "%s", node->name.c_str());
+    if (const auto *math = dynamic_cast<VectorMathNode *>(node)) {
+      const NodeEnum *node_enum = math->get_math_type_socket()->enum_values;
+      fprintf(fd, "\\n(%s)", (*node_enum)[math->get_math_type()].c_str());
+    }
+    else if (const auto *math = dynamic_cast<MathNode *>(node)) {
+      const NodeEnum *node_enum = math->get_math_type_socket()->enum_values;
+      fprintf(fd, "\\n(%s)", (*node_enum)[math->get_math_type()].c_str());
+    }
     if (node->bump == SHADER_BUMP_CENTER) {
-      fprintf(fd, " (bump:center)");
+      fprintf(fd, "\\n(bump:center)");
     }
     else if (node->bump == SHADER_BUMP_DX) {
-      fprintf(fd, " (bump:dx)");
+      fprintf(fd, "\\n(bump:dx)");
     }
     else if (node->bump == SHADER_BUMP_DY) {
-      fprintf(fd, " (bump:dy)");
+      fprintf(fd, "\\n(bump:dy)");
     }
     if (!node->outputs.empty()) {
       fprintf(fd, "|{");
       for (ShaderOutput *socket : node->outputs) {
+        if (!verbose && socket->links.empty()) {
+          continue;
+        }
         if (socket != node->outputs[0]) {
           fprintf(fd, "|");
         }

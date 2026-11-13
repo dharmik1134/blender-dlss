@@ -12,15 +12,30 @@
 
 #include "vk_context.hh"
 #include "vk_image_view.hh"
+#include "vk_memory.hh"
+
+#include "BLI_enum_flags.hh"
 
 namespace blender::gpu {
 
 class VKSampler;
 class VKDescriptorSetTracker;
 class VKVertexBuffer;
+class VKPixelBuffer;
+
+/** Additional modifiers when requesting image views. */
+enum class VKImageViewFlags {
+  DEFAULT = 0,
+  NO_SWIZZLING = 1 << 0,
+  FOR_STORAGE_IMAGE = 1 << 1,
+};
+ENUM_OPERATORS(VKImageViewFlags)
 
 class VKTexture : public Texture {
   friend class VKDescriptorSetTracker;
+  friend class VKDescriptorSetUpdator;
+  friend class VKContext;
+  friend class VKTexturePool;
 
   /**
    * Texture format how the texture is stored on the device.
@@ -28,10 +43,7 @@ class VKTexture : public Texture {
    * This can be a different format then #Texture.format_ in case the texture format isn't natively
    * supported by the device.
    */
-  eGPUTextureFormat device_format_ = (eGPUTextureFormat)-1;
-
-  /** When set the instance is considered to be a texture view from `source_texture_` */
-  VKTexture *source_texture_ = nullptr;
+  TextureFormat device_format_ = TextureFormat::Invalid;
 
   /**
    * Store of source vertex buffer. Related to `GPU_texture_create_from_vertbuf`.
@@ -41,8 +53,10 @@ class VKTexture : public Texture {
    * by particle hair).
    */
   VKVertexBuffer *source_buffer_ = nullptr;
-  VkImage vk_image_ = VK_NULL_HANDLE;
+  VKResourceWithHandle<VkImage> resource_;
+  VkImageUsageFlags vk_image_usage_ = 0;
   VmaAllocation allocation_ = VK_NULL_HANDLE;
+  VmaAllocationInfo allocation_info_ = {};
 
   /**
    * Image views are owned by VKTexture. When a specific image view is needed it will be created
@@ -50,67 +64,93 @@ class VKTexture : public Texture {
    */
   Vector<VKImageView> image_views_;
 
-  /* Last image layout of the texture. Frame-buffer and barriers can alter/require the actual
-   * layout to be changed. During this it requires to set the current layout in order to know which
-   * conversion should happen. #current_layout_ keep track of the layout so the correct conversion
-   * can be done. */
-  VkImageLayout current_layout_ = VK_IMAGE_LAYOUT_UNDEFINED;
-
-  int layer_offset_ = 0;
   bool use_stencil_ = false;
 
-  VKImageViewInfo image_view_info_ = {eImageViewUsage::ShaderBinding,
-                                      IndexRange(0, VK_REMAINING_ARRAY_LAYERS),
-                                      IndexRange(0, VK_REMAINING_MIP_LEVELS),
-                                      {{'r', 'g', 'b', 'a'}},
-                                      false,
-                                      false,
-                                      VKImageViewArrayed::DONT_CARE};
+  char swizzle_[4] = {'r', 'g', 'b', 'a'};
+
+  /**
+   * \brief Has this texture data.
+   *
+   * Is used to decide if host image copy can be performed to overwrite the data outside the
+   * render-graph.
+   */
+  bool has_data_ = false;
+  bool allow_host_image_copy_ = false;
 
  public:
   VKTexture(const char *name) : Texture(name) {}
 
   virtual ~VKTexture() override;
 
-  void init(VkImage vk_image, VkImageLayout layout, eGPUTextureFormat texture_format);
-
   void generate_mipmap() override;
-  void copy_to(Texture *tex) override;
-  void copy_to(VKTexture &dst_texture, VkImageAspectFlags vk_image_aspect);
-  void clear(eGPUDataFormat format, const void *data) override;
-  void clear_depth_stencil(const eGPUFrameBufferBits buffer,
+  void copy_to(Texture *texture, IndexRange mip_levels) override;
+  void copy_to(VKTexture &dst_texture, IndexRange mip_levels, VkImageAspectFlags vk_image_aspect);
+  void clear(const double4 data) override;
+  void clear_depth_stencil(const GPUFrameBufferBits buffer,
                            float clear_depth,
-                           uint clear_stencil);
+                           uint clear_stencil,
+                           std::optional<int> layer);
   void swizzle_set(const char swizzle_mask[4]) override;
-  void mip_range_set(int min, int max) override;
-  void *read(int mip, eGPUDataFormat format) override;
+  void read(int mip, eGPUDataFormat format, void *data) override;
   void read_sub(
       int mip, eGPUDataFormat format, const int region[6], IndexRange layers, void *r_data);
-  void update_sub(
-      int mip, int offset[3], int extent[3], eGPUDataFormat format, const void *data) override;
+  void update_sub(int mip,
+                  int offset[3],
+                  int extent[3],
+                  eGPUDataFormat format,
+                  const void *data,
+                  VKPixelBuffer *pixel_buffer,
+                  const uint unpack_row_length = 0);
+
+  void update_sub(int mip,
+                  int offset[3],
+                  int extent[3],
+                  eGPUDataFormat format,
+                  const void *data,
+                  const uint unpack_row_length) override;
   void update_sub(int offset[3],
                   int extent[3],
                   eGPUDataFormat format,
                   GPUPixelBuffer *pixbuf) override;
 
-  /* TODO(fclem): Legacy. Should be removed at some point. */
-  uint gl_bindcode_get() const override;
+  /**
+   * Export the memory associated with this texture to be imported by a different
+   * API/Process/Instance.
+   *
+   * Returns the handle + offset of the image inside the handle.
+   */
+  VKMemoryExport export_memory(VkExternalMemoryHandleTypeFlagBits handle_type);
 
   VkImage vk_image_handle() const
   {
     if (is_texture_view()) {
-      return source_texture_->vk_image_handle();
+      return static_cast<VKTexture *>(source_texture_)->vk_image_handle();
     }
-    BLI_assert(vk_image_ != VK_NULL_HANDLE);
-    return vk_image_;
+    BLI_assert(resource_.vk_handle != VK_NULL_HANDLE);
+    return resource_.vk_handle;
+  }
+
+  ResourceHandle resource_handle() const
+  {
+    if (is_texture_view()) {
+      return static_cast<VKTexture *>(source_texture_)->resource_handle();
+    }
+    return resource_.resource_handle;
   }
 
   /**
    * Get the texture format how the texture is stored on the device.
    */
-  eGPUTextureFormat device_format_get() const
+  TextureFormat device_format_get() const
   {
     return device_format_;
+  }
+
+  /** Vulkan usage flags the underlying image was created with. */
+  VkImageUsageFlags vk_image_usage_get() const
+  {
+    return is_texture_view() ? static_cast<VKTexture *>(source_texture_)->vk_image_usage_get() :
+                               vk_image_usage_;
   }
 
   /**
@@ -122,17 +162,16 @@ class VKTexture : public Texture {
   /**
    * Get the current image view for this texture.
    */
-  const VKImageView &image_view_get(VKImageViewArrayed arrayed);
+  const VKImageView &image_view_get(VKImageViewArrayed arrayed, VKImageViewFlags flags);
 
  protected:
   bool init_internal() override;
   bool init_internal(VertBuf *vbo) override;
-  bool init_internal(GPUTexture *src, int mip_offset, int layer_offset, bool use_stencil) override;
+  bool init_internal(gpu::Texture *src, bool use_stencil) override;
+  /* Initialize VKTexture with a swapchain image. */
+  void init_swapchain(VkImage vk_image, ResourceHandle resource_handle, TextureFormat gpu_format);
 
  private:
-  /** Is this texture a view of another texture. */
-  bool is_texture_view() const;
-
   /**
    * Allocate the texture of the device. Result is `true` when texture is successfully allocated
    * on the device.
@@ -140,30 +179,14 @@ class VKTexture : public Texture {
   bool allocate();
 
   /**
-   * Determine the layerCount for vulkan based on the texture type. Will pass the
-   * #non_layered_value for non layered textures.
-   */
-  int vk_layer_count(int non_layered_value) const;
-
-  /**
    * Determine the VkExtent3D for the given mip_level.
    */
   VkExtent3D vk_extent_3d(int mip_level) const;
-
-  /* -------------------------------------------------------------------- */
-  /** \name Image Views
-   * \{ */
-
- private:
-  IndexRange mip_map_range() const;
-  IndexRange layer_range() const;
-
-  /** \} */
 };
 
-BLI_INLINE VKTexture *unwrap(Texture *tex)
+BLI_INLINE VKTexture *unwrap(Texture *texture)
 {
-  return static_cast<VKTexture *>(tex);
+  return static_cast<VKTexture *>(texture);
 }
 
 BLI_INLINE Texture *wrap(VKTexture *texture)

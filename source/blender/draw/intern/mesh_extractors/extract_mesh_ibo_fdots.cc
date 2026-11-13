@@ -22,7 +22,7 @@ static IndexMask calc_face_visibility_mesh(const MeshRenderData &mr, IndexMaskMe
     const OffsetIndices faces = mr.faces;
     const Span<int> corner_verts = mr.corner_verts;
     const BitSpan facedot_tags = mr.mesh->runtime->subsurf_face_dot_tags;
-    visible = IndexMask::from_predicate(visible, GrainSize(4096), memory, [&](const int i) {
+    visible = IndexMask::from_predicate(visible, memory, [&](const int i) {
       const Span<int> face_verts = corner_verts.slice(faces[i]);
       return std::any_of(face_verts.begin(), face_verts.end(), [&](const int vert) {
         return facedot_tags[vert];
@@ -32,42 +32,40 @@ static IndexMask calc_face_visibility_mesh(const MeshRenderData &mr, IndexMaskMe
   return visible;
 }
 
-static void index_mask_to_ibo(const IndexMask &mask, gpu::IndexBuf &ibo)
+static gpu::IndexBufPtr index_mask_to_ibo(const IndexMask &mask)
 {
   const int max_index = mask.min_array_size();
   GPUIndexBufBuilder builder;
   GPU_indexbuf_init(&builder, GPU_PRIM_POINTS, mask.size(), max_index);
   MutableSpan<uint> data = GPU_indexbuf_get_data(&builder);
   mask.to_indices<int>(data.cast<int>());
-  GPU_indexbuf_build_in_place_ex(&builder, 0, max_index, false, &ibo);
+  return gpu::IndexBufPtr(GPU_indexbuf_build_ex(&builder, 0, max_index, false));
 }
 
-static void extract_face_dots_mesh(const MeshRenderData &mr, gpu::IndexBuf &face_dots)
+static gpu::IndexBufPtr extract_face_dots_mesh(const MeshRenderData &mr)
 {
   IndexMaskMemory memory;
   const IndexMask visible_faces = calc_face_visibility_mesh(mr, memory);
-  index_mask_to_ibo(visible_faces, face_dots);
+  return index_mask_to_ibo(visible_faces);
 }
 
-static void extract_face_dots_bm(const MeshRenderData &mr, gpu::IndexBuf &face_dots)
+static gpu::IndexBufPtr extract_face_dots_bmesh(const MeshRenderData &mr)
 {
   BMesh &bm = *mr.bm;
   IndexMaskMemory memory;
   const IndexMask visible_faces = IndexMask::from_predicate(
-      IndexRange(bm.totface), GrainSize(4096), memory, [&](const int i) {
+      IndexRange(bm.totface), memory, [&](const int i) {
         return !BM_elem_flag_test_bool(BM_face_at_index(&bm, i), BM_ELEM_HIDDEN);
       });
-  index_mask_to_ibo(visible_faces, face_dots);
+  return index_mask_to_ibo(visible_faces);
 }
 
-void extract_face_dots(const MeshRenderData &mr, gpu::IndexBuf &face_dots)
+gpu::IndexBufPtr extract_face_dots(const MeshRenderData &mr)
 {
   if (mr.extract_type == MeshExtractType::Mesh) {
-    extract_face_dots_mesh(mr, face_dots);
+    return extract_face_dots_mesh(mr);
   }
-  else {
-    extract_face_dots_bm(mr, face_dots);
-  }
+  return extract_face_dots_bmesh(mr);
 }
 
 }  // namespace blender::draw

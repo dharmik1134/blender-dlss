@@ -26,10 +26,11 @@ class Context;
  */
 class KeyingScreenKey {
  public:
-  int2 frame;
-  float smoothness;
+  const int2 frame;
+  const float smoothness;
+  const float2 pixel_size;
 
-  KeyingScreenKey(int frame, float smoothness);
+  KeyingScreenKey(int frame, float smoothness, float2 pixel_size);
 
   uint64_t hash() const;
 };
@@ -45,11 +46,11 @@ class KeyingScreen : public CachedResource {
  public:
   Result result;
 
- public:
   KeyingScreen(Context &context,
                MovieClip *movie_clip,
                MovieTrackingObject *movie_tracking_object,
-               const float smoothness);
+               const float smoothness,
+               float2 pixel_size);
 
   ~KeyingScreen();
 
@@ -71,6 +72,9 @@ class KeyingScreenContainer : CachedResourceContainer {
  private:
   Map<std::string, Map<KeyingScreenKey, std::unique_ptr<KeyingScreen>>> map_;
 
+  /* A map that stores the update counts of the keying screens at the moment they were cached. */
+  Map<std::string, uint64_t> update_counts_;
+
  public:
   void reset() override;
 
@@ -83,7 +87,8 @@ class KeyingScreenContainer : CachedResourceContainer {
   Result &get(Context &context,
               MovieClip *movie_clip,
               MovieTrackingObject *movie_tracking_object,
-              float smoothness);
+              float smoothness,
+              float2 pixel_size);
 };
 
 }  // namespace blender::compositor

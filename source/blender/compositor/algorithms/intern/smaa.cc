@@ -7,9 +7,8 @@
  *
  * SPDX-License-Identifier: MIT AND GPL-2.0-or-later */
 
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
 #include "BLI_math_vector.hh"
-#include "BLI_smaa_textures.h"
 
 #include "IMB_colormanagement.hh"
 
@@ -296,20 +295,24 @@ namespace blender::compositor {
  * Blender's Defines */
 
 #define SMAA_CUSTOM_SL
-#define SMAA_AREATEX_SELECT(sample) sample.xy()
-#define SMAA_SEARCHTEX_SELECT(sample) sample.x
+#define SMAA_AREATEX_SELECT(sample) sample
+#define SMAA_SEARCHTEX_SELECT(sample) sample
 #define SMAATexture2D(tex) const Result &tex
 #define SMAATexturePass2D(tex) tex
-#define SMAASampleLevelZero(tex, coord) tex.sample_bilinear_extended(coord)
-#define SMAASampleLevelZeroPoint(tex, coord) tex.sample_bilinear_extended(coord)
-#define SMAASampleLevelZeroOffset(tex, coord, offset, size) \
-  tex.sample_bilinear_extended(coord + float2(offset) / float2(size))
-#define SMAASample(tex, coord) tex.sample_bilinear_extended(coord)
-#define SMAASamplePoint(tex, coord) tex.sample_nearest_extended(coord)
-#define SMAASamplePointOffset(tex, coord, offset, size) \
-  tex.sample_nearest_extended(coord + float2(offset) / float2(size))
-#define SMAASampleOffset(tex, coord, offset, size) \
-  tex.sample_bilinear_extended(coord + float2(offset) / float2(size))
+#define SMAASampleLevelZero(T, tex, coord) tex.sample_bilinear_extended<T>(coord)
+#define SMAASampleLevelZeroPoint(T, tex, coord) tex.sample_bilinear_extended<T>(coord)
+#define SMAASampleLevelZeroOffset(T, tex, coord, offset, size) \
+  tex.sample_bilinear_extended<T>(coord + float2(offset) / float2(size))
+#define SMAASample(T, tex, coord) tex.sample_bilinear_extended<T>(coord)
+#define SMAASamplePoint(T, tex, coord) \
+  tex.sample<T>(coord, Interpolation::Nearest, Extension::Extend, Extension::Extend)
+#define SMAASamplePointOffset(T, tex, coord, offset, size) \
+  tex.sample<T>(coord + float2(offset) / float2(size), \
+                Interpolation::Nearest, \
+                Extension::Extend, \
+                Extension::Extend)
+#define SMAASampleOffset(T, tex, coord, offset, size) \
+  tex.sample_bilinear_extended<T>(coord + float2(offset) / float2(size))
 #define SMAA_FLATTEN
 #define SMAA_BRANCH
 #define lerp(a, b, t) math::interpolate(a, b, t)
@@ -724,6 +727,7 @@ static void SMAANeighborhoodBlendingVS(float2 texcoord, int2 size, float4 &offse
  * IMPORTANT NOTICE: luma edge detection requires gamma-corrected colors, and
  * thus 'colorTex' should be a non-sRGB texture.
  */
+template<typename T>
 static float2 SMAALumaEdgeDetectionPS(float2 texcoord,
                                       float4 offset[3],
                                       SMAATexture2D(colorTex),
@@ -745,10 +749,10 @@ static float2 SMAALumaEdgeDetectionPS(float2 texcoord,
   /* Calculate lumas: */
   // float4 weights = float4(0.2126, 0.7152, 0.0722, 0.0);
   float4 weights = float4(luminance_coefficients, 0.0f);
-  float L = math::dot(SMAASamplePoint(colorTex, texcoord), weights);
+  float L = math::dot(float4(SMAASamplePoint(T, colorTex, texcoord)), weights);
 
-  float Lleft = math::dot(SMAASamplePoint(colorTex, offset[0].xy()), weights);
-  float Ltop = math::dot(SMAASamplePoint(colorTex, offset[0].zw()), weights);
+  float Lleft = math::dot(float4(SMAASamplePoint(T, colorTex, offset[0].xy())), weights);
+  float Ltop = math::dot(float4(SMAASamplePoint(T, colorTex, offset[0].zw())), weights);
 
   /* We do the usual threshold: */
   float4 delta;
@@ -763,8 +767,8 @@ static float2 SMAALumaEdgeDetectionPS(float2 texcoord,
   }
 
   /* Calculate right and bottom deltas: */
-  float Lright = math::dot(SMAASamplePoint(colorTex, offset[1].xy()), weights);
-  float Lbottom = math::dot(SMAASamplePoint(colorTex, offset[1].zw()), weights);
+  float Lright = math::dot(float4(SMAASamplePoint(T, colorTex, offset[1].xy())), weights);
+  float Lbottom = math::dot(float4(SMAASamplePoint(T, colorTex, offset[1].zw())), weights);
   float2 delta_right_bottom = math::abs(L - float2(Lright, Lbottom));
   delta.z = delta_right_bottom.x;
   delta.w = delta_right_bottom.y;
@@ -773,8 +777,8 @@ static float2 SMAALumaEdgeDetectionPS(float2 texcoord,
   float2 maxDelta = math::max(delta.xy(), delta.zw());
 
   /* Calculate left-left and top-top deltas: */
-  float Lleftleft = math::dot(SMAASamplePoint(colorTex, offset[2].xy()), weights);
-  float Ltoptop = math::dot(SMAASamplePoint(colorTex, offset[2].zw()), weights);
+  float Lleftleft = math::dot(float4(SMAASamplePoint(T, colorTex, offset[2].xy())), weights);
+  float Ltoptop = math::dot(float4(SMAASamplePoint(T, colorTex, offset[2].zw())), weights);
   float2 delta_left_left_top_top = math::abs(float2(Lleft, Ltop) - float2(Lleftleft, Ltoptop));
   delta.z = delta_left_left_top_top.x;
   delta.w = delta_left_left_top_top.y;
@@ -837,7 +841,7 @@ static float2 SMAASearchDiag1(
     coord.x = increment.x;
     coord.y = increment.y;
     coord.z = increment.z;
-    e = SMAASamplePoint(edgesTex, coord.xy()).xy();
+    e = SMAASamplePoint(float2, edgesTex, coord.xy());
     coord.w = math::dot(e, float2(0.5f, 0.5f));
   }
   return coord.zw();
@@ -857,12 +861,12 @@ static float2 SMAASearchDiag2(
 
     /* @SearchDiag2Optimization */
     /* Fetch both edges at once using bilinear filtering: */
-    e = SMAASampleLevelZero(edgesTex, coord.xy()).xy();
+    e = SMAASampleLevelZero(float2, edgesTex, coord.xy()).xy();
     e = SMAADecodeDiagBilinearAccess(e);
 
     /* Non-optimized version: */
-    // e.g = SMAASampleLevelZero(edgesTex, coord.xy).g;
-    // e.r = SMAASampleLevelZeroOffset(edgesTex, coord.xy, int2(1, 0), size).r;
+    // e.g = SMAASampleLevelZero(float2, edgesTex, coord.xy).g;
+    // e.r = SMAASampleLevelZeroOffset(float2, edgesTex, coord.xy, int2(1, 0), size).r;
 
     coord.w = math::dot(e, float2(0.5f, 0.5f));
   }
@@ -888,7 +892,7 @@ static float2 SMAAAreaDiag(SMAATexture2D(areaTex), float2 dist, float2 e, float 
   texcoord.y += SMAA_AREATEX_SUBTEX_SIZE * offset;
 
   /* Do it! */
-  return SMAA_AREATEX_SELECT(SMAASampleLevelZero(areaTex, texcoord));
+  return SMAA_AREATEX_SELECT(SMAASampleLevelZero(float2, areaTex, texcoord));
 }
 
 /**
@@ -928,8 +932,10 @@ static float2 SMAACalculateDiagWeights(SMAATexture2D(edgesTex),
     float4 coords = float4(texcoord, texcoord) +
                     float4(-d.x + 0.25f, d.x, d.y, -d.y - 0.25f) / float4(size, size);
     float4 c;
-    float2 left_edge = SMAASampleLevelZeroOffset(edgesTex, coords.xy(), int2(-1, 0), size).xy();
-    float2 right_edge = SMAASampleLevelZeroOffset(edgesTex, coords.zw(), int2(1, 0), size).xy();
+    float2 left_edge =
+        SMAASampleLevelZeroOffset(float2, edgesTex, coords.xy(), int2(-1, 0), size).xy();
+    float2 right_edge =
+        SMAASampleLevelZeroOffset(float2, edgesTex, coords.zw(), int2(1, 0), size).xy();
     c.x = left_edge.x;
     c.y = left_edge.y;
     c.z = right_edge.x;
@@ -943,10 +949,10 @@ static float2 SMAACalculateDiagWeights(SMAATexture2D(edgesTex),
     /* Non-optimized version: */
     // float4 coords = mad(float4(-d.x, d.x, d.y, -d.y), SMAA_RT_METRICS.xyxy, texcoord.xyxy);
     // float4 c;
-    // c.x = SMAASampleLevelZeroOffset(edgesTex, coords.xy, int2(-1,  0), size).g;
-    // c.y = SMAASampleLevelZeroOffset(edgesTex, coords.xy, int2( 0,  0), size).r;
-    // c.z = SMAASampleLevelZeroOffset(edgesTex, coords.zw, int2( 1,  0), size).g;
-    // c.w = SMAASampleLevelZeroOffset(edgesTex, coords.zw, int2( 1, -1), size).r;
+    // c.x = SMAASampleLevelZeroOffset(float2, edgesTex, coords.xy, int2(-1,  0), size).g;
+    // c.y = SMAASampleLevelZeroOffset(float2, edgesTex, coords.xy, int2( 0,  0), size).r;
+    // c.z = SMAASampleLevelZeroOffset(float2, edgesTex, coords.zw, int2( 1,  0), size).g;
+    // c.w = SMAASampleLevelZeroOffset(float2, edgesTex, coords.zw, int2( 1, -1), size).r;
 
     /* Merge crossing edges at each side into a single value: */
     float2 cc = mad(float2(2.0f, 2.0f), float2(c.x, c.z), float2(c.y, c.w));
@@ -963,7 +969,7 @@ static float2 SMAACalculateDiagWeights(SMAATexture2D(edgesTex),
       SMAATexturePass2D(edgesTex), texcoord, float2(-1.0f, -1.0f), size, end);
   d.x = negative_diagonal.x;
   d.z = negative_diagonal.y;
-  if (SMAASamplePointOffset(edgesTex, texcoord, int2(1, 0), size).x > 0.0f) {
+  if (SMAASamplePointOffset(float2, edgesTex, texcoord, int2(1, 0), size).x > 0.0f) {
     float2 positive_diagonal = SMAASearchDiag2(
         SMAATexturePass2D(edgesTex), texcoord, float2(1.0f, 1.0f), size, end);
     d.y = positive_diagonal.x;
@@ -980,9 +986,10 @@ static float2 SMAACalculateDiagWeights(SMAATexture2D(edgesTex),
     /* Fetch the crossing edges: */
     float4 coords = float4(texcoord, texcoord) + float4(-d.x, -d.x, d.y, d.y) / float4(size, size);
     float4 c;
-    c.x = SMAASampleLevelZeroOffset(edgesTex, coords.xy(), int2(-1, 0), size).y;
-    c.y = SMAASampleLevelZeroOffset(edgesTex, coords.xy(), int2(0, -1), size).x;
-    float2 left_edge = SMAASampleLevelZeroOffset(edgesTex, coords.zw(), int2(1, 0), size).xy();
+    c.x = SMAASampleLevelZeroOffset(float2, edgesTex, coords.xy(), int2(-1, 0), size).y;
+    c.y = SMAASampleLevelZeroOffset(float2, edgesTex, coords.xy(), int2(0, -1), size).x;
+    float2 left_edge =
+        SMAASampleLevelZeroOffset(float2, edgesTex, coords.zw(), int2(1, 0), size).xy();
     c.z = left_edge.y;
     c.w = left_edge.x;
     float2 cc = mad(float2(2.0f, 2.0f), float2(c.x, c.z), float2(c.y, c.w));
@@ -1026,7 +1033,7 @@ static float SMAASearchLength(SMAATexture2D(searchTex), float2 e, float offset)
   bias *= 1.0f / SMAA_SEARCHTEX_PACKED_SIZE;
 
   /* Lookup the search texture: */
-  return SMAA_SEARCHTEX_SELECT(SMAASampleLevelZero(searchTex, mad(scale, e, bias)));
+  return SMAA_SEARCHTEX_SELECT(SMAASampleLevelZero(float, searchTex, mad(scale, e, bias)));
 }
 
 /**
@@ -1046,7 +1053,7 @@ static float SMAASearchXLeft(
   while (texcoord.x > end && e.y > 0.8281f && /* Is there some edge not activated? */
          e.x == 0.0f) /* Or is there a crossing edge that breaks the line? */
   {
-    e = SMAASampleLevelZero(edgesTex, texcoord).xy();
+    e = SMAASampleLevelZero(float2, edgesTex, texcoord).xy();
     texcoord = texcoord - float2(2.0f, 0.0f) / float2(size);
   }
 
@@ -1075,7 +1082,7 @@ static float SMAASearchXRight(
   while (texcoord.x < end && e.y > 0.8281f && /* Is there some edge not activated? */
          e.x == 0.0f) /* Or is there a crossing edge that breaks the line? */
   {
-    e = SMAASampleLevelZero(edgesTex, texcoord).xy();
+    e = SMAASampleLevelZero(float2, edgesTex, texcoord).xy();
     texcoord = texcoord + float2(2.0f, 0.0f) / float2(size);
   }
   float offset = mad(
@@ -1090,7 +1097,7 @@ static float SMAASearchYUp(
   while (texcoord.y > end && e.x > 0.8281f && /* Is there some edge not activated? */
          e.y == 0.0f) /* Or is there a crossing edge that breaks the line? */
   {
-    e = SMAASampleLevelZero(edgesTex, texcoord).xy();
+    e = SMAASampleLevelZero(float2, edgesTex, texcoord).xy();
     texcoord = texcoord - float2(0.0f, 2.0f) / float2(size);
   }
   float2 flipped_edge = float2(e.y, e.x);
@@ -1107,7 +1114,7 @@ static float SMAASearchYDown(
   while (texcoord.y < end && e.x > 0.8281f && /* Is there some edge not activated? */
          e.y == 0.0f) /* Or is there a crossing edge that breaks the line? */
   {
-    e = SMAASampleLevelZero(edgesTex, texcoord).xy();
+    e = SMAASampleLevelZero(float2, edgesTex, texcoord).xy();
     texcoord = texcoord + float2(0.0f, 2.0f) / float2(size);
   }
   float2 flipped_edge = float2(e.y, e.x);
@@ -1135,7 +1142,7 @@ static float2 SMAAArea(SMAATexture2D(areaTex), float2 dist, float e1, float e2, 
   texcoord.y = mad(SMAA_AREATEX_SUBTEX_SIZE, offset, texcoord.y);
 
   /* Do it! */
-  return SMAA_AREATEX_SELECT(SMAASampleLevelZero(areaTex, texcoord));
+  return SMAA_AREATEX_SELECT(SMAASampleLevelZero(float2, areaTex, texcoord));
 }
 
 /* ----------------------------------------------------------------------------
@@ -1155,10 +1162,14 @@ static void SMAADetectHorizontalCornerPattern(SMAATexture2D(edgesTex),
   rounding /= leftRight.x + leftRight.y; /* Reduce blending for pixels in the center of a line. */
 
   float2 factor = float2(1.0f, 1.0f);
-  factor.x -= rounding.x * SMAASampleLevelZeroOffset(edgesTex, texcoord.xy(), int2(0, 1), size).x;
-  factor.x -= rounding.y * SMAASampleLevelZeroOffset(edgesTex, texcoord.zw(), int2(1, 1), size).x;
-  factor.y -= rounding.x * SMAASampleLevelZeroOffset(edgesTex, texcoord.xy(), int2(0, -2), size).x;
-  factor.y -= rounding.y * SMAASampleLevelZeroOffset(edgesTex, texcoord.zw(), int2(1, -2), size).x;
+  factor.x -= rounding.x *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.xy(), int2(0, 1), size).x;
+  factor.x -= rounding.y *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.zw(), int2(1, 1), size).x;
+  factor.y -= rounding.x *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.xy(), int2(0, -2), size).x;
+  factor.y -= rounding.y *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.zw(), int2(1, -2), size).x;
 
   weights *= saturate(factor);
 #endif
@@ -1178,10 +1189,14 @@ static void SMAADetectVerticalCornerPattern(SMAATexture2D(edgesTex),
   rounding /= leftRight.x + leftRight.y;
 
   float2 factor = float2(1.0f, 1.0f);
-  factor.x -= rounding.x * SMAASampleLevelZeroOffset(edgesTex, texcoord.xy(), int2(1, 0), size).y;
-  factor.x -= rounding.y * SMAASampleLevelZeroOffset(edgesTex, texcoord.zw(), int2(1, 1), size).y;
-  factor.y -= rounding.x * SMAASampleLevelZeroOffset(edgesTex, texcoord.xy(), int2(-2, 0), size).y;
-  factor.y -= rounding.y * SMAASampleLevelZeroOffset(edgesTex, texcoord.zw(), int2(-2, 1), size).y;
+  factor.x -= rounding.x *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.xy(), int2(1, 0), size).y;
+  factor.x -= rounding.y *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.zw(), int2(1, 1), size).y;
+  factor.y -= rounding.x *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.xy(), int2(-2, 0), size).y;
+  factor.y -= rounding.y *
+              SMAASampleLevelZeroOffset(float2, edgesTex, texcoord.zw(), int2(-2, 1), size).y;
 
   weights *= saturate(factor);
 #endif
@@ -1203,7 +1218,7 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
   /* Just pass zero for SMAA 1x, see @SUBSAMPLE_INDICES. */
   float4 weights = float4(0.0f, 0.0f, 0.0f, 0.0f);
 
-  float2 e = SMAASamplePoint(edgesTex, texcoord).xy();
+  float2 e = SMAASamplePoint(float2, edgesTex, texcoord);
 
   SMAA_BRANCH
   if (e.y > 0.0f) { /* Edge at north. */
@@ -1242,7 +1257,7 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
       /* Now fetch the left crossing edges, two at a time using bilinear
        * filtering. Sampling at -0.25 (see @CROSSING_OFFSET) enables to
        * discern what value each edge has: */
-      float e1 = SMAASampleLevelZero(edgesTex, coords.xy()).x;
+      float e1 = SMAASampleLevelZero(float2, edgesTex, coords.xy()).x;
 
       /* Find the distance to the right: */
       coords.z = SMAASearchXRight(SMAATexturePass2D(edgesTex),
@@ -1260,8 +1275,9 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
       float2 sqrt_d = math::sqrt(d);
 
       /* Fetch the right crossing edges: */
-      float e2 =
-          SMAASampleLevelZeroOffset(edgesTex, float2(coords.z, coords.y), int2(1, 0), size).x;
+      float e2 = SMAASampleLevelZeroOffset(
+                     float2, edgesTex, float2(coords.z, coords.y), int2(1, 0), size)
+                     .x;
 
       /* Ok, we know how this pattern looks like, now it is time for getting the actual area: */
       float2 area = SMAAArea(SMAATexturePass2D(areaTex), sqrt_d, e1, e2, subsampleIndices.y);
@@ -1283,8 +1299,9 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
 
 #if !defined(SMAA_DISABLE_DIAG_DETECTION)
     }
-    else
+    else {
       e.x = 0.0f; /* Skip vertical processing. */
+    }
 #endif
   }
 
@@ -1303,7 +1320,7 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
     d.x = coords.y;
 
     /* Fetch the top crossing edges: */
-    float e1 = SMAASampleLevelZero(edgesTex, coords.xy()).y;
+    float e1 = SMAASampleLevelZero(float2, edgesTex, coords.xy()).y;
 
     /* Find the distance to the bottom: */
     coords.z = SMAASearchYDown(SMAATexturePass2D(edgesTex),
@@ -1320,7 +1337,9 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
     float2 sqrt_d = math::sqrt(d);
 
     /* Fetch the bottom crossing edges: */
-    float e2 = SMAASampleLevelZeroOffset(edgesTex, float2(coords.x, coords.z), int2(0, 1), size).y;
+    float e2 = SMAASampleLevelZeroOffset(
+                   float2, edgesTex, float2(coords.x, coords.z), int2(0, 1), size)
+                   .y;
 
     /* Get the area for this direction: */
     float2 area = SMAAArea(SMAATexturePass2D(areaTex), sqrt_d, e1, e2, subsampleIndices.x);
@@ -1347,6 +1366,7 @@ static float4 SMAABlendingWeightCalculationPS(float2 texcoord,
 /* ----------------------------------------------------------------------------
  * Neighborhood Blending Pixel Shader (Third Pass) */
 
+template<typename T>
 static float4 SMAANeighborhoodBlendingPS(float2 texcoord,
                                          float4 offset,
                                          SMAATexture2D(colorTex),
@@ -1358,15 +1378,15 @@ static float4 SMAANeighborhoodBlendingPS(float2 texcoord,
 {
   /* Fetch the blending weights for current pixel: */
   float4 a;
-  a.x = SMAASample(blendTex, offset.xy()).w;  // Right
-  a.y = SMAASample(blendTex, offset.zw()).y;  // Top
-  a.z = SMAASample(blendTex, texcoord).z;     // Left
-  a.w = SMAASample(blendTex, texcoord).x;     // Bottom
+  a.x = SMAASample(float4, blendTex, offset.xy()).w;  // Right
+  a.y = SMAASample(float4, blendTex, offset.zw()).y;  // Top
+  a.z = SMAASample(float4, blendTex, texcoord).z;     // Left
+  a.w = SMAASample(float4, blendTex, texcoord).x;     // Bottom
 
   /* Is there any blending weight with a value greater than 0.0? */
   SMAA_BRANCH
   if (math::dot(a, float4(1.0f, 1.0f, 1.0f, 1.0f)) < 1e-5f) {
-    float4 color = SMAASampleLevelZero(colorTex, texcoord);
+    float4 color = float4(SMAASampleLevelZero(T, colorTex, texcoord));
 
 #if SMAA_REPROJECTION
     float2 velocity = SMAA_DECODE_VELOCITY(SMAASampleLevelZero(velocityTex, texcoord));
@@ -1377,36 +1397,35 @@ static float4 SMAANeighborhoodBlendingPS(float2 texcoord,
 
     return color;
   }
-  else {
-    bool h = math::max(a.x, a.z) > math::max(a.y, a.w); /* `max(horizontal) > max(vertical)`. */
 
-    /* Calculate the blending offsets: */
-    float4 blendingOffset = float4(0.0f, a.y, 0.0f, a.w);
-    float2 blendingWeight = float2(a.y, a.w);
-    SMAAMovc(float4(h), blendingOffset, float4(a.x, 0.0f, a.z, 0.0f));
-    SMAAMovc(float2(h), blendingWeight, float2(a.x, a.z));
-    blendingWeight /= math::dot(blendingWeight, float2(1.0f, 1.0f));
+  bool h = math::max(a.x, a.z) > math::max(a.y, a.w); /* `max(horizontal) > max(vertical)`. */
 
-    /* Calculate the texture coordinates: */
-    float4 blendingCoord = float4(texcoord, texcoord) + blendingOffset / float4(size, -size);
+  /* Calculate the blending offsets: */
+  float4 blendingOffset = float4(0.0f, a.y, 0.0f, a.w);
+  float2 blendingWeight = float2(a.y, a.w);
+  SMAAMovc(float4(h), blendingOffset, float4(a.x, 0.0f, a.z, 0.0f));
+  SMAAMovc(float2(h), blendingWeight, float2(a.x, a.z));
+  blendingWeight /= math::dot(blendingWeight, float2(1.0f, 1.0f));
 
-    /* We exploit bilinear filtering to mix current pixel with the chosen neighbor: */
-    float4 color = blendingWeight.x * SMAASampleLevelZero(colorTex, blendingCoord.xy());
-    color += blendingWeight.y * SMAASampleLevelZero(colorTex, blendingCoord.zw());
+  /* Calculate the texture coordinates: */
+  float4 blendingCoord = float4(texcoord, texcoord) + blendingOffset / float4(size, -size);
+
+  /* We exploit bilinear filtering to mix current pixel with the chosen neighbor: */
+  float4 color = blendingWeight.x * float4(SMAASampleLevelZero(T, colorTex, blendingCoord.xy()));
+  color += blendingWeight.y * float4(SMAASampleLevelZero(T, colorTex, blendingCoord.zw()));
 
 #if SMAA_REPROJECTION
-    /* Anti-alias velocity for proper reprojection in a later stage: */
-    float2 velocity = blendingWeight.x *
-                      SMAA_DECODE_VELOCITY(SMAASampleLevelZero(velocityTex, blendingCoord.xy()));
-    velocity += blendingWeight.y *
-                SMAA_DECODE_VELOCITY(SMAASampleLevelZero(velocityTex, blendingCoord.zw()));
+  /* Anti-alias velocity for proper reprojection in a later stage: */
+  float2 velocity = blendingWeight.x *
+                    SMAA_DECODE_VELOCITY(SMAASampleLevelZero(velocityTex, blendingCoord.xy()));
+  velocity += blendingWeight.y *
+              SMAA_DECODE_VELOCITY(SMAASampleLevelZero(velocityTex, blendingCoord.zw()));
 
-    /* Pack velocity into the alpha channel: */
-    color.a = math::sqrt(5.0f * math::length(velocity));
+  /* Pack velocity into the alpha channel: */
+  color.a = math::sqrt(5.0f * math::length(velocity));
 #endif
 
-    return color;
-  }
+  return color;
 }
 
 static float3 get_luminance_coefficients(ResultType type)
@@ -1417,18 +1436,9 @@ static float3 get_luminance_coefficients(ResultType type)
       IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
       return luminance_coefficients;
     }
-    case ResultType::Vector:
-      return float3(1.0f, 1.0f, 1.0f);
     case ResultType::Float:
       return float3(1.0f, 0.0f, 0.0f);
-    case ResultType::Float2:
-      return float3(1.0f, 1.0f, 0.0f);
-    case ResultType::Float3:
-      /* GPU module does not support float3 outputs. */
-      break;
-    case ResultType::Int:
-    case ResultType::Int2:
-      /* SMAA does not support integer types. */
+    default:
       break;
   }
 
@@ -1437,11 +1447,11 @@ static float3 get_luminance_coefficients(ResultType type)
 }
 
 static Result detect_edges_gpu(Context &context,
-                               Result &input,
+                               const Result &input,
                                const float threshold,
                                const float local_contrast_adaptation_factor)
 {
-  GPUShader *shader = context.get_shader("compositor_smaa_edge_detection");
+  gpu::Shader *shader = context.get_shader("compositor_smaa_edge_detection");
   GPU_shader_bind(shader);
 
   const float3 luminance_coefficients = get_luminance_coefficients(input.type());
@@ -1457,7 +1467,7 @@ static Result detect_edges_gpu(Context &context,
   edges.allocate_texture(input.domain());
   edges.bind_as_image(shader, "edges_img");
 
-  compute_dispatch_threads_at_least(shader, input.domain().size);
+  compute_dispatch_threads_at_least(shader, input.domain().data_size);
 
   GPU_shader_unbind();
   input.unbind_as_texture();
@@ -1467,7 +1477,7 @@ static Result detect_edges_gpu(Context &context,
 }
 
 static Result detect_edges_cpu(Context &context,
-                               Result &input,
+                               const Result &input,
                                const float threshold,
                                const float local_contrast_adaptation_factor)
 {
@@ -1476,27 +1486,45 @@ static Result detect_edges_cpu(Context &context,
   Result edges = context.create_result(ResultType::Float2);
   edges.allocate_texture(input.domain());
 
-  const int2 size = input.domain().size;
-  parallel_for(size, [&](const int2 texel) {
-    const float2 coordinates = (float2(texel) + float2(0.5f)) / float2(size);
+  const int2 size = input.domain().data_size;
+  if (input.type() == ResultType::Color) {
+    parallel_for(size, [&](const int2 texel) {
+      const float2 coordinates = (float2(texel) + float2(0.5f)) / float2(size);
 
-    float4 offset[3];
-    SMAAEdgeDetectionVS(coordinates, size, offset);
+      float4 offset[3];
+      SMAAEdgeDetectionVS(coordinates, size, offset);
 
-    const float2 edge = SMAALumaEdgeDetectionPS(coordinates,
-                                                offset,
-                                                input,
-                                                threshold,
-                                                luminance_coefficients,
-                                                local_contrast_adaptation_factor);
-    edges.store_pixel(texel, edge);
-  });
+      const float2 edge = SMAALumaEdgeDetectionPS<Color>(coordinates,
+                                                         offset,
+                                                         input,
+                                                         threshold,
+                                                         luminance_coefficients,
+                                                         local_contrast_adaptation_factor);
+      edges.store_pixel(texel, edge);
+    });
+  }
+  else {
+    parallel_for(size, [&](const int2 texel) {
+      const float2 coordinates = (float2(texel) + float2(0.5f)) / float2(size);
+
+      float4 offset[3];
+      SMAAEdgeDetectionVS(coordinates, size, offset);
+
+      const float2 edge = SMAALumaEdgeDetectionPS<float>(coordinates,
+                                                         offset,
+                                                         input,
+                                                         threshold,
+                                                         luminance_coefficients,
+                                                         local_contrast_adaptation_factor);
+      edges.store_pixel(texel, edge);
+    });
+  }
 
   return edges;
 }
 
 static Result detect_edges(Context &context,
-                           Result &input,
+                           const Result &input,
                            const float threshold,
                            const float local_contrast_adaptation_factor)
 {
@@ -1508,10 +1536,10 @@ static Result detect_edges(Context &context,
 }
 
 static Result calculate_blending_weights_gpu(Context &context,
-                                             Result &edges,
+                                             const Result &edges,
                                              const int corner_rounding)
 {
-  GPUShader *shader = context.get_shader("compositor_smaa_blending_weight_calculation");
+  gpu::Shader *shader = context.get_shader("compositor_smaa_blending_weight_calculation");
   GPU_shader_bind(shader);
 
   GPU_shader_uniform_1i(shader, "smaa_corner_rounding", corner_rounding);
@@ -1524,11 +1552,11 @@ static Result calculate_blending_weights_gpu(Context &context,
   smaa_precomputed_textures.bind_area_texture(shader, "area_tx");
   smaa_precomputed_textures.bind_search_texture(shader, "search_tx");
 
-  Result weights = context.create_result(ResultType::Color);
+  Result weights = context.create_result(ResultType::Float4);
   weights.allocate_texture(edges.domain());
   weights.bind_as_image(shader, "weights_img");
 
-  compute_dispatch_threads_at_least(shader, edges.domain().size);
+  compute_dispatch_threads_at_least(shader, edges.domain().data_size);
 
   GPU_shader_unbind();
   edges.unbind_as_texture();
@@ -1540,16 +1568,16 @@ static Result calculate_blending_weights_gpu(Context &context,
 }
 
 static Result calculate_blending_weights_cpu(Context &context,
-                                             Result &edges,
+                                             const Result &edges,
                                              const int corner_rounding)
 {
   const SMAAPrecomputedTextures &smaa_precomputed_textures =
       context.cache_manager().smaa_precomputed_textures.get(context);
 
-  Result weights_result = context.create_result(ResultType::Color);
+  Result weights_result = context.create_result(ResultType::Float4);
   weights_result.allocate_texture(edges.domain());
 
-  const int2 size = edges.domain().size;
+  const int2 size = edges.domain().data_size;
   parallel_for(size, [&](const int2 texel) {
     const float2 coordinates = (float2(texel) + float2(0.5f)) / float2(size);
 
@@ -1574,7 +1602,7 @@ static Result calculate_blending_weights_cpu(Context &context,
 }
 
 static Result calculate_blending_weights(Context &context,
-                                         Result &edges,
+                                         const Result &edges,
                                          const int corner_rounding)
 {
   if (context.use_gpu()) {
@@ -1588,18 +1616,10 @@ static const char *get_blend_shader_name(ResultType type)
 {
   switch (type) {
     case ResultType::Color:
-    case ResultType::Vector:
       return "compositor_smaa_neighborhood_blending_float4";
-    case ResultType::Float2:
-      return "compositor_smaa_neighborhood_blending_float2";
     case ResultType::Float:
       return "compositor_smaa_neighborhood_blending_float";
-    case ResultType::Float3:
-      /* GPU module does not support float3 outputs. */
-      break;
-    case ResultType::Int:
-    case ResultType::Int2:
-      /* SMAA does not support integer types. */
+    default:
       break;
   }
 
@@ -1608,11 +1628,11 @@ static const char *get_blend_shader_name(ResultType type)
 }
 
 static void blend_neighborhood_gpu(Context &context,
-                                   Result &input,
-                                   Result &weights,
+                                   const Result &input,
+                                   const Result &weights,
                                    Result &output)
 {
-  GPUShader *shader = context.get_shader(get_blend_shader_name(input.type()));
+  gpu::Shader *shader = context.get_shader(get_blend_shader_name(input.type()));
   GPU_shader_bind(shader);
 
   GPU_texture_filter_mode(input, true);
@@ -1624,7 +1644,7 @@ static void blend_neighborhood_gpu(Context &context,
   output.allocate_texture(input.domain());
   output.bind_as_image(shader, "output_img");
 
-  compute_dispatch_threads_at_least(shader, input.domain().size);
+  compute_dispatch_threads_at_least(shader, input.domain().data_size);
 
   GPU_shader_unbind();
   input.unbind_as_texture();
@@ -1632,23 +1652,35 @@ static void blend_neighborhood_gpu(Context &context,
   output.unbind_as_image();
 }
 
-static void blend_neighborhood_cpu(Result &input, Result &weights, Result &output)
+static void blend_neighborhood_cpu(const Result &input, const Result &weights, Result &output)
 {
   output.allocate_texture(input.domain());
 
-  const int2 size = input.domain().size;
-  parallel_for(size, [&](const int2 texel) {
-    const float2 coordinates = (float2(texel) + float2(0.5f)) / float2(size);
+  const int2 size = input.domain().data_size;
 
-    float4 offset;
-    SMAANeighborhoodBlendingVS(coordinates, size, offset);
+  output.get_cpp_type().to_static_type<float, Color>([&]<typename T>() {
+    parallel_for(size, [&](const int2 texel) {
+      const float2 coordinates = (float2(texel) + float2(0.5f)) / float2(size);
 
-    const float4 result = SMAANeighborhoodBlendingPS(coordinates, offset, input, weights, size);
-    output.store_pixel_generic_type(texel, result);
+      float4 offset;
+      SMAANeighborhoodBlendingVS(coordinates, size, offset);
+
+      const float4 result = SMAANeighborhoodBlendingPS<T>(
+          coordinates, offset, input, weights, size);
+      if constexpr (std::is_same_v<T, float>) {
+        output.store_pixel(texel, result.x);
+      }
+      else {
+        output.store_pixel(texel, Color(result));
+      }
+    });
   });
 }
 
-static void blend_neighborhood(Context &context, Result &input, Result &weights, Result &output)
+static void blend_neighborhood(Context &context,
+                               const Result &input,
+                               const Result &weights,
+                               Result &output)
 {
   if (context.use_gpu()) {
     blend_neighborhood_gpu(context, input, weights, output);
@@ -1658,43 +1690,15 @@ static void blend_neighborhood(Context &context, Result &input, Result &weights,
   }
 }
 
-static void compute_single_value(Result &input, Result &output)
-{
-  output.allocate_single_value();
-  switch (input.type()) {
-    case ResultType::Color:
-      output.set_single_value(input.get_single_value<float4>());
-      break;
-    case ResultType::Vector:
-      output.set_single_value(input.get_single_value<float4>());
-      break;
-    case ResultType::Float2:
-      output.set_single_value(input.get_single_value<float2>());
-      break;
-    case ResultType::Float:
-      output.set_single_value(input.get_single_value<float>());
-      break;
-    case ResultType::Float3:
-      output.set_single_value(input.get_single_value<float3>());
-      break;
-    case ResultType::Int:
-      output.set_single_value(input.get_single_value<int>());
-      break;
-    case ResultType::Int2:
-      output.set_single_value(input.get_single_value<int2>());
-      break;
-  }
-}
-
 void smaa(Context &context,
-          Result &input,
+          const Result &input,
           Result &output,
           const float threshold,
           const float local_contrast_adaptation_factor,
           const int corner_rounding)
 {
   if (input.is_single_value()) {
-    compute_single_value(input, output);
+    output.share_data(input);
     return;
   }
 

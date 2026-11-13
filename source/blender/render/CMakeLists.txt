@@ -8,6 +8,8 @@ set(INC
   intern
   ../compositor
   ../compositor/cached_resources
+  ../compositor/derived_resources
+  ../functions
   ../draw/intern
   ../gpu/intern
   ../makesrna
@@ -30,7 +32,6 @@ set(SRC
   intern/render_types.cc
   intern/texture_image.cc
   intern/texture_margin.cc
-  intern/texture_pointdensity.cc
   intern/texture_procedural.cc
   intern/tile_highlight.cc
   intern/zbuf.cc
@@ -58,13 +59,14 @@ set(LIB
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
   PRIVATE bf::draw
-  PRIVATE bf::extern::fmtlib
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
   PRIVATE bf::intern::guardedalloc
   bf_compositor
+  bf_imbuf_openexr
   PRIVATE bf::intern::atomic
+  PRIVATE bf::intern::clog
   PRIVATE bf::nodes
   PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
@@ -75,13 +77,6 @@ if(WITH_PYTHON)
   list(APPEND INC
     ../python
   )
-endif()
-
-if(WITH_IMAGE_OPENEXR)
-  list(APPEND LIB
-    bf_imbuf_openexr
-  )
-  add_definitions(-DWITH_OPENEXR)
 endif()
 
 if(WITH_FREESTYLE)

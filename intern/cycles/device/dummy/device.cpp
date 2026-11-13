@@ -20,7 +20,7 @@ class DummyDevice : public Device {
 
   ~DummyDevice() override = default;
 
-  BVHLayoutMask get_bvh_layout_mask(uint /*kernel_features*/) const override
+  BVHLayoutMask get_bvh_layout_mask(const uint64_t /*kernel_features*/) const override
   {
     return 0;
   }
@@ -28,6 +28,8 @@ class DummyDevice : public Device {
   void mem_alloc(device_memory & /*mem*/) override {}
 
   void mem_copy_to(device_memory & /*mem*/) override {}
+
+  void mem_move_to_host(device_memory & /*mem*/) override {}
 
   void mem_copy_from(
       device_memory & /*mem*/, size_t /*y*/, size_t /*w*/, size_t /*h*/, size_t /*elem*/) override

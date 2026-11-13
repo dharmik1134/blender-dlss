@@ -33,16 +33,16 @@ class BatchUpdater {
  private:
   void ensure_clear_batch()
   {
-    GPU_BATCH_CLEAR_SAFE(info.batch);
+    draw::Batch::clear(info.batch.get());
     if (info.batch == nullptr) {
-      info.batch = GPU_batch_calloc();
+      info.batch = make_batch(GPU_batch_calloc());
     }
   }
 
   void init_batch()
   {
     gpu::VertBuf *vbo = create_vbo();
-    GPU_batch_init_ex(info.batch, GPU_PRIM_TRI_FAN, vbo, nullptr, GPU_BATCH_OWNS_VBO);
+    GPU_batch_init_ex(info.batch->gpu_batch(), GPU_PRIM_TRI_FAN, vbo, nullptr, GPU_BATCH_OWNS_VBO);
   }
 
   template<typename DataType, typename RectType>
@@ -78,8 +78,8 @@ class BatchUpdater {
   void ensure_format()
   {
     if (format.attr_len == 0) {
-      GPU_vertformat_attr_add(&format, "pos", GPU_COMP_I32, 2, GPU_FETCH_INT);
-      GPU_vertformat_attr_add(&format, "uv", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+      GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SINT_32_32);
+      GPU_vertformat_attr_add(&format, "uv", gpu::VertAttrType::SFLOAT_32_32);
 
       pos_id = GPU_vertformat_attr_id_get(&format, "pos");
       uv_id = GPU_vertformat_attr_id_get(&format, "uv");

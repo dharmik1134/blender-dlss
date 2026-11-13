@@ -65,12 +65,12 @@ ccl_device float bssrdf_dipole_compute_alpha_prime(const float rd, const float f
 
 ccl_device void bssrdf_setup_radius(ccl_private Bssrdf *bssrdf, const ClosureType type)
 {
-  if (type == CLOSURE_BSSRDF_BURLEY_ID || type == CLOSURE_BSSRDF_RANDOM_WALK_ID) {
-    /* Scale mean free path length so it gives similar looking result to older
-     * Cubic, Gaussian and Burley models. */
+
+  if (type == CLOSURE_BSSRDF_BURLEY_ID || type == CLOSURE_BSSRDF_RANDOM_WALK_LEGACY_ID) {
+    /* Scale mean free path length so that Burley and Random Walk Legacy look similar to before. */
     bssrdf->radius *= 0.25f * M_1_PI_F;
   }
-  else {
+  else if (type == CLOSURE_BSSRDF_RANDOM_WALK_SKIN_ID) {
     /* Adjust radius based on IOR and albedo. */
     const float inv_eta = 1.0f / bssrdf->ior;
     const float F_dr = inv_eta * (-1.440f * inv_eta + 0.710f) + 0.668f + 0.0636f * bssrdf->ior;
@@ -156,42 +156,23 @@ ccl_device float bssrdf_burley_pdf(const float d, const float r)
   return bssrdf_burley_eval(d, r) * (1.0f / BURLEY_TRUNCATE_CDF);
 }
 
-/* Find the radius for desired CDF value.
+/* Invert the CDF from equation (11) to find the radius for the desired CDF value.
  * Returns scaled radius, meaning the result is to be scaled up by d.
- * Since there's no closed form solution we do Newton-Raphson method to find it.
  */
-ccl_device_forceinline float bssrdf_burley_root_find(const float xi)
+ccl_device_forceinline float bssrdf_burley_inverse_cdf(const float xi)
 {
-  const float tolerance = 1e-6f;
-  const int max_iteration_count = 10;
-  /* Do initial guess based on manual curve fitting, this allows us to reduce
-   * number of iterations to maximum 4 across the [0..1] range. We keep maximum
-   * number of iteration higher just to be sure we didn't miss root in some
-   * corner case.
+  if (xi == 0.0f) {
+    return 0.0f;
+  }
+
+  /* The substitution x = exp(-r / 3) turns the CDF into x^3 + 3x = 4(1 - xi).
+   * Its only real root is x = 2 * sinh(asinh(2 * (1 - xi)) / 3). The identity
+   * asinh(y) = log(y + sqrt(y^2 + 1)) avoids requiring an asinh implementation on every device.
    */
-  float r;
-  if (xi <= 0.9f) {
-    r = expf(xi * xi * 2.4f) - 1.0f;
-  }
-  else {
-    /* TODO(sergey): Some nicer curve fit is possible here. */
-    r = 15.0f;
-  }
-  /* Solve against scaled radius. */
-  for (int i = 0; i < max_iteration_count; i++) {
-    const float exp_r_3 = expf(-r / 3.0f);
-    const float exp_r = exp_r_3 * exp_r_3 * exp_r_3;
-    const float f = 1.0f - 0.25f * exp_r - 0.75f * exp_r_3 - xi;
-    const float f_ = 0.25f * exp_r + 0.25f * exp_r_3;
-
-    if (fabsf(f) < tolerance || f_ == 0.0f) {
-      break;
-    }
-
-    r = r - f / f_;
-    r = fmaxf(r, 0.0f);
-  }
-  return r;
+  const float y = 2.0f - 2.0f * xi;
+  const float x = 2.0f * sinhf(logf(y + sqrtf(y * y + 1.0f)) / 3.0f);
+  /* Keep rounding near the endpoints inside the sampled range. */
+  return clamp(-3.0f * logf(x), 0.0f, BURLEY_TRUNCATE);
 }
 
 ccl_device void bssrdf_burley_sample(const float d,
@@ -200,7 +181,7 @@ ccl_device void bssrdf_burley_sample(const float d,
                                      ccl_private float *h)
 {
   const float Rm = BURLEY_TRUNCATE * d;
-  const float r_ = bssrdf_burley_root_find(xi * BURLEY_TRUNCATE_CDF) * d;
+  const float r_ = bssrdf_burley_inverse_cdf(xi * BURLEY_TRUNCATE_CDF) * d;
 
   *r = r_;
 
@@ -287,11 +268,17 @@ ccl_device_inline ccl_private Bssrdf *bssrdf_alloc(ccl_private ShaderData *sd, S
 
 ccl_device int bssrdf_setup(ccl_private ShaderData *sd,
                             ccl_private Bssrdf *bssrdf,
-                            const int path_flag,
+                            const uint32_t path_flag,
                             ClosureType type)
 {
-  /* Clamps protecting against bad/extreme and non physical values. */
-  bssrdf->anisotropy = clamp(bssrdf->anisotropy, 0.0f, 0.9f);
+  /* Clamp anisotropy to avoid delta function. */
+  if (type == CLOSURE_BSSRDF_RANDOM_WALK_ID) {
+    bssrdf->anisotropy = clamp(bssrdf->anisotropy, -0.99f, 0.99f);
+  }
+  else {
+    bssrdf->anisotropy = clamp(bssrdf->anisotropy, -0.99f, 0.9f);
+  }
+
   bssrdf->ior = clamp(bssrdf->ior, 1.01f, 3.8f);
 
   int flag = 0;
@@ -305,32 +292,28 @@ ccl_device int bssrdf_setup(ccl_private ShaderData *sd,
   int bssrdf_channels = SPECTRUM_CHANNELS;
   Spectrum diffuse_weight = zero_spectrum();
 
-  /* Fall back to diffuse if the radius is smaller than a quarter pixel. */
-  float min_radius = max(0.25f * sd->dP, BSSRDF_MIN_RADIUS);
-  if (path_flag & PATH_RAY_DIFFUSE_ANCESTOR) {
-    /* Always fall back to diffuse after a diffuse ancestor. Can't see it well then and adds
-     * considerable noise due to probabilities of continuing the path getting lower and lower. */
-    min_radius = FLT_MAX;
+  if (type == CLOSURE_BSSRDF_BURLEY_ID && (path_flag & PATH_RAY_DIFFUSE_ANCESTOR)) {
+    /* Fall back to diffuse after a diffuse ancestor for Christensen-Burley. Can't see it that
+     * well and it adds considerable noise due to probabilities of continuing the path getting
+     * lower and lower. The disk sampling must probe in directions where most of the time
+     * nothing will be hit. */
+    bssrdf_channels = 0;
+    diffuse_weight = bssrdf->weight;
   }
-
-  FOREACH_SPECTRUM_CHANNEL (i) {
-    if (GET_SPECTRUM_CHANNEL(bssrdf->radius, i) < min_radius) {
-      GET_SPECTRUM_CHANNEL(diffuse_weight, i) = GET_SPECTRUM_CHANNEL(bssrdf->weight, i);
-      GET_SPECTRUM_CHANNEL(bssrdf->weight, i) = 0.0f;
-      GET_SPECTRUM_CHANNEL(bssrdf->radius, i) = 0.0f;
-      bssrdf_channels--;
+  else {
+    FOREACH_SPECTRUM_CHANNEL (i) {
+      if (GET_SPECTRUM_CHANNEL(bssrdf->radius, i) < BSSRDF_MIN_RADIUS) {
+        GET_SPECTRUM_CHANNEL(diffuse_weight, i) = GET_SPECTRUM_CHANNEL(bssrdf->weight, i);
+        GET_SPECTRUM_CHANNEL(bssrdf->weight, i) = 0.0f;
+        GET_SPECTRUM_CHANNEL(bssrdf->radius, i) = 0.0f;
+        bssrdf_channels--;
+      }
     }
   }
 
   if (bssrdf_channels < SPECTRUM_CHANNELS) {
     /* Add diffuse BSDF if any radius too small. */
-    ccl_private DiffuseBsdf *bsdf = (ccl_private DiffuseBsdf *)bsdf_alloc(
-        sd, sizeof(DiffuseBsdf), diffuse_weight);
-
-    if (bsdf) {
-      bsdf->N = bssrdf->N;
-      flag |= bsdf_diffuse_setup(bsdf);
-    }
+    bsdf_diffuse_setup(sd, bssrdf->N, diffuse_weight);
   }
 
   /* Setup BSSRDF if radius is large enough. */
@@ -340,7 +323,7 @@ ccl_device int bssrdf_setup(ccl_private ShaderData *sd,
 
     bssrdf_setup_radius(bssrdf, type);
 
-    flag |= SD_BSSRDF;
+    flag |= SR_BSSRDF;
   }
   else {
     bssrdf->type = CLOSURE_NONE_ID;

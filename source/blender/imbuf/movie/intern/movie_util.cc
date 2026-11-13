@@ -6,9 +6,13 @@
  * \ingroup imbuf
  */
 
+#include "BLI_map.hh"
+#include "BLI_mutex.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_utildefines.h"
+#include "BLI_threads.hh"
+#include "BLI_utildefines.hh"
 
+#include "CLG_log.h"
 #include "DNA_scene_types.h"
 
 #include "MOV_enums.hh"
@@ -16,20 +20,26 @@
 
 #include "ffmpeg_swscale.hh"
 #include "movie_util.hh"
+#include <mutex>
 
 #ifdef WITH_FFMPEG
-
-#  include "BLI_string.h"
-
-#  include "BKE_global.hh"
+#  include "BLI_string.hh"
 
 extern "C" {
 #  include "ffmpeg_compat.h"
 #  include <libavcodec/avcodec.h>
 #  include <libavdevice/avdevice.h>
 #  include <libavformat/avformat.h>
+#  include <libavutil/hwcontext.h>
 #  include <libavutil/log.h>
 }
+#endif
+
+namespace blender {
+
+#ifdef WITH_FFMPEG
+
+static CLG_LogRef LOG = {"video.ffmpeg"};
 
 static char ffmpeg_last_error_buffer[1024];
 
@@ -39,23 +49,71 @@ static char ffmpeg_last_error_buffer[1024];
 #    pragma GCC diagnostic ignored "-Wmissing-format-attribute"
 #  endif
 
-static void ffmpeg_log_callback(void *ptr, int level, const char *format, va_list arg)
+static size_t ffmpeg_log_to_buffer(MutableCStr buffer, const char *format, va_list arg)
 {
-  if (ELEM(level, AV_LOG_FATAL, AV_LOG_ERROR)) {
-    size_t n;
-    va_list args_cpy;
+  va_list args_cpy;
+  size_t n;
 
-    va_copy(args_cpy, arg);
-    n = VSNPRINTF(ffmpeg_last_error_buffer, format, args_cpy);
-    va_end(args_cpy);
+  va_copy(args_cpy, arg);
+  n = VSNPRINTF(buffer, format, args_cpy);
+  va_end(args_cpy);
 
-    /* strip trailing \n */
+  return n;
+}
+
+static void ffmpeg_log_callback(void * /*ptr*/, int level, const char *format, va_list arg)
+{
+  CLG_Level clg_level;
+
+  switch (level) {
+    case AV_LOG_PANIC:
+    case AV_LOG_FATAL:
+      /* ffmpeg "fatal" should not quit whole Blender; report as error. */
+      clg_level = CLG_LEVEL_ERROR;
+      break;
+    case AV_LOG_ERROR:
+    case AV_LOG_WARNING:
+    case AV_LOG_INFO:
+      /* Note: most ffmpeg internal errors/warnings are not actionable; treat them as "info"
+       * log level. */
+      clg_level = CLG_LEVEL_INFO;
+      break;
+    case AV_LOG_VERBOSE:
+    case AV_LOG_DEBUG:
+      clg_level = CLG_LEVEL_DEBUG;
+      break;
+    case AV_LOG_TRACE:
+    default:
+      clg_level = CLG_LEVEL_TRACE;
+      break;
+  }
+
+  static std::mutex mutex;
+  std::scoped_lock lock(mutex);
+
+  if (ELEM(level, AV_LOG_PANIC, AV_LOG_FATAL, AV_LOG_ERROR)) {
+    const size_t n = ffmpeg_log_to_buffer(ffmpeg_last_error_buffer, format, arg);
+    /* Strip trailing \n. */
     ffmpeg_last_error_buffer[n - 1] = '\0';
   }
 
-  if (G.debug & G_DEBUG_FFMPEG) {
-    /* call default logger to print all message to console */
-    av_log_default_callback(ptr, level, format, arg);
+  if (CLOG_CHECK(&LOG, clg_level)) {
+    /* FFmpeg calls this multiple times without a line ending, so accumulate until
+     * we reach a line ending. This will not work well with multithreading, but the
+     * output would be garbled either way. */
+    static char buffer[1024];
+    static int buffer_used = 0;
+
+    buffer_used += ffmpeg_log_to_buffer(
+        MutableCStr(buffer + buffer_used, sizeof(buffer) - buffer_used), format, arg);
+
+    if (buffer_used >= sizeof(buffer) || (buffer_used > 0 && buffer[buffer_used - 1] == '\n')) {
+      if (buffer[buffer_used - 1] == '\n') {
+        buffer[buffer_used - 1] = '\0';
+      }
+      CLOG_STR_AT_LEVEL(&LOG, clg_level, buffer);
+      buffer_used = 0;
+    }
   }
 }
 
@@ -66,6 +124,30 @@ static void ffmpeg_log_callback(void *ptr, int level, const char *format, va_lis
 const char *ffmpeg_last_error()
 {
   return ffmpeg_last_error_buffer;
+}
+
+static bool ffmpeg_container_has_real_video(const AVFormatContext *format_ctx)
+{
+  for (int i = 0; i < format_ctx->nb_streams; i++) {
+    const AVStream *stream = format_ctx->streams[i];
+    if (stream->codecpar->codec_type == AVMEDIA_TYPE_VIDEO &&
+        (stream->disposition & AV_DISPOSITION_ATTACHED_PIC) == 0)
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool ffmpeg_stream_counts_as_video(const AVFormatContext *format_ctx, const AVStream *stream)
+{
+  if (stream->codecpar->codec_type != AVMEDIA_TYPE_VIDEO) {
+    return false;
+  }
+  if ((stream->disposition & AV_DISPOSITION_ATTACHED_PIC) == 0) {
+    return true;
+  }
+  return !ffmpeg_container_has_real_video(format_ctx);
 }
 
 static int isffmpeg(const char *filepath)
@@ -168,7 +250,7 @@ static const uint8_t ff_compat_crop_tab[256 + 2 * MAX_NEG_CROP] = {
 #  undef times256
 
 /* filter parameters: [-1 4 2 4 -1] // 8 */
-FFMPEG_INLINE void deinterlace_line(uint8_t *dst,
+static inline void deinterlace_line(uint8_t *dst,
                                     const uint8_t *lum_m4,
                                     const uint8_t *lum_m3,
                                     const uint8_t *lum_m2,
@@ -195,7 +277,7 @@ FFMPEG_INLINE void deinterlace_line(uint8_t *dst,
   }
 }
 
-FFMPEG_INLINE void deinterlace_line_inplace(
+static inline void deinterlace_line_inplace(
     uint8_t *lum_m4, uint8_t *lum_m3, uint8_t *lum_m2, uint8_t *lum_m1, uint8_t *lum, int size)
 {
   const uint8_t *cm = ff_compat_crop_tab + MAX_NEG_CROP;
@@ -221,7 +303,7 @@ FFMPEG_INLINE void deinterlace_line_inplace(
  * De-interlacing: 2 temporal taps, 3 spatial taps linear filter.
  * The top field is copied as is, but the bottom field is de-interlaced against the top field.
  */
-FFMPEG_INLINE void deinterlace_bottom_field(
+static inline void deinterlace_bottom_field(
     uint8_t *dst, int dst_wrap, const uint8_t *src1, int src_wrap, int width, int height)
 {
   const uint8_t *src_m2, *src_m1, *src_0, *src_p1, *src_p2;
@@ -249,7 +331,7 @@ FFMPEG_INLINE void deinterlace_bottom_field(
   deinterlace_line(dst, src_m2, src_m1, src_0, src_0, src_0, width);
 }
 
-FFMPEG_INLINE int deinterlace_bottom_field_inplace(uint8_t *src1,
+static inline int deinterlace_bottom_field_inplace(uint8_t *src1,
                                                    int src_wrap,
                                                    int width,
                                                    int height)
@@ -335,6 +417,188 @@ int ffmpeg_deinterlace(
   return 0;
 }
 
+AVCodecID mov_av_codec_id_get(IMB_Ffmpeg_Codec_ID id)
+{
+  switch (id) {
+    case FFMPEG_CODEC_ID_NONE:
+      return AV_CODEC_ID_NONE;
+    case FFMPEG_CODEC_ID_MPEG1VIDEO:
+      return AV_CODEC_ID_MPEG1VIDEO;
+    case FFMPEG_CODEC_ID_MPEG2VIDEO:
+      return AV_CODEC_ID_MPEG2VIDEO;
+    case FFMPEG_CODEC_ID_MPEG4:
+      return AV_CODEC_ID_MPEG4;
+    case FFMPEG_CODEC_ID_FLV1:
+      return AV_CODEC_ID_FLV1;
+    case FFMPEG_CODEC_ID_DVVIDEO:
+      return AV_CODEC_ID_DVVIDEO;
+    case FFMPEG_CODEC_ID_HUFFYUV:
+      return AV_CODEC_ID_HUFFYUV;
+    case FFMPEG_CODEC_ID_H264:
+      return AV_CODEC_ID_H264;
+    case FFMPEG_CODEC_ID_THEORA:
+      return AV_CODEC_ID_THEORA;
+    case FFMPEG_CODEC_ID_FFV1:
+      return AV_CODEC_ID_FFV1;
+    case FFMPEG_CODEC_ID_QTRLE:
+      return AV_CODEC_ID_QTRLE;
+    case FFMPEG_CODEC_ID_PNG:
+      return AV_CODEC_ID_PNG;
+    case FFMPEG_CODEC_ID_DNXHD:
+      return AV_CODEC_ID_DNXHD;
+    case FFMPEG_CODEC_ID_VP9:
+      return AV_CODEC_ID_VP9;
+    case FFMPEG_CODEC_ID_H265:
+      return AV_CODEC_ID_H265;
+    case FFMPEG_CODEC_ID_AV1:
+      return AV_CODEC_ID_AV1;
+    case FFMPEG_CODEC_ID_PRORES:
+      return AV_CODEC_ID_PRORES;
+    case FFMPEG_CODEC_ID_PCM_S16LE:
+      return AV_CODEC_ID_PCM_S16LE;
+    case FFMPEG_CODEC_ID_MP2:
+      return AV_CODEC_ID_MP2;
+    case FFMPEG_CODEC_ID_MP3:
+      return AV_CODEC_ID_MP3;
+    case FFMPEG_CODEC_ID_AAC:
+      return AV_CODEC_ID_AAC;
+    case FFMPEG_CODEC_ID_AC3:
+      return AV_CODEC_ID_AC3;
+    case FFMPEG_CODEC_ID_VORBIS:
+      return AV_CODEC_ID_VORBIS;
+    case FFMPEG_CODEC_ID_FLAC:
+      return AV_CODEC_ID_FLAC;
+    case FFMPEG_CODEC_ID_OPUS:
+      return AV_CODEC_ID_OPUS;
+  }
+
+  BLI_assert_unreachable();
+  return AV_CODEC_ID_NONE;
+}
+
+static void ffmpeg_preset_set(RenderData *rd, int preset)
+{
+  bool is_ntsc = (rd->frs_sec != 25);
+
+  switch (preset) {
+    case FFMPEG_PRESET_H264:
+      rd->ffcodecdata.type = FFMPEG_AVI;
+      rd->ffcodecdata.codec_id_set(FFMPEG_CODEC_ID_H264);
+      rd->ffcodecdata.video_bitrate = 6000;
+      rd->ffcodecdata.gop_size = is_ntsc ? 18 : 15;
+      rd->ffcodecdata.rc_max_rate = 9000;
+      rd->ffcodecdata.rc_min_rate = 0;
+      rd->ffcodecdata.rc_buffer_size = 224 * 8;
+      rd->ffcodecdata.mux_packet_size = 2048;
+      rd->ffcodecdata.mux_rate = 10080000;
+      break;
+
+    case FFMPEG_PRESET_THEORA:
+    case FFMPEG_PRESET_XVID:
+      if (preset == FFMPEG_PRESET_XVID) {
+        rd->ffcodecdata.type = FFMPEG_AVI;
+        rd->ffcodecdata.codec_id_set(FFMPEG_CODEC_ID_MPEG4);
+      }
+      else if (preset == FFMPEG_PRESET_THEORA) {
+        rd->ffcodecdata.type = FFMPEG_OGG; /* XXX broken */
+        rd->ffcodecdata.codec_id_set(FFMPEG_CODEC_ID_THEORA);
+      }
+
+      rd->ffcodecdata.video_bitrate = 6000;
+      rd->ffcodecdata.gop_size = is_ntsc ? 18 : 15;
+      rd->ffcodecdata.rc_max_rate = 9000;
+      rd->ffcodecdata.rc_min_rate = 0;
+      rd->ffcodecdata.rc_buffer_size = 224 * 8;
+      rd->ffcodecdata.mux_packet_size = 2048;
+      rd->ffcodecdata.mux_rate = 10080000;
+      break;
+
+    case FFMPEG_PRESET_AV1:
+      rd->ffcodecdata.type = FFMPEG_AV1;
+      rd->ffcodecdata.codec_id_set(FFMPEG_CODEC_ID_AV1);
+      rd->ffcodecdata.video_bitrate = 6000;
+      rd->ffcodecdata.gop_size = is_ntsc ? 18 : 15;
+      rd->ffcodecdata.rc_max_rate = 9000;
+      rd->ffcodecdata.rc_min_rate = 0;
+      rd->ffcodecdata.rc_buffer_size = 224 * 8;
+      rd->ffcodecdata.mux_packet_size = 2048;
+      rd->ffcodecdata.mux_rate = 10080000;
+      break;
+  }
+}
+
+eImageFormatDepth MOV_codec_valid_bit_depths(AVCodecID av_codec_id)
+{
+  eImageFormatDepth bit_depths = R_IMF_CHAN_DEPTH_8;
+  /* Note: update properties_output.py `use_bpp` when changing this function. */
+  if (ELEM(av_codec_id,
+           AV_CODEC_ID_H264,
+           AV_CODEC_ID_H265,
+           AV_CODEC_ID_AV1,
+           AV_CODEC_ID_PRORES,
+           AV_CODEC_ID_FFV1))
+  {
+    bit_depths |= R_IMF_CHAN_DEPTH_10;
+  }
+  if (ELEM(av_codec_id, AV_CODEC_ID_H265, AV_CODEC_ID_AV1, AV_CODEC_ID_FFV1)) {
+    bit_depths |= R_IMF_CHAN_DEPTH_12;
+  }
+  if (ELEM(av_codec_id, AV_CODEC_ID_FFV1)) {
+    bit_depths |= R_IMF_CHAN_DEPTH_16;
+  }
+  return bit_depths;
+}
+
+bool MOV_codec_supports_alpha(AVCodecID av_codec_id, int ffmpeg_profile)
+{
+  if (av_codec_id == AV_CODEC_ID_PRORES) {
+    return ELEM(ffmpeg_profile, FFM_PRORES_PROFILE_4444, FFM_PRORES_PROFILE_4444_XQ);
+  }
+  return ELEM(av_codec_id,
+              AV_CODEC_ID_FFV1,
+              AV_CODEC_ID_QTRLE,
+              AV_CODEC_ID_PNG,
+              AV_CODEC_ID_VP9,
+              AV_CODEC_ID_HUFFYUV);
+}
+
+bool MOV_codec_supports_crf(AVCodecID av_codec_id)
+{
+  return ELEM(av_codec_id,
+              AV_CODEC_ID_H264,
+              AV_CODEC_ID_H265,
+              AV_CODEC_ID_MPEG4,
+              AV_CODEC_ID_VP9,
+              AV_CODEC_ID_AV1);
+}
+
+int MOV_thread_count()
+{
+  /* ffmpeg does not recommend thread counts above 16. */
+  return std::min(BLI_system_thread_count(), 16);
+}
+
+static Mutex hw_device_lock;
+static Map<AVHWDeviceType, AVBufferRef *> hw_devices;
+
+AVBufferRef *ffmpeg_hw_device_get(const AVHWDeviceType device_type)
+{
+  std::lock_guard lock(hw_device_lock);
+  return hw_devices.lookup_or_add_cb(device_type, [&]() {
+    AVBufferRef *hw_device_ctx = nullptr;
+    const int ret = av_hwdevice_ctx_create(&hw_device_ctx, device_type, nullptr, nullptr, 0);
+    if (ret < 0) {
+      char error_str[AV_ERROR_MAX_STRING_SIZE];
+      av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't create %s decoding device: %s",
+                av_hwdevice_get_type_name(device_type),
+                error_str);
+    }
+    return hw_device_ctx;
+  });
+}
+
 #endif /* WITH_FFMPEG */
 
 bool MOV_is_movie_file(const char *filepath)
@@ -359,8 +623,14 @@ void MOV_init()
 
   ffmpeg_last_error_buffer[0] = '\0';
 
-  if (G.debug & G_DEBUG_FFMPEG) {
+  if (CLOG_CHECK(&LOG, CLG_LEVEL_TRACE)) {
+    av_log_set_level(AV_LOG_TRACE);
+  }
+  else if (CLOG_CHECK(&LOG, CLG_LEVEL_DEBUG)) {
     av_log_set_level(AV_LOG_DEBUG);
+  }
+  else if (CLOG_CHECK(&LOG, CLG_LEVEL_INFO)) {
+    av_log_set_level(AV_LOG_INFO);
   }
 
   /* set separate callback which could store last error to report to UI */
@@ -372,87 +642,21 @@ void MOV_exit()
 {
 #ifdef WITH_FFMPEG
   ffmpeg_sws_exit();
+  std::lock_guard lock(hw_device_lock);
+  for (AVBufferRef *&hw_device_ctx : hw_devices.values()) {
+    av_buffer_unref(&hw_device_ctx);
+  }
+  hw_devices.clear();
 #endif
 }
-
-int MOV_codec_valid_bit_depths(int av_codec_id)
-{
-  int bit_depths = R_IMF_CHAN_DEPTH_8;
-#ifdef WITH_FFMPEG
-  /* Note: update properties_output.py `use_bpp` when changing this function. */
-  if (ELEM(av_codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
-    bit_depths |= R_IMF_CHAN_DEPTH_10;
-  }
-  if (ELEM(av_codec_id, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
-    bit_depths |= R_IMF_CHAN_DEPTH_12;
-  }
-#else
-  UNUSED_VARS(av_codec_id);
-#endif
-  return bit_depths;
-}
-
-#ifdef WITH_FFMPEG
-static void ffmpeg_preset_set(RenderData *rd, int preset)
-{
-  bool is_ntsc = (rd->frs_sec != 25);
-
-  switch (preset) {
-    case FFMPEG_PRESET_H264:
-      rd->ffcodecdata.type = FFMPEG_AVI;
-      rd->ffcodecdata.codec = AV_CODEC_ID_H264;
-      rd->ffcodecdata.video_bitrate = 6000;
-      rd->ffcodecdata.gop_size = is_ntsc ? 18 : 15;
-      rd->ffcodecdata.rc_max_rate = 9000;
-      rd->ffcodecdata.rc_min_rate = 0;
-      rd->ffcodecdata.rc_buffer_size = 224 * 8;
-      rd->ffcodecdata.mux_packet_size = 2048;
-      rd->ffcodecdata.mux_rate = 10080000;
-      break;
-
-    case FFMPEG_PRESET_THEORA:
-    case FFMPEG_PRESET_XVID:
-      if (preset == FFMPEG_PRESET_XVID) {
-        rd->ffcodecdata.type = FFMPEG_AVI;
-        rd->ffcodecdata.codec = AV_CODEC_ID_MPEG4;
-      }
-      else if (preset == FFMPEG_PRESET_THEORA) {
-        rd->ffcodecdata.type = FFMPEG_OGG; /* XXX broken */
-        rd->ffcodecdata.codec = AV_CODEC_ID_THEORA;
-      }
-
-      rd->ffcodecdata.video_bitrate = 6000;
-      rd->ffcodecdata.gop_size = is_ntsc ? 18 : 15;
-      rd->ffcodecdata.rc_max_rate = 9000;
-      rd->ffcodecdata.rc_min_rate = 0;
-      rd->ffcodecdata.rc_buffer_size = 224 * 8;
-      rd->ffcodecdata.mux_packet_size = 2048;
-      rd->ffcodecdata.mux_rate = 10080000;
-      break;
-
-    case FFMPEG_PRESET_AV1:
-      rd->ffcodecdata.type = FFMPEG_AV1;
-      rd->ffcodecdata.codec = AV_CODEC_ID_AV1;
-      rd->ffcodecdata.video_bitrate = 6000;
-      rd->ffcodecdata.gop_size = is_ntsc ? 18 : 15;
-      rd->ffcodecdata.rc_max_rate = 9000;
-      rd->ffcodecdata.rc_min_rate = 0;
-      rd->ffcodecdata.rc_buffer_size = 224 * 8;
-      rd->ffcodecdata.mux_packet_size = 2048;
-      rd->ffcodecdata.mux_rate = 10080000;
-      break;
-  }
-}
-#endif
 
 void MOV_validate_output_settings(RenderData *rd, const ImageFormatData *imf)
 {
 #ifdef WITH_FFMPEG
-  int audio = 0;
 
   if (imf->imtype == R_IMF_IMTYPE_FFMPEG) {
-    if (rd->ffcodecdata.type <= 0 || rd->ffcodecdata.codec <= 0 ||
-        rd->ffcodecdata.audio_codec <= 0 || rd->ffcodecdata.video_bitrate <= 1)
+    if (rd->ffcodecdata.type <= 0 || rd->ffcodecdata.codec_id_get() <= 0 ||
+        rd->ffcodecdata.video_bitrate <= 1)
     {
       ffmpeg_preset_set(rd, FFMPEG_PRESET_H264);
       rd->ffcodecdata.constant_rate_factor = FFM_CRF_MEDIUM;
@@ -462,69 +666,40 @@ void MOV_validate_output_settings(RenderData *rd, const ImageFormatData *imf)
     if (rd->ffcodecdata.type == FFMPEG_OGG) {
       rd->ffcodecdata.type = FFMPEG_MPEG2;
     }
-
-    audio = 1;
-  }
-  else if (imf->imtype == R_IMF_IMTYPE_H264) {
-    if (rd->ffcodecdata.codec != AV_CODEC_ID_H264) {
-      ffmpeg_preset_set(rd, FFMPEG_PRESET_H264);
-      audio = 1;
-    }
-  }
-  else if (imf->imtype == R_IMF_IMTYPE_XVID) {
-    if (rd->ffcodecdata.codec != AV_CODEC_ID_MPEG4) {
-      ffmpeg_preset_set(rd, FFMPEG_PRESET_XVID);
-      audio = 1;
-    }
-  }
-  else if (imf->imtype == R_IMF_IMTYPE_THEORA) {
-    if (rd->ffcodecdata.codec != AV_CODEC_ID_THEORA) {
-      ffmpeg_preset_set(rd, FFMPEG_PRESET_THEORA);
-      audio = 1;
-    }
-  }
-  else if (imf->imtype == R_IMF_IMTYPE_AV1) {
-    if (rd->ffcodecdata.codec != AV_CODEC_ID_AV1) {
-      ffmpeg_preset_set(rd, FFMPEG_PRESET_AV1);
-      audio = 1;
-    }
-  }
-
-  if (audio && rd->ffcodecdata.audio_codec < 0) {
-    rd->ffcodecdata.audio_codec = AV_CODEC_ID_NONE;
-    rd->ffcodecdata.audio_bitrate = 128;
   }
 #else
   UNUSED_VARS(rd, imf);
 #endif
 }
 
-bool MOV_codec_supports_alpha(int av_codec_id)
+eImageFormatDepth MOV_codec_valid_bit_depths(IMB_Ffmpeg_Codec_ID codec_id)
 {
 #ifdef WITH_FFMPEG
-  return ELEM(av_codec_id,
-              AV_CODEC_ID_FFV1,
-              AV_CODEC_ID_QTRLE,
-              AV_CODEC_ID_PNG,
-              AV_CODEC_ID_VP9,
-              AV_CODEC_ID_HUFFYUV);
+  return MOV_codec_valid_bit_depths(mov_av_codec_id_get(codec_id));
 #else
-  UNUSED_VARS(av_codec_id);
+  UNUSED_VARS(codec_id);
+  return R_IMF_CHAN_DEPTH_8;
+#endif
+}
+
+bool MOV_codec_supports_alpha(IMB_Ffmpeg_Codec_ID codec_id, int ffmpeg_profile)
+{
+#ifdef WITH_FFMPEG
+  return MOV_codec_supports_alpha(mov_av_codec_id_get(codec_id), ffmpeg_profile);
+#else
+  UNUSED_VARS(codec_id, ffmpeg_profile);
   return false;
 #endif
 }
 
-bool MOV_codec_supports_crf(int av_codec_id)
+bool MOV_codec_supports_crf(IMB_Ffmpeg_Codec_ID codec_id)
 {
 #ifdef WITH_FFMPEG
-  return ELEM(av_codec_id,
-              AV_CODEC_ID_H264,
-              AV_CODEC_ID_H265,
-              AV_CODEC_ID_MPEG4,
-              AV_CODEC_ID_VP9,
-              AV_CODEC_ID_AV1);
+  return MOV_codec_supports_crf(mov_av_codec_id_get(codec_id));
 #else
-  UNUSED_VARS(av_codec_id);
+  UNUSED_VARS(codec_id);
   return false;
 #endif
 }
+
+}  // namespace blender

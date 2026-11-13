@@ -8,7 +8,9 @@
  * \ingroup bli
  */
 
-#include <stdint.h>
+#include <cstdint>
+
+namespace blender {
 
 enum VolumeGridType : int8_t {
   VOLUME_GRID_UNKNOWN = 0,
@@ -23,3 +25,5 @@ enum VolumeGridType : int8_t {
   VOLUME_GRID_VECTOR_INT,
   VOLUME_GRID_POINTS,
 };
+
+}  // namespace blender

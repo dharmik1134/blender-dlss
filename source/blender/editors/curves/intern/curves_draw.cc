@@ -2,12 +2,18 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup edcurves
+ */
+
 #include "DNA_curve_types.h"
 
-#include "BLI_math_matrix.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_mempool.h"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_mempool.hh"
+
+#include "BLT_translation.hh"
 
 #include "BKE_attribute.hh"
 #include "BKE_context.hh"
@@ -30,6 +36,7 @@
 #include "GPU_immediate.hh"
 #include "GPU_immediate_util.hh"
 #include "GPU_matrix.hh"
+#include "GPU_state.hh"
 
 #include "UI_resources.hh"
 
@@ -38,11 +45,13 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
+namespace blender {
+
 extern "C" {
 #include "curve_fit_nd.h"
 }
 
-namespace blender::ed::curves {
+namespace ed::curves {
 
 /* Distance between input samples */
 #define STROKE_SAMPLE_DIST_MIN_PX 1
@@ -352,7 +361,7 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
     const float *location_prev = location_zero;
 
     float color[3];
-    UI_GetThemeColor3fv(TH_WIRE, color);
+    ui::theme::get_color_3fv(TH_WIRE, color);
 
     gpu::Batch *sphere = GPU_batch_preset_sphere(0);
     GPU_batch_program_set_builtin(sphere, GPU_SHADER_3D_UNIFORM_COLOR);
@@ -384,8 +393,7 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
   }
 
   if (stroke_len > 1) {
-    float(*coord_array)[3] = static_cast<float(*)[3]>(
-        MEM_mallocN(sizeof(*coord_array) * stroke_len, __func__));
+    float (*coord_array)[3] = MEM_new_array_uninitialized<float[3]>(stroke_len, __func__);
 
     {
       BLI_mempool_iter iter;
@@ -401,7 +409,7 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
 
     {
       GPUVertFormat *format = immVertexFormat();
-      uint pos = GPU_vertformat_attr_add(format, "pos", GPU_COMP_F32, 3, GPU_FETCH_FLOAT);
+      uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
       immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
       GPU_depth_test(GPU_DEPTH_NONE);
@@ -433,7 +441,7 @@ static void curve_draw_stroke_3d(const bContext * /*C*/, ARegion * /*region*/, v
       immUnbindProgram();
     }
 
-    MEM_freeN(coord_array);
+    MEM_delete(coord_array);
   }
 }
 
@@ -570,7 +578,7 @@ static void curve_draw_exit(wmOperator *op)
     if (cdd->depths) {
       ED_view3d_depths_free(cdd->depths);
     }
-    MEM_freeN(cdd);
+    MEM_delete(cdd);
     op->customdata = nullptr;
   }
 }
@@ -579,14 +587,14 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
 {
   BLI_assert(op->customdata == nullptr);
 
-  CurveDrawData *cdd = static_cast<CurveDrawData *>(MEM_callocN(sizeof(*cdd), __func__));
+  CurveDrawData *cdd = MEM_new_zeroed<CurveDrawData>(__func__);
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
 
   if (is_invoke) {
     cdd->vc = ED_view3d_viewcontext_init(C, depsgraph);
     if (ELEM(nullptr, cdd->vc.region, cdd->vc.rv3d, cdd->vc.v3d, cdd->vc.win, cdd->vc.scene)) {
-      MEM_freeN(cdd);
+      MEM_delete(cdd);
       BKE_report(op->reports, RPT_ERROR, "Unable to access 3D viewport");
       return false;
     }
@@ -601,7 +609,7 @@ static bool curve_draw_init(bContext *C, wmOperator *op, bool is_invoke)
     /* Using an empty stroke complicates logic later,
      * it's simplest to disallow early on (see: #94085). */
     if (RNA_collection_is_empty(op->ptr, "stroke")) {
-      MEM_freeN(cdd);
+      MEM_delete(cdd);
       BKE_report(op->reports, RPT_ERROR, "The \"stroke\" cannot be empty");
       return false;
     }
@@ -650,7 +658,7 @@ static void create_Bezier(bke::CurvesGeometry &curves,
 
   const IndexRange new_points = curves.points_by_curve()[curve_index];
 
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_only_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_only_span<float>(
       "radius", bke::AttrDomain::Point);
 
   const float *co = cubic_spline;
@@ -712,7 +720,7 @@ static void create_NURBS(bke::CurvesGeometry &curves,
 
   const IndexRange new_points = curves.points_by_curve()[curve_index];
 
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_only_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_only_span<float>(
       "radius", bke::AttrDomain::Point);
   /* If cyclic shows to first left handle else first control point. */
   const float *pt = cubic_spline + (is_cyclic ? 0 : dims);
@@ -731,7 +739,7 @@ static void create_NURBS(bke::CurvesGeometry &curves,
   radii.finish();
 }
 
-static int curves_draw_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus curves_draw_exec(bContext *C, wmOperator *op)
 {
   if (op->customdata == nullptr) {
     if (!curve_draw_init(C, op, false)) {
@@ -765,7 +773,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
   const float radius_max = cps->radius_max;
   const float radius_range = cps->radius_max - cps->radius_min;
 
-  Curves *curves_id = static_cast<Curves *>(obedit->data);
+  Curves *curves_id = id_cast<Curves *>(obedit->data);
   bke::CurvesGeometry &curves = curves_id->geometry.wrap();
   const int curve_index = curves.curves_num();
 
@@ -782,8 +790,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
     int dims = 3;
     const int radius_index = use_pressure_radius ? dims++ : -1;
 
-    float *coords = static_cast<float *>(
-        MEM_mallocN(sizeof(*coords) * stroke_len * dims, __func__));
+    float *coords = MEM_new_array_uninitialized<float>(stroke_len * dims, __func__);
 
     float *cubic_spline = nullptr;
     uint cubic_spline_len = 0;
@@ -832,7 +839,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
 
     uint *corners_index = nullptr;
     uint corners_index_len = 0;
-    uint calc_flag = CURVE_FIT_CALC_HIGH_QUALIY;
+    uint calc_flag = CURVE_FIT_CALC_HIGH_QUALITY;
 
     if ((stroke_len > 2) && use_cyclic) {
       calc_flag |= CURVE_FIT_CALC_CYCLIC;
@@ -873,7 +880,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
                                             &corners_index_len);
     }
 
-    MEM_freeN(coords);
+    MEM_delete(coords);
     if (corners) {
       free(corners);
     }
@@ -925,7 +932,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
            (bezier_as_nurbs ? selection_attribute_names :
                               get_curves_all_selection_attribute_names()))
       {
-        bke::AttributeWriter<bool> selection = attributes.lookup_or_add_for_write<bool>(
+        bke::AttributeWriter<bool> selection = attributes.ensure_for_write<bool>(
             selection_name, bke::AttrDomain::Curve);
         if (selection_name == ".selection" || !bezier_as_nurbs) {
           selection.varray.set(curve_index, true);
@@ -977,7 +984,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
     curves.fill_curve_types(IndexRange(curve_index, 1), CURVE_TYPE_POLY);
 
     MutableSpan<float3> positions = curves.positions_for_write();
-    bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_only_span<float>(
+    bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_only_span<float>(
         "radius", bke::AttrDomain::Point);
 
     const IndexRange new_points = curves.points_by_curve()[curve_index];
@@ -986,7 +993,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
 
     BLI_mempool_iter iter;
     BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
-    for (auto *selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
+    for (const auto *selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
          selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)), points_iter++)
     {
       const int64_t i = *points_iter;
@@ -1001,7 +1008,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
 
     radii.finish();
 
-    bke::AttributeWriter<bool> selection = attributes.lookup_or_add_for_write<bool>(
+    bke::AttributeWriter<bool> selection = attributes.ensure_for_write<bool>(
         ".selection", bke::AttrDomain::Curve);
     selection.varray.set(curve_index, true);
     selection.finish();
@@ -1009,7 +1016,7 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
     /* Creates ".selection_handle_left" and ".selection_handle_right" attributes, otherwise all
      * existing Bezier handles would be treated as selected. */
     for (const StringRef selection_name : get_curves_bezier_selection_attribute_names(curves)) {
-      bke::AttributeWriter<bool> selection = attributes.lookup_or_add_for_write<bool>(
+      bke::AttributeWriter<bool> selection = attributes.ensure_for_write<bool>(
           selection_name, bke::AttrDomain::Curve);
       selection.finish();
     }
@@ -1036,14 +1043,14 @@ static int curves_draw_exec(bContext *C, wmOperator *op)
   }
 
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, obedit->data);
-  DEG_id_tag_update(static_cast<ID *>(obedit->data), 0);
+  DEG_id_tag_update(obedit->data, ID_RECALC_GEOMETRY);
 
   curve_draw_exit(op);
 
   return OPERATOR_FINISHED;
 }
 
-static int curves_draw_invoke(bContext *C, wmOperator *op, const wmEvent *event)
+static wmOperatorStatus curves_draw_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   if (RNA_struct_property_is_set(op->ptr, "stroke")) {
     return curves_draw_exec(C, op);
@@ -1089,7 +1096,7 @@ static int curves_draw_invoke(bContext *C, wmOperator *op, const wmEvent *event)
     else {
       if ((cps->depth_mode == CURVE_PAINT_PROJECT_SURFACE) && (v3d->shading.type > OB_WIRE)) {
         /* needed or else the draw matrix can be incorrect */
-        view3d_operator_needs_opengl(C);
+        view3d_operator_needs_gpu(C);
 
         eV3DDepthOverrideMode depth_mode = V3D_DEPTH_ALL;
         if (cps->flag & CURVE_PAINT_FLAG_DEPTH_ONLY_SELECTED) {
@@ -1113,7 +1120,7 @@ static int curves_draw_invoke(bContext *C, wmOperator *op, const wmEvent *event)
         }
       }
 
-      /* use view plane (when set or as fallback when surface can't be found) */
+      /* use view plane (when set or as a fallback when surface can't be found) */
       if (cdd->project.use_depth == false) {
         plane_co = cdd->vc.scene->cursor.location;
         plane_no = rv3d->viewinv[2];
@@ -1177,11 +1184,10 @@ static void curve_draw_exec_precalc(wmOperator *op)
     float len_3d = 0.0f, len_2d = 0.0f;
     float scale_px; /* pixel to local space scale */
 
-    int i = 0;
     BLI_mempool_iternew(cdd->stroke_elem_pool, &iter);
     selem_prev = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter));
     for (selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)); selem;
-         selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)), i++)
+         selem = static_cast<const StrokeElem *>(BLI_mempool_iterstep(&iter)))
     {
       len_3d += len_v3v3(selem->location_local, selem_prev->location_local);
       len_2d += len_v2v2(selem->mval, selem_prev->mval);
@@ -1225,9 +1231,8 @@ static void curve_draw_exec_precalc(wmOperator *op)
     BLI_mempool_iter iter;
     StrokeElem *selem, *selem_prev;
 
-    float *lengths = static_cast<float *>(MEM_mallocN(sizeof(float) * stroke_len, __func__));
-    StrokeElem **selem_array = static_cast<StrokeElem **>(
-        MEM_mallocN(sizeof(*selem_array) * stroke_len, __func__));
+    float *lengths = MEM_new_array_uninitialized<float>(stroke_len, __func__);
+    StrokeElem **selem_array = MEM_new_array_uninitialized<StrokeElem *>(stroke_len, __func__);
     lengths[0] = 0.0f;
 
     float len_3d = 0.0f;
@@ -1264,14 +1269,14 @@ static void curve_draw_exec_precalc(wmOperator *op)
       }
     }
 
-    MEM_freeN(lengths);
-    MEM_freeN(selem_array);
+    MEM_delete(lengths);
+    MEM_delete(selem_array);
   }
 }
 
-static int curves_draw_modal(bContext *C, wmOperator *op, const wmEvent *event)
+static wmOperatorStatus curves_draw_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  int ret = OPERATOR_RUNNING_MODAL;
+  wmOperatorStatus ret = OPERATOR_RUNNING_MODAL;
   CurveDrawData *cdd = static_cast<CurveDrawData *>(op->customdata);
 
   UNUSED_VARS(C, op);
@@ -1337,6 +1342,7 @@ void CURVES_OT_draw(wmOperatorType *ot)
                                 "Error distance threshold (in object units)",
                                 0.0001f,
                                 10.0f);
+  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
   RNA_def_property_ui_range(prop, 0.0, 10, 1, 4);
 
   RNA_def_enum(ot->srna,
@@ -1353,7 +1359,7 @@ void CURVES_OT_draw(wmOperatorType *ot)
   prop = RNA_def_boolean(ot->srna, "use_cyclic", true, "Cyclic", "");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  prop = RNA_def_collection_runtime(ot->srna, "stroke", &RNA_OperatorStrokeElement, "Stroke", "");
+  prop = RNA_def_collection_runtime(ot->srna, "stroke", RNA_OperatorStrokeElement, "Stroke", "");
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
   prop = RNA_def_boolean(ot->srna, "wait_for_input", true, "Wait for Input", "");
@@ -1366,4 +1372,5 @@ void CURVES_OT_draw(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
-}  // namespace blender::ed::curves
+}  // namespace ed::curves
+}  // namespace blender

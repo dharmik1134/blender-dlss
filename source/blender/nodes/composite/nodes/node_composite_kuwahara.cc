@@ -2,22 +2,14 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/** \file
- * \ingroup cmpnodes
- */
-
 #include <limits>
 
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix_types.hh"
-#include "BLI_math_numbers.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "RNA_access.hh"
-
-#include "UI_interface.hh"
-#include "UI_resources.hh"
+#include "RNA_types.hh"
 
 #include "COM_node_operation.hh"
 #include "COM_utilities.hh"
@@ -27,50 +19,83 @@
 
 #include "node_composite_util.hh"
 
-/* **************** Kuwahara ******************** */
-
 namespace blender::nodes::node_composite_kuwahara_cc {
 
-NODE_STORAGE_FUNCS(NodeKuwaharaData)
+static const EnumPropertyItem type_items[] = {
+    {CMP_NODE_KUWAHARA_CLASSIC,
+     "CLASSIC",
+     0,
+     N_("Classic"),
+     N_("Fast but less accurate variation")},
+    {CMP_NODE_KUWAHARA_ANISOTROPIC,
+     "ANISOTROPIC",
+     0,
+     N_("Anisotropic"),
+     N_("Accurate but slower variation")},
+    {0, nullptr, 0, nullptr, nullptr},
+};
 
-static void cmp_node_kuwahara_declare(NodeDeclarationBuilder &b)
+static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Color>("Image")
+  b.use_custom_socket_order();
+  b.allow_any_socket_order();
+  b.add_input<decl::Color>("Image"_ustr)
       .default_value({1.0f, 1.0f, 1.0f, 1.0f})
-      .compositor_domain_priority(0);
-  b.add_input<decl::Float>("Size").default_value(6.0f).compositor_domain_priority(1);
-  b.add_output<decl::Color>("Image");
+      .hide_value()
+      .structure_type(StructureType::Dynamic);
+  b.add_output<decl::Color>("Image"_ustr)
+      .structure_type(StructureType::Dynamic)
+      .align_with_previous();
+
+  b.add_input<decl::Float>("Size"_ustr)
+      .default_value(6.0f)
+      .subtype(PROP_PIXEL)
+      .min(0.0f)
+      .description("The size of the filter in pixels")
+      .structure_type(StructureType::Dynamic);
+  b.add_input<decl::Menu>("Type"_ustr)
+      .default_value(CMP_NODE_KUWAHARA_ANISOTROPIC)
+      .static_items(type_items)
+      .optional_label();
+
+  b.add_input<decl::Int>("Uniformity"_ustr)
+      .default_value(4)
+      .subtype(PROP_PIXEL)
+      .min(0)
+      .usage_by_single_menu(CMP_NODE_KUWAHARA_ANISOTROPIC)
+      .description(
+          "Controls the uniformity of the direction of the filter. Higher values produces more "
+          "uniform directions");
+  b.add_input<decl::Float>("Sharpness"_ustr)
+      .default_value(1.0f)
+      .subtype(PROP_FACTOR)
+      .min(0.0f)
+      .max(1.0f)
+      .usage_by_single_menu(CMP_NODE_KUWAHARA_ANISOTROPIC)
+      .description(
+          "Controls the sharpness of the filter. 0 means completely smooth while 1 means "
+          "completely sharp");
+  b.add_input<decl::Float>("Eccentricity"_ustr)
+      .default_value(1.0f)
+      .subtype(PROP_FACTOR)
+      .min(0.0f)
+      .max(2.0f)
+      .usage_by_single_menu(CMP_NODE_KUWAHARA_ANISOTROPIC)
+      .description(
+          "Controls how directional the filter is. 0 means the filter is completely "
+          "omnidirectional while 2 means it is maximally directed along the edges of the image");
+  b.add_input<decl::Bool>("High Precision"_ustr)
+      .default_value(false)
+      .usage_by_single_menu(CMP_NODE_KUWAHARA_CLASSIC)
+      .description(
+          "Uses a more precise but slower method. Use if the output contains undesirable noise.");
 }
 
-static void node_composit_init_kuwahara(bNodeTree * /*ntree*/, bNode *node)
+static void node_init(bNodeTree * /*ntree*/, bNode *node)
 {
-  NodeKuwaharaData *data = MEM_cnew<NodeKuwaharaData>(__func__);
+  /* Unused, kept for forward compatibility. */
+  NodeKuwaharaData *data = MEM_new<NodeKuwaharaData>(__func__);
   node->storage = data;
-
-  /* Set defaults. */
-  data->uniformity = 4;
-  data->eccentricity = 1.0;
-  data->sharpness = 0.5;
-}
-
-static void node_composit_buts_kuwahara(uiLayout *layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  uiLayout *col;
-
-  col = uiLayoutColumn(layout, false);
-
-  uiItemR(col, ptr, "variation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-
-  const int variation = RNA_enum_get(ptr, "variation");
-
-  if (variation == CMP_NODE_KUWAHARA_CLASSIC) {
-    uiItemR(col, ptr, "use_high_precision", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  }
-  else if (variation == CMP_NODE_KUWAHARA_ANISOTROPIC) {
-    uiItemR(col, ptr, "uniformity", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-    uiItemR(col, ptr, "sharpness", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-    uiItemR(col, ptr, "eccentricity", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  }
 }
 
 using namespace blender::compositor;
@@ -81,12 +106,14 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute() override
   {
-    if (get_input("Image").is_single_value()) {
-      get_input("Image").pass_through(get_result("Image"));
+    const Result &input = this->get_input("Image");
+    if (input.is_single_value()) {
+      Result &output = this->get_result("Image");
+      output.share_data(input);
       return;
     }
 
-    if (node_storage(bnode()).variation == CMP_NODE_KUWAHARA_ANISOTROPIC) {
+    if (this->get_type() == CMP_NODE_KUWAHARA_ANISOTROPIC) {
       execute_anisotropic();
     }
     else {
@@ -100,7 +127,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
      * execute in constant time as opposed to having quadratic complexity. Except if high precision
      * is enabled, since summed area tables are less precise. */
     Result &size_input = get_input("Size");
-    if (!node_storage(bnode()).high_precision &&
+    if (!this->get_high_precision() &&
         (!size_input.is_single_value() || size_input.get_single_value<float>() > 5.0f))
     {
       this->execute_classic_summed_area_table();
@@ -122,11 +149,14 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute_classic_convolution_gpu()
   {
-    GPUShader *shader = context().get_shader(get_classic_convolution_shader_name());
+    gpu::Shader *shader = context().get_shader(get_classic_convolution_shader_name());
     GPU_shader_bind(shader);
 
     const Result &input_image = get_input("Image");
     input_image.bind_as_texture(shader, "input_tx");
+
+    const float pixel_size = math::average(input_image.domain().pixel_size);
+    GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
     Result &size_input = get_input("Size");
     if (size_input.is_single_value()) {
@@ -141,7 +171,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
-    compute_dispatch_threads_at_least(shader, domain.size);
+    compute_dispatch_threads_at_least(shader, domain.data_size);
 
     input_image.unbind_as_texture();
     output_image.unbind_as_image();
@@ -162,8 +192,12 @@ class ConvertKuwaharaOperation : public NodeOperation {
     Result &output = this->get_result("Image");
     output.allocate_texture(domain);
 
-    this->compute_classic<false>(
-        &this->get_input("Image"), nullptr, nullptr, this->get_input("Size"), output, domain.size);
+    this->compute_classic<false>(&this->get_input("Image"),
+                                 nullptr,
+                                 nullptr,
+                                 this->get_input("Size"),
+                                 output,
+                                 domain.data_size);
   }
 
   void execute_classic_summed_area_table()
@@ -190,8 +224,11 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute_classic_summed_area_table_gpu(const Result &table, const Result &squared_table)
   {
-    GPUShader *shader = context().get_shader(get_classic_summed_area_table_shader_name());
+    gpu::Shader *shader = context().get_shader(get_classic_summed_area_table_shader_name());
     GPU_shader_bind(shader);
+
+    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
+    GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
     Result &size_input = get_input("Size");
     if (size_input.is_single_value()) {
@@ -209,7 +246,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
-    compute_dispatch_threads_at_least(shader, domain.size);
+    compute_dispatch_threads_at_least(shader, domain.data_size);
 
     table.unbind_as_texture();
     squared_table.unbind_as_texture();
@@ -232,7 +269,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     output.allocate_texture(domain);
 
     this->compute_classic<true>(
-        nullptr, &table, &squared_table, this->get_input("Size"), output, domain.size);
+        nullptr, &table, &squared_table, this->get_input("Size"), output, domain.data_size);
   }
 
   /* If UseSummedAreaTable is true, then `table` and `squared_table` should be provided while
@@ -246,8 +283,9 @@ class ConvertKuwaharaOperation : public NodeOperation {
                        Result &output,
                        const int2 size)
   {
+    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
     parallel_for(size, [&](const int2 texel) {
-      int radius = math::max(0, int(size_input.load_pixel<float, true>(texel)));
+      const int radius = math::max(0, int(size_input.load_pixel<float, true>(texel) * pixel_size));
 
       float4 mean_of_squared_color_of_quadrants[4] = {
           float4(0.0f), float4(0.0f), float4(0.0f), float4(0.0f)};
@@ -277,7 +315,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
         else {
           for (int j = 0; j <= radius; j++) {
             for (int i = 0; i <= radius; i++) {
-              float4 color = input->load_pixel_zero<float4>(texel + int2(i, j) * sign);
+              float4 color = float4(input->load_pixel_zero<Color>(texel + int2(i, j) * sign));
               mean_of_color_of_quadrants[q] += color;
               mean_of_squared_color_of_quadrants[q] += color * color;
             }
@@ -303,7 +341,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
         }
       }
 
-      output.store_pixel(texel, mean_color_of_chosen_quadrant);
+      output.store_pixel(texel, Color(mean_color_of_chosen_quadrant));
     });
   }
 
@@ -315,11 +353,9 @@ class ConvertKuwaharaOperation : public NodeOperation {
   void execute_anisotropic()
   {
     Result structure_tensor = compute_structure_tensor();
-    Result smoothed_structure_tensor = context().create_result(ResultType::Color);
-    symmetric_separable_blur(context(),
-                             structure_tensor,
-                             smoothed_structure_tensor,
-                             float2(node_storage(bnode()).uniformity));
+    Result smoothed_structure_tensor = context().create_result(ResultType::Float4);
+    symmetric_separable_blur(
+        context(), structure_tensor, smoothed_structure_tensor, float2(this->get_uniformity()));
     structure_tensor.release();
 
     if (this->context().use_gpu()) {
@@ -334,13 +370,16 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute_anisotropic_gpu(const Result &structure_tensor)
   {
-    GPUShader *shader = context().get_shader(get_anisotropic_shader_name());
+    gpu::Shader *shader = context().get_shader(get_anisotropic_shader_name());
     GPU_shader_bind(shader);
 
-    GPU_shader_uniform_1f(shader, "eccentricity", get_eccentricity());
-    GPU_shader_uniform_1f(shader, "sharpness", get_sharpness());
+    Result &input = this->get_input("Image");
+    const float pixel_size = math::average(input.domain().pixel_size);
+    GPU_shader_uniform_1f(shader, "pixel_size", pixel_size);
 
-    Result &input = get_input("Image");
+    GPU_shader_uniform_1f(shader, "eccentricity", this->compute_eccentricity());
+    GPU_shader_uniform_1f(shader, "sharpness", this->compute_sharpness());
+
     input.bind_as_texture(shader, "input_tx");
 
     Result &size_input = get_input("Size");
@@ -358,7 +397,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     output_image.allocate_texture(domain);
     output_image.bind_as_image(shader, "output_img");
 
-    compute_dispatch_threads_at_least(shader, domain.size);
+    compute_dispatch_threads_at_least(shader, domain.data_size);
 
     input.unbind_as_texture();
     structure_tensor.unbind_as_texture();
@@ -374,12 +413,23 @@ class ConvertKuwaharaOperation : public NodeOperation {
     return "compositor_kuwahara_anisotropic_variable_size";
   }
 
+  static float radial_falloff(float x)
+  {
+    /* We know x is in [0..1] range, and the Gaussian falloff
+     * function we want is `exp(-PI * x)`. This approximates
+     * it with a polynomial. */
+    return 0.99963078f +
+           x * (-3.12538948f +
+                x * (4.76244166f + x * (-4.41057815f + x * (2.39937989f + x * (-0.58256130f)))));
+  }
+
   void execute_anisotropic_cpu(const Result &structure_tensor)
   {
-    const float eccentricity = this->get_eccentricity();
-    const float sharpness = this->get_sharpness();
-
     Result &input = this->get_input("Image");
+    const float pixel_size = math::average(input.domain().pixel_size);
+    const float eccentricity = this->compute_eccentricity();
+    const float sharpness = this->compute_sharpness();
+
     Result &size = this->get_input("Size");
 
     const Domain domain = this->compute_domain();
@@ -402,7 +452,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
      *  filtering." 2011.
      */
 
-    parallel_for(domain.size, [&](const int2 texel) {
+    parallel_for(domain.data_size, [&](const int2 texel) {
       /* The structure tensor is encoded in a float4 using a column major storage order, as can be
        * seen in the compute_structure_tensor_cpu method. */
       float4 encoded_structure_tensor = structure_tensor.load_pixel<float4>(texel);
@@ -434,9 +484,9 @@ class ConvertKuwaharaOperation : public NodeOperation {
       float eigenvalue_difference = first_eigenvalue - second_eigenvalue;
       float anisotropy = eigenvalue_sum > 0.0f ? eigenvalue_difference / eigenvalue_sum : 0.0f;
 
-      float radius = math::max(0.0f, size.load_pixel<float, true>(texel));
+      float radius = math::max(0.0f, size.load_pixel<float, true>(texel) * pixel_size);
       if (radius == 0.0f) {
-        output.store_pixel(texel, input.load_pixel<float4>(texel));
+        output.store_pixel(texel, input.load_pixel<Color>(texel));
         return;
       }
 
@@ -483,7 +533,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
        * later in the code. */
       const int number_of_sectors = 8;
       float sector_center_overlap_parameter = 2.0f / radius;
-      float sector_envelope_angle = ((3.0f / 2.0f) * math::numbers::pi_v<float>) /
+      float sector_envelope_angle = ((3.0f / 2.0f) * std::numbers::pi_v<float>) /
                                     number_of_sectors;
       float cross_sector_overlap_parameter = (sector_center_overlap_parameter +
                                               math::cos(sector_envelope_angle)) /
@@ -494,14 +544,16 @@ class ConvertKuwaharaOperation : public NodeOperation {
        * next code section. */
       float4 weighted_mean_of_squared_color_of_sectors[8];
       float4 weighted_mean_of_color_of_sectors[8];
-      float sum_of_weights_of_sectors[8];
+      /* Opposite sectors have equal total weights because each sample is paired.
+       * Share the weight sum between sectors [i] and [i+4]. */
+      float sum_of_weights_of_sectors[4];
 
       /* The center pixel (0, 0) is exempt from the main loop below for reasons that are explained
-       * in the first if statement in the loop, so we need to accumulate its color, squared color,
+       * in the first row's lower bound, so we need to accumulate its color, squared color,
        * and weight separately first. Luckily, the zero coordinates of the center pixel zeros out
        * most of the complex computations below, and it can easily be shown that the weight for the
        * center pixel in all sectors is simply (1 / number_of_sectors). */
-      float4 center_color = input.load_pixel<float4>(texel);
+      float4 center_color = float4(input.load_pixel<Color>(texel));
       float4 center_color_squared = center_color * center_color;
       float center_weight = 1.0f / number_of_sectors;
       float4 weighted_center_color = center_color * center_weight;
@@ -509,6 +561,8 @@ class ConvertKuwaharaOperation : public NodeOperation {
       for (int i = 0; i < number_of_sectors; i++) {
         weighted_mean_of_squared_color_of_sectors[i] = weighted_center_color_squared;
         weighted_mean_of_color_of_sectors[i] = weighted_center_color;
+      }
+      for (int i = 0; i < number_of_sectors / 2; i++) {
         sum_of_weights_of_sectors[i] = center_weight;
       }
 
@@ -517,19 +571,10 @@ class ConvertKuwaharaOperation : public NodeOperation {
        * window to only the upper two quadrants, and compute each two mirrored pixels at the same
        * time using the same weight as an optimization. */
       for (int j = 0; j <= ellipse_bounds.y; j++) {
-        for (int i = -ellipse_bounds.x; i <= ellipse_bounds.x; i++) {
-          /* Since we compute each two mirrored pixels at the same time, we need to also exempt the
-           * pixels whose x coordinates are negative and their y coordinates are zero, that's
-           * because those are mirrored versions of the pixels whose x coordinates are positive and
-           * their y coordinates are zero, and we don't want to compute and accumulate them twice.
-           * Moreover, we also need to exempt the center pixel with zero coordinates for the same
-           * reason, however, since the mirror of the center pixel is itself, it need to be
-           * accumulated separately, hence why we did that in the code section just before this
-           * loop. */
-          if (j == 0 && i <= 0) {
-            continue;
-          }
-
+        /* On the first row, negative offsets are covered by the mirrored samples, and the center
+         * pixel was accumulated separately above. */
+        int lower_bound = j == 0 ? 1 : -ellipse_bounds.x;
+        for (int i = lower_bound; i <= ellipse_bounds.x; i++) {
           /* Map the pixels of the ellipse into a unit disk, exempting any points that are not part
            * of the ellipse or disk. */
           float2 disk_point = inverse_ellipse_matrix * float2(i, j);
@@ -561,7 +606,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
           /* Then we rotate the disk point by 45 degrees, which is a simple expression involving a
            * constant as can be demonstrated by applying a 45 degree rotation matrix. */
-          float2 rotated_disk_point = (1.0f / math::numbers::sqrt2) *
+          float2 rotated_disk_point = (1.0f / std::numbers::sqrt2) *
                                       float2(disk_point.x - disk_point.y,
                                              disk_point.x + disk_point.y);
 
@@ -586,29 +631,31 @@ class ConvertKuwaharaOperation : public NodeOperation {
           float sector_weights_sum = sector_weights[0] + sector_weights[1] + sector_weights[2] +
                                      sector_weights[3] + sector_weights[4] + sector_weights[5] +
                                      sector_weights[6] + sector_weights[7];
-          float radial_gaussian_weight = math::exp(-math::numbers::pi *
-                                                   disk_point_length_squared) /
+          float radial_gaussian_weight = radial_falloff(disk_point_length_squared) /
                                          sector_weights_sum;
 
           /* Load the color of the pixel and its mirrored pixel and compute their square. */
-          float4 upper_color = input.load_pixel_extended<float4>(texel + int2(i, j));
-          float4 lower_color = input.load_pixel_extended<float4>(texel - int2(i, j));
+          float4 upper_color = float4(input.load_pixel_extended<Color>(texel + int2(i, j)));
+          float4 lower_color = float4(input.load_pixel_extended<Color>(texel - int2(i, j)));
           float4 upper_color_squared = upper_color * upper_color;
           float4 lower_color_squared = lower_color * lower_color;
 
           for (int k = 0; k < number_of_sectors; k++) {
             float weight = sector_weights[k] * radial_gaussian_weight;
+            /* Skip zero weight sectors. */
+            if (weight == 0.0f) {
+              continue;
+            }
+            sum_of_weights_of_sectors[k % (number_of_sectors / 2)] += weight;
 
             /* Accumulate the pixel to each of the sectors multiplied by the sector weight. */
             int upper_index = k;
-            sum_of_weights_of_sectors[upper_index] += weight;
             weighted_mean_of_color_of_sectors[upper_index] += upper_color * weight;
             weighted_mean_of_squared_color_of_sectors[upper_index] += upper_color_squared * weight;
 
             /* Accumulate the mirrored pixel to each of the sectors multiplied by the sector
              * weight. */
             int lower_index = (k + number_of_sectors / 2) % number_of_sectors;
-            sum_of_weights_of_sectors[lower_index] += weight;
             weighted_mean_of_color_of_sectors[lower_index] += lower_color * weight;
             weighted_mean_of_squared_color_of_sectors[lower_index] += lower_color_squared * weight;
           }
@@ -620,8 +667,9 @@ class ConvertKuwaharaOperation : public NodeOperation {
       float sum_of_weights = 0.0f;
       float4 weighted_sum = float4(0.0f);
       for (int i = 0; i < number_of_sectors; i++) {
-        weighted_mean_of_color_of_sectors[i] /= sum_of_weights_of_sectors[i];
-        weighted_mean_of_squared_color_of_sectors[i] /= sum_of_weights_of_sectors[i];
+        float sector_weight_sum = sum_of_weights_of_sectors[i % (number_of_sectors / 2)];
+        weighted_mean_of_color_of_sectors[i] /= sector_weight_sum;
+        weighted_mean_of_squared_color_of_sectors[i] /= sector_weight_sum;
 
         float4 color_mean = weighted_mean_of_color_of_sectors[i];
         float4 squared_color_mean = weighted_mean_of_squared_color_of_sectors[i];
@@ -638,7 +686,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
         weighted_sum += color_mean * weight;
       }
 
-      /* Fallback to the original color if all sector weights are zero due to very high standard
+      /* Fall back to the original color if all sector weights are zero due to very high standard
        * deviation and sharpness. */
       if (sum_of_weights == 0.0f) {
         weighted_sum = center_color;
@@ -647,7 +695,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
         weighted_sum /= sum_of_weights;
       }
 
-      output.store_pixel(texel, weighted_sum);
+      output.store_pixel(texel, Color(weighted_sum));
     });
   }
 
@@ -661,7 +709,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   Result compute_structure_tensor_gpu()
   {
-    GPUShader *shader = context().get_shader(
+    gpu::Shader *shader = context().get_shader(
         "compositor_kuwahara_anisotropic_compute_structure_tensor");
     GPU_shader_bind(shader);
 
@@ -669,11 +717,11 @@ class ConvertKuwaharaOperation : public NodeOperation {
     input.bind_as_texture(shader, "input_tx");
 
     const Domain domain = compute_domain();
-    Result structure_tensor = context().create_result(ResultType::Color);
+    Result structure_tensor = context().create_result(ResultType::Float4);
     structure_tensor.allocate_texture(domain);
     structure_tensor.bind_as_image(shader, "structure_tensor_img");
 
-    compute_dispatch_threads_at_least(shader, domain.size);
+    compute_dispatch_threads_at_least(shader, domain.data_size);
 
     input.unbind_as_texture();
     structure_tensor.unbind_as_image();
@@ -687,7 +735,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     const Result &input = this->get_input("Image");
 
     const Domain domain = this->compute_domain();
-    Result structure_tensor_image = context().create_result(ResultType::Color);
+    Result structure_tensor_image = context().create_result(ResultType::Float4);
     structure_tensor_image.allocate_texture(domain);
 
     /* Computes the structure tensor of the image using a Dirac delta window function as described
@@ -698,27 +746,27 @@ class ConvertKuwaharaOperation : public NodeOperation {
      *
      * The structure tensor should then be smoothed using a Gaussian function to eliminate high
      * frequency details. */
-    parallel_for(domain.size, [&](const int2 texel) {
+    parallel_for(domain.data_size, [&](const int2 texel) {
       /* The weight kernels of the filter optimized for rotational symmetry described in section
        * "3.2.1 Gradient Calculation". */
       const float corner_weight = 0.182f;
       const float center_weight = 1.0f - 2.0f * corner_weight;
 
       float3 x_partial_derivative =
-          input.load_pixel_extended<float4>(texel + int2(-1, 1)).xyz() * -corner_weight +
-          input.load_pixel_extended<float4>(texel + int2(-1, 0)).xyz() * -center_weight +
-          input.load_pixel_extended<float4>(texel + int2(-1, -1)).xyz() * -corner_weight +
-          input.load_pixel_extended<float4>(texel + int2(1, 1)).xyz() * corner_weight +
-          input.load_pixel_extended<float4>(texel + int2(1, 0)).xyz() * center_weight +
-          input.load_pixel_extended<float4>(texel + int2(1, -1)).xyz() * corner_weight;
+          float4(input.load_pixel_extended<Color>(texel + int2(-1, 1))).xyz() * -corner_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(-1, 0))).xyz() * -center_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(-1, -1))).xyz() * -corner_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(1, 1))).xyz() * corner_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(1, 0))).xyz() * center_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(1, -1))).xyz() * corner_weight;
 
       float3 y_partial_derivative =
-          input.load_pixel_extended<float4>(texel + int2(-1, 1)).xyz() * corner_weight +
-          input.load_pixel_extended<float4>(texel + int2(0, 1)).xyz() * center_weight +
-          input.load_pixel_extended<float4>(texel + int2(1, 1)).xyz() * corner_weight +
-          input.load_pixel_extended<float4>(texel + int2(-1, -1)).xyz() * -corner_weight +
-          input.load_pixel_extended<float4>(texel + int2(0, -1)).xyz() * -center_weight +
-          input.load_pixel_extended<float4>(texel + int2(1, -1)).xyz() * -corner_weight;
+          float4(input.load_pixel_extended<Color>(texel + int2(-1, 1))).xyz() * corner_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(0, 1))).xyz() * center_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(1, 1))).xyz() * corner_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(-1, -1))).xyz() * -corner_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(0, -1))).xyz() * -center_weight +
+          float4(input.load_pixel_extended<Color>(texel + int2(1, -1))).xyz() * -corner_weight;
 
       float dxdx = math::dot(x_partial_derivative, x_partial_derivative);
       float dxdy = math::dot(x_partial_derivative, y_partial_derivative);
@@ -747,9 +795,9 @@ class ConvertKuwaharaOperation : public NodeOperation {
    * The stored sharpness is in the range [0, 1], so we multiply by 16 to get it in the range
    * [0, 16], however, we also square it before multiplication to slow down the rate of change
    * near zero to counter its exponential nature for more intuitive user control. */
-  float get_sharpness()
+  float compute_sharpness()
   {
-    const float sharpness_factor = node_storage(bnode()).sharpness;
+    const float sharpness_factor = this->get_sharpness();
     return sharpness_factor * sharpness_factor * 16.0f;
   }
 
@@ -766,36 +814,64 @@ class ConvertKuwaharaOperation : public NodeOperation {
    * default eccentricity, which users can use to enhance the directionality of the filter.
    * Instead of actual infinity, we just use an eccentricity of 1 / 0.01 since the result is very
    * similar to that of infinity. */
+  float compute_eccentricity()
+  {
+    return 1.0f / math::max(0.01f, this->get_eccentricity());
+  }
+
+  int get_high_precision()
+  {
+    return this->get_input("High Precision").get_single_value_default<bool>();
+  }
+
+  int get_uniformity()
+  {
+    const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
+    const int size = this->get_input("Uniformity").get_single_value_default<int>();
+    return math::max(0, int(size * pixel_size));
+  }
+
+  float get_sharpness()
+  {
+    return math::clamp(this->get_input("Sharpness").get_single_value_default<float>(), 0.0f, 1.0f);
+  }
+
   float get_eccentricity()
   {
-    return 1.0f / math::max(0.01f, node_storage(bnode()).eccentricity);
+    return math::clamp(
+        this->get_input("Eccentricity").get_single_value_default<float>(), 0.0f, 2.0f);
+  }
+
+  CMPNodeKuwahara get_type()
+  {
+    return CMPNodeKuwahara(this->get_input("Type").get_single_value_default<MenuValue>().value);
   }
 };
 
-static NodeOperation *get_compositor_operation(Context &context, DNode node)
+static NodeOperation *get_compositor_operation(Context &context, const bNode &node)
 {
   return new ConvertKuwaharaOperation(context, node);
 }
 
-}  // namespace blender::nodes::node_composite_kuwahara_cc
-
-void register_node_type_cmp_kuwahara()
+static void node_register()
 {
-  namespace file_ns = blender::nodes::node_composite_kuwahara_cc;
+  static bke::bNodeType ntype;
 
-  static blender::bke::bNodeType ntype;
-
-  cmp_node_type_base(&ntype, CMP_NODE_KUWAHARA, NODE_CLASS_OP_FILTER);
+  cmp_node_type_base(&ntype, "CompositorNodeKuwahara"_ustr, CMP_NODE_KUWAHARA);
   ntype.ui_name = "Kuwahara";
   ntype.ui_description =
       "Apply smoothing filter that preserves edges, for stylized and painterly effects";
   ntype.enum_name_legacy = "KUWAHARA";
-  ntype.declare = file_ns::cmp_node_kuwahara_declare;
-  ntype.draw_buttons = file_ns::node_composit_buts_kuwahara;
-  ntype.initfunc = file_ns::node_composit_init_kuwahara;
-  blender::bke::node_type_storage(
-      &ntype, "NodeKuwaharaData", node_free_standard_storage, node_copy_standard_storage);
-  ntype.get_compositor_operation = file_ns::get_compositor_operation;
+  ntype.nclass = NODE_CLASS_OP_FILTER;
+  ntype.declare = node_declare;
+  ntype.initfunc = node_init;
+  bke::node_type_storage(
+      ntype, "NodeKuwaharaData", node_free_standard_storage, node_copy_standard_storage);
+  ntype.get_compositor_operation = get_compositor_operation;
+  ntype.default_width = bke::NodeWidth::_160;
 
-  blender::bke::node_register_type(&ntype);
+  bke::node_register_type(ntype);
 }
+NOD_REGISTER_NODE(node_register)
+
+}  // namespace blender::nodes::node_composite_kuwahara_cc

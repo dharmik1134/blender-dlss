@@ -5,8 +5,8 @@
 #include "testing/testing.h"
 #include "tests/blendfile_loading_base_test.h"
 
-#include "BLI_fileops.h"
-#include "BLI_string.h"
+#include "BLI_fileops.hh"
+#include "BLI_string.hh"
 
 #include "BKE_appdir.hh"
 #include "BKE_blender_version.h"
@@ -102,10 +102,10 @@ static std::string read_temp_file_in_string(const std::string &file_path)
 {
   std::string res;
   size_t buffer_len;
-  void *buffer = BLI_file_read_text_as_mem(file_path.c_str(), 0, &buffer_len);
+  char *buffer = BLI_file_read_text_as_mem(file_path.c_str(), 0, &buffer_len);
   if (buffer != nullptr) {
-    res.assign((const char *)buffer, buffer_len);
-    MEM_freeN(buffer);
+    res.assign(buffer, buffer_len);
+    MEM_delete(buffer);
   }
   return res;
 }
@@ -113,7 +113,7 @@ static std::string read_temp_file_in_string(const std::string &file_path)
 static char read(std::ifstream &file)
 {
   char return_val;
-  file.read((char *)&return_val, sizeof(return_val));
+  file.read(&return_val, sizeof(return_val));
   return return_val;
 }
 
@@ -146,7 +146,7 @@ TEST_F(PLYExportTest, WriteHeaderAscii)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferAscii>(_params.filepath);
 
-  write_header(*buffer.get(), *plyData.get(), _params);
+  write_header(*buffer, *plyData, _params);
 
   buffer->close_file();
 
@@ -184,7 +184,7 @@ TEST_F(PLYExportTest, WriteHeaderBinary)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferBinary>(_params.filepath);
 
-  write_header(*buffer.get(), *plyData.get(), _params);
+  write_header(*buffer, *plyData, _params);
 
   buffer->close_file();
 
@@ -222,7 +222,7 @@ TEST_F(PLYExportTest, WriteVerticesAscii)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferAscii>(_params.filepath);
 
-  write_vertices(*buffer.get(), *plyData.get());
+  write_vertices(*buffer, *plyData);
 
   buffer->close_file();
 
@@ -254,7 +254,7 @@ TEST_F(PLYExportTest, WriteVerticesBinary)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferBinary>(_params.filepath);
 
-  write_vertices(*buffer.get(), *plyData.get());
+  write_vertices(*buffer, *plyData);
 
   buffer->close_file();
 
@@ -290,7 +290,7 @@ TEST_F(PLYExportTest, WriteFacesAscii)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferAscii>(_params.filepath);
 
-  write_faces(*buffer.get(), *plyData.get());
+  write_faces(*buffer, *plyData);
 
   buffer->close_file();
 
@@ -320,7 +320,7 @@ TEST_F(PLYExportTest, WriteFacesBinary)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferBinary>(_params.filepath);
 
-  write_faces(*buffer.get(), *plyData.get());
+  write_faces(*buffer, *plyData);
 
   buffer->close_file();
 
@@ -356,7 +356,7 @@ TEST_F(PLYExportTest, WriteVertexNormalsAscii)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferAscii>(_params.filepath);
 
-  write_vertices(*buffer.get(), *plyData.get());
+  write_vertices(*buffer, *plyData);
 
   buffer->close_file();
 
@@ -388,7 +388,7 @@ TEST_F(PLYExportTest, WriteVertexNormalsBinary)
 
   std::unique_ptr<FileBuffer> buffer = std::make_unique<FileBufferBinary>(_params.filepath);
 
-  write_vertices(*buffer.get(), *plyData.get());
+  write_vertices(*buffer, *plyData);
 
   buffer->close_file();
 

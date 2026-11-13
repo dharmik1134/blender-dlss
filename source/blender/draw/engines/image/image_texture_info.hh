@@ -9,7 +9,7 @@
 #pragma once
 
 #include "BLI_math_matrix.hh"
-#include "BLI_rect.h"
+#include "BLI_rect.hh"
 
 #include "GPU_batch.hh"
 #include "GPU_texture.hh"
@@ -44,7 +44,7 @@ struct TextureInfo : NonCopyable {
    * `pos` (2xI32) is relative to the origin of the space.
    * `uv` (2xF32) reflect the uv bounds.
    */
-  gpu::Batch *batch = nullptr;
+  BatchPtr batch;
 
   /**
    * \brief GPU Texture for a partial region of the image editor.
@@ -55,14 +55,6 @@ struct TextureInfo : NonCopyable {
 
   TextureInfo() = default;
   TextureInfo(TextureInfo &&other) = default;
-
-  ~TextureInfo()
-  {
-    if (batch != nullptr) {
-      GPU_batch_discard(batch);
-      batch = nullptr;
-    }
-  }
 
   /**
    * \brief return the offset of the texture with the area.
@@ -87,7 +79,8 @@ struct TextureInfo : NonCopyable {
     }
 
     if (should_be_created) {
-      texture.ensure_2d(GPU_RGBA16F, texture_size, GPU_TEXTURE_USAGE_SHADER_READ);
+      texture.ensure_2d(
+          gpu::TextureFormat::SFLOAT_16_16_16_16, texture_size, GPU_TEXTURE_USAGE_SHADER_READ);
     }
     need_full_update |= should_be_created;
   }
