@@ -1087,11 +1087,17 @@ static void ed_marker_move_apply(bContext *C, wmOperator *op)
 
   int index = 0;
   int ofs = RNA_int_get(op->ptr, "frames");
+  bool camera_marker_moved = false;
   for (TimeMarker &marker : *mm->markers) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       marker.frame = mm->oldframe[index] + ofs;
+      camera_marker_moved |= marker.camera != nullptr;
       index++;
     }
+  }
+
+  if (camera_marker_moved) {
+    DEG_id_tag_update(&scene->id, ID_RECALC_AUDIO_LISTENER);
   }
 
   WM_event_add_notifier(C, NC_SCENE | ND_MARKERS, nullptr);
@@ -1809,7 +1815,9 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
   TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
                                         ED_context_get_markers(C);
+  Scene *scene = is_sequencer ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
   bool changed = false;
+  bool camera_marker_deleted = false;
 
   if (markers == nullptr) {
     return OPERATOR_CANCELLED;
@@ -1817,6 +1825,7 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
 
   for (TimeMarker &marker : markers->items_mutable()) {
     if (marker.flag & TIME_MARKER_SELECTED) {
+      camera_marker_deleted |= marker.camera != nullptr;
       markers->remove(&marker);
       BKE_time_marker_free(marker, true);
       changed = true;
@@ -1824,6 +1833,9 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
   }
 
   if (changed) {
+    if (camera_marker_deleted) {
+      DEG_id_tag_update(&scene->id, ID_RECALC_AUDIO_LISTENER);
+    }
     WM_event_add_notifier(C, NC_SCENE | ND_MARKERS, nullptr);
     WM_event_add_notifier(C, NC_ANIMATION | ND_MARKERS, nullptr);
   }
