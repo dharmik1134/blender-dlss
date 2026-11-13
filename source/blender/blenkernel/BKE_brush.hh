@@ -157,7 +157,7 @@ float BKE_brush_sample_masktex(const Paint *paint,
  * Get the mask texture for this given object mode.
  *
  * This is preferred above using mtex/mask_mtex attributes directly as due to legacy these
- * attributes got switched in sculpt mode and subsequently vertex paint.
+ * attributes got switched in vertex paint.
  */
 const MTex *BKE_brush_mask_texture_get(const Brush *brush,
                                        const bke::PaintRuntime *runtime,
@@ -167,7 +167,7 @@ const MTex *BKE_brush_mask_texture_get(const Brush *brush,
  * Get the color texture for this given object mode.
  *
  * This is preferred above using mtex/mask_mtex attributes directly as due to legacy these
- * attributes got switched in sculpt mode and subsequently vertex paint.
+ * attributes got switched in vertex paint.
  */
 const MTex *BKE_brush_color_texture_get(const Brush *brush,
                                         const bke::PaintRuntime *runtime,
