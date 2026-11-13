@@ -57,7 +57,6 @@ std::string ParsedResource::serialize() const
     ss << ", \"" << var_type << "\"";
     ss << ", \"" << var_name << var_array << "\"";
     ss << ", Frequency::" << res_frequency;
-    ss << ", " << (contains_pointer ? "true" : "false");
     ss << res_condition_lambda << ")";
   }
   else if (res_type == "storage" && contains_pointer) {
@@ -75,7 +74,6 @@ std::string ParsedResource::serialize() const
     ss << ", \"" << var_type << "\"";
     ss << ", \"" << var_name << var_array << "\"";
     ss << ", Frequency::" << res_frequency;
-    ss << ", " << (contains_pointer ? "true" : "false");
     ss << res_condition_lambda << ")";
   }
   else if (res_type == "acceleration_structure") {
@@ -93,7 +91,6 @@ std::string ParsedResource::serialize() const
     ss << ".push_constant(Type::" << var_type << "_t";
     ss << ", \"" << var_name << "\"";
     ss << ", " << array_size;
-    ss << ", " << (contains_pointer ? "true" : "false");
     ss << res_condition_lambda << ")";
   }
   else if (res_type == "compilation_constant") {

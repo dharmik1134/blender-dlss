@@ -3532,7 +3532,6 @@ struct CodegenContext : NodeErrorHandler {
             .var_array = array_size_to_string(array, cls),
             .res_type = string(attr.attr.identifier().str()),
             .res_condition = parse_condition(cls, attr.condition),
-            .contains_pointer = var.is_ptr,
         };
       case ResourceType::SPECIALIZATION_CONST:
         return {
@@ -3576,7 +3575,6 @@ struct CodegenContext : NodeErrorHandler {
             .res_slot = string(attr.param1.str()),
             .res_condition = parse_condition(cls, attr.condition),
             .res_frequency = parse_frequency(attr.frequency),
-            .contains_pointer = var.is_ptr,
         };
       case ResourceType::STORAGE_BUF:
         return {

@@ -423,9 +423,17 @@ struct A { [[storage(0, read)]] const float3 *(&nor)[]; };
   {
     string input = R"(struct S { float3 *nor; };)";
     auto [output, _, error] = process_test_string(input, Language::BSL);
-    EXPECT_EQ(error,
-              "Pointer types are only allowed on 'storage', 'uniform' and 'push_constant' "
-              "resource declaration");
+    EXPECT_EQ(error, "Pointer types are only allowed on 'storage' resource declaration");
+  }
+  {
+    string input = R"(struct S { [[uniform(0)]] const float4 *(&nor)[]; };)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Pointer types are only allowed on 'storage' resource declaration");
+  }
+  {
+    string input = R"(struct S { [[push_constant]] const float4 *nor; };)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Pointer types are only allowed on 'storage' resource declaration");
   }
   {
     string input = R"(float *e, d = 0;)";
