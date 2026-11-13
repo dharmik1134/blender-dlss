@@ -2737,13 +2737,16 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
 
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-    const MTex *mask_tex = BKE_brush_mask_texture_get(brush, sd.paint.runtime, PaintMode::Sculpt);
+    const MTexAccessor accessor = BKE_brush_texture_accessor_get(
+        *brush, sd.paint.runtime, PaintMode::Sculpt);
+    const MTexSlot &mask_slot = accessor.mask;
     const float3 tip_normal = eBrushFalloffShape(brush->falloff_shape) ==
                                       PAINT_FALLOFF_SHAPE_SPHERE ?
                                   cache->sculpt_normal_symm :
                                   cache->view_normal_symm;
+    /* TODO: Rotation needs to be corrected after #164649 lands. f*/
     const float3 motion_normal = calc_motion_normal_from_angle(
-        *cache->vc, cache->location_symm, mask_tex->rot + sd.paint.runtime->brush_rotation);
+        *cache->vc, cache->location_symm, mask_slot.mtex->rot + *mask_slot.rotation);
     float4x4 unused;
     calc_brush_local_mat(tip_normal,
                          motion_normal,
