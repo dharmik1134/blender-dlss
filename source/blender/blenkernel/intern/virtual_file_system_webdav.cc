@@ -478,7 +478,7 @@ Result<bool> WebDavFileSystem::create_folder(const Entry &entry, bool recursive)
       return Result<bool>::from_error(stats.code, stats.error_message.c_str());
     }
 
-    const std::string url = webdav_url(entry, /*trailing_slash=*/false);
+    const std::string url = webdav_url(entry, /*trailing_slash=*/true);
     return run_write(
         client,
         "Creating folder",
@@ -513,7 +513,7 @@ Result<bool> WebDavFileSystem::create_folder(const Entry &entry, bool recursive)
   }
 
   for (int64_t i = int64_t(missing.size()) - 1; i >= 0; i--) {
-    const std::string url = webdav_url(missing[i], /*trailing_slash=*/false);
+    const std::string url = webdav_url(missing[i], /*trailing_slash=*/true);
     Result<bool> result = run_write(
         client,
         "Creating folder",
