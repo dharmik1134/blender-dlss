@@ -29,6 +29,17 @@ static Vector<float3> lattice(const int3 counts, const float3 origin = float3(0.
   return points;
 }
 
+/**
+ * Settings that compute every potential: the particles in these tests move at 1 m/s, below the
+ * default energy threshold, which would skip their trapped air and wave crest.
+ */
+static Settings all_potentials()
+{
+  Settings settings;
+  settings.energy_range = float2(0.0f, 1.0f);
+  return settings;
+}
+
 static int find_closest(const Span<float3> points, const float3 &position)
 {
   int closest = 0;
@@ -73,7 +84,7 @@ TEST(whitewater, TrappedAir)
   auto trapped_air = [&](const float3 &v0, const float3 &v1) {
     const Vector<float3> velocities = {v0, v1};
     const Fluid fluid(positions, velocities, h);
-    return compute_potentials(fluid)[0].trapped_air;
+    return compute_potentials(fluid, all_potentials())[0].trapped_air;
   };
   /* Eq. 2: `|v_ij| * (1 - v_ij . x_ij) * W` with |v_ij| = 2. Moving towards each other the
    * direction term is two, sideways one, and moving apart zero. */
@@ -86,12 +97,28 @@ TEST(whitewater, TrappedAir)
   EXPECT_NEAR(trapped_air(x, x), 0.0f, 1e-4f);
 }
 
+TEST(whitewater, SkipsPotentialsWithoutEnergy)
+{
+  /* Approaching particles have trapped air, but below the energy threshold it isn't computed,
+   * because nothing would be emitted anyway (Eq. 8). */
+  const Vector<float3> positions = {float3(0.0f), float3(0.5f * h, 0.0f, 0.0f)};
+  const Vector<float3> velocities = {float3(1.0f, 0.0f, 0.0f), float3(-1.0f, 0.0f, 0.0f)};
+  const Fluid fluid(positions, velocities, h);
+  Settings settings;
+  settings.energy_range = float2(1.0f, 5.0f);
+  const Potentials skipped = compute_potentials(fluid, settings)[0];
+  EXPECT_FLOAT_EQ(skipped.trapped_air, 0.0f);
+  EXPECT_FLOAT_EQ(skipped.kinetic_energy, 0.5f);
+  EXPECT_FLOAT_EQ(emission_count(skipped, settings, 1.0f), 0.0f);
+  EXPECT_GT(compute_potentials(fluid, all_potentials())[0].trapped_air, 0.0f);
+}
+
 TEST(whitewater, KineticEnergy)
 {
   const Vector<float3> positions = {float3(0.0f)};
   const Vector<float3> velocities = {float3(3.0f, 4.0f, 0.0f)};
   const Fluid fluid(positions, velocities, h);
-  EXPECT_FLOAT_EQ(compute_potentials(fluid)[0].kinetic_energy, 12.5f);
+  EXPECT_FLOAT_EQ(compute_potentials(fluid, all_potentials())[0].kinetic_energy, 12.5f);
 }
 
 TEST(whitewater, FullNeighborCount)
@@ -118,7 +145,7 @@ TEST(whitewater, WaveCrestOnlyAtConvexSurfaceMovingOutwards)
   }
   const Fluid ball_fluid(ball, outwards, 1.0001f * h);
   const int ball_top = find_closest(ball, float3(0.0f, 0.0f, 5.0f * spacing));
-  EXPECT_GT(compute_potentials(ball_fluid)[ball_top].wave_crest, 0.01f);
+  EXPECT_GT(compute_potentials(ball_fluid, all_potentials())[ball_top].wave_crest, 0.01f);
 
   /* The same ball moving inwards is not a wave crest (Eq. 7). */
   Vector<float3> inwards;
@@ -126,7 +153,7 @@ TEST(whitewater, WaveCrestOnlyAtConvexSurfaceMovingOutwards)
     inwards.append(-v);
   }
   const Fluid inwards_fluid(ball, inwards, 1.0001f * h);
-  EXPECT_FLOAT_EQ(compute_potentials(inwards_fluid)[ball_top].wave_crest, 0.0f);
+  EXPECT_FLOAT_EQ(compute_potentials(inwards_fluid, all_potentials())[ball_top].wave_crest, 0.0f);
 
   /* A larger radius for the flat and concave cases, so that the dent below has neighbors on its
    * walls, above the tangent plane, for the convexity test to reject. */
@@ -138,7 +165,7 @@ TEST(whitewater, WaveCrestOnlyAtConvexSurfaceMovingOutwards)
   const Vector<float3> up(slab.size(), float3(0.0f, 0.0f, 1.0f));
   const Fluid slab_fluid(slab, up, radius);
   const int slab_top = find_closest(slab, float3(7.0f * spacing, 7.0f * spacing, top));
-  EXPECT_NEAR(compute_potentials(slab_fluid)[slab_top].wave_crest, 0.0f, 1e-4f);
+  EXPECT_NEAR(compute_potentials(slab_fluid, all_potentials())[slab_top].wave_crest, 0.0f, 1e-4f);
 
   /* A spherical dent in the slab is concave: the neighbors on its walls are above the tangent
    * plane at its bottom, so they don't count (Eq. 6), although their normals differ. */
@@ -153,7 +180,8 @@ TEST(whitewater, WaveCrestOnlyAtConvexSurfaceMovingOutwards)
   const Vector<float3> dented_up(dented.size(), float3(0.0f, 0.0f, 1.0f));
   const Fluid dented_fluid(dented, dented_up, radius);
   const int dent_bottom = find_closest(dented, dent_center - float3(0.0f, 0.0f, dent_radius));
-  EXPECT_NEAR(compute_potentials(dented_fluid)[dent_bottom].wave_crest, 0.0f, 1e-4f);
+  EXPECT_NEAR(
+      compute_potentials(dented_fluid, all_potentials())[dent_bottom].wave_crest, 0.0f, 1e-4f);
 }
 
 TEST(whitewater, EmissionCount)

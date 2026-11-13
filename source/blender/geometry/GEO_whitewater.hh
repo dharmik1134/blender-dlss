@@ -111,6 +111,8 @@ class Fluid : NonCopyable, NonMovable {
   Span<float3> velocities_;
   float radius_;
   KDTree<float3> tree_;
+  Array<int> neighbor_counts_;
+  Array<float3> neighbor_direction_sums_;
   float full_neighbor_count_;
 
  public:
@@ -128,6 +130,19 @@ class Fluid : NonCopyable, NonMovable {
   float search_radius() const
   {
     return radius_;
+  }
+  /** Number of other liquid particles within the search radius of each liquid particle. */
+  Span<int> neighbor_counts() const
+  {
+    return neighbor_counts_;
+  }
+  /**
+   * Sum of the unit vectors from every neighbor to each liquid particle. At the surface it points
+   * out of the liquid: it is the negative gradient of the particle density for the linear kernel.
+   */
+  Span<float3> neighbor_direction_sums() const
+  {
+    return neighbor_direction_sums_;
   }
   /** Neighbor count of a particle inside the liquid. The 90th percentile of all counts. */
   float full_neighbor_count() const
@@ -152,8 +167,12 @@ class Fluid : NonCopyable, NonMovable {
   }
 };
 
-/** Compute the generation potentials of every liquid particle (Section 3.1). */
-Array<Potentials> compute_potentials(const Fluid &fluid);
+/**
+ * Compute the generation potentials of every liquid particle (Section 3.1). Trapped air and wave
+ * crest are left at zero for particles whose kinetic energy is below the energy threshold, since
+ * Eq. 8 makes their emission zero anyway.
+ */
+Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &settings);
 
 /**
  * Number of diffuse particles that a liquid particle emits in a time step (Eq. 8). The result is

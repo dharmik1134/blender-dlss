@@ -78,46 +78,50 @@ Fluid::Fluid(const Span<float3> positions,
     full_neighbor_count_ = 1.0f;
     return;
   }
-  Array<int> counts(positions.size());
-  threading::parallel_for(positions.index_range(), 2048, [&](const IndexRange range) {
+  /* One neighborhood search per particle gathers everything that #compute_potentials needs to
+   * know about it before it can look at its neighbors' values. */
+  neighbor_counts_.reinitialize(positions.size());
+  neighbor_direction_sums_.reinitialize(positions.size());
+  threading::parallel_for(positions.index_range(), 1024, [&](const IndexRange range) {
     for (const int i : range) {
-      /* Don't count the particle itself. */
-      counts[i] = tree_.count_in_radius(positions[i], radius_) - 1;
+      float3 direction_sum(0.0f);
+      int count = 0;
+      this->foreach_neighbor(positions[i], [&](const int j, const float3 &offset, float /*w*/) {
+        if (j != i) {
+          direction_sum += math::normalize(offset);
+          count++;
+        }
+      });
+      neighbor_counts_[i] = count;
+      neighbor_direction_sums_[i] = direction_sum;
     }
   });
   /* Most particles of a liquid are inside it, but splashes and thin sheets can make up a large
    * share. A high percentile is robust against both those and locally compressed regions. */
+  Array<int> counts = neighbor_counts_;
   const int64_t percentile_index = (counts.size() - 1) * 9 / 10;
   std::nth_element(counts.begin(), counts.begin() + percentile_index, counts.end());
   full_neighbor_count_ = std::max(float(counts[percentile_index]), 1.0f);
 }
 
-Array<Potentials> compute_potentials(const Fluid &fluid)
+Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &settings)
 {
   const Span<float3> positions = fluid.positions();
   const Span<float3> velocities = fluid.velocities();
+  const Span<int> neighbor_counts = fluid.neighbor_counts();
+  const Span<float3> direction_sums = fluid.neighbor_direction_sums();
   const float surface_count = scale_count(fluid, surface_neighbors);
   const float emit_count = scale_count(fluid, min_emit_neighbors);
   /* Scale the sums to the paper's reference neighborhood, so that its thresholds keep their
    * meaning. This takes the place of the SPH particle volume in a normalized formulation. */
   const float sum_scale = reference_neighbors / fluid.full_neighbor_count();
 
-  /* Only particles at the surface get a normal: the gradient of the particle density, which for
-   * the linear kernel is the sum of the unit vectors pointing away from the neighbors. */
+  /* Only particles at the surface get a normal. */
   Array<float3> normals(positions.size());
-  Array<int> neighbor_counts(positions.size());
-  threading::parallel_for(positions.index_range(), 1024, [&](const IndexRange range) {
+  threading::parallel_for(positions.index_range(), 4096, [&](const IndexRange range) {
     for (const int i : range) {
-      float3 gradient(0.0f);
-      int count = 0;
-      fluid.foreach_neighbor(positions[i], [&](const int j, const float3 &offset, float /*w*/) {
-        if (j != i) {
-          gradient += math::normalize(offset);
-          count++;
-        }
-      });
-      neighbor_counts[i] = count;
-      normals[i] = count <= surface_count ? math::normalize(gradient) : float3(0.0f);
+      normals[i] = neighbor_counts[i] <= surface_count ? math::normalize(direction_sums[i]) :
+                                                         float3(0.0f);
     }
   });
 
@@ -126,6 +130,14 @@ Array<Potentials> compute_potentials(const Fluid &fluid)
     for (const int i : range) {
       const float3 &normal = normals[i];
       const float3 &velocity = velocities[i];
+      Potentials &result = potentials[i];
+      result.kinetic_energy = 0.5f * math::length_squared(velocity);
+      result.can_emit = neighbor_counts[i] >= emit_count;
+      /* Without enough kinetic energy nothing is emitted (Eq. 8), so the other potentials don't
+       * matter. This skips the most expensive part for calm liquid. */
+      if (clamp_potential(result.kinetic_energy, settings.energy_range) == 0.0f) {
+        continue;
+      }
       const bool at_surface = !math::is_zero(normal);
       float velocity_difference = 0.0f;
       float curvature = 0.0f;
@@ -151,14 +163,11 @@ Array<Potentials> compute_potentials(const Fluid &fluid)
         }
       });
 
-      Potentials &result = potentials[i];
       result.trapped_air = velocity_difference * sum_scale;
       /* Eq. 7: Only particles moving outwards are at a wave crest, not at every convex edge. */
       const bool moving_outwards = math::dot(math::normalize(velocity), normal) >=
                                    wave_crest_min_cosine;
       result.wave_crest = moving_outwards ? curvature * sum_scale : 0.0f;
-      result.kinetic_energy = 0.5f * math::length_squared(velocity);
-      result.can_emit = neighbor_counts[i] >= emit_count;
     }
   });
   return potentials;
@@ -335,7 +344,7 @@ void step(const Fluid &fluid,
           const float delta_time,
           Particles &particles)
 {
-  const Array<Potentials> potentials = compute_potentials(fluid);
+  const Array<Potentials> potentials = compute_potentials(fluid, settings);
   advect(fluid, settings, delta_time, particles);
   emit(fluid, potentials, settings, delta_time, particles);
 }
