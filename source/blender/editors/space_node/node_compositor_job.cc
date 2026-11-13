@@ -180,7 +180,9 @@ static bool is_compositing_possible(const Scene *scene)
     return false;
   }
 
-  if (!bke::compositor::is_enabled(*scene, bke::compositor::ExecutionMode::Preview)) {
+  /* Note that we still run if effects exist but are all disabled, since the viewer needs to be
+   * updated to show the image without any effects, otherwise, it would show a stale result. */
+  if (BLI_listbase_is_empty(&scene->compositor_effects)) {
     return false;
   }
 
