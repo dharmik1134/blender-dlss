@@ -55,11 +55,13 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 
-#include <iostream>
+#include "CLG_log.h"
 
 namespace blender {
 
 namespace bake = bke::bake;
+
+static CLG_LogRef LOG = {"nodes.export"};
 
 namespace ed::object::nodes_export {
 
@@ -165,7 +167,7 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
     clear_requested_exports_in_modifier_cache(job);
 
-    // const std::string frame_file_name = bake::frame_to_file_name(frame);
+    CLOG_INFO(&LOG, "Exporting frame %d/%d", frame.frame(), frames_to_export);
 
     for (NodeExportRequest &request : job.export_requests) {
       NodesModifierData &nmd = *request.nmd;
@@ -182,8 +184,6 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
       if (frame_cache.frame != frame) {
         continue;
       }
-
-      std::cout << "EXPORT frame " << frame_cache.frame.frame() << std::endl;
 
       char absolute_filepath[FILE_MAX];
       StringRef(frame_cache.path).copy_bytes_truncated(absolute_filepath);

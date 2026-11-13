@@ -64,7 +64,7 @@ class GeoNodeExportTest(unittest.TestCase):
     def tearDown(self):
         self._tempdir.cleanup()
 
-    def run_export_test(self, node_name):
+    def run_export_test(self, node_name, **kwargs):
         ob = bpy.data.objects["test_object"]
         self.assertIsNotNone(ob)
         modifier = ob.modifiers["ExportTest"]
@@ -80,11 +80,32 @@ class GeoNodeExportTest(unittest.TestCase):
             bpy.ops.object.geometry_node_export_single(
                 session_uid=ob.session_uid,
                 modifier_name=modifier.name,
-                export_id=export_id
+                export_id=export_id,
+                **kwargs
             )
 
-    def test_empty_path(self):
-        self.run_export_test("test.empty_path")
+    def run_exporter_type_tests(self, name, file_ending):
+        with self.subTest(name="empty_path"):
+            with self.assertRaises(RuntimeError) as cm:
+                self.run_export_test(f"empty_path.{name}")
+            self.assertEqual(cm.exception.args[0], "Error: Cannot open file \n")
+
+        with self.subTest(name="invalid_path"):
+            with self.assertRaises(RuntimeError):
+                self.run_export_test(f"invalid_path.{name}")
+
+        with self.subTest(name="current_frame"):
+            self.run_export_test("single_path.text", frames_mode='CURRENT_FRAME')
+
+            expected_filepath = pathlib.Path(bpy.path.abspath(f"//test.{file_ending}"))
+            self.assertTrue(expected_filepath.exists())
+            with expected_filepath.open() as f:
+                self.assertEqual(f.read(), "hello")
+            expected_filepath.unlink()
+            self.assertFalse(expected_filepath.exists())
+
+    def test_text(self):
+        self.run_exporter_type_tests("text", "txt")
 
 
 def main():
