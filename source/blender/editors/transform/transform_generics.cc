@@ -506,8 +506,16 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
 
     BLI_assert(!ELEM(-1, orient_type_default, orient_type_set));
     if (orient_type_matrix_set == orient_type_set) {
-      /* Constraints are forced to use the custom matrix when redoing. */
-      orient_type_set = V3D_ORIENT_CUSTOM_MATRIX;
+      /* Constraints are forced to use the custom matrix when redoing. The exception is the
+       * normal orientation with individual origins in edit-mode, where each element is
+       * constrained to its own axis (see #checkUseAxisMatrix), which a single matrix can't
+       * represent. */
+      const bool use_element_axis =
+          (orient_type_set == V3D_ORIENT_NORMAL) && (t->around == V3D_AROUND_LOCAL_ORIGINS) &&
+          ELEM(t->obedit_type, OB_MESH, OB_CURVES_LEGACY, OB_MBALL, OB_ARMATURE);
+      if (!use_element_axis) {
+        orient_type_set = V3D_ORIENT_CUSTOM_MATRIX;
+      }
     }
 
     orient_types[O_DEFAULT] = eTOType(orient_type_default);
