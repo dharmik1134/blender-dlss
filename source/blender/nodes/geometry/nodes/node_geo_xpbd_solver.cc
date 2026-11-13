@@ -1727,12 +1727,21 @@ class XpbdSolverStep {
           lambda_pos_attr.span.copy_from(constraint_usage.lambdas_pos);
           lambda_pos_attr.finish();
         }
+        else {
+          report_attribute_write_error(
+              constraint.lambda_pos_attr, geo_data.domain, bke::AttrType::Float3);
+        }
+
         if (bke::SpanAttributeWriter<float3> lambda_rot_attr =
                 this->get_output_attribute_writer<float3>(
                     data_key_i, constraint.lambda_rot_attr, geo_data.domain))
         {
           lambda_rot_attr.span.copy_from(constraint_usage.lambdas_rot);
           lambda_rot_attr.finish();
+        }
+        else {
+          report_attribute_write_error(
+              constraint.lambda_rot_attr, geo_data.domain, bke::AttrType::Float3);
         }
       }
     }
@@ -3317,6 +3326,21 @@ class XpbdSolverStep {
   {
     std::lock_guard<Mutex> lock(warnings_mutex_);
     warnings_.add({type, std::move(warning)});
+  }
+
+  void report_attribute_write_error(StringRefNull attribute, AttrDomain domain, bke::AttrType type)
+  {
+    const char *domain_name = nullptr;
+    RNA_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &domain_name);
+    const char *type_name = nullptr;
+    RNA_enum_name_from_value(rna_enum_attribute_type_items, eCustomDataType(type), &type_name);
+    const std::string message = fmt::format(
+        fmt::runtime(
+            RPT_("Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\"")),
+        attribute,
+        RPT_(domain_name),
+        RPT_(type_name));
+    report(NodeWarningType::Error, message);
   }
 };
 
