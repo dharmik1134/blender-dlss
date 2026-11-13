@@ -2038,6 +2038,7 @@ void RNA_def_nodes_geometry(BlenderRNA *brna)
   define("GeometryNode", "GeometryNodeVolumeCube");
   define("GeometryNode", "GeometryNodeVolumeToMesh");
   define("GeometryNode", "GeometryNodeWarning");
+  define("GeometryNode", "GeometryNodeWhitewaterSolver");
   define("GeometryNode", "GeometryNodeXPBDSolver");
   define("GeometryNode", "GeometryNodeGroup", def_group);
 
