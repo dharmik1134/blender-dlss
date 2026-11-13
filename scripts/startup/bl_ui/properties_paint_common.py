@@ -531,14 +531,15 @@ class TextureMaskPanel(BrushPanel):
     def draw(self, context):
         layout = self.layout
 
-        brush = context.tool_settings.image_paint.brush
+        settings = self.paint_settings_from_active_tool(context)
+        brush = settings.brush
 
         col = layout.column()
         mask_tex_slot = brush.mask_texture_slot
 
         col.template_ID_preview(mask_tex_slot, "texture", new="texture.new", rows=3, cols=8)
 
-        brush_mask_texture_settings(col, brush)
+        brush_mask_texture_settings(col, brush, bool(context.sculpt_object))
 
 
 class StrokePanel(BrushPanel):
@@ -1702,17 +1703,13 @@ def brush_texture_settings(layout, brush, sculpt):
     layout.prop(tex_slot, "offset")
     layout.prop(tex_slot, "scale")
 
-    if sculpt:
-        # texture_sample_bias
-        layout.prop(brush, "texture_sample_bias", slider=True, text="Sample Bias")
-
-        if brush.sculpt_brush_type == 'DRAW':
-            col = layout.column()
-            col.active = tex_slot.map_mode == 'AREA_PLANE'
-            col.prop(brush, "use_color_as_displacement", text="Vector Displacement")
+    if sculpt and brush.sculpt_brush_type == 'DRAW':
+        col = layout.column()
+        col.active = tex_slot.map_mode == 'AREA_PLANE'
+        col.prop(brush, "use_color_as_displacement", text="Vector Displacement")
 
 
-def brush_mask_texture_settings(layout, brush):
+def brush_mask_texture_settings(layout, brush, sculpt=False):
     mask_tex_slot = brush.mask_texture_slot
 
     layout.use_property_split = True
@@ -1736,13 +1733,23 @@ def brush_mask_texture_settings(layout, brush):
             col.prop(mask_tex_slot, "use_rake", text="Rake")
 
             if brush.brush_capabilities.has_random_texture_angle and mask_tex_slot.has_random_texture_angle:
-                col.prop(mask_tex_slot, "use_random", text="Random")
-                if mask_tex_slot.use_random:
-                    col.prop(mask_tex_slot, "random_angle", text="Random Angle")
+                if sculpt:
+                    if brush.sculpt_capabilities.has_random_texture_angle:
+                        col.prop(mask_tex_slot, "use_random", text="Random")
+                        if mask_tex_slot.use_random:
+                            col.prop(mask_tex_slot, "random_angle", text="Random Angle")
+                else:
+                    col.prop(mask_tex_slot, "use_random", text="Random")
+                    if mask_tex_slot.use_random:
+                        col.prop(mask_tex_slot, "random_angle", text="Random Angle")
 
     # scale and offset
     col.prop(mask_tex_slot, "offset")
     col.prop(mask_tex_slot, "scale")
+
+    if sculpt:
+        # texture_sample_bias
+        layout.prop(brush, "texture_sample_bias", slider=True, text="Sample Bias")
 
 
 def brush_basic_texpaint_settings(layout, context, brush, *, compact=False):

@@ -765,7 +765,9 @@ class VIEW3D_PT_tools_brush_texture(Panel, View3DPaintPanel):
                 (settings := cls.paint_settings_from_active_tool(context)) and
                 (brush := settings.brush)
         ):
-            if context.sculpt_object or context.vertex_paint_object:
+            if context.sculpt_object:
+                return False
+            elif context.vertex_paint_object:
                 return True
             elif context.image_paint_object:
                 return (brush.image_brush_type == 'DRAW')
@@ -786,7 +788,7 @@ class VIEW3D_PT_tools_brush_texture(Panel, View3DPaintPanel):
 
 class VIEW3D_PT_tools_mask_texture(Panel, View3DPaintPanel, TextureMaskPanel):
     bl_category = "Tool"
-    bl_context = ".imagepaint"  # dot on purpose (access from topbar)
+    bl_context = ".paint_common"  # dot on purpose (access from topbar)
     bl_parent_id = "VIEW3D_PT_tools_brush_settings"
     bl_label = "Texture Mask"
     bl_options = {'DEFAULT_CLOSED'}
@@ -795,7 +797,10 @@ class VIEW3D_PT_tools_mask_texture(Panel, View3DPaintPanel, TextureMaskPanel):
     @classmethod
     def poll(cls, context):
         settings = cls.paint_settings_from_active_tool(context)
-        return (settings and settings.brush and context.image_paint_object)
+        if not (settings and settings.brush):
+            return False
+
+        return context.image_paint_object or context.sculpt_object
 
 
 class VIEW3D_PT_tools_brush_stroke(Panel, View3DPaintPanel, StrokePanel):

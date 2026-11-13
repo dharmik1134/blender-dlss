@@ -179,6 +179,7 @@ struct MTexSlot {
   const MTex *mtex = nullptr;
   /* tex_mouse or mask_tex_mouse */
   const float2 *tex_mouse = nullptr;
+  /* TODO: Should be removed after #164649 lands. */
   /* brush_rotation or brush_rotation_sec */
   const float *rotation = nullptr;
   /* stencil_pos or mask_stencil_pos */

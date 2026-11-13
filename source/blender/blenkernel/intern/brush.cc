@@ -1000,7 +1000,6 @@ MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush,
 {
   switch (mode) {
     case PaintMode::Vertex:
-    case PaintMode::Sculpt:
       return {{brush_texture_slot_get(brush, runtime, &brush.mask_mtex, false)},
               {brush_texture_slot_get(brush, runtime, &brush.mtex, true)}};
     default:
