@@ -31,6 +31,9 @@ namespace blender::ui {
 void invalidate_text_wrap_cache(const ARegion &region)
 {
   for (Block &block : region.runtime->uiblocks) {
+    if (block.handle && !block.handle->can_refresh) {
+      continue;
+    }
     block.text_wrap_cache.clear();
     block.markdown_layout_cache.clear();
     for (Button &button : block.buttons()) {
