@@ -319,7 +319,7 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
     const std::string full_path(file.path());
     const std::optional<vfs::Stats> &stats = file.cached_stats();
     const std::string name = stats.has_value() ? stats->name :
-                                                std::string(BLI_path_basename(full_path.c_str()));
+                                                 std::string(BLI_path_basename(full_path.c_str()));
 
     if (skip_currpar && FILENAME_IS_CURRPAR(name.c_str())) {
       continue;
@@ -797,8 +797,9 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
 
     /* Update the current relative base path within the filelist root. */
     vfs::Result<std::string> rel_subdir = subdir.relative_to(root_entry);
-    job_params->cur_relbase = (rel_subdir.success && rel_subdir.value.has_value()) ? *rel_subdir.value :
-                                                                                   "";
+    job_params->cur_relbase = (rel_subdir.success && rel_subdir.value.has_value()) ?
+                                  *rel_subdir.value :
+                                  "";
 
     bool is_lib = false;
     if (do_lib) {
@@ -826,8 +827,8 @@ void filelist_readjob_recursive_dir_add_items(const bool do_lib,
       }
     }
 
-    if (!is_lib && (subdir.type() != vfs::Type::LOCAL ||
-                    BLI_is_dir(std::string(subdir.path()).c_str())))
+    if (!is_lib &&
+        (subdir.type() != vfs::Type::LOCAL || BLI_is_dir(std::string(subdir.path()).c_str())))
     {
       entries_num = filelist_readjob_list_dir(
           job_params,

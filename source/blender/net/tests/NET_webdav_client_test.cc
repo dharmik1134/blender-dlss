@@ -147,10 +147,10 @@ TEST(WebDAVClientTest, HeadersProviderAndTimeout)
   stub.status = 201;
   WebDAVClient webdav(stub.make_executor());
   webdav.set_timeout_seconds(12);
-  webdav.set_headers_provider([](StringRef /*url*/,
-                                 Vector<std::pair<std::string, std::string>> &headers) {
-    headers.append_as("Authorization", "Bearer test");
-  });
+  webdav.set_headers_provider(
+      [](StringRef /*url*/, Vector<std::pair<std::string, std::string>> &headers) {
+        headers.append_as("Authorization", "Bearer test");
+      });
 
   WebDAVResult result;
   Error error = Error::Internal;

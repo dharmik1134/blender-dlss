@@ -8264,9 +8264,7 @@ static void rna_def_filemenu_entry(BlenderRNA *brna)
                                 "rna_FileBrowser_FSMenuEntry_path_get",
                                 "rna_FileBrowser_FSMenuEntry_path_length",
                                 "rna_FileBrowser_FSMenuEntry_path_set");
-  RNA_def_property_ui_text(prop,
-                           "Path",
-                           "Local file-system path, or URL for a remote location");
+  RNA_def_property_ui_text(prop, "Path", "Local file-system path, or URL for a remote location");
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
 
   /* Use #PROP_FILENAME sub-type so the UI can manipulate non-UTF8 names. */

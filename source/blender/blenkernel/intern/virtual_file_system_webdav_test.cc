@@ -86,16 +86,17 @@ TEST_F(VfsWebDavDebugTest, raw_body_dump)
   request.method = "PROPFIND";
   request.headers.append_as("Depth", "1");
   request.headers.append_as("Content-Type", "text/xml; charset=utf-8");
-  request.body = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-                 "<D:propfind xmlns:D=\"DAV:\">\n"
-                 "  <D:prop>\n"
-                 "    <D:displayname/>\n"
-                 "    <D:resourcetype/>\n"
-                 "    <D:getcontentlength/>\n"
-                 "    <D:getlastmodified/>\n"
-                 "    <D:getetag/>\n"
-                 "  </D:prop>\n"
-                 "</D:propfind>\n";
+  request.body =
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+      "<D:propfind xmlns:D=\"DAV:\">\n"
+      "  <D:prop>\n"
+      "    <D:displayname/>\n"
+      "    <D:resourcetype/>\n"
+      "    <D:getcontentlength/>\n"
+      "    <D:getlastmodified/>\n"
+      "    <D:getetag/>\n"
+      "  </D:prop>\n"
+      "</D:propfind>\n";
 
   net::Response response;
   net::Error error = net::Error::Internal;

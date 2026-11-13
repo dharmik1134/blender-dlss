@@ -305,8 +305,7 @@ Result<Entry> Entry::join_relative(StringRef relative_path) const
     return Result<Entry>::from_error(ErrorCode::InvalidPath, "Path is empty");
   }
   if (relative_path[0] == '/' || relative_path[0] == '\\') {
-    return Result<Entry>::from_error(ErrorCode::InvalidPath,
-                                     "Only relative paths can be joined");
+    return Result<Entry>::from_error(ErrorCode::InvalidPath, "Only relative paths can be joined");
   }
 
   Entry result = *this;
@@ -463,16 +462,12 @@ Result<bool> Entry::create_directory(bool recursive)
 
 Result<bool> Entry::delete_entry(bool recursive)
 {
-  CLOG_INFO(VFS_LOG,
-            "Deleting '%s' (recursive=%s)",
-            file_path_.c_str(),
-            recursive ? "true" : "false");
+  CLOG_INFO(
+      VFS_LOG, "Deleting '%s' (recursive=%s)", file_path_.c_str(), recursive ? "true" : "false");
   Result<bool> result = file_system_->delete_entry(*this, recursive);
   if (!result.success) {
-    CLOG_WARN(VFS_LOG,
-              "Failed to delete '%s': %s",
-              file_path_.c_str(),
-              result.error_message.c_str());
+    CLOG_WARN(
+        VFS_LOG, "Failed to delete '%s': %s", file_path_.c_str(), result.error_message.c_str());
   }
   if (result.success) {
     stats_.reset();
@@ -482,10 +477,7 @@ Result<bool> Entry::delete_entry(bool recursive)
 
 Result<bool> Entry::move(const Entry &new_location)
 {
-  CLOG_INFO(VFS_LOG,
-            "Moving '%s' to '%s'",
-            file_path_.c_str(),
-            new_location.file_path_.c_str());
+  CLOG_INFO(VFS_LOG, "Moving '%s' to '%s'", file_path_.c_str(), new_location.file_path_.c_str());
   Result<bool> result = file_system_->rename(*this, new_location);
   if (!result.success) {
     CLOG_WARN(VFS_LOG,
@@ -544,16 +536,11 @@ Result<Vector<Entry>> list_directory(const Entry &entry, OperationContext *ctx)
   CLOG_INFO(VFS_LOG, "Listing directory '%s'", path.c_str());
   Result<Vector<Entry>> result = FileSystem::get(entry.type()).list_directory(entry, ctx);
   if (result.success) {
-    CLOG_DEBUG(VFS_LOG,
-               "Listed %zu entries in '%s'",
-               size_t(result.value->size()),
-               path.c_str());
+    CLOG_DEBUG(VFS_LOG, "Listed %zu entries in '%s'", size_t(result.value->size()), path.c_str());
   }
   else if (result.code != ErrorCode::Cancelled) {
-    CLOG_WARN(VFS_LOG,
-              "Failed to list directory '%s': %s",
-              path.c_str(),
-              result.error_message.c_str());
+    CLOG_WARN(
+        VFS_LOG, "Failed to list directory '%s': %s", path.c_str(), result.error_message.c_str());
   }
   return result;
 }
@@ -598,8 +585,7 @@ Result<bool> FileSystem::download_to_local(const Entry & /*entry*/,
                                            StringRef /*local_path*/,
                                            OperationContext * /*ctx*/) const
 {
-  return Result<bool>::from_error(ErrorCode::Unsupported,
-                                  "Downloading is not supported");
+  return Result<bool>::from_error(ErrorCode::Unsupported, "Downloading is not supported");
 }
 
 bool path_is_root(StringRef path)

@@ -265,7 +265,7 @@ Result<bool> LocalFileSystem::rename(const Entry &entry, const Entry &new_locati
 }
 
 Result<Vector<Entry>> LocalFileSystem::list_directory(const Entry &entry,
-                                                     OperationContext *ctx) const
+                                                      OperationContext *ctx) const
 {
   if (entry.type() != Type::LOCAL) {
     return Result<Vector<Entry>>::from_error(ErrorCode::InvalidPath,
@@ -336,10 +336,7 @@ Result<std::unique_ptr<FileReader>> LocalFileSystem::open_read(const Entry &entr
   CLOG_DEBUG(VFS_LOG, "Opening local file '%s'", path.c_str());
   Result<Stats> stats = local_get_stats(path);
   if (!stats.success) {
-    CLOG_WARN(VFS_LOG,
-              "Failed to open '%s': %s",
-              path.c_str(),
-              stats.error_message.c_str());
+    CLOG_WARN(VFS_LOG, "Failed to open '%s': %s", path.c_str(), stats.error_message.c_str());
     return Result<std::unique_ptr<FileReader>>::from_error(stats.code,
                                                            stats.error_message.c_str());
   }
@@ -380,8 +377,8 @@ Result<bool> LocalFileSystem::download_to_local(const Entry &entry,
   const std::string dst(local_path);
   FILE *out = BLI_fopen(dst.c_str(), "wb");
   if (out == nullptr) {
-    return Result<bool>::from_error(
-        ErrorCode::IOError, error_message_from_errno("Unable to create file").c_str());
+    return Result<bool>::from_error(ErrorCode::IOError,
+                                    error_message_from_errno("Unable to create file").c_str());
   }
 
   std::unique_ptr<FileReader> reader = std::move(*reader_result.value);

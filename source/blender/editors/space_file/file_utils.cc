@@ -144,9 +144,7 @@ bool file_path_download_to_cache(const char *path,
 
   const vfs::FileSystem &file_system = vfs::FileSystem::get(entry.value->type());
   if (!file_system.is_available()) {
-    CLOG_WARN(&LOG,
-              "Cannot download '%s': file system is not available",
-              entry_path.c_str());
+    CLOG_WARN(&LOG, "Cannot download '%s': file system is not available", entry_path.c_str());
     if (r_error_message) {
       *r_error_message = "File system is not available";
     }
@@ -187,10 +185,8 @@ bool file_path_download_to_cache(const char *path,
   ctx.cancel = cancel;
   vfs::Result<bool> result = file_system.download_to_local(*entry.value, cache_tmp, &ctx);
   if (!result.success) {
-    CLOG_WARN(&LOG,
-              "Failed to download '%s': %s",
-              entry_path.c_str(),
-              result.error_message.c_str());
+    CLOG_WARN(
+        &LOG, "Failed to download '%s': %s", entry_path.c_str(), result.error_message.c_str());
     BLI_delete(cache_tmp, false, false);
     if (r_error_message) {
       *r_error_message = result.error_message;

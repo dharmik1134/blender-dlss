@@ -110,7 +110,8 @@ static bool file_path_is_file(const char *path)
     return false;
   }
   vfs::Result<vfs::Stats> stats = entry.value->get_stats();
-  return stats.success && stats.value.has_value() && stats.value->exists && !stats.value->is_folder;
+  return stats.success && stats.value.has_value() && stats.value->exists &&
+         !stats.value->is_folder;
 }
 
 static bool file_path_is_dir(const char *path)
@@ -2420,10 +2421,8 @@ static bool file_execute(bContext *C, SpaceFile *sfile)
       char local_path[FILE_MAX_LIBEXTRA];
       std::string error_message;
       if (!file_path_download_to_cache(filepath, local_path, &error_message)) {
-        BKE_reportf(op->reports,
-                    RPT_ERROR,
-                    "Could not open remote file: %s",
-                    error_message.c_str());
+        BKE_reportf(
+            op->reports, RPT_ERROR, "Could not open remote file: %s", error_message.c_str());
         return false;
       }
       if (strlen(local_path) >= sizeof(filepath)) {
@@ -3029,7 +3028,8 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
   }
 
   if (!filelist_vfs_supports(sfile->files, FileListVfsCapability::CreateFolder)) {
-    BKE_report(op->reports, RPT_ERROR, "Creating directories is not supported for this file system");
+    BKE_report(
+        op->reports, RPT_ERROR, "Creating directories is not supported for this file system");
     return OPERATOR_CANCELLED;
   }
 
@@ -3071,18 +3071,14 @@ static wmOperatorStatus file_directory_new_exec(bContext *C, wmOperator *op)
   if (is_url) {
     vfs::Result<vfs::Entry> entry = vfs::entry_from_user_path(dirpath);
     if (!entry.success || !entry.value.has_value()) {
-      BKE_reportf(op->reports,
-                  RPT_ERROR,
-                  "Could not create new folder: %s",
-                  entry.error_message.c_str());
+      BKE_reportf(
+          op->reports, RPT_ERROR, "Could not create new folder: %s", entry.error_message.c_str());
       return OPERATOR_CANCELLED;
     }
     vfs::Result<bool> result = entry.value->create_directory(true);
     if (!result.success) {
-      BKE_reportf(op->reports,
-                  RPT_ERROR,
-                  "Could not create new folder: %s",
-                  result.error_message.c_str());
+      BKE_reportf(
+          op->reports, RPT_ERROR, "Could not create new folder: %s", result.error_message.c_str());
       return OPERATOR_CANCELLED;
     }
     created_entry = std::move(entry.value);
