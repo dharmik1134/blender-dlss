@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2025-12-01 09:17+0000\n"
 "Last-Translator: Matt Mitacek <mattmitacek@gmail.com>\n"
 "Language-Team: Czech <https://translate.blender.org/projects/blender-ui/ui/cs/>\n"
@@ -13795,12 +13795,24 @@ msgid "Material slot name"
 msgstr "Název okénka materiálu"
 
 
-msgid "Show/Hide"
-msgstr "Zobrazit/skrýt"
+msgid "Mesh Select Mode"
+msgstr "Síťový mód výběru"
+
+
+msgid "Face Data"
+msgstr "Data Ploch"
 
 
 msgid "Clean Up"
 msgstr "Vyčistit"
+
+
+msgid "Merge"
+msgstr "Sloučit"
+
+
+msgid "Show/Hide"
+msgstr "Zobrazit/skrýt"
 
 
 msgid "Special Characters"
@@ -13819,6 +13831,14 @@ msgid "Bone Roll"
 msgstr "Kost"
 
 
+msgid "Math"
+msgstr "Matematika"
+
+
+msgid "Utilities"
+msgstr "Nástroje"
+
+
 msgid "Pivot Point"
 msgstr "Bod pro pivot"
 
@@ -13831,16 +13851,12 @@ msgid "Proportional Editing Falloff"
 msgstr "Způsob útlumu"
 
 
-msgid "Math"
-msgstr "Matematika"
-
-
-msgid "Utilities"
-msgstr "Nástroje"
-
-
 msgid "Mirror"
 msgstr "Zrcadlit"
+
+
+msgid "Instances"
+msgstr "Instance"
 
 
 msgid "UV Mapping"
@@ -13859,16 +13875,12 @@ msgid "Align View"
 msgstr "Zarovnat pohled"
 
 
-msgid "Instances"
-msgstr "Instance"
+msgid "Import"
+msgstr "Importovat"
 
 
 msgid "Select Linked"
 msgstr "Vybrat Propojené"
-
-
-msgid "Import"
-msgstr "Importovat"
 
 
 msgid "Assign Material"
@@ -13907,10 +13919,6 @@ msgid "Hooks"
 msgstr "Háky"
 
 
-msgid "Clear Transform"
-msgstr "Vyčistit transformaci"
-
-
 msgid "Linked"
 msgstr "Propojené"
 
@@ -13919,16 +13927,12 @@ msgid "Layout"
 msgstr "Rozložení"
 
 
+msgid "Clear Transform"
+msgstr "Vyčistit transformaci"
+
+
 msgid "Propagate"
 msgstr "Vložit"
-
-
-msgid "Mesh Select Mode"
-msgstr "Síťový mód výběru"
-
-
-msgid "Face Data"
-msgstr "Data Ploch"
 
 
 msgid "Keying"
@@ -13937,10 +13941,6 @@ msgstr "Klíčovací sestava"
 
 msgid "Tracking"
 msgstr "Sledování"
-
-
-msgid "Merge"
-msgstr "Sloučit"
 
 
 msgid "Basic"
@@ -19139,10 +19139,6 @@ msgstr "Počáteční fráme pro zobrazení rozsahu Přízraku"
 msgctxt "Operator"
 msgid "Set Start Frame"
 msgstr "První frame"
-
-
-msgid "Convert to Radians"
-msgstr "Převést na Radiány"
 
 
 msgctxt "Operator"
@@ -25875,10 +25871,6 @@ msgstr "Spojit Sbírku"
 msgctxt "Operator"
 msgid "New Collection"
 msgstr "Nová Kolekce"
-
-
-msgid "Add a new collection inside selected collection"
-msgstr "Přidat novou kolekci uvnitř vybrané kolekce"
 
 
 msgctxt "Operator"

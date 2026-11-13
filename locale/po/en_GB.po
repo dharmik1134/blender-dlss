@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2026-02-16 18:12+0000\n"
 "Last-Translator: Deniz Jones <sdfoakes@gmail.com>\n"
 "Language-Team: English (United Kingdom) <https://translate.blender.org/projects/blender-ui/ui/en_GB/>\n"
@@ -34674,16 +34674,44 @@ msgid "Editor menu containing buttons"
 msgstr "Editor menu containing buttons"
 
 
-msgid "Show/Hide"
-msgstr "Show/Hide"
+msgid "Enable Bone Options"
+msgstr "Enable Bone Options"
+
+
+msgid "Disable Bone Options"
+msgstr "Disable Bone Options"
+
+
+msgid "Mesh Select Mode"
+msgstr "Mesh Select Mode"
 
 
 msgid "Creative"
 msgstr "Creative"
 
 
+msgid "Face Data"
+msgstr "Face Data"
+
+
+msgid "Select by Face Strength"
+msgstr "Select by Face Strength"
+
+
+msgid "Set Face Strength"
+msgstr "Set Face Strength"
+
+
 msgid "Clean Up"
 msgstr "Clean Up"
+
+
+msgid "Merge"
+msgstr "Merge"
+
+
+msgid "Show/Hide"
+msgstr "Show/Hide"
 
 
 msgid "Special Characters"
@@ -34704,6 +34732,14 @@ msgstr "Names"
 
 msgid "Bone Roll"
 msgstr "Bone Roll"
+
+
+msgid "Math"
+msgstr "Maths"
+
+
+msgid "Utilities"
+msgstr "Utilities"
 
 
 msgid "Pivot Point"
@@ -34734,14 +34770,6 @@ msgid "Vertex Group Locks"
 msgstr "Vertex Group Locks"
 
 
-msgid "Math"
-msgstr "Maths"
-
-
-msgid "Utilities"
-msgstr "Utilities"
-
-
 msgid "Read"
 msgstr "Read"
 
@@ -34750,20 +34778,28 @@ msgid "Sample"
 msgstr "Sample"
 
 
-msgid "Mirror"
-msgstr "Mirror"
-
-
 msgid "Write"
 msgstr "Write"
 
 
-msgid "UV Mapping"
-msgstr "UV Mapping"
-
-
 msgid "Primitives"
 msgstr "Primitives"
+
+
+msgid "Gizmo"
+msgstr "Gizmo"
+
+
+msgid "Mirror"
+msgstr "Mirror"
+
+
+msgid "Instances"
+msgstr "Instances"
+
+
+msgid "UV Mapping"
+msgstr "UV Mapping"
 
 
 msgid "Local View"
@@ -34780,6 +34816,10 @@ msgstr "Navigation"
 
 msgid "Align View"
 msgstr "Align View"
+
+
+msgid "Import"
+msgstr "Import"
 
 
 msgid "Align View to Active"
@@ -34802,12 +34842,8 @@ msgid "Select All by Trait"
 msgstr "Select All by Trait"
 
 
-msgid "Gizmo"
-msgstr "Gizmo"
-
-
-msgid "Instances"
-msgstr "Instances"
+msgid "Deprecated"
+msgstr "Deprecated"
 
 
 msgid "Select Linked"
@@ -34818,24 +34854,16 @@ msgid "Select Loops"
 msgstr "Select Loops"
 
 
-msgid "Import"
-msgstr "Import"
-
-
-msgid "Assign Material"
-msgstr "Assign Material"
-
-
-msgid "Deprecated"
-msgstr "Deprecated"
-
-
 msgid "Render Preview"
 msgstr "Render Preview"
 
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Assign Material"
+msgstr "Assign Material"
 
 
 msgid "Light"
@@ -34890,6 +34918,14 @@ msgid "Hooks"
 msgstr "Hooks"
 
 
+msgid "Linked"
+msgstr "Linked"
+
+
+msgid "Layout"
+msgstr "Layout"
+
+
 msgid "Trim/Add"
 msgstr "Trim/Add"
 
@@ -34910,16 +34946,12 @@ msgid "Clear Transform"
 msgstr "Clear Transform"
 
 
-msgid "Linked"
-msgstr "Linked"
+msgid "Adjust"
+msgstr "Adjust"
 
 
 msgid "In-Betweens"
 msgstr "In-Betweens"
-
-
-msgid "Layout"
-msgstr "Layout"
 
 
 msgid "Propagate"
@@ -34930,48 +34962,16 @@ msgid "Bone Collections"
 msgstr "Bone Collections"
 
 
-msgid "Toggle Bone Options"
-msgstr "Toggle Bone Options"
-
-
-msgid "Enable Bone Options"
-msgstr "Enable Bone Options"
-
-
-msgid "Disable Bone Options"
-msgstr "Disable Bone Options"
-
-
-msgid "Mesh Select Mode"
-msgstr "Mesh Select Mode"
-
-
-msgid "Adjust"
-msgstr "Adjust"
-
-
-msgid "Face Data"
-msgstr "Face Data"
-
-
 msgid "Keying"
 msgstr "Keying"
-
-
-msgid "Select by Face Strength"
-msgstr "Select by Face Strength"
-
-
-msgid "Set Face Strength"
-msgstr "Set Face Strength"
 
 
 msgid "Tracking"
 msgstr "Tracking"
 
 
-msgid "Merge"
-msgstr "Merge"
+msgid "Toggle Bone Options"
+msgstr "Toggle Bone Options"
 
 
 msgid "Keyframe Insert Pie"
@@ -52790,15 +52790,6 @@ msgid "Unassign Slot"
 msgstr "Unassign Slot"
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Update Animated Transform Constraints"
-
-
 msgctxt "Operator"
 msgid "Version Bone Hide Property"
 msgstr "Version Bone Hide Property"
@@ -54583,11 +54574,6 @@ msgstr "Load and apply a Blender XML theme file"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Install Theme..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Add Asset Library"
 
 
 msgid "Add or remove a white balance preset"
@@ -56961,18 +56947,6 @@ msgstr "Set Start Frame"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Set the current frame as the preview or scene start frame"
-
-
-msgid "Convert to Radians"
-msgstr "Convert to Radians"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
 
 
 msgid "Moves any F-Curves for the `hide` property of selected armatures into the action of the object. This will only operate on the first layer and strip of the action"
@@ -76599,10 +76573,6 @@ msgid "New Collection"
 msgstr "New Collection"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Add a new collection inside selected collection"
-
-
 msgid "Nested"
 msgstr "Nested"
 
@@ -79128,6 +79098,11 @@ msgstr "Module name of the add-on to remove"
 
 msgid "Remove existing template with the same ID"
 msgstr "Remove existing template with the same ID"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Add Asset Library"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -90912,14 +90887,6 @@ msgid "Curves Edit Mode"
 msgstr "Curves Edit Mode"
 
 
-msgid "glTF Variants"
-msgstr "glTF Variants"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF Material Variants"
-
-
 msgid "Transform Orientations"
 msgstr "Transform Orientations"
 
@@ -90952,14 +90919,6 @@ msgid "Multi Frame"
 msgstr "Multi Frame"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF Animations"
-
-
 msgid "Auto-Masking"
 msgstr "Auto-Masking"
 
@@ -90980,12 +90939,28 @@ msgid "Viewport Debug"
 msgstr "Viewport Debug"
 
 
+msgid "glTF Variants"
+msgstr "glTF Variants"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF Material Variants"
+
+
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "VR Info"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF Animations"
 
 
 msgid "Import Settings"
@@ -96166,10 +96141,6 @@ msgstr "German - Deutsch"
 
 msgid "Greek - Ελληνικά"
 msgstr "Greek - Ελληνικά"
-
-
-msgid "Locale code: el_GR. Translation progress: 1%"
-msgstr "Locale code: el_GR. Translation progress: 1%"
 
 
 msgid "Hebrew - תירִבְעִ"
@@ -120022,10 +119993,6 @@ msgid "Nothing to bake"
 msgstr "Nothing to bake"
 
 
-msgid "Complete report available on '{:s}' text data-block"
-msgstr "Complete report available on '{:s}' text data-block"
-
-
 msgid "No active bone to copy from"
 msgstr "No active bone to copy from"
 
@@ -124759,6 +124726,11 @@ msgid "Disable in Render"
 msgstr "Disable in Render"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "New"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "Instance to Scene"
@@ -124793,11 +124765,6 @@ msgstr "Hide One Level"
 msgctxt "Operator"
 msgid "Relocate"
 msgstr "Relocate"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "New"
 
 
 msgctxt "Operator"
@@ -138648,10 +138615,6 @@ msgid "No active item to rename"
 msgstr "No active item to rename"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "No selected data-blocks to copy"
-
-
 msgid "There is no active data-block"
 msgstr "There is no active data-block"
 
@@ -139033,6 +138996,10 @@ msgstr "(empty)"
 
 msgid "Strip None"
 msgstr "Strip None"
+
+
+msgid "There is no asset library to remove"
+msgstr "There is no asset library to remove"
 
 
 msgid "Cannot reload with running modal operators"
@@ -139575,10 +139542,6 @@ msgid "Extension operator not found \"%s\""
 msgstr "Extension operator not found \"%s\""
 
 
-msgid "There is no asset library to remove"
-msgstr "There is no asset library to remove"
-
-
 msgid "There is no extension repository to remove"
 msgstr "There is no extension repository to remove"
 
@@ -139947,10 +139910,6 @@ msgstr "Cannot navigate when the view offset is locked"
 
 msgid "Depth too large"
 msgstr "Depth too large"
-
-
-msgid "No objects selected to copy"
-msgstr "No objects selected to copy"
 
 
 msgid "No objects to paste"
@@ -150568,18 +150527,6 @@ msgstr "Saved copy as \"%s\""
 
 msgid "Saved as \"%s\""
 msgstr "Saved as \"%s\""
-
-
-msgid ""
-"To match renders with the previous working space as closely as possible,\n"
-"colors in all materials, lights and geometry must be converted.\n"
-"\n"
-"Some nodes graphs cannot be converted accurately and may need manual fix-ups."
-msgstr ""
-"To match renders with the previous working space as closely as possible,\n"
-"colours in all materials, lights and geometry must be converted.\n"
-"\n"
-"Some nodes graphs cannot be converted accurately and may need manual fix-ups."
 
 
 msgid "Can't change working space while jobs are running"
