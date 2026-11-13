@@ -166,8 +166,14 @@ static bool stats_mesheval(const Mesh *mesh_eval, bool is_selected, SceneStats *
 static void stats_object(Object *ob,
                          const View3D *v3d,
                          SceneStats *stats,
-                         Set<const Mesh *> &objects_gset)
+                         Set<const ID *> &objects_gset)
 {
+  if (v3d->overlay.stats_type == V3D_STATS_EVALUATED) {
+    if (!objects_gset.add(static_cast<ID *>(ob->data))) {
+      stats->totinstances++;
+    }
+  }
+
   if ((ob->base_flag & BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT) == 0) {
     return;
   }
@@ -187,11 +193,10 @@ static void stats_object(Object *ob,
     case OB_MESH: {
       /* we assume evaluated mesh is already built, this strictly does stats now. */
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob);
-      if (!objects_gset.add(mesh_eval)) {
+      if (!objects_gset.add(&mesh_eval->id)) {
         if (v3d->overlay.stats_type == V3D_STATS_ORIGINAL) {
           break;
         }
-        stats->totinstances++;
       }
       stats_mesheval(mesh_eval, is_selected, stats);
       break;
@@ -524,7 +529,7 @@ static void stats_update(const Main *bmain,
   }
   else {
     /* Objects. */
-    Set<const Mesh *> objects_gset;
+    Set<const ID *> objects_gset;
     DEGObjectIterSettings deg_iter_settings{};
     deg_iter_settings.depsgraph = depsgraph;
     deg_iter_settings.flags = DEG_OBJECT_ITER_FOR_RENDER_ENGINE_FLAGS;
@@ -1001,9 +1006,9 @@ void ED_info_draw_stats(
     stats_row(col1, labels[EDGES], col2, stats_fmt.totedgesel, stats_fmt.totedge, y, height);
     stats_row(col1, labels[FACES], col2, stats_fmt.totfacesel, stats_fmt.totface, y, height);
     stats_row(col1, labels[TRIS], col2, stats_fmt.tottrisel, stats_fmt.tottri, y, height);
-    if (v3d->overlay.stats_type == V3D_STATS_EVALUATED) {
-      stats_row(col1, labels[INSTANCES], col2, stats_fmt.totinstances, nullptr, y, height);
-    }
+  }
+  if (v3d->overlay.stats_type == V3D_STATS_EVALUATED) {
+    stats_row(col1, labels[INSTANCES], col2, stats_fmt.totinstances, nullptr, y, height);
   }
 }
 
