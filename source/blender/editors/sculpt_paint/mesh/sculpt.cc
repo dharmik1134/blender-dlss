@@ -4846,13 +4846,7 @@ static void restore_from_undo_step_if_necessary(const Depsgraph &depsgraph,
            SCULPT_BRUSH_TYPE_THUMB,
            SCULPT_BRUSH_TYPE_ROTATE))
   {
-    undo::restore_position_from_undo_step(depsgraph, ob);
-
-    /* Node bounds must be updated because otherwise nodes deformed in an earlier stroke step that
-     * are outside the current brush mask would retain their stale bounds. Updating normals is not
-     * necessary because these brushes only use original positions and normals. */
-    bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-    pbvh.update_bounds(depsgraph, ob);
+    undo::restore_from_undo_step(depsgraph, sd, ob);
     return;
   }
 
