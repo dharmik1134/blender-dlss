@@ -125,7 +125,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
     struct {
       /** Whether the cell average itself needs to be recalculated. */
-      bool dirty : 1 = true;
+      bool dirty : 1 = false;
     } flags;
 
     /** Cached color of the above indices */

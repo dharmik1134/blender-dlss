@@ -63,7 +63,7 @@ struct ScratchTiles {
 
   explicit ScratchTiles(const int64_t tiles_num)
       : allocated(tiles_num, 0),
-        modified(tiles_num, false),
+        modified(tiles_num, true),
         colors(tiles_num),
         factors(tiles_num),
         positions(tiles_num)

@@ -680,6 +680,9 @@ static void do_brush_action(const Depsgraph &depsgraph,
                                        pixel_data.color_grid->cell_size() != cell_size;
     if (invalidate_color_grid) {
       pixel_data.color_grid.reset();
+      for (bke::pbvh::pixels::PixelNode& node :pixel_data.nodes) {
+        node.flags.in_grid = false;
+      }
     }
 
     if (pixel_data.color_grid == nullptr) {
@@ -735,6 +738,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
                              *mode_data->image_data,
                              mask_data,
                              node_mask);
+      break;
     default:
       /* TODO: Implement the rest of them... */
       BLI_assert(0);

@@ -1495,6 +1495,7 @@ static void build_grid_nodes(const ImageData &image_data,
                              MutableSpan<PixelNode> pixel_nodes,
                              const Bounds<float3> &source_bounds)
 {
+  PRF_scope(ProfileCategory::Editor);
   IndexMaskMemory node_memory;
   const IndexMask search_nodes = bke::pbvh::search_nodes(
       pbvh, node_memory, [&](const bke::pbvh::Node &node) {
@@ -1502,7 +1503,8 @@ static void build_grid_nodes(const ImageData &image_data,
       });
   const IndexMask nodes_to_build = IndexMask::from_predicate(
       search_nodes, node_memory, [&](const int i) { return !pixel_nodes[i].flags.in_grid; });
-  PixelData& pixel_data = data_get(pbvh);
+  printf("Updating %d/%d nodes\n", nodes_to_build.size(), search_nodes.size());
+  PixelData &pixel_data = data_get(pbvh);
   nodes_to_build.foreach_index(
       [&](const int node_i) {
         Array<float3, 0> positions;
@@ -1526,12 +1528,15 @@ static void build_grid_nodes(const ImageData &image_data,
          */
         pixel_nodes[node_i].source_data = std::make_unique<PixelSourceData>(sources);
 
+        printf("\tNode %d -> Inserting %d pixels\n", node_i, built_pixels.size());
+
         built_pixels.foreach_index(
             [&](const int pixel_i) {
               pixel_data.color_grid->insert(positions[pixel_i], sources[pixel_i]);
             },
             /* TODO: Evaluate whether this grain size can be increased or decreased */
             exec_mode::grain_size(256));
+        pixel_nodes[node_i].flags.in_grid = true;
       },
       exec_mode::grain_size(1));
 }
@@ -1564,9 +1569,6 @@ static void calc_average_color(ImageData &image_data,
   modified_tiles.foreach_index(
       [&](const int scratch_tile_i) {
         PRF_scope_with_name("calc_average_color_tile", ProfileCategory::Editor);
-        const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
-        const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
-
         MutableSpan<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
         Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
         Span<float3> scratch_tile_positions = scratch.positions[scratch_tile_i];
@@ -1585,12 +1587,25 @@ static void calc_average_color(ImageData &image_data,
             [&](const int tile_pixel_i) {
               const float3 sample_position = scratch_tile_positions[tile_pixel_i];
               scratch_tile_colors[tile_pixel_i] = color_grid.interpolate_color_at(sample_position);
+              BLI_assert(scratch_tile_colors[tile_pixel_i].x == 1.0f && scratch_tile_colors[tile_pixel_i].y == 1.0f && scratch_tile_colors[tile_pixel_i].z == 1.0f);
               color_grid.tag(sample_position);
             },
             /* This can probably be increased too */
             exec_mode::grain_size(256));
       },
       exec_mode::grain_size(1));
+}
+
+static void update_color_grid(
+    PaintHashGrid &color_grid,
+    const Map<bke::image::TileNumber, TileColorspaceProcessor> &tile_processors,
+    const Map<bke::image::TileNumber, BufferType> &tile_buffers)
+{
+  PRF_scope(ProfileCategory::Editor);
+  color_grid.update([&](const PixelSource pixel_source) {
+    return scene_linear_pixel_get(
+        tile_processors, tile_buffers, pixel_source.tile_number, pixel_source.img_index);
+  });
 }
 
 /** \} */
@@ -1806,7 +1821,9 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
-   * tile.*/
+   * tile.
+   * TODO: is this needed?
+   */
   for (const int i : pixel_nodes.index_range()) {
     fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]);
   }
@@ -1816,8 +1833,12 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
     modified.as_mutable_span().fill(0);
   }
 
-  /** TODO: fill this in */
-  // color_grid.update();
+  const float3 location = ss.cache->location_symm;
+  const float radius = ss.cache->radius + pixel_data.color_grid->cell_size();
+  const Bounds<float3> search_bounds(location - radius, location + radius);
+
+  build_grid_nodes(image_data, pbvh, pixel_nodes, search_bounds);
+  update_color_grid(color_grid, image_data.processors, image_data.data_buffers);
 
   const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data);
 
@@ -1825,18 +1846,11 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
       [&](const int i) { calc_pixel_factors(ctx, image_data, nodes[i], pixel_nodes[i]); },
       exec_mode::grain_size(1));
 
-  const float3 location = ss.cache->location_symm;
-  const float radius = ss.cache->radius + pixel_data.color_grid->cell_size();
-  const Bounds<float3> search_bounds(location - radius, location + radius);
-
-  build_grid_nodes(image_data, pbvh, pixel_nodes, search_bounds);
-
   const Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
 
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
-      calc_average_color(
-          image_data, color_grid, dirty_tiles[udim_tile_i]);
+      calc_average_color(image_data, color_grid, dirty_tiles[udim_tile_i]);
     }
   });
 
