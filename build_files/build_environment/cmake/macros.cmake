@@ -18,25 +18,3 @@ function(unpack_only name)
     INSTALL_COMMAND echo .
   )
 endfunction()
-
-
-function(find_android_ndk)
-  if(NOT DEFINED ANDROID_NDK_ROOT)
-    if(DEFINED ENV{ANDROID_HOME})
-      # ANDROID_HOME is commonly set to point to the base SDK root.
-      set(_android_sdk_dir "$ENV{ANDROID_HOME}")
-    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-      set(_android_sdk_dir "$ENV{HOME}/Library/Android/sdk")
-    else()
-      set(_android_sdk_dir "$ENV{HOME}/Android/Sdk")
-    endif()
-
-    file(GLOB _ndk_dirs "${_android_sdk_dir}/ndk/*")
-    list(SORT _ndk_dirs COMPARE NATURAL)
-    list(POP_BACK _ndk_dirs ANDROID_NDK_ROOT)
-    set(ANDROID_NDK_ROOT "${ANDROID_NDK_ROOT}" PARENT_SCOPE)
-
-    unset(_android_sdk_dir)
-    unset(_ndk_dirs)
-  endif()
-endfunction()

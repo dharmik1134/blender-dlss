@@ -69,7 +69,6 @@ endif()
 if(UNIX)
   # Android cross-compilation requires an ANDROID_NDK root to be passed, after which this ISPC can be used for
   # an Android deps build.
-  find_android_ndk()
   if(ANDROID_NDK_ROOT)
     message(NOTICE "ISPC: Building with Android cross-compilation support, NDK: ${ANDROID_NDK_ROOT}")
     list(APPEND ISPC_EXTRA_ARGS
