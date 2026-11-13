@@ -309,6 +309,13 @@ class bNodeSocketRuntime : NonCopyable, NonMovable {
   nodes::StructureType inferred_structure_type = nodes::StructureType::Dynamic;
 
   /**
+   * For #SOCK_DYNAMIC sockets, this can contain a concrete socket type in cases where that is
+   * statically available. This is only a UI hint and isn't stored in files. The type used for
+   * evaluation is determined from the actual values.
+   */
+  eNodeSocketDatatype inferred_dynamic_type = SOCK_DYNAMIC;
+
+  /**
    * The location of the socket in the tree, calculated while drawing the nodes and invalid if the
    * node tree hasn't been drawn yet. In the node tree's "world space" (the same as
    * #bNode::runtime::draw_bounds).
@@ -492,6 +499,18 @@ inline bool topology_cache_is_available(const bNodeSocket &socket)
 
 namespace node_structure_type_inferencing {
 bool update_structure_type_interface(bNodeTree &tree);
+}
+
+/**
+ * The type the socket is displayed with. For #SOCK_DYNAMIC sockets this is
+ * #bNodeSocketRuntime::inferred_dynamic_type.
+ */
+inline eNodeSocketDatatype node_socket_display_type(const bNodeSocket &socket)
+{
+  if (socket.type == SOCK_DYNAMIC) {
+    return socket.runtime->inferred_dynamic_type;
+  }
+  return eNodeSocketDatatype(socket.type);
 }
 
 }  // namespace bke

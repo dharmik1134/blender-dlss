@@ -4322,6 +4322,7 @@ static void node_socket_copy(bNodeSocket *sock_dst, const bNodeSocket *sock_src,
 {
   sock_dst->runtime = MEM_new<bNodeSocketRuntime>(__func__);
   sock_dst->runtime->identifier_ustr = UString(sock_src->runtime->identifier_ustr);
+  sock_dst->runtime->inferred_dynamic_type = sock_src->runtime->inferred_dynamic_type;
   if (sock_src->prop) {
     sock_dst->prop = IDP_CopyProperty_ex(sock_src->prop, flag);
   }

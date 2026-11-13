@@ -685,6 +685,7 @@ class NodeTreeMainUpdater {
     }
 
     if (ntree.type == NTREE_GEOMETRY) {
+      this->update_dynamic_socket_types(ntree);
       this->update_from_field_inference(ntree);
       if (node_tree_reference_lifetimes::analyse_reference_lifetimes(ntree)) {
         result.interface_changed = true;
@@ -1070,6 +1071,99 @@ class NodeTreeMainUpdater {
     }
     BLI_assert_unreachable();
     return SOCK_DISPLAY_SHAPE_CIRCLE;
+  }
+
+  static bool is_known_socket_type(const eNodeSocketDatatype type)
+  {
+    return !ELEM(type, SOCK_DYNAMIC, SOCK_CUSTOM);
+  }
+
+  /** The known type of the first used link connected to a dynamic input. */
+  static std::optional<eNodeSocketDatatype> get_linked_dynamic_type(const bNodeSocket &input)
+  {
+    for (const bNodeLink *link : input.directly_linked_links()) {
+      if (!link->is_used()) {
+        continue;
+      }
+      const eNodeSocketDatatype type = node_socket_display_type(*link->fromsock);
+      if (is_known_socket_type(type)) {
+        return type;
+      }
+    }
+    return std::nullopt;
+  }
+
+  static void update_shared_dynamic_type(bNode &node,
+                                         const Span<int> input_indices,
+                                         bNodeSocket *output)
+  {
+    eNodeSocketDatatype type = SOCK_DYNAMIC;
+    for (const int input_index : input_indices) {
+      const bNodeSocket &input = node.input_socket(input_index);
+      if (input.type == SOCK_DYNAMIC && is_known_socket_type(input.runtime->inferred_dynamic_type))
+      {
+        type = input.runtime->inferred_dynamic_type;
+        break;
+      }
+    }
+    if (!is_known_socket_type(type) && output) {
+      for (const bNodeLink *link : output->directly_linked_links()) {
+        if (link->is_used() && is_known_socket_type(eNodeSocketDatatype(link->tosock->type))) {
+          type = eNodeSocketDatatype(link->tosock->type);
+          break;
+        }
+      }
+    }
+    if (output) {
+      output->runtime->inferred_dynamic_type = type;
+    }
+    for (const int input_index : input_indices) {
+      bNodeSocket &input = node.input_socket(input_index);
+      if (input.type == SOCK_DYNAMIC) {
+        input.runtime->inferred_dynamic_type = type;
+      }
+    }
+  }
+
+  /** Propagate dynamic types statically from left to right. */
+  void update_dynamic_socket_types(bNodeTree &ntree)
+  {
+    ntree.ensure_topology_cache();
+    for (bNode *node : ntree.toposort_left_to_right()) {
+      if (node->is_undefined()) {
+        continue;
+      }
+      Vector<int> dynamic_inputs;
+      for (bNodeSocket *input : node->input_sockets()) {
+        if (input->type != SOCK_DYNAMIC) {
+          continue;
+        }
+        dynamic_inputs.append(input->index());
+        /* Dynamic inputs that don't share their type with an output use their own link. */
+        input->runtime->inferred_dynamic_type = get_linked_dynamic_type(*input).value_or(
+            SOCK_DYNAMIC);
+      }
+      const nodes::NodeDeclaration *declaration = node->declaration();
+      bool has_dynamic_output = false;
+      for (bNodeSocket *output : node->output_sockets()) {
+        if (output->type != SOCK_DYNAMIC) {
+          continue;
+        }
+        has_dynamic_output = true;
+        Span<int> shared_inputs = dynamic_inputs;
+        if (declaration && declaration->outputs.index_range().contains(output->index())) {
+          if (const std::optional<Vector<int>> &explicit_inputs =
+                  declaration->outputs[output->index()]->dynamic_type_shared_inputs)
+          {
+            shared_inputs = *explicit_inputs;
+          }
+        }
+        update_shared_dynamic_type(*node, shared_inputs, output);
+      }
+      if (!has_dynamic_output) {
+        update_shared_dynamic_type(*node, dynamic_inputs, nullptr);
+      }
+    }
   }
 
   void update_socket_shapes(bNodeTree &ntree)

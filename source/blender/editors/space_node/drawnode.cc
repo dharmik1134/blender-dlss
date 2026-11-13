@@ -1071,6 +1071,15 @@ void std_node_socket_color_fn(bContext * /*C*/,
 {
   copy_v4_v4(r_color, std_node_socket_colors[socket_type]);
 };
+/* Dynamic sockets use the type inferred from links, if it's known. */
+static void node_socket_dynamic_color_fn(bContext * /*C*/,
+                                         PointerRNA *ptr,
+                                         PointerRNA * /*node_ptr*/,
+                                         float *r_color)
+{
+  const bNodeSocket &socket = *static_cast<const bNodeSocket *>(ptr->data);
+  copy_v4_v4(r_color, std_node_socket_colors[socket.runtime->inferred_dynamic_type]);
+};
 static void std_node_socket_color_simple_fn(const bke::bNodeSocketType *type, float *r_color)
 {
   copy_v4_v4(r_color, std_node_socket_colors[type->type]);
@@ -1091,7 +1100,7 @@ static const SocketColorFn std_node_socket_color_funcs[] = {
     std_node_socket_color_fn<SOCK_CLOSURE>,    std_node_socket_color_fn<SOCK_FONT>,
     std_node_socket_color_fn<SOCK_SCENE>,      std_node_socket_color_fn<SOCK_TEXT_ID>,
     std_node_socket_color_fn<SOCK_MASK>,       std_node_socket_color_fn<SOCK_SOUND>,
-    std_node_socket_color_fn<SOCK_INT_VECTOR>, std_node_socket_color_fn<SOCK_DYNAMIC>,
+    std_node_socket_color_fn<SOCK_INT_VECTOR>, node_socket_dynamic_color_fn,
 };
 
 /** \} */

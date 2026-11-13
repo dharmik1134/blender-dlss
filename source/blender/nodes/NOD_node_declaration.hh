@@ -211,6 +211,12 @@ class SocketDeclaration : public ItemDeclaration {
 
   OutputStructureTypeDependency structure_type_output_dependency;
 
+  /**
+   * For dynamic outputs, indices of the inputs that have the same type as this output.
+   * If not set, the output shares its type with all dynamic inputs of the node.
+   */
+  std::optional<Vector<int>> dynamic_type_shared_inputs;
+
   StructureType structure_type = StructureType::Single;
 
  private:
@@ -357,6 +363,13 @@ class BaseSocketDeclarationBuilder {
   /** The output has a dynamic structure type which is automatically inferred from inputs. */
   BaseSocketDeclarationBuilder &inferred_structure_type();
   BaseSocketDeclarationBuilder &inferred_structure_type(Span<int> input_indices);
+
+  /**
+   * The output has the same type as the given inputs for the dynamic socket type. By default, all
+   * dynamic sockets of a node share the same type, so this is only necessary for nodes with
+   * multiple independent types.
+   */
+  BaseSocketDeclarationBuilder &shares_dynamic_type_with(Span<int> input_indices);
 
   /** The node passes references to data (anonymous attributes) from inputs to this output. */
   BaseSocketDeclarationBuilder &propagate_references();

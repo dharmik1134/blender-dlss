@@ -21,7 +21,10 @@
 
 #include "BKE_colortools.hh"
 #include "BKE_node.hh"
+#include "BKE_node_runtime.hh"
 #include "BKE_node_tree_update.hh"
+
+#include "NOD_socket.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -212,6 +215,40 @@ bool node_insert_link_default(bke::NodeInsertLinkParams & /*params*/)
 {
   return true;
 }
+
+namespace nodes {
+
+void update_data_type_for_link(
+    bNodeTree &ntree,
+    bNode &node,
+    bNodeLink &link,
+    const FunctionRef<eNodeSocketDatatype *(const bNodeSocket &socket)> get_data_type)
+{
+  const bool is_input = link.tonode == &node;
+  bNodeSocket *&socket = is_input ? link.tosock : link.fromsock;
+  eNodeSocketDatatype *data_type = get_data_type(*socket);
+  if (!data_type) {
+    return;
+  }
+  const bNodeSocket &other_socket = is_input ? *link.fromsock : *link.tosock;
+  const eNodeSocketDatatype new_type = bke::node_socket_display_type(other_socket);
+  if (new_type == *data_type) {
+    return;
+  }
+  if (!bke::node_tree_type_supports_socket_type_static(ntree.type, new_type)) {
+    return;
+  }
+  /* The socket may be freed when the node's sockets are rebuilt. Links in the tree are moved to
+   * the new socket automatically, but the new link may not be in the tree yet. */
+  const UString identifier(socket->identifier);
+  *data_type = new_type;
+  update_node_declaration_and_sockets(ntree, node);
+  socket = bke::node_find_socket(node, is_input ? SOCK_IN : SOCK_OUT, identifier);
+  BLI_assert(socket != nullptr);
+  BKE_ntree_update_tag_node_property(&ntree, &node);
+}
+
+}  // namespace nodes
 
 /** \} */
 

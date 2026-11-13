@@ -10,6 +10,8 @@
 
 #include "DNA_node_types.h"
 
+#include "BLI_function_ref.hh"
+
 #include "BKE_node.hh"
 
 namespace blender {
@@ -52,6 +54,23 @@ void node_combsep_color_label(const ListBaseT<bNodeSocket> *sockets, NodeCombSep
  * By default there are no links we don't want to connect, when inserting.
  */
 bool node_insert_link_default(bke::NodeInsertLinkParams &params);
+
+namespace nodes {
+
+/**
+ * For nodes that store the type of some of their sockets in DNA, change that type to the type of
+ * the socket on the other end of a newly connected link.
+ *
+ * \param get_data_type: Returns the DNA type of the link's socket on this node, or null if that
+ * socket's type isn't stored on the node. Nothing changes in that case.
+ */
+void update_data_type_for_link(
+    bNodeTree &ntree,
+    bNode &node,
+    bNodeLink &link,
+    FunctionRef<eNodeSocketDatatype *(const bNodeSocket &socket)> get_data_type);
+
+}  // namespace nodes
 
 int node_socket_get_int(bNodeTree *ntree, bNode *node, bNodeSocket *sock);
 void node_socket_set_int(bNodeTree *ntree, bNode *node, bNodeSocket *sock, int value);

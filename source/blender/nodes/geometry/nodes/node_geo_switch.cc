@@ -89,7 +89,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   if (params.in_out() == SOCK_OUT) {
     params.add_item(IFACE_("Output"), [](LinkSearchOpParams &params) {
       bNode &node = params.add_node("GeometryNodeSwitch"_ustr);
-      node_storage(node).input_type = params.socket.type;
+      node_storage(node).input_type = bke::node_socket_display_type(params.socket);
       params.update_and_connect_available_socket(node, "Output"_ustr);
     });
   }
@@ -108,7 +108,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
         IFACE_("False"),
         [](LinkSearchOpParams &params) {
           bNode &node = params.add_node("GeometryNodeSwitch"_ustr);
-          node_storage(node).input_type = params.socket.type;
+          node_storage(node).input_type = bke::node_socket_display_type(params.socket);
           params.update_and_connect_available_socket(node, "False"_ustr);
         },
         true_false_weights);
@@ -116,7 +116,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
         IFACE_("True"),
         [](LinkSearchOpParams &params) {
           bNode &node = params.add_node("GeometryNodeSwitch"_ustr);
-          node_storage(node).input_type = params.socket.type;
+          node_storage(node).input_type = bke::node_socket_display_type(params.socket);
           params.update_and_connect_available_socket(node, "True"_ustr);
         },
         true_false_weights);
@@ -302,6 +302,20 @@ static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*
   return &node.input_socket(1);
 }
 
+static bool node_insert_link(bke::NodeInsertLinkParams &params)
+{
+  update_data_type_for_link(params.ntree,
+                            params.node,
+                            params.link,
+                            [&](const bNodeSocket &socket) -> eNodeSocketDatatype * {
+                              if (STREQ(socket.identifier, "Switch")) {
+                                return nullptr;
+                              }
+                              return &node_storage(params.node).input_type;
+                            });
+  return true;
+}
+
 static void node_rna(StructRNA *srna)
 {
   RNA_def_node_enum(srna,
@@ -340,6 +354,7 @@ static void register_node()
   bke::node_type_storage(
       ntype, "NodeSwitch", node_free_standard_storage, node_copy_standard_storage);
   ntype.gather_link_search_ops = node_gather_link_searches;
+  ntype.insert_link = node_insert_link;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.ignore_inferred_input_socket_visibility = true;
   ntype.internally_linked_input = node_internally_linked_input;

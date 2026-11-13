@@ -189,7 +189,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   if (params.in_out() == SOCK_OUT) {
     params.add_item(IFACE_("Output"), [](LinkSearchOpParams &params) {
       bNode &node = params.add_node("GeometryNodeIndexSwitch"_ustr);
-      node_storage(node).data_type = params.socket.type;
+      node_storage(node).data_type = bke::node_socket_display_type(params.socket);
       params.update_and_connect_available_socket(node, "Output"_ustr);
     });
   }
@@ -214,7 +214,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
           IFACE_("Value"),
           [](LinkSearchOpParams &params) {
             bNode &node = params.add_node("GeometryNodeIndexSwitch"_ustr);
-            node_storage(node).data_type = params.socket.type;
+            node_storage(node).data_type = bke::node_socket_display_type(params.socket);
             params.update_and_connect_available_socket(node, "0"_ustr);
           },
           value_weight);
@@ -515,8 +515,21 @@ static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const b
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  return socket_items::try_add_item_via_any_extend_socket<IndexSwitchItemsAccessor>(
-      params.ntree, params.node, params.node, params.link);
+  if (!socket_items::try_add_item_via_any_extend_socket<IndexSwitchItemsAccessor>(
+          params.ntree, params.node, params.node, params.link))
+  {
+    return false;
+  }
+  update_data_type_for_link(params.ntree,
+                            params.node,
+                            params.link,
+                            [&](const bNodeSocket &socket) -> eNodeSocketDatatype * {
+                              if (STREQ(socket.identifier, "Index")) {
+                                return nullptr;
+                              }
+                              return &node_storage(params.node).data_type;
+                            });
+  return true;
 }
 
 static void node_blend_write(const bNodeTree & /*tree*/, const bNode &node, BlendWriter &writer)

@@ -1852,7 +1852,7 @@ static void node_draw_socket(const bContext &C,
   ColorTheme4f socket_color;
   ColorTheme4f outline_color;
   node_socket_color_get(C, ntree, node_ptr, sock, socket_color);
-  node_socket_outline_color_get(selected, sock.type, outline_color);
+  node_socket_outline_color_get(selected, bke::node_socket_display_type(sock), outline_color);
 
   const float2 socket_location = sock.runtime->location;
 

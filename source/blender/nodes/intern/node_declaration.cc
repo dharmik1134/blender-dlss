@@ -566,6 +566,14 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::inferred_structure_t
   return *this;
 }
 
+BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::shares_dynamic_type_with(
+    const Span<int> input_indices)
+{
+  BLI_assert(this->is_output());
+  decl_base_->dynamic_type_shared_inputs = Vector<int>(input_indices);
+  return *this;
+}
+
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_references()
 {
   BLI_assert(this->is_output());

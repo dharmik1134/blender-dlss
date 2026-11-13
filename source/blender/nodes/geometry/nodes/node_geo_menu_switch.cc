@@ -154,7 +154,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
     if (data_type != SOCK_MENU) {
       params.add_item(IFACE_("Output"), [](LinkSearchOpParams &params) {
         bNode &node = params.add_node("GeometryNodeMenuSwitch"_ustr);
-        node_storage(node).data_type = params.socket.type;
+        node_storage(node).data_type = bke::node_socket_display_type(params.socket);
         params.update_and_connect_available_socket(node, "Output"_ustr);
       });
     }
@@ -617,8 +617,25 @@ static void node_operators()
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  return socket_items::try_add_item_via_any_extend_socket<MenuSwitchItemsAccessor>(
-      params.ntree, params.node, params.node, params.link);
+  if (!socket_items::try_add_item_via_any_extend_socket<MenuSwitchItemsAccessor>(
+          params.ntree, params.node, params.node, params.link))
+  {
+    return false;
+  }
+  update_data_type_for_link(params.ntree,
+                            params.node,
+                            params.link,
+                            [&](const bNodeSocket &socket) -> eNodeSocketDatatype * {
+                              /* The boolean outputs don't have the switched type. */
+                              const bool is_typed = socket.is_input() ?
+                                                        !STREQ(socket.identifier, "Menu") :
+                                                        STREQ(socket.identifier, "Output");
+                              if (!is_typed) {
+                                return nullptr;
+                              }
+                              return &node_storage(params.node).data_type;
+                            });
+  return true;
 }
 
 static void node_blend_write(const bNodeTree & /*ntree*/, const bNode &node, BlendWriter &writer)
