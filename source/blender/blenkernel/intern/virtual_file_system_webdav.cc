@@ -468,11 +468,9 @@ Result<bool> WebDavFileSystem::create_folder(const Entry &entry, bool recursive)
   if (!recursive) {
     Result<Stats> stats = this->get_stats(entry);
     if (stats.success && stats.value.has_value() && stats.value->exists) {
-      if (stats.value->is_folder) {
-        return Result<bool>::from_value(true);
-      }
       return Result<bool>::from_error(ErrorCode::AlreadyExists,
-                                      "A file with the same name already exists");
+                                      stats.value->is_folder ? "The folder already exists" :
+                                                              "A file with the same name already exists");
     }
     if (!stats.success && stats.code != ErrorCode::NotFound) {
       return Result<bool>::from_error(stats.code, stats.error_message.c_str());

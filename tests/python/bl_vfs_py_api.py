@@ -96,8 +96,11 @@ class TestVfsCreateFolder(VfsTestCase):
         deep = self.root.join_relative("a/b/c")
         deep.create_folder(recursive=True)
         self.assertTrue(deep.stat().exists)
-        # Creating an existing folder is not an error.
-        deep.create_folder()
+        # A non-recursive creation of the existing folder is an error.
+        with self.assertRaises(FileExistsError):
+            deep.create_folder()
+        # Recursive creation of an existing folder is still `mkdir -p` and not an error.
+        deep.create_folder(recursive=True)
 
     def test_non_recursive_missing_parent_raises(self):
         with self.assertRaises(OSError):

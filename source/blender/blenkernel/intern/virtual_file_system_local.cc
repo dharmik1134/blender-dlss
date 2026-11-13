@@ -163,11 +163,14 @@ Result<bool> LocalFileSystem::create_folder(const Entry &entry, bool recursive)
   }
   const Stats &stats = *stats_result.value;
   if (stats.exists) {
-    if (stats.is_folder) {
-      /* Already exists, `mkdir -p` semantics. */
+    if (stats.is_folder && recursive) {
+      /* `mkdir -p` semantics: an existing folder is not an error. */
       return Result<bool>::from_value(true);
     }
-    return Result<bool>::from_error("A file with the same name already exists");
+    return Result<bool>::from_error(
+        ErrorCode::AlreadyExists,
+        stats.is_folder ? "The folder already exists" :
+                          "A file with the same name already exists");
   }
 
   if (!recursive) {

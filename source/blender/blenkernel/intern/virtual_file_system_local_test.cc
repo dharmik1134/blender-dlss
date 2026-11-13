@@ -17,6 +17,8 @@
 #include "BLI_system.hh"
 #include "BLI_tempfile.hh"
 
+#include "CLG_log.h"
+
 #include BLI_SYSTEM_PID_H
 
 namespace blender::vfs::tests {
@@ -27,6 +29,13 @@ class VfsLocalTest : public testing::Test {
 
   void SetUp() override
   {
+    /* One-time CLG init: VFS operations log, and CLG aborts when used uninitialized. */
+    static bool init = [] {
+      CLG_init();
+      std::atexit(CLG_exit);
+      return true;
+    }();
+    (void)init;
     FileSystem::init();
 
     char temp_dir_c[FILE_MAX];
@@ -133,7 +142,11 @@ TEST_F(VfsLocalTest, entry_from_user_path)
   EXPECT_EQ(remote.value->end_point(), "example.com");
   EXPECT_EQ(std::string(remote.value->path()), "/some/path");
   EXPECT_EQ(path_to_ui_string(*remote.value), "https://example.com/some/path");
+#ifdef WITH_VFS_WEBDAV
+  EXPECT_TRUE(FileSystem::get(Type::WEBDAV_HTTPS).is_available());
+#else
   EXPECT_FALSE(FileSystem::get(Type::WEBDAV_HTTPS).is_available());
+#endif
 }
 
 TEST_F(VfsLocalTest, entry_join_relative_and_relative_to)
@@ -302,8 +315,10 @@ TEST_F(VfsLocalTest, create_folder)
   EXPECT_TRUE(entry->create_directory(false).success);
   EXPECT_TRUE(BLI_is_dir(dir.c_str()));
 
-  /* Creating an existing folder is not an error. */
-  EXPECT_TRUE(entry->create_directory(false).success);
+  /* Creating an existing folder is an error for a non-recursive call. */
+  EXPECT_FALSE(entry->create_directory(false).success);
+  /* Recursive creation of an existing folder is `mkdir -p` and not an error. */
+  EXPECT_TRUE(entry->create_directory(true).success);
 
   /* A file in the way is an error. */
   const std::string file = path_join("file.txt");

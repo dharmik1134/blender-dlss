@@ -434,8 +434,9 @@ PyDoc_STRVAR(
     "create_folder(recursive=False) -> None\n"
     "\n"
     "   Create a folder at this path.\n"
-    "   No error is raised when it already exists as a folder.\n"
-    "   With #recursive, create all missing intermediate directories as well.");
+    "   Raises FileExistsError when a folder or file with this name already exists.\n"
+    "   With #recursive, create all missing intermediate directories as well; in that case\n"
+    "   an existing folder is not an error (`mkdir -p` semantics).");
 static PyObject *py_vfs_path_create_folder(BPyVfsPath *self, PyObject *args, PyObject *kwds)
 {
   char *kwlist[] = {"recursive", nullptr};
