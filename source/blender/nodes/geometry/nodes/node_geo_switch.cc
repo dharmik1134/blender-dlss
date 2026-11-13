@@ -6,7 +6,6 @@
 #include "shader/node_shader_util.hh"
 
 #include "BKE_node_tree_reference_lifetimes.hh"
-#include "BKE_type_conversions.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
