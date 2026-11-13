@@ -24,6 +24,7 @@
 #include "BKE_layer.hh"
 #include "BKE_object_types.hh"
 #include "BKE_paint.hh"
+#include "BKE_paint_bvh_pixels.hh"
 #include "BKE_paint_types.hh"
 #include "BKE_undo_system.hh"
 #include "BKE_view3d_runtime.hh"
@@ -665,6 +666,26 @@ static void do_brush_action(const Depsgraph &depsgraph,
   /* Only act if some verts are inside the brush area. */
   if (node_mask.is_empty()) {
     return;
+  }
+
+  const bool needs_color_grid = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SOFTEN;
+  if (needs_color_grid) {
+    bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+    bke::pbvh::pixels::PixelData &pixel_data = bke::pbvh::pixels::data_get(pbvh);
+    const float cell_size = ss.cache->radius * brush.blur_radius_factor;
+
+    /* TODO: Maybe there's a way we can quantize this so that small changes do not need existing
+     * data to be rebuilt */
+    const bool invalidate_color_grid = pixel_data.color_grid &&
+                                       pixel_data.color_grid->cell_size() != cell_size;
+    if (invalidate_color_grid) {
+      pixel_data.color_grid.reset();
+    }
+
+    if (pixel_data.color_grid == nullptr) {
+      pixel_data.color_grid = std::make_unique<bke::pbvh::pixels::PaintHashGrid>(bounds_get(pbvh),
+                                                                                 cell_size);
+    }
   }
 
 /* TODO: Automasking support */

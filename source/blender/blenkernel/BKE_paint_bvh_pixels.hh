@@ -113,6 +113,138 @@ struct SearchData : NonCopyable, NonMovable {
 };
 
 /**
+ *
+ */
+class PaintHashGrid : NonCopyable, NonMovable {
+  using Key = int3;
+  struct Value {
+    Vector<PixelSource, 0> pixel_sources = {};
+
+    /** To lock vector while inserting */
+    Mutex mutex = {};
+
+    struct {
+      /** Whether the cell average itself needs to be recalculated. */
+      bool dirty : 1 = true;
+    } flags;
+
+    /** Cached color of the above indices */
+    float4 average_color = float4(0);
+  };
+
+  Bounds<float3> bounds_;
+
+  /* The dimension of a hash cell. */
+  float dim_;
+
+  /* The total number of hash cells */
+  int3 num_cells_;
+
+  /* The actual stored data. */
+  Array<Value *, 0> cells_ = {};
+
+  /* TODO: Actually use this, need to have a smaller atomic lock that can be checked similar to the
+   * other pattern used for undo tiles. */
+  /* Quick atomic for cell lookup check */
+  Array<uint32_t, 0> cell_pushed_ = {};
+  /* Lock for inserting a new element into the array */
+  Mutex mutex_;
+
+ public:
+  PaintHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
+  {
+    /* TODO: Change this to not eagerly allocate everything */
+    const float3 offset_max = bounds_.max - bounds_.min;
+    num_cells_ = math::max(int3(math::ceil(offset_max / dim)), int3(1));
+    cells_.reinitialize(num_cells_.x * num_cells_.y * num_cells_.z);
+    BLI_assert(cells_.size() > 0);
+    for (int k = 0; k < num_cells_.z; k++) {
+      for (int j = 0; j < num_cells_.y; j++) {
+        for (int i = 0; i < num_cells_.x; i++) {
+          /* TODO: It would be nice if we didn't have to dynamically allocate this to get around
+           * the deleted copy constructor */
+          cells_[k * num_cells_.y * num_cells_.x + j * num_cells_.x + i] = MEM_new<Value>(
+              __func__);
+        }
+      }
+    }
+  }
+
+  ~PaintHashGrid()
+  {
+    for (Value *cell_value : cells_) {
+      MEM_delete(cell_value);
+    }
+    cells_ = {};
+  }
+
+  float cell_size() const { return dim_; }
+
+  void insert(float3 position, PixelSource pixel_source)
+  {
+    const int3 cell_index = to_cell(position);
+    const int index = to_index(cell_index);
+    Value *cell = cells_[index];
+    if (cell == nullptr) {
+      BLI_assert(0);
+      return;
+    }
+
+    {
+      std::scoped_lock lock(cell->mutex);
+      cell->pixel_sources.append(pixel_source);
+      cell->flags.dirty = true;
+    }
+  }
+
+  void tag(const Bounds<float3> bounds)
+  {
+    const int3 start = to_cell(bounds.min);
+    const int3 bounds_dim = int3((bounds.max - bounds.min) / dim_) + int3(1);
+    BLI_assert(bounds_dim.x >= 1 && bounds_dim.y >= 1 && bounds_dim.z >= 1);
+    for (int k = 0; k < bounds_dim.z; k++) {
+      for (int j = 0; j < bounds_dim.y; j++) {
+        for (int i = 0; i < bounds_dim.x; i++) {
+          const int index = to_index(start + int3(i, j, k));
+          cells_[index]->flags.dirty = true;
+        }
+      }
+    }
+  }
+
+  void tag(const float3 position)
+  {
+    const int3 cell = to_cell(position);
+    cells_[to_index(cell)]->flags.dirty = true;
+  }
+
+  /* Recalculates all average colors for each dirty cell. */
+  void update(FunctionRef<float4(PixelSource)>);
+
+  /* Trilinear interpolation of the color in the surrounding cells */
+  float4 interpolate_color_at(const float3 position) const;
+
+ private:
+  int3 to_cell(float3 position) const
+  {
+    const float3 offset = position - bounds_.min;
+    return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
+  }
+
+  int3 to_cell(int cell_index) const
+  {
+    return int3(cell_index % num_cells_.x,
+                cell_index / num_cells_.x % num_cells_.y,
+                cell_index / num_cells_.x / num_cells_.y);
+  }
+
+  int to_index(int3 cell) const
+  {
+    return cell.x + cell.y * num_cells_.x + cell.z * num_cells_.x * num_cells_.y;
+  }
+};
+
+/**
  * Contains triangle/pixel data used during texture painting.
  */
 struct PixelNode {
@@ -122,6 +254,9 @@ struct PixelNode {
 
     /* Indicates whether the node data should be rebuilt */
     bool rebuild : 1;
+
+    /* Indicates whether this node has been included in the hash grid */
+    bool in_grid : 1;
   } flags;
 
   Vector<UDIMTilePixels, 0> tiles;
@@ -151,6 +286,7 @@ struct PixelNode {
   {
     flags.dirty = false;
     flags.rebuild = true;
+    flags.in_grid = false;
   }
 
   UDIMTilePixels *find_tile_data(const image::ImageTileWrapper &image_tile)
@@ -285,6 +421,9 @@ struct PixelData {
   CopyPixelTiles tiles_copy_pixels;
 
   Vector<PixelNode> nodes;
+
+  /** Hash grid of averaged colors to accelerate various operations (e.g. blur, sampling) */
+  std::unique_ptr<PaintHashGrid> color_grid;
 };
 
 void mark_image_dirty(bke::pbvh::Node &node,

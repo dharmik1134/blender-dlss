@@ -255,6 +255,7 @@ set(SRC
   intern/path_templates.cc
   intern/pbvh.cc
   intern/pbvh_bmesh.cc
+  intern/pbvh_pixels_hash_grid.cc
   intern/pbvh_pixels.cc
   intern/pbvh_pixels_copy.cc
   intern/pbvh_uv_islands.cc
