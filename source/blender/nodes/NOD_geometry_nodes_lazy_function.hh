@@ -123,7 +123,7 @@ namespace geo_export {
 struct Ignore {};
 
 struct Export {
-  std::function<void(const StringRef path, bke::GeometrySet geometry)> store_fn;
+  std::function<void(const StringRef path, bke::SocketValueVariant data)> store_fn;
 };
 
 using Behavior = std::variant<Ignore, Export>;

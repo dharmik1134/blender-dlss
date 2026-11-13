@@ -1753,7 +1753,6 @@ static void add_data_block_items_writeback(const ModifierEvalContext &ctx,
 
 class NodesModifierExportParams : public nodes::GeoNodesExportParams {
  private:
-  const NodesModifierData &nmd_;
   const ModifierEvalContext &ctx_;
   Main *bmain_;
   SubFrame current_frame_;
@@ -1767,8 +1766,7 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
 
   mutable Map<int, std::unique_ptr<DataPerNode>> data_by_node_id;
 
-  NodesModifierExportParams(NodesModifierData &nmd, const ModifierEvalContext &ctx)
-      : nmd_(nmd), ctx_(ctx)
+  NodesModifierExportParams(NodesModifierData &nmd, const ModifierEvalContext &ctx) : ctx_(ctx)
   {
     const Depsgraph *depsgraph = ctx_.depsgraph;
     current_frame_ = DEG_get_ctime(depsgraph);
@@ -1808,12 +1806,12 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
         store_info.store_fn = [modifier_cache = modifier_cache_,
                                node_cache = &node_cache,
                                current_frame = current_frame_](const StringRef path,
-                                                               bke::GeometrySet geometry) {
+                                                               bke::SocketValueVariant data) {
           std::lock_guard lock{modifier_cache->mutex};
           auto frame_cache = std::make_unique<bake::NodeExportCache::Frame>();
           frame_cache->frame = current_frame;
           frame_cache->path = path;
-          frame_cache->geometry = std::move(geometry);
+          frame_cache->data = std::move(data);
 
           node_cache->export_cache.current_frame = std::move(frame_cache);
         };

@@ -200,7 +200,7 @@ class LazyFunctionForExportNode final : public LazyFunction {
       /* Wait for inputs to be computed. */
       return;
     }
-    info.store_fn(path_ptr->extract<std::string>(), geometry_ptr->extract<GeometrySet>());
+    info.store_fn(path_ptr->extract<std::string>(), std::move(*geometry_ptr));
   }
 };
 

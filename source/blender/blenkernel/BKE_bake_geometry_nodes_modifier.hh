@@ -94,7 +94,7 @@ struct NodeExportCache {
   struct Frame {
     SubFrame frame;
     std::string path;
-    bke::GeometrySet geometry;
+    bke::SocketValueVariant data;
   };
 
   std::unique_ptr<Frame> current_frame;
