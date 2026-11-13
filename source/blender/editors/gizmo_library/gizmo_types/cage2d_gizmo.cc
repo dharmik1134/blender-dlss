@@ -1253,7 +1253,8 @@ static wmOperatorStatus gizmo_cage2d_modal(bContext *C,
   else if (gz->highlight_part == ED_GIZMO_CAGE2D_PART_ROTATE) {
     float2 pivot;
     RNA_float_get_array(gz->ptr, "pivot", pivot);
-    float3 pivot_point = math::transform_point(float4x4(gz->matrix_offset), float3(pivot, 0.0f));
+    float3 pivot_point = math::transform_point(float4x4(data->orig_matrix_offset),
+                                               float3(pivot, 0.0f));
 
     if (data->dial == nullptr) {
       data->dial = BLI_dial_init(pivot_point, FLT_EPSILON);
@@ -1274,8 +1275,8 @@ static wmOperatorStatus gizmo_cage2d_modal(bContext *C,
     mul_m4_m4m4(gz->matrix_offset, matrix_rotate, data->orig_matrix_offset);
   }
   else if (gz->highlight_part == ED_GIZMO_CAGE2D_PART_PIVOT) {
-    const float2 pivot = float2(math::transform_point(math::invert(float4x4(gz->matrix_offset)),
-                                                      float3(float2(point_local), 0.0f)));
+    const float2 pivot = float2(math::transform_point(
+        math::invert(float4x4(data->orig_matrix_offset)), float3(float2(point_local), 0.0f)));
 
     RNA_float_set_array(gz->ptr, "pivot", pivot);
   }
