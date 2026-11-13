@@ -357,7 +357,8 @@ static short transform_orientation_or_default(const TransInfo *t)
   short orientation = t->orient[t->orient_curr].type;
   if (orientation == V3D_ORIENT_CUSTOM_MATRIX) {
     /* Use the real value of the "orient_type". */
-    orientation = t->orient[O_DEFAULT].type;
+    orientation = (t->orient_type_custom_matrix != -1) ? t->orient_type_custom_matrix :
+                                                         t->orient[O_DEFAULT].type;
   }
   return orientation;
 }

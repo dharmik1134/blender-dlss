@@ -505,7 +505,9 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     }
 
     BLI_assert(!ELEM(-1, orient_type_default, orient_type_set));
+    t->orient_type_custom_matrix = -1;
     if (orient_type_matrix_set == orient_type_set) {
+      t->orient_type_custom_matrix = orient_type_set;
       /* Constraints are forced to use the custom matrix when redoing. */
       orient_type_set = V3D_ORIENT_CUSTOM_MATRIX;
     }
@@ -536,6 +538,13 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
         BLI_assert(type < 32);
         t->orient_type_mask |= (1 << type);
       }
+    }
+    /* Ensure the orientation type is included in orient_type_mask on redo,
+     * since #V3D_ORIENT_CUSTOM_MATRIX was skipped in the loop above. */
+    if (t->orient_type_custom_matrix != -1 &&
+        t->orient_type_custom_matrix < V3D_ORIENT_CUSTOM_MATRIX)
+    {
+      t->orient_type_mask |= (1 << t->orient_type_custom_matrix);
     }
 
     transform_orientations_current_set(t, orient_type_apply);

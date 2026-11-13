@@ -937,6 +937,12 @@ struct TransInfo {
   eTOType orient_curr;
 
   /**
+   * Stores the original value of orient_type_set when it is replaced
+   * with #V3D_ORIENT_CUSTOM_MATRIX during redo.
+   */
+  short orient_type_custom_matrix;
+
+  /**
    * All values from `TransInfo.orient[].type` converted into a flag
    * to allow quickly checking which orientation types are used.
    */
