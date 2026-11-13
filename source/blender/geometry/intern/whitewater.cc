@@ -86,12 +86,13 @@ Fluid::Fluid(const Span<float3> positions,
     for (const int i : range) {
       float3 direction_sum(0.0f);
       int count = 0;
-      this->foreach_neighbor(positions[i], [&](const int j, const float3 &offset, float /*w*/) {
-        if (j != i) {
-          direction_sum += math::normalize(offset);
-          count++;
-        }
-      });
+      this->foreach_neighbor(
+          positions[i], [&](const int j, const float3 &offset, const float distance, float /*w*/) {
+            if (j != i) {
+              direction_sum += distance > 0.0f ? offset / distance : float3(0.0f);
+              count++;
+            }
+          });
       neighbor_counts_[i] = count;
       neighbor_direction_sums_[i] = direction_sum;
     }
@@ -141,27 +142,32 @@ Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &setting
       const bool at_surface = !math::is_zero(normal);
       float velocity_difference = 0.0f;
       float curvature = 0.0f;
-      fluid.foreach_neighbor(positions[i], [&](const int j, const float3 &offset, const float w) {
-        if (j == i) {
-          return;
-        }
-        /* Eq. 2: Large for particles moving towards each other, zero when they separate. */
-        const float3 relative_velocity = velocity - velocities[j];
-        velocity_difference += math::length(relative_velocity) *
-                               (1.0f - math::dot(math::normalize(relative_velocity),
-                                                 math::normalize(offset))) *
-                               w;
-        /* Eq. 4-6: The surface curvature, counting only neighbors below the tangent plane, i.e.
-         * convex regions. `offset` is `x_ij`, so `x_ji . n_i < 0` becomes `x_ij . n_i > 0`.
-         * Neighbors on the plane don't count, with a tolerance for rounding errors in the
-         * normal. Both particles need a normal, so interior neighbors don't count either. */
-        const float3 &neighbor_normal = normals[j];
-        if (at_surface && !math::is_zero(neighbor_normal) &&
-            math::dot(offset, normal) > 1e-3f * math::length(offset))
-        {
-          curvature += (1.0f - math::dot(normal, neighbor_normal)) * w;
-        }
-      });
+      fluid.foreach_neighbor(
+          positions[i],
+          [&](const int j, const float3 &offset, const float distance, const float w) {
+            if (j == i) {
+              return;
+            }
+            /* Eq. 2: Large for particles moving towards each other, zero when they separate.
+             * Multiplied out, `|v_ij| * (1 - dot(v_ij / |v_ij|, x_ij / |x_ij|))` becomes
+             * `|v_ij| - dot(v_ij, x_ij) / |x_ij|`, which needs no normalized velocity. */
+            const float3 relative_velocity = velocity - velocities[j];
+            const float approach = distance > 0.0f ?
+                                       math::dot(relative_velocity, offset) / distance :
+                                       0.0f;
+            velocity_difference += (math::length(relative_velocity) - approach) * w;
+            /* Eq. 4-6: The surface curvature, counting only neighbors below the tangent plane,
+             * i.e. convex regions. `offset` is `x_ij`, so the paper's `x_ji . n_i < 0` becomes
+             * `x_ij . n_i > 0`. Neighbors on the plane don't count, with a tolerance for rounding
+             * errors in the normal. Both particles need a normal, so interior neighbors don't
+             * count either. */
+            const float3 &neighbor_normal = normals[j];
+            if (at_surface && !math::is_zero(neighbor_normal) &&
+                math::dot(offset, normal) > 1e-3f * distance)
+            {
+              curvature += (1.0f - math::dot(normal, neighbor_normal)) * w;
+            }
+          });
 
       result.trapped_air = velocity_difference * sum_scale;
       /* Eq. 7: Only particles moving outwards are at a wave crest, not at every convex edge. */
@@ -206,11 +212,13 @@ void advect(const Fluid &fluid,
       int neighbor_count = 0;
       float3 velocity_sum(0.0f);
       float weight_sum = 0.0f;
-      fluid.foreach_neighbor(position, [&](const int j, const float3 & /*offset*/, const float w) {
-        neighbor_count++;
-        velocity_sum += fluid_velocities[j] * w;
-        weight_sum += w;
-      });
+      fluid.foreach_neighbor(
+          position,
+          [&](const int j, const float3 & /*offset*/, float /*distance*/, const float w) {
+            neighbor_count++;
+            velocity_sum += fluid_velocities[j] * w;
+            weight_sum += w;
+          });
       const float3 fluid_velocity = weight_sum > 0.0f ? velocity_sum / weight_sum : velocity;
 
       const ParticleType type = classify(fluid, neighbor_count);

@@ -156,13 +156,13 @@ class Fluid : NonCopyable, NonMovable {
     return tree_.count_in_radius(position, radius_);
   }
 
-  /** Call `fn(index, offset, weight)` for liquid particles near `position`, where `offset` is
-   * `position - neighbor_position` and `weight` is #kernel. */
+  /** Call `fn(index, offset, distance, weight)` for liquid particles near `position`, where
+   * `offset` is `position - neighbor_position`, `distance` its length and `weight` is #kernel. */
   template<typename Fn> void foreach_neighbor(const float3 &position, Fn &&fn) const
   {
     tree_.foreach_in_radius(position, radius_, [&](const int index, const float distance_sq) {
-      const float3 offset = position - positions_[index];
-      fn(index, offset, kernel(std::sqrt(distance_sq), radius_));
+      const float distance = std::sqrt(distance_sq);
+      fn(index, position - positions_[index], distance, kernel(distance, radius_));
     });
   }
 };
