@@ -2880,9 +2880,9 @@ static void UI_OT_view_item_rename(wmOperatorType *ot)
  *
  * \{ */
 
-/** Prefer the next selected item after \a from_item, otherwise the previous one. */
+/** Prefer the next selected item after \a clicked_item, otherwise the previous one. */
 static AbstractViewItem *find_selected_neighbor_view_item(const AbstractView &view,
-                                                          const AbstractViewItem &from_item)
+                                                          const AbstractViewItem &clicked_item)
 {
   AbstractViewItem *prev_selected = nullptr;
   AbstractViewItem *next_selected = nullptr;
@@ -2892,7 +2892,7 @@ static AbstractViewItem *find_selected_neighbor_view_item(const AbstractView &vi
     if (!item.is_selected() || !item.is_filtered_visible()) {
       return;
     }
-    if (&item == &from_item) {
+    if (&item == &clicked_item) {
       found_from = true;
       return;
     }
