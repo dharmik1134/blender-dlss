@@ -18,7 +18,7 @@
  */
 
 #include "BLI_array.hh"
-#include "BLI_kdtree_new.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 #include "BLI_utility_mixins.hh"
@@ -101,6 +101,78 @@ inline float kernel(const float distance, const float radius)
 }
 
 /**
+ * Points sorted into a uniform grid for fast searches with a fixed radius ("index sort" in "A
+ * Parallel SPH Implementation on Multi-Core CPUs", Ihmsen et al. 2011). Cells are at least as
+ * large as the radius, so a search visits at most 3 x 3 x 3 cells, and the points of a row of
+ * cells are contiguous in memory.
+ */
+class PointGrid : NonCopyable, NonMovable {
+  float3 origin_;
+  float3 max_;
+  float inv_cell_size_ = 0.0f;
+  int3 resolution_ = int3(0);
+  /** Start of every cell in the sorted arrays, plus the total at the end. */
+  Array<int> cell_offsets_;
+  Array<int> sorted_indices_;
+  Array<float3> sorted_positions_;
+
+  /** The cell coordinate of `value` along `axis`, unclamped. */
+  int cell_coordinate(const float value, const int axis) const
+  {
+    const float cell = std::floor((value - origin_[axis]) * inv_cell_size_);
+    /* Clamp in floating point first, so points far outside the grid can't overflow. */
+    return int(std::clamp(cell, -1.0f, float(resolution_[axis])));
+  }
+
+ public:
+  PointGrid(Span<float3> positions, float radius);
+
+  /** Call `fn(index, distance_sq)` for every point within `radius` of `position`. `radius` must
+   * not be larger than the one the grid was built for. */
+  template<typename Fn>
+  void foreach_in_radius(const float3 &position, const float radius, Fn &&fn) const
+  {
+    if (sorted_indices_.is_empty()) {
+      return;
+    }
+    int3 min, max;
+    for (const int axis : IndexRange(3)) {
+      /* Decide in world space whether the search misses the points, since a point on the upper
+       * bound can be stored in the last cell after rounding put it just past it. */
+      if (position[axis] + radius < origin_[axis] || position[axis] - radius > max_[axis]) {
+        return;
+      }
+      min[axis] = std::max(this->cell_coordinate(position[axis] - radius, axis), 0);
+      max[axis] = std::min(this->cell_coordinate(position[axis] + radius, axis),
+                           resolution_[axis] - 1);
+    }
+    const float radius_sq = radius * radius;
+    for (int z = min.z; z <= max.z; z++) {
+      for (int y = min.y; y <= max.y; y++) {
+        /* The cells of a row are adjacent, so their points form one contiguous range. */
+        const int row = (z * resolution_.y + y) * resolution_.x;
+        const int begin = cell_offsets_[row + min.x];
+        const int end = cell_offsets_[row + max.x + 1];
+        for (int i = begin; i < end; i++) {
+          const float distance_sq = math::distance_squared(position, sorted_positions_[i]);
+          if (distance_sq <= radius_sq) {
+            fn(sorted_indices_[i], distance_sq);
+          }
+        }
+      }
+    }
+  }
+
+  int count_in_radius(const float3 &position, const float radius) const
+  {
+    int count = 0;
+    this->foreach_in_radius(
+        position, radius, [&](int /*index*/, float /*distance_sq*/) { count++; });
+    return count;
+  }
+};
+
+/**
  * The liquid particles and a search structure for their neighborhoods. Both the liquid and the
  * diffuse particles are classified by how many liquid particles are within the search radius.
  * Counts are compared to the count of a fully surrounded particle, so that the paper's
@@ -110,7 +182,7 @@ class Fluid : NonCopyable, NonMovable {
   Span<float3> positions_;
   Span<float3> velocities_;
   float radius_;
-  KDTree<float3> tree_;
+  PointGrid grid_;
   Array<int> neighbor_counts_;
   Array<float3> neighbor_direction_sums_;
   float full_neighbor_count_;
@@ -153,14 +225,14 @@ class Fluid : NonCopyable, NonMovable {
   /** Number of liquid particles within the search radius of `position`. */
   int count_neighbors(const float3 &position) const
   {
-    return tree_.count_in_radius(position, radius_);
+    return grid_.count_in_radius(position, radius_);
   }
 
   /** Call `fn(index, offset, distance, weight)` for liquid particles near `position`, where
    * `offset` is `position - neighbor_position`, `distance` its length and `weight` is #kernel. */
   template<typename Fn> void foreach_neighbor(const float3 &position, Fn &&fn) const
   {
-    tree_.foreach_in_radius(position, radius_, [&](const int index, const float distance_sq) {
+    grid_.foreach_in_radius(position, radius_, [&](const int index, const float distance_sq) {
       const float distance = std::sqrt(distance_sq);
       fn(index, position - positions_[index], distance, kernel(distance, radius_));
     });
