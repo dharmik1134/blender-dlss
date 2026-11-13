@@ -2886,17 +2886,17 @@ static AbstractViewItem *find_selected_neighbor_view_item(const AbstractView &vi
 {
   AbstractViewItem *prev_selected = nullptr;
   AbstractViewItem *next_selected = nullptr;
-  bool found_from = false;
+  bool found_clicked_item = false;
 
   view.foreach_view_item([&](AbstractViewItem &item) {
     if (!item.is_selected() || !item.is_filtered_visible()) {
       return;
     }
     if (&item == &clicked_item) {
-      found_from = true;
+      found_clicked_item = true;
       return;
     }
-    if (!found_from) {
+    if (!found_clicked_item) {
       prev_selected = &item;
     }
     else if (next_selected == nullptr) {
