@@ -614,7 +614,7 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.dynamic_rendering_local_read = false;
   }
   /* Similar issue seems to happen on Windows + Intel. */
-  if (GPU_type_matches(GPU_DEVICE_INTEL, GPU_OS_WINDOWS, GPU_DRIVER_OFFICIAL)) {
+  if (GPU_type_matches(GPU_DEVICE_INTEL, GPU_OS_WIN, GPU_DRIVER_OFFICIAL)) {
     extensions.dynamic_rendering_local_read = false;
   }
 
