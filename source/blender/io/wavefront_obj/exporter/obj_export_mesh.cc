@@ -35,6 +35,7 @@
 #include "bmesh_tools.hh"
 
 namespace blender::io::obj {
+
 OBJMesh::OBJMesh(Depsgraph *depsgraph, const OBJExportParams &export_params, Object *mesh_object)
 {
   /* We need to copy the object because it may be in temporary space. */
@@ -74,6 +75,31 @@ OBJMesh::OBJMesh(Depsgraph *depsgraph, const OBJExportParams &export_params, Obj
                            export_params.up_axis,
                            export_params.global_scale,
                            export_params.apply_transform);
+}
+
+OBJMesh::OBJMesh(const OBJExportParams &export_params, const Mesh &mesh, const StringRef name)
+{
+  object_name_ = name;
+  export_mesh_ = &mesh;
+  mesh_edges_ = export_mesh_->edges();
+  mesh_faces_ = export_mesh_->faces();
+  mesh_corner_verts_ = export_mesh_->corner_verts();
+  sharp_faces_ = *export_mesh_->attributes().lookup_or_default<bool>(
+      "sharp_face", bke::AttrDomain::Face, false);
+
+  if (export_params.export_triangulated_mesh) {
+    this->triangulate_mesh_eval();
+  }
+
+  this->materials.reinitialize(export_mesh_->totcol);
+  for (const int i : this->materials.index_range()) {
+    this->materials[i] = mesh.mat[i];
+  }
+
+  set_world_axes_transform(float4x4::identity(),
+                           export_params.forward_axis,
+                           export_params.up_axis,
+                           export_params.global_scale);
 }
 
 /**
@@ -146,18 +172,15 @@ void OBJMesh::triangulate_mesh_eval()
   this->set_mesh(triangulated);
 }
 
-void OBJMesh::set_world_axes_transform(const Object &obj_eval,
+void OBJMesh::set_world_axes_transform(const float4x4 &object_to_world,
                                        const eIOAxis forward,
                                        const eIOAxis up,
-                                       const float global_scale,
-                                       const bool apply_transform)
+                                       const float global_scale)
 {
   float3x3 axes_transform;
   /* +Y-forward and +Z-up are the default Blender axis settings. */
   mat3_from_axis_conversion(forward, up, IO_AXIS_Y, IO_AXIS_Z, axes_transform.ptr());
 
-  const float4x4 &object_to_world = apply_transform ? obj_eval.object_to_world() :
-                                                      float4x4::identity();
   const float3x3 transform = axes_transform * float3x3(object_to_world);
 
   world_and_axes_transform_ = float4x4(transform);
@@ -171,6 +194,17 @@ void OBJMesh::set_world_axes_transform(const Object &obj_eval,
   world_and_axes_normal_transform_ = math::transpose(math::invert(transform));
 
   mirrored_transform_ = math::is_negative(world_and_axes_normal_transform_);
+}
+
+void OBJMesh::set_world_axes_transform(const Object &obj_eval,
+                                       const eIOAxis forward,
+                                       const eIOAxis up,
+                                       const float global_scale,
+                                       const bool apply_transform)
+{
+  const float4x4 &object_to_world = apply_transform ? obj_eval.object_to_world() :
+                                                      float4x4::identity();
+  set_world_axes_transform(object_to_world, forward, up, global_scale);
 }
 
 int OBJMesh::tot_vertices() const

@@ -7,12 +7,9 @@
  */
 
 #include <fmt/format.h>
-#include <sstream>
 
 #include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
@@ -23,25 +20,24 @@
 #include "ED_object.hh"
 #include "ED_screen.hh"
 
-#include "DNA_array_utils.hh"
 #include "DNA_modifier_types.h"
 #include "DNA_windowmanager_types.h"
 
 #include "BKE_bake_geometry_nodes_modifier.hh"
-#include "BKE_bake_geometry_nodes_modifier_pack.hh"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_modifier.hh"
-#include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
 #include "BKE_node_socket_value.hh"
 #include "BKE_packedFile.hh"
 #include "BKE_path_templates.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
+
+#include "IO_wavefront_obj.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -81,10 +77,6 @@ struct ExportGeometryNodesJob {
   std::string error_message;
 };
 
-static bool export_text_file(const StringRefNull filepath,
-                             const StringRefNull text,
-                             std::string &error_message);
-
 enum class ExportFramesMode {
   /** Export only the current frame. */
   CurrentFrame,
@@ -110,6 +102,114 @@ static void clear_requested_exports_in_modifier_cache(ExportGeometryNodesJob &jo
   for (NodeExportRequest &request : job.export_requests) {
     request.nmd->runtime->cache->requested_exports.clear();
   }
+}
+
+static bool export_requested_frame__text(const ExportGeometryNodesJob & /*job*/,
+                                         const StringRefNull filepath,
+                                         const StringRefNull text,
+                                         const bake::TextExportFormat & /*format*/,
+                                         std::string &error_message)
+{
+  FILE *outfile = BLI_fopen(filepath.c_str(), "wb");
+  if (!outfile) {
+    error_message = "Cannot open file " + filepath;
+    return false;
+  }
+
+  fwrite(text.c_str(), 1, text.size(), outfile);
+
+  if (std::fclose(outfile) != 0) {
+    error_message = "Error: could not close file '" + filepath +
+                    "' properly, it may be corrupted.";
+    return false;
+  }
+
+  return true;
+}
+
+static eIOAxis to_io_axis(const math::AxisSigned axis)
+{
+  switch (axis) {
+    case math::AxisSigned::X_POS:
+      return eIOAxis::IO_AXIS_X;
+    case math::AxisSigned::X_NEG:
+      return eIOAxis::IO_AXIS_NEGATIVE_X;
+    case math::AxisSigned::Y_POS:
+      return eIOAxis::IO_AXIS_Y;
+    case math::AxisSigned::Y_NEG:
+      return eIOAxis::IO_AXIS_NEGATIVE_Y;
+    case math::AxisSigned::Z_POS:
+      return eIOAxis::IO_AXIS_Z;
+    case math::AxisSigned::Z_NEG:
+      return eIOAxis::IO_AXIS_NEGATIVE_Z;
+  }
+  BLI_assert_unreachable();
+  return IO_AXIS_X;
+}
+
+static ePathReferenceMode to_io_path_reference_mode(
+    bke::bake::OBJExportFormat::PathReferenceMode path_mode)
+{
+  using PathReferenceMode = bke::bake::OBJExportFormat::PathReferenceMode;
+  switch (path_mode) {
+    case PathReferenceMode::Auto:
+      return ePathReferenceMode::PATH_REFERENCE_AUTO;
+    case PathReferenceMode::Absolute:
+      return ePathReferenceMode::PATH_REFERENCE_ABSOLUTE;
+    case PathReferenceMode::Relative:
+      return ePathReferenceMode::PATH_REFERENCE_RELATIVE;
+    case PathReferenceMode::Match:
+      return ePathReferenceMode::PATH_REFERENCE_MATCH;
+    case PathReferenceMode::Strip:
+      return ePathReferenceMode::PATH_REFERENCE_STRIP;
+    case PathReferenceMode::Copy:
+      return ePathReferenceMode::PATH_REFERENCE_COPY;
+  }
+  BLI_assert_unreachable();
+  return PATH_REFERENCE_AUTO;
+}
+
+static bool export_requested_frame__obj(const ExportGeometryNodesJob &job,
+                                        const StringRefNull filepath,
+                                        const bke::GeometrySet &geometry,
+                                        const bake::OBJExportFormat &format,
+                                        std::string &error_message)
+{
+#ifdef WITH_IO_WAVEFRONT_OBJ
+  OBJExportParams obj_params;
+  BLI_strncpy(obj_params.filepath, filepath.c_str(), sizeof(obj_params.filepath));
+  obj_params.blen_filepath = job.bmain->filepath;
+  obj_params.reports = job.op->reports;
+
+  /* Geometry Transform options. */
+  obj_params.forward_axis = to_io_axis(format.forward_axis);
+  obj_params.up_axis = to_io_axis(format.up_axis);
+  obj_params.global_scale = format.global_scale;
+  /* File Write Options. */
+  obj_params.export_uv = format.export_uv;
+  obj_params.export_normals = format.export_normals;
+  obj_params.export_colors = format.export_colors;
+  obj_params.export_materials = format.export_materials;
+  obj_params.export_triangulated_mesh = format.export_triangulated_mesh;
+
+  obj_params.path_mode = to_io_path_reference_mode(format.path_mode);
+  obj_params.export_pbr_extensions = format.export_pbr_extensions;
+  /* Grouping options. */
+  obj_params.export_object_groups = format.export_object_groups;
+  obj_params.export_material_groups = format.export_material_groups;
+  obj_params.export_vertex_groups = format.export_vertex_groups;
+  /* Calculate smooth groups from sharp edges. */
+  obj_params.export_smooth_groups = format.export_smooth_groups;
+  /* Create bitflags instead of the default "0"/"1" group IDs. */
+  obj_params.smooth_groups_bitflags = format.smooth_groups_bitflags;
+
+  OBJ_export_geometries({geometry}, &obj_params);
+  const bool has_error = BKE_reports_contain(obj_params.reports, eReportType::RPT_ERROR);
+
+  return !has_error;
+#else
+  return true;
+#endif
 }
 
 static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *worker_status)
@@ -194,10 +294,14 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
             if constexpr (std::is_same_v<T, bake::TextExportFormat>) {
               const std::string *text = frame_cache.data.get_if<std::string>();
               BLI_assert(text);
-              return export_text_file(absolute_filepath, *text, job.error_message);
+              return export_requested_frame__text(
+                  job, absolute_filepath, *text, format, job.error_message);
             }
             else if constexpr (std::is_same_v<T, bake::OBJExportFormat>) {
-              return true;
+              const bke::GeometrySet *geometry = frame_cache.data.get_if<bke::GeometrySet>();
+              BLI_assert(geometry);
+              return export_requested_frame__obj(
+                  job, absolute_filepath, *geometry, format, job.error_message);
             }
             else {
               BLI_assert_unreachable_static_t(T);
@@ -474,27 +578,6 @@ void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
   ot->ui = single_export_operator_ui;
 
   single_export_operator_props(ot);
-}
-
-static bool export_text_file(const StringRefNull filepath,
-                             const StringRefNull text,
-                             std::string &error_message)
-{
-  FILE *outfile = BLI_fopen(filepath.c_str(), "wb");
-  if (!outfile) {
-    error_message = "Cannot open file " + filepath;
-    return false;
-  }
-
-  fwrite(text.c_str(), 1, text.size(), outfile);
-
-  if (std::fclose(outfile) != 0) {
-    error_message = "Error: could not close file '" + filepath +
-                    "' properly, it may be corrupted.";
-    return false;
-  }
-
-  return true;
 }
 
 }  // namespace ed::object::nodes_export

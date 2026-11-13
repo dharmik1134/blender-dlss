@@ -161,6 +161,20 @@ filter_supported_objects(Depsgraph *depsgraph, const OBJExportParams &export_par
   return {std::move(r_exportable_meshes), std::move(r_exportable_nurbs)};
 }
 
+/** Construct writers for supported geometries. */
+Vector<std::unique_ptr<OBJMesh>> filter_supported_geometries(
+    const Span<bke::GeometrySet> geometries, const OBJExportParams &export_params)
+{
+  Vector<std::unique_ptr<OBJMesh>> r_exportable_meshes;
+  for (const bke::GeometrySet &geometry : geometries) {
+    if (geometry.has_mesh()) {
+      r_exportable_meshes.append(
+          std::make_unique<OBJMesh>(export_params, *geometry.get_mesh(), geometry.name()));
+    }
+  }
+  return std::move(r_exportable_meshes);
+}
+
 static void write_mesh_objects(const Span<std::unique_ptr<OBJMesh>> exportable_as_mesh,
                                OBJWriter &obj_writer,
                                MTLWriter *mtl_writer,
@@ -418,5 +432,21 @@ void exporter_main(bContext *C, const OBJExportParams &export_params)
   }
   scene->r.cfra = original_frame;
 }
+
+void exporter_geometry(const Span<bke::GeometrySet> geometries,
+                       const OBJExportParams &export_params)
+{
+  const char *filepath = export_params.filepath;
+  Vector<std::unique_ptr<OBJMesh>> exportable_as_mesh = filter_supported_geometries(geometries,
+                                                                                    export_params);
+
+  if (exportable_as_mesh.is_empty()) {
+    BKE_reportf(export_params.reports, RPT_WARNING, "OBJ Export: No information to write");
+    return;
+  }
+
+  export_objects(export_params, exportable_as_mesh, {}, filepath);
+}
+
 }  // namespace io::obj
 }  // namespace blender

@@ -49,6 +49,9 @@ class OBJDepsgraph : NonMovable, NonCopyable {
  */
 void exporter_main(bContext *C, const OBJExportParams &export_params);
 
+/** Export geometries */
+void exporter_geometry(Span<bke::GeometrySet> geometries, const OBJExportParams &export_params);
+
 class OBJMesh;
 class IOBJCurve;
 

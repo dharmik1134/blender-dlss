@@ -111,6 +111,12 @@ void OBJ_import_geometries(const OBJImportParams *import_params,
                            Vector<bke::GeometrySet> &geometries);
 
 /**
+ * Export meshes in geometry sets.
+ */
+void OBJ_export_geometries(const Span<bke::GeometrySet> geometries,
+                           const OBJExportParams *export_params);
+
+/**
  * Perform the full import process.
  * Import also changes the selection & the active object; callers
  * need to update the UI bits if needed.

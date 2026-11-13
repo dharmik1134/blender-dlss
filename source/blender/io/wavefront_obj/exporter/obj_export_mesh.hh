@@ -76,6 +76,7 @@ class OBJMesh : NonCopyable {
    * create a new Mesh from a Curve.
    */
   OBJMesh(Depsgraph *depsgraph, const OBJExportParams &export_params, Object *mesh_object);
+  OBJMesh(const OBJExportParams &export_params, const Mesh &mesh, const StringRef name);
   ~OBJMesh();
 
   /* Clear various arrays to release potentially large memory allocations. */
@@ -217,6 +218,13 @@ class OBJMesh : NonCopyable {
    * mesh.
    */
   void triangulate_mesh_eval();
+  /**
+   * Set the final transform after applying axes settings and a world transform.
+   */
+  void set_world_axes_transform(const float4x4 &object_to_world,
+                                eIOAxis forward,
+                                eIOAxis up,
+                                float global_scale);
   /**
    * Set the final transform after applying axes settings and an Object's world transform.
    */

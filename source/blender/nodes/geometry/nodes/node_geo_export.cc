@@ -231,9 +231,10 @@ class LazyFunctionForExportNode : public LazyFunction {
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
   using LazyFunctionForExportNode::LazyFunctionForExportNode;
 
-  std::optional<Format> try_get_format_or_request(lf::Params & /*params*/) const override
+  std::optional<Format> try_get_format_or_request(lf::Params &params) const override
   {
-    return bke::bake::OBJExportFormat{};
+    bke::bake::OBJExportFormat format;
+    return format;
   }
 };
 

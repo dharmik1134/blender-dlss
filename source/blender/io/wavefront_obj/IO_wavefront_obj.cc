@@ -48,4 +48,10 @@ void OBJ_import_geometries(const OBJImportParams *import_params,
   io::obj::importer_geometry(*import_params, geometries);
 }
 
+void OBJ_export_geometries(const Span<bke::GeometrySet> geometries,
+                           const OBJExportParams *export_params)
+{
+  io::obj::exporter_geometry(geometries, *export_params);
+}
+
 }  // namespace blender
