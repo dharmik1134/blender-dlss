@@ -1718,12 +1718,8 @@ class XpbdSolverStep {
         }
         const RodStretchShearConstraint &constraint =
             constraints_.rod_stretch_shear_constraints[constraint_usage.constraint_i];
-        if (!geo_data.attributes.is_builtin(constraint.lambda_pos_attr)) {
-          geo_data.attributes.remove(constraint.lambda_pos_attr);
-        }
-        if (!geo_data.attributes.is_builtin(constraint.lambda_rot_attr)) {
-          geo_data.attributes.remove(constraint.lambda_rot_attr);
-        }
+        geo_data.attributes.remove(constraint.lambda_pos_attr);
+        geo_data.attributes.remove(constraint.lambda_rot_attr);
         if (bke::SpanAttributeWriter<float3> lambda_pos_attr =
                 this->get_output_attribute_writer<float3>(
                     data_key_i, constraint.lambda_pos_attr, geo_data.domain))
@@ -2249,9 +2245,7 @@ class XpbdSolverStep {
       {
         const PinPositionConstraint &constraint =
             constraints_.pin_position_constraints[constraint_usage.constraint_i];
-        if (!geo_data.attributes.is_builtin(constraint.lambda_attr)) {
-          geo_data.attributes.remove(constraint.lambda_attr);
-        }
+        geo_data.attributes.remove(constraint.lambda_attr);
       }
       for (const PinPositionConstraintUsage &constraint_usage : geo_data.pin_position_constraints)
       {
