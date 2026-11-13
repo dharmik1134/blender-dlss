@@ -8,7 +8,6 @@
 
 #include <algorithm>
 
-#include "BLI_bounds.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_noise.hh"
@@ -45,17 +44,17 @@ static constexpr float reference_time_step = 0.02f;
 static constexpr float wave_crest_min_cosine = 0.6f;
 
 /** Scale a neighbor count of the paper's reference neighborhood to the given liquid. */
-static float scale_count(const Fluid &fluid, const float reference_count)
+static float scale_count(const Liquid &liquid, const float reference_count)
 {
-  return reference_count / reference_neighbors * fluid.full_neighbor_count();
+  return reference_count / reference_neighbors * liquid.full_neighbor_count();
 }
 
-static ParticleType classify(const Fluid &fluid, const int neighbor_count)
+static ParticleType classify(const Liquid &liquid, const int neighbor_count)
 {
-  if (neighbor_count < scale_count(fluid, spray_neighbors)) {
+  if (neighbor_count < scale_count(liquid, spray_neighbors)) {
     return ParticleType::Spray;
   }
-  if (neighbor_count > scale_count(fluid, bubble_neighbors)) {
+  if (neighbor_count > scale_count(liquid, bubble_neighbors)) {
     return ParticleType::Bubble;
   }
   return ParticleType::Foam;
@@ -69,74 +68,19 @@ float clamp_potential(const float value, const float2 range)
   return (std::min(value, range[1]) - std::min(value, range[0])) / (range[1] - range[0]);
 }
 
-PointGrid::PointGrid(const Span<float3> positions, const float radius)
-{
-  const std::optional<Bounds<float3>> bounds = bounds::min_max(positions);
-  if (!bounds) {
-    return;
-  }
-  /* Cells as large as the radius, unless that makes far more cells than points, for example
-   * when a few splashes are far away from the rest. Larger cells stay correct, just slower. */
-  const float3 extent = bounds->max - bounds->min;
-  const double max_cells = std::max(double(positions.size()) * 4.0, 4096.0);
-  float cell_size = radius > 0.0f ? radius : math::reduce_max(extent) + 1.0f;
-  /* Count in double precision, which can't overflow for tiny cells. */
-  const auto cells_for = [&](const float size) {
-    const double3 resolution = math::floor(double3(extent) / double(size)) + 1.0;
-    return resolution.x * resolution.y * resolution.z;
-  };
-  while (cells_for(cell_size) > max_cells) {
-    cell_size *= 2.0f;
-  }
-  resolution_ = int3(math::floor(extent / cell_size)) + 1;
-  origin_ = bounds->min;
-  max_ = bounds->max;
-  inv_cell_size_ = 1.0f / cell_size;
-
-  /* Counting sort of the points by cell. It is stable, so the points of a cell stay in index
-   * order and searches are deterministic. */
-  Array<int> point_cells(positions.size());
-  threading::parallel_for(positions.index_range(), 4096, [&](const IndexRange range) {
-    for (const int i : range) {
-      int3 cell;
-      for (const int axis : IndexRange(3)) {
-        cell[axis] = std::clamp(
-            this->cell_coordinate(positions[i][axis], axis), 0, resolution_[axis] - 1);
-      }
-      point_cells[i] = (cell.z * resolution_.y + cell.y) * resolution_.x + cell.x;
-    }
-  });
-  cell_offsets_.reinitialize(resolution_.x * resolution_.y * resolution_.z + 1);
-  cell_offsets_.fill(0);
-  for (const int cell : point_cells) {
-    cell_offsets_[cell]++;
-  }
-  offset_indices::accumulate_counts_to_offsets(cell_offsets_);
-  Array<int> next = cell_offsets_;
-  sorted_indices_.reinitialize(positions.size());
-  sorted_positions_.reinitialize(positions.size());
-  for (const int i : positions.index_range()) {
-    const int dst = next[point_cells[i]]++;
-    sorted_indices_[dst] = i;
-    sorted_positions_[dst] = positions[i];
-  }
-}
-
-Fluid::Fluid(const Span<float3> positions,
-             const Span<float3> velocities,
-             const float search_radius)
-    : positions_(positions),
-      velocities_(velocities),
-      radius_(search_radius),
-      grid_(positions, search_radius)
+Liquid::Liquid(const Span<float3> positions,
+               const Span<float3> velocities,
+               const float search_radius)
+    : positions_(positions), velocities_(velocities), grid_(positions, search_radius)
 {
   BLI_assert(positions.size() == velocities.size());
   if (positions.is_empty()) {
     full_neighbor_count_ = 1.0f;
     return;
   }
-  /* One neighborhood search per particle gathers everything that #compute_potentials needs to
-   * know about it before it can look at its neighbors' values. */
+  /* Count the neighbors of every particle and sum the directions to them, which gives its
+   * normal. #compute_potentials needs both for all particles before it can compare a particle
+   * with its neighbors. */
   neighbor_counts_.reinitialize(positions.size());
   neighbor_direction_sums_.reinitialize(positions.size());
   threading::parallel_for(positions.index_range(), 1024, [&](const IndexRange range) {
@@ -162,17 +106,17 @@ Fluid::Fluid(const Span<float3> positions,
   full_neighbor_count_ = std::max(float(counts[percentile_index]), 1.0f);
 }
 
-Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &settings)
+Array<Potentials> compute_potentials(const Liquid &liquid, const Settings &settings)
 {
-  const Span<float3> positions = fluid.positions();
-  const Span<float3> velocities = fluid.velocities();
-  const Span<int> neighbor_counts = fluid.neighbor_counts();
-  const Span<float3> direction_sums = fluid.neighbor_direction_sums();
-  const float surface_count = scale_count(fluid, surface_neighbors);
-  const float emit_count = scale_count(fluid, min_emit_neighbors);
+  const Span<float3> positions = liquid.positions();
+  const Span<float3> velocities = liquid.velocities();
+  const Span<int> neighbor_counts = liquid.neighbor_counts();
+  const Span<float3> direction_sums = liquid.neighbor_direction_sums();
+  const float surface_count = scale_count(liquid, surface_neighbors);
+  const float emit_count = scale_count(liquid, min_emit_neighbors);
   /* Scale the sums to the paper's reference neighborhood, so that its thresholds keep their
    * meaning. This takes the place of the SPH particle volume in a normalized formulation. */
-  const float sum_scale = reference_neighbors / fluid.full_neighbor_count();
+  const float sum_scale = reference_neighbors / liquid.full_neighbor_count();
 
   /* Only particles at the surface get a normal. */
   Array<float3> normals(positions.size());
@@ -192,14 +136,14 @@ Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &setting
       result.kinetic_energy = 0.5f * math::length_squared(velocity);
       result.can_emit = neighbor_counts[i] >= emit_count;
       /* Without enough kinetic energy nothing is emitted (Eq. 8), so the other potentials don't
-       * matter. This skips the most expensive part for calm liquid. */
+       * matter. Skipping them saves the neighbor loop for calm liquid. */
       if (clamp_potential(result.kinetic_energy, settings.energy_range) == 0.0f) {
         continue;
       }
       const bool at_surface = !math::is_zero(normal);
       float velocity_difference = 0.0f;
       float curvature = 0.0f;
-      fluid.foreach_neighbor(
+      liquid.foreach_neighbor(
           positions[i],
           [&](const int j, const float3 &offset, const float distance, const float w) {
             if (j == i) {
@@ -251,12 +195,12 @@ float emission_count(const Potentials &potentials,
          delta_time;
 }
 
-void advect(const Fluid &fluid,
+void advect(const Liquid &liquid,
             const Settings &settings,
             const float delta_time,
             Particles &particles)
 {
-  const Span<float3> fluid_velocities = fluid.velocities();
+  const Span<float3> liquid_velocities = liquid.velocities();
   const float3 &gravity = settings.gravity;
   const float dt = delta_time;
 
@@ -269,16 +213,16 @@ void advect(const Fluid &fluid,
       int neighbor_count = 0;
       float3 velocity_sum(0.0f);
       float weight_sum = 0.0f;
-      fluid.foreach_neighbor(
+      liquid.foreach_neighbor(
           position,
           [&](const int j, const float3 & /*offset*/, float /*distance*/, const float w) {
             neighbor_count++;
-            velocity_sum += fluid_velocities[j] * w;
+            velocity_sum += liquid_velocities[j] * w;
             weight_sum += w;
           });
-      const float3 fluid_velocity = weight_sum > 0.0f ? velocity_sum / weight_sum : velocity;
+      const float3 liquid_velocity = weight_sum > 0.0f ? velocity_sum / weight_sum : velocity;
 
-      const ParticleType type = classify(fluid, neighbor_count);
+      const ParticleType type = classify(liquid, neighbor_count);
       particles.types[i] = type;
       switch (type) {
         case ParticleType::Spray:
@@ -291,8 +235,8 @@ void advect(const Fluid &fluid,
           /* Carried by the liquid. The paper only moves the position; storing the liquid's
            * velocity as well gives correct motion blur and a sensible start if it turns to spray.
            */
-          position += fluid_velocity * dt;
-          velocity = fluid_velocity;
+          position += liquid_velocity * dt;
+          velocity = liquid_velocity;
           particles.lifetimes[i] -= dt;
           break;
         case ParticleType::Bubble: {
@@ -302,7 +246,7 @@ void advect(const Fluid &fluid,
            * the drag is a rate that matches the paper at its 50 steps per second, and the equation
            * is solved exactly, so the result is the same for any number of steps. */
           const float rate = settings.drag / reference_time_step;
-          const float3 terminal_velocity = fluid_velocity - settings.buoyancy * gravity / rate;
+          const float3 terminal_velocity = liquid_velocity - settings.buoyancy * gravity / rate;
           const float decay = std::exp(-rate * dt);
           position += terminal_velocity * dt +
                       (velocity - terminal_velocity) * (1.0f - decay) / rate;
@@ -331,22 +275,23 @@ void advect(const Fluid &fluid,
 }
 
 /**
- * Random numbers for one liquid particle. Hashing its position makes them change in every step
- * without the caller having to pass in the frame.
+ * Random numbers for one liquid particle: the first rounds its emission count, the following ones
+ * place the particles it emits. Hashing its position makes them change in every step without the
+ * caller having to pass in the frame.
  */
 static RandomNumberGenerator particle_rng(const uint32_t seed, const int index, const float3 &p)
 {
   return RandomNumberGenerator(noise::hash(seed, uint32_t(index), noise::hash_float(p)));
 }
 
-void emit(const Fluid &fluid,
+void emit(const Liquid &liquid,
           const Span<Potentials> potentials,
           const Settings &settings,
           const float delta_time,
           Particles &particles)
 {
-  const Span<float3> positions = fluid.positions();
-  const Span<float3> velocities = fluid.velocities();
+  const Span<float3> positions = liquid.positions();
+  const Span<float3> velocities = liquid.velocities();
 
   /* Count the particles to emit, rounding randomly so that the expected count is exact. */
   Array<int> offset_data(positions.size() + 1);
@@ -367,7 +312,7 @@ void emit(const Fluid &fluid,
 
   /* The paper's cylinder has the radius of a liquid particle. The reference neighborhood's
    * influence radius is two spacings, or four particle radii. */
-  const float cylinder_radius = fluid.search_radius() / 4.0f;
+  const float cylinder_radius = liquid.search_radius() / 4.0f;
   const float2 &lifetime_range = settings.lifetime_range;
 
   threading::parallel_for(positions.index_range(), 512, [&](const IndexRange range) {
@@ -376,7 +321,7 @@ void emit(const Fluid &fluid,
         continue;
       }
       RandomNumberGenerator rng = particle_rng(settings.seed, i, positions[i]);
-      rng.get_float(); /* Used for the count above. */
+      rng.get_float(); /* Skip the number that rounded the count. */
 
       /* A frame perpendicular to the liquid particle's velocity. */
       const float3 &velocity = velocities[i];
@@ -384,7 +329,8 @@ void emit(const Fluid &fluid,
       const float3 axis = speed > 0.0f ? velocity / speed : float3(0.0f, 0.0f, 1.0f);
       const float3 e1 = math::normalize(math::orthogonal(axis));
       const float3 e2 = math::cross(axis, e1);
-      /* Larger potentials make longer lived foam, as larger foam clusters are more stable. */
+      /* More energetic emission makes longer lived foam, since large foam clusters are more
+       * stable than small ones (Section 3.2, "Dissolution"). */
       const float energy = clamp_potential(potentials[i].kinetic_energy, settings.energy_range);
 
       for (const int index : emitted[i]) {
@@ -398,20 +344,20 @@ void emit(const Fluid &fluid,
         particles.velocities[dst] = velocity + radial;
         particles.lifetimes[dst] = math::interpolate(
             lifetime_range[0], lifetime_range[1], energy * rng.get_float());
-        particles.types[dst] = classify(fluid, fluid.count_neighbors(particles.positions[dst]));
+        particles.types[dst] = classify(liquid, liquid.count_neighbors(particles.positions[dst]));
       }
     }
   });
 }
 
-void step(const Fluid &fluid,
+void step(const Liquid &liquid,
           const Settings &settings,
           const float delta_time,
           Particles &particles)
 {
-  const Array<Potentials> potentials = compute_potentials(fluid, settings);
-  advect(fluid, settings, delta_time, particles);
-  emit(fluid, potentials, settings, delta_time, particles);
+  const Array<Potentials> potentials = compute_potentials(liquid, settings);
+  advect(liquid, settings, delta_time, particles);
+  emit(liquid, potentials, settings, delta_time, particles);
 }
 
 }  // namespace blender::geometry::whitewater

@@ -32,7 +32,8 @@ static void node_declare(NodeDeclarationBuilder &b)
       .align_with_previous()
       .description(
           "Points with \"velocity\", \"lifetime\" and \"whitewater_type\" attributes. The type "
-          "is 0 for spray, 1 for foam and 2 for bubbles");
+          "is 0 for spray, 1 for foam and 2 for bubbles. Only foam dissolves, so delete spray and "
+          "bubbles that leave the scene");
   b.add_input<decl::Geometry>("Liquid"_ustr)
       .description("Liquid particles as points or mesh vertices, with a \"velocity\" attribute");
   b.add_input<decl::Float>("Delta Time"_ustr)
@@ -193,10 +194,11 @@ static void node_geo_exec(GeoNodeExecParams params)
   gather_point_attribute<float3>(
       whitewater_geometry, velocity_name, float3(0.0f), particles.velocities);
   gather_point_attribute<float>(whitewater_geometry, lifetime_name, 0.0f, particles.lifetimes);
+  /* The types are decided again in every step, from the new liquid. */
   particles.types.resize(particles.size(), whitewater::ParticleType::Foam);
 
-  const whitewater::Fluid fluid(liquid_positions, liquid_velocities, settings.search_radius);
-  whitewater::step(fluid, settings, delta_time, particles);
+  const whitewater::Liquid liquid(liquid_positions, liquid_velocities, settings.search_radius);
+  whitewater::step(liquid, settings, delta_time, particles);
 
   params.set_output("Whitewater"_ustr, particles_to_geometry(particles));
 }

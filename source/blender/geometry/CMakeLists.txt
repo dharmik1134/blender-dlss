@@ -43,6 +43,7 @@ set(SRC
   intern/mesh_to_volume.cc
   intern/mesh_triangulate.cc
   intern/mix_geometries.cc
+  intern/point_grid.cc
   intern/point_merge.cc
   intern/points_to_volume.cc
   intern/randomize.cc
@@ -92,6 +93,7 @@ set(SRC
   GEO_mesh_to_volume.hh
   GEO_mesh_triangulate.hh
   GEO_mix_geometries.hh
+  GEO_point_grid.hh
   GEO_point_merge.hh
   GEO_points_to_volume.hh
   GEO_randomize.hh
@@ -173,6 +175,7 @@ if(WITH_GTESTS)
   set(TEST_SRC
     tests/GEO_interpolate_curves_test.cc
     tests/GEO_merge_curves_test.cc
+    tests/GEO_point_grid_test.cc
     tests/GEO_realize_instances_test.cc
     tests/GEO_whitewater_test.cc
   )

@@ -24,6 +24,8 @@
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 
+#include "GEO_point_grid.hh"
+
 namespace blender::geometry::whitewater {
 
 /** How a diffuse particle moves. Decided again in every step. */
@@ -44,8 +46,8 @@ struct Settings {
   float search_radius = 0.1f;
   float3 gravity = float3(0.0f, 0.0f, -9.81f);
   /**
-   * Diffuse particles per second that a fluid particle emits at full potential (Eq. 8). The
-   * defaults give about as much spray and foam as Mantaflow's default whitewater.
+   * Diffuse particles per second that a liquid particle emits at full potential (Eq. 8). The
+   * defaults give about as much spray and foam as Mantaflow's default whitewater on a dam break.
    */
   float trapped_air_rate = 100.0f;
   float wave_crest_rate = 500.0f;
@@ -101,87 +103,15 @@ inline float kernel(const float distance, const float radius)
 }
 
 /**
- * Points sorted into a uniform grid for fast searches with a fixed radius ("index sort" in "A
- * Parallel SPH Implementation on Multi-Core CPUs", Ihmsen et al. 2011). Cells are at least as
- * large as the radius, so a search visits at most 3 x 3 x 3 cells, and the points of a row of
- * cells are contiguous in memory.
+ * The liquid particles, a search structure for their neighborhoods and what the potentials need
+ * to know about each neighborhood. Both the liquid and the diffuse particles are classified by
+ * how many liquid particles are within the search radius. Counts are compared to the count of a
+ * fully surrounded particle, so that the paper's thresholds apply no matter how many particles
+ * the liquid uses per voxel.
  */
-class PointGrid : NonCopyable, NonMovable {
-  float3 origin_;
-  float3 max_;
-  float inv_cell_size_ = 0.0f;
-  int3 resolution_ = int3(0);
-  /** Start of every cell in the sorted arrays, plus the total at the end. */
-  Array<int> cell_offsets_;
-  Array<int> sorted_indices_;
-  Array<float3> sorted_positions_;
-
-  /** The cell coordinate of `value` along `axis`, unclamped. */
-  int cell_coordinate(const float value, const int axis) const
-  {
-    const float cell = std::floor((value - origin_[axis]) * inv_cell_size_);
-    /* Clamp in floating point first, so points far outside the grid can't overflow. */
-    return int(std::clamp(cell, -1.0f, float(resolution_[axis])));
-  }
-
- public:
-  PointGrid(Span<float3> positions, float radius);
-
-  /** Call `fn(index, distance_sq)` for every point within `radius` of `position`. `radius` must
-   * not be larger than the one the grid was built for. */
-  template<typename Fn>
-  void foreach_in_radius(const float3 &position, const float radius, Fn &&fn) const
-  {
-    if (sorted_indices_.is_empty()) {
-      return;
-    }
-    int3 min, max;
-    for (const int axis : IndexRange(3)) {
-      /* Decide in world space whether the search misses the points, since a point on the upper
-       * bound can be stored in the last cell after rounding put it just past it. */
-      if (position[axis] + radius < origin_[axis] || position[axis] - radius > max_[axis]) {
-        return;
-      }
-      min[axis] = std::max(this->cell_coordinate(position[axis] - radius, axis), 0);
-      max[axis] = std::min(this->cell_coordinate(position[axis] + radius, axis),
-                           resolution_[axis] - 1);
-    }
-    const float radius_sq = radius * radius;
-    for (int z = min.z; z <= max.z; z++) {
-      for (int y = min.y; y <= max.y; y++) {
-        /* The cells of a row are adjacent, so their points form one contiguous range. */
-        const int row = (z * resolution_.y + y) * resolution_.x;
-        const int begin = cell_offsets_[row + min.x];
-        const int end = cell_offsets_[row + max.x + 1];
-        for (int i = begin; i < end; i++) {
-          const float distance_sq = math::distance_squared(position, sorted_positions_[i]);
-          if (distance_sq <= radius_sq) {
-            fn(sorted_indices_[i], distance_sq);
-          }
-        }
-      }
-    }
-  }
-
-  int count_in_radius(const float3 &position, const float radius) const
-  {
-    int count = 0;
-    this->foreach_in_radius(
-        position, radius, [&](int /*index*/, float /*distance_sq*/) { count++; });
-    return count;
-  }
-};
-
-/**
- * The liquid particles and a search structure for their neighborhoods. Both the liquid and the
- * diffuse particles are classified by how many liquid particles are within the search radius.
- * Counts are compared to the count of a fully surrounded particle, so that the paper's
- * thresholds apply no matter how many particles the liquid uses per voxel.
- */
-class Fluid : NonCopyable, NonMovable {
+class Liquid : NonCopyable, NonMovable {
   Span<float3> positions_;
   Span<float3> velocities_;
-  float radius_;
   PointGrid grid_;
   Array<int> neighbor_counts_;
   Array<float3> neighbor_direction_sums_;
@@ -189,7 +119,7 @@ class Fluid : NonCopyable, NonMovable {
 
  public:
   /** \note The spans must outlive this object. */
-  Fluid(Span<float3> positions, Span<float3> velocities, float search_radius);
+  Liquid(Span<float3> positions, Span<float3> velocities, float search_radius);
 
   Span<float3> positions() const
   {
@@ -201,7 +131,7 @@ class Fluid : NonCopyable, NonMovable {
   }
   float search_radius() const
   {
-    return radius_;
+    return grid_.radius();
   }
   /** Number of other liquid particles within the search radius of each liquid particle. */
   Span<int> neighbor_counts() const
@@ -225,16 +155,16 @@ class Fluid : NonCopyable, NonMovable {
   /** Number of liquid particles within the search radius of `position`. */
   int count_neighbors(const float3 &position) const
   {
-    return grid_.count_in_radius(position, radius_);
+    return grid_.count_in_radius(position);
   }
 
   /** Call `fn(index, offset, distance, weight)` for liquid particles near `position`, where
    * `offset` is `position - neighbor_position`, `distance` its length and `weight` is #kernel. */
   template<typename Fn> void foreach_neighbor(const float3 &position, Fn &&fn) const
   {
-    grid_.foreach_in_radius(position, radius_, [&](const int index, const float distance_sq) {
+    grid_.foreach_in_radius(position, [&](const int index, const float distance_sq) {
       const float distance = std::sqrt(distance_sq);
-      fn(index, position - positions_[index], distance, kernel(distance, radius_));
+      fn(index, position - positions_[index], distance, kernel(distance, grid_.radius()));
     });
   }
 };
@@ -244,7 +174,7 @@ class Fluid : NonCopyable, NonMovable {
  * crest are left at zero for particles whose kinetic energy is below the energy threshold, since
  * Eq. 8 makes their emission zero anyway.
  */
-Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &settings);
+Array<Potentials> compute_potentials(const Liquid &liquid, const Settings &settings);
 
 /**
  * Number of diffuse particles that a liquid particle emits in a time step (Eq. 8). The result is
@@ -253,20 +183,23 @@ Array<Potentials> compute_potentials(const Fluid &fluid, const Settings &setting
 float emission_count(const Potentials &potentials, const Settings &settings, float delta_time);
 
 /** Classify every particle and move it by one time step (Section 3.2). Removes dissolved foam. */
-void advect(const Fluid &fluid, const Settings &settings, float delta_time, Particles &particles);
+void advect(const Liquid &liquid,
+            const Settings &settings,
+            float delta_time,
+            Particles &particles);
 
 /**
  * Emit new particles from every liquid particle with potential. They are placed in a cylinder
  * around the liquid particle that extends along its velocity over one time step (Section 3.1,
  * "Sampling"). The result is deterministic for the same input.
  */
-void emit(const Fluid &fluid,
+void emit(const Liquid &liquid,
           Span<Potentials> potentials,
           const Settings &settings,
           float delta_time,
           Particles &particles);
 
 /** Advance existing particles, then emit new ones. */
-void step(const Fluid &fluid, const Settings &settings, float delta_time, Particles &particles);
+void step(const Liquid &liquid, const Settings &settings, float delta_time, Particles &particles);
 
 }  // namespace blender::geometry::whitewater
