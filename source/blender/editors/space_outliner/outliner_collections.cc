@@ -1746,6 +1746,10 @@ static wmOperatorStatus outliner_group_objects_collection_exec(bContext *C, wmOp
   Collection *parent_collection = view_layer->active_collection ?
                                       view_layer->active_collection->collection :
                                       scene->master_collection;
+  TreeElement *active_object = outliner_find_element_with_flag(&space_outliner->runtime->tree,
+                                                                 TSE_ACTIVE);
+  /* Use active object's parent collection */
+  parent_collection = active_object ? find_parent_collection(C, active_object) : parent_collection;
 
   Collection *collection = BKE_collection_add(bmain, parent_collection, "Group");
 
