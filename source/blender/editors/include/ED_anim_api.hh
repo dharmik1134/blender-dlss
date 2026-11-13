@@ -1129,13 +1129,41 @@ enum eAnimUnitConv_Flags {
 };
 
 /**
- * Get flags used for normalization in ANIM_unit_mapping_get_factor.
+ * Get flags used for normalization in `ANIM_unit_mapping_get`.
  */
 short ANIM_get_normalization_flags(SpaceLink *space_link);
+
+/**
+ * Represents a linear polynomial function for the use in mapping data units to View2D units.
+ * For example, in case of angles, the data is always in radians, while the View2D may be showing
+ * the data in degrees.
+ */
+struct UnitMapping {
+  float offset = 0.0f;
+  float scale = 1.0f;
+
+  /**
+   * Convert the given data value to View2D space.
+   */
+  float map(const float v) const
+  {
+    return (v + offset) * scale;
+  }
+
+  /**
+   * Convert the given View2D value back to data space.
+   */
+  float unmap(const float v) const
+  {
+    BLI_assert(scale != 0.0f);
+    return v / scale - offset;
+  }
+};
+
 /**
  * Get unit conversion factor for given ID + F-Curve.
  */
-float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag, float *r_offset);
+UnitMapping ANIM_unit_mapping_get(Scene *scene, ID *id, FCurve *fcu, short flag);
 
 /** \} */
 
@@ -1283,6 +1311,7 @@ namespace ed::motionpath {
  */
 void tag_for_recalc(bMotionPath &motion_path);
 }  // namespace ed::motionpath
+
 /**
  * Build a partial depsgraph with only the IDs of the given `targets`.
  */
@@ -1290,6 +1319,17 @@ Depsgraph *animviz_depsgraph_build(Main *bmain,
                                    Scene *scene,
                                    ViewLayer *view_layer,
                                    Span<MPathTarget> targets);
+
+/**
+ * Sets the preview location to be the evaluated world space position on each target.
+ * See motionpath::Runtime::preview_location for more info on the preview location.
+ */
+void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> targets);
+/**
+ * Clears the preview location on all targets.
+ * See motionpath::Runtime::preview_location for more info on the preview location.
+ */
+void animviz_clear_motionpath_preview(Span<MPathTarget> targets);
 
 /**
  * Evaluated the given `depsgraph` for all targets.
