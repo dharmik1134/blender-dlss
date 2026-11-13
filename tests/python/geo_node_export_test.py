@@ -84,28 +84,38 @@ class GeoNodeExportTest(unittest.TestCase):
                 **kwargs
             )
 
-    def run_exporter_type_tests(self, name, file_ending):
-        with self.subTest(name="empty_path"):
-            with self.assertRaises(RuntimeError) as cm:
-                self.run_export_test(f"empty_path.{name}")
-            self.assertEqual(cm.exception.args[0], "Error: Cannot open file \n")
+    def validate_text_file(self, relpath):
+        expected_filepath = pathlib.Path(bpy.path.abspath(relpath))
+        self.assertTrue(expected_filepath.exists())
+        with expected_filepath.open() as f:
+            self.assertEqual(f.read(), "hello")
+        expected_filepath.unlink()
+        self.assertFalse(expected_filepath.exists())
 
-        with self.subTest(name="invalid_path"):
-            with self.assertRaises(RuntimeError):
-                self.run_export_test(f"invalid_path.{name}")
+    def test_text_empty_path(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_export_test(f"empty_path.text")
+        self.assertEqual(cm.exception.args[0], "Error: Cannot open file \n")
 
-        with self.subTest(name="current_frame"):
-            self.run_export_test("single_path.text", frames_mode='CURRENT_FRAME')
+    def test_text_invalid_path(self):
+        with self.assertRaises(RuntimeError):
+            self.run_export_test(f"invalid_path.text")
 
-            expected_filepath = pathlib.Path(bpy.path.abspath(f"//test.{file_ending}"))
-            self.assertTrue(expected_filepath.exists())
-            with expected_filepath.open() as f:
-                self.assertEqual(f.read(), "hello")
-            expected_filepath.unlink()
-            self.assertFalse(expected_filepath.exists())
+    def test_text_current_frame(self):
+        self.run_export_test("single_path.text", frames_mode='CURRENT_FRAME')
+        self.validate_text_file("//test.txt")
 
-    def test_text(self):
-        self.run_exporter_type_tests("text", "txt")
+    def test_text_scene_range(self):
+        self.assertEqual(bpy.context.scene.frame_start, 1)
+        self.assertEqual(bpy.context.scene.frame_end, 10)
+        self.run_export_test("anim_path.text", frames_mode='SCENE_RANGE')
+        for frame in range(1, 11):
+            self.validate_text_file(f"//test_{frame}.txt")
+
+    def test_text_custom_range(self):
+        self.run_export_test(f"anim_path.text", frames_mode='CUSTOM_RANGE', start_frame=5, end_frame=15)
+        for frame in range(5, 16):
+            self.validate_text_file(f"//test_{frame}.txt")
 
 
 def main():
