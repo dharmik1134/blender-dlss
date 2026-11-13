@@ -116,6 +116,24 @@ static PyObject *py_vfs_stats_repr(BPyVfsStats *self)
   return result;
 }
 
+static PyObject *py_vfs_stats_str(BPyVfsStats *self)
+{
+  const vfs::Stats &stats = self->stats;
+  return PyUnicode_FromFormat(
+      "VfsStats(name='%s', exists=%s, is_folder=%s, is_hidden=%s, is_root=%s, "
+      "is_link=%s, read_only=%s, is_offline=%s, size=%lld, last_modification_time=%lld)",
+      stats.name.c_str(),
+      stats.exists ? "True" : "False",
+      stats.is_folder ? "True" : "False",
+      stats.is_hidden ? "True" : "False",
+      stats.is_root ? "True" : "False",
+      stats.is_link ? "True" : "False",
+      stats.read_only ? "True" : "False",
+      stats.is_offline ? "True" : "False",
+      (long long)stats.size,
+      (long long)stats.last_modification_time);
+}
+
 static PyGetSetDef BPyVfsStats_getsets[] = {
     {"name", (getter)py_vfs_stats_name, nullptr, "Name of the file or directory.", nullptr},
     {"is_folder",
@@ -178,7 +196,7 @@ static PyTypeObject BPyVfsStats_Type = {
     /*tp_as_mapping*/ nullptr,
     /*tp_hash*/ PyObject_HashNotImplemented,
     /*tp_call*/ nullptr,
-    /*tp_str*/ nullptr,
+    /*tp_str*/ (reprfunc)py_vfs_stats_str,
     /*tp_getattro*/ nullptr,
     /*tp_setattro*/ nullptr,
     /*tp_as_buffer*/ nullptr,
