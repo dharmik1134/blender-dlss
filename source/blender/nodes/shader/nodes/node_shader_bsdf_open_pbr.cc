@@ -404,8 +404,12 @@ static int node_shader_gpu_bsdf_open_pbr(GPUMaterial *mat,
   const GPUNodeStack transmission = in[OPENPBR_SOCK_TRANSMISSION_WEIGHT_ID];
   const GPUNodeStack thin_wall = in[OPENPBR_SOCK_GEOMETRY_THIN_WALLED_ID];
 
+  const bool use_fuzz = in[OPENPBR_SOCK_FUZZ_WEIGHT_ID].socket_not_zero();
   const bool use_diffuse = in[OPENPBR_SOCK_FUZZ_WEIGHT_ID].socket_not_zero() ||
                            (metalness.socket_not_one() && transmission.socket_not_one());
+  const bool use_diffuse_roughness = use_diffuse &&
+                                     (in[OPENPBR_SOCK_DIFFUSE_ROUGHNESS_ID].socket_not_zero() ||
+                                      use_fuzz);
   const bool use_subsurf = in[OPENPBR_SOCK_SUBSURFACE_WEIGHT_ID].socket_not_zero() && use_diffuse;
   const bool use_refract = metalness.socket_not_one() && transmission.socket_not_zero();
   const bool use_transparency = in[OPENPBR_SOCK_GEOMETRY_OPACITY_ID].socket_not_one();
@@ -415,6 +419,9 @@ static int node_shader_gpu_bsdf_open_pbr(GPUMaterial *mat,
   eGPUMaterialFlag flag = GPU_MATFLAG_GLOSSY;
   if (use_diffuse) {
     flag |= GPU_MATFLAG_DIFFUSE;
+  }
+  if (use_diffuse_roughness) {
+    flag |= GPU_MATFLAG_DIFFUSE_ROUGHNESS;
   }
   if (use_refract) {
     flag |= GPU_MATFLAG_REFRACT;
