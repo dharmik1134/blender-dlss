@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 #include "node_geometry_util.hh"
 
@@ -43,7 +44,9 @@ static void node_declare(NodeDeclarationBuilder &b)
   }
   const GeometryNodeFieldToGrid &storage = node_storage(*node);
 
-  b.add_input<decl::Dynamic>("Topology"_ustr).structure_type(StructureType::Grid);
+  b.add_input<decl::Dynamic>("Topology"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
+      .structure_type(StructureType::Grid);
 
   const Span<GeometryNodeFieldToGridItem> items(storage.items, storage.items_num);
   for (const int i : items.index_range()) {

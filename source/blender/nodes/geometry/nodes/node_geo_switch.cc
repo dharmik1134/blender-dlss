@@ -36,6 +36,24 @@ static void node_declare(NodeDeclarationBuilder &b)
   if (!node_tree || !node) {
     return;
   }
+
+  if (node_tree->type == NTREE_GEOMETRY) {
+    /* The value type is inferred from links by the node tree update and stored on the sockets,
+     * so that their default values can be edited. */
+    b.add_input<decl::Dynamic>("False"_ustr)
+        .store_inferred_type()
+        .structure_type(StructureType::Dynamic);
+    b.add_input<decl::Dynamic>("True"_ustr)
+        .store_inferred_type()
+        .structure_type(StructureType::Dynamic);
+    b.add_output<decl::Dynamic>("Output"_ustr)
+        .store_inferred_type()
+        .propagate_all()
+        .inferred_structure_type();
+    switch_decl.structure_type(StructureType::Dynamic);
+    return;
+  }
+
   const NodeSwitch &storage = node_storage(*node);
   const eNodeSocketDatatype socket_type = storage.input_type;
 
@@ -56,14 +74,6 @@ static void node_declare(NodeDeclarationBuilder &b)
 
     false_decl.compositor_realization_mode(CompositorInputRealizationMode::None);
     true_decl.compositor_realization_mode(CompositorInputRealizationMode::None);
-  }
-  if (node_tree->type == NTREE_GEOMETRY) {
-    if (socket_type_supports_fields(socket_type) || socket_type == SOCK_DYNAMIC) {
-      output_decl.inferred_structure_type();
-    }
-    else {
-      output_decl.inferred_structure_type({false_decl.index(), true_decl.index()});
-    }
   }
 
   switch_decl.structure_type(condition_structure_type);
@@ -302,20 +312,6 @@ static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*
   return &node.input_socket(1);
 }
 
-static bool node_insert_link(bke::NodeInsertLinkParams &params)
-{
-  update_data_type_for_link(params.ntree,
-                            params.node,
-                            params.link,
-                            [&](const bNodeSocket &socket) -> eNodeSocketDatatype * {
-                              if (STREQ(socket.identifier, "Switch")) {
-                                return nullptr;
-                              }
-                              return &node_storage(params.node).input_type;
-                            });
-  return true;
-}
-
 static void node_rna(StructRNA *srna)
 {
   RNA_def_node_enum(srna,
@@ -323,7 +319,7 @@ static void node_rna(StructRNA *srna)
                     "Input Type",
                     "",
                     rna_enum_node_socket_data_type_items,
-                    NOD_storage_enum_accessors(input_type),
+                    NOD_stored_dynamic_type_enum_accessors(input_type),
                     SOCK_GEOMETRY,
                     [](bContext * /*C*/, PointerRNA *ptr, PropertyRNA * /*prop*/, bool *r_free) {
                       *r_free = true;
@@ -354,7 +350,6 @@ static void register_node()
   bke::node_type_storage(
       ntype, "NodeSwitch", node_free_standard_storage, node_copy_standard_storage);
   ntype.gather_link_search_ops = node_gather_link_searches;
-  ntype.insert_link = node_insert_link;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.ignore_inferred_input_socket_visibility = true;
   ntype.internally_linked_input = node_internally_linked_input;

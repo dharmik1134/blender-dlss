@@ -6,6 +6,8 @@
  * \ingroup nodes
  */
 
+#include <algorithm>
+
 #include "NOD_bundle_type.hh"
 #include "NOD_geometry_nodes_closure_signature.hh"
 #include "NOD_socket_declarations.hh"
@@ -13,6 +15,7 @@
 
 #include "BKE_lib_id.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_type_conversions.hh"
 
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
@@ -1107,7 +1110,7 @@ bool Dynamic::matches(const bNodeSocket &socket) const
   if (!this->matches_common_data(socket)) {
     return false;
   }
-  if (socket.type != SOCK_DYNAMIC) {
+  if (socket.type != SOCK_DYNAMIC && !this->store_inferred_type) {
     return false;
   }
   return true;
@@ -1115,12 +1118,35 @@ bool Dynamic::matches(const bNodeSocket &socket) const
 
 bool Dynamic::can_connect(const bNodeSocket &socket) const
 {
-  return sockets_can_connect(*this, socket);
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  const eNodeSocketDatatype other_type = bke::node_socket_display_type(socket);
+  if (ELEM(other_type, SOCK_DYNAMIC, SOCK_CUSTOM) || this->supports_type(other_type)) {
+    return true;
+  }
+  if (this->in_out == SOCK_IN) {
+    /* Values are passed to dynamic inputs without conversion. */
+    return false;
+  }
+  /* Values from dynamic outputs can be converted implicitly. */
+  const bke::bNodeSocketType *other_typeinfo = bke::node_socket_type_find_static(other_type);
+  if (!other_typeinfo || !other_typeinfo->base_cpp_type) {
+    return false;
+  }
+  const CPPType &to_type = *other_typeinfo->base_cpp_type;
+  const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
+  return std::ranges::any_of(this->supported_types, [&](const eNodeSocketDatatype type) {
+    const bke::bNodeSocketType *typeinfo = bke::node_socket_type_find_static(type);
+    return typeinfo && typeinfo->base_cpp_type &&
+           conversions.is_convertible(*typeinfo->base_cpp_type, to_type);
+  });
 }
 
 bNodeSocket &Dynamic::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
 {
-  if (socket.type != SOCK_DYNAMIC) {
+  /* With a stored type, the socket type is controlled by the node tree update instead. */
+  if (socket.type != SOCK_DYNAMIC && !this->store_inferred_type) {
     BLI_assert(socket.in_out == this->in_out);
     return this->build(ntree, node);
   }

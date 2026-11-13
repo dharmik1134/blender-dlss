@@ -668,33 +668,17 @@ void update_node_declaration_and_sockets(bNodeTree &ntree, bNode &node, Main *bm
 
 bool socket_type_supports_fields(const eNodeSocketDatatype socket_type)
 {
-  return ELEM(socket_type,
-              SOCK_FLOAT,
-              SOCK_VECTOR,
-              SOCK_RGBA,
-              SOCK_BOOLEAN,
-              SOCK_INT,
-              SOCK_ROTATION,
-              SOCK_MENU,
-              SOCK_MATRIX,
-              SOCK_STRING);
+  return Span(FIELD_SOCKET_TYPES).contains(socket_type);
 }
 
 bool socket_type_supports_attributes(const eNodeSocketDatatype socket_type)
 {
-  return ELEM(socket_type,
-              SOCK_FLOAT,
-              SOCK_VECTOR,
-              SOCK_RGBA,
-              SOCK_BOOLEAN,
-              SOCK_INT,
-              SOCK_ROTATION,
-              SOCK_MATRIX);
+  return Span(ATTRIBUTE_SOCKET_TYPES).contains(socket_type);
 }
 
 bool socket_type_supports_grids(const eNodeSocketDatatype socket_type)
 {
-  return ELEM(socket_type, SOCK_FLOAT, SOCK_VECTOR, SOCK_INT, SOCK_BOOLEAN);
+  return Span(GRID_SOCKET_TYPES).contains(socket_type);
 }
 
 }  // namespace nodes

@@ -53,7 +53,7 @@ static void draw_item_socket(CustomSocketDrawParams &params, const int index)
   }
   const auto &menu_switch_storage = *static_cast<const NodeMenuSwitch *>(
       menu_switch_node->storage);
-  BLI_assert(menu_switch_storage.data_type == SOCK_INT);
+  BLI_assert(menu_switch_node->outputs.first()->type == SOCK_INT);
   const NodeEnumItem *found_item = nullptr;
   for (const int i : IndexRange(menu_switch_storage.enum_definition.items_num)) {
     const NodeEnumItem &item = menu_switch_storage.enum_definition.items_array[i];
@@ -89,9 +89,25 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
   const NodeIndexSwitch &storage = node_storage(*node);
-  const eNodeSocketDatatype data_type = storage.data_type;
-  const bool supports_fields = socket_type_supports_fields(data_type) &&
-                               ntree->type == NTREE_GEOMETRY;
+  /* In geometry node trees, the value type is inferred from links by the node tree update and
+   * stored on the sockets, so that their default values can be edited. The output doesn't exist
+   * yet when the node is created. */
+  const bool is_geometry = ntree->type == NTREE_GEOMETRY;
+  const bNodeSocket *output = node->outputs.first();
+  const eNodeSocketDatatype data_type = !is_geometry ? storage.data_type :
+                                        output       ? output->type :
+                                                       SOCK_DYNAMIC;
+  const bool supports_fields = is_geometry && (socket_type_supports_fields(data_type) ||
+                                               data_type == SOCK_DYNAMIC);
+  const auto add_value_socket = [&](const eNodeSocketInOut in_out,
+                                    const UString name,
+                                    const UString identifier) -> BaseSocketDeclarationBuilder & {
+    if (is_geometry) {
+      return b.add_socket<decl::Dynamic>(name, identifier, in_out).store_inferred_type();
+    }
+    return in_out == SOCK_IN ? b.add_input(data_type, name, identifier) :
+                               b.add_output(data_type, name, identifier);
+  };
 
   StructureType value_structure_type = StructureType::Dynamic;
   StructureType index_structure_type = value_structure_type;
@@ -114,7 +130,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   for (const int i : items.index_range()) {
     const std::string identifier = IndexSwitchItemsAccessor::socket_identifier_for_item(items[i]);
-    auto &input = b.add_input(data_type, UString(std::to_string(i)), UString(identifier));
+    auto &input = add_value_socket(SOCK_IN, UString(std::to_string(i)), UString(identifier));
     input.custom_draw(
         [index = i](CustomSocketDrawParams &params) { draw_item_socket(params, index); });
     /* Labels are ugly in combination with data-block pickers and are usually disabled. */
@@ -134,7 +150,7 @@ static void node_declare(NodeDeclarationBuilder &b)
     }
   }
 
-  b.add_output(data_type, "Output"_ustr)
+  add_value_socket(SOCK_OUT, "Output"_ustr, "Output"_ustr)
       .propagate_all()
       .inferred_structure_type()
       .structure_type(value_structure_type);
@@ -170,7 +186,7 @@ static void node_operators()
 static void node_init(bNodeTree *tree, bNode *node)
 {
   NodeIndexSwitch *data = MEM_new<NodeIndexSwitch>(__func__);
-  data->data_type = tree->type == NTREE_GEOMETRY ? SOCK_FLOAT : SOCK_RGBA;
+  data->data_type = tree->type == NTREE_GEOMETRY ? SOCK_DYNAMIC : SOCK_RGBA;
   data->next_identifier = 0;
 
   BLI_assert(data->items == nullptr);
@@ -493,7 +509,7 @@ static void node_rna(StructRNA *srna)
                     "Data Type",
                     "",
                     rna_enum_node_socket_data_type_items,
-                    NOD_storage_enum_accessors(data_type),
+                    NOD_stored_dynamic_type_enum_accessors(data_type),
                     SOCK_GEOMETRY,
                     data_type_items_callback);
 }
@@ -515,21 +531,8 @@ static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const b
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  if (!socket_items::try_add_item_via_any_extend_socket<IndexSwitchItemsAccessor>(
-          params.ntree, params.node, params.node, params.link))
-  {
-    return false;
-  }
-  update_data_type_for_link(params.ntree,
-                            params.node,
-                            params.link,
-                            [&](const bNodeSocket &socket) -> eNodeSocketDatatype * {
-                              if (STREQ(socket.identifier, "Index")) {
-                                return nullptr;
-                              }
-                              return &node_storage(params.node).data_type;
-                            });
-  return true;
+  return socket_items::try_add_item_via_any_extend_socket<IndexSwitchItemsAccessor>(
+      params.ntree, params.node, params.node, params.link);
 }
 
 static void node_blend_write(const bNodeTree & /*tree*/, const bNode &node, BlendWriter &writer)

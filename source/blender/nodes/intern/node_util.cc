@@ -25,6 +25,7 @@
 #include "BKE_node_tree_update.hh"
 
 #include "NOD_socket.hh"
+#include "NOD_socket_declarations.hh"
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
@@ -246,6 +247,22 @@ void update_data_type_for_link(
   socket = bke::node_find_socket(node, is_input ? SOCK_IN : SOCK_OUT, identifier);
   BLI_assert(socket != nullptr);
   BKE_ntree_update_tag_node_property(&ntree, &node);
+}
+
+void set_stored_dynamic_type(bNodeTree &ntree, bNode &node, const eNodeSocketDatatype type)
+{
+  auto set_type = [&](bNodeSocket &socket) {
+    const auto *decl = dynamic_cast<const decl::Dynamic *>(socket.runtime->declaration);
+    if (decl && decl->store_inferred_type) {
+      bke::node_modify_socket_type_static(&ntree, &node, &socket, type, PROP_NONE);
+    }
+  };
+  for (bNodeSocket &socket : node.inputs) {
+    set_type(socket);
+  }
+  for (bNodeSocket &socket : node.outputs) {
+    set_type(socket);
+  }
 }
 
 }  // namespace nodes

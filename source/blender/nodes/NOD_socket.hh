@@ -32,6 +32,22 @@ namespace nodes {
  * \param bmain: Optional, necessary for updating animation data.
  */
 void update_node_declaration_and_sockets(bNodeTree &ntree, bNode &node, Main *bmain = nullptr);
+
+constexpr std::array FIELD_SOCKET_TYPES{SOCK_FLOAT,
+                                        SOCK_VECTOR,
+                                        SOCK_RGBA,
+                                        SOCK_BOOLEAN,
+                                        SOCK_INT,
+                                        SOCK_ROTATION,
+                                        SOCK_MENU,
+                                        SOCK_MATRIX,
+                                        SOCK_STRING};
+
+constexpr std::array ATTRIBUTE_SOCKET_TYPES{
+    SOCK_FLOAT, SOCK_VECTOR, SOCK_RGBA, SOCK_BOOLEAN, SOCK_INT, SOCK_ROTATION, SOCK_MATRIX};
+
+constexpr std::array GRID_SOCKET_TYPES{SOCK_FLOAT, SOCK_VECTOR, SOCK_INT, SOCK_BOOLEAN};
+
 bool socket_type_supports_fields(eNodeSocketDatatype socket_type);
 bool socket_type_supports_attributes(eNodeSocketDatatype socket_type);
 bool socket_type_supports_grids(eNodeSocketDatatype socket_type);

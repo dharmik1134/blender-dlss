@@ -5,6 +5,7 @@
 #include "node_geometry_util.hh"
 
 #include "NOD_rna_define.hh"
+#include "NOD_socket.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -20,8 +21,12 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.use_custom_socket_order();
   b.allow_any_socket_order();
   b.add_default_layout();
-  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().structure_type(StructureType::Field);
+  b.add_input<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .hide_value()
+      .structure_type(StructureType::Field);
   b.add_output<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
       .structure_type(StructureType::Field)
       .propagate_references()
       .align_with_previous();

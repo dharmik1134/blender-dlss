@@ -10,6 +10,7 @@
 #include "BKE_mesh_sample.hh"
 
 #include "NOD_rna_define.hh"
+#include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "UI_interface_layout.hh"
@@ -47,7 +48,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .only_realized_data()
       .supported_type(GeometryComponent::Type::Mesh)
       .description("Geometry to cast rays onto");
-  b.add_input<decl::Dynamic>("Attribute"_ustr).hide_value().evaluated_geometry_field();
+  b.add_input<decl::Dynamic>("Attribute"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .hide_value()
+      .evaluated_geometry_field();
   b.add_input<decl::Menu>("Interpolation"_ustr)
       .static_items(interpolation_items)
       .optional_label()
@@ -84,6 +88,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .propagate_references(dynamic_inputs);
 
   b.add_output<decl::Dynamic>("Attribute"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
       .inferred_structure_type(dynamic_inputs)
       .propagate_references(dynamic_inputs);
 }

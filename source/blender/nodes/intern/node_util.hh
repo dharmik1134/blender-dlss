@@ -70,6 +70,36 @@ void update_data_type_for_link(
     bNodeLink &link,
     FunctionRef<eNodeSocketDatatype *(const bNodeSocket &socket)> get_data_type);
 
+/**
+ * Change the type of all sockets declared to store their inferred type. The node tree update may
+ * change it again based on links.
+ */
+void set_stored_dynamic_type(bNodeTree &ntree, bNode &node, eNodeSocketDatatype type);
+
+/**
+ * Like #NOD_storage_enum_accessors, but in geometry node trees the type is stored on the sockets.
+ * The storage is still set, for other tree types.
+ */
+#define NOD_stored_dynamic_type_enum_accessors(member) \
+  EnumRNAAccessors( \
+      [](PointerRNA *ptr, PropertyRNA * /*prop*/) -> int { \
+        const bNodeTree &ntree = *id_cast<const bNodeTree *>(ptr->owner_id); \
+        const bNode &node = *static_cast<const bNode *>(ptr->data); \
+        if (ntree.type == NTREE_GEOMETRY) { \
+          /* The switched output is first. */ \
+          return node.outputs.first()->type; \
+        } \
+        return int(node_storage(node).member); \
+      }, \
+      [](PointerRNA *ptr, PropertyRNA * /*prop*/, const int value) { \
+        bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id); \
+        bNode &node = *static_cast<bNode *>(ptr->data); \
+        node_storage(node).member = eNodeSocketDatatype(value); \
+        if (ntree.type == NTREE_GEOMETRY) { \
+          set_stored_dynamic_type(ntree, node, eNodeSocketDatatype(value)); \
+        } \
+      })
+
 }  // namespace nodes
 
 int node_socket_get_int(bNodeTree *ntree, bNode *node, bNodeSocket *sock);

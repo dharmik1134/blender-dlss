@@ -8,6 +8,7 @@
 #include "BKE_type_conversions.hh"
 
 #include "NOD_rna_define.hh"
+#include "NOD_socket.hh"
 
 #include "GEO_reverse_uv_sampler.hh"
 
@@ -24,7 +25,10 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Geometry>("Mesh"_ustr)
       .supported_type(GeometryComponent::Type::Mesh)
       .description("Mesh whose UV map is used");
-  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().evaluated_geometry_field();
+  b.add_input<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .hide_value()
+      .evaluated_geometry_field();
   b.add_input<decl::Vector>("UV Map"_ustr, "Source UV Map"_ustr)
       .hide_value()
       .evaluated_geometry_field()
@@ -35,6 +39,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   std::array<int, 1> dynamic_inputs = {sample_uv.index()};
   b.add_output<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
       .inferred_structure_type(dynamic_inputs)
       .propagate_references(dynamic_inputs);
 

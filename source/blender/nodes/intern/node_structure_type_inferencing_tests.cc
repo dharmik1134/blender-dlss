@@ -44,8 +44,16 @@ static bNode &add_field_boolean_node(bNodeTree &tree)
 static bNode &add_switch_node(Main &bmain, bNodeTree &tree, const eNodeSocketDatatype socket_type)
 {
   bNode &node = *bke::node_add_node(nullptr, tree, "GeometryNodeSwitch"_ustr);
-  NodeSwitch &storage = *static_cast<NodeSwitch *>(node.storage);
-  storage.input_type = socket_type;
+  /* The value type is stored on the sockets in geometry node trees. */
+  for (const char *identifier : {"False", "True"}) {
+    bke::node_modify_socket_type_static(&tree,
+                                        &node,
+                                        bke::node_find_socket(node, SOCK_IN, UString(identifier)),
+                                        socket_type,
+                                        PROP_NONE);
+  }
+  bke::node_modify_socket_type_static(
+      &tree, &node, bke::node_find_socket(node, SOCK_OUT, "Output"_ustr), socket_type, PROP_NONE);
   BKE_ntree_update_after_single_tree_change(bmain, tree);
   return node;
 }

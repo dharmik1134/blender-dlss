@@ -7,6 +7,7 @@
 #include "BKE_mesh_sample.hh"
 
 #include "NOD_rna_define.hh"
+#include "NOD_socket.hh"
 
 #include "RNA_enum_types.hh"
 
@@ -23,7 +24,10 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Geometry>("Mesh"_ustr)
       .supported_type(GeometryComponent::Type::Mesh)
       .description("Mesh to find the closest surface point on");
-  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().evaluated_geometry_field();
+  b.add_input<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .hide_value()
+      .evaluated_geometry_field();
   b.add_input<decl::Int>("Group ID"_ustr)
       .hide_value()
       .evaluated_geometry_field()
@@ -38,6 +42,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   std::array<int, 2> dynamic_inputs = {sample_position.index(), sample_group_id.index()};
   b.add_output<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
       .inferred_structure_type(dynamic_inputs)
       .propagate_references(dynamic_inputs);
   b.add_output<decl::Bool>("Is Valid"_ustr)

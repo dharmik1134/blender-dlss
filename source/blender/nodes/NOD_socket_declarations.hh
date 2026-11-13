@@ -527,6 +527,22 @@ class Dynamic : public SocketDeclaration {
  public:
   static constexpr eNodeSocketDatatype static_socket_type = SOCK_DYNAMIC;
 
+  /**
+   * The inferred socket type is stored in the
+   */
+  bool store_inferred_type = false;
+
+  /**
+   * Types of values that can be passed through the socket. Links of other types are invalid and
+   * are ignored when inferring the type. If empty, all types are supported.
+   */
+  blender::Vector<eNodeSocketDatatype> supported_types;
+
+  bool supports_type(const eNodeSocketDatatype type) const
+  {
+    return supported_types.is_empty() || supported_types.contains(type);
+  }
+
   using Builder = DynamicBuilder;
 
   bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
@@ -535,7 +551,12 @@ class Dynamic : public SocketDeclaration {
   bool can_connect(const bNodeSocket &socket) const override;
 };
 
-class DynamicBuilder : public SocketDeclarationBuilder<Dynamic> {};
+class DynamicBuilder : public SocketDeclarationBuilder<Dynamic> {
+ public:
+  DynamicBuilder &store_inferred_type(bool value = true);
+  /** See #Dynamic::supported_types. */
+  DynamicBuilder &supported_types(Span<eNodeSocketDatatype> types);
+};
 
 class CustomTypeBuilder;
 
@@ -567,6 +588,24 @@ class CustomTypeBuilder : public SocketDeclarationBuilder<Custom> {
     return *this;
   }
 };
+
+/* -------------------------------------------------------------------- */
+/** \name #DynamicBuilder Inline Methods
+ * \{ */
+
+inline DynamicBuilder &DynamicBuilder::store_inferred_type(const bool value)
+{
+  decl_->store_inferred_type = value;
+  return *this;
+}
+
+inline DynamicBuilder &DynamicBuilder::supported_types(const Span<eNodeSocketDatatype> types)
+{
+  decl_->supported_types = types;
+  return *this;
+}
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name #FloatBuilder Inline Methods

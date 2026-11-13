@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "NOD_rna_define.hh"
+#include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "RNA_enum_types.hh"
@@ -99,10 +100,12 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.use_custom_socket_order();
   b.allow_any_socket_order();
   b.add_input<decl::Dynamic>("Grid"_ustr)
+      .supported_types({SOCK_FLOAT, SOCK_INT, SOCK_VECTOR})
       .hide_value()
       .structure_type(StructureType::Grid)
       .is_default_link_socket();
   b.add_output<decl::Dynamic>("Grid"_ustr)
+      .supported_types({SOCK_FLOAT, SOCK_INT, SOCK_VECTOR})
       .structure_type(StructureType::Grid)
       .align_with_previous();
   b.add_input<decl::Vector>("Velocity"_ustr).hide_value().structure_type(StructureType::Grid);

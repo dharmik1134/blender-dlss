@@ -9,6 +9,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "node_geometry_util.hh"
@@ -26,7 +27,10 @@ static void node_declare(NodeDeclarationBuilder &b)
                        GeometryComponent::Type::Instance,
                        GeometryComponent::Type::GreasePencil})
       .description("Geometry to sample a value on");
-  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().evaluated_geometry_field();
+  b.add_input<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .hide_value()
+      .evaluated_geometry_field();
 
   auto &index = b.add_input<decl::Int>("Index"_ustr)
                     .description("Which element to retrieve a value from on the geometry")
@@ -34,6 +38,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   std::array<int, 1> dynamic_inputs = {index.index()};
   b.add_output<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
       .inferred_structure_type(dynamic_inputs)
       .propagate_references(dynamic_inputs);
 }

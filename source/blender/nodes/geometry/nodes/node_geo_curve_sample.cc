@@ -14,6 +14,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "node_geometry_util.hh"
@@ -29,7 +30,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .supported_type(GeometryComponent::Type::Curve)
       .description("Curves to sample positions on");
 
-  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().evaluated_geometry_field();
+  b.add_input<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .hide_value()
+      .evaluated_geometry_field();
 
   auto &factor = b.add_input<decl::Float>("Factor"_ustr)
                      .min(0.0f)
@@ -54,6 +58,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   const std::array<int, 3> dynamic_inputs = {factor.index(), length.index(), index.index()};
 
   b.add_output<decl::Dynamic>("Value"_ustr)
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
       .propagate_references(dynamic_inputs)
       .inferred_structure_type(dynamic_inputs);
 

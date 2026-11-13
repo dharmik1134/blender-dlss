@@ -24,8 +24,12 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_input<decl::Dynamic>("Grid"_ustr).hide_value().structure_type(StructureType::Grid);
+  b.add_input<decl::Dynamic>("Grid"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
+      .hide_value()
+      .structure_type(StructureType::Grid);
   b.add_output<decl::Dynamic>("Grid"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
       .structure_type(StructureType::Grid)
       .align_with_previous()
       .propagate_references({1});

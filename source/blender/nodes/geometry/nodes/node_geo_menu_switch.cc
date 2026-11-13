@@ -53,7 +53,23 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
     return;
   }
   const NodeMenuSwitch &storage = node_storage(*node);
-  const eNodeSocketDatatype data_type = storage.data_type;
+  /* In geometry node trees, the value type is inferred from links by the node tree update and
+   * stored on the sockets, so that their default values can be edited. The output doesn't exist
+   * yet when the node is created. */
+  const bool is_geometry = ntree->type == NTREE_GEOMETRY;
+  const bNodeSocket *output = node->outputs.first();
+  const eNodeSocketDatatype data_type = !is_geometry ? storage.data_type :
+                                        output       ? output->type :
+                                                       SOCK_DYNAMIC;
+  const auto add_value_socket = [&](const eNodeSocketInOut in_out,
+                                    const UString name,
+                                    const UString identifier) -> BaseSocketDeclarationBuilder & {
+    if (is_geometry) {
+      return b.add_socket<decl::Dynamic>(name, identifier, in_out).store_inferred_type();
+    }
+    return in_out == SOCK_IN ? b.add_input(data_type, name, identifier) :
+                               b.add_output(data_type, name, identifier);
+  };
 
   StructureType value_structure_type = StructureType::Dynamic;
   StructureType menu_structure_type = value_structure_type;
@@ -67,7 +83,7 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
     menu_structure_type = StructureType::Single;
   }
 
-  b.add_output(data_type, "Output"_ustr)
+  add_value_socket(SOCK_OUT, "Output"_ustr, "Output"_ustr)
       .propagate_all()
       .inferred_structure_type()
       .structure_type(value_structure_type);
@@ -82,7 +98,7 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
   for (const NodeEnumItem &enum_item : storage.enum_definition.items()) {
     const UString name(enum_item.name);
     const UString identifier(MenuSwitchItemsAccessor::socket_identifier_for_item(enum_item));
-    auto &input = b.add_input(data_type, name, identifier)
+    auto &input = add_value_socket(SOCK_IN, name, identifier)
                       .socket_name_ptr(
                           &ntree->id, *MenuSwitchItemsAccessor::item_srna, &enum_item, "name")
                       .compositor_realization_mode(CompositorInputRealizationMode::None)
@@ -114,7 +130,7 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
 static void node_init(bNodeTree *tree, bNode *node)
 {
   NodeMenuSwitch *data = MEM_new<NodeMenuSwitch>(__func__);
-  data->data_type = tree->type == NTREE_GEOMETRY ? SOCK_GEOMETRY : SOCK_RGBA;
+  data->data_type = tree->type == NTREE_GEOMETRY ? SOCK_DYNAMIC : SOCK_RGBA;
   data->enum_definition.next_identifier = 0;
   data->enum_definition.items_array = nullptr;
   data->enum_definition.items_num = 0;
@@ -617,25 +633,8 @@ static void node_operators()
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  if (!socket_items::try_add_item_via_any_extend_socket<MenuSwitchItemsAccessor>(
-          params.ntree, params.node, params.node, params.link))
-  {
-    return false;
-  }
-  update_data_type_for_link(params.ntree,
-                            params.node,
-                            params.link,
-                            [&](const bNodeSocket &socket) -> eNodeSocketDatatype * {
-                              /* The boolean outputs don't have the switched type. */
-                              const bool is_typed = socket.is_input() ?
-                                                        !STREQ(socket.identifier, "Menu") :
-                                                        STREQ(socket.identifier, "Output");
-                              if (!is_typed) {
-                                return nullptr;
-                              }
-                              return &node_storage(params.node).data_type;
-                            });
-  return true;
+  return socket_items::try_add_item_via_any_extend_socket<MenuSwitchItemsAccessor>(
+      params.ntree, params.node, params.node, params.link);
 }
 
 static void node_blend_write(const bNodeTree & /*ntree*/, const bNode &node, BlendWriter &writer)
@@ -685,7 +684,7 @@ static void node_rna(StructRNA *srna)
                     "Data Type",
                     "",
                     rna_enum_node_socket_data_type_items,
-                    NOD_storage_enum_accessors(data_type),
+                    NOD_stored_dynamic_type_enum_accessors(data_type),
                     SOCK_GEOMETRY,
                     data_type_items_callback);
 }
