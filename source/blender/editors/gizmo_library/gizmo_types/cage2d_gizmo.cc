@@ -1284,7 +1284,7 @@ static wmOperatorStatus gizmo_cage2d_modal(bContext *C,
     const int draw_style = RNA_enum_get(gz->ptr, "draw_style");
 
     float pivot[2];
-    if (data->use_temp_pivot) {
+    if (data->use_temp_pivot || !(transform_flag & ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE)) {
       RNA_float_get_array(gz->ptr, "pivot", pivot);
     }
     else {
