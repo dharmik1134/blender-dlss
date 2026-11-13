@@ -2213,12 +2213,11 @@ struct CodegenContext : NodeErrorHandler {
 
     /* IMPORTANT: We only emit the `do {} while(false)` if inlined function has a return statement
      * otherwise it can increase compile time drastically (see #166511). */
-    bool has_return_stmt = [&fn]() {
-      for ([[maybe_unused]] auto stmt : fn->decl.descendants_of_type<ReturnStmt>()) {
-        return true;
-      }
-      return false;
-    }();
+    bool has_return_stmt = false;
+    for ([[maybe_unused]] auto stmt : fn->decl.descendants_of_type<ReturnStmt>()) {
+      has_return_stmt = true;
+      break;
+    }
 
     /* Create local scope. */
 
