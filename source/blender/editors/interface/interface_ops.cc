@@ -2927,7 +2927,7 @@ static wmOperatorStatus view_item_click_select(bContext &C,
   /* Ctrl-Click on the active item to deselect it and activate another selected item. */
   if (extend && already_selected && clicked_item->is_active()) {
     if (AbstractViewItem *next_item = find_selected_neighbor_view_item(view, *clicked_item)) {
-      clicked_item->set_selected(false);
+      clicked_item->set_selected(C, false);
       next_item->activate(C);
       return OPERATOR_FINISHED;
     }
