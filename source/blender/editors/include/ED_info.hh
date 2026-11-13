@@ -37,7 +37,7 @@ void ED_view3d_local_stats_free(View3D *v3d);
 void ED_info_draw_stats(Main *bmain,
                         Scene *scene,
                         ViewLayer *view_layer,
-                        View3D *v3d_local,
+                        View3D *v3d,
                         int x,
                         int *y,
                         int height);

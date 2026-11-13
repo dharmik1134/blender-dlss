@@ -162,7 +162,7 @@ static bool stats_mesheval(const Mesh *mesh_eval, bool is_selected, SceneStats *
 }
 
 static void stats_object(Object *ob,
-                         const View3D *v3d_local,
+                         const View3D *v3d,
                          SceneStats *stats,
                          Set<const Mesh *> &objects_gset)
 {
@@ -170,7 +170,7 @@ static void stats_object(Object *ob,
     return;
   }
 
-  if (v3d_local && !BKE_object_is_visible_in_viewport(v3d_local, ob)) {
+  if (v3d->localvd && !BKE_object_is_visible_in_viewport(v3d, ob)) {
     return;
   }
 
@@ -186,7 +186,7 @@ static void stats_object(Object *ob,
       /* we assume evaluated mesh is already built, this strictly does stats now. */
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob);
       /* TODO: Add enum option to control instance count in stats. */
-      if (!objects_gset.add(mesh_eval) && v3d_local && v3d_local->overlay.stats_type == V3D_STATS_ORIGINAL) {
+      if (!objects_gset.add(mesh_eval) && v3d->overlay.stats_type == V3D_STATS_ORIGINAL) {
         break;
       }
       stats_mesheval(mesh_eval, is_selected, stats);
@@ -462,7 +462,7 @@ static void stats_update(const Main *bmain,
                          Depsgraph *depsgraph,
                          const Scene *scene,
                          ViewLayer *view_layer,
-                         View3D *v3d_local,
+                         View3D *v3d,
                          SceneStats *stats)
 {
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
@@ -482,7 +482,7 @@ static void stats_update(const Main *bmain,
         else {
           /* Skip hidden objects in local view that are not in edit-mode,
            * an exception for edit-mode, in most other modes these would be considered hidden. */
-          if (v3d_local && !BKE_object_is_visible_in_viewport(v3d_local, ob_iter)) {
+          if (v3d->localvd && !BKE_object_is_visible_in_viewport(v3d, ob_iter)) {
             continue;
           }
         }
@@ -501,7 +501,7 @@ static void stats_update(const Main *bmain,
         }
         else {
           /* See comment for edit-mode. */
-          if (v3d_local && !BKE_object_is_visible_in_viewport(v3d_local, ob_iter)) {
+          if (v3d->localvd && !BKE_object_is_visible_in_viewport(v3d, ob_iter)) {
             continue;
           }
         }
@@ -525,7 +525,7 @@ static void stats_update(const Main *bmain,
     deg_iter_settings.depsgraph = depsgraph;
     deg_iter_settings.flags = DEG_OBJECT_ITER_FOR_RENDER_ENGINE_FLAGS;
     DEG_OBJECT_ITER_BEGIN (&deg_iter_settings, ob_iter) {
-      stats_object(ob_iter, v3d_local, stats, objects_gset);
+      stats_object(ob_iter, v3d, stats, objects_gset);
     }
     DEG_OBJECT_ITER_END;
   }
@@ -558,10 +558,10 @@ void ED_view3d_local_stats_free(View3D *v3d)
 }
 
 static bool format_stats(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, View3D *v3d_local, SceneStatsFmt *stats_fmt)
+    Main *bmain, Scene *scene, ViewLayer *view_layer, View3D *v3d, SceneStatsFmt *stats_fmt)
 {
   /* Create stats if they don't already exist. */
-  SceneStats **stats_p = (v3d_local) ? &v3d_local->runtime.local_stats : &view_layer->stats;
+  SceneStats **stats_p = (v3d->localvd) ? &v3d->runtime.local_stats : &view_layer->stats;
   if (*stats_p == nullptr) {
     /* Don't access dependency graph if interface is marked as locked. */
     wmWindowManager *wm = bmain->wm.first();
@@ -570,7 +570,7 @@ static bool format_stats(
     }
     Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
     *stats_p = MEM_new_uninitialized<SceneStats>(__func__);
-    stats_update(bmain, depsgraph, scene, view_layer, v3d_local, *stats_p);
+    stats_update(bmain, depsgraph, scene, view_layer, v3d, *stats_p);
   }
 
   SceneStats *stats = *stats_p;
@@ -863,11 +863,11 @@ static void stats_row(int col1,
 }
 
 void ED_info_draw_stats(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, View3D *v3d_local, int x, int *y, int height)
+    Main *bmain, Scene *scene, ViewLayer *view_layer, View3D *v3d, int x, int *y, int height)
 {
-  BLI_assert(v3d_local == nullptr || v3d_local->localvd != nullptr);
+  //BLI_assert(v3d->localvd == nullptr || v3d_local->localvd != nullptr);
   SceneStatsFmt stats_fmt;
-  if (!format_stats(bmain, scene, view_layer, v3d_local, &stats_fmt)) {
+  if (!format_stats(bmain, scene, view_layer, v3d, &stats_fmt)) {
     return;
   }
 

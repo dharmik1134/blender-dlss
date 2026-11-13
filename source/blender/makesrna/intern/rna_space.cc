@@ -5340,7 +5340,7 @@ static void rna_def_space_view3d_overlay(BlenderRNA *brna)
   RNA_def_property_enum_sdna(prop, nullptr, "overlay.stats_type");
   RNA_def_property_enum_items(prop, stats_display_type_items);
   RNA_def_property_ui_text(prop, "Mesh data stats type", "Show unique or all evaluated mesh stats");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  RNA_def_property_update(prop, NC_SCENE | ND_SPACE_VIEW3D, nullptr);
 
   prop = RNA_def_property(srna, "show_performance", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", V3D_OVERLAY_PERFORMANCE);
