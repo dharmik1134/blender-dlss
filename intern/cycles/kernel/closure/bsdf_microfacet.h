@@ -580,9 +580,23 @@ ccl_device_inline void microfacet_ggx_preserve_energy(KernelGlobals kg,
     E_avg = lookup_table_read_2D(
         kg, rough, z, avg_ofs, GGX_GLASS_E_RES_ROUGH, GGX_GLASS_E_RES_IOR);
     if (refraction) {
-      /* At extreme IORs very few visible facets transmit. Limit the correction
-       * to avoid amplifying noise in this poorly sampled part of the table. */
-      E = fmaxf(E, 0.05f);
+      /* The interpolated conditional albedo can underestimate the actual
+       * single-scattering energy. Bound the correction independently of the LUT.
+       * For an uncoated dielectric, the s-polarized Fresnel reflectance is at
+       * least its normal-incidence value F0, so unpolarized transmission is at
+       * most 1 - F0/2. The single-scattering masking weight is at most one.
+       * Add a small margin for floating-point error. */
+      float max_transmission = 1.0f;
+      if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT) {
+        const ccl_private FresnelDielectricTint *fresnel =
+            (const ccl_private FresnelDielectricTint *)bsdf->fresnel;
+        if (fresnel->thin_film.thickness <= THINFILM_THICKNESS_CUTOFF) {
+          const float f0 = sqr((ior - 1.0f) / (ior + 1.0f));
+          max_transmission = saturatef(1.0f - 0.5f * f0 + 1e-6f);
+        }
+      }
+      /* A thin film or a different Fresnel model can transmit all energy. */
+      E = fmaxf(E, fmaxf(max_transmission, 0.05f));
     }
   }
   else {

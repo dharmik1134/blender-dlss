@@ -1172,6 +1172,21 @@ if(WITH_CYCLES AND WITH_CYCLES_OSL)
     --
     --testdir "${TEST_SRC_DIR}/render"
   )
+  add_blender_test(
+    cycles_ggx_refraction_energy_cpu
+    --background --python-exit-code 1
+    --python ${CMAKE_CURRENT_LIST_DIR}/cycles_ggx_refraction_energy.py
+    -- --device CPU
+  )
+  if(WITH_CYCLES_TEST_OSL AND "OPTIX" IN_LIST CYCLES_TEST_DEVICES)
+    add_blender_test(
+      cycles_ggx_refraction_energy_optix
+      --background --python-exit-code 1
+      --python ${CMAKE_CURRENT_LIST_DIR}/cycles_ggx_refraction_energy.py
+      -- --device OPTIX
+    )
+    set_tests_properties(cycles_ggx_refraction_energy_optix PROPERTIES RUN_SERIAL TRUE)
+  endif()
 endif()
 
 # ------------------------------------------------------------------------------
