@@ -82,7 +82,7 @@ class ConcurrentMap {
    * Same as above, but only retrieves read-access which multiple threads can have at the same
    * time.
    */
-  bool lookup(ConstAccessor &accessor, const Key &key)
+  bool lookup(ConstAccessor &accessor, const Key &key) const
   {
     return map_.find(accessor, key);
   }
@@ -108,6 +108,26 @@ class ConcurrentMap {
   bool remove(const Key &key)
   {
     return map_.erase(key);
+  }
+
+  TBBMap::iterator begin()
+  {
+    return map_.begin();
+  }
+
+  TBBMap::iterator end()
+  {
+    return map_.end();
+  }
+
+  TBBMap::const_iterator begin() const
+  {
+    return map_.begin();
+  }
+
+  TBBMap::const_iterator end() const
+  {
+    return map_.end();
   }
 
 #else

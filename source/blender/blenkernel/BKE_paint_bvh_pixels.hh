@@ -10,6 +10,7 @@
 
 #include "BLI_array.hh"
 #include "BLI_bounds.hh"
+#include "BLI_concurrent_map.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_map.hh"
@@ -25,6 +26,8 @@
 
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
+
+#include "PRF_profile.hh"
 
 namespace blender::bke::pbvh::pixels {
 
@@ -87,7 +90,7 @@ struct PixelSource {
 };
 
 /**
- *
+ * Map back from an given pixel within the node to the tile and pixel index.
  */
 struct PixelSourceData : NonCopyable, NonMovable {
   Array<PixelSource, 0> sources;
@@ -97,7 +100,9 @@ struct PixelSourceData : NonCopyable, NonMovable {
 
 /**
  * A node's pixels covered by the original UV map, without the ones only covered by border
- * extension, with a tree to find the ones closest to a position.
+ * extension.
+ *
+ * Contains a tree to find the ones closest to a position.
  */
 struct SearchData : NonCopyable, NonMovable {
   Array<float3, 0> positions;
@@ -113,10 +118,15 @@ struct SearchData : NonCopyable, NonMovable {
 };
 
 /**
+ * Uniform spatial grid for querying averaged colors.
  *
+ * Positions passed to insertion, tagging, and interpolation are expected to be within the grid
+ * bounds.
  */
 class PaintHashGrid : NonCopyable, NonMovable {
-  using Key = int3;
+  using CellId = int3;
+
+  using Key = int;
   struct Value {
     Vector<PixelSource, 0> pixel_sources = {};
 
@@ -131,50 +141,32 @@ class PaintHashGrid : NonCopyable, NonMovable {
     /** Cached color of the above indices */
     std::optional<float4> average_color = std::nullopt;
   };
+  using CellMap = ConcurrentMap<Key, Value *>;
 
   Bounds<float3> bounds_;
 
-  /* The dimension of a hash cell. */
+  /** The dimension of a hash cell. */
   float dim_;
 
-  /* The total number of hash cells */
+  /** The total number of hash cells */
   int3 num_cells_;
 
-  /* The actual stored data.
-   * TODO: Replace this with a concurrent hash map of some sort.
+  /**
+   * The actual stored data.
    */
-  Array<Value *, 0> cells_ = {};
+  CellMap cells_ = {};
 
  public:
   PaintHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
   {
-    /* TODO: A rough approximation to avoid crashing with OOM while this is stored in an array,
-     * this would create a 8 GB array of just pointers. */
-    constexpr int MAX_CELLS_PER_DIM = 1000;
     const float3 bounds_span = bounds_.max - bounds_.min;
-    const float max_length = math::max(bounds_span.x, math::max(bounds_span.y, bounds_span.z));
-    const float min_dim = max_length / MAX_CELLS_PER_DIM;
-    dim_ = math::max(dim_, min_dim);
-
     num_cells_ = math::max(int3(math::ceil(bounds_span / dim)), int3(1));
-    cells_.reinitialize(num_cells_.x * num_cells_.y * num_cells_.z);
-    BLI_assert(cells_.size() > 0);
-    for (int k = 0; k < num_cells_.z; k++) {
-      for (int j = 0; j < num_cells_.y; j++) {
-        for (int i = 0; i < num_cells_.x; i++) {
-          /* TODO: It would be nice if we didn't have to dynamically allocate this to get around
-           * the deleted copy constructor */
-          cells_[k * num_cells_.y * num_cells_.x + j * num_cells_.x + i] = MEM_new<Value>(
-              __func__);
-        }
-      }
-    }
   }
 
   ~PaintHashGrid()
   {
-    for (Value *cell_value : cells_) {
-      MEM_delete(cell_value);
+    for (std::pair<Key, Value *> element : cells_) {
+      MEM_delete(element.second);
     }
     cells_ = {};
   }
@@ -186,9 +178,23 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
   void insert(float3 position, PixelSource pixel_source)
   {
-    const int3 cell_key = to_key(position);
-    const int index = to_index(cell_key);
-    Value *cell = cells_[index];
+    const Key cell_key = to_key(to_cell_id(position));
+
+    Value *cell = nullptr;
+    {
+      CellMap::ConstAccessor const_accessor;
+      if (cells_.lookup(const_accessor, cell_key)) {
+        cell = const_accessor->second;
+      }
+      else {
+        CellMap::MutableAccessor accessor;
+        if (cells_.add(accessor, cell_key)) {
+          accessor->second = MEM_new<Value>(__func__);
+        }
+        cell = accessor->second;
+      }
+    }
+
     if (cell == nullptr) {
       BLI_assert(0);
       return;
@@ -203,34 +209,97 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
   void tag(const float3 position)
   {
-    const int3 cell_key = to_key(position);
-    cells_[to_index(cell_key)]->flags.dirty = true;
+    const Key cell_key = to_key(to_cell_id(position));
+    Value *cell = nullptr;
+    {
+      CellMap::ConstAccessor const_accessor;
+      if (cells_.lookup(const_accessor, cell_key)) {
+        cell = const_accessor->second;
+      }
+    }
+    if (cell == nullptr) {
+      BLI_assert(0);
+      return;
+    }
+    cell->flags.dirty = true;
   }
 
-  /* Recalculates all average colors for each dirty cell. */
+  std::pair<int3, int3> get_neighbor_min_max(const float3 position) const
+  {
+    PRF_scope(ProfileCategory::Editor)
+    const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
+    const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
+    return std::make_pair(cell_min, cell_max);
+  }
+
+  Array<std::optional<float4>, 8> get_neighbor_colors(std::pair<int3, int3> min_max) const
+  {
+    PRF_scope(ProfileCategory::Editor)
+    const int3 cell_min = min_max.first;
+    const int3 cell_max = min_max.second;
+
+    const int3 c_000 = cell_min;
+    const int3 c_001(cell_max.x, cell_min.y, cell_min.z);
+
+    const int3 c_010(cell_min.x, cell_max.y, cell_min.z);
+    const int3 c_011(cell_max.x, cell_max.y, cell_min.z);
+
+    const int3 c_100(cell_min.x, cell_min.y, cell_max.z);
+    const int3 c_101(cell_max.x, cell_min.y, cell_max.z);
+
+    const int3 c_110(cell_min.x, cell_max.y, cell_max.z);
+    const int3 c_111 = cell_max;
+
+    Array<std::optional<float4>, 8> neighbor_colors(8);
+    auto cell_average_or_nullopt = [&](const Key &key) {
+      CellMap::ConstAccessor neighbor_accessor;
+      if (cells_.lookup(neighbor_accessor, key)) {
+        return neighbor_accessor->second->average_color;
+      }
+      return std::optional<float4>();
+    };
+
+    neighbor_colors[0] = cell_average_or_nullopt(to_key(c_000));
+    neighbor_colors[1] = cell_average_or_nullopt(to_key(c_001));
+    neighbor_colors[2] = cell_average_or_nullopt(to_key(c_010));
+    neighbor_colors[3] = cell_average_or_nullopt(to_key(c_011));
+    neighbor_colors[4] = cell_average_or_nullopt(to_key(c_100));
+    neighbor_colors[5] = cell_average_or_nullopt(to_key(c_101));
+    neighbor_colors[6] = cell_average_or_nullopt(to_key(c_110));
+    neighbor_colors[7] = cell_average_or_nullopt(to_key(c_111));
+
+    return neighbor_colors;
+  }
+
+  /** Recalculates all average colors for each dirty cell. */
   void update(FunctionRef<float4(PixelSource)> fn);
 
-  /* Trilinear interpolation of the color in the surrounding cells */
+  /** Trilinear interpolation of the color in the surrounding cells */
   float4 interpolate_color_at(const float3 position) const;
+  float4 interpolate_color_at(const float3 position,
+                              const std::pair<int3, int3> min_max,
+                              const Array<std::optional<float4>, 8> &neighbor_colors) const;
 
  private:
-  Key to_key(const float3 position) const
+  CellId to_cell_id(const float3 position) const
   {
     const float3 offset = position - bounds_.min;
     return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
   }
 
-  int3 to_key(const int cell_index) const
+  CellId to_cell_id(const Key cell_key) const
   {
-    return int3(cell_index % num_cells_.x,
-                cell_index / num_cells_.x % num_cells_.y,
-                cell_index / num_cells_.x / num_cells_.y);
+    return int3(cell_key % num_cells_.x,
+                cell_key / num_cells_.x % num_cells_.y,
+                cell_key / num_cells_.x / num_cells_.y);
   }
 
-  int to_index(const Key cell_key) const
+  Key to_key(const CellId cell_id) const
   {
-    return cell_key.x + cell_key.y * num_cells_.x + cell_key.z * num_cells_.x * num_cells_.y;
+    return cell_id.x + cell_id.y * num_cells_.x + cell_id.z * num_cells_.x * num_cells_.y;
   }
+
+  float3 calc_factors(const float3 position, std::pair<int3, int3> min_max) const;
 };
 
 /**

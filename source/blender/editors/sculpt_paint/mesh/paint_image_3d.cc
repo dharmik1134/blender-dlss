@@ -1580,14 +1580,45 @@ static void calc_average_color(ImageData &image_data,
           return;
         }
 
-        pixels_to_fill.foreach_index(
-            [&](const int tile_pixel_i) {
-              const float3 sample_position = scratch_tile_positions[tile_pixel_i];
-              scratch_tile_colors[tile_pixel_i] = color_grid.interpolate_color_at(sample_position);
-              color_grid.tag(sample_position);
-            },
-            /* This can probably be increased too */
-            exec_mode::grain_size(256));
+        Array<int> reverse_map(pixels_to_fill.min_array_size());
+        index_mask::build_reverse_map(pixels_to_fill, reverse_map.as_mutable_span());
+
+        Vector<std::pair<int3, int3>> cell_min_maxes;
+        Array<int> pixel_groups(pixels_to_fill.size());
+        std::pair<int3, int3> previous = {int3(1), int3(-1)};
+        pixels_to_fill.foreach_index([&](const int tile_pixel_i, const int pos) {
+          const std::pair<int3, int3> cell_min_max = color_grid.get_neighbor_min_max(
+              scratch_tile_positions[tile_pixel_i]);
+          if (previous != cell_min_max) {
+            cell_min_maxes.append(cell_min_max);
+            previous = cell_min_max;
+          }
+          pixel_groups[pos] = cell_min_maxes.size() - 1;
+        });
+
+        Vector<IndexMask> groups(cell_min_maxes.size());
+        IndexMask::from_groups<int>(
+            pixels_to_fill,
+            tile_memory,
+            [&](const int tile_pixel_i) { return pixel_groups[reverse_map[tile_pixel_i]]; },
+            groups);
+
+        threading::parallel_for(groups.index_range(), 64, [&](const IndexRange range) {
+          for (const int group_i : range) {
+            const std::pair<int3, int3> cell_min_max = cell_min_maxes[group_i];
+            const Array<std::optional<float4>, 8> neighbor_colors = color_grid.get_neighbor_colors(
+                cell_min_max);
+            groups[group_i].foreach_index(
+                [&](const int tile_pixel_i) {
+                  const float3 sample_position = scratch_tile_positions[tile_pixel_i];
+
+                  scratch_tile_colors[tile_pixel_i] = color_grid.interpolate_color_at(
+                      sample_position, cell_min_max, neighbor_colors);
+                  color_grid.tag(sample_position);
+                },
+                exec_mode::grain_size(256));
+          }
+        });
       },
       exec_mode::grain_size(1));
 }
