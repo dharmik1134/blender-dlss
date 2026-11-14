@@ -6,12 +6,18 @@
 
 /** \file
  *
- * Process-wide, reference counted cache of opened USD stages.
+ * Process-wide, reference counted cache of opened USD stages, and Main-free queries about a
+ * stage: root prim, metadata, conversion matrix and prim index.
  */
 
+#include "BLI_math_matrix_types.hh"
 #include "BLI_string_ref.hh"
+#include "BLI_vector.hh"
+
+#include <string>
 
 #include <pxr/usd/usd/common.h>
+#include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
 
 namespace blender::io::usd {
@@ -49,5 +55,59 @@ void stage_cache_invalidate(StringRefNull absolute_filepath);
 
 /** Drop every entry. Current users keep their stages. */
 void stage_cache_clear();
+
+enum class RootPrimSource {
+  /** The requested prim path resolved to a valid prim. */
+  Explicit,
+  /** The stage's default prim. */
+  Default,
+  /** Neither of the above applied; the pseudo-root is used. */
+  PseudoRoot,
+  /** There is no stage. */
+  None,
+};
+
+struct RootPrimResult {
+  pxr::UsdPrim prim;
+  RootPrimSource source = RootPrimSource::None;
+};
+
+/**
+ * Resolve the prim to evaluate: \a prim_path when it names a valid prim, else the default prim,
+ * else the pseudo-root.
+ */
+RootPrimResult find_root_prim(const pxr::UsdStageRefPtr &stage, StringRef prim_path);
+
+enum class StageUpAxis {
+  Y,
+  Z,
+};
+
+struct StageMetadata {
+  StageUpAxis up_axis = StageUpAxis::Y;
+  double meters_per_unit = 1.0;
+  double time_codes_per_second = 24.0;
+  double start_time_code = 0.0;
+  double end_time_code = 0.0;
+  /** True when both the start and the end time code are authored. */
+  bool has_authored_time_range = false;
+};
+
+StageMetadata read_stage_metadata(const pxr::UsdStageRefPtr &stage);
+
+/**
+ * Matrix taking stage space to Blender space: the rotation for a Y-up stage and, when
+ * \a apply_unit_scale is set, a uniform scale by the stage's meters per unit.
+ */
+float4x4 stage_to_blender_matrix(const pxr::UsdStageRefPtr &stage, bool apply_unit_scale);
+
+struct PrimIndex {
+  /** Every prim path below the pseudo-root, parents before their children. */
+  Vector<std::string> prim_paths;
+  /** Empty when the stage has no default prim. */
+  std::string default_prim_path;
+};
+
+PrimIndex gather_prim_index(const pxr::UsdStageRefPtr &stage);
 
 }  // namespace blender::io::usd

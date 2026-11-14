@@ -108,6 +108,7 @@ set(SRC
   intern/usd_reader_xform.cc
   intern/usd_skel_convert.cc
   intern/usd_skel_root_utils.cc
+  intern/usd_eval_stage.cc
   intern/usd_stage_cache.cc
 
   usd.hh
@@ -239,6 +240,7 @@ endif()
 if(WITH_GTESTS)
   set(TEST_SRC
     tests/usd_cache_handle_test.cc
+    tests/usd_eval_stage_test.cc
     tests/usd_export_test.cc
     tests/usd_stage_cache_test.cc
     tests/usd_stage_creation_test.cc

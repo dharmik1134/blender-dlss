@@ -73,23 +73,14 @@ static USDStageReader *stage_reader_from_handle(CacheArchiveHandle *handle)
   return reinterpret_cast<USDStageReader *>(handle);
 }
 
-static bool gather_objects_paths(const pxr::UsdPrim &object,
+static void gather_objects_paths(const pxr::UsdStageRefPtr &stage,
                                  ListBaseT<CacheObjectPath> *object_paths)
 {
-  if (!object.IsValid()) {
-    return false;
+  for (const std::string &path : gather_prim_index(stage).prim_paths) {
+    CacheObjectPath *usd_path = MEM_new<CacheObjectPath>("CacheObjectPath");
+    STRNCPY(usd_path->path, path.c_str());
+    BLI_addtail(object_paths, usd_path);
   }
-
-  for (const pxr::UsdPrim &childPrim : object.GetChildren()) {
-    gather_objects_paths(childPrim, object_paths);
-  }
-
-  CacheObjectPath *usd_path = MEM_new<CacheObjectPath>("CacheObjectPath");
-
-  STRNCPY(usd_path->path, object.GetPrimPath().GetString().c_str());
-  BLI_addtail(object_paths, usd_path);
-
-  return true;
 }
 
 enum {
@@ -669,7 +660,7 @@ CacheArchiveHandle *USD_create_handle(Main * /*bmain*/,
   USDStageReader *stage_reader = new USDStageReader(stage, params);
 
   if (object_paths) {
-    gather_objects_paths(stage->GetPseudoRoot(), object_paths);
+    gather_objects_paths(stage, object_paths);
   }
 
   return handle_from_stage_reader(stage_reader);

@@ -20,6 +20,7 @@
 #include "usd_reader_skeleton.hh"
 #include "usd_reader_volume.hh"
 #include "usd_reader_xform.hh"
+#include "usd_stage_eval.hh"
 
 #include <pxr/usd/usd/primRange.h>
 #include <pxr/usd/usdGeom/camera.h>
@@ -126,14 +127,12 @@ static void set_instance_collection(USDInstanceReader *instance_reader,
  * imported objects with Z-up, if necessary */
 static void convert_to_z_up(pxr::UsdStageRefPtr stage, ImportSettings &settings)
 {
-  if (!stage || pxr::UsdGeomGetStageUpAxis(stage) == pxr::UsdGeomTokens->z) {
+  if (!stage || read_stage_metadata(stage).up_axis == StageUpAxis::Z) {
     return;
   }
 
   settings.do_convert_mat = true;
-
-  /* Rotate 90 degrees about the X-axis. */
-  settings.conversion_mat = math::from_rotation<float4x4>(math::EulerXYZ(M_PI_2, 0.0f, 0.0f));
+  settings.conversion_mat = stage_to_blender_matrix(stage, false);
 }
 
 /**
