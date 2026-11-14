@@ -9,6 +9,7 @@ __all__ = (
     "cursor_motion_data_y",
     "cursor_motion_data_xy",
     "cursor_motion_data_circle",
+    "delete_all",
     "get_area_center",
     "get_area_center_from_spacetype",
     "get_window_area_by_type",
@@ -16,8 +17,8 @@ __all__ = (
     "idle_until",
     "keep_open",
     "poll_sweep",
+    "set_and_maximize_view3d_area",
     "test_window",
-    "view3d_startup_area_maximized",
 )
 
 
@@ -56,14 +57,20 @@ def call_menu(e, text: str):
     yield e.ret()
 
 
-def view3d_startup_area_maximized(e):
+def delete_all(e):
     """
-    Set the 3D viewport and set the area full-screen so no other regions.
+    Delete all objects in the scene.
+    """
+    yield e.a()                         # Select all.
+    yield e.delete().ret()              # Delete all.
+
+
+def set_and_maximize_view3d_area(e):
+    """
+    Set the 3D viewport and set the area full-screen to hide all other regions.
     """
     yield e.shift.f5()                  # 3D Viewport.
     yield e.ctrl.alt.space()            # Full-screen.
-    yield e.a()                         # Select all.
-    yield e.delete().ret()              # Delete all.
 
 
 def get_window_area_by_type(window, space_type):
