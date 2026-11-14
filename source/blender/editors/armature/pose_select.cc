@@ -1137,12 +1137,14 @@ static wmOperatorStatus armature_select_deform_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const BoneDeform mode = BoneDeform(RNA_enum_get(op->ptr, "mode"));
+  const bool extend = RNA_boolean_get(op->ptr, "extend");
 
   for (Object *pose_object : objects) {
     bArmature *arm = id_cast<bArmature *>(pose_object->data);
     BLI_assert(arm);
-
-    ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    if (!extend) {
+      ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    }
 
     for (bPoseChannel &pchan : pose_object->pose->chanbase) {
       Bone *bone = pchan.bone_get(*pose_object);
@@ -1191,6 +1193,11 @@ void POSE_OT_select_deform(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr}};
 
   RNA_def_enum(ot->srna, "mode", deform_items, int(BoneDeform::DEFORM), "Deform", "");
+  RNA_def_boolean(ot->srna,
+                  "extend",
+                  false,
+                  "Extend",
+                  "Extend selection instead of deselecting everything first");
 }
 
 /* -------------------------------------- */
