@@ -1464,12 +1464,15 @@ static wmOperatorStatus armature_select_deform_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const BoneDeform mode = BoneDeform(RNA_enum_get(op->ptr, "deform"));
+  const bool extend = RNA_boolean_get(op->ptr, "extend");
 
   for (Object *ob : objects) {
     bArmature *arm = id_cast<bArmature *>(ob->data);
     bool changed = false;
 
-    ED_armature_edit_deselect_all_visible(ob);
+    if (!extend) {
+      ED_armature_edit_deselect_all_visible(ob);
+    }
 
     for (EditBone &ebone : *arm->edbo) {
       if (!animrig::bone_is_visible(arm, &ebone)) {
@@ -1518,6 +1521,11 @@ void ARMATURE_OT_select_deform(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr}};
 
   RNA_def_enum(ot->srna, "deform", deform_items, int(BoneDeform::DEFORM), "Deform", "");
+  RNA_def_boolean(ot->srna,
+                  "extend",
+                  false,
+                  "Extend",
+                  "Extend selection instead of deselecting everything first");
 }
 
 /** \} */
