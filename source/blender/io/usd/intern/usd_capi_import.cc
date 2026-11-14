@@ -623,7 +623,6 @@ CacheReader *CacheReader_open_usd_object(CacheArchiveHandle *handle,
     return nullptr;
   }
 
-  /* TODO(makowalski): The handle does not have the proper import params or settings. */
   USDPrimReader *usd_reader = archive->create_reader_for_cache(prim);
 
   if (usd_reader == nullptr) {
@@ -652,7 +651,8 @@ void USD_CacheReader_free(CacheReader *reader)
 
 CacheArchiveHandle *USD_create_handle(Main * /*bmain*/,
                                       const char *filepath,
-                                      ListBaseT<CacheObjectPath> *object_paths)
+                                      ListBaseT<CacheObjectPath> *object_paths,
+                                      const USDImportParams *import_params)
 {
   pxr::UsdStageRefPtr stage = stage_cache_acquire(filepath).stage;
 
@@ -661,6 +661,10 @@ CacheArchiveHandle *USD_create_handle(Main * /*bmain*/,
   }
 
   USDImportParams params{};
+  params.scale = 1.0f;
+  if (import_params) {
+    params = *import_params;
+  }
 
   USDStageReader *stage_reader = new USDStageReader(stage, params);
 

@@ -238,6 +238,7 @@ endif()
 
 if(WITH_GTESTS)
   set(TEST_SRC
+    tests/usd_cache_handle_test.cc
     tests/usd_export_test.cc
     tests/usd_stage_cache_test.cc
     tests/usd_stage_creation_test.cc

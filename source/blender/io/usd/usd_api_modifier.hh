@@ -23,6 +23,8 @@ struct GeometrySet;
 
 namespace io::usd {
 
+struct USDImportParams;
+
 /**
  * This struct is in place to store the mesh sequence parameters needed when reading a data from a
  * USD file for the mesh sequence cache.
@@ -36,7 +38,8 @@ USDMeshReadParams create_mesh_read_params(double motion_sample_time, int read_fl
 
 CacheArchiveHandle *USD_create_handle(Main *bmain,
                                       const char *filepath,
-                                      ListBaseT<CacheObjectPath> *object_paths);
+                                      ListBaseT<CacheObjectPath> *object_paths,
+                                      const USDImportParams *import_params = nullptr);
 
 void USD_free_handle(CacheArchiveHandle *handle);
 
