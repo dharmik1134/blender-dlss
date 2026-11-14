@@ -15,9 +15,9 @@
 
 #include "DEG_depsgraph_query.hh"
 
+#include "ED_node.hh"
 #include "ED_screen.hh"
 #include "ED_undo.hh"
-#include "ED_node.hh"
 
 #include "NOD_bundle_type.hh"
 #include "NOD_geometry_nodes_bundle.hh"
@@ -65,16 +65,16 @@ void node_geometry_add_uv_map_search_button(const bContext &C,
   Object *object = ed::space_node::get_space_editor_object(&C);
 
   if (object && object->type == OB_MESH) {
-      Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
+    Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
 
-      if (depsgraph) {
-        Object *object_eval = DEG_get_evaluated(depsgraph, object);
-        PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-        layout.prop_search(&socket_ptr, "default_value", &dataptr, "uv_layers", "", ICON_GROUP_UVS);
-        return;
-      }
+    if (depsgraph) {
+      Object *object_eval = DEG_get_evaluated(depsgraph, object);
+      PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
+      layout.prop_search(&socket_ptr, "default_value", &dataptr, "uv_layers", "", ICON_GROUP_UVS);
+      return;
     }
-    
+  }
+
   layout.prop(&socket_ptr, "default_value", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_UVS);
-  }  // namespace blender::ed::space_node
-}
+}  // namespace blender::ed::space_node
+}  // namespace blender::ed::space_node

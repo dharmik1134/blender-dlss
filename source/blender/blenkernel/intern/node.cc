@@ -1045,11 +1045,8 @@ static void write_legacy_properties(bNodeTree &ntree, Map<ID **, ID *> &r_ids_to
       }
     }
     case NTREE_SHADER: {
-
       for (bNode *node : ntree.all_nodes()) {
         if (node->is_type("ShaderNodeAttribute"_ustr)) {
-
-          std::printf("Writing legacy props");
           auto &storage = *static_cast<NodeShaderAttribute *>(node->storage);
           const bNodeSocket *socket = node_find_socket(*node, SOCK_IN, "Name"_ustr);
 
