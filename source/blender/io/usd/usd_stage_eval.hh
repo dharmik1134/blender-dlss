@@ -448,4 +448,74 @@ MotionTimeNeighborhood resolve_time_neighborhood(Span<double> authored_samples,
                                                  pxr::UsdTimeCode current,
                                                  const MotionShutter &shutter);
 
+/** Why #evaluate_mesh_motion returned no velocities. */
+enum class MeshMotionMissing {
+  /** Velocities are present. */
+  None,
+  /** The neighbourhood has no distinct previous and next time, or a sample is not authored. */
+  NoSamples,
+  /** The point count or face topology differs between the neighbourhood's time codes. */
+  TopologyDiffers,
+};
+
+enum class MeshMotionSource {
+  None,
+  /** The velocities (and accelerations, if any) attributes of the mesh. */
+  Authored,
+  /** Finite differences of the points at the previous and next time codes. */
+  Derived,
+};
+
+struct MeshMotion {
+  /** Per point, in mesh local space, in units per time code. Empty if #source is None. */
+  Vector<float3> velocities;
+  /** Per point, only for authored velocities with a matching authored acceleration. */
+  Vector<float3> accelerations;
+  MeshMotionSource source = MeshMotionSource::None;
+  MeshMotionMissing missing = MeshMotionMissing::NoSamples;
+};
+
+/**
+ * Motion data of \a mesh_prim for \a neighborhood. Authored velocities and accelerations at the
+ * current time code are used when present and sized like the points. Otherwise velocities are
+ * derived from the points at the previous and next time codes, if their topology matches the
+ * current one. Otherwise there is no motion, and #MeshMotion::missing says why.
+ */
+MeshMotion evaluate_mesh_motion(const pxr::UsdPrim &mesh_prim,
+                                const MotionTimeNeighborhood &neighborhood);
+
+/** World matrices of a prim at the time codes of a #MotionTimeNeighborhood. */
+struct TransformMotion {
+  float4x4 previous;
+  float4x4 current;
+  float4x4 next;
+  /** True when all three matrices are equal. */
+  bool is_static = true;
+};
+
+/** Blender-space world matrices of \a prim around \a neighborhood. Does not read any geometry. */
+TransformMotion evaluate_transform_motion(const pxr::UsdPrim &prim,
+                                          const MotionTimeNeighborhood &neighborhood,
+                                          bool apply_unit_scale);
+
+struct PointInstancerMotion {
+  /** Prototype prim paths, as in #PointInstancerEvaluation. */
+  Vector<std::string> prototype_paths;
+  /**
+   * Per prototype, the world matrix of each visible instance at the previous, current and next
+   * time code. A prototype whose visible instance count differs between the time codes has its
+   * previous and next matrices set to the current ones.
+   */
+  Vector<Vector<float4x4>> previous_matrices;
+  Vector<Vector<float4x4>> current_matrices;
+  Vector<Vector<float4x4>> next_matrices;
+  /** True when every instance has equal matrices at all three time codes. */
+  bool is_static = true;
+};
+
+/** Per instance world matrices of the PointInstancer \a instancer_prim around \a neighborhood. */
+PointInstancerMotion evaluate_point_instancer_motion(const pxr::UsdPrim &instancer_prim,
+                                                     const MotionTimeNeighborhood &neighborhood,
+                                                     bool apply_unit_scale);
+
 }  // namespace blender::io::usd
