@@ -544,6 +544,18 @@ void block_bounds_calc(Block *block)
       }
       block->rect.xmax += extra;
     }
+
+    /* Extra top/bottom padding for menus with a larger corner radius. */
+    const bool has_title = block->first_but() && block->first_but()->type == ButtonType::Label;
+    const float pad = menu_back_padding(min_ff(BLI_rctf_size_x(&block->rect),
+                                              BLI_rctf_size_y(&block->rect)),
+                                        &theme::theme_get()->tui.wcol_menu_back);
+    /* Bottom: all menus. */
+    block->rect.ymin -= pad;
+    /* Top: only menus without a title row. */
+    if (!has_title) {
+      block->rect.ymax += pad;
+    }
   }
 
   block->rect.xmax = block->rect.xmin + max_ff(BLI_rctf_size_x(&block->rect), block->minbounds);

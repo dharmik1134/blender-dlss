@@ -88,6 +88,8 @@ void context_path_add_generic(Vector<ContextPathItem> &path,
 
 void template_breadcrumbs(Layout &layout, Span<ContextPathItem> context_path);
 
+float relative_corner_radius(const float roundness, const float short_side);
+
 void attribute_search_add_items(StringRef str,
                                 bool can_create_attribute,
                                 Span<const nodes::eval_log::GeometryAttributeInfo *> infos,

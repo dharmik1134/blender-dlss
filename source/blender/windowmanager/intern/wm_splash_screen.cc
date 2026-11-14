@@ -93,7 +93,10 @@ static void wm_block_splash_image_roundcorners_add(ImBuf *ibuf)
 
   const bTheme *btheme = ui::theme::theme_get();
   const float roundness = btheme->tui.wcol_menu_back.roundness * UI_SCALE_FAC;
-  const int size = roundness * 20;
+
+  const uiWidgetColors &wcol = btheme->tui.wcol_menu_back;
+  const int size = wcol.blur ? int(ui::relative_corner_radius(wcol.roundness, float(ibuf->x))) :
+                               int(wcol.roundness * UI_SCALE_FAC * 20);
 
   if (size < ibuf->x && size < ibuf->y) {
     /* Y-axis initial offset. */

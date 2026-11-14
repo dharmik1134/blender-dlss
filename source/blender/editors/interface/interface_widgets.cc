@@ -3419,6 +3419,20 @@ static float widget_radius_from_rcti(const rcti *rect, const uiWidgetColors *wco
   return wcol->roundness * BLI_rcti_size_y(rect);
 }
 
+/* Panel/node-style corner radius: scales with roundness squared, never above half the short side. */
+// float relative_corner_radius(const float roundness, const float short_side)
+// {
+//   return min_ff(roundness * short_side / 3.0f, 0.5f * short_side);
+// }
+// TODO(Tri): Not good enough...
+float relative_corner_radius(const float roundness, const float short_side)
+{
+  /* 170px at a 512px short side, growing as short_side^0.85 (~300px at 990). */
+  const float factor = 170.0f * powf(max_ff(short_side, 1.0f) / 512.0f, 0.85f);
+  fprintf(stderr, "short_side=%f, factor=%f, roundness=%f\n", short_side, factor, roundness);
+  return min_ff(roundness * factor, 0.5f * short_side);
+}
+
 /* Menu backgrounds scale the corner radius with the popup size, so big menus (splash screen,
  * long context menus) get proportionally round corners instead of a tiny fixed-pixel radius.
  * Never smaller than the regular radius, never larger than half the short side. */
@@ -3428,12 +3442,27 @@ static float menu_back_radius(const rcti *rect, const uiWidgetColors *wcol, cons
   if (!wcol->blur) {
     return base;
   }
-
   const float short_side = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)));
-  const float factor     = short_side / 3.0f;
-  fprintf(stderr, "short_side=%f, factor=%f, roundness=%f\n", short_side, factor, wcol->roundness);
-  const float relative = wcol->roundness * factor;
-  return min_ff(max_ff(base, relative), 0.5f * short_side);
+  return max_ff(base, relative_corner_radius(wcol->roundness, short_side));
+}
+
+/* Vertical padding keeping the first/last menu item clear of the rounded corners.
+ * About a fifth of the corner radius, capped to 4% of the short side. Zero without blur. */
+// float menu_back_padding(const float short_side, const uiWidgetColors *wcol)
+// {
+//   if (!wcol->blur) {
+//     return 0.0f;
+//   }
+//   const float radius = min_ff(wcol->roundness * short_side / 3.0f, 0.5f * short_side); // Directly call menu_back_radius() here maybe?
+//   return min_ff(0.2f * radius, 0.04f * short_side);
+// }
+float menu_back_padding(const float short_side, const uiWidgetColors *wcol)
+{
+  if (!wcol->blur) {
+    return 0.0f;
+  }
+  const float radius = relative_corner_radius(wcol->roundness, short_side);
+  return min_ff(0.2f * radius, 0.04f * short_side);
 }
 
 /** \} */

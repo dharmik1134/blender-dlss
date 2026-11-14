@@ -136,7 +136,7 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     }
 
     /* Axes gizmo are way too small for default blur settings. */
-    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 0.5f);
+    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 2/3);
 
     for (const auto &o : axis_order) {
       const bool is_behind = (o.depth <= (AXIS_DEPTH_BIAS * (o.is_pos ? -1 : 1)));

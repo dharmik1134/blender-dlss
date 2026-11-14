@@ -1362,6 +1362,13 @@ void draw_but_TRACKPREVIEW(ARegion *region,
                            const uiWidgetColors *wcol,
                            const rcti *recti);
 
+/** Vertical padding (px) keeping the first and last menu item clear of the rounded corners,
+ * derived from the corner radius. Zero when backdrop blur is off. */
+float menu_back_padding(const float short_side, const uiWidgetColors *wcol);
+/** Corner radius (px) relative to the element's short side, for the given theme roundness. It
+ * grows sub-linearly, so big popups don't get huge corners. */
+float relative_corner_radius(const float roundness, const float short_side);
+
 /* `interface_undo.cc` */
 
 /**
