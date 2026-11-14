@@ -244,6 +244,7 @@ if(WITH_GTESTS)
     tests/usd_eval_material_binding_test.cc
     tests/usd_eval_mesh_test.cc
     tests/usd_eval_stage_test.cc
+    tests/usd_eval_xform_test.cc
     tests/usd_export_test.cc
     tests/usd_stage_cache_test.cc
     tests/usd_stage_creation_test.cc

@@ -27,8 +27,11 @@
 #include <pxr/usd/usdGeom/mesh.h>
 #include <pxr/usd/usdGeom/metrics.h>
 #include <pxr/usd/usdGeom/pointInstancer.h>
+#include <pxr/usd/usdGeom/primvarsAPI.h>
 #include <pxr/usd/usdGeom/subset.h>
 #include <pxr/usd/usdGeom/tokens.h>
+#include <pxr/usd/usdGeom/xformCache.h>
+#include <pxr/usd/usdGeom/xformable.h>
 #include <pxr/usd/usdShade/materialBindingAPI.h>
 #include <pxr/usd/usdSkel/skeleton.h>
 
@@ -379,6 +382,90 @@ FaceMaterialBindings read_face_material_bindings(const pxr::UsdPrim &mesh_prim,
   }
 
   return result;
+}
+
+static float4x4 to_float4x4(const pxr::GfMatrix4d &mat)
+{
+  float4x4 result;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      result[i][j] = float(mat[i][j]);
+    }
+  }
+  return result;
+}
+
+float4x4 evaluate_world_matrix(const pxr::UsdPrim &prim,
+                               const pxr::UsdTimeCode time,
+                               const bool apply_unit_scale)
+{
+  pxr::UsdGeomXformCache cache(time);
+  const float4x4 world = to_float4x4(cache.GetLocalToWorldTransform(prim));
+  return stage_to_blender_matrix(prim.GetStage(), apply_unit_scale) * world;
+}
+
+uint8_t classify_mesh_animation(const pxr::UsdPrim &mesh_prim)
+{
+  uint8_t flags = PRIM_ANIMATION_STATIC;
+
+  for (pxr::UsdPrim current = mesh_prim; current; current = current.GetParent()) {
+    const pxr::UsdGeomXformable xformable(current);
+    if (xformable && xformable.TransformMightBeTimeVarying()) {
+      flags |= PRIM_ANIMATION_XFORM;
+    }
+    const pxr::UsdGeomImageable imageable(current);
+    if (imageable && imageable.GetVisibilityAttr().ValueMightBeTimeVarying()) {
+      flags |= PRIM_ANIMATION_VISIBILITY;
+    }
+  }
+
+  const pxr::UsdGeomMesh mesh(mesh_prim);
+  if (!mesh) {
+    return flags;
+  }
+
+  const pxr::UsdAttribute points = mesh.GetPointsAttr();
+  if (points.ValueMightBeTimeVarying()) {
+    flags |= PRIM_ANIMATION_POINTS;
+    std::vector<double> times;
+    points.GetTimeSamples(&times);
+    size_t first_size = 0;
+    bool have_first = false;
+    for (const double sample_time : times) {
+      pxr::VtVec3fArray values;
+      if (!points.Get(&values, sample_time)) {
+        continue;
+      }
+      if (have_first && values.size() != first_size) {
+        flags |= PRIM_ANIMATION_TOPOLOGY;
+        break;
+      }
+      first_size = values.size();
+      have_first = true;
+    }
+  }
+
+  if (mesh.GetFaceVertexCountsAttr().ValueMightBeTimeVarying() ||
+      mesh.GetFaceVertexIndicesAttr().ValueMightBeTimeVarying())
+  {
+    flags |= PRIM_ANIMATION_TOPOLOGY;
+  }
+
+  if (mesh.GetNormalsAttr().ValueMightBeTimeVarying()) {
+    flags |= PRIM_ANIMATION_PRIMVARS;
+  }
+  for (const pxr::UsdGeomPrimvar &primvar :
+       pxr::UsdGeomPrimvarsAPI(mesh_prim).GetPrimvarsWithAuthoredValues())
+  {
+    if (primvar.GetAttr().ValueMightBeTimeVarying() ||
+        (primvar.IsIndexed() && primvar.GetIndicesAttr().ValueMightBeTimeVarying()))
+    {
+      flags |= PRIM_ANIMATION_PRIMVARS;
+      break;
+    }
+  }
+
+  return flags;
 }
 
 }  // namespace blender::io::usd

@@ -196,4 +196,28 @@ FaceMaterialBindings read_face_material_bindings(const pxr::UsdPrim &mesh_prim,
                                                  MtlPurpose purpose,
                                                  pxr::UsdTimeCode time);
 
+/** Bits describing which parts of a mesh prim vary over time. */
+enum PrimAnimationFlag : uint8_t {
+  PRIM_ANIMATION_STATIC = 0,
+  /** Any xform on the prim or an ancestor is time-varying. */
+  PRIM_ANIMATION_XFORM = 1 << 0,
+  PRIM_ANIMATION_POINTS = 1 << 1,
+  /** Face counts or indices are time-varying, or the point count differs between samples. */
+  PRIM_ANIMATION_TOPOLOGY = 1 << 2,
+  PRIM_ANIMATION_PRIMVARS = 1 << 3,
+  /** The visibility of the prim or an ancestor is time-varying. */
+  PRIM_ANIMATION_VISIBILITY = 1 << 4,
+};
+
+/**
+ * Local-to-world matrix of \a prim at \a time in Blender space: the composed xforms of the prim
+ * and its ancestors with #stage_to_blender_matrix applied.
+ */
+float4x4 evaluate_world_matrix(const pxr::UsdPrim &prim,
+                               pxr::UsdTimeCode time,
+                               bool apply_unit_scale);
+
+/** Return the #PrimAnimationFlag bits of the mesh prim \a mesh_prim. */
+uint8_t classify_mesh_animation(const pxr::UsdPrim &mesh_prim);
+
 }  // namespace blender::io::usd
