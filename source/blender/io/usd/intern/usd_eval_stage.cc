@@ -7,11 +7,16 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_rotation_types.hh"
+#include "BLI_set.hh"
 
 #include <pxr/usd/sdf/path.h>
 #include <pxr/usd/sdf/schema.h>
 #include <pxr/usd/usd/prim.h>
+#include <pxr/usd/usdGeom/mesh.h>
 #include <pxr/usd/usdGeom/metrics.h>
+#include <pxr/usd/usdGeom/pointInstancer.h>
+#include <pxr/usd/usdGeom/tokens.h>
+#include <pxr/usd/usdSkel/skeleton.h>
 
 namespace blender::io::usd {
 
@@ -101,6 +106,125 @@ PrimIndex gather_prim_index(const pxr::UsdStageRefPtr &stage)
     gather_prim_paths_recursive(prim, index.prim_paths);
   }
   return index;
+}
+
+bool include_by_purpose(const pxr::UsdGeomImageable &imageable,
+                        const uint8_t purposes,
+                        const bool always_include_skeletons)
+{
+  if (always_include_skeletons && imageable.GetPrim().IsA<pxr::UsdSkelSkeleton>()) {
+    return true;
+  }
+
+  if ((purposes & PURPOSE_ALL) == PURPOSE_ALL) {
+    /* The options allow any purpose, so we trivially include the prim. */
+    return true;
+  }
+
+  pxr::UsdAttribute purpose_attr = imageable.GetPurposeAttr();
+  if (!purpose_attr) {
+    return true;
+  }
+
+  pxr::TfToken purpose;
+  purpose_attr.Get(&purpose);
+
+  if (purpose == pxr::UsdGeomTokens->guide) {
+    return purposes & PURPOSE_GUIDE;
+  }
+  if (purpose == pxr::UsdGeomTokens->proxy) {
+    return purposes & PURPOSE_PROXY;
+  }
+  if (purpose == pxr::UsdGeomTokens->render) {
+    return purposes & PURPOSE_RENDER;
+  }
+
+  return true;
+}
+
+bool include_by_visibility(const pxr::UsdGeomImageable &imageable,
+                           const bool visible_only,
+                           const bool include_animated,
+                           const pxr::UsdTimeCode time)
+{
+  if (!visible_only) {
+    return true;
+  }
+
+  pxr::UsdAttribute visibility_attr = imageable.GetVisibilityAttr();
+  if (!visibility_attr) {
+    return true;
+  }
+
+  if (include_animated && visibility_attr.ValueMightBeTimeVarying()) {
+    return true;
+  }
+
+  pxr::TfToken visibility;
+  visibility_attr.Get(&visibility, time);
+  return visibility != pxr::UsdGeomTokens->invisible;
+}
+
+static void collect_instancer_prototypes(const pxr::UsdPrim &prim,
+                                         Set<pxr::SdfPath> &r_prototype_paths)
+{
+  if (pxr::UsdGeomPointInstancer instancer = pxr::UsdGeomPointInstancer(prim)) {
+    pxr::SdfPathVector targets;
+    instancer.GetPrototypesRel().GetTargets(&targets);
+    for (const pxr::SdfPath &target : targets) {
+      r_prototype_paths.add(target);
+    }
+  }
+  for (const pxr::UsdPrim &child : prim.GetChildren()) {
+    collect_instancer_prototypes(child, r_prototype_paths);
+  }
+}
+
+static void enumerate_mesh_prims_recursive(const pxr::UsdPrim &prim,
+                                           const pxr::UsdTimeCode time,
+                                           const uint8_t purposes,
+                                           const bool visible_only,
+                                           const Set<pxr::SdfPath> &prototype_paths,
+                                           Vector<std::string> &r_paths)
+{
+  if (prototype_paths.contains(prim.GetPath())) {
+    return;
+  }
+
+  if (prim.IsA<pxr::UsdGeomImageable>()) {
+    const pxr::UsdGeomImageable imageable(prim);
+    if (!include_by_purpose(imageable, purposes, false) ||
+        !include_by_visibility(imageable, visible_only, false, time))
+    {
+      return;
+    }
+  }
+
+  if (prim.IsA<pxr::UsdGeomMesh>()) {
+    r_paths.append(prim.GetPath().GetString());
+  }
+
+  /* The default predicate skips inactive, unloaded, undefined and abstract children, and does
+   * not traverse into instances. */
+  for (const pxr::UsdPrim &child : prim.GetChildren()) {
+    enumerate_mesh_prims_recursive(child, time, purposes, visible_only, prototype_paths, r_paths);
+  }
+}
+
+Vector<std::string> enumerate_mesh_prims(const pxr::UsdPrim &root,
+                                         const pxr::UsdTimeCode time,
+                                         const uint8_t purposes,
+                                         const bool visible_only)
+{
+  Vector<std::string> paths;
+  if (!root || root.IsInPrototype()) {
+    return paths;
+  }
+
+  Set<pxr::SdfPath> prototype_paths;
+  collect_instancer_prototypes(root, prototype_paths);
+  enumerate_mesh_prims_recursive(root, time, purposes, visible_only, prototype_paths, paths);
+  return paths;
 }
 
 }  // namespace blender::io::usd

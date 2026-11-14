@@ -14,11 +14,13 @@
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
+#include <cstdint>
 #include <string>
 
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
+#include <pxr/usd/usdGeom/imageable.h>
 
 namespace blender::io::usd {
 
@@ -110,4 +112,41 @@ struct PrimIndex {
 
 PrimIndex gather_prim_index(const pxr::UsdStageRefPtr &stage);
 
+/** Bits of the purpose filter. Prims with the default purpose are always included. */
+enum PurposeMask : uint8_t {
+  PURPOSE_RENDER = 1 << 0,
+  PURPOSE_PROXY = 1 << 1,
+  PURPOSE_GUIDE = 1 << 2,
+  PURPOSE_ALL = PURPOSE_RENDER | PURPOSE_PROXY | PURPOSE_GUIDE,
+};
+
+/**
+ * Return true if \a imageable passes the purpose filter \a purposes (a #PurposeMask). Prims
+ * without an authored purpose, or with the default purpose, always pass. Skeletons pass
+ * regardless of purpose when \a always_include_skeletons is set.
+ */
+bool include_by_purpose(const pxr::UsdGeomImageable &imageable,
+                        uint8_t purposes,
+                        bool always_include_skeletons);
+
+/**
+ * Return true if \a imageable passes the visibility filter. Everything passes unless
+ * \a visible_only is set. Prims with animated visibility pass when \a include_animated is set,
+ * otherwise their visibility is read at \a time.
+ */
+bool include_by_visibility(const pxr::UsdGeomImageable &imageable,
+                           bool visible_only,
+                           bool include_animated,
+                           pxr::UsdTimeCode time);
+
+/**
+ * Paths of the mesh prims below (and including) \a root, in traversal order. Inactive,
+ * abstract and undefined prims, point instancer prototypes and instance prototypes (and their
+ * descendants) are skipped, as are subtrees whose root fails the \a purposes (a #PurposeMask)
+ * or, when \a visible_only is set, the visibility at \a time.
+ */
+Vector<std::string> enumerate_mesh_prims(const pxr::UsdPrim &root,
+                                         pxr::UsdTimeCode time,
+                                         uint8_t purposes,
+                                         bool visible_only);
 }  // namespace blender::io::usd

@@ -327,64 +327,10 @@ USDPrimReader *USDStageReader::create_reader_for_cache(const pxr::UsdPrim &prim)
   return nullptr;
 }
 
-bool USDStageReader::include_by_visibility(const pxr::UsdGeomImageable &imageable) const
+uint8_t USDStageReader::purpose_mask() const
 {
-  if (!params_.import_visible_only) {
-    /* Invisible prims are allowed. */
-    return true;
-  }
-
-  pxr::UsdAttribute visibility_attr = imageable.GetVisibilityAttr();
-
-  if (!visibility_attr) {
-    /* No visibility attribute, so allow. */
-    return true;
-  }
-
-  /* Include if the prim has an animating visibility attribute or is not invisible. */
-
-  if (visibility_attr.ValueMightBeTimeVarying()) {
-    return true;
-  }
-
-  pxr::TfToken visibility;
-  visibility_attr.Get(&visibility);
-  return visibility != pxr::UsdGeomTokens->invisible;
-}
-
-bool USDStageReader::include_by_purpose(const pxr::UsdGeomImageable &imageable) const
-{
-  if (params_.import_skeletons && imageable.GetPrim().IsA<pxr::UsdSkelSkeleton>()) {
-    /* Always include skeletons, if requested by the user, regardless of purpose. */
-    return true;
-  }
-
-  if (params_.import_guide && params_.import_proxy && params_.import_render) {
-    /* The options allow any purpose, so we trivially include the prim. */
-    return true;
-  }
-
-  pxr::UsdAttribute purpose_attr = imageable.GetPurposeAttr();
-
-  if (!purpose_attr) {
-    /* No purpose attribute, so trivially include the prim. */
-    return true;
-  }
-
-  pxr::TfToken purpose;
-  purpose_attr.Get(&purpose);
-
-  if (purpose == pxr::UsdGeomTokens->guide) {
-    return params_.import_guide;
-  }
-  if (purpose == pxr::UsdGeomTokens->proxy) {
-    return params_.import_proxy;
-  }
-  if (purpose == pxr::UsdGeomTokens->render) {
-    return params_.import_render;
-  }
-
-  return true;
+  return (params_.import_render ? PURPOSE_RENDER : 0) |
+         (params_.import_proxy ? PURPOSE_PROXY : 0) | (params_.import_guide ? PURPOSE_GUIDE : 0);
 }
 
 bool USDStageReader::merge_with_parent(USDPrimReader *reader) const
@@ -437,11 +383,13 @@ USDPrimReader *USDStageReader::collect_readers(const pxr::UsdPrim &prim,
   if (prim.IsA<pxr::UsdGeomImageable>()) {
     pxr::UsdGeomImageable imageable(prim);
 
-    if (!include_by_purpose(imageable)) {
+    if (!include_by_purpose(imageable, purpose_mask(), params_.import_skeletons)) {
       return nullptr;
     }
 
-    if (!include_by_visibility(imageable)) {
+    if (!include_by_visibility(
+            imageable, params_.import_visible_only, true, pxr::UsdTimeCode::Default()))
+    {
       return nullptr;
     }
   }
@@ -959,11 +907,13 @@ void USDStageReader::collect_point_instancer_proto_paths(const pxr::UsdPrim &pri
       /* We should only traverse through a hierarchy, and any potential instancers, if they would
        * be included by our purpose and visibility checks, matching what is inside
        * #collect_readers. */
-      if (!include_by_purpose(imageable)) {
+      if (!include_by_purpose(imageable, purpose_mask(), params_.import_skeletons)) {
         continue;
       }
 
-      if (!include_by_visibility(imageable)) {
+      if (!include_by_visibility(
+              imageable, params_.import_visible_only, true, pxr::UsdTimeCode::Default()))
+      {
         continue;
       }
     }
