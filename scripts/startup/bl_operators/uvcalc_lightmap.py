@@ -565,12 +565,12 @@ def unwrap(operator, context, **kwargs):
     else:
         objects = context.selected_objects
 
-    # define list of meshes
-    meshes = list({
+    # define list of meshes, preserving order while removing duplicate data
+    meshes = list(dict.fromkeys(
         me for obj in objects
         if obj.type == 'MESH'
         if (me := obj.data).polygons and me.is_editable
-    })
+    ))
 
     if not meshes:
         operator.report({'ERROR'}, "No mesh object")
