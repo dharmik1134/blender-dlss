@@ -10,6 +10,7 @@
 #include <pxr/usd/usdGeom/xformCache.h>
 #include <pxr/usd/usdSkel/animation.h>
 #include <pxr/usd/usdSkel/binding.h>
+#include <pxr/usd/usdSkel/bindingAPI.h>
 #include <pxr/usd/usdSkel/root.h>
 #include <pxr/usd/usdSkel/topology.h>
 #include <pxr/usd/usdSkel/utils.h>
@@ -108,7 +109,9 @@ void build_skel_eval_context(const pxr::UsdPrim &root, SkelEvalContext &r_contex
       }
 
       for (const pxr::UsdSkelSkinningQuery &skinning_query : skel_binding.GetSkinningTargets()) {
-        if (!skinning_query || !skinning_query.HasJointInfluences()) {
+        if (!skinning_query ||
+            !(skinning_query.HasJointInfluences() || skinning_query.HasBlendShapes()))
+        {
           continue;
         }
         SkelMeshBinding binding;
@@ -116,6 +119,16 @@ void build_skel_eval_context(const pxr::UsdPrim &root, SkelEvalContext &r_contex
         binding.skinning_query = skinning_query;
         binding.fallback_anim_query = fallback_query;
         binding.fallback_anim_mapper = fallback_mapper;
+        if (skinning_query.HasBlendShapes()) {
+          binding.blend_shape_query = pxr::UsdSkelBlendShapeQuery(
+              pxr::UsdSkelBindingAPI(skinning_query.GetPrim()));
+          if (binding.blend_shape_query) {
+            binding.blend_shape_point_indices =
+                binding.blend_shape_query.ComputeBlendShapePointIndices();
+            binding.sub_shape_point_offsets =
+                binding.blend_shape_query.ComputeSubShapePointOffsets();
+          }
+        }
         r_context.bindings.append(binding);
         r_context.binding_index_by_path.add_overwrite(
             skinning_query.GetPrim().GetPath().GetString(), int(r_context.bindings.size()) - 1);
@@ -126,7 +139,11 @@ void build_skel_eval_context(const pxr::UsdPrim &root, SkelEvalContext &r_contex
 
 bool is_skinned_mesh(const SkelEvalContext &context, const pxr::UsdPrim &mesh_prim)
 {
-  return mesh_prim && context.binding_index_by_path.contains(mesh_prim.GetPath().GetString());
+  if (!mesh_prim) {
+    return false;
+  }
+  const int *index = context.binding_index_by_path.lookup_ptr(mesh_prim.GetPath().GetString());
+  return index != nullptr && context.bindings[*index].skinning_query.HasJointInfluences();
 }
 
 /** Skinning transforms from a SkelAnimation that is not the skeleton's bound animation source. */
@@ -181,7 +198,9 @@ bool evaluate_skinned_points(const SkelEvalContext &context,
     return false;
   }
   const SkelMeshBinding &binding = context.bindings[*index];
-  if (binding.skel_query.GetTopology().GetNumJoints() == 0) {
+  if (!binding.skinning_query.HasJointInfluences() ||
+      binding.skel_query.GetTopology().GetNumJoints() == 0)
+  {
     return false;
   }
 
@@ -218,6 +237,131 @@ bool evaluate_skinned_points(const SkelEvalContext &context,
     r_points[i] = float3(float(p[0]), float(p[1]), float(p[2]));
   }
   return true;
+}
+
+static const SkelMeshBinding *find_blend_shape_binding(const SkelEvalContext &context,
+                                                       const pxr::UsdPrim &mesh_prim)
+{
+  if (!mesh_prim) {
+    return nullptr;
+  }
+  const int *index = context.binding_index_by_path.lookup_ptr(mesh_prim.GetPath().GetString());
+  if (index == nullptr) {
+    return nullptr;
+  }
+  const SkelMeshBinding &binding = context.bindings[*index];
+  return binding.skinning_query.HasBlendShapes() ? &binding : nullptr;
+}
+
+bool has_blend_shapes(const SkelEvalContext &context, const pxr::UsdPrim &mesh_prim)
+{
+  return find_blend_shape_binding(context, mesh_prim) != nullptr;
+}
+
+static pxr::VtVec3fArray to_vt_points(const Span<float3> points)
+{
+  pxr::VtVec3fArray result(points.size());
+  for (const int64_t i : points.index_range()) {
+    result[i] = pxr::GfVec3f(points[i].x, points[i].y, points[i].z);
+  }
+  return result;
+}
+
+/** Offset \a points in place by the blend shapes of \a binding. */
+static bool apply_blend_shapes(const SkelMeshBinding &binding,
+                               const pxr::UsdTimeCode time,
+                               pxr::VtVec3fArray &points)
+{
+  if (!binding.blend_shape_query) {
+    return false;
+  }
+  const pxr::UsdSkelAnimQuery &anim_query = binding.skel_query.GetAnimQuery() ?
+                                                binding.skel_query.GetAnimQuery() :
+                                                binding.fallback_anim_query;
+  pxr::VtFloatArray weights;
+  if (!anim_query || !anim_query.ComputeBlendShapeWeights(&weights, time) || weights.empty()) {
+    /* No animated weights: all weights are zero. */
+    return true;
+  }
+  if (const pxr::UsdSkelAnimMapperRefPtr &mapper = binding.skinning_query.GetBlendShapeMapper()) {
+    pxr::VtFloatArray mapped_weights;
+    if (!mapper->Remap(weights, &mapped_weights)) {
+      return false;
+    }
+    weights = mapped_weights;
+  }
+
+  pxr::VtFloatArray sub_shape_weights;
+  pxr::VtUIntArray blend_shape_indices;
+  pxr::VtUIntArray sub_shape_indices;
+  if (!binding.blend_shape_query.ComputeSubShapeWeights(pxr::TfMakeConstSpan(weights),
+                                                        &sub_shape_weights,
+                                                        &blend_shape_indices,
+                                                        &sub_shape_indices))
+  {
+    return false;
+  }
+  if (sub_shape_weights.empty()) {
+    return true;
+  }
+  return binding.blend_shape_query.ComputeDeformedPoints(pxr::TfMakeConstSpan(sub_shape_weights),
+                                                         pxr::TfMakeConstSpan(blend_shape_indices),
+                                                         pxr::TfMakeConstSpan(sub_shape_indices),
+                                                         binding.blend_shape_point_indices,
+                                                         binding.sub_shape_point_offsets,
+                                                         pxr::TfMakeSpan(points));
+}
+
+static void from_vt_points(const pxr::VtVec3fArray &points, Vector<float3> &r_points)
+{
+  r_points.resize(points.size());
+  for (const int64_t i : r_points.index_range()) {
+    r_points[i] = float3(points[i][0], points[i][1], points[i][2]);
+  }
+}
+
+bool evaluate_blend_shape_points(const SkelEvalContext &context,
+                                 const pxr::UsdPrim &mesh_prim,
+                                 const pxr::UsdTimeCode time,
+                                 const Span<float3> rest_points,
+                                 Vector<float3> &r_points)
+{
+  const SkelMeshBinding *binding = find_blend_shape_binding(context, mesh_prim);
+  if (binding == nullptr || rest_points.is_empty()) {
+    return false;
+  }
+  pxr::VtVec3fArray points = to_vt_points(rest_points);
+  if (!apply_blend_shapes(*binding, time, points)) {
+    return false;
+  }
+  from_vt_points(points, r_points);
+  return true;
+}
+
+bool evaluate_deformed_points(const SkelEvalContext &context,
+                              const pxr::UsdPrim &mesh_prim,
+                              const pxr::UsdTimeCode time,
+                              const Span<float3> rest_points,
+                              Vector<float3> &r_points)
+{
+  const bool shaped = has_blend_shapes(context, mesh_prim);
+  const bool skinned = is_skinned_mesh(context, mesh_prim);
+  if (!shaped && !skinned) {
+    return false;
+  }
+  if (!shaped) {
+    return evaluate_skinned_points(context, mesh_prim, time, rest_points, r_points);
+  }
+
+  Vector<float3> shaped_points;
+  if (!evaluate_blend_shape_points(context, mesh_prim, time, rest_points, shaped_points)) {
+    return false;
+  }
+  if (!skinned) {
+    r_points = std::move(shaped_points);
+    return true;
+  }
+  return evaluate_skinned_points(context, mesh_prim, time, shaped_points, r_points);
 }
 
 }  // namespace blender::io::usd

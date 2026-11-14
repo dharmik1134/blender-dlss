@@ -28,6 +28,7 @@
 #include <pxr/usd/usdGeom/imageable.h>
 #include <pxr/usd/usdSkel/animMapper.h>
 #include <pxr/usd/usdSkel/animQuery.h>
+#include <pxr/usd/usdSkel/blendShapeQuery.h>
 #include <pxr/usd/usdSkel/cache.h>
 #include <pxr/usd/usdSkel/skeletonQuery.h>
 #include <pxr/usd/usdSkel/skinningQuery.h>
@@ -325,6 +326,10 @@ struct SkelMeshBinding {
   /** Used when the skeleton has no bound animation source. */
   pxr::UsdSkelAnimQuery fallback_anim_query;
   pxr::UsdSkelAnimMapper fallback_anim_mapper;
+  /** Frame-invariant blend shape tables, valid if the mesh declares blend shapes. */
+  pxr::UsdSkelBlendShapeQuery blend_shape_query;
+  std::vector<pxr::VtIntArray> blend_shape_point_indices;
+  std::vector<pxr::VtVec3fArray> sub_shape_point_offsets;
 };
 
 /**
@@ -349,6 +354,9 @@ void build_skel_eval_context(const pxr::UsdPrim &root, SkelEvalContext &r_contex
 /** Return true if \a mesh_prim is bound to a skeleton and has joint influences. */
 bool is_skinned_mesh(const SkelEvalContext &context, const pxr::UsdPrim &mesh_prim);
 
+/** Return true if \a mesh_prim is bound to a skeleton and has blend shape targets. */
+bool has_blend_shapes(const SkelEvalContext &context, const pxr::UsdPrim &mesh_prim);
+
 /**
  * Skin \a rest_points (mesh local space, one per point of \a mesh_prim) with linear blend
  * skinning at \a time, without blend shapes. The result is in the mesh's local space, so it
@@ -361,5 +369,28 @@ bool evaluate_skinned_points(const SkelEvalContext &context,
                              pxr::UsdTimeCode time,
                              Span<float3> rest_points,
                              Vector<float3> &r_points);
+
+/**
+ * Offset \a rest_points (mesh local space) by the blend shapes of \a mesh_prim, weighted by the
+ * skeleton animation at \a time. In-between shapes are honoured. The result is in the mesh's
+ * local space. Returns false and leaves \a r_points untouched if the mesh has no blend shapes,
+ * the point count does not match, or the weights cannot be evaluated.
+ */
+bool evaluate_blend_shape_points(const SkelEvalContext &context,
+                                 const pxr::UsdPrim &mesh_prim,
+                                 pxr::UsdTimeCode time,
+                                 Span<float3> rest_points,
+                                 Vector<float3> &r_points);
+
+/**
+ * Final deformed points of \a mesh_prim at \a time: blend shapes first, then skinning. A mesh
+ * with blend shapes and no joint influences is only blend shaped, and a skinned mesh without blend
+ * shapes is only skinned. Returns false and leaves \a r_points untouched if the mesh has neither.
+ */
+bool evaluate_deformed_points(const SkelEvalContext &context,
+                              const pxr::UsdPrim &mesh_prim,
+                              pxr::UsdTimeCode time,
+                              Span<float3> rest_points,
+                              Vector<float3> &r_points);
 
 }  // namespace blender::io::usd

@@ -12,6 +12,7 @@
 #include <pxr/usd/usdGeom/mesh.h>
 #include <pxr/usd/usdSkel/animation.h>
 #include <pxr/usd/usdSkel/bindingAPI.h>
+#include <pxr/usd/usdSkel/blendShape.h>
 #include <pxr/usd/usdSkel/root.h>
 #include <pxr/usd/usdSkel/skeleton.h>
 
@@ -25,7 +26,10 @@ struct SkelFixture {
   pxr::UsdStageRefPtr stage = pxr::UsdStage::CreateInMemory();
 
   /** Add a SkelRoot with one skeleton of a single joint "j" and a triangle skinned to it. */
-  void add_rig(const char *root_path, const bool bind_animation, const pxr::GfVec3f &move)
+  void add_rig(const char *root_path,
+               const bool bind_animation,
+               const pxr::GfVec3f &move,
+               const bool joint_influences = true)
   {
     const pxr::SdfPath root(root_path);
     pxr::UsdSkelRoot::Define(stage, root);
@@ -57,8 +61,39 @@ struct SkelFixture {
     mesh.GetFaceVertexIndicesAttr().Set(pxr::VtIntArray({0, 1, 2}));
     pxr::UsdSkelBindingAPI api = pxr::UsdSkelBindingAPI::Apply(mesh.GetPrim());
     api.CreateSkeletonRel().SetTargets({skel.GetPath()});
-    api.CreateJointIndicesPrimvar(false, 1).Set(pxr::VtIntArray({0, 0, 0}));
-    api.CreateJointWeightsPrimvar(false, 1).Set(pxr::VtFloatArray({1.0f, 1.0f, 1.0f}));
+    if (joint_influences) {
+      api.CreateJointIndicesPrimvar(false, 1).Set(pxr::VtIntArray({0, 0, 0}));
+      api.CreateJointWeightsPrimvar(false, 1).Set(pxr::VtFloatArray({1.0f, 1.0f, 1.0f}));
+    }
+  }
+
+  /** Give the rig's mesh a blend shape that moves point 0 by \a offset, weighted 0 at time 0
+   * and \a weight_at_10 at time 10. */
+  void add_blend_shape(const char *root_path, const pxr::GfVec3f &offset, const float weight_at_10)
+  {
+    const pxr::SdfPath root(root_path);
+    pxr::UsdSkelBlendShape shape = pxr::UsdSkelBlendShape::Define(
+        stage, root.AppendChild(pxr::TfToken("Shape")));
+    shape.GetOffsetsAttr().Set(pxr::VtVec3fArray({offset}));
+    shape.GetPointIndicesAttr().Set(pxr::VtIntArray({0}));
+
+    pxr::UsdSkelBindingAPI api(stage->GetPrimAtPath(root.AppendChild(pxr::TfToken("Mesh"))));
+    api.CreateBlendShapesAttr().Set(pxr::VtTokenArray({pxr::TfToken("Shape")}));
+    api.CreateBlendShapeTargetsRel().SetTargets({shape.GetPath()});
+
+    pxr::UsdSkelAnimation anim(stage->GetPrimAtPath(root.AppendChild(pxr::TfToken("Anim"))));
+    anim.GetBlendShapesAttr().Set(pxr::VtTokenArray({pxr::TfToken("Shape")}));
+    anim.GetBlendShapeWeightsAttr().Set(pxr::VtFloatArray({0.0f}), pxr::UsdTimeCode(0.0));
+    anim.GetBlendShapeWeightsAttr().Set(pxr::VtFloatArray({weight_at_10}), pxr::UsdTimeCode(10.0));
+  }
+
+  bool deform(const SkelEvalContext &context,
+              const char *mesh_path,
+              const double time,
+              Vector<float3> &r_points)
+  {
+    return evaluate_deformed_points(
+        context, prim(mesh_path), pxr::UsdTimeCode(time), rest_points(), r_points);
   }
 
   pxr::UsdPrim prim(const char *path)
@@ -234,6 +269,69 @@ TEST(usd_eval_skel, context_reuse_gives_same_points_as_fresh_context)
   ASSERT_TRUE(f.skin(fresh, "/Root/Mesh", 3.0, fresh_points));
   EXPECT_EQ(first.as_span(), fresh_points.as_span());
   EXPECT_NE(first[0], second[0]);
+}
+
+TEST(usd_eval_skel, blend_shape_weights_offset_points)
+{
+  SkelFixture f;
+  f.add_rig("/Root", true, pxr::GfVec3f(0));
+  f.add_blend_shape("/Root", pxr::GfVec3f(0, 0, 2), 1.0f);
+  SkelEvalContext context;
+  build_skel_eval_context(f.stage->GetPseudoRoot(), context);
+
+  EXPECT_TRUE(has_blend_shapes(context, f.prim("/Root/Mesh")));
+  Vector<float3> half, full;
+  ASSERT_TRUE(f.deform(context, "/Root/Mesh", 5.0, half));
+  ASSERT_TRUE(f.deform(context, "/Root/Mesh", 10.0, full));
+  EXPECT_EQ(half[0], float3(0, 0, 1));
+  EXPECT_EQ(full[0], float3(0, 0, 2));
+  EXPECT_EQ(full[1], float3(1, 0, 0));
+}
+
+TEST(usd_eval_skel, blend_shapes_apply_before_skinning)
+{
+  SkelFixture f;
+  f.add_rig("/Root", true, pxr::GfVec3f(0));
+  f.add_blend_shape("/Root", pxr::GfVec3f(0, 0, 1), 1.0f);
+  pxr::UsdSkelAnimation anim(f.prim("/Root/Anim"));
+  anim.GetScalesAttr().Set(pxr::VtVec3hArray({pxr::GfVec3h(2.0f)}));
+  SkelEvalContext context;
+  build_skel_eval_context(f.stage->GetPseudoRoot(), context);
+
+  Vector<float3> points;
+  ASSERT_TRUE(f.deform(context, "/Root/Mesh", 10.0, points));
+  /* Scaling after offsetting gives 2, offsetting after scaling would give 1. */
+  EXPECT_EQ(points[0], float3(0, 0, 2));
+  EXPECT_EQ(points[1], float3(2, 0, 0));
+}
+
+TEST(usd_eval_skel, jointless_mesh_deforms_by_blend_shapes_only)
+{
+  SkelFixture f;
+  f.add_rig("/Root", true, pxr::GfVec3f(0, 0, 5), false);
+  f.add_blend_shape("/Root", pxr::GfVec3f(0, 0, 2), 1.0f);
+  SkelEvalContext context;
+  build_skel_eval_context(f.stage->GetPseudoRoot(), context);
+
+  EXPECT_FALSE(is_skinned_mesh(context, f.prim("/Root/Mesh")));
+  EXPECT_TRUE(has_blend_shapes(context, f.prim("/Root/Mesh")));
+  Vector<float3> points;
+  ASSERT_TRUE(f.deform(context, "/Root/Mesh", 10.0, points));
+  EXPECT_EQ(points[0], float3(0, 0, 2));
+  EXPECT_EQ(points[2], float3(0, 1, 0));
+}
+
+TEST(usd_eval_skel, zero_weights_leave_rest_points)
+{
+  SkelFixture f;
+  f.add_rig("/Root", true, pxr::GfVec3f(0));
+  f.add_blend_shape("/Root", pxr::GfVec3f(0, 0, 2), 1.0f);
+  SkelEvalContext context;
+  build_skel_eval_context(f.stage->GetPseudoRoot(), context);
+
+  Vector<float3> points;
+  ASSERT_TRUE(f.deform(context, "/Root/Mesh", 0.0, points));
+  EXPECT_EQ(points.as_span(), f.rest_points().as_span());
 }
 
 }  // namespace blender::io::usd
