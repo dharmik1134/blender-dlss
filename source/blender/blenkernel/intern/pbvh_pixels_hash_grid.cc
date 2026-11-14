@@ -42,9 +42,9 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
       exec_mode::grain_size(16));
 }
 
-static inline std::optional<float4> lerp(const std::optional<float4>& v0,
-                                  const std::optional<float4>& v1,
-                                  const float t)
+static inline std::optional<float4> lerp(const std::optional<float4> &v0,
+                                         const std::optional<float4> &v1,
+                                         const float t)
 {
   if (!v0.has_value() && !v1.has_value()) [[unlikely]] {
     return std::nullopt;
@@ -115,10 +115,10 @@ float4 PaintHashGrid::interpolate_color_at(const float3 position) const
   std::optional<float4> v_111 = cells_[to_index(c_111)]->average_color;
 
   /* Do trilinear interpolation of the cell values */
-  const std::optional<float4> v_00 = lerp(v_000, v_001 , factors.x);
-  const std::optional<float4> v_01 = lerp(v_010, v_011 , factors.x);
-  const std::optional<float4> v_10 = lerp(v_100, v_101 , factors.x);
-  const std::optional<float4> v_11 = lerp(v_110, v_111 , factors.x);
+  const std::optional<float4> v_00 = lerp(v_000, v_001, factors.x);
+  const std::optional<float4> v_01 = lerp(v_010, v_011, factors.x);
+  const std::optional<float4> v_10 = lerp(v_100, v_101, factors.x);
+  const std::optional<float4> v_11 = lerp(v_110, v_111, factors.x);
 
   const std::optional<float4> v_0 = lerp(v_00, v_01, factors.y);
   const std::optional<float4> v_1 = lerp(v_10, v_11, factors.y);
