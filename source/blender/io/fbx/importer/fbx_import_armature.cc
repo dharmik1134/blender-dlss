@@ -31,8 +31,13 @@ struct ArmatureImportContext {
 
   /* Bone lengths calculated by automatic bone orientation. Use parent bone length if negative. */
   Map<const ufbx_node *, float> auto_bone_length;
-  /* Nodes that have translation animation. */
-  Set<const ufbx_node *> translation_animated;
+  /* Animated transform properties (translation, rotation, scale) of each node, in anim layer
+   * order. Used to check whether a bone has translation animation. */
+  struct NodeTransformAnim {
+    const ufbx_anim_layer *layer;
+    const ufbx_anim_prop *prop;
+  };
+  Map<const ufbx_node *, Vector<NodeTransformAnim>> node_transform_anims;
 
   ArmatureImportContext(Main &main,
                         const ufbx_scene &fbx,
@@ -47,7 +52,8 @@ struct ArmatureImportContext {
   void calc_bone_orientations(const ufbx_node *arm_node,
                               const Set<const ufbx_node *> &bone_nodes,
                               const ufbx_matrix &world_to_arm);
-  void find_translation_animated_nodes();
+  void gather_node_transform_anims();
+  bool is_translation_animated(const ufbx_node *node) const;
   Object *create_armature_for_node(const ufbx_node *node);
   void create_armature_bones(const ufbx_node *node,
                              Object *arm_obj,
@@ -280,32 +286,62 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
   }
 }
 
-void ArmatureImportContext::find_translation_animated_nodes()
+void ArmatureImportContext::gather_node_transform_anims()
 {
   for (const ufbx_anim_layer *layer : this->fbx.anim_layers) {
     for (const ufbx_anim_prop &prop : layer->anim_props) {
-      if (prop.element->type != UFBX_ELEMENT_NODE || prop.anim_value == nullptr ||
-          !STREQ(prop.prop_name.data, UFBX_Lcl_Translation))
+      if (prop.element->type != UFBX_ELEMENT_NODE || prop.anim_value == nullptr) {
+        continue;
+      }
+      if (!STREQ(prop.prop_name.data, UFBX_Lcl_Translation) &&
+          !STREQ(prop.prop_name.data, UFBX_Lcl_Rotation) &&
+          !STREQ(prop.prop_name.data, UFBX_Lcl_Scaling))
       {
         continue;
       }
       const ufbx_node *node = ufbx_as_node(prop.element);
-      for (int i = 0; i < 3; i++) {
-        const ufbx_anim_curve *curve = prop.anim_value->curves[i];
-        if (curve == nullptr || curve->keyframes.count == 0) {
+      this->node_transform_anims.lookup_or_add_default(node).append({layer, &prop});
+    }
+  }
+}
+
+bool ArmatureImportContext::is_translation_animated(const ufbx_node *node) const
+{
+  const Vector<NodeTransformAnim> *anims = this->node_transform_anims.lookup_ptr(node);
+  if (anims == nullptr) {
+    return false;
+  }
+
+  /* It is not enough to check just presence of translation animation, because
+   * translation can change due to rotation/scale around a pivot too. Evaluate the transform
+   * the same way as animation import does. */
+  const ufbx_vec3 &cur_pos = node->local_transform.translation;
+  Set<double> key_times;
+  for (int64_t i = 0; i < anims->size();) {
+    const ufbx_anim_layer *layer = (*anims)[i].layer;
+    key_times.clear();
+    for (; i < anims->size() && (*anims)[i].layer == layer; i++) {
+      for (const ufbx_anim_curve *curve : (*anims)[i].prop->anim_value->curves) {
+        if (curve == nullptr) {
           continue;
         }
-        const ufbx_real cur_value = node->local_transform.translation.v[i];
-        const ufbx_real eps = 1.0e-4 * math::max(ufbx_real(1.0), math::abs(cur_value));
-        if (math::abs(curve->min_value - cur_value) > eps ||
-            math::abs(curve->max_value - cur_value) > eps)
-        {
-          this->translation_animated.add(node);
-          break;
+        for (const ufbx_keyframe &key : curve->keyframes) {
+          key_times.add(key.time);
+        }
+      }
+    }
+
+    for (const double time : key_times) {
+      const ufbx_transform xform = ufbx_evaluate_transform(layer->anim, node, time);
+      for (int axis = 0; axis < 3; axis++) {
+        const ufbx_real eps = 1.0e-4 * math::max(ufbx_real(1.0), math::abs(cur_pos.v[axis]));
+        if (math::abs(xform.translation.v[axis] - cur_pos.v[axis]) > eps) {
+          return true;
         }
       }
     }
   }
+  return false;
 }
 
 Object *ArmatureImportContext::create_armature_for_node(const ufbx_node *node)
@@ -473,7 +509,7 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
    * both rest pose and current pose.
    * Connected bones ignore their pose translation, so do not connect bones that have
    * translation animation. */
-  if (parent_bone != nullptr && !this->translation_animated.contains(node)) {
+  if (parent_bone != nullptr) {
     float3 self_head_rest(bone->head);
     float3 par_tail_rest(parent_bone->tail);
     const float connect_dist = 1.0e-4f;
@@ -494,8 +530,7 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
       float3 par_tail_cur(par_tail_cur_u.x, par_tail_cur_u.y, par_tail_cur_u.z);
       float dist_sq_cur = math::distance_squared(self_head_cur, par_tail_cur);
 
-      if (dist_sq_cur < connect_dist_sq) {
-        /* Connected in both cases. */
+      if (dist_sq_cur < connect_dist_sq && !this->is_translation_animated(node)) {
         bone->flag |= BONE_CONNECTED;
       }
     }
@@ -699,7 +734,7 @@ void import_armatures(Main &bmain,
   ArmatureImportContext context(bmain, fbx, params, mapping);
   context.calc_bone_bind_matrices();
   if (params.use_anim) {
-    context.find_translation_animated_nodes();
+    context.gather_node_transform_anims();
   }
   context.find_armatures(fbx.root_node);
 }
