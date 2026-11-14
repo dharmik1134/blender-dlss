@@ -28,7 +28,7 @@
 #include "DNA_effect_types.h"
 #include "DNA_fluid_types.h"
 #include "DNA_gpencil_legacy_types.h"
-#include "DNA_gpencil_modifier_types.h"
+#include "DNA_grease_pencil_modifier_types.h"
 #include "DNA_grease_pencil_types.h"
 #include "DNA_key_types.h"
 #include "DNA_lattice_types.h"
@@ -48,7 +48,6 @@
 #include "DNA_view3d_types.h"
 
 #include "BLI_bounds.hh"
-#include "BLI_kdtree.hh"
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
@@ -67,6 +66,7 @@
 #include "BKE_anim_path.h"
 #include "BKE_anim_visualization.h"
 #include "BKE_animsys.hh"
+#include "BKE_annotations.h"
 #include "BKE_armature.hh"
 #include "BKE_asset.hh"
 #include "BKE_bpath.hh"
@@ -86,10 +86,8 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_geometry_set_instances.hh"
 #include "BKE_global.hh"
-#include "BKE_gpencil_geom_legacy.h"
-#include "BKE_gpencil_legacy.h"
-#include "BKE_gpencil_modifier_legacy.h"
 #include "BKE_grease_pencil.hh"
+#include "BKE_grease_pencil_modifiers.h"
 #include "BKE_idprop.hh"
 #include "BKE_idtype.hh"
 #include "BKE_image.hh"
@@ -181,8 +179,6 @@ static void object_init_data(ID *id)
 
   ob->type = OB_EMPTY;
 
-  ob->trackflag = OB_POSY;
-  ob->upflag = OB_POSZ;
   ob->runtime = MEM_new<bke::ObjectRuntime>(__func__);
 
   /* Animation Visualization defaults */
@@ -456,7 +452,7 @@ static void object_foreach_id(ID *id, LibraryForeachIDData *data)
       data, BKE_modifiers_foreach_ID_link(object, library_foreach_modifiersForeachIDLink, data));
   BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
-      BKE_gpencil_modifiers_foreach_ID_link(
+      BKE_grease_pencil_modifiers_foreach_ID_link(
           object, library_foreach_gpencil_modifiersForeachIDLink, data));
   BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
       data,
@@ -516,11 +512,9 @@ static void object_foreach_id(ID *id, LibraryForeachIDData *data)
 static void object_foreach_path_pointcache(ListBaseT<PointCache> *ptcache_list,
                                            BPathForeachPathData *bpath_data)
 {
-  for (PointCache *cache = static_cast<PointCache *>(ptcache_list->first); cache != nullptr;
-       cache = cache->next)
-  {
+  for (PointCache *cache = ptcache_list->first(); cache != nullptr; cache = cache->next) {
     if (cache->flag & PTCACHE_DISK_CACHE) {
-      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path, sizeof(cache->path));
+      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path);
     }
   }
 }
@@ -548,7 +542,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
     for (PointCache &cache : psys.ptcaches) {
       /* When the 'External' checkbox is checked, the regular pointcache path is used. */
       if (cache.flag & PTCACHE_EXTERNAL) {
-        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path, sizeof(cache.path));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path);
       }
       else {
         all_caches_external = false;
@@ -577,7 +571,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
      * And because it's always in the same directory, it makes sense to convert the path to a
      * blendfile-relative path. */
     BLI_path_rel(ptcache_path, blendfile_path);
-    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path, sizeof(ptcache_path));
+    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path);
   }
 }
 
@@ -591,16 +585,14 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       case eModifierType_Fluidsim: {
         FluidsimModifierData *fluidmd = reinterpret_cast<FluidsimModifierData *>(&md);
         if (fluidmd->fss) {
-          BKE_bpath_foreach_path_fixed_process(
-              bpath_data, fluidmd->fss->surfdataPath, sizeof(fluidmd->fss->surfdataPath));
+          BKE_bpath_foreach_path_fixed_process(bpath_data, fluidmd->fss->surfdataPath);
         }
         break;
       }
       case eModifierType_Fluid: {
         FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(&md);
         if (fmd->type & MOD_FLUID_TYPE_DOMAIN && fmd->domain) {
-          BKE_bpath_foreach_path_fixed_process(
-              bpath_data, fmd->domain->cache_directory, sizeof(fmd->domain->cache_directory));
+          BKE_bpath_foreach_path_fixed_process(bpath_data, fmd->domain->cache_directory);
         }
         break;
       }
@@ -611,12 +603,12 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       }
       case eModifierType_Ocean: {
         OceanModifierData *omd = reinterpret_cast<OceanModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath, sizeof(omd->cachepath));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath);
         break;
       }
       case eModifierType_MeshCache: {
         MeshCacheModifierData *mcmd = reinterpret_cast<MeshCacheModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath, sizeof(mcmd->filepath));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath);
         break;
       }
       case eModifierType_Nodes: {
@@ -730,14 +722,14 @@ static void create_legacy_geometry_nodes_properties(Object &ob)
         const int type = IDP_int_get(type_prop);
         if (type == int(nodes::GeometryNodesInputType::Layer)) {
           if (const IDProperty *name = IDP_GetPropertyFromGroup(&prop, "layer_name")) {
-            IDProperty *legacy_prop = IDP_CopyProperty(name);
+            IDProperty *legacy_prop = IDP_CopyProperty_ex(name, LIB_ID_CREATE_NO_USER_REFCOUNT);
             STRNCPY(legacy_prop->name, identifier.c_str());
             IDP_AddToGroup(legacy_props, legacy_prop);
           }
         }
         else {
           if (const IDProperty *value = IDP_GetPropertyFromGroup(&prop, "value")) {
-            IDProperty *legacy_prop = IDP_CopyProperty(value);
+            IDProperty *legacy_prop = IDP_CopyProperty_ex(value, LIB_ID_CREATE_NO_USER_REFCOUNT);
             STRNCPY(legacy_prop->name, identifier.c_str());
             IDP_AddToGroup(legacy_props, legacy_prop);
           }
@@ -748,7 +740,8 @@ static void create_legacy_geometry_nodes_properties(Object &ob)
               bke::idprop::create(identifier + "_use_attribute", int(use_attribute)).release());
 
           if (const IDProperty *name = IDP_GetPropertyFromGroup(&prop, "attribute_name")) {
-            IDProperty *legacy_attr_prop = IDP_CopyProperty(name);
+            IDProperty *legacy_attr_prop = IDP_CopyProperty_ex(name,
+                                                               LIB_ID_CREATE_NO_USER_REFCOUNT);
             SNPRINTF(legacy_attr_prop->name, "%s_attribute_name", identifier.c_str());
             IDP_AddToGroup(legacy_props, legacy_attr_prop);
           }
@@ -764,7 +757,7 @@ static void create_legacy_geometry_nodes_properties(Object &ob)
         }
         const StringRefNull identifier = prop.name;
         if (const IDProperty *name = IDP_GetPropertyFromGroup(&prop, "attribute_name")) {
-          IDProperty *legacy_prop = IDP_CopyProperty(name);
+          IDProperty *legacy_prop = IDP_CopyProperty_ex(name, LIB_ID_CREATE_NO_USER_REFCOUNT);
           SNPRINTF(legacy_prop->name, "%s_attribute_name", identifier.c_str());
           IDP_AddToGroup(legacy_props, legacy_prop);
         }
@@ -797,7 +790,7 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
 {
   Object *ob = id_cast<Object *>(id);
 
-  const bool is_undo = BLO_write_is_undo(writer);
+  const bool is_undo = writer->is_undo();
 
   /* Clean up, important in undo case to reduce false detection of changed data-blocks. */
   ob->runtime = nullptr;
@@ -862,7 +855,9 @@ static void object_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     writer->write_struct(ob->lightgroup);
   }
   if (ob->light_linking) {
-    writer->write_struct(ob->light_linking);
+    writer->write_struct(ob->light_linking, [](BlendStructWriter<LightLinking> &struct_writer) {
+      struct_writer.shallow_data.runtime = {};
+    });
   }
 
   if (ob->lightprobe_cache) {
@@ -918,11 +913,11 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
 
   /* do it here, below old data gets converted */
   BKE_modifier_blend_read_data(reader, &ob->modifiers, ob);
-  BKE_gpencil_modifier_blend_read_data(reader, &ob->greasepencil_modifiers, ob);
+  BKE_grease_pencil_modifier_blend_read_data(reader, &ob->greasepencil_modifiers, ob);
   BKE_shaderfx_blend_read_data(reader, &ob->shader_fx, ob);
 
   BLO_read_struct_list(reader, PartEff, &ob->effect);
-  paf = static_cast<PartEff *>(ob->effect.first);
+  paf = ob->effect.first_as<PartEff>();
   while (paf) {
     if (paf->type == EFF_PARTICLE) {
       paf->keys = nullptr;
@@ -1031,8 +1026,8 @@ static void object_blend_read_data(BlendDataReader *reader, ID *id)
   BKE_constraint_blend_read_data(reader, &ob->id, &ob->constraints);
 
   BLO_read_struct_list(reader, ObHook, &ob->hooks);
-  while (ob->hooks.first) {
-    ObHook *hook = static_cast<ObHook *>(ob->hooks.first);
+  while (ob->hooks.first()) {
+    ObHook *hook = ob->hooks.first();
     HookModifierData *hmd = reinterpret_cast<HookModifierData *>(
         BKE_modifier_new(eModifierType_Hook));
 
@@ -1148,10 +1143,16 @@ static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
   /* When loading undo steps, for objects in modes that use `sculpt_session`, recreate the mode
    * runtime data. For regular non-undo reading, this is currently handled by mode switching after
    * the initial file read. */
-  if (BLO_read_lib_is_undo(reader) && ob->mode & OB_MODE_ALL_SCULPT &&
-      ob->runtime->sculpt_session == nullptr)
-  {
-    BKE_object_sculpt_data_create(ob);
+  if (BLO_read_lib_is_undo(reader) && BKE_object_use_sculptsession(ob->mode)) {
+    /* The runtime may have been created in a non-matching mode and should be deleted here. */
+    if (ob->runtime->sculpt_session != nullptr &&
+        ob->runtime->sculpt_session->mode_type != ob->mode)
+    {
+      BKE_sculptsession_free(ob);
+    }
+    if (ob->runtime->sculpt_session == nullptr) {
+      BKE_object_sculpt_data_create(ob);
+    }
   }
 }
 
@@ -1159,7 +1160,7 @@ PartEff *BKE_object_do_version_give_parteff_245(Object *ob)
 {
   PartEff *paf;
 
-  paf = static_cast<PartEff *>(ob->effect.first);
+  paf = ob->effect.first_as<PartEff>();
   while (paf) {
     if (paf->type == EFF_PARTICLE) {
       return paf;
@@ -1193,9 +1194,7 @@ static void object_lib_override_apply_post(ID *id_dst, ID *id_src)
    * (maybe a new flag to allow override code to set values of some read-only properties?).
    */
   PTCacheID *pid_src, *pid_dst;
-  for (pid_dst = static_cast<PTCacheID *>(pidlist_dst.first),
-      pid_src = static_cast<PTCacheID *>(pidlist_src.first);
-       pid_dst != nullptr;
+  for (pid_dst = pidlist_dst.first(), pid_src = pidlist_src.first(); pid_dst != nullptr;
        pid_dst = pid_dst->next, pid_src = (pid_src != nullptr) ? pid_src->next : nullptr)
   {
     /* If pid's do not match, just tag info of caches in dst as dirty and continue. */
@@ -1213,8 +1212,8 @@ static void object_lib_override_apply_post(ID *id_dst, ID *id_src)
     }
 
     PointCache *point_cache_dst, *point_cache_src;
-    for (point_cache_dst = static_cast<PointCache *>(pid_dst->ptcaches->first),
-        point_cache_src = static_cast<PointCache *>(pid_src->ptcaches->first);
+    for (point_cache_dst = pid_dst->ptcaches->first(),
+        point_cache_src = pid_src->ptcaches->first();
          point_cache_dst != nullptr;
          point_cache_dst = point_cache_dst->next,
         point_cache_src = (point_cache_src != nullptr) ? point_cache_src->next : nullptr)
@@ -1285,6 +1284,7 @@ IDTypeInfo IDType_ID_OB = {
     .foreach_cache = object_foreach_cache,
     .foreach_path = object_foreach_path,
     .foreach_working_space_color = object_foreach_working_space_color,
+    .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
 
     .blend_write = object_blend_write,
@@ -1340,7 +1340,7 @@ void BKE_object_free_modifiers(Object *ob, const int flag)
   while (GpencilModifierData *gp_md = static_cast<GpencilModifierData *>(
              BLI_pophead(&ob->greasepencil_modifiers)))
   {
-    BKE_gpencil_modifier_free_ex(gp_md, flag);
+    BKE_grease_pencil_modifier_free_ex(gp_md, flag);
   }
   /* Particle modifiers were freed, so free the particle-systems as well. */
   BKE_object_free_particlesystems(ob);
@@ -1709,16 +1709,21 @@ static void object_update_from_subsurf_ccg(Object *object)
   if (object->type != OB_MESH) {
     return;
   }
-  /* If object does not own evaluated mesh we can not access it since it might be freed already
-   * (happens on dependency graph free where order of evaluated IDs free is undefined).
-   *
-   * Good news is: such mesh does not have modifiers applied, so no need to worry about CCG. */
-  if (!object->runtime->is_data_eval_owned) {
+  const bke::GeometrySet *geometry_set_eval = object->runtime->geometry_set_eval;
+  if (geometry_set_eval == nullptr) {
+    /* Object was never evaluated, so can not have CCG subdivision surface. */
     return;
   }
-  /* Object was never evaluated, so can not have CCG subdivision surface. If it were evaluated, do
-   * not try to compute OpenSubDiv on the CPU as it is not needed here. */
-  Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(object);
+  /* Check for owns_direct_data() which may reference the original mesh from before modifier
+   * evaluation. In that case the mesh can't be read, because it's a separately owned ID that most
+   * likely comes from the object's copy-on-eval modifier input mesh which the depsgraph free
+   * destroys in an undefined order. For non read-only ownership types, the GeometrySet will have a
+   * user for the mesh, so it can be safely read here. */
+  const auto *mesh_component = geometry_set_eval->get_component<bke::MeshComponent>();
+  if (mesh_component == nullptr || !mesh_component->owns_direct_data()) {
+    return;
+  }
+  const Mesh *mesh_eval = mesh_component->get();
   if (mesh_eval == nullptr) {
     return;
   }
@@ -1787,7 +1792,7 @@ void BKE_object_eval_assign_data(Object *object_eval, ID *data_eval, bool is_own
 
   /* Overwrite data of evaluated object, if the data-block types match. */
   ID *data = object_eval->data;
-  if (GS(data->name) == GS(data_eval->name)) {
+  if (data->id_type() == data_eval->id_type()) {
     /* NOTE: we are not supposed to invoke evaluation for original objects,
      * but some areas are still being ported, so we play safe here. */
     if (object_eval->id.tag & ID_TAG_COPIED_ON_EVAL) {
@@ -1808,7 +1813,7 @@ void BKE_object_free_derived_caches(Object *ob)
   if (ob->runtime->data_eval != nullptr) {
     if (ob->runtime->is_data_eval_owned) {
       ID *data_eval = ob->runtime->data_eval;
-      if (GS(data_eval->name) == ID_ME) {
+      if (data_eval->id_type() == ID_ME) {
         BKE_id_free(nullptr, id_cast<Mesh *>(data_eval));
       }
       else {
@@ -1845,7 +1850,7 @@ void BKE_object_free_caches(Object *object)
   short update_flag = 0;
 
   /* Free particle system caches holding paths. */
-  if (object->particlesystem.first) {
+  if (object->particlesystem.first()) {
     for (ParticleSystem &psys : object->particlesystem) {
       psys_free_path_cache(&psys, psys.edit);
       update_flag |= ID_RECALC_PSYS_REDO;
@@ -1923,7 +1928,7 @@ bool BKE_object_is_in_editmode_vgroup(const Object *ob)
 
 bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
 {
-  const short type = GS(id->name);
+  const short type = id->id_type();
   BLI_assert(OB_DATA_SUPPORT_EDITMODE(type));
   switch (type) {
     case ID_ME:
@@ -1952,10 +1957,10 @@ bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
 
 char *BKE_object_data_editmode_flush_ptr_get(ID *id)
 {
-  const short type = GS(id->name);
+  const short type = id->id_type();
   switch (type) {
     case ID_ME: {
-      if (BMEditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
+      if (EditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
         return &em->needs_flush_to_id;
       }
       break;
@@ -2060,7 +2065,7 @@ int BKE_object_visibility(const Object *ob, const int dag_eval_mode)
 
   /* Test which components the object has. */
   int visibility = OB_VISIBLE_SELF;
-  if (ob->particlesystem.first) {
+  if (ob->particlesystem.first()) {
     visibility |= OB_VISIBLE_INSTANCES | OB_VISIBLE_PARTICLES;
   }
   else if (ob->transflag & OB_DUPLI) {
@@ -2222,7 +2227,7 @@ void *BKE_object_obdata_add_from_type(Main *bmain, ObjectType type, const char *
 int BKE_object_obdata_to_type(const ID *id)
 {
   /* Keep in sync with #OB_DATA_SUPPORT_ID macro. */
-  switch (GS(id->name)) {
+  switch (id->id_type()) {
     case ID_ME:
       return OB_MESH;
     case ID_CU_LEGACY:
@@ -3139,6 +3144,35 @@ void BKE_object_matrix_local_get(Object *ob, float r_mat[4][4])
   }
 }
 
+float4x4 BKE_object_delta_matrix_get(const Object &obj)
+{
+  float delta_matrix[4][4];
+  float scale_mat[3][3];
+  float rotation_mat[3][3];
+  size_to_mat3(scale_mat, obj.dscale);
+  switch (obj.rotmode) {
+    case ROT_MODE_AXISANGLE:
+      axis_angle_to_mat3(rotation_mat, obj.drotAxis, obj.drotAngle);
+      break;
+    case ROT_MODE_QUAT: {
+      float normalized_dquat[4];
+      normalize_qt_qt(normalized_dquat, obj.dquat);
+      quat_to_mat3(rotation_mat, normalized_dquat);
+      break;
+    }
+    default:
+      BLI_assert(obj.rotmode >= ROT_MODE_EUL);
+      eulO_to_mat3(rotation_mat, obj.drot, obj.rotmode);
+      break;
+  }
+
+  float mat[3][3];
+  mul_m3_m3m3(mat, rotation_mat, scale_mat);
+  copy_m4_m3(delta_matrix, mat);
+  copy_v3_v3(delta_matrix[3], obj.dloc);
+  return float4x4(delta_matrix);
+}
+
 /**
  * \return success if \a mat is set.
  */
@@ -3240,37 +3274,36 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
   zero_v3(vec);
 
   if (par->type == OB_MESH) {
-    const Mesh *mesh = id_cast<const Mesh *>(par->data);
-    const BMEditMesh *em = mesh->runtime->edit_mesh.get();
-    const Mesh *mesh_eval = (em) ? BKE_object_get_editmesh_eval_final(par) :
-                                   BKE_object_get_evaluated_mesh(par);
+    const Mesh *mesh_eval = BKE_editmesh_bmesh_get(DEG_get_original(par)) ?
+                                BKE_object_get_editmesh_eval_final(par) :
+                                BKE_object_get_evaluated_mesh(par);
 
     if (mesh_eval) {
       const Span<float3> positions = mesh_eval->vert_positions();
       int count = 0;
       int numVerts = mesh_eval->verts_num;
 
-      if (em && mesh_eval->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
-        numVerts = em->bm->totvert;
-        if (em->bm->elem_table_dirty & BM_VERT) {
+      if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh_eval)) {
+        numVerts = bm->totvert;
+        if (bm->elem_table_dirty & BM_VERT) {
 #ifdef VPARENT_THREADING_HACK
           std::scoped_lock lock(vparent_lock);
-          if (em->bm->elem_table_dirty & BM_VERT) {
-            BM_mesh_elem_table_ensure(em->bm, BM_VERT);
+          if (bm->elem_table_dirty & BM_VERT) {
+            BM_mesh_elem_table_ensure(const_cast<BMesh *>(bm), BM_VERT);
           }
 #else
           BLI_assert_msg(0, "Not safe for threading");
-          BM_mesh_elem_table_ensure(em->bm, BM_VERT);
+          BM_mesh_elem_table_ensure(const_cast<BMesh *>(bm), BM_VERT);
 #endif
         }
         if (nr < numVerts) {
-          if (mesh_eval && mesh_eval->runtime->edit_data &&
-              !mesh_eval->runtime->edit_data->vert_positions.is_empty())
+          if (mesh_eval && mesh_eval->runtime->bmesh_wrapper_data &&
+              !mesh_eval->runtime->bmesh_wrapper_data->vert_positions.is_empty())
           {
-            add_v3_v3(vec, mesh_eval->runtime->edit_data->vert_positions[nr]);
+            add_v3_v3(vec, mesh_eval->runtime->bmesh_wrapper_data->vert_positions[nr]);
           }
           else {
-            const BMVert *v = BM_vert_at_index(em->bm, nr);
+            const BMVert *v = BM_vert_at_index(const_cast<BMesh *>(bm), nr);
             add_v3_v3(vec, v->co);
           }
           count++;
@@ -3319,7 +3352,8 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
 
     /* It is possible that a cycle in the dependency graph was resolved in a way that caused this
      * object to be evaluated before its dependencies. In this case the curve cache may be null. */
-    if (par->runtime->curve_cache && par->runtime->curve_cache->deformed_nurbs.first != nullptr) {
+    if (par->runtime->curve_cache && par->runtime->curve_cache->deformed_nurbs.first() != nullptr)
+    {
       nurb = &par->runtime->curve_cache->deformed_nurbs;
     }
     else {
@@ -3493,7 +3527,7 @@ static void object_where_is_calc_ex(Depsgraph *depsgraph,
   BKE_rigidbody_sync_transforms(rbw, ob, ctime);
 
   /* solve constraints */
-  if (ob->constraints.first && !(ob->transflag & OB_NO_CONSTRAINTS)) {
+  if (ob->constraints.first() && !(ob->transflag & OB_NO_CONSTRAINTS)) {
     bConstraintOb *cob;
     cob = BKE_constraints_make_evalob(depsgraph, scene, ob, nullptr, CONSTRAINT_OBTYPE_OBJECT);
     BKE_constraints_solve(depsgraph, &ob->constraints, cob, ctime);
@@ -3709,6 +3743,9 @@ std::optional<Bounds<float3>> BKE_object_boundbox_get(const Object *ob)
       return BKE_volume_min_max(id_cast<const Volume *>(ob->data));
     case OB_GREASE_PENCIL:
       return id_cast<const GreasePencil *>(ob->data)->bounds_min_max_eval();
+    case OB_LIGHTPROBE:
+      /* Set to enable additional functionality (e.g. the Scale Cage tool in object mode). */
+      return blender::Bounds(float3(-1.0f), float3(1.0f));
     default:
       break;
   }
@@ -4027,7 +4064,7 @@ void BKE_object_foreach_display_point(Object *ob,
       }
     }
   }
-  else if (ob->runtime->curve_cache && ob->runtime->curve_cache->disp.first) {
+  else if (ob->runtime->curve_cache && ob->runtime->curve_cache->disp.first()) {
     for (DispList &dl : ob->runtime->curve_cache->disp) {
       const float *v3 = dl.verts;
       int totvert = dl.nr;
@@ -4285,9 +4322,18 @@ void BKE_object_handle_update(Depsgraph *depsgraph, Scene *scene, Object *ob)
   BKE_object_handle_update_ex(depsgraph, scene, ob, nullptr);
 }
 
+bool BKE_object_use_sculptsession(eObjectMode mode)
+{
+  eObjectMode allowed_modes = OB_MODE_ALL_SCULPT;
+  if (USER_EXPERIMENTAL_TEST(&U, use_3d_texture_paint)) {
+    allowed_modes |= OB_MODE_TEXTURE_PAINT;
+  }
+  return mode & allowed_modes;
+}
+
 void BKE_object_sculpt_data_create(Object *ob)
 {
-  BLI_assert((ob->runtime->sculpt_session == nullptr) && (ob->mode & OB_MODE_ALL_SCULPT));
+  BLI_assert((ob->runtime->sculpt_session == nullptr) && BKE_object_use_sculptsession(ob->mode));
   ob->runtime->sculpt_session = MEM_new<SculptSession>(__func__);
   ob->runtime->sculpt_session->mode_type = ob->mode;
 }
@@ -4301,7 +4347,7 @@ bool BKE_object_obdata_texspace_get(Object *ob,
     return false;
   }
 
-  switch (GS(ob->data->name)) {
+  switch (ob->data->id_type()) {
     case ID_ME: {
       BKE_mesh_texspace_get_reference(
           id_cast<Mesh *>(ob->data), r_texspace_flag, r_texspace_location, r_texspace_size);
@@ -4360,7 +4406,7 @@ Mesh *BKE_object_get_evaluated_mesh_no_subsurf_unchecked(const Object *object)
    * not support evaluating to multiple data types. Eventually this should be removed, when all
    * object types use #geometry_set_eval. */
   ID *data_eval = object->runtime->data_eval;
-  if (data_eval && GS(data_eval->name) == ID_ME) {
+  if (data_eval && data_eval->id_type() == ID_ME) {
     return reinterpret_cast<Mesh *>(data_eval);
   }
 
@@ -4400,7 +4446,7 @@ const Mesh *BKE_object_get_pre_modified_mesh(const Object *object)
     BLI_assert(object->id.orig_id != nullptr);
     BLI_assert(data_orig->orig_id == ((const Object *)object->id.orig_id)->data);
     BLI_assert((data_orig->tag & ID_TAG_COPIED_ON_EVAL) != 0);
-    if (GS(data_orig->name) != ID_ME) {
+    if (data_orig->id_type() != ID_ME) {
       return nullptr;
     }
     return reinterpret_cast<const Mesh *>(data_orig);
@@ -4496,7 +4542,7 @@ const Mesh *BKE_object_get_mesh_deform_eval(const Object *object)
 Lattice *BKE_object_get_lattice(const Object *object)
 {
   ID *data = object->data;
-  if (data == nullptr || GS(data->name) != ID_LT) {
+  if (data == nullptr || data->id_type() != ID_LT) {
     return nullptr;
   }
 
@@ -4512,7 +4558,7 @@ Lattice *BKE_object_get_evaluated_lattice(const Object *object)
 {
   ID *data_eval = object->runtime->data_eval;
 
-  if (data_eval == nullptr || GS(data_eval->name) != ID_LT) {
+  if (data_eval == nullptr || data_eval->id_type() != ID_LT) {
     return nullptr;
   }
 
@@ -4552,7 +4598,7 @@ int BKE_object_insert_ptcache(Object *ob)
 
   BLI_listbase_sort(&ob->pc_ids, pc_cmp);
 
-  for (link = static_cast<LinkData *>(ob->pc_ids.first), i = 0; link; link = link->next, i++) {
+  for (link = ob->pc_ids.first(), i = 0; link; link = link->next, i++) {
     int index = POINTER_AS_INT(link->data);
 
     if (i < index) {
@@ -4575,7 +4621,7 @@ static int pc_findindex(ListBaseT<LinkData> *listbase, int index)
     return -1;
   }
 
-  LinkData *link = static_cast<LinkData *>(listbase->first);
+  LinkData *link = listbase->first();
   while (link) {
     if (POINTER_AS_INT(link->data) == index) {
       return number;
@@ -4650,7 +4696,7 @@ static KeyBlock *insert_lattkey(Main *bmain, Object *ob, const char *name, const
   if (newkey || from_mix == false) {
     kb = BKE_keyblock_add_ctime(key, name, false);
     if (!newkey) {
-      KeyBlock *basekb = static_cast<KeyBlock *>(key->block.first);
+      KeyBlock *basekb = key->block.first();
       kb->data = MEM_dupalloc_void(basekb->data);
       kb->totelem = basekb->totelem;
     }
@@ -4690,7 +4736,7 @@ static KeyBlock *insert_curvekey(Main *bmain, Object *ob, const char *name, cons
     /* create from curve */
     kb = BKE_keyblock_add_ctime(key, name, false);
     if (!newkey) {
-      KeyBlock *basekb = static_cast<KeyBlock *>(key->block.first);
+      KeyBlock *basekb = key->block.first();
       kb->data = MEM_dupalloc_void(basekb->data);
       kb->totelem = basekb->totelem;
     }
@@ -4795,7 +4841,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
   BLI_remlink(&key->block, kb);
   key->totkey--;
   if (key->refkey == kb) {
-    key->refkey = static_cast<KeyBlock *>(key->block.first);
+    key->refkey = key->block.first();
 
     if (key->refkey) {
       /* apply new basis key on original data */
@@ -5105,7 +5151,7 @@ int BKE_object_scenes_users_get(Main *bmain, Object *ob)
 MovieClip *BKE_object_movieclip_get(Scene *scene, const Object *ob, bool use_default)
 {
   MovieClip *clip = use_default ? scene->clip : nullptr;
-  bConstraint *con = static_cast<bConstraint *>(ob->constraints.first), *scon = nullptr;
+  bConstraint *con = ob->constraints.first(), *scon = nullptr;
 
   while (con) {
     if (con->type == CONSTRAINT_TYPE_CAMERASOLVER) {
@@ -5325,10 +5371,10 @@ void BKE_object_groups_clear(Main *bmain, Scene *scene, Object *ob)
 /** \name Object KD-Tree
  * \{ */
 
-KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
+Vector<float3> BKE_object_positions_for_kdtree(Object *ob, Vector<int> &r_orig_indices)
 {
-  KDTree<float3> *tree = nullptr;
-  uint tot = 0;
+  Vector<float3> tree_positions;
+  r_orig_indices.clear();
 
   switch (ob->type) {
     case OB_MESH: {
@@ -5345,49 +5391,30 @@ KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
       {
         const Span<float3> positions = mesh->vert_positions();
 
-        /* Tree over-allocates in case where some verts have #ORIGINDEX_NONE. */
-        tot = 0;
-        tree = kdtree_new<float3>(positions.size());
-
         /* We don't how many verts from the DM we can use. */
         for (i = 0; i < positions.size(); i++) {
           if (index[i] != ORIGINDEX_NONE) {
-            float co[3];
-            mul_v3_m4v3(co, ob->object_to_world().ptr(), positions[i]);
-            kdtree_insert<float3>(tree, index[i], co);
-            tot++;
+            tree_positions.append(positions[i]);
+            r_orig_indices.append(index[i]);
           }
         }
       }
       else {
-        const Span<float3> positions = mesh->vert_positions();
-
-        tot = positions.size();
-        tree = kdtree_new<float3>(tot);
-
-        for (i = 0; i < tot; i++) {
-          float co[3];
-          mul_v3_m4v3(co, ob->object_to_world().ptr(), positions[i]);
-          kdtree_insert<float3>(tree, i, co);
-        }
+        tree_positions.extend(mesh->vert_positions());
       }
-
-      kdtree_balance<float3>(tree);
       break;
     }
     case OB_CURVES_LEGACY:
     case OB_SURF: {
       /* TODO: take deformation into account */
       Curve *cu = id_cast<Curve *>(ob->data);
-      uint i, a;
+      uint a;
 
       Nurb *nu;
 
-      tot = BKE_nurbList_verts_count_without_handles(&cu->nurb);
-      tree = kdtree_new<float3>(tot);
-      i = 0;
+      tree_positions.reserve(BKE_nurbList_verts_count_without_handles(&cu->nurb));
 
-      nu = static_cast<Nurb *>(cu->nurb.first);
+      nu = cu->nurb.first();
       while (nu) {
         if (nu->bezt) {
           BezTriple *bezt;
@@ -5395,9 +5422,7 @@ KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
           bezt = nu->bezt;
           a = nu->pntsu;
           while (a--) {
-            float co[3];
-            mul_v3_m4v3(co, ob->object_to_world().ptr(), bezt->vec[1]);
-            kdtree_insert<float3>(tree, i++, co);
+            tree_positions.append(bezt->vec[1]);
             bezt++;
           }
         }
@@ -5407,43 +5432,30 @@ KDTree<float3> *BKE_object_as_kdtree(Object *ob, int *r_tot)
           bp = nu->bp;
           a = nu->pntsu * nu->pntsv;
           while (a--) {
-            float co[3];
-            mul_v3_m4v3(co, ob->object_to_world().ptr(), bp->vec);
-            kdtree_insert<float3>(tree, i++, co);
+            tree_positions.append(bp->vec);
             bp++;
           }
         }
         nu = nu->next;
       }
-
-      kdtree_balance<float3>(tree);
       break;
     }
     case OB_LATTICE: {
       /* TODO: take deformation into account */
       Lattice *lt = id_cast<Lattice *>(ob->data);
-      BPoint *bp;
-      uint i;
-
-      tot = lt->pntsu * lt->pntsv * lt->pntsw;
-      tree = kdtree_new<float3>(tot);
-      i = 0;
-
-      for (bp = lt->def; i < tot; bp++) {
-        float co[3];
-        mul_v3_m4v3(co, ob->object_to_world().ptr(), bp->vec);
-        kdtree_insert<float3>(tree, i++, co);
+      const int tot = lt->pntsu * lt->pntsv * lt->pntsw;
+      tree_positions.reserve(tot);
+      for (const BPoint &bp : Span(lt->def, tot)) {
+        tree_positions.append(bp.vec);
       }
-
-      kdtree_balance<float3>(tree);
       break;
     }
     default:
       break;
   }
 
-  *r_tot = tot;
-  return tree;
+  math::transform_points(ob->object_to_world(), tree_positions);
+  return tree_positions;
 }
 
 /** \} */
@@ -5626,7 +5638,7 @@ void BKE_object_modifier_update_subframe(Depsgraph *depsgraph,
 
 void BKE_object_update_select_id(Main *bmain)
 {
-  Object *ob = static_cast<Object *>(bmain->objects.first);
+  Object *ob = bmain->objects.first();
   int select_id = 1;
   while (ob) {
     ob->runtime->select_id = select_id++;
@@ -5683,7 +5695,7 @@ void BKE_object_check_uids_unique_and_report(const Object *object)
 
 SubsurfModifierData *BKE_object_get_last_subsurf_modifier(const Object *ob)
 {
-  ModifierData *md = static_cast<ModifierData *>(ob->modifiers.last);
+  ModifierData *md = ob->modifiers.last();
 
   while (md) {
     if (md->type == eModifierType_Subsurf) {
