@@ -1817,7 +1817,7 @@ if(WITH_UI_TESTS)
     test_brush_stroke.anchored
     test_brush_stroke.dots
     test_brush_stroke.drag_dot
-    test_brush_stroke.move_on_to_mesh
+    test_brush_stroke.move_onto_mesh
     test_brush_stroke.line
     test_brush_stroke.airbrush
     test_brush_stroke.smooth_stroke

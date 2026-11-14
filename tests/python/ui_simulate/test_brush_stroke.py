@@ -335,7 +335,7 @@ def drag_dot():
     yield
 
 
-def move_on_to_mesh():
+def move_onto_mesh():
     e, t, window = ui.test_window()
     yield from _setup_sculpt_plane(e, window)
 
