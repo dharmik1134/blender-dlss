@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "usd_reader_pointinstancer.hh"
+#include "usd_stage_eval.hh"
 
 #include "BKE_attribute.hh"
 #include "BKE_geometry_set.hh"
@@ -21,6 +22,7 @@
 #include "DNA_node_types.h"
 
 #include <pxr/usd/usdGeom/pointInstancer.h>
+#include <pxr/usd/usdGeom/xformCache.h>
 
 namespace blender::io::usd {
 
@@ -337,6 +339,110 @@ bool USDPointInstancerReader::is_animated() const
   is_animated |= point_instancer_prim_.GetProtoIndicesAttr().ValueMightBeTimeVarying();
 
   return is_animated;
+}
+
+}  // namespace blender::io::usd
+
+namespace blender::io::usd {
+
+static float4x4 to_float4x4(const pxr::GfMatrix4d &mat)
+{
+  float4x4 result;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      result[i][j] = float(mat[i][j]);
+    }
+  }
+  return result;
+}
+
+PointInstancerEvaluation evaluate_point_instancer(const pxr::UsdPrim &instancer_prim,
+                                                  const pxr::UsdTimeCode time,
+                                                  const bool apply_unit_scale)
+{
+  PointInstancerEvaluation result;
+  const pxr::UsdGeomPointInstancer instancer(instancer_prim);
+  if (!instancer) {
+    return result;
+  }
+
+  if (instancer.GetPositionsAttr().ValueMightBeTimeVarying()) {
+    result.animation |= POINT_INSTANCER_POSITIONS;
+  }
+  if (instancer.GetOrientationsAttr().ValueMightBeTimeVarying()) {
+    result.animation |= POINT_INSTANCER_ORIENTATIONS;
+  }
+  if (instancer.GetScalesAttr().ValueMightBeTimeVarying()) {
+    result.animation |= POINT_INSTANCER_SCALES;
+  }
+  if (instancer.GetProtoIndicesAttr().ValueMightBeTimeVarying()) {
+    result.animation |= POINT_INSTANCER_PROTO_INDICES;
+  }
+  if (instancer.GetIdsAttr().ValueMightBeTimeVarying() ||
+      instancer.GetInvisibleIdsAttr().ValueMightBeTimeVarying())
+  {
+    result.animation |= POINT_INSTANCER_MASK;
+  }
+
+  pxr::SdfPathVector prototype_paths;
+  instancer.GetPrototypesRel().GetTargets(&prototype_paths);
+  for (const pxr::SdfPath &path : prototype_paths) {
+    result.prototype_paths.append(path.GetString());
+  }
+  result.instance_matrices.resize(prototype_paths.size());
+
+  pxr::VtIntArray proto_indices;
+  pxr::VtArray<pxr::GfMatrix4d> instance_transforms;
+  if (prototype_paths.empty() || !instancer.GetProtoIndicesAttr().Get(&proto_indices, time) ||
+      !instancer.ComputeInstanceTransformsAtTime(&instance_transforms,
+                                                 time,
+                                                 time,
+                                                 pxr::UsdGeomPointInstancer::ExcludeProtoXform,
+                                                 pxr::UsdGeomPointInstancer::IgnoreMask) ||
+      instance_transforms.size() != proto_indices.size())
+  {
+    return result;
+  }
+
+  const std::vector<bool> mask = instancer.ComputeMaskAtTime(time);
+  const float4x4 instancer_world = evaluate_world_matrix(instancer_prim, time, apply_unit_scale);
+
+  /* The transform of each prototype relative to the instancer. */
+  Vector<float4x4> prototype_matrices(prototype_paths.size(), float4x4::identity());
+  Vector<bool> prototype_valid(prototype_paths.size(), false);
+  pxr::UsdGeomXformCache xform_cache(time);
+  for (const int64_t i : IndexRange(int64_t(prototype_paths.size()))) {
+    const pxr::UsdPrim prototype = instancer_prim.GetStage()->GetPrimAtPath(prototype_paths[i]);
+    if (!prototype) {
+      continue;
+    }
+    prototype_valid[i] = true;
+    /* The prototype's transform below the closest ancestor it shares with the instancer. */
+    pxr::UsdPrim root = prototype;
+    while (root && !instancer_prim.GetPath().HasPrefix(root.GetPath())) {
+      root = root.GetParent();
+    }
+    if (root) {
+      bool reset_xform_stack = false;
+      prototype_matrices[i] = to_float4x4(
+          xform_cache.ComputeRelativeTransform(prototype, root, &reset_xform_stack));
+    }
+  }
+
+  for (const int64_t i : IndexRange(int64_t(proto_indices.size()))) {
+    if (!mask.empty() && i < int64_t(mask.size()) && !mask[i]) {
+      continue;
+    }
+    const int proto_index = proto_indices[i];
+    if (proto_index < 0 || proto_index >= int(prototype_paths.size()) ||
+        !prototype_valid[proto_index])
+    {
+      continue;
+    }
+    result.instance_matrices[proto_index].append(
+        instancer_world * to_float4x4(instance_transforms[i]) * prototype_matrices[proto_index]);
+  }
+  return result;
 }
 
 }  // namespace blender::io::usd

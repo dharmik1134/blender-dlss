@@ -241,6 +241,7 @@ if(WITH_GTESTS)
   set(TEST_SRC
     tests/usd_cache_handle_test.cc
     tests/usd_eval_enumerate_test.cc
+    tests/usd_eval_instancer_test.cc
     tests/usd_eval_material_binding_test.cc
     tests/usd_eval_mesh_test.cc
     tests/usd_eval_stage_test.cc

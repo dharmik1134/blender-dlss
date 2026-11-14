@@ -220,4 +220,39 @@ float4x4 evaluate_world_matrix(const pxr::UsdPrim &prim,
 /** Return the #PrimAnimationFlag bits of the mesh prim \a mesh_prim. */
 uint8_t classify_mesh_animation(const pxr::UsdPrim &mesh_prim);
 
+/** Bits describing which inputs of a PointInstancer vary over time. */
+enum PointInstancerAnimationFlag : uint8_t {
+  POINT_INSTANCER_STATIC = 0,
+  POINT_INSTANCER_POSITIONS = 1 << 0,
+  POINT_INSTANCER_ORIENTATIONS = 1 << 1,
+  POINT_INSTANCER_SCALES = 1 << 2,
+  POINT_INSTANCER_PROTO_INDICES = 1 << 3,
+  /** The ids or invisibleIds, which drive the instance mask, are time-varying. */
+  POINT_INSTANCER_MASK = 1 << 4,
+};
+
+struct PointInstancerEvaluation {
+  /** Prototype prim paths, in the order of the instancer's prototypes relationship. */
+  Vector<std::string> prototype_paths;
+  /**
+   * Per prototype, the Blender-space world matrix of each visible instance. Empty for a
+   * prototype with no visible instances or whose prim is missing.
+   */
+  Vector<Vector<float4x4>> instance_matrices;
+  /** A #PointInstancerAnimationFlag mask. */
+  uint8_t animation = POINT_INSTANCER_STATIC;
+};
+
+/**
+ * Evaluate the PointInstancer \a instancer_prim at \a time. Instances hidden by invisibleIds or
+ * inactive ids and instances with an out of range prototype index are dropped. Each matrix is
+ * the instancer's #evaluate_world_matrix composed with the instance transform and the
+ * prototype's transform relative to the instancer. A prototype that is itself an instancer is
+ * returned as a path and is not expanded. The result is empty if \a instancer_prim is not a
+ * PointInstancer.
+ */
+PointInstancerEvaluation evaluate_point_instancer(const pxr::UsdPrim &instancer_prim,
+                                                  pxr::UsdTimeCode time,
+                                                  bool apply_unit_scale);
+
 }  // namespace blender::io::usd
