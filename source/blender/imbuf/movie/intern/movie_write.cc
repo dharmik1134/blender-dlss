@@ -1716,17 +1716,8 @@ static AVStream *alloc_video_stream(MovieWriter *context,
                                                      error);
   if (result == VideoEncoderInitResult::RetrySoftware) {
     const char *unused_reason = nullptr;
-    result = init_video_encoder(context,
-                                scene,
-                                imf,
-                                codec_id,
-                                of,
-                                st,
-                                rectx,
-                                recty,
-                                false,
-                                unused_reason,
-                                error);
+    result = init_video_encoder(
+        context, scene, imf, codec_id, of, st, rectx, recty, false, unused_reason, error);
   }
   if (result != VideoEncoderInitResult::Success) {
     return nullptr;
