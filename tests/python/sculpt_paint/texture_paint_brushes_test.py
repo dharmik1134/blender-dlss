@@ -124,11 +124,12 @@ class ExperimentalBrushTests(unittest.TestCase):
                 self._check_paint_stroke()
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
-    def test_blur_brush_creates_valid_data(self):
+    def test_blur_brush_does_nothing(self):
         for data_type in DataType:
             with self.subTest(data_type):
+                self._initialize(data_type)
                 self._activate_brush("Blur")
-                self._check_paint_stroke()
+                self._check_paint_stroke(check_type=CheckType.NONE_CHANGED)
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
     def test_mask_brush_creates_valid_data(self):
