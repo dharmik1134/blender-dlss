@@ -36,7 +36,13 @@ static void node_declare(NodeDeclarationBuilder &b)
 static void node_geo_exec(GeoNodeExecParams params)
 {
   Material *material = params.extract_input<Material *>("Material"_ustr);
-  const MaterialGPencilStyle *gp_style = material ? material->gp_style : nullptr;
+
+  if (material == nullptr) {
+    params.set_default_remaining_outputs();
+    return;
+  }
+
+  const MaterialGPencilStyle *gp_style = material->gp_style;
 
   if (gp_style == nullptr){
     params.error_message_add(NodeWarningType::Error,
