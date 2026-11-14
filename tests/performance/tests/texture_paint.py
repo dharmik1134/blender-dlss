@@ -10,6 +10,7 @@ import pathlib
 class BrushType(enum.Enum):
     PAINT_HARD = "Paint Hard"
     SMEAR = "Smear"
+    Blur = "Blur"
 
 
 class MeshType(enum.IntEnum):

@@ -25,6 +25,12 @@ args = None
 
 
 @enum.unique
+class CheckType(enum.Enum):
+    NONE_CHANGED = 0
+    ANY_CHANGED = 1
+
+
+@enum.unique
 class DataType(enum.Enum):
     BYTE = 0
     FLOAT = 1
@@ -67,7 +73,7 @@ class ExperimentalBrushTests(unittest.TestCase):
             relative_asset_identifier='brushes/essentials_brushes-mesh_texture.blend/Brush/{}'.format(brush))
         self.assertEqual({'FINISHED'}, result)
 
-    def _check_paint_stroke(self, image_name="Base_Color"):
+    def _check_paint_stroke(self, image_name="Base_Color", check_type=CheckType.ANY_CHANGED):
         initial_data = get_image_data(image_name=image_name)
 
         context_override = bpy.context.copy()
@@ -82,7 +88,10 @@ class ExperimentalBrushTests(unittest.TestCase):
         all_valid = all([not math.isinf(channel) and not math.isnan(channel) for channel in new_data])
         any_different = any([orig != new for (orig, new) in zip(initial_data, new_data)])
         self.assertTrue(all_valid, "All color components should be rational values")
-        self.assertTrue(any_different, "At least one color component should be different from its original value")
+        if check_type == CheckType.ANY_CHANGED:
+            self.assertTrue(any_different, "At least one color component should be different from its original value")
+        elif check_type == CheckType.NONE_CHANGED:
+            self.assertFalse(any_different, "No color component should be different from its original value")
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
     def test_paint_hard_brush_creates_valid_data(self):
@@ -101,6 +110,24 @@ class ExperimentalBrushTests(unittest.TestCase):
                 self._check_paint_stroke()
 
                 self._activate_brush("Smear")
+                self._check_paint_stroke()
+
+    @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
+    def test_blur_brush_creates_valid_data(self):
+        for data_type in DataType:
+            with self.subTest(data_type):
+                self._initialize(data_type)
+                self._activate_brush("Paint Hard")
+                self._check_paint_stroke()
+
+                self._activate_brush("Blur")
+                self._check_paint_stroke()
+
+    @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
+    def test_blur_brush_creates_valid_data(self):
+        for data_type in DataType:
+            with self.subTest(data_type):
+                self._activate_brush("Blur")
                 self._check_paint_stroke()
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
