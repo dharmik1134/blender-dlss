@@ -1667,19 +1667,21 @@ def draw_color_settings(context, layout, brush, color_type=False):
 # Used in both the View3D toolbar and texture properties
 def brush_texture_settings(layout, brush, sculpt):
     tex_slot = brush.texture_slot
+    is_vdm_slot = sculpt and brush.sculpt_brush_type == 'DRAW'
 
     layout.use_property_split = True
     layout.use_property_decorate = False
 
-    # map_mode
-    layout.prop(tex_slot, "map_mode", text="Mapping")
+    if not is_vdm_slot:
+        # map_mode
+        layout.prop(tex_slot, "map_mode", text="Mapping")
 
-    layout.separator()
+        layout.separator()
 
-    if tex_slot.map_mode == 'STENCIL':
-        if brush.texture and brush.texture.type == 'IMAGE':
-            layout.operator("brush.stencil_fit_image_aspect").mask = False
-        layout.operator("brush.stencil_reset_transform").mask = False
+        if tex_slot.map_mode == 'STENCIL':
+            if brush.texture and brush.texture.type == 'IMAGE':
+                layout.operator("brush.stencil_fit_image_aspect").mask = False
+            layout.operator("brush.stencil_reset_transform").mask = False
 
     # angle and texture_angle_source
     if tex_slot.has_texture_angle:
@@ -1702,11 +1704,6 @@ def brush_texture_settings(layout, brush, sculpt):
     # scale and offset
     layout.prop(tex_slot, "offset")
     layout.prop(tex_slot, "scale")
-
-    if sculpt and brush.sculpt_brush_type == 'DRAW':
-        col = layout.column()
-        col.active = tex_slot.map_mode == 'AREA_PLANE'
-        col.prop(brush, "use_color_as_displacement", text="Vector Displacement")
 
 
 def brush_mask_texture_settings(layout, brush, sculpt=False):

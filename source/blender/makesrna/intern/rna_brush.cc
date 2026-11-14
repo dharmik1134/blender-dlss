@@ -3373,6 +3373,8 @@ static void rna_def_brush(BlenderRNA *brna)
       "Vector Displacement",
       "Handle each pixel color as individual vector for displacement (area plane mapping only)");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_deprecated(
+      prop, "Vector displacement is always enabled for the Draw brush's color texture", 504, 600);
 
   prop = RNA_def_property(srna, "normal_weight", PROP_FLOAT, PROP_FACTOR);
   RNA_def_property_float_sdna(prop, nullptr, "normal_weight");

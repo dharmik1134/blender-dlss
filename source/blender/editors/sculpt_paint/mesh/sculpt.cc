@@ -2250,14 +2250,14 @@ static float brush_strength(const Sculpt &sd, const StrokeCache &cache)
 
 void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
-                         const MTexSlot &mask_slot,
+                         const MTexSlot &mtex_slot,
                          const float brush_point[3],
                          const int thread_id,
                          float *r_value,
                          float4 &r_rgba)
 {
   const StrokeCache &cache = *ss.cache;
-  const MTex *mtex = mask_slot.mtex;
+  const MTex *mtex = mtex_slot.mtex;
 
   if (mtex == nullptr || mtex->tex == nullptr) {
     *r_value = 1.0f;
@@ -2271,7 +2271,7 @@ void apply_brush_texture(const SculptSession &ss,
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
     *r_value = BKE_brush_sample_tex_3d(
-        cache.paint, &brush, &mask_slot, point, r_rgba, 0, ss.tex_pool);
+        cache.paint, &brush, &mtex_slot, point, r_rgba, 0, ss.tex_pool);
   }
   else {
     /* If the active area is being applied for symmetry, flip it
@@ -2310,7 +2310,7 @@ void apply_brush_texture(const SculptSession &ss,
           cache.vc->region, symm_point, cache.projection_mat);
       const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
       *r_value = BKE_brush_sample_tex_3d(
-          cache.paint, &brush, &mask_slot, point_3d, r_rgba, 0, ss.tex_pool);
+          cache.paint, &brush, &mtex_slot, point_3d, r_rgba, 0, ss.tex_pool);
     }
   }
 }
@@ -4811,6 +4811,10 @@ static void brush_stroke_init(bContext *C, const wmOperator *op)
   }
 
   Brush *brush = BKE_paint_brush(&sd.paint);
+  /* Draw brush only uses color texture for VDM, which only supports area mapping. */
+  if (brush->sculpt_brush_type == SCULPT_BRUSH_TYPE_DRAW) {
+    brush->mtex.brush_map_mode = MTEX_MAP_MODE_AREA;
+  }
   bke::brush::common_pressure_curves_init(*brush);
   brush_init_tex(sd, ss);
 

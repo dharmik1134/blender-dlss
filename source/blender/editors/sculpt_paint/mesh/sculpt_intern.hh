@@ -789,7 +789,7 @@ float4x4 cube_tip_init(const Object &ob, const Brush &brush);
 /** Sample the brush's texture value. */
 void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
-                         const MTexSlot &mask_slot,
+                         const MTexSlot &mtex_slot,
                          const float brush_point[3],
                          int thread_id,
                          float *r_value,
@@ -902,8 +902,7 @@ BLI_INLINE bool brush_type_is_attribute_only(const int tool)
 
 inline bool brush_uses_vector_displacement(const Brush &brush)
 {
-  return brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_DRAW &&
-         brush.flag2 & BRUSH_USE_COLOR_AS_DISPLACEMENT &&
+  return brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_DRAW && brush.mtex.tex != nullptr &&
          brush.mtex.brush_map_mode == MTEX_MAP_MODE_AREA;
 }
 
