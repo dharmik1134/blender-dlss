@@ -900,7 +900,7 @@ static bool is_constraint_target_selected(const bConstraintTarget &ct,
   return target_pchan && selected_bones.contains(target_pchan);
 }
 
-static wmOperatorStatus pose_select_constrained_by_selection_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus pose_select_constrained_by_selection_exec(bContext *C, wmOperator *op)
 {
   bool found = false;
 
@@ -923,10 +923,14 @@ static wmOperatorStatus pose_select_constrained_by_selection_exec(bContext *C, w
   /* Loop through all the bone constraints looking for a match. */
   for (Object *pose_object : objects) {
     bool matched = false;
+    const bool extend = RNA_boolean_get(op->ptr, "extend");
+
     bArmature *arm = id_cast<bArmature *>(pose_object->data);
     BLI_assert(arm);
 
-    ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    if (!extend) {
+      ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    }
 
     for (bPoseChannel &pchan : pose_object->pose->chanbase) {
       if (!animrig::bone_is_selectable(arm, &pchan)) {
@@ -975,6 +979,12 @@ void POSE_OT_select_constrained_by_selection(wmOperatorType *ot)
   ot->poll = ED_operator_posemode;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  RNA_def_boolean(ot->srna,
+                  "extend",
+                  false,
+                  "Extend",
+                  "Extend selection instead of deselecting everything first");
 }
 
 /* -------------------------------------- */
