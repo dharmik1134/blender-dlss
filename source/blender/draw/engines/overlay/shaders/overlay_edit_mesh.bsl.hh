@@ -338,10 +338,6 @@ struct EditEdge {
       float4 lN = gpu_attr_load_short4_snorm(vnor, gpu_attr_1, v_i);
       vert_in.lN = lN.xyz;
     }
-    else {
-      uint v = gpu_attr_load_index(v_i, gpu_attr_1);
-      vert_in.lN = uintBitsToFloat(uint3(vnor[v + 0], vnor[v + 1], vnor[v + 2]));
-    }
     {
       uint v = gpu_attr_load_index(v_i, gpu_attr_2);
       vert_in.data = gpu_attr_decode_uchar4_to_uint4(data[v]);
@@ -668,9 +664,7 @@ void vert_main([[resource_table]] const Resources &srt,
 }
 
 [[fragment]]
-void frag_main([[resource_table]] const Resources &srt,
-               [[in]] const VertOut &v_out,
-               [[out]] FragOut &frag_out)
+void frag_main([[in]] const VertOut &v_out, [[out]] FragOut &frag_out)
 {
   frag_out.color = v_out.color;
   frag_out.line_output = float4(0.0f);
@@ -747,8 +741,7 @@ void vert_main([[resource_table]] const Resources &srt,
 }
 
 [[fragment]]
-void frag_main([[resource_table]] const Resources &srt,
-               [[in]] const VertOut &v_out,
+void frag_main([[in]] const VertOut &v_out,
                [[out]] FragOut &frag_out,
                [[point_coord]] const float2 point_co)
 {

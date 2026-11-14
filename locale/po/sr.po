@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2025-07-23 15:10+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Serbian <https://translate.blender.org/projects/blender-ui/ui/sr/>\n"
@@ -8482,6 +8482,22 @@ msgid "Material slot name"
 msgstr "Назив слота материјала"
 
 
+msgid "Enable Bone Options"
+msgstr "Омогући опције костију"
+
+
+msgid "Disable Bone Options"
+msgstr "Онемогући опције костију"
+
+
+msgid "Mesh Select Mode"
+msgstr "Мод избора мреже"
+
+
+msgid "Merge"
+msgstr "Сједини"
+
+
 msgid "Show/Hide"
 msgstr "Прикажи/сакриј"
 
@@ -8502,12 +8518,12 @@ msgid "Bone Roll"
 msgstr "Ролна костију"
 
 
-msgid "Snap"
-msgstr "Лепљење"
-
-
 msgid "Math"
 msgstr "Математика"
+
+
+msgid "Snap"
+msgstr "Лепљење"
 
 
 msgid "Mirror"
@@ -8530,12 +8546,12 @@ msgid "Align View"
 msgstr "Поравнај поглед"
 
 
-msgid "Select Linked"
-msgstr "Изабери повезано"
-
-
 msgid "Import"
 msgstr "Увоз"
+
+
+msgid "Select Linked"
+msgstr "Изабери повезано"
 
 
 msgid "UV"
@@ -8570,12 +8586,12 @@ msgid "Hooks"
 msgstr "Удице"
 
 
-msgid "Clear Transform"
-msgstr "Очисти трансформације"
-
-
 msgid "Linked"
 msgstr "Повезано"
+
+
+msgid "Clear Transform"
+msgstr "Очисти трансформације"
 
 
 msgid "In-Betweens"
@@ -8586,22 +8602,6 @@ msgid "Propagate"
 msgstr "Пренеси"
 
 
-msgid "Toggle Bone Options"
-msgstr "Мање/више информација"
-
-
-msgid "Enable Bone Options"
-msgstr "Омогући опције костију"
-
-
-msgid "Disable Bone Options"
-msgstr "Онемогући опције костију"
-
-
-msgid "Mesh Select Mode"
-msgstr "Мод избора мреже"
-
-
 msgid "Keying"
 msgstr "Збирка тастера"
 
@@ -8610,8 +8610,8 @@ msgid "Tracking"
 msgstr "Праћење"
 
 
-msgid "Merge"
-msgstr "Сједини"
+msgid "Toggle Bone Options"
+msgstr "Мање/више информација"
 
 
 msgid "Basic"

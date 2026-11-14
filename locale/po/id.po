@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2026-10-15 14:12+0000\n"
 "Last-Translator: Fadhul Rahim <fadhulrahim@gmail.com>\n"
 "Language-Team: Indonesian <https://translate.blender.org/projects/blender-ui/ui/id/>\n"
@@ -17716,16 +17716,16 @@ msgid "Use Material Mask"
 msgstr "Gunakan Masker Bahan"
 
 
+msgid "Merge"
+msgstr "Menggabungkan"
+
+
 msgid "Metaball"
 msgstr "Metabola"
 
 
 msgid "Names"
 msgstr "Nama"
-
-
-msgid "Snap"
-msgstr "Jepret"
 
 
 msgid "Math"
@@ -17736,40 +17736,44 @@ msgid "Utilities"
 msgstr "Utilitas"
 
 
+msgid "Snap"
+msgstr "Jepret"
+
+
 msgid "Sample"
 msgstr "Sampel"
-
-
-msgid "Mirror"
-msgstr "Cermin"
-
-
-msgid "Navigation"
-msgstr "Navigasi"
 
 
 msgid "Gizmo"
 msgstr "Gizmo"
 
 
+msgid "Mirror"
+msgstr "Cermin"
+
+
 msgid "Instances"
 msgstr "Contoh-contoh"
 
 
-msgid "Select Linked"
-msgstr "Seleksi yang Terhubung"
+msgid "Navigation"
+msgstr "Navigasi"
 
 
 msgid "Import"
 msgstr "Impor"
 
 
-msgid "Assign Material"
-msgstr "Tugaskan Bahan"
+msgid "Select Linked"
+msgstr "Seleksi yang Terhubung"
 
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Assign Material"
+msgstr "Tugaskan Bahan"
 
 
 msgid "Light"
@@ -17810,10 +17814,6 @@ msgstr "Tata Letak"
 
 msgid "Tracking"
 msgstr "Pelacakan"
-
-
-msgid "Merge"
-msgstr "Menggabungkan"
 
 
 msgid "Animals"
@@ -24833,10 +24833,6 @@ msgstr "Hubungkan Koleksi"
 msgctxt "Operator"
 msgid "New Collection"
 msgstr "Koleksi Baru"
-
-
-msgid "Add a new collection inside selected collection"
-msgstr "Tambah koleksi baru di dalam koleksi terseleksi"
 
 
 msgctxt "Operator"
