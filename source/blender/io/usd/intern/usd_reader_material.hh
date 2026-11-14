@@ -114,10 +114,11 @@ struct ExtraLinkInfo {
 class USDMaterialReader {
  private:
   const USDImportParams &params_;
-  Main &bmain_;
+  /** Null to build materials and images that are not in any Main. */
+  Main *bmain_;
 
  public:
-  USDMaterialReader(const USDImportParams &params, Main &bmain);
+  USDMaterialReader(const USDImportParams &params, Main *bmain);
 
   Material *add_material(const pxr::UsdShadeMaterial &usd_material,
                          bool read_usd_preview = true) const;

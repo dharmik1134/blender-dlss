@@ -252,6 +252,7 @@ if(WITH_GTESTS)
     tests/usd_eval_stage_test.cc
     tests/usd_eval_xform_test.cc
     tests/usd_export_test.cc
+    tests/usd_preview_surface_test.cc
     tests/usd_stage_cache_test.cc
     tests/usd_stage_creation_test.cc
     intern/usd_writer_material.hh

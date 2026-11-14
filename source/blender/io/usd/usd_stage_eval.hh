@@ -26,6 +26,7 @@
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
 #include <pxr/usd/usdGeom/imageable.h>
+#include <pxr/usd/usdShade/material.h>
 #include <pxr/usd/usdSkel/animMapper.h>
 #include <pxr/usd/usdSkel/animQuery.h>
 #include <pxr/usd/usdSkel/blendShapeQuery.h>
@@ -34,8 +35,9 @@
 #include <pxr/usd/usdSkel/skinningQuery.h>
 
 namespace blender {
+struct Material;
 struct Mesh;
-}
+}  // namespace blender
 
 namespace blender::io::usd {
 
@@ -517,5 +519,14 @@ struct PointInstancerMotion {
 PointInstancerMotion evaluate_point_instancer_motion(const pxr::UsdPrim &instancer_prim,
                                                      const MotionTimeNeighborhood &neighborhood,
                                                      bool apply_unit_scale);
+
+/**
+ * Build a Material with a UsdPreviewSurface -> Principled BSDF network from the stage-resolved
+ * \a usd_material, using the importer's node builder. The material and the images it references
+ * are not in any Main; the caller frees the material. Textures are created only for plain file
+ * paths. Returns null when \a usd_material is invalid.
+ */
+Material *build_preview_material_nomain(const pxr::UsdShadeMaterial &usd_material,
+                                        const USDImportParams &params);
 
 }  // namespace blender::io::usd

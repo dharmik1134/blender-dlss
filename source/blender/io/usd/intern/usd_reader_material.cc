@@ -6,6 +6,7 @@
 #include "usd_asset_utils.hh"
 #include "usd_colorspace_utils.hh"
 #include "usd_reader_utils.hh"
+#include "usd_stage_eval.hh"
 
 #include "BKE_image.hh"
 #include "BKE_lib_id.hh"
@@ -23,15 +24,19 @@
 #include "BLI_map.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
+#include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
+#include "DNA_image_types.h"
 #include "DNA_listBase.h"
 #include "DNA_material_types.h"
 #include "DNA_node_types.h"
 
 #include "IMB_colormanagement.hh"
+#include "IMB_imbuf.hh"
+#include "IMB_imbuf_types.hh"
 
 #include "WM_types.hh"
 
@@ -170,6 +175,39 @@ static Vector<int> get_udim_tiles(const std::string &file_path)
   tiles.free_no_destruct();
 
   return udim_tiles;
+}
+
+/* Create an image datablock that is not in any Main, the way #BKE_image_load does. */
+static Image *load_image_nomain(const char *filepath, const bool check_open)
+{
+  if (check_open && !BLI_exists(filepath) && !BKE_image_tile_filepath_exists(filepath)) {
+    return nullptr;
+  }
+
+  Image *image = BKE_id_new_nomain<Image>(BLI_path_basename(filepath));
+  image->source = IMA_SRC_FILE;
+  image->type = IMA_TYPE_IMAGE;
+  STRNCPY(image->filepath, filepath);
+
+  /* Sets the input color space to the image format default's. */
+  ImBuf *ibuf = IMB_load_image_from_filepath(
+      filepath, ImBufFlags::Test | ImBufFlags::AlphaDetect, &image->colorspace_settings);
+  if (ibuf) {
+    if (flag_is_set(ibuf->flags, ImBufFlags::AlphaPremul)) {
+      image->alpha_mode = IMA_ALPHA_PREMUL;
+    }
+    else if (flag_is_set(ibuf->flags, ImBufFlags::AlphaChannelPacked)) {
+      image->alpha_mode = IMA_ALPHA_CHANNEL_PACKED;
+    }
+    else if (flag_is_set(ibuf->flags, ImBufFlags::AlphaIgnore)) {
+      image->alpha_mode = IMA_ALPHA_IGNORE;
+    }
+    else {
+      image->alpha_mode = IMA_ALPHA_STRAIGHT;
+    }
+    IMB_freeImBuf(ibuf);
+  }
+  return image;
 }
 
 /* Add tiles with the given indices to the given image. */
@@ -434,7 +472,7 @@ void NodePlacementContext::cache_node(const pxr::UsdShadeShader &usd_shader,
   node_cache_.add_new(get_key(usd_shader, tag), node);
 }
 
-USDMaterialReader::USDMaterialReader(const USDImportParams &params, Main &bmain)
+USDMaterialReader::USDMaterialReader(const USDImportParams &params, Main *bmain)
     : params_(params), bmain_(bmain)
 {
 }
@@ -454,8 +492,14 @@ Material *USDMaterialReader::add_material(const pxr::UsdShadeMaterial &usd_mater
   std::string mtl_name = usd_material.GetPrim().GetName().GetString();
 
   /* Create the material. */
-  Material *mtl = BKE_material_add(&bmain_, mtl_name.c_str());
-  id_us_min(&mtl->id);
+  Material *mtl;
+  if (bmain_) {
+    mtl = BKE_material_add(bmain_, mtl_name.c_str());
+    id_us_min(&mtl->id);
+  }
+  else {
+    mtl = BKE_id_new_nomain<Material>(mtl_name.c_str());
+  }
 
   if (read_usd_preview) {
     import_usd_preview(mtl, usd_material);
@@ -518,7 +562,12 @@ void USDMaterialReader::import_usd_preview_nodes(Material *mtl,
 
   bke::node_set_active(*ntree, *output);
 
-  BKE_ntree_update_after_single_tree_change(bmain_, *ntree);
+  if (bmain_) {
+    BKE_ntree_update_after_single_tree_change(*bmain_, *ntree);
+  }
+  else {
+    BKE_ntree_update_without_main(*ntree);
+  }
 
   /* Optionally, set the material blend mode. */
   if (params_.set_material_blend) {
@@ -1351,6 +1400,11 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
 
   /* Optionally copy the asset if it's inside a USDZ package. */
   const bool is_relative = pxr::ArIsPackageRelativePath(file_path);
+  if (!bmain_ && is_relative) {
+    /* Textures inside packages need a Main to be copied or packed. */
+    CLOG_WARN(&LOG, "Texture '%s' is inside a package, not creating its image", file_path.c_str());
+    return;
+  }
   const bool import_textures = params_.import_textures_mode != TexImportMode::None && is_relative;
 
   std::string imported_file_source_path;
@@ -1386,7 +1440,8 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   }
 
   const char *im_file = file_path.c_str();
-  Image *image = BKE_image_load_exists(&bmain_, im_file, check_open);
+  Image *image = bmain_ ? BKE_image_load_exists(bmain_, im_file, check_open) :
+                          load_image_nomain(im_file, check_open);
   if (!image) {
     CLOG_WARN(&LOG, "Couldn't open image file '%s' for Texture Image node", im_file);
     return;
@@ -1410,7 +1465,7 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   if (import_textures && params_.import_textures_mode == TexImportMode::Pack &&
       !BKE_image_has_packedfile(image))
   {
-    BKE_image_packfiles(nullptr, image, ID_BLEND_PATH(&bmain_, &image->id));
+    BKE_image_packfiles(nullptr, image, ID_BLEND_PATH(bmain_, &image->id));
     if (BLI_is_dir(temp_textures_dir())) {
       BLI_delete(temp_textures_dir(), true, true);
     }
@@ -1563,6 +1618,13 @@ Material *find_existing_material(const pxr::SdfPath &usd_mat_path,
   }
 
   return mat_map.lookup_default(usd_mat_path.GetName(), nullptr);
+}
+
+Material *build_preview_material_nomain(const pxr::UsdShadeMaterial &usd_material,
+                                        const USDImportParams &params)
+{
+  const USDMaterialReader reader(params, nullptr);
+  return reader.add_material(usd_material, true);
 }
 
 }  // namespace io::usd
