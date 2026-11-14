@@ -14,6 +14,7 @@
 
 #include "DNA_modifier_types.h"
 
+#include "BLI_map.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_rotation_types.hh"
@@ -466,6 +467,120 @@ uint8_t classify_mesh_animation(const pxr::UsdPrim &mesh_prim)
   }
 
   return flags;
+}
+
+}  // namespace blender::io::usd
+
+namespace blender::io::usd {
+
+namespace {
+
+struct InstanceFlattenContext {
+  pxr::UsdTimeCode time;
+  bool apply_unit_scale;
+  pxr::UsdGeomXformCache xform_cache;
+  Map<std::string, int64_t> index_by_mesh;
+  Vector<SceneGraphInstancedMesh> result;
+};
+
+}  // namespace
+
+static void flatten_instance(InstanceFlattenContext &ctx,
+                             const pxr::UsdPrim &instance_prim,
+                             const float4x4 &instance_matrix,
+                             const pxr::SdfPath &proxy_path,
+                             const int depth);
+
+static void flatten_prototype_prim(InstanceFlattenContext &ctx,
+                                   const pxr::UsdPrim &prim,
+                                   const pxr::UsdPrim &prototype_root,
+                                   const float4x4 &instance_matrix,
+                                   const pxr::SdfPath &proxy_root,
+                                   const int depth)
+{
+  const bool is_mesh = prim.IsA<pxr::UsdGeomMesh>();
+  const bool is_nested_instance = prim != prototype_root && prim.IsInstance();
+  if (!is_mesh && !is_nested_instance && prim.GetChildren().empty()) {
+    return;
+  }
+
+  float4x4 matrix = instance_matrix;
+  if (prim != prototype_root) {
+    bool reset_xform_stack = false;
+    matrix = instance_matrix * to_float4x4(ctx.xform_cache.ComputeRelativeTransform(
+                                   prim, prototype_root, &reset_xform_stack));
+  }
+  const pxr::SdfPath proxy_path = prim.GetPath().ReplacePrefix(prototype_root.GetPath(),
+                                                               proxy_root);
+
+  if (is_nested_instance) {
+    flatten_instance(ctx, prim, matrix, proxy_path, depth + 1);
+    return;
+  }
+
+  if (is_mesh) {
+    const std::string mesh_path = prim.GetPath().GetString();
+    const int64_t index = ctx.index_by_mesh.lookup_or_add_cb(mesh_path, [&]() {
+      ctx.result.append({mesh_path, proxy_path.GetString(), {}});
+      return ctx.result.size() - 1;
+    });
+    ctx.result[index].matrices.append(matrix);
+  }
+
+  for (const pxr::UsdPrim &child : prim.GetChildren()) {
+    flatten_prototype_prim(ctx, child, prototype_root, instance_matrix, proxy_root, depth);
+  }
+}
+
+static void flatten_instance(InstanceFlattenContext &ctx,
+                             const pxr::UsdPrim &instance_prim,
+                             const float4x4 &instance_matrix,
+                             const pxr::SdfPath &proxy_path,
+                             const int depth)
+{
+  const pxr::UsdPrim prototype = instance_prim.GetPrototype();
+  if (!prototype) {
+    return;
+  }
+  if (depth >= MAX_SCENE_GRAPH_INSTANCE_NESTING_DEPTH) {
+    CLOG_WARN(&LOG,
+              "Instance '%s' nests deeper than %d levels, skipping",
+              instance_prim.GetPath().GetText(),
+              MAX_SCENE_GRAPH_INSTANCE_NESTING_DEPTH);
+    return;
+  }
+  flatten_prototype_prim(ctx, prototype, prototype, instance_matrix, proxy_path, depth);
+}
+
+static void flatten_instances_below(InstanceFlattenContext &ctx,
+                                    const pxr::UsdPrim &prim,
+                                    const Set<pxr::SdfPath> &instancer_prototypes)
+{
+  if (instancer_prototypes.contains(prim.GetPath())) {
+    return;
+  }
+  if (prim.IsInstance()) {
+    flatten_instance(
+        ctx, prim, evaluate_world_matrix(prim, ctx.time, ctx.apply_unit_scale), prim.GetPath(), 0);
+    return;
+  }
+  for (const pxr::UsdPrim &child : prim.GetChildren()) {
+    flatten_instances_below(ctx, child, instancer_prototypes);
+  }
+}
+
+Vector<SceneGraphInstancedMesh> flatten_scene_graph_instances(const pxr::UsdPrim &root,
+                                                              const pxr::UsdTimeCode time,
+                                                              const bool apply_unit_scale)
+{
+  if (!root || root.IsInPrototype()) {
+    return {};
+  }
+  Set<pxr::SdfPath> instancer_prototypes;
+  collect_instancer_prototypes(root, instancer_prototypes);
+  InstanceFlattenContext ctx{time, apply_unit_scale, pxr::UsdGeomXformCache(time), {}, {}};
+  flatten_instances_below(ctx, root, instancer_prototypes);
+  return std::move(ctx.result);
 }
 
 }  // namespace blender::io::usd

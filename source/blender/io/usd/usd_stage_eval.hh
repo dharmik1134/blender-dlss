@@ -284,4 +284,31 @@ Vector<InstancedMesh> flatten_point_instancer(const pxr::UsdPrim &instancer_prim
                                               pxr::UsdTimeCode time,
                                               bool apply_unit_scale);
 
+/** A prototype mesh of native USD instances with the world matrix of each instance. */
+struct SceneGraphInstancedMesh {
+  /** Path of the mesh prim in its instance prototype. */
+  std::string prototype_mesh_path;
+  /**
+   * Path of the same mesh seen through the first instance, for example `/Instance/Mesh`. Use it
+   * for material binding queries, which the prototype prim cannot answer correctly.
+   */
+  std::string proxy_mesh_path;
+  /** Blender-space world matrix of each instance of the mesh. */
+  Vector<float4x4> matrices;
+};
+
+/** Nesting levels of instances #flatten_scene_graph_instances follows before it gives up. */
+constexpr int MAX_SCENE_GRAPH_INSTANCE_NESTING_DEPTH = 8;
+
+/**
+ * Expand the native USD instances (instanceable prims) at or below \a root to the mesh prims of
+ * their prototypes at \a time. Instances of one prototype share one entry per mesh, with a matrix
+ * per instance. Instances nested in a prototype are expanded with composed matrices. Prims that
+ * are not instances, including ordinary references, are not visited as instances. Instances below
+ * point instancer prototypes are skipped.
+ */
+Vector<SceneGraphInstancedMesh> flatten_scene_graph_instances(const pxr::UsdPrim &root,
+                                                              pxr::UsdTimeCode time,
+                                                              bool apply_unit_scale);
+
 }  // namespace blender::io::usd
