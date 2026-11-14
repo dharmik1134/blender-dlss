@@ -50,12 +50,20 @@ struct FbxElementMapping {
    * precedence if it exists). */
   Map<const ufbx_node *, ufbx_matrix> bone_to_bind_matrix;
   Map<const ufbx_node *, ufbx_real> bone_to_length;
+  /* Bone orientation correction (only rotations, only multiples of 90 degrees).
+   * `blender_matrix = fbx_matrix * correction_matrix` */
+  Map<const ufbx_node *, ufbx_matrix> bone_to_correction;
   Set<const ufbx_node *> bone_is_skinned;
   ufbx_matrix global_conv_matrix;
 
   ufbx_matrix get_node_bind_matrix(const ufbx_node *node) const
   {
     return this->bone_to_bind_matrix.lookup_default(node, node->geometry_to_world);
+  }
+
+  const ufbx_matrix *find_bone_correction(const ufbx_node *node) const
+  {
+    return this->bone_to_correction.lookup_ptr(node);
   }
 
   ufbx_matrix calc_local_bind_matrix(const ufbx_node *bone_node,
@@ -83,7 +91,8 @@ void read_custom_properties(const ufbx_props &props, bPoseChannel &pchan, bool e
 
 ufbx_matrix calc_bone_pose_matrix(const ufbx_transform &local_xform,
                                   const ufbx_node &node,
-                                  const ufbx_matrix &local_bind_inv_matrix);
+                                  const ufbx_matrix &local_bind_inv_matrix,
+                                  const ufbx_matrix *correction);
 
 //@TODO remove debug file print once things are working properly
 // #define FBX_DEBUG_PRINT

@@ -370,7 +370,8 @@ static void create_transform_curve_data(const FbxElementMapping &mapping,
     ufbx_transform xform = ufbx_evaluate_transform(fbx_anim, fnode, t);
 
     if (is_bone) {
-      ufbx_matrix matrix = calc_bone_pose_matrix(xform, *fnode, bone_xform);
+      ufbx_matrix matrix = calc_bone_pose_matrix(
+          xform, *fnode, bone_xform, mapping.find_bone_correction(fnode));
       xform = ufbx_matrix_to_transform(&matrix);
     }
 
