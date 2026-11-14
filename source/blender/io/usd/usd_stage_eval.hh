@@ -393,4 +393,59 @@ bool evaluate_deformed_points(const SkelEvalContext &context,
                               Span<float3> rest_points,
                               Vector<float3> &r_points);
 
+/**
+ * Motion window around a frame, as offsets in time codes from the current time code. Open is the
+ * (usually negative) offset of the window start, close the offset of its end. A zero-width window
+ * means no motion.
+ */
+struct MotionShutter {
+  double open = 0.0;
+  double close = 0.0;
+
+  bool is_still() const
+  {
+    return open == 0.0 && close == 0.0;
+  }
+};
+
+/** Time codes to sample for a motion request. */
+struct MotionTimeNeighborhood {
+  pxr::UsdTimeCode previous = pxr::UsdTimeCode::Default();
+  pxr::UsdTimeCode current = pxr::UsdTimeCode::Default();
+  pxr::UsdTimeCode next = pxr::UsdTimeCode::Default();
+  /** Number of distinct time codes among previous, current and next. */
+  int count = 1;
+
+  bool has_previous() const
+  {
+    return count >= 2 && previous != current;
+  }
+  bool has_next() const
+  {
+    return count >= 2 && next != current;
+  }
+};
+
+/**
+ * Sorted, ascending union of the authored time samples of the xform ops, points, velocities,
+ * accelerations, topology, normals and PointInstancer attributes of \a root and its descendants.
+ * Empty if nothing under \a root is animated.
+ */
+Vector<double> gather_authored_time_samples(const pxr::UsdPrim &root);
+
+/**
+ * Resolve the time codes around \a current for the motion window \a shutter. \a authored_samples
+ * is the sorted union from #gather_authored_time_samples.
+ *
+ * - A still shutter or the default time code yields \a current alone.
+ * - With authored samples, the window ends snap to the authored samples (the earlier end to the
+ *   one at or before it, the later end to the one at or after it) and clamp to the authored range.
+ * - Without authored samples the shutter offsets are used as they are.
+ * - The result is ordered `previous <= current <= next`, and an end that collapses onto
+ *   \a current is not counted.
+ */
+MotionTimeNeighborhood resolve_time_neighborhood(Span<double> authored_samples,
+                                                 pxr::UsdTimeCode current,
+                                                 const MotionShutter &shutter);
+
 }  // namespace blender::io::usd
