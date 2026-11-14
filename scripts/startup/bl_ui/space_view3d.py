@@ -104,7 +104,7 @@ class VIEW3D_HT_tool_header(Header):
                 layout.popover("VIEW3D_PT_tools_brush_texture")
             elif tool_mode == 'SCULPT':
                 brush = context.tool_settings.sculpt.brush
-                if brush and brush.sculpt_capabilities.has_color:
+                if brush and brush.sculpt_brush_type == 'DRAW':
                     layout.popover("VIEW3D_PT_tools_brush_texture")
 
             if tool_mode == 'PAINT_TEXTURE' or tool_mode == 'SCULPT':

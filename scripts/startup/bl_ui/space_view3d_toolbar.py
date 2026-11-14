@@ -766,7 +766,7 @@ class VIEW3D_PT_tools_brush_texture(Panel, View3DPaintPanel):
                 (brush := settings.brush)
         ):
             if context.sculpt_object:
-                return False
+                return brush.sculpt_brush_type == 'DRAW'
             elif context.vertex_paint_object:
                 return True
             elif context.image_paint_object:
