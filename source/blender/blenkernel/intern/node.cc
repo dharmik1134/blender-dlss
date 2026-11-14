@@ -1044,6 +1044,53 @@ static void write_legacy_properties(bNodeTree &ntree, Map<ID **, ID *> &r_ids_to
         }
       }
     }
+    case NTREE_SHADER: {
+
+      for (bNode *node : ntree.all_nodes()) {
+        if (node->is_type("ShaderNodeAttribute"_ustr)) {
+
+          std::printf("Writing legacy props");
+          auto &storage = *static_cast<NodeShaderAttribute *>(node->storage);
+          const bNodeSocket *socket = node_find_socket(*node, SOCK_IN, "Name"_ustr);
+
+          BLI_strncpy_utf8(storage.name,
+                           socket->default_value_typed<bNodeSocketValueString>()->value,
+                           sizeof(storage.name));
+        }
+        else if (node->is_type("ShaderNodeNormalMap"_ustr)) {
+          auto &storage = *static_cast<NodeShaderNormalMap *>(node->storage);
+          const bNodeSocket *socket = node_find_socket(*node, SOCK_IN, "UV Map"_ustr);
+
+          BLI_strncpy_utf8(storage.uv_map,
+                           socket->default_value_typed<bNodeSocketValueString>()->value,
+                           sizeof(storage.uv_map));
+        }
+        else if (node->is_type("ShaderNodeTangent"_ustr)) {
+          auto &storage = *static_cast<NodeShaderTangent *>(node->storage);
+          const bNodeSocket *socket = node_find_socket(*node, SOCK_IN, "UV Map"_ustr);
+
+          BLI_strncpy_utf8(storage.uv_map,
+                           socket->default_value_typed<bNodeSocketValueString>()->value,
+                           sizeof(storage.uv_map));
+        }
+        else if (node->is_type("ShaderNodeUVMap"_ustr)) {
+          auto &storage = *static_cast<NodeShaderUVMap *>(node->storage);
+          const bNodeSocket *socket = node_find_socket(*node, SOCK_IN, "UV Map"_ustr);
+
+          BLI_strncpy_utf8(storage.uv_map,
+                           socket->default_value_typed<bNodeSocketValueString>()->value,
+                           sizeof(storage.uv_map));
+        }
+        else if (node->is_type("ShaderNodeVertexColor"_ustr)) {
+          auto &storage = *static_cast<NodeShaderVertexColor *>(node->storage);
+          const bNodeSocket *socket = node_find_socket(*node, SOCK_IN, "Color Attribute"_ustr);
+
+          BLI_strncpy_utf8(storage.layer_name,
+                           socket->default_value_typed<bNodeSocketValueString>()->value,
+                           sizeof(storage.layer_name));
+        }
+      }
+    }
     default:
       break;
   }
