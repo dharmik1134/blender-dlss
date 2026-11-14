@@ -1613,7 +1613,7 @@ void POSE_OT_select_grouped(wmOperatorType *ot)
   /* API callbacks. */
   ot->invoke = WM_menu_invoke;
   ot->exec = pose_select_grouped_exec;
-  ot->poll = ED_operator_posemode; /* TODO: expand to support edit mode as well. */
+  ot->poll = ED_operator_posemode;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
