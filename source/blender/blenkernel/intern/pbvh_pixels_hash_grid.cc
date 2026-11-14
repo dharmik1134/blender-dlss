@@ -20,8 +20,6 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
         return cells_[i] && cells_[i]->flags.dirty;
       });
 
-  printf("Updating %d cells\n", dirty_cells.size());
-
   dirty_cells.foreach_index(
       [&](const int i) {
         Value *cell = cells_[i];
@@ -40,8 +38,6 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
 
         cell->flags.dirty = false;
         cell->average_color = accum / float(num);
-        float4 result = accum / float(num);
-        printf("\t%f %f %f (%d)\n", result.x, result.y, result.z, num);
       },
       exec_mode::grain_size(16));
 }

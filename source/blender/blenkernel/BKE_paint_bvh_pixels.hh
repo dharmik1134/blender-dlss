@@ -140,15 +140,23 @@ class PaintHashGrid : NonCopyable, NonMovable {
   /* The total number of hash cells */
   int3 num_cells_;
 
-  /* The actual stored data. */
+  /* The actual stored data.
+   * TODO: Replace this with a concurrent hash map of some sort.
+   */
   Array<Value *, 0> cells_ = {};
 
  public:
   PaintHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
   {
-    /* TODO: Do we need to pad the bounds? */
-    const float3 offset_max = bounds_.max - bounds_.min;
-    num_cells_ = math::max(int3(math::ceil(offset_max / dim)), int3(1));
+    /* TODO: A rough approximation to avoid crashing with OOM while this is stored in an array,
+     * this would create a 8 GB array of just pointers. */
+    constexpr int MAX_CELLS_PER_DIM = 1000;
+    const float3 bounds_span = bounds_.max - bounds_.min;
+    const float max_length = math::max(bounds_span.x, math::max(bounds_span.y, bounds_span.z));
+    const float min_dim = max_length / MAX_CELLS_PER_DIM;
+    dim_ = math::max(dim_, min_dim);
+
+    num_cells_ = math::max(int3(math::ceil(bounds_span / dim)), int3(1));
     cells_.reinitialize(num_cells_.x * num_cells_.y * num_cells_.z);
     BLI_assert(cells_.size() > 0);
     for (int k = 0; k < num_cells_.z; k++) {

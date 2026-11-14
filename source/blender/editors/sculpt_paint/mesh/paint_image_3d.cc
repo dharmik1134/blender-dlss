@@ -1503,7 +1503,6 @@ static void build_grid_nodes(const ImageData &image_data,
       });
   const IndexMask nodes_to_build = IndexMask::from_predicate(
       search_nodes, node_memory, [&](const int i) { return !pixel_nodes[i].flags.in_grid; });
-  printf("Updating %d/%d nodes\n", nodes_to_build.size(), search_nodes.size());
   PixelData &pixel_data = data_get(pbvh);
   nodes_to_build.foreach_index(
       [&](const int node_i) {
@@ -1527,8 +1526,6 @@ static void build_grid_nodes(const ImageData &image_data,
          * smear brush
          */
         pixel_nodes[node_i].source_data = std::make_unique<PixelSourceData>(sources);
-
-        printf("\tNode %d -> Inserting %d pixels\n", node_i, built_pixels.size());
 
         built_pixels.foreach_index(
             [&](const int pixel_i) {
@@ -1587,7 +1584,6 @@ static void calc_average_color(ImageData &image_data,
             [&](const int tile_pixel_i) {
               const float3 sample_position = scratch_tile_positions[tile_pixel_i];
               scratch_tile_colors[tile_pixel_i] = color_grid.interpolate_color_at(sample_position);
-              BLI_assert(scratch_tile_colors[tile_pixel_i].x == 1.0f && scratch_tile_colors[tile_pixel_i].y == 1.0f && scratch_tile_colors[tile_pixel_i].z == 1.0f);
               color_grid.tag(sample_position);
             },
             /* This can probably be increased too */
