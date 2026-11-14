@@ -22,6 +22,8 @@
 #include <string>
 
 #include <pxr/base/gf/matrix4d.h>
+#include <pxr/usd/sdf/assetPath.h>
+#include <pxr/usd/sdf/layer.h>
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
@@ -35,6 +37,7 @@
 #include <pxr/usd/usdSkel/skinningQuery.h>
 
 namespace blender {
+struct ImBuf;
 struct Material;
 struct Mesh;
 }  // namespace blender
@@ -528,5 +531,21 @@ PointInstancerMotion evaluate_point_instancer_motion(const pxr::UsdPrim &instanc
  */
 Material *build_preview_material_nomain(const pxr::UsdShadeMaterial &usd_material,
                                         const USDImportParams &params);
+
+/**
+ * Resolve the texture \a asset_path, authored in \a layer, to an identifier the asset resolver
+ * can open. Absolute and package-relative (`archive.usdz[inner.png]`) paths are returned as is,
+ * relative paths are resolved against the directory of \a layer and other asset identifiers by
+ * the asset resolver. Returns an empty string when the asset cannot be resolved.
+ */
+std::string resolve_texture_asset_path(const pxr::SdfAssetPath &asset_path,
+                                       const pxr::SdfLayerHandle &layer);
+
+/**
+ * Load the pixels of the asset \a resolved_path through the asset resolver, so that assets inside
+ * packages are read without extracting them. The caller frees the result with #IMB_freeImBuf.
+ * Returns null when the asset cannot be opened or decoded.
+ */
+ImBuf *load_image_from_asset(const std::string &resolved_path);
 
 }  // namespace blender::io::usd

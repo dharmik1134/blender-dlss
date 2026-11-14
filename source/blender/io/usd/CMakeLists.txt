@@ -241,6 +241,7 @@ endif()
 
 if(WITH_GTESTS)
   set(TEST_SRC
+    tests/usd_asset_texture_test.cc
     tests/usd_cache_handle_test.cc
     tests/usd_eval_enumerate_test.cc
     tests/usd_eval_instance_test.cc

@@ -4,11 +4,14 @@
 
 #include "usd_asset_utils.hh"
 #include "usd.hh"
+#include "usd_stage_eval.hh"
 
+#include <pxr/base/tf/pathUtils.h>
 #include <pxr/usd/ar/asset.h>
 #include <pxr/usd/ar/packageUtils.h>
 #include <pxr/usd/ar/resolver.h>
 #include <pxr/usd/ar/writableAsset.h>
+#include <pxr/usd/sdf/layerUtils.h>
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usd/stage.h>
 
@@ -20,6 +23,9 @@
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
+
+#include "IMB_imbuf.hh"
+#include "IMB_imbuf_types.hh"
 
 #include "WM_api.hh"
 
@@ -647,6 +653,62 @@ void USD_path_abs(char *path, const char *basepath, bool for_import)
   /* If we got here, the path couldn't be resolved by the ArResolver, so we
    * fall back on the standard Blender absolute path resolution. */
   BLI_path_abs(path, basepath);
+}
+
+std::string resolve_texture_asset_path(const pxr::SdfAssetPath &asset_path,
+                                       const pxr::SdfLayerHandle &layer)
+{
+  const std::string authored = asset_path.GetAssetPath();
+  if (authored.empty()) {
+    return "";
+  }
+
+  const pxr::ArResolver &resolver = pxr::ArGetResolver();
+
+  /* Package-relative and absolute paths are kept, if the asset exists. */
+  if (pxr::ArIsPackageRelativePath(authored) || !pxr::TfIsRelativePath(authored)) {
+    return resolver.Resolve(authored).IsEmpty() ? "" : authored;
+  }
+
+  /* The path was resolved when it was read from the stage. */
+  const std::string resolved = asset_path.GetResolvedPath();
+  if (!resolved.empty()) {
+    return resolved;
+  }
+
+  const std::string identifier = layer ? pxr::SdfComputeAssetPathRelativeToLayer(layer, authored) :
+                                         authored;
+  return resolver.Resolve(identifier).GetPathString();
+}
+
+ImBuf *load_image_from_asset(const std::string &resolved_path)
+{
+  if (resolved_path.empty()) {
+    return nullptr;
+  }
+
+  const pxr::ArResolver &resolver = pxr::ArGetResolver();
+  const pxr::ArResolvedPath ar_path = resolver.Resolve(resolved_path);
+  if (ar_path.IsEmpty()) {
+    return nullptr;
+  }
+
+  const std::shared_ptr<pxr::ArAsset> asset = resolver.OpenAsset(ar_path);
+  if (!asset) {
+    return nullptr;
+  }
+
+  const size_t size = asset->GetSize();
+  const std::shared_ptr<const char> buffer = size ? asset->GetBuffer() : nullptr;
+  if (!buffer) {
+    return nullptr;
+  }
+
+  return IMB_load_image_from_memory(reinterpret_cast<const unsigned char *>(buffer.get()),
+                                    size,
+                                    ImBufFlags::ByteData,
+                                    resolved_path.c_str(),
+                                    resolved_path.c_str());
 }
 
 }  // namespace blender::io::usd
