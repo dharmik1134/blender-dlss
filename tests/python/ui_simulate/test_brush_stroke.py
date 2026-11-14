@@ -115,8 +115,8 @@ def _color_stats(before, after, threshold=COLOR_EPSILON):
 
     delta = after.colors - before.colors
     finite = np.isfinite(after.colors).all(axis=1)
-    distances = np.linalg.norm(delta, axis=1)
-    changed_mask = finite & (distances > threshold)
+    color_distances = np.linalg.norm(delta, axis=1)
+    changed_mask = finite & (color_distances > threshold)
     changed_indices = np.nonzero(changed_mask)[0]
     changed = int(changed_indices.size)
 
