@@ -1048,12 +1048,15 @@ static wmOperatorStatus pose_select_scaled_exec(bContext *C, wmOperator *op)
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
   const BoneScale scale_mode = BoneScale(RNA_enum_get(op->ptr, "scale"));
+  const bool extend = RNA_enum_get(op->ptr, "extend");
 
   for (Object *pose_object : objects) {
     bArmature *arm = id_cast<bArmature *>(pose_object->data);
     BLI_assert(arm);
 
-    ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    if (!extend) {
+      ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    }
 
     for (bPoseChannel &pchan : pose_object->pose->chanbase) {
       Bone *bone = pchan.bone_get(*pose_object);
@@ -1119,6 +1122,11 @@ void POSE_OT_select_scaled(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr}};
 
   RNA_def_enum(ot->srna, "scale", deform_items, int(BoneScale::NON_UNIFORM), "Scale", "");
+  RNA_def_boolean(ot->srna,
+                  "extend",
+                  false,
+                  "Extend",
+                  "Extend selection instead of deselecting everything first");
 }
 
 /** \} */
