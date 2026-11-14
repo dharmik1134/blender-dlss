@@ -50,7 +50,7 @@ class NODE_OT_center_selected(Operator, NWBase):
                 nodes_right.append(loc_abs.x)
                 nodes_bottom.append(loc_abs.y)
             else:
-                nodes_right.append(loc_abs.x + n.width)
+                nodes_right.append(loc_abs.x + n.dimensions.x)
                 nodes_bottom.append(loc_abs.y - n.dimensions.y)
         mid_x = (min(nodes_x) + max(nodes_right)) / 2
         mid_y = (max(nodes_y) + min(nodes_bottom)) / 2
