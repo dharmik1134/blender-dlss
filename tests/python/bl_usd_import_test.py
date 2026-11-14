@@ -430,6 +430,47 @@ class USDImportTest(AbstractUSDTest):
             face_indices = [i for i, d in enumerate(material_index_attr.data) if d.value == mat_index]
             self.assertEqual(len(face_indices), 4, f"Incorrect number of faces with material index {mat_index}")
 
+    def test_import_material_subset_slots(self):
+        """Validate the material slots and face indices created from bound face subsets."""
+
+        testfile = str(self.tempdir / "usd_material_subset_slots.usda")
+        stage = Usd.Stage.CreateNew(testfile)
+        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+        mat_a = UsdShade.Material.Define(stage, "/W/A")
+        mat_b = UsdShade.Material.Define(stage, "/W/B")
+
+        def define_mesh(path, subset_materials, mesh_material=None):
+            mesh = UsdGeom.Mesh.Define(stage, path)
+            mesh.CreatePointsAttr([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)])
+            mesh.CreateFaceVertexCountsAttr([3, 3, 3])
+            mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 0, 2, 3, 0, 3, 1])
+            if mesh_material:
+                UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mesh_material)
+            for face, material in enumerate(subset_materials):
+                subset = UsdGeom.Subset.Define(stage, f"{path}/s{face}")
+                subset.CreateElementTypeAttr(UsdGeom.Tokens.face)
+                subset.CreateFamilyNameAttr("materialBind")
+                subset.CreateIndicesAttr([face])
+                UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(material)
+
+        # A material shared by two subsets keeps the slot of its first subset.
+        define_mesh("/W/Dup", [mat_a, mat_a, mat_b])
+        # The mesh-level material is ignored when face subsets are bound, even when it is also the
+        # material of the last subset. Faces outside the subsets keep the first slot.
+        define_mesh("/W/MeshB", [mat_a, mat_b], mesh_material=mat_b)
+        stage.Save()
+
+        res = bpy.ops.wm.usd_import(filepath=testfile)
+        self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {testfile}")
+
+        def slots_and_indices(name):
+            ob = bpy.data.objects[name]
+            slots = [slot.material.name if slot.material else None for slot in ob.material_slots]
+            return slots, [face.material_index for face in ob.data.polygons]
+
+        self.assertEqual(slots_and_indices("Dup"), (["A", None, "B"], [0, 0, 2]))
+        self.assertEqual(slots_and_indices("MeshB"), (["A", "B"], [0, 1, 0]))
+
     def test_import_material_opacity(self):
         """Validate correct import of Displacement information for the UsdPreviewSurface"""
 

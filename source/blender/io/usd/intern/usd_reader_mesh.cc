@@ -11,6 +11,7 @@
 #include "usd_mesh_utils.hh"
 #include "usd_reader_material.hh"
 #include "usd_skel_convert.hh"
+#include "usd_stage_eval.hh"
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
@@ -65,35 +66,6 @@ static const pxr::TfToken normalsPrimvar("normals", pxr::TfToken::Immortal);
 namespace io::usd {
 
 namespace utils {
-
-static pxr::UsdShadeMaterial compute_bound_material(const pxr::UsdPrim &prim,
-                                                    MtlPurpose mtl_purpose)
-{
-  const pxr::UsdShadeMaterialBindingAPI api = pxr::UsdShadeMaterialBindingAPI(prim);
-
-  /* See the following documentation for material resolution behavior:
-   * https://openusd.org/release/api/class_usd_shade_material_binding_a_p_i.html#UsdShadeMaterialBindingAPI_MaterialResolution
-   */
-
-  pxr::UsdShadeMaterial mtl;
-  switch (mtl_purpose) {
-    case MtlPurpose::Full:
-      mtl = api.ComputeBoundMaterial(pxr::UsdShadeTokens->full);
-      if (!mtl) {
-        /* Add an additional Blender-specific fallback to help with oddly authored USD files. */
-        mtl = api.ComputeBoundMaterial(pxr::UsdShadeTokens->preview);
-      }
-      break;
-    case MtlPurpose::Preview:
-      mtl = api.ComputeBoundMaterial(pxr::UsdShadeTokens->preview);
-      break;
-    case MtlPurpose::All:
-      mtl = api.ComputeBoundMaterial(pxr::UsdShadeTokens->allPurpose);
-      break;
-  }
-
-  return mtl;
-}
 
 static void assign_materials(Main *bmain,
                              Object *ob,
@@ -867,71 +839,29 @@ void USDMeshReader::assign_facesets_to_material_indices(pxr::UsdTimeCode time,
     return;
   }
 
-  /* Find the geom subsets that have bound materials.
-   * We don't call #pxr::UsdShadeMaterialBindingAPI::GetMaterialBindSubsets()
-   * because this function returns only those subsets that are in the 'materialBind'
-   * family, but, in practice, applications (like Houdini) might export subsets
-   * in different families that are bound to materials.
-   * TODO(makowalski): Reassess if the above is the best approach. */
-  const std::vector<pxr::UsdGeomSubset> subsets = pxr::UsdGeomSubset::GetAllGeomSubsets(
-      mesh_prim_);
+  const FaceMaterialBindings bindings = read_face_material_bindings(
+      mesh_prim_.GetPrim(), int(material_indices.size()), import_params_.mtl_purpose, time);
 
-  int current_mat = 0;
-  if (!subsets.empty()) {
-    for (const pxr::UsdGeomSubset &subset : subsets) {
-      pxr::UsdPrim subset_prim = subset.GetPrim();
-      pxr::UsdShadeMaterial subset_mtl = utils::compute_bound_material(subset_prim,
-                                                                       import_params_.mtl_purpose);
-      if (!subset_mtl) {
-        continue;
-      }
-
-      pxr::SdfPath subset_mtl_path = subset_mtl.GetPath();
-      if (subset_mtl_path.IsEmpty()) {
-        continue;
-      }
-
-      pxr::TfToken element_type;
-      subset.GetElementTypeAttr().Get(&element_type, time);
-      if (element_type != pxr::UsdGeomTokens->face) {
-        CLOG_WARN(&LOG,
-                  "UsdGeomSubset '%s' uses unsupported elementType: %s",
-                  subset_prim.GetName().GetText(),
-                  element_type.GetText());
-        continue;
-      }
-
-      const int mat_idx = r_mat_map->lookup_or_add(subset_mtl_path, 1 + current_mat++);
-      const int max_element_idx = std::max(0, int(material_indices.size() - 1));
-
-      pxr::VtIntArray indices;
-      subset.GetIndicesAttr().Get(&indices, time);
-
-      int bad_element_count = 0;
-      for (const int element_idx : indices.AsConst()) {
-        const int safe_element_idx = std::clamp(element_idx, 0, max_element_idx);
-        bad_element_count += (safe_element_idx != element_idx) ? 1 : 0;
-        material_indices[safe_element_idx] = mat_idx - 1;
-      }
-
-      if (bad_element_count > 0) {
-        CLOG_WARN(&LOG,
-                  "UsdGeomSubset '%s' contains invalid indices; material assignment may be "
-                  "incorrect (%d were out of range)",
-                  subset_prim.GetName().GetText(),
-                  bad_element_count);
-      }
+  if (bindings.subset_material_indices.is_empty()) {
+    if (bindings.mesh_level_index >= 0) {
+      r_mat_map->add(pxr::SdfPath(bindings.material_paths[bindings.mesh_level_index]), 1);
     }
+    return;
   }
 
-  if (r_mat_map->is_empty()) {
-    pxr::UsdShadeMaterial mtl = utils::compute_bound_material(prim_, import_params_.mtl_purpose);
-    if (mtl) {
-      pxr::SdfPath mtl_path = mtl.GetPath();
+  /* Every bound subset takes the next slot, but a material keeps the slot of its first subset, so
+   * a material shared by several subsets leaves empty slots. The mesh-level material is not
+   * imported and faces outside the subsets are left untouched. */
+  Array<int> slots(bindings.material_paths.size(), 0);
+  for (const int64_t i : bindings.subset_material_indices.index_range()) {
+    const int material = bindings.subset_material_indices[i];
+    slots[material] = r_mat_map->lookup_or_add(pxr::SdfPath(bindings.material_paths[material]),
+                                               int(i) + 1);
+  }
 
-      if (!mtl_path.IsEmpty()) {
-        r_mat_map->add(mtl.GetPath(), 1);
-      }
+  for (const int64_t face : bindings.face_indices.index_range()) {
+    if (bindings.face_in_subset[face]) {
+      material_indices[face] = slots[bindings.face_indices[face]] - 1;
     }
   }
 }

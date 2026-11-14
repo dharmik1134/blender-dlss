@@ -10,6 +10,8 @@
  * stage: root prim, metadata, conversion matrix and prim index.
  */
 
+#include "usd.hh"
+
 #include "BLI_math_matrix_types.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
@@ -164,5 +166,34 @@ Vector<std::string> enumerate_mesh_prims(const pxr::UsdPrim &root,
  * Mesh readers keep mutable state and are not thread-safe: use one #USDStageReader per thread.
  */
 Mesh *read_mesh_at_time(USDStageReader &reader, StringRef prim_path, double time);
+
+struct FaceMaterialBindings {
+  /** Bound material prim paths, in order of first use. */
+  Vector<std::string> material_paths;
+  /** Per face: an index into #material_paths, or -1 when the face has no bound material. */
+  Vector<int> face_indices;
+  /**
+   * Index into #material_paths of the material bound to the mesh itself, or -1 if there is none.
+   * Faces not covered by a face subset map to it.
+   */
+  int mesh_level_index = -1;
+  /**
+   * Per face-element subset with a bound material, in #pxr::UsdGeomSubset::GetAllGeomSubsets
+   * order: the index into #material_paths of its material.
+   */
+  Vector<int> subset_material_indices;
+  /** Per face: whether a face-element subset with a bound material covers it. */
+  Vector<bool> face_in_subset;
+};
+
+/**
+ * Resolve the material bound to each of the \a faces_num faces of \a mesh_prim at \a time, for
+ * the material \a purpose, without creating any datablocks. Face-element GeomSubsets of any
+ * family take precedence over the binding on the mesh. Works on instance proxies.
+ */
+FaceMaterialBindings read_face_material_bindings(const pxr::UsdPrim &mesh_prim,
+                                                 int faces_num,
+                                                 MtlPurpose purpose,
+                                                 pxr::UsdTimeCode time);
 
 }  // namespace blender::io::usd
