@@ -105,11 +105,7 @@ void node_matrix_to_obj(const ufbx_node *node, Object *obj, const FbxElementMapp
         parbone = node;
         mtx = ufbx_identity_matrix;
       }
-      /* Matrix that goes from bone tail back to the FBX node transform: undo
-       * the bone length offset, and undo bone orientation correction. */
-      const ufbx_matrix *correction = mapping.find_bone_correction(parbone);
-      ufbx_matrix offset_mtx = correction ? ufbx_matrix_invert(correction) : ufbx_identity_matrix;
-      offset_mtx.cols[3].y = -mapping.bone_to_length.lookup_default(parbone, 0.0);
+      const ufbx_matrix offset_mtx = mapping.calc_bone_child_offset_matrix(parbone);
       mtx = ufbx_matrix_mul(&offset_mtx, &mtx);
 
       obj->parent = arm;

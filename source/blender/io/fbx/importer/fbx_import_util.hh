@@ -66,6 +66,16 @@ struct FbxElementMapping {
     return this->bone_to_correction.lookup_ptr(node);
   }
 
+  /* For objects parented to a bone: matrix that goes from the bone tail (bone parent space) back
+   * to the FBX bone node space, i.e. undoes bone length offset and orientation correction. */
+  ufbx_matrix calc_bone_child_offset_matrix(const ufbx_node *bone_node) const
+  {
+    const ufbx_matrix *correction = this->find_bone_correction(bone_node);
+    ufbx_matrix offset_mtx = correction ? ufbx_matrix_invert(correction) : ufbx_identity_matrix;
+    offset_mtx.cols[3].y = -this->bone_to_length.lookup_default(bone_node, 0.0);
+    return offset_mtx;
+  }
+
   ufbx_matrix calc_local_bind_matrix(const ufbx_node *bone_node,
                                      const ufbx_matrix &world_to_arm) const
   {
