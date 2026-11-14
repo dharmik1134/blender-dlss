@@ -393,6 +393,8 @@ typedef struct ThemeSpace {
   unsigned char grid_levels;
   char _pad2[2];
   float dash_alpha;
+  float node_roundness;
+  char _pad12[4];
 
   /* Syntax for text-window and nodes. */
   unsigned char syntaxl[4], syntaxs[4]; /* In node-space used for backdrop matte. */

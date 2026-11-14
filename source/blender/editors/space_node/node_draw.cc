@@ -1085,6 +1085,20 @@ static void tag_final_panel(bNode &node, const Span<FlatNodeItem> items)
   }
 }
 
+// TODO(Tri): Follow the new formula
+// static float node_corner_radius(const rctf &rect)
+// {
+//   const float roundness = ui::theme::theme_get()->space_node.node_roundness;
+//   const float short_side = min_ff(BLI_rctf_size_x(&rect), BLI_rctf_size_y(&rect));
+//   return min_ff(BASIS_RAD * roundness / 0.2f, 0.5f * short_side);
+// }
+static float node_corner_radius()
+{
+  const float roundness = ui::theme::theme_get()->space_node.node_roundness;
+  /* Same formula as relative_corner_radius(), using a typical node short side (~100 units). */
+  return ui::relative_corner_radius(roundness, 100.0f);
+}
+
 /* Advanced drawing with panels and arbitrary input/output ordering. */
 static void node_update_basis_from_declaration(TreeDrawContext &tree_draw_ctx,
                                                const bContext &C,
@@ -1343,7 +1357,7 @@ static void node_update_collapsed(bNode &node, ui::Block &block)
   }
 
   const float dy = NODE_DY * 0.5f;
-  const float height = dy * max({totin, totout, 2}) + BASIS_RAD * 2.0f;
+  const float height = dy * max({totin, totout, 2}) + node_corner_radius() * 2.0f;
   /* This offset for Y values keeps the text in the same spot as in non-collapsed nodes. */
   const float offset = NODE_DY * -0.5f;
 
@@ -1688,7 +1702,7 @@ static void node_draw_preview(const Scene *scene, const ImBuf *preview, const rc
   draw_rect.xmax += outline_width;
   draw_rect.ymin -= outline_width;
   draw_rect.ymax += outline_width;
-  ui::draw_roundbox_4fv(&draw_rect, false, BASIS_RAD / 2, black);
+  ui::draw_roundbox_4fv(&draw_rect, false, node_corner_radius() / 2, black);
 }
 
 /* Common handle function for operator buttons that need to select the node first. */
@@ -1950,7 +1964,7 @@ static void node_draw_panels_background(const bNode &node)
                                panel_runtime.content_extent->min_y,
                                panel_runtime.content_extent->max_y};
     ui::draw_roundbox_corner_set(ui::CNR_NONE);
-    ui::draw_roundbox_4fv(&content_rect, true, BASIS_RAD, panel_color);
+    ui::draw_roundbox_4fv(&content_rect, true, node_corner_radius(), panel_color);
     if (panel_runtime.content_extent->fill_node_end) {
       final_panel_decl = &panel_decl;
     }
@@ -1965,7 +1979,7 @@ static void node_draw_panels_background(const bNode &node)
     ui::draw_roundbox_corner_set(ui::CNR_BOTTOM_RIGHT | ui::CNR_BOTTOM_LEFT);
     const int repeats = final_panel_decl->depth() + 1;
     for ([[maybe_unused]] const int i : IndexRange(repeats)) {
-      ui::draw_roundbox_4fv(&content_rect, true, BASIS_RAD, panel_color);
+      ui::draw_roundbox_4fv(&content_rect, true, node_corner_radius(), panel_color);
     }
   }
 }
@@ -2653,7 +2667,7 @@ static void node_draw_extra_info_panel_back(const bNode &node, const rctf &extra
 
   ui::draw_roundbox_corner_set(ui::CNR_TOP_LEFT | ui::CNR_TOP_RIGHT);
   ui::draw_roundbox_4fv_ex(
-      &panel_back_rect, color, nullptr, 0.0f, color_outline, outline_width, BASIS_RAD);
+      &panel_back_rect, color, nullptr, 0.0f, color_outline, outline_width, node_corner_radius());
 }
 
 static void node_draw_extra_info_panel(const bContext &C,
@@ -2921,8 +2935,10 @@ static void node_draw_basis(const bContext &C,
 
   /* Shadow. */
   if (!bke::all_zone_node_types().contains(node.type_legacy)) {
-    node_draw_shadow(snode, node, BASIS_RAD, 1.0f);
+    node_draw_shadow(snode, node, node_corner_radius(), 1.0f);
   }
+
+  const rctf &rct = node.runtime->draw_bounds;
 
   /* Backdrop blur behind translucent nodes. */
   { // !!!(Tri): The undefined-node warning color is always opaque, so blurring it only wastes a pass which should be fine
@@ -2937,11 +2953,11 @@ static void node_draw_basis(const bContext &C,
       const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
       const float px_scale = float(BLI_rcti_size_x(&px)) /
                              max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
-      WM_backdrop_blur_rect(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
+
+      WM_backdrop_blur_rect(tree_draw_ctx.region, px, node_corner_radius() * px_scale);
     }
   }
 
-  const rctf &rct = node.runtime->draw_bounds;
   float color[4], color_alert[4];
   ui::theme::get_color_4fv(TH_REDALERT, color_alert);
   int color_id = node_get_colorid(tree_draw_ctx, node);
@@ -2981,7 +2997,7 @@ static void node_draw_basis(const bContext &C,
   }
 
   const float padding = 0.5f;
-  const float corner_radius = BASIS_RAD + padding;
+  const float corner_radius = node_corner_radius() + padding;
   const float outline_width = U.pixelsize;
   /* Header. */
   {
@@ -3275,7 +3291,7 @@ static void node_draw_basis(const bContext &C,
       ui::theme::get_color_4fv(TH_NODE_OUTLINE, color_outline);
     }
     ui::draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rect_node, false, BASIS_RAD + outline_width, color_outline);
+    ui::draw_roundbox_4fv(&rect_node, false, node_corner_radius() + outline_width, color_outline);
   }
 
   /* Skip slow socket drawing if zoom is small. */
@@ -3316,7 +3332,7 @@ static void node_draw_collapsed(const bContext &C,
   node_draw_extra_info_panel(C, tree_draw_ctx, snode, node, nullptr, block);
 
   /* Shadow. */
-  node_draw_shadow(snode, node, BASIS_RAD, 1.0f);
+  node_draw_shadow(snode, node, node_corner_radius(), 1.0f);
 
   /* Wire across the node when muted/disabled. */
   if (node.is_muted()) {
@@ -3330,7 +3346,7 @@ static void node_draw_collapsed(const bContext &C,
     const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
     const float px_scale = float(BLI_rcti_size_x(&px)) /
                            std::max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
-    WM_backdrop_blur_rect(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
+    WM_backdrop_blur_rect(tree_draw_ctx.region, px, node_corner_radius() * px_scale);
   }
 
   /* Body. */
@@ -3346,11 +3362,11 @@ static void node_draw_collapsed(const bContext &C,
 
     /* Node Group indicator. */
     if (draw_node_details(snode)) {
-      node_draw_node_group_indicator(snode, node, rect, BASIS_RAD + padding, color);
+      node_draw_node_group_indicator(snode, node, rect, node_corner_radius() + padding, color);
     }
 
     draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rect, true, BASIS_RAD + padding, color);
+    ui::draw_roundbox_4fv(&rect, true, node_corner_radius() + padding, color);
   }
 
   /* Title. */
@@ -3441,7 +3457,7 @@ static void node_draw_collapsed(const bContext &C,
     }
 
     draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rect, false, BASIS_RAD + outline_width, color_outline);
+    ui::draw_roundbox_4fv(&rect, false, node_corner_radius() + outline_width, color_outline);
   }
 
   if (node.is_muted()) {
@@ -3959,11 +3975,11 @@ static void frame_node_draw_background(const ARegion &region,
   node_frame_get_color(node, color);
   color[3] = alpha;
 
-  node_draw_shadow(snode, node, BASIS_RAD, alpha);
+  node_draw_shadow(snode, node, node_corner_radius(), alpha);
 
   const rctf &rct = node.runtime->draw_bounds;
   draw_roundbox_corner_set(ui::CNR_ALL);
-  ui::draw_roundbox_4fv(&rct, true, BASIS_RAD, color);
+  ui::draw_roundbox_4fv(&rct, true, node_corner_radius(), color);
 }
 
 static void frame_node_draw_outline(const ARegion &region,
@@ -3994,7 +4010,7 @@ static void frame_node_draw_outline(const ARegion &region,
   }
 
   if (draw_outline) {
-    ui::draw_roundbox_aa(&rct, false, BASIS_RAD, outline_color);
+    ui::draw_roundbox_aa(&rct, false, node_corner_radius(), outline_color);
   }
 }
 
@@ -4277,7 +4293,7 @@ static void node_draw_comment(const bContext &C,
     return;
   }
 
-  node_draw_shadow(snode, node, BASIS_RAD, 1.0f);
+  node_draw_shadow(snode, node, node_corner_radius(), 1.0f);
 
   const bool is_edit = comment_node_is_edit(snode, node);
 
@@ -4285,7 +4301,7 @@ static void node_draw_comment(const bContext &C,
     ColorTheme4f color;
     node_frame_get_color(node, color);
     ui::draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rct, true, BASIS_RAD, color);
+    ui::draw_roundbox_4fv(&rct, true, node_corner_radius(), color);
   }
 
   block_end_ex(&C,
@@ -4305,7 +4321,7 @@ static void node_draw_comment(const bContext &C,
     else {
       ui::theme::get_color_shade_alpha_4fv(TH_SELECT, 0, -40, outline_color);
     }
-    ui::draw_roundbox_4fv(&rct, false, BASIS_RAD, outline_color);
+    ui::draw_roundbox_4fv(&rct, false, node_corner_radius(), outline_color);
   }
 }
 
@@ -4479,7 +4495,7 @@ static void node_draw_zones_and_frames(const ARegion &region,
     fillet_curve_by_zone[zone_i] = geometry::fillet_curves_poly(
         boundary_curve,
         IndexRange(1),
-        VArray<float>::from_single(BASIS_RAD, boundary_positions_num),
+        VArray<float>::from_single(node_corner_radius(), boundary_positions_num),
         VArray<int>::from_single(5, boundary_positions_num),
         true,
         {});
