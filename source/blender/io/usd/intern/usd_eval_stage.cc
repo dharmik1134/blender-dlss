@@ -384,7 +384,7 @@ FaceMaterialBindings read_face_material_bindings(const pxr::UsdPrim &mesh_prim,
   return result;
 }
 
-static float4x4 to_float4x4(const pxr::GfMatrix4d &mat)
+float4x4 to_float4x4(const pxr::GfMatrix4d &mat)
 {
   float4x4 result;
   for (int i = 0; i < 4; i++) {

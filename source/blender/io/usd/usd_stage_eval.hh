@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <string>
 
+#include <pxr/base/gf/matrix4d.h>
 #include <pxr/usd/usd/common.h>
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
@@ -210,6 +211,12 @@ enum PrimAnimationFlag : uint8_t {
 };
 
 /**
+ * Convert \a mat to a Blender matrix by copying its elements. The result composes in the
+ * opposite order to the USD row-vector product: `A * B` corresponds to USD `B * A`.
+ */
+float4x4 to_float4x4(const pxr::GfMatrix4d &mat);
+
+/**
  * Local-to-world matrix of \a prim at \a time in Blender space: the composed xforms of the prim
  * and its ancestors with #stage_to_blender_matrix applied.
  */
@@ -254,5 +261,27 @@ struct PointInstancerEvaluation {
 PointInstancerEvaluation evaluate_point_instancer(const pxr::UsdPrim &instancer_prim,
                                                   pxr::UsdTimeCode time,
                                                   bool apply_unit_scale);
+
+/** Nesting levels of PointInstancers #flatten_point_instancer follows before it gives up. */
+constexpr int MAX_POINT_INSTANCER_NESTING_DEPTH = 8;
+
+/** A mesh prim reached through a PointInstancer, with the world matrix of each of its instances.
+ */
+struct InstancedMesh {
+  std::string mesh_path;
+  Vector<float4x4> matrices;
+};
+
+/**
+ * Expand the PointInstancer \a instancer_prim to the mesh prims it instances at \a time. A
+ * prototype with several meshes yields one entry per mesh, with the mesh's transform relative to
+ * the prototype applied. Instancers nested in a prototype are expanded recursively, composing
+ * the outer instance matrix with the inner one. An instancer that instances itself, directly or
+ * not, or that nests deeper than #MAX_POINT_INSTANCER_NESTING_DEPTH, contributes nothing for the
+ * offending branch, which is reported once per call. Prototypes without meshes yield nothing.
+ */
+Vector<InstancedMesh> flatten_point_instancer(const pxr::UsdPrim &instancer_prim,
+                                              pxr::UsdTimeCode time,
+                                              bool apply_unit_scale);
 
 }  // namespace blender::io::usd

@@ -15,16 +15,23 @@
 #include "BKE_object.hh"
 #include "BKE_pointcloud.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_quaternion_types.hh"
 #include "BLI_string.hh"
+
+#include "CLG_log.h"
 
 #include "DNA_collection_types.h"
 #include "DNA_node_types.h"
 
+#include <pxr/usd/usd/primRange.h>
+#include <pxr/usd/usdGeom/mesh.h>
 #include <pxr/usd/usdGeom/pointInstancer.h>
 #include <pxr/usd/usdGeom/xformCache.h>
 
 namespace blender::io::usd {
+
+static CLG_LogRef LOG = {"io.usd"};
 
 /**
  * Create a node to read a geometry attribute of the given name and type.
@@ -345,17 +352,6 @@ bool USDPointInstancerReader::is_animated() const
 
 namespace blender::io::usd {
 
-static float4x4 to_float4x4(const pxr::GfMatrix4d &mat)
-{
-  float4x4 result;
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) {
-      result[i][j] = float(mat[i][j]);
-    }
-  }
-  return result;
-}
-
 PointInstancerEvaluation evaluate_point_instancer(const pxr::UsdPrim &instancer_prim,
                                                   const pxr::UsdTimeCode time,
                                                   const bool apply_unit_scale)
@@ -443,6 +439,122 @@ PointInstancerEvaluation evaluate_point_instancer(const pxr::UsdPrim &instancer_
         instancer_world * to_float4x4(instance_transforms[i]) * prototype_matrices[proto_index]);
   }
   return result;
+}
+
+/** Shared state of one #flatten_point_instancer call. */
+struct FlattenContext {
+  pxr::UsdTimeCode time;
+  bool apply_unit_scale;
+  /** Paths of the instancers being expanded, outermost first. */
+  Vector<std::string> stack;
+  bool reported = false;
+  Vector<InstancedMesh> result;
+};
+
+static void report_instancer_nesting(FlattenContext &ctx, const pxr::SdfPath &path)
+{
+  if (!ctx.reported) {
+    ctx.reported = true;
+    CLOG_WARN(&LOG,
+              "PointInstancer '%s' instances itself or nests too deeply, skipping",
+              path.GetText());
+  }
+}
+
+static void append_instances(FlattenContext &ctx, StringRef mesh_path, Span<float4x4> matrices)
+{
+  for (InstancedMesh &entry : ctx.result) {
+    if (entry.mesh_path == mesh_path) {
+      entry.matrices.extend(matrices);
+      return;
+    }
+  }
+  ctx.result.append({mesh_path, Vector<float4x4>(matrices)});
+}
+
+static void flatten_instancer(FlattenContext &ctx, const pxr::UsdPrim &instancer_prim)
+{
+  const std::string path = instancer_prim.GetPath().GetString();
+  if (ctx.stack.contains(path) || ctx.stack.size() >= MAX_POINT_INSTANCER_NESTING_DEPTH) {
+    report_instancer_nesting(ctx, instancer_prim.GetPath());
+    return;
+  }
+  ctx.stack.append(path);
+
+  const PointInstancerEvaluation evaluation = evaluate_point_instancer(
+      instancer_prim, ctx.time, ctx.apply_unit_scale);
+  pxr::UsdGeomXformCache xform_cache(ctx.time);
+
+  for (const int64_t i : evaluation.prototype_paths.index_range()) {
+    const Span<float4x4> instances = evaluation.instance_matrices[i];
+    const pxr::UsdPrim prototype = instancer_prim.GetStage()->GetPrimAtPath(
+        pxr::SdfPath(evaluation.prototype_paths[i]));
+    if (instances.is_empty() || !prototype) {
+      continue;
+    }
+
+    pxr::UsdPrimRange range(prototype, pxr::UsdTraverseInstanceProxies());
+    for (auto it = range.begin(); it != range.end(); ++it) {
+      const pxr::UsdPrim prim = *it;
+      const bool is_instancer = bool(pxr::UsdGeomPointInstancer(prim));
+      if (!is_instancer && !prim.IsA<pxr::UsdGeomMesh>()) {
+        continue;
+      }
+
+      /* The prim's transform relative to the prototype root. */
+      bool reset_xform_stack = false;
+      const float4x4 relative = (prim == prototype) ?
+                                    float4x4::identity() :
+                                    to_float4x4(xform_cache.ComputeRelativeTransform(
+                                        prim, prototype, &reset_xform_stack));
+
+      if (!is_instancer) {
+        Vector<float4x4> matrices;
+        for (const float4x4 &instance : instances) {
+          matrices.append(instance * relative);
+        }
+        append_instances(ctx, prim.GetPath().GetString(), matrices);
+        continue;
+      }
+
+      /* An instancer's own evaluation is relative to the world, so remove the prim's world
+       * matrix to leave only the part below it, which is then placed at each outer instance. */
+      it.PruneChildren();
+      if (ctx.stack.contains(prim.GetPath().GetString()) ||
+          ctx.stack.size() >= MAX_POINT_INSTANCER_NESTING_DEPTH)
+      {
+        report_instancer_nesting(ctx, prim.GetPath());
+        continue;
+      }
+      const float4x4 inverse_world = math::invert(
+          evaluate_world_matrix(prim, ctx.time, ctx.apply_unit_scale));
+      FlattenContext inner{ctx.time, ctx.apply_unit_scale, ctx.stack, ctx.reported, {}};
+      flatten_instancer(inner, prim);
+      ctx.reported = inner.reported;
+      for (const InstancedMesh &mesh : inner.result) {
+        Vector<float4x4> matrices;
+        for (const float4x4 &instance : instances) {
+          for (const float4x4 &local : mesh.matrices) {
+            matrices.append(instance * relative * inverse_world * local);
+          }
+        }
+        append_instances(ctx, mesh.mesh_path, matrices);
+      }
+    }
+  }
+
+  ctx.stack.pop_last();
+}
+
+Vector<InstancedMesh> flatten_point_instancer(const pxr::UsdPrim &instancer_prim,
+                                              const pxr::UsdTimeCode time,
+                                              const bool apply_unit_scale)
+{
+  FlattenContext ctx{time, apply_unit_scale, {}, false, {}};
+  if (pxr::UsdGeomPointInstancer(instancer_prim)) {
+    flatten_instancer(ctx, instancer_prim);
+  }
+  return std::move(ctx.result);
 }
 
 }  // namespace blender::io::usd

@@ -11,6 +11,7 @@
 #include "BLI_math_vector.hh"
 
 #include <pxr/usd/usd/stage.h>
+#include <pxr/usd/usdGeom/mesh.h>
 #include <pxr/usd/usdGeom/metrics.h>
 #include <pxr/usd/usdGeom/pointInstancer.h>
 #include <pxr/usd/usdGeom/tokens.h>
@@ -145,6 +146,98 @@ TEST_F(usd_eval_instancer, animated_instancer_follows_time_code)
   const PointInstancerEvaluation at_five = evaluate_point_instancer(
       f.instancer.GetPrim(), pxr::UsdTimeCode(5.0), false);
   expect_near(at_five.instance_matrices[0][0].location(), float3(4, 0, 5));
+}
+
+namespace {
+
+void define_mesh(const pxr::UsdStageRefPtr &stage, const char *path, const pxr::GfVec3d &offset)
+{
+  pxr::UsdGeomMesh mesh = pxr::UsdGeomMesh::Define(stage, pxr::SdfPath(path));
+  mesh.GetPointsAttr().Set(pxr::VtVec3fArray{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}});
+  mesh.GetFaceVertexCountsAttr().Set(pxr::VtIntArray{3});
+  mesh.GetFaceVertexIndicesAttr().Set(pxr::VtIntArray{0, 1, 2});
+  pxr::UsdGeomXformable(mesh).AddTranslateOp().Set(offset);
+}
+
+const InstancedMesh *find_mesh(const Vector<InstancedMesh> &meshes, const char *path)
+{
+  for (const InstancedMesh &mesh : meshes) {
+    if (mesh.mesh_path == path) {
+      return &mesh;
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+TEST_F(usd_eval_instancer, nested_instancers_compose_matrices)
+{
+  InstancerFixture f = make_instancer({0}, {{1, 0, 0}});
+  /* ProtoA (translated by (0, 10, 0)) holds an inner instancer with its own prototype mesh. */
+  pxr::UsdGeomXformable(f.stage->GetPrimAtPath(pxr::SdfPath("/Inst/ProtoA")))
+      .AddTranslateOp()
+      .Set(pxr::GfVec3d(0, 10, 0));
+  pxr::UsdGeomPointInstancer inner = pxr::UsdGeomPointInstancer::Define(
+      f.stage, pxr::SdfPath("/Inst/ProtoA/Inner"));
+  pxr::UsdGeomXform::Define(f.stage, pxr::SdfPath("/Inst/ProtoA/Inner/Leaf"));
+  define_mesh(f.stage, "/Inst/ProtoA/Inner/Leaf/Mesh", pxr::GfVec3d(0, 0, 100));
+  inner.GetPrototypesRel().AddTarget(pxr::SdfPath("/Inst/ProtoA/Inner/Leaf"));
+  inner.GetProtoIndicesAttr().Set(pxr::VtIntArray{0, 0});
+  inner.GetPositionsAttr().Set(pxr::VtVec3fArray{{0, 1000, 0}, {0, 2000, 0}});
+
+  const Vector<InstancedMesh> meshes = flatten_point_instancer(
+      f.instancer.GetPrim(), pxr::UsdTimeCode(0.0), false);
+  ASSERT_EQ(meshes.size(), 1);
+  EXPECT_EQ(meshes[0].mesh_path, "/Inst/ProtoA/Inner/Leaf/Mesh");
+  ASSERT_EQ(meshes[0].matrices.size(), 2);
+  /* Instancer (0, 0, 5) + outer position (1, 0, 0) + ProtoA (0, 10, 0) + inner position + mesh
+   * (0, 0, 100). */
+  expect_near(meshes[0].matrices[0].location(), float3(1, 1010, 105));
+  expect_near(meshes[0].matrices[1].location(), float3(1, 2010, 105));
+}
+
+TEST_F(usd_eval_instancer, prototype_with_several_meshes_yields_one_entry_per_mesh)
+{
+  InstancerFixture f = make_instancer({0, 0}, {{1, 0, 0}, {2, 0, 0}});
+  define_mesh(f.stage, "/Inst/ProtoA/MeshA", pxr::GfVec3d(0, 10, 0));
+  define_mesh(f.stage, "/Inst/ProtoA/MeshB", pxr::GfVec3d(0, 20, 0));
+
+  const Vector<InstancedMesh> meshes = flatten_point_instancer(
+      f.instancer.GetPrim(), pxr::UsdTimeCode(0.0), false);
+  ASSERT_EQ(meshes.size(), 2);
+  const InstancedMesh *a = find_mesh(meshes, "/Inst/ProtoA/MeshA");
+  const InstancedMesh *b = find_mesh(meshes, "/Inst/ProtoA/MeshB");
+  ASSERT_NE(a, nullptr);
+  ASSERT_NE(b, nullptr);
+  ASSERT_EQ(a->matrices.size(), 2);
+  ASSERT_EQ(b->matrices.size(), 2);
+  expect_near(a->matrices[0].location(), float3(1, 10, 5));
+  expect_near(a->matrices[1].location(), float3(2, 10, 5));
+  expect_near(b->matrices[0].location(), float3(1, 20, 5));
+}
+
+TEST_F(usd_eval_instancer, recursive_instancer_terminates_with_no_instances)
+{
+  InstancerFixture f = make_instancer({0}, {{1, 0, 0}});
+  /* The only prototype is the instancer itself, and a second instancer instances the first. */
+  f.instancer.GetPrototypesRel().SetTargets(pxr::SdfPathVector{pxr::SdfPath("/Inst")});
+  pxr::UsdGeomPointInstancer other = pxr::UsdGeomPointInstancer::Define(f.stage,
+                                                                        pxr::SdfPath("/Other"));
+  other.GetPrototypesRel().AddTarget(pxr::SdfPath("/Inst"));
+  other.GetProtoIndicesAttr().Set(pxr::VtIntArray{0});
+  other.GetPositionsAttr().Set(pxr::VtVec3fArray{{0, 0, 0}});
+
+  EXPECT_EQ(flatten_point_instancer(f.instancer.GetPrim(), pxr::UsdTimeCode(0.0), false).size(),
+            0);
+  EXPECT_EQ(flatten_point_instancer(other.GetPrim(), pxr::UsdTimeCode(0.0), false).size(), 0);
+}
+
+TEST_F(usd_eval_instancer, non_mesh_prototype_yields_nothing)
+{
+  InstancerFixture f = make_instancer({0, 1}, {{1, 0, 0}, {2, 0, 0}});
+  EXPECT_EQ(flatten_point_instancer(f.instancer.GetPrim(), pxr::UsdTimeCode(0.0), false).size(),
+            0);
 }
 
 }  // namespace blender::io::usd
