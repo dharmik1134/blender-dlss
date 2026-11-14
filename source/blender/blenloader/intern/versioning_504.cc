@@ -13,6 +13,7 @@
 #include "DNA_mesh_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_sys_types.hh"
 
 #include "BKE_main.hh"
@@ -26,6 +27,64 @@
 // #include "CLG_log.h"
 
 namespace blender {
+static void do_version_shader_node_attribute_string_sock(bNodeTree &ntree, bNode &node)
+{
+  if (blender::bke::node_find_socket(node, SOCK_IN, "Name"_ustr)) {
+    return;
+  }
+  auto &storage = *static_cast<NodeShaderAttribute *>(node.storage);
+  bNodeSocket &socket = version_node_add_socket(ntree, node, SOCK_IN, "NodeSocketString", "Name");
+  bNodeSocketValueString *socket_value = socket.default_value_typed<bNodeSocketValueString>();
+  BLI_strncpy_utf8(socket_value->value, storage.name, sizeof(socket_value->value));
+}
+
+static void do_version_shader_node_normal_map_string_sock(bNodeTree &ntree, bNode &node)
+{
+  if (blender::bke::node_find_socket(node, SOCK_IN, "UV Map"_ustr)) {
+    return;
+  }
+  auto &storage = *static_cast<NodeShaderNormalMap *>(node.storage);
+  bNodeSocket &socket = version_node_add_socket(
+      ntree, node, SOCK_IN, "NodeSocketString", "UV Map");
+  bNodeSocketValueString *socket_value = socket.default_value_typed<bNodeSocketValueString>();
+  BLI_strncpy_utf8(socket_value->value, storage.uv_map, sizeof(socket_value->value));
+}
+
+static void do_version_shader_node_color_attribute_string_sock(bNodeTree &ntree, bNode &node)
+{
+  if (blender::bke::node_find_socket(node, SOCK_IN, "UV Map"_ustr)) {
+    return;
+  }
+  auto &storage = *static_cast<NodeShaderVertexColor *>(node.storage);
+  bNodeSocket &socket = version_node_add_socket(
+      ntree, node, SOCK_IN, "NodeSocketString", "Color Attribute");
+  bNodeSocketValueString *socket_value = socket.default_value_typed<bNodeSocketValueString>();
+  BLI_strncpy_utf8(socket_value->value, storage.layer_name, sizeof(socket_value->value));
+}
+
+static void do_version_shader_node_tangent_string_sock(bNodeTree &ntree, bNode &node)
+{
+  if (blender::bke::node_find_socket(node, SOCK_IN, "UV Map"_ustr)) {
+    return;
+  }
+  auto &storage = *static_cast<NodeShaderTangent *>(node.storage);
+  bNodeSocket &socket = version_node_add_socket(
+      ntree, node, SOCK_IN, "NodeSocketString", "UV Map");
+  bNodeSocketValueString *socket_value = socket.default_value_typed<bNodeSocketValueString>();
+  BLI_strncpy_utf8(socket_value->value, storage.uv_map, sizeof(socket_value->value));
+}
+
+static void do_version_shader_node_uv_map_string_sock(bNodeTree &ntree, bNode &node)
+{
+  if (blender::bke::node_find_socket(node, SOCK_IN, "UV Map"_ustr)) {
+    return;
+  }
+  auto &storage = *static_cast<NodeShaderUVMap *>(node.storage);
+  bNodeSocket &socket = version_node_add_socket(
+      ntree, node, SOCK_IN, "NodeSocketString", "UV Map");
+  bNodeSocketValueString *socket_value = socket.default_value_typed<bNodeSocketValueString>();
+  BLI_strncpy_utf8(socket_value->value, storage.uv_map, sizeof(socket_value->value));
+}
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
@@ -99,11 +158,27 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
-  /* Default initialize proxy options.*/
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
-    for (Scene &scene : bmain->scenes) {
-      scene.r.compositor_proxy_preview_scale = 50;
+    FOREACH_NODETREE_BEGIN (bmain, node_tree, id_owner) {
+      for (bNode &node : node_tree->nodes) {
+        if (STREQ(node.idname, "ShaderNodeAttribute")) {
+          do_version_shader_node_attribute_string_sock(*node_tree, node);
+        }
+        if (STREQ(node.idname, "ShaderNodeNormalMap")) {
+          do_version_shader_node_normal_map_string_sock(*node_tree, node);
+        }
+        if (STREQ(node.idname, "ShaderNodeTangent")) {
+          do_version_shader_node_tangent_string_sock(*node_tree, node);
+        }
+        if (STREQ(node.idname, "ShaderNodeUVMap")) {
+          do_version_shader_node_uv_map_string_sock(*node_tree, node);
+        }
+        if (STREQ(node.idname, "ShaderNodeVertexColor")) {
+          do_version_shader_node_color_attribute_string_sock(*node_tree, node);
+        }
+      }
     }
+    FOREACH_NODETREE_END;
   }
 
   /**

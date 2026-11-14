@@ -2760,7 +2760,7 @@ struct NodeTexMagic {
 struct NodeShaderAttribute {
   DNA_DEFINE_CXX_METHODS(NodeShaderAttribute)
 
-  char name[256] = "";
+  DNA_DEPRECATED char name[256] = "";
   int type = 0;
   char _pad[4] = {};
 };
@@ -2912,14 +2912,14 @@ struct NodeShaderTangent {
 
   int direction_type = 0;
   int axis = 0;
-  char uv_map[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
+  DNA_DEPRECATED char uv_map[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
 };
 
 struct NodeShaderNormalMap {
   DNA_DEFINE_CXX_METHODS(NodeShaderNormalMap)
 
   int space = 0;
-  char uv_map[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
+  DNA_DEPRECATED char uv_map[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
   char convention = SHD_NORMAL_MAP_CONVENTION_OPENGL;
   char base = SHD_NORMAL_MAP_BASE_DISPLACED;
   char _pad[6];
@@ -2935,13 +2935,13 @@ struct NodeRadialTiling {
 struct NodeShaderUVMap {
   DNA_DEFINE_CXX_METHODS(NodeShaderUVMap)
 
-  char uv_map[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
+  DNA_DEPRECATED char uv_map[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
 };
 
 struct NodeShaderVertexColor {
   DNA_DEFINE_CXX_METHODS(NodeShaderVertexColor)
 
-  char layer_name[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
+  DNA_DEPRECATED char layer_name[/*MAX_CUSTOMDATA_LAYER_NAME_NO_PREFIX*/ 64] = "";
 };
 
 struct NodeShaderTexIES {
