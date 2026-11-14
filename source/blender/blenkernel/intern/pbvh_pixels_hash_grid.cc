@@ -98,14 +98,15 @@ float4 PaintHashGrid::interpolate_color_at(const float3 position) const
   const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
   const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
 
-  Array<std::optional<float4>, 8> neighbor_colors = get_neighbor_colors(std::make_pair(cell_min, cell_max));
+  Array<std::optional<float4>, 8> neighbor_colors = get_neighbor_colors(
+      std::make_pair(cell_min, cell_max));
   return interpolate_color_at(position, std::make_pair(cell_min, cell_max), neighbor_colors);
-
 }
 
-float4 PaintHashGrid::interpolate_color_at(const float3 position,
-                                           const std::pair<int3, int3> min_max,
-                                           const Array<std::optional<float4>, 8> &neighbor_colors) const
+float4 PaintHashGrid::interpolate_color_at(
+    const float3 position,
+    const std::pair<int3, int3> min_max,
+    const Array<std::optional<float4>, 8> &neighbor_colors) const
 {
   PRF_scope(ProfileCategory::Editor);
   const int3 cell_min = min_max.first;
@@ -134,6 +135,5 @@ float4 PaintHashGrid::interpolate_color_at(const float3 position,
 
   /* TODO: We should find a way to warn here if we somehow don't even have a NN to fallback to */
   return v.value_or(float4(0.0f));
-
 }
 }  // namespace blender::bke::pbvh::pixels

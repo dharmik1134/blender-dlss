@@ -227,15 +227,14 @@ class PaintHashGrid : NonCopyable, NonMovable {
   std::pair<int3, int3> get_neighbor_min_max(const float3 position) const
   {
     PRF_scope(ProfileCategory::Editor)
-    const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
+        const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
     const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
     return std::make_pair(cell_min, cell_max);
   }
 
   Array<std::optional<float4>, 8> get_neighbor_colors(std::pair<int3, int3> min_max) const
   {
-    PRF_scope(ProfileCategory::Editor)
-    const int3 cell_min = min_max.first;
+    PRF_scope(ProfileCategory::Editor) const int3 cell_min = min_max.first;
     const int3 cell_max = min_max.second;
 
     const int3 c_000 = cell_min;
