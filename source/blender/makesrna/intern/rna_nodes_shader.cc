@@ -442,6 +442,86 @@ static const EnumPropertyItem *rna_NodeShaderVectTransform_space_itemf(bContext 
       });
 }
 
+static void rna_Attribute_name_get(PointerRNA *ptr, char *value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Name"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  strcpy(value, socket_value->value);
+}
+
+static int rna_Attribute_name_length(PointerRNA *ptr)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Name"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  return strlen(socket_value->value);
+}
+
+static void rna_Attribute_name_set(PointerRNA *ptr, const char *value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Name"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  strcpy(socket_value->value, value);
+}
+
+static void rna_UV_map_get(PointerRNA *ptr, char *value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "UV Map"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  strcpy(value, socket_value->value);
+}
+
+static int rna_UV_map_length(PointerRNA *ptr)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "UV Map"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  return strlen(socket_value->value);
+}
+
+static void rna_UV_map_set(PointerRNA *ptr, const char *value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "UV Map"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  strcpy(socket_value->value, value);
+}
+
+static void rna_Color_Attribute_get(PointerRNA *ptr, char *value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Color Attribute"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  strcpy(value, socket_value->value);
+}
+
+static int rna_Color_Attribute_length(PointerRNA *ptr)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Color Attribute"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  return strlen(socket_value->value);
+}
+
+static void rna_Color_Attribute_set(PointerRNA *ptr, const char *value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  bNodeSocket *socket = bke::node_find_socket(*node, SOCK_IN, "Color Attribute"_ustr);
+  bNodeSocketValueString *socket_value = socket->default_value_typed<bNodeSocketValueString>();
+
+  strcpy(socket_value->value, value);
+}
 }  // namespace blender
 
 #else
@@ -853,7 +933,10 @@ static void def_sh_attribute(BlenderRNA * /*brna*/, StructRNA *srna)
   prop = RNA_def_property(srna, "attribute_name", PROP_STRING, PROP_NONE);
   RNA_def_property_string_sdna(prop, nullptr, "name");
   RNA_def_property_ui_text(prop, "Attribute Name", "");
+  RNA_def_property_string_funcs(
+      prop, "rna_Attribute_name_get", "rna_Attribute_name_length", "rna_Attribute_name_set");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update_relations");
+  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"Name\"]'.", 504, 600);
 }
 
 static void def_sh_tex(BlenderRNA * /*brna*/, StructRNA *srna)
@@ -1698,8 +1781,10 @@ static void def_sh_uvmap(BlenderRNA * /*brna*/, StructRNA *srna)
   RNA_def_struct_sdna_from(srna, "NodeShaderUVMap", "storage");
 
   prop = RNA_def_property(srna, "uv_map", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop, "rna_UV_map_get", "rna_UV_map_length", "rna_UV_map_set");
   RNA_def_property_ui_text(prop, "UV Map", "UV coordinates to be used for mapping");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"UV Map\"]'.", 504, 600);
 
   RNA_def_struct_sdna_from(srna, "bNode", nullptr);
 }
@@ -1712,7 +1797,10 @@ static void def_sh_vertex_color(BlenderRNA * /*brna*/, StructRNA *srna)
 
   prop = RNA_def_property(srna, "layer_name", PROP_STRING, PROP_NONE);
   RNA_def_property_ui_text(prop, "Color Attribute", "Color Attribute");
+  RNA_def_property_string_funcs(
+      prop, "rna_Color_Attribute_get", "rna_Color_Attribute_length", "rna_Color_Attribute_set");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"Color Attribute\"]'.", 504, 600);
 
   RNA_def_struct_sdna_from(srna, "bNode", nullptr);
 }
@@ -1771,8 +1859,10 @@ static void def_sh_normal_map(BlenderRNA * /*brna*/, StructRNA *srna)
   RNA_def_property_update(prop, 0, "rna_Node_update");
 
   prop = RNA_def_property(srna, "uv_map", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop, "rna_UV_map_get", "rna_UV_map_length", "rna_UV_map_set");
   RNA_def_property_ui_text(prop, "UV Map", "UV Map for tangent space maps");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"UV Map\"]'.", 504, 600);
 
   prop = RNA_def_property(srna, "convention", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, prop_convention_items);
@@ -1976,7 +2066,9 @@ static void def_sh_tangent(BlenderRNA * /*brna*/, StructRNA *srna)
 
   prop = RNA_def_property(srna, "uv_map", PROP_STRING, PROP_NONE);
   RNA_def_property_ui_text(prop, "UV Map", "UV Map for tangent generated from UV");
+  RNA_def_property_string_funcs(prop, "rna_UV_map_get", "rna_UV_map_length", "rna_UV_map_set");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  RNA_def_property_deprecated(prop, "Replaced by '.inputs[\"UV Map\"]'.", 504, 600);
 
   RNA_def_struct_sdna_from(srna, "bNode", nullptr);
 }
