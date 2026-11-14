@@ -363,88 +363,55 @@ static void brush_blend_read_data(BlendDataReader *reader, ID *id)
   if (brush->curve_distance_falloff) {
     BKE_curvemapping_blend_read(reader, brush->curve_distance_falloff);
   }
-  else {
-    BKE_brush_curve_preset(brush, CURVE_PRESET_SHARP);
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->automasking_cavity_curve);
   if (brush->automasking_cavity_curve) {
     BKE_curvemapping_blend_read(reader, brush->automasking_cavity_curve);
-  }
-  else {
-    brush->automasking_cavity_curve = BKE_sculpt_default_cavity_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_rand_hue);
   if (brush->curve_rand_hue) {
     BKE_curvemapping_blend_read(reader, brush->curve_rand_hue);
   }
-  else {
-    brush->curve_rand_hue = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_rand_saturation);
   if (brush->curve_rand_saturation) {
     BKE_curvemapping_blend_read(reader, brush->curve_rand_saturation);
-  }
-  else {
-    brush->curve_rand_saturation = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_rand_value);
   if (brush->curve_rand_value) {
     BKE_curvemapping_blend_read(reader, brush->curve_rand_value);
   }
-  else {
-    brush->curve_rand_value = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_size);
   if (brush->curve_size) {
     BKE_curvemapping_blend_read(reader, brush->curve_size);
-  }
-  else {
-    brush->curve_size = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_strength);
   if (brush->curve_strength) {
     BKE_curvemapping_blend_read(reader, brush->curve_strength);
   }
-  else {
-    brush->curve_strength = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_jitter);
   if (brush->curve_jitter) {
     BKE_curvemapping_blend_read(reader, brush->curve_jitter);
-  }
-  else {
-    brush->curve_jitter = BKE_paint_default_curve();
   }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_hardness);
   if (brush->curve_hardness) {
     BKE_curvemapping_blend_read(reader, brush->curve_hardness);
   }
-  else {
-    brush->curve_hardness = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_auto_smooth);
   if (brush->curve_auto_smooth) {
     BKE_curvemapping_blend_read(reader, brush->curve_auto_smooth);
   }
-  else {
-    brush->curve_auto_smooth = BKE_paint_default_curve_inverted();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_spacing);
   if (brush->curve_spacing) {
     BKE_curvemapping_blend_read(reader, brush->curve_spacing);
-  }
-  else {
-    brush->curve_spacing = BKE_paint_default_curve();
   }
 
   /* grease pencil */
@@ -1283,6 +1250,9 @@ std::optional<BrushColorJitterSettings> BKE_brush_color_jitter_get_settings(cons
     return std::nullopt;
   }
 
+  BLI_assert(brush->curve_rand_hue != nullptr);
+  BLI_assert(brush->curve_rand_saturation != nullptr);
+  BLI_assert(brush->curve_rand_value != nullptr);
   return BrushColorJitterSettings{
       brush->color_jitter_flag,
       brush->hsv_jitter[0],
@@ -1548,6 +1518,14 @@ void BKE_brush_randomize_texture_coords(Paint *paint, bool mask)
 namespace bke::brush {
 void common_pressure_curves_init(Brush &brush)
 {
+  BLI_assert(brush.curve_size != nullptr);
+  BLI_assert(brush.curve_strength != nullptr);
+  BLI_assert(brush.curve_jitter != nullptr);
+  BLI_assert(brush.curve_hardness != nullptr);
+  BLI_assert(brush.curve_auto_smooth != nullptr);
+  BLI_assert(brush.curve_distance_falloff != nullptr);
+  BLI_assert(brush.curve_spacing != nullptr);
+
   BKE_curvemapping_init(brush.curve_size);
   BKE_curvemapping_init(brush.curve_strength);
   BKE_curvemapping_init(brush.curve_jitter);
