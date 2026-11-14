@@ -7,12 +7,15 @@
 
 #include "usd_stage_eval.hh"
 
+#include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_report.hh"
 
+#include "BLI_listbase.hh"
 #include "BLI_listbase_iterator.hh"
 #include "BLI_math_vector_types.hh"
 
@@ -20,10 +23,18 @@
 #include "DNA_material_types.h"
 #include "DNA_node_types.h"
 
+#include "IMB_imbuf.hh"
+
+#include "WM_types.hh"
+
+#include <filesystem>
+#include <fstream>
+
 #include <pxr/usd/sdf/assetPath.h>
 #include <pxr/usd/usd/stage.h>
 #include <pxr/usd/usdShade/material.h>
 #include <pxr/usd/usdShade/shader.h>
+#include <pxr/usd/usdUtils/usdzPackage.h>
 
 namespace blender::io::usd {
 
@@ -268,6 +279,109 @@ TEST_F(usd_preview_surface, nomain_build_adds_no_ids_to_main)
   BKE_id_free(nullptr, mtl);
   BKE_id_free(nullptr, image);
   BKE_main_free(bmain);
+}
+
+namespace {
+
+/** Layer text with a preview surface whose inputs read the textures \a files. */
+std::string material_with_textures(const Vector<std::string> &files)
+{
+  const char *inputs[] = {"diffuseColor", "emissiveColor"};
+  std::string text =
+      "#usda 1.0\ndef Material \"Mat\"\n{\n"
+      "  token outputs:surface.connect = </Mat/PreviewSurface.outputs:surface>\n"
+      "  def Shader \"PreviewSurface\"\n  {\n"
+      "    uniform token info:id = \"UsdPreviewSurface\"\n";
+  for (const int i : files.index_range()) {
+    text += std::string("    color3f inputs:") + inputs[i] + " = (0.25, 0.5, 0.75)\n";
+    text += std::string("    color3f inputs:") + inputs[i] + ".connect = </Mat/Tex" +
+            std::to_string(i) + ".outputs:rgb>\n";
+  }
+  text += "    token outputs:surface\n  }\n";
+  for (const int i : files.index_range()) {
+    text += "  def Shader \"Tex" + std::to_string(i) +
+            "\"\n  {\n    uniform token info:id = \"UsdUVTexture\"\n"
+            "    asset inputs:file = @" +
+            files[i] + "@\n    float3 outputs:rgb\n  }\n";
+  }
+  return text + "}\n";
+}
+
+}  // namespace
+
+TEST_F(usd_preview_surface, nomain_material_links_usdz_base_color_texture)
+{
+  const std::filesystem::path dir = std::filesystem::temp_directory_path() / "usd_preview_usdz";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+
+  ImBuf *ibuf = IMB_allocImBuf(4, 2, ImBufFlags::ByteData);
+  ASSERT_NE(ibuf, nullptr);
+  ASSERT_TRUE(IMB_save_image(ibuf, (dir / "color.png").string().c_str(), ImBufFlags::ByteData));
+  IMB_freeImBuf(ibuf);
+  std::ofstream(dir / "mat.usda") << material_with_textures({"./color.png"});
+  ASSERT_TRUE(pxr::UsdUtilsCreateNewUsdzPackage(pxr::SdfAssetPath((dir / "mat.usda").string()),
+                                                (dir / "mat.usdz").string()));
+
+  pxr::UsdStageRefPtr stage = pxr::UsdStage::Open((dir / "mat.usdz").string());
+  ASSERT_TRUE(stage);
+  PreviewFixture f;
+  f.params.import_usd_preview = true;
+
+  Material *mtl = build_preview_material_nomain(
+      pxr::UsdShadeMaterial(stage->GetPrimAtPath(pxr::SdfPath("/Mat"))), f.params);
+  ASSERT_NE(mtl, nullptr);
+  bNode *principled = find_node(mtl->nodetree, SH_NODE_BSDF_PRINCIPLED);
+  ASSERT_NE(principled, nullptr);
+
+  bNode *tex = linked_from(mtl->nodetree, principled, "Base Color");
+  ASSERT_NE(tex, nullptr);
+  EXPECT_EQ(tex->type_legacy, SH_NODE_TEX_IMAGE);
+  ASSERT_NE(tex->id, nullptr);
+  Image *image = reinterpret_cast<Image *>(tex->id);
+  EXPECT_TRUE(BKE_image_has_loaded_ibuf(image));
+  /* The name is the file inside the package, without the package-relative bracket. */
+  EXPECT_STREQ(image->id.name + 2, "color.png");
+  EXPECT_STREQ(image->filepath, "");
+
+  BKE_id_free(nullptr, mtl);
+  BKE_id_free(nullptr, image);
+  std::filesystem::remove_all(dir);
+}
+
+TEST_F(usd_preview_surface, missing_texture_leaves_input_unlinked_and_reports_once)
+{
+  const std::filesystem::path dir = std::filesystem::temp_directory_path() / "usd_preview_missing";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  std::ofstream(dir / "mat.usda") << material_with_textures({"./gone.png", "./gone.png"});
+
+  pxr::UsdStageRefPtr stage = pxr::UsdStage::Open((dir / "mat.usda").string());
+  ASSERT_TRUE(stage);
+
+  ReportList reports;
+  BKE_reports_init(&reports, RPT_STORE);
+  wmJobWorkerStatus status = {};
+  status.reports = &reports;
+  PreviewFixture f;
+  f.params.worker_status = &status;
+
+  Material *mtl = build_preview_material_nomain(
+      pxr::UsdShadeMaterial(stage->GetPrimAtPath(pxr::SdfPath("/Mat"))), f.params);
+  ASSERT_NE(mtl, nullptr);
+  bNode *principled = find_node(mtl->nodetree, SH_NODE_BSDF_PRINCIPLED);
+  ASSERT_NE(principled, nullptr);
+
+  EXPECT_EQ(linked_from(mtl->nodetree, principled, "Base Color"), nullptr);
+  EXPECT_EQ(linked_from(mtl->nodetree, principled, "Emission Color"), nullptr);
+  EXPECT_EQ(color_value(principled, "Base Color"), float3(0.25f, 0.5f, 0.75f));
+  EXPECT_EQ(color_value(principled, "Emission Color"), float3(0.25f, 0.5f, 0.75f));
+  EXPECT_EQ(find_node(mtl->nodetree, SH_NODE_TEX_IMAGE), nullptr);
+  EXPECT_EQ(BLI_listbase_count(&reports.list), 1);
+
+  BKE_id_free(nullptr, mtl);
+  BKE_reports_free(&reports);
+  std::filesystem::remove_all(dir);
 }
 
 }  // namespace blender::io::usd

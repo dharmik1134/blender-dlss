@@ -7,6 +7,7 @@
 
 #include "BLI_map.hh"
 #include "BLI_math_vector_types.hh"
+#include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
@@ -16,6 +17,7 @@
 
 namespace blender {
 
+struct Image;
 struct Main;
 struct Material;
 struct bNode;
@@ -116,6 +118,10 @@ class USDMaterialReader {
   const USDImportParams &params_;
   /** Null to build materials and images that are not in any Main. */
   Main *bmain_;
+  /** Images created without a Main, by path of the texture shader. Null for a failed load. */
+  mutable Map<std::string, Image *> nomain_images_;
+  /** Texture assets already reported as unloadable, to report each once. */
+  mutable Set<std::string> reported_textures_;
 
  public:
   USDMaterialReader(const USDImportParams &params, Main *bmain);
@@ -178,6 +184,12 @@ class USDMaterialReader {
                                 bNodeTree *ntree,
                                 int column,
                                 NodePlacementContext &ctx) const;
+
+  /**
+   * Create the image for the texture \a usd_shader without a Main, also from assets inside
+   * packages. Returns null, reporting the asset once, when it cannot be loaded.
+   */
+  Image *get_nomain_texture_image(const pxr::UsdShadeShader &usd_shader) const;
 
   /**
    * Load the texture image node's texture from the path given by the USD shader's

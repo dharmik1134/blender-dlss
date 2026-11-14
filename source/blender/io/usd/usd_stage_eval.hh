@@ -526,8 +526,10 @@ PointInstancerMotion evaluate_point_instancer_motion(const pxr::UsdPrim &instanc
 /**
  * Build a Material with a UsdPreviewSurface -> Principled BSDF network from the stage-resolved
  * \a usd_material, using the importer's node builder. The material and the images it references
- * are not in any Main; the caller frees the material. Textures are created only for plain file
- * paths. Returns null when \a usd_material is invalid.
+ * are not in any Main; the caller frees the material. Textures are loaded from plain files or,
+ * for assets inside packages such as usdz, from memory. A texture that cannot be loaded is
+ * reported once per asset path and leaves its input unlinked at the input's authored value.
+ * Returns null when \a usd_material is invalid.
  */
 Material *build_preview_material_nomain(const pxr::UsdShadeMaterial &usd_material,
                                         const USDImportParams &params);

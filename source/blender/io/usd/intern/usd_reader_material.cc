@@ -207,6 +207,11 @@ static Image *load_image_nomain(const char *filepath, const bool check_open)
     }
     IMB_freeImBuf(ibuf);
   }
+  else if (check_open) {
+    /* The file exists but cannot be decoded. */
+    BKE_id_free(nullptr, image);
+    return nullptr;
+  }
   return image;
 }
 
@@ -730,7 +735,13 @@ bool USDMaterialReader::set_node_input(const pxr::UsdShadeInput &usd_input,
   if (needs_follow) {
     /* The USD shader input has a connected source shader. Follow the connection
      * and attempt to convert the connected USD shader to a Blender node. */
-    return follow_connection(usd_input, dest_node, dest_socket_name, ntree, column, ctx, extra);
+    const bool linked = follow_connection(
+        usd_input, dest_node, dest_socket_name, ntree, column, ctx, extra);
+    if (linked || bmain_) {
+      return linked;
+    }
+    /* Without Main, an unloadable texture leaves the input unlinked: use the input's own
+     * authored value as the fallback, or keep the socket default if none is authored. */
   }
 
   /* Set the destination node socket value from the USD shader input value. */
@@ -741,8 +752,18 @@ bool USDMaterialReader::set_node_input(const pxr::UsdShadeInput &usd_input,
   }
 
   pxr::VtValue val;
-  const pxr::UsdShadeAttributeVector attrs = usd_input.GetValueProducingAttributes();
+  pxr::UsdShadeAttributeVector attrs;
+  if (needs_follow) {
+    /* The value producer of a connected input is the texture output: read its own value. */
+    attrs.push_back(usd_input.GetAttr());
+  }
+  else {
+    attrs = usd_input.GetValueProducingAttributes();
+  }
   if (attrs.empty() || !attrs[0].Get(&val)) {
+    if (needs_follow) {
+      return false;
+    }
     CLOG_ERROR(&LOG,
                "Couldn't get value for usd shader input %s",
                usd_input.GetPrim().GetPath().GetAsString().c_str());
@@ -1071,6 +1092,11 @@ bool USDMaterialReader::follow_connection(const pxr::UsdShadeInput &usd_input,
 
   /* For now, only convert UsdUVTexture, UsdTransform2d and UsdPrimvarReader_float2 inputs. */
   if (shader_id == usdtokens::UsdUVTexture) {
+    if (!bmain_ && !get_nomain_texture_image(source_shader)) {
+      /* Leave the destination input at its default instead of linking an empty image node. */
+      return false;
+    }
+
     int shift = 1;
 
     /* Create a Normal Map node if the source is flowing into a 'Normal' socket. */
@@ -1332,6 +1358,114 @@ void USDMaterialReader::convert_usd_transform_2d(const pxr::UsdShadeShader &usd_
   }
 }
 
+/* Get the file input of the UsdUVTexture \a usd_shader, following a connection to an input
+ * that overrides it, and its authored asset path. */
+static bool get_texture_file_input(const pxr::UsdShadeShader &usd_shader,
+                                   pxr::UsdShadeInput &r_file_input,
+                                   pxr::SdfAssetPath &r_asset_path)
+{
+  r_file_input = usd_shader.GetInput(usdtokens::file);
+
+  if (!r_file_input) {
+    CLOG_WARN(&LOG,
+              "Couldn't get file input property for USD shader %s",
+              usd_shader.GetPath().GetAsString().c_str());
+    return false;
+  }
+
+  /* File input may have a connected source, e.g., if it's been overridden by
+   * an input on the material. */
+  if (r_file_input.HasConnectedSource()) {
+    pxr::UsdShadeConnectableAPI source;
+    pxr::TfToken source_name;
+    pxr::UsdShadeAttributeType source_type;
+
+    if (r_file_input.GetConnectedSource(&source, &source_name, &source_type)) {
+      r_file_input = source.GetInput(source_name);
+    }
+    else {
+      CLOG_WARN(&LOG,
+                "Couldn't get connected source for file input %s (%s)\n",
+                r_file_input.GetPrim().GetPath().GetText(),
+                r_file_input.GetFullName().GetText());
+    }
+  }
+
+  pxr::VtValue file_val;
+  if (!r_file_input.Get(&file_val) || !file_val.IsHolding<pxr::SdfAssetPath>()) {
+    CLOG_WARN(&LOG,
+              "Couldn't get file input value for USD shader %s",
+              usd_shader.GetPath().GetAsString().c_str());
+    return false;
+  }
+
+  r_asset_path = file_val.UncheckedGet<pxr::SdfAssetPath>();
+  return true;
+}
+
+Image *USDMaterialReader::get_nomain_texture_image(const pxr::UsdShadeShader &usd_shader) const
+{
+  const std::string key = usd_shader.GetPath().GetString();
+  if (Image *const *cached = nomain_images_.lookup_ptr(key)) {
+    return *cached;
+  }
+
+  Image *image = nullptr;
+  pxr::UsdShadeInput file_input;
+  pxr::SdfAssetPath asset_path;
+  if (!get_texture_file_input(usd_shader, file_input, asset_path)) {
+    nomain_images_.add_new(key, nullptr);
+    return nullptr;
+  }
+
+  std::string file_path = asset_path.GetResolvedPath();
+  if (file_path.empty()) {
+    file_path = asset_path.GetAssetPath();
+    if (!file_path.empty() && is_udim_path(file_path)) {
+      if (pxr::SdfLayerHandle layer_handle = get_layer_handle(file_input.GetAttr())) {
+        file_path = layer_handle->ComputeAbsolutePath(file_path);
+      }
+    }
+    else {
+      file_path = resolve_texture_asset_path(asset_path, get_layer_handle(file_input.GetAttr()));
+    }
+  }
+
+  if (!file_path.empty() && pxr::ArIsPackageRelativePath(file_path)) {
+    /* Read the pixels from the package without extracting the texture. */
+    if (ImBuf *ibuf = load_image_from_asset(file_path)) {
+      /* Name the image after the file inside the package, not `package.usdz[file]`. */
+      const std::string inner_path = pxr::ArSplitPackageRelativePathInner(file_path).second;
+      image = BKE_id_new_nomain<Image>(BLI_path_basename(inner_path.c_str()));
+      image->source = IMA_SRC_FILE;
+      image->type = IMA_TYPE_IMAGE;
+      BKE_image_replace_imbuf(image, ibuf);
+      IMB_freeImBuf(ibuf);
+    }
+  }
+  else if (!file_path.empty()) {
+    Vector<int> udim_tiles;
+    bool check_open = true;
+    if (is_udim_path(file_path)) {
+      udim_tiles = get_udim_tiles(file_path);
+      check_open = udim_tiles.is_empty();
+    }
+    image = load_image_nomain(file_path.c_str(), check_open);
+    if (image && !udim_tiles.is_empty()) {
+      add_udim_tiles(image, udim_tiles);
+    }
+  }
+
+  if (!image) {
+    const std::string asset = asset_path.GetAssetPath();
+    if (reported_textures_.add(asset)) {
+      BKE_reportf(reports(), RPT_WARNING, "Couldn't load texture image '%s'", asset.c_str());
+    }
+  }
+  nomain_images_.add_new(key, image);
+  return image;
+}
+
 void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
                                        bNode *tex_image,
                                        const ExtraLinkInfo &extra) const
@@ -1340,43 +1474,24 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
     return;
   }
 
-  /* Try to load the texture image. */
-  pxr::UsdShadeInput file_input = usd_shader.GetInput(usdtokens::file);
-
-  if (!file_input) {
-    CLOG_WARN(&LOG,
-              "Couldn't get file input property for USD shader %s",
-              usd_shader.GetPath().GetAsString().c_str());
+  pxr::UsdShadeInput file_input;
+  pxr::SdfAssetPath asset_path;
+  if (!get_texture_file_input(usd_shader, file_input, asset_path)) {
     return;
   }
 
-  /* File input may have a connected source, e.g., if it's been overridden by
-   * an input on the material. */
-  if (file_input.HasConnectedSource()) {
-    pxr::UsdShadeConnectableAPI source;
-    pxr::TfToken source_name;
-    pxr::UsdShadeAttributeType source_type;
-
-    if (file_input.GetConnectedSource(&source, &source_name, &source_type)) {
-      file_input = source.GetInput(source_name);
+  if (!bmain_) {
+    Image *image = get_nomain_texture_image(usd_shader);
+    if (!image) {
+      return;
     }
-    else {
-      CLOG_WARN(&LOG,
-                "Couldn't get connected source for file input %s (%s)\n",
-                file_input.GetPrim().GetPath().GetText(),
-                file_input.GetFullName().GetText());
-    }
-  }
-
-  pxr::VtValue file_val;
-  if (!file_input.Get(&file_val) || !file_val.IsHolding<pxr::SdfAssetPath>()) {
-    CLOG_WARN(&LOG,
-              "Couldn't get file input value for USD shader %s",
-              usd_shader.GetPath().GetAsString().c_str());
+    tex_image->id = &image->id;
+    colorspace_to_image_texture(usd_shader, file_input, !extra.is_color_corrected, image);
+    NodeTexImage *storage = static_cast<NodeTexImage *>(tex_image->storage);
+    storage->extension = get_image_extension(usd_shader, storage->extension);
     return;
   }
 
-  const pxr::SdfAssetPath &asset_path = file_val.UncheckedGet<pxr::SdfAssetPath>();
   std::string file_path = asset_path.GetResolvedPath();
 
   if (file_path.empty()) {
@@ -1400,11 +1515,6 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
 
   /* Optionally copy the asset if it's inside a USDZ package. */
   const bool is_relative = pxr::ArIsPackageRelativePath(file_path);
-  if (!bmain_ && is_relative) {
-    /* Textures inside packages need a Main to be copied or packed. */
-    CLOG_WARN(&LOG, "Texture '%s' is inside a package, not creating its image", file_path.c_str());
-    return;
-  }
   const bool import_textures = params_.import_textures_mode != TexImportMode::None && is_relative;
 
   std::string imported_file_source_path;
@@ -1440,8 +1550,7 @@ void USDMaterialReader::load_tex_image(const pxr::UsdShadeShader &usd_shader,
   }
 
   const char *im_file = file_path.c_str();
-  Image *image = bmain_ ? BKE_image_load_exists(bmain_, im_file, check_open) :
-                          load_image_nomain(im_file, check_open);
+  Image *image = BKE_image_load_exists(bmain_, im_file, check_open);
   if (!image) {
     CLOG_WARN(&LOG, "Couldn't open image file '%s' for Texture Image node", im_file);
     return;
