@@ -1013,6 +1013,7 @@ struct CurveBooleanResult {
   bke::CurvesGeometry curves;
   Array<bool> unchanged_curves;
   Array<int> dst_to_src_curves;
+  Array<bool> is_clipping_point;
 };
 
 /* Project the point from local space to the clipping 2d space. */
@@ -1024,16 +1025,6 @@ CurveBooleanResult curve_boolean(const CurveBooleanOpParameters op_params,
                                  GroupedSpan<int> shapes,
                                  const IndexMask &editable_shapes,
                                  const IndexMask &clipping_shapes);
-
-CurveBooleanResult curve_boolean_with_planes(const CurveBooleanOpParameters op_params,
-                                             const bke::CurvesGeometry &curves,
-                                             ProjectionFunc project_fn,
-                                             GroupedSpan<int> shapes,
-                                             Span<float4> curve_planes,
-                                             const IndexMask &editable_shapes,
-                                             const IndexMask &clipping_shapes,
-                                             const float4x4 &layer_to_world,
-                                             const ARegion &region);
 
 }  // namespace boolean
 
