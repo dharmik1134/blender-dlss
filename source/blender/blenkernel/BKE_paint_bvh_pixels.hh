@@ -125,11 +125,11 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
     struct {
       /** Whether the cell average itself needs to be recalculated. */
-      bool dirty : 1 = false;
+      bool dirty : 1 = true;
     } flags;
 
     /** Cached color of the above indices */
-    float4 average_color = float4(0);
+    std::optional<float4> average_color = std::nullopt;
   };
 
   Bounds<float3> bounds_;
@@ -143,17 +143,10 @@ class PaintHashGrid : NonCopyable, NonMovable {
   /* The actual stored data. */
   Array<Value *, 0> cells_ = {};
 
-  /* TODO: Actually use this, need to have a smaller atomic lock that can be checked similar to the
-   * other pattern used for undo tiles. */
-  /* Quick atomic for cell lookup check */
-  Array<uint32_t, 0> cell_pushed_ = {};
-  /* Lock for inserting a new element into the array */
-  Mutex mutex_;
-
  public:
   PaintHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
   {
-    /* TODO: Change this to not eagerly allocate everything */
+    /* TODO: Do we need to pad the bounds? */
     const float3 offset_max = bounds_.max - bounds_.min;
     num_cells_ = math::max(int3(math::ceil(offset_max / dim)), int3(1));
     cells_.reinitialize(num_cells_.x * num_cells_.y * num_cells_.z);
@@ -178,12 +171,15 @@ class PaintHashGrid : NonCopyable, NonMovable {
     cells_ = {};
   }
 
-  float cell_size() const { return dim_; }
+  float cell_size() const
+  {
+    return dim_;
+  }
 
   void insert(float3 position, PixelSource pixel_source)
   {
-    const int3 cell_index = to_cell(position);
-    const int index = to_index(cell_index);
+    const int3 cell_key = to_key(position);
+    const int index = to_index(cell_key);
     Value *cell = cells_[index];
     if (cell == nullptr) {
       BLI_assert(0);
@@ -191,56 +187,41 @@ class PaintHashGrid : NonCopyable, NonMovable {
     }
 
     {
-      std::scoped_lock lock(cell->mutex);
+      std::scoped_lock cell_lock(cell->mutex);
       cell->pixel_sources.append(pixel_source);
       cell->flags.dirty = true;
     }
   }
 
-  void tag(const Bounds<float3> bounds)
-  {
-    const int3 start = to_cell(bounds.min);
-    const int3 bounds_dim = int3((bounds.max - bounds.min) / dim_) + int3(1);
-    BLI_assert(bounds_dim.x >= 1 && bounds_dim.y >= 1 && bounds_dim.z >= 1);
-    for (int k = 0; k < bounds_dim.z; k++) {
-      for (int j = 0; j < bounds_dim.y; j++) {
-        for (int i = 0; i < bounds_dim.x; i++) {
-          const int index = to_index(start + int3(i, j, k));
-          cells_[index]->flags.dirty = true;
-        }
-      }
-    }
-  }
-
   void tag(const float3 position)
   {
-    const int3 cell = to_cell(position);
-    cells_[to_index(cell)]->flags.dirty = true;
+    const int3 cell_key = to_key(position);
+    cells_[to_index(cell_key)]->flags.dirty = true;
   }
 
   /* Recalculates all average colors for each dirty cell. */
-  void update(FunctionRef<float4(PixelSource)>);
+  void update(FunctionRef<float4(PixelSource)> fn);
 
   /* Trilinear interpolation of the color in the surrounding cells */
   float4 interpolate_color_at(const float3 position) const;
 
  private:
-  int3 to_cell(float3 position) const
+  Key to_key(const float3 position) const
   {
     const float3 offset = position - bounds_.min;
     return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
   }
 
-  int3 to_cell(int cell_index) const
+  int3 to_key(const int cell_index) const
   {
     return int3(cell_index % num_cells_.x,
                 cell_index / num_cells_.x % num_cells_.y,
                 cell_index / num_cells_.x / num_cells_.y);
   }
 
-  int to_index(int3 cell) const
+  int to_index(const Key cell_key) const
   {
-    return cell.x + cell.y * num_cells_.x + cell.z * num_cells_.x * num_cells_.y;
+    return cell_key.x + cell_key.y * num_cells_.x + cell_key.z * num_cells_.x * num_cells_.y;
   }
 };
 
