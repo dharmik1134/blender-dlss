@@ -22,7 +22,13 @@
 #include <pxr/usd/usd/stage.h>
 #include <pxr/usd/usdGeom/imageable.h>
 
+namespace blender {
+struct Mesh;
+}
+
 namespace blender::io::usd {
+
+class USDStageReader;
 
 enum class StageOpenStatus {
   Ok,
@@ -149,4 +155,14 @@ Vector<std::string> enumerate_mesh_prims(const pxr::UsdPrim &root,
                                          pxr::UsdTimeCode time,
                                          uint8_t purposes,
                                          bool visible_only);
+
+/**
+ * Read the mesh prim at \a prim_path as a standalone mesh at \a time, without #Main. Returns
+ * null if the prim is not a mesh. Faces that are degenerate or reference missing points are
+ * dropped. The caller owns the result and frees it with `BKE_id_free(nullptr, mesh)`.
+ *
+ * Mesh readers keep mutable state and are not thread-safe: use one #USDStageReader per thread.
+ */
+Mesh *read_mesh_at_time(USDStageReader &reader, StringRef prim_path, double time);
+
 }  // namespace blender::io::usd

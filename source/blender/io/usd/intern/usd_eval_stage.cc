@@ -4,6 +4,14 @@
 
 #include "usd_stage_eval.hh"
 
+#include "usd_api_modifier.hh"
+#include "usd_reader_geom.hh"
+#include "usd_reader_stage.hh"
+
+#include "BKE_geometry_set.hh"
+
+#include "DNA_modifier_types.h"
+
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_rotation_types.hh"
@@ -225,6 +233,33 @@ Vector<std::string> enumerate_mesh_prims(const pxr::UsdPrim &root,
   collect_instancer_prototypes(root, prototype_paths);
   enumerate_mesh_prims_recursive(root, time, purposes, visible_only, prototype_paths, paths);
   return paths;
+}
+
+Mesh *read_mesh_at_time(USDStageReader &reader, const StringRef prim_path, const double time)
+{
+  if (!reader.stage()) {
+    return nullptr;
+  }
+  const pxr::UsdPrim prim = reader.stage()->GetPrimAtPath(
+      pxr::SdfPath(std::string(prim_path.data(), prim_path.size())));
+  if (!prim || !prim.IsA<pxr::UsdGeomMesh>()) {
+    return nullptr;
+  }
+
+  USDPrimReader *prim_reader = reader.create_reader_for_cache(prim);
+  USDGeomReader *geom_reader = dynamic_cast<USDGeomReader *>(prim_reader);
+  Mesh *mesh = nullptr;
+  if (geom_reader && geom_reader->valid()) {
+    bke::GeometrySet geometry_set;
+    const char *error = nullptr;
+    geom_reader->read_geometry(
+        geometry_set, create_mesh_read_params(time, MOD_MESHSEQ_READ_ALL), &error);
+    if (geometry_set.has_mesh()) {
+      mesh = geometry_set.get_component_for_write<bke::MeshComponent>().release();
+    }
+  }
+  delete prim_reader;
+  return mesh;
 }
 
 }  // namespace blender::io::usd

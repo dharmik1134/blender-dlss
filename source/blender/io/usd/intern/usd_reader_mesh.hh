@@ -52,6 +52,10 @@ struct USDMeshReadData {
   pxr::TfToken orientation;
 };
 
+/**
+ * Reads a USD mesh prim. An instance keeps mutable state between reads (orientation, primvar
+ * time variation), so it is not thread-safe: use one reader per thread.
+ */
 class USDMeshReader : public USDGeomReader {
  private:
   pxr::UsdGeomMesh mesh_prim_;

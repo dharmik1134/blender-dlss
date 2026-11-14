@@ -276,7 +276,7 @@ bool USDMeshReader::topology_changed(const Mesh *existing_mesh, const pxr::UsdTi
 bool USDMeshReader::topology_changed(const Mesh *existing_mesh,
                                      const USDMeshReadData &usd_data) const
 {
-  return usd_data.positions().size() != existing_mesh->verts_num ||
+  return existing_mesh == nullptr || usd_data.positions().size() != existing_mesh->verts_num ||
          usd_data.face_counts().size() != existing_mesh->faces_num ||
          usd_data.face_indices().size() != existing_mesh->corners_num;
 }
@@ -292,39 +292,31 @@ bool USDMeshReader::read_faces(Mesh *mesh, const USDMeshReadData &usd_data) cons
   const Span<int> face_indices = usd_data.face_indices();
   const int64_t corners_num = face_indices.size();
   for (const int64_t i : face_counts.index_range()) {
-    int face_size = face_counts[i];
+    const int64_t remaining = corners_num - loop_index;
+    int64_t face_size = face_counts[i];
+    bool face_ok = face_size >= 3 && face_size <= remaining;
+    face_size = std::clamp<int64_t>(face_size, 0, remaining);
 
     face_offsets[i] = int(loop_index);
-
-    if (face_size < 3 || face_size > corners_num - loop_index) {
-      face_size = 0;
-      all_faces_ok = false;
-    }
 
     /* Polygons are always assumed to be smooth-shaded. If the mesh should be flat-shaded,
      * this is encoded in custom loop normals. */
 
-    if (is_left_handed_) {
-      int64_t loop_end_index = loop_index + (face_size - 1);
-      for (int64_t f = 0; f < face_size; ++f, ++loop_index) {
-        int vidx = face_indices[loop_end_index - f];
-        if (!validate::index_in_range(vidx, mesh->verts_num)) {
-          vidx = 0;
-          all_faces_ok = false;
-        }
-        corner_verts[loop_index] = vidx;
+    MutableSpan<int> face_verts = corner_verts.slice(loop_index, face_size);
+    for (const int64_t f : face_verts.index_range()) {
+      const int vidx = face_indices[loop_index + (is_left_handed_ ? face_size - 1 - f : f)];
+      if (!validate::index_in_range(vidx, mesh->verts_num)) {
+        face_ok = false;
       }
+      face_verts[f] = vidx;
     }
-    else {
-      for (int64_t f = 0; f < face_size; ++f, ++loop_index) {
-        int vidx = face_indices[loop_index];
-        if (!validate::index_in_range(vidx, mesh->verts_num)) {
-          vidx = 0;
-          all_faces_ok = false;
-        }
-        corner_verts[loop_index] = vidx;
-      }
+
+    if (!face_ok) {
+      /* Degenerate faces are removed by the validation below, keeping the rest of the mesh. */
+      face_verts.fill(0);
+      all_faces_ok = false;
     }
+    loop_index += face_size;
   }
 
   /* Check for faces with duplicate vertex indices. These will require a mesh validate to fix. */
@@ -339,13 +331,13 @@ bool USDMeshReader::read_faces(Mesh *mesh, const USDMeshReadData &usd_data) cons
    * assert or crash if the problem isn't addressed. Performing the check here, before most of the
    * data has been loaded, unfortunately means any remaining data will be lost. */
   if (!all_faces_ok) {
+    const char *message = N_(
+        "Invalid face data detected for mesh '%s'. Automatic correction will be used, but some "
+        "data will most likely be lost");
+    const std::string prim_path = this->prim_path().GetAsString();
+    CLOG_WARN(&LOG, message, prim_path.c_str());
     if (is_initial_load_) {
-      const char *message = N_(
-          "Invalid face data detected for mesh '%s'. Automatic correction will be used, but some "
-          "data will most likely be lost");
-      const std::string prim_path = this->prim_path().GetAsString();
       BKE_reportf(this->reports(), RPT_WARNING, message, prim_path.c_str());
-      CLOG_WARN(&LOG, message, prim_path.c_str());
     }
     bke::mesh_validate(*mesh, false);
   }
@@ -995,11 +987,17 @@ Mesh *USDMeshReader::read_mesh(Mesh *existing_mesh,
 
   if (topology_changed(existing_mesh, usd_data)) {
     new_mesh = true;
-    active_mesh = BKE_mesh_new_nomain_from_template(existing_mesh,
-                                                    usd_data.positions().size(),
-                                                    0,
-                                                    usd_data.face_counts().size(),
-                                                    usd_data.face_indices().size());
+    /* There is no template mesh when reading into an empty geometry set. */
+    active_mesh = existing_mesh ?
+                      BKE_mesh_new_nomain_from_template(existing_mesh,
+                                                        usd_data.positions().size(),
+                                                        0,
+                                                        usd_data.face_counts().size(),
+                                                        usd_data.face_indices().size()) :
+                      BKE_mesh_new_nomain(usd_data.positions().size(),
+                                          0,
+                                          usd_data.face_counts().size(),
+                                          usd_data.face_indices().size());
   }
 
   read_mesh_sample(
