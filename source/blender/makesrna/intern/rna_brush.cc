@@ -1149,9 +1149,9 @@ static const EnumPropertyItem *rna_BrushTextureSlot_map_mode_itemf(bContext *C,
 }
 
 static const EnumPropertyItem *rna_BrushMaskTextureSlot_map_mode_itemf(bContext *C,
-                                                                        PointerRNA * /*ptr*/,
-                                                                        PropertyRNA * /*prop*/,
-                                                                        bool * /*r_free*/)
+                                                                       PointerRNA * /*ptr*/,
+                                                                       PropertyRNA * /*prop*/,
+                                                                       bool * /*r_free*/)
 {
   static const EnumPropertyItem rna_enum_brush_mask_texture_slot_map_mode_items[] = {
       {MTEX_MAP_MODE_VIEW, "VIEW_PLANE", 0, "View Plane", ""},
@@ -1162,14 +1162,14 @@ static const EnumPropertyItem *rna_BrushMaskTextureSlot_map_mode_itemf(bContext 
   };
 
   if (C == nullptr) {
-    return rna_enum_brush_texture_slot_mask_map_mode_items;
+    return rna_enum_brush_mask_texture_slot_map_mode_items;
   }
 
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
   if (mode == PaintMode::Sculpt) {
     return rna_enum_brush_texture_slot_map_all_mode_items;
   }
-  return rna_enum_brush_texture_slot_mask_map_mode_items;
+  return rna_enum_brush_mask_texture_slot_map_mode_items;
 }
 
 static std::optional<std::string> rna_BrushCurvesSculptSettings_path(const PointerRNA * /*ptr*/)
