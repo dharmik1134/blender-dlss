@@ -22,27 +22,6 @@ Snapshot = collections.namedtuple("Snapshot", ("colors", "positions"))
 SmoothStroke = collections.namedtuple("SmoothStroke", ("radius", "factor"))
 
 
-def _create_test_plane(e, window):
-    """
-    Flat 32x32 quad grid (33x33 verts) at the origin, viewed from above.
-    """
-    import bpy
-
-    area = ui.get_window_area_by_type(window, 'VIEW_3D')
-    region = next(r for r in area.regions if r.type == 'WINDOW')
-
-    with bpy.context.temp_override(window=window, area=area, region=region):
-        bpy.ops.mesh.primitive_grid_add(
-            x_subdivisions=32,
-            y_subdivisions=32,
-            size=2.0,
-            location=(0.0, 0.0, 0.0),
-        )
-
-    # Top view, frame the grid
-    yield e.numpad_7().numpad_period()
-
-
 def _activate_brush(t, brush_name):
     import bpy
 
@@ -194,11 +173,28 @@ def _stroke_from_to(e, start, end, steps=10):
 
 
 def _setup_sculpt_plane(e, window):
+    """
+    Set up a flat 32x32 quad grid (33x33 verts) at the origin and enter Sculpt Mode,
+    viewed from above.
+    """
     import bpy
 
     yield from ui.set_and_maximize_view3d_area(e)
     yield from ui.delete_all(e)
-    yield from _create_test_plane(e, window)
+
+    area = ui.get_window_area_by_type(window, 'VIEW_3D')
+    region = next(r for r in area.regions if r.type == 'WINDOW')
+
+    with bpy.context.temp_override(window=window, area=area, region=region):
+        bpy.ops.mesh.primitive_grid_add(
+            x_subdivisions=32,
+            y_subdivisions=32,
+            size=2.0,
+            location=(0.0, 0.0, 0.0),
+        )
+
+    # Top view, frame the grid.
+    yield e.numpad_7().numpad_period()
     yield e.ctrl.tab().s()
     yield
 
