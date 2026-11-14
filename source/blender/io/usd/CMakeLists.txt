@@ -109,6 +109,7 @@ set(SRC
   intern/usd_skel_convert.cc
   intern/usd_skel_root_utils.cc
   intern/usd_eval_stage.cc
+  intern/usd_skel_eval.cc
   intern/usd_stage_cache.cc
 
   usd.hh
@@ -245,6 +246,7 @@ if(WITH_GTESTS)
     tests/usd_eval_instancer_test.cc
     tests/usd_eval_material_binding_test.cc
     tests/usd_eval_mesh_test.cc
+    tests/usd_eval_skel_test.cc
     tests/usd_eval_stage_test.cc
     tests/usd_eval_xform_test.cc
     tests/usd_export_test.cc

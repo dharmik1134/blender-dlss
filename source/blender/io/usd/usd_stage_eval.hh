@@ -12,7 +12,9 @@
 
 #include "usd.hh"
 
+#include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
+#include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
@@ -24,6 +26,11 @@
 #include <pxr/usd/usd/prim.h>
 #include <pxr/usd/usd/stage.h>
 #include <pxr/usd/usdGeom/imageable.h>
+#include <pxr/usd/usdSkel/animMapper.h>
+#include <pxr/usd/usdSkel/animQuery.h>
+#include <pxr/usd/usdSkel/cache.h>
+#include <pxr/usd/usdSkel/skeletonQuery.h>
+#include <pxr/usd/usdSkel/skinningQuery.h>
 
 namespace blender {
 struct Mesh;
@@ -310,5 +317,49 @@ constexpr int MAX_SCENE_GRAPH_INSTANCE_NESTING_DEPTH = 8;
 Vector<SceneGraphInstancedMesh> flatten_scene_graph_instances(const pxr::UsdPrim &root,
                                                               pxr::UsdTimeCode time,
                                                               bool apply_unit_scale);
+
+/** A mesh prim bound to a skeleton, with the queries needed to skin it. */
+struct SkelMeshBinding {
+  pxr::UsdSkelSkeletonQuery skel_query;
+  pxr::UsdSkelSkinningQuery skinning_query;
+  /** Used when the skeleton has no bound animation source. */
+  pxr::UsdSkelAnimQuery fallback_anim_query;
+  pxr::UsdSkelAnimMapper fallback_anim_mapper;
+};
+
+/**
+ * Frame-invariant UsdSkel data of a stage subtree: the populated #pxr::UsdSkelCache and the
+ * resolved binding of every skinned mesh. Build it once with #build_skel_eval_context and reuse
+ * it for every time code. It is read-only after construction.
+ */
+struct SkelEvalContext {
+  pxr::UsdSkelCache skel_cache;
+  Vector<SkelMeshBinding> bindings;
+  /** Index into #bindings by mesh prim path. */
+  Map<std::string, int> binding_index_by_path;
+};
+
+/**
+ * Resolve the skeleton bindings of every SkelRoot at, below or above \a root. Several skeletons
+ * may be present. A skeleton without a bound animation source falls back to the only
+ * SkelAnimation below its SkelRoot whose joints match, if there is exactly one.
+ */
+void build_skel_eval_context(const pxr::UsdPrim &root, SkelEvalContext &r_context);
+
+/** Return true if \a mesh_prim is bound to a skeleton and has joint influences. */
+bool is_skinned_mesh(const SkelEvalContext &context, const pxr::UsdPrim &mesh_prim);
+
+/**
+ * Skin \a rest_points (mesh local space, one per point of \a mesh_prim) with linear blend
+ * skinning at \a time, without blend shapes. The result is in the mesh's local space, so it
+ * composes with #evaluate_world_matrix of the mesh. Returns false and leaves \a r_points
+ * untouched if the mesh is not skinned, the point count does not match the influences, or the
+ * skeleton cannot be evaluated.
+ */
+bool evaluate_skinned_points(const SkelEvalContext &context,
+                             const pxr::UsdPrim &mesh_prim,
+                             pxr::UsdTimeCode time,
+                             Span<float3> rest_points,
+                             Vector<float3> &r_points);
 
 }  // namespace blender::io::usd
