@@ -108,15 +108,18 @@ set(SRC
   intern/usd_reader_xform.cc
   intern/usd_skel_convert.cc
   intern/usd_skel_root_utils.cc
+  intern/usd_stage_cache.cc
 
   usd.hh
   usd_api_hook.hh
   usd_api_modifier.hh
   usd_private.hh
+  usd_stage_eval.hh
 
   intern/usd_armature_utils.hh
   intern/usd_asset_utils.hh
   intern/usd_attribute_utils.hh
+  intern/usd_stage_cache.hh
   intern/usd_blend_shape_utils.hh
   intern/usd_colorspace_utils.hh
   intern/usd_exporter_context.hh
@@ -236,6 +239,7 @@ endif()
 if(WITH_GTESTS)
   set(TEST_SRC
     tests/usd_export_test.cc
+    tests/usd_stage_cache_test.cc
     tests/usd_stage_creation_test.cc
     intern/usd_writer_material.hh
   )

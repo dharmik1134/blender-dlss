@@ -10,6 +10,7 @@
 #include "usd_reader_prim.hh"
 #include "usd_reader_stage.hh"
 #include "usd_reader_xform.hh"
+#include "usd_stage_cache.hh"
 
 #include "BKE_cachefile.hh"
 #include "BKE_collection.hh"
@@ -653,7 +654,7 @@ CacheArchiveHandle *USD_create_handle(Main * /*bmain*/,
                                       const char *filepath,
                                       ListBaseT<CacheObjectPath> *object_paths)
 {
-  pxr::UsdStageRefPtr stage = pxr::UsdStage::Open(filepath);
+  pxr::UsdStageRefPtr stage = stage_cache_acquire(filepath).stage;
 
   if (!stage) {
     return nullptr;
@@ -673,6 +674,9 @@ CacheArchiveHandle *USD_create_handle(Main * /*bmain*/,
 void USD_free_handle(CacheArchiveHandle *handle)
 {
   USDStageReader *stage_reader = stage_reader_from_handle(handle);
+  if (stage_reader) {
+    stage_cache_release(stage_reader->stage());
+  }
   delete stage_reader;
 }
 
