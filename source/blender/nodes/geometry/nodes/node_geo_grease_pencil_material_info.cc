@@ -4,10 +4,6 @@
 
 #include "node_geometry_util.hh"
 
-#include "GEO_foreach_geometry.hh"
-
-#include "BKE_grease_pencil.hh"
-
 #include "DNA_material_types.h"
 
 namespace blender::nodes::node_geo_grease_pencil_material_info {
@@ -23,13 +19,13 @@ static void node_declare(NodeDeclarationBuilder &b)
     p.add_output<decl::Bool>("Stroke Holdout"_ustr);
     p.add_output<decl::Bool>("Stroke Self Overlap"_ustr);
   }
-  
+
   {
     auto &p = b.add_panel("Fill"_ustr).default_closed(false);
     p.add_output<decl::Color>("Fill Base Color"_ustr);
     p.add_output<decl::Bool>("Fill Holdout"_ustr);
   }
-  
+
   b.add_input<decl::Material>("Material"_ustr).optional_label();
 }
 
@@ -44,7 +40,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   const MaterialGPencilStyle *gp_style = material->gp_style;
 
-  if (gp_style == nullptr){
+  if (gp_style == nullptr) {
     params.error_message_add(NodeWarningType::Error,
                              TIP_("Material is not a Grease Pencil material"));
     params.set_default_remaining_outputs();
@@ -53,7 +49,8 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   params.set_output("Stroke Base Color"_ustr, ColorGeometry4f(gp_style->stroke_rgba));
   params.set_output("Stroke Holdout"_ustr, bool(gp_style->flag & GP_MATERIAL_IS_STROKE_HOLDOUT));
-  params.set_output("Stroke Self Overlap"_ustr, bool(gp_style->flag & GP_MATERIAL_DISABLE_STENCIL));
+  params.set_output("Stroke Self Overlap"_ustr,
+                    bool(gp_style->flag & GP_MATERIAL_DISABLE_STENCIL));
   params.set_output("Fill Base Color"_ustr, ColorGeometry4f(gp_style->fill_rgba));
   params.set_output("Fill Holdout"_ustr, bool(gp_style->flag & GP_MATERIAL_IS_FILL_HOLDOUT));
 }
