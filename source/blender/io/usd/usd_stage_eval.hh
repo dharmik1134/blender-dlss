@@ -119,6 +119,33 @@ struct StageMetadata {
 
 StageMetadata read_stage_metadata(const pxr::UsdStageRefPtr &stage);
 
+enum class TimeMappingMode {
+  /** Scene frames map to time codes directly. */
+  Frame,
+  /** Scene seconds map to stage seconds, so the stage's time codes per second apply. */
+  Seconds,
+};
+
+struct TimeMappingParams {
+  TimeMappingMode mode = TimeMappingMode::Frame;
+  double offset = 0.0;
+  double speed = 1.0;
+  bool use_override = false;
+  double override_frame = 0.0;
+};
+
+/**
+ * Time code to evaluate a stage at for \a scene_frame (including any subframe) at \a scene_fps.
+ * With an override the override frame is used instead of the scene frame and offset and speed are
+ * skipped. Otherwise the frame is `frame * speed + offset`. In seconds mode the result is scaled
+ * by the stage's time codes per second over \a scene_fps. The result is clamped to the authored
+ * time range of \a metadata, if it has one.
+ */
+pxr::UsdTimeCode time_code_for_frame(double scene_frame,
+                                     double scene_fps,
+                                     const StageMetadata &metadata,
+                                     const TimeMappingParams &params);
+
 /**
  * Matrix taking stage space to Blender space: the rotation for a Y-up stage and, when
  * \a apply_unit_scale is set, a uniform scale by the stage's meters per unit.

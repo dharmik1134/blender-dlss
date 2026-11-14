@@ -112,6 +112,7 @@ set(SRC
   intern/usd_eval_stage.cc
   intern/usd_skel_eval.cc
   intern/usd_stage_cache.cc
+  intern/usd_time_mapping.cc
 
   usd.hh
   usd_api_hook.hh
@@ -256,6 +257,7 @@ if(WITH_GTESTS)
     tests/usd_preview_surface_test.cc
     tests/usd_stage_cache_test.cc
     tests/usd_stage_creation_test.cc
+    tests/usd_time_code_mapping_test.cc
     intern/usd_writer_material.hh
   )
 
