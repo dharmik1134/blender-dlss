@@ -169,7 +169,10 @@ class SequencerFadesClear(Operator):
             self.report({'ERROR'}, "No strips selected")
             return {'CANCELLED'}
         for strip in strips:
-            for animated_property in _animated_properties_get(strip):
+            # Also clear opacity on sound strips, files from older versions can have fades on it.
+            for animated_property in ("volume", "blend_alpha"):
+                if not hasattr(strip, animated_property):
+                    continue
                 data_path = strip.path_from_id() + "." + animated_property
                 curve = fcurve_map.get(data_path)
                 if curve:
