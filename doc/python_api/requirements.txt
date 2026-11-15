@@ -7,10 +7,8 @@ docutils==0.22.4
 snowballstemmer==3.0.1
 requests==2.34.0
 
-# Only needed to match the theme used for the official documentation.
-# Without this theme, the default theme will be used.
-furo==2025.12.19
-sphinx-basic-ng==1.0.0b2
+# The optional Blender website theme is provided by the blender-sphinx-theme submodule.
+# See rst/info_contributing.rst for sparse checkout instructions.
 
 # Show a copy button (convenience only).
 sphinx-copybutton==0.5.2

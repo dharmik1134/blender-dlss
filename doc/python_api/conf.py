@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import os
+import sys
 import time
 
 
@@ -71,6 +72,7 @@ highlight_options = {"default": {"encoding": "utf-8"}}
 exclude_patterns = [
     "include__bmesh.rst",
     "include__bpy_app_handlers.rst",
+    "_themes",
 ]
 
 # Show only object names in the table of contents (e.g. ``method()`` instead of ``Class.method()``).
@@ -79,27 +81,29 @@ toc_object_entries_show_parents = 'hide'
 
 html_title = "Blender Python API"
 
-# The fallback to a built-in theme when `furo` is not found.
+# The generator copies the theme submodule into the Sphinx source directory.
+# Fall back to a built-in theme when the submodule is not initialized.
 html_theme = "default"
 
-if has_module("furo"):
-    html_theme = "furo"
+theme_path = os.path.join(os.path.dirname(__file__), "_themes")
+if os.path.isfile(os.path.join(theme_path, "blender_sphinx_theme", "theme.conf")):
+    sys.path.insert(0, theme_path)
+    extensions.append("blender_sphinx_theme")
+    html_theme_path = [theme_path]
+    html_theme = "blender_sphinx_theme"
     html_theme_options = {
-        "light_css_variables": {
-            "color-brand-primary": "#265787",
-            "color-brand-content": "#265787",
-        },
-    }
-
-    html_sidebars = {
-        "**": [
-            "sidebar/brand.html",
-            "sidebar/search.html",
-            "sidebar/scroll-start.html",
-            "sidebar/navigation.html",
-            "sidebar/scroll-end.html",
-            "sidebar/variant-selector.html",
-        ]
+        # API sources are generated, so source and edit links would be misleading.
+        "source_path": "",
+        "source_url": "",
+        "edit_url": "",
+        "translation_url": "",
+        "issue_url": (
+            "https://projects.blender.org/blender/blender/issues/new?"
+            "template=.gitea/issue_template/api_docs.yaml&field:body={issue_body}"
+        ),
+        "versions_url": "https://docs.blender.org/PROD/versions.json",
+        "documentation_url": "https://docs.blender.org/api/{version}/",
+        "older_versions_url": "",
     }
 
 # Not helpful since the source is generated, adds to upload size.
@@ -110,7 +114,6 @@ html_use_opensearch = "https://docs.blender.org/api/current"
 html_show_search_summary = True
 html_split_index = True
 html_static_path = ["static"]
-templates_path = ["templates"]
 html_context = {
     "commit": "{:s} - {:s}".format(BLENDER_VERSION_HASH_HTML_LINK, BLENDER_VERSION_DATE),
 }
@@ -119,9 +122,6 @@ html_favicon = "static/favicon.png"
 html_logo = "static/blender_logo.svg"
 # Disable default `last_updated` value, since this is the date of doc generation, not the one of the source commit.
 html_last_updated_fmt = None
-if html_theme == "furo":
-    html_css_files = ["css/theme_overrides.css", "css/version_switch.css"]
-    html_js_files = ["js/version_switch.js"]
 
 # Needed for latex, PDF generation.
 latex_elements = {

@@ -19,20 +19,40 @@ Before you can build the documentation, you need:
 Blender Source Code
    Clone the Blender repository following the
    `official build instructions <https://developer.blender.org/docs/handbook/building_blender/>`__.
-Python Environment *(optional)*
+Python Environment
    Set up a Python `virtual environment <https://docs.python.org/3/library/venv.html>`__.
 
 
 Installing Documentation Requirements
 -------------------------------------
 
-Typically, you would set up a virtual environment and install the packages listed in
-``doc/python_api/requirements.txt``. However, the only hard requirement is Sphinx,
-which you can install directly:
+The setup script creates a virtual environment at ``doc/python_api/.venv`` and installs
+the packages listed in ``doc/python_api/requirements.txt``. Run it from the Blender
+source root:
 
 .. code-block:: bash
 
-   pip install -r doc/python_api/requirements.txt
+   python doc/python_api/setup.py
+
+Activate the environment before building the documentation:
+
+.. code-block:: bash
+
+   source doc/python_api/.venv/bin/activate
+
+On Windows, activate it with ``doc\\python_api\\.venv\\Scripts\\activate`` instead.
+
+Blender Website Theme *(optional)*
+----------------------------------
+
+The Blender website theme is pinned as the ``doc/python_api/blender-sphinx-theme`` submodule.
+The setup script also initializes the theme and its web-assets submodule, using sparse checkouts
+to keep only the files needed by the API documentation build.
+
+The theme includes built CSS and JavaScript; no separate theme installation or asset build is required.
+The documentation generator copies the required theme files into its Sphinx source directory,
+including when a custom output directory is used.
+Without the theme submodule initialized, Sphinx uses its built-in default theme.
 
 
 Building the Documentation
