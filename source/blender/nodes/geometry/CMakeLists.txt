@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2023 Blender Authors
+﻿# SPDX-FileCopyrightText: 2023 Blender Authors
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -111,8 +111,6 @@ set(SRC
   nodes/node_geo_get_grid_names.cc
   nodes/node_geo_get_named_grid.cc
   nodes/node_geo_get_nested_bundle_paths.cc
-  nodes/node_geo_get_data_paths.cc
-  nodes/node_geo_get_data.cc
   nodes/node_geo_gizmo_dial.cc
   nodes/node_geo_gizmo_linear.cc
   nodes/node_geo_gizmo_transform.cc
@@ -290,7 +288,6 @@ set(SRC
   nodes/node_geo_set_shade_smooth.cc
   nodes/node_geo_set_spline_cyclic.cc
   nodes/node_geo_set_spline_resolution.cc
-  nodes/node_geo_shape_key_info.cc
   nodes/node_geo_simulation.cc
   nodes/node_geo_sort_elements.cc
   nodes/node_geo_sort_list.cc
