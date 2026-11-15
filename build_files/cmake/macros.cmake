@@ -1641,10 +1641,58 @@ function(compile_sources_as_cpp
   # On other platforms, just set LANGUAGE CXX directly on each source file.
 
   if(WIN32)
+    set(_object_dir "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${library}.dir")
+    # CMake defaults to a 250-character object path limit on Windows.
+    set(_object_path_max 250)
+    if("${CMAKE_OBJECT_PATH_MAX}" MATCHES "^[0-9]+$" AND
+       CMAKE_OBJECT_PATH_MAX GREATER_EQUAL 128)
+      if(CMAKE_OBJECT_PATH_MAX GREATER 259)
+        set(_object_path_max 259)
+      else()
+        set(_object_path_max "${CMAKE_OBJECT_PATH_MAX}")
+      endif()
+    endif()
+
+    # Multi-config generators put object files in a configuration subdirectory.
+    set(_config_length 0)
+    foreach(_config IN LISTS CMAKE_CONFIGURATION_TYPES)
+      string(LENGTH "${_config}" _length)
+      if(_length GREATER _config_length)
+        set(_config_length ${_length})
+      endif()
+    endforeach()
+    set(_config_path_length 0)
+    if(_config_length GREATER 0)
+      math(EXPR _config_path_length "${_config_length} + 1")
+    endif()
+
     foreach(glsl_file ${sources})
       get_filename_component(_glsl_file_dir "${glsl_file}" DIRECTORY)
       get_filename_component(_glsl_file_name "${glsl_file}" NAME)
       cmake_path(APPEND _glsl_file_dir "${library}_${_glsl_file_name}.cc" OUTPUT_VARIABLE _glsl_file_cc)
+
+      # Include the target object directory and configuration in the path limit check.
+      cmake_path(SET _object_file NORMALIZE "${_object_dir}/${_glsl_file_cc}.obj")
+      string(LENGTH "${_object_file}" _object_length)
+      math(EXPR _object_length "${_object_length} + ${_config_path_length}")
+      if(_object_length GREATER _object_path_max)
+        # Add a source-specific hash, retaining as much of the original name as fits.
+        get_filename_component(_glsl_file_name "${glsl_file}" NAME_WE)
+        string(MD5 _glsl_file_hash "${library}/${glsl_file}")
+        string(SUBSTRING "${_glsl_file_hash}" 0 12 _glsl_file_hash)
+
+        cmake_path(APPEND _glsl_file_dir "_${_glsl_file_hash}.cc" OUTPUT_VARIABLE _hash_only_glsl_file_cc)
+        cmake_path(SET _hash_only_object_file NORMALIZE "${_object_dir}/${_hash_only_glsl_file_cc}.obj")
+        string(LENGTH "${_hash_only_object_file}" _hash_object_length)
+        math(EXPR _hash_object_length "${_hash_object_length} + ${_config_path_length}")
+        math(EXPR _prefix_length "${_object_path_max} - ${_hash_object_length}")
+        if(_prefix_length LESS 0)
+          set(_prefix_length 0)
+          message(WARNING "Shader object path exceeds the path limit: ${_object_dir}")
+        endif()
+        string(SUBSTRING "${_glsl_file_name}" 0 ${_prefix_length} _glsl_file_name)
+        cmake_path(APPEND _glsl_file_dir "${_glsl_file_name}_${_glsl_file_hash}.cc" OUTPUT_VARIABLE _glsl_file_cc)
+      endif()
 
       cmake_path(SET _file_from NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/${glsl_file}")
       cmake_path(SET _file_to   NORMALIZE "${CMAKE_CURRENT_BINARY_DIR}/${_glsl_file_cc}")
