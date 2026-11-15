@@ -1739,5 +1739,11 @@ Material *build_preview_material_nomain(const pxr::UsdShadeMaterial &usd_materia
   return reader.add_material(usd_material, true);
 }
 
+Material *build_preview_material_nomain(const pxr::UsdPrim &material_prim,
+                                        const USDImportParams &params)
+{
+  return build_preview_material_nomain(pxr::UsdShadeMaterial(material_prim), params);
+}
+
 }  // namespace io::usd
 }  // namespace blender

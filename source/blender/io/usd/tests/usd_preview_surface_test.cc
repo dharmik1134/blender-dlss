@@ -349,6 +349,21 @@ TEST_F(usd_preview_surface, nomain_material_links_usdz_base_color_texture)
   std::filesystem::remove_all(dir);
 }
 
+TEST_F(usd_preview_surface, nomain_build_accepts_a_material_prim)
+{
+  PreviewFixture f;
+  f.set_color("diffuseColor", pxr::GfVec3f(0.2f, 0.4f, 0.6f));
+
+  Material *mtl = build_preview_material_nomain(f.material.GetPrim(), f.params);
+  ASSERT_NE(mtl, nullptr);
+  bNode *principled = find_node(mtl->nodetree, SH_NODE_BSDF_PRINCIPLED);
+  ASSERT_NE(principled, nullptr);
+  EXPECT_EQ(color_value(principled, "Base Color"), float3(0.2f, 0.4f, 0.6f));
+  BKE_id_free(nullptr, mtl);
+
+  EXPECT_EQ(build_preview_material_nomain(f.stage->GetPseudoRoot(), f.params), nullptr);
+}
+
 TEST_F(usd_preview_surface, nomain_usdz_exr_texture_is_premultiplied)
 {
   const std::filesystem::path dir = std::filesystem::temp_directory_path() / "usd_preview_exr";

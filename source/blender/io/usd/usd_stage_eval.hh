@@ -562,6 +562,10 @@ PointInstancerMotion evaluate_point_instancer_motion(const pxr::UsdPrim &instanc
 Material *build_preview_material_nomain(const pxr::UsdShadeMaterial &usd_material,
                                         const USDImportParams &params);
 
+/** As above, for the prim \a material_prim. Returns null when it is not a valid Material prim. */
+Material *build_preview_material_nomain(const pxr::UsdPrim &material_prim,
+                                        const USDImportParams &params);
+
 /**
  * Resolve the texture \a asset_path, authored in \a layer, to an identifier the asset resolver
  * can open. Absolute and package-relative (`archive.usdz[inner.png]`) paths are returned as is,
