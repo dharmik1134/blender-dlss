@@ -12,6 +12,11 @@
 #include <pxr/usd/usdGeom/pointBased.h>
 #include <pxr/usd/usdGeom/pointInstancer.h>
 #include <pxr/usd/usdGeom/xformable.h>
+#include <pxr/usd/usdSkel/animation.h>
+#include <pxr/usd/usdSkel/bindingAPI.h>
+#include <pxr/usd/usdSkel/blendShape.h>
+#include <pxr/usd/usdSkel/root.h>
+#include <pxr/usd/usdSkel/skeleton.h>
 
 namespace blender::io::usd {
 
@@ -26,8 +31,26 @@ static void collect_attribute_samples(const pxr::UsdAttribute &attr, Vector<doub
   }
 }
 
+/** Whether the attributes of \a prim drive skeletal animation: skeleton data and meshes bound to
+ * a skeleton. */
+static bool is_skel_animation_prim(const pxr::UsdPrim &prim)
+{
+  if (prim.IsA<pxr::UsdSkelSkeleton>() || prim.IsA<pxr::UsdSkelAnimation>() ||
+      prim.IsA<pxr::UsdSkelBlendShape>() || prim.IsA<pxr::UsdSkelRoot>())
+  {
+    return true;
+  }
+  return prim.IsA<pxr::UsdGeomMesh>() && !prim.IsInstanceProxy() &&
+         bool(pxr::UsdSkelBindingAPI(prim).GetInheritedSkeleton());
+}
+
 static void collect_prim_samples(const pxr::UsdPrim &prim, Vector<double> &r_samples)
 {
+  if (is_skel_animation_prim(prim)) {
+    for (const pxr::UsdAttribute &attr : prim.GetAttributes()) {
+      collect_attribute_samples(attr, r_samples);
+    }
+  }
   if (prim.IsA<pxr::UsdGeomPointBased>()) {
     const pxr::UsdGeomPointBased point_based(prim);
     collect_attribute_samples(point_based.GetPointsAttr(), r_samples);

@@ -460,8 +460,9 @@ struct MotionTimeNeighborhood {
 
 /**
  * Sorted, ascending union of the authored time samples of the xform ops, points, velocities,
- * accelerations, topology, normals and PointInstancer attributes of \a root and its descendants.
- * Empty if nothing under \a root is animated.
+ * accelerations, topology, normals and PointInstancer attributes of \a root and its descendants,
+ * plus every attribute of its skeletons, skeleton animations, blend shapes, SkelRoots and meshes
+ * bound to a skeleton. Empty if nothing under \a root is animated.
  */
 Vector<double> gather_authored_time_samples(const pxr::UsdPrim &root);
 

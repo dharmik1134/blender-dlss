@@ -14,6 +14,9 @@
 #include <pxr/usd/usdGeom/tokens.h>
 #include <pxr/usd/usdGeom/xform.h>
 #include <pxr/usd/usdGeom/xformOp.h>
+#include <pxr/usd/usdSkel/animation.h>
+#include <pxr/usd/usdSkel/root.h>
+#include <pxr/usd/usdSkel/skeleton.h>
 
 namespace blender::io::usd {
 
@@ -62,6 +65,22 @@ TEST_F(usd_eval_time_samples, gathers_union_of_authored_samples)
   for (const int i : IndexRange(6)) {
     EXPECT_EQ(samples[i], expected[i]);
   }
+}
+
+TEST_F(usd_eval_time_samples, includes_skeleton_animation_samples)
+{
+  pxr::UsdStageRefPtr stage = pxr::UsdStage::CreateInMemory();
+  pxr::UsdSkelRoot root = pxr::UsdSkelRoot::Define(stage, pxr::SdfPath("/Root"));
+  pxr::UsdSkelSkeleton::Define(stage, pxr::SdfPath("/Root/Skel"));
+  pxr::UsdSkelAnimation anim = pxr::UsdSkelAnimation::Define(stage,
+                                                             pxr::SdfPath("/Root/Skel/Anim"));
+  anim.GetTranslationsAttr().Set(pxr::VtVec3fArray{{0, 0, 0}}, pxr::UsdTimeCode(2.0));
+  anim.GetTranslationsAttr().Set(pxr::VtVec3fArray{{1, 0, 0}}, pxr::UsdTimeCode(4.0));
+
+  const Vector<double> samples = gather_authored_time_samples(root.GetPrim());
+  ASSERT_EQ(samples.size(), 2);
+  EXPECT_EQ(samples[0], 2.0);
+  EXPECT_EQ(samples[1], 4.0);
 }
 
 TEST_F(usd_eval_time_samples, static_stage_has_no_samples)
