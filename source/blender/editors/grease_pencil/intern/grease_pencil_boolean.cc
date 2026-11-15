@@ -25,6 +25,7 @@
 #include "BKE_grease_pencil_fills.hh"
 
 #include "ED_grease_pencil.hh"
+#include "ED_view3d.hh"
 
 #include "grease_pencil_segments_intern.hh"
 
@@ -1170,6 +1171,17 @@ static bke::CurvesGeometry create_curves_from_segments(const bke::CurvesGeometry
   return dst_curves;
 }
 
+static float4 transform_plane(const float4x4 &mat, const float4 &plane)
+{
+  float3 normal = float3(plane);
+  float3 point = -normal * plane.w;
+
+  normal = math::transform_direction(mat, normal);
+  point = math::transform_point(mat, point);
+
+  return float4(normal, -math::dot(normal, point));
+}
+
 CurveBooleanResult curve_boolean(const CurveBooleanOpParameters op_params,
                                  const bke::CurvesGeometry &curves,
                                  const ProjectionFunc project_fn,
@@ -1229,6 +1241,32 @@ CurveBooleanResult curve_boolean(const CurveBooleanOpParameters op_params,
   result.is_clipping_point = Array<bool>(is_point_clipping.as_span());
 
   return result;
+}
+
+void project_clipping_points_to_curve_planes(boolean::CurveBooleanResult &result,
+                                             const Span<float4> curve_planes,
+                                             const float4x4 &layer_to_world,
+                                             const ARegion &region,
+                                             const boolean::ProjectionFunc project_fn)
+{
+  bke::CurvesGeometry &curves = result.curves;
+  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
+  MutableSpan<float3> positions = curves.positions_for_write();
+  const float4x4 world_to_layer = math::invert(layer_to_world);
+
+  for (const int curve_i : curves.curves_range()) {
+    const int src_curve = result.dst_to_src_curves[curve_i];
+    const float4 plane = transform_plane(layer_to_world, curve_planes[src_curve]);
+
+    for (const int point_i : points_by_curve[curve_i]) {
+      if (!result.is_clipping_point[point_i]) {
+        continue;
+      }
+      const float2 position_2d = project_fn(positions[point_i]);
+      ED_view3d_win_to_3d_on_plane(&region, plane, position_2d, false, positions[point_i]);
+      positions[point_i] = math::transform_point(world_to_layer, positions[point_i]);
+    }
+  }
 }
 
 }  // namespace blender::ed::greasepencil::boolean
