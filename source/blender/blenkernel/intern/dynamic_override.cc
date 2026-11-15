@@ -68,6 +68,8 @@ struct RuleIDDataRuntime {
 struct RulePropertyRuntime {
   /** Cached parsed RNA path, computed eagerly when the string path is changed. */
   std::optional<ParsedRNAPath<>> parsed_rna_path;
+
+  DynamicOverrideRulePropertyTag tag = {};
 };
 
 static void rule_copy(DynamicOverrideRule &dynoverride_rule_dst,
@@ -646,7 +648,7 @@ DynamicOverrideRuleProperty *rule_rna_property_add(Main &bmain,
   }
   DynamicOverrideRuleProperty *rule_property = MEM_new<DynamicOverrideRuleProperty>(__func__);
   rule_property->runtime = MEM_new<RulePropertyRuntime>(__func__);
-  if (!rule_property_rna_path_set(rule, *rule_property, rna_path.path)) {
+  if (!rule_property_rna_path_set(bmain, dynamic_override, rule, *rule_property, rna_path.path)) {
     BLI_assert_unreachable();
     rule_property_free(*rule_property);
     MEM_delete(rule_property);
@@ -747,6 +749,12 @@ void rule_property_remove(Main &bmain,
   DEG_relations_tag_update(&bmain);
 
   BKE_main_ensure_invariants(bmain, dynamic_override.id);
+}
+
+DynamicOverrideRulePropertyTag rule_property_tag_get(
+    const DynamicOverrideRuleProperty &rule_property)
+{
+  return rule_property.runtime->tag;
 }
 
 void rule_rna_property_reset(DynamicOverride &dynamic_override,
@@ -887,9 +895,12 @@ void rule_rna_property_update_from_target(DynamicOverride &dynamic_override,
   }
 }
 
-bool rule_property_rna_path_set(DynamicOverrideRule &rule,
+bool rule_property_rna_path_set(Main &bmain,
+                                DynamicOverride &dynamic_override,
+                                DynamicOverrideRule &rule,
                                 DynamicOverrideRuleProperty &rule_property,
-                                StringRef rna_path)
+                                StringRef rna_path,
+                                const bool do_updates)
 {
   if (rule.type != DynamicOverrideRuleType::IDData) {
     return false;
@@ -901,6 +912,14 @@ bool rule_property_rna_path_set(DynamicOverrideRule &rule,
     }
   }
 
+  auto do_updates_fn = [&bmain, &dynamic_override, &rule]() -> void {
+    ID *target_id = rule.target_filter.target_id;
+
+    DEG_id_tag_update_ex(&bmain, target_id, ID_RECALC_DYNAMIC_OVERRIDE);
+    DEG_id_tag_update_ex(&bmain, &dynamic_override.id, ID_RECALC_SYNC_TO_EVAL);
+    BKE_main_ensure_invariants(bmain, dynamic_override.id);
+  };
+
   const bool has_old_path = rule_property.rna_path != nullptr;
   std::string old_identifier = rule_property_rna_identifier(rule_property);
   MEM_SAFE_DELETE(rule_property.rna_path);
@@ -909,6 +928,9 @@ bool rule_property_rna_path_set(DynamicOverrideRule &rule,
       {rna_path.data(), rna_path.size()});
 
   if (!has_old_path) {
+    if (do_updates) {
+      do_updates_fn();
+    }
     return true;
   }
   std::string new_identifier = rule_property_rna_identifier(rule_property);
@@ -938,6 +960,9 @@ bool rule_property_rna_path_set(DynamicOverrideRule &rule,
   rename_idproperty(rule_iddata.override_values);
   rename_idproperty(rule_iddata.original_values);
 
+  if (do_updates) {
+    do_updates_fn();
+  }
   return true;
 }
 
@@ -1071,7 +1096,8 @@ void fix_rna_paths_rename(Main &bmain,
       if (!new_path.has_value()) {
         continue;
       }
-      if (rule_property_rna_path_set(rule, rule_prop, *new_path)) {
+
+      if (rule_property_rna_path_set(bmain, dynamic_override, rule, rule_prop, *new_path)) {
         is_changed = true;
       }
     }
@@ -1313,8 +1339,10 @@ static void dynamic_override_update_rules_srna(Main & /*bmain*/, DynamicOverride
           &owner_id_ptr, rule_property_rna_path_parsed(rule_property), &ptr, &prop_orig);
 
       if (!ptr.data || !prop_orig) {
+        rule_property.runtime->tag |= DynamicOverrideRulePropertyTag::IsRNAPathInvalid;
         continue;
       }
+      rule_property.runtime->tag &= ~DynamicOverrideRulePropertyTag::IsRNAPathInvalid;
 
       const StringRefNull property_identifier = generated->scope.allocator().copy_string(
           rule_property_rna_identifier(rule_property));

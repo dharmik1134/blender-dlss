@@ -134,13 +134,11 @@ class DynamicOverrideDropTarget : public TreeViewItemDropTarget {
     Main *bmain = CTX_data_main(C);
     switch (drag_info.drop_location) {
       case DropLocation::Before: {
-        bke::dynoverride::rule_move(
-            *bmain, drop_dynoverride_, drop_dynoverride_rule_, drag_dynoverride_rule, false);
+        rule_move(*bmain, drop_dynoverride_, drop_dynoverride_rule_, drag_dynoverride_rule, false);
         break;
       }
       case DropLocation::After: {
-        bke::dynoverride::rule_move(
-            *bmain, drop_dynoverride_, drop_dynoverride_rule_, drag_dynoverride_rule, true);
+        rule_move(*bmain, drop_dynoverride_, drop_dynoverride_rule_, drag_dynoverride_rule, true);
         break;
       }
       default: {
@@ -359,8 +357,8 @@ class RNAPathViewItem : public AbstractTreeViewItem {
 
     std::optional<ParsedRNAPath<4>> rna_path(rna_parsed_path_);
     BLI_assert(rna_path.has_value());
-    Vector<DynamicOverrideRuleProperty *> properties =
-        bke::dynoverride::rule_rna_property_lookup_root_rnapath(rule_, *rna_path);
+    Vector<DynamicOverrideRuleProperty *> properties = rule_rna_property_lookup_root_rnapath(
+        rule_, *rna_path);
     BLI_assert(!properties.is_empty());
     bool is_all_muted = std::all_of(
         properties.begin(), properties.end(), [](DynamicOverrideRuleProperty *p) -> bool {
@@ -401,6 +399,8 @@ class PropertyViewItem : public AbstractTreeViewItem {
         is_simple_(is_simple)
   {
     this->label_ = rna_path::to_string(rna_parsed_path_for_label);
+    this->is_rna_path_invalid_ = flag_is_set(rule_property_tag_get(property),
+                                             DynamicOverrideRulePropertyTag::IsRNAPathInvalid);
   }
 
   bool supports_collapsing() const override
@@ -440,9 +440,13 @@ class PropertyViewItem : public AbstractTreeViewItem {
   DynamicOverrideRuleProperty &property_;
 
   bool is_simple_;
+  bool is_rna_path_invalid_;
 
   void build_property_name(Layout &row)
   {
+    if (is_rna_path_invalid_) {
+      row.red_alert_set(true);
+    }
     uiItemL_ex(&row, label_, ICON_NONE, false, false);
   }
 
@@ -653,18 +657,16 @@ static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
       BLI_assert(rule_ptr);
       DynamicOverrideRuleProperty &property =
           *rule_prop_ptr->data_as<DynamicOverrideRuleProperty>();
+      const bool is_prop_invalid = flag_is_set(rule_property_tag_get(property),
+                                               DynamicOverrideRulePropertyTag::IsRNAPathInvalid);
 
       box.separator(1.0f, LayoutSeparatorType::Line);
       Layout &prop_name_row = box.row(true);
-      Layout &prop_override_row = box.split(0.2f, true);
 
-      DynamicOverrideRuleIDData &iddata_rule = reinterpret_cast<DynamicOverrideRuleIDData &>(rule);
-      PointerRNA override_values_ptr = RNA_pointer_create_with_parent(
-          *rule_ptr, rule_get_runtime_override_values_rna_struct(iddata_rule), &iddata_rule);
-      PointerRNA original_values_ptr = RNA_pointer_create_with_parent(
-          *rule_ptr, rule_get_runtime_original_values_rna_struct(iddata_rule), &iddata_rule);
-
-      prop_name_row.label(property.rna_path, ICON_NONE);
+      if (is_prop_invalid) {
+        prop_name_row.red_alert_set(true);
+      }
+      prop_name_row.prop(rule_prop_ptr, "rna_path", {}, {}, ICON_NONE);
       prop_name_row.prop(rule_prop_ptr,
                          "is_muted",
                          ITEM_R_ICON_ONLY,
@@ -673,10 +675,21 @@ static void rule_buttons(Layout &layout, DynamicOverride & /*dynoverride*/)
                              ICON_CHECKBOX_DEHLT :
                              ICON_CHECKBOX_HLT);
 
-      prop_override_row.use_property_decorate_set(true);
-      prop_override_row.label("Override:", ICON_NONE);
-      prop_override_row.prop(
-          &override_values_ptr, rule_property_rna_identifier(property), {}, {}, ICON_NONE);
+      if (!is_prop_invalid) {
+        Layout &prop_override_row = box.split(0.2f, true);
+
+        DynamicOverrideRuleIDData &iddata_rule = reinterpret_cast<DynamicOverrideRuleIDData &>(
+            rule);
+        PointerRNA override_values_ptr = RNA_pointer_create_with_parent(
+            *rule_ptr, rule_get_runtime_override_values_rna_struct(iddata_rule), &iddata_rule);
+        PointerRNA original_values_ptr = RNA_pointer_create_with_parent(
+            *rule_ptr, rule_get_runtime_original_values_rna_struct(iddata_rule), &iddata_rule);
+
+        prop_override_row.use_property_decorate_set(true);
+        prop_override_row.label("Override:", ICON_NONE);
+        prop_override_row.prop(
+            &override_values_ptr, rule_property_rna_identifier(property), {}, {}, ICON_NONE);
+      }
     }
   }
 }

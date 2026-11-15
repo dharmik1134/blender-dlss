@@ -1800,6 +1800,11 @@ void DepsgraphRelationBuilder::build_drivers_and_dynamic_overrides(ID *id)
           if (flag_is_set(property.flag, DynamicOverrideRulePropertyFlag::IsMuted)) {
             continue;
           }
+          if (flag_is_set(bke::dynoverride::rule_property_tag_get(property),
+                          bke::dynoverride::DynamicOverrideRulePropertyTag::IsRNAPathInvalid))
+          {
+            continue;
+          }
           if (!property.rna_path) {
             continue;
           }

@@ -10,6 +10,7 @@
 
 #include "RNA_path_fwd.hh"
 
+#include "BLI_enum_flags.hh"
 #include "BLI_multi_value_map.hh"
 #include "BLI_span.hh"
 #include "BLI_vector_set.hh"
@@ -30,6 +31,12 @@ struct Scene;
 struct ViewLayer;
 
 namespace bke::dynoverride {
+
+enum class DynamicOverrideRulePropertyTag : int16_t {
+  /** The override property has an invalid RNA path. */
+  IsRNAPathInvalid = 1 << 0,
+};
+ENUM_OPERATORS(DynamicOverrideRulePropertyTag);
 
 /* -------------------------------------------------------------------- */
 /** \name Basic Rule Management.
@@ -73,6 +80,9 @@ void rule_property_remove(Main &bmain,
                           DynamicOverrideRule &rule,
                           DynamicOverrideRuleProperty *existing_property);
 
+DynamicOverrideRulePropertyTag rule_property_tag_get(
+    const blender::DynamicOverrideRuleProperty &rule_property);
+
 /** Reset override value to the original one. */
 void rule_rna_property_reset(DynamicOverride &dynamic_override,
                              DynamicOverrideRule &rule,
@@ -103,12 +113,19 @@ void rule_rna_property_update_from_target(DynamicOverride &dynamic_override,
 /**
  * Set the rna path of the given `rule_property`.
  *
+ * \param do_updates whether the function should also take care of tagging data for updates, ensure
+ * invariants, etc. Keep it to `false` for less overhead, when caller processes several properties
+ * at once and handles updates itself.
+ *
  * \return true on success, false otherwise (e.g. because given rna path is already used by another
  * property in the same dynoverride rule).
  */
-bool rule_property_rna_path_set(DynamicOverrideRule &rule,
+bool rule_property_rna_path_set(Main &bmain,
+                                DynamicOverride &dynamic_override,
+                                DynamicOverrideRule &rule,
                                 DynamicOverrideRuleProperty &rule_property,
-                                StringRef rna_path);
+                                StringRef rna_path,
+                                bool do_updates = false);
 
 /**
  * Retrieve a pre-parsed version of the rule property's RNA path, owned by the property itself. The

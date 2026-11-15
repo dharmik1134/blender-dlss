@@ -59,6 +59,7 @@
 #include "BKE_collection.hh"
 #include "BKE_constraint.h"
 #include "BKE_curve.hh"
+#include "BKE_dynamic_override.hh"
 #include "BKE_fcurve_driver.h"
 #include "BKE_grease_pencil.hh"
 #include "BKE_grease_pencil_modifiers.h"
@@ -1358,6 +1359,11 @@ void DepsgraphNodeBuilder::build_drivers_and_dynamic_overrides(ID *id)
             *rule_with_owner.rule);
         for (const DynamicOverrideRuleProperty &property : iddata_rule.properties) {
           if (flag_is_set(property.flag, DynamicOverrideRulePropertyFlag::IsMuted)) {
+            continue;
+          }
+          if (flag_is_set(bke::dynoverride::rule_property_tag_get(property),
+                          bke::dynoverride::DynamicOverrideRulePropertyTag::IsRNAPathInvalid))
+          {
             continue;
           }
           if (!property.rna_path) {
