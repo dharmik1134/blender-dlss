@@ -117,12 +117,60 @@ class FBXExportTest(unittest.TestCase):
         positions = sorted(tuple(round(v, 4) for v in obj.matrix_world.translation) for obj in meshes)
         self.assertEqual(positions, [(1, 2, 3), (5, 2, 3)])
 
-    def test_modified_linked_mesh_is_not_shared(self):
-        first = self.mesh_object("First")
+    def test_apply_modifiers_and_linked_meshes(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+        mesh.uv_layers.new().data.foreach_set('uv', [0, 0, 1, 0, 1, 1, 0, 1])
+        first = self.mesh_object("First", mesh)
         second = self.mesh_object("Second", first.data)
-        second.modifiers.new("Mirror", 'MIRROR')
+        second.modifiers.new("Array", 'ARRAY').count = 2
+        second.location = (3, 2, 1)
+        second.rotation_euler = (0.2, 0.3, 0.4)
+        second.constraints.new('COPY_LOCATION').target = first
+        mesh.materials.append(bpy.data.materials.new("FirstMaterial"))
+        second.material_slots[0].link = 'OBJECT'
+        second.material_slots[0].material = bpy.data.materials.new("SecondMaterial")
+        bpy.context.view_layer.update()
+        expected_matrix = second.matrix_world.copy()
+        # Applying modifiers remains the default, and prevents geometry sharing here.
         text = self.export(ascii=True)
         self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 2)
+        self.assertRegex(text, r'PolygonVertexIndex: \*8 \{')
+        text = self.export(ascii=True, apply_modifiers=False, triangulate_meshes=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.assertRegex(text, r'PolygonVertexIndex: \*6 \{')
+        self.assertEqual(len(mesh.polygons), 1)
+        self.assertEqual(len(second.modifiers), 1)
+        self.export(apply_modifiers=False, triangulate_meshes=True)
+        self.import_exported()
+        self.assert_matrix_equal(bpy.data.objects['Second'].matrix_world, expected_matrix)
+        for name in ('First', 'Second'):
+            result = bpy.data.objects[name].data
+            self.assertEqual(len(result.polygons), 2)
+            self.assertEqual(len(result.vertices), 4)
+            self.assertEqual(len(result.uv_layers), 1)
+            self.assertEqual(bpy.data.objects[name].material_slots[0].material.name, name + 'Material')
+
+    def test_apply_modifiers_materials(self):
+        obj = self.mesh_object("Mesh")
+        obj.data.materials.append(bpy.data.materials.new("OriginalMaterial"))
+        generated_material = bpy.data.materials.new("GeneratedMaterial")
+        group = bpy.data.node_groups.new("ReplacementMesh", 'GeometryNodeTree')
+        group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+        cube = group.nodes.new('GeometryNodeMeshCube')
+        material = group.nodes.new('GeometryNodeSetMaterial')
+        material.inputs['Material'].default_value = generated_material
+        output = group.nodes.new('NodeGroupOutput')
+        group.links.new(cube.outputs['Mesh'], material.inputs['Geometry'])
+        group.links.new(material.outputs['Geometry'], output.inputs['Geometry'])
+        obj.modifiers.new("ReplacementMesh", 'NODES').node_group = group
+        for apply, expected, unexpected, corners in ((True, 'GeneratedMaterial', 'OriginalMaterial', 24),
+                                                    (False, 'OriginalMaterial', 'GeneratedMaterial', 3)):
+            with self.subTest(apply_modifiers=apply):
+                text = self.export(ascii=True, apply_modifiers=apply)
+                self.assertIn('"Material::' + expected + '"', text)
+                self.assertNotIn('"Material::' + unexpected + '"', text)
+                self.assertRegex(text, r'PolygonVertexIndex: \*' + str(corners) + r' \{')
 
     def test_visible_child_keeps_hidden_parent(self):
         parent = self.mesh_object("Parent")

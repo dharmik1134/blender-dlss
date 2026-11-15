@@ -70,6 +70,7 @@ struct FBXExportParams {
   bool visible_objects_only = true;
 
   eFBXSmoothingMode smoothing = eFBXSmoothingMode::Normals;
+  bool apply_modifiers = true;
   bool export_tangents = false;
   bool export_loose_edges = false;
   bool triangulate_meshes = false;

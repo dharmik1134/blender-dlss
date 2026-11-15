@@ -184,21 +184,23 @@ void export_meshes(FbxExportContext &ctx)
 
     Object *object = ctx.get_evaluated_object(i);
     MeshCoerceForExport prepared;
-    const Mesh *mesh = mesh_coerce_for_export_setup(prepared, ctx.depsgraph, object, true);
+    const Mesh *mesh = mesh_coerce_for_export_setup(
+        prepared, ctx.depsgraph, object, ctx.params.apply_modifiers);
     if (!mesh) {
       ctx.report_error("FBX Export: No export mesh for " + record.name);
       return;
     }
 
-    /* Unmodified linked meshes can share geometry even if their evaluated Mesh
-     * pointers differ. Modified meshes share only between instances of one source. */
-    const ID *geometry_key = record.object->modifiers.is_empty() ? record.object->data :
-                                                                   &record.object->id;
+    /* Linked meshes can share geometry when modifiers are ignored or absent.
+     * Modified meshes share only between instances of one source object. */
+    const ID *geometry_key = !ctx.params.apply_modifiers || record.object->modifiers.is_empty() ?
+                                 record.object->data :
+                                 &record.object->id;
     const ufbxw_mesh fmesh = meshes.lookup_or_add_cb(
         geometry_key, [&]() { return export_mesh(ctx.fbx, mesh, ctx.params); });
     ufbxw_mesh_add_instance(ctx.fbx, fmesh, record.fnode);
     for (int mi = 0; mi < mesh->totcol; mi++) {
-      const Material *material = BKE_object_material_get_eval(object, mi + 1);
+      const Material *material = BKE_object_material_get_eval(*object, mesh->id, mi + 1);
       const ufbxw_material fmat = materials.lookup_or_add_cb(
           material, [&]() { return export_material(ctx.fbx, material); });
       ufbxw_node_set_material(ctx.fbx, record.fnode, mi, fmat);
