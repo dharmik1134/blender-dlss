@@ -15,6 +15,10 @@ set(INC_SYS
 set(SRC
   IO_fbx.cc
   exporter/fbx_export.cc
+  exporter/fbx_export_material.cc
+  exporter/fbx_export_mesh.cc
+  exporter/fbx_export_scene.cc
+  exporter/fbx_export_transform.cc
   importer/fbx_import.cc
   importer/fbx_import_anim.cc
   importer/fbx_import_armature.cc
@@ -24,6 +28,11 @@ set(SRC
 
   IO_fbx.hh
   exporter/fbx_export.hh
+  exporter/fbx_export_context.hh
+  exporter/fbx_export_material.hh
+  exporter/fbx_export_mesh.hh
+  exporter/fbx_export_scene.hh
+  exporter/fbx_export_transform.hh
   importer/fbx_import.hh
   importer/fbx_import_anim.hh
   importer/fbx_import_armature.hh

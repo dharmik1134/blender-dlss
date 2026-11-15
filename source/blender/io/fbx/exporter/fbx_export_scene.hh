@@ -1,0 +1,39 @@
+/* SPDX-FileCopyrightText: 2026 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+/** \file
+ * \ingroup fbx
+ */
+
+#pragma once
+
+#include "fbx_export_context.hh"
+
+namespace blender::io::fbx {
+
+class FbxHierarchyIterator : public AbstractHierarchyIterator {
+  FbxExportContext &ctx;
+  Map<std::string, int64_t> path_to_node;
+
+ public:
+  explicit FbxHierarchyIterator(FbxExportContext &ctx);
+  ~FbxHierarchyIterator() override;
+  void collect();
+  void collect_node(const HierarchyContext &context);
+
+ protected:
+  bool mark_as_weak_export(const Object *object) const override;
+  bool should_visit_dupli_object(const DupliObject *dupli,
+                                 const Object *duplicator) const override;
+  AbstractHierarchyWriter *create_transform_writer(const HierarchyContext *context) override;
+  AbstractHierarchyWriter *create_data_writer(const HierarchyContext *) override;
+  AbstractHierarchyWriter *create_hair_writer(const HierarchyContext *) override;
+  AbstractHierarchyWriter *create_particle_writer(const HierarchyContext *) override;
+  void release_writer(AbstractHierarchyWriter *writer) override;
+};
+
+void create_export_nodes(FbxExportContext &ctx);
+void export_meshes(FbxExportContext &ctx);
+
+}  // namespace blender::io::fbx

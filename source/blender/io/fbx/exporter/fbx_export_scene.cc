@@ -1,0 +1,209 @@
+/* SPDX-FileCopyrightText: 2026 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+/** \file
+ * \ingroup fbx
+ */
+
+#include "fbx_export_scene.hh"
+
+#include "fbx_export_material.hh"
+#include "fbx_export_mesh.hh"
+
+#include "BKE_material.hh"
+#include "BKE_mesh_types.hh"
+#include "BKE_object.hh"
+#include "BKE_report.hh"
+#include "DEG_depsgraph_query.hh"
+#include "DNA_layer_types.h"
+#include "DNA_mesh_types.h"
+#include "DNA_object_types.h"
+#include "IO_mesh_utils.hh"
+
+namespace blender::io::fbx {
+
+FbxExportContext::FbxExportContext(Main *bmain,
+                                   Depsgraph *depsgraph,
+                                   const FBXExportParams &params)
+    : bmain(bmain), depsgraph(depsgraph), params(params), fbx(ufbxw_create_scene(nullptr))
+{
+}
+
+FbxExportContext::~FbxExportContext()
+{
+  if (this->fbx) {
+    ufbxw_free_scene(this->fbx);
+  }
+}
+
+void FbxExportContext::report_error(const std::string &message)
+{
+  this->failed = true;
+  BKE_report(this->params.reports, RPT_ERROR, message.c_str());
+}
+
+Object *FbxExportContext::get_evaluated_object(int64_t node_index) const
+{
+  return DEG_get_evaluated(this->depsgraph, this->nodes[node_index].object);
+}
+
+static ObjectIdentifier source_identifier(const HierarchyContext &context)
+{
+  /* Note: Use original objects for identifiers, since evaluated objects can change with
+   * depsgraph updates. */
+  HierarchyContext source_context = context;
+  source_context.object = DEG_get_original(context.object);
+  source_context.duplicator = context.duplicator ? DEG_get_original(context.duplicator) : nullptr;
+  return ObjectIdentifier::for_hierarchy_context(&source_context);
+}
+
+class FbxNodeCollector : public AbstractHierarchyWriter {
+  FbxHierarchyIterator &iterator;
+
+ public:
+  explicit FbxNodeCollector(FbxHierarchyIterator &iterator) : iterator(iterator) {}
+  void write(HierarchyContext &context) override
+  {
+    this->iterator.collect_node(context);
+  }
+};
+
+FbxHierarchyIterator::FbxHierarchyIterator(FbxExportContext &ctx)
+    : AbstractHierarchyIterator(ctx.bmain, ctx.depsgraph), ctx(ctx)
+{
+}
+
+FbxHierarchyIterator::~FbxHierarchyIterator()
+{
+  this->release_writers();
+}
+
+bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
+{
+  if (this->ctx.params.selected_objects_only && !(object->base_flag & BASE_SELECTED)) {
+    return true;
+  }
+  if (this->ctx.params.visible_objects_only &&
+      !(BKE_object_visibility(object, this->ctx.params.evaluation_mode) & OB_VISIBLE_SELF))
+  {
+    return true;
+  }
+  return !ELEM(object->type, OB_MESH, OB_EMPTY);
+}
+
+bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
+                                                     const Object *duplicator) const
+{
+  if (!AbstractHierarchyIterator::should_visit_dupli_object(dupli, duplicator)) {
+    return false;
+  }
+  HierarchyContext context{};
+  context.object = dupli->ob;
+  context.duplicator = const_cast<Object *>(duplicator);
+  return !this->ctx.params.visible_objects_only ||
+         context.is_object_visible(this->ctx.params.evaluation_mode);
+}
+
+void FbxHierarchyIterator::collect()
+{
+  this->path_to_node.clear();
+  this->iterate_and_write();
+}
+
+void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
+{
+  if (this->ctx.failed) {
+    return;
+  }
+  const ObjectIdentifier key = source_identifier(context);
+  int64_t index = this->ctx.node_indices.lookup_default(key, -1);
+  const int64_t parent_index = this->path_to_node.lookup_default(context.higher_up_export_path,
+                                                                 -1);
+  if (index < 0) {
+    index = this->ctx.nodes.size();
+    FbxExportNode record;
+    record.object = DEG_get_original(context.object);
+    record.name = context.export_name;
+    record.parent_index = parent_index;
+    record.export_data = !context.weak_export;
+    record.export_mesh = context.object->type == OB_MESH;
+    this->ctx.nodes.append(std::move(record));
+    this->ctx.node_indices.add_new(key, index);
+  }
+  FbxExportNode &record = this->ctx.nodes[index];
+  record.matrix_world = context.matrix_world;
+  this->path_to_node.add(context.export_path, index);
+}
+
+AbstractHierarchyWriter *FbxHierarchyIterator::create_transform_writer(const HierarchyContext *)
+{
+  return new FbxNodeCollector(*this);
+}
+AbstractHierarchyWriter *FbxHierarchyIterator::create_data_writer(const HierarchyContext *)
+{
+  return nullptr;
+}
+AbstractHierarchyWriter *FbxHierarchyIterator::create_hair_writer(const HierarchyContext *)
+{
+  return nullptr;
+}
+AbstractHierarchyWriter *FbxHierarchyIterator::create_particle_writer(const HierarchyContext *)
+{
+  return nullptr;
+}
+void FbxHierarchyIterator::release_writer(AbstractHierarchyWriter *writer)
+{
+  delete writer;
+}
+
+void create_export_nodes(FbxExportContext &ctx)
+{
+  for (FbxExportNode &record : ctx.nodes) {
+    record.fnode = ufbxw_create_node(ctx.fbx);
+    ufbxw_set_name(ctx.fbx, record.fnode.id, record.name.c_str());
+    ufbxw_node_set_inherit_type(ctx.fbx, record.fnode, UFBXW_INHERIT_TYPE_NORMAL);
+  }
+  for (FbxExportNode &record : ctx.nodes) {
+    const ufbxw_node parent = record.parent_index >= 0 ? ctx.nodes[record.parent_index].fnode :
+                                                         ufbxw_null_node;
+    ufbxw_node_set_parent(ctx.fbx, record.fnode, parent);
+  }
+}
+
+void export_meshes(FbxExportContext &ctx)
+{
+  Map<const ID *, ufbxw_mesh> meshes;
+  Map<const Material *, ufbxw_material> materials;
+
+  for (const int64_t i : ctx.nodes.index_range()) {
+    FbxExportNode &record = ctx.nodes[i];
+    if (!record.export_data || !record.export_mesh) {
+      continue;
+    }
+
+    Object *object = ctx.get_evaluated_object(i);
+    MeshCoerceForExport prepared;
+    const Mesh *mesh = mesh_coerce_for_export_setup(prepared, ctx.depsgraph, object, true);
+    if (!mesh) {
+      ctx.report_error("FBX Export: No export mesh for " + record.name);
+      return;
+    }
+
+    /* Unmodified linked meshes can share geometry even if their evaluated Mesh
+     * pointers differ. Modified meshes share only between instances of one source. */
+    const ID *geometry_key = record.object->modifiers.is_empty() ? record.object->data :
+                                                                   &record.object->id;
+    const ufbxw_mesh fmesh = meshes.lookup_or_add_cb(
+        geometry_key, [&]() { return export_mesh(ctx.fbx, mesh, ctx.params); });
+    ufbxw_mesh_add_instance(ctx.fbx, fmesh, record.fnode);
+    for (int mi = 0; mi < mesh->totcol; mi++) {
+      const Material *material = BKE_object_material_get_eval(object, mi + 1);
+      const ufbxw_material fmat = materials.lookup_or_add_cb(
+          material, [&]() { return export_material(ctx.fbx, material); });
+      ufbxw_node_set_material(ctx.fbx, record.fnode, mi, fmat);
+    }
+  }
+}
+
+}  // namespace blender::io::fbx
