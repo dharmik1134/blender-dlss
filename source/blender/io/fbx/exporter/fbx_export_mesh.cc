@@ -12,6 +12,7 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_mesh.hh"
 #include "BKE_mesh_mapping.hh"
 #include "BKE_mesh_tangent.hh"
 #include "BKE_mesh_types.hh"
@@ -20,9 +21,50 @@
 #include "BLI_math_vector.hh"
 #include "BLI_vector_set.hh"
 #include "DNA_mesh_types.h"
+#include "GEO_mesh_triangulate.hh"
 #include "IO_fbx.hh"
 
 namespace blender::io::fbx {
+
+static Mesh *triangulate_mesh(const Mesh &mesh)
+{
+  const OffsetIndices faces = mesh.faces();
+  bool needs_triangulation = false;
+  for (const int face : faces.index_range()) {
+    if (faces[face].size() > 3) {
+      needs_triangulation = true;
+      break;
+    }
+  }
+  if (!needs_triangulation) {
+    return nullptr;
+  }
+
+  /* Carry decoded corner normals through triangulation to preserve the original shading. */
+  Mesh *source = BKE_mesh_copy_for_eval(mesh);
+  const StringRef normal_attribute = ".fbx_triangulate_normal";
+  bke::SpanAttributeWriter<float3> normals =
+      source->attributes_for_write().lookup_or_add_for_write_only_span<float3>(
+          normal_attribute, bke::AttrDomain::Corner);
+  normals.span.copy_from(mesh.corner_normals());
+  normals.finish();
+
+  Mesh *result = geometry::mesh_triangulate(*source,
+                                            IndexMask(source->faces_num),
+                                            geometry::TriangulateNGonMode::Beauty,
+                                            geometry::TriangulateQuadMode::ShortEdge,
+                                            {})
+                     .value();
+  BKE_id_free(nullptr, source);
+
+  bke::MutableAttributeAccessor attributes = result->attributes_for_write();
+  bke::SpanAttributeWriter<float3> result_normals = attributes.lookup_for_write_span<float3>(
+      normal_attribute);
+  bke::mesh_set_custom_normals_normalized(*result, result_normals.span);
+  result_normals.finish();
+  attributes.remove(normal_attribute);
+  return result;
+}
 
 static ufbxw_vec3_buffer float3_span_to_vec3_buffer(ufbxw_scene *fscene, const Span<float3> input)
 {
@@ -337,6 +379,11 @@ ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportPar
   ufbxw_mesh fmesh = ufbxw_create_mesh(fscene);
   ufbxw_set_name(fscene, fmesh.id, BKE_id_name(mesh->id));
 
+  Mesh *triangulated = params.triangulate_meshes ? triangulate_mesh(*mesh) : nullptr;
+  if (triangulated) {
+    mesh = triangulated;
+  }
+
   const Span<float3> positions = mesh->vert_positions();
   Span<int> corners = mesh->corner_verts();
   Span<int> face_offsets = mesh->face_offsets();
@@ -483,6 +530,9 @@ ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportPar
 
   //@TODO: shape keys
 
+  if (triangulated) {
+    BKE_id_free(nullptr, triangulated);
+  }
   return fmesh;
 }
 

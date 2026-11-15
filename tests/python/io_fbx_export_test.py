@@ -40,9 +40,9 @@ class FBXExportTest(unittest.TestCase):
         )
         return self.filepath.read_text() if ascii else None
 
-    def import_exported(self):
+    def import_exported(self, **kwargs):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.assertEqual(bpy.ops.wm.fbx_import(filepath=str(self.filepath)), {'FINISHED'})
+        self.assertEqual(bpy.ops.wm.fbx_import(filepath=str(self.filepath), **kwargs), {'FINISHED'})
         bpy.context.view_layer.update()
 
     def assert_matrix_equal(self, actual, expected):
@@ -233,7 +233,7 @@ class FBXExportTest(unittest.TestCase):
                                   ('Mirrored', [0, 0, -1, 0, 0, 1])]:
             obj.data.uv_layers.new(name=name).data.foreach_set('uv', coordinates)
         self.assertNotIn('LayerElementTangent:', self.export(ascii=True))
-        text = self.export(ascii=True, export_tangents=True)
+        text = self.export(ascii=True, export_tangents=True, triangulate_meshes=True)
         tangents = re.findall(r'(?s)Tangents: \*9 \{\s*a: ([^}]+)', text)
         binormals = re.findall(r'(?s)Binormals: \*9 \{\s*a: ([^}]+)', text)
         self.assertEqual(len(tangents), 2)
@@ -296,7 +296,7 @@ class FBXExportTest(unittest.TestCase):
         for mode in ('NORMALS', 'FACE', 'EDGE', 'SMOOTH_GROUP'):
             with self.subTest(smoothing=mode):
                 text = self.export(ascii=True, export_loose_edges=True, export_tangents=True,
-                                   export_colors='LINEAR', smoothing=mode)
+                                   export_colors='LINEAR', smoothing=mode, triangulate_meshes=True)
                 self.assertRegex(text, r'PolygonVertexIndex: \*4 \{\s*a: 0,-2,1,-3\s*\}')
                 self.assertRegex(text, r'Edges: \*2 \{\s*a: 0,2\s*\}')
                 self.assertRegex(text, r'UVIndex: \*4 \{')
@@ -308,6 +308,59 @@ class FBXExportTest(unittest.TestCase):
         result = bpy.data.objects['Wire'].data
         self.assertEqual(len(result.polygons), 0)
         self.assertEqual({tuple(sorted(edge.vertices)) for edge in result.edges}, {(0, 1), (1, 2)})
+
+    def test_triangulation(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
+                          (3, 0, 0), (3, 2, 0), (2, 1, 0), (4, 2, 0)],
+                         [(5, 7)], [(0, 1, 2, 3), (1, 4, 5, 6, 2)])
+        self.mesh_object("Mesh", mesh)
+        self.mesh_object("Linked", mesh).location.x = 5
+        for name in ('First', 'Second'):
+            mesh.materials.append(bpy.data.materials.new(name))
+        mesh.polygons[1].material_index = 1
+        uv = mesh.uv_layers.new(name="UVMap")
+        color = mesh.color_attributes.new(name="Color", type='FLOAT_COLOR', domain='CORNER')
+        normals = []
+        expected = {}
+        for face in mesh.polygons:
+            face.use_smooth = True
+            normal = (0, 0.6, 0.8) if face.index == 0 else (0.6, 0, 0.8)
+            for corner in face.loop_indices:
+                uv.data[corner].uv = (corner / 10, 0.25)
+                color.data[corner].color = (corner / 10, 0.25, 0.5, 1)
+                normals.append(normal)
+                expected[(face.material_index, mesh.loops[corner].vertex_index)] = (
+                    tuple(uv.data[corner].uv), tuple(color.data[corner].color), normal)
+        mesh.normals_split_custom_set(normals)
+        self.assertRegex(self.export(ascii=True), r'PolygonVertexIndex: \*9 \{')
+        text = self.export(ascii=True, triangulate_meshes=True, export_loose_edges=True,
+                           export_tangents=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.assertRegex(text, r'PolygonVertexIndex: \*17 \{')
+        self.assertRegex(text, r'UVIndex: \*17 \{')
+        self.assertRegex(text, r'NormalsIndex: \*17 \{')
+        self.assertRegex(text, r'Tangents: \*51 \{')
+        self.assertRegex(text, r'Materials: \*6 \{')
+        # Preparing export geometry must not modify the shared source mesh.
+        self.assertEqual([len(face.vertices) for face in mesh.polygons], [4, 5])
+        self.assertEqual(len(mesh.loops), 9)
+        self.export(triangulate_meshes=True, export_loose_edges=True, export_colors='LINEAR')
+        self.import_exported(import_colors='LINEAR')
+        result = bpy.data.objects['Mesh'].data
+        self.assertEqual(len(result.polygons), 5)
+        self.assertEqual(sorted(face.material_index for face in result.polygons), [0, 0, 1, 1, 1])
+        self.assertIn((5, 7), {tuple(sorted(edge.vertices)) for edge in result.edges})
+        for face in result.polygons:
+            self.assertEqual(len(face.vertices), 3)
+            for corner in face.loop_indices:
+                uv, color, normal = expected[(face.material_index, result.loops[corner].vertex_index)]
+                # Custom normals use a quantized representation in Blender meshes.
+                for actual, reference, places in ((result.uv_layers['UVMap'].data[corner].uv, uv, 5),
+                                                  (result.color_attributes['Color'].data[corner].color, color, 5),
+                                                  (result.corner_normals[corner].vector, normal, 3)):
+                    for a, b in zip(actual, reference):
+                        self.assertAlmostEqual(a, b, places=places)
 
     def test_write_failure_is_reported(self):
         self.mesh_object("Mesh")

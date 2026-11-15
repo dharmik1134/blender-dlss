@@ -303,6 +303,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.smoothing = eFBXSmoothingMode(RNA_enum_get(op->ptr, "smoothing"));
   params.export_tangents = RNA_boolean_get(op->ptr, "export_tangents");
   params.export_loose_edges = RNA_boolean_get(op->ptr, "export_loose_edges");
+  params.triangulate_meshes = RNA_boolean_get(op->ptr, "triangulate_meshes");
   params.reports = op->reports;
 
   FBX_export(C, params);
@@ -336,6 +337,7 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     ui::Layout *col = &panel->column(false);
     col->prop(ptr, "smoothing", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_loose_edges", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col->prop(ptr, "triangulate_meshes", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_tangents", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
@@ -420,6 +422,8 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   false,
                   "Loose Edges",
                   "Export edges that are not part of any face");
+  RNA_def_boolean(
+      ot->srna, "triangulate_meshes", false, "Triangulate Faces", "Export all faces as triangles");
   RNA_def_boolean(ot->srna,
                   "export_tangents",
                   false,

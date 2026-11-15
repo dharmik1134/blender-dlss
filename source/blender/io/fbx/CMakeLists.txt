@@ -49,6 +49,7 @@ set(LIB
   PRIVATE bf::bmesh
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
+  PRIVATE bf::geometry
   PRIVATE bf::nodes
   PRIVATE bf::imbuf
   PRIVATE bf::intern::clog
