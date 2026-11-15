@@ -1,0 +1,148 @@
+# SPDX-FileCopyrightText: 2026 Blender Authors
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+import math
+import pathlib
+import re
+import sys
+import tempfile
+import unittest
+
+import bpy
+
+
+class FBXExportTest(unittest.TestCase):
+    def setUp(self):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempdir.cleanup)
+        self.filepath = pathlib.Path(self.tempdir.name) / "scene.fbx"
+
+    def mesh_object(self, name, mesh=None, collection=None):
+        if mesh is None:
+            mesh = bpy.data.meshes.new(name + "Mesh")
+            mesh.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+        obj = bpy.data.objects.new(name, mesh)
+        (collection or bpy.context.scene.collection).objects.link(obj)
+        return obj
+
+    def empty(self, name):
+        obj = bpy.data.objects.new(name, None)
+        bpy.context.scene.collection.objects.link(obj)
+        return obj
+
+    def export(self, ascii=False, **kwargs):
+        self.assertEqual(
+            bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii,
+                                  visible_objects_only=False, **kwargs),
+            {'FINISHED'},
+        )
+        return self.filepath.read_text() if ascii else None
+
+    def import_exported(self):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.assertEqual(bpy.ops.wm.fbx_import(filepath=str(self.filepath)), {'FINISHED'})
+        bpy.context.view_layer.update()
+
+    def assert_matrix_equal(self, actual, expected):
+        for row in range(4):
+            for col in range(4):
+                self.assertAlmostEqual(actual[row][col], expected[row][col], places=4)
+
+    def test_linked_geometry_and_hierarchy(self):
+        parent = self.empty("Parent")
+        first = self.mesh_object("First")
+        second = self.mesh_object("Second", first.data)
+        first.parent = parent
+        second.parent = parent
+        second.location.x = 3
+        text = self.export(ascii=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Model: \d+,', text)), 3)
+        self.import_exported()
+        for name in ("First", "Second"):
+            self.assertEqual(bpy.data.objects[name].parent.name, "Parent")
+
+    def test_evaluated_transforms(self):
+        parent = self.empty("Parent")
+        parent.location = (2, -1, 4)
+        parent.rotation_euler = (0.2, 0.3, math.pi / 2)
+        parent.scale = (2, 2, 2)
+        child = self.mesh_object("Child")
+        child.parent = parent
+        child.location = (1, 2, 3)
+        child.delta_location = (0.5, -0.2, 0.7)
+        child.rotation_euler = (0.3, -0.2, 0.7)
+        target = self.empty("Target")
+        target.location = (7, 8, 9)
+        constraint = child.constraints.new('COPY_LOCATION')
+        constraint.target = target
+        bpy.context.view_layer.update()
+        # Include parent inverse as well as evaluated constraints and delta channels
+        child.matrix_parent_inverse = parent.matrix_world.inverted()
+        bpy.context.view_layer.update()
+        expected = {obj.name: obj.matrix_world.copy() for obj in (parent, child)}
+        self.export()
+        self.import_exported()
+        for name, matrix in expected.items():
+            self.assert_matrix_equal(bpy.data.objects[name].matrix_world, matrix)
+
+    def test_selected_child_keeps_transform_only_parent(self):
+        parent = self.mesh_object("Parent")
+        child = self.mesh_object("Child")
+        child.parent = parent
+        self.mesh_object("Unselected")
+        child.select_set(True)
+        text = self.export(ascii=True, selected_objects_only=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.import_exported()
+        self.assertEqual(set(bpy.data.objects.keys()), {"Parent", "Child"})
+        self.assertEqual(bpy.data.objects["Parent"].type, 'EMPTY')
+        self.assertEqual(bpy.data.objects["Child"].parent.name, "Parent")
+
+    def test_collection_instances_share_geometry(self):
+        collection = bpy.data.collections.new("Prototype")
+        self.mesh_object("Source", collection=collection)
+        for i in range(2):
+            obj = self.empty("Instance" + str(i))
+            obj.instance_type = 'COLLECTION'
+            obj.instance_collection = collection
+            obj.location = (i * 4 + 1, 2, 3)
+        text = self.export(ascii=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.import_exported()
+        meshes = [obj for obj in bpy.data.objects if obj.type == 'MESH']
+        self.assertEqual(len(meshes), 2)
+        positions = sorted(tuple(round(v, 4) for v in obj.matrix_world.translation) for obj in meshes)
+        self.assertEqual(positions, [(1, 2, 3), (5, 2, 3)])
+
+    def test_modified_linked_mesh_is_not_shared(self):
+        first = self.mesh_object("First")
+        second = self.mesh_object("Second", first.data)
+        second.modifiers.new("Mirror", 'MIRROR')
+        text = self.export(ascii=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 2)
+
+    def test_visible_child_keeps_hidden_parent(self):
+        parent = self.mesh_object("Parent")
+        parent.hide_render = True
+        child = self.mesh_object("Child")
+        child.parent = parent
+        self.assertEqual(
+            bpy.ops.wm.fbx_export(filepath=str(self.filepath), visible_objects_only=True,
+                                  evaluation_mode='RENDER', ascii_format=True),
+            {'FINISHED'},
+        )
+        self.import_exported()
+        self.assertEqual(bpy.data.objects["Parent"].type, 'EMPTY')
+        self.assertEqual(bpy.data.objects["Child"].parent.name, "Parent")
+
+    def test_write_failure_is_reported(self):
+        self.mesh_object("Mesh")
+        with self.assertRaises(RuntimeError):
+            bpy.ops.wm.fbx_export(filepath=str(self.filepath / "missing" / "scene.fbx"))
+
+
+if __name__ == "__main__":
+    unittest.main(argv=[sys.argv[0]] + (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []))

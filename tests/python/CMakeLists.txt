@@ -1446,6 +1446,13 @@ if(WITH_USD AND TEST_SRC_DIR_EXISTS)
   )
 endif()
 
+if(WITH_IO_FBX)
+  add_blender_test_allow_error(
+    io_fbx_export
+    --python ${CMAKE_CURRENT_LIST_DIR}/io_fbx_export_test.py
+  )
+endif()
+
 if(TEST_SRC_DIR_EXISTS)
   add_blender_test_allow_error(
     io_fbx_import
