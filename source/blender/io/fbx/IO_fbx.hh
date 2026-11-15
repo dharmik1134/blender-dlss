@@ -81,20 +81,27 @@ struct FBXExportParams {
 
   // clang-format off
   /*
-  ================ Proposed FBX:
+  ================ FBX (C++):
   General: [expanded]
     Format        ASCII             OFF     Matches PLY, STL
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
-                  Visible Only      OFF     Matches Alembic, USD (FBX/glTF names "Limit To: Visible Objects")
+                  Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
     Evaluation    [*Render*, Viewport]      {Alembic "Settings", OBJ "Properties", USD "Use Settings for"}
   Geometry: [expanded]
+    Smoothing     Normals Only [Face, Edge, Smoothing Groups]
+                  Apply Modifiers   ON
+                  Loose Edges       OFF
+                  Triangulate Faces OFF
+                  Tangent Space     OFF
     Vertex Colors [None, *sRGB*, Linear]    Matches FBX, Note: effectively "Prioritize Active Color" from FBX always on
 
 
 
-  ================ FBX:
+  ================ FBX (Python):
     Path Mode     Auto [Absolute, Relative, Match, Strip, Copy]
+                  Embed Textures    OFF     Copy path mode only
     Batch Mode    Off  [Scene, Collection, Scene Collections, Active Scene Collections] - non-Off disables Limit To options below
+                  Batch Own Dir     ON      File browser only, beside Batch Mode
   Include: EXPANDED
     Limit To      Selected Objects  OFF
                   Visible Objects   OFF
@@ -141,11 +148,10 @@ struct FBXExportParams {
   ================ USD:
   General: EXPANDED
     Include       Selection Only    OFF
-                  Visible Only      ON
                   Animation         OFF
     Blender Data  Custom Properties ON
                   Blender Names     ON
-                  Allow Unicode     OFF
+                  Allow Unicode     ON
     File Refs     Relative Paths    ON
                   Convert Orientat  OFF
                     Forward Axis    -Z
@@ -169,7 +175,7 @@ struct FBXExportParams {
                   Normals           ON
                   Merge parent Xform OFF
                   Triangulate Meshes OFF
-                    Merge Quads     Shortest Diagonal
+                    Method Quads    Shortest Diagonal
                     Polygons        Beauty
     Subdivision   Best Match [Ignore, Tessellate]
   Rigging: COLLAPSED
@@ -178,10 +184,8 @@ struct FBXExportParams {
                   Only Deform Bones OFF
   Materials: ON, COLLAPSED
                   USD Preview Surface ON
-                  MaterialX Network OFF
-    Export Textures "New Path"
+    Export Textures "New Path" [Keep, Preserve]
                   Overwrite Textures  OFF
-    USDZ Texture Size: Keep
   Experimental: COLLAPSED
                   Instancing          OFF
 
@@ -198,18 +202,20 @@ struct FBXExportParams {
                   Curves as NURBS     OFF
                   Triangulated Mesh   OFF
                   Apply Modifiers     ON
+                  Apply Transform     ON
     Properties    Viewport [Render]
   Grouping: EXPANDED
                   Object Groups       OFF
                   Material Groups     OFF
                   Vertex Groups       OFF
                   Smooth Groups       OFF
+                    Smooth Group Bitflags OFF
   Materials: ON, EXPANDED
                   PBR Extensions      OFF
     Path Mode     Auto [Absolute, Relative, Match, Strip, Copy]
   Animation: OFF, COLLAPSED
-    Frame Start   1
-    Frame End     250
+    Frame Start   Scene start frame
+    End           Scene end frame
 
   ================ glTF:
     Format        glTF Binary (.glb)
@@ -220,6 +226,7 @@ struct FBXExportParams {
                   Visible Objects     OFF
                   Renderable Objects  OFF
                   Active Collection   OFF
+                    Include Nested Collections ON
                   Active Scene        OFF
     Data          Custom Properties   OFF
                   Cameras             OFF
@@ -229,7 +236,6 @@ struct FBXExportParams {
   Data: COLLAPSED
     Scene Graph: COLLAPSED
                   Geometry Nodes Instances OFF
-                  GPU Instances       OFF
                   Flatten Object Hierarchy OFF
                   Full Collection Hierarchy OFF
     Mesh: COLLAPSED
@@ -240,25 +246,16 @@ struct FBXExportParams {
                   Attributes          OFF
                   Loose Edges         OFF
                   Loose Points        OFF
-                  Shared Accessors    OFF
-      Vertex Colors: EXPANDED
+      Vertex Colors: COLLAPSED
         Use Vertex Color: Material [Active, Name, None]
                   Export All Vertex Colors ON
                   Export Active Vertex Color When No Material ON
     Material: COLLAPSED
       Materials   Export [Placeholder, Viewport, No Export]
       Images      Automatic [JPEG, WebP, None]
-                  Create WebP         OFF
-                  WebP Fallback       OFF
-      Unused Textures & Images: EXPANDED
-                  Unused Images       OFF
-                  Prepare Unused Textures OFF
     Shape Keys: ON, COLLAPSED
                   Shape Key Normals   ON
                   Shape Key Tangents  OFF
-      Optimize Shape Keys: EXPANDED
-                  Use Spare Accessor If Better ON
-                  Omitting Sparse Accessor If Data Is Empty OFF
     Armature: COLLAPSED
                   Use Rest Position Armature ON
                   Export Deformation Bones Only OFF
@@ -270,10 +267,30 @@ struct FBXExportParams {
                   Include All Bone Influences OFF
     Lighting: COLLAPSED
       Lighting Mode: Standard [Unitless, Raw]
-    Compression: OFF, COLLAPSED
-                  [TBD, lots of settings]
   Animation: ON, COLLAPSED
-                  [TBD, lots of settings]
+    Animation Mode Actions [Active actions merged, Broadcast actions, NLA Tracks, Scene]
+                    Merged Animation Name "Animation"     Active actions merged only
+    Bake & Merge: EXPANDED
+                  Bake All Objects Animations OFF
+                  Split Animation by Object ON            Scene mode only
+      Merge Animation Actions [NLA Track Names, No Merge]
+    Rest & Ranges: COLLAPSED
+                  Use Current Frame as Object Rest Transformations OFF
+                  Limit to Playback Range OFF
+                  Set All glTF Animation Starting at 0 OFF
+      Negative Frames Slide [Crop]
+    Armature: COLLAPSED
+                  Export all Armature Actions ON
+                  Reset Pose Bones Between Actions ON
+    Shape Keys Animation: ON, COLLAPSED
+                  Reset Shape Keys Between Actions ON
+    Sampling Animations: ON, COLLAPSED
+      Sampling Rate 1
+      Sampling Interpolation Fallback Linear [Step]
+    Optimize Animations: COLLAPSED
+                  Optimize Animation Size ON
+                  Force Keeping Channels for Bones ON
+                  Force Keeping Channel for Objects OFF
   */
   // clang-format on
 };

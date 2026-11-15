@@ -165,7 +165,7 @@ class FBXExportTest(unittest.TestCase):
         group.links.new(material.outputs['Geometry'], output.inputs['Geometry'])
         obj.modifiers.new("ReplacementMesh", 'NODES').node_group = group
         for apply, expected, unexpected, corners in ((True, 'GeneratedMaterial', 'OriginalMaterial', 24),
-                                                    (False, 'OriginalMaterial', 'GeneratedMaterial', 3)):
+                                                     (False, 'OriginalMaterial', 'GeneratedMaterial', 3)):
             with self.subTest(apply_modifiers=apply):
                 text = self.export(ascii=True, apply_modifiers=apply)
                 self.assertIn('"Material::' + expected + '"', text)
@@ -210,7 +210,10 @@ class FBXExportTest(unittest.TestCase):
                     self.assertNotIn('LayerElementSmoothing:', text)
                     continue
                 self.assertIn('MappingInformationType: "' + mapping + '"', text)
-                values = [int(value) for value in re.search(r'Smoothing: \*\d+ \{\s*a: ([^}]+)', text)[1].strip().split(',')]
+                values = [
+                    int(value) for value in re.search(
+                        r'Smoothing: \*\d+ \{\s*a: ([^}]+)',
+                        text)[1].strip().split(',')]
                 if mode == 'FACE':
                     self.assertEqual(values, [1, 1])
                 elif mode == 'EDGE':
@@ -270,7 +273,8 @@ class FBXExportTest(unittest.TestCase):
                 values = re.search(r'Materials: \*\d+ \{\s*a: ([^}]+)', text)
                 self.assertIsNotNone(values)
                 self.assertEqual([int(value) for value in values[1].strip().split(',')], expected)
-                self.assertIn('MappingInformationType: "' + ('AllSame' if len(expected) == 1 else 'ByPolygon') + '"', text)
+                self.assertIn('MappingInformationType: "' +
+                              ('AllSame' if len(expected) == 1 else 'ByPolygon') + '"', text)
         mesh.materials.pop(index=1)
         text = self.export(ascii=True)
         self.assertRegex(text, r'Materials: \*1 \{\s*a: 0\s*\}')
