@@ -302,6 +302,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
   params.smoothing = eFBXSmoothingMode(RNA_enum_get(op->ptr, "smoothing"));
   params.export_tangents = RNA_boolean_get(op->ptr, "export_tangents");
+  params.export_loose_edges = RNA_boolean_get(op->ptr, "export_loose_edges");
   params.reports = op->reports;
 
   FBX_export(C, params);
@@ -334,6 +335,7 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
   if (ui::Layout *panel = layout->panel(C, "FBX_export_geometry", false, IFACE_("Geometry"))) {
     ui::Layout *col = &panel->column(false);
     col->prop(ptr, "smoothing", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col->prop(ptr, "export_loose_edges", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_tangents", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
@@ -413,6 +415,11 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                int(eFBXSmoothingMode::Normals),
                "Smoothing",
                "Smoothing data to export in addition to normals");
+  RNA_def_boolean(ot->srna,
+                  "export_loose_edges",
+                  false,
+                  "Loose Edges",
+                  "Export edges that are not part of any face");
   RNA_def_boolean(ot->srna,
                   "export_tangents",
                   false,

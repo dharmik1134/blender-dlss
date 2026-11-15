@@ -71,6 +71,7 @@ struct FBXExportParams {
 
   eFBXSmoothingMode smoothing = eFBXSmoothingMode::Normals;
   bool export_tangents = false;
+  bool export_loose_edges = false;
 
   eEvaluationMode evaluation_mode = DAG_EVAL_RENDER;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;

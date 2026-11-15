@@ -247,6 +247,68 @@ class FBXExportTest(unittest.TestCase):
             obj.data.uv_layers.remove(uv)
         self.assertNotIn('LayerElementTangent:', self.export(ascii=True, export_tangents=True))
 
+    def test_loose_edges_with_faces(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0), (2, 1, 0), (3, 1, 0)],
+                         [(2, 3), (3, 4)], [(0, 1, 2)])
+        self.mesh_object("Mesh", mesh)
+        mesh.uv_layers.new().data.foreach_set('uv', [0, 0, 1, 0, 0, 1])
+        mesh.color_attributes.new(name="Color", type='FLOAT_COLOR', domain='CORNER')
+        for name in ('First', 'Second'):
+            mesh.materials.append(bpy.data.materials.new(name))
+        mesh.polygons[0].material_index = 1
+        self.assertRegex(self.export(ascii=True), r'PolygonVertexIndex: \*3 \{')
+        for mode in ('NORMALS', 'FACE', 'EDGE', 'SMOOTH_GROUP'):
+            with self.subTest(smoothing=mode):
+                text = self.export(ascii=True, export_loose_edges=True,
+                                   export_tangents=True, export_colors='LINEAR', smoothing=mode)
+                self.assertRegex(text, r'PolygonVertexIndex: \*7 \{\s*a: 0,1,-3,2,-4,3,-5\s*\}')
+                self.assertRegex(text, r'Edges: \*5 \{\s*a: 0,1,2,3,5\s*\}')
+                self.assertRegex(text, r'NormalsIndex: \*7 \{')
+                self.assertRegex(text, r'UVIndex: \*7 \{')
+                self.assertRegex(text, r'ColorIndex: \*7 \{\s*a: 0,0,0,1,1,1,1\s*\}')
+                self.assertRegex(text, r'Colors: \*8 \{\s*a: 1,1,1,1,0,0,0,0\s*\}')
+                for attribute in ('Tangents', 'Binormals'):
+                    values = re.search(attribute + r': \*21 \{\s*a: ([^}]+)', text)
+                    self.assertIsNotNone(values)
+                    self.assertEqual([float(v) for v in values[1].strip().split(',')][-12:], [0] * 12)
+                self.assertRegex(text, r'Materials: \*3 \{\s*a: 1,0,0\s*\}')
+                if mode != 'NORMALS':
+                    values = re.search(r'Smoothing: \*\d+ \{\s*a: ([^}]+)', text)
+                    self.assertEqual([int(v) for v in values[1].strip().split(',')][-2:], [0, 0])
+        self.assertEqual(len(mesh.loops), 3)
+        self.assertEqual(len(mesh.polygons), 1)
+        # The binary writer and importer must also preserve loose edges.
+        self.export(export_loose_edges=True)
+        self.import_exported()
+        result = bpy.data.objects['Mesh'].data
+        self.assertEqual(len(result.polygons), 1)
+        self.assertEqual({tuple(sorted(edge.vertices)) for edge in result.edges},
+                         {(0, 1), (1, 2), (0, 2), (2, 3), (3, 4)})
+
+    def test_wire_mesh(self):
+        mesh = bpy.data.meshes.new("Wire")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (2, 0, 0)], [(0, 1), (1, 2)], [])
+        self.mesh_object("Wire", mesh)
+        mesh.uv_layers.new()
+        colors = mesh.color_attributes.new(name="Color", type='FLOAT_COLOR', domain='POINT')
+        colors.data.foreach_set('color', [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1])
+        for mode in ('NORMALS', 'FACE', 'EDGE', 'SMOOTH_GROUP'):
+            with self.subTest(smoothing=mode):
+                text = self.export(ascii=True, export_loose_edges=True, export_tangents=True,
+                                   export_colors='LINEAR', smoothing=mode)
+                self.assertRegex(text, r'PolygonVertexIndex: \*4 \{\s*a: 0,-2,1,-3\s*\}')
+                self.assertRegex(text, r'Edges: \*2 \{\s*a: 0,2\s*\}')
+                self.assertRegex(text, r'UVIndex: \*4 \{')
+                self.assertRegex(text, r'Colors: \*12 \{\s*a: 1,0,0,1,0,1,0,1,0,0,1,1\s*\}')
+                self.assertRegex(text, r'ColorIndex: \*4 \{\s*a: 0,1,1,2\s*\}')
+                self.assertNotIn('LayerElementTangent:', text)
+        self.export(export_loose_edges=True)
+        self.import_exported()
+        result = bpy.data.objects['Wire'].data
+        self.assertEqual(len(result.polygons), 0)
+        self.assertEqual({tuple(sorted(edge.vertices)) for edge in result.edges}, {(0, 1), (1, 2)})
+
     def test_write_failure_is_reported(self):
         self.mesh_object("Mesh")
         with self.assertRaises(RuntimeError):
