@@ -98,9 +98,8 @@ static void rna_Scene_frame_set(Scene *scene, Main *bmain, int frame, float subf
 static void rna_Scene_uvedit_aspect(Scene * /*scene*/, Object *ob, float aspect[2])
 {
   if ((ob->type == OB_MESH) && (ob->mode == OB_MODE_EDIT)) {
-    BMEditMesh *em;
-    em = BKE_editmesh_from_object(ob);
-    if (EDBM_uv_check(em)) {
+    Mesh *mesh = id_cast<Mesh *>(ob->data);
+    if (EDBM_uv_check(mesh)) {
       ED_uvedit_get_aspect(ob, aspect, aspect + 1);
       return;
     }
@@ -307,8 +306,7 @@ void RNA_api_scene(StructRNA *srna)
   /* Sequencer. */
   func = RNA_def_function(srna, "sequence_editor_create", "seq::editing_ensure");
   RNA_def_function_ui_description(func, "Ensure sequence editor is valid in this scene");
-  parm = RNA_def_pointer(
-      func, "sequence_editor", "SequenceEditor", "", "New sequence editor data or None");
+  parm = RNA_def_pointer(func, "sequence_editor", "SequenceEditor", "", "Sequence editor data");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 

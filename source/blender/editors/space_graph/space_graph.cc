@@ -266,11 +266,11 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   /* draw data */
   if (ANIM_animdata_get_context(C, &ac)) {
     /* draw ghost curves */
-    graph_draw_ghost_curves(&ac, sipo, region);
+    graph_draw_ghost_curves(&ac, sipo, region->v2d);
 
     /* draw curves twice - unselected, then selected, so that the are fewer occlusion problems */
-    graph_draw_curves(&ac, sipo, region, 0);
-    graph_draw_curves(&ac, sipo, region, 1);
+    graph_draw_curves(&ac, sipo, region->v2d, 0);
+    graph_draw_curves(&ac, sipo, region->v2d, 1);
 
     /* XXX(ton): the slow way to set tot rect... but for nice sliders needed. */
     /* Excluding handles from the calculation to save performance. This cuts the time it takes for
@@ -957,18 +957,12 @@ static void graph_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
 static void graph_space_blend_write(BlendWriter *writer, SpaceLink *sl)
 {
   SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(sl);
-  ListBaseT<FCurve> tmpGhosts = sipo->runtime.ghost_curves;
-
-  /* temporarily disable ghost curves when saving */
-  sipo->runtime.ghost_curves.clear_no_delete();
-
-  writer->write_struct_cast<SpaceGraph>(sl);
+  writer->write_struct_cast<SpaceGraph>(sl, [](BlendStructWriter<SpaceGraph> &struct_writer) {
+    struct_writer.shallow_data.runtime = {};
+  });
   if (sipo->ads) {
     writer->write_struct(sipo->ads);
   }
-
-  /* Re-enable ghost curves. */
-  sipo->runtime.ghost_curves = tmpGhosts;
 }
 
 static bool action_region_poll_hide_in_driver_mode(const RegionPollParams *params)
@@ -985,6 +979,7 @@ void ED_spacetype_ipo()
 
   st->spaceid = SPACE_GRAPH;
   STRNCPY_UTF8(st->name, "Graph");
+  st->struct_size = sizeof(SpaceGraph);
 
   st->create = graph_create;
   st->free = graph_free;

@@ -96,12 +96,13 @@ struct VertOut {
 };
 
 [[vertex]] void main_vert([[resource_table]] const Resources &srt,
-                          [[instance_index]] const int inst_index,
+                          [[instance_id]] const int inst_id,
                           [[vertex_id]] const int vert_id,
                           [[out]] VertOut &v_out,
                           [[position]] float4 &out_pos)
 {
-  int glyph_index = inst_index;
+  /* Using instance_id and not instance_index to support legacy Windows/Intel drivers. */
+  int glyph_index = inst_id;
 
   v_out.color_flat = srt.glyphs[glyph_index].glyph_color;
   v_out.glyph_offset = srt.glyphs[glyph_index].offset;
@@ -196,12 +197,12 @@ struct FragOut {
       /* 3x3 blur */
 
       /* clang-format off */
-      constexpr float weights3x3[16] = float_array(
+      const float weights3x3[16] =  {
         1.0f, 2.0f, 1.0f, 0.0f,
         2.0f, 4.0f, 2.0f, 0.0f,
         1.0f, 2.0f, 1.0f, 0.0f,
         0.0f, 0.0f, 0.0f, 0.0f
-      );
+      };
       /* clang-format on */
 
       float sum = 0.0f;
@@ -232,14 +233,14 @@ struct FragOut {
       /* 5x5 blur */
 
       /* clang-format off */
-      constexpr float weights5x5[36] = float_array(
+      const float weights5x5[36] = {
         1.0f, 2.0f, 2.0f, 2.0f, 1.0f, 0.0f,
         2.0f, 5.0f, 6.0f, 5.0f, 2.0f, 0.0f,
         2.0f, 6.0f, 8.0f, 6.0f, 2.0f, 0.0f,
         2.0f, 5.0f, 6.0f, 5.0f, 2.0f, 0.0f,
         1.0f, 2.0f, 2.0f, 2.0f, 1.0f, 0.0f,
         0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f
-      );
+      };
       /* clang-format on */
 
       float sum = 0.0f;

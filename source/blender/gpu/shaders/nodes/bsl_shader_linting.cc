@@ -25,6 +25,7 @@
 #include "gpu_shader_math_matrix_normalize.bsl.hh"    /* IWYU pragma: export */
 #include "gpu_shader_math_matrix_projection.bsl.hh"   /* IWYU pragma: export */
 #include "gpu_shader_math_matrix_transform.bsl.hh"    /* IWYU pragma: export */
+#include "gpu_shader_math_precise.bsl.hh"             /* IWYU pragma: export */
 #include "gpu_shader_math_quaternion.bsl.hh"          /* IWYU pragma: export */
 #include "gpu_shader_math_rotation.bsl.hh"            /* IWYU pragma: export */
 #include "gpu_shader_math_rotation_conversion.bsl.hh" /* IWYU pragma: export */
@@ -76,6 +77,7 @@
 #include "gpu_shader_material_fractal_voronoi.bsl.hh"          /* IWYU pragma: export */
 #include "gpu_shader_material_fresnel.bsl.hh"                  /* IWYU pragma: export */
 #include "gpu_shader_material_gamma.bsl.hh"                    /* IWYU pragma: export */
+#include "gpu_shader_material_geometry.bsl.hh"                 /* IWYU pragma: export */
 #include "gpu_shader_material_get_vector_component.bsl.hh"     /* IWYU pragma: export */
 #include "gpu_shader_material_glass.bsl.hh"                    /* IWYU pragma: export */
 #include "gpu_shader_material_hair.bsl.hh"                     /* IWYU pragma: export */

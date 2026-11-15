@@ -28,6 +28,7 @@
 #include "DNA_view3d_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
@@ -43,6 +44,7 @@
 #include "BKE_lib_query.hh"
 #include "BKE_preview_image.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "BLO_read_write.hh"
 
@@ -211,8 +213,21 @@ static void screen_blend_write(BlendWriter *writer, ID *id, const void *id_addre
 
   /* write LibData */
   /* in 2.50+ files, the file identifier for screens is patched, forward compatibility */
-  writer->write_struct_at_address_by_id_with_filecode(
-      ID_SCRN, dna::sdna_struct_id_get<bScreen>(), id_address, screen);
+  writer->write_id_struct(
+      ID_SCRN, id_address, screen, [](BlendStructWriter<bScreen> &struct_writer) {
+        bScreen &shallow_screen = struct_writer.shallow_data;
+        shallow_screen.do_draw = 0;
+        shallow_screen.do_refresh = 0;
+        shallow_screen.do_draw_gesture = 0;
+        shallow_screen.do_draw_paintcursor = 0;
+        shallow_screen.do_draw_drag = 0;
+        shallow_screen.skip_handling = 0;
+        shallow_screen.scrubbing = 0;
+        shallow_screen.active_region = nullptr;
+        shallow_screen.animtimer = nullptr;
+        shallow_screen.context = nullptr;
+        shallow_screen.tool_tip = nullptr;
+      });
   BKE_id_blend_write(writer, &screen->id);
 
   BKE_previewimg_blend_write(writer, screen->preview);
@@ -364,6 +379,8 @@ Span<std::unique_ptr<SpaceType>> BKE_spacetypes_list()
 
 void BKE_spacetype_register(std::unique_ptr<SpaceType> st)
 {
+  BLI_assert(st->struct_size >= int(sizeof(SpaceLink)));
+
   /* sanity check */
   SpaceType *stype = BKE_spacetype_from_id(st->spaceid);
   if (stype) {
@@ -498,6 +515,12 @@ ARegion *BKE_area_region_copy(const SpaceType *st, const ARegion *region)
     uiTextboxStateLink *copy = MEM_new<uiTextboxStateLink>("uiTextboxStateLink", textbox_state);
     copy->idname = BLI_strdup(textbox_state.idname);
     BLI_addtail(&dst->textbox_states, copy);
+  }
+  dst->active_item_states.clear_no_delete();
+  for (const uiActiveItemState &state : region->active_item_states) {
+    uiActiveItemState *copy = MEM_new<uiActiveItemState>(__func__, state);
+    copy->idname = BLI_strdup(state.idname);
+    BLI_addtail(&dst->active_item_states, copy);
   }
 
   return dst;
@@ -637,6 +660,79 @@ void BKE_region_callback_free_gizmomap_set(void (*callback)(wmGizmoMap *))
   region_free_gizmomap_callback = callback;
 }
 
+/* Helpers for states with an allocated identifier & a logical time to remove the
+ * least-recently-used states. */
+
+template<typename StateT> static void state_delete(StateT *state)
+{
+  MEM_delete(state->idname);
+  MEM_delete(state);
+}
+
+template<typename StateT>
+static StateT *state_find(const ListBaseT<StateT> &states, const StringRef idname)
+{
+  for (StateT &state : states) {
+    if (state.idname == idname) {
+      return &state;
+    }
+  }
+  return nullptr;
+}
+
+/**
+ * Find the state for \a idname marking it as used, adding it when there is none
+ * (\a r_is_new is set accordingly when given).
+ */
+template<typename StateT>
+static StateT *state_ensure(ListBaseT<StateT> &states,
+                            uint32_t &clock,
+                            const StringRef idname,
+                            bool *r_is_new = nullptr)
+{
+  const uint32_t logical_time = ++clock;
+  /* Overflow happened, reset all last used times. Not sure if this will ever happen in practice,
+   * but better handle the overflow explicitly. */
+  if (logical_time == 0) {
+    for (StateT &state : states) {
+      state.last_used = 0;
+    }
+  }
+  if (StateT *state = state_find(states, idname)) {
+    state->last_used = logical_time;
+    if (r_is_new) {
+      *r_is_new = false;
+    }
+    return state;
+  }
+  StateT *state = MEM_new<StateT>(__func__);
+  state->idname = BLI_strdupn(idname.data(), idname.size());
+  state->last_used = logical_time;
+  BLI_addtail(&states, state);
+  if (r_is_new) {
+    *r_is_new = true;
+  }
+  return state;
+}
+
+template<typename StateT>
+static void remove_least_recently_used_states(ListBaseT<StateT> &states, const int64_t max_kept)
+{
+  Vector<StateT *, 1024> all_states;
+  for (StateT &state : states) {
+    all_states.append(&state);
+  }
+  if (all_states.size() <= max_kept) {
+    return;
+  }
+  std::ranges::sort(all_states,
+                    [](const StateT *a, const StateT *b) { return a->last_used < b->last_used; });
+  for (StateT *state : all_states.as_span().drop_back(max_kept)) {
+    BLI_remlink(&states, state);
+    state_delete(state);
+  }
+}
+
 LayoutPanelState *BKE_panel_layout_panel_state_ensure(Panel *panel,
                                                       const StringRef idname,
                                                       const bool default_closed)
@@ -644,25 +740,12 @@ LayoutPanelState *BKE_panel_layout_panel_state_ensure(Panel *panel,
   ListBaseT<LayoutPanelState> &layout_panel_states =
       panel->runtime->layout_panel_states_storage ? *panel->runtime->layout_panel_states_storage :
                                                     panel->layout_panel_states;
-  const uint32_t logical_time = ++panel->layout_panel_states_clock;
-  /* Overflow happened, reset all last used times. Not sure if this will ever happen in practice,
-   * but better handle the overflow explicitly. */
-  if (logical_time == 0) {
-    for (LayoutPanelState &state : layout_panel_states) {
-      state.last_used = 0;
-    }
+  bool is_new;
+  LayoutPanelState *state = state_ensure(
+      layout_panel_states, panel->layout_panel_states_clock, idname, &is_new);
+  if (is_new) {
+    SET_FLAG_FROM_TEST(state->flag, !default_closed, LAYOUT_PANEL_STATE_FLAG_OPEN);
   }
-  for (LayoutPanelState &state : layout_panel_states) {
-    if (state.idname == idname) {
-      state.last_used = logical_time;
-      return &state;
-    }
-  }
-  LayoutPanelState *state = MEM_new<LayoutPanelState>(__func__);
-  state->idname = BLI_strdupn(idname.data(), idname.size());
-  SET_FLAG_FROM_TEST(state->flag, !default_closed, LAYOUT_PANEL_STATE_FLAG_OPEN);
-  state->last_used = logical_time;
-  BLI_addtail(&layout_panel_states, state);
   return state;
 }
 
@@ -677,12 +760,6 @@ Panel *BKE_panel_new(PanelType *panel_type)
   return panel;
 }
 
-static void layout_panel_state_delete(LayoutPanelState *state)
-{
-  MEM_delete(state->idname);
-  MEM_delete(state);
-}
-
 void BKE_panel_free(Panel *panel)
 {
   MEM_SAFE_DELETE_VOID(panel->activedata);
@@ -690,7 +767,7 @@ void BKE_panel_free(Panel *panel)
 
   for (LayoutPanelState &state : panel->layout_panel_states.items_mutable()) {
     BLI_remlink(&panel->layout_panel_states, &state);
-    layout_panel_state_delete(&state);
+    state_delete(&state);
   }
 
   MEM_delete(panel->runtime);
@@ -715,6 +792,17 @@ void BKE_area_region_panels_free(ListBaseT<Panel> *panels)
     area_region_panels_free_recursive(&panel);
   }
   panels->clear_no_delete();
+}
+
+uiActiveItemState *BKE_region_active_item_state_ensure(ARegion *region, const StringRef idname)
+{
+  return state_ensure(region->active_item_states, region->active_item_states_clock, idname);
+}
+
+const uiActiveItemState *BKE_region_active_item_state_find(const ARegion *region,
+                                                           const StringRef idname)
+{
+  return state_find(region->active_item_states, idname);
 }
 
 void BKE_area_region_free(SpaceType *st, ARegion *region)
@@ -759,6 +847,10 @@ void BKE_area_region_free(SpaceType *st, ARegion *region)
     BLI_remlink(&region->textbox_states, &textbox_state);
     MEM_delete(textbox_state.idname);
     MEM_delete(&textbox_state);
+  }
+  for (uiActiveItemState &state : region->active_item_states.items_mutable()) {
+    BLI_remlink(&region->active_item_states, &state);
+    state_delete(&state);
   }
 
   MEM_delete(region->runtime);
@@ -1343,9 +1435,29 @@ void BKE_screen_view3d_shading_blend_read_data(BlendDataReader *reader, View3DSh
 
 static void write_region(BlendWriter *writer, ARegion *region, int spacetype)
 {
-  ARegion region_copy = *region;
-  region_copy.runtime = nullptr;
-  writer->write_struct_at_address(region, &region_copy);
+  writer->write_struct(region, [](BlendStructWriter<ARegion> &struct_writer) {
+    ARegion &shallow_region = struct_writer.shallow_data;
+    shallow_region.runtime = nullptr;
+    shallow_region.flag &= ~(RGN_FLAG_TOO_SMALL | RGN_FLAG_POLL_FAILED | RGN_FLAG_SIZE_CLAMP_X |
+                             RGN_FLAG_SIZE_CLAMP_Y | RGN_FLAG_SEARCH_FILTER_ACTIVE |
+                             RGN_FLAG_SEARCH_FILTER_UPDATE);
+    shallow_region.v2d.sms = nullptr;
+    shallow_region.v2d.smooth_timer = nullptr;
+    shallow_region.v2d.scroll_ui = {};
+    shallow_region.v2d.flag &= ~V2D_IS_NAVIGATING;
+    /* Matches #direct_link_region. */
+    shallow_region.v2d.alpha_hor = 255;
+    shallow_region.v2d.alpha_vert = 255;
+    /* For some region types, #View2D.tot is pure runtime data. */
+    if (ELEM(shallow_region.regiontype,
+             RGN_TYPE_HEADER,
+             RGN_TYPE_TOOL_HEADER,
+             RGN_TYPE_FOOTER,
+             RGN_TYPE_ASSET_SHELF_HEADER))
+    {
+      shallow_region.v2d.tot = shallow_region.v2d.cur;
+    }
+  });
 
   if (region->regiondata) {
     if (region->flag & RGN_FLAG_TEMP_REGIONDATA) {
@@ -1361,10 +1473,15 @@ static void write_region(BlendWriter *writer, ARegion *region, int spacetype)
       case SPACE_VIEW3D:
         if (region->regiontype == RGN_TYPE_WINDOW) {
           RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-          writer->write_struct(rv3d);
+          writer->write_struct(rv3d, [](BlendStructWriter<RegionView3D> &struct_writer) {
+            struct_writer.shallow_data.runtime = nullptr;
+          });
 
           if (rv3d->localvd) {
-            writer->write_struct(rv3d->localvd);
+            writer->write_struct(rv3d->localvd,
+                                 [](BlendStructWriter<RegionView3D> &struct_writer) {
+                                   struct_writer.shallow_data.runtime = nullptr;
+                                 });
           }
           if (rv3d->clipbb) {
             writer->write_struct(rv3d->clipbb);
@@ -1392,10 +1509,10 @@ static void write_uilist(BlendWriter *writer, uiList *ui_list)
 static void write_panel_list(BlendWriter *writer, ListBaseT<Panel> *lb)
 {
   for (Panel &panel : *lb) {
-    Panel panel_copy = panel;
-    panel_copy.runtime_flag = 0;
-    panel_copy.runtime = nullptr;
-    writer->write_struct_at_address(&panel, &panel_copy);
+    writer->write_struct(&panel, [](BlendStructWriter<Panel> &struct_writer) {
+      struct_writer.shallow_data.runtime_flag = 0;
+      struct_writer.shallow_data.runtime = nullptr;
+    });
     writer->write_struct_list(&panel.layout_panel_states);
     for (LayoutPanelState &state : panel.layout_panel_states) {
       writer->write_string(state.idname);
@@ -1419,7 +1536,10 @@ static void write_area(BlendWriter *writer, ScrArea *area)
     }
 
     for (uiPreview &ui_preview : region.ui_previews) {
-      writer->write_struct(&ui_preview);
+      writer->write_struct(&ui_preview, [](BlendStructWriter<uiPreview> &struct_writer) {
+        struct_writer.shallow_data.tag = {};
+        struct_writer.shallow_data.id_session_uid = 0;
+      });
     }
 
     for (uiViewStateLink &view_state : region.view_states) {
@@ -1428,6 +1548,10 @@ static void write_area(BlendWriter *writer, ScrArea *area)
     for (uiTextboxStateLink &textbox_state : region.textbox_states) {
       writer->write_struct(&textbox_state);
       writer->write_string(textbox_state.idname);
+    }
+    writer->write_struct_list(&region.active_item_states);
+    for (uiActiveItemState &state : region.active_item_states) {
+      writer->write_string(state.idname);
     }
   }
 
@@ -1450,31 +1574,23 @@ void BKE_screen_area_map_blend_write(BlendWriter *writer, ScrAreaMap *area_map)
   for (ScrArea &area : area_map->areabase) {
     area.butspacetype = area.spacetype; /* Just for compatibility, will be reset below. */
 
-    writer->write_struct(&area);
+    writer->write_struct(&area, [](BlendStructWriter<ScrArea> &struct_writer) {
+      ScrArea &shallow_area = struct_writer.shallow_data;
+      shallow_area.type = nullptr;
+      shallow_area.do_refresh = 0;
+      shallow_area.region_active_win = -1;
+      shallow_area.flag &= ~(AREA_FLAG_REGION_SIZE_UPDATE | AREA_FLAG_ACTIVE_TOOL_UPDATE |
+                             AREA_FLAG_ACTIONZONES_UPDATE);
+      shallow_area.handlers.clear_no_delete();
+      shallow_area.actionzones.clear_no_delete();
+      shallow_area.runtime = {};
+    });
 
     writer->write_struct(area.global);
 
     write_area(writer, &area);
 
     area.butspacetype = SPACE_EMPTY; /* Unset again, was changed above. */
-  }
-}
-
-static void remove_least_recently_used_panel_states(Panel &panel, const int64_t max_kept)
-{
-  Vector<LayoutPanelState *, 1024> all_states;
-  for (LayoutPanelState &state : panel.layout_panel_states) {
-    all_states.append(&state);
-  }
-  if (all_states.size() <= max_kept) {
-    return;
-  }
-  std::ranges::sort(all_states, [](const LayoutPanelState *a, const LayoutPanelState *b) {
-    return a->last_used < b->last_used;
-  });
-  for (LayoutPanelState *state : all_states.as_span().drop_back(max_kept)) {
-    BLI_remlink(&panel.layout_panel_states, state);
-    layout_panel_state_delete(state);
   }
 }
 
@@ -1496,7 +1612,7 @@ static void direct_link_panel_list(BlendDataReader *reader, ListBaseT<Panel> *lb
      * arbitrarily large over time. Ideally this could be done more eagerly and not only when
      * loading the file. However, it's hard to make sure that no other code is currently
      * referencing the panel states in other cases. */
-    remove_least_recently_used_panel_states(panel, 200);
+    remove_least_recently_used_states(panel.layout_panel_states, 200);
     direct_link_panel_list(reader, &panel.children);
   }
 }
@@ -1514,6 +1630,13 @@ static void direct_link_region(BlendDataReader *reader, ARegion *region, int spa
   for (uiTextboxStateLink &textbox_state : region->textbox_states) {
     BLO_read_string(reader, &textbox_state.idname);
   }
+
+  BLO_read_struct_list(reader, uiActiveItemState, &region->active_item_states);
+  for (uiActiveItemState &state : region->active_item_states) {
+    BLO_read_string(reader, &state.idname);
+  }
+  /* See #direct_link_panel_list for why this is only done when loading. */
+  remove_least_recently_used_states(region->active_item_states, 64);
 
   /* The area's search filter is runtime only, so we need to clear the active flag on read. */
   /* Clear runtime flags (e.g. search filter is runtime only). */
@@ -1551,16 +1674,10 @@ static void direct_link_region(BlendDataReader *reader, ARegion *region, int spa
         }
 
         RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
+        rv3d->runtime = MEM_new<bke::RegionView3DRuntime>(__func__);
 
         BLO_read_struct(reader, RegionView3D, &rv3d->localvd);
         BLO_read_struct(reader, BoundBox, &rv3d->clipbb);
-
-        rv3d->view_render = nullptr;
-        rv3d->sms = nullptr;
-        rv3d->smooth_timer = nullptr;
-
-        rv3d->rflag &= ~(RV3D_NAVIGATING | RV3D_PAINTING);
-        rv3d->runtime_viewlock = eRegionView3D_ViewLock{};
       }
     }
     if (region->regiontype == RGN_TYPE_ASSET_SHELF) {
@@ -1585,6 +1702,7 @@ void BKE_screen_view3d_do_versions_250(View3D *v3d, ListBaseT<ARegion> *regions)
       rv3d->dist = v3d->dist;
       copy_v3_v3(rv3d->ofs, v3d->ofs);
       copy_qt_qt(rv3d->viewquat, v3d->viewquat);
+      rv3d->runtime = MEM_new<bke::RegionView3DRuntime>(__func__);
       region.regiondata = rv3d;
     }
   }
@@ -1597,8 +1715,28 @@ void BKE_screen_view3d_do_versions_250(View3D *v3d, ListBaseT<ARegion> *regions)
 
 static void direct_link_area(BlendDataReader *reader, ScrArea *area)
 {
-  BLO_read_struct_list(reader, SpaceLink, &(area->spacedata));
+  const bool has_spacedata = area->spacedata.first() != nullptr;
+  BLO_read_struct_list_with_type_size<SpaceLink>(
+      reader, &area->spacedata, [](const SpaceLink &sl) {
+        const SpaceType *space_type = BKE_spacetype_from_id(sl.spacetype);
+        return space_type ? size_t(space_type->struct_size) : sizeof(SpaceLink);
+      });
   BLO_read_struct_list(reader, ARegion, &(area->regionbase));
+
+  /* The first space data is the active one, its type must match the area space type. If it
+   * failed to read, leave the area empty. Files before 2.50 can have areas without space data
+   * of their own type (e.g. the info header), which versioning handles. */
+  const SpaceLink *sl_active = area->spacedata.first();
+  if (sl_active == nullptr) {
+    /* Space types removed from DNA (e.g. timeline and logic editors) are handled below. */
+    if (has_spacedata && BKE_spacetype_exists(area->spacetype)) {
+      area->spacetype = SPACE_EMPTY;
+    }
+  }
+  else if (sl_active->spacetype != area->spacetype && BLO_read_fileversion_get(reader) >= 250) {
+    BLO_read_data_invalidate(reader, "Corrupt .blend file, mismatched area space type.");
+    area->spacetype = SPACE_EMPTY;
+  }
 
   area->handlers.clear_no_delete();
   area->type = nullptr; /* spacetype callbacks */
@@ -1680,8 +1818,8 @@ bool BKE_screen_area_map_blend_read_data(BlendDataReader *reader, ScrAreaMap *ar
     BLO_read_struct(reader, ScrVert, &se.v1);
     BLO_read_struct(reader, ScrVert, &se.v2);
 
-    if (se.v1 == nullptr) {
-      BLI_remlink(&area_map->edgebase, &se);
+    if (se.v1 == nullptr || se.v2 == nullptr) {
+      BLI_freelinkN(&area_map->edgebase, &se);
 
       return false;
     }

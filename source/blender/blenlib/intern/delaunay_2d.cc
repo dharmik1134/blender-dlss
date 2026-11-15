@@ -7,6 +7,7 @@
  */
 
 #include <algorithm>
+#include <climits>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -2278,7 +2279,7 @@ template<typename T> void add_edge_constraints(CDT_state<T> *cdt_state, const CD
     CDTVert<T> *v2 = cdt_state->cdt.get_vert_resolve_merge(iv2);
     /* Safe to drop to 0 here (unlike in `add_face_constraints`): loose-edge ids
      * stay below any face's id range, so `add_face_ids` doesn't depend on them. */
-    uint32_t id = (cdt_state->needed_ids & CDT_ORIG_EDGES) ? i : 0;
+    uint32_t id = (cdt_state->needed_ids & (CDT_ORIG_EDGES | CDT_INTERSECTED_EDGES)) ? i : 0;
     add_edge_constraint(cdt_state, v1, v2, id, nullptr);
   }
   cdt_state->face_edge_offset = ne;
@@ -2392,10 +2393,10 @@ int add_face_constraints(CDT_state<T> *cdt_state,
    * together the are >= UINT32_MAX, then the Delaunay calculation will take unreasonably
    * long anyway.
    */
-  BLI_assert(
-      input_faces.is_empty() ||
-      (cdt_state->face_edge_offset != 0 &&
-       std::numeric_limits<uint32_t>::max() / cdt_state->face_edge_offset > input_faces.size()));
+  /* A zero offset means every face is too small to constrain, so no ids are encoded. */
+  BLI_assert(input_faces.is_empty() || cdt_state->face_edge_offset == 0 ||
+             std::numeric_limits<uint32_t>::max() / cdt_state->face_edge_offset >
+                 input_faces.size());
   int faces_added = 0;
 
   /* A later optimization will skip propagating face_ids if `need_orig_face_ids` is `false`,

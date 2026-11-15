@@ -906,7 +906,15 @@ static MenuSearch_Data *menu_items_from_ui_create(bContext *C,
   /* Finally sort menu items.
    *
    * NOTE: we might want to keep the in-menu order, for now sort all. */
-  std::ranges::sort(data->items, menu_item_sort_by_drawstr_full);
+  bool keep_order = false;
+  if (single_menu_idname) {
+    if (MenuType *mt = WM_menutype_find(single_menu_idname, false)) {
+      keep_order = flag_is_set(mt->flag, MenuTypeFlag::KeepOrder);
+    }
+  }
+  if (!keep_order) {
+    std::ranges::sort(data->items, menu_item_sort_by_drawstr_full);
+  }
 
   if (include_all_areas) {
     CTX_wm_area_set(C, area_init);
@@ -1146,8 +1154,8 @@ void button_func_menu_search(Button *but, const char *single_menu_idname)
                          searchbox_create_menu,
                          menu_search_update_fn,
                          data,
-                         false,
                          menu_search_arg_free_fn,
+                         nullptr,
                          menu_search_exec_fn,
                          nullptr);
 
@@ -1165,8 +1173,7 @@ void uiTemplateMenuSearch(Layout *layout)
   block = layout->block();
   block_layout_set_current(block, layout);
 
-  but = uiDefSearchBut(
-      block, search, ICON_VIEWZOOM, sizeof(search), 0, 0, UI_UNIT_X * 6, UI_UNIT_Y, "");
+  but = uiDefSearchBut(block, search, ICON_VIEWZOOM, 0, 0, UI_UNIT_X * 6, UI_UNIT_Y, "");
   button_func_menu_search(but);
 }
 

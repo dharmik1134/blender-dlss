@@ -32,10 +32,10 @@
 
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
+#include "BKE_annotations.h"
 #include "BKE_context.hh"
 #include "BKE_fcurve.hh"
 #include "BKE_global.hh"
-#include "BKE_gpencil_legacy.h"
 #include "BKE_grease_pencil.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
@@ -95,11 +95,10 @@ static bool get_normalized_fcurve_bounds(FCurve *fcu,
 
   const short mapping_flag = ANIM_get_normalization_flags(space_link);
 
-  float offset;
-  const float unit_fac = ANIM_unit_mapping_get_factor(scene, id, fcu, mapping_flag, &offset);
+  const UnitMapping unit_mapping = ANIM_unit_mapping_get(scene, id, fcu, mapping_flag);
 
-  r_bounds->ymin = (r_bounds->ymin + offset) * unit_fac;
-  r_bounds->ymax = (r_bounds->ymax + offset) * unit_fac;
+  r_bounds->ymin = unit_mapping.map(r_bounds->ymin);
+  r_bounds->ymax = unit_mapping.map(r_bounds->ymax);
 
   const float min_height = 0.01f;
   const float height = BLI_rctf_size_y(r_bounds);
@@ -2815,12 +2814,12 @@ static wmOperatorStatus animchannels_delete_exec(bContext *C, wmOperator * /*op*
         bGPDlayer *gpl = static_cast<bGPDlayer *>(ale.data);
 
         /* try to delete the layer's data and the layer itself */
-        BKE_gpencil_layer_delete(gpd, gpl);
+        BKE_annotations_layer_delete(gpd, gpl);
         ale.update = ANIM_UPDATE_DEPS;
 
         /* Free Grease Pencil data block when last annotation layer is removed, see: #112683. */
         if (gpd->flag & GP_DATA_ANNOTATIONS && gpd->layers.first_ == nullptr) {
-          BKE_gpencil_free_data(gpd, true);
+          BKE_annotations_free_data(gpd, true);
 
           Scene *scene = CTX_data_scene(C);
           scene->gpd = nullptr;
@@ -4381,7 +4380,7 @@ static int click_select_channel_gplayer(bContext *C,
                             gpl,
                             ANIMTYPE_GPLAYER);
     /* update other layer status */
-    BKE_gpencil_layer_active_set(gpd, gpl);
+    BKE_annotations_layer_active_set(gpd, gpl);
     DEG_id_tag_update(&gpd->id, ID_RECALC_GEOMETRY);
   }
 
@@ -4746,7 +4745,7 @@ static bool select_anim_channel_keys(bAnimContext *ac, int channel_index, bool e
     return false;
   }
 
-  /* Only FCuves can have their keys selected. */
+  /* Only FCurves can have their keys selected. */
   if (ale->datatype != ALE_FCURVE) {
     ANIM_animdata_freelist(&anim_data);
     return false;

@@ -17,6 +17,8 @@
 
 #include "DRW_render.hh"
 
+#include "draw_common.hh"
+
 #include "GPU_debug.hh"
 
 #include "eevee_instance.hh"
@@ -53,6 +55,9 @@ void ShadingView::sync()
   if (inst_.camera.is_panoramic()) {
     /* panoramic_view_overscan has included the 5% overscan (see Camera::sync). */
     float side = cam.clip_near * cam.panoramic_view_overscan;
+    if (face_id_ == PANORAMIC_FACE_NEG_Z) {
+      side *= cam.panoramic_front_face_extent;
+    }
     float near = cam.clip_near;
     float far = cam.clip_far;
     winmat = math::projection::perspective(-side, side, -side, side, near, far);
@@ -88,6 +93,9 @@ void ShadingView::render()
   /* Needs to be before anything else because it query its own gbuffer. */
   inst_.planar_probes.set_view(render_view_, extent_);
 
+  /* Hand off gsplat compute workload for the current view before draws. */
+  DRW_gsplat_ensure_radiance(*inst_.manager, render_view_);
+
   RenderBuffers &rbufs = inst_.render_buffers;
   rbufs.acquire(extent_);
 
@@ -100,6 +108,10 @@ void ShadingView::render()
       with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) : GPU_ATTACHMENT_NONE,
       with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) : GPU_ATTACHMENT_NONE,
       GPU_ATTACHMENT_TEXTURE(rbufs.vector_tx));
+  prepass_hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
+                                       GPU_ATTACHMENT_NONE,
+                                       GPU_ATTACHMENT_NONE,
+                                       GPU_ATTACHMENT_TEXTURE(rbufs.vector_tx));
 
   GBuffer &gbuf = inst_.gbuffer;
   gbuf.acquire(extent_,
@@ -140,6 +152,7 @@ void ShadingView::render()
   inst_.pipelines.deferred.render(main_view_,
                                   render_view_,
                                   prepass_fb_,
+                                  prepass_hide_from_raycast_fb_,
                                   combined_fb_,
                                   gbuffer_fb_,
                                   extent_,
@@ -156,8 +169,13 @@ void ShadingView::render()
 
   inst_.ambient_occlusion.render_pass(render_view_);
 
-  inst_.pipelines.forward.render(
-      render_view_, rbufs.depth_tx, prepass_fb_, transparent_fb_, combined_fb_, extent_);
+  inst_.pipelines.forward.render(render_view_,
+                                 rbufs.depth_tx,
+                                 prepass_fb_,
+                                 prepass_hide_from_raycast_fb_,
+                                 transparent_fb_,
+                                 combined_fb_,
+                                 extent_);
 
   inst_.lights.shape_display_draw(render_view_, combined_fb_);
 
@@ -223,7 +241,8 @@ void ShadingView::update_view()
     float2 top_right = top_right_with_overscan;
     float2 render_size = render_size_with_overscan;
 
-    float overscan = inst_.camera.overscan();
+    /* Panoramic overscan widens the face FOV. */
+    float overscan = inst_.camera.is_panoramic() ? 0.0f : inst_.camera.overscan();
     if (overscan > 0.0f) {
       /* Size of overscan on the screen. */
       const float max_size_with_overscan = math::reduce_max(render_size);
@@ -295,6 +314,8 @@ void CaptureView::render_world()
   GPU_debug_group_begin("World.Capture");
 
   if (update_info->do_render) {
+    inst_.sphere_probes.ensure_cubemap_render_target(update_info->cube_target_extent);
+
     auto render_cubemap = [&](RayPipelineType ray_type) {
       if (assign_if_different(inst_.pipelines.data.ray_type, ray_type)) {
         inst_.uniform_data.pipeline.push_update();
@@ -337,6 +358,8 @@ void CaptureView::render_world()
     inst_.volume_probes.update_world_irradiance();
   }
 
+  inst_.sphere_probes.release_render_target();
+
   if (assign_if_different(inst_.pipelines.data.ray_type, RAY_TYPE_CAMERA)) {
     inst_.uniform_data.pipeline.push_update();
   }
@@ -347,6 +370,7 @@ void CaptureView::render_world()
 void CaptureView::render_probes()
 {
   Framebuffer prepass_fb;
+  Framebuffer prepass_hide_from_raycast_fb;
   View view = {"Capture.View"};
 
   /* Any 90 degree FOV view will do it. */
@@ -356,6 +380,8 @@ void CaptureView::render_probes()
 
   while (const auto update_info = inst_.sphere_probes.probe_update_info_pop()) {
     GPU_debug_group_begin("Probe.Capture");
+
+    inst_.sphere_probes.ensure_cubemap_render_target(update_info->cube_target_extent);
 
     if (assign_if_different(inst_.pipelines.data.ray_type, RAY_TYPE_GLOSSY)) {
       inst_.uniform_data.pipeline.push_update();
@@ -378,6 +404,10 @@ void CaptureView::render_probes()
         with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) : GPU_ATTACHMENT_NONE,
         with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) : GPU_ATTACHMENT_NONE,
         GPU_ATTACHMENT_NONE /* Motion vectors not supported. */);
+    prepass_hide_from_raycast_fb.ensure(GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_NONE);
 
     inst_.gbuffer.acquire(extent,
                           inst_.pipelines.probe.header_layer_count(),
@@ -394,6 +424,9 @@ void CaptureView::render_probes()
                                                       update_info->clipping_distances.x,
                                                       update_info->clipping_distances.y);
       view.sync(view_m4, win_m4);
+
+      /* Hand off gsplat compute workload for the capture before draws. */
+      DRW_gsplat_ensure_radiance(*inst_.manager, view);
 
       inst_.shadows.set_view(view, extent);
       inst_.volume.set_view(view, extent);
@@ -413,7 +446,8 @@ void CaptureView::render_probes()
       GPU_framebuffer_bind(combined_fb_);
       /* Alpha stores transmittance. So start at 1. */
       GPU_framebuffer_clear_color(combined_fb_, {0.0, 0.0, 0.0, 1.0});
-      inst_.pipelines.probe.render(view, prepass_fb, combined_fb_, gbuffer_fb_, extent);
+      inst_.pipelines.probe.render(
+          view, prepass_fb, prepass_hide_from_raycast_fb, combined_fb_, gbuffer_fb_, extent);
     }
 
     inst_.render_buffers.release();
@@ -421,6 +455,8 @@ void CaptureView::render_probes()
     GPU_debug_group_end();
     inst_.sphere_probes.remap_to_octahedral_projection(update_info->atlas_coord, true, false);
   }
+
+  inst_.sphere_probes.release_render_target();
 
   if (assign_if_different(inst_.pipelines.data.ray_type, RAY_TYPE_CAMERA)) {
     inst_.uniform_data.pipeline.push_update();

@@ -26,6 +26,7 @@
 #include "NOD_node_in_compute_context.hh"
 #include "NOD_shader_nodes_inline.hh"
 #include "NOD_shader_nodes_multi_function.hh"
+#include "NOD_socket.hh"
 
 namespace blender::nodes {
 namespace {
@@ -264,6 +265,25 @@ class ShaderNodesInliner {
    */
   Set<FailedToInlineRepeatZone> repeat_zones_to_force_inline_;
 
+  /**
+   * Contains the compute contexts which #schedule_side_effect_nodes_in_context has handled
+   * already.
+   */
+  Set<const ComputeContext *> handled_side_effect_contexts_;
+
+  /**
+   * When error messages are first created, they are only "pending". That is because
+   * sometimes an error is produced by a node in a repeat zone before it was inlined. Later when
+   * the zone is inlined, the error might not happen anymore in which case the error should be
+   * discarded.
+   */
+  struct PendingError {
+    NodeInContext node;
+    std::string message;
+    NodeWarningType type;
+  };
+  Vector<PendingError> pending_errors_;
+
  public:
   ShaderNodesInliner(const bNodeTree &src_tree,
                      bNodeTree &dst_tree,
@@ -288,6 +308,12 @@ class ShaderNodesInliner {
      * sockets are linked to them. */
     for (const SocketInContext &socket : final_output_sockets) {
       this->schedule_socket(socket);
+    }
+
+    this->schedule_side_effect_nodes_in_context(src_tree_, nullptr, nullptr);
+    /* Final outputs may be in nested groups, so schedule side effect nodes for these too. */
+    for (const SocketInContext &socket : final_output_sockets) {
+      this->schedule_side_effect_nodes_in_context(socket->owner_tree(), nullptr, socket.context);
     }
 
     /* Evaluate until all scheduled sockets have a value. While evaluating a single socket, it may
@@ -332,6 +358,7 @@ class ShaderNodesInliner {
 
     this->restore_zones_in_output_tree();
     this->position_nodes_in_output_tree();
+    this->flush_pending_errors();
     return true;
   }
 
@@ -403,7 +430,7 @@ class ShaderNodesInliner {
                                                                   const bNodeTree &tree,
                                                                   Vector<TreeInContext> &r_trees)
   {
-    const bke::bNodeTreeZones *zones = src_tree_.zones();
+    const bke::bNodeTreeZones *zones = tree.zones();
     if (!zones) {
       return;
     }
@@ -451,7 +478,8 @@ class ShaderNodesInliner {
 
   bool should_use_link(const bNodeLink &link) const
   {
-    return link.is_used() && (link.flag & NODE_LINK_VALID);
+    return link.is_used() && (link.flag & NODE_LINK_VALID) &&
+           !this->socket_is_ignored(*link.fromsock);
   }
 
   void handle_input_socket(const SocketInContext &socket)
@@ -647,6 +675,14 @@ class ShaderNodesInliner {
       this->handle_output_socket__implicit_conversion(socket);
       return;
     }
+    if (node->is_type("GeometryNodeWarning"_ustr)) {
+      this->handle_output_socket__warning(socket);
+      return;
+    }
+    if (node->is_type("NodeEnableOutput"_ustr)) {
+      this->handle_output_socket__enable_output(socket);
+      return;
+    }
     this->handle_output_socket__eval(socket);
   }
 
@@ -725,6 +761,7 @@ class ShaderNodesInliner {
         socket.context, node->identifier, &node->owner_tree());
     const SocketInContext group_output_socket_ctx = {
         &group_compute_context, &group_output_node->input_socket(socket->index())};
+    this->schedule_side_effect_nodes_in_context(*group, nullptr, &group_compute_context);
     this->forward_value_or_schedule(socket, group_output_socket_ctx);
   }
 
@@ -835,7 +872,8 @@ class ShaderNodesInliner {
     const std::optional<PrimitiveSocketValue> iterations_value_opt =
         iterations_socket_value->to_primitive(*iterations_input->typeinfo);
     if (!iterations_value_opt) {
-      this->add_dynamic_repeat_zone_iterations_error(repeat_input_node);
+      this->report_required_constant_input_or_backtrack(
+          repeat_input_node, TIP_("Iterations input has to be a constant value"));
     }
     const int iterations = iterations_value_opt.has_value() ?
                                std::get<int>(iterations_value_opt->value) :
@@ -851,6 +889,7 @@ class ShaderNodesInliner {
     const ComputeContext &last_iteration_context = compute_context_cache_.for_repeat_zone(
         socket.context, repeat_output_node, iterations - 1);
     parent_zone_contexts_.add(&last_iteration_context, socket.context);
+    this->schedule_side_effect_nodes_in_context(tree, zone, &last_iteration_context);
     const SocketInContext origin_socket = {&last_iteration_context,
                                            &repeat_output_node.input_socket(socket->index())};
     this->forward_value_or_schedule(socket, origin_socket);
@@ -868,6 +907,14 @@ class ShaderNodesInliner {
     const ComputeContext &in_context = compute_context_cache_.for_repeat_zone(
         socket.context, repeat_output_node->identifier, preserved_repeat_zone_iteration);
     parent_zone_contexts_.add(&in_context, out_context);
+
+    /* Scheduling side effect nodes last will make sure that they are evaluated before other nodes
+     * in the repeat zone. This is important for back-tracking the decision to preserve the repeat
+     * zone in case e.g. the warning node is used. Otherwise, the side effect nodes may only be
+     * evaluated when the repeat zone is completely done, at which point it is too late to
+     * back-track. */
+    BLI_SCOPED_DEFER(
+        [&]() { this->schedule_side_effect_nodes_in_context(tree, &zone, &in_context); });
 
     const EnsureInputsResult ensured_inputs = this->ensure_node_inputs(
         {&in_context, &socket->owner_node()});
@@ -909,15 +956,9 @@ class ShaderNodesInliner {
     preserved_zone.input_node = &copied_node;
   }
 
-  void add_dynamic_repeat_zone_iterations_error(const NodeInContext &repeat_input_node)
-  {
-    this->report_error(repeat_input_node,
-                       TIP_("Iterations input has to be a constant value"),
-                       NodeWarningType::Error);
-  }
-
   void handle_output_socket__repeat_input(const SocketInContext &socket)
   {
+    const bNodeTree &tree = socket->owner_tree();
     const bNode &repeat_input_node = socket->owner_node();
     const auto *repeat_zone_context = dynamic_cast<const bke::RepeatZoneComputeContext *>(
         socket.context);
@@ -930,7 +971,7 @@ class ShaderNodesInliner {
 
     if (socket->index() == 0) {
       /* The first output is the current iteration index. */
-      this->store_socket_value(socket, {PrimitiveSocketValue{iteration}});
+      this->store_socket_value_primitive(socket, iteration);
       return;
     }
 
@@ -943,12 +984,15 @@ class ShaderNodesInliner {
     }
     /* For later iterations, the values are copied from the corresponding output of the previous
      * iteration. */
+    const bke::bNodeTreeZones &zones = *tree.zones();
+    const bke::bNodeTreeZone &zone = *zones.get_zone_by_node(repeat_input_node.identifier);
     const bNode &repeat_output_node = *repeat_input_node.owner_tree().node_by_id(
         repeat_zone_context->output_node_id());
     const int previous_iteration = iteration - 1;
     const ComputeContext &previous_iteration_context = compute_context_cache_.for_repeat_zone(
         repeat_zone_context->parent(), repeat_output_node, previous_iteration);
     parent_zone_contexts_.add(&previous_iteration_context, repeat_zone_context->parent());
+    this->schedule_side_effect_nodes_in_context(tree, &zone, &previous_iteration_context);
     const SocketInContext origin_socket = {&previous_iteration_context,
                                            &repeat_output_node.input_socket(socket->index() - 1)};
     this->forward_value_or_schedule(socket, origin_socket);
@@ -1020,6 +1064,8 @@ class ShaderNodesInliner {
                                                     &socket->owner_tree(),
                                                     closure_source_location);
     parent_zone_contexts_.add(&closure_eval_context, closure_zone_value->closure_creation_context);
+    this->schedule_side_effect_nodes_in_context(
+        closure_tree, closure_zone_value->zone, &closure_eval_context);
 
     for (const int i : IndexRange(closure_storage.output_items.items_num)) {
       const NodeClosureOutputItem &item = closure_storage.output_items.items[i];
@@ -1212,7 +1258,7 @@ class ShaderNodesInliner {
     }
     /* Set the value of the mask output. */
     const bool is_selected = selected_index == socket->index() - 1;
-    this->store_socket_value(socket, {PrimitiveSocketValue{is_selected}});
+    this->store_socket_value_primitive(socket, is_selected);
   }
 
   struct MixNodeInfo {
@@ -1351,6 +1397,7 @@ class ShaderNodesInliner {
     /* Use a truncate node to turn the input value into an int. */
     bNode &truncate_math_node = *this->add_node("ShaderNodeMath"_ustr);
     truncate_math_node.custom1 = NODE_MATH_TRUNC;
+    truncate_math_node.typeinfo->updatefunc(&dst_tree_, &truncate_math_node);
     bNodeSocket &truncate_input = *truncate_math_node.inputs.first();
     bNodeSocket &truncate_output = *truncate_math_node.outputs.first();
     this->set_input_socket_value(node, truncate_math_node, truncate_input, *index_input_value);
@@ -1371,6 +1418,7 @@ class ShaderNodesInliner {
       else {
         bNode &add_math_node = *this->add_node("ShaderNodeMath"_ustr);
         add_math_node.custom1 = NODE_MATH_ADD;
+        add_math_node.typeinfo->updatefunc(&dst_tree_, &add_math_node);
         bNodeSocket &add_in_1 = *add_math_node.inputs.first();
         bNodeSocket &add_in_2 = *add_in_1.next;
         bke::node_add_link(
@@ -1498,6 +1546,138 @@ class ShaderNodesInliner {
     this->store_socket_value(socket, converted_value);
   }
 
+  void handle_output_socket__warning(const SocketInContext &socket)
+  {
+    const NodeInContext node = socket.owner_node();
+
+    const SocketInContext show_input_socket = node.input_socket(0);
+    const SocketValue *show_value = value_by_socket_.lookup_ptr(show_input_socket);
+    if (!show_value) {
+      /* Wait until the value is available. */
+      this->schedule_socket(show_input_socket);
+      return;
+    }
+    const std::optional<PrimitiveSocketValue> primitive_show = show_value->to_primitive(
+        *show_input_socket->typeinfo);
+    if (!primitive_show) {
+      /* Don't use #report_required_constant_input_or_backtrack here because we don't want to break
+       * a preserved repeat zone just because of a warning node. This could cause significant
+       * slowdowns even if the warning is not triggered. */
+      this->report_error(
+          node, TIP_("Warnings only work when inputs are constant values"), NodeWarningType::Info);
+      this->store_socket_value_fallback(socket);
+      return;
+    }
+    const bool show = std::get<bool>(primitive_show->value);
+    if (show) {
+      const SocketInContext message_socket = node.input_socket(1);
+      const SocketValue *message_value = value_by_socket_.lookup_ptr(message_socket);
+      if (!message_value) {
+        /* Wait until the value is available. */
+        this->schedule_socket(message_socket);
+        return;
+      }
+      if (const std::optional<PrimitiveSocketValue> primitive_message =
+              message_value->to_primitive(*message_socket->typeinfo))
+      {
+        const NodeWarningType type = NodeWarningType(node->custom1);
+        const StringRef message = std::get<std::string>(primitive_message->value);
+        this->report_error(node, message, type);
+      }
+      else {
+        this->report_error(node,
+                           TIP_("Warnings only work when inputs are constant values"),
+                           NodeWarningType::Info);
+      }
+    }
+    this->forward_value_or_schedule(socket, show_input_socket);
+  }
+
+  void handle_output_socket__enable_output(const SocketInContext &socket)
+  {
+    const NodeInContext node = socket.owner_node();
+    const SocketInContext enable_socket = node.input_socket(0);
+    const SocketInContext value_input_socket = node.input_socket(1);
+
+    const SocketValue *enable_value = value_by_socket_.lookup_ptr(enable_socket);
+    if (!enable_value) {
+      /* Wait until the value is available. */
+      this->schedule_socket(enable_socket);
+      return;
+    }
+    const std::optional<PrimitiveSocketValue> enable_primitive = enable_value->to_primitive(
+        *enable_socket->typeinfo);
+    if (enable_primitive.has_value()) {
+      const bool enable = std::get<bool>(enable_primitive->value);
+      if (enable) {
+        this->forward_value_or_schedule(socket, value_input_socket);
+        return;
+      }
+      this->store_socket_value_fallback(socket);
+      return;
+    }
+    const std::optional<eNodeSocketDatatype> internal_mix_type =
+        this->get_internal_mix_socket_type(value_input_socket->type);
+    if (!internal_mix_type) {
+      this->report_required_constant_input_or_backtrack(
+          node, TIP_("Enable input must be a constant value for this data type"));
+      this->store_socket_value_fallback(socket);
+      return;
+    }
+    const SocketValue *value = value_by_socket_.lookup_ptr(value_input_socket);
+    if (!value) {
+      /* Wait until the value is available. */
+      this->schedule_socket(value_input_socket);
+      return;
+    }
+    const MixNodeInfo mix = this->create_mix_node(*internal_mix_type);
+    this->set_input_socket_value(node,
+                                 *mix.node,
+                                 *mix.factor_in,
+                                 this->handle_implicit_conversion(*enable_value,
+                                                                  *enable_socket->typeinfo,
+                                                                  *mix.factor_in->typeinfo));
+    this->set_input_socket_value(node, *mix.node, *mix.a_in, {FallbackValue{}});
+    this->set_input_socket_value(node,
+                                 *mix.node,
+                                 *mix.b_in,
+                                 this->handle_implicit_conversion(
+                                     *value, *value_input_socket->typeinfo, *mix.b_in->typeinfo));
+    this->store_socket_value(socket, {LinkedSocketValue{mix.node, mix.result_out}});
+  }
+
+  /**
+   * In some compute contexts, there may be nodes which need to be evaluated even if they are not
+   * connected to the output. Currently, this is only relevant for warning nodes. However, this
+   * could e.g. also be used for viewers in the future like in Geometry Nodes.
+   */
+  void schedule_side_effect_nodes_in_context(const bNodeTree &tree,
+                                             const bke::bNodeTreeZone *zone,
+                                             const ComputeContext *context)
+  {
+    if (!handled_side_effect_contexts_.add(context)) {
+      return;
+    }
+    const bke::bNodeTreeZones *zones = tree.zones();
+    if (!zones) {
+      return;
+    }
+    /* Schedule warning nodes in this compute context. */
+    for (const bNode *warning_node : tree.nodes_by_type("GeometryNodeWarning"_ustr)) {
+      if (warning_node->is_muted()) {
+        continue;
+      }
+      const bke::bNodeTreeZone *warning_zone = zones->get_zone_by_node(warning_node->identifier);
+      if (warning_zone == zone) {
+        SocketInContext warning_output_socket{context, &warning_node->output_socket(0)};
+        if (!warning_output_socket->is_directly_linked()) {
+          /* Evaluate the warning node in this context even if it's not otherwise used. */
+          this->schedule_socket(warning_output_socket);
+        }
+      }
+    }
+  }
+
   /**
    * Evaluate a node to compute the value of the given output socket. This may also compute all the
    * other outputs of the node.
@@ -1524,8 +1704,307 @@ class ShaderNodesInliner {
       this->store_socket_value_fallback(socket);
       return;
     }
+    if (this->try_short_circuit(node)) {
+      return;
+    }
     /* The node can't be constant-folded. So copy it to the destination tree instead. */
     this->handle_output_socket__eval_copy_node(*node, node.context, node.context);
+  }
+
+  [[nodiscard]] bool try_short_circuit(const NodeInContext &node)
+  {
+    if (node->is_type("FunctionNodeBooleanMath"_ustr)) {
+      return this->try_short_circuit__boolean_math(node);
+    }
+    if (node->is_type("ShaderNodeMath"_ustr)) {
+      return this->try_short_circuit__float_math(node);
+    }
+    if (node->is_type("FunctionNodeIntegerMath"_ustr)) {
+      return this->try_short_circuit__integer_math(node);
+    }
+    if (node->is_type("ShaderNodeVectorMath"_ustr)) {
+      return this->try_short_circuit__vector_math(node);
+    }
+    if (node->is_type("ShaderNodeMixShader"_ustr)) {
+      return this->try_short_circuit__mix_shader(node);
+    }
+    return false;
+  }
+
+  [[nodiscard]] bool try_short_circuit__boolean_math(const NodeInContext &node)
+  {
+    const auto op = NodeBooleanMathOperation(node->custom1);
+    const SocketInContext output_socket = node.output_socket(0);
+
+    switch (op) {
+      case NODE_BOOLEAN_MATH_AND: {
+        const std::optional<bool> a = this->try_get_input<bool>(node, "Boolean"_ustr);
+        const std::optional<bool> b = this->try_get_input<bool>(node, "Boolean_001"_ustr);
+        if (a == false || b == false) {
+          this->store_socket_value_primitive(output_socket, false);
+          return true;
+        }
+        if (a == true) {
+          this->store_socket_value(output_socket, this->get_input_value(node, "Boolean_001"_ustr));
+          return true;
+        }
+        if (b == true) {
+          this->store_socket_value(output_socket, this->get_input_value(node, "Boolean"_ustr));
+          return true;
+        }
+        break;
+      }
+      case NODE_BOOLEAN_MATH_OR: {
+        const std::optional<bool> a = this->try_get_input<bool>(node, "Boolean"_ustr);
+        const std::optional<bool> b = this->try_get_input<bool>(node, "Boolean_001"_ustr);
+        if (a == true || b == true) {
+          this->store_socket_value_primitive(output_socket, true);
+          return true;
+        }
+        if (a == false) {
+          this->store_socket_value(output_socket, this->get_input_value(node, "Boolean_001"_ustr));
+          return true;
+        }
+        if (b == false) {
+          this->store_socket_value(output_socket, this->get_input_value(node, "Boolean"_ustr));
+          return true;
+        }
+        break;
+      }
+      case NODE_BOOLEAN_MATH_NAND: {
+        const std::optional<bool> a = this->try_get_input<bool>(node, "Boolean"_ustr);
+        const std::optional<bool> b = this->try_get_input<bool>(node, "Boolean_001"_ustr);
+        if (a == false || b == false) {
+          this->store_socket_value_primitive(output_socket, true);
+          return true;
+        }
+        if (a == true) {
+          this->store_socket_value(
+              output_socket,
+              this->invert_bool_value(node, this->get_input_value(node, "Boolean_001"_ustr)));
+          return true;
+        }
+        if (b == true) {
+          this->store_socket_value(
+              output_socket,
+              this->invert_bool_value(node, this->get_input_value(node, "Boolean"_ustr)));
+          return true;
+        }
+        break;
+      }
+      case NODE_BOOLEAN_MATH_NOR: {
+        const std::optional<bool> a = this->try_get_input<bool>(node, "Boolean"_ustr);
+        const std::optional<bool> b = this->try_get_input<bool>(node, "Boolean_001"_ustr);
+        if (a == true || b == true) {
+          this->store_socket_value_primitive(output_socket, false);
+          return true;
+        }
+        if (a == false) {
+          this->store_socket_value(
+              output_socket,
+              this->invert_bool_value(node, this->get_input_value(node, "Boolean_001"_ustr)));
+          return true;
+        }
+        if (b == false) {
+          this->store_socket_value(
+              output_socket,
+              this->invert_bool_value(node, this->get_input_value(node, "Boolean"_ustr)));
+          return true;
+        }
+        break;
+      }
+      case NODE_BOOLEAN_MATH_IMPLY: {
+        const std::optional<bool> a = this->try_get_input<bool>(node, "Boolean"_ustr);
+        const std::optional<bool> b = this->try_get_input<bool>(node, "Boolean_001"_ustr);
+        if (a == false || b == true) {
+          this->store_socket_value_primitive(output_socket, true);
+          return true;
+        }
+        if (a == true) {
+          this->store_socket_value(output_socket, this->get_input_value(node, "Boolean_001"_ustr));
+          return true;
+        }
+        if (b == false) {
+          this->store_socket_value(
+              output_socket,
+              this->invert_bool_value(node, this->get_input_value(node, "Boolean"_ustr)));
+          return true;
+        }
+        break;
+      }
+      case NODE_BOOLEAN_MATH_NIMPLY: {
+        const std::optional<bool> a = this->try_get_input<bool>(node, "Boolean"_ustr);
+        const std::optional<bool> b = this->try_get_input<bool>(node, "Boolean_001"_ustr);
+        if (a == false || b == true) {
+          this->store_socket_value_primitive(output_socket, false);
+          return true;
+        }
+        if (a == true) {
+          this->store_socket_value(
+              output_socket,
+              this->invert_bool_value(node, this->get_input_value(node, "Boolean_001"_ustr)));
+          return true;
+        }
+        if (b == false) {
+          this->store_socket_value(output_socket, this->get_input_value(node, "Boolean"_ustr));
+          return true;
+        }
+        break;
+      }
+      case NODE_BOOLEAN_MATH_XNOR:
+      case NODE_BOOLEAN_MATH_XOR:
+      case NODE_BOOLEAN_MATH_NOT:
+        break;
+    }
+
+    return false;
+  }
+
+  SocketValue invert_bool_value(const NodeInContext &node, const SocketValue &value)
+  {
+    static bke::bNodeSocketType &bool_type = *bke::node_socket_type_find_static(SOCK_BOOLEAN);
+    if (const std::optional<PrimitiveSocketValue> primitive = value.to_primitive(bool_type)) {
+      return {PrimitiveSocketValue{!std::get<bool>(primitive->value)}};
+    }
+    bNode *not_node = this->add_node("FunctionNodeBooleanMath"_ustr);
+    not_node->custom1 = NODE_BOOLEAN_MATH_NOT;
+    /* Remove the second input that only exists for binary operations. */
+    update_node_declaration_and_sockets(dst_tree_, *not_node);
+    this->set_input_socket_value(node, *not_node, *not_node->inputs.first(), value);
+    return {LinkedSocketValue{not_node, not_node->outputs.first()}};
+  }
+
+  [[nodiscard]] bool try_short_circuit__float_math(const NodeInContext &node)
+  {
+    const SocketInContext output_socket = node.output_socket(0);
+    const auto op = NodeMathOperation(node->custom1);
+
+    switch (op) {
+      case NODE_MATH_MULTIPLY:
+      case NODE_MATH_DIVIDE: {
+        const std::optional<float> a = this->try_get_input<float>(node, "Value"_ustr);
+        const std::optional<float> b = this->try_get_input<float>(node, "Value_001"_ustr);
+        if (a == 0.0f || b == 0.0f) {
+          this->store_socket_value_primitive(output_socket, 0.0f);
+          return true;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+
+    return false;
+  }
+
+  [[nodiscard]] bool try_short_circuit__integer_math(const NodeInContext &node)
+  {
+    const SocketInContext output_socket = node.output_socket(0);
+    const auto op = NodeIntegerMathOperation(node->custom1);
+
+    switch (op) {
+      case NODE_INTEGER_MATH_MULTIPLY:
+      case NODE_INTEGER_MATH_DIVIDE: {
+        const std::optional<int> a = this->try_get_input<int>(node, "Value"_ustr);
+        const std::optional<int> b = this->try_get_input<int>(node, "Value_001"_ustr);
+        if (a == 0 || b == 0) {
+          this->store_socket_value_primitive(output_socket, 0);
+          return true;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+
+    return false;
+  }
+
+  [[nodiscard]] bool try_short_circuit__vector_math(const NodeInContext &node)
+  {
+    const auto op = NodeVectorMathOperation(node->custom1);
+
+    auto output_socket = [&](const UString identifier) -> SocketInContext {
+      return {node.context, node->output_by_identifier(identifier)};
+    };
+
+    switch (op) {
+      case NODE_VECTOR_MATH_MULTIPLY:
+      case NODE_VECTOR_MATH_DIVIDE:
+      case NODE_VECTOR_MATH_CROSS_PRODUCT: {
+        const std::optional<float3> a = this->try_get_input<float3>(node, "Vector"_ustr);
+        const std::optional<float3> b = this->try_get_input<float3>(node, "Vector_001"_ustr);
+        if (a == float3(0.0f) || b == float3(0.0f)) {
+          this->store_socket_value_primitive(output_socket("Vector"_ustr), float3(0.0f));
+          return true;
+        }
+        break;
+      }
+      case NODE_VECTOR_MATH_DOT_PRODUCT: {
+        const std::optional<float3> a = this->try_get_input<float3>(node, "Vector"_ustr);
+        const std::optional<float3> b = this->try_get_input<float3>(node, "Vector_001"_ustr);
+        if (a == float3(0.0f) || b == float3(0.0f)) {
+          this->store_socket_value_primitive(output_socket("Value"_ustr), 0.0f);
+          return true;
+        }
+        break;
+      }
+      case NODE_VECTOR_MATH_SCALE: {
+        const std::optional<float3> a = this->try_get_input<float3>(node, "Vector"_ustr);
+        const std::optional<float> scale = this->try_get_input<float>(node, "Scale"_ustr);
+        if (a == float3(0.0f) || scale == 0.0f) {
+          this->store_socket_value_primitive(output_socket("Vector"_ustr), float3(0.0f));
+          return true;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+
+    return false;
+  }
+
+  [[nodiscard]] bool try_short_circuit__mix_shader(const NodeInContext &node)
+  {
+    const SocketInContext output_socket = node.output_socket(0);
+    const std::optional<float> factor = this->try_get_input<float>(node, "Fac"_ustr);
+    if (factor == 0.0f) {
+      this->store_socket_value(output_socket, this->get_input_value(node, "Shader"_ustr));
+      return true;
+    }
+    if (factor == 1.0f) {
+      this->store_socket_value(output_socket, this->get_input_value(node, "Shader_001"_ustr));
+      return true;
+    }
+    return false;
+  }
+
+  template<typename T>
+  std::optional<T> try_get_input(const NodeInContext &node, const bNodeSocket &socket)
+  {
+    const SocketValue &value = this->get_input_value(node, socket);
+    if (const std::optional<PrimitiveSocketValue> primitive = value.to_primitive(*socket.typeinfo))
+    {
+      return std::get<T>(primitive->value);
+    }
+    return std::nullopt;
+  }
+
+  template<typename T>
+  std::optional<T> try_get_input(const NodeInContext &node, const UString identifier)
+  {
+    return this->try_get_input<T>(node, *node->input_by_identifier(identifier));
+  }
+
+  SocketValue get_input_value(const NodeInContext &node, const bNodeSocket &socket)
+  {
+    return value_by_socket_.lookup({node.context, &socket});
+  }
+
+  SocketValue get_input_value(const NodeInContext &node, const UString identifier)
+  {
+    return this->get_input_value(node, *node->input_by_identifier(identifier));
   }
 
   /**
@@ -1748,6 +2227,7 @@ class ShaderNodesInliner {
   {
     bNode &math_node = *this->add_node("ShaderNodeMath"_ustr);
     math_node.custom1 = NODE_MATH_GREATER_THAN;
+    math_node.typeinfo->updatefunc(&dst_tree_, &math_node);
     bNodeSocket &value_in = *math_node.inputs.first();
     bNodeSocket &threshold_in = *value_in.next;
     bNodeSocket &value_out = *math_node.outputs.first();
@@ -1788,10 +2268,14 @@ class ShaderNodesInliner {
       if (dst_socket.flag & SOCK_HIDE_VALUE) {
         /* Can't store the primitive value directly on the socket. So create a new input node and
          * link it instead. */
-        const NodeAndSocket node_and_socket = this->primitive_value_to_output_socket(
+        const NodeAndSocket node_and_socket = this->try_primitive_value_to_output_socket(
             *primitive_value);
-        if (dst_tree_.typeinfo->validate_link(node_and_socket.socket->typeinfo->type,
-                                              dst_socket.typeinfo->type))
+        if (!node_and_socket.socket) {
+          /* There is no input node for this value type, so store it on the socket after all. */
+          this->set_primitive_value_on_socket(dst_socket, *primitive_value);
+        }
+        else if (dst_tree_.typeinfo->validate_link(node_and_socket.socket->typeinfo->type,
+                                                   dst_socket.typeinfo->type))
         {
           bke::node_add_link(
               dst_tree_, *node_and_socket.node, *node_and_socket.socket, dst_node, dst_socket);
@@ -1806,7 +2290,9 @@ class ShaderNodesInliner {
       const bool is_iterations_input = dst_node.inputs.first_ == &dst_socket &&
                                        dst_node.is_type("GeometryNodeRepeatInput"_ustr);
       if (is_iterations_input) {
-        this->add_dynamic_repeat_zone_iterations_error(original_node);
+        this->report_error(original_node,
+                           TIP_("Iterations input has to be a constant value"),
+                           NodeWarningType::Error);
         this->set_primitive_value_on_socket(dst_socket, PrimitiveSocketValue{0});
         return;
       }
@@ -1852,7 +2338,7 @@ class ShaderNodesInliner {
     BLI_assert_unreachable();
   }
 
-  NodeAndSocket primitive_value_to_output_socket(const PrimitiveSocketValue &value)
+  NodeAndSocket try_primitive_value_to_output_socket(const PrimitiveSocketValue &value)
   {
     if (const float *value_float = std::get_if<float>(&value.value)) {
       bNode *node = this->add_node("ShaderNodeValue"_ustr);
@@ -1886,6 +2372,10 @@ class ShaderNodesInliner {
       copy_v3_v3(socket_storage->value, *value_color);
       socket_storage->value[3] = 1.0f;
       return {node, output_socket};
+    }
+    if (std::get_if<std::string>(&value.value) || std::get_if<MenuValue>(&value.value)) {
+      /* There is no node that outputs these values in the destination tree. */
+      return {};
     }
     BLI_assert_unreachable();
     return {};
@@ -2001,6 +2491,11 @@ class ShaderNodesInliner {
     this->schedule_socket(origin);
   }
 
+  template<typename T> void store_socket_value_primitive(const SocketInContext &socket, T value)
+  {
+    value_by_socket_.add_new(socket, {PrimitiveSocketValue{value}});
+  }
+
   void store_socket_value(const SocketInContext &socket, SocketValue value)
   {
     value_by_socket_.add_new(socket, std::move(value));
@@ -2034,17 +2529,56 @@ class ShaderNodesInliner {
 
   void report_error(const NodeInContext &node, const StringRef message, const NodeWarningType type)
   {
+    pending_errors_.append({node, message, type});
+  }
+
+  void flush_pending_errors()
+  {
+    for (const PendingError &pending_error : pending_errors_) {
+      /* Skip errors which are not relevant anymore because the node which created them is not
+       * used. */
+      if (this->is_in_force_inlined_repeat_zone(pending_error.node.context)) {
+        continue;
+      }
+      this->flush_pending_error(pending_error);
+    }
+    pending_errors_.clear();
+  }
+
+  void flush_pending_error(const PendingError &pending_error)
+  {
     Vector<NodeInContext> nodes;
-    nodes.append(node);
-    for (const ComputeContext *context = node.context; context; context = context->parent()) {
+    nodes.append(pending_error.node);
+    for (const ComputeContext *context = pending_error.node.context; context;
+         context = context->parent())
+    {
+      if (!warning_is_propagated(nodes.last()->warning_propagation, pending_error.type)) {
+        break;
+      }
       if (const auto *group_context = dynamic_cast<const bke::GroupNodeComputeContext *>(context))
       {
         nodes.append({context->parent(), group_context->node()});
       }
     }
     for (const NodeInContext &node : nodes) {
-      params_.r_error_messages.append({&*node, message, type});
+      params_.r_error_messages.append({&*node, pending_error.message, pending_error.type});
     }
+  }
+
+  bool is_in_force_inlined_repeat_zone(const ComputeContext *context) const
+  {
+    for (const ComputeContext *ctx = context; ctx; ctx = ctx->parent()) {
+      const auto *repeat_zone_ctx = dynamic_cast<const bke::RepeatZoneComputeContext *>(ctx);
+      if (!repeat_zone_ctx || repeat_zone_ctx->iteration() != preserved_repeat_zone_iteration) {
+        continue;
+      }
+      if (repeat_zones_to_force_inline_.contains(
+              {repeat_zone_ctx->parent(), repeat_zone_ctx->output_node_id()}))
+      {
+        return true;
+      }
+    }
+    return false;
   }
 };
 

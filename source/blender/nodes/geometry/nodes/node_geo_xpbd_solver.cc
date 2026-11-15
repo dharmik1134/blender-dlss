@@ -594,8 +594,6 @@ class XpbdSolverStep {
   ConstraintsInfo constraints_;
   Array<ChunkData> chunks_data_;
 
-  Mutex field_evaluators_mutex_;
-
   Result result_;
   Mutex warnings_mutex_;
   VectorSet<std::pair<NodeWarningType, std::string>> warnings_;
@@ -706,11 +704,10 @@ class XpbdSolverStep {
     /* Ensure the order is deterministic. */
     std::ranges::sort(paths);
     for (const StringRef path : paths) {
-      GeometrySetData geo_set_data;
-      geo_set_data.path = path;
-      geo_set_data.geometry = std::move(*world_.lookup_path_for_write_ptr<GeometrySet>(path));
-      if (geo_set_data.geometry.has_bundle()) {
-        const Bundle &bundle_in_geo = *geo_set_data.geometry.bundle();
+      GeometrySet &geometry = *world_.lookup_path_for_write_ptr<GeometrySet>(path);
+      Set<std::string> tags;
+      if (geometry.has_bundle()) {
+        const Bundle &bundle_in_geo = *geometry.bundle();
         if (const std::optional<GListPtr> tags_list_ptr = bundle_in_geo.lookup_path<GListPtr>(
                 "tags"))
         {
@@ -718,14 +715,19 @@ class XpbdSolverStep {
             const GList &tags_list = **tags_list_ptr;
             if (tags_list.cpp_type().is<std::string>()) {
               tags_list.typed<std::string>().foreach(
-                  [&](const std::string &tag) { geo_set_data.tags.add(tag); });
+                  [&](const std::string &tag) { tags.add(tag); });
             }
           }
         }
       }
-      if (!tag_filter_matches(geometry_tag_filter_, geo_set_data.tags)) {
+      if (!tag_filter_matches(geometry_tag_filter_, tags)) {
         continue;
       }
+
+      GeometrySetData geo_set_data;
+      geo_set_data.path = path;
+      geo_set_data.geometry = std::move(geometry);
+      geo_set_data.tags = std::move(tags);
       geometries_.geometry_sets.append(std::move(geo_set_data));
     }
 
@@ -1125,16 +1127,14 @@ class XpbdSolverStep {
         BLI_assert(math::is_unit(math::cross(edge_direction_local, edge_normal_local)));
 
         /* Use geometric average as edge friction coefficient. */
-        const float static_friction = math::sqrt(
-            math::square(this->compute_contact_friction(geo_data.static_frictions[point0],
-                                                        collider.friction)) +
-            math::square(this->compute_contact_friction(geo_data.static_frictions[point1],
-                                                        collider.friction)));
-        const float dynamic_friction = math::sqrt(
-            math::square(this->compute_contact_friction(geo_data.dynamic_frictions[point0],
-                                                        collider.friction)) +
-            math::square(this->compute_contact_friction(geo_data.dynamic_frictions[point1],
-                                                        collider.friction)));
+        const float static_friction = this->compute_contact_friction(
+            geo_data.static_frictions[point0],
+            geo_data.static_frictions[point1],
+            collider.friction);
+        const float dynamic_friction = this->compute_contact_friction(
+            geo_data.dynamic_frictions[point0],
+            geo_data.dynamic_frictions[point1],
+            collider.friction);
 
         const int contact_i = r_edge_contacts.point_pairs.append_and_get_index({point0, point1});
         r_edge_contacts.point_radii.append({radius_local0, radius_local1});
@@ -1456,7 +1456,7 @@ class XpbdSolverStep {
         IndexRange(substeps_ + 1), std::max(1024 / verts_num, 1), [&](const IndexRange range) {
           TLS &tls = tls_.local();
           for (const int mesh_i : range) {
-            const float mix_factor = (mesh_i - 1) / float(substeps_) *
+            const float mix_factor = mesh_i / float(substeps_) *
                                          (interpolation_end_ - interpolation_begin_) +
                                      interpolation_begin_;
             const Mesh *substep_mesh = nullptr;
@@ -2024,7 +2024,7 @@ class XpbdSolverStep {
         const int face1_dir = face1_verts[(face1_i1 + 1) % face1_size] == edge_v0 ? 1 : -1;
         /* Some corners may be ignored if they if both faces have a different number of
          * corners. */
-        const int cross_edge_num = std::max(face0_size, face1_size) - 2;
+        const int cross_edge_num = std::min(face0_size, face1_size) - 2;
         for (const int i : IndexRange(cross_edge_num)) {
           const int cross_edge_v0 = face0_verts[mod_i(face0_i0 - face0_dir * (i + 1), face0_size)];
           const int cross_edge_v1 = face1_verts[mod_i(face1_i1 - face1_dir * (i + 1), face1_size)];
@@ -2212,19 +2212,19 @@ class XpbdSolverStep {
       const PinPositionConstraint &constraint =
           constraints_.pin_position_constraints[constraint_usage.constraint_i];
 
-      /* Detect hard pinned points. */
-      for (const int pin_i : constraint_usage.points.index_range()) {
+      const IndexRange pin_range = unique_sorted_indices::find_content_range<int>(
+          constraint_usage.points, chunk.points_range);
+      if (pin_range.is_empty()) {
+        continue;
+      }
+
+      /* Detect hard pinned points in this chunk. */
+      for (const int pin_i : pin_range) {
         const int point_i = constraint_usage.points[pin_i];
         const float compliance = constraint_usage.compliances[pin_i];
         if (compliance <= 0.0f) {
           geo_data.is_hard_pinned[point_i] = true;
         }
-      }
-
-      const IndexRange pin_range = unique_sorted_indices::find_content_range<int>(
-          constraint_usage.points, chunk.points_range);
-      if (pin_range.is_empty()) {
-        continue;
       }
       chunk_data.pin_position_constraints.append({constraint_usage_i, pin_range});
       chunk_data.static_constraints.append(&tls.scope.construct<xpbd::PinPositionConstraintSet>(
@@ -2471,11 +2471,11 @@ class XpbdSolverStep {
           this->simulate__update_velocities__chunk(chunk_i, solver_refs_i);
         });
         this->simulate__velocity_solve(solver_refs_i);
-        this->parallel_for_each_chunk(16, [&](const int chunk_i) {
-          this->simulate__ensure_final_data_in_outputs__chunk(chunk_i);
-        });
         solver_refs_i = 1 - solver_refs_i;
       }
+      this->parallel_for_each_chunk(16, [&](const int chunk_i) {
+        this->simulate__ensure_final_data_in_outputs__chunk(chunk_i);
+      });
     }
 
     return Result{math::sqrt(average_error_squared)};
@@ -2646,6 +2646,8 @@ class XpbdSolverStep {
     ChunkData &chunk_data = chunks_data_[chunk_i];
     chunk_data.external_face_contacts.lambdas_normal.fill(0.0f);
     chunk_data.external_face_contacts.lambdas_friction.fill(0.0f);
+    chunk_data.external_edge_contacts.lambdas_normal.fill(0.0f);
+    chunk_data.external_edge_contacts.lambdas_friction.fill(0.0f);
     for (xpbd::ConstraintSet *constraint : chunk_data.static_constraints) {
       constraint->reset_forces();
     }
@@ -2921,7 +2923,15 @@ class XpbdSolverStep {
 
   float compute_contact_friction(const float point_friction, const float collider_friction) const
   {
-    return math::sqrt(point_friction * collider_friction);
+    /* Friction values stored in attributes may be negative which would lead to NaN. */
+    return math::sqrt(std::max(point_friction, 0.0f) * std::max(collider_friction, 0.0f));
+  }
+
+  float compute_contact_friction(const float point0_friction,
+                                 const float point1_friction,
+                                 const float collider_friction) const
+  {
+    return math::pow(point0_friction * point1_friction * collider_friction, 1.0f / 3.0f);
   }
 
   float get_max_search_distance(const float delta_time)
@@ -2945,7 +2955,7 @@ class XpbdSolverStep {
         attributes.remove(name);
       }
     }
-    return attributes.lookup_or_add_for_write_span<T>(name, domain);
+    return attributes.ensure_for_write_span<T>(name, domain);
   }
 
   template<typename T>
@@ -2957,6 +2967,7 @@ class XpbdSolverStep {
       return {};
     }
     GeometryData &geo_data = *geometries_.data[geo_data_i];
+    /* User provided names may clash with builtin attributes, so lookup can fail. */
     return geo_data.attributes.lookup_or_add_for_write_span<T>(name, domain);
   }
 
@@ -3004,30 +3015,30 @@ class XpbdSolverStep {
   PointCloud *write_back__plane_contacts(const IndexRange mesh_colliders_range,
                                          const OffsetIndices<int> points_by_chunk)
   {
-    PointCloud *pointcloud = BKE_pointcloud_new_nomain(points_by_chunk.total_size());
+    PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points,
+                                                       points_by_chunk.total_size());
     MutableAttributeAccessor attributes = pointcloud->attributes_for_write();
-    bke::SpanAttributeWriter<int> geometries_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("geometry", AttrDomain::Point);
-    bke::SpanAttributeWriter<int> colliders_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("collider", AttrDomain::Point);
+    bke::SpanAttributeWriter<int> geometries_writer = attributes.ensure_for_write_only_span<int>(
+        "geometry", AttrDomain::Point);
+    bke::SpanAttributeWriter<int> colliders_writer = attributes.ensure_for_write_only_span<int>(
+        "collider", AttrDomain::Point);
     bke::SpanAttributeWriter<int> geometry_points0_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("geometry_point0", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<int>("geometry_point0", AttrDomain::Point);
     MutableSpan<float3> positions = pointcloud->positions_for_write();
     bke::SpanAttributeWriter<float3> collider_velocities_writer =
-        attributes.lookup_or_add_for_write_only_span<float3>("collider_velocity",
-                                                             AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float3>("collider_velocity", AttrDomain::Point);
     bke::SpanAttributeWriter<float3> normals_writer =
-        attributes.lookup_or_add_for_write_only_span<float3>("normal", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float3>("normal", AttrDomain::Point);
     bke::SpanAttributeWriter<float> static_frictions_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("static_friction", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("static_friction", AttrDomain::Point);
     bke::SpanAttributeWriter<float> dynamic_frictions_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("dynamic_friction", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("dynamic_friction", AttrDomain::Point);
     bke::SpanAttributeWriter<bool> active_states_writer =
-        attributes.lookup_or_add_for_write_only_span<bool>("active", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<bool>("active", AttrDomain::Point);
     bke::SpanAttributeWriter<float> lambdas_normal_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("lambda_normal", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("lambda_normal", AttrDomain::Point);
     bke::SpanAttributeWriter<float> lambdas_friction_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("lambda_friction", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("lambda_friction", AttrDomain::Point);
 
     this->parallel_for_each_chunk(16, [&](const int chunk_i) {
       const GeometryDataChunk &chunk = geometries_.chunks[chunk_i];
@@ -3084,32 +3095,32 @@ class XpbdSolverStep {
   PointCloud *write_back__edge_contacts(const IndexRange mesh_colliders_range,
                                         const OffsetIndices<int> points_by_chunk)
   {
-    PointCloud *pointcloud = BKE_pointcloud_new_nomain(points_by_chunk.total_size());
+    PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points,
+                                                       points_by_chunk.total_size());
     MutableAttributeAccessor attributes = pointcloud->attributes_for_write();
-    bke::SpanAttributeWriter<int> geometries_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("geometry", AttrDomain::Point);
-    bke::SpanAttributeWriter<int> colliders_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("collider", AttrDomain::Point);
+    bke::SpanAttributeWriter<int> geometries_writer = attributes.ensure_for_write_only_span<int>(
+        "geometry", AttrDomain::Point);
+    bke::SpanAttributeWriter<int> colliders_writer = attributes.ensure_for_write_only_span<int>(
+        "collider", AttrDomain::Point);
     bke::SpanAttributeWriter<int> geometry_points0_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("geometry_point0", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<int>("geometry_point0", AttrDomain::Point);
     bke::SpanAttributeWriter<int> geometry_points1_writer =
-        attributes.lookup_or_add_for_write_only_span<int>("geometry_point1", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<int>("geometry_point1", AttrDomain::Point);
     MutableSpan<float3> positions = pointcloud->positions_for_write();
     bke::SpanAttributeWriter<float3> collider_velocities_writer =
-        attributes.lookup_or_add_for_write_only_span<float3>("collider_velocity",
-                                                             AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float3>("collider_velocity", AttrDomain::Point);
     bke::SpanAttributeWriter<float3> normals_writer =
-        attributes.lookup_or_add_for_write_only_span<float3>("normal", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float3>("normal", AttrDomain::Point);
     bke::SpanAttributeWriter<float> static_frictions_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("static_friction", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("static_friction", AttrDomain::Point);
     bke::SpanAttributeWriter<float> dynamic_frictions_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("dynamic_friction", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("dynamic_friction", AttrDomain::Point);
     bke::SpanAttributeWriter<bool> active_states_writer =
-        attributes.lookup_or_add_for_write_only_span<bool>("active", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<bool>("active", AttrDomain::Point);
     bke::SpanAttributeWriter<float> lambdas_normal_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("lambda_normal", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("lambda_normal", AttrDomain::Point);
     bke::SpanAttributeWriter<float> lambdas_friction_writer =
-        attributes.lookup_or_add_for_write_only_span<float>("lambda_friction", AttrDomain::Point);
+        attributes.ensure_for_write_only_span<float>("lambda_friction", AttrDomain::Point);
 
     this->parallel_for_each_chunk(16, [&](const int chunk_i) {
       const GeometryDataChunk &chunk = geometries_.chunks[chunk_i];
@@ -3354,13 +3365,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("World"_ustr, std::move(world_ptr));
 }
 
-static void node_label(const bNodeTree * /*ntree*/,
-                       const bNode * /*node*/,
-                       char *label,
-                       const int label_maxncpy)
+static void node_label(const bNodeTree * /*ntree*/, const bNode * /*node*/, MutableCStr label)
 {
-  BLI_strncpy_utf8(
-      label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "XPBD Solver (Experimental)"), label_maxncpy);
+  STRNCPY_UTF8(label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, "XPBD Solver (Experimental)"));
 }
 
 static void node_register()
