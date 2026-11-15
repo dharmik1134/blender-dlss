@@ -9,6 +9,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
+#include "NOD_geometry_nodes_list.hh"
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
 
@@ -38,6 +39,40 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Original transform of the bone in armature space, defined in edit mode");
   b.add_output<decl::Float>("Rest Length"_ustr).description("Original length of the bone");
   b.add_output<decl::Bool>("Exists"_ustr).description("Whether the bone exists in the armature");
+
+  {
+    const bNode *node = b.node_or_null();
+    auto &p = b.add_panel("Bendy Bones"_ustr).default_closed(true);
+    if (node) {
+      const bNodeTree *tree = &node->owner_tree();
+      if (tree && tree->type == NTREE_COMPOSIT) {
+        /* Changes how the Bendy Bone works when used in the Compositor,
+         * since the Compositor does not support lists.*/
+        p.add_output<decl::Matrix>("B-Bone Poses"_ustr)
+            .structure_type(StructureType::Single)
+            .description(
+                "Evaluated transform matrices for each B-Bone segment in armature space.");
+        p.add_output<decl::Matrix>("B-Bone Rest Poses"_ustr)
+            .structure_type(StructureType::Single)
+            .description("Rest transform matrices for each B-Bone segment in armature space.");
+        p.add_input<decl::Int>("Segments"_ustr)
+            .min(1)
+            .max(32)
+            .default_value(1)
+            .description("Select Segment to bendy bones transforms");
+      }
+      else {
+        p.add_output<decl::Matrix>("B-Bone Poses"_ustr)
+            .structure_type(StructureType::List)
+            .description(
+                "Evaluated transform matrices for each B-Bone segment in armature space.");
+        p.add_output<decl::Matrix>("B-Bone Rest Poses"_ustr)
+            .structure_type(StructureType::List)
+            .description("Rest transform matrices for each B-Bone segment in armature space.");
+        p.add_output<decl::Int>("Segments"_ustr).description("Number of segments in the B-Bone.");
+      }
+    }
+  }
 
   {
     auto &p = b.add_panel("Envelope"_ustr).default_closed(true);
@@ -86,6 +121,23 @@ static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
       params.add_item(IFACE_("Rest Pose"), [](LinkSearchOpParams &params) {
         bNode &node = params.add_node("GeometryNodeBoneInfo"_ustr);
         params.update_and_connect_available_socket(node, "Rest Pose"_ustr);
+      });
+
+      if (params.other_socket().runtime->declaration->structure_type == StructureType::List) {
+        params.add_item(IFACE_("B-Bone Poses"), [](LinkSearchOpParams &params) {
+          bNode &node = params.add_node("GeometryNodeBoneInfo"_ustr);
+          params.update_and_connect_available_socket(node, "B-Bone Poses"_ustr);
+        });
+        params.add_item(IFACE_("B-Bone Rest Poses"), [](LinkSearchOpParams &params) {
+          bNode &node = params.add_node("GeometryNodeBoneInfo"_ustr);
+          params.update_and_connect_available_socket(node, "B-Bone Rest Poses"_ustr);
+        });
+      }
+    }
+    if (params.node_tree().typeinfo->validate_link(other_type, SOCK_INT)) {
+      params.add_item(IFACE_("Segments"), [](LinkSearchOpParams &params) {
+        bNode &node = params.add_node("GeometryNodeBoneInfo"_ustr);
+        params.update_and_connect_available_socket(node, "Segments"_ustr);
       });
     }
     if (params.node_tree().typeinfo->validate_link(other_type, SOCK_FLOAT)) {
@@ -137,6 +189,10 @@ struct BoneInfo {
   float envelope;
   float radius_head;
   float radius_tail;
+
+  Vector<float4x4> bbone_pose_mats;
+  Vector<float4x4> bbone_rest_mats;
+  int segments;
 };
 
 /* Computes the bone info of the bone with the given pose channel in the given armature object.
@@ -159,6 +215,42 @@ static BoneInfo compute_bone_info(const Object &object,
   float4x4 transform_pose;
   BKE_pchan_to_mat4({&pchan, bone}, transform_pose.ptr());
 
+  /* bendy bones */
+  const int segments = bone->segments;
+
+  Vector<float4x4> bbone_pose_mats;
+  Vector<float4x4> bbone_rest_mats;
+
+  bbone_pose_mats.reserve(segments);
+  bbone_rest_mats.reserve(segments);
+
+  const Mat4 *pose_mats = pchan.runtime.bbone_pose_mats;
+  const Mat4 *rest_mats = pchan.runtime.bbone_rest_mats;
+
+  if (!pose_mats || !rest_mats) {
+    for (const int i : IndexRange(segments)) {
+      bbone_pose_mats.append(pose);
+      bbone_rest_mats.append(rest_pose);
+    }
+  }
+  else {
+    for (const int i : IndexRange(segments)) {
+      const float4x4 pose_start = float4x4(pose_mats[i].mat);
+      const float4x4 pose_end = float4x4(pose_mats[i + 1].mat);
+
+      const float4x4 rest_start = float4x4(rest_mats[i].mat);
+      const float4x4 rest_end = float4x4(rest_mats[i + 1].mat);
+
+      const float4x4 pose_segment = math::interpolate(pose_start, pose_end, 0.5f);
+
+      const float4x4 rest_segment = math::interpolate(rest_start, rest_end, 0.5f);
+
+      bbone_pose_mats.append(space_transformation * float4x4(pchan.pose_mat) * pose_segment);
+
+      bbone_rest_mats.append(space_transformation * float4x4(bone->arm_mat) * rest_segment);
+    }
+  }
+
   return {
       pose,
       local_pose,
@@ -168,6 +260,9 @@ static BoneInfo compute_bone_info(const Object &object,
       bone->dist,
       bone->rad_head,
       bone->rad_tail,
+      bbone_pose_mats,
+      bbone_rest_mats,
+      segments,
   };
 }
 
@@ -233,7 +328,28 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Envelope Distance"_ustr, values.envelope);
   params.set_output("Radius Head"_ustr, values.radius_head);
   params.set_output("Radius Tail"_ustr, values.radius_tail);
+
+  /* bendy bones */
+  params.set_output("B-Bone Poses"_ustr,
+                    GList::from_container(Vector<float4x4>(values.bbone_pose_mats)));
+
+  params.set_output("B-Bone Rest Poses"_ustr,
+                    GList::from_container(Vector<float4x4>(values.bbone_rest_mats)));
+  params.set_output("Segments"_ustr, values.segments);
 }
+
+static int get_bbone_segment_matrix(const int index, const int count)
+{
+  if (count <= 0 || index <= 0) {
+    return -1;
+  }
+
+  if (index < count) {
+    return count - 1;
+  }
+
+  return std::min(index - 1, count - 1);
+};
 
 class BoneInfoOperation : public compositor::NodeOperation {
  public:
@@ -329,6 +445,33 @@ class BoneInfoOperation : public compositor::NodeOperation {
     if (radius_tail_result.should_compute()) {
       radius_tail_result.allocate_single_value();
       radius_tail_result.set_single_value(values.radius_tail);
+    }
+
+    /* Bendy Bones */
+    const int segments = this->get_input("Segments").get_single_value<int>();
+
+    /* B-Bone Pose */
+    compositor::Result &bbone_pose_mats = this->get_result("B-Bone Poses");
+
+    if (bbone_pose_mats.should_compute()) {
+      const int index = get_bbone_segment_matrix(segments, values.bbone_pose_mats.size());
+
+      if (index >= 0) {
+        bbone_pose_mats.allocate_single_value();
+        bbone_pose_mats.set_single_value(values.bbone_pose_mats[index]);
+      }
+    }
+
+    /* B-Bone Rest Pose */
+    compositor::Result &bbone_rest_mats = this->get_result("B-Bone Rest Poses");
+
+    if (bbone_rest_mats.should_compute()) {
+      const int index = get_bbone_segment_matrix(segments, values.bbone_rest_mats.size());
+
+      if (index >= 0) {
+        bbone_rest_mats.allocate_single_value();
+        bbone_rest_mats.set_single_value(values.bbone_rest_mats[index]);
+      }
     }
   }
 
