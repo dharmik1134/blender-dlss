@@ -349,6 +349,37 @@ TEST_F(usd_preview_surface, nomain_material_links_usdz_base_color_texture)
   std::filesystem::remove_all(dir);
 }
 
+TEST_F(usd_preview_surface, nomain_usdz_exr_texture_is_premultiplied)
+{
+  const std::filesystem::path dir = std::filesystem::temp_directory_path() / "usd_preview_exr";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  std::filesystem::copy_file(test_texture("test_normal.exr"), dir / "color.exr");
+  std::ofstream(dir / "mat.usda") << material_with_textures({"./color.exr"});
+  ASSERT_TRUE(pxr::UsdUtilsCreateNewUsdzPackage(pxr::SdfAssetPath((dir / "mat.usda").string()),
+                                                (dir / "mat.usdz").string()));
+
+  pxr::UsdStageRefPtr stage = pxr::UsdStage::Open((dir / "mat.usdz").string());
+  ASSERT_TRUE(stage);
+  PreviewFixture f;
+
+  Material *mtl = build_preview_material_nomain(
+      pxr::UsdShadeMaterial(stage->GetPrimAtPath(pxr::SdfPath("/Mat"))), f.params);
+  ASSERT_NE(mtl, nullptr);
+  bNode *principled = find_node(mtl->nodetree, SH_NODE_BSDF_PRINCIPLED);
+  ASSERT_NE(principled, nullptr);
+  bNode *tex = linked_from(mtl->nodetree, principled, "Base Color");
+  ASSERT_NE(tex, nullptr);
+  ASSERT_NE(tex->id, nullptr);
+  Image *image = reinterpret_cast<Image *>(tex->id);
+  EXPECT_TRUE(BKE_image_has_loaded_ibuf(image));
+  EXPECT_EQ(image->alpha_mode, IMA_ALPHA_PREMUL);
+
+  BKE_id_free(nullptr, mtl);
+  BKE_id_free(nullptr, image);
+  std::filesystem::remove_all(dir);
+}
+
 TEST_F(usd_preview_surface, missing_texture_leaves_input_unlinked_and_reports_once)
 {
   const std::filesystem::path dir = std::filesystem::temp_directory_path() / "usd_preview_missing";

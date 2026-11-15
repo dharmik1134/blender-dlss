@@ -1439,6 +1439,9 @@ Image *USDMaterialReader::get_nomain_texture_image(const pxr::UsdShadeShader &us
       image = BKE_id_new_nomain<Image>(BLI_path_basename(inner_path.c_str()));
       image->source = IMA_SRC_FILE;
       image->type = IMA_TYPE_IMAGE;
+      /* Same alpha mode as the file on disk would get from its extension. */
+      image->alpha_mode = eImageAlphaMode(
+          BKE_image_alpha_mode_from_extension_ex(inner_path.c_str()));
       BKE_image_replace_imbuf(image, ibuf);
       IMB_freeImBuf(ibuf);
     }
