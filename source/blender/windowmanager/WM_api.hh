@@ -583,7 +583,8 @@ void WM_backdrop_blur_rect_begin(const ARegion *region);
  * node body is drawn, with the region's overlay framebuffer active. */
 void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, float radius_px,
                            const ThemeBlur *tb_in = nullptr,
-                           GPUViewport *merge_source = nullptr);
+                           GPUViewport *merge_source = nullptr,
+                           const float *light_dir = nullptr /* x, y */);
 /** A node was drawn into \a rect_px: later captures overlapping it must refresh. */
 void WM_backdrop_blur_rect_done(const ARegion *region, const rcti &rect_px);
 

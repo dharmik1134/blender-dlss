@@ -56,6 +56,8 @@ struct BackdropBlurParams {
   float corner_radius = 0.0f;
   float corners[4] = {1, 1, 1, 1};
   int type = 0; /* #eThemeBlurType */
+  // TODO(Tri): Maybe use VP's matcap?
+  float light_dir[2] = {1.0f, 0.0f}; /* Key light, view space. */
   /* Liquid Glass. */
   float glass_refraction = 0, glass_curve = 0, glass_aberration = 0, glass_highlight = 0,
         glass_edge = 0;

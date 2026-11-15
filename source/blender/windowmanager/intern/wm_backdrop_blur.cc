@@ -281,7 +281,7 @@ LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
 {
   const float s = UI_SCALE_FAC;
   /* Radius, relative to 1/2 shorter side */
-  const float R = min(half_size.x, half_size.y); // !!!(Tri): UNUSED
+  // const float R = min(half_size.x, half_size.y); // !!!(Tri): UNUSED
   LiquidGlassShapesAppearance a{};
 
   a.layers[0] = {1.0f, 0.0f, 0.0f, 0.0f, 0.35f, true, 0.0f};
@@ -574,17 +574,20 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
       memcpy(layer_style[i], style, sizeof(style));
       memcpy(layer_rim[i], rim, sizeof(rim));
     }
-    const float min_dim = 2.0f * std::min(half_x, half_y);
-    const float params[4] = {0.0f, 0.0f, std::max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
+    const float min_dim = 2.0f * min(half_x, half_y);
+    const float params[4] = {0.0f, 0.0f, max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
     const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
                            p.glass_aberration * min_dim, p.glass_highlight};
+    const float light[4] = {p.light_dir[0], p.light_dir[1], 0.0f, 0.0f};
     const float shadow[4] = {a.shadowStrength, a.shadowBlur, a.shadowDrop, rect_size.x};
+
     set4("glass_lens", lens);
     set4("glass_gradient0", gradient);
     set4("glass_gradient1", gradient);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
     set4("glass_params", params);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
     set4("glass_shadow", shadow);
   }
 
@@ -608,7 +611,7 @@ void WM_backdrop_blur_rect_done(const ARegion *region, const rcti &rect_px)
 }
 
 void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float radius_px,
-                           const ThemeBlur *tb_in, GPUViewport *merge_source)
+                           const ThemeBlur *tb_in, GPUViewport *merge_source, const float *light_dir)
 {
   const ThemeBlur &tb = tb_in ? *tb_in : ui::theme::theme_get()->space_node.overlap_blur;
   if (!tb.enable || tb.radius < 0.5f) {
@@ -620,6 +623,11 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
   }
   BackdropBlurParams p = blur_params_from_theme_blur(tb);
   p.corner_radius = radius_px;
+
+  if (light_dir) {
+    p.light_dir[0] = light_dir[0];
+    p.light_dir[1] = light_dir[1];
+  }
 
   const int2 size(region->winx, region->winy);
   BackdropBlurCache &cache = wm_backdrop_blur_cache_get(region);

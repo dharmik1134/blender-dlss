@@ -29,6 +29,8 @@ struct Resource {
   [[push_constant]] float4 glass_layer_style[3];
   [[push_constant]] float4 glass_layer_rim[3];
   [[push_constant]] float4 glass_params;
+  [[push_constant]] float4 glass_light; /* xy: key light direction (view space), zw: unused. */
+  // TODO(Tri): Make shadow follow light
   [[push_constant]] float4 glass_shadow;
   [[push_constant]] float4 glass_lens;
 };
@@ -70,6 +72,11 @@ float2 liquidGlassRotate(float2 v, float angle) // TODO(Tri): Use common helpers
   float c = cos(angle);
   float s = sin(angle);
   return float2(c * v.x - s * v.y, s * v.x + c * v.y);
+}
+
+float liquidGlassLightDir(float2 outward, float2 dir, float spreadCos)
+{
+  return liquidGlassSaturate((dot(outward, dir) - spreadCos) / (1.0f - spreadCos));
 }
 
 /* Directional light lobe on the normal. */
@@ -362,11 +369,18 @@ struct FragOut {
   // rim += rimAmount * crispLine * 0.5f;
 // <<<
 
-  // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
-  const float spread = 1.3962634f;
+// >>> None-directed highlight
+  // // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
+  // const float spread = 1.3962634f;
+  // float highlight = srt.glass_lens.w * edgeSmooth *
+  //                   (liquidGlassLight(outward, 0.0f, spread) +
+  //                   liquidGlassLight(outward, 3.1415927f, spread));
+// <<<
+  const float spreadCos = cos(1.3962634f);
+  float2 keyDir = srt.glass_light.xy;
   float highlight = srt.glass_lens.w * edgeSmooth *
-                    (liquidGlassLight(outward, 0.0f, spread) +
-                    liquidGlassLight(outward, 3.1415927f, spread));
+                    (liquidGlassLightDir(outward, keyDir, spreadCos) +
+                     liquidGlassLightDir(outward, -keyDir, spreadCos));
 
   float3 color = addend + coverage * backdrop * multiplier + float3(rim + highlight) * coverage;
   float alpha = 1.0f - (1.0f - coverage) * multiplier.r;

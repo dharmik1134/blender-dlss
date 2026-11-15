@@ -122,6 +122,24 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     float m4[4][4];
     mul_m4_m4m4(m4, matrix_screen, gz->matrix_offset);
 
+    /* World-fixed light: its view-space xy follows the rotation. matrix_offset[i] holds the
+     * view-space image of world axis i. */
+    const float wl[3] = {0.5f, 0.6f, 0.62f};
+    float light[2] = {0.0f, 0.0f};
+    for (int i = 0; i < 3; i++) {
+      light[0] += wl[i] * gz->matrix_offset[i][0];
+      light[1] += wl[i] * gz->matrix_offset[i][1];
+    }
+    const float len = sqrtf(light[0] * light[0] + light[1] * light[1]);
+    if (len > 1e-4f) {
+      light[0] /= len;
+      light[1] /= len;
+    }
+    else {
+      light[0] = 1.0f;
+      light[1] = 0.0f;
+    }
+
     WM_backdrop_blur_rect_begin(region);
 
     /* Blur the circle on hover. */
@@ -132,7 +150,7 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       BLI_rcti_init(&circle,
                     int(roundf(cx - rad)), int(roundf(cx + rad)),
                     int(roundf(cy - rad)), int(roundf(cy + rad)));
-      WM_backdrop_blur_rect(region, circle, rad, tb, merge);
+      WM_backdrop_blur_rect(region, circle, rad, tb, merge, light);
     }
 
     /* Axes gizmo are way too small for default blur settings. */
@@ -155,7 +173,7 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       BLI_rcti_init(&px,
                     int(roundf(center[0] - rad)), int(roundf(center[0] + rad)),
                     int(roundf(center[1] - rad)), int(roundf(center[1] + rad)));
-      WM_backdrop_blur_rect(region, px, rad, &ball_blur, merge);
+      WM_backdrop_blur_rect(region, px, rad, &ball_blur, merge, light);
     }
   }
 
@@ -163,8 +181,8 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
   GPU_matrix_mul(matrix_screen);
 
   GPUVertFormat *format = immVertexFormat();
-  const uint pos_id = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
-  const uint color_id = GPU_vertformat_attr_add(
+  uint pos_id = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+  uint color_id = GPU_vertformat_attr_add(
       format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32);
   float viewport_size[4];
   GPU_viewport_size_get_f(viewport_size);
@@ -226,6 +244,59 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
 
     ui::draw_roundbox_4fv(&rect, true, rad, hi); 
     GPU_matrix_pop();
+
+    /* Axes circle rings. */
+    if (tb->enable) {
+      GPUVertFormat *ring_fmt = immVertexFormat();
+      const uint ring_pos = GPU_vertformat_attr_add(
+          ring_fmt, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+      GPU_matrix_push();
+      GPU_matrix_mul(gz->matrix_offset);
+
+      // const float ring_color[4] = {1.0f, 1.0f, 1.0f, 0.1f}; // !!!: Alpha doesn't have any effects...
+      // static constexpr float ring_colors[3][4] = {
+      //     {1.0f, 0.0f, 0.0f, 0.3f}, /* X axis, red */
+      //     {0.0f, 1.0f, 0.0f, 0.3f}, /* Y axis, green */
+      //     {0.0f, 0.0f, 1.0f, 0.3f}, /* Z axis, blue */
+      // };
+      GPU_blend(GPU_BLEND_ALPHA);
+      immBindBuiltinProgram(GPU_SHADER_3D_POLYLINE_UNIFORM_COLOR);
+      immUniform2fv("viewportSize", &viewport_size[2]);
+      immUniform1f("lineWidth", AXIS_RING_WIDTH * 0.333f);
+      // immUniformColor4fv(ring_color);
+
+      for (int plane = 0; plane < 3; plane++) {
+        // immUniformColor4fv(ring_colors[plane]);
+        // const int axis = 1 - plane;
+        const int axis = (plane == 0) ? 0 : 3 - plane;  // 0, 2, 1
+        // TODO(Tri): apply ball alpha-based depth here?
+        const float ring_color[4] = {
+            axis_color[axis][0],
+            axis_color[axis][1],
+            axis_color[axis][2],
+            0.333f,
+        };
+        immUniformColor4fv(ring_color);
+
+        GPU_matrix_push();
+        if (plane == 1) {
+          GPU_matrix_rotate_axis(90.0f, 'X');
+        }
+        else if (plane == 2) {
+          GPU_matrix_rotate_axis(90.0f, 'Y');
+        }
+        imm_draw_circle_wire_3d(ring_pos, 0.0f, 0.0f, 1.0f, 48);
+        GPU_matrix_pop();
+      }
+      immUnbindProgram();
+      GPU_blend(GPU_BLEND_NONE); /* Restore the expected state here. */
+      GPU_matrix_pop();
+
+      /* The shared format was reset above: rebuild it for the axes drawing below. */
+      format   = immVertexFormat();
+      pos_id   = uint(GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32));
+      color_id = uint(GPU_vertformat_attr_add(format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32));
+    }
   }
 
   GPU_matrix_mul(gz->matrix_offset);

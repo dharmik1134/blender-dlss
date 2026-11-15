@@ -849,8 +849,10 @@ static void wm_draw_region_backdrop_blur(
     /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
     const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
                            p.glass_aberration * min_dim, p.glass_highlight};
+    const float light[4] = {p.light_dir[0], p.light_dir[1], 0.0f, 0.0f};
 
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_lens"), 4, 1, lens);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient0"), 4, 1, gradient0);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient1"), 4, 1, gradient1);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
