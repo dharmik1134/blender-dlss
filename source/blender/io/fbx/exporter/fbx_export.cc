@@ -36,14 +36,11 @@
 #include "IO_fbx.hh"
 
 #include <fmt/format.h>
-#include <zlib.h>
 
 extern "C" {
 #include "ufbx_write.h"
 #define UFBXW_FMTLIB_IMPLEMENTATION
 #include "ufbxw_fmtlib.h"
-#define UFBXW_ZLIB_IMPLEMENTATION
-#include "ufbxw_zlib.h"
 }
 
 namespace blender::io::fbx {
@@ -264,9 +261,8 @@ static ufbxw_material create_export_material(ufbxw_scene *fscene,
                                              const Material *mat,
                                              const FBXExportParams &params)
 {
-  //@TODO: very bare-bones materials for now; until ufbx_write gets better support
-  ufbxw_material fmat;
-  fmat.id = ufbxw_create_element_ex(fscene, UFBXW_ELEMENT_MATERIAL, "FbxSurfaceLambert");
+  //@TODO: very bare-bones materials for now
+  ufbxw_material fmat = ufbxw_create_material(fscene, UFBXW_MATERIAL_FBX_LAMBERT);
   ufbxw_set_name(fscene, fmat.id, mat ? BKE_id_name(mat->id) : "<null material>");
   if (mat) {
     ufbxw_set_vec3(fscene, fmat.id, "DiffuseColor", {mat->r, mat->g, mat->b});
@@ -292,6 +288,11 @@ void exporter_main(bContext *C, const FBXExportParams &params)
 
   ufbxw_scene_opts scene_opts = {};
   ufbxw_scene *fscene = ufbxw_create_scene(&scene_opts);
+  ufbxw_scene_set_coordinate_axes(fscene,
+                                {UFBXW_COORDINATE_AXIS_POSITIVE_X,
+                                 UFBXW_COORDINATE_AXIS_POSITIVE_Z,
+                                 UFBXW_COORDINATE_AXIS_NEGATIVE_Y});
+  ufbxw_scene_set_unit_scale_factor(fscene, 100.0);
   FbxExportContext ctx;
 
   //@TODO: maybe change all of this to AbstractHierarchyIterator?
@@ -329,7 +330,7 @@ void exporter_main(bContext *C, const FBXExportParams &params)
           const Material *mat = BKE_object_material_get_eval(obj_eval, mi + 1);
           ufbxw_material fmat = ctx.materials.lookup_or_add_cb(
               mat, [&]() { return create_export_material(fscene, mat, params); });
-          ufbxw_connect(fscene, fmat.id, fnode.id);
+          ufbxw_node_set_material(fscene, fnode, mi, fmat);
         }
 
         const float3 pos(object->loc);
@@ -362,7 +363,6 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   ufbxw_save_opts save_opts = {};
   save_opts.format = params.ascii_format ? UFBXW_SAVE_FORMAT_ASCII : UFBXW_SAVE_FORMAT_BINARY;
   save_opts.debug_comments = params.ascii_format;
-  ufbxw_zlib_setup(&save_opts.deflate, nullptr);
   ufbxw_fmtlib_setup(&save_opts.ascii_formatter);
   save_opts.compression_level = 4;
   save_opts.ascii_float_format = UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP;

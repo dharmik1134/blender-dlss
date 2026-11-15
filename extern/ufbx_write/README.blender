@@ -1,8 +1,6 @@
 Project: ufbx_write - Single source file FBX writer
-URL: https://github.com/bqqbarbhg/ufbx_write
+URL: https://github.com/ufbx/ufbx-write
 License: SPDX:MIT
 Copyright: "Copyright (c) 2025 Samuli Raivio"
-Upstream version: dev (10a2083, 2025-10-27)
-Local modifications:
-* ufbxwi_create_defaults UpAxis, FrontAxis, FrontAxisSign changed
-* ufbxwi_init_global_settings unit_scale_factor, original_unit_scale_factor changed
+Upstream version: dev (2b65caa, 2026-06-07)
+Local modifications: none.

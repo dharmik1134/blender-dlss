@@ -13,7 +13,6 @@ set(SRC
   ufbx_write.c
   ufbx_write.h
   ufbxw_fmtlib.h
-  ufbxw_zlib.h
 )
 
 set(LIB
