@@ -274,7 +274,15 @@ set(SRC
   intern/shrinkwrap.cc
   intern/softbody.cc
   intern/sound.cc
+  intern/sound_animateable_property.cc
+  intern/sound_animateable_time_stretch_pitch_scale.cc
+  intern/sound_animateable_time_stretch_pitch_scale_reader.cc
   intern/sound_reader_cache.cc
+  intern/sound_sequence.cc
+  intern/sound_sequence_data.cc
+  intern/sound_sequence_entry.cc
+  intern/sound_sequence_handle.cc
+  intern/sound_sequence_reader.cc
   intern/speaker.cc
   intern/studiolight.cc
   intern/subdiv.cc
@@ -578,7 +586,15 @@ set(SRC
   intern/pbvh_pixels_copy.hh
   intern/pbvh_pixels_rasterize.hh
   intern/pbvh_uv_islands.hh
+  intern/sound_animateable_property.hh
+  intern/sound_animateable_time_stretch_pitch_scale.hh
+  intern/sound_animateable_time_stretch_pitch_scale_reader.hh
   intern/sound_reader_cache.hh
+  intern/sound_sequence.hh
+  intern/sound_sequence_data.hh
+  intern/sound_sequence_entry.hh
+  intern/sound_sequence_handle.hh
+  intern/sound_sequence_reader.hh
   intern/subdiv_converter.hh
   intern/subdiv_inline.hh
   intern/tracking_private.hh
@@ -677,6 +693,13 @@ endif()
 
 if(WITH_CODEC_FFMPEG)
   add_definitions(-DWITH_FFMPEG)
+endif()
+
+if(WITH_AUDASPACE AND WITH_RUBBERBAND)
+  # Audaspace's time-stretch reader header includes Rubber Band.
+  list(APPEND INC_SYS
+    ${RUBBERBAND_INCLUDE_DIRS}
+  )
 endif()
 
 if(WITH_PYTHON)

@@ -15,15 +15,18 @@ namespace aud {
 class IDevice;
 class IHandle;
 class ISound;
+}  // namespace aud
+
+namespace blender::bke::sound {
 class Sequence;
 class SequenceEntry;
-}  // namespace aud
+}  // namespace blender::bke::sound
 
 typedef std::shared_ptr<aud::IDevice> AUD_Device;
 typedef std::shared_ptr<aud::IHandle> AUD_Handle;
-typedef std::shared_ptr<aud::Sequence> AUD_Sequence;
+typedef std::shared_ptr<blender::bke::sound::Sequence> AUD_Sequence;
 typedef std::shared_ptr<aud::ISound> AUD_Sound;
-typedef std::shared_ptr<aud::SequenceEntry> AUD_SequenceEntry;
+typedef std::shared_ptr<blender::bke::sound::SequenceEntry> AUD_SequenceEntry;
 
 namespace aud {
 struct DeviceSpecs;
