@@ -17,6 +17,8 @@
 
 #include <fmt/core.h>
 
+namespace blender {
+
 using namespace blender::timeit;
 
 static void report_duration(const char *job, const TimePoint &start_time, const char *path)
@@ -32,8 +34,11 @@ void FBX_import(bContext *C, const FBXImportParams &params)
   TimePoint start_time = Clock::now();
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  ViewLayer *view_layer = CTX_data_view_layer(C);
-  blender::io::fbx::importer_main(bmain, scene, view_layer, params);
+  ViewLayer *view_layer = nullptr;
+  if (scene) {
+    view_layer = CTX_data_view_layer(C);
+  }
+  io::fbx::importer_main(bmain, scene, view_layer, params);
   report_duration("import", start_time, params.filepath);
 }
 
@@ -43,3 +48,5 @@ void FBX_export(bContext *C, const FBXExportParams &params)
   blender::io::fbx::exporter_main(C, params);
   report_duration("export", start_time, params.filepath);
 }
+
+}  // namespace blender

@@ -11,7 +11,7 @@
 #pragma once
 
 #include "BLI_hash_mm2a.hh"
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_set.hh"
 #include "BLI_vector.hh"
 
@@ -42,14 +42,9 @@ struct GPUCodegenCreateInfo : ShaderCreateInfo {
   StageInterfaceInfo *interface_generated = nullptr;
   /** Optional name buffer containing names referenced by StringRefNull. */
   NameBuffer name_buffer;
-  /** Copy of the GPUMaterial name, to prevent dangling pointers. */
-  std::string info_name_;
 
-  GPUCodegenCreateInfo(const char *name) : ShaderCreateInfo(name), info_name_(name)
-  {
-    /* Base class is always initialized first, so we need to update the name_ pointer here. */
-    name_ = info_name_.c_str();
-  };
+  GPUCodegenCreateInfo(const char *name) : ShaderCreateInfo(name) {};
+
   ~GPUCodegenCreateInfo()
   {
     MEM_delete(interface_generated);
@@ -66,8 +61,9 @@ class GPUCodegen {
  private:
   uint32_t hash_ = 0;
   BLI_HashMurmur2A hm2a_;
-  ListBase ubo_inputs_ = {nullptr, nullptr};
+  ListBaseT<LinkData> ubo_inputs_ = {nullptr, nullptr};
   GPUInput *cryptomatte_input_ = nullptr;
+  GPUInput *thickness_input_ = nullptr;
 
   /** Cache parameters for complexity heuristic. */
   uint nodes_total_ = 0;
@@ -79,10 +75,15 @@ class GPUCodegen {
   ~GPUCodegen();
 
   void generate_graphs();
-  void generate_cryptomatte();
+  void generate_material_props();
   void generate_uniform_buffer();
   void generate_attribs();
   void generate_resources();
+
+  /* Populates `ubo_inputs_`. */
+  void extract_uniform_list();
+  /* Sorts `ubo_inputs_` but does not create a UBO. */
+  void sort_uniform_inputs();
 
   uint32_t hash_get() const
   {
@@ -96,7 +97,7 @@ class GPUCodegen {
  private:
   void set_unique_ids();
 
-  void node_serialize(blender::Set<blender::StringRefNull> &used_libraries,
+  void node_serialize(Set<StringRefNull> &used_libraries,
                       std::stringstream &eval_ss,
                       const GPUNode *node);
   GPUGraphOutput graph_serialize(GPUNodeTag tree_tag,

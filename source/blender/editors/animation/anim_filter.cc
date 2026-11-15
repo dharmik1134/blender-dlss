@@ -61,11 +61,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_alloca.h"
-#include "BLI_ghash.h"
-#include "BLI_listbase.h"
-#include "BLI_string.h"
-#include "BLI_utildefines.h"
+#include "BLI_alloca.hh"
+#include "BLI_listbase.hh"
+#include "BLI_string.hh"
+#include "BLI_utildefines.hh"
 
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
@@ -79,14 +78,13 @@
 #include "BKE_layer.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
-#include "BKE_mask.h"
+#include "BKE_mask.hh"
 #include "BKE_material.hh"
 #include "BKE_modifier.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 
 #include "ED_anim_api.hh"
-#include "ED_markers.hh"
 
 #include "SEQ_iterator.hh"
 #include "SEQ_modifier.hh"
@@ -95,31 +93,31 @@
 
 #include "ANIM_action.hh"
 #include "ANIM_armature.hh"
-#include "ANIM_bone_collections.hh"
 
 #include "anim_intern.hh"
 
-using namespace blender;
+namespace blender {
 
 /* ************************************************************ */
 /* Blender Context <-> Animation Context mapping */
 
-bAction *ANIM_active_action_from_area(Scene *scene,
+bAction *ANIM_active_action_from_area(const Main &bmain,
+                                      Scene *scene,
                                       ViewLayer *view_layer,
                                       const ScrArea *area,
                                       ID **r_action_user)
 {
-  if (area->spacetype != SPACE_ACTION) {
+  if (!area || area->spacetype != SPACE_ACTION) {
     return nullptr;
   }
 
-  BKE_view_layer_synced_ensure(scene, view_layer);
+  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
   Object *ob = BKE_view_layer_active_object_get(view_layer);
   if (!ob) {
     return nullptr;
   }
 
-  const SpaceAction *saction = static_cast<const SpaceAction *>(area->spacedata.first);
+  const SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
   switch (eAnimEdit_Context(saction->mode)) {
     case SACTCONT_ACTION: {
       bAction *active_action = ob->adt ? ob->adt->action : nullptr;
@@ -163,7 +161,7 @@ static Key *actedit_get_shapekeys(bAnimContext *ac)
   ViewLayer *view_layer = ac->view_layer;
   Object *ob;
 
-  BKE_view_layer_synced_ensure(scene, view_layer);
+  BKE_view_layer_synced_ensure(*ac->bmain, scene, view_layer);
   ob = BKE_view_layer_active_object_get(view_layer);
   if (ob == nullptr) {
     return nullptr;
@@ -188,7 +186,7 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
   ac->filters.flag2 = eDopeSheet_FilterFlag2(ac->ads->filterflag2);
 
   ac->active_action = ANIM_active_action_from_area(
-      ac->scene, ac->view_layer, ac->area, &ac->active_action_user);
+      *ac->bmain, ac->scene, ac->view_layer, ac->area, &ac->active_action_user);
 
   /* sync settings with current view status, then return appropriate data */
   switch (saction->mode) {
@@ -196,7 +194,7 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
       ac->datatype = ANIMCONT_ACTION;
       ac->data = ac->active_action;
 
-      if (saction->flag & SACTION_POSEMARKERS_SHOW) {
+      if (ac->active_action && (saction->flag & SACTION_POSEMARKERS_SHOW)) {
         ac->markers = &ac->active_action->markers;
       }
 
@@ -206,7 +204,7 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
       ac->datatype = ANIMCONT_SHAPEKEY;
       ac->data = actedit_get_shapekeys(ac);
 
-      if (saction->flag & SACTION_POSEMARKERS_SHOW) {
+      if (ac->active_action && (saction->flag & SACTION_POSEMARKERS_SHOW)) {
         ac->markers = &ac->active_action->markers;
       }
 
@@ -220,11 +218,11 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
       ac->data = &saction->ads;
       return true;
 
-    case SACTCONT_CACHEFILE: /* Cache File */ /* XXX review how this mode is handled... */
+    case SACTCONT_CACHEFILE: /* Cache File */
       /* update scene-pointer (no need to check for pinning yet, as not implemented) */
       saction->ads.source = reinterpret_cast<ID *>(ac->scene);
 
-      ac->datatype = ANIMCONT_CHANNEL;
+      ac->datatype = ANIMCONT_CACHEFILE;
       ac->data = &saction->ads;
       return true;
 
@@ -284,7 +282,7 @@ static bool graphedit_get_context(bAnimContext *ac, SpaceGraph *sipo)
 {
   /* init dopesheet data if non-existent (i.e. for old files) */
   if (sipo->ads == nullptr) {
-    sipo->ads = MEM_callocN<bDopeSheet>("GraphEdit DopeSheet");
+    sipo->ads = MEM_new<bDopeSheet>("GraphEdit DopeSheet");
     sipo->ads->source = reinterpret_cast<ID *>(ac->scene);
   }
   ac->ads = sipo->ads;
@@ -342,14 +340,15 @@ static bool nlaedit_get_context(bAnimContext *ac, SpaceNla *snla)
 {
   /* init dopesheet data if non-existent (i.e. for old files) */
   if (snla->ads == nullptr) {
-    snla->ads = MEM_callocN<bDopeSheet>("NlaEdit DopeSheet");
+    snla->ads = MEM_new<bDopeSheet>("NlaEdit DopeSheet");
   }
   ac->ads = snla->ads;
 
   /* sync settings with current view status, then return appropriate data */
   /* update scene-pointer (no need to check for pinning yet, as not implemented) */
   snla->ads->source = reinterpret_cast<ID *>(ac->scene);
-  ac->filters.flag |= ADS_FILTER_ONLYNLA;
+  ac->filters.flag = eDopeSheet_FilterFlag(snla->ads->filterflag | ADS_FILTER_ONLYNLA);
+  ac->filters.flag2 = eDopeSheet_FilterFlag2(snla->ads->filterflag2);
 
   ac->datatype = ANIMCONT_NLA;
   ac->data = snla->ads;
@@ -399,6 +398,7 @@ bool ANIM_animdata_context_getdata(bAnimContext *ac)
       case SPACE_TOPBAR:
       case SPACE_STATUSBAR:
       case SPACE_SPREADSHEET:
+      case SPACE_PROJECT:
         break;
     }
   }
@@ -430,7 +430,7 @@ bool ANIM_animdata_get_context(const bContext *C, bAnimContext *ac)
     ac->markers = &scene->markers;
   }
   if (scene && ac->view_layer) {
-    BKE_view_layer_synced_ensure(scene, ac->view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, ac->view_layer);
     ac->obact = BKE_view_layer_active_object_get(ac->view_layer);
   }
   ac->depsgraph = CTX_data_depsgraph_pointer(C);
@@ -498,17 +498,14 @@ bool ANIM_animdata_can_have_greasepencil(const eAnimCont_Types type)
 /* ............................... */
 
 /* Test whether AnimData has a usable Action. */
-#define ANIMDATA_HAS_ACTION_LEGACY(id) \
-  ((id)->adt && (id)->adt->action && (id)->adt->action->wrap().is_action_legacy())
 
-#define ANIMDATA_HAS_ACTION_LAYERED(id) \
-  ((id)->adt && (id)->adt->action && (id)->adt->action->wrap().is_action_layered())
+#define ANIMDATA_HAS_ACTION(id) ((id)->adt && (id)->adt->action)
 
 /* quick macro to test if AnimData is usable for drivers */
-#define ANIMDATA_HAS_DRIVERS(id) ((id)->adt && (id)->adt->drivers.first)
+#define ANIMDATA_HAS_DRIVERS(id) ((id)->adt && (id)->adt->drivers.first_)
 
 /* quick macro to test if AnimData is usable for NLA */
-#define ANIMDATA_HAS_NLA(id) ((id)->adt && (id)->adt->nla_tracks.first)
+#define ANIMDATA_HAS_NLA(id) ((id)->adt && (id)->adt->nla_tracks.first_)
 
 /**
  * Quick macro to test for all three above usability tests, performing the appropriate provided
@@ -521,7 +518,7 @@ bool ANIM_animdata_can_have_greasepencil(const eAnimCont_Types type)
  * a standard set of data needs to be available within the scope that this
  *
  * Gets called in:
- * - ListBase anim_data;
+ * - ListBaseT<bAnimListElem> anim_data;
  * - bDopeSheet *ads;
  * - bAnimListElem *ale;
  * - size_t items;
@@ -552,7 +549,8 @@ bool ANIM_animdata_can_have_greasepencil(const eAnimCont_Types type)
   { \
     if ((id)->adt) { \
       if (!(filter_mode & ANIMFILTER_CURVE_VISIBLE) || \
-          !((id)->adt->flag & ADT_CURVES_NOT_VISIBLE)) { \
+          !((id)->adt->flag & ADT_CURVES_NOT_VISIBLE)) \
+      { \
         if (filter_mode & ANIMFILTER_ANIMDATA) { \
           adtOk \
         } \
@@ -560,8 +558,7 @@ bool ANIM_animdata_can_have_greasepencil(const eAnimCont_Types type)
           if (ANIMDATA_HAS_NLA(id)) { \
             nlaOk \
           } \
-          else if (!(ac->filters.flag & ADS_FILTER_NLA_NOACT) || ANIMDATA_HAS_ACTION_LAYERED(id)) \
-          { \
+          else if (!(ac->filters.flag & ADS_FILTER_NLA_NOACT) || ANIMDATA_HAS_ACTION(id)) { \
             nlaOk \
           } \
         } \
@@ -574,11 +571,8 @@ bool ANIM_animdata_can_have_greasepencil(const eAnimCont_Types type)
           if (ANIMDATA_HAS_NLA(id)) { \
             nlaKeysOk \
           } \
-          if (ANIMDATA_HAS_ACTION_LAYERED(id)) { \
+          if (ANIMDATA_HAS_ACTION(id)) { \
             layeredActionOk \
-          } \
-          else if (ANIMDATA_HAS_ACTION_LEGACY(id)) { \
-            legacyActionOk \
           } \
         } \
       } \
@@ -654,9 +648,9 @@ static void key_data_from_adt(bAnimListElem &ale, AnimData *adt)
     return;
   }
 
-  blender::animrig::Action &action = adt->action->wrap();
+  animrig::Action &action = adt->action->wrap();
   ale.key_data = &action;
-  ale.datatype = action.is_action_layered() ? ALE_ACTION_LAYERED : ALE_ACT;
+  ale.datatype = ALE_ACTION_LAYERED;
 }
 
 /* this function allocates memory for a new bAnimListElem struct for the
@@ -671,7 +665,7 @@ static bAnimListElem *make_new_animlistelem(
   }
 
   /* Allocate and set generic data. */
-  bAnimListElem *ale = MEM_callocN<bAnimListElem>("bAnimListElem");
+  bAnimListElem *ale = MEM_new_zeroed<bAnimListElem>("bAnimListElem");
 
   ale->data = data;
   ale->type = datatype;
@@ -927,8 +921,8 @@ static bAnimListElem *make_new_animlistelem(
         if (ale->adt && ale->adt->action) {
           /* Try to find the F-Curve which corresponds to this exactly. */
           if (std::optional<std::string> rna_path = BKE_keyblock_curval_rnapath_get(key, kb)) {
-            ale->key_data = (void *)blender::animrig::fcurve_find_in_assigned_slot(*ale->adt,
-                                                                                   {*rna_path, 0});
+            ale->key_data = static_cast<void *>(
+                animrig::fcurve_find_in_assigned_slot(*ale->adt, {*rna_path, 0}));
           }
         }
         ale->datatype = (ale->key_data) ? ALE_FCURVE : ALE_NONE;
@@ -1019,7 +1013,7 @@ static bool skip_fcurve_selected_data(bAnimContext *ac,
                                       ID *owner_id,
                                       const eAnimFilter_Flags filter_mode)
 {
-  if (fcu->grp != nullptr && fcu->grp->flag & ADT_CURVES_ALWAYS_VISIBLE) {
+  if (fcu->grp != nullptr && fcu->grp->flag & AGRP_CURVES_ALWAYS_VISIBLE) {
     return false;
   }
   /* hidden items should be skipped if we only care about visible data,
@@ -1033,21 +1027,19 @@ static bool skip_fcurve_selected_data(bAnimContext *ac,
     char bone_name[sizeof(pchan->name)];
 
     /* Only consider if F-Curve involves `pose.bones`. */
-    if (fcu->rna_path &&
-        BLI_str_quoted_substr(fcu->rna_path, "pose.bones[", bone_name, sizeof(bone_name)))
-    {
+    if (BLI_str_quoted_substr(fcu->rna_path().c_str(), "pose.bones[", bone_name)) {
       /* Get bone-name, and check if this bone is selected. */
       pchan = BKE_pose_channel_find_name(ob->pose, bone_name);
 
       /* check whether to continue or skip */
-      if (pchan && pchan->bone) {
+      if (pchan && pchan->bone_get(*ob)) {
         /* If only visible channels,
          * skip if bone not visible unless user wants channels from hidden data too. */
         if (skip_hidden) {
-          bArmature *arm = static_cast<bArmature *>(ob->data);
+          bArmature *arm = id_cast<bArmature *>(ob->data);
 
           /* Skipping - is currently hidden. */
-          if (!blender::animrig::bone_is_visible(arm, pchan)) {
+          if (!animrig::bone_is_visible(arm, {pchan, pchan->bone_get(*ob)})) {
             return true;
           }
         }
@@ -1067,13 +1059,11 @@ static bool skip_fcurve_selected_data(bAnimContext *ac,
     char strip_name[sizeof(strip->name)];
 
     /* Only consider if F-Curve involves `sequence_editor.strips`. */
-    if (fcu->rna_path &&
-        BLI_str_quoted_substr(fcu->rna_path, "strips_all[", strip_name, sizeof(strip_name)))
-    {
+    if (BLI_str_quoted_substr(fcu->rna_path().c_str(), "strips_all[", strip_name)) {
       /* Get strip name, and check if this strip is selected. */
-      Editing *ed = blender::seq::editing_get(scene);
+      Editing *ed = seq::editing_get(scene);
       if (ed) {
-        strip = blender::seq::get_strip_by_name(ed->current_strips(), strip_name, false);
+        strip = seq::get_strip_by_name(ed->current_strips(), strip_name, false);
       }
 
       /* Can only add this F-Curve if it is selected. */
@@ -1098,7 +1088,7 @@ static bool skip_fcurve_selected_data(bAnimContext *ac,
           return true;
         }
 
-        if ((strip->flag & SELECT) == 0) {
+        if ((strip->flag & SEQ_SELECT) == 0) {
           return true;
         }
       }
@@ -1110,16 +1100,14 @@ static bool skip_fcurve_selected_data(bAnimContext *ac,
     char node_name[sizeof(node->name)];
 
     /* Check for selected nodes. */
-    if (fcu->rna_path &&
-        BLI_str_quoted_substr(fcu->rna_path, "nodes[", node_name, sizeof(node_name)))
-    {
+    if (BLI_str_quoted_substr(fcu->rna_path().c_str(), "nodes[", node_name)) {
       /* Get strip name, and check if this strip is selected. */
       node = bke::node_find_node_by_name(*ntree, node_name);
 
       /* Can only add this F-Curve if it is selected. */
       if (node) {
         if (ac->filters.flag & ADS_FILTER_ONLYSEL) {
-          if ((node->flag & NODE_SELECT) == 0) {
+          if (!node->is_selected()) {
             return true;
           }
         }
@@ -1232,8 +1220,8 @@ static bool fcurve_has_errors(bAnimContext *ac, const FCurve *fcu)
 
     /* check variables for other things that need linting... */
     /* TODO: maybe it would be more efficient just to have a quick flag for this? */
-    LISTBASE_FOREACH (DriverVar *, dvar, &driver->variables) {
-      DRIVER_TARGETS_USED_LOOPER_BEGIN (dvar) {
+    for (DriverVar &dvar : driver->variables) {
+      DRIVER_TARGETS_USED_LOOPER_BEGIN (&dvar) {
         if (dtar->flag & DTAR_FLAG_INVALID) {
           return true;
         }
@@ -1328,7 +1316,7 @@ static FCurve *animfilter_fcurve_next(bAnimContext *ac,
 }
 
 static size_t animfilter_fcurves(bAnimContext *ac,
-                                 ListBase *anim_data,
+                                 ListBaseT<bAnimListElem> *anim_data,
                                  FCurve *first,
                                  eAnim_ChannelType fcurve_type,
                                  const eAnimFilter_Flags filter_mode,
@@ -1355,7 +1343,7 @@ static size_t animfilter_fcurves(bAnimContext *ac,
        (fcu = animfilter_fcurve_next(ac, fcu, fcurve_type, filter_mode, owner, owner_id));
        fcu = fcu->next)
   {
-    if (UNLIKELY(fcurve_type == ANIMTYPE_NLACURVE)) {
+    if (fcurve_type == ANIMTYPE_NLACURVE) [[unlikely]] {
       /* NLA Control Curve - Basically the same as normal F-Curves,
        * except we need to set some stuff differently */
       ANIMCHANNEL_NEW_CHANNEL_FULL(ac->bmain, fcu, ANIMTYPE_NLACURVE, owner_id, fcurve_owner_id, {
@@ -1403,7 +1391,7 @@ static inline bool fcurve_span_must_be_selected(const eAnimFilter_Flags filter_m
  *    used later to look up the ID* of the user of the slot, which in turn is
  *    used to construct a suitable F-Curve label for in the channels list.
  *
- * \param owner_id: The ID whose 'animdata->action' pointer was followed to get to
+ * \param animated_id: The ID whose 'animdata->action' pointer was followed to get to
  *    these F-Curves. This ID may be animated by a different slot than referenced by
  *    `slot_handle`, so do _not_ treat this as "the ID animated by these F-Curves".
  *
@@ -1412,7 +1400,7 @@ static inline bool fcurve_span_must_be_selected(const eAnimFilter_Flags filter_m
  *    for example in the case of drivers.
  */
 static size_t animfilter_fcurves_span(bAnimContext *ac,
-                                      ListBase * /*bAnimListElem*/ anim_data,
+                                      ListBaseT<bAnimListElem> *anim_data,
                                       Span<FCurve *> fcurves,
                                       const animrig::slot_handle_t slot_handle,
                                       const eAnimFilter_Flags filter_mode,
@@ -1454,6 +1442,12 @@ static size_t animfilter_fcurves_span(bAnimContext *ac,
     if (skip_fcurve_selected_data(ac, fcu, animated_id, filter_mode)) {
       continue;
     }
+    if (ac->spacetype == SPACE_GRAPH) {
+      const SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(ac->sl);
+      if ((sipo->local_view_bit) && (fcu->local_view_bits & sipo->local_view_bit) == 0) {
+        continue;
+      }
+    }
 
     bAnimListElem *ale = make_new_animlistelem(
         ac->bmain, fcu, ANIMTYPE_FCURVE, animated_id, fcurve_owner_id);
@@ -1461,13 +1455,13 @@ static size_t animfilter_fcurves_span(bAnimContext *ac,
     /* Filtering by name needs a way to look up the name, which is easiest if
      * there is already an #bAnimListElem. */
     if (filter_by_name && !ale_name_matches_dopesheet_filter(*ac->ads, *ale)) {
-      MEM_freeN(ale);
+      MEM_delete(ale);
       continue;
     }
 
     if (filter_mode & ANIMFILTER_TMP_PEEK) {
       /* Found an animation channel, which is good enough for the 'TMP_PEEK' mode. */
-      MEM_freeN(ale);
+      MEM_delete(ale);
       return 1;
     }
 
@@ -1499,7 +1493,7 @@ static size_t animfilter_fcurves_span(bAnimContext *ac,
  * legacy actions.
  */
 static size_t animfilter_act_group(bAnimContext *ac,
-                                   ListBase *anim_data,
+                                   ListBaseT<bAnimListElem> *anim_data,
                                    bAction *act,
                                    animrig::slot_handle_t slot_handle,
                                    bActionGroup *agrp,
@@ -1509,11 +1503,9 @@ static size_t animfilter_act_group(bAnimContext *ac,
   BLI_assert(act != nullptr);
   BLI_assert(agrp != nullptr);
 
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
-
-  animrig::Action &action = act->wrap();
 
   /* if we care about the selection status of the channels,
    * but the group isn't expanded (1)...
@@ -1558,25 +1550,10 @@ static size_t animfilter_act_group(bAnimContext *ac,
         if (!(filter_mode & ANIMFILTER_FOREDIT) || EDITABLE_AGRP(agrp)) {
           /* Filter the fcurves in this group, adding them to the temporary
            * filter list. */
-          if (action.is_action_legacy()) {
-            /* get first F-Curve which can be used here */
-            FCurve *first_fcu = animfilter_fcurve_next(ac,
-                                                       static_cast<FCurve *>(agrp->channels.first),
-                                                       ANIMTYPE_FCURVE,
-                                                       filter_mode,
-                                                       agrp,
-                                                       owner_id);
-
-            /* filter list, starting from this F-Curve */
-            tmp_items += animfilter_fcurves(
-                ac, &tmp_data, first_fcu, ANIMTYPE_FCURVE, filter_mode, agrp, owner_id, &act->id);
-          }
-          else {
-            BLI_assert(agrp->channelbag != nullptr);
-            Span<FCurve *> fcurves = agrp->wrap().fcurves();
-            tmp_items += animfilter_fcurves_span(
-                ac, &tmp_data, fcurves, slot_handle, filter_mode, owner_id, &act->id);
-          }
+          BLI_assert(agrp->channelbag != nullptr);
+          Span<FCurve *> fcurves = agrp->wrap().fcurves();
+          tmp_items += animfilter_fcurves_span(
+              ac, &tmp_data, fcurves, slot_handle, filter_mode, owner_id, &act->id);
         }
       }
     }
@@ -1590,20 +1567,15 @@ static size_t animfilter_act_group(bAnimContext *ac,
       /* filter selection of channel specially here again,
        * since may be open and not subject to previous test */
       if (ANIMCHANNEL_SELOK(SEL_AGRP(agrp))) {
-        if (action.is_action_legacy()) {
-          ANIMCHANNEL_NEW_CHANNEL(ac->bmain, agrp, ANIMTYPE_GROUP, owner_id, &act->id);
-        }
-        else {
-          ANIMCHANNEL_NEW_CHANNEL_FULL(ac->bmain, agrp, ANIMTYPE_GROUP, owner_id, &act->id, {
-            ale->slot_handle = slot_handle;
-          });
-        }
+        ANIMCHANNEL_NEW_CHANNEL_FULL(ac->bmain, agrp, ANIMTYPE_GROUP, owner_id, &act->id, {
+          ale->slot_handle = slot_handle;
+        });
       }
     }
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -1612,7 +1584,7 @@ static size_t animfilter_act_group(bAnimContext *ac,
 }
 
 size_t ANIM_animfilter_action_slot(bAnimContext *ac,
-                                   ListBase * /* bAnimListElem */ anim_data,
+                                   ListBaseT<bAnimListElem> *anim_data,
                                    animrig::Action &action,
                                    animrig::Slot &slot,
                                    const eAnimFilter_Flags filter_mode,
@@ -1708,7 +1680,7 @@ size_t ANIM_animfilter_action_slot(bAnimContext *ac,
 }
 
 static size_t animfilter_action_slots(bAnimContext *ac,
-                                      ListBase *anim_data,
+                                      ListBaseT<bAnimListElem> *anim_data,
                                       animrig::Action &action,
                                       const eAnimFilter_Flags filter_mode,
                                       ID *owner_id)
@@ -1732,15 +1704,12 @@ static size_t animfilter_action_slots(bAnimContext *ac,
 }
 
 static size_t animfilter_action(bAnimContext *ac,
-                                ListBase *anim_data,
+                                ListBaseT<bAnimListElem> *anim_data,
                                 animrig::Action &action,
                                 const animrig::slot_handle_t slot_handle,
                                 const eAnimFilter_Flags filter_mode,
                                 ID *owner_id)
 {
-  FCurve *lastchan = nullptr;
-  size_t items = 0;
-
   if (action.is_empty()) {
     return 0;
   }
@@ -1752,29 +1721,6 @@ static size_t animfilter_action(bAnimContext *ac,
       (!ID_IS_EDITABLE(&action) || ID_IS_OVERRIDE_LIBRARY(&action)))
   {
     return 0;
-  }
-
-  if (action.is_action_legacy()) {
-    LISTBASE_FOREACH (bActionGroup *, agrp, &action.groups) {
-      /* Store reference to last channel of group. */
-      if (agrp->channels.last) {
-        lastchan = static_cast<FCurve *>(agrp->channels.last);
-      }
-
-      items += animfilter_act_group(
-          ac, anim_data, &action, animrig::Slot::unassigned, agrp, filter_mode, owner_id);
-    }
-
-    /* Un-grouped F-Curves (only if we're not only considering those channels in
-     * the active group) */
-    if (!(filter_mode & ANIMFILTER_ACTGROUPED)) {
-      FCurve *firstfcu = (lastchan) ? (lastchan->next) :
-                                      static_cast<FCurve *>(action.curves.first);
-      items += animfilter_fcurves(
-          ac, anim_data, firstfcu, ANIMTYPE_FCURVE, filter_mode, nullptr, owner_id, &action.id);
-    }
-
-    return items;
   }
 
   /* For now we don't show layers anywhere, just the contained F-Curves. */
@@ -1806,7 +1752,7 @@ static size_t animfilter_action(bAnimContext *ac,
  *   Otherwise, some tools may get screwed up.
  */
 static size_t animfilter_nla(bAnimContext *ac,
-                             ListBase *anim_data,
+                             ListBaseT<bAnimListElem> *anim_data,
                              AnimData *adt,
                              const eAnimFilter_Flags filter_mode,
                              ID *owner_id)
@@ -1836,11 +1782,11 @@ static size_t animfilter_nla(bAnimContext *ac,
     }
 
     /* first track to include will be the last one if we're filtering by channels */
-    first = static_cast<NlaTrack *>(adt->nla_tracks.last);
+    first = adt->nla_tracks.last();
   }
   else {
     /* first track to include will the first one (as per normal) */
-    first = static_cast<NlaTrack *>(adt->nla_tracks.first);
+    first = adt->nla_tracks.first();
   }
 
   /* loop over NLA Tracks -
@@ -1868,8 +1814,10 @@ static size_t animfilter_nla(bAnimContext *ac,
             track_ok = name_matches_dopesheet_filter(ac->ads, nlt->name);
 
             if (track_ok == false) {
-              LISTBASE_FOREACH (NlaStrip *, strip, &nlt->strips) {
-                if (name_matches_dopesheet_filter(ac->ads, strip->name)) {
+              for (NlaStrip &strip : nlt->strips) {
+                if (name_matches_dopesheet_filter(ac->ads, strip.name) ||
+                    (strip.flag & NLASTRIP_FLAG_TEMP_META))
+                {
                   strip_ok = true;
                   break;
                 }
@@ -1897,12 +1845,12 @@ static size_t animfilter_nla(bAnimContext *ac,
  * NOTE: This is includes the expander too...
  */
 static size_t animfilter_nla_controls(bAnimContext *ac,
-                                      ListBase *anim_data,
+                                      ListBaseT<bAnimListElem> *anim_data,
                                       AnimData *adt,
                                       eAnimFilter_Flags filter_mode,
                                       ID *owner_id)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -1910,18 +1858,18 @@ static size_t animfilter_nla_controls(bAnimContext *ac,
   /* NOTE: ANIMTYPE_FCURVES are created here, to avoid duplicating the code needed */
   BEGIN_ANIMFILTER_SUBCHANNELS ((adt->flag & ADT_NLA_SKEYS_COLLAPSED) == 0) {
     /* for now, we only go one level deep - so controls on grouped FCurves are not handled */
-    LISTBASE_FOREACH (NlaTrack *, nlt, &adt->nla_tracks) {
-      LISTBASE_FOREACH (NlaStrip *, strip, &nlt->strips) {
+    for (NlaTrack &nlt : adt->nla_tracks) {
+      for (NlaStrip &strip : nlt.strips) {
         /* pass strip as the "owner",
          * so that the name lookups (used while filtering) will resolve */
         /* NLA tracks are coming from AnimData, so owner of f-curves
          * is the same as owner of animation data. */
         tmp_items += animfilter_fcurves(ac,
                                         &tmp_data,
-                                        static_cast<FCurve *>(strip->fcurves.first),
+                                        strip.fcurves.first(),
                                         ANIMTYPE_NLACURVE,
                                         filter_mode,
-                                        strip,
+                                        &strip,
                                         owner_id,
                                         owner_id);
       }
@@ -1941,7 +1889,7 @@ static size_t animfilter_nla_controls(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -1951,7 +1899,7 @@ static size_t animfilter_nla_controls(bAnimContext *ac,
 
 /* determine what animation data from AnimData block should get displayed */
 static size_t animfilter_block_data(bAnimContext *ac,
-                                    ListBase *anim_data,
+                                    ListBaseT<bAnimListElem> *anim_data,
                                     ID *id,
                                     const eAnimFilter_Flags filter_mode)
 {
@@ -1979,14 +1927,8 @@ static size_t animfilter_block_data(bAnimContext *ac,
           items += animfilter_nla(ac, anim_data, adt, filter_mode, id);
         },
         { /* Drivers */
-          items += animfilter_fcurves(ac,
-                                      anim_data,
-                                      static_cast<FCurve *>(adt->drivers.first),
-                                      ANIMTYPE_FCURVE,
-                                      filter_mode,
-                                      nullptr,
-                                      id,
-                                      id);
+          items += animfilter_fcurves(
+              ac, anim_data, adt->drivers.first(), ANIMTYPE_FCURVE, filter_mode, nullptr, id, id);
         },
         { /* NLA Control Keyframes */
           items += animfilter_nla_controls(ac, anim_data, adt, filter_mode, id);
@@ -2014,7 +1956,7 @@ static size_t animfilter_block_data(bAnimContext *ac,
 
 /* Include ShapeKey Data for ShapeKey Editor */
 static size_t animdata_filter_shapekey(bAnimContext *ac,
-                                       ListBase *anim_data,
+                                       ListBaseT<bAnimListElem> *anim_data,
                                        Key *key,
                                        const eAnimFilter_Flags filter_mode)
 {
@@ -2031,28 +1973,28 @@ static size_t animdata_filter_shapekey(bAnimContext *ac,
        * key-blocks. */
 
       /* loop through the channels adding ShapeKeys as appropriate */
-      LISTBASE_FOREACH (KeyBlock *, kb, &key->block) {
+      for (KeyBlock &kb : key->block) {
         /* skip the first one, since that's the non-animatable basis */
-        if (kb == key->block.first) {
+        if (&kb == key->block.first_) {
           continue;
         }
 
         /* Skip shapekey if the name doesn't match the filter string. */
         if (ads != nullptr && ads->searchstr[0] != '\0' &&
-            name_matches_dopesheet_filter(ads, kb->name) == false)
+            name_matches_dopesheet_filter(ads, kb.name) == false)
         {
           continue;
         }
 
         /* only work with this channel and its subchannels if it is editable */
-        if (!(filter_mode & ANIMFILTER_FOREDIT) || EDITABLE_SHAPEKEY(kb)) {
+        if (!(filter_mode & ANIMFILTER_FOREDIT) || EDITABLE_SHAPEKEY(&kb)) {
           /* Only include this track if selected in a way consistent
            * with the filtering requirements. */
-          if (ANIMCHANNEL_SELOK(SEL_SHAPEKEY(kb))) {
+          if (ANIMCHANNEL_SELOK(SEL_SHAPEKEY(&kb))) {
             /* TODO: consider 'active' too? */
 
             /* owner-id here must be key so that the F-Curve can be resolved... */
-            ANIMCHANNEL_NEW_CHANNEL(ac->bmain, kb, ANIMTYPE_SHAPEKEY, key, nullptr);
+            ANIMCHANNEL_NEW_CHANNEL(ac->bmain, &kb, ANIMTYPE_SHAPEKEY, key, nullptr);
           }
         }
       }
@@ -2066,8 +2008,8 @@ static size_t animdata_filter_shapekey(bAnimContext *ac,
 
       Vector<FCurve *> key_fcurves;
       for (FCurve *fcurve : fcurves_for_action_slot(action, key->adt->slot_handle)) {
-        if (STREQ(fcurve->rna_path, "eval_time") ||
-            BLI_str_endswith(fcurve->rna_path, ".interpolation"))
+        if (fcurve->rna_path() == "eval_time" ||
+            BLI_str_endswith(fcurve->rna_path().c_str(), ".interpolation"))
         {
           key_fcurves.append(fcurve);
         }
@@ -2104,9 +2046,9 @@ static size_t animdata_filter_shapekey(bAnimContext *ac,
 /* Helper for Grease Pencil - layers within a data-block. */
 
 static size_t animdata_filter_grease_pencil_layer(bAnimContext *ac,
-                                                  ListBase *anim_data,
+                                                  ListBaseT<bAnimListElem> *anim_data,
                                                   GreasePencil *grease_pencil,
-                                                  blender::bke::greasepencil::Layer &layer,
+                                                  bke::greasepencil::Layer &layer,
                                                   const eAnimFilter_Flags filter_mode)
 {
 
@@ -2144,9 +2086,9 @@ static size_t animdata_filter_grease_pencil_layer(bAnimContext *ac,
 
 static size_t animdata_filter_grease_pencil_layer_node_recursive(
     bAnimContext *ac,
-    ListBase *anim_data,
+    ListBaseT<bAnimListElem> *anim_data,
     GreasePencil *grease_pencil,
-    blender::bke::greasepencil::TreeNode &node,
+    bke::greasepencil::TreeNode &node,
     eAnimFilter_Flags filter_mode)
 {
   using namespace blender::bke::greasepencil;
@@ -2162,16 +2104,16 @@ static size_t animdata_filter_grease_pencil_layer_node_recursive(
         ac, anim_data, grease_pencil, node.as_layer(), filter_mode);
   }
   else if (node.is_group()) {
-    const LayerGroup &layer_group = node.as_group();
+    LayerGroup &layer_group = node.as_group();
 
-    ListBase tmp_data = {nullptr, nullptr};
+    ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
     size_t tmp_items = 0;
 
     /* Add grease pencil layer channels. */
     BEGIN_ANIMFILTER_SUBCHANNELS (layer_group.is_expanded()) {
-      LISTBASE_FOREACH_BACKWARD (GreasePencilLayerTreeNode *, node_, &layer_group.children) {
+      for (GreasePencilLayerTreeNode &node_ : layer_group.children.items_reversed()) {
         tmp_items += animdata_filter_grease_pencil_layer_node_recursive(
-            ac, &tmp_data, grease_pencil, node_->wrap(), filter_mode);
+            ac, &tmp_data, grease_pencil, node_.wrap(), filter_mode);
       }
     }
     END_ANIMFILTER_SUBCHANNELS;
@@ -2194,24 +2136,23 @@ static size_t animdata_filter_grease_pencil_layer_node_recursive(
 
     /* Add the list of collected channels. */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
   return items;
 }
 
 static size_t animdata_filter_grease_pencil_layers_data(bAnimContext *ac,
-                                                        ListBase *anim_data,
+                                                        ListBaseT<bAnimListElem> *anim_data,
                                                         GreasePencil *grease_pencil,
                                                         const eAnimFilter_Flags filter_mode)
 {
   size_t items = 0;
 
-  LISTBASE_FOREACH_BACKWARD (
-      GreasePencilLayerTreeNode *, node, &grease_pencil->root_group_ptr->children)
+  for (GreasePencilLayerTreeNode &node : grease_pencil->root_group_ptr->children.items_reversed())
   {
     items += animdata_filter_grease_pencil_layer_node_recursive(
-        ac, anim_data, grease_pencil, node->wrap(), filter_mode);
+        ac, anim_data, grease_pencil, node.wrap(), filter_mode);
   }
 
   return items;
@@ -2219,55 +2160,53 @@ static size_t animdata_filter_grease_pencil_layers_data(bAnimContext *ac,
 
 /* Helper for Grease Pencil - layers within a data-block. */
 static size_t animdata_filter_gpencil_layers_data_legacy(bAnimContext *ac,
-                                                         ListBase *anim_data,
+                                                         ListBaseT<bAnimListElem> *anim_data,
                                                          bGPdata *gpd,
                                                          const eAnimFilter_Flags filter_mode)
 {
   size_t items = 0;
 
   /* loop over layers as the conditions are acceptable (top-Down order) */
-  LISTBASE_FOREACH_BACKWARD (bGPDlayer *, gpl, &gpd->layers) {
+  for (bGPDlayer &gpl : gpd->layers.items_reversed()) {
     /* only if selected */
-    if (!ANIMCHANNEL_SELOK(SEL_GPL(gpl))) {
+    if (!ANIMCHANNEL_SELOK(SEL_GPL(&gpl))) {
       continue;
     }
 
     /* only if editable */
-    if ((filter_mode & ANIMFILTER_FOREDIT) && !EDITABLE_GPL(gpl)) {
+    if ((filter_mode & ANIMFILTER_FOREDIT) && !EDITABLE_GPL(&gpl)) {
       continue;
     }
 
     /* active... */
-    if ((filter_mode & ANIMFILTER_ACTIVE) && (gpl->flag & GP_LAYER_ACTIVE) == 0) {
+    if ((filter_mode & ANIMFILTER_ACTIVE) && (gpl.flag & GP_LAYER_ACTIVE) == 0) {
       continue;
     }
 
     /* skip layer if the name doesn't match the filter string */
     if (ac->ads != nullptr && ac->ads->searchstr[0] != '\0' &&
-        name_matches_dopesheet_filter(ac->ads, gpl->info) == false)
+        name_matches_dopesheet_filter(ac->ads, gpl.info) == false)
     {
       continue;
     }
 
     /* Skip empty layers. */
-    if (BLI_listbase_is_empty(&gpl->frames)) {
+    if (gpl.frames.is_empty()) {
       continue;
     }
 
     /* add to list */
-    ANIMCHANNEL_NEW_CHANNEL(ac->bmain, gpl, ANIMTYPE_GPLAYER, gpd, nullptr);
+    ANIMCHANNEL_NEW_CHANNEL(ac->bmain, &gpl, ANIMTYPE_GPLAYER, gpd, nullptr);
   }
 
   return items;
 }
 
 static size_t animdata_filter_grease_pencil_data(bAnimContext *ac,
-                                                 ListBase *anim_data,
+                                                 ListBaseT<bAnimListElem> *anim_data,
                                                  GreasePencil *grease_pencil,
                                                  eAnimFilter_Flags filter_mode)
 {
-  using namespace blender;
-
   size_t items = 0;
 
   /* The Grease Pencil mode is not supposed to show channels for regular F-Curves from regular
@@ -2286,7 +2225,7 @@ static size_t animdata_filter_grease_pencil_data(bAnimContext *ac,
     }
   }
   else {
-    ListBase tmp_data = {nullptr, nullptr};
+    ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
     size_t tmp_items = 0;
 
     /* Add grease pencil layer channels. */
@@ -2316,7 +2255,7 @@ static size_t animdata_filter_grease_pencil_data(bAnimContext *ac,
 
     /* Add the list of collected channels. */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2324,7 +2263,7 @@ static size_t animdata_filter_grease_pencil_data(bAnimContext *ac,
 }
 
 static size_t animdata_filter_grease_pencil(bAnimContext *ac,
-                                            ListBase *anim_data,
+                                            ListBaseT<bAnimListElem> *anim_data,
                                             const eAnimFilter_Flags filter_mode)
 {
   size_t items = 0;
@@ -2332,18 +2271,18 @@ static size_t animdata_filter_grease_pencil(bAnimContext *ac,
   ViewLayer *view_layer = ac->view_layer;
   bDopeSheet *ads = ac->ads;
 
-  BKE_view_layer_synced_ensure(scene, view_layer);
-  LISTBASE_FOREACH (Base *, base, BKE_view_layer_object_bases_get(view_layer)) {
-    if (!base->object || (base->object->type != OB_GREASE_PENCIL)) {
+  BKE_view_layer_synced_ensure(*ac->bmain, scene, view_layer);
+  for (Base &base : *BKE_view_layer_object_bases_get(view_layer)) {
+    if (!base.object || (base.object->type != OB_GREASE_PENCIL)) {
       continue;
     }
-    Object *ob = base->object;
+    Object *ob = base.object;
 
     if ((filter_mode & ANIMFILTER_DATA_VISIBLE) && !(ac->filters.flag & ADS_FILTER_INCL_HIDDEN)) {
       /* Layer visibility - we check both object and base,
        * since these may not be in sync yet. */
-      if ((base->flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) == 0 ||
-          (base->flag & BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT) == 0)
+      if ((base.flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) == 0 ||
+          (base.flag & BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT) == 0)
       {
         continue;
       }
@@ -2355,7 +2294,7 @@ static size_t animdata_filter_grease_pencil(bAnimContext *ac,
     }
 
     /* Check selection and object type filters */
-    if ((ac->filters.flag & ADS_FILTER_ONLYSEL) && !(base->flag & BASE_SELECTED)) {
+    if ((ac->filters.flag & ADS_FILTER_ONLYSEL) && !(base.flag & BASE_SELECTED)) {
       /* Only selected should be shown */
       continue;
     }
@@ -2367,7 +2306,7 @@ static size_t animdata_filter_grease_pencil(bAnimContext *ac,
     }
 
     items += animdata_filter_grease_pencil_data(
-        ac, anim_data, static_cast<GreasePencil *>(ob->data), filter_mode);
+        ac, anim_data, id_cast<GreasePencil *>(ob->data), filter_mode);
   }
 
   /* Return the number of items added to the list */
@@ -2376,11 +2315,11 @@ static size_t animdata_filter_grease_pencil(bAnimContext *ac,
 
 /* Helper for Grease Pencil data integrated with main DopeSheet */
 static size_t animdata_filter_ds_gpencil(bAnimContext *ac,
-                                         ListBase *anim_data,
+                                         ListBaseT<bAnimListElem> *anim_data,
                                          bGPdata *gpd,
                                          eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -2412,7 +2351,7 @@ static size_t animdata_filter_ds_gpencil(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2422,11 +2361,11 @@ static size_t animdata_filter_ds_gpencil(bAnimContext *ac,
 
 /* Helper for Cache File data integrated with main DopeSheet */
 static size_t animdata_filter_ds_cachefile(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            CacheFile *cache_file,
                                            eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -2450,7 +2389,7 @@ static size_t animdata_filter_ds_cachefile(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2460,27 +2399,27 @@ static size_t animdata_filter_ds_cachefile(bAnimContext *ac,
 
 /* Helper for Mask Editing - mask layers */
 static size_t animdata_filter_mask_data(bAnimContext *ac,
-                                        ListBase *anim_data,
+                                        ListBaseT<bAnimListElem> *anim_data,
                                         Mask *mask,
                                         const eAnimFilter_Flags filter_mode)
 {
   const MaskLayer *masklay_act = BKE_mask_layer_active(mask);
   size_t items = 0;
 
-  LISTBASE_FOREACH (MaskLayer *, masklay, &mask->masklayers) {
-    if (!ANIMCHANNEL_SELOK(SEL_MASKLAY(masklay))) {
+  for (MaskLayer &masklay : mask->masklayers) {
+    if (!ANIMCHANNEL_SELOK(SEL_MASKLAY(&masklay))) {
       continue;
     }
 
-    if ((filter_mode & ANIMFILTER_FOREDIT) && !EDITABLE_MASK(masklay)) {
+    if ((filter_mode & ANIMFILTER_FOREDIT) && !EDITABLE_MASK(&masklay)) {
       continue;
     }
 
-    if ((filter_mode & ANIMFILTER_ACTIVE) & (masklay_act != masklay)) {
+    if ((filter_mode & ANIMFILTER_ACTIVE) & (masklay_act != &masklay)) {
       continue;
     }
 
-    ANIMCHANNEL_NEW_CHANNEL(ac->bmain, masklay, ANIMTYPE_MASKLAYER, mask, nullptr);
+    ANIMCHANNEL_NEW_CHANNEL(ac->bmain, &masklay, ANIMTYPE_MASKLAYER, mask, nullptr);
   }
 
   return items;
@@ -2488,7 +2427,7 @@ static size_t animdata_filter_mask_data(bAnimContext *ac,
 
 /* Grab all mask data */
 static size_t animdata_filter_mask(bAnimContext *ac,
-                                   ListBase *anim_data,
+                                   ListBaseT<bAnimListElem> *anim_data,
                                    void * /*data*/,
                                    eAnimFilter_Flags filter_mode)
 {
@@ -2496,19 +2435,19 @@ static size_t animdata_filter_mask(bAnimContext *ac,
 
   /* For now, grab mask data-blocks directly from main. */
   /* XXX: this is not good... */
-  LISTBASE_FOREACH (Mask *, mask, &ac->bmain->masks) {
-    ListBase tmp_data = {nullptr, nullptr};
+  for (Mask &mask : ac->bmain->masks) {
+    ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
     size_t tmp_items = 0;
 
     /* only show if mask is used by something... */
-    if (ID_REAL_USERS(mask) < 1) {
+    if (ID_REAL_USERS(&mask) < 1) {
       continue;
     }
 
     /* add mask animation channels */
     if (!(filter_mode & ANIMFILTER_FCURVESONLY)) {
-      BEGIN_ANIMFILTER_SUBCHANNELS (EXPANDED_MASK(mask)) {
-        tmp_items += animdata_filter_mask_data(ac, &tmp_data, mask, filter_mode);
+      BEGIN_ANIMFILTER_SUBCHANNELS (EXPANDED_MASK(&mask)) {
+        tmp_items += animdata_filter_mask_data(ac, &tmp_data, &mask, filter_mode);
       }
       END_ANIMFILTER_SUBCHANNELS;
     }
@@ -2521,12 +2460,12 @@ static size_t animdata_filter_mask(bAnimContext *ac,
     /* include data-expand widget first */
     if (filter_mode & ANIMFILTER_LIST_CHANNELS) {
       /* add mask data-block as channel too (if for drawing, and it has layers) */
-      ANIMCHANNEL_NEW_CHANNEL(ac->bmain, mask, ANIMTYPE_MASKDATABLOCK, nullptr, nullptr);
+      ANIMCHANNEL_NEW_CHANNEL(ac->bmain, &mask, ANIMTYPE_MASKDATABLOCK, nullptr, nullptr);
     }
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2537,12 +2476,12 @@ static size_t animdata_filter_mask(bAnimContext *ac,
 /* NOTE: owner_id is scene, material, or texture block,
  * which is the direct owner of the node tree in question. */
 static size_t animdata_filter_ds_nodetree_group(bAnimContext *ac,
-                                                ListBase *anim_data,
+                                                ListBaseT<bAnimListElem> *anim_data,
                                                 ID *owner_id,
                                                 bNodeTree *ntree,
                                                 eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -2565,7 +2504,7 @@ static size_t animdata_filter_ds_nodetree_group(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2574,7 +2513,7 @@ static size_t animdata_filter_ds_nodetree_group(bAnimContext *ac,
 }
 
 static size_t animdata_filter_ds_nodetree(bAnimContext *ac,
-                                          ListBase *anim_data,
+                                          ListBaseT<bAnimListElem> *anim_data,
                                           ID *owner_id,
                                           bNodeTree *ntree,
                                           const eAnimFilter_Flags filter_mode)
@@ -2586,7 +2525,7 @@ static size_t animdata_filter_ds_nodetree(bAnimContext *ac,
   for (bNode *node : ntree->all_nodes()) {
     if (node->is_group()) {
       if (node->id) {
-        if ((ac->filters.flag & ADS_FILTER_ONLYSEL) && (node->flag & NODE_SELECT) == 0) {
+        if ((ac->filters.flag & ADS_FILTER_ONLYSEL) && !node->is_selected()) {
           continue;
         }
         /* Recurse into the node group */
@@ -2603,30 +2542,30 @@ static size_t animdata_filter_ds_nodetree(bAnimContext *ac,
 }
 
 static size_t animdata_filter_ds_linestyle(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            Scene *sce,
                                            eAnimFilter_Flags filter_mode)
 {
   size_t items = 0;
 
-  LISTBASE_FOREACH (ViewLayer *, view_layer, &sce->view_layers) {
-    LISTBASE_FOREACH (FreestyleLineSet *, lineset, &view_layer->freestyle_config.linesets) {
-      if (lineset->linestyle) {
-        lineset->linestyle->id.tag |= ID_TAG_DOIT;
+  for (ViewLayer &view_layer : sce->view_layers) {
+    for (FreestyleLineSet &lineset : view_layer.freestyle_config.linesets) {
+      if (lineset.linestyle) {
+        lineset.linestyle->id.tag |= ID_TAG_DOIT;
       }
     }
   }
 
-  LISTBASE_FOREACH (ViewLayer *, view_layer, &sce->view_layers) {
+  for (ViewLayer &view_layer : sce->view_layers) {
     /* skip render layers without Freestyle enabled */
-    if ((view_layer->flag & VIEW_LAYER_FREESTYLE) == 0) {
+    if ((view_layer.flag & VIEW_LAYER_FREESTYLE) == 0) {
       continue;
     }
 
     /* loop over linesets defined in the render layer */
-    LISTBASE_FOREACH (FreestyleLineSet *, lineset, &view_layer->freestyle_config.linesets) {
-      FreestyleLineStyle *linestyle = lineset->linestyle;
-      ListBase tmp_data = {nullptr, nullptr};
+    for (FreestyleLineSet &lineset : view_layer.freestyle_config.linesets) {
+      FreestyleLineStyle *linestyle = lineset.linestyle;
+      ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
       size_t tmp_items = 0;
 
       if ((linestyle == nullptr) || !(linestyle->id.tag & ID_TAG_DOIT)) {
@@ -2654,7 +2593,7 @@ static size_t animdata_filter_ds_linestyle(bAnimContext *ac,
 
         /* now add the list of collected channels */
         BLI_movelisttolist(anim_data, &tmp_data);
-        BLI_assert(BLI_listbase_is_empty(&tmp_data));
+        BLI_assert(tmp_data.is_empty());
         items += tmp_items;
       }
     }
@@ -2664,10 +2603,13 @@ static size_t animdata_filter_ds_linestyle(bAnimContext *ac,
   return items;
 }
 
-static size_t animdata_filter_ds_texture(
-    bAnimContext *ac, ListBase *anim_data, Tex *tex, ID *owner_id, eAnimFilter_Flags filter_mode)
+static size_t animdata_filter_ds_texture(bAnimContext *ac,
+                                         ListBaseT<bAnimListElem> *anim_data,
+                                         Tex *tex,
+                                         ID *owner_id,
+                                         eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -2702,7 +2644,7 @@ static size_t animdata_filter_ds_texture(
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2714,7 +2656,7 @@ static size_t animdata_filter_ds_texture(
  *       It used to be Material/Light/World before the Blender Internal removal for 2.8
  */
 static size_t animdata_filter_ds_textures(bAnimContext *ac,
-                                          ListBase *anim_data,
+                                          ListBaseT<bAnimListElem> *anim_data,
                                           ID *owner_id,
                                           const eAnimFilter_Flags filter_mode)
 {
@@ -2762,11 +2704,11 @@ static size_t animdata_filter_ds_textures(bAnimContext *ac,
 }
 
 static size_t animdata_filter_ds_material(bAnimContext *ac,
-                                          ListBase *anim_data,
+                                          ListBaseT<bAnimListElem> *anim_data,
                                           Material *ma,
                                           eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -2795,7 +2737,7 @@ static size_t animdata_filter_ds_material(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -2803,7 +2745,7 @@ static size_t animdata_filter_ds_material(bAnimContext *ac,
 }
 
 static size_t animdata_filter_ds_materials(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            Object *ob,
                                            const eAnimFilter_Flags filter_mode)
 {
@@ -2832,8 +2774,9 @@ struct tAnimFilterModifiersContext {
   bAnimContext *ac; /* anim editor context */
   bDopeSheet *ads;  /* TODO: Remove this pointer from the struct and just use ac->ads. */
 
-  ListBase tmp_data; /* list of channels created (but not yet added to the main list) */
-  size_t items;      /* number of channels created */
+  ListBaseT<bAnimListElem>
+      tmp_data; /* list of channels created (but not yet added to the main list) */
+  size_t items; /* number of channels created */
 
   eAnimFilter_Flags filter_mode; /* flags for stuff we want to filter */
 };
@@ -2874,6 +2817,14 @@ static void animfilter_modifier_idpoin_cb(void *afm_ptr,
         afm->items += animdata_filter_ds_nodetree(
             afm->ac, &afm->tmp_data, owner_id, node_tree, afm->filter_mode);
       }
+      break;
+    }
+    case ID_CF: {
+      CacheFile *cache_file = id_cast<CacheFile *>(id);
+      BLI_assert(afm->ac->ads == afm->ads);
+      afm->items += animdata_filter_ds_cachefile(
+          afm->ac, &afm->tmp_data, cache_file, afm->filter_mode);
+      break;
     }
 
     /* TODO: images? */
@@ -2890,7 +2841,7 @@ static void animfilter_modifier_idpoin_cb(void *afm_ptr,
  */
 /* TODO: do we want an expander for this? */
 static size_t animdata_filter_ds_modifiers(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            Object *ob,
                                            const eAnimFilter_Flags filter_mode)
 {
@@ -2914,7 +2865,7 @@ static size_t animdata_filter_ds_modifiers(bAnimContext *ac,
   if (afm.items) {
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &afm.tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&afm.tmp_data));
+    BLI_assert(afm.tmp_data.is_empty());
     items += afm.items;
   }
 
@@ -2924,32 +2875,32 @@ static size_t animdata_filter_ds_modifiers(bAnimContext *ac,
 /* ............ */
 
 static size_t animdata_filter_ds_particles(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            Object *ob,
                                            eAnimFilter_Flags filter_mode)
 {
   size_t items = 0;
 
-  LISTBASE_FOREACH (ParticleSystem *, psys, &ob->particlesystem) {
-    ListBase tmp_data = {nullptr, nullptr};
+  for (ParticleSystem &psys : ob->particlesystem) {
+    ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
     size_t tmp_items = 0;
 
     /* Note that when psys->part->adt is nullptr the textures can still be
      * animated. */
-    if (psys->part == nullptr) {
+    if (psys.part == nullptr) {
       continue;
     }
 
     /* add particle-system's animation data to temp collection */
-    BEGIN_ANIMFILTER_SUBCHANNELS (FILTER_PART_OBJD(psys->part)) {
+    BEGIN_ANIMFILTER_SUBCHANNELS (FILTER_PART_OBJD(psys.part)) {
       /* particle system's animation data */
       tmp_items += animfilter_block_data(
-          ac, &tmp_data, reinterpret_cast<ID *>(psys->part), filter_mode);
+          ac, &tmp_data, reinterpret_cast<ID *>(psys.part), filter_mode);
 
       /* textures */
       if (!(ac->filters.flag & ADS_FILTER_NOTEX)) {
         tmp_items += animdata_filter_ds_textures(
-            ac, &tmp_data, reinterpret_cast<ID *>(psys->part), filter_mode);
+            ac, &tmp_data, reinterpret_cast<ID *>(psys.part), filter_mode);
       }
     }
     END_ANIMFILTER_SUBCHANNELS;
@@ -2959,14 +2910,14 @@ static size_t animdata_filter_ds_particles(bAnimContext *ac,
       /* include particle-expand widget first */
       if (filter_mode & ANIMFILTER_LIST_CHANNELS) {
         /* check if filtering by active status */
-        if (ANIMCHANNEL_ACTIVEOK(psys->part)) {
-          ANIMCHANNEL_NEW_CHANNEL(ac->bmain, psys->part, ANIMTYPE_DSPART, psys->part, nullptr);
+        if (ANIMCHANNEL_ACTIVEOK(psys.part)) {
+          ANIMCHANNEL_NEW_CHANNEL(ac->bmain, psys.part, ANIMTYPE_DSPART, psys.part, nullptr);
         }
       }
 
       /* now add the list of collected channels */
       BLI_movelisttolist(anim_data, &tmp_data);
-      BLI_assert(BLI_listbase_is_empty(&tmp_data));
+      BLI_assert(tmp_data.is_empty());
       items += tmp_items;
     }
   }
@@ -2976,15 +2927,15 @@ static size_t animdata_filter_ds_particles(bAnimContext *ac,
 }
 
 static size_t animdata_filter_ds_obdata(bAnimContext *ac,
-                                        ListBase *anim_data,
+                                        ListBaseT<bAnimListElem> *anim_data,
                                         Object *ob,
                                         eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
-  IdAdtTemplate *iat = static_cast<IdAdtTemplate *>(ob->data);
+  IdAdtTemplate *iat = reinterpret_cast<IdAdtTemplate *>(ob->data);
   eAnim_ChannelType type = ANIMTYPE_NONE;
   short expanded = 0;
   const eDopeSheet_FilterFlag ads_filterflag = ac->filters.flag;
@@ -2994,7 +2945,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
   switch (ob->type) {
     case OB_CAMERA: /* ------- Camera ------------ */
     {
-      Camera *ca = static_cast<Camera *>(ob->data);
+      Camera *ca = id_cast<Camera *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOCAM) {
         return 0;
@@ -3006,7 +2957,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_LAMP: /* ---------- Light ----------- */
     {
-      Light *la = static_cast<Light *>(ob->data);
+      Light *la = id_cast<Light *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOLAM) {
         return 0;
@@ -3020,7 +2971,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     case OB_SURF:          /* ------- Nurbs Surface ---------- */
     case OB_FONT:          /* ------- Text Curve ---------- */
     {
-      Curve *cu = static_cast<Curve *>(ob->data);
+      Curve *cu = id_cast<Curve *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOCUR) {
         return 0;
@@ -3032,7 +2983,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_MBALL: /* ------- MetaBall ---------- */
     {
-      MetaBall *mb = static_cast<MetaBall *>(ob->data);
+      MetaBall *mb = id_cast<MetaBall *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOMBA) {
         return 0;
@@ -3044,7 +2995,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_ARMATURE: /* ------- Armature ---------- */
     {
-      bArmature *arm = static_cast<bArmature *>(ob->data);
+      bArmature *arm = id_cast<bArmature *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOARM) {
         return 0;
@@ -3056,7 +3007,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_MESH: /* ------- Mesh ---------- */
     {
-      Mesh *mesh = static_cast<Mesh *>(ob->data);
+      Mesh *mesh = id_cast<Mesh *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOMESH) {
         return 0;
@@ -3068,7 +3019,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_LATTICE: /* ---- Lattice ---- */
     {
-      Lattice *lt = static_cast<Lattice *>(ob->data);
+      Lattice *lt = id_cast<Lattice *>(ob->data);
 
       if (ads_filterflag & ADS_FILTER_NOLAT) {
         return 0;
@@ -3080,7 +3031,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_SPEAKER: /* ---------- Speaker ----------- */
     {
-      Speaker *spk = static_cast<Speaker *>(ob->data);
+      Speaker *spk = id_cast<Speaker *>(ob->data);
 
       type = ANIMTYPE_DSSPK;
       expanded = FILTER_SPK_OBJD(spk);
@@ -3088,7 +3039,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_CURVES: /* ---------- Curves ----------- */
     {
-      Curves *curves = static_cast<Curves *>(ob->data);
+      Curves *curves = id_cast<Curves *>(ob->data);
 
       if (ads_filterflag2 & ADS_FILTER_NOHAIR) {
         return 0;
@@ -3100,7 +3051,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_POINTCLOUD: /* ---------- PointCloud ----------- */
     {
-      PointCloud *pointcloud = static_cast<PointCloud *>(ob->data);
+      PointCloud *pointcloud = id_cast<PointCloud *>(ob->data);
 
       if (ads_filterflag2 & ADS_FILTER_NOPOINTCLOUD) {
         return 0;
@@ -3112,7 +3063,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_VOLUME: /* ---------- Volume ----------- */
     {
-      Volume *volume = static_cast<Volume *>(ob->data);
+      Volume *volume = id_cast<Volume *>(ob->data);
 
       if (ads_filterflag2 & ADS_FILTER_NOVOLUME) {
         return 0;
@@ -3124,7 +3075,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     }
     case OB_LIGHTPROBE: /* ---------- LightProbe ----------- */
     {
-      LightProbe *probe = static_cast<LightProbe *>(ob->data);
+      LightProbe *probe = id_cast<LightProbe *>(ob->data);
 
       if (ads_filterflag2 & ADS_FILTER_NOLIGHTPROBE) {
         return 0;
@@ -3134,6 +3085,8 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
       expanded = FILTER_LIGHTPROBE_OBJD(probe);
       break;
     }
+    default:
+      break;
   }
 
   /* add object data animation channels */
@@ -3145,7 +3098,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
     switch (ob->type) {
       case OB_LAMP: /* light - textures + nodetree */
       {
-        Light *la = static_cast<Light *>(ob->data);
+        Light *la = id_cast<Light *>(ob->data);
         bNodeTree *ntree = la->nodetree;
 
         /* nodetree */
@@ -3154,6 +3107,8 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
         }
         break;
       }
+      default:
+        break;
     }
   }
   END_ANIMFILTER_SUBCHANNELS;
@@ -3170,7 +3125,7 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3179,10 +3134,13 @@ static size_t animdata_filter_ds_obdata(bAnimContext *ac,
 }
 
 /* shapekey-level animation */
-static size_t animdata_filter_ds_keyanim(
-    bAnimContext *ac, ListBase *anim_data, Object *ob, Key *key, eAnimFilter_Flags filter_mode)
+static size_t animdata_filter_ds_keyanim(bAnimContext *ac,
+                                         ListBaseT<bAnimListElem> *anim_data,
+                                         Object *ob,
+                                         Key *key,
+                                         eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -3204,7 +3162,7 @@ static size_t animdata_filter_ds_keyanim(
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3214,11 +3172,11 @@ static size_t animdata_filter_ds_keyanim(
 
 /* object-level animation */
 static size_t animdata_filter_ds_obanim(bAnimContext *ac,
-                                        ListBase *anim_data,
+                                        ListBaseT<bAnimListElem> *anim_data,
                                         Object *ob,
                                         eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -3269,7 +3227,7 @@ static size_t animdata_filter_ds_obanim(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3279,11 +3237,11 @@ static size_t animdata_filter_ds_obanim(bAnimContext *ac,
 
 /* get animation channels from object2 */
 static size_t animdata_filter_dopesheet_ob(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            Base *base,
                                            eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   Object *ob = base->object;
   size_t tmp_items = 0;
   size_t items = 0;
@@ -3309,7 +3267,7 @@ static size_t animdata_filter_dopesheet_ob(bAnimContext *ac,
     }
 
     /* modifiers */
-    if ((ob->modifiers.first) && !(ads_filterflag & ADS_FILTER_NOMODIFIERS)) {
+    if ((ob->modifiers.first_) && !(ads_filterflag & ADS_FILTER_NOMODIFIERS)) {
       tmp_items += animdata_filter_ds_modifiers(ac, &tmp_data, ob, filter_mode);
     }
 
@@ -3324,14 +3282,14 @@ static size_t animdata_filter_dopesheet_ob(bAnimContext *ac,
     }
 
     /* particles */
-    if ((ob->particlesystem.first) && !(ads_filterflag & ADS_FILTER_NOPART)) {
+    if ((ob->particlesystem.first_) && !(ads_filterflag & ADS_FILTER_NOPART)) {
       tmp_items += animdata_filter_ds_particles(ac, &tmp_data, ob, filter_mode);
     }
 
     /* grease pencil */
     if (ob->type == OB_GREASE_PENCIL && (ob->data) && !(ads_filterflag & ADS_FILTER_NOGPENCIL)) {
       tmp_items += animdata_filter_grease_pencil_data(
-          ac, &tmp_data, static_cast<GreasePencil *>(ob->data), filter_mode);
+          ac, &tmp_data, id_cast<GreasePencil *>(ob->data), filter_mode);
     }
   }
   END_ANIMFILTER_SUBCHANNELS;
@@ -3353,7 +3311,7 @@ static size_t animdata_filter_dopesheet_ob(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3361,10 +3319,13 @@ static size_t animdata_filter_dopesheet_ob(bAnimContext *ac,
   return items;
 }
 
-static size_t animdata_filter_ds_world(
-    bAnimContext *ac, ListBase *anim_data, Scene *sce, World *wo, eAnimFilter_Flags filter_mode)
+static size_t animdata_filter_ds_world(bAnimContext *ac,
+                                       ListBaseT<bAnimListElem> *anim_data,
+                                       Scene *sce,
+                                       World *wo,
+                                       eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -3393,7 +3354,7 @@ static size_t animdata_filter_ds_world(
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3402,11 +3363,11 @@ static size_t animdata_filter_ds_world(
 }
 
 static size_t animdata_filter_ds_scene(bAnimContext *ac,
-                                       ListBase *anim_data,
+                                       ListBaseT<bAnimListElem> *anim_data,
                                        Scene *sce,
                                        eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
@@ -3457,7 +3418,7 @@ static size_t animdata_filter_ds_scene(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3466,17 +3427,16 @@ static size_t animdata_filter_ds_scene(bAnimContext *ac,
 }
 
 static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
-                                              ListBase *anim_data,
+                                              ListBaseT<bAnimListElem> *anim_data,
                                               Scene *sce,
                                               eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
 
   /* filter data contained under object first */
   BEGIN_ANIMFILTER_SUBCHANNELS (EXPANDED_SCEC(sce)) {
-    bNodeTree *ntree = sce->compositing_node_group;
     World *wo = sce->world;
     Editing *ed = sce->ed;
 
@@ -3491,15 +3451,30 @@ static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
     }
 
     /* nodetree */
-    if ((ntree) && !(ac->filters.flag & ADS_FILTER_NONTREE)) {
-      tmp_items += animdata_filter_ds_nodetree(
-          ac, &tmp_data, reinterpret_cast<ID *>(sce), ntree, filter_mode);
+    if (!(ac->filters.flag & ADS_FILTER_NONTREE)) {
+      VectorSet<bNodeTree *> node_trees;
+      for (SceneCompositorEffect &effect : sce->compositor_effects) {
+        if (!effect.node_group || ID_MISSING(effect.node_group)) {
+          continue;
+        }
+        node_trees.add(effect.node_group);
+      }
+      for (bNodeTree *node_tree : node_trees) {
+        tmp_items += animdata_filter_ds_nodetree(
+            ac, &tmp_data, reinterpret_cast<ID *>(sce), node_tree, filter_mode);
+      }
     }
 
-    /* Strip modifier node trees. */
+    /* VSE strip node trees. */
     if (ed && !(ac->filters.flag & ADS_FILTER_NONTREE)) {
       VectorSet<ID *> node_trees;
       seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
+        if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
+          CompositorEffectVars *comp_data = static_cast<CompositorEffectVars *>(strip->effectdata);
+          if (comp_data->node_group) {
+            node_trees.add(reinterpret_cast<ID *>(comp_data->node_group));
+          }
+        }
         seq::foreach_strip_modifier_id(strip, [&](ID *id) {
           if (GS(id->name) == ID_NT) {
             node_trees.add(id);
@@ -3536,7 +3511,7 @@ static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
 
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
 
@@ -3545,11 +3520,11 @@ static size_t animdata_filter_dopesheet_scene(bAnimContext *ac,
 }
 
 static size_t animdata_filter_ds_movieclip(bAnimContext *ac,
-                                           ListBase *anim_data,
+                                           ListBaseT<bAnimListElem> *anim_data,
                                            MovieClip *clip,
                                            eAnimFilter_Flags filter_mode)
 {
-  ListBase tmp_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> tmp_data = {nullptr, nullptr};
   size_t tmp_items = 0;
   size_t items = 0;
   /* add world animation channels */
@@ -3569,7 +3544,7 @@ static size_t animdata_filter_ds_movieclip(bAnimContext *ac,
     }
     /* now add the list of collected channels */
     BLI_movelisttolist(anim_data, &tmp_data);
-    BLI_assert(BLI_listbase_is_empty(&tmp_data));
+    BLI_assert(tmp_data.is_empty());
     items += tmp_items;
   }
   /* return the number of items added to the list */
@@ -3577,16 +3552,16 @@ static size_t animdata_filter_ds_movieclip(bAnimContext *ac,
 }
 
 static size_t animdata_filter_dopesheet_movieclips(bAnimContext *ac,
-                                                   ListBase *anim_data,
+                                                   ListBaseT<bAnimListElem> *anim_data,
                                                    const eAnimFilter_Flags filter_mode)
 {
   size_t items = 0;
-  LISTBASE_FOREACH (MovieClip *, clip, &ac->bmain->movieclips) {
+  for (MovieClip &clip : ac->bmain->movieclips) {
     /* only show if gpd is used by something... */
-    if (ID_REAL_USERS(clip) < 1) {
+    if (ID_REAL_USERS(&clip) < 1) {
       continue;
     }
-    items += animdata_filter_ds_movieclip(ac, anim_data, clip, filter_mode);
+    items += animdata_filter_ds_movieclip(ac, anim_data, &clip, filter_mode);
   }
   /* return the number of items added to the list */
   return items;
@@ -3648,7 +3623,7 @@ static bool animdata_filter_base_is_ok(bAnimContext *ac,
    * camera data animation to the editor.
    */
   if (ob->data != nullptr) {
-    AnimData *data_adt = BKE_animdata_from_id(static_cast<ID *>(ob->data));
+    AnimData *data_adt = BKE_animdata_from_id(ob->data);
     if (data_adt != nullptr && (data_adt->flag & ADT_CURVES_ALWAYS_VISIBLE)) {
       return true;
     }
@@ -3689,8 +3664,8 @@ static bool animdata_filter_base_is_ok(bAnimContext *ac,
 /* Helper for animdata_filter_ds_sorted_bases() - Comparison callback for two Base pointers... */
 static int ds_base_sorting_cmp(const void *base1_ptr, const void *base2_ptr)
 {
-  const Base *b1 = *((const Base **)base1_ptr);
-  const Base *b2 = *((const Base **)base2_ptr);
+  const Base *b1 = *(static_cast<const Base **>(const_cast<void *>(base1_ptr)));
+  const Base *b2 = *(static_cast<const Base **>(const_cast<void *>(base2_ptr)));
 
   return BLI_strcasecmp_natural(b1->object->id.name + 2, b2->object->id.name + 2);
 }
@@ -3703,16 +3678,16 @@ static Base **animdata_filter_ds_sorted_bases(bAnimContext *ac,
                                               size_t *r_usable_bases)
 {
   /* Create an array with space for all the bases, but only containing the usable ones */
-  BKE_view_layer_synced_ensure(scene, view_layer);
-  ListBase *object_bases = BKE_view_layer_object_bases_get(view_layer);
-  size_t tot_bases = BLI_listbase_count(object_bases);
+  BKE_view_layer_synced_ensure(*ac->bmain, scene, view_layer);
+  ListBaseT<Base> *object_bases = BKE_view_layer_object_bases_get(view_layer);
+  size_t tot_bases = object_bases->count();
   size_t num_bases = 0;
 
-  Base **sorted_bases = MEM_calloc_arrayN<Base *>(tot_bases, "Dopesheet Usable Sorted Bases");
-  LISTBASE_FOREACH (Base *, base, object_bases) {
-    const eObjectMode object_mode = eObjectMode(base->object->mode);
-    if (animdata_filter_base_is_ok(ac, base, object_mode, filter_mode)) {
-      sorted_bases[num_bases++] = base;
+  Base **sorted_bases = MEM_new_array_zeroed<Base *>(tot_bases, "Dopesheet Usable Sorted Bases");
+  for (Base &base : *object_bases) {
+    const eObjectMode object_mode = base.object->mode;
+    if (animdata_filter_base_is_ok(ac, &base, object_mode, filter_mode)) {
+      sorted_bases[num_bases++] = &base;
     }
   }
 
@@ -3728,7 +3703,7 @@ static Base **animdata_filter_ds_sorted_bases(bAnimContext *ac,
  * (if and when pinning is done, what we need to do is to provide freeing mechanisms -
  * to protect against data that was deleted). */
 static size_t animdata_filter_dopesheet(bAnimContext *ac,
-                                        ListBase *anim_data,
+                                        ListBaseT<bAnimListElem> *anim_data,
                                         eAnimFilter_Flags filter_mode)
 {
   bDopeSheet *ads = ac->ads;
@@ -3741,7 +3716,7 @@ static size_t animdata_filter_dopesheet(bAnimContext *ac,
     printf("Dope Sheet Error: No scene!\n");
     if (G.debug & G_DEBUG) {
       printf("\tPointer = %p, Name = '%s'\n",
-             (void *)ads->source,
+             static_cast<void *>(ads->source),
              (ads->source) ? ads->source->name : nullptr);
     }
     return 0;
@@ -3758,15 +3733,15 @@ static size_t animdata_filter_dopesheet(bAnimContext *ac,
   /* Cache files level animations (frame duration and such). */
   const bool use_only_selected = (ac->filters.flag & ADS_FILTER_ONLYSEL);
   if (!use_only_selected && !(ac->filters.flag2 & ADS_FILTER_NOCACHEFILES)) {
-    LISTBASE_FOREACH (CacheFile *, cache_file, &ac->bmain->cachefiles) {
-      items += animdata_filter_ds_cachefile(ac, anim_data, cache_file, filter_mode);
+    for (CacheFile &cache_file : ac->bmain->cachefiles) {
+      items += animdata_filter_ds_cachefile(ac, anim_data, &cache_file, filter_mode);
     }
   }
 
   /* Annotations are always shown if "Only Show Selected" is disabled. */
   if (!use_only_selected && !(ac->filters.flag & ADS_FILTER_NOGPENCIL)) {
-    LISTBASE_FOREACH (bGPdata *, gp_data, &ac->bmain->gpencils) {
-      items += animdata_filter_ds_gpencil(ac, anim_data, gp_data, filter_mode);
+    for (bGPdata &gp_data : ac->bmain->gpencils) {
+      items += animdata_filter_ds_gpencil(ac, anim_data, &gp_data, filter_mode);
     }
   }
 
@@ -3787,10 +3762,10 @@ static size_t animdata_filter_dopesheet(bAnimContext *ac,
    * - Don't do this if this behavior has been turned off (i.e. due to it being too slow)
    * - Don't do this if there's just a single object
    */
-  BKE_view_layer_synced_ensure(scene, view_layer);
-  ListBase *object_bases = BKE_view_layer_object_bases_get(view_layer);
+  BKE_view_layer_synced_ensure(*ac->bmain, scene, view_layer);
+  ListBaseT<Base> *object_bases = BKE_view_layer_object_bases_get(view_layer);
   if ((filter_mode & ANIMFILTER_LIST_CHANNELS) && !(ads->flag & ADS_FLAG_NO_DB_SORT) &&
-      (object_bases->first != object_bases->last))
+      (object_bases->first_ != object_bases->last()))
   {
     /* Filter list of bases (i.e. objects), sort them, then add their contents normally... */
     /* TODO: Cache the old sorted order - if the set of bases hasn't changed, don't re-sort... */
@@ -3807,7 +3782,7 @@ static size_t animdata_filter_dopesheet(bAnimContext *ac,
       /* TODO: store something to validate whether any changes are needed? */
 
       /* free temporary data */
-      MEM_freeN(sorted_bases);
+      MEM_delete(sorted_bases);
     }
   }
   else {
@@ -3815,11 +3790,11 @@ static size_t animdata_filter_dopesheet(bAnimContext *ac,
      * NOTE: This saves performance in cases where order doesn't matter
      */
     Object *obact = BKE_view_layer_active_object_get(view_layer);
-    const eObjectMode object_mode = (obact != nullptr) ? eObjectMode(obact->mode) : OB_MODE_OBJECT;
-    LISTBASE_FOREACH (Base *, base, object_bases) {
-      if (animdata_filter_base_is_ok(ac, base, object_mode, filter_mode)) {
+    const eObjectMode object_mode = (obact != nullptr) ? obact->mode : OB_MODE_OBJECT;
+    for (Base &base : *object_bases) {
+      if (animdata_filter_base_is_ok(ac, &base, object_mode, filter_mode)) {
         /* since we're still here, this object should be usable */
-        items += animdata_filter_dopesheet_ob(ac, anim_data, base, filter_mode);
+        items += animdata_filter_dopesheet_ob(ac, anim_data, &base, filter_mode);
       }
     }
   }
@@ -3832,7 +3807,7 @@ static size_t animdata_filter_dopesheet(bAnimContext *ac,
  * - return code is whether the summary lets the other channels get drawn
  */
 static short animdata_filter_dopesheet_summary(bAnimContext *ac,
-                                               ListBase *anim_data,
+                                               ListBaseT<bAnimListElem> *anim_data,
                                                const eAnimFilter_Flags filter_mode,
                                                size_t *items)
 {
@@ -3886,7 +3861,7 @@ static short animdata_filter_dopesheet_summary(bAnimContext *ac,
 
 /* filter data associated with a channel - usually for handling summary-channels in DopeSheet */
 static size_t animdata_filter_animchan(bAnimContext *ac,
-                                       ListBase *anim_data,
+                                       ListBaseT<bAnimListElem> *anim_data,
                                        bAnimListElem *channel,
                                        const eAnimFilter_Flags filter_mode)
 {
@@ -3895,6 +3870,9 @@ static size_t animdata_filter_animchan(bAnimContext *ac,
   /* data to filter depends on channel type */
   /* NOTE: only common channel-types have been handled for now. More can be added as necessary */
   switch (channel->type) {
+    case ANIMTYPE_NONE:
+      return 0;
+
     case ANIMTYPE_SUMMARY:
       items += animdata_filter_dopesheet(ac, anim_data, filter_mode);
       break;
@@ -3930,14 +3908,14 @@ static size_t animdata_filter_animchan(bAnimContext *ac,
 /* ----------- Cleanup API --------------- */
 
 /* Remove entries with invalid types in animation channel list */
-static size_t animdata_filter_remove_invalid(ListBase *anim_data)
+static size_t animdata_filter_remove_invalid(ListBaseT<bAnimListElem> *anim_data)
 {
   size_t items = 0;
 
   /* only keep entries with valid types */
-  LISTBASE_FOREACH_MUTABLE (bAnimListElem *, ale, anim_data) {
-    if (ale->type == ANIMTYPE_NONE) {
-      BLI_freelinkN(anim_data, ale);
+  for (bAnimListElem &ale : anim_data->items_mutable()) {
+    if (ale.type == ANIMTYPE_NONE) {
+      BLI_freelinkN(anim_data, &ale);
     }
     else {
       items++;
@@ -3948,43 +3926,33 @@ static size_t animdata_filter_remove_invalid(ListBase *anim_data)
 }
 
 /* Remove duplicate entries in animation channel list */
-static size_t animdata_filter_remove_duplis(ListBase *anim_data)
+static size_t animdata_filter_remove_duplis(ListBaseT<bAnimListElem> *anim_data)
 {
-  GSet *gs;
-  size_t items = 0;
-
   /* Build new hash-table to efficiently store and retrieve which entries have been
    * encountered already while searching. */
-  gs = BLI_gset_ptr_new(__func__);
+  Set<const void *> gs;
 
   /* loop through items, removing them from the list if a similar item occurs already */
-  LISTBASE_FOREACH_MUTABLE (bAnimListElem *, ale, anim_data) {
+  for (bAnimListElem &ale : anim_data->items_mutable()) {
     /* check if hash has any record of an entry like this
      * - just use ale->data for now, though it would be nicer to involve
      *   ale->type in combination too to capture corner cases
      *   (where same data performs differently)
      */
-    if (BLI_gset_add(gs, ale->data)) {
-      /* this entry is 'unique' and can be kept */
-      items++;
-    }
-    else {
+    if (!gs.add(ale.data)) {
       /* this entry isn't needed anymore */
-      BLI_freelinkN(anim_data, ale);
+      BLI_freelinkN(anim_data, &ale);
     }
   }
 
-  /* free the hash... */
-  BLI_gset_free(gs, nullptr);
-
   /* return the number of items still in the list */
-  return items;
+  return gs.size();
 }
 
 /* ----------- Public API --------------- */
 
 size_t ANIM_animdata_filter(bAnimContext *ac,
-                            ListBase *anim_data,
+                            ListBaseT<bAnimListElem> *anim_data,
                             const eAnimFilter_Flags filter_mode,
                             void *data,
                             const eAnimCont_Types datatype)
@@ -4006,9 +3974,9 @@ size_t ANIM_animdata_filter(bAnimContext *ac,
 
       /* specially check for AnimData filter, see #36687. */
       /* TODO: see how this interacts with the new layered Actions. */
-      if (UNLIKELY(filter_mode & ANIMFILTER_ANIMDATA)) {
+      if (filter_mode & ANIMFILTER_ANIMDATA) [[unlikely]] {
         /* all channels here are within the same AnimData block, hence this special case */
-        if (LIKELY(obact->adt)) {
+        if (obact->adt) [[likely]] {
           ANIMCHANNEL_NEW_CHANNEL(
               ac->bmain, obact->adt, ANIMTYPE_ANIMDATA, reinterpret_cast<ID *>(obact), nullptr);
         }
@@ -4035,9 +4003,9 @@ size_t ANIM_animdata_filter(bAnimContext *ac,
       Key *key = static_cast<Key *>(data);
 
       /* specially check for AnimData filter, see #36687. */
-      if (UNLIKELY(filter_mode & ANIMFILTER_ANIMDATA)) {
+      if (filter_mode & ANIMFILTER_ANIMDATA) [[unlikely]] {
         /* all channels here are within the same AnimData block, hence this special case */
-        if (LIKELY(key->adt)) {
+        if (key->adt) [[likely]] {
           ANIMCHANNEL_NEW_CHANNEL(
               ac->bmain, key->adt, ANIMTYPE_ANIMDATA, reinterpret_cast<ID *>(key), nullptr);
         }
@@ -4063,6 +4031,14 @@ size_t ANIM_animdata_filter(bAnimContext *ac,
     case ANIMCONT_MASK: {
       if (animdata_filter_dopesheet_summary(ac, anim_data, filter_mode, &items)) {
         items = animdata_filter_mask(ac, anim_data, data, filter_mode);
+      }
+      break;
+    }
+    case ANIMCONT_CACHEFILE: {
+      if (animdata_filter_dopesheet_summary(ac, anim_data, filter_mode, &items)) {
+        for (CacheFile &cache_file : ac->bmain->cachefiles) {
+          items += animdata_filter_ds_cachefile(ac, anim_data, &cache_file, filter_mode);
+        }
       }
       break;
     }
@@ -4138,3 +4114,5 @@ size_t ANIM_animdata_filter(bAnimContext *ac,
 }
 
 /* ************************************************************ */
+
+}  // namespace blender

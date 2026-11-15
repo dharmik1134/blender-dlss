@@ -2,8 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/**
- * Shared code between host and client codebases.
+/** \file
+ * \ingroup eevee
+ *
+ * Shared code between host and client code-bases.
  */
 
 #pragma once
@@ -24,11 +26,10 @@ struct ReflectionProbeLowFreqLight {
   packed_float3 direction;
   float ambient;
 };
-BLI_STATIC_ASSERT_ALIGN(ReflectionProbeLowFreqLight, 16)
 
 enum LightProbeShape : uint32_t {
-  SHAPE_ELIPSOID = 0u,
-  SHAPE_CUBOID = 1u,
+  SHAPE_ELLIPSOID,
+  SHAPE_CUBOID,
 };
 
 /* Sampling coordinates using UV space. */
@@ -40,7 +41,6 @@ struct SphereProbeUvArea {
   /* Layer of the atlas where the octahedron map is stored. */
   float layer;
 };
-BLI_STATIC_ASSERT_ALIGN(SphereProbeUvArea, 16)
 
 /* Pixel read/write coordinates using pixel space. */
 struct SphereProbePixelArea {
@@ -52,7 +52,6 @@ struct SphereProbePixelArea {
   /* Layer of the atlas where the octahedron map is stored. */
   int layer;
 };
-BLI_STATIC_ASSERT_ALIGN(SphereProbePixelArea, 16)
 
 /** Mapping data to locate a reflection probe in texture. */
 struct SphereProbeData {
@@ -62,21 +61,20 @@ struct SphereProbeData {
   packed_float3 location;
   /** Shape of the parallax projection. */
   float parallax_distance;
-  LightProbeShape parallax_shape;
-  LightProbeShape influence_shape;
+  enum LightProbeShape parallax_shape;
+  enum LightProbeShape influence_shape;
   /** Influence factor based on the distance to the parallax shape. */
   float influence_scale;
   float influence_bias;
 
-  SphereProbeUvArea atlas_coord;
+  struct SphereProbeUvArea atlas_coord;
 
   /**
    * Irradiance at the probe location encoded as spherical harmonics.
    * Only contain the average luminance. Used for cube-map normalization.
    */
-  ReflectionProbeLowFreqLight low_freq_light;
+  struct ReflectionProbeLowFreqLight low_freq_light;
 };
-BLI_STATIC_ASSERT_ALIGN(SphereProbeData, 16)
 
 /** Viewport Display Pass. */
 struct SphereProbeDisplayData {
@@ -85,7 +83,6 @@ struct SphereProbeDisplayData {
   float _pad0;
   float _pad1;
 };
-BLI_STATIC_ASSERT_ALIGN(SphereProbeDisplayData, 16)
 
 /* Used for sphere probe spherical harmonics extraction. Output one for each thread-group
  * and do a sum afterward. Reduces bandwidth usage. */
@@ -95,14 +92,12 @@ struct SphereProbeHarmonic {
   float4 L1_M0;
   float4 L1_Mp1;
 };
-BLI_STATIC_ASSERT_ALIGN(SphereProbeHarmonic, 16)
 
 struct SphereProbeSunLight {
   float4 direction;
   packed_float3 radiance;
   float _pad0;
 };
-BLI_STATIC_ASSERT_ALIGN(SphereProbeSunLight, 16)
 
 /** \} */
 
@@ -121,8 +116,12 @@ struct PlanarProbeData {
   packed_float3 normal;
   /** Layer in the planar capture textures used by this probe. */
   int layer_id;
+  /** Parallax effect for forward evaluation. */
+  float parallax_distance;
+  float _pad0;
+  float _pad1;
+  float _pad2;
 };
-BLI_STATIC_ASSERT_ALIGN(PlanarProbeData, 16)
 
 /** Viewport Display Pass. */
 struct PlanarProbeDisplayData {
@@ -132,7 +131,6 @@ struct PlanarProbeDisplayData {
   float _pad1;
   float _pad2;
 };
-BLI_STATIC_ASSERT_ALIGN(PlanarProbeDisplayData, 16)
 
 /** \} */
 
@@ -153,7 +151,6 @@ struct VolumeProbeData {
   float facing_bias;
   int _pad1;
 };
-BLI_STATIC_ASSERT_ALIGN(VolumeProbeData, 16)
 
 struct IrradianceBrick {
   /* Offset in pixel to the start of the data inside the atlas texture. */
@@ -192,7 +189,6 @@ struct SurfelRadiance {
   float _pad0;
   float _pad1;
 };
-BLI_STATIC_ASSERT_ALIGN(SurfelRadiance, 16)
 
 struct Surfel {
   /** World position of the surfel. */
@@ -220,11 +216,10 @@ struct Surfel {
   /** Index of this surfel inside the sorted list. Allow access to previous and next surfel id. */
   int index_in_sorted_list;
   /** Surface radiance: Emission + Direct Lighting. */
-  SurfelRadiance radiance_direct;
+  struct SurfelRadiance radiance_direct;
   /** Surface radiance: Indirect Lighting. Double buffered to avoid race conditions. */
-  SurfelRadiance radiance_indirect[2];
+  struct SurfelRadiance radiance_indirect[2];
 };
-BLI_STATIC_ASSERT_ALIGN(Surfel, 16)
 
 struct CaptureInfoData {
   /** Grid size without padding. */
@@ -273,9 +268,8 @@ struct CaptureInfoData {
   bool32_t capture_emission;
   int _pad0;
   /* World light probe atlas coordinate. */
-  SphereProbeUvArea world_atlas_coord;
+  struct SphereProbeUvArea world_atlas_coord;
 };
-BLI_STATIC_ASSERT_ALIGN(CaptureInfoData, 16)
 
 struct SurfelListInfoData {
   /** Size of the grid used to project the surfels into linked lists. */
@@ -285,7 +279,6 @@ struct SurfelListInfoData {
 
   int list_prefix_sum;
 };
-BLI_STATIC_ASSERT_ALIGN(SurfelListInfoData, 16)
 
 /** \} */
 

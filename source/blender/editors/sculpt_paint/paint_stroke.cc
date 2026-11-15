@@ -9,21 +9,22 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
-
-#include "fmt/format.h"
+#include <fmt/format.h>
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix.h"
 #include "BLI_math_matrix.hh"
-#include "BLI_math_vector.h"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_rand.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "DNA_brush_types.h"
 #include "DNA_curve_types.h"
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
+
+#include "PRF_profile.hh"
 
 #include "RNA_access.hh"
 
@@ -35,6 +36,7 @@
 #include "BKE_image.hh"
 #include "BKE_paint.hh"
 #include "BKE_paint_types.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -48,129 +50,44 @@
 #include "IMB_imbuf_types.hh"
 
 #include "paint_intern.hh"
-#include "sculpt_cloth.hh"
-#include "sculpt_intern.hh"
 
-// #define DEBUG_TIME
-
-#ifdef DEBUG_TIME
-#  include "BLI_time_utildefines.h"
-#endif
+#include "mesh/sculpt_cloth.hh"
+#include "mesh/sculpt_intern.hh"
 
 namespace blender::ed::sculpt_paint {
 
-struct PaintSample {
-  float2 mouse;
-  float pressure;
-};
-
-/**
- * Common structure for various paint operators (e.g. Sculpt, Grease Pencil, Curves Sculpt)
- *
- * Callback functions defined and stored on this struct (e.g. `StrokeGetLocation`) allow each of
- * these modes to customize specific behavior while still sharing other common handing.
- *
- * See #paint_stroke_modal for the majority of the paint operator logic.
- */
-struct PaintStroke {
-  std::unique_ptr<PaintModeData> mode_data;
-  void *stroke_cursor;
-  wmTimer *timer;
-  std::optional<RandomNumberGenerator> rng;
-
-  /* Cached values */
-  ViewContext vc;
-  Paint *paint;
-  Brush *brush;
-  UnifiedPaintSettings *ups;
-
-  /* Paint stroke can use up to PAINT_MAX_INPUT_SAMPLES prior inputs
-   * to smooth the stroke */
-  PaintSample samples[PAINT_MAX_INPUT_SAMPLES];
-  int num_samples;
-  int cur_sample;
-  int tot_samples;
-
-  float2 last_mouse_position;
-  float3 last_world_space_position;
-  float3 last_scene_spacing_delta;
-
-  bool stroke_over_mesh;
-  /* space distance covered so far */
-  float stroke_distance;
-
-  /* Set whether any stroke step has yet occurred
-   * e.g. in sculpt mode, stroke doesn't start until cursor
-   * passes over the mesh */
-  bool stroke_started;
-  /* Set when enough motion was found for rake rotation */
-  bool rake_started;
-  /* event that started stroke, for modal() return */
-  int event_type;
-  /* check if stroke variables have been initialized */
-  bool stroke_init;
-  /* check if various brush mapping variables have been initialized */
-  bool brush_init;
-  float2 initial_mouse;
-  /* cached_pressure stores initial pressure for size pressure influence mainly */
-  float cached_size_pressure;
-  /* last pressure will store last pressure value for use in interpolation for space strokes */
-  float last_pressure;
-  int stroke_mode;
-
-  float last_tablet_event_pressure;
-
-  float zoom_2d;
-  bool pen_flip;
-
-  /* Tilt, as read from the event. */
-  float2 tilt;
-
-  /* line constraint */
-  bool constrain_line;
-  float2 constrained_pos;
-
-  StrokeGetLocation get_location;
-  StrokeTestStart test_start;
-  StrokeUpdateStep update_step;
-  StrokeRedraw redraw;
-  StrokeDone done;
-
-  bool original; /* Ray-cast original mesh at start of stroke. */
-};
-
 /*** Cursors ***/
 static void paint_draw_smooth_cursor(bContext *C,
-                                     const blender::int2 &xy,
-                                     const blender::float2 & /*tilt*/,
+                                     const int2 &xy,
+                                     const float2 & /*tilt*/,
                                      void *customdata)
 {
+  PaintStroke *data = static_cast<PaintStroke *>(customdata);
+
   const Paint *paint = BKE_paint_get_active_from_context(C);
   const Brush *brush = BKE_paint_brush_for_read(paint);
-  PaintStroke *stroke = static_cast<PaintStroke *>(customdata);
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
+  ARegion *region = CTX_wm_region(C);
 
   if ((mode == PaintMode::GPencil) && (paint->flags & PAINT_SHOW_BRUSH) == 0) {
     return;
   }
 
-  if (stroke && brush) {
+  if (data && brush) {
     GPU_line_smooth(true);
     GPU_blend(GPU_BLEND_ALPHA);
 
-    const ARegion *region = stroke->vc.region;
-
     const uint pos = GPU_vertformat_attr_add(
-        immVertexFormat(), "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+        immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
     immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
     const uchar4 color = uchar4(255, 100, 100, 128);
     immUniformColor4ubv(color);
 
     immBegin(GPU_PRIM_LINES, 2);
-    immVertex2fv(pos, blender::float2(xy));
+    immVertex2fv(pos, float2(xy));
     immVertex2f(pos,
-                stroke->last_mouse_position[0] + region->winrct.xmin,
-                stroke->last_mouse_position[1] + region->winrct.ymin);
+                data->last_mouse_position[0] + region->winrct.xmin,
+                data->last_mouse_position[1] + region->winrct.ymin);
 
     immEnd();
 
@@ -182,8 +99,8 @@ static void paint_draw_smooth_cursor(bContext *C,
 }
 
 static void paint_draw_line_cursor(bContext * /*C*/,
-                                   const blender::int2 &xy,
-                                   const blender::float2 & /*tilt*/,
+                                   const int2 &xy,
+                                   const float2 & /*tilt*/,
                                    void *customdata)
 {
   PaintStroke *stroke = static_cast<PaintStroke *>(customdata);
@@ -191,7 +108,7 @@ static void paint_draw_line_cursor(bContext * /*C*/,
   GPU_line_smooth(true);
 
   const uint shdr_pos = GPU_vertformat_attr_add(
-      immVertexFormat(), "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+      immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_LINE_DASHED_UNIFORM_COLOR);
 
@@ -233,7 +150,7 @@ static void paint_draw_line_cursor(bContext * /*C*/,
   GPU_line_smooth(false);
 }
 
-static bool image_paint_brush_type_require_location(const Brush &brush, const PaintMode mode)
+static bool paint_brush_type_require_location(const Brush &brush, const PaintMode mode)
 {
   switch (mode) {
     case PaintMode::Sculpt:
@@ -264,6 +181,13 @@ static bool image_paint_brush_type_require_location(const Brush &brush, const Pa
 static bool paint_stroke_use_scene_spacing(const Brush &brush, const PaintMode mode)
 {
   switch (mode) {
+    case PaintMode::Texture3D:
+      if (!USER_EXPERIMENTAL_TEST(&U, use_3d_texture_paint) ||
+          !bke::brush::implements_3d_texture_paint(brush))
+      {
+        return false;
+      }
+      return brush.flag & BRUSH_SCENE_SPACING;
     case PaintMode::Sculpt:
       return brush.flag & BRUSH_SCENE_SPACING;
     default:
@@ -272,15 +196,15 @@ static bool paint_stroke_use_scene_spacing(const Brush &brush, const PaintMode m
   return false;
 }
 
-static bool image_paint_brush_type_raycast_original(const Brush &brush, PaintMode /*mode*/)
+static bool paint_brush_type_raycast_original(const Brush &brush, PaintMode /*mode*/)
 {
-  return brush.flag & (BRUSH_ANCHORED | BRUSH_DRAG_DOT);
+  return ELEM(brush.stroke_method, BRUSH_STROKE_ANCHORED, BRUSH_STROKE_DRAG_DOT);
 }
 
-static bool image_paint_brush_type_require_inbetween_mouse_events(const Brush &brush,
-                                                                  const PaintMode mode)
+static bool paint_brush_type_require_inbetween_mouse_events(const Brush &brush,
+                                                            const PaintMode mode)
 {
-  if (brush.flag & BRUSH_ANCHORED) {
+  if (brush.stroke_method == BRUSH_STROKE_ANCHORED) {
     return false;
   }
 
@@ -308,16 +232,16 @@ static bool image_paint_brush_type_require_inbetween_mouse_events(const Brush &b
   return true;
 }
 
-bool paint_brush_update(bContext *C,
-                        const Brush &brush,
-                        const PaintMode mode,
-                        PaintStroke *stroke,
-                        const float mouse_init[2],
-                        float mouse[2],
-                        const float pressure,
-                        float r_location[3],
-                        bool *r_location_is_set)
+bool PaintStroke::update(bContext *C,
+                         const Brush &brush,
+                         const PaintMode mode,
+                         const float mouse_init[2],
+                         float mouse[2],
+                         const float pressure,
+                         float r_location[3],
+                         bool *r_location_is_set)
 {
+  PRF_scope(ProfileCategory::Editor);
   Scene *scene = CTX_data_scene(C);
   Paint *paint = BKE_paint_get_active_from_paintmode(scene, mode);
   bke::PaintRuntime &paint_runtime = *paint->runtime;
@@ -334,17 +258,14 @@ bool paint_brush_update(bContext *C,
    *      brush coord/pressure/etc.
    *      It's more an events design issue, which doesn't split coordinate/pressure/angle
    *      changing events. We should avoid this after events system re-design */
-  if (!stroke->brush_init) {
-    copy_v2_v2(stroke->initial_mouse, mouse);
+  if (!input_init_) {
+    copy_v2_v2(initial_mouse_, mouse);
     copy_v2_v2(paint_runtime.last_rake, mouse);
     copy_v2_v2(paint_runtime.tex_mouse, mouse);
     copy_v2_v2(paint_runtime.mask_tex_mouse, mouse);
-    stroke->cached_size_pressure = pressure;
-    BKE_curvemapping_init(brush.curve_size);
-    BKE_curvemapping_init(brush.curve_strength);
-    BKE_curvemapping_init(brush.curve_jitter);
+    cached_size_pressure_ = pressure;
 
-    stroke->brush_init = true;
+    input_init_ = true;
   }
 
   if (paint_supports_dynamic_size(brush, mode)) {
@@ -357,7 +278,7 @@ bool paint_brush_update(bContext *C,
   paint_runtime.stroke_active = true;
   const float pressure_to_evaluate = paint_supports_dynamic_size(brush, mode) ?
                                          pressure :
-                                         stroke->cached_size_pressure;
+                                         cached_size_pressure_;
   paint_runtime.size_pressure_value = BKE_brush_use_size_pressure(&brush) ?
                                           BKE_curvemapping_evaluateF(
                                               brush.curve_size, 0, pressure_to_evaluate) :
@@ -404,12 +325,12 @@ bool paint_brush_update(bContext *C,
     }
   }
 
-  if (brush.flag & BRUSH_ANCHORED) {
+  if (brush.stroke_method == BRUSH_STROKE_ANCHORED) {
     bool hit = false;
     float2 halfway;
 
-    const float dx = mouse[0] - stroke->initial_mouse[0];
-    const float dy = mouse[1] - stroke->initial_mouse[1];
+    const float dx = mouse[0] - initial_mouse_[0];
+    const float dy = mouse[1] - initial_mouse_[1];
 
     paint_runtime.anchored_size = paint_runtime.pixel_radius = sqrtf(dx * dx + dy * dy);
 
@@ -417,17 +338,18 @@ bool paint_brush_update(bContext *C,
                                                                       float(0.5f * M_PI);
 
     if (brush.flag & BRUSH_EDGE_TO_EDGE) {
-      halfway[0] = dx * 0.5f + stroke->initial_mouse[0];
-      halfway[1] = dy * 0.5f + stroke->initial_mouse[1];
+      halfway[0] = dx * 0.5f + initial_mouse_[0];
+      halfway[1] = dy * 0.5f + initial_mouse_[1];
 
-      if (stroke->get_location) {
-        if (stroke->get_location(C, r_location, halfway, stroke->original)) {
+      if (mode != PaintMode::Texture2D) {
+        if (std::optional<float3> location = this->get_location(halfway, original_)) {
+          copy_v3_v3(r_location, *location);
           hit = true;
           location_sampled = true;
           location_success = true;
           *r_location_is_set = true;
         }
-        else if (!image_paint_brush_type_require_location(brush, mode)) {
+        else if (!paint_brush_type_require_location(brush, mode)) {
           hit = true;
         }
       }
@@ -442,57 +364,60 @@ bool paint_brush_update(bContext *C,
       copy_v2_v2(mouse, halfway);
       paint_runtime.anchored_size /= 2.0f;
       paint_runtime.pixel_radius /= 2.0f;
-      stroke->stroke_distance = paint_runtime.pixel_radius;
+      stroke_distance_ = paint_runtime.pixel_radius;
     }
     else {
-      copy_v2_v2(paint_runtime.anchored_initial_mouse, stroke->initial_mouse);
-      copy_v2_v2(mouse, stroke->initial_mouse);
-      stroke->stroke_distance = paint_runtime.pixel_radius;
+      copy_v2_v2(paint_runtime.anchored_initial_mouse, initial_mouse_);
+      copy_v2_v2(mouse, initial_mouse_);
+      stroke_distance_ = paint_runtime.pixel_radius;
     }
-    paint_runtime.pixel_radius /= stroke->zoom_2d;
+    paint_runtime.pixel_radius /= zoom_2d_;
     paint_runtime.draw_anchored = true;
   }
   else {
     /* curve strokes do their own rake calculation */
-    if (!(brush.flag & BRUSH_CURVE)) {
-      if (!paint_calculate_rake_rotation(*paint, brush, mouse_init, mode, stroke->rake_started)) {
+    if (brush.stroke_method != BRUSH_STROKE_CURVE) {
+      if (!BKE_paint_calculate_rake_rotation(
+              *paint, brush, mouse_init, mode, true, !rake_started_))
+      {
         /* Not enough motion to define an angle. */
-        if (!stroke->rake_started) {
+        if (!rake_started_) {
           is_dry_run = true;
         }
       }
       else {
-        stroke->rake_started = true;
+        rake_started_ = true;
       }
     }
   }
 
-  if ((do_random || do_random_mask) && !stroke->rng) {
+  if ((do_random || do_random_mask) && !rng_) {
     /* Lazy initialization. */
-    stroke->rng = RandomNumberGenerator::from_random_seed();
+    rng_ = RandomNumberGenerator::from_random_seed();
   }
 
   if (do_random) {
     if (brush.mtex.brush_angle_mode & MTEX_ANGLE_RANDOM) {
       paint_runtime.brush_rotation += -brush.mtex.random_angle / 2.0f +
-                                      brush.mtex.random_angle * stroke->rng->get_float();
+                                      brush.mtex.random_angle * rng_->get_float();
     }
   }
 
   if (do_random_mask) {
     if (brush.mask_mtex.brush_angle_mode & MTEX_ANGLE_RANDOM) {
       paint_runtime.brush_rotation_sec += -brush.mask_mtex.random_angle / 2.0f +
-                                          brush.mask_mtex.random_angle * stroke->rng->get_float();
+                                          brush.mask_mtex.random_angle * rng_->get_float();
     }
   }
 
   if (!location_sampled) {
-    if (stroke->get_location) {
-      if (stroke->get_location(C, r_location, mouse, stroke->original)) {
+    if (mode != PaintMode::Texture2D) {
+      if (std::optional<float3> location = this->get_location(mouse, original_)) {
+        copy_v3_v3(r_location, *location);
         location_success = true;
         *r_location_is_set = true;
       }
-      else if (!image_paint_brush_type_require_location(brush, mode)) {
+      else if (!paint_brush_type_require_location(brush, mode)) {
         location_success = true;
       }
     }
@@ -509,7 +434,7 @@ bool paint_brush_update(bContext *C,
 static bool paint_stroke_use_dash(const Brush &brush)
 {
   /* Only these stroke modes support dash lines */
-  return brush.flag & BRUSH_SPACE || brush.flag & BRUSH_LINE || brush.flag & BRUSH_CURVE;
+  return ELEM(brush.stroke_method, BRUSH_STROKE_SPACE, BRUSH_STROKE_LINE, BRUSH_STROKE_CURVE);
 }
 
 static bool paint_stroke_use_jitter(const PaintMode mode, const Brush &brush, const bool invert)
@@ -519,52 +444,50 @@ static bool paint_stroke_use_jitter(const PaintMode mode, const Brush &brush, co
 
   /* jitter-ed brush gives weird and unpredictable result for this
    * kinds of stroke, so manually disable jitter usage (sergey) */
-  use_jitter &= (brush.flag & (BRUSH_DRAG_DOT | BRUSH_ANCHORED)) == 0;
+  use_jitter &= (ELEM(brush.stroke_method, BRUSH_STROKE_DRAG_DOT, BRUSH_STROKE_ANCHORED)) == 0;
   use_jitter &= !ELEM(mode, PaintMode::Texture2D, PaintMode::Texture3D) ||
                 !(invert && brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_CLONE);
 
   return use_jitter;
 }
 
-void paint_stroke_jitter_pos(const PaintStroke &stroke,
-                             const PaintMode mode,
-                             const Brush &brush,
-                             const float pressure,
-                             const float mval[2],
-                             float r_mouse_out[2])
+float2 paint_stroke_jitter_pos(Paint *paint,
+                               PaintMode mode,
+                               const Brush &brush,
+                               float pressure,
+                               BrushStrokeMode stroke_mode,
+                               float zoom_2d,
+                               const float2 &mval)
 {
-  if (paint_stroke_use_jitter(mode, brush, stroke.stroke_mode == BRUSH_STROKE_INVERT)) {
-    float factor = stroke.zoom_2d;
+  if (paint_stroke_use_jitter(mode, brush, stroke_mode == BrushStrokeMode::Invert)) {
+    float factor = zoom_2d;
 
     if (brush.flag & BRUSH_JITTER_PRESSURE) {
       factor *= BKE_curvemapping_evaluateF(brush.curve_jitter, 0, pressure);
     }
 
-    BKE_brush_jitter_pos(*stroke.paint, brush, mval, r_mouse_out);
+    float2 jittered_position = BKE_brush_jitter_pos(*paint, brush, mval);
 
     /* XXX: meh, this is round about because
      * BKE_brush_jitter_pos isn't written in the best way to
      * be reused here */
     if (factor != 1.0f) {
-      float2 delta;
-      sub_v2_v2v2(delta, r_mouse_out, mval);
-      mul_v2_fl(delta, factor);
-      add_v2_v2v2(r_mouse_out, mval, delta);
+      const float2 delta = (jittered_position - mval) * factor;
+      return mval + delta;
     }
+    return jittered_position;
   }
-  else {
-    copy_v2_v2(r_mouse_out, mval);
-  }
+
+  return mval;
 }
 
 /* Put the location of the next stroke dot into the stroke RNA and apply it to the mesh */
-static void paint_brush_stroke_add_step(
-    bContext *C, wmOperator *op, PaintStroke *stroke, const float2 mval, float pressure)
+void PaintStroke::add_step(bContext *C, wmOperator *op, const float2 mval, float pressure)
 {
-  const Paint &paint = *BKE_paint_get_active_from_context(C);
+  PRF_scope(ProfileCategory::Editor);
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
-  const Brush &brush = *BKE_paint_brush_for_read(&paint);
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
+  const Brush &brush = *BKE_paint_brush_for_read(this->paint);
+  bke::PaintRuntime *paint_runtime = this->paint->runtime;
 
 /* the following code is adapted from texture paint. It may not be needed but leaving here
  * just in case for reference (code in texpaint removed as part of refactoring).
@@ -595,31 +518,29 @@ static void paint_brush_stroke_add_step(
 
   /* copy last position -before- jittering, or space fill code
    * will create too many dabs */
-  stroke->last_mouse_position = mval;
-  stroke->last_pressure = pressure;
+  this->last_mouse_position = mval;
+  last_pressure_ = pressure;
 
   if (paint_stroke_use_scene_spacing(brush, mode)) {
-    float3 world_space_position;
-
-    if (stroke_get_location_bvh(
-            C, world_space_position, stroke->last_mouse_position, stroke->original))
+    BLI_assert(mode != PaintMode::Texture2D);
+    if (std::optional<float3> location = this->get_location(this->last_mouse_position, original_))
     {
-      stroke->last_world_space_position = math::transform_point(
-          stroke->vc.obact->object_to_world(), world_space_position);
+      last_world_space_position_ = math::transform_point(this->vc.obact->object_to_world(),
+                                                         *location);
     }
     else {
-      stroke->last_world_space_position += stroke->last_scene_spacing_delta;
+      last_world_space_position_ += last_scene_spacing_delta_;
     }
   }
 
-  float2 mouse_out;
   /* Get jitter position (same as mval if no jitter is used). */
-  paint_stroke_jitter_pos(*stroke, mode, brush, pressure, mval, mouse_out);
+  float2 mouse_out = paint_stroke_jitter_pos(
+      this->paint, mode, brush, pressure, stroke_mode_, zoom_2d_, mval);
 
   float3 location;
   bool is_location_is_set;
-  paint_runtime->last_hit = paint_brush_update(
-      C, brush, mode, stroke, mval, mouse_out, pressure, location, &is_location_is_set);
+  paint_runtime->last_hit = update(
+      C, brush, mode, mval, mouse_out, pressure, location, &is_location_is_set);
   if (is_location_is_set) {
     copy_v3_v3(paint_runtime->last_location, location);
   }
@@ -630,7 +551,7 @@ static void paint_brush_stroke_add_step(
   /* Dash */
   bool add_step = true;
   if (paint_stroke_use_dash(brush)) {
-    const int dash_samples = stroke->tot_samples % brush.dash_samples;
+    const int dash_samples = tot_samples_ % brush.dash_samples;
     const float dash = float(dash_samples) / float(brush.dash_samples);
     if (dash > brush.dash_ratio) {
       add_step = false;
@@ -639,47 +560,45 @@ static void paint_brush_stroke_add_step(
 
   /* Add to stroke */
   if (add_step) {
-    PointerRNA itemptr;
-    RNA_collection_add(op->ptr, "stroke", &itemptr);
-    RNA_float_set(&itemptr, "size", paint_runtime->pixel_radius);
-    RNA_float_set_array(&itemptr, "location", location);
+    StrokeStep step;
+    step.size = paint_runtime->pixel_radius;
+    step.location = location;
     /* Mouse coordinates modified by the stroke type options. */
-    RNA_float_set_array(&itemptr, "mouse", mouse_out);
+    step.mouse = mouse_out;
     /* Original mouse coordinates. */
-    RNA_float_set_array(&itemptr, "mouse_event", mval);
-    RNA_float_set(&itemptr, "pressure", pressure);
-    RNA_float_set(&itemptr, "x_tilt", stroke->tilt.x);
-    RNA_float_set(&itemptr, "y_tilt", stroke->tilt.y);
+    step.mouse_event = mval;
+    step.pressure = pressure;
+    step.tilt = tilt_;
 
-    stroke->update_step(C, op, stroke, &itemptr);
-
-    /* don't record this for now, it takes up a lot of memory when doing long
-     * strokes with small brush size, and operators have register disabled */
-    RNA_collection_clear(op->ptr, "stroke");
+    this->update_step(op, step);
   }
 
-  stroke->tot_samples++;
+  tot_samples_++;
 }
 
 /* Returns zero if no sculpt changes should be made, non-zero otherwise */
-static bool paint_smooth_stroke(PaintStroke *stroke,
+static bool paint_smooth_stroke(const Brush &brush,
                                 const PaintSample *sample,
                                 const PaintMode mode,
+                                const BrushSwitchMode brush_switch_mode,
+                                float zoom_2d,
+                                float2 last_mouse_position,
+                                float last_pressure,
                                 float2 &r_mouse,
                                 float &r_pressure)
 {
-  if (paint_supports_smooth_stroke(stroke, *stroke->brush, mode)) {
-    const float radius = stroke->brush->smooth_stroke_radius * stroke->zoom_2d;
-    const float u = stroke->brush->smooth_stroke_factor;
+  if (paint_supports_smooth_stroke(brush, mode, brush_switch_mode)) {
+    const float radius = brush.smooth_stroke_radius * zoom_2d;
+    const float u = brush.smooth_stroke_factor;
 
     /* If the mouse is moving within the radius of the last move,
      * don't update the mouse position. This allows sharp turns. */
-    if (math::distance_squared(stroke->last_mouse_position, sample->mouse) < square_f(radius)) {
+    if (math::distance_squared(last_mouse_position, sample->mouse) < square_f(radius)) {
       return false;
     }
 
-    r_mouse = math::interpolate(sample->mouse, stroke->last_mouse_position, u);
-    r_pressure = math::interpolate(sample->pressure, stroke->last_pressure, u);
+    r_mouse = math::interpolate(sample->mouse, last_mouse_position, u);
+    r_pressure = math::interpolate(sample->pressure, last_pressure, u);
   }
   else {
     r_mouse = sample->mouse;
@@ -689,36 +608,37 @@ static bool paint_smooth_stroke(PaintStroke *stroke,
   return true;
 }
 
-static float paint_space_stroke_spacing(const bContext *C,
-                                        PaintStroke *stroke,
+static float paint_space_stroke_spacing(const ViewContext &vc,
+                                        const Paint *paint,
+                                        const PaintMode paint_mode,
+                                        const Brush *brush,
+                                        float3 last_world_space_position,
+                                        float zoom_2d,
                                         const float size_factor,
                                         const float pressure)
 {
-  const Paint *paint = BKE_paint_get_active_from_context(C);
-  const PaintMode mode = BKE_paintmode_get_active_from_context(C);
-  const Brush &brush = *BKE_paint_brush_for_read(paint);
-
   float size_clamp = 0.0f;
-  if (paint_stroke_use_scene_spacing(brush, mode)) {
-    const float3 last_object_space_position = math::transform_point(
-        stroke->vc.obact->world_to_object(), stroke->last_world_space_position);
+  if (paint_stroke_use_scene_spacing(*brush, paint_mode)) {
+    const float3 last_object_space_position = math::transform_point(vc.obact->world_to_object(),
+                                                                    last_world_space_position);
     size_clamp = object_space_radius_get(
-        stroke->vc, *paint, brush, last_object_space_position, size_factor);
+        vc, *paint, *brush, last_object_space_position, size_factor);
   }
   else {
     /* brushes can have a minimum size of 1.0 but with pressure it can be smaller than a pixel
      * causing very high step sizes, hanging blender #32381. */
-    size_clamp = max_ff(1.0f, BKE_brush_radius_get(stroke->paint, stroke->brush) * size_factor);
+    size_clamp = max_ff(1.0f, BKE_brush_radius_get(paint, brush) * size_factor);
   }
 
-  float spacing = stroke->brush->spacing;
+  float spacing = brush->spacing;
 
   /* apply spacing pressure */
-  if (stroke->brush->flag & BRUSH_SPACE && stroke->brush->flag & BRUSH_SPACING_PRESSURE) {
-    spacing = spacing * (1.5f - pressure);
+  if (brush->stroke_method == BRUSH_STROKE_SPACE && brush->flag & BRUSH_SPACING_PRESSURE) {
+    const float spacing_factor = BKE_curvemapping_evaluateF(brush->curve_spacing, 0, pressure);
+    spacing = spacing * (1.5f - spacing_factor);
   }
 
-  if (cloth::is_cloth_deform_brush(brush)) {
+  if (cloth::is_cloth_deform_brush(*brush)) {
     /* The spacing in tools that use the cloth solver should not be affected by the brush radius to
      * avoid affecting the simulation update rate when changing the radius of the brush.
      * With a value of 100 and the brush default of 10 for spacing, a simulation step runs every 2
@@ -728,21 +648,32 @@ static float paint_space_stroke_spacing(const bContext *C,
 
   /* stroke system is used for 2d paint too, so we need to account for
    * the fact that brush can be scaled there. */
-  spacing *= stroke->zoom_2d;
+  spacing *= zoom_2d;
 
-  if (paint_stroke_use_scene_spacing(brush, mode)) {
+  if (paint_stroke_use_scene_spacing(*brush, paint_mode)) {
     /* Low pressure on size (with tablets) can cause infinite recursion in paint_space_stroke(),
      * see #129853. */
-    return max_ff(FLT_EPSILON, size_clamp * spacing / 50.0f);
+
+    /* Calculates the 3D distance that one pixel of movement would cover in object space. Using
+     * FLT_MIN can cause long lag, see #160057. */
+    const float min_spacing = paint_calc_object_space_radius(
+        vc, math::transform_point(vc.obact->world_to_object(), last_world_space_position), 1.0f);
+    return max_ff(min_spacing, size_clamp * spacing / 50.0f);
   }
-  return max_ff(stroke->zoom_2d, size_clamp * spacing / 50.0f);
+  return max_ff(zoom_2d, size_clamp * spacing / 50.0f);
 }
 
-static float paint_space_stroke_spacing_no_pressure(const bContext *C, PaintStroke *stroke)
+static float paint_space_stroke_spacing_no_pressure(const ViewContext &vc,
+                                                    const Paint *paint,
+                                                    const PaintMode paint_mode,
+                                                    const Brush *brush,
+                                                    float3 last_world_space_position,
+                                                    float zoom_2d)
 {
   /* Unlike many paint pressure curves, spacing assumes that a stroke without pressure (e.g. with
    * the mouse, or with the setting turned off) represents an input of 0.5, not 1.0. */
-  return paint_space_stroke_spacing(C, stroke, 1.0f, 0.5f);
+  return paint_space_stroke_spacing(
+      vc, paint, paint_mode, brush, last_world_space_position, zoom_2d, 1.0f, 0.5f);
 }
 
 static float paint_stroke_overlapped_curve(const Brush &br, const float x, const float spacing)
@@ -792,84 +723,118 @@ static float paint_stroke_integrate_overlap(const Brush &br, const float factor)
   return 1.0f / max;
 }
 
-static float paint_space_stroke_spacing_variable(bContext *C,
-                                                 PaintStroke *stroke,
+static float paint_space_stroke_spacing_variable(ViewContext &vc,
+                                                 const Paint *paint,
+                                                 const PaintMode paint_mode,
+                                                 const Brush *brush,
+                                                 float3 last_world_space_position,
+                                                 float zoom_2d,
+                                                 const float last_pressure,
                                                  const float pressure,
                                                  const float pressure_delta,
                                                  const float length)
 {
-  if (BKE_brush_use_size_pressure(stroke->brush)) {
-    const float max_size_factor = BKE_curvemapping_evaluateF(stroke->brush->curve_size, 0, 1.0f);
+  if (BKE_brush_use_size_pressure(brush)) {
+    const float max_size_factor = BKE_curvemapping_evaluateF(brush->curve_size, 0, 1.0f);
     /* use pressure to modify size. set spacing so that at 100%, the circles
      * are aligned nicely with no overlap. for this the spacing needs to be
      * the average of the previous and next size. */
-    const float s = paint_space_stroke_spacing(C, stroke, max_size_factor, pressure);
+    const float s = paint_space_stroke_spacing(vc,
+                                               paint,
+                                               paint_mode,
+                                               brush,
+                                               last_world_space_position,
+                                               zoom_2d,
+                                               max_size_factor,
+                                               pressure);
     const float q = s * pressure_delta / (2.0f * length);
     const float pressure_fac = (1.0f + q) / (1.0f - q);
 
-    const float last_size_factor = BKE_curvemapping_evaluateF(
-        stroke->brush->curve_size, 0, stroke->last_pressure);
+    const float last_size_factor = BKE_curvemapping_evaluateF(brush->curve_size, 0, last_pressure);
     const float new_size_factor = BKE_curvemapping_evaluateF(
-        stroke->brush->curve_size, 0, stroke->last_pressure * pressure_fac);
+        brush->curve_size, 0, last_pressure * pressure_fac);
 
     /* average spacing */
-    const float last_spacing = paint_space_stroke_spacing(C, stroke, last_size_factor, pressure);
-    const float new_spacing = paint_space_stroke_spacing(C, stroke, new_size_factor, pressure);
+    const float last_spacing = paint_space_stroke_spacing(vc,
+                                                          paint,
+                                                          paint_mode,
+                                                          brush,
+                                                          last_world_space_position,
+                                                          zoom_2d,
+                                                          last_size_factor,
+                                                          pressure);
+    const float new_spacing = paint_space_stroke_spacing(vc,
+                                                         paint,
+                                                         paint_mode,
+                                                         brush,
+                                                         last_world_space_position,
+                                                         zoom_2d,
+                                                         new_size_factor,
+                                                         pressure);
 
     return 0.5f * (last_spacing + new_spacing);
   }
 
   /* no size pressure */
-  return paint_space_stroke_spacing(C, stroke, 1.0f, pressure);
+  return paint_space_stroke_spacing(
+      vc, paint, paint_mode, brush, last_world_space_position, zoom_2d, 1.0f, pressure);
 }
 
 /* For brushes with stroke spacing enabled, moves mouse in steps
  * towards the final mouse location. */
-static int paint_space_stroke(bContext *C,
+int PaintStroke::space_stroke(bContext *C,
                               wmOperator *op,
-                              PaintStroke *stroke,
                               const float2 final_mouse,
                               const float final_pressure)
 {
+  PRF_scope(ProfileCategory::Editor);
   const ARegion *region = CTX_wm_region(C);
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
+  bke::PaintRuntime *paint_runtime = this->paint->runtime;
   const Paint &paint = *BKE_paint_get_active_from_context(C);
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
   const Brush &brush = *BKE_paint_brush_for_read(&paint);
 
-  float2 mouse_delta = final_mouse - stroke->last_mouse_position;
+  float2 mouse_delta = final_mouse - this->last_mouse_position;
   float length = normalize_v2(mouse_delta);
 
   float3 world_space_position_delta;
   const bool use_scene_spacing = paint_stroke_use_scene_spacing(brush, mode);
   if (use_scene_spacing) {
-    float3 world_space_position;
-    const bool hit = stroke_get_location_bvh(
-        C, world_space_position, final_mouse, stroke->original);
-    world_space_position = math::transform_point(stroke->vc.obact->object_to_world(),
-                                                 world_space_position);
-    if (hit && stroke->stroke_over_mesh) {
-      world_space_position_delta = world_space_position - stroke->last_world_space_position;
+    BLI_assert(mode != PaintMode::Texture2D);
+    const std::optional<float3> hit = this->get_location(final_mouse, original_);
+    float3 world_space_position = math::transform_point(this->vc.obact->object_to_world(),
+                                                        hit.value_or(float3(0.0f)));
+    if (hit && stroke_over_mesh_) {
+      world_space_position_delta = world_space_position - last_world_space_position_;
       length = math::length(world_space_position_delta);
-      stroke->stroke_over_mesh = true;
+      stroke_over_mesh_ = true;
     }
     else {
       length = 0.0f;
       world_space_position_delta = {0.0f, 0.0f, 0.0f};
-      stroke->stroke_over_mesh = hit;
-      if (stroke->stroke_over_mesh) {
-        stroke->last_world_space_position = world_space_position;
+      stroke_over_mesh_ = hit.has_value();
+      if (stroke_over_mesh_) {
+        last_world_space_position_ = world_space_position;
       }
     }
   }
 
-  float pressure = stroke->last_pressure;
-  float pressure_delta = final_pressure - stroke->last_pressure;
-  const float no_pressure_spacing = paint_space_stroke_spacing_no_pressure(C, stroke);
+  float pressure = last_pressure_;
+  float pressure_delta = final_pressure - last_pressure_;
+  const float no_pressure_spacing = paint_space_stroke_spacing_no_pressure(
+      this->vc, &paint, this->paint_mode, &brush, last_world_space_position_, zoom_2d_);
   int count = 0;
   while (length > 0.0f) {
-    const float spacing = paint_space_stroke_spacing_variable(
-        C, stroke, pressure, pressure_delta, length);
+    const float spacing = paint_space_stroke_spacing_variable(this->vc,
+                                                              &paint,
+                                                              this->paint_mode,
+                                                              &brush,
+                                                              last_world_space_position_,
+                                                              zoom_2d_,
+                                                              last_pressure_,
+                                                              pressure,
+                                                              pressure_delta,
+                                                              length);
     BLI_assert(spacing >= 0.0f);
 
     if (length >= spacing) {
@@ -878,25 +843,25 @@ static int paint_space_stroke(bContext *C,
         float3 final_world_space_position;
         world_space_position_delta = math::normalize(world_space_position_delta);
         final_world_space_position = world_space_position_delta * spacing +
-                                     stroke->last_world_space_position;
+                                     last_world_space_position_;
         ED_view3d_project_v2(region, final_world_space_position, mouse);
 
-        stroke->last_scene_spacing_delta = world_space_position_delta * spacing;
+        last_scene_spacing_delta_ = world_space_position_delta * spacing;
       }
       else {
-        mouse = stroke->last_mouse_position + mouse_delta * spacing;
+        mouse = this->last_mouse_position + mouse_delta * spacing;
       }
-      pressure = stroke->last_pressure + (spacing / length) * pressure_delta;
+      pressure = last_pressure_ + (spacing / length) * pressure_delta;
 
       paint_runtime->overlap_factor = paint_stroke_integrate_overlap(
-          *stroke->brush, spacing / no_pressure_spacing);
+          brush, spacing / no_pressure_spacing);
 
-      stroke->stroke_distance += spacing / stroke->zoom_2d;
-      paint_brush_stroke_add_step(C, op, stroke, mouse, pressure);
+      stroke_distance_ += spacing / zoom_2d_;
+      this->add_step(C, op, mouse, pressure);
 
       length -= spacing;
-      pressure = stroke->last_pressure;
-      pressure_delta = final_pressure - stroke->last_pressure;
+      pressure = last_pressure_;
+      pressure_delta = final_pressure - last_pressure_;
 
       count++;
     }
@@ -910,66 +875,70 @@ static int paint_space_stroke(bContext *C,
 
 static bool print_pressure_status_enabled()
 {
-  return (G.debug_value == 887);
+  return U.tablet_flag & USER_TABLET_SHOW_DEBUG_VALUES;
 }
 
 /**** Public API ****/
 
-PaintStroke *paint_stroke_new(bContext *C,
-                              wmOperator *op,
-                              const StrokeGetLocation get_location,
-                              const StrokeTestStart test_start,
-                              const StrokeUpdateStep update_step,
-                              const StrokeRedraw redraw,
-                              const StrokeDone done,
-                              const int event_type)
+PaintStroke::PaintStroke(bContext *C,
+                         wmOperator *op,
+                         const wmEvent *event,
+                         const PaintMode paint_mode)
 {
-  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-  PaintStroke *stroke = MEM_new<PaintStroke>(__func__);
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  stroke->paint = paint;
-  UnifiedPaintSettings *ups = &paint->unified_paint_settings;
-  bke::PaintRuntime *paint_runtime = paint->runtime;
-  Brush *br = stroke->brush = BKE_paint_brush(paint);
+  this->paint_mode = paint_mode;
+  this->depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
+  this->paint = BKE_paint_get_active_from_context(C);
+  this->ups = &paint->unified_paint_settings;
+  bke::PaintRuntime *paint_runtime = this->paint->runtime;
+  this->brush = BKE_paint_brush(this->paint);
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
 
-  stroke->vc = ED_view3d_viewcontext_init(C, depsgraph);
+  this->evil_C = C;
+  this->vc = ED_view3d_viewcontext_init(C, this->depsgraph);
+  this->object = CTX_data_active_object(C);
+  this->scene = CTX_data_scene(C);
 
-  stroke->get_location = get_location;
-  stroke->test_start = test_start;
-  stroke->update_step = update_step;
-  stroke->redraw = redraw;
-  stroke->done = done;
-  stroke->event_type = event_type; /* for modal, return event */
-  stroke->ups = ups;
-  stroke->stroke_mode = RNA_enum_get(op->ptr, "mode");
+  if (event) {
+    WM_event_tablet_data(event, &pen_flip_, nullptr);
+    RNA_boolean_set(op->ptr, "pen_flip", pen_flip_);
+    event_type_ = event->type;
+  }
+  else {
+    pen_flip_ = RNA_boolean_get(op->ptr, "pen_flip");
+    event_type_ = 0;
+  }
 
-  stroke->original = image_paint_brush_type_raycast_original(
-      *br, BKE_paintmode_get_active_from_context(C));
+  stroke_mode_ = BrushStrokeMode(RNA_enum_get(op->ptr, "mode"));
+  brush_switch_mode_ = BrushSwitchMode(RNA_enum_get(op->ptr, "brush_toggle"));
+
+  original_ = paint_brush_type_raycast_original(*this->brush,
+                                                BKE_paintmode_get_active_from_context(C));
 
   float zoomx;
   float zoomy;
   get_imapaint_zoom(C, &zoomx, &zoomy);
-  stroke->zoom_2d = std::max(zoomx, zoomy);
+  zoom_2d_ = std::max(zoomx, zoomy);
 
   /* Check here if color sampling the main brush should do color conversion. This is done here
    * to avoid locking up to get the image buffer during sampling. */
   paint_runtime->do_linear_conversion = false;
   paint_runtime->colorspace = nullptr;
 
-  if (br->mtex.tex && br->mtex.tex->type == TEX_IMAGE && br->mtex.tex->ima) {
-    ImBuf *tex_ibuf = BKE_image_pool_acquire_ibuf(
-        br->mtex.tex->ima, &br->mtex.tex->iuser, nullptr);
-    if (tex_ibuf && tex_ibuf->float_buffer.data == nullptr) {
+  if (this->brush->mtex.tex && this->brush->mtex.tex->type == TEX_IMAGE &&
+      this->brush->mtex.tex->ima)
+  {
+    ImBuf *tex_ibuf = BKE_image_acquire_ibuf(
+        this->brush->mtex.tex->ima, &this->brush->mtex.tex->iuser, nullptr);
+    if (tex_ibuf && tex_ibuf->float_data() == nullptr) {
       paint_runtime->do_linear_conversion = true;
       paint_runtime->colorspace = tex_ibuf->byte_buffer.colorspace;
     }
-    BKE_image_pool_release_ibuf(br->mtex.tex->ima, tex_ibuf, nullptr);
+    BKE_image_release_ibuf(this->brush->mtex.tex->ima, tex_ibuf, nullptr);
   }
 
-  if (stroke->stroke_mode == BRUSH_STROKE_INVERT) {
-    if (br->flag & BRUSH_CURVE) {
-      RNA_enum_set(op->ptr, "mode", BRUSH_STROKE_NORMAL);
+  if (stroke_mode_ == BrushStrokeMode::Invert) {
+    if (this->brush->stroke_method == BRUSH_STROKE_CURVE) {
+      RNA_enum_set(op->ptr, "mode", int(BrushStrokeMode::Normal));
     }
   }
   /* initialize here */
@@ -977,7 +946,7 @@ PaintStroke *paint_stroke_new(bContext *C,
   paint_runtime->stroke_active = true;
 
   if (rv3d) {
-    rv3d->rflag |= RV3D_PAINTING;
+    rv3d->runtime->tags |= bke::RV3D_TAG_PAINTING;
   }
 
   /* Preserve location from last stroke while applying and resetting
@@ -990,72 +959,58 @@ PaintStroke *paint_stroke_new(bContext *C,
   }
 
   /* initialize here to avoid initialization conflict with threaded strokes */
-  BKE_curvemapping_init(br->curve_distance_falloff);
-  if (paint->flags & PAINT_USE_CAVITY_MASK) {
-    BKE_curvemapping_init(paint->cavity_curve);
+  bke::brush::common_pressure_curves_init(*this->brush);
+  if (this->paint->flags & PAINT_USE_CAVITY_MASK) {
+    BKE_curvemapping_init(this->paint->cavity_curve);
   }
 
-  BKE_paint_set_overlay_override(eOverlayFlags(br->overlay_flags));
+  bke::paint::set_overlay_brush_override(*this->paint, eOverlayFlags(this->brush->overlay_flags));
 
-  paint_runtime->start_pixel_radius = BKE_brush_radius_get(stroke->paint, br);
-
-  return stroke;
+  paint_runtime->start_pixel_radius = BKE_brush_radius_get(this->paint, this->brush);
 }
 
-void paint_stroke_free(bContext *C, wmOperator * /*op*/, PaintStroke *stroke)
+void PaintStroke::done(bContext *C, const bool is_cancel)
 {
-  if (RegionView3D *rv3d = CTX_wm_region_view3d(C)) {
-    rv3d->rflag &= ~RV3D_PAINTING;
-  }
-
-  BKE_paint_set_overlay_override(eOverlayFlags(0));
-
-  if (stroke == nullptr) {
-    return;
-  }
-
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
-  paint_runtime->draw_anchored = false;
-  paint_runtime->stroke_active = false;
-
-  if (stroke->timer) {
-    WM_event_timer_remove(CTX_wm_manager(C), CTX_wm_window(C), stroke->timer);
-  }
-
-  if (stroke->stroke_cursor) {
-    WM_paint_cursor_end(static_cast<wmPaintCursor *>(stroke->stroke_cursor));
-  }
-
-  MEM_delete(stroke);
-}
-
-static void stroke_done(bContext *C, wmOperator *op, PaintStroke *stroke)
-{
+  PRF_scope(ProfileCategory::Editor);
   if (print_pressure_status_enabled()) {
     ED_workspace_status_text(C, nullptr);
   }
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
+  bke::PaintRuntime *paint_runtime = this->paint->runtime;
 
   /* reset rotation here to avoid doing so in cursor display */
-  if (!(stroke->brush->mtex.brush_angle_mode & MTEX_ANGLE_RAKE)) {
-    paint_runtime->brush_rotation = 0.0f;
-  }
-
-  if (!(stroke->brush->mask_mtex.brush_angle_mode & MTEX_ANGLE_RAKE)) {
-    paint_runtime->brush_rotation_sec = 0.0f;
-  }
-
-  if (stroke->stroke_started) {
-    if (stroke->redraw) {
-      stroke->redraw(C, stroke, true);
+  if (this->brush) {
+    if (!(this->brush->mtex.brush_angle_mode & MTEX_ANGLE_RAKE)) {
+      paint_runtime->brush_rotation = 0.0f;
     }
 
-    if (stroke->done) {
-      stroke->done(C, stroke);
+    if (!(this->brush->mask_mtex.brush_angle_mode & MTEX_ANGLE_RAKE)) {
+      paint_runtime->brush_rotation_sec = 0.0f;
     }
   }
 
-  paint_stroke_free(C, op, stroke);
+  /* TODO: Is this stroke_started_ guard necessary? */
+  if (stroke_started_) {
+    this->redraw(true);
+  }
+
+  this->done(is_cancel, stroke_started_);
+
+  if (RegionView3D *rv3d = CTX_wm_region_view3d(C)) {
+    rv3d->runtime->tags &= ~bke::RV3D_TAG_PAINTING;
+  }
+
+  bke::paint::set_overlay_brush_override(*this->paint, eOverlayFlags(0));
+
+  paint_runtime->draw_anchored = false;
+  paint_runtime->stroke_active = false;
+
+  if (timer_) {
+    WM_event_timer_remove(CTX_wm_manager(C), CTX_wm_window(C), timer_);
+  }
+
+  if (stroke_cursor_) {
+    WM_paint_cursor_end(static_cast<wmPaintCursor *>(stroke_cursor_));
+  }
 }
 
 static bool curves_sculpt_brush_uses_spacing(const eBrushCurvesSculptType tool)
@@ -1065,7 +1020,7 @@ static bool curves_sculpt_brush_uses_spacing(const eBrushCurvesSculptType tool)
 
 bool paint_space_stroke_enabled(const Brush &br, const PaintMode mode)
 {
-  if ((br.flag & BRUSH_SPACE) == 0) {
+  if (br.stroke_method != BRUSH_STROKE_SPACE) {
     return false;
   }
 
@@ -1110,7 +1065,7 @@ static bool sculpt_is_grab_tool(const Brush &br)
 
 bool paint_supports_dynamic_size(const Brush &br, const PaintMode mode)
 {
-  if (br.flag & BRUSH_ANCHORED) {
+  if (br.stroke_method == BRUSH_STROKE_ANCHORED) {
     return false;
   }
 
@@ -1132,18 +1087,20 @@ bool paint_supports_dynamic_size(const Brush &br, const PaintMode mode)
   return true;
 }
 
-bool paint_supports_smooth_stroke(PaintStroke *stroke, const Brush &brush, const PaintMode mode)
+bool paint_supports_smooth_stroke(const Brush &brush,
+                                  const PaintMode mode,
+                                  const BrushSwitchMode brush_switch_mode)
 {
   /* The grease pencil draw tool needs to enable this when the `stroke_mode` is set to
-   * `BRUSH_STROKE_SMOOTH`. */
+   * `BrushSwitchMode::Smooth`. */
   if (mode == PaintMode::GPencil &&
       eBrushGPaintType(brush.gpencil_brush_type) == GPAINT_BRUSH_TYPE_DRAW &&
-      stroke->stroke_mode == BRUSH_STROKE_SMOOTH)
+      brush_switch_mode == BrushSwitchMode::Smooth)
   {
     return true;
   }
   if (!(brush.flag & BRUSH_SMOOTH_STROKE) ||
-      (brush.flag & (BRUSH_ANCHORED | BRUSH_DRAG_DOT | BRUSH_LINE)))
+      ELEM(brush.stroke_method, BRUSH_STROKE_ANCHORED, BRUSH_STROKE_DRAG_DOT, BRUSH_STROKE_LINE))
   {
     return false;
   }
@@ -1169,7 +1126,7 @@ bool paint_supports_texture(const PaintMode mode)
 
 bool paint_supports_dynamic_tex_coords(const Brush &br, const PaintMode mode)
 {
-  if (br.flag & BRUSH_ANCHORED) {
+  if (br.stroke_method == BRUSH_STROKE_ANCHORED) {
     return false;
   }
 
@@ -1185,61 +1142,39 @@ bool paint_supports_dynamic_tex_coords(const Brush &br, const PaintMode mode)
   return true;
 }
 
-#define PAINT_STROKE_MODAL_CANCEL 1
-
-wmKeyMap *paint_stroke_modal_keymap(wmKeyConfig *keyconf)
+void PaintStroke::add_sample(const int input_samples,
+                             const float x,
+                             const float y,
+                             const float pressure)
 {
-  static const EnumPropertyItem modal_items[] = {
-      {PAINT_STROKE_MODAL_CANCEL, "CANCEL", 0, "Cancel", "Cancel and undo a stroke in progress"},
-      {0}};
-
-  static const char *name = "Paint Stroke Modal";
-
-  wmKeyMap *keymap = WM_modalkeymap_find(keyconf, name);
-
-  /* This function is called for each space-type, only needs to add map once. */
-  if (!keymap) {
-    keymap = WM_modalkeymap_ensure(keyconf, name, modal_items);
-  }
-
-  return keymap;
-}
-
-static void paint_stroke_add_sample(PaintStroke *stroke,
-                                    const int input_samples,
-                                    const float x,
-                                    const float y,
-                                    const float pressure)
-{
-  PaintSample *sample = &stroke->samples[stroke->cur_sample];
+  PRF_scope(ProfileCategory::Editor);
+  PaintSample *sample = &samples_[cur_sample_];
   const int max_samples = std::clamp(input_samples, 1, PAINT_MAX_INPUT_SAMPLES);
 
   sample->mouse[0] = x;
   sample->mouse[1] = y;
   sample->pressure = pressure;
 
-  stroke->cur_sample++;
-  if (stroke->cur_sample >= max_samples) {
-    stroke->cur_sample = 0;
+  cur_sample_++;
+  if (cur_sample_ >= max_samples) {
+    cur_sample_ = 0;
   }
-  if (stroke->num_samples < max_samples) {
-    stroke->num_samples++;
+  if (num_samples_ < max_samples) {
+    num_samples_++;
   }
 }
 
-static void paint_stroke_sample_average(const PaintStroke *stroke, PaintSample *average)
+void PaintStroke::calc_average_sample(PaintSample *average)
 {
-  memset(average, 0, sizeof(*average));
+  BLI_assert(num_samples_ > 0);
 
-  BLI_assert(stroke->num_samples > 0);
-
-  for (int i = 0; i < stroke->num_samples; i++) {
-    average->mouse += stroke->samples[i].mouse;
-    average->pressure += stroke->samples[i].pressure;
+  for (int i = 0; i < num_samples_; i++) {
+    average->mouse += samples_[i].mouse;
+    average->pressure += samples_[i].pressure;
   }
 
-  average->mouse /= stroke->num_samples;
-  average->pressure /= stroke->num_samples;
+  average->mouse /= num_samples_;
+  average->pressure /= num_samples_;
 
   // printf("avg=(%f, %f), num=%d\n", average->mouse[0], average->mouse[1], stroke->num_samples);
 }
@@ -1248,16 +1183,16 @@ static void paint_stroke_sample_average(const PaintStroke *stroke, PaintSample *
  * Slightly different version of spacing for line/curve strokes,
  * makes sure the dabs stay on the line path.
  */
-static void paint_line_strokes_spacing(bContext *C,
-                                       wmOperator *op,
-                                       PaintStroke *stroke,
-                                       const float spacing,
-                                       float *length_residue,
-                                       const float2 old_pos,
-                                       const float2 new_pos)
+void PaintStroke::lines_spacing(bContext *C,
+                                wmOperator *op,
+                                const float spacing,
+                                float *length_residue,
+                                const float2 old_pos,
+                                const float2 new_pos)
 {
+  PRF_scope(ProfileCategory::Editor);
   Paint *paint = BKE_paint_get_active_from_context(C);
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
+  bke::PaintRuntime *paint_runtime = paint->runtime;
   const Brush &brush = *BKE_paint_brush(paint);
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
   const ARegion *region = CTX_wm_region(C);
@@ -1269,31 +1204,29 @@ static void paint_line_strokes_spacing(bContext *C,
   float3 world_space_position_delta;
   float3 world_space_position_old;
 
-  stroke->last_mouse_position = old_pos;
+  this->last_mouse_position = old_pos;
 
   if (use_scene_spacing) {
-    const bool hit_old = stroke_get_location_bvh(
-        C, world_space_position_old, old_pos, stroke->original);
+    BLI_assert(mode != PaintMode::Texture2D);
+    const std::optional<float3> hit_old = this->get_location(old_pos, original_);
 
-    float3 world_space_position_new;
-    const bool hit_new = stroke_get_location_bvh(
-        C, world_space_position_new, new_pos, stroke->original);
+    const std::optional<float3> hit_new = this->get_location(new_pos, original_);
 
-    world_space_position_old = math::transform_point(stroke->vc.obact->object_to_world(),
-                                                     world_space_position_old);
-    world_space_position_new = math::transform_point(stroke->vc.obact->object_to_world(),
-                                                     world_space_position_new);
-    if (hit_old && hit_new && stroke->stroke_over_mesh) {
+    world_space_position_old = math::transform_point(this->vc.obact->object_to_world(),
+                                                     hit_old.value_or(float3(0.0f)));
+    float3 world_space_position_new = math::transform_point(this->vc.obact->object_to_world(),
+                                                            hit_new.value_or(float3(0.0f)));
+    if (hit_old && hit_new && stroke_over_mesh_) {
       world_space_position_delta = world_space_position_new - world_space_position_old;
       length = math::length(world_space_position_delta);
-      stroke->stroke_over_mesh = true;
+      stroke_over_mesh_ = true;
     }
     else {
       length = 0.0f;
       world_space_position_delta = {0.0f, 0.0f, 0.0f};
-      stroke->stroke_over_mesh = hit_new;
-      if (stroke->stroke_over_mesh) {
-        stroke->last_world_space_position = world_space_position_old;
+      stroke_over_mesh_ = hit_new.has_value();
+      if (stroke_over_mesh_) {
+        last_world_space_position_ = world_space_position_old;
       }
     }
   }
@@ -1322,13 +1255,13 @@ static void paint_line_strokes_spacing(bContext *C,
         ED_view3d_project_v2(region, final_world_space_position, mouse);
       }
       else {
-        mouse = stroke->last_mouse_position + mouse_delta * spacing_final;
+        mouse = this->last_mouse_position + mouse_delta * spacing_final;
       }
 
-      paint_runtime->overlap_factor = paint_stroke_integrate_overlap(*stroke->brush, 1.0);
+      paint_runtime->overlap_factor = paint_stroke_integrate_overlap(brush, 1.0);
 
-      stroke->stroke_distance += spacing / stroke->zoom_2d;
-      paint_brush_stroke_add_step(C, op, stroke, mouse, 1.0);
+      stroke_distance_ += spacing / zoom_2d_;
+      this->add_step(C, op, mouse, 1.0);
 
       length -= spacing;
       spacing_final = spacing;
@@ -1341,40 +1274,36 @@ static void paint_line_strokes_spacing(bContext *C,
   *length_residue = length;
 }
 
-static void paint_stroke_line_end(bContext *C,
-                                  wmOperator *op,
-                                  PaintStroke *stroke,
-                                  const float2 mouse)
+void PaintStroke::line_end(bContext *C, wmOperator *op, const float2 mouse)
 {
-  Brush *br = stroke->brush;
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
-  if (stroke->stroke_started && (br->flag & BRUSH_LINE)) {
+  PRF_scope(ProfileCategory::Editor);
+  Brush *br = this->brush;
+  bke::PaintRuntime *paint_runtime = this->paint->runtime;
+  if (stroke_started_ && br->stroke_method == BRUSH_STROKE_LINE) {
     paint_runtime->overlap_factor = paint_stroke_integrate_overlap(*br, 1.0);
 
-    paint_brush_stroke_add_step(C, op, stroke, stroke->last_mouse_position, 1.0);
-    paint_space_stroke(C, op, stroke, mouse, 1.0);
+    this->add_step(C, op, this->last_mouse_position, 1.0);
+    this->space_stroke(C, op, mouse, 1.0);
   }
 }
 
-static bool paint_stroke_curve_end(bContext *C, wmOperator *op, PaintStroke *stroke)
+bool PaintStroke::curve_end(bContext *C, wmOperator *op)
 {
-  const Brush &br = *stroke->brush;
-  if (!(br.flag & BRUSH_CURVE)) {
+  PRF_scope(ProfileCategory::Editor);
+  const Brush &br = *this->brush;
+  if (br.stroke_method != BRUSH_STROKE_CURVE) {
     return false;
   }
 
   Paint *paint = BKE_paint_get_active_from_context(C);
-  bke::PaintRuntime *paint_runtime = stroke->paint->runtime;
-  const float no_pressure_spacing = paint_space_stroke_spacing_no_pressure(C, stroke);
+  bke::PaintRuntime *paint_runtime = paint->runtime;
+  const float no_pressure_spacing = paint_space_stroke_spacing_no_pressure(
+      this->vc, paint, this->paint_mode, this->brush, last_world_space_position_, zoom_2d_);
   const PaintCurve *pc = br.paint_curve;
 
   if (!pc) {
     return true;
   }
-
-#ifdef DEBUG_TIME
-  TIMEIT_START_AVERAGED(whole_stroke);
-#endif
 
   const PaintCurvePoint *pcp = pc->points;
   paint_runtime->overlap_factor = paint_stroke_integrate_overlap(br, 1.0);
@@ -1414,98 +1343,98 @@ static bool paint_stroke_curve_end(bContext *C, wmOperator *op, PaintStroke *str
     for (int j = 0; j < PAINT_CURVE_NUM_SEGMENTS; j++) {
       if (do_rake) {
         const float rotation = atan2f(tangents[2 * j + 1], tangents[2 * j]) + float(0.5f * M_PI);
-        paint_update_brush_rake_rotation(*paint, br, rotation);
+        BKE_paint_update_brush_rake_rotation(*paint, br, rotation);
       }
 
-      if (!stroke->stroke_started) {
-        stroke->last_pressure = 1.0;
-        copy_v2_v2(stroke->last_mouse_position, data + 2 * j);
+      if (!stroke_started_) {
+        last_pressure_ = 1.0;
+        copy_v2_v2(this->last_mouse_position, data + 2 * j);
 
-        if (paint_stroke_use_scene_spacing(br, BKE_paintmode_get_active_from_context(C))) {
-          stroke->stroke_over_mesh = stroke_get_location_bvh(
-              C, stroke->last_world_space_position, data + 2 * j, stroke->original);
-          mul_m4_v3(stroke->vc.obact->object_to_world().ptr(), stroke->last_world_space_position);
+        if (paint_stroke_use_scene_spacing(br, this->paint_mode)) {
+          BLI_assert(this->paint_mode != PaintMode::Texture2D);
+          std::optional<float3> hit_position = this->get_location(data + 2 * j, original_);
+          stroke_over_mesh_ = hit_position.has_value();
+          mul_m4_v3(this->vc.obact->object_to_world().ptr(), hit_position.value_or(float3(0.0f)));
         }
 
-        stroke->stroke_started = stroke->test_start(C, op, stroke->last_mouse_position);
+        stroke_started_ = this->test_start(op, this->last_mouse_position);
 
-        if (stroke->stroke_started) {
-          paint_brush_stroke_add_step(C, op, stroke, data + 2 * j, 1.0);
-          paint_line_strokes_spacing(C,
-                                     op,
-                                     stroke,
-                                     no_pressure_spacing,
-                                     &length_residue,
-                                     data + 2 * j,
-                                     data + 2 * (j + 1));
+        if (stroke_started_) {
+          this->add_step(C, op, data + 2 * j, 1.0);
+          this->lines_spacing(
+              C, op, no_pressure_spacing, &length_residue, data + 2 * j, data + 2 * (j + 1));
         }
       }
       else {
-        paint_line_strokes_spacing(
-            C, op, stroke, no_pressure_spacing, &length_residue, data + 2 * j, data + 2 * (j + 1));
+        this->lines_spacing(
+            C, op, no_pressure_spacing, &length_residue, data + 2 * j, data + 2 * (j + 1));
       }
     }
   }
 
-  stroke_done(C, op, stroke);
-
-#ifdef DEBUG_TIME
-  TIMEIT_END_AVERAGED(whole_stroke);
-#endif
+  this->done(C, false);
 
   return true;
 }
 
-static void paint_stroke_line_constrain(PaintStroke *stroke, float2 &mouse)
+static void paint_stroke_line_constrain(float2 last_mouse_position,
+                                        float2 &constrained_pos,
+                                        float2 &mouse)
 {
-  if (stroke->constrain_line) {
-    float2 line = mouse - stroke->last_mouse_position;
-    float angle = atan2f(line[1], line[0]);
-    const float len = math::length(line);
+  float2 line = mouse - last_mouse_position;
+  float angle = atan2f(line[1], line[0]);
+  const float len = math::length(line);
 
-    /* divide angle by PI/4 */
-    angle = 4.0f * angle / float(M_PI);
+  /* divide angle by PI/4 */
+  angle = 4.0f * angle / float(M_PI);
 
-    /* now take residue */
-    const float res = angle - floorf(angle);
+  /* now take residue */
+  const float res = angle - floorf(angle);
 
-    /* residue decides how close we are at a certain angle */
-    if (res <= 0.5f) {
-      angle = floorf(angle) * float(M_PI_4);
-    }
-    else {
-      angle = (floorf(angle) + 1.0f) * float(M_PI_4);
-    }
-
-    mouse[0] = stroke->constrained_pos[0] = len * cosf(angle) + stroke->last_mouse_position[0];
-    mouse[1] = stroke->constrained_pos[1] = len * sinf(angle) + stroke->last_mouse_position[1];
+  /* residue decides how close we are at a certain angle */
+  if (res <= 0.5f) {
+    angle = floorf(angle) * float(M_PI_4);
   }
+  else {
+    angle = (floorf(angle) + 1.0f) * float(M_PI_4);
+  }
+
+  mouse[0] = constrained_pos[0] = len * cosf(angle) + last_mouse_position[0];
+  mouse[1] = constrained_pos[1] = len * sinf(angle) + last_mouse_position[1];
 }
 
-wmOperatorStatus paint_stroke_modal(bContext *C,
-                                    wmOperator *op,
-                                    const wmEvent *event,
-                                    PaintStroke **stroke_p)
+wmOperatorStatus PaintStroke::modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
+  PRF_scope(ProfileCategory::Editor);
+  /* TODO: Temporary, used to facilitate removing bContext usage in subclasses */
+  this->evil_C = C;
+
   Paint *paint = BKE_paint_get_active_from_context(C);
+  const Brush *br = this->brush = BKE_paint_brush(paint);
+  if (paint == nullptr || br == nullptr) {
+    /* In some circumstances, the context may change during modal execution. In this case,
+     * we need to cancel the operator. See #147544 and related issues for further information. */
+    this->done(C, true);
+    return OPERATOR_CANCELLED;
+  }
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
   bke::PaintRuntime &paint_runtime = *paint->runtime;
-  PaintStroke *stroke = *stroke_p;
-  const Brush *br = stroke->brush = BKE_paint_brush(paint);
   bool first_dab = false;
   bool first_modal = false;
-  bool redraw = false;
+  bool needs_redraw = false;
 
   if (event->type == INBETWEEN_MOUSEMOVE &&
-      !image_paint_brush_type_require_inbetween_mouse_events(*br, mode))
+      !paint_brush_type_require_inbetween_mouse_events(*br, mode))
   {
     return OPERATOR_RUNNING_MODAL;
   }
 
   /* see if tablet affects event. Line, anchored and drag dot strokes do not support pressure */
-  const float tablet_pressure = WM_event_tablet_data(event, &stroke->pen_flip, nullptr);
-  float pressure = ((br->flag & (BRUSH_LINE | BRUSH_ANCHORED | BRUSH_DRAG_DOT)) ? 1.0f :
-                                                                                  tablet_pressure);
+  const float tablet_pressure = WM_event_tablet_data(event, nullptr, nullptr);
+  float pressure =
+      ELEM(br->stroke_method, BRUSH_STROKE_LINE, BRUSH_STROKE_ANCHORED, BRUSH_STROKE_DRAG_DOT) ?
+          1.0f :
+          tablet_pressure;
 
   if (print_pressure_status_enabled() && WM_event_is_tablet(event)) {
     std::string msg = fmt::format("Tablet Pressure: {:.4f}", pressure);
@@ -1515,21 +1444,21 @@ wmOperatorStatus paint_stroke_modal(bContext *C,
   /* When processing a timer event the pressure from the event is 0, so use the last valid
    * pressure. */
   if (event->type == TIMER) {
-    pressure = stroke->last_tablet_event_pressure;
+    pressure = last_tablet_event_pressure_;
   }
   else {
-    stroke->last_tablet_event_pressure = pressure;
+    last_tablet_event_pressure_ = pressure;
   }
 
-  const int input_samples = BKE_brush_input_samples_get(stroke->paint, br);
-  paint_stroke_add_sample(stroke, input_samples, event->mval[0], event->mval[1], pressure);
+  const int input_samples = BKE_brush_input_samples_get(paint, br);
+  this->add_sample(input_samples, event->mval[0], event->mval[1], pressure);
 
   PaintSample sample_average;
-  paint_stroke_sample_average(stroke, &sample_average);
+  this->calc_average_sample(&sample_average);
 
   /* Tilt. */
   if (WM_event_is_tablet(event)) {
-    stroke->tilt = event->tablet.tilt;
+    tilt_ = event->tablet.tilt;
   }
 
 #ifdef WITH_INPUT_NDOF
@@ -1543,51 +1472,48 @@ wmOperatorStatus paint_stroke_modal(bContext *C,
 #endif
 
   /* one time initialization */
-  if (!stroke->stroke_init) {
-    if (paint_stroke_curve_end(C, op, stroke)) {
-      *stroke_p = nullptr;
+  if (!stroke_init_) {
+    if (this->curve_end(C, op)) {
       return OPERATOR_FINISHED;
     }
 
-    stroke->stroke_init = true;
+    stroke_init_ = true;
     first_modal = true;
   }
 
   /* one time stroke initialization */
-  if (!stroke->stroke_started) {
-    RNA_boolean_set(op->ptr, "pen_flip", stroke->pen_flip);
+  if (!stroke_started_) {
+    pen_flip_ = RNA_boolean_get(op->ptr, "pen_flip");
 
-    stroke->last_pressure = sample_average.pressure;
-    stroke->last_mouse_position = sample_average.mouse;
+    last_pressure_ = sample_average.pressure;
+    this->last_mouse_position = sample_average.mouse;
     if (paint_stroke_use_scene_spacing(*br, mode)) {
-      stroke->stroke_over_mesh = stroke_get_location_bvh(
-          C, stroke->last_world_space_position, sample_average.mouse, stroke->original);
-      stroke->last_world_space_position = math::transform_point(
-          stroke->vc.obact->object_to_world(), stroke->last_world_space_position);
+      BLI_assert(mode != PaintMode::Texture2D);
+      std::optional<float3> hit_position = this->get_location(sample_average.mouse, original_);
+      stroke_over_mesh_ = hit_position.has_value();
+      last_world_space_position_ = math::transform_point(this->vc.obact->object_to_world(),
+                                                         hit_position.value_or(float3(0.0f)));
     }
-    stroke->stroke_started = stroke->test_start(C, op, sample_average.mouse);
+    stroke_started_ = this->test_start(op, sample_average.mouse);
 
-    if (stroke->stroke_started) {
+    if (stroke_started_) {
       /* StrokeTestStart often updates the currently active brush so we need to re-retrieve it
        * here. */
       br = BKE_paint_brush(paint);
 
-      if (paint_supports_smooth_stroke(stroke, *br, mode)) {
-        stroke->stroke_cursor = WM_paint_cursor_activate(SPACE_TYPE_ANY,
-                                                         RGN_TYPE_ANY,
-                                                         paint_brush_cursor_poll,
-                                                         paint_draw_smooth_cursor,
-                                                         stroke);
+      if (paint_supports_smooth_stroke(*br, mode, brush_switch_mode_)) {
+
+        stroke_cursor_ = WM_paint_cursor_activate(
+            SPACE_TYPE_ANY, RGN_TYPE_ANY, paint_brush_cursor_poll, paint_draw_smooth_cursor, this);
       }
 
-      if (br->flag & BRUSH_AIRBRUSH) {
-        stroke->timer = WM_event_timer_add(
-            CTX_wm_manager(C), CTX_wm_window(C), TIMER, stroke->brush->rate);
+      if (br->stroke_method == BRUSH_STROKE_AIRBRUSH) {
+        timer_ = WM_event_timer_add(CTX_wm_manager(C), CTX_wm_window(C), TIMER, this->brush->rate);
       }
 
-      if (br->flag & BRUSH_LINE) {
-        stroke->stroke_cursor = WM_paint_cursor_activate(
-            SPACE_TYPE_ANY, RGN_TYPE_ANY, paint_brush_cursor_poll, paint_draw_line_cursor, stroke);
+      if (br->stroke_method == BRUSH_STROKE_LINE) {
+        stroke_cursor_ = WM_paint_cursor_activate(
+            SPACE_TYPE_ANY, RGN_TYPE_ANY, paint_brush_cursor_poll, paint_draw_line_cursor, this);
       }
 
       first_dab = true;
@@ -1597,91 +1523,98 @@ wmOperatorStatus paint_stroke_modal(bContext *C,
   /* Cancel */
   if (event->type == EVT_MODAL_MAP && event->val == PAINT_STROKE_MODAL_CANCEL) {
     if (op->type->cancel) {
-      op->type->cancel(C, op);
+      if (this->test_cancel()) {
+        op->type->cancel(C, op);
+        return OPERATOR_CANCELLED;
+      }
     }
-    else {
-      paint_stroke_cancel(C, op, stroke);
-    }
-    return OPERATOR_CANCELLED;
+    BKE_report(op->reports, RPT_WARNING, "Cancelling this stroke is unsupported");
   }
 
   /* Handles shift-key active smooth toggling during a grease pencil stroke. */
   if (mode == PaintMode::GPencil) {
     if (event->modifier & KM_SHIFT) {
-      stroke->stroke_mode = BRUSH_STROKE_SMOOTH;
-      if (!stroke->stroke_cursor) {
-        stroke->stroke_cursor = WM_paint_cursor_activate(SPACE_TYPE_ANY,
-                                                         RGN_TYPE_ANY,
-                                                         paint_brush_cursor_poll,
-                                                         paint_draw_smooth_cursor,
-                                                         stroke);
+      brush_switch_mode_ = BrushSwitchMode::Smooth;
+      if (!stroke_cursor_) {
+        stroke_cursor_ = WM_paint_cursor_activate(
+            SPACE_TYPE_ANY, RGN_TYPE_ANY, paint_brush_cursor_poll, paint_draw_smooth_cursor, this);
       }
     }
     else {
-      stroke->stroke_mode = BRUSH_STROKE_NORMAL;
-      if (stroke->stroke_cursor != nullptr) {
-        WM_paint_cursor_end(static_cast<wmPaintCursor *>(stroke->stroke_cursor));
-        stroke->stroke_cursor = nullptr;
+      stroke_mode_ = BrushStrokeMode::Normal;
+      if (stroke_cursor_ != nullptr) {
+        WM_paint_cursor_end(static_cast<wmPaintCursor *>(stroke_cursor_));
+        stroke_cursor_ = nullptr;
       }
     }
   }
 
   float2 mouse;
-  if (event->type == stroke->event_type && !first_modal) {
+  if (event->type == event_type_ && !first_modal) {
     if (event->val == KM_RELEASE) {
       mouse = {float(event->mval[0]), float(event->mval[1])};
-      paint_stroke_line_constrain(stroke, mouse);
-      paint_stroke_line_end(C, op, stroke, mouse);
-      stroke_done(C, op, stroke);
-      *stroke_p = nullptr;
+      if (this->constrain_line) {
+        paint_stroke_line_constrain(this->last_mouse_position, this->constrained_pos, mouse);
+      }
+      this->line_end(C, op, mouse);
+      this->done(C, false);
       return OPERATOR_FINISHED;
     }
   }
   else if (ELEM(event->type, EVT_RETKEY, EVT_SPACEKEY)) {
-    paint_stroke_line_end(C, op, stroke, sample_average.mouse);
-    stroke_done(C, op, stroke);
-    *stroke_p = nullptr;
+    this->line_end(C, op, sample_average.mouse);
+    this->done(C, false);
     return OPERATOR_FINISHED;
   }
-  else if (br->flag & BRUSH_LINE) {
+  else if (br->stroke_method == BRUSH_STROKE_LINE) {
     if (event->modifier & KM_ALT) {
-      stroke->constrain_line = true;
+      this->constrain_line = true;
     }
     else {
-      stroke->constrain_line = false;
+      this->constrain_line = false;
     }
 
     mouse = {float(event->mval[0]), float(event->mval[1])};
-    paint_stroke_line_constrain(stroke, mouse);
-
-    if (stroke->stroke_started && (first_modal || ISMOUSE_MOTION(event->type))) {
+    if (this->constrain_line) {
+      paint_stroke_line_constrain(this->last_mouse_position, this->constrained_pos, mouse);
+    }
+    if (stroke_started_ && (first_modal || ISMOUSE_MOTION(event->type))) {
       if ((br->mtex.brush_angle_mode & MTEX_ANGLE_RAKE) ||
           (br->mask_mtex.brush_angle_mode & MTEX_ANGLE_RAKE))
       {
-        copy_v2_v2(paint_runtime.last_rake, stroke->last_mouse_position);
+        copy_v2_v2(paint_runtime.last_rake, this->last_mouse_position);
       }
-      paint_calculate_rake_rotation(*stroke->paint, *br, mouse, mode, true);
+      BKE_paint_calculate_rake_rotation(*paint, *br, mouse, mode, true, true);
     }
   }
   else if (first_modal ||
            /* regular dabs */
-           (!(br->flag & BRUSH_AIRBRUSH) && ISMOUSE_MOTION(event->type)) ||
+           (!(br->stroke_method == BRUSH_STROKE_AIRBRUSH) && ISMOUSE_MOTION(event->type)) ||
            /* airbrush */
-           ((br->flag & BRUSH_AIRBRUSH) && event->type == TIMER &&
-            event->customdata == stroke->timer))
+           ((br->stroke_method == BRUSH_STROKE_AIRBRUSH) && event->type == TIMER &&
+            event->customdata == timer_))
   {
-    if (paint_smooth_stroke(stroke, &sample_average, mode, mouse, pressure)) {
-      if (stroke->stroke_started) {
+    if (paint_smooth_stroke(*this->brush,
+                            &sample_average,
+                            mode,
+                            brush_switch_mode_,
+                            zoom_2d_,
+                            this->last_mouse_position,
+                            last_pressure_,
+                            mouse,
+                            pressure))
+    {
+      if (stroke_started_) {
         if (paint_space_stroke_enabled(*br, mode)) {
-          if (paint_space_stroke(C, op, stroke, mouse, pressure)) {
-            redraw = true;
+          if (this->space_stroke(C, op, mouse, pressure)) {
+            needs_redraw = true;
           }
         }
         else {
-          const float2 mouse_delta = mouse - stroke->last_mouse_position;
-          stroke->stroke_distance += math::length(mouse_delta);
-          paint_brush_stroke_add_step(C, op, stroke, mouse, pressure);
-          redraw = true;
+          const float2 mouse_delta = mouse - this->last_mouse_position;
+          stroke_distance_ += math::length(mouse_delta);
+          this->add_step(C, op, mouse, pressure);
+          needs_redraw = true;
         }
       }
     }
@@ -1691,8 +1624,8 @@ wmOperatorStatus paint_stroke_modal(bContext *C,
    * instead of waiting till we have moved the space distance */
   if (first_dab && paint_space_stroke_enabled(*br, mode) && !(br->flag & BRUSH_SMOOTH_STROKE)) {
     paint_runtime.overlap_factor = paint_stroke_integrate_overlap(*br, 1.0);
-    paint_brush_stroke_add_step(C, op, stroke, sample_average.mouse, sample_average.pressure);
-    redraw = true;
+    this->add_step(C, op, sample_average.mouse, sample_average.pressure);
+    needs_redraw = true;
   }
 
   /* Don't update the paint cursor in #INBETWEEN_MOUSEMOVE events. */
@@ -1708,123 +1641,88 @@ wmOperatorStatus paint_stroke_modal(bContext *C,
   /* Draw for all events (even in between) otherwise updating the brush
    * display is noticeably delayed.
    */
-  if (redraw && stroke->redraw) {
-    stroke->redraw(C, stroke, false);
+  if (needs_redraw) {
+    this->redraw(false);
   }
 
   return OPERATOR_RUNNING_MODAL;
 }
 
-wmOperatorStatus paint_stroke_exec(bContext *C, wmOperator *op, PaintStroke *stroke)
+wmOperatorStatus PaintStroke::exec(bContext *C, wmOperator *op)
 {
-  /* only when executed for the first time */
-  if (!stroke->stroke_started) {
-    PointerRNA firstpoint;
-    PropertyRNA *strokeprop = RNA_struct_find_property(op->ptr, "stroke");
-
-    if (RNA_property_collection_lookup_int(op->ptr, strokeprop, 0, &firstpoint)) {
-      float2 mouse;
-      RNA_float_get_array(&firstpoint, "mouse", mouse);
-      stroke->stroke_started = stroke->test_start(C, op, mouse);
-    }
-  }
+  PRF_scope(ProfileCategory::Editor);
+  /* TODO: Temporary, used to facilitate removing bContext usage in subclasses */
+  this->evil_C = C;
 
   const PaintMode mode = BKE_paintmode_get_active_from_context(C);
   PropertyRNA *prop = RNA_struct_find_property(op->ptr, "override_location");
   const bool override_location = prop && RNA_property_boolean_get(op->ptr, prop) &&
-                                 stroke->get_location;
-  if (stroke->stroke_started) {
-    RNA_BEGIN (op->ptr, itemptr, "stroke") {
-      float2 mval;
-      RNA_float_get_array(&itemptr, "mouse_event", mval);
+                                 mode != PaintMode::Texture2D;
 
-      const float pressure = RNA_float_get(&itemptr, "pressure");
-      float2 dummy_mouse;
-      RNA_float_get_array(&itemptr, "mouse", dummy_mouse);
+  RNA_BEGIN (op->ptr, itemptr, "stroke") {
+    float2 mval;
+    RNA_float_get_array(&itemptr, "mouse_event", mval);
 
-      float3 dummy_location;
-      bool dummy_is_set;
+    if (!stroke_started_) {
+      stroke_started_ = this->test_start(op, mval);
+    }
 
-      paint_brush_update(C,
-                         *stroke->brush,
-                         mode,
-                         stroke,
-                         mval,
-                         dummy_mouse,
-                         pressure,
-                         dummy_location,
-                         &dummy_is_set);
+    if (!stroke_started_) {
+      continue;
+    }
 
-      if (override_location) {
-        float3 location;
-        if (stroke->get_location(C, location, mval, false)) {
-          RNA_float_set_array(&itemptr, "location", location);
-          stroke->update_step(C, op, stroke, &itemptr);
-        }
-      }
-      else {
-        stroke->update_step(C, op, stroke, &itemptr);
+    /* This mimics `add_step` to update various properties on PaintRuntime. */
+    StrokeStep step;
+    RNA_float_get_array(&itemptr, "location", step.location);
+    RNA_float_get_array(&itemptr, "mouse_event", step.mouse_event);
+    step.pressure = RNA_float_get(&itemptr, "pressure");
+    step.mouse = paint_stroke_jitter_pos(
+        this->paint, mode, *this->brush, step.pressure, stroke_mode_, zoom_2d_, mval);
+    step.size = RNA_float_get(&itemptr, "size");
+    step.tilt = {RNA_float_get(&itemptr, "x_tilt"), RNA_float_get(&itemptr, "y_tilt")};
+    /* TODO: Note, this misses both `time` and `is_start`, but neither of those systems
+     * (UV / Annotations) use this base class */
+
+    /* TODO: This process misses updating some values at the moment, see `add_step` */
+    float3 dummy_location;
+    bool dummy_is_set;
+    this->update(
+        C, *this->brush, mode, mval, step.mouse, step.pressure, dummy_location, &dummy_is_set);
+
+    if (override_location) {
+      if (std::optional<float3> location = this->get_location(step.mouse, false)) {
+        step.location = *location;
+        this->update_step(op, step);
       }
     }
-    RNA_END;
+    else {
+      this->update_step(op, step);
+    }
   }
+  RNA_END;
 
-  const bool ok = stroke->stroke_started;
+  const bool ok = stroke_started_;
 
-  stroke_done(C, op, stroke);
+  this->done(C, !ok);
 
   return ok ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
 }
 
-void paint_stroke_cancel(bContext *C, wmOperator *op, PaintStroke *stroke)
+void PaintStroke::finish(bContext *C)
 {
-  stroke_done(C, op, stroke);
+  PRF_scope(ProfileCategory::Editor);
+  this->done(C, false);
 }
 
-ViewContext *paint_stroke_view_context(PaintStroke *stroke)
+void PaintStroke::cancel(bContext *C)
 {
-  return &stroke->vc;
+  PRF_scope(ProfileCategory::Editor);
+  this->done(C, true);
 }
 
-void *paint_stroke_mode_data(PaintStroke *stroke)
+static const bToolRef *brush_tool_get(const ScrArea *area, const ARegion *region)
 {
-  return stroke->mode_data.get();
-}
-
-bool paint_stroke_flipped(PaintStroke *stroke)
-{
-  return stroke->pen_flip;
-}
-
-bool paint_stroke_inverted(PaintStroke *stroke)
-{
-  return stroke->stroke_mode == BRUSH_STROKE_INVERT;
-}
-
-float paint_stroke_distance_get(PaintStroke *stroke)
-{
-  return stroke->stroke_distance;
-}
-
-void paint_stroke_set_mode_data(PaintStroke *stroke, std::unique_ptr<PaintModeData> mode_data)
-{
-  stroke->mode_data = std::move(mode_data);
-}
-
-bool paint_stroke_started(PaintStroke *stroke)
-{
-  return stroke->stroke_started;
-}
-
-static const bToolRef *brush_tool_get(const bContext *C)
-{
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  const Object *ob = CTX_data_active_object(C);
-  const ScrArea *area = CTX_wm_area(C);
-  const ARegion *region = CTX_wm_region(C);
-
-  if (paint && ob && BKE_paint_brush(paint) &&
-      (area && ELEM(area->spacetype, SPACE_VIEW3D, SPACE_IMAGE)) &&
+  if ((area && ELEM(area->spacetype, SPACE_VIEW3D, SPACE_IMAGE)) &&
       (region && region->regiontype == RGN_TYPE_WINDOW))
   {
     if (area->runtime.tool && area->runtime.tool->runtime &&
@@ -1838,13 +1736,55 @@ static const bToolRef *brush_tool_get(const bContext *C)
 
 bool paint_brush_tool_poll(bContext *C)
 {
-  /* Check the current tool is a brush. */
-  return brush_tool_get(C) != nullptr;
+  const Paint *paint = BKE_paint_get_active_from_context(C);
+  const Object *ob = CTX_data_active_object(C);
+  const ScrArea *area = CTX_wm_area(C);
+  const ARegion *region = CTX_wm_region(C);
+  return paint_brush_tool_poll(area, region, paint, ob);
+}
+
+bool paint_brush_tool_poll(const ScrArea *area,
+                           const ARegion *region,
+                           const Paint *paint,
+                           const Object *ob)
+{
+  if (!paint) {
+    return false;
+  }
+
+  if (!BKE_paint_brush_for_read(paint)) {
+    return false;
+  }
+
+  const bToolRef *tref = brush_tool_get(area, region);
+  if (!tref) {
+    return false;
+  }
+
+  if (ob) {
+    return true;
+  }
+
+  /* Be permissive painting in the Image Editor without an active object. */
+  return BKE_paintmode_get_from_tool(tref) == PaintMode::Texture2D;
 }
 
 bool paint_brush_cursor_poll(bContext *C)
 {
-  const bToolRef *tref = brush_tool_get(C);
+  Paint *paint = BKE_paint_get_active_from_context(C);
+
+  if (!paint) {
+    return false;
+  }
+
+  if (!BKE_paint_brush_for_read(paint)) {
+    return false;
+  }
+
+  const ScrArea *area = CTX_wm_area(C);
+  const ARegion *region = CTX_wm_region(C);
+  const bToolRef *tref = brush_tool_get(area, region);
+
   if (!tref) {
     return false;
   }
@@ -1854,7 +1794,12 @@ bool paint_brush_cursor_poll(bContext *C)
     return false;
   }
 
-  return true;
+  if (CTX_data_active_object(C)) {
+    return true;
+  }
+
+  /* Be permissive painting in the Image Editor without an active object. */
+  return BKE_paintmode_get_from_tool(tref) == PaintMode::Texture2D;
 }
 
 }  // namespace blender::ed::sculpt_paint

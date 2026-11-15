@@ -2,8 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/**
- * Shared code between host and client codebases.
+/** \file
+ * \ingroup eevee
+ *
+ * Shared code between host and client code-bases.
  */
 
 #pragma once
@@ -20,7 +22,6 @@ struct HiZData {
 
   float2 _pad0;
 };
-BLI_STATIC_ASSERT_ALIGN(HiZData, 16)
 
 #ifndef GPU_SHADER
 }  // namespace blender::eevee

@@ -6,29 +6,32 @@
  * \ingroup edanimation
  */
 
-#include "BLI_sys_types.h"
+#include "BLI_sys_types.hh"
 
 #include "DNA_anim_types.h"
+#include "DNA_gpencil_legacy_types.h"
+#include "DNA_grease_pencil_types.h"
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
-#include "DNA_sequence_types.h"
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BLI_listbase.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_rect.h"
-#include "BLI_utildefines.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_rect.hh"
+#include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
 #include "BKE_curve.hh"
 #include "BKE_fcurve.hh"
 #include "BKE_global.hh"
-#include "BKE_mask.h"
+#include "BKE_mask.hh"
 #include "BKE_nla.hh"
+#include "BKE_scene_context.hh"
+#include "BKE_unit.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_keyframes_edit.hh"
@@ -44,9 +47,7 @@
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"
 
-#include "SEQ_time.hh"
-
-#include <utility>
+namespace blender {
 
 /* *************************************************** */
 /* CURRENT FRAME DRAWING */
@@ -61,7 +62,7 @@ void ANIM_draw_cfra(const bContext *C, View2D *v2d, short flag)
   GPU_line_width((flag & DRAWCFRA_WIDE) ? 3.0 : 2.0);
 
   GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
@@ -86,7 +87,7 @@ void ANIM_draw_previewrange(const Scene *scene, View2D *v2d, int end_frame_width
     GPU_blend(GPU_BLEND_ALPHA);
 
     GPUVertFormat *format = immVertexFormat();
-    uint pos = GPU_vertformat_attr_add(format, "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+    uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
     immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
     immUniformThemeColorShadeAlpha(TH_ANIM_PREVIEW_RANGE, -25, -30);
@@ -112,7 +113,6 @@ void ANIM_draw_previewrange(const Scene *scene, View2D *v2d, int end_frame_width
 
 void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
 {
-  using namespace blender;
   SpaceAction *space_action = CTX_wm_space_action(C);
   if (!space_action || (space_action->overlays.flag & ADS_OVERLAY_SHOW_OVERLAYS) == 0 ||
       (space_action->overlays.flag & ADS_SHOW_SCENE_STRIP_FRAME_RANGE) == 0)
@@ -123,42 +123,23 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   if (!workspace) {
     return;
   }
-  if ((workspace->flags & WORKSPACE_SYNC_SCENE_TIME) == 0) {
+  if ((workspace->flags & WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK) == 0) {
     return;
   }
-  const Scene *sequencer_scene = workspace->sequencer_scene;
-  if (!sequencer_scene) {
-    return;
-  }
-  const Strip *scene_strip = blender::ed::vse::get_scene_strip_for_time_sync(sequencer_scene);
-  if (!scene_strip || !scene_strip->scene) {
+  const std::optional<ScenePlaybackRange> range = ed::vse::get_scene_strip_frame_range(*C);
+  if (!range) {
     return;
   }
   GPU_blend(GPU_BLEND_ALPHA);
 
   GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformThemeColorShadeAlpha(TH_ANIM_SCENE_STRIP_RANGE, -25, -30);
 
-  /* ..._handle are frames in "sequencer logic", meaning that on the right_handle point in time,
-   * the strip is not visible any more. The last visible frame of the strip is actually on
-   * (right_handle-1), hence the -1 when computing the end_frame. */
-  const float left_handle = seq::time_left_handle_frame_get(sequencer_scene, scene_strip);
-  const float right_handle = seq::time_right_handle_frame_get(sequencer_scene, scene_strip);
-  float start_frame = seq::give_frame_index(sequencer_scene, scene_strip, left_handle) +
-                      scene_strip->scene->r.sfra;
-  float end_frame = seq::give_frame_index(sequencer_scene, scene_strip, right_handle - 1) +
-                    scene_strip->scene->r.sfra;
-
-  /* This can happen when the strip time is reversed. */
-  if (start_frame > end_frame) {
-    std::swap(start_frame, end_frame);
-  }
-
-  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, start_frame, v2d->cur.ymax);
-  immRectf(pos, end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
+  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, range->start_frame, v2d->cur.ymax);
+  immRectf(pos, range->end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
 
   immUnbindProgram();
 
@@ -174,7 +155,7 @@ void ANIM_draw_framerange(Scene *scene, View2D *v2d)
   GPU_blend(GPU_BLEND_ALPHA);
 
   GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformThemeColorShadeAlpha(TH_BACK, -25, -100);
@@ -226,12 +207,12 @@ void ANIM_draw_action_framerange(
   GPU_blend(GPU_BLEND_ALPHA);
 
   GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_2D_DIAG_STRIPES);
 
   float color[4];
-  UI_GetThemeColorShadeAlpha4fv(TH_BACK, -40, -50, color);
+  ui::theme::get_color_shade_alpha_4fv(TH_BACK, -40, -50, color);
 
   immUniform4f("color1", color[0], color[1], color[2], color[3]);
   immUniform4f("color2", 0.0f, 0.0f, 0.0f, 0.0f);
@@ -373,7 +354,7 @@ static short bezt_nlamapping_apply(KeyframeEditData *ked, BezTriple *bezt)
 
 void ANIM_nla_mapping_apply_fcurve(AnimData *adt, FCurve *fcu, bool restore, bool only_keys)
 {
-  if (adt == nullptr || BLI_listbase_is_empty(&adt->nla_tracks)) {
+  if (adt == nullptr || adt->nla_tracks.is_empty()) {
     return;
   }
   KeyframeEditData ked = {{nullptr}};
@@ -383,7 +364,7 @@ void ANIM_nla_mapping_apply_fcurve(AnimData *adt, FCurve *fcu, bool restore, boo
    * - AnimData is stored in 'data'
    * - only_keys is stored in 'i1'
    */
-  ked.data = (void *)adt;
+  ked.data = static_cast<void *>(adt);
   ked.i1 = int(only_keys);
 
   /* get editing callback */
@@ -553,40 +534,36 @@ static void fcurve_scene_coord_range_get(Scene *scene,
   }
 }
 
-static float normalization_factor_get(Scene *scene, FCurve *fcu, short flag, float *r_offset)
+static UnitMapping normalization_factor_get(Scene *scene, FCurve *fcu, const short flag)
 {
-  float factor = 1.0f, offset = 0.0f;
+  UnitMapping unit_mapping;
 
   if (flag & ANIM_UNITCONV_RESTORE) {
-    if (r_offset) {
-      *r_offset = fcu->prev_offset;
-    }
-
-    return 1.0f / fcu->prev_norm_factor;
+    unit_mapping.offset = fcu->prev_offset;
+    unit_mapping.scale = 1.0f / fcu->prev_norm_factor;
+    return unit_mapping;
   }
 
   if (flag & ANIM_UNITCONV_NORMALIZE_FREEZE) {
-    if (r_offset) {
-      *r_offset = fcu->prev_offset;
-    }
+    unit_mapping.offset = fcu->prev_offset;
     if (fcu->prev_norm_factor == 0.0f) {
       /* Happens when Auto Normalize was disabled before
        * any curves were displayed.
        */
-      return 1.0f;
+      return unit_mapping;
     }
-    return fcu->prev_norm_factor;
+    unit_mapping.scale = fcu->prev_norm_factor;
+    return unit_mapping;
   }
 
   if (G.moving & G_TRANSFORM_FCURVES) {
-    if (r_offset) {
-      *r_offset = fcu->prev_offset;
-    }
+    unit_mapping.offset = fcu->prev_offset;
     if (fcu->prev_norm_factor == 0.0f) {
       /* Same as above. */
-      return 1.0f;
+      return unit_mapping;
     }
-    return fcu->prev_norm_factor;
+    unit_mapping.scale = fcu->prev_norm_factor;
+    return unit_mapping;
   }
 
   fcu->prev_norm_factor = 1.0f;
@@ -602,70 +579,95 @@ static float normalization_factor_get(Scene *scene, FCurve *fcu, short flag, flo
   if (min_coord < max_coord && ulp_diff_ff(min_coord, max_coord) > 256) {
     /* Normalize. */
     const float range = max_coord - min_coord;
-    factor = 2.0f / range;
-    offset = -min_coord - range / 2.0f;
+    unit_mapping.scale = 2.0f / range;
+    unit_mapping.offset = -min_coord - range / 2.0f;
   }
   else {
-    /* Skip normalization. */
-    factor = 1.0f;
-    offset = -min_coord;
+    /* Skip normalization in 2 cases. Either the y difference of all keyframes is too small to
+     * normalize or there are no keys at all in the range. In the first case, the curve should be
+     * brought to the 0 line. In the second case we cannot do that since we have no information. */
+    unit_mapping.scale = 1.0f;
+    if (min_coord == FLT_MAX) {
+      unit_mapping.offset = 0.0f;
+    }
+    else {
+      unit_mapping.offset = -min_coord;
+    }
   }
 
-  BLI_assert(factor != 0.0f);
-  if (r_offset) {
-    *r_offset = offset;
-  }
+  BLI_assert(unit_mapping.scale != 0.0f);
 
-  fcu->prev_norm_factor = factor;
-  fcu->prev_offset = offset;
-  return factor;
+  fcu->prev_norm_factor = unit_mapping.scale;
+  fcu->prev_offset = unit_mapping.offset;
+  return unit_mapping;
 }
 
-float ANIM_unit_mapping_get_factor(Scene *scene, ID *id, FCurve *fcu, short flag, float *r_offset)
+UnitMapping ANIM_unit_mapping_get(Scene *scene, ID *id, FCurve *fcu, short flag)
 {
   if (flag & ANIM_UNITCONV_NORMALIZE) {
-    return normalization_factor_get(scene, fcu, flag, r_offset);
-  }
-
-  if (r_offset) {
-    *r_offset = 0.0f;
+    return normalization_factor_get(scene, fcu, flag);
   }
 
   /* TODO: change the pointer parameters to references, as this function should not be called
    * without an animated ID or a scene (to get the preferred units). */
 
-  if (!id || !fcu || !fcu->rna_path || !scene) {
+  if (!id || !fcu || !scene) {
     /* Not enough information to do the remapping, so just show the data as-is. */
-    return 1.0f;
+    return {};
+  }
+
+  const ParsedRNAPathRef rna_path = fcu->rna_path_parsed();
+  if (rna_path.is_empty()) {
+    return {};
   }
 
   PointerRNA ptr;
   PropertyRNA *prop;
   PointerRNA id_ptr = RNA_id_pointer_create(id);
-  if (!RNA_path_resolve_property(&id_ptr, fcu->rna_path, &ptr, &prop)) {
+  if (!RNA_path_resolve_property(&id_ptr, rna_path, &ptr, &prop)) {
     /* Without resolving the property, its type & subtype are unknown; remapping is impossible. */
-    return 1.0f;
+    return {};
   }
 
   const PropertyUnit prop_unit = PropertyUnit(RNA_SUBTYPE_UNIT(RNA_property_subtype(prop)));
 
+  UnitConversion unit_conversion;
+  const int b_unit = RNA_SUBTYPE_UNIT_VALUE(prop_unit);
+
   switch (prop_unit) {
+    /* Units not affected by the scene's unit scale. */
     case PROP_UNIT_ROTATION:
-      if (scene->unit.system_rotation == USER_UNIT_ROT_RADIANS) {
-        return 1.0f;
+    case PROP_UNIT_TIME:
+      unit_conversion = BKE_unit_preferred_conversion_get(scene->unit, b_unit);
+      break;
+    /* Units that BKE_unit_value_scale() also scales by the scene's unit scale.
+     * Assumption: BKE_unit_value_scale() is linear and zero maps to zero for these
+     * unit types, so the scaled value can be used as a scaler factor. */
+    case PROP_UNIT_LENGTH:
+    case PROP_UNIT_MASS: {
+      unit_conversion = BKE_unit_preferred_conversion_get(scene->unit, b_unit);
+      const double scene_scale = BKE_unit_value_scale(scene->unit, b_unit, 1.0);
+      if (scene_scale != 0.0) {
+        unit_conversion.scalar /= scene_scale;
       }
-
-      if (flag & ANIM_UNITCONV_RESTORE) {
-        return DEG2RADF(1.0f);
-      }
-      return RAD2DEGF(1.0f);
-
+      break;
+    }
     default:
-      /* TODO: other rotation types here as necessary */
+      /* Other units are not scaled. */
       break;
   }
+  BLI_assert_msg(unit_conversion.bias == 0.0,
+                 "Only linear units (without bias) are supported for now.");
+  BLI_assert(unit_conversion.scalar != 0.0);
+  UnitMapping unit_mapping;
 
-  return 1.0f;
+  if (flag & ANIM_UNITCONV_RESTORE) {
+    unit_mapping.scale = float(unit_conversion.scalar);
+    return unit_mapping;
+  }
+
+  unit_mapping.scale = float(1.0 / unit_conversion.scalar);
+  return unit_mapping;
 }
 
 static bool find_prev_next_keyframes(bContext *C, int *r_nextfra, int *r_prevfra)
@@ -694,7 +696,7 @@ static bool find_prev_next_keyframes(bContext *C, int *r_nextfra, int *r_prevfra
 
   if (ob) {
     ob_to_keylist(&ads, ob, keylist, 0, {-FLT_MAX, FLT_MAX});
-    gpencil_to_keylist(&ads, static_cast<bGPdata *>(ob->data), keylist, false);
+    gpencil_to_keylist(&ads, id_cast<bGPdata *>(ob->data), keylist, false);
   }
 
   if (mask) {
@@ -767,8 +769,12 @@ static bool find_prev_next_keyframes(bContext *C, int *r_nextfra, int *r_prevfra
 
 void ANIM_center_frame(bContext *C, int smooth_viewtx)
 {
+  Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
+  if (!scene) {
+    return;
+  }
+
   ARegion *region = CTX_wm_region(C);
-  Scene *scene = CTX_data_scene(C);
   float w = BLI_rctf_size_x(&region->v2d.cur);
   rctf newrct;
   int nextfra, prevfra;
@@ -804,7 +810,7 @@ void ANIM_center_frame(bContext *C, int smooth_viewtx)
       break;
   }
 
-  UI_view2d_smooth_view(C, region, &newrct, smooth_viewtx);
+  ui::view2d_smooth_view(C, region, &newrct, smooth_viewtx);
 }
 /* *************************************************** */
 
@@ -814,12 +820,12 @@ rctf ANIM_frame_range_view2d_add_xmargin(const View2D &view_2d, const rctf view_
   const float keyframe_size = 10 * UI_SCALE_FAC;
   const float margin_in_px = 4 * keyframe_size;
 
-  /* This cannot use UI_view2d_scale_get_x(view_2d) because that would use the
+  /* This cannot use view2d_scale_get_x(view_2d) because that would use the
    * current scale of the view, and not the one we'd get once `view_rect` is
    * applied. And this function should not assume that view_2d.cur == view_rect.
    *
    * As an added bonus, the division is inverted (compared to
-   * UI_view2d_scale_get_x()) so that we can multiply with the result instead of
+   * view2d_scale_get_x()) so that we can multiply with the result instead of
    * doing yet another division. */
   const float target_scale = BLI_rctf_size_x(&view_rect) / BLI_rcti_size_x(&view_2d.mask);
   const float margin_in_frames = margin_in_px * target_scale;
@@ -836,3 +842,5 @@ rctf ANIM_frame_range_view2d_add_xmargin(const View2D &view_2d, const rctf view_
 
   return rect_with_margin;
 }
+
+}  // namespace blender

@@ -8,11 +8,15 @@
 
 #pragma once
 
+namespace blender {
+
 struct FBXExportParams;
 struct bContext;
 
-namespace blender::io::fbx {
+namespace io::fbx {
 
 void exporter_main(bContext *C, const FBXExportParams &params);
 
-}  // namespace blender::io::fbx
+}  // namespace io::fbx
+
+}  // namespace blender

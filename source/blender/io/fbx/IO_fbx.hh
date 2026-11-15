@@ -16,6 +16,8 @@
 
 #include "IO_orientation.hh"
 
+namespace blender {
+
 struct Mesh;
 struct bContext;
 struct ReportList;
@@ -265,3 +267,5 @@ struct FBXExportParams {
 
 void FBX_import(bContext *C, const FBXImportParams &params);
 void FBX_export(bContext *C, const FBXExportParams &params);
+
+}  // namespace blender

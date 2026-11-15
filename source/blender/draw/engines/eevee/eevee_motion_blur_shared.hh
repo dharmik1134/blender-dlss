@@ -2,8 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/**
- * Shared code between host and client codebases.
+/** \file
+ * \ingroup eevee
+ *
+ * Shared code between host and client code-bases.
  */
 
 #pragma once
@@ -23,14 +25,17 @@ struct MotionBlurData {
   float2 motion_scale;
   /** Depth scaling factor. Avoid blurring background behind moving objects. */
   float depth_scale;
+  /** Max motion blur sampling radius in pixels. Clamped to the cubeface's overscan margin for
+   * panoramic cameras, to the render extent's diagonal otherwise. */
+  float motion_max_offset_px;
 
-  float _pad0, _pad1, _pad2;
+  float _pad1;
+  float _pad2;
 };
-BLI_STATIC_ASSERT_ALIGN(MotionBlurData, 16)
 
 /* For some reasons some GLSL compilers do not like this struct.
  * So we declare it as a uint array instead and do indexing ourselves. */
-#ifdef __cplusplus
+#ifndef GPU_SHADER
 struct MotionBlurTileIndirection {
   /**
    * Stores indirection to the tile with the highest velocity covering each tile.
@@ -39,7 +44,6 @@ struct MotionBlurTileIndirection {
   uint prev[MOTION_BLUR_MAX_TILE][MOTION_BLUR_MAX_TILE];
   uint next[MOTION_BLUR_MAX_TILE][MOTION_BLUR_MAX_TILE];
 };
-BLI_STATIC_ASSERT_ALIGN(MotionBlurTileIndirection, 16)
 #endif
 
 #ifndef GPU_SHADER

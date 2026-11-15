@@ -1,11 +1,11 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.0.0 Beta (b'6f9eadf7a433')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-27 09:50+0000\n"
-"PO-Revision-Date: 2025-07-23 15:03+0000\n"
-"Last-Translator: Nooby Noober <iamanoobynoober@gmail.com>\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
+"PO-Revision-Date: 2025-11-19 06:24+0000\n"
+"Last-Translator: \"M. Amin Taheri\" <amintaheri2001@gmail.com>\n"
 "Language-Team: Persian <https://translate.blender.org/projects/blender-ui/ui/fa/>\n"
 "Language: fa\n"
 "MIME-Version: 1.0\n"
@@ -62,8 +62,24 @@ msgid "Collection of AOVs"
 msgstr "ﺎﻫAOV ﻪﻋﻮﻤﺠﻣ"
 
 
+msgid "Animation Channel Bag"
+msgstr "ﻦﺸﯿﻤﯿﻧﺍ ﯼﺎﻫ‌ﻝﺎﻧﺎﮐ ﯼ‌ﻪﺴﯿﮐ"
+
+
+msgid "Collection of animation channels, typically associated with an action slot"
+msgstr ".ﺖﺳﺍ ﻂﺒﺗﺮﻣ ﻡﺍﺪﻗﺍ ﯼﺎﻫ‌ﻩﻭﺮﮔ ﺎﺑ ﻻ﻿ﻮﻤﻌﻣ ،ﻦﺸﯿﻤﯿﻧﺍ ﯼﺎﻫ‌ﻝﺎﻧﺎﮐ ﺯﺍ ﯼﺍ‌ﻪﻋﻮﻤﺠﻣ"
+
+
 msgid "F-Curves"
-msgstr "ﻑﺍ ﯽﻨﺤﻨﻣ"
+msgstr "ﻊﺑﺎﺗ ﯼﺎﻫ‌ﯽﻨﺤﻨﻣ"
+
+
+msgid "The individual F-Curves that animate the slot"
+msgstr "ﺪﻨﻨﮐ ﯽﻣ ﯽﯾﺎﻤﻧﺎﯾﻮﭘ ﺍﺭ ﻦﺸﯿﻤﯿﻧﺍ ﺖﻤﺴﻗ ﻪﮐ ﯽﻌﺑﺎﺗ ﯼﺎﻫ‎‌ﯽﻨﺤﻨﻣ"
+
+
+msgid "F-Curve Groups"
+msgstr "ﻊﺑﺍﻮﺗ ﯼﺎﻫ‌ﯽﻨﺤﻨﻣ ﯼﺎﻫ‌ﻩ‌ﻭﺮﮔ"
 
 
 msgid "Action Group"
@@ -234,6 +250,26 @@ msgid "Pin in Graph Editor"
 msgstr "ﻑﺍﺮﮔ ﺮﮕﺸﯾﺍﺮﯾﻭ ﺭﺩ ﻥﺩﺮﮐ ﻕﺎﺠﻨﺳ"
 
 
+msgid "Action Layer"
+msgstr "ﻡﺍﺪﻗﺍ ﯼ‌ﻪﯾﻻ﻿"
+
+
+msgid "Strips"
+msgstr "ﭗﯾﺮﺘﺳﺍ"
+
+
+msgid "The list of strips that are on this animation layer"
+msgstr "ﺪﻨﺘﺴﻫ ﯽﯾﺎﻤﻧﺎﯾﻮﭘ ﯼ ﻪﯾﻻ﻿ ﻦﯾﺍ ﺭﺩ ﻪﮐ ﯽﯾﺎﻫ‌ﭗﯾﺮﺘﺳﺍ ﺖﺳﺮﻬﻓ"
+
+
+msgid "Action Layers"
+msgstr "ﻡﺍﺪﻗﺍ ﯼﺎﻫ ﻪﯾﻻ﻿"
+
+
+msgid "Collection of animation layers"
+msgstr "ﯽﯾﺎﻤﻧﺎﯾﻮﭘ ﯼﺎﻫ ﻪﯾﻻ﻿ ﻪﻋﻮﻤﺠﻣ"
+
+
 msgid "Action Pose Markers"
 msgstr "ﻞﻤﻋ ﺖﺳﮊ ﯼﺎﻫﺮﮕﻧﺎﺸﻧ"
 
@@ -267,8 +303,93 @@ msgstr "ﻩﺩﺮﺘﺴﮔ ﺶﯾﺎﻤﻧ"
 
 
 msgctxt "ID"
+msgid "Brush"
+msgstr "ﻮﻣ‌ﻢﻠﻗ"
+
+
+msgctxt "ID"
+msgid "Camera"
+msgstr "ﻦﯿﺑﺭﻭﺩ"
+
+
+msgctxt "ID"
+msgid "Collection"
+msgstr "ﻪﻋﻮﻤﺠﻣ"
+
+
+msgctxt "ID"
+msgid "Curves"
+msgstr "ﺎﻫ‌ﯽﻨﺨﻨﻣ"
+
+
+msgctxt "ID"
+msgid "Font"
+msgstr "ﻂﺧ"
+
+
+msgctxt "ID"
+msgid "Grease Pencil"
+msgstr "ﯽﻨﻏﻭﺭ ﺩﺍﺪﻣ"
+
+
+msgctxt "ID"
 msgid "Grease Pencil v3"
-msgstr "v3 ﯽﻨﻏﻭﺭ ﺩﺍﺪﻣ"
+msgstr "3 ﻥﮊﺭﻭ ﯽﻨﻏﻭﺭ ﺩﺍﺪﻣ"
+
+
+msgctxt "ID"
+msgid "Image"
+msgstr "ﺲﮑﻋ"
+
+
+msgctxt "ID"
+msgid "Key"
+msgstr "ﺪﯿﻠﮐ"
+
+
+msgctxt "ID"
+msgid "Lattice"
+msgstr "ﻪﮑﺒﺷ"
+
+
+msgctxt "ID"
+msgid "Library"
+msgstr "ﻪﻧﺎﺧ ﺏﺎﺘﮐ"
+
+
+msgctxt "ID"
+msgid "Light"
+msgstr "ﻍﺍﺮﭼ"
+
+
+msgctxt "ID"
+msgid "Light Probe"
+msgstr "ﻍﺍﺮﭼ ﺭﺍﺩﺮﺑ ﻪﻧﻮﻤﻧ"
+
+
+msgctxt "ID"
+msgid "Line Style"
+msgstr "ﻂﺧ ﮏﺒﺳ"
+
+
+msgctxt "ID"
+msgid "Mask"
+msgstr "ﮏﺳﺎﻣ"
+
+
+msgctxt "ID"
+msgid "Material"
+msgstr "ﺲﻨﺟ"
+
+
+msgctxt "ID"
+msgid "Mesh"
+msgstr "ﺶﻣ"
+
+
+msgctxt "ID"
+msgid "Scene"
+msgstr "ﻪﻨﺤﺻ"
 
 
 msgid "Add-on"
@@ -383,8 +504,20 @@ msgid "Displays glTF UI to manage material variants"
 msgstr "ﺪﻫﺩ ﯽﻣ ﺶﯾﺎﻤﻧ ﺎﻫ‌ﺲﻨﺟ ﻉﺍﻮﻧﺍ ﺖﯾﺮﯾﺪﻣ ﯼﺍﺮﺑ ﺍﺭ GlTF ﯼﺮﺑﺭﺎﮐ ﻂﺑﺍﺭ"
 
 
+msgid "Allow glTF Embedded format"
+msgstr "ﺖﺳﺍ ﺯﺎﺠﻣ glTF Embedded ﺖﻣﺮﻓ"
+
+
 msgid "Display glTF UI to manage animations"
 msgstr "ﺎﻫ‌ﻦﺸﯿﻤﯿﻧﺍ ﺖﯾﺮﯾﺪﻣ ﯼﺍﺮﺑ glTF ﯼﺮﺑﺭﺎﮐ ﻂﺑﺍﺭ ﺶﯾﺎﻤﻧ"
+
+
+msgid "glTFpack file path"
+msgstr "(glTFpack) ﻑﺍ ﯽﺗ ﻝﺍ ﯽﺟ ﯼ ﻪﺘﺴﺑ ﻞﯾﺎﻓ ﺮﯿﺴﻣ"
+
+
+msgid "Path to gltfpack binary"
+msgstr "ﯼﺮﻨﯾﺎﺑ gltf ﻪﺘﺴﺑ ﻪﺑ ﯼﺮﯿﺴﻣ"
 
 
 msgid "Displays glTF Material Output node in Shader Editor (Menu Add > Output)"
@@ -991,6 +1124,14 @@ msgid "Browse for files and assets"
 msgstr "ﻦﺘﺸﮔ ﺎﻫ asset  ﻭ ﺎﻫ ﻞﯾﺎﻓ ﻝﺎﺒﻧﺩ"
 
 
+msgid "Spreadsheet"
+msgstr "ﻩﺩﺮﺘﺴﮔ ﯼ‌ﻪﮔﺮﺑ"
+
+
+msgid "Preferences"
+msgstr "ﯽﺤﯿﺟﺮﺗ ﺕﺎﻤﯿﻈﻨﺗ"
+
+
 msgid "Width"
 msgstr "ﺎﻨﻬﭘ"
 
@@ -999,8 +1140,32 @@ msgid "Area width"
 msgstr "ﻪﻘﻄﻨﻣ ﯼﺎﻨﻬﭘ"
 
 
+msgid "Link"
+msgstr "ﺪﻧﻮﯿﭘ"
+
+
+msgid "Append"
+msgstr "ﻥﺩﻭﺰﻓﺍ"
+
+
+msgid "Pack"
+msgstr "ﻪﺘﺴﺑ"
+
+
 msgid "Full Path"
 msgstr "ﻞﻣﺎﮐ ﺮﯿﺴﻣ"
+
+
+msgid "Cache Files"
+msgstr "ﺶﮐ ﯼﺎﻫ ﻞﯾﺎﻓ"
+
+
+msgid "Grease Pencil"
+msgstr "ﯽﻨﻏﻭﺭ ﺩﺍﺪﻣ"
+
+
+msgid "Textures"
+msgstr "ﺎﻫ‌ﺖﻓﺎﺑ"
 
 
 msgid "Show Names"
@@ -1075,24 +1240,16 @@ msgid "Weight"
 msgstr "ﻥﺯﻭ"
 
 
-msgid "Cache Files"
-msgstr "ﺶﮐ ﯼﺎﻫ ﻞﯾﺎﻓ"
-
-
 msgid "Color Space"
 msgstr "ﮓﻧﺭ ﯼﺎﻀﻓ"
-
-
-msgid "Grease Pencil"
-msgstr "ﯽﻨﻏﻭﺭ ﺩﺍﺪﻣ"
 
 
 msgid "Particles"
 msgstr "ﺕﺍﺭﺫ"
 
 
-msgid "Textures"
-msgstr "ﺎﻫ‌ﺖﻓﺎﺑ"
+msgid "Path"
+msgstr "ﺮﯿﺴﻣ"
 
 
 msgid "Blender RNA"
@@ -1285,6 +1442,10 @@ msgstr "ﮓﻧﺭ"
 
 msgid "Saturation"
 msgstr "ﻉﺎﺒﺷﺍ"
+
+
+msgid "Both"
+msgstr "ﻭﺩ ﺮﻫ"
 
 
 msgctxt "File browser"
@@ -1508,10 +1669,6 @@ msgid "Gamma"
 msgstr "ﺎﻣﺎﮔ"
 
 
-msgid "View"
-msgstr "ﺶﯾﺎﻤﻧ"
-
-
 msgid "Color mapping settings"
 msgstr "ﯽﮕﻧﺭ ﺖﺷﺎﮕﻧ ﺕﺎﻤﯿﻈﻨﺗ"
 
@@ -1522,46 +1679,6 @@ msgstr "ﺩﻮﺷ ﻁﻮﻠﺨﻣ ﯽﺟﻭﺮﺧ ﺖﻓﺎﺑ ﮓﻧﺭ ﺎﺑ 
 
 msgid "Blend Factor"
 msgstr "ﻁﻮﻠﺨﻣ ﺭﻮﺘﮐﺎﻓ"
-
-
-msgid "Blend Type"
-msgstr "ﻁﻮﻠﺨﻣ ﻉﻮﻧ"
-
-
-msgid "Mix"
-msgstr "ﻁﻮﻠﺨﻣ"
-
-
-msgid "Darken"
-msgstr "ﮏﯾﺭﺎﺗ"
-
-
-msgid "Lighten"
-msgstr "ﻦﺷﻭﺭ"
-
-
-msgid "Screen"
-msgstr "ﻩﺩﺮﭘ"
-
-
-msgid "Overlay"
-msgstr "ﻢﻬﯾﻭﺭ"
-
-
-msgid "Soft Light"
-msgstr "ﻢﯾﻼ﻿ﻣ ﺭﻮﻧ"
-
-
-msgid "Linear Light"
-msgstr "ﯽﻄﺧ ﺭﻮﻧ"
-
-
-msgid "Difference"
-msgstr "ﺕﻭﺎﻔﺗ"
-
-
-msgid "Divide"
-msgstr "ﻢﯿﺴﻘﺗ"
 
 
 msgid "Brightness"
@@ -1920,6 +2037,10 @@ msgid "Plane"
 msgstr "ﻪﺤﻔﺻ"
 
 
+msgid "View"
+msgstr "ﺶﯾﺎﻤﻧ"
+
+
 msgid "Render"
 msgstr "ﺭﺪﻧﺭ"
 
@@ -2117,6 +2238,10 @@ msgid "The highest power of 'x' for this polynomial (number of coefficients - 1)
 msgstr "(ﮏﯾ ﯼﺎﻬﻨﻣ ﺎﻫ‌ﺐﯾﺮﺿ ﺩﺍﺪﻌﺗ) ﯼﺍ‌ﻪﻠﻤﺟﺪﻨﭼ ﺭﺩ x ﻥِﺍﻮﺗ ﻦﯾﺮﺗﻻ﻿ﺎﺑ"
 
 
+msgid "Blend Type"
+msgstr "ﻁﻮﻠﺨﻣ ﻉﻮﻧ"
+
+
 msgid "Frame"
 msgstr "ﻢﯾﺮﻓ"
 
@@ -2196,16 +2321,8 @@ msgid "Operator"
 msgstr "ﻞﻣﺎﻋ"
 
 
-msgid "Link"
-msgstr "ﺪﻧﻮﯿﭘ"
-
-
-msgid "Append"
-msgstr "ﻥﺩﻭﺰﻓﺍ"
-
-
-msgid "Pack"
-msgstr "ﻪﺘﺴﺑ"
+msgid "Unassigned"
+msgstr "ﻩﺪﺸﻧ ﺭﺍﺬﮔﺍﻭ"
 
 
 msgid "Matrix"
@@ -2240,6 +2357,18 @@ msgid "Top"
 msgstr "ﻻ﻿ﺎﺑ"
 
 
+msgid "Font"
+msgstr "ﺖﻧﻮﻓ"
+
+
+msgid "Text"
+msgstr "ﻦﺘﻣ"
+
+
+msgid "Sound"
+msgstr "ﺍﺪﺻ"
+
+
 msgid "Visibility"
 msgstr "ﺪﯾﺩ"
 
@@ -2252,6 +2381,14 @@ msgid "Radial"
 msgstr "ﯽﻋﺎﻌﺷ"
 
 
+msgid "Dynamic"
+msgstr "ﺎﯾﻮﭘ"
+
+
+msgid "Single"
+msgstr "ﯽﮑﺗ"
+
+
 msgid "Window"
 msgstr "ﻩﺮﺠﻨﭘ"
 
@@ -2262,6 +2399,10 @@ msgstr "ﺭﺍﺰﺑﺍ"
 
 msgid "Ping Pong"
 msgstr "ﮓﻨﭘ ﮓﻨﯿﭘ"
+
+
+msgid "Divide"
+msgstr "ﻢﯿﺴﻘﺗ"
 
 
 msgid "Local Matrix"
@@ -2315,10 +2456,6 @@ msgstr "ﯽﻠﺤﻣ"
 
 msgid "Global"
 msgstr "ﯽﻧﺎﻬﺟ"
-
-
-msgid "Dynamic"
-msgstr "ﺎﯾﻮﭘ"
 
 
 msgid "Add Color"
@@ -2475,6 +2612,10 @@ msgid "Paint"
 msgstr "ﮓﻧﺭ"
 
 
+msgid "Use Unified Strength"
+msgstr "ﺪﺤﺘﻣ ﺖﻣﻭﺎﻘﻣ ﺯﺍ ﻩﺩﺎﻔﺘﺳﺍ"
+
+
 msgctxt "Unit"
 msgid "Velocity Unit"
 msgstr "ﺖﻋﺮﺳ ﯼﺎﮑﯾ"
@@ -2505,16 +2646,8 @@ msgid "Path Duration"
 msgstr "ﺮﯿﺴﻣ ﻝﻮﻃ"
 
 
-msgid "Path"
-msgstr "ﺮﯿﺴﻣ"
-
-
 msgid "Text on Curve"
 msgstr "ﯽﻨﺤﻨﻣ ﯼﻭﺭ ﺮﺑ ﻦﺘﻣ"
-
-
-msgid "Font"
-msgstr "ﺖﻧﻮﻓ"
 
 
 msgid "X Offset"
@@ -2780,10 +2913,6 @@ msgid "Mute"
 msgstr "ﺵﻮﻣ‌ﺎﺧ"
 
 
-msgid "Sound"
-msgstr "ﺍﺪﺻ"
-
-
 msgid "Memory"
 msgstr "ﻪﻈﻓﺎﺣ"
 
@@ -2881,12 +3010,44 @@ msgid "Keying Sets"
 msgstr "ﺪﯿﻠﮐ ﯼﺎﻫ‌ﻪﻋﻮﻤﺠﻣ"
 
 
+msgid "Mix"
+msgstr "ﻁﻮﻠﺨﻣ"
+
+
+msgid "Difference"
+msgstr "ﺕﻭﺎﻔﺗ"
+
+
 msgid "Max Angle"
 msgstr "ﻪﯾﻭﺍﺯ ﻪﻨﯿﺸﯿﺑ"
 
 
 msgid "Min Angle"
 msgstr "ﻪﯾﻭﺍﺯ ﻞﻗﺍﺪﺣ"
+
+
+msgid "Darken"
+msgstr "ﮏﯾﺭﺎﺗ"
+
+
+msgid "Lighten"
+msgstr "ﻦﺷﻭﺭ"
+
+
+msgid "Screen"
+msgstr "ﻩﺩﺮﭘ"
+
+
+msgid "Overlay"
+msgstr "ﻢﻬﯾﻭﺭ"
+
+
+msgid "Soft Light"
+msgstr "ﻢﯾﻼ﻿ﻣ ﺭﻮﻧ"
+
+
+msgid "Linear Light"
+msgstr "ﯽﻄﺧ ﺭﻮﻧ"
 
 
 msgctxt "FreestyleLineStyle"
@@ -2933,28 +3094,24 @@ msgid "Mix"
 msgstr "ﻁﻮﻠﺨﻣ"
 
 
-msgid "Text"
-msgstr "ﻦﺘﻣ"
+msgid "Math"
+msgstr "ﯽﺿﺎﯾﺭ"
 
 
 msgid "Pivot Point"
 msgstr "ﺶﺧﺮﭼ ﻪﻄﻘﻧ"
 
 
-msgid "Layout"
-msgstr "ﺡﺮﻃ"
-
-
 msgid "Mirror"
 msgstr "ﻪﻨﯾﺁ"
 
 
-msgid "Tracking"
-msgstr "ﯽﺑﺎﯾﺩﺭ"
+msgid "Import"
+msgstr "ﻥﺩﺮﮐ ﺩﺭﺍﻭ"
 
 
-msgid "Math"
-msgstr "ﯽﺿﺎﯾﺭ"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -2973,12 +3130,16 @@ msgid "Convert"
 msgstr "ﻞﯾﺪﺒﺗ"
 
 
-msgid "Import"
-msgstr "ﻥﺩﺮﮐ ﺩﺭﺍﻭ"
+msgid "Linked"
+msgstr "ﻂﺒﺗﺮﻣ"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Layout"
+msgstr "ﺡﺮﻃ"
+
+
+msgid "Tracking"
+msgstr "ﯽﺑﺎﯾﺩﺭ"
 
 
 msgid "Key"
@@ -3133,10 +3294,6 @@ msgid "Flat"
 msgstr "ﺖﺨﺗ"
 
 
-msgid "Use Channel"
-msgstr "ﻝﺎﻧﺎﮐ ﺯﺍ ﻩﺩﺎﻔﺘﺳﺍ"
-
-
 msgid "Default Weight A"
 msgstr "A ﺽﺮﻓ ﺶﯿﭘ ﻥﺯﻭ"
 
@@ -3219,10 +3376,6 @@ msgstr "ﻮﮕﻟﺍ ﻖﺑﺎﻄﺗ"
 
 msgid "Previous frame"
 msgstr "ﯽﻠﺒﻗ ﻢﯾﺮﻓ"
-
-
-msgid "Double"
-msgstr "ﯽﯾﺎﺗﻭﺩ"
 
 
 msgid "Use Red Channel"
@@ -3358,6 +3511,11 @@ msgid "Points to Curves"
 msgstr "ﺎﻫ‌ﯽﻨﺤﻨﻣ ﻪﺑ ﻁﺎﻘﻧ"
 
 
+msgctxt "Volume"
+msgid "Float"
+msgstr "ﺭﻭﺎﻨﺷ"
+
+
 msgid "Add Shader"
 msgstr "ﻥﺯ ﻪﯾﺎﺳ ﻥﺩﻭﺰﻓﺍ"
 
@@ -3424,14 +3582,6 @@ msgstr "ﻩﺮﮔ ﯽﺟﻭﺮﺧ"
 
 msgid "Value to Normal"
 msgstr "ﯼﺩﺎﻋ ﺖﻟﺎﺣ ﻪﺑ ﺭﺍﺪﻘﻣ"
-
-
-msgid "Single"
-msgstr "ﯽﮑﺗ"
-
-
-msgid "Linked"
-msgstr "ﻂﺒﺗﺮﻣ"
 
 
 msgid "Object Constraints"
@@ -3546,6 +3696,10 @@ msgstr "ﺭﻮﯾﺍﺭﺩ ﻑﺬﺣ"
 
 msgid "Flip Names"
 msgstr "ﺎﻫ‌ﻢﺳﺍ ﯼﺯﺎﺳ‌ﻪﻨﯾﺮﻗ"
+
+
+msgid "Search"
+msgstr "ﻮﺠﺘﺴﺟ"
 
 
 msgid "(undocumented operator)"
@@ -3746,10 +3900,6 @@ msgid "Play"
 msgstr "ﺶﺨﭘ"
 
 
-msgid "Both"
-msgstr "ﻭﺩ ﺮﻫ"
-
-
 msgid "Flat"
 msgstr "ﺖﺨﺗ"
 
@@ -3789,10 +3939,6 @@ msgstr "ﯽﯾﺎﻤﻨﮑﭼﻮﮐ"
 
 msgid "Feather"
 msgstr "ﺮﭘ"
-
-
-msgid "Select ring"
-msgstr "ﻪﻘﻠﺣ ﺏﺎﺨﺘﻧﺍ"
 
 
 msgid "Select Bigger"
@@ -4504,10 +4650,6 @@ msgid "Lock Borders"
 msgstr "ﺯﺮﻣ ﻥﺩﺮﮐ ﻞﻔﻗ"
 
 
-msgid "Use Unified Strength"
-msgstr "ﺪﺤﺘﻣ ﺖﻣﻭﺎﻘﻣ ﺯﺍ ﻩﺩﺎﻔﺘﺳﺍ"
-
-
 msgid "Unit System"
 msgstr "ﺪﺣﺍﻭ ﻢﺘﺴﯿﺳ"
 
@@ -4524,11 +4666,6 @@ msgid "Face Angles"
 msgstr "ﺢﻄﺳ ﯼﺎﯾﺍﻭﺯ"
 
 
-msgctxt "Volume"
-msgid "Float"
-msgstr "ﺭﻭﺎﻨﺷ"
-
-
 msgid "Error Message"
 msgstr "ﺎﻄﺧ ﻡﺎﻐﯿﭘ"
 
@@ -4537,13 +4674,17 @@ msgid "Use linear progression"
 msgstr "ﯽﻄﺧ ﺖﻓﺮﺸﯿﭘ ﺯﺍ ﻩﺩﺎﻔﺘﺳﺍ"
 
 
-msgid "Search"
-msgstr "ﻮﺠﺘﺴﺟ"
+msgid "Cancel"
+msgstr "ﻑﺍﺮﺼﻧﺍ"
 
 
 msgctxt "WindowManager"
 msgid "Rotate"
 msgstr "ﺶﺧﺮﭼ"
+
+
+msgid "Motion"
+msgstr "ﺖﮐﺮﺣ"
 
 
 msgid "Description:"
@@ -4596,6 +4737,11 @@ msgid "Credits"
 msgstr "ﺕﺍﺭﺎﺒﺘﻋﺍ"
 
 
+msgctxt "Operator"
+msgid "Search..."
+msgstr "...ﻮﺠﺘﺴﺟ"
+
+
 msgid "Extrapolate"
 msgstr "ﻥﺩﺮﮐ ﺱﺎﯿﻗ"
 
@@ -4610,11 +4756,6 @@ msgstr "ﻩﺪﺸﻧ ﺺﺨﺸﻣ"
 
 msgid "Auto Normalize"
 msgstr "ﺭﺎﮐﺩﻮﺧ ﯼﺯﺎﺳ ﯼﺩﺎﻋ"
-
-
-msgctxt "Operator"
-msgid "Search..."
-msgstr "...ﻮﺠﺘﺴﺟ"
 
 
 msgid "Priority"
@@ -4665,8 +4806,22 @@ msgid "3D Markers"
 msgstr "3D ﺮﮕﻧﺎﺸﻧ"
 
 
-msgid "Image*"
-msgstr "ﺮﯾﻮﺼﺗ*"
+msgctxt "Operator"
+msgid "Back"
+msgstr "ﺖﺸﮔﺯﺎﺑ"
+
+
+msgid ".blend Files"
+msgstr "blend. ﻞﯾﺎﻓ"
+
+
+msgctxt "Operator"
+msgid "New Folder"
+msgstr "ﺪﯾﺪﺟ ﻪﺷﻮﭘ"
+
+
+msgid "Drivers:"
+msgstr ":ﺎﻫﺭﻮﯾﺍﺭﺩ"
 
 
 msgctxt "Operator"
@@ -4752,10 +4907,6 @@ msgid "Out"
 msgstr "ﯽﺟﻭﺮﺧ"
 
 
-msgid "Cancel"
-msgstr "ﻑﺍﺮﺼﻧﺍ"
-
-
 msgid "Nothing selected"
 msgstr "ﻩﺪﺸﻧ ﺏﺎﺨﺘﻧﺍ ﺰﯿﭼ ﭻﯿﻫ"
 
@@ -4818,6 +4969,10 @@ msgid "OK"
 msgstr "ﺪﯿﯾﺄﺗ"
 
 
+msgid "Value: {}"
+msgstr "‬{}‪ :ﺭﺍﺪﻘﻣ"
+
+
 msgid "Delete the active position"
 msgstr "ﻝﺎﻌﻓ ﻩﺎﮕﯾﺎﺟ ﻑﺬﺣ"
 
@@ -4840,14 +4995,6 @@ msgstr "ﻪﺘﺨﯾﺭ ﻥﻭﺮﯿﺑ ﺵﺮﺘﺴﮔ"
 
 msgid "Reset Curve"
 msgstr "ﯽﻨﺤﻨﻣ ﯽﻧﺎﺸﻧﺯﺎﺑ"
-
-
-msgid "H"
-msgstr "H"
-
-
-msgid "S"
-msgstr "S"
 
 
 msgid "Zoom in"
@@ -4962,6 +5109,133 @@ msgid "Seams"
 msgstr "ﺎﻫ ﺯﺭﺩ"
 
 
+msgid "Cannot remove polys in edit mode"
+msgstr "ﺩﺮﮐ ﻑﺬﺣ ﺶﯾﺍﺮﯾﻭ ﺖﻟﺎﺣ ﺭﺩ ﺍﺭ ﺎﻫ‌ﯽﻌﻠﺿﺪﻨﭼ ﻥﺍﻮﺗ ﯽﻤﻧ"
+
+
+msgid "Cannot remove more polys than the mesh contains"
+msgstr "ﺩﺮﮐ ﻑﺬﺣ ﺍﺭ ﺩﺭﺍﺩ ﻢﺴﺟ ﻪﭽﻧﺁ ﺯﺍ ﺮﺘﺸﯿﺑ ﯽﯾﺎﻫ‌ﯽﻌﻠﺿﺪﻨﭼ ﻥﺍﻮﺗ ﯽﻤﻧ"
+
+
+msgid "Cannot add more than %i UV maps"
+msgstr "ﺩﺮﮐ ﻪﻓﺎﺿﺍ UV ﻪﺸﻘﻧ %i‬‪ ﺯﺍ ﺶﯿﺑ ﻥﺍﻮﺗ‌ﯽﻤﻧ"
+
+
+msgid "%d %s mirrored, %d failed"
+msgstr "‪%d‬ ‪%s‬ ﻩﺪﺷ ﺲﮑﻌﻨﻣ، ‪%d‬ ﻖﻓﻮﻣﺎﻧ"
+
+
+msgid "%d %s mirrored"
+msgstr "‪%d‬ ‪%s‬ ﻩﺪﺷ ﺲﮑﻌﻨﻣ"
+
+
+msgid "Cannot join while in edit mode"
+msgstr "ﺩﺮﮐ ﺖﺳﻮﯿﭘ ﻥﺍﻮﺗ‌ﯽﻤﻧ ﺶﯾﺍﺮﯾﻭ ﺖﻟﺎﺣ ﺭﺩ"
+
+
+msgid "Active object is not a selected mesh"
+msgstr "ﺖﺴﯿﻧ ﯽﺑﺎﺨﺘﻧﺍ ﺶﻣ ﮏﯾ ﻝﺎﻌﻓ ءﯽﺷ"
+
+
+msgid "No mesh data to join"
+msgstr "ﺩﺭﺍﺪﻧ ﺩﻮﺟﻭ ﻦﺘﺳﻮﯿﭘ ﯼﺍﺮﺑ ﺶﻣ ﻩﺩﺍﺩ"
+
+
+msgid "Delete selected metaball elements?"
+msgstr "؟ﺩﻮﺷ ﻑﺬﺣ ﯽﺑﺎﺨﺘﻧﺍ ﻝﺎﺑﺎﺘﻣ ﺮﺻﺎﻨﻋ"
+
+
+msgid "Loading Asset Libraries"
+msgstr "ﯽﯾﺍﺭﺍﺩ ﯼﺎﻫ‌ﻪﻧﺎﺨﺑﺎﺘﮐ ﯼﺮﯿﮔﺭﺎﺑ"
+
+
+msgid "Delete selected objects?"
+msgstr "؟ﺩﻮﺷ ﻑﺬﺣ ﻩﺪﺷ ﺏﺎﺨﺘﻧﺍ ءﺎﯿﺷﺍ"
+
+
+msgid "SoundTrack"
+msgstr "ﻦﺘﻣ ﯽﻘﯿﺳﻮﻣ"
+
+
+msgctxt "Light"
+msgid "Volume"
+msgstr "ﻢﺠﺣ"
+
+
+msgctxt "Light"
+msgid "Plane"
+msgstr "ﺢﻄﺳ"
+
+
+msgctxt "Object"
+msgid "Force"
+msgstr "ﻭﺮﯿﻧ"
+
+
+msgctxt "Object"
+msgid "Vortex"
+msgstr "ﺏﺍﺩﺮﮔ"
+
+
+msgctxt "Object"
+msgid "Magnet"
+msgstr "ﺎﺑﺭ ﻦﻫﺁ"
+
+
+msgctxt "Object"
+msgid "Wind"
+msgstr "ﺩﺎﺑ"
+
+
+msgctxt "Object"
+msgid "CurveGuide"
+msgstr "ﯽﻨﺤﻨﻣ ﯼﺎﻤﻨﻫﺍﺭ"
+
+
+msgctxt "Object"
+msgid "TextureField"
+msgstr "ﺖﻓﺎﺑ ﻪﻨﯿﻣﺯ"
+
+
+msgctxt "Object"
+msgid "Harmonic"
+msgstr "ﮏﯿﻧﻮﻣﺭﺎﻫ"
+
+
+msgctxt "Object"
+msgid "Charge"
+msgstr "ﮊﺭﺎﺷ"
+
+
+msgctxt "Object"
+msgid "Lennard-Jones"
+msgstr "ﺰﻧﻮﺟ ﺩﺭﺎﻨﻟ"
+
+
+msgctxt "Object"
+msgid "Turbulence"
+msgstr "ﯽﮕﺘﻔﺷﺁ"
+
+
+msgctxt "Object"
+msgid "Drag"
+msgstr "ﮒﺭﺩ"
+
+
+msgctxt "GPencil"
+msgid "Suzanne"
+msgstr "ﻥﺍﺯﻮﺳ"
+
+
+msgctxt "GPencil"
+msgid "LineArt"
+msgstr "ﺕﺭﺁ ﻦﯾﻻ﻿"
+
+
+msgid "Cannot create editmode armature"
+msgstr "ﺩﺮﮐ ﺩﺎﺠﯾﺍ ﺶﯾﺍﺮﯾﻭ ﺖﻟﺎﺣ ﺮﭼﺎﻣﺭﺁ ﯼﺍﺮﺑ ﻥﺍﻮﺗ ﯽﻤﻧ"
+
+
 msgid "3D View "
 msgstr " .ﯼﺪﻌﺑ ﻪﺳ ﺪﯾﺩ"
 
@@ -4988,6 +5262,10 @@ msgstr "ﻩﺩﺎﻣ "
 
 msgid "Compiled without sound support"
 msgstr "ﺍﺪﺻ ﺯﺍ ﯽﻧﺎﺒﯿﺘﺸﭘ ﻥﻭﺪﺑ ﻩﺪﺷ ﻞﯾﺎﭙﻣﺎﮐ"
+
+
+msgid "Not implemented"
+msgstr "ﻩﺪﺸﻧ ﺍﺮﺟﺍ"
 
 
 msgid "File path"
@@ -5062,10 +5340,6 @@ msgid "Size:"
 msgstr ":ﻩﺯﺍﺪﻧﺍ"
 
 
-msgid "Motion"
-msgstr "ﺖﮐﺮﺣ"
-
-
 msgid "Simple Star"
 msgstr "ﻩﺩﺎﺳ ﻩﺭﺎﺘﺳ"
 
@@ -5074,8 +5348,16 @@ msgid "Uniformity"
 msgstr "ﻥﺎﺴﮑﯾ"
 
 
+msgid "S"
+msgstr "S"
+
+
 msgid "Old"
 msgstr "ﯽﻤﯾﺪﻗ"
+
+
+msgid "H"
+msgstr "H"
 
 
 msgid "Blender File View"
@@ -5084,4 +5366,16 @@ msgstr "ﺭﺪﻨﻠﺑ ﻞﯾﺎﻓ ﺶﯾﺎﻤﻧ"
 
 msgid "Smooth by Angle"
 msgstr "ﻪﯾﻭﺍﺯ ﺱﺎﺳﺍﺮﺑ ﻥﺩﺮﮐ ﻑﺎﺻ"
+
+
+msgid "Ignore Sharpness"
+msgstr "ﯼﺰﯿﺗ ﻦﺘﻓﺮﮕﻧ ﺮﻈﻧ ﺭﺩ"
+
+
+msgid "Straighten Hair Curves"
+msgstr "ﻮﻣ ﯽﻨﺤﻨﻣ ﻥﺩﺮﮐ ﻑﺎﺻ"
+
+
+msgid "Amount of straightening"
+msgstr "ﻥﺩﺮﮐ ﻑﺎﺻ ﺭﺍﺪﻘﻣ"
 
