@@ -105,6 +105,42 @@ TEST(usd_eval_instance, non_instanceable_references_are_not_instances)
   EXPECT_EQ(result[0].proxy_mesh_path, "/A/Mesh");
 }
 
+TEST(usd_eval_instance, proxy_mesh_paths_are_recorded_per_instance)
+{
+  pxr::UsdStageRefPtr stage = make_stage();
+  translate(add_instance(stage, "/A", "/Proto"), 1, 0, 0);
+  translate(add_instance(stage, "/B", "/Proto"), 2, 0, 0);
+  stage->CreateClassPrim(pxr::SdfPath("/Outer"));
+  add_instance(stage, "/Outer/Inner", "/Proto");
+  translate(add_instance(stage, "/C", "/Outer"), 3, 0, 0);
+
+  const Vector<SceneGraphInstancedMesh> result = flatten(stage);
+  ASSERT_EQ(result.size(), 1);
+  ASSERT_EQ(result[0].matrices.size(), 3);
+  ASSERT_EQ(result[0].proxy_mesh_paths.size(), 3);
+  for (const int i : result[0].matrices.index_range()) {
+    const std::string &path = result[0].proxy_mesh_paths[i];
+    const pxr::UsdPrim proxy = stage->GetPrimAtPath(pxr::SdfPath(path));
+    ASSERT_TRUE(proxy) << path;
+    EXPECT_TRUE(proxy.IsInstanceProxy()) << path;
+    const float x = result[0].matrices[i].location().x;
+    if (path == "/A/Mesh") {
+      EXPECT_NEAR(x, 1.0f, 1e-4f);
+    }
+    else if (path == "/B/Mesh") {
+      EXPECT_NEAR(x, 2.0f, 1e-4f);
+    }
+    else {
+      EXPECT_EQ(path, "/C/Inner/Mesh");
+      EXPECT_NEAR(x, 3.0f, 1e-4f);
+    }
+  }
+  EXPECT_NE(result[0].proxy_mesh_paths[0], result[0].proxy_mesh_paths[1]);
+  EXPECT_NE(result[0].proxy_mesh_paths[0], result[0].proxy_mesh_paths[2]);
+  EXPECT_NE(result[0].proxy_mesh_paths[1], result[0].proxy_mesh_paths[2]);
+  EXPECT_EQ(result[0].proxy_mesh_path, result[0].proxy_mesh_paths[0]);
+}
+
 TEST(usd_eval_instance, instance_proxy_path_resolves_material_binding)
 {
   pxr::UsdStageRefPtr stage = make_stage();

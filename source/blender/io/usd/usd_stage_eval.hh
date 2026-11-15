@@ -335,6 +335,11 @@ struct SceneGraphInstancedMesh {
   std::string proxy_mesh_path;
   /** Blender-space world matrix of each instance of the mesh. */
   Vector<float4x4> matrices;
+  /**
+   * Path of the mesh seen through each instance, parallel to #matrices. Purpose, visibility and
+   * material bindings authored on an instance are only visible through its own proxy.
+   */
+  Vector<std::string> proxy_mesh_paths;
 };
 
 /** Nesting levels of instances #flatten_scene_graph_instances follows before it gives up. */

@@ -521,10 +521,11 @@ static void flatten_prototype_prim(InstanceFlattenContext &ctx,
   if (is_mesh) {
     const std::string mesh_path = prim.GetPath().GetString();
     const int64_t index = ctx.index_by_mesh.lookup_or_add_cb(mesh_path, [&]() {
-      ctx.result.append({mesh_path, proxy_path.GetString(), {}});
+      ctx.result.append({mesh_path, proxy_path.GetString(), {}, {}});
       return ctx.result.size() - 1;
     });
     ctx.result[index].matrices.append(matrix);
+    ctx.result[index].proxy_mesh_paths.append(proxy_path.GetString());
   }
 
   for (const pxr::UsdPrim &child : prim.GetChildren()) {
