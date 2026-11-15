@@ -55,12 +55,22 @@ struct FBXImportParams {
   ReportList *reports = nullptr;
 };
 
+enum class eFBXSmoothingMode {
+  Normals = 0,
+  Face = 1,
+  Edge = 2,
+  SmoothingGroup = 3,
+};
+
 struct FBXExportParams {
   char filepath[FILE_MAX] = "";          /* Full path to the destination file. */
   char collection[MAX_ID_NAME - 2] = ""; /* Used for collection exports. */
   bool ascii_format = false;
   bool selected_objects_only = false;
   bool visible_objects_only = true;
+
+  eFBXSmoothingMode smoothing = eFBXSmoothingMode::Normals;
+  bool export_tangents = false;
 
   eEvaluationMode evaluation_mode = DAG_EVAL_RENDER;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;

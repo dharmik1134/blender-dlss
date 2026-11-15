@@ -8,10 +8,16 @@
 
 #include "fbx_export_mesh.hh"
 
+#include <algorithm>
+
 #include "BKE_attribute.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_mesh_mapping.hh"
+#include "BKE_mesh_tangent.hh"
 #include "BKE_mesh_types.hh"
 #include "BLI_color.hh"
+#include "BLI_hash.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_vector_set.hh"
 #include "DNA_mesh_types.h"
 #include "IO_fbx.hh"
@@ -49,22 +55,36 @@ struct UVIndexedBuffer {
   ufbxw_int_buffer indices;
 };
 
+struct UVVertex {
+  float2 uv;
+  int vertex;
+
+  uint64_t hash() const
+  {
+    return get_default_hash(uv, vertex);
+  }
+  bool operator==(const UVVertex &other) const
+  {
+    return uv == other.uv && vertex == other.vertex;
+  }
+};
+
 static UVIndexedBuffer uv_span_to_buffer(ufbxw_scene *fscene,
                                          const Span<float2> uvs,
                                          const Span<int> corners)
 {
   BLI_assert(uvs.size() == corners.size());
 
-  /* Make an indexed UV list by deduplicating (U, V, vertex index) triplets.
+  /* Make an indexed UV list by deduplicating (U, V, vertex index).
    * Taking vertex index into account is needed so that separate UV islands
    * do not share UV entries, even if they happen to be with the same values,
    * see https://projects.blender.org/blender/blender-addons/issues/57308 */
-  VectorSet<float3> uv_triplets;
+  VectorSet<UVVertex> uv_triplets;
   uv_triplets.reserve(uvs.size());
   ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, corners.size());
   ufbxw_int_list indices_dst = ufbxw_edit_int_buffer(fscene, indices);
   for (int64_t i : corners.index_range()) {
-    float3 triplet = {uvs[i].x, uvs[i].y, float(corners[i])};
+    const UVVertex triplet = {uvs[i], corners[i]};
     int64_t index = uv_triplets.index_of_or_add(triplet);
     indices_dst.data[i] = int(index);
   }
@@ -72,9 +92,198 @@ static UVIndexedBuffer uv_span_to_buffer(ufbxw_scene *fscene,
   ufbxw_vec2_buffer buffer = ufbxw_create_vec2_buffer(fscene, uv_triplets.size());
   ufbxw_vec2_list buffer_dst = ufbxw_edit_vec2_buffer(fscene, buffer);
   for (int64_t i : uv_triplets.index_range()) {
-    buffer_dst.data[i] = {uv_triplets[i].x, uv_triplets[i].y};
+    buffer_dst.data[i] = {uv_triplets[i].uv.x, uv_triplets[i].uv.y};
   }
   return {buffer, indices};
+}
+
+static void export_normals(ufbxw_scene *fscene, ufbxw_mesh fmesh, const Mesh &mesh)
+{
+  /* Note: only use point or corner normals; not many other software understands
+    * "by polygon" normals mapping (#117470). */
+  const bool use_corners = mesh.normals_domain() != bke::MeshNormalDomain::Point;
+  const Span<float3> normals = use_corners ? mesh.corner_normals() : mesh.vert_normals();
+  ufbxw_mesh_attribute_desc desc = {};
+  desc.mapping = use_corners ? UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX :
+                               UFBXW_ATTRIBUTE_MAPPING_VERTEX;
+
+  /* Unity requires unshared vertex normals (#123088) and shape-key normals (!126491). */
+  if (use_corners && !mesh.key) {
+    VectorSet<float3> unique_normals;
+    unique_normals.reserve(normals.size());
+    const ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, normals.size());
+    const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, indices);
+    for (const int64_t i : normals.index_range()) {
+      dst.data[i] = int(unique_normals.index_of_or_add(normals[i]));
+    }
+    desc.values = float3_span_to_vec3_buffer(fscene, unique_normals.as_span()).id;
+    desc.indices = indices.id;
+  }
+  else {
+    desc.values = float3_span_to_vec3_buffer(fscene, normals).id;
+    const ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, normals.size());
+    const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, indices);
+    for (const int64_t i : normals.index_range()) {
+      dst.data[i] = int(i);
+    }
+    desc.indices = indices.id;
+  }
+  ufbxw_mesh_set_attribute(fscene, fmesh, UFBXW_MESH_ATTRIBUTE_NORMAL, 0, &desc);
+}
+
+/* FBX edges refer to the first corner of a polygon side, not to vertex pairs. */
+static Vector<int> export_edges(ufbxw_scene *fscene, ufbxw_mesh fmesh, const Mesh &mesh)
+{
+  VectorSet<int2> unique_edges;
+  Vector<int> corners;
+  Vector<int> edge_indices;
+  for (const int corner : mesh.corner_edges().index_range()) {
+    const int edge = mesh.corner_edges()[corner];
+    const int2 vertices = mesh.edges()[edge];
+    const int2 key = {std::min(vertices.x, vertices.y), std::max(vertices.x, vertices.y)};
+    if (unique_edges.add(key)) {
+      corners.append(corner);
+      edge_indices.append(edge);
+    }
+  }
+  ufbxw_mesh_set_fbx_edges(
+      fscene, fmesh, ufbxw_view_int_array(fscene, corners.data(), corners.size()));
+  return edge_indices;
+}
+
+static void export_smoothing(ufbxw_scene *fscene,
+                             ufbxw_mesh fmesh,
+                             const Mesh &mesh,
+                             const Span<int> edge_indices,
+                             const eFBXSmoothingMode mode)
+{
+  if (mode == eFBXSmoothingMode::Normals) {
+    return;
+  }
+  const bke::AttributeAccessor attributes = mesh.attributes();
+  const VArraySpan sharp_faces = *attributes.lookup_or_default<bool>(
+      "sharp_face", bke::AttrDomain::Face, false);
+  const VArraySpan sharp_edges = *attributes.lookup_or_default<bool>(
+      "sharp_edge", bke::AttrDomain::Edge, false);
+  ufbxw_mesh_attribute_desc desc = {};
+  if (mode == eFBXSmoothingMode::Edge) {
+    Array<int> face_counts(mesh.edges_num, 0);
+    Array<bool> flat_face_edges(mesh.edges_num, false);
+    for (const int face : mesh.faces().index_range()) {
+      for (const int corner : mesh.faces()[face]) {
+        const int edge = mesh.corner_edges()[corner];
+        face_counts[edge]++;
+        flat_face_edges[edge] |= sharp_faces[face];
+      }
+    }
+    const ufbxw_int_buffer values = ufbxw_create_int_buffer(fscene, edge_indices.size());
+    const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, values);
+    for (const int64_t i : edge_indices.index_range()) {
+      const int edge = edge_indices[i];
+      dst.data[i] = !sharp_edges[edge] && !flat_face_edges[edge] && face_counts[edge] <= 2;
+    }
+    desc.mapping = UFBXW_ATTRIBUTE_MAPPING_EDGE;
+    desc.values = values.id;
+  }
+  else if (mode == eFBXSmoothingMode::Face) {
+    const ufbxw_int_buffer values = ufbxw_create_int_buffer(fscene, mesh.faces_num);
+    const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, values);
+    for (const int face : mesh.faces().index_range()) {
+      dst.data[face] = !sharp_faces[face];
+    }
+    desc.mapping = UFBXW_ATTRIBUTE_MAPPING_POLYGON;
+    desc.values = values.id;
+  }
+  else {
+    int group_count;
+    int *groups = BKE_mesh_calc_smoothgroups_bitflags(mesh.edges_num,
+                                                      mesh.verts_num,
+                                                      mesh.faces(),
+                                                      mesh.corner_edges(),
+                                                      mesh.corner_verts(),
+                                                      sharp_edges,
+                                                      sharp_faces,
+                                                      true,
+                                                      &group_count);
+    desc.mapping = UFBXW_ATTRIBUTE_MAPPING_POLYGON;
+    desc.values = ufbxw_copy_int_array(fscene, groups, mesh.faces_num).id;
+    MEM_delete(groups);
+  }
+  ufbxw_mesh_set_attribute(fscene, fmesh, UFBXW_MESH_ATTRIBUTE_SMOOTHING, 0, &desc);
+}
+
+static void export_tangents(ufbxw_scene *fscene,
+                            ufbxw_mesh fmesh,
+                            const Mesh &mesh,
+                            const Span<VArraySpan<float2>> uv_maps,
+                            const Span<StringRefNull> uv_names)
+{
+  if (uv_maps.is_empty() || mesh.corner_tris().is_empty()) {
+    return;
+  }
+  Vector<Span<float2>> uv_spans;
+  for (const VArraySpan<float2> &uv_map : uv_maps) {
+    uv_spans.append(uv_map);
+  }
+  const VArraySpan sharp_faces = *mesh.attributes().lookup_or_default<bool>(
+      "sharp_face", bke::AttrDomain::Face, false);
+  const Array<Array<float4>> tangents = bke::mesh::calc_uv_tangents(mesh.vert_positions(),
+                                                                    mesh.faces(),
+                                                                    mesh.corner_verts(),
+                                                                    mesh.corner_tris(),
+                                                                    mesh.corner_tri_faces(),
+                                                                    sharp_faces,
+                                                                    mesh.vert_normals(),
+                                                                    mesh.face_normals(),
+                                                                    mesh.corner_normals(),
+                                                                    uv_spans);
+  const Span<float3> normals = mesh.corner_normals();
+  for (const int set : tangents.index_range()) {
+    const ufbxw_vec3_buffer tangent_buffer = ufbxw_create_vec3_buffer(fscene, normals.size());
+    const ufbxw_vec3_buffer binormal_buffer = ufbxw_create_vec3_buffer(fscene, normals.size());
+    const ufbxw_vec3_list tangent_dst = ufbxw_edit_vec3_buffer(fscene, tangent_buffer);
+    const ufbxw_vec3_list binormal_dst = ufbxw_edit_vec3_buffer(fscene, binormal_buffer);
+    for (const int corner : normals.index_range()) {
+      const float4 tangent = tangents[set][corner];
+      const float3 t(tangent.x, tangent.y, tangent.z);
+      const float3 b = math::cross(normals[corner], t) * tangent.w;
+      tangent_dst.data[corner] = {t.x, t.y, t.z};
+      binormal_dst.data[corner] = {b.x, b.y, b.z};
+    }
+    ufbxw_mesh_set_tangents(
+        fscene, fmesh, set, tangent_buffer, UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX);
+    ufbxw_mesh_set_binormals(
+        fscene, fmesh, set, binormal_buffer, UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX);
+    ufbxw_mesh_set_attribute_name(
+        fscene, fmesh, UFBXW_MESH_ATTRIBUTE_TANGENT, set, uv_names[set].c_str());
+    ufbxw_mesh_set_attribute_name(
+        fscene, fmesh, UFBXW_MESH_ATTRIBUTE_BINORMAL, set, uv_names[set].c_str());
+  }
+}
+
+static void export_material_indices(ufbxw_scene *fscene, ufbxw_mesh fmesh, const Mesh &mesh)
+{
+  if (mesh.totcol == 0) {
+    return;
+  }
+  const VArray<int> material_indices = *mesh.attributes().lookup_or_default<int>(
+      "material_index", bke::AttrDomain::Face, 0);
+  Vector<int> values;
+  values.reserve(mesh.faces_num);
+  bool all_same = true;
+  for (const int face : mesh.faces().index_range()) {
+    const int material = material_indices[face];
+    const int index = material >= 0 && material < mesh.totcol ? material : 0;
+    all_same &= values.is_empty() || values.first() == index;
+    values.append(index);
+  }
+  if (all_same) {
+    ufbxw_mesh_set_single_material(fscene, fmesh, values.is_empty() ? 0 : values.first());
+  }
+  else {
+    ufbxw_mesh_set_face_material(
+        fscene, fmesh, ufbxw_view_int_array(fscene, values.data(), values.size()));
+  }
 }
 
 ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportParams &params)
@@ -89,33 +298,22 @@ ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportPar
   ufbxw_vec3_buffer vertex_buffer = float3_span_to_vec3_buffer(fscene, positions);
   ufbxw_mesh_set_vertices(fscene, fmesh, vertex_buffer);
 
-  const bke::MeshNormalDomain normals_domain = mesh->normals_domain();
-  /* Note: only use point or corner normals; not many other software understands
-   * "by polygon" normals mapping (#117470). */
-  const bool use_corner_normals = normals_domain != bke::MeshNormalDomain::Point;
-  const Span<float3> normals = use_corner_normals ? mesh->corner_normals() : mesh->vert_normals();
-  ufbxw_vec3_buffer normals_buffer = float3_span_to_vec3_buffer(fscene, normals);
-  ufbxw_mesh_set_normals(fscene,
-                         fmesh,
-                         normals_buffer,
-                         use_corner_normals ? UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX :
-                                              UFBXW_ATTRIBUTE_MAPPING_VERTEX);
-  //@TODO: Deduplicate corner normals using NormalsIndex.
+  export_normals(fscene, fmesh, *mesh);
 
   ufbxw_int_buffer indices_buf = ufbxw_view_int_array(fscene, corners.data(), corners.size());
   ufbxw_int_buffer offsets_buf = ufbxw_view_int_array(
       fscene, face_offsets.data(), face_offsets.size());
   ufbxw_mesh_set_polygons(fscene, fmesh, indices_buf, offsets_buf);
 
-  //@TODO: Edges
-  //@TODO: LayerElementSmoothing non-normals (face / smooth group) options
-  //@TODO: LayerElementEdgeCrease for subdivision
-  //@TODO: LayerElementTangent / LayerElementBinormal when use_tspace
+  const Vector<int> edge_indices = export_edges(fscene, fmesh, *mesh);
+  export_smoothing(fscene, fmesh, *mesh, edge_indices, params.smoothing);
 
   /* Attributes */
   Vector<ufbxw_vec4_buffer> color_buffers;
   Vector<StringRefNull> color_names;
   Vector<UVIndexedBuffer> uv_buffers;
+  Vector<VArraySpan<float2>> uv_maps;
+  Vector<StringRefNull> uv_names;
   const bke::AttributeAccessor attributes = mesh->attributes();
   attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
     if (iter.name[0] == '.' || iter.domain == bke::AttrDomain::Edge ||
@@ -131,12 +329,16 @@ ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportPar
     }
     if (iter.domain == bke::AttrDomain::Corner && iter.data_type == bke::AttrType::Float2) {
       /* UV coordinate. */
-      const VArraySpan attr_data = *iter.get<float2>(bke::AttrDomain::Corner);
+      VArraySpan attr_data = *iter.get<float2>(bke::AttrDomain::Corner);
       if (attr_data.is_empty()) {
         return;
       }
       UVIndexedBuffer uv_buf = uv_span_to_buffer(fscene, attr_data, corners);
       uv_buffers.append(uv_buf);
+      if (params.export_tangents) {
+        uv_maps.append(std::move(attr_data));
+      }
+      uv_names.append(iter.name);
     }
     else if (ELEM(iter.data_type, bke::AttrType::ColorFloat, bke::AttrType::ColorByte) &&
              params.vertex_colors != eFBXVertexColorMode::None)
@@ -174,19 +376,13 @@ ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportPar
                                uv_buffers[i].values,
                                uv_buffers[i].indices,
                                UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX);
+    ufbxw_mesh_set_attribute_name(fscene, fmesh, UFBXW_MESH_ATTRIBUTE_UV, i, uv_names[i].c_str());
+  }
+  if (params.export_tangents) {
+    export_tangents(fscene, fmesh, *mesh, uv_maps, uv_names);
   }
 
-  /* Face material indices. */
-  const VArray<int> material_indices = *attributes.lookup_or_default<int>(
-      "material_index", bke::AttrDomain::Face, 0);
-  if (!material_indices.is_single() && mesh->totcol > 1) {
-    ufbxw_int_buffer buffer = ufbxw_create_int_buffer(fscene, material_indices.size());
-    ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, buffer);
-    for (int64_t i : material_indices.index_range()) {
-      dst.data[i] = material_indices[i];
-    }
-    ufbxw_mesh_set_face_material(fscene, fmesh, buffer);
-  }
+  export_material_indices(fscene, fmesh, *mesh);
 
   //@TODO: shape keys
 

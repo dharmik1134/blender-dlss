@@ -138,6 +138,115 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(bpy.data.objects["Parent"].type, 'EMPTY')
         self.assertEqual(bpy.data.objects["Child"].parent.name, "Parent")
 
+    def test_mesh_edges_and_smoothing(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [],
+                         [(0, 1, 2), (0, 2, 3)])
+        self.mesh_object("Mesh", mesh)
+        for face in mesh.polygons:
+            face.use_smooth = True
+        mesh.edges[next(edge.index for edge in mesh.edges if set(edge.vertices) == {0, 2})].use_edge_sharp = True
+        for mode, mapping in [('NORMALS', None), ('FACE', 'ByPolygon'),
+                              ('EDGE', 'ByEdge'), ('SMOOTH_GROUP', 'ByPolygon')]:
+            with self.subTest(smoothing=mode):
+                text = self.export(ascii=True, smoothing=mode)
+                edges = re.search(r'Edges: \*5 \{\s*a: ([^}]+)', text)
+                self.assertIsNotNone(edges)
+                corners = [int(value) for value in edges[1].strip().split(',')]
+                loop_vertices = [loop.vertex_index for loop in mesh.loops]
+                edge_vertices = [tuple(sorted((loop_vertices[corner],
+                                              loop_vertices[(corner // 3) * 3 + (corner + 1) % 3])))
+                                 for corner in corners]
+                self.assertEqual(len(set(edge_vertices)), 5)
+                if mode == 'NORMALS':
+                    self.assertNotIn('LayerElementSmoothing:', text)
+                    continue
+                self.assertIn('MappingInformationType: "' + mapping + '"', text)
+                values = [int(value) for value in re.search(r'Smoothing: \*\d+ \{\s*a: ([^}]+)', text)[1].strip().split(',')]
+                if mode == 'FACE':
+                    self.assertEqual(values, [1, 1])
+                elif mode == 'EDGE':
+                    self.assertEqual(values, [0 if edge == (0, 2) else 1 for edge in edge_vertices])
+                else:
+                    self.assertEqual(values[0] & values[1], 0)
+                    self.assertTrue(all(value > 0 for value in values))
+
+    def test_indexed_normals(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [],
+                         [(0, 1, 2), (0, 2, 3)])
+        self.mesh_object("Mesh", mesh)
+        text = self.export(ascii=True)
+        self.assertIn('MappingInformationType: "ByPolygonVertex"', text)
+        self.assertRegex(text, r'Normals: \*3 \{')
+        self.assertRegex(text, r'NormalsIndex: \*6 \{\s*a: 0,0,0,0,0,0\s*\}')
+        self.assertNotIn('MappingInformationType: "ByPolygon"', text)
+        for face in mesh.polygons:
+            face.use_smooth = True
+        text = self.export(ascii=True)
+        self.assertIn('MappingInformationType: "ByVertice"', text)
+        self.assertRegex(text, r'Normals: \*12 \{')
+        self.assertRegex(text, r'NormalsIndex: \*4 \{\s*a: 0,1,2,3\s*\}')
+
+    def test_uv_names_and_indices(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0),
+                          (2, 0, 0), (3, 0, 0), (2, 1, 0)], [], [(0, 1, 2), (3, 4, 5)])
+        self.mesh_object("Mesh", mesh)
+        for name in ('UVMap', 'Detail UV'):
+            uv = mesh.uv_layers.new(name=name)
+            uv.data.foreach_set('uv', [0, 0, 1, 0, 0, 1] * 2)
+        text = self.export(ascii=True)
+        for name in ('UVMap', 'Detail UV'):
+            self.assertIn('Name: "' + name + '"', text)
+        # Overlapping islands on distinct vertices must keep separate indices (#57308).
+        indices = re.findall(r'UVIndex: \*6 \{\s*a: ([^}]+)', text)
+        self.assertEqual(len(indices), 2)
+        for data in indices:
+            self.assertEqual(len(set(int(value) for value in data.strip().split(','))), 6)
+        self.import_exported()
+        self.assertEqual(list(bpy.data.objects['Mesh'].data.uv_layers.keys()), ['UVMap', 'Detail UV'])
+
+    def test_material_indices(self):
+        mesh = bpy.data.meshes.new("Mesh")
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [],
+                         [(0, 1, 2), (0, 2, 3)])
+        self.mesh_object("Mesh", mesh)
+        for name in ('First', 'Second'):
+            mesh.materials.append(bpy.data.materials.new(name))
+        material = mesh.attributes.new('material_index', 'INT', 'FACE')
+        for indices, expected in [([1, 1], [1]), ([0, 1], [0, 1]), ([-1, 5], [0])]:
+            with self.subTest(indices=indices):
+                material.data.foreach_set('value', indices)
+                text = self.export(ascii=True)
+                values = re.search(r'Materials: \*\d+ \{\s*a: ([^}]+)', text)
+                self.assertIsNotNone(values)
+                self.assertEqual([int(value) for value in values[1].strip().split(',')], expected)
+                self.assertIn('MappingInformationType: "' + ('AllSame' if len(expected) == 1 else 'ByPolygon') + '"', text)
+        mesh.materials.pop(index=1)
+        text = self.export(ascii=True)
+        self.assertRegex(text, r'Materials: \*1 \{\s*a: 0\s*\}')
+
+    def test_tangent_space(self):
+        obj = self.mesh_object("Mesh")
+        for name, coordinates in [('UVMap', [0, 0, 1, 0, 0, 1]),
+                                  ('Mirrored', [0, 0, -1, 0, 0, 1])]:
+            obj.data.uv_layers.new(name=name).data.foreach_set('uv', coordinates)
+        self.assertNotIn('LayerElementTangent:', self.export(ascii=True))
+        text = self.export(ascii=True, export_tangents=True)
+        tangents = re.findall(r'(?s)Tangents: \*9 \{\s*a: ([^}]+)', text)
+        binormals = re.findall(r'(?s)Binormals: \*9 \{\s*a: ([^}]+)', text)
+        self.assertEqual(len(tangents), 2)
+        self.assertEqual(len(binormals), 2)
+        for data, sign in zip(tangents, (1, -1)):
+            self.assertEqual([float(value) for value in data.strip().split(',')], [sign, 0, 0] * 3)
+        for data in binormals:
+            self.assertEqual([float(value) for value in data.strip().split(',')], [0, 1, 0] * 3)
+        # Requesting tangent space on a mesh without UVs must still export the mesh.
+        for uv in list(obj.data.uv_layers):
+            obj.data.uv_layers.remove(uv)
+        self.assertNotIn('LayerElementTangent:', self.export(ascii=True, export_tangents=True))
+
     def test_write_failure_is_reported(self):
         self.mesh_object("Mesh")
         with self.assertRaises(RuntimeError):

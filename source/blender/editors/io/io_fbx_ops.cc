@@ -64,6 +64,22 @@ static const EnumPropertyItem fbx_vertex_colors_mode[] = {
      "Vertex colors in the file are in linear color space"},
     {0, nullptr, 0, nullptr, nullptr}};
 
+static const EnumPropertyItem fbx_smoothing_mode[] = {
+    {int(eFBXSmoothingMode::Normals),
+     "NORMALS",
+     0,
+     "Normals Only",
+     "Export normals without smoothing data"},
+    {int(eFBXSmoothingMode::Face), "FACE", 0, "Face", "Export face smoothing flags"},
+    {int(eFBXSmoothingMode::Edge), "EDGE", 0, "Edge", "Export edge smoothing flags"},
+    {int(eFBXSmoothingMode::SmoothingGroup),
+     "SMOOTH_GROUP",
+     0,
+     "Smoothing Groups",
+     "Export smoothing group bit flags"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static const EnumPropertyItem fbx_evaluation_mode[] = {
     {DAG_EVAL_RENDER,
      "RENDER",
@@ -284,6 +300,8 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
+  params.smoothing = eFBXSmoothingMode(RNA_enum_get(op->ptr, "smoothing"));
+  params.export_tangents = RNA_boolean_get(op->ptr, "export_tangents");
   params.reports = op->reports;
 
   FBX_export(C, params);
@@ -315,6 +333,8 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
   }
   if (ui::Layout *panel = layout->panel(C, "FBX_export_geometry", false, IFACE_("Geometry"))) {
     ui::Layout *col = &panel->column(false);
+    col->prop(ptr, "smoothing", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col->prop(ptr, "export_tangents", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 }
@@ -358,7 +378,7 @@ void WM_OT_fbx_export(wmOperatorType *ot)
 
   RNA_def_boolean(ot->srna,
                   "ascii_format",
-                  true, //@TODO: make binary default before shipping
+                  true,  //@TODO: make binary default before shipping
                   "ASCII Format",
                   "Export file in ASCII format, export as binary otherwise");
   RNA_def_boolean(ot->srna,
@@ -386,6 +406,18 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                int(eFBXVertexColorMode::sRGB),
                "Vertex Colors",
                "Export vertex color attributes");
+
+  RNA_def_enum(ot->srna,
+               "smoothing",
+               fbx_smoothing_mode,
+               int(eFBXSmoothingMode::Normals),
+               "Smoothing",
+               "Smoothing data to export in addition to normals");
+  RNA_def_boolean(ot->srna,
+                  "export_tangents",
+                  false,
+                  "Tangent Space",
+                  "Export tangents and binormals for each UV map");
 
   prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
   RNA_def_property_flag(prop, PROP_HIDDEN);
