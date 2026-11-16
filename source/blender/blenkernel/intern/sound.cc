@@ -2479,7 +2479,7 @@ static void sound_recording_attach(const std::shared_ptr<bke::SoundRecording> &r
  * Pitch is kept, seeking integrates it from the start of the entry. An Explicit cache keeps all
  * its frames.
  */
-static void sound_recording_discard_read_frames(const bke::SoundRecording &recording,
+static void sound_recording_discard_read_frames(bke::SoundRecording &recording,
                                                 const Scene *scene_eval)
 {
   const bke::SceneAudioRuntime &audio = scene_eval->runtime->audio;
@@ -2488,11 +2488,18 @@ static void sound_recording_discard_read_frames(const bke::SoundRecording &recor
   {
     return;
   }
+  /* Readers convert their position to frames with the FPS of the version they mix, which differs
+   * from the evaluated one after the FPS changed. */
+  double fps = scene_eval->frames_per_second();
+  {
+    std::lock_guard lock(recording.state_mutex);
+    if (audio.sound_scene == recording.sequence && !recording.versions.is_empty()) {
+      fps = recording.versions.first().second->fps;
+    }
+  }
   /* One more frame covers the single precision frames of the audio reader. */
-  const int frame = int(std::floor(double(recording.mixdown_sample) /
-                                   recording.mixdown_specs.rate *
-                                   scene_eval->frames_per_second())) -
-                    2;
+  const int frame =
+      int(std::floor(double(recording.mixdown_sample) / recording.mixdown_specs.rate * fps)) - 2;
   for (const bke::sound::AnimateablePropertyType type :
        {bke::sound::AP_VOLUME, bke::sound::AP_LOCATION, bke::sound::AP_ORIENTATION})
   {
