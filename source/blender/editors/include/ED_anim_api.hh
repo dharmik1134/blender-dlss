@@ -1175,12 +1175,22 @@ struct TimeMapping {
   /* Used for the NLA where the scale is not done at 0, but at the start of the action. */
   float scale_offset = 0.0f;
 
+  /**
+   * Solves the linear equation that this struct represents for y.
+   * E.g. if this represents a mapping from FCurve to Scene time, the passed value is expected to
+   * be in FCurve time and the result will be Scene time.
+   */
   float map(const float t) const
   {
     /* y = (x-a) * b + c */
     return (t - this->scale_offset) * this->scale + this->offset;
   }
 
+  /**
+   * Solves the linear equation for x.
+   * E.g. if this represents a mapping from FCurve to Scene time, the passed value should be Scene
+   * time and the result will be FCurve time.
+   */
   float unmap(const float t) const
   {
     /* x = (y-c) / b + a */
