@@ -675,7 +675,6 @@ bool Strip::intersects_frame(const Scene *scene, const int timeline_frame) const
 int Strip::content_length() const
 {
   if (this->scene && this->type == STRIP_TYPE_SCENE) {
-
     float new_length = this->scene->r.efra - this->scene_frame_start + 1 - this->anim_startofs -
                        this->anim_endofs;
     return max_ff(new_length, 0);

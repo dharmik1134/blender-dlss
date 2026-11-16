@@ -142,7 +142,7 @@ Strip *add_scene_strip(Scene *scene, ListBaseT<Strip> *seqbase, LoadData *load_d
   strip->scene = load_data->scene;
   strip->scene_view_layer_name = BLI_strdup(BKE_view_layer_default_render(strip->scene)->name);
   strip->scene_frame_start = strip->scene->r.sfra;
-  strip->content_length_set(std::max(strip->scene->r.efra - strip->scene->r.sfra + 1, 0));
+  strip->content_length_set(std::max(strip->scene->r.efra - strip->scene_frame_start + 1, 0));
   id_us_ensure_real(id_cast<ID *>(load_data->scene));
   strip_add_set_name(scene, strip, load_data);
   strip_add_generic_update(scene, strip);
