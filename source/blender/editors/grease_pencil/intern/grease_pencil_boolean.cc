@@ -8,10 +8,12 @@
 
 #include <algorithm>
 #include <functional>
+#include <memory>
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
+#include "BLI_kdopbvh.hh"
 #include "BLI_lasso_2d.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_geom.hh"
@@ -28,6 +30,8 @@
 #include "ED_view3d.hh"
 
 #include "grease_pencil_segments_intern.hh"
+
+#include "MEM_guardedalloc.h"
 
 namespace blender::ed::greasepencil::boolean {
 
@@ -507,79 +511,107 @@ struct BooleanData {
   }
 };
 
-static void find_intersections_between_curves(const Span<float2> points_i,
-                                              const Span<float2> points_j,
-                                              const int curve_i,
-                                              const int curve_j,
-                                              const bool cyclic_i,
-                                              const bool cyclic_j,
-                                              const int point_offset_i,
-                                              const int point_offset_j,
-                                              Array<Vector<int>> &r_inters_per_curves,
-                                              Vector<IntersectionPoint> &r_intersections)
+static std::unique_ptr<BVHTree, BVHTreeDeleter> build_segments_bvh(
+    const Span<float2> points,
+    const GroupedSpan<int> shapes,
+    const IndexMask &shapes_mask,
+    const OffsetIndices<int> points_by_curve,
+    const VArray<bool> &cyclic)
 {
-  for (const int i : points_i.index_range().drop_back(cyclic_i ? 0 : 1)) {
-    for (const int j : points_j.index_range().drop_back(cyclic_j ? 0 : 1)) {
-      float alpha_a, alpha_b;
-      const int val = intersect(points_i[i],
-                                points_i[(i + 1) % points_i.size()],
-                                points_j[j],
-                                points_j[(j + 1) % points_j.size()],
-                                &alpha_a,
-                                &alpha_b);
-      if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
-        r_inters_per_curves[curve_i].append(r_intersections.size());
-        r_inters_per_curves[curve_j].append(r_intersections.size());
-        r_intersections.append(create_intersection(
-            i + point_offset_i, j + point_offset_j, alpha_a, alpha_b, curve_i, curve_j));
-      }
-    }
-  }
-}
+  const auto segments_num_in_curve = [&](const int curve_i) {
+    const int points_num = points_by_curve[curve_i].size();
+    return std::max(0, cyclic[curve_i] ? points_num : points_num - 1);
+  };
 
-/* TODO: This method of finding intersections is O(N^2) and should replaced with something faster.
- * This should be optimized with a BVH. */
-static void find_intersections_between_shapes(const Span<float2> points,
-                                              const GroupedSpan<int> shapes,
-                                              const IndexMask &shapes_i,
-                                              const IndexMask &shapes_j,
-                                              const OffsetIndices<int> points_by_curve,
-                                              const VArray<bool> &cyclic,
-                                              const bool self_intersection,
-                                              Array<Vector<int>> &r_inters_per_curves,
-                                              Vector<IntersectionPoint> &r_intersections)
-{
-  shapes_i.foreach_index([&](const int shape_i) {
-    const Span<int> curves_i = shapes[shape_i];
-    for (const int curve_i : curves_i) {
-
-      const IndexRange points_i = points_by_curve[curve_i];
-      const bool cyclic_i = cyclic[curve_i];
-
-      shapes_j.foreach_index([&](const int shape_j) {
-        const Span<int> curves_j = shapes[shape_j];
-        for (const int curve_j : curves_j) {
-          if (self_intersection && curve_i >= curve_j) {
-            return;
-          }
-
-          const IndexRange points_j = points_by_curve[curve_j];
-          const bool cyclic_j = cyclic[curve_j];
-
-          find_intersections_between_curves(points.slice(points_i),
-                                            points.slice(points_j),
-                                            curve_i,
-                                            curve_j,
-                                            cyclic_i,
-                                            cyclic_j,
-                                            points_i.first(),
-                                            points_j.first(),
-                                            r_inters_per_curves,
-                                            r_intersections);
-        }
-      });
+  int segments_num = 0;
+  shapes_mask.foreach_index([&](const int shape_i) {
+    for (const int curve_i : shapes[shape_i]) {
+      segments_num += segments_num_in_curve(curve_i);
     }
   });
+
+  if (segments_num == 0) {
+    return nullptr;
+  }
+
+  std::unique_ptr<BVHTree, BVHTreeDeleter> tree(
+      BLI_bvhtree_new(segments_num, float(BBOX_PADDING), 4, 6));
+
+  shapes_mask.foreach_index([&](const int shape_i) {
+    for (const int curve_i : shapes[shape_i]) {
+      const IndexRange curve_points = points_by_curve[curve_i];
+      for (const int i : IndexRange(segments_num_in_curve(curve_i))) {
+        const int point_a = curve_points[i];
+        const int point_b = curve_points[(i + 1) % curve_points.size()];
+        const float2 co_a = points[point_a];
+        const float2 co_b = points[point_b];
+
+        const float co[6] = {co_a.x, co_a.y, 0.0f, co_b.x, co_b.y, 0.0f};
+        BLI_bvhtree_insert(tree.get(), point_a, co, 2);
+      }
+    }
+  });
+
+  BLI_bvhtree_balance(tree.get());
+  return tree;
+}
+
+static void find_intersections_with_bvh(const Span<float2> points,
+                                        const BVHTree *subject_tree,
+                                        const BVHTree *clipping_tree,
+                                        const OffsetIndices<int> points_by_curve,
+                                        const Span<int> curve_of_point,
+                                        Array<Vector<int>> &r_inters_per_curves,
+                                        Vector<IntersectionPoint> &r_intersections)
+{
+  if (subject_tree == nullptr || clipping_tree == nullptr) {
+    return;
+  }
+
+  uint overlaps_num = 0;
+  BVHTreeOverlap *overlaps_data = BLI_bvhtree_overlap(
+      subject_tree, clipping_tree, &overlaps_num, nullptr, nullptr);
+  if (overlaps_data == nullptr) {
+    return;
+  }
+  MutableSpan<BVHTreeOverlap> overlaps(overlaps_data, overlaps_num);
+
+  std::sort(
+      overlaps.begin(), overlaps.end(), [](const BVHTreeOverlap &a, const BVHTreeOverlap &b) {
+        return a.indexA != b.indexA ? a.indexA < b.indexA : a.indexB < b.indexB;
+      });
+
+  for (const BVHTreeOverlap &overlap : overlaps) {
+    const int point_i = overlap.indexA;
+    const int point_j = overlap.indexB;
+    const int curve_i = curve_of_point[point_i];
+    const int curve_j = curve_of_point[point_j];
+
+    const IndexRange curve_points_i = points_by_curve[curve_i];
+    const IndexRange curve_points_j = points_by_curve[curve_j];
+    const int next_point_i = (point_i + 1 < curve_points_i.one_after_last()) ?
+                                 point_i + 1 :
+                                 curve_points_i.first();
+    const int next_point_j = (point_j + 1 < curve_points_j.one_after_last()) ?
+                                 point_j + 1 :
+                                 curve_points_j.first();
+
+    float alpha_a, alpha_b;
+    const int val = intersect(points[point_i],
+                              points[next_point_i],
+                              points[point_j],
+                              points[next_point_j],
+                              &alpha_a,
+                              &alpha_b);
+    if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
+      r_inters_per_curves[curve_i].append(r_intersections.size());
+      r_inters_per_curves[curve_j].append(r_intersections.size());
+      r_intersections.append(
+          create_intersection(point_i, point_j, alpha_a, alpha_b, curve_i, curve_j));
+    }
+  }
+
+  MEM_delete(overlaps_data);
 }
 
 static void create_connections_from_intersection_points(
@@ -674,6 +706,8 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
                                           const GroupedSpan<int> shapes,
                                           const OffsetIndices<int> points_by_curve,
                                           const IndexMask &clipping_shapes,
+                                          const BVHTree *clipping_tree,
+                                          const Span<int> curve_of_point,
                                           const VArray<bool> &is_fill,
                                           const VArray<bool> &cyclic)
 {
@@ -683,15 +717,16 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
 
   const IndexMask subj_shapes = IndexRange::from_single(subj_shape_id);
 
-  find_intersections_between_shapes(points,
-                                    shapes,
-                                    subj_shapes,
-                                    clipping_shapes,
-                                    points_by_curve,
-                                    cyclic,
-                                    false,
-                                    inters_per_curves,
-                                    intersections);
+  const std::unique_ptr<BVHTree, BVHTreeDeleter> subject_tree = build_segments_bvh(
+      points, shapes, subj_shapes, points_by_curve, cyclic);
+
+  find_intersections_with_bvh(points,
+                              subject_tree.get(),
+                              clipping_tree,
+                              points_by_curve,
+                              curve_of_point,
+                              inters_per_curves,
+                              intersections);
 
   Vector<Segment> all_segments;
   Array<int> all_segment_offset_data(points_by_curve.size() + 1, 0);
@@ -874,6 +909,11 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
   Array<bool> editable_shapes_bool(shapes.size());
   editable_shapes.to_bools(editable_shapes_bool);
 
+  const std::unique_ptr<BVHTree, BVHTreeDeleter> clipping_tree = build_segments_bvh(
+      positions_2d, shapes, clipping_shapes, points_by_curve, cyclic);
+  Array<int> curve_of_point(positions_2d.size());
+  offset_indices::build_reverse_map(points_by_curve, curve_of_point);
+
   subject_shapes.foreach_index([&](const int64_t shape_i) {
     /* Only do full calculation with the bounding boxes are intersecting. */
     if (shapes_bbox_intersecting[shape_i] && editable_shapes_bool[shape_i]) {
@@ -883,6 +923,8 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
                                                       shapes,
                                                       points_by_curve,
                                                       clipping_shapes,
+                                                      clipping_tree.get(),
+                                                      curve_of_point,
                                                       is_fill,
                                                       cyclic);
 
