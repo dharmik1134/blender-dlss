@@ -11,10 +11,14 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_modifier_types.h"
+#include "DNA_sequence_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
 
+#include "BKE_armature.hh"
+#include "BKE_idprop.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
@@ -37,6 +41,101 @@ void do_versions_after_linking_504(FileData * /*fd*/, Main * /*bmain*/)
    *
    * \note Keep this message at the bottom of the function.
    */
+}
+
+static void version_idproperty_ui_data(IDProperty *user_properties)
+{
+  if (!user_properties) {
+    return;
+  }
+
+  for (IDProperty &idprop : user_properties->data.group) {
+    if (idprop.ui_data) {
+      idprop.ui_data->flag |= IDP_UI_USE_SOFT_LIMITS;
+    }
+  }
+}
+
+static void do_versions_idproperty_bones_recursive(Bone *bone)
+{
+  version_idproperty_ui_data(bone->prop);
+  for (Bone &child_bone : bone->childbase) {
+    do_versions_idproperty_bones_recursive(&child_bone);
+  }
+}
+
+static void do_versions_idproperty_seq_recursive(ListBaseT<Strip> *seqbase)
+{
+  for (Strip &strip : *seqbase) {
+    version_idproperty_ui_data(strip.prop);
+    if (strip.type == STRIP_TYPE_META) {
+      do_versions_idproperty_seq_recursive(&strip.seqbase);
+    }
+  }
+}
+
+/**
+ * Set soft limit flag on every IDProperty ui data, see: !151714
+ */
+static void do_versions_idproperty_ui_data(Main *bmain)
+{
+  ID *id;
+  FOREACH_MAIN_ID_BEGIN (bmain, id) {
+    IDProperty *idprop_group = IDP_GetProperties(id);
+    version_idproperty_ui_data(idprop_group);
+  }
+  FOREACH_MAIN_ID_END;
+
+  /* Armature bones and bone collections. */
+  for (bArmature &armature : bmain->armatures) {
+    for (EditBone &ebone : *armature.edbo) {
+      version_idproperty_ui_data(ebone.prop);
+    }
+    for (Bone &bone : armature.bonebase) {
+      do_versions_idproperty_bones_recursive(&bone);
+    }
+    for (BoneCollection *bcoll : armature.collections_span()) {
+      version_idproperty_ui_data(bcoll->prop);
+    }
+  }
+
+  /* Nodes and node sockets. */
+  for (bNodeTree &ntree : bmain->nodetrees) {
+    for (bNode &node : ntree.nodes) {
+      version_idproperty_ui_data(node.prop);
+    }
+    for (bNodeSocket &socket : ntree.inputs_legacy) {
+      version_idproperty_ui_data(socket.prop);
+    }
+    for (bNodeSocket &socket : ntree.outputs_legacy) {
+      version_idproperty_ui_data(socket.prop);
+    }
+  }
+
+  for (Object &ob : bmain->objects) {
+    /* The UI data from exposed node modifier properties is just copied from the corresponding node
+     * group, but the copying only runs when necessary, so we still need to version data here. */
+    for (ModifierData &md : ob.modifiers) {
+      if (md.type == eModifierType_Nodes) {
+        NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(&md);
+        version_idproperty_ui_data(nmd->settings_legacy.properties);
+      }
+    }
+
+    /* Object post bones. */
+    if (ob.type == OB_ARMATURE && ob.pose != nullptr) {
+      for (bPoseChannel &pchan : ob.pose->chanbase) {
+        version_idproperty_ui_data(pchan.prop);
+      }
+    }
+  }
+
+  /* Sequences. */
+  for (Scene &scene : bmain->scenes) {
+    if (scene.ed != nullptr) {
+      do_versions_idproperty_seq_recursive(&scene.ed->seqbase);
+    }
+  }
 }
 
 void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
@@ -106,6 +205,9 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    do_versions_idproperty_ui_data(bmain);
+  }
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
