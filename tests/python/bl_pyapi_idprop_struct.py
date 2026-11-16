@@ -238,6 +238,38 @@ class TestIdPropertyStruct(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bpy.utils.register_class(UnsupportedPointerProps)
 
+    def test_operator_rejection(self):
+        """Operators don't support struct properties, also not nested in a PropertyGroup."""
+        import io
+        from contextlib import redirect_stderr
+
+        class IDPStructTestDirectOperator(bpy.types.Operator):
+            bl_idname = "test.idp_struct_direct"
+            bl_label = "Test"
+            curve: PointerProperty(type=bpy.types.CurveMapping)
+
+        class IDPStructTestNestedOperator(bpy.types.Operator):
+            bl_idname = "test.idp_struct_nested"
+            bl_label = "Test"
+            inner: PointerProperty(type=IDPStructTestInnerProps)
+
+        # Like data-block properties, the property is skipped with an error but the operator is
+        # still registered.
+        for operator_class, prop_name in (
+                (IDPStructTestDirectOperator, "curve"),
+                (IDPStructTestNestedOperator, "inner"),
+        ):
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                bpy.utils.register_class(operator_class)
+            try:
+                self.assertIn("doesn't support struct properties", stderr.getvalue())
+                op_name = operator_class.bl_idname.split(".")[1]
+                op_rna = getattr(bpy.ops.test, op_name).get_rna_type()
+                self.assertNotIn(prop_name, op_rna.properties.keys())
+            finally:
+                bpy.utils.unregister_class(operator_class)
+
     def test_blend_roundtrip(self):
         scene = bpy.context.scene
         props = scene.idp_struct_test

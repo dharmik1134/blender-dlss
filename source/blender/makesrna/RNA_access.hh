@@ -186,7 +186,15 @@ bool RNA_struct_system_idprops_check(StructRNA *srna);
  */
 bool RNA_struct_idprops_contains_datablock(const StructRNA *type);
 
-/** Checks if the struct declares any struct-IDProperties (e.g. CurveMapping). */
+/**
+ * Checks whether the type allows dna-struct IDProperties (e.g. CurveMapping, ColorRamp, etc.).
+ */
+bool RNA_struct_idprops_struct_allowed(const StructRNA *type);
+
+/**
+ * Checks whether the type contains any dna-struct IDProperties (e.g. CurveMapping, ColorRamp,
+ * etc.).
+ */
 bool RNA_struct_idprops_contains_struct(const StructRNA *type);
 /**
  * Remove an id-property.

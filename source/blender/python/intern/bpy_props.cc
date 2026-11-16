@@ -5556,6 +5556,11 @@ PyObject *BPy_PointerProperty(PyObject *self, PyObject *args, PyObject *kw)
       RNA_def_struct_flag(srna, STRUCT_CONTAINS_DATABLOCK_IDPROPERTIES);
     }
   }
+  if (RNA_struct_idprops_contains_struct(ptype)) {
+    if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
+      RNA_def_struct_flag(srna, STRUCT_CONTAINS_DNASTRUCT_IDPROPERTIES);
+    }
+  }
   bpy_prop_callback_assign_update(prop, update_fn);
   bpy_prop_callback_assign_pointer(prop, poll_fn);
   RNA_def_property_duplicate_pointers(srna, prop);
@@ -5700,6 +5705,11 @@ PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
   if (RNA_struct_idprops_contains_datablock(ptype)) {
     if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
       RNA_def_struct_flag(srna, STRUCT_CONTAINS_DATABLOCK_IDPROPERTIES);
+    }
+  }
+  if (RNA_struct_idprops_contains_struct(ptype)) {
+    if (RNA_struct_is_a(srna, RNA_PropertyGroup)) {
+      RNA_def_struct_flag(srna, STRUCT_CONTAINS_DNASTRUCT_IDPROPERTIES);
     }
   }
   RNA_def_property_duplicate_pointers(srna, prop);
