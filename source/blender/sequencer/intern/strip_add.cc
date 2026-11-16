@@ -617,7 +617,14 @@ static void add_reload_new_file_impl(
       break;
     }
     case STRIP_TYPE_SCENE: {
-      int new_len = (strip->scene) ? strip->scene->r.efra - strip->scene_frame_start + 1 : 0;
+      int new_len = 0;
+      if (strip->scene) {
+        if (source_changed) {
+          /* Reloading requires setting `scene_frame_start` again, otherwise  */
+          strip->scene_frame_start = strip->scene->r.sfra;
+        }
+        new_len = strip->scene->r.efra - strip->scene_frame_start + 1;
+      }
       new_len -= strip->anim_startofs;
       new_len -= strip->anim_endofs;
       new_len = std::max(new_len, 0);
