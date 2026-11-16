@@ -737,6 +737,7 @@ static void draw_fcurve_curve(const FCurve *fcu,
     /* Clamp to graph editor rendering bounds. */
     draw_range.start = max_ff(draw_range.start, fcu_start);
     draw_range.end = min_ff(draw_range.end, fcu_end);
+    BLI_assert(draw_range.start <= draw_range.end);
   }
 
   const int total_samples = roundf((draw_range.end - draw_range.start) / sample_frequency);
