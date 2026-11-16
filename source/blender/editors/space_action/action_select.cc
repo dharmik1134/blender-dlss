@@ -899,8 +899,8 @@ static void region_select_action_keys(bAnimContext *ac,
     scaled_rectf.ymin = ymin;
     scaled_rectf.ymax = ymax;
 
-    /* perform vertical suitability check */
-    if (!((ymax < rectf.ymin) || (ymin > rectf.ymax))) {
+    /* perform vertical suitability check (if applicable) */
+    if ((mode == BEZT_OK_FRAME) || !((ymax < rectf.ymin) || (ymin > rectf.ymax))) {
       region_select_elem(&sel_data, ale, false);
     }
   }
