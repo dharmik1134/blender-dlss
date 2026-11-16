@@ -211,6 +211,7 @@ class NODE_MT_gn_grease_pencil_operations_base(node_add_menu.NodeMenu):
         layout = self.layout
         self.node_operator(layout, "GeometryNodeGreasePencilToCurves")
         self.node_operator(layout, "GeometryNodeMergeLayers")
+        self.node_operator(layout, "GeometryNodeDelaunayFill")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
