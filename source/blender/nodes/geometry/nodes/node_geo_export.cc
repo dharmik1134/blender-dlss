@@ -63,26 +63,25 @@ NOD_REGISTER_NODE(node_register)
 
 namespace node_geo_export_obj_cc {
 
+static const EnumPropertyItem obj_path_mode_items[] = {
+    {PATH_REFERENCE_AUTO, "AUTO", 0, "Auto", "Use relative paths with subdirectories only"},
+    {PATH_REFERENCE_ABSOLUTE, "ABSOLUTE", 0, "Absolute", "Always write absolute paths"},
+    {PATH_REFERENCE_RELATIVE, "RELATIVE", 0, "Relative", "Write relative paths where possible"},
+    {PATH_REFERENCE_MATCH, "MATCH", 0, "Match", "Match absolute/relative setting with input path"},
+    {PATH_REFERENCE_STRIP, "STRIP", 0, "Strip", "Write filename only"},
+    {PATH_REFERENCE_COPY, "COPY", 0, "Copy", "Copy the file to the destination path"},
+    {0, nullptr, 0, nullptr, nullptr}};
+
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  static const EnumPropertyItem obj_path_mode_items[] = {
-      {PATH_REFERENCE_AUTO, "AUTO", 0, "Auto", "Use relative paths with subdirectories only"},
-      {PATH_REFERENCE_ABSOLUTE, "ABSOLUTE", 0, "Absolute", "Always write absolute paths"},
-      {PATH_REFERENCE_RELATIVE, "RELATIVE", 0, "Relative", "Write relative paths where possible"},
-      {PATH_REFERENCE_MATCH,
-       "MATCH",
-       0,
-       "Match",
-       "Match absolute/relative setting with input path"},
-      {PATH_REFERENCE_STRIP, "STRIP", 0, "Strip", "Write filename only"},
-      {PATH_REFERENCE_COPY, "COPY", 0, "Copy", "Copy the file to the destination path"},
-      {0, nullptr, 0, nullptr, nullptr}};
+  b.use_custom_socket_order();
+  b.allow_any_socket_order();
 
   b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
   b.add_input<decl::Geometry>("Geometry"_ustr).supported_type(GeometryComponent::Type::Mesh);
 
   {
-    auto &p = b.add_panel("Transform"_ustr);
+    auto &p = b.add_panel("Transform"_ustr).default_closed(true);
     p.add_input<decl::Menu>("Forward Axis"_ustr)
         .static_items(rna_enum_object_axis_items)
         .default_value(OB_NEGZ);
@@ -97,7 +96,7 @@ static void node_declare(NodeDeclarationBuilder &b)
             "Value by which to enlarge or shrink the objects with respect to the world's origin");
   }
   {
-    auto &p = b.add_panel("Attributes"_ustr);
+    auto &p = b.add_panel("Attributes"_ustr).default_closed(true);
     p.add_input<decl::Bool>("UV"_ustr).default_value(true);
     p.add_input<decl::Bool>("Normals"_ustr)
         .default_value(true)
@@ -130,7 +129,7 @@ static void node_declare(NodeDeclarationBuilder &b)
             "anisotropy, transmission)");
   }
   {
-    auto &p = b.add_panel("Grouping"_ustr);
+    auto &p = b.add_panel("Grouping"_ustr).default_closed(true);
     p.add_input<decl::Bool>("Material"_ustr, "Group by Material"_ustr)
         .default_value(false)
         .description(
