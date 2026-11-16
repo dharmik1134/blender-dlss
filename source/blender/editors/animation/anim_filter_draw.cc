@@ -276,6 +276,11 @@ class ChannelTreeView : public ui::AbstractTreeView {
     return tree_settings_.show_channel_group_color_rect;
   }
 
+  bool show_property_sliders() const
+  {
+    return tree_settings_.show_property_sliders;
+  }
+
   AnimationChannel *active_channel() const
   {
     return arena_.active_channel();
@@ -506,7 +511,9 @@ void ChannelItem::build_row(ui::Layout &layout)
   }
 
   layout.label(channel_.label(), icon_from_rna_pointer(channel_.source()));
-  if (channel_.type() == AnimationChannelType::DATA) {
+  if (tree_view.show_property_sliders() && channel_.type() == AnimationChannelType::DATA) {
+    /* TODO: there's a lot of code duplication here with the code section
+     * immediately above (fetching channel data, etc.). */
     DataChannel &data_channel = static_cast<DataChannel &>(channel_);
     const ID *animated_id = find_animated_id_from_tags(data_channel.tags());
     if (data_channel.source_type() == DataChannelType::FCURVE && animated_id != nullptr) {
