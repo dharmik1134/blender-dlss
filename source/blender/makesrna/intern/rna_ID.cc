@@ -1863,6 +1863,12 @@ static void rna_idproperty_ui_float_limits_update(Main * /*bmain*/,
   ui_data->min = std::min(ui_data->min, ui_data->max);
   ui_data->max = std::max(ui_data->min, ui_data->max);
 
+  if ((ui_data->base.flag & IDP_UI_USE_SOFT_LIMITS) == 0) {
+    ui_data->soft_min = ui_data->min;
+    ui_data->soft_max = ui_data->max;
+    return;
+  }
+
   ui_data->soft_max = std::clamp(ui_data->soft_max, ui_data->min, ui_data->max);
   ui_data->soft_min = std::clamp(ui_data->soft_min, ui_data->min, ui_data->soft_max);
 }
@@ -1875,6 +1881,12 @@ static void rna_idproperty_ui_int_limits_update(Main * /*bmain*/,
 
   ui_data->min = std::min(ui_data->min, ui_data->max);
   ui_data->max = std::max(ui_data->min, ui_data->max);
+
+  if ((ui_data->base.flag & IDP_UI_USE_SOFT_LIMITS) == 0) {
+    ui_data->soft_min = ui_data->min;
+    ui_data->soft_max = ui_data->max;
+    return;
+  }
 
   ui_data->soft_max = std::clamp(ui_data->soft_max, ui_data->min, ui_data->max);
   ui_data->soft_min = std::clamp(ui_data->soft_min, ui_data->min, ui_data->soft_max);

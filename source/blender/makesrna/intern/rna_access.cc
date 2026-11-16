@@ -1536,10 +1536,8 @@ void RNA_property_int_ui_range(
     const IDProperty *idprop = reinterpret_cast<IDProperty *>(prop);
     if (idprop->ui_data) {
       IDPropertyUIDataInt *ui_data_int = reinterpret_cast<IDPropertyUIDataInt *>(idprop->ui_data);
-      *softmin = (ui_data_int->base.flag & IDP_UI_USE_SOFT_LIMITS) ? ui_data_int->soft_min :
-                                                                     ui_data_int->min;
-      *softmax = (ui_data_int->base.flag & IDP_UI_USE_SOFT_LIMITS) ? ui_data_int->soft_max :
-                                                                     ui_data_int->max;
+      *softmin = ui_data_int->soft_min;
+      *softmax = ui_data_int->soft_max;
       *step = ui_data_int->step;
     }
     else {
@@ -1626,10 +1624,8 @@ void RNA_property_float_ui_range(PointerRNA *ptr,
     const IDProperty *idprop = reinterpret_cast<IDProperty *>(prop);
     if (idprop->ui_data) {
       IDPropertyUIDataFloat *ui_data = reinterpret_cast<IDPropertyUIDataFloat *>(idprop->ui_data);
-      *softmin = (ui_data->base.flag & IDP_UI_USE_SOFT_LIMITS) ? float(ui_data->soft_min) :
-                                                                 float(ui_data->min);
-      *softmax = (ui_data->base.flag & IDP_UI_USE_SOFT_LIMITS) ? float(ui_data->soft_max) :
-                                                                 float(ui_data->max);
+      *softmin = float(ui_data->soft_min);
+      *softmax = float(ui_data->soft_max);
       *step = ui_data->step;
       *precision = float(ui_data->precision);
     }

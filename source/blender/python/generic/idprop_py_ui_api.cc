@@ -166,14 +166,6 @@ static bool idprop_ui_data_update_int_default(IDProperty *idprop,
                                               IDPropertyUIDataInt *ui_data,
                                               PyObject *default_value)
 {
-  if (ELEM(default_value, nullptr, Py_None)) {
-    if (idprop->type == IDP_ARRAY) {
-      ui_data->default_array = MEM_new_array_zeroed<int>(size_t(idprop->len), __func__);
-      ui_data->default_array_len = idprop->len;
-    }
-    return true;
-  }
-
   if (PySequence_Check(default_value)) {
     if (idprop->type != IDP_ARRAY) {
       PyErr_SetString(PyExc_TypeError, "Only array properties can have array default values");
@@ -304,9 +296,12 @@ static bool idprop_ui_data_update_int(IDProperty *idprop, PyObject *args, PyObje
     ui_data.step = *step;
   }
 
-  if (!idprop_ui_data_update_int_default(idprop, &ui_data, default_value)) {
-    IDP_ui_data_free_unique_contents(&ui_data.base, IDP_ui_data_type(idprop), &ui_data_orig->base);
-    return false;
+  if (!ELEM(default_value, nullptr, Py_None)) {
+    if (!idprop_ui_data_update_int_default(idprop, &ui_data, default_value)) {
+      IDP_ui_data_free_unique_contents(
+          &ui_data.base, IDP_ui_data_type(idprop), &ui_data_orig->base);
+      return false;
+    }
   }
 
   if (!ELEM(items, nullptr, Py_None)) {
@@ -455,14 +450,6 @@ static bool idprop_ui_data_update_float_default(IDProperty *idprop,
                                                 IDPropertyUIDataFloat *ui_data,
                                                 PyObject *default_value)
 {
-  if (ELEM(default_value, nullptr, Py_None)) {
-    if (idprop->type == IDP_ARRAY) {
-      ui_data->default_array = MEM_new_array_zeroed<double>(size_t(idprop->len), __func__);
-      ui_data->default_array_len = idprop->len;
-    }
-    return true;
-  }
-
   if (PySequence_Check(default_value)) {
     if (idprop->type != IDP_ARRAY) {
       PyErr_SetString(PyExc_TypeError, "Only array properties can have array default values");
@@ -600,9 +587,12 @@ static bool idprop_ui_data_update_float(IDProperty *idprop, PyObject *args, PyOb
     ui_data.precision = *precision;
   }
 
-  if (!idprop_ui_data_update_float_default(idprop, &ui_data, default_value)) {
-    IDP_ui_data_free_unique_contents(&ui_data.base, IDP_ui_data_type(idprop), &ui_data_orig->base);
-    return false;
+  if (!ELEM(default_value, nullptr, Py_None)) {
+    if (!idprop_ui_data_update_float_default(idprop, &ui_data, default_value)) {
+      IDP_ui_data_free_unique_contents(
+          &ui_data.base, IDP_ui_data_type(idprop), &ui_data_orig->base);
+      return false;
+    }
   }
 
   /* Write back to the property's UI data. */
