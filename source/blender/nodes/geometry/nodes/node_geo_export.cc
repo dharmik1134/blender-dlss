@@ -175,6 +175,7 @@ static void node_register()
   ntype.nclass = NODE_CLASS_OUTPUT;
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
+  ntype.default_width = bke::NodeWidth::_220;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
