@@ -1798,6 +1798,33 @@ static bool rna_Operator_unregister(Main *bmain, StructRNA *type);
 extern void BPY_RNA_operator_wrapper(wmOperatorType *ot, void *userdata);
 extern void BPY_RNA_operator_macro_wrapper(wmOperatorType *ot, void *userdata);
 
+/**
+ * Checks if the properties are valid. Errors are reported through the given reports list.
+ *
+ * \return True if the properties are valid.
+ */
+[[nodiscard]]
+static bool rna_Operator_struct_idprops_check(Main *bmain,
+                                              ReportList *reports,
+                                              const char *error_prefix,
+                                              const char *identifier,
+                                              StructRNA *srna)
+{
+  const wmOperatorType *ot = static_cast<wmOperatorType *>(RNA_struct_blender_type_get(srna));
+  if (!RNA_struct_idprops_contains_struct(ot->srna)) {
+    return true;
+  }
+  BKE_reportf(reports,
+              RPT_ERROR,
+              "%s '%s', bl_idname '%s' has properties that contain struct properties "
+              "(e.g. CurveMapping), which are not supported by operators",
+              error_prefix,
+              identifier,
+              ot->idname);
+  rna_Operator_unregister(bmain, srna);
+  return false;
+}
+
 static StructRNA *rna_Operator_register(Main *bmain,
                                         ReportList *reports,
                                         void *data,
@@ -1928,6 +1955,12 @@ static StructRNA *rna_Operator_register(Main *bmain,
   dummy_ot.cancel = (have_function[6]) ? rna_operator_cancel_cb : nullptr;
   dummy_ot.get_description = (have_function[7]) ? rna_operator_description_cb : nullptr;
   WM_operatortype_append_ptr(BPY_RNA_operator_wrapper, static_cast<void *>(&dummy_ot));
+  if (!rna_Operator_struct_idprops_check(
+          bmain, reports, error_prefix, identifier, dummy_ot.rna_ext.srna))
+  {
+    rna_Operator_unregister(bmain, dummy_ot.rna_ext.srna);
+    return nullptr;
+  }
 
   /* update while blender is running */
   WM_main_add_notifier(NC_SCREEN | NA_EDITED, nullptr);
@@ -2093,6 +2126,12 @@ static StructRNA *rna_MacroOperator_register(Main *bmain,
   dummy_ot.ui = (have_function[1]) ? rna_operator_draw_cb : nullptr;
 
   WM_operatortype_append_macro_ptr(BPY_RNA_operator_macro_wrapper, static_cast<void *>(&dummy_ot));
+  if (!rna_Operator_struct_idprops_check(
+          bmain, reports, error_prefix, identifier, dummy_ot.rna_ext.srna))
+  {
+    rna_Operator_unregister(bmain, dummy_ot.rna_ext.srna);
+    return nullptr;
+  }
 
   /* update while blender is running */
   WM_main_add_notifier(NC_SCREEN | NA_EDITED, nullptr);

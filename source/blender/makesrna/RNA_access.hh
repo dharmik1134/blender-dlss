@@ -185,6 +185,9 @@ bool RNA_struct_system_idprops_check(StructRNA *srna);
  * there is no distinction for this between both kinds of storage.
  */
 bool RNA_struct_idprops_contains_datablock(const StructRNA *type);
+
+/** Checks if the struct declares any struct-IDProperties (e.g. CurveMapping). */
+bool RNA_struct_idprops_contains_struct(const StructRNA *type);
 /**
  * Remove an id-property.
  */

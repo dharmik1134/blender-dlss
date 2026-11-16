@@ -25,6 +25,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_mutex.hh"
+#include "BLI_set.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
@@ -837,6 +838,41 @@ bool RNA_struct_idprops_datablock_allowed(const StructRNA *type)
 bool RNA_struct_idprops_contains_datablock(const StructRNA *type)
 {
   return (type->flag & (STRUCT_CONTAINS_DATABLOCK_IDPROPERTIES | STRUCT_ID)) != 0;
+}
+
+static bool rna_struct_idprops_contains_struct_recursive(const StructRNA *type,
+                                                         Set<const StructRNA *> &visited)
+{
+  if (!visited.add(type)) {
+    return false;
+  }
+  for (const StructRNA *srna = type; srna; srna = srna->base) {
+    for (const PropertyRNA &prop : srna->cont.properties) {
+      const StructRNA *child_type = nullptr;
+      if (prop.type == PROP_POINTER) {
+        child_type = reinterpret_cast<const PointerPropertyRNA &>(prop).pointer_type;
+      }
+      else if (prop.type == PROP_COLLECTION) {
+        child_type = reinterpret_cast<const CollectionPropertyRNA &>(prop).item_type;
+      }
+      if (!child_type) {
+        continue;
+      }
+      if (IDP_struct_type_find_by_rna_identifier(RNA_struct_identifier(child_type))) {
+        return true;
+      }
+      if (rna_struct_idprops_contains_struct_recursive(child_type, visited)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool RNA_struct_idprops_contains_struct(const StructRNA *type)
+{
+  Set<const StructRNA *> visited;
+  return rna_struct_idprops_contains_struct_recursive(type, visited);
 }
 
 bool RNA_struct_system_idprops_register_check(const StructRNA *type)
