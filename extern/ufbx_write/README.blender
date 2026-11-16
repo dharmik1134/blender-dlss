@@ -2,7 +2,6 @@ Project: ufbx_write - Single source file FBX writer
 URL: https://github.com/ufbx/ufbx-write
 License: SPDX:MIT
 Copyright: "Copyright (c) 2025 Samuli Raivio"
-Upstream version: dev (2b65caa, 2026-06-07)
+Upstream version: 0.4.0 (3a428d9, 2026-11-18)
 Local modifications:
-* Allow indexed normals and write their NormalsIndex array (ufbxwi_mesh_attribute_infos).
-
+* None

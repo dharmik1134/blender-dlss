@@ -158,32 +158,28 @@ static void export_normals(ufbxw_scene *fscene,
     }
     normals = expanded_normals;
   }
-  ufbxw_mesh_attribute_desc desc = {};
-  desc.mapping = use_corners ? UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX :
-                               UFBXW_ATTRIBUTE_MAPPING_VERTEX;
+  const ufbxw_attribute_mapping mapping = use_corners ? UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX :
+                                                        UFBXW_ATTRIBUTE_MAPPING_VERTEX;
+  const ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, normals.size());
+  const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, indices);
+  ufbxw_vec3_buffer values;
 
   /* Unity requires unshared vertex normals (#123088) and shape-key normals (!126491). */
   if (use_corners && !mesh.key) {
     VectorSet<float3> unique_normals;
     unique_normals.reserve(normals.size());
-    const ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, normals.size());
-    const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, indices);
     for (const int64_t i : normals.index_range()) {
       dst.data[i] = int(unique_normals.index_of_or_add(normals[i]));
     }
-    desc.values = float3_span_to_vec3_buffer(fscene, unique_normals.as_span()).id;
-    desc.indices = indices.id;
+    values = float3_span_to_vec3_buffer(fscene, unique_normals.as_span());
   }
   else {
-    desc.values = float3_span_to_vec3_buffer(fscene, normals).id;
-    const ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, normals.size());
-    const ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, indices);
     for (const int64_t i : normals.index_range()) {
       dst.data[i] = int(i);
     }
-    desc.indices = indices.id;
+    values = float3_span_to_vec3_buffer(fscene, normals);
   }
-  ufbxw_mesh_set_attribute(fscene, fmesh, UFBXW_MESH_ATTRIBUTE_NORMAL, 0, &desc);
+  ufbxw_mesh_set_normals_indexed(fscene, fmesh, values, indices, mapping);
 }
 
 /* FBX edges refer to the first corner of a polygon side, not to vertex pairs. */
