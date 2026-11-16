@@ -899,7 +899,7 @@ static void foreach_run(const PaintStepContext &ctx,
 
   Array<float3> tri_automask_factors;
   if (ctx.automasking) {
-    /* This updates brush_test if a triangle is completly masked by auto masking. */
+    /* This updates brush_test if a triangle is completely masked by auto masking. */
     tri_automask_factors = calc_tri_automask_factors(ctx.depsgraph,
                                                      ctx.object,
                                                      *ctx.automasking,
