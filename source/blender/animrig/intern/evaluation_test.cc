@@ -204,12 +204,9 @@ TEST_F(AnimationEvaluationTest, evaluate_layer__mesh_vertices)
 
   for (const int vertex_index : IndexRange(vertex_count)) {
     const std::string rna_path = "vertices[" + std::to_string(vertex_index) + "].co";
-    const std::optional<ParsedRNAPath<>> parsed_rna_path = ParsedRNAPath<>::from_string(rna_path);
-    ASSERT_TRUE(parsed_rna_path.has_value());
 
     for (const int component : IndexRange(3)) {
-      const AnimatedProperty *property = result.lookup_ptr(
-          PropIdentifier(*parsed_rna_path, component));
+      const AnimatedProperty *property = result.lookup_ptr(PropIdentifier(rna_path, component));
       ASSERT_NE(nullptr, property);
       EXPECT_EQ(float(vertex_index), property->value);
     }
