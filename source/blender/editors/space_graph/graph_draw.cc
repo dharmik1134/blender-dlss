@@ -763,7 +763,7 @@ static void draw_fcurve_curve(const FCurve *fcu,
      */
     eval_time = std::min(eval_time, draw_range.end);
 
-    immVertex2f(pos, eval_time, evaluate_fcurve(fcu, eval_time));
+    immVertex2f(pos, eval_time, evaluate_fcurve_only_curve(fcu, eval_time));
   }
 
   /* Ensure we include end boundary point.
@@ -773,7 +773,7 @@ static void draw_fcurve_curve(const FCurve *fcu,
    * eval_start + total_samples * eval_freq < eval_end
    * due to floating point problems.
    */
-  immVertex2f(pos, draw_range.end, evaluate_fcurve(fcu, draw_range.end));
+  immVertex2f(pos, draw_range.end, evaluate_fcurve_only_curve(fcu, draw_range.end));
 
   immEnd();
 }
