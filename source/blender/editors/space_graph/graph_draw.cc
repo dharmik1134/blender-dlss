@@ -52,25 +52,25 @@ struct TimeRange {
     }
   }
 
-  TimeRange map(const TimeMapping map) const
+  TimeRange map(const TimeMapping mapping) const
   {
-    const float new_start = map.map(start);
-    const float new_end = map.map(end);
+    const float new_start = mapping.map(start);
+    const float new_end = mapping.map(end);
     return {new_start, new_end};
   }
 
-  TimeRange unmap(const TimeMapping map) const
+  TimeRange unmap(const TimeMapping mapping) const
   {
-    const float new_start = map.unmap(start);
-    const float new_end = map.unmap(end);
+    const float new_start = mapping.unmap(start);
+    const float new_end = mapping.unmap(end);
     return {new_start, new_end};
   }
 };
 
 static void graph_draw_driver_debug(const FCurve &fcu,
                                     const View2D &v2d,
-                                    const TimeMapping &time_mapping,
-                                    const UnitMapping &unit_mapping);
+                                    const TimeMapping &fcu_to_scene_time,
+                                    const UnitMapping &fcu_to_scene_units);
 
 /* -------------------------------------------------------------------- */
 /** \name Utility Drawing Defines
@@ -111,8 +111,8 @@ static float2 calculate_pixels_per_unit(const View2D &v2d, const float2 unit_sca
 
   const float v2d_frame_range = BLI_rctf_size_x(&v2d.cur);
   const float v2d_value_range = BLI_rctf_size_y(&v2d.cur);
-  const float2 pixels_per_unit = {(window_width / v2d_frame_range) * fabs(unit_scale[0]),
-                                  (window_height / v2d_value_range) * fabs(unit_scale[1])};
+  const float2 pixels_per_unit = {(window_width / v2d_frame_range) * fabsf(unit_scale[0]),
+                                  (window_height / v2d_value_range) * fabsf(unit_scale[1])};
   return pixels_per_unit;
 }
 
@@ -124,12 +124,12 @@ static float2 calculate_pixels_per_unit(const View2D &v2d, const float2 unit_sca
 
 /* TODO: draw a shaded poly showing the region of influence too!!! */
 /**
- * \param time_mapping is used to convert from FCurve time to Scene time for drawing.
+ * \param fcu_to_scene_time is used to convert from FCurve time to Scene time for drawing.
  */
 static void draw_fcurve_modifier_controls_envelope(const FModifier *fcm,
                                                    const View2D &v2d,
-                                                   const TimeMapping &time_mapping,
-                                                   const UnitMapping &unit_mapping)
+                                                   const TimeMapping &fcu_to_scene_time,
+                                                   const UnitMapping &fcu_to_scene_units)
 {
   const FMod_Envelope *env = static_cast<FMod_Envelope *>(fcm->data);
   FCM_EnvelopeData *fed;
@@ -154,11 +154,11 @@ static void draw_fcurve_modifier_controls_envelope(const FModifier *fcm,
 
   /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
-  const TimeRange draw_range = v2d_range.unmap(time_mapping);
+  const TimeRange draw_range = v2d_range.unmap(fcu_to_scene_time);
   /* The values for the envelope modifier seem to be already stored in Scene space, not FCurve
    * space. */
-  const float line_min = unit_mapping.unmap(env->midval + env->min);
-  const float line_max = unit_mapping.unmap(env->midval + env->max);
+  const float line_min = fcu_to_scene_units.unmap(env->midval + env->min);
+  const float line_max = fcu_to_scene_units.unmap(env->midval + env->max);
 
   /* draw two black lines showing the standard reference levels */
   immBegin(GPU_PRIM_LINES, 4);
@@ -186,9 +186,9 @@ static void draw_fcurve_modifier_controls_envelope(const FModifier *fcm,
       /* only draw if visible
        * - min/max here are fixed, not relative
        */
-      if (IN_RANGE(time_mapping.map(fed->time), (v2d.cur.xmin - fac), (v2d.cur.xmax + fac))) {
-        immVertex2f(shdr_pos, fed->time, unit_mapping.unmap(fed->min));
-        immVertex2f(shdr_pos, fed->time, unit_mapping.unmap(fed->max));
+      if (IN_RANGE(fcu_to_scene_time.map(fed->time), (v2d.cur.xmin - fac), (v2d.cur.xmax + fac))) {
+        immVertex2f(shdr_pos, fed->time, fcu_to_scene_units.unmap(fed->min));
+        immVertex2f(shdr_pos, fed->time, fcu_to_scene_units.unmap(fed->max));
       }
     }
 
@@ -282,7 +282,7 @@ static void draw_fcurve_selected_keyframe_vertices(const FCurve &fcu,
  */
 static void draw_fcurve_active_vertex(const FCurve &fcu,
                                       const View2D &v2d,
-                                      const TimeMapping &time_mapping,
+                                      const TimeMapping &fcu_to_scene_time,
                                       const uint pos)
 {
   const int active_keyframe_index = BKE_fcurve_active_keyframe_index(&fcu);
@@ -290,13 +290,12 @@ static void draw_fcurve_active_vertex(const FCurve &fcu,
     return;
   }
 
-  /* todo */
   const float fac = 0.05f * BLI_rctf_size_x(&v2d.cur);
   const BezTriple *bezt = &fcu.bezt[active_keyframe_index];
 
   if (!IN_RANGE(bezt->vec[1][0],
-                time_mapping.unmap(v2d.cur.xmin - fac),
-                time_mapping.unmap(v2d.cur.xmax + fac)))
+                fcu_to_scene_time.unmap(v2d.cur.xmin - fac),
+                fcu_to_scene_time.unmap(v2d.cur.xmax + fac)))
   {
     return;
   }
@@ -314,7 +313,7 @@ static void draw_fcurve_active_vertex(const FCurve &fcu,
 static void draw_fcurve_keyframe_vertices(const FCurve &fcu,
                                           const View2D &v2d,
                                           const IndexRange index_range,
-                                          const TimeMapping &time_mapping,
+                                          const TimeMapping &fcu_to_scene_time,
                                           const uint pos)
 {
   immBindBuiltinProgram(GPU_SHADER_2D_POINT_UNIFORM_SIZE_UNIFORM_COLOR_AA);
@@ -329,7 +328,7 @@ static void draw_fcurve_keyframe_vertices(const FCurve &fcu,
 
   draw_fcurve_selected_keyframe_vertices(fcu, false, pos, index_range);
   draw_fcurve_selected_keyframe_vertices(fcu, true, pos, index_range);
-  draw_fcurve_active_vertex(fcu, v2d, time_mapping, pos);
+  draw_fcurve_active_vertex(fcu, v2d, fcu_to_scene_time, pos);
 
   immUnbindProgram();
 }
@@ -446,7 +445,7 @@ static void draw_fcurve_handle_vertices(const FCurve &fcu,
 
 static void draw_fcurve_vertices(const View2D &v2d,
                                  const FCurve &fcu,
-                                 const TimeMapping &time_mapping,
+                                 const TimeMapping &fcu_to_scene_time,
                                  const bool do_handles,
                                  const bool sel_handle_only)
 {
@@ -464,7 +463,7 @@ static void draw_fcurve_vertices(const View2D &v2d,
 
   /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
-  const TimeRange draw_range = v2d_range.unmap(time_mapping);
+  const TimeRange draw_range = v2d_range.unmap(fcu_to_scene_time);
   const IndexRange index_range = get_bounding_bezt_index_range(
       fcu, draw_range.start, draw_range.end);
 
@@ -475,7 +474,7 @@ static void draw_fcurve_vertices(const View2D &v2d,
   }
 
   /* draw keyframes over the handles */
-  draw_fcurve_keyframe_vertices(fcu, v2d, index_range, time_mapping, pos);
+  draw_fcurve_keyframe_vertices(fcu, v2d, index_range, fcu_to_scene_time, pos);
 
   GPU_program_point_size(false);
   GPU_blend(GPU_BLEND_NONE);
@@ -512,7 +511,7 @@ static bool draw_fcurve_handles_check(const SpaceGraph *sipo, const FCurve *fcu)
 static void draw_fcurve_handles(const SpaceGraph *sipo,
                                 const View2D &v2d,
                                 const FCurve &fcu,
-                                const TimeMapping &time_mapping)
+                                const TimeMapping &fcu_to_scene_time)
 {
   GPUVertFormat *format = immVertexFormat();
   uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -527,7 +526,7 @@ static void draw_fcurve_handles(const SpaceGraph *sipo,
 
   /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
-  const TimeRange draw_range = v2d_range.unmap(time_mapping);
+  const TimeRange draw_range = v2d_range.unmap(fcu_to_scene_time);
   const IndexRange index_range = get_bounding_bezt_index_range(
       fcu, draw_range.start, draw_range.end);
 
@@ -674,7 +673,7 @@ static void draw_fcurve_samples(const View2D &v2d,
 static void draw_fcurve_curve(const FCurve *fcu,
                               const View2D *v2d,
                               const uint pos,
-                              const TimeMapping &time_mapping,
+                              const TimeMapping &fcu_to_scene_time,
                               const bool draw_extrapolation)
 {
   /* when opening a blend file on a different sized screen or while dragging the toolbar this can
@@ -721,13 +720,13 @@ static void draw_fcurve_curve(const FCurve *fcu,
     sample_frequency = std::max(sample_frequency, 0.00001f);
   }
   /* Now the sample frequency is converted to FCurve units. */
-  if (fabsf(time_mapping.scale) != 0.0f) {
-    sample_frequency = sample_frequency / fabsf(time_mapping.scale);
+  if (fabsf(fcu_to_scene_time.scale) != 0.0f) {
+    sample_frequency = sample_frequency / fabsf(fcu_to_scene_time.scale);
   }
 
   /* Start and end frame in FCurve time between which we sample. */
   const TimeRange v2d_range(v2d->cur.xmin, v2d->cur.xmax);
-  TimeRange draw_range = v2d_range.unmap(time_mapping);
+  TimeRange draw_range = v2d_range.unmap(fcu_to_scene_time);
 
   /* If not drawing extrapolation, then change fcurve drawing bounds to its keyframe bounds clamped
    * by graph editor bounds. */
@@ -782,7 +781,7 @@ static void draw_fcurve_curve(const FCurve *fcu,
 /* helper func - draw a samples-based F-Curve */
 static void draw_fcurve_curve_samples(FCurve &fcu,
                                       const View2D &v2d,
-                                      const TimeMapping &time_mapping,
+                                      const TimeMapping &fcu_to_scene_time,
                                       const uint shdr_pos,
                                       const bool draw_extrapolation)
 {
@@ -798,7 +797,7 @@ static void draw_fcurve_curve_samples(FCurve &fcu,
 
   /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
-  const TimeRange draw_range = v2d_range.unmap(time_mapping);
+  const TimeRange draw_range = v2d_range.unmap(fcu_to_scene_time);
 
   const bool extrap_left = draw_extrapolation && prevfpt->vec[0] > draw_range.start;
   if (extrap_left) {
@@ -1052,8 +1051,8 @@ static void expand_key_bounds(const BezTriple *left_key, const BezTriple *right_
 /* Helper function - draw one repeat of an F-Curve (using Bezier curve approximations). */
 static void draw_fcurve_curve_keys(FCurve &fcu,
                                    const View2D &v2d,
-                                   const UnitMapping &unit_mapping,
-                                   const TimeMapping &time_mapping,
+                                   const UnitMapping &fcu_to_scene_units,
+                                   const TimeMapping &fcu_to_scene_time,
                                    const uint pos,
                                    const bool draw_extrapolation)
 {
@@ -1065,7 +1064,7 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
 
   /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
-  const TimeRange draw_range = v2d_range.unmap(time_mapping);
+  const TimeRange draw_range = v2d_range.unmap(fcu_to_scene_time);
 
   /* Extrapolate to the left? */
   if (draw_extrapolation && fcu.bezt[0].vec[1][0] > draw_range.start) {
@@ -1079,9 +1078,9 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
   curve_vertices.append(
       {fcu.bezt[index_range.first()].vec[1][0], fcu.bezt[index_range.first()].vec[1][1]});
 
-  float2 pixels_per_unit = calculate_pixels_per_unit(v2d,
-                                                     {time_mapping.scale, unit_mapping.scale});
-  pixels_per_unit[0] = max_ff(pixels_per_unit[0], 0.0001);
+  float2 pixels_per_unit = calculate_pixels_per_unit(
+      v2d, {fcu_to_scene_time.scale, fcu_to_scene_units.scale});
+  pixels_per_unit[0] = max_ff(pixels_per_unit[0], 0.0001f);
   const float pixel_width = 1 / pixels_per_unit[0];
   const float samples_per_pixel = 0.66f;
   const float evaluation_step = pixel_width / samples_per_pixel;
@@ -1179,13 +1178,13 @@ static void draw_fcurve(bAnimContext *ac,
                         const SpaceGraph *sipo,
                         const View2D &v2d,
                         FCurve *fcu,
-                        const TimeMapping &time_mapping,
-                        const UnitMapping &unit_mapping)
+                        const TimeMapping &fcu_to_scene_time,
+                        const UnitMapping &fcu_to_scene_units)
 {
   GPU_matrix_push();
-  GPU_matrix_translate_2f(time_mapping.offset, 0.0f);
-  GPU_matrix_scale_2f(time_mapping.scale, unit_mapping.scale);
-  GPU_matrix_translate_2f(-time_mapping.scale_offset, unit_mapping.offset);
+  GPU_matrix_translate_2f(fcu_to_scene_time.offset, 0.0f);
+  GPU_matrix_scale_2f(fcu_to_scene_time.scale, fcu_to_scene_units.scale);
+  GPU_matrix_translate_2f(-fcu_to_scene_time.scale_offset, fcu_to_scene_units.offset);
 
   /* draw curve:
    * - curve line may be result of one or more destructive modifiers or just the raw data,
@@ -1252,16 +1251,16 @@ static void draw_fcurve(bAnimContext *ac,
       /* Draw a curve affected by modifiers or only allowed to have integer values
        * by sampling it at various small-intervals over the visible region.
        */
-      draw_fcurve_curve(fcu, &v2d, shdr_pos, time_mapping, draw_extrapolation);
+      draw_fcurve_curve(fcu, &v2d, shdr_pos, fcu_to_scene_time, draw_extrapolation);
     }
     else if (((fcu->bezt) || (fcu->fpt)) && (fcu->totvert)) {
       /* just draw curve based on defined data (i.e. no modifiers) */
       if (fcu->bezt) {
         draw_fcurve_curve_keys(
-            *fcu, v2d, unit_mapping, time_mapping, shdr_pos, draw_extrapolation);
+            *fcu, v2d, fcu_to_scene_units, fcu_to_scene_time, shdr_pos, draw_extrapolation);
       }
       else if (fcu->fpt) {
-        draw_fcurve_curve_samples(*fcu, v2d, time_mapping, shdr_pos, draw_extrapolation);
+        draw_fcurve_curve_samples(*fcu, v2d, fcu_to_scene_time, shdr_pos, draw_extrapolation);
       }
     }
 
@@ -1286,7 +1285,8 @@ static void draw_fcurve(bAnimContext *ac,
       if ((fcu->flag & FCURVE_ACTIVE) && (fcm)) {
         switch (fcm->type) {
           case FMODIFIER_TYPE_ENVELOPE: /* envelope */
-            draw_fcurve_modifier_controls_envelope(fcm, v2d, time_mapping, unit_mapping);
+            draw_fcurve_modifier_controls_envelope(
+                fcm, v2d, fcu_to_scene_time, fcu_to_scene_units);
             break;
           default:
             break;
@@ -1303,22 +1303,22 @@ static void draw_fcurve(bAnimContext *ac,
 
         if (do_handles) {
           /* only draw handles/vertices on keyframes */
-          draw_fcurve_handles(sipo, v2d, *fcu, time_mapping);
+          draw_fcurve_handles(sipo, v2d, *fcu, fcu_to_scene_time);
         }
 
         draw_fcurve_vertices(
-            v2d, *fcu, time_mapping, do_handles, (sipo->flag & SIPO_SELVHANDLESONLY));
+            v2d, *fcu, fcu_to_scene_time, do_handles, (sipo->flag & SIPO_SELVHANDLESONLY));
       }
       else {
         /* samples: only draw two indicators at either end as indicators */
-        draw_fcurve_samples(v2d, fcu, time_mapping.scale, unit_mapping.scale);
+        draw_fcurve_samples(v2d, fcu, fcu_to_scene_time.scale, fcu_to_scene_units.scale);
       }
     }
   }
 
   /* 3) draw driver debugging stuff */
   if ((ac->datatype == ANIMCONT_DRIVERS) && (fcu->flag & FCURVE_ACTIVE)) {
-    graph_draw_driver_debug(*fcu, v2d, time_mapping, unit_mapping);
+    graph_draw_driver_debug(*fcu, v2d, fcu_to_scene_time, fcu_to_scene_units);
   }
 
   GPU_matrix_pop();
@@ -1337,8 +1337,8 @@ static void draw_fcurve(bAnimContext *ac,
  */
 static void graph_draw_driver_debug(const FCurve &fcu,
                                     const View2D &v2d,
-                                    const TimeMapping &time_mapping,
-                                    const UnitMapping &unit_mapping)
+                                    const TimeMapping &fcu_to_scene_time,
+                                    const UnitMapping &fcu_to_scene_units)
 {
   const ChannelDriver *driver = fcu.driver;
 
@@ -1353,8 +1353,10 @@ static void graph_draw_driver_debug(const FCurve &fcu,
   immUniform1i("colors_len", 0); /* Simple dashes. */
 
   /* The View2D range in FCurve time. */
-  const float2 draw_range(time_mapping.unmap(v2d.cur.xmin), time_mapping.unmap(v2d.cur.xmax));
-  const float2 value_range(unit_mapping.unmap(v2d.cur.ymin), unit_mapping.unmap(v2d.cur.ymax));
+  const float2 draw_range(fcu_to_scene_time.unmap(v2d.cur.xmin),
+                          fcu_to_scene_time.unmap(v2d.cur.xmax));
+  const float2 value_range(fcu_to_scene_units.unmap(v2d.cur.ymin),
+                           fcu_to_scene_units.unmap(v2d.cur.ymax));
   /* No curve to modify/visualize the result?
    * => We still want to show the 1-1 default...
    */
@@ -1490,11 +1492,11 @@ void graph_draw_ghost_curves(bAnimContext *ac, const SpaceGraph *sipo, const Vie
      * - draw with a fixed opacity of 2
      */
     immUniformColor3fvAlpha(fcu.color, 0.5f);
-    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+    const UnitMapping fcu_to_scene_units = ANIM_unit_mapping_get(
         ac->scene, nullptr, &fcu, ANIM_get_normalization_flags(ac->sl));
     GPU_matrix_push();
-    GPU_matrix_scale_2f(1.0f, unit_mapping.scale);
-    GPU_matrix_translate_2f(0.0f, unit_mapping.offset);
+    GPU_matrix_scale_2f(1.0f, fcu_to_scene_units.scale);
+    GPU_matrix_translate_2f(0.0f, fcu_to_scene_units.offset);
     /* We cannot pass a TimeMapping here since we no longer know which Strip this FCurve belongs
      * to. The offset and scale needs to be baked in at the time of ghost creation. */
     draw_fcurve_curve_samples(fcu, v2d, {}, shdr_pos, draw_extrapolation);
@@ -1534,20 +1536,20 @@ void graph_draw_curves(bAnimContext *ac,
       ale_active_fcurve = &ale;
       continue;
     }
-    const TimeMapping time_mapping = ANIM_nla_time_mapping_get(ale);
-    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+    const TimeMapping fcu_to_scene_time = ANIM_nla_time_mapping_get(ale);
+    const UnitMapping fcu_to_scene_units = ANIM_unit_mapping_get(
         ac->scene, ale.id, fcu, ANIM_get_normalization_flags(ac->sl));
-    draw_fcurve(ac, sipo, v2d, fcu, time_mapping, unit_mapping);
+    draw_fcurve(ac, sipo, v2d, fcu, fcu_to_scene_time, fcu_to_scene_units);
   }
 
   /* Draw the active FCurve last so that it (especially the active keyframe)
    * shows on top of the other curves. */
   if (ale_active_fcurve != nullptr) {
     FCurve *fcu = static_cast<FCurve *>(ale_active_fcurve->key_data);
-    const TimeMapping time_mapping = ANIM_nla_time_mapping_get(*ale_active_fcurve);
-    const UnitMapping unit_mapping = ANIM_unit_mapping_get(
+    const TimeMapping fcu_to_scene_time = ANIM_nla_time_mapping_get(*ale_active_fcurve);
+    const UnitMapping fcu_to_scene_units = ANIM_unit_mapping_get(
         ac->scene, ale_active_fcurve->id, fcu, ANIM_get_normalization_flags(ac->sl));
-    draw_fcurve(ac, sipo, v2d, fcu, time_mapping, unit_mapping);
+    draw_fcurve(ac, sipo, v2d, fcu, fcu_to_scene_time, fcu_to_scene_units);
   }
 
   /* free list of curves */
