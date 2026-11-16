@@ -522,7 +522,10 @@ void ChannelItem::build_row(ui::Layout &layout)
       PointerRNA ptr;
       PropertyRNA *prop;
       if (RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
+        ui::Block *block = layout.block();
+        block_emboss_set(block, ui::EmbossType::Emboss);
         layout.prop(&ptr, prop, fcurve->array_index, 0, UI_ITEM_NONE, "", ICON_NONE, std::nullopt);
+        block_emboss_set(block, ui::EmbossType::None);
       }
     }
   }
