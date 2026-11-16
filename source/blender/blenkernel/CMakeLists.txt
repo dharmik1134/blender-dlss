@@ -277,12 +277,15 @@ set(SRC
   intern/sound_animateable_property.cc
   intern/sound_animateable_time_stretch_pitch_scale.cc
   intern/sound_animateable_time_stretch_pitch_scale_reader.cc
+  intern/sound_animation.cc
   intern/sound_reader_cache.cc
+  intern/sound_render.cc
   intern/sound_sequence.cc
   intern/sound_sequence_data.cc
   intern/sound_sequence_entry.cc
   intern/sound_sequence_handle.cc
   intern/sound_sequence_reader.cc
+  intern/sound_timeline.cc
   intern/speaker.cc
   intern/studiolight.cc
   intern/subdiv.cc
@@ -589,6 +592,7 @@ set(SRC
   intern/sound_animateable_property.hh
   intern/sound_animateable_time_stretch_pitch_scale.hh
   intern/sound_animateable_time_stretch_pitch_scale_reader.hh
+  intern/sound_intern.hh
   intern/sound_reader_cache.hh
   intern/sound_sequence.hh
   intern/sound_sequence_data.hh
