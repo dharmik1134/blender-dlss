@@ -32,7 +32,6 @@ SequenceReader::SequenceReader(std::shared_ptr<SequenceData> sequence,
       m_specs(specs),
       m_device(specs),
       m_sequence(sequence),
-      m_status(0),
       m_entry_status(0),
       m_reference(std::move(reference))
 {
@@ -200,14 +199,16 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 
   const SequenceState &state = *version->state;
   const float fps = version->fps;
-  const int status = version->status;
-
-  if (status != m_status) {
+  // the device starts with the default settings
+  if (state.speed_of_sound != m_listener.speed_of_sound ||
+      state.distance_model != m_listener.distance_model ||
+      state.doppler_factor != m_listener.doppler_factor)
+  {
     m_device.setSpeedOfSound(state.speed_of_sound);
     m_device.setDistanceModel(state.distance_model);
     m_device.setDopplerFactor(state.doppler_factor);
 
-    m_status = status;
+    m_listener = state;
   }
 
   AnimateableProperty *volume_property = &m_sequence->m_volume;

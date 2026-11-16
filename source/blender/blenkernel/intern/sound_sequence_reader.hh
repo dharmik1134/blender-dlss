@@ -85,9 +85,9 @@ class SequenceReader : public aud::IReader {
   std::list<std::shared_ptr<SequenceHandle>> m_handles;
 
   /**
-   * Last status read from the sequence.
+   * The listener settings of the sequence that the device uses.
    */
-  int m_status;
+  SequenceState m_listener;
 
   /**
    * Last entry status read from the sequence.

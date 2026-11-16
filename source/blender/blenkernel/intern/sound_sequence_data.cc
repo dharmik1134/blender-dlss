@@ -22,11 +22,9 @@ namespace blender::bke::sound {
 
 SequenceData::SequenceData(aud::Specs specs, float fps, bool muted)
     : m_specs(specs),
-      m_status(0),
       m_entry_status(0),
       m_id(0),
-      m_model_status(0),
-      m_version_id(1),
+      m_modified(false),
       m_fps(fps),
       m_volume(1, 1.0f),
       m_location(3),
@@ -37,7 +35,6 @@ SequenceData::SequenceData(aud::Specs specs, float fps, bool muted)
   m_state = std::move(state);
 
   std::shared_ptr<TimelineVersion> version = std::make_shared<TimelineVersion>();
-  version->id = m_version_id++;
   version->state = m_state;
   version->fps = m_fps;
   m_published = std::move(version);
@@ -90,13 +87,7 @@ void SequenceData::setState(std::shared_ptr<const SequenceState> state)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  const SequenceState &old = *m_state;
-
-  if (old.speed_of_sound != state->speed_of_sound || old.doppler_factor != state->doppler_factor ||
-      old.distance_model != state->distance_model)
-    m_status++;
-
-  m_model_status++;
+  m_modified = true;
 
   // the replaced state is released by the caller's thread, readers don't keep states
   m_state = std::move(state);
@@ -130,7 +121,7 @@ std::shared_ptr<SequenceEntry> SequenceData::add(std::shared_ptr<aud::ISound> so
 
     m_entries.push_back(entry);
     m_entry_status++;
-    m_model_status++;
+    m_modified = true;
   }
 
   releaseRemovedEntries();
@@ -149,7 +140,7 @@ void SequenceData::remove(std::shared_ptr<SequenceEntry> entry)
       m_removed_entries.push_back(std::move(*it));
       m_entries.erase(it);
       m_entry_status++;
-      m_model_status++;
+      m_modified = true;
     }
   }
 
@@ -166,7 +157,7 @@ void SequenceData::setEntryState(const std::shared_ptr<SequenceEntry> &entry,
 
   std::shared_ptr<aud::ISound> sound = state->sound;
   replaced = entry->setState(std::move(state));
-  m_model_status++;
+  m_modified = true;
 
   // readers of a sequence keep its data, not the sequence that the entry keeps
   if (replaced->sound != sound && std::dynamic_pointer_cast<Sequence>(replaced->sound))
@@ -222,8 +213,7 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   // Entries of sequences that this one plays and that play this one don't get a version.
   publication.versions[this] = nullptr;
 
-  bool changed = m_published->model_status != m_model_status || m_published->fps != m_fps ||
-                 m_published->cyclic;
+  bool changed = m_modified || m_published->fps != m_fps || m_published->cyclic;
 
   // Without changes in this sequence, the entries that play sequences are the same.
   for (int i = 0; !changed && i < int(m_published->sequence_entries.size()); i++) {
@@ -237,10 +227,7 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   }
 
   std::shared_ptr<TimelineVersion> version = std::make_shared<TimelineVersion>();
-  version->id = m_version_id++;
-  version->model_status = m_model_status;
   version->entry_status = m_entry_status;
-  version->status = m_status;
   version->state = m_state;
   version->fps = m_fps;
   version->entries.reserve(m_entries.size());
@@ -271,6 +258,7 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   // readers don't keep versions, the caller destroys the replaced one after unlocking
   publication.replaced.push_back(std::move(m_published));
   m_published = version;
+  m_modified = false;
   publication.versions[this] = version;
 
   return m_published;

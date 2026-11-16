@@ -84,19 +84,9 @@ struct TimelineEntry {
  * properties aren't part of versions, readers read them from the sequence and its entries.
  */
 struct TimelineVersion {
-  /// Increases with every version published by a sequence, readers notice new versions with it.
-  uint64_t id = 0;
-
-  /// The model status of the sequence that the version was built from, see
-  /// SequenceData::m_model_status.
-  uint64_t model_status = 0;
-
   /// The entry status of the sequence, the entries of versions with the same status are the same
   /// in the same order, see SequenceData::m_entry_status.
   int entry_status = 0;
-
-  /// The status of the listener settings of the sequence, see SequenceData::m_status.
-  int status = 0;
 
   /// Whether an entry plays a sequence that plays this one, whose version the entry doesn't keep,
   /// so that versions don't keep each other. Readers don't mix such entries, and the sequence is
@@ -148,21 +138,15 @@ class SequenceData : public aud::ILockable {
   /// The specification of readers that don't have their own, like the readers of references.
   const aud::Specs m_specs;
 
-  /// The status of the sequence. Changes every time a listener setting changes.
-  int m_status;
-
   /// The entry status. Changes every time an entry is removed or added.
   int m_entry_status;
 
   /// The next unused ID for the entries.
   int m_id;
 
-  /// Changes every time entries are added or removed, or the state of the sequence or of one of
-  /// its entries is replaced, see publish().
-  uint64_t m_model_status;
-
-  /// The next ID of a published version.
-  uint64_t m_version_id;
+  /// Whether entries were added or removed, or the state of the sequence or of one of its entries
+  /// was replaced since the last publication, see publish().
+  bool m_modified;
 
   /// The latest published version, never nullptr. Readers that read published versions read it
   /// while holding the lock without keeping it, so only publish() and the destructor release
