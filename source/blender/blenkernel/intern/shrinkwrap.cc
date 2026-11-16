@@ -922,6 +922,33 @@ static void target_project_edge(const ShrinkwrapTreeData *tree,
   }
 }
 
+static void refine_smooth_hitpoint(float3 orig_co, float3 raw_hit_co, float3 c0, float3 c1, float3 c2, float3 n0, float3 n1, float3 n2, float3 &r_p, float3 &r_n){
+  float3 tn; normal_tri_v3(tn,c0,c1,c2);
+  float3 pn; sub_v3_v3v3(pn,orig_co,raw_hit_co);
+  float dlen=dot_v3v3(tn,pn),dlen0=dot_v3v3(tn,n0),dlen1=dot_v3v3(tn,n1),dlen2=dot_v3v3(tn,n2);
+  float3 w,dif;
+  if(fabs(dlen0)<1e-7||fabs(dlen1)<1e-7||fabs(dlen2)<1e-7){ interp_weights_tri_v3(w,c0,c1,c2,orig_co); }
+  else{
+    float3 nc0(c0),nc1(c1),nc2(c2);
+    madd_v3_v3fl(nc0,n0,dlen/dlen0); madd_v3_v3fl(nc1,n1,dlen/dlen1); madd_v3_v3fl(nc2,n2,dlen/dlen2);
+    interp_weights_tri_v3(w,nc0,nc1,nc2,orig_co);
+    if(w[0]<-FLT_EPSILON || w[1]<-FLT_EPSILON || w[2]<-FLT_EPSILON){ interp_weights_tri_v3(w,c0,c1,c2,orig_co); }
+  }
+    float d0=len_v3v3(c0,c1)/2,d1=len_v3v3(c1,c2)/2,d2=len_v3v3(c2,c0)/2, dd;
+    float3 c0p1(c1),c0p2(c2),c1p0(c0),c1p2(c2),c2p0(c0),c2p1(c1),fp0(0,0,0),fp1(0,0,0),fp2(0,0,0);
+    project_v3_plane(c0p1,n0,c0); project_v3_plane(c0p2,n0,c0);
+    project_v3_plane(c1p0,n1,c1); project_v3_plane(c1p2,n1,c1);
+    project_v3_plane(c2p0,n2,c2); project_v3_plane(c2p1,n2,c2);
+    dd=len_v3v3(c0,c0p1); interp_v3_v3v3(c0p1,c0,c0p1,d0/dd); dd=len_v3v3(c0,c0p2); interp_v3_v3v3(c0p2,c0,c0p2,d2/dd);
+    dd=len_v3v3(c1,c1p0); interp_v3_v3v3(c1p0,c1,c1p0,d0/dd); dd=len_v3v3(c1,c1p2); interp_v3_v3v3(c1p2,c1,c1p2,d1/dd);
+    dd=len_v3v3(c2,c2p0); interp_v3_v3v3(c2p0,c2,c2p0,d2/dd); dd=len_v3v3(c2,c2p1); interp_v3_v3v3(c2p1,c2,c2p1,d1/dd);
+    madd_v3_v3fl(fp0,c0,w[0]); madd_v3_v3fl(fp0,c0p1,w[1]); madd_v3_v3fl(fp0,c0p2,w[2]);
+    madd_v3_v3fl(fp1,c1,w[1]); madd_v3_v3fl(fp1,c1p0,w[0]); madd_v3_v3fl(fp1,c1p2,w[2]);
+    madd_v3_v3fl(fp2,c2,w[2]); madd_v3_v3fl(fp2,c2p0,w[0]); madd_v3_v3fl(fp2,c2p1,w[1]);
+    zero_v3(r_p); madd_v3_v3fl(r_p,fp0,w[0]); madd_v3_v3fl(r_p,fp1,w[1]); madd_v3_v3fl(r_p,fp2,w[2]);
+    if(r_n){ zero_v3(r_n); madd_v3_v3fl(r_n,n0,w[0]); madd_v3_v3fl(r_n,n1,w[1]); madd_v3_v3fl(r_n,n2,w[2]); normalize_v3(r_n); }
+}
+
 /* Target normal projection BVH callback - based on mesh_corner_tri_nearest_point. */
 static void mesh_corner_tris_target_project(void *userdata,
                                             int index,
@@ -968,7 +995,9 @@ static void mesh_corner_tris_target_project(void *userdata,
 
   /* Solve the equations for the triangle */
   if (target_project_solve_point_tri(vtri_co, vtri_no, co, raw_hit_co, dist_sq, hit_co, hit_no)) {
-    update_hit(nearest, index, co, hit_co, hit_no);
+    float3 refined_hit_co,refined_hit_no;
+    refine_smooth_hitpoint(co,hit_co,vtri_co[0],vtri_co[1],vtri_co[2],vtri_no[0],vtri_no[1],vtri_no[2],refined_hit_co,refined_hit_no);
+    update_hit(nearest, index, co, refined_hit_co, hit_no);
   }
   /* Boundary edges */
   else if (tree->boundary && tree->boundary->has_boundary() &&
@@ -984,6 +1013,7 @@ static void mesh_corner_tris_target_project(void *userdata,
       }
     }
   }
+
 }
 
 void BKE_shrinkwrap_find_nearest_surface(ShrinkwrapTreeData *tree,
