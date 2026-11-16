@@ -429,6 +429,7 @@ static void node_geo_exec(GeoNodeExecParams params)
         bke::CurvesGeometry &curves = drawing->strokes_for_write();
         const OffsetIndices<int> points_by_curve = curves.points_by_curve();
         const Span<float3> positions = curves.positions();
+        const VArray<bool> cyclic = curves.cyclic();
 
         std::optional<FieldEvaluator> curve_evaluator;
         std::optional<bke::CurvesFieldContext> curves_field_context;
@@ -459,15 +460,20 @@ static void node_geo_exec(GeoNodeExecParams params)
         not_hint_curves.foreach_index([&](const int curve_i) {
           const IndexRange points = points_by_curve[curve_i];
 
+          const int edge_offset = r_cdt_verts.size();
+
           for (const int point_i : points) {
             const float3 position_i = positions[point_i];
             r_cdt_verts.append(double2(position_i));
           }
-        });
-      }
 
-      for (const int i : r_cdt_edges.index_range().drop_back(1)) {
-        r_cdt_edges.append(int2(i, i + 1));
+          for (const int i : points.index_range().drop_back(1)) {
+            r_cdt_edges.append(int2(i + edge_offset, i + 1 + edge_offset));
+          }
+          if (cyclic[curve_i]) {
+            r_cdt_edges.append(int2(points.size() - 1 + edge_offset, edge_offset));
+          }
+        });
       }
 
       if (r_cdt_verts.is_empty()) {
