@@ -152,8 +152,8 @@ static void draw_fcurve_modifier_controls_envelope(const FModifier *fcm,
   immUniform1f("dash_width", 10.0f);
   immUniform1f("udash_factor", 0.5f);
 
-  /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  /* The View2D range in FCurve time. */
   const TimeRange draw_range = v2d_range.unmap_with(fcu_to_scene_time);
   /* The values for the envelope modifier seem to be already stored in Scene space, not FCurve
    * space. */
@@ -461,8 +461,8 @@ static void draw_fcurve_vertices(const View2D &v2d,
   GPU_blend(GPU_BLEND_ALPHA);
   GPU_program_point_size(true);
 
-  /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  /* The View2D range in FCurve time. */
   const TimeRange draw_range = v2d_range.unmap_with(fcu_to_scene_time);
   const IndexRange index_range = get_bounding_bezt_index_range(
       fcu, draw_range.start, draw_range.end);
@@ -524,8 +524,8 @@ static void draw_fcurve_handles(const SpaceGraph *sipo,
 
   immBeginAtMost(GPU_PRIM_LINES, 4 * 2 * fcu.totvert);
 
-  /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  /* The View2D range in FCurve time. */
   const TimeRange draw_range = v2d_range.unmap_with(fcu_to_scene_time);
   const IndexRange index_range = get_bounding_bezt_index_range(
       fcu, draw_range.start, draw_range.end);
@@ -795,8 +795,8 @@ static void draw_fcurve_curve_samples(FCurve &fcu,
   int b = fcu.totvert;
   int count = fcu.totvert;
 
-  /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  /* The View2D range in FCurve time. */
   const TimeRange draw_range = v2d_range.unmap_with(fcu_to_scene_time);
 
   const bool extrap_left = draw_extrapolation && prevfpt->vec[0] > draw_range.start;
@@ -1062,8 +1062,8 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
 
   Vector<float2> curve_vertices;
 
-  /* The View2D range in FCurve time. */
   const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  /* The View2D range in FCurve time. */
   const TimeRange draw_range = v2d_range.unmap_with(fcu_to_scene_time);
 
   /* Extrapolate to the left? */
