@@ -98,8 +98,11 @@ struct TimelineEntry {
  * The entries and state of a sequence as one evaluation of its scene left them, which readers mix
  * instead of the entries that evaluation changes, see SequenceData::publish(). A version is never
  * modified. It keeps the versions of the sequences that its entries play which were published
- * together with it, so that readers of those sequences mix the same evaluation. FPS and animated
- * properties aren't part of versions, readers read them from the sequence and its entries.
+ * together with it, so that readers of those sequences mix the same evaluation. The version keeps
+ * the FPS, the replaced reference properties and, in the EntryState of each entry, the pitch and
+ * time stretch tracks. The other animated properties (volume, panning, location and orientation
+ * of the sequence and its entries, and the base properties of references) are frame-indexed
+ * tracks that writers fill per frame, readers read them from the sequence and its entries.
  */
 struct TimelineVersion {
   /// The entry status of the sequence, the entries of versions with the same status are the same

@@ -288,6 +288,7 @@ void sound_foreach_nested_scene(const Scene *scene_eval,
     return true;
   });
 }
+
 void BKE_sound_create_scene(Scene *scene)
 {
   sound_verify_evaluated_id(&scene->id);
@@ -315,6 +316,7 @@ void BKE_sound_create_scene(Scene *scene)
   audio.animation_write_state = bke::AudioAnimationWriteState::Normal;
   sound_clear_scene_audio_animation_cache_state(audio);
 }
+
 void BKE_sound_destroy_scene(Scene *scene)
 {
   bke::SceneAudioRuntime &audio = scene->runtime->audio;
@@ -334,6 +336,7 @@ void BKE_sound_destroy_scene(Scene *scene)
   audio.animation_write_state = bke::AudioAnimationWriteState::Normal;
   sound_clear_scene_audio_animation_cache_state(audio);
 }
+
 void BKE_sound_mute_scene(Scene *scene, bool muted)
 {
   sound_verify_evaluated_id(&scene->id);

@@ -1682,6 +1682,7 @@ void BKE_sound_invalidate_scene_audio_animation_cache(Scene *scene)
   BLI_assert(DEG_is_evaluated(scene));
   scene->runtime->audio.animation_cache_dirty = true;
 }
+
 void BKE_sound_ensure_playback_audio_animation(Main *bmain,
                                                Scene *scene_orig,
                                                Depsgraph *depsgraph)
