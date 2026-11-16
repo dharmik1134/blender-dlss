@@ -606,15 +606,11 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.vertex_input_dynamic_state = false;
   }
 
-  /* AMD official driver always reads layer 0 for all layers in subpassLoad. The Vulkan spec
-   * (VUID-StandaloneSpirv-OpTypeImage-06214) requires the layer to be implicit from the fragment
-   * position.
-   *
-   * Similar issue seems to happen on Windows + Intel and on Mesa.
-   */
-  if (GPU_type_matches(GPU_DEVICE_ATI | GPU_DEVICE_INTEL, GPU_OS_ANY, GPU_DRIVER_ANY)) {
-    extensions.dynamic_rendering_local_read = false;
-  }
+  /* Note: AMD official drivers were observed to read layer 0 of subpass inputs for all
+   * layers (VUID-StandaloneSpirv-OpTypeImage-06214). Similar issues happen on Windows +
+   * Intel and Mesa. Local read is enabled on these platforms despite the issue; the
+   * barrier state accumulation in VKCommandBuilder covers the missing attachment-write
+   * synchronization. */
 
   /* Disable vertex input dynamic state for Qualcomm devices (#153414).
    *
