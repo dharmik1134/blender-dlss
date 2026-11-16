@@ -27,6 +27,7 @@ struct NodesModifierData;
 struct Main;
 struct Object;
 struct Scene;
+struct ReportList;
 
 namespace bke::bake {
 
@@ -87,58 +88,26 @@ struct NodeBakeCache {
   void reset();
 };
 
-struct TextExportFormat {};
+class NodeDataExporter {
+ public:
+  virtual ~NodeDataExporter() = default;
 
-struct OBJExportFormat {
-  /** Method used to reference paths. Equivalent of bpy_extras.io_utils.path_reference_mode. */
-  enum class PathReferenceMode {
-    /** Use relative paths with subdirectories only. */
-    Auto,
-    /** Always write absolute paths. */
-    Absolute,
-    /** Write relative paths where possible. */
-    Relative,
-    /** Match absolute/relative setting with input path. */
-    Match,
-    /** Filename only. */
-    Strip,
-    /** Copy the file to the destination path. */
-    Copy,
-  };
-
-  /* Geometry Transform options. */
-  math::AxisSigned forward_axis = math::AxisSigned::Z_NEG;
-  math::AxisSigned up_axis = math::AxisSigned::Y_POS;
-  float global_scale = 1.0f;
-  /* File Write Options. */
-  bool export_uv = true;
-  bool export_normals = true;
-  bool export_colors = false;
-  bool export_materials = true;
-  bool export_triangulated_mesh = false;
-  PathReferenceMode path_mode = PathReferenceMode::Auto;
-  bool export_pbr_extensions = false;
-  /* Grouping options. */
-  bool export_object_groups = false;
-  bool export_material_groups = false;
-  bool export_vertex_groups = false;
-  /* Calculate smooth groups from sharp edges. */
-  bool export_smooth_groups = false;
-  /* Create bitflags instead of the default "0"/"1" group IDs. */
-  bool smooth_groups_bitflags = false;
+  virtual bool export_frame(const StringRefNull filepath,
+                            const SocketValueVariant &data,
+                            const Main *bmain,
+                            ReportList *reports,
+                            std::string &error_message) const = 0;
 };
 
 /**
  * Exported data that corresponds to an export node.
  */
 struct NodeExportCache {
-  using Format = std::variant<TextExportFormat, OBJExportFormat>;
-
   struct Frame {
     SubFrame frame;
     std::string path;
     bke::SocketValueVariant data;
-    Format format;
+    std::unique_ptr<NodeDataExporter> exporter;
   };
 
   std::unique_ptr<Frame> current_frame;

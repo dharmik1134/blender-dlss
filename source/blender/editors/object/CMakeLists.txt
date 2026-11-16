@@ -5,12 +5,6 @@
 set(INC
   ../include
   ../../ikplugin
-  ../../io/common
-  ../../io/csv
-  ../../io/ply
-  ../../io/spz
-  ../../io/stl
-  ../../io/wavefront_obj
   ../../makesrna
   ../../modifiers
   ../../nodes
@@ -91,14 +85,6 @@ endif()
 
 if(WITH_EXPERIMENTAL_FEATURES)
   add_definitions(-DWITH_SIMULATION_DATABLOCK)
-endif()
-
-if(WITH_IO_WAVEFRONT_OBJ)
-  list(APPEND LIB
-    PRIVATE bf_io_common
-    PRIVATE bf_io_wavefront_obj
-  )
-  add_definitions(-DWITH_IO_WAVEFRONT_OBJ)
 endif()
 
 blender_add_lib(bf_editor_object "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

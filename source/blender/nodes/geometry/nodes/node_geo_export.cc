@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BKE_context.hh"
+#include "BKE_main.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -10,6 +11,7 @@
 #include "ED_node.hh"
 
 #include "RNA_access.hh"
+#include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
 #include "MOD_nodes.hh"
@@ -17,6 +19,8 @@
 #include "NOD_geo_export.hh"
 
 #include "WM_api.hh"
+
+#include "IO_wavefront_obj.hh"
 
 #include "node_geometry_util.hh"
 
@@ -61,8 +65,94 @@ namespace node_geo_export_obj_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  static const EnumPropertyItem obj_path_mode_items[] = {
+      {PATH_REFERENCE_AUTO, "AUTO", 0, "Auto", "Use relative paths with subdirectories only"},
+      {PATH_REFERENCE_ABSOLUTE, "ABSOLUTE", 0, "Absolute", "Always write absolute paths"},
+      {PATH_REFERENCE_RELATIVE, "RELATIVE", 0, "Relative", "Write relative paths where possible"},
+      {PATH_REFERENCE_MATCH,
+       "MATCH",
+       0,
+       "Match",
+       "Match absolute/relative setting with input path"},
+      {PATH_REFERENCE_STRIP, "STRIP", 0, "Strip", "Write filename only"},
+      {PATH_REFERENCE_COPY, "COPY", 0, "Copy", "Copy the file to the destination path"},
+      {0, nullptr, 0, nullptr, nullptr}};
+
   b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
   b.add_input<decl::Geometry>("Geometry"_ustr).supported_type(GeometryComponent::Type::Mesh);
+
+  {
+    auto &p = b.add_panel("Transform"_ustr);
+    p.add_input<decl::Menu>("Forward Axis"_ustr)
+        .static_items(rna_enum_object_axis_items)
+        .default_value(OB_NEGZ);
+    p.add_input<decl::Menu>("Up Axis"_ustr)
+        .static_items(rna_enum_object_axis_items)
+        .default_value(OB_POSY);
+    p.add_input<decl::Float>("Scale"_ustr)
+        .default_value(1.0f)
+        .min(0.0001f)
+        .max(10000.0f)
+        .description(
+            "Value by which to enlarge or shrink the objects with respect to the world's origin");
+  }
+  {
+    auto &p = b.add_panel("Attributes"_ustr);
+    p.add_input<decl::Bool>("UV"_ustr).default_value(true);
+    p.add_input<decl::Bool>("Normals"_ustr)
+        .default_value(true)
+        .description(
+            "Export per-face normals if the face is flat-shaded, per-face-corner normals if "
+            "smooth-shaded");
+    p.add_input<decl::Bool>("Colors"_ustr)
+        .default_value(false)
+        .description("Export per-vertex colors");
+    p.add_input<decl::Bool>("Materials"_ustr)
+        .default_value(true)
+        .description(
+            "Export MTL library. There must be a Principled-BSDF node for image textures to be "
+            "exported to the MTL file");
+    p.add_input<decl::Bool>("Triangulated Mesh"_ustr)
+        .default_value(false)
+        .description(
+            "All ngons with four or more vertices will be triangulated. Meshes in the scene will "
+            "not be affected. Behaves like Triangulate Modifier with ngon-method: \"Beauty\", "
+            "quad-method: \"Shortest Diagonal\", min vertices: 4");
+    p.add_input<decl::Menu>("Path Mode"_ustr)
+        .static_items(obj_path_mode_items)
+        .default_value(PATH_REFERENCE_AUTO)
+        .description("Method used to reference paths")
+        .translation_context(BLT_I18NCONTEXT_EDITOR_FILEBROWSER);
+    p.add_input<decl::Bool>("PBR Extensions"_ustr)
+        .default_value(false)
+        .description(
+            "Export MTL library using PBR extensions (roughness, metallic, sheen, coat, "
+            "anisotropy, transmission)");
+  }
+  {
+    auto &p = b.add_panel("Grouping"_ustr);
+    p.add_input<decl::Bool>("Material"_ustr, "Group by Material"_ustr)
+        .default_value(false)
+        .description(
+            "Generate an OBJ group for each part of a geometry using a different material");
+    p.add_input<decl::Bool>("Vertex Group"_ustr, "Group by Vertex Groups"_ustr)
+        .default_value(false)
+        .description(
+            "Export the name of the vertex group of a face. It is approximated by choosing the "
+            "vertex group with the most members among the vertices of a face");
+    p.add_input<decl::Bool>("Smooth"_ustr, "Group by Smooth"_ustr)
+        .default_value(false)
+        .description(
+            "Generate smooth groups identifiers for each group of smooth faces, as unique integer "
+            "values by default");
+    p.add_input<decl::Bool>("Bitflag Smooth Groups"_ustr)
+        .default_value(false)
+        .description(
+            "If exporting smoothgroups, generate 'bitflags' values for the groups, instead of "
+            "unique integer values. The same bitflag value can be re-used for different groups of "
+            "smooth faces, as long as they have no common sharp edges or vertices")
+        .usage_by_bool("Group by Smooth"_ustr, true);
+  }
 }
 
 static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
@@ -146,24 +236,24 @@ namespace node_geo_export_cc {
 
 class LazyFunctionForExportNode : public LazyFunction {
  public:
-  using Format = bke::bake::NodeExportCache::Format;
+  using Exporter = bke::bake::NodeDataExporter;
 
- private:
+ protected:
   const bNode &node_;
+  int path_index;
+  int data_index;
 
  public:
-  LazyFunctionForExportNode(const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
-      : node_(node)
-  {
-    debug_name_ = "Export";
+  LazyFunctionForExportNode(const bNode &node) : node_(node) {}
 
-    MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
-    const bNodeSocket &path_bsocket = node.input_socket(0);
-    const bNodeSocket &data_bsocket = node.input_socket(1);
-    lf_index_by_bsocket[path_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
-        "Path", CPPType::get<SocketValueVariant>());
-    lf_index_by_bsocket[data_bsocket.index_in_tree()] = inputs_.append_and_get_index_as(
-        "Data", CPPType::get<SocketValueVariant>());
+  int add_input(const UString identifier, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
+  {
+    const bNodeSocket *socket = node_.input_by_identifier(identifier);
+    BLI_assert(socket);
+    const int lf_index = inputs_.append_and_get_index_as(socket->identifier_ustr().c_str(),
+                                                         CPPType::get<SocketValueVariant>());
+    lf_graph_info.mapping.lf_index_by_bsocket[socket->index_in_tree()] = lf_index;
+    return lf_index;
   }
 
   void execute_impl(lf::Params &params, const lf::Context &context) const final
@@ -212,38 +302,183 @@ class LazyFunctionForExportNode : public LazyFunction {
 
   void store(lf::Params &params, const geo_export::Export &info) const
   {
-    bke::SocketValueVariant *path_ptr =
-        params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(0);
-    bke::SocketValueVariant *data_ptr =
-        params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(1);
-    std::optional<Format> format = this->try_get_or_request_format(params);
-    if (!path_ptr || !data_ptr || !format) {
-      /* Wait for inputs to be computed. */
-      return;
-    }
-
-    info.store_fn(path_ptr->extract<std::string>(), std::move(*data_ptr), std::move(*format));
+    std::string path = params.get_input<std::string>(path_index);
+    bke::SocketValueVariant data = params.get_input<bke::SocketValueVariant>(data_index);
+    Exporter *exporter = this->get_exporter(params);
+    BLI_assert(exporter);
+    info.store_fn(std::move(path), std::move(data), exporter);
   }
 
-  virtual std::optional<Format> try_get_or_request_format(lf::Params &params) const = 0;
+  virtual Exporter *get_exporter(lf::Params &params) const = 0;
 };
 
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
-  using LazyFunctionForExportNode::LazyFunctionForExportNode;
+ public:
+  class OBJExporter : public Exporter {
+   public:
+    OBJExportParams obj_params_const;
 
-  std::optional<Format> try_get_or_request_format(lf::Params &params) const override
+    bool export_frame(const StringRefNull filepath,
+                      const SocketValueVariant &data,
+                      const Main *bmain,
+                      ReportList *reports,
+                      std::string &error_message) const override
+    {
+#ifdef WITH_IO_WAVEFRONT_OBJ
+      const GeometrySet *geometry = data.get_if<GeometrySet>();
+      BLI_assert(geometry);
+
+      /* Using an invalid file path will abort in debug builds due to CLOG_ERROR. */
+      if (!BLI_file_is_writable(filepath.c_str())) {
+        error_message = "Cannot open file " + filepath;
+        return false;
+      }
+
+      OBJExportParams obj_params = obj_params_const;
+      BLI_strncpy(obj_params.filepath, filepath.c_str(), sizeof(obj_params.filepath));
+      obj_params.blen_filepath = bmain->filepath;
+      obj_params.reports = reports;
+
+      OBJ_export_geometries({*geometry}, &obj_params);
+      const bool has_error = BKE_reports_contain(obj_params.reports, eReportType::RPT_ERROR);
+
+      return !has_error;
+#else
+      return true;
+#endif
+    }
+  };
+
+  int forward_axis_index;
+  int up_axis_index;
+  int global_scale_index;
+  int uv_index;
+  int normals_index;
+  int colors_index;
+  int materials_index;
+  int triangulated_mesh_index;
+  int path_mode_index;
+  int pbr_extensions_index;
+  int group_by_material_index;
+  int group_by_vertex_group_index;
+  int group_by_smooth_index;
+  int bitflag_smooth_groups_index;
+
+  LazyFunctionForExportNode__OBJ(const bNode &node,
+                                 GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
+      : LazyFunctionForExportNode(node)
   {
-    bke::bake::OBJExportFormat format;
-    return format;
+    debug_name_ = "Export OBJ";
+
+    path_index = add_input("Path"_ustr, lf_graph_info);
+    data_index = add_input("Geometry"_ustr, lf_graph_info);
+
+    forward_axis_index = add_input("Forward Axis"_ustr, lf_graph_info);
+    up_axis_index = add_input("Up Axis"_ustr, lf_graph_info);
+    global_scale_index = add_input("Scale"_ustr, lf_graph_info);
+    uv_index = add_input("UV"_ustr, lf_graph_info);
+    normals_index = add_input("Normals"_ustr, lf_graph_info);
+    colors_index = add_input("Colors"_ustr, lf_graph_info);
+    materials_index = add_input("Materials"_ustr, lf_graph_info);
+    triangulated_mesh_index = add_input("Triangulated Mesh"_ustr, lf_graph_info);
+    path_mode_index = add_input("Path Mode"_ustr, lf_graph_info);
+    pbr_extensions_index = add_input("PBR Extensions"_ustr, lf_graph_info);
+    group_by_material_index = add_input("Group by Material"_ustr, lf_graph_info);
+    group_by_vertex_group_index = add_input("Group by Vertex Groups"_ustr, lf_graph_info);
+    group_by_smooth_index = add_input("Group by Smooth"_ustr, lf_graph_info);
+    bitflag_smooth_groups_index = add_input("Bitflag Smooth Groups"_ustr, lf_graph_info);
+  }
+
+  static eIOAxis to_io_axis(const eObject_Axis axis)
+  {
+    switch (axis) {
+      case OB_POSX:
+        return IO_AXIS_X;
+      case OB_POSY:
+        return IO_AXIS_Y;
+      case OB_POSZ:
+        return IO_AXIS_Z;
+      case OB_NEGX:
+        return IO_AXIS_NEGATIVE_X;
+      case OB_NEGY:
+        return IO_AXIS_NEGATIVE_Y;
+      case OB_NEGZ:
+        return IO_AXIS_NEGATIVE_Z;
+    }
+    BLI_assert_unreachable();
+    return eIOAxis::IO_AXIS_X;
+  }
+
+  Exporter *get_exporter(lf::Params &params) const override
+  {
+    auto *exporter = new OBJExporter();
+    OBJExportParams &obj_params = exporter->obj_params_const;
+
+    /* Geometry Transform options. */
+    obj_params.forward_axis = to_io_axis(params.extract_input<eObject_Axis>(forward_axis_index));
+    obj_params.up_axis = to_io_axis(params.extract_input<eObject_Axis>(up_axis_index));
+    obj_params.global_scale = params.extract_input<float>(global_scale_index);
+    /* File Write Options. */
+    obj_params.export_uv = params.extract_input<bool>(uv_index);
+    obj_params.export_normals = params.extract_input<bool>(normals_index);
+    obj_params.export_colors = params.extract_input<bool>(colors_index);
+    obj_params.export_materials = params.extract_input<bool>(materials_index);
+    obj_params.export_triangulated_mesh = params.extract_input<bool>(triangulated_mesh_index);
+    obj_params.path_mode = params.extract_input<ePathReferenceMode>(path_mode_index);
+    obj_params.export_pbr_extensions = params.extract_input<bool>(pbr_extensions_index);
+    /* Grouping options. */
+    obj_params.export_object_groups = false;
+    obj_params.export_material_groups = params.extract_input<bool>(group_by_material_index);
+    obj_params.export_vertex_groups = params.extract_input<bool>(group_by_vertex_group_index);
+    obj_params.export_smooth_groups = params.extract_input<bool>(group_by_smooth_index);
+    obj_params.smooth_groups_bitflags = params.extract_input<bool>(bitflag_smooth_groups_index);
+
+    return exporter;
   }
 };
 
 class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
-  using LazyFunctionForExportNode::LazyFunctionForExportNode;
+ public:
+  class TextExporter : public Exporter {
+    bool export_frame(const StringRefNull filepath,
+                      const SocketValueVariant &data,
+                      const Main * /*bmain*/,
+                      ReportList * /*reports*/,
+                      std::string &error_message) const override
+    {
+      const std::string *text = data.get_if<std::string>();
+      BLI_assert(text);
 
-  std::optional<Format> try_get_or_request_format(lf::Params & /*params*/) const override
+      FILE *outfile = BLI_fopen(filepath.c_str(), "wb");
+      if (!outfile) {
+        error_message = "Cannot open file " + filepath;
+        return false;
+      }
+
+      fwrite(text->c_str(), 1, text->size(), outfile);
+
+      if (std::fclose(outfile) != 0) {
+        error_message = "Could not close file '" + filepath + "' properly, it may be corrupted.";
+        return false;
+      }
+
+      return true;
+    }
+  };
+
+  LazyFunctionForExportNode__Text(const bNode &node,
+                                  GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
+      : LazyFunctionForExportNode(node)
   {
-    return bke::bake::TextExportFormat{};
+    debug_name_ = "Export Text";
+
+    path_index = add_input("Path"_ustr, lf_graph_info);
+    data_index = add_input("Text"_ustr, lf_graph_info);
+  }
+
+  Exporter *get_exporter(lf::Params & /*params*/) const override
+  {
+    return new TextExporter();
   }
 };
 

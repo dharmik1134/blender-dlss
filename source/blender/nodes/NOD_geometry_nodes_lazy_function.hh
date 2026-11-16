@@ -124,9 +124,11 @@ namespace geo_export {
 struct Ignore {};
 
 struct Export {
-  using Format = bke::bake::NodeExportCache::Format;
+  using Exporter = bke::bake::NodeDataExporter;
 
-  std::function<void(const StringRef path, bke::SocketValueVariant data, Format format)> store_fn;
+  /** This takes ownership of the \a exporter. */
+  std::function<void(const StringRef path, bke::SocketValueVariant data, Exporter *exporter)>
+      store_fn;
 };
 
 using Behavior = std::variant<Ignore, Export>;
