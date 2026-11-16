@@ -1391,6 +1391,7 @@ void OneapiDevice::get_adjusted_global_and_local_sizes(SyclQueue *queue,
 
     case DEVICE_KERNEL_PREFIX_SUM:
       preferred_work_group_size = GPU_PARALLEL_PREFIX_SUM_DEFAULT_BLOCK_SIZE;
+      num_work_groups = 1;
       break;
 
     default:
