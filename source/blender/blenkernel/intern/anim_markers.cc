@@ -13,7 +13,7 @@
 
 namespace blender {
 
-void TimeMarkers::copy_from(const TimeMarkers &src)
+void TimeMarkers::shallow_copy_from(const TimeMarkers &src)
 {
   BLI_duplicatelist(&list, &src.list);
 }
@@ -36,7 +36,7 @@ static int markers_frame_cmp(const void *a, const void *b)
 TimeMarkers TimeMarkers::sorted() const
 {
   TimeMarkers copy;
-  copy.copy_from(*this);
+  copy.shallow_copy_from(*this);
   BLI_listbase_sort(&copy.list, markers_frame_cmp);
   return copy;
 }

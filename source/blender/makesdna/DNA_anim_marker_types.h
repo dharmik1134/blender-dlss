@@ -54,7 +54,7 @@ struct TimeMarkers {
    *
    * See BKE_time_markers_copy for a version that allows independent use.
    */
-  void copy_from(const TimeMarkers &src);
+  void shallow_copy_from(const TimeMarkers &src);
   /**
    * Performs a shallow copy of the given TimeMarkers, pointing to the same list data.
    *
