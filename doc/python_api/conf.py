@@ -95,7 +95,6 @@ if has_module("blender_sphinx_theme"):
             "https://projects.blender.org/blender/blender/issues/new?"
             "template=.gitea/issue_template/api_docs.yaml&field:body={issue_body}"
         ),
-        "versions_url": "https://docs.blender.org/PROD/versions.json",
         "documentation_url": "https://docs.blender.org/api/{version}/",
         "older_versions_url": "",
     }
