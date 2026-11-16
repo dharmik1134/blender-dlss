@@ -322,6 +322,16 @@ static void blo_update_defaults_screen(bScreen *screen,
         v3d->shading.color_type = V3D_SHADING_MATERIAL_COLOR;
         /* Enable Annotations. */
         v3d->flag2 |= V3D_SHOW_ANNOTATION;
+
+        if (ARegion *region_ui = BKE_area_find_region_type(&area, RGN_TYPE_UI)) {
+          /* Open the sidebar by default. */
+          region_ui->flag &= ~RGN_FLAG_HIDDEN;
+
+          /* Show the "Tool" sidebar tab by default. */
+          PanelCategoryStack *pc_act = MEM_new<PanelCategoryStack>(__func__);
+          STRNCPY_UTF8(pc_act->idname, "Tool");
+          BLI_addtail(&region_ui->panels_category_active, pc_act);
+        }
       }
     }
   }
@@ -690,6 +700,11 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       /* Enable cursor. */
       if (ts->gp_paint) {
         ts->gp_paint->paint.flags |= PAINT_SHOW_BRUSH;
+
+        /* Paint using the color attribute by default for the 2D Animation template. */
+        if (app_template && STREQ(app_template, "2D_Animation")) {
+          ts->gp_paint->mode = GPPAINT_FLAG_USE_VERTEXCOLOR;
+        }
       }
 
       /* Ensure Palette by default. */
