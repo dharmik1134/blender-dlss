@@ -5,6 +5,7 @@
 #include "GEO_foreach_geometry.hh"
 
 #include "BKE_attribute.hh"
+#include "BKE_mesh.hh"
 
 #include "node_geometry_util.hh"
 
@@ -112,11 +113,19 @@ static void node_geo_exec(GeoNodeExecParams params)
       GeometryComponent &component = geometry.get_component_for_write(type);
       MutableAttributeAccessor attributes = *component.attributes_for_write();
       const Set<StringRef> failed = attributes.rename(renames, overwrite);
+
       if (!failed.is_empty()) {
         std::scoped_lock lock(failures_lock);
         for (const StringRef failed_name : failed) {
           failures.add_as(failed_name, renames.lookup(failed_name));
         }
+      }
+      if (type == GeometryComponent::Type::Mesh) {
+        for (const StringRef failed_name : failed) {
+          renames.remove(failed_name);
+        }
+        Mesh *mesh = geometry.get_mesh_for_write();
+        blender::bke::mesh_rename_active_default_layers(*mesh, renames);
       }
     }
   });

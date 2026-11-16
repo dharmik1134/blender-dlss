@@ -686,6 +686,26 @@ void mesh_ensure_default_uv_map(Mesh &mesh)
   }
 }
 
+void mesh_rename_active_default_layers(Mesh &mesh, const Map<StringRef, StringRef> &renames)
+{
+  for (const auto &[old_name, new_name] : renames.items()) {
+    if (mesh.active_uv_map_name() == old_name) {
+      mesh.uv_maps_active_set(new_name);
+    }
+    if (mesh.default_uv_map_name() == old_name) {
+      mesh.uv_maps_default_set(new_name);
+    }
+    if (mesh.active_color_attribute == old_name) {
+      MEM_SAFE_DELETE(mesh.active_color_attribute);
+      mesh.active_color_attribute = BLI_strdupn(new_name.data(), new_name.size());
+    }
+    if (mesh.default_color_attribute == old_name) {
+      MEM_SAFE_DELETE(mesh.default_color_attribute);
+      mesh.default_color_attribute = BLI_strdupn(new_name.data(), new_name.size());
+    }
+  }
+}
+
 void mesh_remove_invalid_attribute_strings(Mesh &mesh)
 {
   bke::AttributeAccessor attributes = mesh.attributes();

@@ -9,6 +9,7 @@
  */
 
 #include "BLI_index_mask_fwd.hh"
+#include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_string_ref.hh"
@@ -459,6 +460,9 @@ void mesh_ensure_default_uv_attribute_on_add(Mesh &mesh,
 void mesh_ensure_active_uv_map(Mesh &mesh);
 /** Make sure that if there are any uv maps, the default one is set. */
 void mesh_ensure_default_uv_map(Mesh &mesh);
+/** If any of the names in the map match a active/default uv map or color attribute,
+    update the corresponding name. */
+void mesh_rename_active_default_layers(Mesh &mesh, const Map<StringRef, StringRef> &renames);
 
 void mesh_data_update(Depsgraph &depsgraph,
                       const Scene &scene,
