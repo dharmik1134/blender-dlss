@@ -1178,7 +1178,7 @@ struct TimeMapping {
   float map(const float t) const
   {
     /* y = (x-a) * b + c */
-    return (t - this->scale_offset) * scale + offset;
+    return (t - this->scale_offset) * this->scale + this->offset;
   }
 
   float unmap(const float t) const

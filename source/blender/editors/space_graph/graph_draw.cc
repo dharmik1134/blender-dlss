@@ -37,7 +37,10 @@
 
 namespace blender {
 
-/* Simple range bound by floats. Ensures that the start is always lower than the end. */
+/**
+ * Simple range bound by floats. Ensures that the start is always lower or equal than the end.
+ * It is up to the user to interpret the values as inclusive/exclusive.
+ */
 struct TimeRange {
   float start;
   float end;
@@ -49,22 +52,18 @@ struct TimeRange {
     }
   }
 
-  void map(const TimeMapping &map)
+  TimeRange map(const TimeMapping map) const
   {
-    start = map.map(start);
-    end = map.map(end);
-    if (end < start) {
-      std::swap(start, end);
-    }
+    const float new_start = map.map(start);
+    const float new_end = map.map(end);
+    return {new_start, new_end};
   }
 
-  void unmap(const TimeMapping &map)
+  TimeRange unmap(const TimeMapping map) const
   {
-    start = map.unmap(start);
-    end = map.unmap(end);
-    if (end < start) {
-      std::swap(start, end);
-    }
+    const float new_start = map.unmap(start);
+    const float new_end = map.unmap(end);
+    return {new_start, new_end};
   }
 };
 
@@ -154,18 +153,20 @@ static void draw_fcurve_modifier_controls_envelope(const FModifier *fcm,
   immUniform1f("udash_factor", 0.5f);
 
   /* The View2D range in FCurve time. */
-  const float2 draw_range(time_mapping.unmap(v2d.cur.xmin), time_mapping.unmap(v2d.cur.xmax));
-  /* The values for the envelope modifier seem to be already stored as mapped. */
+  const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  const TimeRange draw_range = v2d_range.unmap(time_mapping);
+  /* The values for the envelope modifier seem to be already stored in Scene space, not FCurve
+   * space. */
   const float line_min = unit_mapping.unmap(env->midval + env->min);
   const float line_max = unit_mapping.unmap(env->midval + env->max);
 
   /* draw two black lines showing the standard reference levels */
   immBegin(GPU_PRIM_LINES, 4);
-  immVertex2f(shdr_pos, draw_range[0], line_min);
-  immVertex2f(shdr_pos, draw_range[1], line_min);
+  immVertex2f(shdr_pos, draw_range.start, line_min);
+  immVertex2f(shdr_pos, draw_range.end, line_min);
 
-  immVertex2f(shdr_pos, draw_range[0], line_max);
-  immVertex2f(shdr_pos, draw_range[1], line_max);
+  immVertex2f(shdr_pos, draw_range.start, line_max);
+  immVertex2f(shdr_pos, draw_range.end, line_max);
   immEnd();
 
   immUnbindProgram();
@@ -462,8 +463,8 @@ static void draw_fcurve_vertices(const View2D &v2d,
   GPU_program_point_size(true);
 
   /* The View2D range in FCurve time. */
-  TimeRange draw_range(v2d.cur.xmin, v2d.cur.xmax);
-  draw_range.unmap(time_mapping);
+  const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  const TimeRange draw_range = v2d_range.unmap(time_mapping);
   const IndexRange index_range = get_bounding_bezt_index_range(
       fcu, draw_range.start, draw_range.end);
 
@@ -525,8 +526,8 @@ static void draw_fcurve_handles(const SpaceGraph *sipo,
   immBeginAtMost(GPU_PRIM_LINES, 4 * 2 * fcu.totvert);
 
   /* The View2D range in FCurve time. */
-  TimeRange draw_range(v2d.cur.xmin, v2d.cur.xmax);
-  draw_range.unmap(time_mapping);
+  const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  const TimeRange draw_range = v2d_range.unmap(time_mapping);
   const IndexRange index_range = get_bounding_bezt_index_range(
       fcu, draw_range.start, draw_range.end);
 
@@ -725,8 +726,8 @@ static void draw_fcurve_curve(const FCurve *fcu,
   }
 
   /* Start and end frame in FCurve time between which we sample. */
-  TimeRange draw_range(v2d->cur.xmin, v2d->cur.xmax);
-  draw_range.unmap(time_mapping);
+  const TimeRange v2d_range(v2d->cur.xmin, v2d->cur.xmax);
+  TimeRange draw_range = v2d_range.unmap(time_mapping);
 
   /* If not drawing extrapolation, then change fcurve drawing bounds to its keyframe bounds clamped
    * by graph editor bounds. */
@@ -796,8 +797,8 @@ static void draw_fcurve_curve_samples(FCurve &fcu,
   int count = fcu.totvert;
 
   /* The View2D range in FCurve time. */
-  TimeRange draw_range(v2d.cur.xmin, v2d.cur.xmax);
-  draw_range.unmap(time_mapping);
+  const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  const TimeRange draw_range = v2d_range.unmap(time_mapping);
 
   const bool extrap_left = draw_extrapolation && prevfpt->vec[0] > draw_range.start;
   if (extrap_left) {
@@ -1063,8 +1064,8 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
   Vector<float2> curve_vertices;
 
   /* The View2D range in FCurve time. */
-  TimeRange draw_range(v2d.cur.xmin, v2d.cur.xmax);
-  draw_range.unmap(time_mapping);
+  const TimeRange v2d_range(v2d.cur.xmin, v2d.cur.xmax);
+  const TimeRange draw_range = v2d_range.unmap(time_mapping);
 
   /* Extrapolate to the left? */
   if (draw_extrapolation && fcu.bezt[0].vec[1][0] > draw_range.start) {
