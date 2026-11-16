@@ -2524,7 +2524,8 @@ struct NodeGlare {
   DNA_DEPRECATED char quality = 0;
   DNA_DEPRECATED char iter = 0;
   DNA_DEPRECATED char angle = 0;
-  char _pad0 = {};
+  /** Preserve the original streaks implementation for existing nodes. */
+  char use_legacy_streaks = 0;
   DNA_DEPRECATED char size = 0;
   DNA_DEPRECATED char star_45 = 0;
   DNA_DEPRECATED char streaks = 0;

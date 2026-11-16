@@ -12,12 +12,13 @@
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_sys_types.hh"
-
 #include "BKE_main.hh"
 #include "BKE_node.hh"
+#include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
+#include "BLI_listbase.hh"
+#include "BLI_sys_types.hh"
+#include "DNA_node_types.h"
 
 #include "readfile.hh"
 
@@ -105,7 +106,21 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       scene.r.compositor_proxy_preview_scale = 50;
     }
   }
-
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    FOREACH_NODETREE_BEGIN (bmain, node_tree, id_owner) {
+      if (node_tree->type != NTREE_COMPOSIT) {
+        continue;
+      }
+      for (bNode &node : node_tree->nodes) {
+        if (node.type_legacy != CMP_NODE_GLARE) {
+          continue;
+        }
+        NodeGlare *storage = static_cast<NodeGlare *>(node.storage);
+        storage->use_legacy_streaks = 1;
+      }
+    }
+    FOREACH_NODETREE_END;
+  }
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

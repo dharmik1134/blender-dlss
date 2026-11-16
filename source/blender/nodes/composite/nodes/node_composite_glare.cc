@@ -19,6 +19,7 @@
 #include "BLI_math_angle_types.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_color_c.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_noise.hh"
@@ -37,6 +38,7 @@
 #include "COM_algorithm_convolve.hh"
 #include "COM_algorithm_symmetric_separable_blur.hh"
 #include "COM_node_operation.hh"
+#include "COM_streaks_fade_table.hh"
 #include "COM_utilities.hh"
 #include "COM_utilities_diagonals.hh"
 
@@ -164,7 +166,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .max(1.0f)
       .subtype(PROP_FACTOR)
       .usage_by_menu("Type"_ustr,
-                     {CMP_NODE_GLARE_FOG_GLOW, CMP_NODE_GLARE_BLOOM, CMP_NODE_GLARE_SUN_BEAMS})
+                     {CMP_NODE_GLARE_FOG_GLOW,
+                      CMP_NODE_GLARE_BLOOM,
+                      CMP_NODE_GLARE_SUN_BEAMS,
+                      CMP_NODE_GLARE_STREAKS})
       .description(
           "The size of the glare relative to the image. 1 means the glare covers the entire "
           "image, 0.5 means the glare covers half the image, and so on");
@@ -190,7 +195,7 @@ static void node_declare(NodeDeclarationBuilder &b)
           "and Simple Star");
   glare_panel.add_input<decl::Float>("Fade"_ustr)
       .default_value(0.9f)
-      .min(0.75f)
+      .min(0.0f)
       .max(1.0f)
       .subtype(PROP_FACTOR)
       .usage_by_menu("Type"_ustr, {CMP_NODE_GLARE_SIMPLE_STAR, CMP_NODE_GLARE_STREAKS})
@@ -244,8 +249,8 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_init(bNodeTree * /*ntree*/, bNode *node)
 {
-  /* Unused, but kept for forward compatibility. */
   NodeGlare *ndg = MEM_new<NodeGlare>(__func__);
+  ndg->use_legacy_streaks = 0;
   node->storage = ndg;
 }
 
@@ -1153,15 +1158,22 @@ class GlareOperation : public NodeOperation {
 
   Result apply_streak_filter(const Result &highlights, const float2 &streak_direction)
   {
+    if (this->use_legacy_streaks()) {
+      if (this->context().use_gpu()) {
+        return this->apply_streak_filter_gpu_legacy(highlights, streak_direction);
+      }
+      return this->apply_streak_filter_cpu_legacy(highlights, streak_direction);
+    }
+
     if (this->context().use_gpu()) {
       return this->apply_streak_filter_gpu(highlights, streak_direction);
     }
     return this->apply_streak_filter_cpu(highlights, streak_direction);
   }
 
-  Result apply_streak_filter_gpu(const Result &highlights, const float2 &streak_direction)
+  Result apply_streak_filter_gpu_legacy(const Result &highlights, const float2 &streak_direction)
   {
-    gpu::Shader *shader = context().get_shader("compositor_glare_streaks_filter");
+    gpu::Shader *shader = context().get_shader("compositor_glare_streaks_filter_legacy");
     GPU_shader_bind(shader);
 
     /* Initialize the first input buffer with the highlights. */
@@ -1216,7 +1228,262 @@ class GlareOperation : public NodeOperation {
     return input_streak_result;
   }
 
+  Result resample_streak_gpu(const Result &input,
+                             const int2 &output_size,
+                             const float3x3 &sampling_rotation)
+
+  {
+    const int2 input_size = input.domain().data_size;
+    const float3x3 center_output = math::from_location<float3x3>(float2(0.5f) -
+                                                                 float2(output_size) * 0.5f);
+
+    const float3x3 restore_input = math::from_location<float3x3>(float2(input_size) * 0.5f);
+
+    const float3x3 normalize_input = math::from_scale<float3x3, 2>(1.0f / float2(input_size));
+
+    const float3x3 transformation = normalize_input * restore_input * sampling_rotation *
+                                    center_output;
+
+    gpu::Shader *shader = context().get_shader("compositor_realize_on_domain_float4");
+    GPU_shader_bind(shader);
+
+    GPU_shader_uniform_mat3_as_mat4(shader, "transformation", transformation.ptr());
+
+    GPU_texture_filter_mode(input, true);
+    GPU_texture_extend_mode(input, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
+
+    input.bind_as_texture(shader, "input_tx");
+
+    Result output = context().create_result(ResultType::Color);
+    output.allocate_texture(output_size);
+    output.bind_as_image(shader, "domain_img");
+
+    compute_dispatch_threads_at_least(shader, output_size);
+
+    input.unbind_as_texture();
+    output.unbind_as_image();
+    GPU_shader_unbind();
+
+    return output;
+  }
+
+  Result apply_streak_filter_gpu(const Result &highlights, const float2 &streak_direction)
+  {
+    const int2 original_size = highlights.domain().data_size;
+    const float diagoal = math::length(float2(original_size));
+    const int radius = math::max(1, int(std::ceil(this->get_size() * diagoal)));
+    const float angle = std::atan2(streak_direction.y, streak_direction.x);
+
+    if (math::abs(angle) < 1.0e-6f) {
+      return this->apply_horizontal_streak_filter_gpu(highlights, radius);
+    }
+
+    float3x3 to_horizontal = math::from_rotation<float3x3>(math::AngleRadian(-angle));
+
+    for (int column = 0; column < 2; column++) {
+      for (int row = 0; row < 2; row++) {
+        if (math::abs(to_horizontal[column][row]) < 1.0e-6f) {
+          to_horizontal[column][row] = 0.0f;
+        }
+      }
+    }
+
+    const float3x3 from_horizontal = math::transpose(to_horizontal);
+
+    const float cosine = math::abs(to_horizontal[0][0]);
+    const float sine = math::abs(to_horizontal[0][1]);
+
+    const int2 rotated_size(int(std::ceil(cosine * original_size.x + sine * original_size.y)),
+                            int(std::ceil(sine * original_size.x + cosine * original_size.y)));
+
+    Result rotated = this->resample_streak_gpu(highlights, rotated_size, from_horizontal);
+
+    Result filtered = this->apply_horizontal_streak_filter_gpu(rotated, radius);
+
+    rotated.release();
+
+    Result output = this->resample_streak_gpu(filtered, original_size, to_horizontal);
+
+    filtered.release();
+
+    return output;
+  }
+  Result apply_horizontal_streak_filter_gpu(const Result &highlights, const int radius)
+  {
+    gpu::Shader *shader = context().get_shader("compositor_glare_streaks_filter");
+    GPU_shader_bind(shader);
+
+    const int2 size = highlights.domain().data_size;
+
+    GPU_shader_uniform_1i(shader, "radius", radius);
+    const float fade = math::clamp(
+        this->get_input("Fade").get_single_value_default<float>(), 0.0f, 1.0f);
+
+    const double exposure = context().get_scene().view_settings.exposure;
+
+    const StreaksFadeTable &table = context().cache_manager().streaks_fade_tables.get(
+        float(exposure));
+    const double A = table.get_A(fade);
+
+    GPU_shader_uniform_1f(shader, "curve_extent", float(A));
+    Result input_streak_result = context().create_result(ResultType::Color);
+    input_streak_result.allocate_texture(size);
+    GPU_memory_barrier(GPU_BARRIER_TEXTURE_UPDATE);
+    GPU_texture_copy(input_streak_result, highlights);
+
+    Result output_streak_result = context().create_result(ResultType::Color);
+    output_streak_result.allocate_texture(size);
+
+    /* For the given number of iterations, apply the streak filter in the given direction. The
+     * result of the previous iteration is used as the input of the current iteration. */
+
+    GPU_texture_filter_mode(input_streak_result, true);
+    GPU_texture_extend_mode(input_streak_result, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
+    input_streak_result.bind_as_texture(shader, "input_streak_tx");
+
+    output_streak_result.bind_as_image(shader, "output_streak_img");
+
+    compute_dispatch_threads_at_least(shader, int2(size.y, 1), int2(128, 1));
+
+    input_streak_result.unbind_as_texture();
+    output_streak_result.unbind_as_image();
+
+    input_streak_result.release();
+    GPU_shader_unbind();
+
+    return output_streak_result;
+  }
+
+  Result resample_streak_cpu(const Result &input,
+                             const int2 &output_size,
+                             const float3x3 &sampling_rotation)
+  {
+    const int2 input_size = input.domain().data_size;
+    const float3x3 center_output = math::from_location<float3x3>(float2(0.5f) -
+                                                                 float2(output_size) * 0.5f);
+    const float3x3 restore_input = math::from_location<float3x3>(float2(input_size) * 0.5f);
+    const float3x3 normalize_input = math::from_scale<float3x3, 2>(1.0f / float2(input_size));
+    const float3x3 transformation = normalize_input * restore_input * sampling_rotation *
+                                    center_output;
+
+    Result output = context().create_result(ResultType::Color);
+    output.allocate_texture(output_size);
+
+    parallel_for(output_size, [&](const int2 texel) {
+      const float2 coordinates = math::transform_point(transformation, float2(texel));
+      const Color value = input.sample_bilinear_zero<Color>(coordinates);
+      output.store_pixel(texel, value);
+    });
+
+    return output;
+  }
+
+  Result apply_horizontal_streak_filter_cpu(const Result &highlights, const int radius)
+  {
+    const int2 size = highlights.domain().data_size;
+    Result output = context().create_result(ResultType::Color);
+    output.allocate_texture(size);
+
+    const float fade = math::clamp(
+        this->get_input("Fade").get_single_value_default<float>(), 0.0f, 1.0f);
+    const float exposure = context().get_scene().view_settings.exposure;
+    const StreaksFadeTable &table = context().cache_manager().streaks_fade_tables.get(exposure);
+    const float A = float(table.get_A(fade));
+
+    const float b[3] = {0.00025134892697809935f, 0.013325514282309485f, 0.9864231367907125f};
+    const float beta[3] = {3.419218096908084f, 17.34725732897592f, 89.40032974257707f};
+    float q[3] = {}, qN[3] = {}, w[3] = {};
+
+    if (A != 0.0f) {
+      float K = 0.0f;
+      for (int j = 0; j < 3; j++) {
+        q[j] = std::exp(-beta[j] * A / float(radius));
+        qN[j] = std::pow(q[j], float(radius));
+        K += b[j] * (1.0f - qN[j]);
+      }
+      for (int j = 0; j < 3; j++) {
+        w[j] = b[j] / K;
+      }
+    }
+
+    threading::parallel_for(IndexRange(size.y), 1, [&](const IndexRange rows) {
+      for (const int64_t y : rows) {
+        float3 E[3] = {float3(0.0f), float3(0.0f), float3(0.0f)};
+        float3 S = float3(0.0f);
+        float3 linear_value = float3(0.0f);
+
+        for (int x = 0; x < size.x; x++) {
+          const int2 texel(x, int(y));
+          const float3 incoming = float4(highlights.load_pixel<Color>(texel)).xyz();
+          const float3 outgoing =
+              float4(highlights.load_pixel_zero<Color>(int2(x - radius, int(y)))).xyz();
+          float3 value = float3(0.0f);
+
+          if (A == 0.0f) {
+            linear_value += incoming - S / float(radius);
+            S += incoming - outgoing;
+            value = linear_value;
+          }
+          else {
+            for (int j = 0; j < 3; j++) {
+              E[j] = q[j] * E[j] + incoming - qN[j] * outgoing;
+            }
+            S += incoming - outgoing;
+            for (int j = 0; j < 3; j++) {
+              value += w[j] * (E[j] - qN[j] * S);
+            }
+          }
+
+          output.store_pixel(texel, Color(float4(value, 1.0f)));
+        }
+      }
+    });
+
+    return output;
+  }
+
   Result apply_streak_filter_cpu(const Result &highlights, const float2 &streak_direction)
+  {
+    const int2 original_size = highlights.domain().data_size;
+    const float diagoal = math::length(float2(original_size));
+    const int radius = math::max(1, int(std::ceil(this->get_size() * diagoal)));
+    const float angle = std::atan2(streak_direction.y, streak_direction.x);
+
+    if (math::abs(angle) < 1.0e-6f) {
+      return this->apply_horizontal_streak_filter_cpu(highlights, radius);
+    }
+
+    float3x3 to_horizontal = math::from_rotation<float3x3>(math::AngleRadian(-angle));
+
+    for (int column = 0; column < 2; column++) {
+      for (int row = 0; row < 2; row++) {
+        if (math::abs(to_horizontal[column][row]) < 1.0e-6f) {
+          to_horizontal[column][row] = 0.0f;
+        }
+      }
+    }
+
+    const float3x3 from_horizontal = math::transpose(to_horizontal);
+
+    const float cosine = math::abs(to_horizontal[0][0]);
+    const float sine = math::abs(to_horizontal[0][1]);
+
+    const int2 rotated_size(int(std::ceil(cosine * original_size.x + sine * original_size.y)),
+                            int(std::ceil(sine * original_size.x + cosine * original_size.y)));
+
+    Result rotated = this->resample_streak_cpu(highlights, rotated_size, from_horizontal);
+
+    Result filtered = this->apply_horizontal_streak_filter_cpu(rotated, radius);
+
+    rotated.release();
+
+    Result output = this->resample_streak_cpu(filtered, original_size, to_horizontal);
+
+    filtered.release();
+
+    return output;
+  }
+  Result apply_streak_filter_cpu_legacy(const Result &highlights, const float2 &streak_direction)
   {
     /* Initialize the first input buffer with the highlights. */
     const int2 size = highlights.domain().data_size;
@@ -1307,7 +1574,9 @@ class GlareOperation : public NodeOperation {
     gpu::Shader *shader = this->context().get_shader("compositor_glare_streaks_accumulate");
     GPU_shader_bind(shader);
 
-    const float attenuation_factor = this->compute_streak_attenuation_factor();
+    const float attenuation_factor = this->use_legacy_streaks() ?
+                                         this->compute_streak_attenuation_factor() :
+                                         1.0f;
     GPU_shader_uniform_1f(shader, "attenuation_factor", attenuation_factor);
 
     streak_result.bind_as_texture(shader, "streak_tx");
@@ -1322,7 +1591,9 @@ class GlareOperation : public NodeOperation {
 
   void accumulate_streak_cpu(const Result &streak, Result &accumulated_streaks)
   {
-    const float attenuation_factor = this->compute_streak_attenuation_factor();
+    const float attenuation_factor = this->use_legacy_streaks() ?
+                                         this->compute_streak_attenuation_factor() :
+                                         1.0f;
 
     const int2 size = streak.domain().data_size;
     parallel_for(size, [&](const int2 texel) {
@@ -2765,6 +3036,12 @@ class GlareOperation : public NodeOperation {
   int get_number_of_iterations()
   {
     return math::clamp(this->get_input("Iterations").get_single_value_default<int>(), 2, 5);
+  }
+
+  bool use_legacy_streaks() const
+  {
+    const NodeGlare &storage = *static_cast<const NodeGlare *>(this->node().storage);
+    return storage.use_legacy_streaks != 0;
   }
 
   float get_fade()
