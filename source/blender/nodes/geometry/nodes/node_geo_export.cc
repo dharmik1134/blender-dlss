@@ -216,7 +216,7 @@ class LazyFunctionForExportNode : public LazyFunction {
         params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(0);
     bke::SocketValueVariant *data_ptr =
         params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(1);
-    std::optional<Format> format = this->try_get_format_or_request(params);
+    std::optional<Format> format = this->try_get_or_request_format(params);
     if (!path_ptr || !data_ptr || !format) {
       /* Wait for inputs to be computed. */
       return;
@@ -225,13 +225,13 @@ class LazyFunctionForExportNode : public LazyFunction {
     info.store_fn(path_ptr->extract<std::string>(), std::move(*data_ptr), std::move(*format));
   }
 
-  virtual std::optional<Format> try_get_format_or_request(lf::Params &params) const = 0;
+  virtual std::optional<Format> try_get_or_request_format(lf::Params &params) const = 0;
 };
 
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
   using LazyFunctionForExportNode::LazyFunctionForExportNode;
 
-  std::optional<Format> try_get_format_or_request(lf::Params &params) const override
+  std::optional<Format> try_get_or_request_format(lf::Params &params) const override
   {
     bke::bake::OBJExportFormat format;
     return format;
@@ -241,7 +241,7 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
 class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
   using LazyFunctionForExportNode::LazyFunctionForExportNode;
 
-  std::optional<Format> try_get_format_or_request(lf::Params & /*params*/) const override
+  std::optional<Format> try_get_or_request_format(lf::Params & /*params*/) const override
   {
     return bke::bake::TextExportFormat{};
   }

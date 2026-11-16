@@ -14,7 +14,7 @@ import logging
 
 logging.basicConfig( stream=sys.stderr )
 logger = logging.getLogger("test")
-logger.setLevel( logging.DEBUG )
+logger.setLevel( logging.WARNING )
 
 def select_nodes(tree, selected_nodes, active_node=None):
     for node in tree.nodes:
@@ -59,10 +59,13 @@ class GeoNodeExportTest(unittest.TestCase):
         cls.tempdir = pathlib.Path(cls._tempdir.name)
 
     def setUp(self):
-        pass
+        self.temp_files = []
 
     def tearDown(self):
         self._tempdir.cleanup()
+        for file in self.temp_files:
+            file.unlink()
+        self.temp_files = []
 
     def run_export_test(self, node_name, **kwargs):
         ob = bpy.data.objects["test_object"]
@@ -84,38 +87,104 @@ class GeoNodeExportTest(unittest.TestCase):
                 **kwargs
             )
 
-    def validate_text_file(self, relpath):
-        expected_filepath = pathlib.Path(bpy.path.abspath(relpath))
-        self.assertTrue(expected_filepath.exists())
-        with expected_filepath.open() as f:
-            self.assertEqual(f.read(), "hello")
-        expected_filepath.unlink()
-        self.assertFalse(expected_filepath.exists())
+    def add_temp_files(self, relpaths):
+        expected_filepaths = [pathlib.Path(bpy.path.abspath(p)) for p in relpaths]
+        # Add all files for cleanup before asserting to ensure they all get removed.
+        for p in expected_filepaths:
+            if p.exists():
+                self.temp_files.append(p)
+        return expected_filepaths
+
+    def validate_text_file(self, filepath, text, expected_exists=True):
+        self.assertEqual(filepath.exists(), expected_exists)
+        if expected_exists:
+            with filepath.open() as f:
+                self.assertEqual(f.read(), text)
+
+    def validate_obj_file(self, filepath, expected_exists=True):
+        self.assertEqual(filepath.exists(), expected_exists)
+        # if expected_exists:
+        #    with expected_filepath.open() as f:
+        #        self.assertEqual(f.read(), text)
+
+    def validate_mtl_file(self, filepath, expected_exists=True):
+        self.assertEqual(filepath.exists(), expected_exists)
+        # if expected_exists:
+        # with expected_filepath.open() as f:
+        #     self.assertEqual(f.read(), text)
 
     def test_text_empty_path(self):
         with self.assertRaises(RuntimeError) as cm:
-            self.run_export_test(f"empty_path.text")
+            self.run_export_test("empty_path.text")
         self.assertEqual(cm.exception.args[0], "Error: Cannot open file \n")
 
     def test_text_invalid_path(self):
         with self.assertRaises(RuntimeError):
-            self.run_export_test(f"invalid_path.text")
+            self.run_export_test("invalid_path.text")
+
+    def test_text_empty_data(self):
+        self.run_export_test("empty_data.text", frames_mode='CURRENT_FRAME')
+        txt = self.add_temp_files(["//test.txt"])[0]
+        self.validate_text_file(txt, "")
 
     def test_text_current_frame(self):
         self.run_export_test("single_path.text", frames_mode='CURRENT_FRAME')
-        self.validate_text_file("//test.txt")
+        txt = self.add_temp_files(["//test.txt"])[0]
+        self.validate_text_file(txt, "hello")
 
     def test_text_scene_range(self):
         self.assertEqual(bpy.context.scene.frame_start, 1)
         self.assertEqual(bpy.context.scene.frame_end, 10)
         self.run_export_test("anim_path.text", frames_mode='SCENE_RANGE')
-        for frame in range(1, 11):
-            self.validate_text_file(f"//test_{frame}.txt")
+        files = self.add_temp_files(f"//test_{frame}.txt" for frame in range(1, 11))
+        for f in files:
+            self.validate_text_file(f, "hello")
 
     def test_text_custom_range(self):
         self.run_export_test(f"anim_path.text", frames_mode='CUSTOM_RANGE', start_frame=5, end_frame=15)
-        for frame in range(5, 16):
-            self.validate_text_file(f"//test_{frame}.txt")
+        files = self.add_temp_files(f"//test_{frame}.txt" for frame in range(5, 16))
+        for f in files:
+            self.validate_text_file(f, "hello")
+
+    def test_obj_empty_path(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_export_test(f"empty_path.obj")
+        self.assertEqual(cm.exception.args[0], "Error: Cannot open file \n")
+
+    def test_obj_invalid_path(self):
+        with self.assertRaises(RuntimeError):
+            self.run_export_test("invalid_path.obj")
+
+    def test_obj_empty_data(self):
+        self.run_export_test("empty_data.obj", frames_mode='CURRENT_FRAME')
+        obj, mtl = self.add_temp_files(["//test.obj", "//test.mtl"])
+        self.validate_obj_file(obj, False)
+        self.validate_mtl_file(mtl, False)
+
+    def test_obj_current_frame(self):
+        self.run_export_test("single_path.obj", frames_mode='CURRENT_FRAME')
+        obj, mtl = self.add_temp_files(["//test.obj", "//test.mtl"])
+        self.validate_obj_file(obj)
+        self.validate_mtl_file(mtl)
+
+    def test_obj_scene_range(self):
+        self.assertEqual(bpy.context.scene.frame_start, 1)
+        self.assertEqual(bpy.context.scene.frame_end, 10)
+        self.run_export_test("anim_path.obj", frames_mode='SCENE_RANGE')
+        obj_files = self.add_temp_files(f"//test_{frame}.obj" for frame in range(1, 11))
+        mtl_files = self.add_temp_files(f"//test_{frame}.mtl" for frame in range(1, 11))
+        for obj, mtl in zip(obj_files, mtl_files):
+            self.validate_obj_file(obj)
+            self.validate_mtl_file(mtl)
+
+    def test_obj_custom_range(self):
+        self.run_export_test(f"anim_path.obj", frames_mode='CUSTOM_RANGE', start_frame=5, end_frame=15)
+        obj_files = self.add_temp_files(f"//test_{frame}.obj" for frame in range(5, 16))
+        mtl_files = self.add_temp_files(f"//test_{frame}.mtl" for frame in range(5, 16))
+        logger.info(f"MTL FILES: {mtl_files}")
+        for obj, mtl in zip(obj_files, mtl_files):
+            self.validate_obj_file(obj)
+            self.validate_mtl_file(mtl)
 
 
 def main():

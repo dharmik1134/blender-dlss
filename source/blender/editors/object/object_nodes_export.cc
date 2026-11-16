@@ -119,8 +119,7 @@ static bool export_requested_frame__text(const ExportGeometryNodesJob & /*job*/,
   fwrite(text.c_str(), 1, text.size(), outfile);
 
   if (std::fclose(outfile) != 0) {
-    error_message = "Error: could not close file '" + filepath +
-                    "' properly, it may be corrupted.";
+    error_message = "Could not close file '" + filepath + "' properly, it may be corrupted.";
     return false;
   }
 
@@ -176,6 +175,12 @@ static bool export_requested_frame__obj(const ExportGeometryNodesJob &job,
                                         std::string &error_message)
 {
 #ifdef WITH_IO_WAVEFRONT_OBJ
+  /* Using an invalid file path will abort in debug builds due to CLOG_ERROR. */
+  if (!BLI_file_is_writable(filepath.c_str())) {
+    error_message = "Cannot open file " + filepath;
+    return false;
+  }
+
   OBJExportParams obj_params;
   BLI_strncpy(obj_params.filepath, filepath.c_str(), sizeof(obj_params.filepath));
   obj_params.blen_filepath = job.bmain->filepath;
