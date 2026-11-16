@@ -10,8 +10,8 @@ COMPUTE_SHADER_CREATE_INFO(compositor_glare_streaks_filter)
 
 void main()
 {
-  float b[3] = float_array(0.00025134892697809935f, 0.013325514282309485f, 0.9864231367907125f);
-  float beta[3] = float_array(3.419218096908084f, 17.34725732897592f, 89.40032974257707f);
+  float b[3] = {0.00025134892697809935f, 0.013325514282309485f, 0.9864231367907125f};
+  float beta[3] = {3.419218096908084f, 17.34725732897592f, 89.40032974257707f};
   int N = radius;
   float A = curve_extent;
   float q[3], w[3], qN[3];
