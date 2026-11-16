@@ -2045,13 +2045,10 @@ struct SoundReferencePropertyKey {
 };
 
 struct SoundRecordedReferenceProperty {
-  /* Keeps the Sequence that owns the property. */
+  /* Keeps the Sequence of the key, so that its address isn't reused. */
   AUD_Sequence sequence;
   /* The last written frame of the played Scene. */
   int last_frame = INT_MIN;
-  /* Values that readers read from a frame of the recording's Scene on, in the order of the
-   * frames. */
-  Vector<std::pair<int, std::unique_ptr<bke::sound::AnimateableProperty>>> versions;
 };
 
 /* See #BKE_sound_audio_animation_use. */
@@ -2293,30 +2290,6 @@ static bool sound_entry_sound_range(const Scene *scene,
   return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
 }
 
-/* Apply the state recorded up to the frame, before reading audio that belongs to it. */
-static void sound_recording_apply(bke::SoundRecording &recording, const int frame)
-{
-  std::lock_guard lock(recording.state_mutex);
-  for (const auto item : recording.reference_properties.items()) {
-    const bke::SoundReferencePropertyKey &key = item.key;
-    bke::SoundRecordedReferenceProperty &recorded = item.value;
-    int64_t replaced = 0;
-    for (auto &[version_frame, version] : recorded.versions) {
-      if (version_frame > frame) {
-        break;
-      }
-      /* Readers read either the earlier or the new values. */
-      recorded.sequence->setReferenceAnimProperty(
-          std::vector<int>(key.reference.begin(), key.reference.end()),
-          key.entry_id,
-          key.type,
-          std::move(version));
-      replaced++;
-    }
-    recorded.versions.remove(0, replaced);
-  }
-}
-
 /**
  * The recorded version that audio of the frame is mixed with: the last one that was recorded up
  * to the frame, see #bke::SoundRecording. Readers only read forward, earlier versions are
@@ -2360,9 +2333,9 @@ static bool sound_version_has_entry(const bke::sound::TimelineVersion &version,
  * frames that start during the evaluated frame, see
  * #sound_foreach_nested_scene_evaluated_value. Readers of the recording read earlier frames of the
  * recording's Scene later. When the reference plays frames again that the recording wrote values
- * for, like when a handler moves its Scene strip, the values are written to a new version of the
- * property instead, which replaces the property that readers read once they reach the frame, see
- * #sound_recording_apply.
+ * for, like when a handler moves its Scene strip, the values are written to a new property
+ * instead, which replaces the property of the reference. Versions recorded before keep reading
+ * the replaced property, see #bke::sound::TimelineVersion::reference_replacements.
  */
 static bke::sound::AnimateableProperty &sound_recording_reference_property(
     bke::SoundRecording &recording,
@@ -2380,9 +2353,15 @@ static bke::sound::AnimateableProperty &sound_recording_reference_property(
    * starting a frame. */
   const bool again = frames.min <= frames.max ? frames.min <= recorded.last_frame :
                                                 frames.max < recorded.last_frame;
+  bke::sound::AnimateableProperty *written = &property;
   if (again) {
-    recorded.versions.append(
-        {frame, std::make_unique<bke::sound::AnimateableProperty>(1, value.value)});
+    std::shared_ptr<bke::sound::AnimateableProperty> replacement =
+        std::make_shared<bke::sound::AnimateableProperty>(1, value.value);
+    written = replacement.get();
+    sequence->setReferenceAnimProperty(std::vector<int>(reference.begin(), reference.end()),
+                                       value.entry_id,
+                                       value.type,
+                                       std::move(replacement));
     /* Readers read the earlier values before this frame, which don't change anymore. Only the
      * frames that the reference plays from here on are waited for. */
     if (bke::SoundRecordedReference *played = recording.references.lookup_ptr(
@@ -2395,7 +2374,7 @@ static bke::sound::AnimateableProperty &sound_recording_reference_property(
   if (frames.min <= frames.max || again || recorded.last_frame == INT_MIN) {
     recorded.last_frame = frames.max;
   }
-  return recorded.versions.is_empty() ? property : *recorded.versions.last().second;
+  return *written;
 }
 
 /* Hold the value of a property that is written as framed value since its creation for the frames
@@ -2839,10 +2818,6 @@ void BKE_sound_end_scene_audio_recording(Depsgraph *depsgraph)
   /* An Explicit cache already holds the recorded values, other recorded values are discarded. */
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   bke::SceneAudioRuntime &audio = scene_eval->runtime->audio;
-  if (const std::shared_ptr<bke::SoundRecording> recording = audio.recording.lock()) {
-    /* Also apply values that were not recorded for a frame. */
-    sound_recording_apply(*recording, INT_MAX);
-  }
   audio.recording.reset();
   Set<const Scene *> visited_scenes = {scene_eval};
   sound_foreach_nested_scene(scene_eval, visited_scenes, [&](Scene &scene) {
@@ -2863,6 +2838,8 @@ void BKE_sound_end_scene_audio_recording(Depsgraph *depsgraph)
   if (audio.animation_cache_type != bke::AudioAnimationCacheType::Explicit) {
     sound_discard_scene_audio_animation_cache(depsgraph, scene_eval);
   }
+  /* Readers read the values of references that are left, without the replaced ones. */
+  sound_publish_scene(scene_eval);
 #else
   UNUSED_VARS(depsgraph);
 #endif
@@ -3491,7 +3468,6 @@ void BKE_sound_recording_mixdown_read(bke::SoundRecording &recording,
     }
   }
   BLI_assert(sample == recording.mixdown_sample);
-  sound_recording_apply(recording, frame);
   if (recording.mixdown_reader) {
     recording.mixdown_reader->setParentVersion(sound_recording_version(recording, frame));
   }

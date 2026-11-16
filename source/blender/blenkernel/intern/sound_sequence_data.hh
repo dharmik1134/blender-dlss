@@ -55,6 +55,24 @@ struct SequenceState {
 };
 
 /**
+ * The animated properties of a reference to a scene, by entry ID (-1 for the scene) and type,
+ * which readers of the reference read instead of the properties of the scene and its entries.
+ * References are the entries of other scenes that play the scene, so that they can have different
+ * animation.
+ */
+using ReferenceProperties =
+    std::map<std::pair<int, AnimateablePropertyType>, std::shared_ptr<AnimateableProperty>>;
+
+/**
+ * Properties of references that replace the ones that the references got first, by reference: the
+ * IDs of the entries from the scene that a device plays down to the entry that plays the scene,
+ * see SequenceData::setReferenceAnimProperty(). The map and its sets are never modified once a
+ * sequence keeps them.
+ */
+using ReferenceReplacements =
+    std::map<std::vector<int>, std::shared_ptr<const ReferenceProperties>>;
+
+/**
  * An entry of a published version of a sequence, see TimelineVersion.
  */
 struct TimelineEntry {
@@ -100,6 +118,11 @@ struct TimelineVersion {
   /// with.
   float fps = 0.0f;
 
+  /// The properties of references that were replaced when the version was published, which
+  /// readers read instead of the ones of SequenceData::getReferenceProperties(), or nullptr.
+  /// Recorded versions keep the ones of their frame, see SequenceData::setReferenceAnimProperty().
+  std::shared_ptr<const ReferenceReplacements> reference_replacements;
+
   /// The entries, sorted by their ID.
   std::vector<TimelineEntry> entries;
 
@@ -128,11 +151,6 @@ struct TimelinePublication {
  */
 class SequenceData : public aud::ILockable {
   friend class SequenceReader;
-
- public:
-  /// The animated properties of a reference to the scene by entry ID, -1 for the scene, and type.
-  typedef std::map<std::pair<int, AnimateablePropertyType>, std::unique_ptr<AnimateableProperty>>
-      ReferenceProperties;
 
  private:
   /// The specification of readers that don't have their own, like the readers of references.
@@ -181,6 +199,10 @@ class SequenceData : public aud::ILockable {
   /// The animated properties of references to the scene by reference, see
   /// getReferenceProperties(). Readers of a reference keep its properties.
   std::map<std::vector<int>, std::shared_ptr<ReferenceProperties>> m_reference_properties;
+
+  /// The replaced properties of references, replaced as a whole, see
+  /// TimelineVersion::reference_replacements.
+  std::shared_ptr<const ReferenceReplacements> m_reference_replacements;
 
   /**
    * Retrieves the animated properties of a reference and adds them if they don't exist yet, see
@@ -328,19 +350,32 @@ class SequenceData : public aud::ILockable {
       const std::vector<int> &reference);
 
   /**
+   * Retrieves the replaced properties of a reference to the sequence in a version of it, see
+   * setReferenceAnimProperty().
+   * \param version The version.
+   * \param reference The IDs of the entries from the scene that a device plays down to the entry
+   *        that plays this scene.
+   * \return The properties, valid while the version is, or nullptr if the reference doesn't have
+   *         any.
+   */
+  static const ReferenceProperties *findReferenceReplacements(const TimelineVersion &version,
+                                                              const std::vector<int> &reference);
+
+  /**
    * Retrieves an animated property of a reference to the scene. Readers use the volume of the
    * scene and the volume and panning of its entries.
-   * \param properties The properties of the reference, see getReferenceProperties().
+   * \param replacements The replaced properties of the reference in the version that is read, see
+   *        findReferenceReplacements(), or nullptr.
+   * \param properties The properties of the reference, see getReferenceProperties(), or nullptr.
    * \param entry The ID of the entry of the property, or -1 for a property of the scene.
    * \param type Which animated property to retrieve.
    * \return A pointer to the animated property, or nullptr if the reference doesn't have it. The
-   *         sequence owns the property: the pointer becomes invalid when
-   *         setReferenceAnimProperty() replaces the same property, when
-   *         clearReferenceAnimProperties() is called or when the sequence is destroyed. The caller
-   *         must hold lock() for as long as it uses the pointer and during the lookup, as readers
-   *         do for a whole read.
+   *         properties of getReferenceProperties() change while the sequence is not locked, the
+   *         caller must hold lock() for as long as it uses the pointer and during the lookup, as
+   *         readers do for a whole read.
    */
-  static AnimateableProperty *getReferenceAnimProperty(const ReferenceProperties &properties,
+  static AnimateableProperty *getReferenceAnimProperty(const ReferenceProperties *replacements,
+                                                       const ReferenceProperties *properties,
                                                        int entry,
                                                        AnimateablePropertyType type);
 
@@ -352,8 +387,8 @@ class SequenceData : public aud::ILockable {
    * \param entry The ID of the entry of the property, or -1 for a property of the scene.
    * \param type Which animated property to retrieve.
    * \param value The value of an added property.
-   * \return A pointer to the animated property, with the same lifetime and locking requirements
-   *         as the one of getReferenceAnimProperty().
+   * \return A pointer to the animated property, the one that replaced it if it was replaced. Valid
+   *         until it is replaced or the properties of references are cleared.
    */
   AnimateableProperty *addReferenceAnimProperty(const std::vector<int> &reference,
                                                 int entry,
@@ -362,8 +397,8 @@ class SequenceData : public aud::ILockable {
 
   /**
    * Replaces an animated property of a reference to the scene, see getReferenceAnimProperty().
-   * Readers read either the replaced or the new property during a read. The replaced property is
-   * destroyed, pointers to it become invalid.
+   * Readers read the new property from the next published version on, versions published before
+   * keep reading the replaced one, so that their frames keep the values they were evaluated with.
    * \param reference The IDs of the entries from the scene that a device plays down to the entry
    *        that plays this scene.
    * \param entry The ID of the entry of the property, or -1 for a property of the scene.
@@ -373,11 +408,12 @@ class SequenceData : public aud::ILockable {
   void setReferenceAnimProperty(const std::vector<int> &reference,
                                 int entry,
                                 AnimateablePropertyType type,
-                                std::unique_ptr<AnimateableProperty> property);
+                                std::shared_ptr<AnimateableProperty> property);
 
   /**
    * Removes the animated properties of all references to the scene, which read the properties of
-   * the scene and its entries again.
+   * the scene and its entries again. Replaced properties are removed from the next published
+   * version on.
    */
   void clearReferenceAnimProperties();
 };

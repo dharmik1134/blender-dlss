@@ -131,7 +131,7 @@ bool SequenceHandle::updatePosition(const EntryView &view, double position)
 SequenceHandle::SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                                aud::ReadDevice &device,
                                const std::vector<int> &reference,
-                               const SequenceData::ReferenceProperties *reference_properties)
+                               const ReferenceProperties *reference_properties)
     : m_entry(entry),
       m_index(-1),
       m_valid(true),
@@ -247,12 +247,12 @@ void SequenceHandle::update(const EntryView &view, double position, float frame,
   AnimateableProperty *volume = &m_entry->m_volume;
   AnimateableProperty *panning = &m_entry->m_panning;
 
-  if (m_reference_properties) {
+  if (!m_reference.empty()) {
     if (AnimateableProperty *reference_volume = SequenceData::getReferenceAnimProperty(
-            *m_reference_properties, m_entry->m_id, AP_VOLUME))
+            view.reference_replacements, m_reference_properties, m_entry->m_id, AP_VOLUME))
       volume = reference_volume;
     if (AnimateableProperty *reference_panning = SequenceData::getReferenceAnimProperty(
-            *m_reference_properties, m_entry->m_id, AP_PANNING))
+            view.reference_replacements, m_reference_properties, m_entry->m_id, AP_PANNING))
       panning = reference_panning;
   }
 

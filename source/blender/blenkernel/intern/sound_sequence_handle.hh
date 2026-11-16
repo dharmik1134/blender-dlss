@@ -43,9 +43,12 @@ struct EntryView {
   int pos_status;
   int sound_status;
 
-  /// The version of the sequence that the entry plays, see TimelineEntry::sequence, or nullptr
-  /// if the handle reads the state of the entry instead of published versions.
+  /// The version of the sequence that the entry plays, see TimelineEntry::sequence, or nullptr.
   const TimelineVersion *sequence;
+
+  /// The replaced properties of the reference that plays the sequence of the entry in the version,
+  /// see SequenceData::findReferenceReplacements(), or nullptr.
+  const ReferenceProperties *reference_replacements;
 };
 
 /**
@@ -97,7 +100,7 @@ class SequenceHandle {
 
   /// The animated properties of the reference, owned by the reader of the reference, or nullptr
   /// if a device plays the sequence of the entry.
-  const SequenceData::ReferenceProperties *m_reference_properties;
+  const ReferenceProperties *m_reference_properties;
 
   // delete copy constructor and operator=
   SequenceHandle(const SequenceHandle &) = delete;
@@ -131,7 +134,7 @@ class SequenceHandle {
   SequenceHandle(std::shared_ptr<SequenceEntry> entry,
                  aud::ReadDevice &device,
                  const std::vector<int> &reference,
-                 const SequenceData::ReferenceProperties *reference_properties);
+                 const ReferenceProperties *reference_properties);
 
   /**
    * Destroys the handle.

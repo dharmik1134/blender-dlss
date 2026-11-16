@@ -230,6 +230,7 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   version->entry_status = m_entry_status;
   version->state = m_state;
   version->fps = m_fps;
+  version->reference_replacements = m_reference_replacements;
   version->entries.reserve(m_entries.size());
 
   for (const std::shared_ptr<SequenceEntry> &entry : m_entries) {
@@ -264,7 +265,7 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   return m_published;
 }
 
-std::shared_ptr<SequenceData::ReferenceProperties> &SequenceData::ensureReferenceProperties(
+std::shared_ptr<ReferenceProperties> &SequenceData::ensureReferenceProperties(
     const std::vector<int> &reference)
 {
   std::shared_ptr<ReferenceProperties> &properties = m_reference_properties[reference];
@@ -275,7 +276,7 @@ std::shared_ptr<SequenceData::ReferenceProperties> &SequenceData::ensureReferenc
   return properties;
 }
 
-std::shared_ptr<const SequenceData::ReferenceProperties> SequenceData::getReferenceProperties(
+std::shared_ptr<const ReferenceProperties> SequenceData::getReferenceProperties(
     const std::vector<int> &reference)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
@@ -283,13 +284,34 @@ std::shared_ptr<const SequenceData::ReferenceProperties> SequenceData::getRefere
   return ensureReferenceProperties(reference);
 }
 
-AnimateableProperty *SequenceData::getReferenceAnimProperty(const ReferenceProperties &properties,
-                                                            int entry,
-                                                            AnimateablePropertyType type)
+const ReferenceProperties *SequenceData::findReferenceReplacements(
+    const TimelineVersion &version, const std::vector<int> &reference)
 {
-  auto property = properties.find(std::make_pair(entry, type));
+  if (!version.reference_replacements)
+    return nullptr;
 
-  return property == properties.end() ? nullptr : property->second.get();
+  auto properties = version.reference_replacements->find(reference);
+
+  return properties == version.reference_replacements->end() ? nullptr : properties->second.get();
+}
+
+AnimateableProperty *SequenceData::getReferenceAnimProperty(
+    const ReferenceProperties *replacements,
+    const ReferenceProperties *properties,
+    int entry,
+    AnimateablePropertyType type)
+{
+  const auto key = std::make_pair(entry, type);
+
+  for (const ReferenceProperties *set : {replacements, properties}) {
+    if (set) {
+      auto property = set->find(key);
+      if (property != set->end())
+        return property->second.get();
+    }
+  }
+
+  return nullptr;
 }
 
 AnimateableProperty *SequenceData::addReferenceAnimProperty(const std::vector<int> &reference,
@@ -299,11 +321,21 @@ AnimateableProperty *SequenceData::addReferenceAnimProperty(const std::vector<in
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  std::unique_ptr<AnimateableProperty> &property = (*ensureReferenceProperties(
-      reference))[std::make_pair(entry, type)];
+  const auto key = std::make_pair(entry, type);
+
+  if (m_reference_replacements) {
+    auto replacements = m_reference_replacements->find(reference);
+    if (replacements != m_reference_replacements->end()) {
+      auto property = replacements->second->find(key);
+      if (property != replacements->second->end())
+        return property->second.get();
+    }
+  }
+
+  std::shared_ptr<AnimateableProperty> &property = (*ensureReferenceProperties(reference))[key];
 
   if (!property)
-    property = std::unique_ptr<AnimateableProperty>(new AnimateableProperty(1, value));
+    property = std::make_shared<AnimateableProperty>(1, value);
 
   return property.get();
 }
@@ -311,11 +343,26 @@ AnimateableProperty *SequenceData::addReferenceAnimProperty(const std::vector<in
 void SequenceData::setReferenceAnimProperty(const std::vector<int> &reference,
                                             int entry,
                                             AnimateablePropertyType type,
-                                            std::unique_ptr<AnimateableProperty> property)
+                                            std::shared_ptr<AnimateableProperty> property)
 {
   std::lock_guard<std::recursive_mutex> lock(m_mutex);
 
-  (*ensureReferenceProperties(reference))[std::make_pair(entry, type)] = std::move(property);
+  // versions keep the replacements they were published with, the other sets are shared
+  std::shared_ptr<ReferenceReplacements> replacements =
+      m_reference_replacements ?
+          std::make_shared<ReferenceReplacements>(*m_reference_replacements) :
+          std::make_shared<ReferenceReplacements>();
+  std::shared_ptr<const ReferenceProperties> &old_properties = (*replacements)[reference];
+  std::shared_ptr<ReferenceProperties> properties = old_properties ?
+                                                        std::make_shared<ReferenceProperties>(
+                                                            *old_properties) :
+                                                        std::make_shared<ReferenceProperties>();
+  (*properties)[std::make_pair(entry, type)] = std::move(property);
+  old_properties = std::move(properties);
+
+  // the caller's thread releases the replaced map, readers don't keep it
+  m_reference_replacements = std::move(replacements);
+  m_modified = true;
 }
 
 void SequenceData::clearReferenceAnimProperties()
@@ -330,6 +377,11 @@ void SequenceData::clearReferenceAnimProperties()
     }
     else
       it = m_reference_properties.erase(it);
+  }
+
+  if (m_reference_replacements) {
+    m_reference_replacements = nullptr;
+    m_modified = true;
   }
 }
 

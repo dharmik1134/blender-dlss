@@ -32,6 +32,7 @@ SequenceReader::SequenceReader(std::shared_ptr<SequenceData> sequence,
       m_specs(specs),
       m_device(specs),
       m_sequence(sequence),
+      m_reference_replacements(nullptr),
       m_entry_status(0),
       m_reference(std::move(reference))
 {
@@ -129,10 +130,16 @@ const TimelineVersion *SequenceReader::updateVersion(const bool add)
       m_entry_status = version->entry_status;
   }
 
+  // the properties of the reference that the version replaced
+  m_reference_replacements = version && !m_reference.empty() ?
+                                 SequenceData::findReferenceReplacements(*version, m_reference) :
+                                 nullptr;
+
   return version;
 }
 
-EntryView SequenceReader::entryView(const TimelineVersion &version, const SequenceHandle &handle)
+EntryView SequenceReader::entryView(const TimelineVersion &version,
+                                    const SequenceHandle &handle) const
 {
   const TimelineEntry &entry = version.entries[handle.m_index];
 
@@ -140,7 +147,8 @@ EntryView SequenceReader::entryView(const TimelineVersion &version, const Sequen
           entry.status,
           entry.pos_status,
           entry.sound_status,
-          entry.sequence < 0 ? nullptr : version.sequences[entry.sequence].get()};
+          entry.sequence < 0 ? nullptr : version.sequences[entry.sequence].get(),
+          m_reference_replacements};
 }
 
 bool SequenceReader::isSeekable() const
@@ -213,9 +221,9 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 
   AnimateableProperty *volume_property = &m_sequence->m_volume;
 
-  if (m_reference_properties) {
+  if (!m_reference.empty()) {
     if (AnimateableProperty *reference_volume = SequenceData::getReferenceAnimProperty(
-            *m_reference_properties, -1, AP_VOLUME))
+            m_reference_replacements, m_reference_properties.get(), -1, AP_VOLUME))
       volume_property = reference_volume;
   }
 

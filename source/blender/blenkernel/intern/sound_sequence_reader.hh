@@ -77,7 +77,14 @@ class SequenceReader : public aud::IReader {
    * SequenceData::getReferenceProperties(). Null if a device plays the sequence. The handles use
    * them, so they are destroyed after the handles.
    */
-  std::shared_ptr<const SequenceData::ReferenceProperties> m_reference_properties;
+  std::shared_ptr<const ReferenceProperties> m_reference_properties;
+
+  /**
+   * The replaced properties of the reference in the version that the reader mixes, see
+   * SequenceData::findReferenceReplacements(), or nullptr. Set by updateVersion(), valid while the
+   * version is.
+   */
+  const ReferenceProperties *m_reference_replacements;
 
   /**
    * The list of playback handles for the entries.
@@ -125,7 +132,7 @@ class SequenceReader : public aud::IReader {
    * \param version The version that the reader mixes.
    * \param handle The handle.
    */
-  static EntryView entryView(const TimelineVersion &version, const SequenceHandle &handle);
+  EntryView entryView(const TimelineVersion &version, const SequenceHandle &handle) const;
 
  public:
   /**

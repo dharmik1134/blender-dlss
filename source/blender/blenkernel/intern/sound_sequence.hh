@@ -146,9 +146,8 @@ class Sequence : public aud::ISound {
    * \param entry The ID of the entry of the property, or -1 for a property of the scene.
    * \param type Which animated property to retrieve.
    * \param value The value of an added property.
-   * \return A pointer to the animated property. It becomes invalid when setReferenceAnimProperty()
-   *         replaces the same property or clearReferenceAnimProperties() is called, see
-   *         SequenceData::getReferenceAnimProperty() for its lifetime and locking requirements.
+   * \return A pointer to the animated property, see SequenceData::addReferenceAnimProperty() for
+   *         its lifetime.
    */
   AnimateableProperty *addReferenceAnimProperty(const std::vector<int> &reference,
                                                 int entry,
@@ -167,7 +166,7 @@ class Sequence : public aud::ISound {
   void setReferenceAnimProperty(const std::vector<int> &reference,
                                 int entry,
                                 AnimateablePropertyType type,
-                                std::unique_ptr<AnimateableProperty> property);
+                                std::shared_ptr<AnimateableProperty> property);
 
   /**
    * Removes the animated properties of all references to the scene.

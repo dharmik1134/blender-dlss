@@ -99,7 +99,7 @@ AnimateableProperty *Sequence::addReferenceAnimProperty(const std::vector<int> &
 void Sequence::setReferenceAnimProperty(const std::vector<int> &reference,
                                         int entry,
                                         AnimateablePropertyType type,
-                                        std::unique_ptr<AnimateableProperty> property)
+                                        std::shared_ptr<AnimateableProperty> property)
 {
   m_sequence->setReferenceAnimProperty(reference, entry, type, std::move(property));
 }
