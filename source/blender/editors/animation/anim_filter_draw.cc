@@ -506,6 +506,22 @@ void ChannelItem::build_row(ui::Layout &layout)
   }
 
   layout.label(channel_.label(), icon_from_rna_pointer(channel_.source()));
+  if (channel_.type() == AnimationChannelType::DATA) {
+    DataChannel &data_channel = static_cast<DataChannel &>(channel_);
+    if (data_channel.source_type() == DataChannelType::FCURVE) {
+      const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ID);
+      if (id_tag != nullptr) {
+        FCurve *fcurve = data_channel.get_source<FCurve>();
+        PointerRNA id_ptr = id_tag->source_data();
+        PointerRNA ptr;
+        PropertyRNA *prop;
+        if (RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
+          layout.prop(
+              &ptr, prop, fcurve->array_index, 0, UI_ITEM_NONE, "", ICON_NONE, std::nullopt);
+        }
+      }
+    }
+  }
   const ChannelSettings &settings = channel_.channel_settings();
   for (const int setting_int : IndexRange(int(ChannelSettingKey::_MAX))) {
     const ChannelSettingKey key = ChannelSettingKey(setting_int);
