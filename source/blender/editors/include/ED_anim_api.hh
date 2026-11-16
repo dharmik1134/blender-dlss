@@ -1180,10 +1180,10 @@ struct TimeMapping {
    * E.g. if this represents a mapping from FCurve to Scene time, the passed value is expected to
    * be in FCurve time and the result will be Scene time.
    */
-  float map(const float t) const
+  float map(const float x) const
   {
     /* y = (x-a) * b + c */
-    return (t - this->scale_offset) * this->scale + this->offset;
+    return (x - this->scale_offset) * this->scale + this->offset;
   }
 
   /**
@@ -1191,13 +1191,13 @@ struct TimeMapping {
    * E.g. if this represents a mapping from FCurve to Scene time, the passed value should be Scene
    * time and the result will be FCurve time.
    */
-  float unmap(const float t) const
+  float unmap(const float y) const
   {
     /* x = (y-c) / b + a */
     if (this->scale == 0.0f) {
-      return t;
+      return y;
     }
-    return (t - this->offset) / this->scale + this->scale_offset;
+    return (y - this->offset) / this->scale + this->scale_offset;
   }
 };
 
