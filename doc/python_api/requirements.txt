@@ -8,7 +8,7 @@ snowballstemmer==3.0.1
 requests==2.34.0
 
 # Blender's website theme for the API documentation.
-blender_sphinx_theme @ git+https://projects.blender.org/Blendify/blender-sphinx-theme.git@4a794ffc2223f172ea862a1f2c1e74c01ea553d7
+blender_sphinx_theme @ git+https://projects.blender.org/Blendify/blender-sphinx-theme.git@af6981d290e26966fe362434edc4d4ee96df169e
 
 # Show a copy button (convenience only).
 sphinx-copybutton==0.5.2
