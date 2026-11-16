@@ -12,6 +12,8 @@
 
 namespace blender::io::fbx {
 
+float4x4 export_node_matrix(const FbxExportNode &record);
+
 void export_transforms(FbxExportContext &ctx);
 
 }  // namespace blender::io::fbx

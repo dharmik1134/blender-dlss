@@ -414,6 +414,130 @@ class FBXExportTest(unittest.TestCase):
                     for a, b in zip(actual, reference):
                         self.assertAlmostEqual(a, b, places=places)
 
+    def test_cameras(self):
+        for name, projection in [('Perspective', 'PERSP'), ('Orthographic', 'ORTHO')]:
+            camera = bpy.data.cameras.new(name + 'Data')
+            obj = bpy.data.objects.new(name, camera)
+            bpy.context.scene.collection.objects.link(obj)
+            camera.type = projection
+            camera.lens = 73
+            camera.sensor_width = 32
+            camera.sensor_height = 18
+            camera.shift_x = 0.125
+            camera.shift_y = -0.25
+            camera.clip_start = 0.25
+            camera.clip_end = 750
+            camera.ortho_scale = 8
+            camera.dof.use_dof = True
+            camera.dof.focus_distance = 12
+        render = bpy.context.scene.render
+        render.resolution_x, render.resolution_y = 2048, 858
+        render.pixel_aspect_x, render.pixel_aspect_y = 1.5, 1
+        text = self.export(ascii=True)
+        self.assertRegex(text, r'P: "AspectWidth",[^\n]*,2048\s')
+        self.assertRegex(text, r'P: "PixelAspectRatio",[^\n]*,1.5\s')
+        self.export()
+        self.import_exported()
+        for name, projection in [('Perspective', 'PERSP'), ('Orthographic', 'ORTHO')]:
+            camera = bpy.data.objects[name].data
+            self.assertEqual(camera.type, projection)
+            for prop, expected in [('lens', 73), ('sensor_width', 32), ('sensor_height', 18),
+                                   ('shift_x', 0.125), ('shift_y', -0.25), ('clip_start', 0.25),
+                                   ('clip_end', 750), ('ortho_scale', 8)]:
+                self.assertAlmostEqual(getattr(camera, prop), expected, places=4)
+            self.assertTrue(camera.dof.use_dof)
+            self.assertAlmostEqual(camera.dof.focus_distance, 12, places=4)
+
+    def test_camera_light_hierarchy_and_instances(self):
+        parent = self.empty('Parent')
+        parent.location = (1, 2, 3)
+        parent.rotation_euler = (0.2, 0.3, 0.4)
+        parent.scale = (2, 2, 2)
+        camera = bpy.data.cameras.new('SharedCamera')
+        light = bpy.data.lights.new('SharedLight', 'SPOT')
+        objects = [parent]
+        for name, data in [('Camera', camera), ('CameraCopy', camera),
+                           ('Light', light), ('LightCopy', light)]:
+            obj = bpy.data.objects.new(name, data)
+            bpy.context.scene.collection.objects.link(obj)
+            obj.parent = parent
+            obj.location = (len(objects), -2, 1)
+            obj.rotation_euler = (0.3, -0.4, 0.5)
+            obj.scale = (1, 2, 3)
+            objects.append(obj)
+        # Children must not inherit the FBX camera/light axis correction.
+        child = self.mesh_object('CameraChild')
+        child.parent = objects[1]
+        child.location = (1, 2, 3)
+        objects.append(child)
+        child = self.empty('LightChild')
+        child.parent = objects[3]
+        child.location = (-1, 2, 3)
+        objects.append(child)
+        bpy.context.view_layer.update()
+        expected = {obj.name: (obj.type, obj.parent.name if obj.parent else None,
+                               obj.matrix_world.copy()) for obj in objects}
+        self.export()
+        self.import_exported()
+        self.assertEqual(set(bpy.data.objects.keys()), set(expected))
+        for name, (kind, parent_name, matrix) in expected.items():
+            obj = bpy.data.objects[name]
+            self.assertEqual(obj.type, kind)
+            self.assertEqual(obj.parent.name if obj.parent else None, parent_name)
+            with self.subTest(object=name):
+                self.assert_matrix_equal(obj.matrix_world, matrix)
+
+    def test_camera_focus_target_and_units(self):
+        bpy.context.scene.unit_settings.scale_length = 0.01
+        camera = bpy.data.cameras.new('Camera')
+        obj = bpy.data.objects.new('Camera', camera)
+        bpy.context.scene.collection.objects.link(obj)
+        target = self.empty('Focus')
+        target.location.z = -500
+        camera.dof.use_dof = True
+        camera.dof.focus_object = target
+        camera.clip_start = 1
+        camera.clip_end = 10000
+        self.export()
+        self.import_exported()
+        camera = bpy.data.objects['Camera'].data
+        self.assertAlmostEqual(camera.dof.focus_distance, 5, places=4)
+        self.assertAlmostEqual(camera.clip_start, 0.01, places=4)
+        self.assertAlmostEqual(camera.clip_end, 100, places=4)
+
+    def test_lights(self):
+        expected_colors = {}
+        for index, kind in enumerate(('POINT', 'SUN', 'SPOT', 'AREA')):
+            light = bpy.data.lights.new(kind, kind)
+            obj = bpy.data.objects.new(kind, light)
+            bpy.context.scene.collection.objects.link(obj)
+            light.color = (0.2, 0.4, 0.8)
+            light.energy = 123
+            light.exposure = 2
+            light.use_shadow = False
+            light.use_temperature = index % 2 == 0
+            light.temperature = 3200
+            expected_colors[kind] = tuple(a * b for a, b in zip(light.color, light.temperature_color))
+            if kind == 'SPOT':
+                light.spot_size = 1.1
+                light.spot_blend = 0.35
+        text = self.export(ascii=True)
+        self.assertRegex(text, r'P: "LightType",[^\n]*,3\s')
+        self.export()
+        self.import_exported()
+        for kind, expected_color in expected_colors.items():
+            light = bpy.data.objects[kind].data
+            # Area type is exported, but the current importer falls back to a point light.
+            self.assertEqual(light.type, kind if kind != 'AREA' else 'POINT')
+            self.assertAlmostEqual(light.energy, 123, places=4)
+            self.assertAlmostEqual(light.exposure, 2, places=4)
+            self.assertFalse(light.use_shadow)
+            for actual, expected in zip(light.color, expected_color):
+                self.assertAlmostEqual(actual, expected, places=4)
+            if kind == 'SPOT':
+                self.assertAlmostEqual(light.spot_size, 1.1, places=4)
+                self.assertAlmostEqual(light.spot_blend, 0.35, places=4)
+
     def test_write_failure_is_reported(self):
         self.mesh_object("Mesh")
         with self.assertRaises(RuntimeError):

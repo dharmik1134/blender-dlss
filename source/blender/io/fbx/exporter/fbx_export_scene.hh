@@ -34,6 +34,6 @@ class FbxHierarchyIterator : public AbstractHierarchyIterator {
 };
 
 void create_export_nodes(FbxExportContext &ctx);
-void export_meshes(FbxExportContext &ctx);
+void export_object_data(FbxExportContext &ctx);
 
 }  // namespace blender::io::fbx

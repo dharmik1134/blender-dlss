@@ -11,16 +11,32 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
+#include "DNA_object_types.h"
 
 namespace blender::io::fbx {
+
+float4x4 export_node_matrix(const FbxExportNode &record)
+{
+  float4x4 matrix = record.matrix_world;
+  if (record.export_data) {
+    /* Blender cameras and lights face -Z; FBX cameras face +X and lights face -Y. */
+    if (record.object->type == OB_CAMERA) {
+      rotate_m4(matrix.ptr(), 'Y', M_PI_2);
+    }
+    else if (record.object->type == OB_LAMP) {
+      rotate_m4(matrix.ptr(), 'X', M_PI_2);
+    }
+  }
+  return matrix;
+}
 
 void export_transforms(FbxExportContext &ctx)
 {
   for (const FbxExportNode &record : ctx.nodes) {
     const float4x4 parent_world = record.parent_index >= 0 ?
-                                      ctx.nodes[record.parent_index].matrix_world :
+                                      export_node_matrix(ctx.nodes[record.parent_index]) :
                                       float4x4::identity();
-    const float4x4 local = math::invert(parent_world) * record.matrix_world;
+    const float4x4 local = math::invert(parent_world) * export_node_matrix(record);
     float3 location, scale, euler;
     float3x3 rotation;
     mat4_to_loc_rot_size(location, rotation.ptr(), scale, local.ptr());

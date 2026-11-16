@@ -8,6 +8,8 @@
 
 #include "fbx_export_scene.hh"
 
+#include "fbx_export_camera.hh"
+#include "fbx_export_light.hh"
 #include "fbx_export_material.hh"
 #include "fbx_export_mesh.hh"
 
@@ -89,7 +91,7 @@ bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
   {
     return true;
   }
-  return !ELEM(object->type, OB_MESH, OB_EMPTY);
+  return !ELEM(object->type, OB_MESH, OB_EMPTY, OB_CAMERA, OB_LAMP);
 }
 
 bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
@@ -127,7 +129,6 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
     record.name = context.export_name;
     record.parent_index = parent_index;
     record.export_data = !context.weak_export;
-    record.export_mesh = context.object->type == OB_MESH;
     this->ctx.nodes.append(std::move(record));
     this->ctx.node_indices.add_new(key, index);
   }
@@ -171,18 +172,29 @@ void create_export_nodes(FbxExportContext &ctx)
   }
 }
 
-void export_meshes(FbxExportContext &ctx)
+void export_object_data(FbxExportContext &ctx)
 {
   Map<const ID *, ufbxw_mesh> meshes;
   Map<const Material *, ufbxw_material> materials;
 
   for (const int64_t i : ctx.nodes.index_range()) {
     FbxExportNode &record = ctx.nodes[i];
-    if (!record.export_data || !record.export_mesh) {
+    if (!record.export_data) {
       continue;
     }
 
     Object *object = ctx.get_evaluated_object(i);
+    if (object->type == OB_CAMERA) {
+      export_camera(ctx, record, *object);
+      continue;
+    }
+    if (object->type == OB_LAMP) {
+      export_light(ctx, record, *object);
+      continue;
+    }
+    if (object->type != OB_MESH) {
+      continue;
+    }
     MeshCoerceForExport prepared;
     const Mesh *mesh = mesh_coerce_for_export_setup(
         prepared, ctx.depsgraph, object, ctx.params.apply_modifiers);

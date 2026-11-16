@@ -112,7 +112,7 @@ void exporter_main(bContext *C, const FBXExportParams &params)
     return;
   }
   create_export_nodes(ctx);
-  export_meshes(ctx);
+  export_object_data(ctx);
   if (ctx.failed) {
     return;
   }
