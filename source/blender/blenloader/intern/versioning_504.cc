@@ -19,6 +19,9 @@
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 
+#include "SEQ_iterator.hh"
+#include "SEQ_sequencer.hh"
+
 #include "readfile.hh"
 
 #include "versioning_common.hh"
@@ -29,8 +32,24 @@ namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
-void do_versions_after_linking_504(FileData * /*fd*/, Main * /*bmain*/)
+void do_versions_after_linking_504(FileData * /*fd*/, Main *bmain)
 {
+  // todo(habib): doc why needed after linking and move to own function
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    for (Scene &scene : bmain->scenes) {
+      Editing *ed = seq::editing_get(&scene);
+      if (ed == nullptr) {
+        continue;
+      }
+      seq::foreach_strip(&ed->seqbase, [](Strip *strip) {
+        if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
+          strip->scene_frame_start = strip->scene->r.sfra;
+        }
+        return true;
+      });
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
