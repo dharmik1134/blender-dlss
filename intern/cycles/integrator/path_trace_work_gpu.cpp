@@ -181,8 +181,14 @@ void PathTraceWorkGPU::alloc_integrator_soa()
 #  define KERNEL_STRUCT_BEGIN_PACKED(parent_struct, feature) KERNEL_STRUCT_BEGIN(parent_struct)
 #endif
 
+/* Clear all entries on the first iteration, including those past the current array size that
+ * the loop won't visit, so they don't keep pointers to memory freed by clear() above. */
 #define KERNEL_STRUCT_ARRAY_MEMBER(parent_struct, type, name, feature) \
-  integrator_state_gpu_.parent_struct[array_index].name = nullptr; \
+  if (array_index == 0) { \
+    for (auto &entry : integrator_state_gpu_.parent_struct) { \
+      entry.name = nullptr; \
+    } \
+  } \
   if (KernelFeatureRequest(feature).test(kernel_features)) { \
     string name_str = string_printf( \
         "%sintegrator_state_" #name "_%d", shadow ? "shadow_" : "", array_index); \
