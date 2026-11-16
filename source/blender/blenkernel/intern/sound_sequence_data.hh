@@ -99,8 +99,8 @@ struct TimelineVersion {
   int status = 0;
 
   /// Whether an entry plays a sequence that plays this one, whose version the entry doesn't keep,
-  /// so that versions don't keep each other. Readers mix such entries like readers of the
-  /// current entries, and the sequence is published again with each publication.
+  /// so that versions don't keep each other. Readers don't mix such entries, and the sequence is
+  /// published again with each publication.
   bool cyclic = false;
 
   /// The state of the sequence apart from its FPS.

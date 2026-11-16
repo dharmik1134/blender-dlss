@@ -109,18 +109,6 @@ void Sequence::clearReferenceAnimProperties()
   m_sequence->clearReferenceAnimProperties();
 }
 
-std::shared_ptr<aud::IReader> Sequence::createReferenceReader(std::vector<int> reference)
-{
-  return std::shared_ptr<aud::IReader>(new SequenceReader(
-      m_sequence, m_sequence->getSpecs(), aud::ResampleQuality::FASTEST, std::move(reference)));
-}
-
-std::shared_ptr<aud::IReader> Sequence::createQualityReader(aud::Specs specs,
-                                                            aud::ResampleQuality quality)
-{
-  return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, specs, quality));
-}
-
 std::shared_ptr<aud::IReader> Sequence::createPublishedReader(aud::Specs specs,
                                                               aud::ResampleQuality quality)
 {
@@ -137,7 +125,7 @@ std::shared_ptr<SequenceReader> Sequence::createVersionReader(aud::Specs specs,
 
 std::shared_ptr<aud::IReader> Sequence::createReader()
 {
-  return std::shared_ptr<aud::IReader>(new SequenceReader(m_sequence, m_sequence->getSpecs()));
+  return createPublishedReader(m_sequence->getSpecs(), aud::ResampleQuality::FASTEST);
 }
 
 }  // namespace blender::bke::sound

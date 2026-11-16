@@ -55,7 +55,7 @@ class Sequence : public aud::ISound {
 
   /**
    * Retrieves the audio output specification of readers that don't have their own, like
-   * createReader() and the readers of references.
+   * createReader() and the readers of Scene strips.
    * \return The specification.
    */
   aud::Specs getSpecs() const;
@@ -175,26 +175,8 @@ class Sequence : public aud::ISound {
   void clearReferenceAnimProperties();
 
   /**
-   * Creates a reader for a reference to the scene, which reads the animated properties of the
-   * reference, see getReferenceAnimProperty().
-   * \param reference The IDs of the entries from the scene that a device plays down to the entry
-   *        that plays this scene.
-   * \return The reader.
-   */
-  std::shared_ptr<aud::IReader> createReferenceReader(std::vector<int> reference);
-
-  /**
-   * Creates a new reader with its own output specification and resampling quality.
-   * \param specs The output specification of the reader.
-   * \param quality The resampling quality.
-   * \return The new reader.
-   */
-  std::shared_ptr<aud::IReader> createQualityReader(aud::Specs specs,
-                                                    aud::ResampleQuality quality);
-
-  /**
-   * Creates a reader that mixes the published versions of the sequence instead of its current
-   * entries, see publish(). Each read uses the latest version.
+   * Creates a reader that mixes the published versions of the sequence, see publish(). Each read
+   * uses the latest version.
    * \param specs The output specification of the reader.
    * \param quality The resampling quality.
    * \return The new reader.
@@ -212,6 +194,10 @@ class Sequence : public aud::ISound {
   std::shared_ptr<SequenceReader> createVersionReader(aud::Specs specs,
                                                       aud::ResampleQuality quality);
 
+  /**
+   * Creates a reader of the published versions with the specification of the sequence, see
+   * createPublishedReader().
+   */
   virtual std::shared_ptr<aud::IReader> createReader();
 };
 

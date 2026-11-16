@@ -49,18 +49,16 @@ void SequenceReader::setParentVersion(const TimelineVersion *version)
   m_parent_version = version;
 }
 
-template<typename Iterator, typename Entry>
-void SequenceReader::updateHandles(Iterator eit,
-                                   const Iterator end,
-                                   const Entry &entry,
-                                   const bool add)
+void SequenceReader::updateHandles(const TimelineVersion &version, const bool add)
 {
   // both lists are sorted by entry ID, keep the handles of entries that still exist
   auto hit = m_handles.begin();
+  auto eit = version.entries.begin();
+  const auto end = version.entries.end();
   int index = 0;
 
   while (hit != m_handles.end() && eit != end) {
-    const int result = (*hit)->compare(entry(*eit));
+    const int result = (*hit)->compare(eit->entry);
 
     if (result < 0) {
       // the entry of the handle was removed
@@ -83,7 +81,7 @@ void SequenceReader::updateHandles(Iterator eit,
         auto handle = m_handles.insert(
             hit,
             std::make_shared<SequenceHandle>(
-                entry(*eit), m_device, m_reference, m_reference_properties.get()));
+                eit->entry, m_device, m_reference, m_reference_properties.get()));
         (*handle)->m_index = index;
       }
       catch (aud::Exception &) {
@@ -101,7 +99,7 @@ void SequenceReader::updateHandles(Iterator eit,
   while (add && eit != end) {
     try {
       m_handles.push_back(std::make_shared<SequenceHandle>(
-          entry(*eit), m_device, m_reference, m_reference_properties.get()));
+          eit->entry, m_device, m_reference, m_reference_properties.get()));
       m_handles.back()->m_index = index;
     }
     catch (aud::Exception &) {
@@ -116,8 +114,6 @@ const TimelineVersion *SequenceReader::updateVersion(const bool add)
   const TimelineVersion *version = nullptr;
 
   switch (m_source) {
-    case Source::Model:
-      return nullptr;
     case Source::Published:
       version = m_sequence->m_published.get();
       break;
@@ -128,13 +124,7 @@ const TimelineVersion *SequenceReader::updateVersion(const bool add)
 
   // versions with the same entry status have the same entries, the handles keep their index
   if (version && version->entry_status != m_entry_status) {
-    updateHandles(
-        version->entries.begin(),
-        version->entries.end(),
-        [](const TimelineEntry &entry) -> const std::shared_ptr<SequenceEntry> & {
-          return entry.entry;
-        },
-        add);
+    updateHandles(*version, add);
     // without the added handles, the next update adds them
     if (add)
       m_entry_status = version->entry_status;
@@ -143,18 +133,15 @@ const TimelineVersion *SequenceReader::updateVersion(const bool add)
   return version;
 }
 
-EntryView SequenceReader::entryView(const TimelineVersion *version, const SequenceHandle &handle)
+EntryView SequenceReader::entryView(const TimelineVersion &version, const SequenceHandle &handle)
 {
-  if (!version)
-    return handle.modelView();
-
-  const TimelineEntry &entry = version->entries[handle.m_index];
+  const TimelineEntry &entry = version.entries[handle.m_index];
 
   return {entry.state.get(),
           entry.status,
           entry.pos_status,
           entry.sound_status,
-          entry.sequence < 0 ? nullptr : version->sequences[entry.sequence].get()};
+          entry.sequence < 0 ? nullptr : version.sequences[entry.sequence].get()};
 }
 
 bool SequenceReader::isSeekable() const
@@ -174,11 +161,11 @@ void SequenceReader::seek(int position)
 
   const TimelineVersion *version = updateVersion(false);
 
-  if (m_source != Source::Model && !version)
+  if (!version)
     return;
 
   for (auto &handle : m_handles) {
-    handle->seek(entryView(version, *handle), position / (double)m_specs.rate, m_sequence->m_fps);
+    handle->seek(entryView(*version, *handle), position / (double)m_specs.rate, m_sequence->m_fps);
   }
 }
 
@@ -203,7 +190,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
 
   const TimelineVersion *version = updateVersion(true);
 
-  if (m_source != Source::Model && !version) {
+  if (!version) {
     // a Parent reader that wasn't given a version yet, which its handle always does
     std::fill(buffer, buffer + m_specs.channels * length, 0.0f);
     m_position += length;
@@ -211,8 +198,8 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     return;
   }
 
-  const SequenceState &state = version ? *version->state : *m_sequence->m_state;
-  const int status = version ? version->status : m_sequence->m_status;
+  const SequenceState &state = *version->state;
+  const int status = version->status;
 
   if (status != m_status) {
     m_device.setSpeedOfSound(state.speed_of_sound);
@@ -220,17 +207,6 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     m_device.setDopplerFactor(state.doppler_factor);
 
     m_status = status;
-  }
-
-  if (!version && m_sequence->m_entry_status != m_entry_status) {
-    updateHandles(
-        m_sequence->m_entries.begin(),
-        m_sequence->m_entries.end(),
-        [](const std::shared_ptr<SequenceEntry> &entry) -> const std::shared_ptr<SequenceEntry> & {
-          return entry;
-        },
-        true);
-    m_entry_status = m_sequence->m_entry_status;
   }
 
   AnimateableProperty *volume_property = &m_sequence->m_volume;
@@ -258,7 +234,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     len = std::max(len, 1);
 
     for (auto &handle : m_handles) {
-      handle->update(entryView(version, *handle), time, frame, m_sequence->m_fps);
+      handle->update(entryView(*version, *handle), time, frame, m_sequence->m_fps);
     }
 
     volume_property->read(frame, &volume);

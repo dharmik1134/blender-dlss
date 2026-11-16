@@ -46,8 +46,10 @@ void SequenceHandle::start(const EntryView &view)
         std::vector<int> reference = m_reference;
         reference.push_back(m_entry->m_id);
 
+        // The sequence is mixed with the versions published with the versions of this entry.
+        // An entry that plays a sequence playing this one doesn't have a version and stays
+        // silent, see TimelineVersion::cyclic.
         if (view.sequence) {
-          // the sequence is mixed with the versions published with the versions of this entry
           m_sequence_reader = std::make_shared<SequenceReader>(sequence->m_sequence,
                                                                sequence->getSpecs(),
                                                                aud::ResampleQuality::FASTEST,
@@ -56,8 +58,6 @@ void SequenceHandle::start(const EntryView &view)
           m_sequence_reader->setParentVersion(view.sequence);
           m_handle = m_device.play(m_sequence_reader, true);
         }
-        else
-          m_handle = m_device.play(sequence->createReferenceReader(std::move(reference)), true);
       }
       else
         m_handle = m_device.play(sound, true);
@@ -147,17 +147,6 @@ int SequenceHandle::compare(std::shared_ptr<SequenceEntry> entry) const
   else if (m_entry->getID() == entry->getID())
     return 0;
   return 1;
-}
-
-EntryView SequenceHandle::modelView() const
-{
-  std::lock_guard<aud::ILockable> lock(*m_entry);
-
-  return {m_entry->m_state.get(),
-          m_entry->m_status,
-          m_entry->m_pos_status,
-          m_entry->m_sound_status,
-          nullptr};
 }
 
 void SequenceHandle::stop()

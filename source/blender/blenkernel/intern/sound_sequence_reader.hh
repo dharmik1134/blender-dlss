@@ -30,8 +30,6 @@ class SequenceReader : public aud::IReader {
  public:
   /** What the reader mixes. */
   enum class Source {
-    /** The current entries and state of the sequence. */
-    Model,
     /** The latest published version of the sequence, see SequenceData::publish(). */
     Published,
     /**
@@ -109,28 +107,25 @@ class SequenceReader : public aud::IReader {
   /**
    * Retrieves the version that the reader mixes and updates the handles to its entries. The
    * sequence must be locked.
-   * \param add Whether to add handles for added entries. Like readers of the current entries,
-   *        seeking only seeks the existing handles, reading adds them.
-   * \return The version, or nullptr if the reader mixes the current entries or a Parent reader
-   *         doesn't have a version.
+   * \param add Whether to add handles for added entries. Seeking only seeks the existing
+   *        handles, reading adds them.
+   * \return The version, or nullptr if a Parent reader doesn't have a version.
    */
   const TimelineVersion *updateVersion(bool add);
 
   /**
    * Removes handles of removed entries and adds handles for added entries, so that the handles
-   * play the entries, which are sorted by their ID.
-   * \param entry Returns the entry of an element of the range.
+   * play the entries of the version, which are sorted by their ID.
    * \param add Whether to add handles for added entries.
    */
-  template<typename Iterator, typename Entry>
-  void updateHandles(Iterator begin, Iterator end, const Entry &entry, bool add);
+  void updateHandles(const TimelineVersion &version, bool add);
 
   /**
    * Retrieves the state of the entry of a handle.
-   * \param version The version that the reader mixes, or nullptr.
+   * \param version The version that the reader mixes.
    * \param handle The handle.
    */
-  static EntryView entryView(const TimelineVersion *version, const SequenceHandle &handle);
+  static EntryView entryView(const TimelineVersion &version, const SequenceHandle &handle);
 
  public:
   /**
@@ -146,7 +141,7 @@ class SequenceReader : public aud::IReader {
                  aud::Specs specs,
                  aud::ResampleQuality quality = aud::ResampleQuality::FASTEST,
                  std::vector<int> reference = std::vector<int>(),
-                 Source source = Source::Model);
+                 Source source = Source::Published);
 
   /**
    * Destroys the reader.

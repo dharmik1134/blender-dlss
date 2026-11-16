@@ -112,12 +112,6 @@ class SequenceHandle {
    */
   bool updatePosition(const EntryView &view, double position);
 
-  /**
-   * Retrieves the current state of the entry, for readers that don't read published versions.
-   * \return The state, valid while the sequence of the entry is locked.
-   */
-  EntryView modelView() const;
-
  public:
   /**
    * Creates a new sequenced handle.
