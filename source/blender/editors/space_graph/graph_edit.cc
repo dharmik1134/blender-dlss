@@ -2365,10 +2365,7 @@ static void snap_graph_keys(bAnimContext *ac, short mode)
   ked.scene = ac->scene;
   if (mode == GRAPHKEYS_SNAP_NEAREST_MARKER) {
     if (ac->markers) {
-      ked.time_marker_list.alias_from(*ac->markers);
-    }
-    else {
-      ked.time_marker_list.clear_no_delete();
+      ked.time_marker_list.shallow_copy_from(*ac->markers);
     }
   }
   else if (mode == GRAPHKEYS_SNAP_VALUE) {

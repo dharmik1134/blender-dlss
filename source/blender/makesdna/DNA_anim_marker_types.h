@@ -50,19 +50,9 @@ struct TimeMarkers {
    * parallel to the original, since some references (such as system properties) end up being
    * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
    *
-   * Free the copy with `free_no_destruct()`.
-   *
    * See BKE_time_markers_copy for a version that allows independent use.
    */
   void shallow_copy_from(const TimeMarkers &src);
-  /**
-   * Performs a shallow copy of the given TimeMarkers, pointing to the same list data.
-   *
-   * All of the struct's members are duplicated, meaning that this list points to the same data
-   * as the source list. This should be used as a cheap alternative to copying the entire list,
-   * as long as you can ensure its data is never modified.
-   */
-  void alias_from(const TimeMarkers &src);
 
   ListBaseTIterator<TimeMarker> begin() const
   {
@@ -83,8 +73,6 @@ struct TimeMarkers {
    *
    * Note that some references, such as system properties, are shared in this copy and can NOT be
    * used independently of the source list.
-   *
-   * Free the copy with `free_no_destruct()`.
    */
   TimeMarkers sorted() const;
 
@@ -98,11 +86,6 @@ struct TimeMarkers {
     return list.is_empty();
   }
 
-  /** Frees the memory allocated by the marker list. See BKE_time_markers_free. */
-  void free_no_destruct()
-  {
-    list.free_no_destruct();
-  }
   /** Forgets the data that was in this list, by setting the first and last pointers to null. */
   void clear_no_delete()
   {
@@ -154,6 +137,12 @@ struct TimeMarkers {
   const TimeMarker *find_nearest(const float frame) const
   {
     return const_cast<TimeMarkers *>(this)->find_nearest(frame);
+  }
+
+  /** Frees the memory allocated by the marker list. See BKE_time_markers_free. */
+  ~TimeMarkers()
+  {
+    list.free_no_destruct();
   }
 #endif  // __cplusplus
 };

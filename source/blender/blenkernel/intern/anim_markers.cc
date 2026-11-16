@@ -18,12 +18,6 @@ void TimeMarkers::shallow_copy_from(const TimeMarkers &src)
   BLI_duplicatelist(&list, &src.list);
 }
 
-void TimeMarkers::alias_from(const TimeMarkers &src)
-{
-  list.first_ = src.list.first_;
-  list.last_ = src.list.last_;
-}
-
 /** Used as a sorting function for markers. Sorts by frame number (ascending). */
 static int markers_frame_cmp(const void *a, const void *b)
 {

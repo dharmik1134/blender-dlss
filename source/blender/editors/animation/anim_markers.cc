@@ -714,8 +714,6 @@ void ED_markers_draw(const bContext *C, int flag)
     marker = next_marker;
   }
 
-  sorted_markers.free_no_destruct();
-
   GPU_matrix_pop();
 }
 
