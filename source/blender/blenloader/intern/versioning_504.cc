@@ -49,9 +49,24 @@ static void version_idproperty_ui_data(IDProperty *user_properties)
     return;
   }
 
-  for (IDProperty &idprop : user_properties->data.group) {
-    if (idprop.ui_data) {
-      idprop.ui_data->flag |= IDP_UI_USE_SOFT_LIMITS;
+  for (IDProperty &prop : user_properties->data.group) {
+    switch (IDP_ui_data_type(&prop)) {
+      case IDP_UI_DATA_TYPE_INT: {
+        IDPropertyUIDataInt *ui_data = reinterpret_cast<IDPropertyUIDataInt *>(prop.ui_data);
+        if (ui_data->soft_min != ui_data->min || ui_data->soft_max != ui_data->max) {
+          ui_data->base.flag |= IDP_UI_USE_SOFT_LIMITS;
+        }
+        break;
+      }
+      case IDP_UI_DATA_TYPE_FLOAT: {
+        IDPropertyUIDataFloat *ui_data = reinterpret_cast<IDPropertyUIDataFloat *>(prop.ui_data);
+        if (ui_data->soft_min != ui_data->min || ui_data->soft_max != ui_data->max) {
+          ui_data->base.flag |= IDP_UI_USE_SOFT_LIMITS;
+        }
+        break;
+      }
+      default:
+        break;
     }
   }
 }
