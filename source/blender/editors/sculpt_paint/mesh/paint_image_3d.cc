@@ -800,18 +800,16 @@ static Array<float3> calc_tri_automask_factors(const Depsgraph &depsgraph,
   auto_mask::calc_vert_factors(depsgraph, object, automasking, node, verts, vert_factors);
 
   Array<float3> tri_factors(tri_indices.size(), float3(0.0f));
-  tested_tris.foreach_index(
-      [&](const int64_t i, const int64_t pos) {
-        const float3 factors(
-            vert_factors[pos * 3], vert_factors[pos * 3 + 1], vert_factors[pos * 3 + 2]);
-        if (factors == float3(0.0f)) {
-          brush_test[i].reset();
-        }
-        else {
-          tri_factors[i] = factors;
-        }
-      },
-      exec_mode::grain_size(4096));
+  tested_tris.foreach_index([&](const int64_t i, const int64_t pos) {
+    const float3 factors(
+        vert_factors[pos * 3], vert_factors[pos * 3 + 1], vert_factors[pos * 3 + 2]);
+    if (math::is_zero(factors)) {
+      brush_test[i].reset();
+    }
+    else {
+      tri_factors[i] = factors;
+    }
+  });
   return tri_factors;
 }
 
