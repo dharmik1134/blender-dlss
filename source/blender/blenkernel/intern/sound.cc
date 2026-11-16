@@ -49,14 +49,12 @@
 /* Allow using deprecated functionality for .blend file I/O. */
 #define DNA_DEPRECATED_ALLOW
 
-#include "DNA_anim_types.h"
 #include "DNA_object_types.h"
 #include "DNA_packedFile_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 #include "DNA_sequence_types.h"
 #include "DNA_sound_types.h"
-#include "DNA_speaker_types.h"
 #include "DNA_userdef_types.h"
 
 #ifdef WITH_AUDASPACE
@@ -90,8 +88,6 @@
 
 #endif
 
-#include "BKE_anim_data.hh"
-#include "BKE_animsys.hh"
 #include "BKE_bpath.hh"
 #include "BKE_global.hh"
 #include "BKE_idtype.hh"
@@ -105,33 +101,21 @@
 #include "BKE_sound.hh"
 #include "BKE_sound_sample.hh"
 
-#include "sound_animateable_time_stretch_pitch_scale.hh"
 #include "sound_intern.hh"
 #include "sound_reader_cache.hh"
 #include "sound_sequence.hh"
-#include "sound_sequence_entry.hh"
-#include "sound_sequence_reader.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
 #include "BLO_read_write.hh"
 
-#include "RNA_access.hh"
-#include "RNA_path.hh"
-#include "RNA_prototypes.hh"
-
-#include "SEQ_iterator.hh"
 #include "SEQ_sequencer.hh"
 #include "SEQ_sound.hh"
 
 #include "BLI_concurrent_map.hh"
 
 #include "CLG_log.h"
-
-#ifdef WITH_PYTHON
-#  include "BPY_extern.hh"
-#endif
 
 namespace blender {
 
@@ -1537,7 +1521,6 @@ bool bke::sound_mixdown(AUD_Sequence sequence,
 }
 
 #else /* WITH_AUDASPACE */
-
 
 void BKE_sound_force_device(const char * /*device*/) {}
 void BKE_sound_init_once() {}
