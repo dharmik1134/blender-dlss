@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import os
-import sys
 import time
 
 
@@ -72,7 +71,6 @@ highlight_options = {"default": {"encoding": "utf-8"}}
 exclude_patterns = [
     "include__bmesh.rst",
     "include__bpy_app_handlers.rst",
-    "_themes",
 ]
 
 # Show only object names in the table of contents (e.g. ``method()`` instead of ``Class.method()``).
@@ -81,15 +79,11 @@ toc_object_entries_show_parents = 'hide'
 
 html_title = "Blender Python API"
 
-# The generator copies the theme submodule into the Sphinx source directory.
-# Fall back to a built-in theme when the submodule is not initialized.
+# Fall back to a built-in theme when the optional theme package is not installed.
 html_theme = "default"
 
-theme_path = os.path.join(os.path.dirname(__file__), "_themes")
-if os.path.isfile(os.path.join(theme_path, "blender_sphinx_theme", "theme.conf")):
-    sys.path.insert(0, theme_path)
+if has_module("blender_sphinx_theme"):
     extensions.append("blender_sphinx_theme")
-    html_theme_path = [theme_path]
     html_theme = "blender_sphinx_theme"
     html_theme_options = {
         # API sources are generated, so source and edit links would be misleading.

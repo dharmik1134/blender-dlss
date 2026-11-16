@@ -7,8 +7,8 @@ docutils==0.22.4
 snowballstemmer==3.0.1
 requests==2.34.0
 
-# The optional Blender website theme is provided by the blender-sphinx-theme submodule.
-# See rst/info_contributing.rst for sparse checkout instructions.
+# Blender's website theme for the API documentation.
+blender_sphinx_theme @ git+https://projects.blender.org/Blendify/blender-sphinx-theme.git@4a794ffc2223f172ea862a1f2c1e74c01ea553d7
 
 # Show a copy button (convenience only).
 sphinx-copybutton==0.5.2

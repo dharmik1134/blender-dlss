@@ -3475,28 +3475,6 @@ def copy_sphinx_files(basepath: Path) -> None:
     )
     shutil.copy2(SCRIPT_DIR / "conf.py", basepath)
 
-    theme_source = SCRIPT_DIR / "blender-sphinx-theme" / "blender_sphinx_theme"
-    if (theme_source / "theme.conf").is_file():
-        theme_templates = theme_source / "web-assets" / "src" / "templates"
-        if not (theme_templates / "_navbar.html").is_file() or not (theme_templates / "_footer.html").is_file():
-            raise RuntimeError(
-                "The Blender Sphinx theme's web-assets submodule is not initialized. "
-                "See doc/python_api/rst/info_contributing.rst for setup instructions."
-            )
-
-        theme_target = basepath / "_themes" / "blender_sphinx_theme"
-        shutil.copytree(
-            theme_source,
-            theme_target,
-            copy_function=shutil.copy,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", "web-assets"),
-        )
-        shutil.copytree(
-            theme_templates,
-            theme_target / "web-assets" / "src" / "templates",
-            copy_function=shutil.copy,
-        )
-
 
 def format_config(basepath: Path) -> None:
     """

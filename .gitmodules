@@ -23,7 +23,3 @@
 	path = lib/windows_arm64
 	url = https://projects.blender.org/blender/lib-windows_arm64.git
 	branch = main
-[submodule "doc/python_api/blender-sphinx-theme"]
-	update = none
-	path = doc/python_api/blender-sphinx-theme
-	url = https://projects.blender.org/Blendify/blender-sphinx-theme.git

@@ -42,17 +42,13 @@ Activate the environment before building the documentation:
 
 On Windows, activate it with ``doc\\python_api\\.venv\\Scripts\\activate`` instead.
 
-Blender Website Theme *(optional)*
-----------------------------------
+Blender Website Theme
+---------------------
 
-The Blender website theme is pinned as the ``doc/python_api/blender-sphinx-theme`` submodule.
-The setup script also initializes the theme and its web-assets submodule, using sparse checkouts
-to keep only the files needed by the API documentation build.
+The Blender website theme is installed from the pinned Git revision in
+``doc/python_api/requirements.txt``. No separate theme installation or submodule setup is needed.
 
-The theme includes built CSS and JavaScript; no separate theme installation or asset build is required.
-The documentation generator copies the required theme files into its Sphinx source directory,
-including when a custom output directory is used.
-Without the theme submodule initialized, Sphinx uses its built-in default theme.
+If the theme package is not installed, Sphinx uses its built-in default theme.
 
 
 Building the Documentation
