@@ -56,6 +56,14 @@ bool Domain::is_equal(const Domain &a, const Domain &b, const float epsilon)
          math::is_equal(a.transformation, b.transformation, epsilon);
 }
 
+/* Floor and ceil the bounds to integers, ignoring tiny floating point errors, which would
+ * otherwise add an extra pixel. For instance, 683.00006 should give 683, not 684. */
+static Bounds<int2> integer_bounds(const Bounds<float2> &bounds)
+{
+  const float epsilon = 1e-3f;
+  return {int2(math::floor(bounds.min + epsilon)), int2(math::ceil(bounds.max - epsilon))};
+}
+
 Domain Domain::realize_transformation(const bool realize_translation) const
 {
   /* If the domain is only infinitesimally rotated or scaled, only realize the translation if
@@ -79,16 +87,14 @@ Domain Domain::realize_transformation(const bool realize_translation) const
   const Bounds<float2> display_window = {float2(0.0f), float2(this->display_size)};
   const Bounds<float2> new_display_window = bounds::transform_bounds(centered_transformation,
                                                                      display_window);
-  const Bounds<int2> new_integer_display_window = {int2(math::floor(new_display_window.min)),
-                                                   int2(math::ceil(new_display_window.max))};
+  const Bounds<int2> new_integer_display_window = integer_bounds(new_display_window);
 
   /* Compute data window after transformation. */
   const Bounds<float2> data_window = {float2(this->data_offset),
                                       float2(this->data_offset + this->data_size)};
   const Bounds<float2> new_data_window = bounds::transform_bounds(centered_transformation,
                                                                   data_window);
-  const Bounds<int2> new_integer_data_window = {int2(math::floor(new_data_window.min)),
-                                                int2(math::ceil(new_data_window.max))};
+  const Bounds<int2> new_integer_data_window = integer_bounds(new_data_window);
 
   Domain realized_domain = *this;
   realized_domain.display_size = math::max(int2(1), new_integer_display_window.size());
