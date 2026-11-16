@@ -246,12 +246,16 @@ class LazyFunctionForExportNode : public LazyFunction {
  public:
   LazyFunctionForExportNode(const bNode &node) : node_(node) {}
 
-  int add_input(const UString identifier, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
+  /* Note: input usage should be set to lf::ValueUsage::Maybe so that input data is only calculated
+   * when the export node itself is requested and in turn requests that input data. */
+  int add_input(const UString identifier,
+                GeometryNodesLazyFunctionGraphInfo &lf_graph_info,
+                const lf::ValueUsage usage = lf::ValueUsage::Maybe)
   {
     const bNodeSocket *socket = node_.input_by_identifier(identifier);
     BLI_assert(socket);
-    const int lf_index = inputs_.append_and_get_index_as(socket->identifier_ustr().c_str(),
-                                                         CPPType::get<SocketValueVariant>());
+    const int lf_index = inputs_.append_and_get_index_as(
+        socket->identifier_ustr().c_str(), CPPType::get<SocketValueVariant>(), usage);
     lf_graph_info.mapping.lf_index_by_bsocket[socket->index_in_tree()] = lf_index;
     return lf_index;
   }
@@ -302,14 +306,18 @@ class LazyFunctionForExportNode : public LazyFunction {
 
   void store(lf::Params &params, const geo_export::Export &info) const
   {
-    std::string path = params.get_input<std::string>(path_index);
-    bke::SocketValueVariant data = params.get_input<bke::SocketValueVariant>(data_index);
-    Exporter *exporter = this->get_exporter(params);
-    BLI_assert(exporter);
-    info.store_fn(std::move(path), std::move(data), exporter);
+    std::string *path = params.try_get_input_data_ptr_or_request<std::string>(path_index);
+    bke::SocketValueVariant *data =
+        params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(data_index);
+    Exporter *exporter = this->try_get_exporter_or_request(params);
+    if (!path || !data || !exporter) {
+      /* Wait for requested inputs. */
+      return;
+    }
+    info.store_fn(std::move(*path), std::move(*data), exporter);
   }
 
-  virtual Exporter *get_exporter(lf::Params &params) const = 0;
+  virtual Exporter *try_get_exporter_or_request(lf::Params &params) const = 0;
 };
 
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
@@ -409,30 +417,70 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     return eIOAxis::IO_AXIS_X;
   }
 
-  Exporter *get_exporter(lf::Params &params) const override
+  Exporter *try_get_exporter_or_request(lf::Params &params) const override
   {
+    const auto *forward_axis = params.try_get_input_data_ptr_or_request<eObject_Axis>(
+        forward_axis_index);
+    const auto *up_axis = params.try_get_input_data_ptr_or_request<eObject_Axis>(up_axis_index);
+    const auto *global_scale = params.try_get_input_data_ptr_or_request<float>(global_scale_index);
+    const auto *uv = params.try_get_input_data_ptr_or_request<bool>(uv_index);
+    const auto *normals = params.try_get_input_data_ptr_or_request<bool>(normals_index);
+    const auto *colors = params.try_get_input_data_ptr_or_request<bool>(colors_index);
+    const auto *materials = params.try_get_input_data_ptr_or_request<bool>(materials_index);
+    const auto *triangulated_mesh = params.try_get_input_data_ptr_or_request<bool>(
+        triangulated_mesh_index);
+    const auto *path_mode = params.try_get_input_data_ptr_or_request<ePathReferenceMode>(
+        path_mode_index);
+    const auto *pbr_extensions = params.try_get_input_data_ptr_or_request<bool>(
+        pbr_extensions_index);
+    const auto *group_by_material = params.try_get_input_data_ptr_or_request<bool>(
+        group_by_material_index);
+    const auto *group_by_vertex_group = params.try_get_input_data_ptr_or_request<bool>(
+        group_by_vertex_group_index);
+    const auto *group_by_smooth = params.try_get_input_data_ptr_or_request<bool>(
+        group_by_smooth_index);
+    const auto *bitflag_smooth_groups = params.try_get_input_data_ptr_or_request<bool>(
+        bitflag_smooth_groups_index);
+    if (ELEM(nullptr,
+             forward_axis,
+             up_axis,
+             global_scale,
+             uv,
+             normals,
+             colors,
+             materials,
+             triangulated_mesh,
+             path_mode,
+             pbr_extensions,
+             group_by_material,
+             group_by_vertex_group,
+             group_by_smooth,
+             bitflag_smooth_groups))
+    {
+      /* Wait for requested inputs. */
+      return nullptr;
+    }
+
     auto *exporter = new OBJExporter();
     OBJExportParams &obj_params = exporter->obj_params_const;
-
     /* Geometry Transform options. */
-    obj_params.forward_axis = to_io_axis(params.extract_input<eObject_Axis>(forward_axis_index));
-    obj_params.up_axis = to_io_axis(params.extract_input<eObject_Axis>(up_axis_index));
-    obj_params.global_scale = params.extract_input<float>(global_scale_index);
+    obj_params.forward_axis = to_io_axis(*forward_axis);
+    obj_params.up_axis = to_io_axis(*up_axis);
+    obj_params.global_scale = *global_scale;
     /* File Write Options. */
-    obj_params.export_uv = params.extract_input<bool>(uv_index);
-    obj_params.export_normals = params.extract_input<bool>(normals_index);
-    obj_params.export_colors = params.extract_input<bool>(colors_index);
-    obj_params.export_materials = params.extract_input<bool>(materials_index);
-    obj_params.export_triangulated_mesh = params.extract_input<bool>(triangulated_mesh_index);
-    obj_params.path_mode = params.extract_input<ePathReferenceMode>(path_mode_index);
-    obj_params.export_pbr_extensions = params.extract_input<bool>(pbr_extensions_index);
+    obj_params.export_uv = *uv;
+    obj_params.export_normals = *normals;
+    obj_params.export_colors = *colors;
+    obj_params.export_materials = *materials;
+    obj_params.export_triangulated_mesh = *triangulated_mesh;
+    obj_params.path_mode = *path_mode;
+    obj_params.export_pbr_extensions = *pbr_extensions;
     /* Grouping options. */
     obj_params.export_object_groups = false;
-    obj_params.export_material_groups = params.extract_input<bool>(group_by_material_index);
-    obj_params.export_vertex_groups = params.extract_input<bool>(group_by_vertex_group_index);
-    obj_params.export_smooth_groups = params.extract_input<bool>(group_by_smooth_index);
-    obj_params.smooth_groups_bitflags = params.extract_input<bool>(bitflag_smooth_groups_index);
-
+    obj_params.export_material_groups = *group_by_material;
+    obj_params.export_vertex_groups = *group_by_vertex_group;
+    obj_params.export_smooth_groups = *group_by_smooth;
+    obj_params.smooth_groups_bitflags = *bitflag_smooth_groups;
     return exporter;
   }
 };
@@ -476,7 +524,7 @@ class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
     data_index = add_input("Text"_ustr, lf_graph_info);
   }
 
-  Exporter *get_exporter(lf::Params & /*params*/) const override
+  Exporter *try_get_exporter_or_request(lf::Params & /*params*/) const override
   {
     return new TextExporter();
   }
