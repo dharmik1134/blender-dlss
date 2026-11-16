@@ -33,6 +33,12 @@ class AnimateableTimeStretchPitchScaleReader : public aud::TimeStretchPitchScale
   std::shared_ptr<AnimateableProperty> m_timeStretch;
 
   /**
+   * The time-stretch property that is read, m_timeStretch or the one that the owner of the reader
+   * sets, see setTimeStretch().
+   */
+  AnimateableProperty *m_timeStretchRead;
+
+  /**
    * The animateable pitch-scale property.
    */
   std::shared_ptr<AnimateableProperty> m_pitchScale;
@@ -51,13 +57,24 @@ class AnimateableTimeStretchPitchScaleReader : public aud::TimeStretchPitchScale
    * \param pitchScale The animateable pitch-scale property.
    * \param quality The stretcher quality options.
    * \param preserveFormant Whether to preserve vocal formants.
+   * \param timeStretchRead The time-stretch property that is read instead of \a timeStretch,
+   *        see setTimeStretch(), or nullptr.
    */
   AnimateableTimeStretchPitchScaleReader(std::shared_ptr<aud::IReader> reader,
                                          float fp,
                                          std::shared_ptr<AnimateableProperty> timeStretch,
                                          std::shared_ptr<AnimateableProperty> pitchScale,
                                          aud::StretcherQuality quality,
-                                         bool preserveFormant);
+                                         bool preserveFormant,
+                                         AnimateableProperty *timeStretchRead = nullptr);
+
+  /**
+   * Sets the time-stretch property that is read instead of the one of the sound, like the one of
+   * a published version of an entry playing the sound, see EntryState::time_stretch. Its owner
+   * sets it before each read and seek and keeps it while the reader uses it.
+   * \param timeStretch The property.
+   */
+  void setTimeStretch(AnimateableProperty *timeStretch);
 
   virtual void read(int &length, bool &eos, aud::sample_t *buffer) override;
 

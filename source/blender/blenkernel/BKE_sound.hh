@@ -294,12 +294,17 @@ void BKE_sound_set_scene_sound_pitch_constant_range(
     const Scene *scene, AUD_SequenceEntry handle, int frame_start, int frame_end, float pitch);
 
 void BKE_sound_set_scene_sound_time_stretch_at_frame(const Scene *scene,
-                                                     AUD_Sound handle,
+                                                     AUD_SequenceEntry handle,
+                                                     AUD_Sound sound_handle,
                                                      int frame,
                                                      float time_stretch);
 
-void BKE_sound_set_scene_sound_time_stretch_constant_range(
-    const Scene *scene, AUD_Sound handle, int frame_start, int frame_end, float time_stretch);
+void BKE_sound_set_scene_sound_time_stretch_constant_range(const Scene *scene,
+                                                           AUD_SequenceEntry handle,
+                                                           AUD_Sound sound_handle,
+                                                           int frame_start,
+                                                           int frame_end,
+                                                           float time_stretch);
 
 void BKE_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry handle,
                                             int frame,

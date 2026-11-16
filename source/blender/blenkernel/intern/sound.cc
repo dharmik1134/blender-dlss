@@ -1993,17 +1993,26 @@ struct SoundPropertyWrite {
   bool operator==(const SoundPropertyWrite &other) const = default;
 };
 
-/* Writes of the evaluated frame, and of the last recorded frame that wrote the property. */
-struct SoundRecordedProperty {
-  Vector<SoundPropertyWrite> recorded;
+/* The retiming writes of an entry's pitch or time stretch, see #sound_retiming_apply. */
+struct SoundRetimingTrack {
+  /* The time-stretch sound that the writes are for, nullptr for the pitch. */
+  AUD_Sound sound;
+  /* The time stretch with the applied writes, nullptr for the pitch, which the entry keeps. */
+  std::shared_ptr<bke::sound::AnimateableProperty> track;
+  /* The writes of the current track, and of the evaluated frame. */
+  Vector<SoundPropertyWrite> applied;
   Vector<SoundPropertyWrite> writes;
 };
 
-/* The property writes that changed at a recorded frame. */
-struct SoundRecordedChanges {
-  int frame;
-  Vector<std::pair<std::shared_ptr<bke::sound::AnimateableProperty>, Vector<SoundPropertyWrite>>>
-      properties;
+/**
+ * Retiming writes the values of all frames of the pitch or time stretch of strips. Evaluation
+ * collects them per entry, #sound_retiming_apply replaces the track of the entry's state with a
+ * copy that has them when they changed. Readers read the tracks of the published versions, also
+ * while the render records versions.
+ */
+struct SoundRetiming {
+  Map<AUD_SequenceEntry, SoundRetimingTrack> pitch;
+  Map<AUD_SequenceEntry, SoundRetimingTrack> time_stretch;
 };
 
 /* The frames of a Scene used by Scene strips whose values were recorded for a reference to it. */
@@ -2066,9 +2075,8 @@ struct SoundMixedBlock {
  * didn't change. Readers release the versions before the one they mix, so that the recorded
  * versions only cover the frames between the reader and the evaluated frame.
  *
- * Values of single frames are stored per frame instead. Other changes of animated properties are
- * not part of versions, they are collected per property, recorded for the evaluated frame, and
- * applied when readers reach that frame. Properties of recorded changes are kept until then.
+ * Values of single frames are stored per frame instead. Values that Scene strips read from the
+ * Scenes they play are versioned per reference, see #sound_recording_reference_property.
  */
 struct SoundRecording {
   /* Held while evaluating and recording a frame, and while applying the recorded state and
@@ -2082,9 +2090,6 @@ struct SoundRecording {
   /* Recorded versions of #sequence with their frames, in the order of the frames. Starts with the
    * version that readers mix, or that they mix first, published when the recording started. */
   Vector<std::pair<int, std::shared_ptr<const bke::sound::TimelineVersion>>> versions;
-  Map<std::shared_ptr<bke::sound::AnimateableProperty>, SoundRecordedProperty> properties;
-  /* Recorded changes that readers didn't reach yet, in the order of their frames. */
-  Vector<SoundRecordedChanges> changes;
   /* Only used by the evaluating thread. */
   bool has_recorded_frame = false;
   /* Values of Scenes used by Scene strips are recorded per reference for the frames that start
@@ -2113,9 +2118,21 @@ struct SoundRecording {
 
 static void sound_entry_state_apply(const AUD_Sequence &sequence,
                                     const AUD_SequenceEntry &entry,
-                                    const bke::sound::EntryState &state)
+                                    bke::sound::EntryState state)
 {
-  if (*entry->getState() != state) {
+  const std::shared_ptr<const bke::sound::EntryState> old_state = entry->getState();
+  if (state.sound != old_state->sound || !state.time_stretch) {
+    /* A time-stretch sound starts with its own time stretch, see #sound_retiming_apply. */
+    state.time_stretch = nullptr;
+#  ifdef WITH_RUBBERBAND
+    if (const std::shared_ptr<bke::sound::AnimateableTimeStretchPitchScale> time_stretch =
+            std::dynamic_pointer_cast<bke::sound::AnimateableTimeStretchPitchScale>(state.sound))
+    {
+      state.time_stretch = time_stretch->getAnimProperty(bke::sound::AP_TIME_STRETCH);
+    }
+#  endif
+  }
+  if (*old_state != state) {
     sequence->setEntryState(entry, std::make_shared<const bke::sound::EntryState>(state));
   }
 }
@@ -2131,13 +2148,6 @@ static void sound_property_write_apply(bke::sound::AnimateableProperty &property
   }
 }
 
-/* While audio of the Scene is recorded, readers of earlier frames use the FPS and animated
- * properties of those frames, see #bke::SoundRecording. */
-static std::shared_ptr<bke::SoundRecording> sound_scene_recording(const Scene *scene)
-{
-  return scene->runtime->audio.recording.lock();
-}
-
 /* Change the state of an entry of the Scene's Sequence that is read when mixing. Readers mix it
  * once it is published. */
 static void sound_entry_update(const Scene *scene,
@@ -2150,11 +2160,12 @@ static void sound_entry_update(const Scene *scene,
   sound_entry_state_apply(scene->runtime->audio.sound_scene, entry, state);
 }
 
-static AUD_SequenceEntry sound_entry_add(const Scene *scene, const bke::sound::EntryState &state)
+static AUD_SequenceEntry sound_entry_add(const Scene *scene, bke::sound::EntryState state)
 {
   const AUD_Sequence &sequence = scene->runtime->audio.sound_scene;
   AUD_SequenceEntry entry(sequence->add(state.sound, state.begin, state.end, state.skip));
-  sound_entry_state_apply(sequence, entry, state);
+  state.pitch = entry->getState()->pitch;
+  sound_entry_state_apply(sequence, entry, std::move(state));
   return entry;
 }
 
@@ -2183,43 +2194,93 @@ static void sound_sequence_fps_update(const Scene *scene, const float fps)
   }
 }
 
-/* Write animated values of other frames than the evaluated one. */
-static void sound_property_write(const Scene *scene,
-                                 const std::shared_ptr<bke::sound::AnimateableProperty> &property,
+/* Collect a retiming write of the evaluated frame, see #bke::SoundRetiming. */
+static void sound_retiming_write(const Scene *scene,
+                                 const AUD_SequenceEntry &entry,
+                                 const AUD_Sound &time_stretch_sound,
                                  const bke::SoundPropertyWrite &write)
 {
   sound_verify_evaluated_id(&scene->id);
-  if (const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene)) {
-    std::lock_guard lock(recording->state_mutex);
-    recording->properties.lookup_or_add_default(property).writes.append(write);
+  std::shared_ptr<bke::SoundRetiming> &retiming = scene->runtime->audio.retiming;
+  if (!retiming) {
+    retiming = std::make_shared<bke::SoundRetiming>();
+  }
+  bke::SoundRetimingTrack &track = time_stretch_sound ?
+                                       retiming->time_stretch.lookup_or_add_default(entry) :
+                                       retiming->pitch.lookup_or_add_default(entry);
+  if (time_stretch_sound && track.sound != time_stretch_sound) {
+    /* Writes extend the time stretch of the sound. */
+    track.sound = time_stretch_sound;
+    track.track = nullptr;
+    track.applied.clear();
+    track.writes.clear();
+  }
+  track.writes.append(write);
+}
+
+/**
+ * Give entries of the Scene's Sequence the retiming that evaluation wrote, see
+ * #bke::SoundRetiming. Tracks are only copied when their writes changed. Entries that were not
+ * retimed keep their tracks.
+ */
+static void sound_retiming_apply(const Scene *scene)
+{
+  const std::shared_ptr<bke::SoundRetiming> &retiming = scene->runtime->audio.retiming;
+  if (!retiming) {
     return;
   }
-  sound_property_write_apply(*property, write);
+  const auto apply_writes = [](bke::sound::AnimateableProperty &property,
+                               const bke::SoundRetimingTrack &track) {
+    for (const bke::SoundPropertyWrite &write : track.writes) {
+      sound_property_write_apply(property, write);
+    }
+  };
+  retiming->pitch.remove_if([&](const auto &item) {
+    bke::SoundRetimingTrack &track = item.value;
+    /* Entries that are not retimed anymore, e.g. removed ones, are not kept. */
+    if (track.writes.is_empty()) {
+      return true;
+    }
+    if (track.writes != track.applied) {
+      std::shared_ptr<bke::sound::AnimateableProperty> pitch =
+          item.key->getState()->pitch->clone();
+      apply_writes(*pitch, track);
+      sound_entry_update(
+          scene, item.key, [&](bke::sound::EntryState &state) { state.pitch = std::move(pitch); });
+      track.applied = std::move(track.writes);
+    }
+    track.writes.clear();
+    return false;
+  });
+  retiming->time_stretch.remove_if([&](const auto &item) {
+    bke::SoundRetimingTrack &track = item.value;
+    if (track.writes.is_empty()) {
+      return true;
+    }
+#  ifdef WITH_RUBBERBAND
+    if (!track.track) {
+      track.track = std::static_pointer_cast<bke::sound::AnimateableTimeStretchPitchScale>(
+                        track.sound)
+                        ->getAnimProperty(bke::sound::AP_TIME_STRETCH);
+    }
+#  endif
+    if (track.writes != track.applied) {
+      track.track = track.track->clone();
+      apply_writes(*track.track, track);
+      track.applied = std::move(track.writes);
+    }
+    track.writes.clear();
+    if (item.key->getState()->sound == track.sound) {
+      sound_entry_update(scene, item.key, [&](bke::sound::EntryState &state) {
+        state.time_stretch = track.track;
+      });
+    }
+    return false;
+  });
 }
 
-static std::shared_ptr<bke::sound::AnimateableProperty> sound_entry_pitch(
-    const AUD_SequenceEntry &entry)
-{
-  return std::shared_ptr<bke::sound::AnimateableProperty>(
-      entry, entry->getAnimProperty(bke::sound::AP_PITCH));
-}
-
-static void sound_property_copy(bke::sound::AnimateableProperty &src,
-                                bke::sound::AnimateableProperty &dst)
-{
-  std::lock_guard<aud::ILockable> lock(src);
-  const int frames = src.isAnimated() ? src.getBufferLength() : 1;
-  Array<float> values(int64_t(frames) * src.getCount());
-  src.readFrames(src.getBufferPosition(), frames, values.data());
-  /* Frames before the buffer have the value of its first frame. */
-  dst.write(values.data());
-  if (src.isAnimated()) {
-    dst.write(values.data(), src.getBufferPosition(), frames);
-  }
-}
-
-/* Like #bke::sound::SequenceEntry::getSoundRange, for the retiming of the entry after the
- * evaluated frame, which readers might not use yet. */
+/* Like #bke::sound::SequenceEntry::getSoundRange with the FPS of the Scene, see
+ * #sound_retiming_apply. */
 static bool sound_entry_sound_range(const Scene *scene,
                                     const AUD_SequenceEntry &entry,
                                     const double begin,
@@ -2229,86 +2290,13 @@ static bool sound_entry_sound_range(const Scene *scene,
 {
   /* The entry belongs to the scene's sequence. */
   const float fps = scene->runtime->audio.sound_scene->getFPS();
-  const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
-  if (!recording) {
-    return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
-  }
-  std::lock_guard lock(recording->state_mutex);
-  const std::shared_ptr<bke::sound::AnimateableProperty> pitch = sound_entry_pitch(entry);
-  Vector<const Vector<bke::SoundPropertyWrite> *> pitch_writes;
-  for (const bke::SoundRecordedChanges &changes : recording->changes) {
-    for (const auto &[property, writes] : changes.properties) {
-      if (property == pitch) {
-        pitch_writes.append(&writes);
-      }
-    }
-  }
-  if (const bke::SoundRecordedProperty *property = recording->properties.lookup_ptr(pitch)) {
-    /* Writes equal to the recorded ones are pending above or already applied. */
-    if (!property->writes.is_empty() && property->writes != property->recorded) {
-      pitch_writes.append(&property->writes);
-    }
-  }
-  if (pitch_writes.is_empty()) {
-    return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
-  }
-  /* Use an entry with the latest retiming, which readers don't use yet. */
-  const std::shared_ptr<const bke::sound::EntryState> state = entry->getState();
-  bke::sound::SequenceEntry latest(nullptr, state->begin, state->end, state->skip, 0);
-  bke::sound::AnimateableProperty &latest_pitch = *latest.getAnimProperty(bke::sound::AP_PITCH);
-  sound_property_copy(*pitch, latest_pitch);
-  for (const Vector<bke::SoundPropertyWrite> *writes : pitch_writes) {
-    for (const bke::SoundPropertyWrite &write : *writes) {
-      sound_property_write_apply(latest_pitch, write);
-    }
-  }
-  return latest.getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
-}
-
-/* Record the changes of animated properties of the evaluated frame. */
-static void sound_recording_record_changes(bke::SoundRecording &recording, const int frame)
-{
-  std::lock_guard lock(recording.state_mutex);
-  bke::SoundRecordedChanges changes;
-  changes.frame = frame;
-  /* Properties that are not written anymore are not kept, e.g. of removed entries. */
-  recording.properties.remove_if([&](const auto &item) {
-    bke::SoundRecordedProperty &property = item.value;
-    if (property.writes.is_empty()) {
-      return true;
-    }
-    /* Writing the same values again doesn't change the property. */
-    if (property.writes != property.recorded) {
-      changes.properties.append({item.key, property.writes});
-      property.recorded = std::move(property.writes);
-    }
-    property.writes.clear();
-    return false;
-  });
-  if (!changes.properties.is_empty()) {
-    recording.changes.append(std::move(changes));
-  }
+  return entry->getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
 }
 
 /* Apply the state recorded up to the frame, before reading audio that belongs to it. */
 static void sound_recording_apply(bke::SoundRecording &recording, const int frame)
 {
   std::lock_guard lock(recording.state_mutex);
-  int64_t applied = 0;
-  for (const bke::SoundRecordedChanges &frame_changes : recording.changes) {
-    if (frame_changes.frame > frame) {
-      break;
-    }
-    for (const auto &[property, writes] : frame_changes.properties) {
-      for (const bke::SoundPropertyWrite &write : writes) {
-        sound_property_write_apply(*property, write);
-      }
-    }
-    applied++;
-  }
-  /* Properties that readers don't use anymore are freed. */
-  recording.changes.remove(0, applied);
-
   for (const auto item : recording.reference_properties.items()) {
     const bke::SoundReferencePropertyKey &key = item.key;
     bke::SoundRecordedReferenceProperty &recorded = item.value;
@@ -2608,7 +2596,6 @@ static void sound_recording_record_frame(const std::shared_ptr<bke::SoundRecordi
     }
   }
   sound_recording_attach(recording, scene_eval);
-  sound_recording_record_changes(*recording, frame);
   if (audio.sound_scene == recording->sequence) {
     /* Evaluation published its changes, also publish later ones. */
     std::shared_ptr<const bke::sound::TimelineVersion> version = audio.sound_scene->publish();
@@ -2853,8 +2840,7 @@ void BKE_sound_end_scene_audio_recording(Depsgraph *depsgraph)
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
   bke::SceneAudioRuntime &audio = scene_eval->runtime->audio;
   if (const std::shared_ptr<bke::SoundRecording> recording = audio.recording.lock()) {
-    /* Also apply changes that were not recorded for a frame. */
-    sound_recording_record_changes(*recording, INT_MAX);
+    /* Also apply values that were not recorded for a frame. */
     sound_recording_apply(*recording, INT_MAX);
   }
   audio.recording.reset();
@@ -3789,7 +3775,7 @@ void BKE_sound_set_scene_sound_pitch_at_frame(const Scene *scene,
                                               float pitch)
 {
   if (frame >= 0) {
-    sound_property_write(scene, sound_entry_pitch(handle), {frame, frame + 1, pitch, false});
+    sound_retiming_write(scene, handle, nullptr, {frame, frame + 1, pitch, false});
   }
 }
 
@@ -3798,7 +3784,7 @@ void BKE_sound_set_scene_sound_pitch_constant_range(
 {
   frame_start = max_ii(0, frame_start);
   frame_end = max_ii(0, frame_end);
-  sound_property_write(scene, sound_entry_pitch(handle), {frame_start, frame_end, pitch, true});
+  sound_retiming_write(scene, handle, nullptr, {frame_start, frame_end, pitch, true});
 }
 
 void BKE_sound_set_scene_sound_pan_at_frame(AUD_SequenceEntry handle,
@@ -4311,8 +4297,12 @@ void BKE_sound_update_scene(Depsgraph *depsgraph, Scene *scene)
   sound_foreach_nested_scene(scene, visited_scenes, [](Scene &nested_scene) {
     if (nested_scene.runtime->audio.sound_scene) {
       sound_sequence_fps_update(&nested_scene, float(nested_scene.frames_per_second()));
+      sound_retiming_apply(&nested_scene);
     }
   });
+  if (scene->runtime->audio.sound_scene) {
+    sound_retiming_apply(scene);
+  }
   sound_update_scene_objects(depsgraph, scene);
 
   sound_publish_scene(scene);
@@ -4504,29 +4494,26 @@ AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip *strip, float fps)
 }
 
 void BKE_sound_set_scene_sound_time_stretch_at_frame(const Scene *scene,
-                                                     AUD_Sound handle,
+                                                     AUD_SequenceEntry handle,
+                                                     AUD_Sound sound_handle,
                                                      int frame,
                                                      float time_stretch)
 {
   if (frame >= 0) {
-    sound_property_write(
-        scene,
-        std::dynamic_pointer_cast<bke::sound::AnimateableTimeStretchPitchScale>(handle)
-            ->getAnimProperty(bke::sound::AP_TIME_STRETCH),
-        {frame, frame + 1, time_stretch, false});
+    sound_retiming_write(scene, handle, sound_handle, {frame, frame + 1, time_stretch, false});
   }
 }
 
-void BKE_sound_set_scene_sound_time_stretch_constant_range(
-    const Scene *scene, AUD_Sound handle, int frame_start, int frame_end, float time_stretch)
+void BKE_sound_set_scene_sound_time_stretch_constant_range(const Scene *scene,
+                                                           AUD_SequenceEntry handle,
+                                                           AUD_Sound sound_handle,
+                                                           int frame_start,
+                                                           int frame_end,
+                                                           float time_stretch)
 {
   frame_start = max_ii(0, frame_start);
   frame_end = max_ii(0, frame_end);
-  sound_property_write(
-      scene,
-      std::dynamic_pointer_cast<bke::sound::AnimateableTimeStretchPitchScale>(handle)
-          ->getAnimProperty(bke::sound::AP_TIME_STRETCH),
-      {frame_start, frame_end, time_stretch, true});
+  sound_retiming_write(scene, handle, sound_handle, {frame_start, frame_end, time_stretch, true});
 }
 #  endif /* WITH_RUBBERBAND */
 
@@ -4913,13 +4900,15 @@ AUD_Sound BKE_sound_ensure_time_stretch_effect(const Strip * /*strip*/, float /*
 }
 
 void BKE_sound_set_scene_sound_time_stretch_at_frame(const Scene * /*scene*/,
-                                                     AUD_Sound /*handle*/,
+                                                     AUD_SequenceEntry /*handle*/,
+                                                     AUD_Sound /*sound_handle*/,
                                                      int /*frame*/,
                                                      float /*time_stretch*/)
 {
 }
 void BKE_sound_set_scene_sound_time_stretch_constant_range(const Scene * /*scene*/,
-                                                           AUD_Sound /*handle*/,
+                                                           AUD_SequenceEntry /*handle*/,
+                                                           AUD_Sound /*sound_handle*/,
                                                            int /*frame_start*/,
                                                            int /*frame_end*/,
                                                            float /*time_stretch*/)

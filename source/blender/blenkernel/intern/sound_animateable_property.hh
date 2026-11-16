@@ -131,6 +131,12 @@ class AnimateableProperty : public aud::ILockable {
   virtual ~AnimateableProperty();
 
   /**
+   * Creates a copy of the property, which reads and writes like the property.
+   * \return The copy.
+   */
+  std::shared_ptr<AnimateableProperty> clone();
+
+  /**
    * Returns the count of floats for a single property.
    * \return The count of floats stored per frame.
    */

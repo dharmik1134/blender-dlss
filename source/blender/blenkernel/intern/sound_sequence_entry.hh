@@ -72,6 +72,15 @@ struct EntryState {
   /// Cone outer volume.
   float cone_volume_outer = 0.0f;
 
+  /// The animated pitch. Strips replace it as a whole when their retiming changes, speakers write
+  /// the values of evaluated frames to it.
+  std::shared_ptr<AnimateableProperty> pitch;
+
+  /// The animated time stretch of the sound if it is an AnimateableTimeStretchPitchScale, which
+  /// strips replace like the pitch, otherwise nullptr. Readers of the sound read this one instead
+  /// of the property of the sound.
+  std::shared_ptr<AnimateableProperty> time_stretch;
+
   bool operator==(const EntryState &other) const = default;
 };
 
@@ -106,9 +115,6 @@ class SequenceEntry : public aud::ILockable {
 
   /// The animated panning.
   AnimateableProperty m_panning;
-
-  /// The animated pitch.
-  AnimateableProperty m_pitch;
 
   /// The animated location.
   AnimateableProperty m_location;
@@ -187,8 +193,8 @@ class SequenceEntry : public aud::ILockable {
   /**
    * Retrieves one of the animated properties of the entry.
    * \param type Which animated property to retrieve.
-   * \return A pointer to the animated property, valid as long as the
-   *         entry is.
+   * \return A pointer to the animated property, valid as long as the entry is, and for the pitch
+   *         as long as the state of the entry keeps it, see EntryState::pitch.
    */
   AnimateableProperty *getAnimProperty(AnimateablePropertyType type);
 };

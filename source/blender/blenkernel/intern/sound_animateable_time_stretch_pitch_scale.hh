@@ -17,6 +17,8 @@
 
 namespace blender::bke::sound {
 
+class AnimateableTimeStretchPitchScaleReader;
+
 /**
  * This sound allows a sound to be time-stretched and pitch scaled with animation support
  * \note The reader has to be seekable.
@@ -115,6 +117,15 @@ class AnimateableTimeStretchPitchScale : public aud::Effect {
   void setFPS(float fps);
 
   virtual std::shared_ptr<aud::IReader> createReader();
+
+  /**
+   * Creates a reader that reads another time-stretch property than the one of the sound, see
+   * AnimateableTimeStretchPitchScaleReader::setTimeStretch().
+   * \param timeStretch The property, which the caller keeps while the reader uses it.
+   * \return The reader.
+   */
+  std::shared_ptr<AnimateableTimeStretchPitchScaleReader> createReader(
+      AnimateableProperty *timeStretch);
 };
 
 }  // namespace blender::bke::sound

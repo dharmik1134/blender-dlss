@@ -1257,8 +1257,11 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
       for (int i = 0; i <= range_length; i++) {
         const int frame = range.start + i;
         if (correct_pitch) {
-          BKE_sound_set_scene_sound_time_stretch_at_frame(
-              scene, sound_handle, frame - strip->start, 1.0 / range.speed_table[i]);
+          BKE_sound_set_scene_sound_time_stretch_at_frame(scene,
+                                                          strip->runtime->scene_sound,
+                                                          sound_handle,
+                                                          frame - strip->start,
+                                                          1.0 / range.speed_table[i]);
         }
         else {
           BKE_sound_set_scene_sound_pitch_at_frame(
@@ -1269,8 +1272,12 @@ void retiming_sound_animation_data_set(const Scene *scene, const Strip *strip)
     else {
       if (correct_pitch) {
         const float speed = range.speed == 0.0f ? 1.0f : 1.0f / range.speed;
-        BKE_sound_set_scene_sound_time_stretch_constant_range(
-            scene, sound_handle, range.start - strip->start, range.end - strip->start, speed);
+        BKE_sound_set_scene_sound_time_stretch_constant_range(scene,
+                                                              strip->runtime->scene_sound,
+                                                              sound_handle,
+                                                              range.start - strip->start,
+                                                              range.end - strip->start,
+                                                              speed);
       }
       else {
         BKE_sound_set_scene_sound_pitch_constant_range(scene,

@@ -57,6 +57,7 @@ class SequencerRuntime {
 /* Audio runtime data. */
 struct SoundAnimationUse;
 struct SoundRecording;
+struct SoundRetiming;
 
 enum class AudioAnimationWriteState {
   Normal,
@@ -88,6 +89,8 @@ struct SceneAudioRuntime {
   /* Inclusive frame ranges currently stored in the evaluated Scene's audio cache, sorted and
    * separated by frames that are not stored. */
   Vector<Bounds<int>> cached_animation_frames;
+  /* Retiming written by the evaluation of the strips, see #SoundRetiming. */
+  std::shared_ptr<SoundRetiming> retiming;
   /* Audio state of rendered frames that isn't stored per frame, see
    * #BKE_sound_recording_ensure. Owned by the readers of the render's audio. */
   std::weak_ptr<SoundRecording> recording;

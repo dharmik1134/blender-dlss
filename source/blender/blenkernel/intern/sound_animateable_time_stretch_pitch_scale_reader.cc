@@ -21,13 +21,24 @@ AnimateableTimeStretchPitchScaleReader::AnimateableTimeStretchPitchScaleReader(
     std::shared_ptr<AnimateableProperty> timeStretch,
     std::shared_ptr<AnimateableProperty> pitchScale,
     aud::StretcherQuality quality,
-    bool preserveFormant)
+    bool preserveFormant,
+    AnimateableProperty *timeStretchRead)
     : aud::TimeStretchPitchScaleReader(
-          reader, timeStretch->readSingle(0), pitchScale->readSingle(0), quality, preserveFormant),
+          reader,
+          (timeStretchRead ? timeStretchRead : timeStretch.get())->readSingle(0),
+          pitchScale->readSingle(0),
+          quality,
+          preserveFormant),
       m_fps(fps),
       m_timeStretch(timeStretch),
+      m_timeStretchRead(timeStretchRead ? timeStretchRead : timeStretch.get()),
       m_pitchScale(pitchScale)
 {
+}
+
+void AnimateableTimeStretchPitchScaleReader::setTimeStretch(AnimateableProperty *timeStretch)
+{
+  m_timeStretchRead = timeStretch;
 }
 
 void AnimateableTimeStretchPitchScaleReader::read(int &length, bool &eos, aud::sample_t *buffer)
@@ -37,7 +48,7 @@ void AnimateableTimeStretchPitchScaleReader::read(int &length, bool &eos, aud::s
   double time = double(position) / double(m_reader->getSpecs().rate);
   float frame = time * m_fps;
 
-  float timeRatio = m_timeStretch->readSingle(frame);
+  float timeRatio = m_timeStretchRead->readSingle(frame);
   setTimeRatio(timeRatio);
   float pitchScale = m_pitchScale->readSingle(frame);
   setPitchScale(pitchScale);
@@ -50,7 +61,7 @@ void AnimateableTimeStretchPitchScaleReader::seek(int position)
   const double samplesPerFrame = sampleRate / m_fps;
   const double frame = double(position) / samplesPerFrame;
 
-  float timeRatio = m_timeStretch->readSingle(frame);
+  float timeRatio = m_timeStretchRead->readSingle(frame);
   setTimeRatio(timeRatio);
   float pitchScale = m_pitchScale->readSingle(frame);
   setPitchScale(pitchScale);
@@ -61,18 +72,19 @@ void AnimateableTimeStretchPitchScaleReader::seek(int position)
 
   double inputSamplePos = 0.0;
 
-  std::lock_guard<aud::ILockable> lock(*m_timeStretch);
+  AnimateableProperty &timeStretch = *m_timeStretchRead;
+  std::lock_guard<aud::ILockable> lock(timeStretch);
 
-  const int bufferFrames = m_timeStretch->getBufferPosition() + m_timeStretch->getBufferLength();
+  const int bufferFrames = timeStretch.getBufferPosition() + timeStretch.getBufferLength();
 
   // the ratios are read in parts, frames before the buffer have the ratio of its first frame
   aud::sample_t animationSamples[256];
 
   for (int frameIndex = 0; frameIndex < std::min(bufferFrames, totalFrames); frameIndex++) {
     if (frameIndex % 256 == 0)
-      m_timeStretch->readFrames(frameIndex,
-                                std::min(std::min(bufferFrames, totalFrames) - frameIndex, 256),
-                                animationSamples);
+      timeStretch.readFrames(frameIndex,
+                             std::min(std::min(bufferFrames, totalFrames) - frameIndex, 256),
+                             animationSamples);
 
     ratio = std::max(animationSamples[frameIndex % 256], 1.0f / 256.0f);
     inputSamplePos += samplesPerFrame / ratio;
@@ -88,7 +100,7 @@ void AnimateableTimeStretchPitchScaleReader::seek(int position)
     // remaining fractional frame
     double remainderFrame = frame - totalFrames;
 
-    float remainderRatio = std::max(m_timeStretch->readSingle(frame), 1.0f / 256.0f);
+    float remainderRatio = std::max(timeStretch.readSingle(frame), 1.0f / 256.0f);
 
     inputSamplePos += (samplesPerFrame * remainderFrame) / remainderRatio;
   }

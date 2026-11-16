@@ -222,6 +222,28 @@ int AnimateableProperty::prepareWrite(int position)
 
 AnimateableProperty::~AnimateableProperty() {}
 
+std::shared_ptr<AnimateableProperty> AnimateableProperty::clone()
+{
+  std::lock_guard<std::recursive_mutex> lock(m_mutex);
+
+  std::shared_ptr<AnimateableProperty> copy = std::make_shared<AnimateableProperty>(m_count);
+  copy->m_isAnimated = m_isAnimated;
+  copy->m_bufferPosition = m_bufferPosition;
+  copy->m_frames = m_frames;
+  if (m_blocks) {
+    copy->m_blocks = std::make_unique<std::deque<std::unique_ptr<float[]>>>();
+    for (const std::unique_ptr<float[]> &block : *m_blocks) {
+      copy->m_blocks->push_back(allocateFrames(BLOCK_FRAMES, m_count));
+      std::memcpy(
+          copy->m_blocks->back().get(), block.get(), sizeof(float) * BLOCK_FRAMES * m_count);
+    }
+  }
+  copy->m_blockOffset = m_blockOffset;
+  copy->m_length = m_length;
+  copy->m_unknown = m_unknown;
+  return copy;
+}
+
 int AnimateableProperty::getCount() const
 {
   return m_count;

@@ -11,6 +11,7 @@
 
 #if defined(WITH_AUDASPACE)
 
+#  include "sound_animateable_time_stretch_pitch_scale_reader.hh"
 #  include "sound_sequence.hh"
 #  include "sound_sequence_data.hh"
 #  include "sound_sequence_entry.hh"
@@ -59,6 +60,14 @@ void SequenceHandle::start(const EntryView &view)
           m_handle = m_device.play(m_sequence_reader, true);
         }
       }
+#  if defined(WITH_RUBBERBAND)
+      else if (view.state->time_stretch) {
+        // the time stretch of the state is read, which strips replace when their retiming changes
+        m_time_stretch_reader = std::static_pointer_cast<AnimateableTimeStretchPitchScale>(sound)
+                                    ->createReader(view.state->time_stretch.get());
+        m_handle = m_device.play(m_time_stretch_reader, true);
+      }
+#  endif
       else
         m_handle = m_device.play(sound, true);
 
@@ -156,15 +165,26 @@ void SequenceHandle::stop()
   m_handle = nullptr;
   m_3dhandle = nullptr;
   m_sequence_reader = nullptr;
+  m_time_stretch_reader = nullptr;
+}
+
+void SequenceHandle::setVersionedReaders(const EntryView &view)
+{
+  if (m_sequence_reader)
+    m_sequence_reader->setParentVersion(view.sequence);
+#  if defined(WITH_RUBBERBAND)
+  if (m_time_stretch_reader)
+    m_time_stretch_reader->setTimeStretch(view.state->time_stretch.get());
+#  endif
 }
 
 void SequenceHandle::update(const EntryView &view, double position, float frame, float fps)
 {
   const int sound_status = view.sound_status;
 
-  // the played sequence is read with the version of this view, also when seeking it
-  if (m_sequence_reader && m_sound_status == sound_status)
-    m_sequence_reader->setParentVersion(view.sequence);
+  // the played sequence and time stretch are read with the version of this view, also when seeking
+  if (m_sound_status == sound_status)
+    setVersionedReaders(view);
 
   if (m_sound_status != sound_status) {
     // if a new sound has been set, it's possible to get valid again!
@@ -240,7 +260,7 @@ void SequenceHandle::update(const EntryView &view, double position, float frame,
 
   volume->read(frame, &value);
   m_handle->setVolume(value);
-  m_entry->m_pitch.read(frame, &value);
+  view.state->pitch->read(frame, &value);
   m_handle->setPitch(value);
   panning->read(frame, &value);
   aud::SoftwareDevice::setPanning(m_handle.get(), value);
@@ -272,8 +292,7 @@ bool SequenceHandle::seek(const EntryView &view, double position, const float fp
     return false;
   }
 
-  if (m_sequence_reader)
-    m_sequence_reader->setParentVersion(view.sequence);
+  setVersionedReaders(view);
 
   if (!updatePosition(view, position))
     // no handle, aborting

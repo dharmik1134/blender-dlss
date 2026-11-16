@@ -26,6 +26,7 @@ class I3DHandle;
 
 namespace blender::bke::sound {
 
+class AnimateableTimeStretchPitchScaleReader;
 class SequenceEntry;
 class SequenceReader;
 struct EntryState;
@@ -66,6 +67,10 @@ class SequenceHandle {
   /// The reader of the sequence that the entry plays when it reads the versions that the views
   /// of the entry provide, see EntryView::sequence.
   std::shared_ptr<SequenceReader> m_sequence_reader;
+
+  /// The reader of an animated time-stretch sound, which reads the time stretch of the entry's
+  /// state, see EntryState::time_stretch.
+  std::shared_ptr<AnimateableTimeStretchPitchScaleReader> m_time_stretch_reader;
 
   /// The index of the entry in the versions that the reader of this handle reads, see
   /// TimelineVersion::entries.
@@ -111,6 +116,9 @@ class SequenceHandle {
    * \return Whether the handle is valid.
    */
   bool updatePosition(const EntryView &view, double position);
+
+  /// Lets the readers of a played sequence or time stretch read the state of the view.
+  void setVersionedReaders(const EntryView &view);
 
  public:
   /**

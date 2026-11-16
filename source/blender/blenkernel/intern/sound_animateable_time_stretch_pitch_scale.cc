@@ -53,6 +53,13 @@ std::shared_ptr<aud::IReader> AnimateableTimeStretchPitchScale::createReader()
       getReader(), m_fps, m_timeStretch, m_pitchScale, m_quality, m_preserveFormant);
 }
 
+std::shared_ptr<AnimateableTimeStretchPitchScaleReader> AnimateableTimeStretchPitchScale::
+    createReader(AnimateableProperty *timeStretch)
+{
+  return std::make_shared<AnimateableTimeStretchPitchScaleReader>(
+      getReader(), m_fps, m_timeStretch, m_pitchScale, m_quality, m_preserveFormant, timeStretch);
+}
+
 bool AnimateableTimeStretchPitchScale::getPreserveFormant() const
 {
   return m_preserveFormant;
