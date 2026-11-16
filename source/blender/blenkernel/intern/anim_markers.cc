@@ -24,12 +24,6 @@ void TimeMarkers::alias_from(const TimeMarkers &src)
   list.last_ = src.list.last_;
 }
 
-void TimeMarkers::move_from(TimeMarkers &src)
-{
-  BLI_assert(is_empty());
-  BLI_movelisttolist(&list, &src.list);
-}
-
 /** Used as a sorting function for markers. Sorts by frame number (ascending). */
 static int markers_frame_cmp(const void *a, const void *b)
 {

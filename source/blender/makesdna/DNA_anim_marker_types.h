@@ -63,14 +63,6 @@ struct TimeMarkers {
    * as long as you can ensure its data is never modified.
    */
   void alias_from(const TimeMarkers &src);
-  /**
-   * Moves the data of the given TimeMarkers here.
-   * This includes both the struct's own members, as well as the list of markers.
-   *
-   * Asserts that this marker list is empty, so you must decide how to free the existing data, if
-   * any.
-   */
-  void move_from(TimeMarkers &src);
 
   ListBaseTIterator<TimeMarker> begin() const
   {
