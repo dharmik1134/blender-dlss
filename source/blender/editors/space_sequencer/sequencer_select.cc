@@ -450,14 +450,14 @@ static void sequencer_select_side_of_frame(const bContext *C,
     SpaceSeq *sseq = CTX_wm_space_seq(C);
     if (sseq && sseq->flag & SEQ_MARKER_TRANS) {
 
-      for (TimeMarker &tmarker : scene->markers) {
+      for (TimeMarker &tmarker : scene->time_markers) {
         if (((x < scene->r.cfra) && (tmarker.frame <= scene->r.cfra)) ||
             ((x >= scene->r.cfra) && (tmarker.frame >= scene->r.cfra)))
         {
-          tmarker.flag |= SELECT;
+          tmarker.flag |= TIME_MARKER_SELECTED;
         }
         else {
-          tmarker.flag &= ~SELECT;
+          tmarker.flag &= ~TIME_MARKER_SELECTED;
         }
       }
     }

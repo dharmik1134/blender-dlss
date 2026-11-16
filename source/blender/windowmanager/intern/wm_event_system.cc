@@ -5145,9 +5145,9 @@ bool WM_event_handler_region_marker_poll(const wmWindow *win,
     }
   }
 
-  const ListBaseT<TimeMarker> *markers = ED_scene_markers_get_from_area(
+  const TimeMarkers *markers = ED_scene_markers_get_from_area(
       *scene->id.owner_bmain(), scene, WM_window_get_active_view_layer(win), area);
-  if (markers->is_empty()) {
+  if (!markers || markers->is_empty()) {
     return false;
   }
 
@@ -5168,7 +5168,7 @@ bool WM_event_handler_region_v2d_mask_no_marker_poll(const wmWindow *win,
   }
   /* Casting away `const` is only needed for a non-constant return value. */
   Scene *scene = WM_window_get_active_scene(win);
-  const ListBaseT<TimeMarker> *markers = ED_scene_markers_get_from_area(
+  const TimeMarkers *markers = ED_scene_markers_get_from_area(
       *scene->id.owner_bmain(), scene, WM_window_get_active_view_layer(win), area);
   if (markers && !markers->is_empty()) {
     return !WM_event_handler_region_marker_poll(win, area, region, event);

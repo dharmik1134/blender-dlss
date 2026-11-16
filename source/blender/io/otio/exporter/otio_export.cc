@@ -551,7 +551,7 @@ static Tracks export_strips(StripExportContext &ctx,
 
 static void export_markers(const StripExportContext &ctx, const int origin, Stack &stack)
 {
-  for (const TimeMarker &marker : ctx.scene->markers) {
+  for (const TimeMarker &marker : ctx.scene->time_markers) {
     stack.markers().push_back(
         new Marker(marker.name, frame_range(ctx, marker.frame - origin, 1), Color::white));
   }

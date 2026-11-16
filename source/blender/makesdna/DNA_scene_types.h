@@ -21,6 +21,7 @@
 #define USE_SETSCENE_CHECK
 
 #include "DNA_ID.h"
+#include "DNA_anim_marker_types.h"
 #include "DNA_brush_enums.h"
 #include "DNA_color_types.h" /* color management */
 #include "DNA_curve_enums.h"
@@ -1082,29 +1083,6 @@ struct RenderData {
   float time_jump_delta = 1.0;
   int time_jump_unit = 1;
 };
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Time Line Markers
- * \{ */
-
-struct TimeMarker {
-  struct TimeMarker *next = nullptr, *prev = nullptr;
-  int frame = 0;
-  char name[64] = "";
-  /* TimeMarkerFlag */
-  unsigned int flag = 0;
-  struct Object *camera = nullptr;
-  struct IDProperty *prop = nullptr;
-};
-
-typedef enum TimeMarkerFlag : unsigned int {
-  /* SELECT = 1 */
-
-  /* Temporarily tag markers as elevated within draw functions. Flag is cleared afterwards. */
-  TIME_MARKER_ELEVATED_TEMP = (1 << 1),
-} TimeMarkerFlag;
 
 /** \} */
 
@@ -2941,7 +2919,12 @@ struct Scene {
   struct RenderData r;
   struct AudioData audio;
 
-  ListBaseT<TimeMarker> markers = {nullptr, nullptr};
+  /** Deprecated, use time_markers instead. */
+  DNA_DEPRECATED ListBaseT<TimeMarker> markers_legacy = {nullptr, nullptr};
+
+  /** Markers on the timeline. */
+  struct TimeMarkers time_markers;
+
   ListBaseT<TransformOrientation> transform_spaces = {nullptr, nullptr};
 
   /** First is the [scene, translate, rotate, scale]. */

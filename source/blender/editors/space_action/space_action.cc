@@ -271,7 +271,8 @@ static void action_main_region_draw(const bContext *C, ARegion *region)
   /* markers */
   ui::view2d_view_orthoSpecial(region, v2d, true);
 
-  marker_flag = ((ac.markers && (ac.markers != &ac.scene->markers)) ? DRAW_MARKERS_LOCAL : 0) |
+  marker_flag = ((ac.markers && (ac.markers != &ac.scene->time_markers)) ? DRAW_MARKERS_LOCAL :
+                                                                           0) |
                 DRAW_MARKERS_MARGIN;
 
   if (ED_markers_region_visible(CTX_wm_area(C), region)) {

@@ -1585,10 +1585,10 @@ static void actkeys_select_leftright(bAnimContext *ac,
         if (((leftright == ACTKEYS_LRSEL_LEFT) && (marker.frame < scene->r.cfra)) ||
             ((leftright == ACTKEYS_LRSEL_RIGHT) && (marker.frame >= scene->r.cfra)))
         {
-          marker.flag |= SELECT;
+          marker.flag |= TIME_MARKER_SELECTED;
         }
         else {
-          marker.flag &= ~SELECT;
+          marker.flag &= ~TIME_MARKER_SELECTED;
         }
       }
     }

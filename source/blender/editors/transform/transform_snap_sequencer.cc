@@ -265,7 +265,7 @@ static void build_targets_timeline(const Scene *scene,
   }
 
   if (snap_mode & SEQ_SNAP_TO_MARKERS) {
-    for (TimeMarker &marker : scene->markers) {
+    for (TimeMarker &marker : scene->time_markers) {
       snap_data->targets.append(float2(marker.frame, all_channels));
     }
   }

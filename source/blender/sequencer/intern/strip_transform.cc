@@ -180,8 +180,8 @@ static void transform_shuffle_horizontal(Scene *scene,
 
   if (use_sync_markers && !scene->toolsettings->lock_markers) {
     /* affect selected markers - it's unlikely that we will want to affect all in this way? */
-    for (TimeMarker &marker : scene->markers) {
-      if (marker.flag & SELECT) {
+    for (TimeMarker &marker : scene->time_markers) {
+      if (marker.flag & TIME_MARKER_SELECTED) {
         marker.frame += offset;
       }
     }
@@ -456,7 +456,7 @@ static void strip_transform_ripple_range(Scene *scene,
   }
 
   if ((ripple_flag & SEQ_RIPPLE_MARKERS) != 0 && !scene->toolsettings->lock_markers) {
-    for (TimeMarker &marker : scene->markers) {
+    for (TimeMarker &marker : scene->time_markers) {
       if (marker.frame >= ripple_frame) {
         marker.frame += delta;
       }
@@ -741,7 +741,7 @@ void transform_strips_after_frame(Scene *scene,
   }
 
   if (!scene->toolsettings->lock_markers) {
-    for (TimeMarker &marker : scene->markers) {
+    for (TimeMarker &marker : scene->time_markers) {
       if (marker.frame >= timeline_frame) {
         marker.frame += delta;
       }

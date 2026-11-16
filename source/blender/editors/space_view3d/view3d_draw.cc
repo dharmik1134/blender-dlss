@@ -1438,11 +1438,11 @@ static void draw_frame_info(Scene *scene, int xoffset, int *yoffset)
   }
   else {
     /* Draw marker name on current frame, if any. */
-    const char *markern = BKE_scene_find_marker_name(scene, cfra);
+    const TimeMarker *marker = scene->time_markers.get_at_frame(cfra);
 
-    if (markern) {
+    if (marker) {
       info += msg_sep;
-      info += markern;
+      info += marker->name;
     }
 
     /* Draw scene active keying set name, if set. */

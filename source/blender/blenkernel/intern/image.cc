@@ -2033,10 +2033,10 @@ static void stampdata(
   }
 
   if (use_dynamic && scene->r.stamp & R_STAMP_MARKER) {
-    const char *name = BKE_scene_find_last_marker_name(scene, scene->r.cfra);
+    const TimeMarker *latest_marker = scene->time_markers.find_latest(scene->r.cfra);
 
-    if (name) {
-      STRNCPY_UTF8(text, name);
+    if (latest_marker) {
+      STRNCPY_UTF8(text, latest_marker->name);
     }
     else {
       STRNCPY_UTF8(text, "<none>");

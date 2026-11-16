@@ -490,7 +490,7 @@ static void import_markers(StripImportContext &ctx, Stack &stack, const int orig
     TimeMarker *marker = MEM_new<TimeMarker>(__func__);
     marker->frame = origin + to_frames(ctx, otio_marker->marked_range().start_time());
     STRNCPY(marker->name, otio_marker->name().c_str());
-    BLI_addtail(&ctx.scene->markers, marker);
+    ctx.scene->time_markers.add(marker);
   }
 }
 

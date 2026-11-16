@@ -40,6 +40,7 @@ struct PathResolvedRNA;
 struct PointerRNA;
 struct PropertyRNA;
 struct TimeMarker;
+struct TimeMarkers;
 struct bAction;
 struct bActionGroup;
 
@@ -383,8 +384,10 @@ void BKE_animsys_update_driver_array(ID *id);
 
 /* ************************************* */
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers);
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers);
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkers &markers);
+void BKE_time_markers_blend_read(BlendDataReader *reader,
+                                 TimeMarkers &markers,
+                                 ListBaseT<TimeMarker> &markers_legacy);
 
 /**
  * Copy a time marker and its ID properties.
@@ -393,20 +396,21 @@ void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> 
  *
  * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
  */
-TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag);
+TimeMarker *BKE_time_marker_copy(const TimeMarker &marker_src, int flag);
 
 /**
- * Copy a list of time markers and their ID properties.
+ * Copy the given TimeMarkers.
+ *
+ * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
+ * list is duplicated, as well as its system properties.
  *
  * Note: this is meant to be called in the context of duplicating an ID.
  *
  * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
  */
-void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
-                           const ListBaseT<TimeMarker> &markers_src,
-                           int flag);
+void BKE_time_markers_copy(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag);
 
-void BKE_free_time_marker(TimeMarker &marker, bool do_id_user);
-void BKE_free_time_markers(ListBaseT<TimeMarker> &markers, bool do_id_user);
+void BKE_time_marker_free(TimeMarker &marker, bool do_id_user);
+void BKE_time_markers_free(TimeMarkers &markers, bool do_id_user);
 
 }  // namespace blender

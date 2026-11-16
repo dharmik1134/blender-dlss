@@ -134,7 +134,7 @@ static void action_copy_data(Main * /*bmain*/,
 
   /* Duplicate the lists of groups and markers. */
   BLI_duplicatelist(&action_dst.groups, &action_src.groups);
-  BKE_copy_time_markers(action_dst.markers, action_src.markers, flag);
+  BKE_time_markers_copy(action_dst.time_markers, action_src.time_markers, flag);
 
   /* Copy F-Curves, fixing up the links as we go. */
   action_dst.curves.clear_no_delete();
@@ -233,7 +233,8 @@ static void action_free_data(ID *id)
   action.groups.free_no_destruct();
 
   /* Free markers & preview. */
-  BKE_free_time_markers(action.markers, false);
+  action.markers_legacy.free_no_destruct();
+  BKE_time_markers_free(action.time_markers, false);
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());
@@ -242,6 +243,7 @@ static void action_free_data(ID *id)
 static void action_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   animrig::Action &action = reinterpret_cast<bAction *>(id)->wrap();
+  const int flag = BKE_lib_query_foreachid_process_flags_get(data);
 
   /* When this function is called without the IDWALK_READONLY flag, calls to
    * BKE_LIB_FOREACHID_PROCESS_... macros can change ID pointers. ID remapping is the main example
@@ -298,17 +300,27 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
 #endif
   }
 
-  /* Note that, even though `BKE_fcurve_foreach_id()` exists, it is not called here. That function
-   * is only relevant for drivers, but the F-Curves stored in an Action are always just animation
-   * data, not drivers. */
-
-  for (TimeMarker &marker : action.markers) {
+  for (TimeMarker &marker : action.time_markers) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
           BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
         }));
   }
+
+  if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
+    for (TimeMarker &marker : action.markers_legacy) {
+      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
+      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+          data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
+            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+          }));
+    }
+  }
+
+  /* Note that, even though `BKE_fcurve_foreach_id()` exists, it is not called here. That function
+   * is only relevant for drivers, but the F-Curves stored in an Action are always just animation
+   * data, not drivers. */
 }
 
 static void write_channelbag(BlendWriter *writer, animrig::Channelbag &channelbag)
@@ -535,6 +547,10 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     }
   }
 
+  /* Forwards compatibility for markers. */
+  action.markers_legacy.first_ = action.time_markers.list.first_;
+  action.markers_legacy.last_ = action.time_markers.list.last_;
+
   writer->write_id_struct(id_address, static_cast<const bAction *>(&action));
   BKE_id_blend_write(writer, &action.id);
 
@@ -570,7 +586,7 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     writer->write_struct(&grp);
   }
 
-  BKE_time_markers_blend_write(writer, action.markers);
+  BKE_time_markers_blend_write(writer, action.time_markers);
 
   BKE_previewimg_blend_write(writer, action.preview);
 }
@@ -710,7 +726,7 @@ static void action_blend_read_data(BlendDataReader *reader, ID *id)
     }
   }
 
-  BKE_time_markers_blend_read(reader, action.markers);
+  BKE_time_markers_blend_read(reader, action.time_markers, action.markers_legacy);
 
   /* End of reading legacy data. */
 

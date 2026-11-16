@@ -63,7 +63,7 @@ static float get_snapped_frame_number(const float frame_number,
       return floorf(frame_number / secf + 0.5f) * secf;
     }
     case SNAP_KEYS_NEARMARKER: /* Snap to nearest marker. */
-      return ED_markers_find_nearest_marker_time(&scene.markers, frame_number);
+      return ED_markers_find_nearest_marker_time(&scene.time_markers, frame_number);
     default:
       break;
   }
@@ -128,7 +128,8 @@ bool mirror_selected_frames(GreasePencil &grease_pencil,
 
   /* Pre-compute the first selected marker, so that we don't compute it for each frame. */
   const TimeMarker *first_selected_marker = (mode == MIRROR_KEYS_MARKER) ?
-                                                ED_markers_get_first_selected(&scene.markers) :
+                                                ED_markers_get_first_selected(
+                                                    &scene.time_markers) :
                                                 nullptr;
 
   for (auto [frame_number, frame] : layer.frames().items()) {

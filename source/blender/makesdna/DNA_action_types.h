@@ -15,6 +15,7 @@
 #include <cmath>
 
 #include "DNA_ID.h"
+#include "DNA_anim_marker_types.h"
 #include "DNA_armature_types.h"
 #include "DNA_listBase.h"
 #include "DNA_session_uid_types.h"
@@ -1104,13 +1105,19 @@ struct bAction {
   /** Legacy Groups of function-curves (bActionGroup), introduced in Blender 2.5. */
   ListBaseT<bActionGroup> groups = {nullptr, nullptr};
 
-  /** Markers local to the Action (used to provide Pose-Libraries). */
-  ListBaseT<struct TimeMarker> markers = {nullptr, nullptr};
+  /**
+   * Deprecated, use time_markers instead.
+   * Markers local to the Action.
+   */
+  DNA_DEPRECATED ListBaseT<struct TimeMarker> markers_legacy = {nullptr, nullptr};
 
   /** Settings for this action. */
   eAction_Flags flag = {};
   /** Index of the active marker. */
   int active_marker = 0;
+
+  /** Markers local to the Action. */
+  struct TimeMarkers time_markers;
 
   /**
    * Type of ID-blocks that action can be assigned to

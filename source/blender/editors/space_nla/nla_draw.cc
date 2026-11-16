@@ -170,7 +170,7 @@ static void nla_actionclip_draw_markers(
 {
   const bAction *act = strip->act;
 
-  if (ELEM(nullptr, act, act->markers.first_)) {
+  if (!act || act->time_markers.is_empty()) {
     return;
   }
 
@@ -193,8 +193,8 @@ static void nla_actionclip_draw_markers(
   }
   immUniformThemeColorShade(TH_STRIP_SELECT, shade);
 
-  immBeginAtMost(GPU_PRIM_LINES, act->markers.count() * 2);
-  for (TimeMarker &marker : act->markers) {
+  immBeginAtMost(GPU_PRIM_LINES, act->time_markers.count() * 2);
+  for (TimeMarker &marker : act->time_markers) {
     if ((marker.frame > strip->actstart) && (marker.frame < strip->actend)) {
       float frame = nlastrip_get_frame(strip, marker.frame, NLATIME_CONVERT_MAP);
 

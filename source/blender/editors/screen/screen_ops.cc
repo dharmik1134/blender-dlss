@@ -4345,7 +4345,7 @@ enum class SearchDirection {
 };
 
 static std::optional<int> find_marker_in_direction(
-    const ListBaseT<TimeMarker> &markers,
+    const TimeMarkers &markers,
     const int from_frame,
     const SearchDirection direction,
     const std::optional<ScenePlaybackRange> playback_range)
@@ -4394,8 +4394,8 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   const bool next = RNA_boolean_get(op->ptr, "next");
   const SearchDirection direction = next ? SearchDirection::FORWARDS : SearchDirection::BACKWARDS;
 
-  ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
-  if (!markers) {
+  TimeMarkers *markers = ED_scene_markers_get(C, scene);
+  if (!markers || markers->is_empty()) {
     BKE_report(op->reports, RPT_INFO, "No markers to jump to");
     return OPERATOR_CANCELLED;
   }

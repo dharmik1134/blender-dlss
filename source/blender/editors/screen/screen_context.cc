@@ -1196,14 +1196,14 @@ static eContextResult screen_ctx_markers_ex(const bContext *C,
                                             const bool selected_only)
 {
   Scene *scene = CTX_data_scene(C);
-  ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
+  TimeMarkers *markers = ED_scene_markers_get(C, scene);
   if (!markers) {
     return CTX_RESULT_NO_DATA;
   }
 
   ID *owner_id = ED_markers_get_owner_id(C, scene);
   for (TimeMarker &marker : *markers) {
-    if (!selected_only || (marker.flag & SELECT)) {
+    if (!selected_only || (marker.flag & TIME_MARKER_SELECTED)) {
       /* Scene's markers and action's markers are both of type RNA_TimelineMarker. */
       CTX_data_list_add(result, owner_id, RNA_TimelineMarker, &marker);
     }

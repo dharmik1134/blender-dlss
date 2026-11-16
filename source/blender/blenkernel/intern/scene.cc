@@ -324,7 +324,7 @@ static void scene_copy_data(Main *bmain,
     BKE_view_layer_copy_data(scene_dst, scene_src, view_layer_dst, view_layer_src, flag_subdata);
   }
 
-  BKE_copy_time_markers(scene_dst->markers, scene_src->markers, flag);
+  BKE_time_markers_copy(scene_dst->time_markers, scene_src->time_markers, flag);
 
   BLI_duplicatelist(&(scene_dst->transform_spaces), &(scene_src->transform_spaces));
   BLI_duplicatelist(&(scene_dst->r.views), &(scene_src->r.views));
@@ -408,7 +408,8 @@ static void scene_free_data(ID *id)
     BKE_rigidbody_free_world(scene);
   }
 
-  BKE_free_time_markers(scene->markers, do_id_user);
+  scene->markers_legacy.free_no_destruct();
+  BKE_time_markers_free(scene->time_markers, do_id_user);
   scene->transform_spaces.free_no_destruct();
   scene->r.views.free_no_destruct();
 
@@ -953,12 +954,22 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
     }
   }
 
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->time_markers) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
           BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
         }));
+  }
+
+  if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
+    for (TimeMarker &marker : scene->markers_legacy) {
+      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
+      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+          data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
+            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+          }));
+    }
   }
 
   ToolSettings *toolsett = scene->toolsettings;
@@ -1178,6 +1189,10 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     sce->use_nodes = true;
   }
 
+  /* Forwards compatibility for markers. */
+  sce->markers_legacy.first_ = sce->time_markers.list.first_;
+  sce->markers_legacy.last_ = sce->time_markers.list.last_;
+
   /* write LibData */
   writer->write_id_struct(id_address, sce);
   BKE_id_blend_write(writer, &sce->id);
@@ -1279,8 +1294,8 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     }
   }
 
-  /* writing dynamic list of TimeMarkers to the blend file */
-  BKE_time_markers_blend_write(writer, sce->markers);
+  /* writing dynamic list of time-markers to the blend file */
+  BKE_time_markers_blend_write(writer, sce->time_markers);
 
   /* writing dynamic list of TransformOrientations to the blend file */
   for (TransformOrientation &ts : sce->transform_spaces) {
@@ -1502,7 +1517,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   /* Runtime */
   sce->r.mode &= ~R_NO_CAMERA_SWITCH;
 
-  BKE_time_markers_blend_read(reader, sce->markers);
+  BKE_time_markers_blend_read(reader, sce->time_markers, sce->markers_legacy);
 
   BLO_read_struct_list(reader, TransformOrientation, &(sce->transform_spaces));
   BLO_read_struct_list(reader, SceneRenderLayer, &(sce->r.layers));
@@ -2441,7 +2456,7 @@ Object *BKE_scene_camera_switch_find(const Scene *scene, const int time)
   Object *camera = nullptr;
   Object *first_camera = nullptr;
 
-  for (TimeMarker &m : scene->markers) {
+  for (TimeMarker &m : scene->time_markers) {
     if (m.camera && (m.camera->visibility_flag & OB_HIDE_RENDER) == 0) {
       if ((m.frame <= time) && (m.frame > frame)) {
         camera = m.camera;
@@ -2479,47 +2494,6 @@ bool BKE_scene_camera_switch_update(Scene *scene)
     return true;
   }
   return false;
-}
-
-const char *BKE_scene_find_marker_name(const Scene *scene, int frame)
-{
-  const ListBaseT<TimeMarker> *markers = &scene->markers;
-  const TimeMarker *m1, *m2;
-
-  /* search through markers for match */
-  for (m1 = markers->first(), m2 = markers->last(); m1 && m2; m1 = m1->next, m2 = m2->prev) {
-    if (m1->frame == frame) {
-      return m1->name;
-    }
-
-    if (m1 == m2) {
-      break;
-    }
-
-    if (m2->frame == frame) {
-      return m2->name;
-    }
-  }
-
-  return nullptr;
-}
-
-const char *BKE_scene_find_last_marker_name(const Scene *scene, int frame)
-{
-  const TimeMarker *best_marker = nullptr;
-  int best_frame = -MAXFRAME * 2;
-  for (const TimeMarker &marker : scene->markers) {
-    if (marker.frame == frame) {
-      return marker.name;
-    }
-
-    if (marker.frame > best_frame && marker.frame < frame) {
-      best_marker = &marker;
-      best_frame = marker.frame;
-    }
-  }
-
-  return best_marker ? best_marker->name : nullptr;
 }
 
 float BKE_scene_frame_snap_by_seconds(const Scene *scene,

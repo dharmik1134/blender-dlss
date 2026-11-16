@@ -106,6 +106,19 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  /* Convert markers from ListBase to TimeMarkers struct. */
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    for (Scene &scene : bmain->scenes) {
+      BLI_assert(scene.time_markers.is_empty());
+      BLI_movelisttolist(&scene.time_markers.list, &scene.markers_legacy);
+    }
+
+    for (bAction &action : bmain->actions) {
+      BLI_assert(action.time_markers.is_empty());
+      BLI_movelisttolist(&action.time_markers.list, &action.markers_legacy);
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

@@ -213,7 +213,7 @@ static void nla_track_region_draw(const bContext *C, ARegion *region)
   int height = NLATRACK_TOT_HEIGHT(&ac, item_count);
   /* Add padding for the collapsed redo panel. */
   height += HEADERY;
-  if (!BLI_listbase_is_empty(ED_context_get_markers(C))) {
+  if (!ED_context_get_markers(C)->is_empty()) {
     height += (UI_MARKER_MARGIN_Y - NLATRACK_STEP(snla));
   }
   v2d->tot.ymin = -height;

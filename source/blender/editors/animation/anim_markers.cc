@@ -67,7 +67,7 @@ namespace blender {
 /** \name Marker API
  * \{ */
 
-ListBaseT<TimeMarker> *ED_scene_markers_get(const bContext *C, Scene *scene)
+TimeMarkers *ED_scene_markers_get(const bContext *C, Scene *scene)
 {
   if (!scene) {
     return nullptr;
@@ -75,7 +75,7 @@ ListBaseT<TimeMarker> *ED_scene_markers_get(const bContext *C, Scene *scene)
 
   bAnimContext ac;
   if (!ANIM_animdata_get_context(C, &ac)) {
-    return &scene->markers;
+    return &scene->time_markers;
   }
   return ac.markers;
 }
@@ -102,10 +102,10 @@ ID *ED_markers_get_owner_id(const bContext *C, Scene *scene)
   return &scene->id;
 }
 
-ListBaseT<TimeMarker> *ED_scene_markers_get_from_area(const Main &bmain,
-                                                      Scene *scene,
-                                                      ViewLayer *view_layer,
-                                                      const ScrArea *area)
+TimeMarkers *ED_scene_markers_get_from_area(const Main &bmain,
+                                            Scene *scene,
+                                            ViewLayer *view_layer,
+                                            const ScrArea *area)
 {
   if (!scene) {
     return nullptr;
@@ -116,25 +116,25 @@ ListBaseT<TimeMarker> *ED_scene_markers_get_from_area(const Main &bmain,
   if (area->spacetype == SPACE_ACTION) {
     const SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
     if (!(saction->flag & SACTION_POSEMARKERS_SHOW)) {
-      return &scene->markers;
+      return &scene->time_markers;
     }
   }
 
   bAction *active_action = ANIM_active_action_from_area(bmain, scene, view_layer, area);
   if (active_action) {
-    return &active_action->markers;
+    return &active_action->time_markers;
   }
-  return &scene->markers;
+  return &scene->time_markers;
 }
 
 /* ............. */
 
-ListBaseT<TimeMarker> *ED_context_get_markers(const bContext *C)
+TimeMarkers *ED_context_get_markers(const bContext *C)
 {
   return ED_scene_markers_get(C, CTX_data_scene(C));
 }
 
-ListBaseT<TimeMarker> *ED_sequencer_context_get_markers(const bContext *C)
+TimeMarkers *ED_sequencer_context_get_markers(const bContext *C)
 {
   return ED_scene_markers_get(C, CTX_data_sequencer_scene(C));
 }
@@ -142,7 +142,7 @@ ListBaseT<TimeMarker> *ED_sequencer_context_get_markers(const bContext *C)
 /* --------------------------------- */
 
 int ED_markers_post_apply_transform(
-    ListBaseT<TimeMarker> *markers, Scene *scene, int mode, float value, char side)
+    TimeMarkers *markers, Scene *scene, int mode, float value, char side)
 {
   float cfra = float(scene->r.cfra);
   int changed_tot = 0;
@@ -154,7 +154,7 @@ int ED_markers_post_apply_transform(
 
   /* affect selected markers - it's unlikely that we will want to affect all in this way? */
   for (TimeMarker &marker : *markers) {
-    if (marker.flag & SELECT) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
       switch (mode) {
         case ed::transform::TFM_TIME_TRANSLATE:
         case ed::transform::TFM_TIME_EXTEND: {
@@ -182,44 +182,23 @@ int ED_markers_post_apply_transform(
 
 /* --------------------------------- */
 
-TimeMarker *ED_markers_find_nearest_marker(ListBaseT<TimeMarker> *markers, const float frame)
+int ED_markers_find_nearest_marker_time(const TimeMarkers *markers, const float frame)
 {
-  if (markers == nullptr || markers->is_empty()) {
-    return nullptr;
+  const TimeMarker *nearest = nullptr;
+  if (markers) {
+    nearest = markers->find_nearest(frame);
   }
-
-  /* Always initialize the first so it's guaranteed to return a marker
-   * even if `frame` is NAN or the deltas are not finite. see: #136059. */
-  TimeMarker *marker = markers->first();
-  TimeMarker *nearest = marker;
-  float min_dist = fabsf(float(marker->frame) - frame);
-  for (marker = marker->next; marker; marker = marker->next) {
-    const float dist = fabsf(float(marker->frame) - frame);
-    if (dist < min_dist) {
-      min_dist = dist;
-      nearest = marker;
-    }
-  }
-
-  return nearest;
+  return nearest ? nearest->frame : round_fl_to_int(frame);
 }
 
-int ED_markers_find_nearest_marker_time(ListBaseT<TimeMarker> *markers, float x)
-{
-  TimeMarker *nearest = ED_markers_find_nearest_marker(markers, x);
-  return (nearest) ? (nearest->frame) : round_fl_to_int(x);
-}
-
-void ED_markers_get_minmax(ListBaseT<TimeMarker> *markers,
-                           short sel,
+void ED_markers_get_minmax(const TimeMarkers *markers,
+                           const short sel,
                            float *r_first,
                            float *r_last)
 {
   float min, max;
 
-  /* sanity check */
-  // printf("markers = %p -  %p, %p\n", markers, markers->first, markers->last);
-  if (ELEM(nullptr, markers, markers->first(), markers->last())) {
+  if (!markers || markers->is_empty()) {
     *r_first = 0.0f;
     *r_last = 0.0f;
     return;
@@ -228,7 +207,7 @@ void ED_markers_get_minmax(ListBaseT<TimeMarker> *markers,
   min = FLT_MAX;
   max = -FLT_MAX;
   for (TimeMarker &marker : *markers) {
-    if (!sel || (marker.flag & SELECT)) {
+    if (!sel || (marker.flag & TIME_MARKER_SELECTED)) {
       if (marker.frame < min) {
         min = float(marker.frame);
       }
@@ -292,7 +271,7 @@ static bool operator_markers_region_active(bContext *C)
 }
 
 static TimeMarker *region_position_is_over_marker(const View2D *v2d,
-                                                  ListBaseT<TimeMarker> *markers,
+                                                  TimeMarkers *markers,
                                                   float region_x)
 {
   if (markers == nullptr || markers->is_empty()) {
@@ -300,7 +279,7 @@ static TimeMarker *region_position_is_over_marker(const View2D *v2d,
   }
 
   float frame_at_position = ui::view2d_region_to_view_x(v2d, region_x);
-  TimeMarker *nearest_marker = ED_markers_find_nearest_marker(markers, frame_at_position);
+  TimeMarker *nearest_marker = markers->find_nearest(frame_at_position);
   float pixel_distance = ui::view2d_scale_get_x(v2d) *
                          fabsf(nearest_marker->frame - frame_at_position);
 
@@ -314,13 +293,13 @@ static TimeMarker *region_position_is_over_marker(const View2D *v2d,
 
 /** Adds a marker to list of `cfra` elements. */
 static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
-                                    TimeMarker *marker,
+                                    const TimeMarker *marker,
                                     const bool only_selected)
 {
   CfraElem *ce, *cen;
 
   /* should this one only be considered if it is selected? */
-  if (only_selected && ((marker->flag & SELECT) == 0)) {
+  if (only_selected && ((marker->flag & TIME_MARKER_SELECTED) == 0)) {
     return;
   }
 
@@ -328,8 +307,8 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
   for (ce = lb->first(); ce; ce = ce->next) {
     if (ce->cfra == marker->frame) {
       /* do because of double keys */
-      if (marker->flag & SELECT) {
-        ce->sel = marker->flag;
+      if (marker->flag & TIME_MARKER_SELECTED) {
+        ce->sel = (marker->flag & TIME_MARKER_SELECTED) ? SELECT : 0;
       }
       return;
     }
@@ -347,10 +326,10 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
   }
 
   cen->cfra = marker->frame;
-  cen->sel = marker->flag;
+  cen->sel = (marker->flag & TIME_MARKER_SELECTED) ? SELECT : 0;
 }
 
-void ED_markers_make_cfra_list(ListBaseT<TimeMarker> *markers,
+void ED_markers_make_cfra_list(const TimeMarkers *markers,
                                ListBaseT<CfraElem> *lb,
                                const bool only_selected)
 {
@@ -374,7 +353,7 @@ void ED_markers_make_cfra_list(ListBaseT<TimeMarker> *markers,
   }
 }
 
-void ED_markers_select_all(ListBaseT<TimeMarker> *markers, int action)
+void ED_markers_select_all(TimeMarkers *markers, int action)
 {
   if (action == SEL_TOGGLE) {
     action = ED_markers_get_first_selected(markers) ? SEL_DESELECT : SEL_SELECT;
@@ -382,13 +361,13 @@ void ED_markers_select_all(ListBaseT<TimeMarker> *markers, int action)
 
   for (TimeMarker &marker : *markers) {
     if (action == SEL_SELECT) {
-      marker.flag |= SELECT;
+      marker.flag |= TIME_MARKER_SELECTED;
     }
     else if (action == SEL_DESELECT) {
-      marker.flag &= ~SELECT;
+      marker.flag &= ~TIME_MARKER_SELECTED;
     }
     else if (action == SEL_INVERT) {
-      marker.flag ^= SELECT;
+      marker.flag ^= TIME_MARKER_SELECTED;
     }
     else {
       BLI_assert(0);
@@ -398,11 +377,11 @@ void ED_markers_select_all(ListBaseT<TimeMarker> *markers, int action)
 
 /* --------------------------------- */
 
-TimeMarker *ED_markers_get_first_selected(ListBaseT<TimeMarker> *markers)
+TimeMarker *ED_markers_get_first_selected(TimeMarkers *markers)
 {
   if (markers) {
     for (TimeMarker &marker : *markers) {
-      if (marker.flag & SELECT) {
+      if (marker.flag & TIME_MARKER_SELECTED) {
         return &marker;
       }
     }
@@ -460,7 +439,7 @@ bool ED_markers_region_visible(const ScrArea *area, const ARegion *region)
 
 /* --------------------------------- */
 
-void debug_markers_print_list(ListBaseT<TimeMarker> *markers)
+void debug_markers_print_list(const TimeMarkers *markers)
 {
   /* NOTE: do NOT make static or use `ifdef`'s as "unused code".
    * That's too much trouble when we need to use for quick debugging! */
@@ -490,7 +469,7 @@ void debug_markers_print_list(ListBaseT<TimeMarker> *markers)
 
 static void marker_color_get(const TimeMarker *marker, uchar *r_color)
 {
-  if (marker->flag & SELECT) {
+  if (marker->flag & TIME_MARKER_SELECTED) {
     ui::theme::get_color_4ubv(TH_TIME_MARKER_LINE_SELECTED, r_color);
   }
   else {
@@ -500,7 +479,7 @@ static void marker_color_get(const TimeMarker *marker, uchar *r_color)
 
 static void draw_marker_name(const uchar *text_color,
                              const uiFontStyle *fstyle,
-                             TimeMarker *marker,
+                             const TimeMarker *marker,
                              float marker_x,
                              float xmax,
                              float text_y)
@@ -556,19 +535,23 @@ static void draw_marker_line(const uchar *color, int xpos, int ymin, int ymax)
   immUnbindProgram();
 }
 
-static int marker_get_icon_id(TimeMarker *marker, int flag)
+static int marker_get_icon_id(const TimeMarker *marker, int flag)
 {
   if (flag & DRAW_MARKERS_LOCAL) {
-    return (marker->flag & SELECT) ? ICON_PMARKER_SEL : ICON_PMARKER;
+    return (marker->flag & TIME_MARKER_SELECTED) ? ICON_PMARKER_SEL : ICON_PMARKER;
   }
   if (marker->camera) {
-    return (marker->flag & SELECT) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
+    return (marker->flag & TIME_MARKER_SELECTED) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
   }
-  return (marker->flag & SELECT) ? ICON_MARKER_HLT : ICON_MARKER;
+  return (marker->flag & TIME_MARKER_SELECTED) ? ICON_MARKER_HLT : ICON_MARKER;
 }
 
-static void draw_marker(
-    const uiFontStyle *fstyle, TimeMarker *marker, int xpos, int xmax, int flag, int region_height)
+static void draw_marker(const uiFontStyle *fstyle,
+                        const TimeMarker *marker,
+                        int xpos,
+                        int xmax,
+                        int flag,
+                        int region_height)
 {
   uchar marker_color[4];
 
@@ -622,7 +605,7 @@ static void draw_markers_background(const rctf *rect)
   immUnbindProgram();
 }
 
-static bool marker_is_in_frame_range(TimeMarker *marker, const int frame_range[2])
+static bool marker_is_in_frame_range(const TimeMarker *marker, const int frame_range[2])
 {
   if (marker->frame < frame_range[0]) {
     return false;
@@ -648,19 +631,11 @@ static void get_marker_clip_frame_range(View2D *v2d, float xscale, int r_range[2
   r_range[1] = v2d->cur.xmax + font_width_max;
 }
 
-static int markers_frame_sort(const void *a, const void *b)
-{
-  const TimeMarker *marker_a = static_cast<const TimeMarker *>(a);
-  const TimeMarker *marker_b = static_cast<const TimeMarker *>(b);
-
-  return marker_a->frame > marker_b->frame;
-}
-
 void ED_markers_draw(const bContext *C, int flag)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   if (markers == nullptr || markers->is_empty()) {
     return;
   }
@@ -687,18 +662,12 @@ void ED_markers_draw(const bContext *C, int flag)
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
 
-  /* Markers are not stored by frame order, so we need to sort it here. */
-  ListBaseT<TimeMarker> sorted_markers;
+  /* Markers are not stored by frame order, so create a sorted copy of the list. */
+  TimeMarkers sorted_markers = markers->sorted();
 
-  BLI_duplicatelist(&sorted_markers, markers);
-  BLI_listbase_sort(&sorted_markers, markers_frame_sort);
-
-  /**
-   * Set a temporary bit in the marker's flag to indicate that it should be elevated.
-   * This bit will be flipped back at the end of this function.
-   */
+  /* Set a temporary bit in the marker's flag to indicate that it should be elevated. */
   for (TimeMarker &marker : sorted_markers) {
-    const bool is_elevated = (marker.flag & SELECT) ||
+    const bool is_elevated = (marker.flag & TIME_MARKER_SELECTED) ||
                              (cfra >= marker.frame &&
                               (marker.next == nullptr || cfra < marker.next->frame));
     SET_FLAG_FROM_TEST(marker.flag, is_elevated, TIME_MARKER_ELEVATED_TEMP);
@@ -722,7 +691,7 @@ void ED_markers_draw(const bContext *C, int flag)
   }
 
   /* Now draw the elevated markers */
-  for (TimeMarker *marker = sorted_markers.first(); marker != nullptr;) {
+  for (TimeMarker *marker = sorted_markers.list.first(); marker != nullptr;) {
 
     /* Skip this marker if it is elevated or out of the frame range. */
     if ((marker->flag & TIME_MARKER_ELEVATED_TEMP) == 0 ||
@@ -743,11 +712,6 @@ void ED_markers_draw(const bContext *C, int flag)
     draw_marker(fstyle, marker, marker->frame * xscale, xmax * xscale, flag, region->winy);
 
     marker = next_marker;
-  }
-
-  /* Reset the elevated flag. */
-  for (TimeMarker &marker : sorted_markers) {
-    marker.flag &= ~TIME_MARKER_ELEVATED_TEMP;
   }
 
   sorted_markers.free_no_destruct();
@@ -771,8 +735,8 @@ void ED_markers_draw(const bContext *C, int flag)
 static bool ed_markers_poll_selected_markers(bContext *C)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
 
   if (!operator_markers_region_active(C)) {
     return false;
@@ -790,8 +754,8 @@ static bool ed_markers_poll_selected_markers(bContext *C)
 static bool ed_markers_poll_selected_no_locked_markers(bContext *C)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
   if (!operator_markers_region_active(C)) {
@@ -816,16 +780,16 @@ static bool ed_markers_poll_selected_no_locked_markers(bContext *C)
 static bool ed_markers_poll_markers_exist(bContext *C)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
   if (ts->lock_markers || !operator_markers_region_active(C)) {
     return false;
   }
 
-  /* list of markers must exist, as well as some markers in it! */
-  return (markers && markers->first());
+  /* List of markers must exist, as well as have some markers in it. */
+  return (markers && !markers->is_empty());
 }
 
 static bool ed_markers_poll_markers_exist_visible(bContext *C)
@@ -870,8 +834,8 @@ static wmOperatorStatus ed_marker_add_exec(bContext *C, wmOperator * /*op*/)
 {
   Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
 
   if (markers == nullptr || scene == nullptr) {
     return OPERATOR_CANCELLED;
@@ -890,10 +854,10 @@ static wmOperatorStatus ed_marker_add_exec(bContext *C, wmOperator * /*op*/)
   ED_markers_select_all(markers, SEL_DESELECT);
 
   TimeMarker *marker = MEM_new<TimeMarker>("TimeMarker");
-  marker->flag = SELECT;
+  marker->flag = TIME_MARKER_SELECTED;
   marker->frame = frame;
   SNPRINTF_UTF8(marker->name, "F_%02d", frame);
-  BLI_addtail(markers, marker);
+  markers->add(marker);
 
   WM_event_add_notifier(C, NC_SCENE | ND_MARKERS, nullptr);
   WM_event_add_notifier(C, NC_ANIMATION | ND_MARKERS, nullptr);
@@ -946,7 +910,7 @@ static void MARKER_OT_add(wmOperatorType *ot)
 
 struct MarkerMove {
   SpaceLink *slink;
-  ListBaseT<TimeMarker> *markers;
+  TimeMarkers *markers;
   short event_type, event_val; /* store invoke-event, to verify */
   int *oldframe, evtx, firstx;
   NumInput num;
@@ -973,17 +937,17 @@ static void ed_marker_move_update_header(bContext *C, wmOperator *op)
 {
   Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   MarkerMove *mm = static_cast<MarkerMove *>(op->customdata);
-  TimeMarker *marker, *selmarker = nullptr;
+  TimeMarker *selmarker = nullptr;
   const int ofs = RNA_int_get(op->ptr, "frames");
   char str[UI_MAX_DRAW_STR];
   char str_ofs[NUM_STR_REP_LEN];
-  int totmark;
   const bool use_time = ed_marker_move_use_time(mm);
 
-  for (totmark = 0, marker = mm->markers->first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
-      selmarker = marker;
-      totmark++;
+  int selected_marker_count = 0;
+  for (TimeMarker &marker : *mm->markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      selmarker = &marker;
+      selected_marker_count++;
     }
   }
 
@@ -997,7 +961,7 @@ static void ed_marker_move_update_header(bContext *C, wmOperator *op)
     SNPRINTF_UTF8(str_ofs, "%d", ofs);
   }
 
-  if (totmark == 1 && selmarker) {
+  if (selected_marker_count == 1 && selmarker) {
     /* we print current marker value */
     if (use_time) {
       SNPRINTF_UTF8(str, IFACE_("Marker %.2f offset %s"), FRA2TIME(selmarker->frame), str_ofs);
@@ -1019,30 +983,29 @@ static bool ed_marker_move_init(bContext *C, wmOperator *op)
 {
   Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   MarkerMove *mm;
-  TimeMarker *marker;
-  int a, totmark;
 
   if (markers == nullptr) {
     return false;
   }
 
-  for (totmark = 0, marker = markers->first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
-      totmark++;
+  int selected_marker_count = 0;
+  for (TimeMarker &marker : *markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      selected_marker_count++;
     }
   }
 
-  if (totmark == 0) {
+  if (selected_marker_count == 0) {
     return false;
   }
 
   op->customdata = mm = MEM_new_zeroed<MarkerMove>("Markermove");
   mm->slink = CTX_wm_space_data(C);
   mm->markers = markers;
-  mm->oldframe = MEM_new_array_zeroed<int>(totmark, "MarkerMove oldframe");
+  mm->oldframe = MEM_new_array_zeroed<int>(selected_marker_count, "MarkerMove oldframe");
 
   initNumInput(&mm->num);
   mm->num.idx_max = 0; /* one axis */
@@ -1051,10 +1014,11 @@ static bool ed_marker_move_init(bContext *C, wmOperator *op)
   /* No time unit supporting frames currently... */
   mm->num.unit_type[0] = ed_marker_move_use_time(mm) ? B_UNIT_TIME : B_UNIT_NONE;
 
-  for (a = 0, marker = markers->first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
-      mm->oldframe[a] = marker->frame;
-      a++;
+  int index = 0;
+  for (TimeMarker &marker : *markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      mm->oldframe[index] = marker.frame;
+      index++;
     }
   }
 
@@ -1084,8 +1048,8 @@ static wmOperatorStatus ed_marker_move_invoke(bContext *C, wmOperator *op, const
     ARegion *region = CTX_wm_region(C);
     View2D *v2d = &region->v2d;
     const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-    ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                    ED_context_get_markers(C);
+    TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                          ED_context_get_markers(C);
     if (!region_position_is_over_marker(v2d, markers, event->xy[0] - region->winrct.xmin)) {
       return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
     }
@@ -1120,16 +1084,15 @@ static void ed_marker_move_apply(bContext *C, wmOperator *op)
   Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   Object *camera = scene->camera;
   MarkerMove *mm = static_cast<MarkerMove *>(op->customdata);
-  TimeMarker *marker;
-  int a, ofs;
-  bool camera_marker_moved = false;
 
-  ofs = RNA_int_get(op->ptr, "frames");
-  for (a = 0, marker = mm->markers->first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
-      marker->frame = mm->oldframe[a] + ofs;
-      camera_marker_moved |= marker->camera != nullptr;
-      a++;
+  int index = 0;
+  int ofs = RNA_int_get(op->ptr, "frames");
+  bool camera_marker_moved = false;
+  for (TimeMarker &marker : *mm->markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      marker.frame = mm->oldframe[index] + ofs;
+      camera_marker_moved |= marker.camera != nullptr;
+      index++;
     }
   }
 
@@ -1308,38 +1271,29 @@ static void MARKER_OT_move(wmOperatorType *ot)
  *     modal()    uses move_modal
  */
 
-/* duplicate selected TimeMarkers */
+/* duplicate selected time-markers */
 static void ed_marker_duplicate_apply(bContext *C)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   if (markers == nullptr) {
     return;
   }
 
-  /* go through the list of markers, duplicate selected markers and add duplicated copies
-   * to the beginning of the list (unselect original markers)
+  /* Go through the list of markers, duplicate selected markers and add duplicated copies
+   * to the beginning of the list (deselect original markers).
    */
   for (TimeMarker &marker : *markers) {
-    if (marker.flag & SELECT) {
-      /* unselect selected marker */
-      marker.flag &= ~SELECT;
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      /* Create and set up new marker. */
+      TimeMarker *newmarker = BKE_time_marker_copy(marker, 0);
 
-      /* create and set up new marker */
-      TimeMarker *newmarker = MEM_new<TimeMarker>("TimeMarker");
-      newmarker->flag = SELECT;
-      newmarker->frame = marker.frame;
-      STRNCPY_UTF8(newmarker->name, marker.name);
-      newmarker->camera = marker.camera;
+      /* Deselect old marker. */
+      marker.flag &= ~TIME_MARKER_SELECTED;
 
-      if (marker.prop != nullptr) {
-        newmarker->prop = IDP_CopyProperty(marker.prop);
-      }
-
-      /* new marker is added to the beginning of list */
-      /* FIXME: bad ordering! */
-      BLI_addhead(markers, newmarker);
+      /* Add new marker to the beginning of list, so it won't get duplicated by this loop again. */
+      BLI_addhead(&markers->list, newmarker);
     }
   }
 }
@@ -1390,7 +1344,7 @@ static void MARKER_OT_duplicate(wmOperatorType *ot)
  * \{ */
 
 static void select_marker_camera_switch(
-    bContext *C, bool camera, bool extend, ListBaseT<TimeMarker> *markers, int cfra)
+    bContext *C, bool camera, bool extend, TimeMarkers *markers, int cfra)
 {
   using namespace blender::ed;
   if (camera && CTX_data_mode_enum(C) == CTX_MODE_OBJECT) {
@@ -1408,7 +1362,7 @@ static void select_marker_camera_switch(
 
     for (TimeMarker &marker : *markers) {
       if (marker.frame == cfra && marker.camera) {
-        sel = (marker.flag & SELECT);
+        sel = (marker.flag & TIME_MARKER_SELECTED);
         break;
       }
     }
@@ -1450,8 +1404,8 @@ static wmOperatorStatus ed_marker_select(bContext *C,
    * selection can use identical checks to dope-sheet selection. */
 
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
 
   const View2D *v2d = ui::view2d_fromcontext(C);
   wmOperatorStatus ret_val = OPERATOR_FINISHED;
@@ -1459,7 +1413,7 @@ static wmOperatorStatus ed_marker_select(bContext *C,
   const float frame_at_mouse_position = ui::view2d_region_to_view_x(v2d, mval[0]);
   const int cfra = ED_markers_find_nearest_marker_time(markers, frame_at_mouse_position);
   const bool found = (nearest_marker != nullptr);
-  const bool is_selected = (nearest_marker && nearest_marker->flag & SELECT);
+  const bool is_selected = (nearest_marker && nearest_marker->flag & TIME_MARKER_SELECTED);
 
   eSelectOp sel_op = (extend) ? (is_selected ? SEL_OP_SUB : SEL_OP_ADD) : SEL_OP_SET;
 
@@ -1483,30 +1437,30 @@ static wmOperatorStatus ed_marker_select(bContext *C,
     /* Support for selection cycling. */
     for (TimeMarker &marker : *markers) {
       if (marker.frame == cfra) {
-        if (marker.flag & SELECT) {
+        if (marker.flag & TIME_MARKER_SELECTED) {
           marker_cycle_selected = static_cast<TimeMarker *>(marker.next ? marker.next :
-                                                                          markers->first());
+                                                                          markers->list.first());
           break;
         }
       }
     }
 
     /* If extend is not set, then deselect markers. */
-    LISTBASE_CIRCULAR_FORWARD_BEGIN (TimeMarker *, markers, marker, marker_cycle_selected) {
+    LISTBASE_CIRCULAR_FORWARD_BEGIN (TimeMarker *, &markers->list, marker, marker_cycle_selected) {
       /* This way a not-extend select will always give 1 selected marker. */
       if (marker->frame == cfra) {
         marker_found = marker;
         break;
       }
     }
-    LISTBASE_CIRCULAR_FORWARD_END(TimeMarker *, markers, marker, marker_cycle_selected);
+    LISTBASE_CIRCULAR_FORWARD_END(TimeMarker *, &markers->list, marker, marker_cycle_selected);
 
     if (marker_found) {
       if (sel_op == SEL_OP_SUB) {
-        marker_found->flag &= ~SELECT;
+        marker_found->flag &= ~TIME_MARKER_SELECTED;
       }
       else {
-        marker_found->flag |= SELECT;
+        marker_found->flag |= TIME_MARKER_SELECTED;
       }
     }
   }
@@ -1534,9 +1488,9 @@ static wmOperatorStatus ed_marker_select_exec(bContext *C, wmOperator *op)
 
   const float marker_frame = ui::view2d_region_to_view_x(v2d, mval[0]);
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
-  const TimeMarker *marker = ED_markers_find_nearest_marker(markers, marker_frame);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
+  const TimeMarker *marker = markers->find_nearest(marker_frame);
   const bool is_over_marker = region_position_is_over_marker(v2d, markers, mval[0]);
 
   const bool camera = RNA_boolean_get(op->ptr, "camera");
@@ -1621,8 +1575,8 @@ static wmOperatorStatus ed_marker_box_select_invoke(bContext *C,
   View2D *v2d = &region->v2d;
 
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   bool over_marker = region_position_is_over_marker(
                          v2d, markers, event->xy[0] - region->winrct.xmin) != nullptr;
 
@@ -1638,8 +1592,8 @@ static wmOperatorStatus ed_marker_box_select_exec(bContext *C, wmOperator *op)
 {
   View2D *v2d = ui::view2d_fromcontext(C);
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   rctf rect;
 
   WM_operator_properties_border_to_rctf(op, &rect);
@@ -1657,7 +1611,7 @@ static wmOperatorStatus ed_marker_box_select_exec(bContext *C, wmOperator *op)
 
   for (TimeMarker &marker : *markers) {
     if (BLI_rctf_isect_x(&rect, marker.frame)) {
-      SET_FLAG_FROM_TEST(marker.flag, select, SELECT);
+      SET_FLAG_FROM_TEST(marker.flag, select, TIME_MARKER_SELECTED);
     }
   }
 
@@ -1703,8 +1657,8 @@ static void MARKER_OT_select_box(wmOperatorType *ot)
 static wmOperatorStatus ed_marker_select_all_exec(bContext *C, wmOperator *op)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   if (markers == nullptr) {
     return OPERATOR_CANCELLED;
   }
@@ -1761,8 +1715,8 @@ static wmOperatorStatus ed_marker_select_leftright_exec(bContext *C, wmOperator 
       RNA_enum_get(op->ptr, "mode"));
   const bool extend = RNA_boolean_get(op->ptr, "extend");
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   Scene *scene = is_sequencer ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
 
   if (!markers || !scene) {
@@ -1778,7 +1732,7 @@ static wmOperatorStatus ed_marker_select_leftright_exec(bContext *C, wmOperator 
     if ((mode == MARKERS_LRSEL_LEFT && marker.frame <= cfra) ||
         (mode == MARKERS_LRSEL_RIGHT && marker.frame >= cfra))
     {
-      marker.flag |= SELECT;
+      marker.flag |= TIME_MARKER_SELECTED;
     }
   }
 
@@ -1798,8 +1752,8 @@ static wmOperatorStatus ed_marker_select_leftright_invoke(bContext *C,
                                                           const wmEvent *event)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   Scene *scene = is_sequencer ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
   const View2D *v2d = ui::view2d_fromcontext(C);
 
@@ -1859,10 +1813,9 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
 
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   Scene *scene = is_sequencer ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
-  TimeMarker *marker, *nmarker;
   bool changed = false;
   bool camera_marker_deleted = false;
 
@@ -1870,14 +1823,11 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
     return OPERATOR_CANCELLED;
   }
 
-  for (marker = markers->first(); marker; marker = nmarker) {
-    nmarker = marker->next;
-    if (marker->flag & SELECT) {
-      camera_marker_deleted |= marker->camera != nullptr;
-      if (marker->prop != nullptr) {
-        IDP_FreeProperty(marker->prop);
-      }
-      BLI_freelinkN(markers, marker);
+  for (TimeMarker &marker : markers->items_mutable()) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      camera_marker_deleted |= marker.camera != nullptr;
+      markers->remove(&marker);
+      BKE_time_marker_free(marker, true);
       changed = true;
     }
   }
@@ -1937,8 +1887,8 @@ static void MARKER_OT_delete(wmOperatorType *ot)
 static wmOperatorStatus ed_marker_rename_exec(bContext *C, wmOperator *op)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   TimeMarker *marker = ED_markers_get_first_selected(markers);
 
   if (marker) {
@@ -1956,8 +1906,8 @@ static wmOperatorStatus ed_marker_rename_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus ed_marker_rename_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   /* must initialize the marker name first if there is a marker selected */
   TimeMarker *marker = ED_markers_get_first_selected(markers);
   if (marker) {
@@ -2005,8 +1955,8 @@ static wmOperatorStatus ed_marker_make_links_scene_exec(bContext *C, wmOperator 
 {
   Main *bmain = CTX_data_main(C);
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   Scene *scene_to = static_cast<Scene *>(
       BLI_findlink(&bmain->scenes, RNA_enum_get(op->ptr, "scene")));
   TimeMarker *marker_new;
@@ -2028,9 +1978,9 @@ static wmOperatorStatus ed_marker_make_links_scene_exec(bContext *C, wmOperator 
 
   /* copy markers */
   for (TimeMarker &marker : *markers) {
-    if (marker.flag & SELECT) {
-      marker_new = BKE_copy_time_marker(marker, 0);
-      BLI_addtail(&scene_to->markers, marker_new);
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      marker_new = BKE_time_marker_copy(marker, 0);
+      scene_to->time_markers.add(marker_new);
     }
   }
 
@@ -2075,8 +2025,8 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  ListBaseT<TimeMarker> *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
-                                                  ED_context_get_markers(C);
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   Object *ob = CTX_data_active_object(C);
   TimeMarker *marker;
 
@@ -2086,12 +2036,12 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  /* add new marker, unless we already have one on this frame, in which case, replace it */
   if (markers == nullptr) {
     return OPERATOR_CANCELLED;
   }
 
-  marker = ED_markers_find_nearest_marker(markers, scene->r.cfra);
+  /* Add new marker, unless we already have one on this frame, in which case, replace it. */
+  marker = markers->find_nearest(scene->r.cfra);
   if ((marker == nullptr) || (marker->frame != scene->r.cfra)) {
     /* Deselect other markers, so that the user can move the camera marker more easily. */
     ED_markers_select_all(markers, SEL_DESELECT);
@@ -2100,9 +2050,9 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
     /* This marker's name is only displayed in the viewport statistics, animation editors use the
      * camera's name when bound to a marker. */
     SNPRINTF_UTF8(marker->name, "F_%02d", scene->r.cfra);
-    marker->flag = SELECT;
+    marker->flag = TIME_MARKER_SELECTED;
     marker->frame = scene->r.cfra;
-    BLI_addtail(markers, marker);
+    markers->add(marker);
   }
 
   /* bind to the nominated camera (as set in operator props) */

@@ -3953,7 +3953,7 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   }
 }
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers)
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkers &markers)
 {
   for (TimeMarker &marker : markers) {
     writer->write_struct(&marker);
@@ -3964,16 +3964,31 @@ void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &ma
   }
 }
 
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers)
+void BKE_time_markers_blend_read(BlendDataReader *reader,
+                                 TimeMarkers &markers,
+                                 ListBaseT<TimeMarker> &markers_legacy)
 {
-  BLO_read_struct_list(reader, TimeMarker, &markers);
-  for (TimeMarker &marker : markers) {
-    BLO_read_struct(reader, IDProperty, &marker.prop);
-    IDP_BlendDataRead(reader, &marker.prop);
+  if (!markers.list.is_empty()) {
+    BLI_assert(markers_legacy.first_ == markers.list.first_ || markers_legacy.first_ == nullptr);
+    BLI_assert(markers_legacy.last_ == markers.list.last_ || markers_legacy.last_ == nullptr);
+    markers_legacy.clear_no_delete();
+
+    BLO_read_struct_list(reader, TimeMarker, &markers.list);
+    for (TimeMarker &marker : markers) {
+      BLO_read_struct(reader, IDProperty, &marker.prop);
+      IDP_BlendDataRead(reader, &marker.prop);
+    }
+  }
+  else if (!markers_legacy.is_empty()) {
+    BLO_read_struct_list(reader, TimeMarker, &markers_legacy);
+    for (TimeMarker &marker : markers_legacy) {
+      BLO_read_struct(reader, IDProperty, &marker.prop);
+      IDP_BlendDataRead(reader, &marker.prop);
+    }
   }
 }
 
-TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, const int flag)
+TimeMarker *BKE_time_marker_copy(const TimeMarker &marker_src, const int flag)
 {
   TimeMarker *marker_dst = MEM_dupalloc(&marker_src);
   if (marker_dst->prop != nullptr) {
@@ -3982,11 +3997,12 @@ TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, const int flag)
   return marker_dst;
 }
 
-void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
-                           const ListBaseT<TimeMarker> &markers_src,
+void BKE_time_markers_copy(TimeMarkers &markers_dst,
+                           const TimeMarkers &markers_src,
                            const int flag)
 {
-  BLI_duplicatelist(&markers_dst, &markers_src);
+  markers_dst.copy_from(markers_src);
+
   for (TimeMarker &marker : markers_dst) {
     if (marker.prop != nullptr) {
       marker.prop = IDP_CopyProperty_ex(marker.prop, flag);
@@ -3994,7 +4010,7 @@ void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
   }
 }
 
-void BKE_free_time_marker(TimeMarker &marker, const bool do_id_user)
+void BKE_time_marker_free(TimeMarker &marker, const bool do_id_user)
 {
   if (marker.prop != nullptr) {
     IDP_FreeProperty_ex(marker.prop, do_id_user);
@@ -4002,10 +4018,10 @@ void BKE_free_time_marker(TimeMarker &marker, const bool do_id_user)
   MEM_delete(&marker);
 }
 
-void BKE_free_time_markers(ListBaseT<TimeMarker> &markers, const bool do_id_user)
+void BKE_time_markers_free(TimeMarkers &markers, const bool do_id_user)
 {
   for (TimeMarker &marker : markers.items_mutable()) {
-    BKE_free_time_marker(marker, do_id_user);
+    BKE_time_marker_free(marker, do_id_user);
   }
   markers.clear_no_delete();
 }
