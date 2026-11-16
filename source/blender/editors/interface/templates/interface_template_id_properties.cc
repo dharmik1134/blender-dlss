@@ -389,7 +389,7 @@ void draw_id_properties_value(ui::Layout *layout, bContext *C, PointerRNA *datap
   StructRNA *srna = active_prop->type == IDP_ARRAY ? get_prop_type(active_prop->subtype) :
                                                      get_prop_type(active_prop->type);
 
-  PointerRNA propui_ptr = RNA_pointer_create_discrete(id, srna, active_prop->ui_data);
+  PointerRNA propui_ptr = RNA_pointer_create_with_parent(prop_ptr, srna, active_prop->ui_data);
 
   const bool is_number = ELEM(srna, RNA_IDPropertyUIDataInt, RNA_IDPropertyUIDataFloat);
   const bool supports_default_value = srna != RNA_IDPropertyUIDataID;

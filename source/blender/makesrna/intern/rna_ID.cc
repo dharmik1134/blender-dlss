@@ -288,6 +288,10 @@ const EnumPropertyItem rna_enum_idproperty_float_sutypes_items[] = {
 
 #  include "ED_asset.hh"
 
+#  include "ANIM_keyframing.hh"
+
+#  include "RNA_path.hh"
+
 #  include "WM_api.hh"
 
 #  ifdef WITH_PYTHON
@@ -1854,6 +1858,32 @@ static void rna_IDProperty_type_set(PointerRNA *ptr, int value)
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
 }
 
+static void rna_IDProperty_type_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+{
+  ID *id = ptr->owner_id;
+  if (id == nullptr) {
+    return;
+  }
+  const IDProperty *idprop = static_cast<IDProperty *>(ptr->data);
+
+  /* Update F-Curve flags like integer values for the new type. */
+  PointerRNA id_ptr = RNA_id_pointer_create(id);
+  BKE_fcurves_id_cb(id, [&](ID * /*id*/, FCurve *fcu) {
+    PointerRNA fcu_ptr;
+    PropertyRNA *prop;
+    if (!RNA_path_resolve_property(&id_ptr, fcu->rna_path().c_str(), &fcu_ptr, &prop)) {
+      return;
+    }
+    if (reinterpret_cast<IDProperty *>(prop) != idprop) {
+      return;
+    }
+    animrig::update_autoflags_fcurve_direct(fcu, RNA_property_type(prop));
+  });
+
+  /* Same as editing the custom property value, so drivers using it are updated. */
+  DEG_id_tag_update(id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_PARAMETERS);
+}
+
 static void rna_idproperty_ui_float_limits_update(Main * /*bmain*/,
                                                   Scene * /*scene*/,
                                                   PointerRNA *ptr)
@@ -1897,9 +1927,17 @@ static const EnumPropertyItem *rna_idproperty_ui_float_subtype_itemf(bContext * 
                                                                      PropertyRNA * /*prop*/,
                                                                      bool * /*r_free*/)
 {
+  bool is_array = false;
+  /* UI data may have no default array, use the owning property type when known. */
+  if (!ptr->ancestors.is_empty() && ptr->ancestors.last().type == RNA_IDProperty) {
+    const IDProperty *prop = static_cast<const IDProperty *>(ptr->ancestors.last().data);
+    is_array = (prop->type == IDP_ARRAY);
+  }
+
   const IDPropertyUIDataFloat *ui_data = static_cast<IDPropertyUIDataFloat *>(ptr->data);
-  return (ui_data->default_array_len > 0) ? rna_enum_idproperty_float_array_sutypes_items :
-                                            rna_enum_idproperty_float_sutypes_items;
+  is_array |= (ui_data->default_array_len > 0);
+  return is_array ? rna_enum_idproperty_float_array_sutypes_items :
+                    rna_enum_idproperty_float_sutypes_items;
 }
 
 static int rna_idproperty_ui_default_array_length(const PointerRNA *ptr,
@@ -3239,6 +3277,7 @@ static void rna_def_idproperty_ui(BlenderRNA *brna)
                       "",
                       "Change ID property type");
   RNA_def_property_enum_funcs(prop, "rna_IDProperty_type_get", "rna_IDProperty_type_set", nullptr);
+  RNA_def_property_update(prop, 0, "rna_IDProperty_type_update");
 
   prop = RNA_def_property(srna, "length", PROP_INT, PROP_NONE);
   RNA_def_property_int_sdna(prop, nullptr, "len");
