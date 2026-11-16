@@ -8182,10 +8182,10 @@ static int do_but_COLORBAND(
        * Also select the stop, since the first click may have been used to close another popup. */
       ColorBand *coba = reinterpret_cast<ColorBand *>(but->poin);
       coba->cur = colorband_stop_at(block, but, coba, mx);
-      for (Button &but_color : block->buttons()) {
         const CBData *cbd = static_cast<const CBData *>(but_color.rnapoin.data);
         if (but_color.type == ButtonType::Color && cbd >= coba->data &&
             cbd < coba->data + coba->tot)
+      for (Button &but_color : block->buttons() | std::views::drop(block->but_index(but) + 1)) {
         {
           /* Make the color button edit the selected stop. */
           but_color.rnapoin.data = coba->data + coba->cur;
