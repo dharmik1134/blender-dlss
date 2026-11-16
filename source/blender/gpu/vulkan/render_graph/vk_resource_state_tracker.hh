@@ -66,9 +66,11 @@ ENUM_OPERATORS(VKResourceType);
  * State being tracked for a resource.
  */
 struct VKResourceBarrierState {
-  /** Last used access flags. Will be reset by the last write. Reads will accumulate flags. */
+  /** Last used access flags. Union of the last write node's links; replaced by the first read
+   * after a write. */
   VkAccessFlags vk_access = VK_ACCESS_NONE;
-  /* Last known pipeline stage. Will be reset by the last write. Reads will accumulate flags. */
+  /* Last known pipeline stage. Union of the last write node's link stages; replaced by the first
+   * read after a write. */
   VkPipelineStageFlags vk_pipeline_stages = VK_PIPELINE_STAGE_NONE;
   /** Last known image layout of an image resource. */
   VkImageLayout image_layout = VK_IMAGE_LAYOUT_UNDEFINED;
