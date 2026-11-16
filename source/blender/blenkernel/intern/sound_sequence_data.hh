@@ -106,6 +106,10 @@ struct TimelineVersion {
   /// The state of the sequence apart from its FPS.
   std::shared_ptr<const SequenceState> state;
 
+  /// The FPS of the sequence, which readers convert times to frames of the animated properties
+  /// with.
+  float fps = 0.0f;
+
   /// The entries, sorted by their ID.
   std::vector<TimelineEntry> entries;
 
@@ -178,7 +182,7 @@ class SequenceData : public aud::ILockable {
   /// The state of the sequence apart from its FPS, replaced as a whole and never modified.
   std::shared_ptr<const SequenceState> m_state;
 
-  /// The FPS of the scene.
+  /// The FPS of the scene, which readers read from published versions.
   float m_fps;
 
   /// The animated volume.
@@ -248,7 +252,7 @@ class SequenceData : public aud::ILockable {
   float getFPS() const;
 
   /**
-   * Sets the scene's FPS.
+   * Sets the scene's FPS. Readers use it once it is published.
    * \param fps The new FPS.
    */
   void setFPS(float fps);

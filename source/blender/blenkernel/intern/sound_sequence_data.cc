@@ -39,6 +39,7 @@ SequenceData::SequenceData(aud::Specs specs, float fps, bool muted)
   std::shared_ptr<TimelineVersion> version = std::make_shared<TimelineVersion>();
   version->id = m_version_id++;
   version->state = m_state;
+  version->fps = m_fps;
   m_published = std::move(version);
 
   aud::Quaternion q;
@@ -221,7 +222,8 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   // Entries of sequences that this one plays and that play this one don't get a version.
   publication.versions[this] = nullptr;
 
-  bool changed = m_published->model_status != m_model_status || m_published->cyclic;
+  bool changed = m_published->model_status != m_model_status || m_published->fps != m_fps ||
+                 m_published->cyclic;
 
   // Without changes in this sequence, the entries that play sequences are the same.
   for (int i = 0; !changed && i < int(m_published->sequence_entries.size()); i++) {
@@ -240,6 +242,7 @@ std::shared_ptr<const TimelineVersion> SequenceData::publish(TimelinePublication
   version->entry_status = m_entry_status;
   version->status = m_status;
   version->state = m_state;
+  version->fps = m_fps;
   version->entries.reserve(m_entries.size());
 
   for (const std::shared_ptr<SequenceEntry> &entry : m_entries) {

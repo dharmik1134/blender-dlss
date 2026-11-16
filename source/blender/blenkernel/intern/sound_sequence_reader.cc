@@ -165,7 +165,7 @@ void SequenceReader::seek(int position)
     return;
 
   for (auto &handle : m_handles) {
-    handle->seek(entryView(*version, *handle), position / (double)m_specs.rate, m_sequence->m_fps);
+    handle->seek(entryView(*version, *handle), position / (double)m_specs.rate, version->fps);
   }
 }
 
@@ -199,6 +199,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
   }
 
   const SequenceState &state = *version->state;
+  const float fps = version->fps;
   const int status = version->status;
 
   if (status != m_status) {
@@ -226,15 +227,15 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
   aud::Quaternion q;
 
   while (pos < length) {
-    frame = time * m_sequence->m_fps;
+    frame = time * fps;
     cfra = int(std::floor(frame));
 
-    len = int(std::ceil((cfra + 1) / m_sequence->m_fps * specs.rate)) - m_position - pos;
+    len = int(std::ceil((cfra + 1) / fps * specs.rate)) - m_position - pos;
     len = std::min(length - pos, len);
     len = std::max(len, 1);
 
     for (auto &handle : m_handles) {
-      handle->update(entryView(*version, *handle), time, frame, m_sequence->m_fps);
+      handle->update(entryView(*version, *handle), time, frame, fps);
     }
 
     volume_property->read(frame, &volume);
@@ -248,7 +249,7 @@ void SequenceReader::read(int &length, bool &eos, aud::sample_t *buffer)
     m_device.setListenerLocation(v);
     m_sequence->m_location.read(frame + 1, v2.get());
     v2 -= v;
-    m_device.setListenerVelocity(v2 * m_sequence->m_fps);
+    m_device.setListenerVelocity(v2 * fps);
 
     m_device.read(reinterpret_cast<aud::data_t *>(buffer + specs.channels * pos), len);
 

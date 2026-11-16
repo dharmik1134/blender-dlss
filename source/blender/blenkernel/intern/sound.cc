@@ -1993,23 +1993,15 @@ struct SoundPropertyWrite {
   bool operator==(const SoundPropertyWrite &other) const = default;
 };
 
-/* FPS of a Sequence after the evaluated frame, and at the last recorded frame. */
-struct SoundRecordedFPS {
-  /* None until a frame was recorded. */
-  std::optional<float> recorded;
-  float fps = 0.0f;
-};
-
 /* Writes of the evaluated frame, and of the last recorded frame that wrote the property. */
 struct SoundRecordedProperty {
   Vector<SoundPropertyWrite> recorded;
   Vector<SoundPropertyWrite> writes;
 };
 
-/* The FPS and property writes that changed at a recorded frame. */
+/* The property writes that changed at a recorded frame. */
 struct SoundRecordedChanges {
   int frame;
-  Vector<std::pair<AUD_Sequence, float>> fps;
   Vector<std::pair<std::shared_ptr<bke::sound::AnimateableProperty>, Vector<SoundPropertyWrite>>>
       properties;
 };
@@ -2074,10 +2066,9 @@ struct SoundMixedBlock {
  * didn't change. Readers release the versions before the one they mix, so that the recorded
  * versions only cover the frames between the reader and the evaluated frame.
  *
- * Values of single frames are stored per frame instead. Other changes of the FPS and animated
- * properties are not part of versions, they are collected per Sequence and property, recorded for
- * the evaluated frame, and applied when readers reach that frame. Sequences and properties of
- * recorded changes are kept until then.
+ * Values of single frames are stored per frame instead. Other changes of animated properties are
+ * not part of versions, they are collected per property, recorded for the evaluated frame, and
+ * applied when readers reach that frame. Properties of recorded changes are kept until then.
  */
 struct SoundRecording {
   /* Held while evaluating and recording a frame, and while applying the recorded state and
@@ -2091,7 +2082,6 @@ struct SoundRecording {
   /* Recorded versions of #sequence with their frames, in the order of the frames. Starts with the
    * version that readers mix, or that they mix first, published when the recording started. */
   Vector<std::pair<int, std::shared_ptr<const bke::sound::TimelineVersion>>> versions;
-  Map<AUD_Sequence, SoundRecordedFPS> fps;
   Map<std::shared_ptr<bke::sound::AnimateableProperty>, SoundRecordedProperty> properties;
   /* Recorded changes that readers didn't reach yet, in the order of their frames. */
   Vector<SoundRecordedChanges> changes;
@@ -2182,20 +2172,15 @@ static void sound_sequence_update(const Scene *scene,
   }
 }
 
-/* Change the FPS of the Scene's Sequence, which readers read with the animated properties. */
+/* Change the FPS of the Scene's Sequence, which readers read with the animated properties. Readers
+ * use it once it is published, also while recording, see #bke::SoundRecording. */
 static void sound_sequence_fps_update(const Scene *scene, const float fps)
 {
   sound_verify_evaluated_id(&scene->id);
   const AUD_Sequence &sequence = scene->runtime->audio.sound_scene;
-  const std::shared_ptr<bke::SoundRecording> recording = sound_scene_recording(scene);
-  if (!recording) {
-    if (sequence->getFPS() != fps) {
-      sequence->setFPS(fps);
-    }
-    return;
+  if (sequence->getFPS() != fps) {
+    sequence->setFPS(fps);
   }
-  std::lock_guard lock(recording->state_mutex);
-  recording->fps.lookup_or_add_default(sequence).fps = fps;
 }
 
 /* Write animated values of other frames than the evaluated one. */
@@ -2280,18 +2265,12 @@ static bool sound_entry_sound_range(const Scene *scene,
   return latest.getSoundRange(begin, end, fps, r_sound_begin, r_sound_end);
 }
 
-/* Record the changes of the FPS and animated properties of the evaluated frame. */
+/* Record the changes of animated properties of the evaluated frame. */
 static void sound_recording_record_changes(bke::SoundRecording &recording, const int frame)
 {
   std::lock_guard lock(recording.state_mutex);
   bke::SoundRecordedChanges changes;
   changes.frame = frame;
-  for (const auto item : recording.fps.items()) {
-    if (item.value.recorded != item.value.fps) {
-      changes.fps.append({item.key, item.value.fps});
-      item.value.recorded = item.value.fps;
-    }
-  }
   /* Properties that are not written anymore are not kept, e.g. of removed entries. */
   recording.properties.remove_if([&](const auto &item) {
     bke::SoundRecordedProperty &property = item.value;
@@ -2306,7 +2285,7 @@ static void sound_recording_record_changes(bke::SoundRecording &recording, const
     property.writes.clear();
     return false;
   });
-  if (!changes.fps.is_empty() || !changes.properties.is_empty()) {
+  if (!changes.properties.is_empty()) {
     recording.changes.append(std::move(changes));
   }
 }
@@ -2325,14 +2304,9 @@ static void sound_recording_apply(bke::SoundRecording &recording, const int fram
         sound_property_write_apply(*property, write);
       }
     }
-    for (const auto &[sequence, fps] : frame_changes.fps) {
-      if (sequence->getFPS() != fps) {
-        sequence->setFPS(fps);
-      }
-    }
     applied++;
   }
-  /* Sequences and properties that readers don't use anymore are freed. */
+  /* Properties that readers don't use anymore are freed. */
   recording.changes.remove(0, applied);
 
   for (const auto item : recording.reference_properties.items()) {
@@ -3625,7 +3599,7 @@ void BKE_sound_update_fps(Main *bmain, Scene *scene)
   sound_verify_evaluated_id(&scene->id);
 
   if (scene->runtime->audio.sound_scene) {
-    scene->runtime->audio.sound_scene->setFPS(scene->frames_per_second());
+    sound_sequence_fps_update(scene, float(scene->frames_per_second()));
   }
 
   seq::sound_update_length(bmain, scene);
