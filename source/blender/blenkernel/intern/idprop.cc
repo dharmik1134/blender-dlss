@@ -2354,8 +2354,8 @@ void hash(const IDProperty &base_prop, XXH3_state_t *hash_state)
         break;
       }
       IDP_ANY_STRUCT_TYPE_CASE: {
-        /* TODO: Hash struct contents (e.g. via type-info callback). Currently only the property
-         * type is hashed, so mutations are invisible to #bke::idprop::hash. */
+        /* Currently, only the struct type is taken into account for the hash. This could be
+         * extended to include more data of the struct type. For now this is not needed though. */
         break;
       }
     }
