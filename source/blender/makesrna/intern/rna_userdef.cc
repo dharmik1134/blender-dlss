@@ -3194,8 +3194,8 @@ static void rna_def_userdef_theme_blur(BlenderRNA *brna) // TODO(Tri): All optio
 
   prop = RNA_def_property(srna, "bloom", PROP_FLOAT, PROP_FACTOR);
   RNA_def_property_ui_text(prop, "Blur Bloom", "Glow of bright areas in the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 0.1f);
-  RNA_def_property_float_default(prop, 0.02f);
+  RNA_def_property_range(prop, -1.0f, 5.0f);
+  RNA_def_property_float_default(prop, 0.5f);
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   rna_def_theme_glass_props(srna);

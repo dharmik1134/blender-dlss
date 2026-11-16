@@ -546,16 +546,45 @@ void block_bounds_calc(Block *block)
     }
 
     /* Extra top/bottom padding for menus with a larger corner radius. */
-    const bool has_title = block->first_but() && block->first_but()->type == ButtonType::Label;
+    const Button *top = nullptr;
+// // >>>
+//     for (const Button &b : block->buttons()) {
+//       if (!top || b.rect.ymax > top->rect.ymax) {
+//         top = &b;
+//       }
+//     }
+// // <<<
+    // const bool has_title = top && top->type == ButtonType::Label;
+
+//     if (top) {
+//       fprintf(stderr, "popup top button: type=%d has_title=%d str=\"%s\"\n",
+//               int(top->type), int(has_title), top->str.c_str());
+//     }
+//   //   const bool has_title = block->first_but() && block->first_but()->type == ButtonType::Label; // Old
+    for (const Button &b : block->buttons()) {
+      if (ELEM(b.type, ButtonType::Sepr, ButtonType::SeprLine, ButtonType::SeprSpacer)) {
+        continue;
+      }
+      if (!top || b.rect.ymax > top->rect.ymax) {
+        top = &b;
+      }
+    }
+
+    const bool has_title = top && top->type == ButtonType::Label;
+
     const float pad = menu_back_padding(min_ff(BLI_rctf_size_x(&block->rect),
                                               BLI_rctf_size_y(&block->rect)),
                                         &theme::theme_get()->tui.wcol_menu_back);
+
     /* Bottom: all menus. */
     block->rect.ymin -= pad;
+
     /* Top: only menus without a title row. */
     if (!has_title) {
       block->rect.ymax += pad;
     }
+
+    fprintf(stderr, "bounds_calc pad=%.1f title=%d\n", pad, int(has_title));
   }
 
   block->rect.xmax = block->rect.xmin + max_ff(BLI_rctf_size_x(&block->rect), block->minbounds);

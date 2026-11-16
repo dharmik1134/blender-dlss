@@ -122,22 +122,38 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     float m4[4][4];
     mul_m4_m4m4(m4, matrix_screen, gz->matrix_offset);
 
-    /* World-fixed light: its view-space xy follows the rotation. matrix_offset[i] holds the
-     * view-space image of world axis i. */
-    const float wl[3] = {0.5f, 0.6f, 0.62f};
-    float light[2] = {0.0f, 0.0f};
-    for (int i = 0; i < 3; i++) {
-      light[0] += wl[i] * gz->matrix_offset[i][0];
-      light[1] += wl[i] * gz->matrix_offset[i][1];
-    }
-    const float len = sqrtf(light[0] * light[0] + light[1] * light[1]);
-    if (len > 1e-4f) {
-      light[0] /= len;
-      light[1] /= len;
-    }
-    else {
-      light[0] = 1.0f;
-      light[1] = 0.0f;
+    float light[2] = {1.0f, 0.0f}; /* Default: old left/right look. */
+    const View3D *v3d_l = CTX_wm_view3d(C);
+
+    if (v3d_l && v3d_l->shading.type == OB_SOLID && v3d_l->shading.light == V3D_LIGHTING_STUDIO) {
+      if (v3d_l->shading.flag & V3D_SHADING_WORLD_ORIENTATION) {
+        /* World-fixed light, rotated by the studio-light rotation. */
+        float wl[3] = {0.5f, 0.6f, 0.62f};
+        rotate_v2_v2fl(wl, wl, v3d_l->shading.studiolight_rot_z);
+        light[0] = light[1] = 0.0f;
+
+        for (int i = 0; i < 3; i++) {
+          light[0] += wl[i] * gz->matrix_offset[i][0];
+          light[1] += wl[i] * gz->matrix_offset[i][1];
+        }
+
+        fprintf(stderr, "light: studio=%d wl=%.2f %.2f %.2f -> %.2f %.2f\n",
+                int(v3d_l && v3d_l->shading.light == V3D_LIGHTING_STUDIO),
+                wl[0], wl[1], wl[2], light[0], light[1]);
+      }
+      else {
+        light[0] = 0.5f; /* Camera-fixed. */
+        light[1] = 0.6f;
+      }
+      const float l = sqrtf(light[0] * light[0] + light[1] * light[1]);
+      if (l > 1e-4f) {
+        light[0] /= l;
+        light[1] /= l;
+      }
+      else {
+        light[0] = 1.0f;
+        light[1] = 0.0f;
+      }
     }
 
     WM_backdrop_blur_rect_begin(region);
@@ -154,13 +170,14 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     }
 
     /* Axes gizmo are way too small for default blur settings. */
-    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 2/3);
+    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 0.667f);
 
     for (const auto &o : axis_order) {
       const bool is_behind = (o.depth <= (AXIS_DEPTH_BIAS * (o.is_pos ? -1 : 1)));
       if (axis_align == o.axis && is_behind) {
         continue; /* Same skip as the ball draw. */
       }
+
       const float v[3] = {0, 0, (1.0f - AXIS_HANDLE_SIZE) * (o.is_pos ? 1 : -1)};
       const float v_final[3] = {v[(o.axis + 2) % 3], v[(o.axis + 1) % 3], v[o.axis]};
       float center[3];
@@ -169,11 +186,12 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       const float scale = ((o.depth + 1) * 0.08f) + 0.92f;
       const float rad = WIDGET_RADIUS * AXIS_HANDLE_SIZE * scale;
 
+      const int cx = int(roundf(center[0])), cy = int(roundf(center[1]));
+      const int r  = int(roundf(rad)) - 1;
+
       rcti px;
-      BLI_rcti_init(&px,
-                    int(roundf(center[0] - rad)), int(roundf(center[0] + rad)),
-                    int(roundf(center[1] - rad)), int(roundf(center[1] + rad)));
-      WM_backdrop_blur_rect(region, px, rad, &ball_blur, merge, light);
+      BLI_rcti_init(&px, cx - r, cx + r, cy - r, cy + r);
+      WM_backdrop_blur_rect(region, px, float(r), &ball_blur, merge, light);
     }
   }
 
@@ -233,7 +251,8 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     float hi[4];
     copy_v4_v4(hi, gz->color_hi);
     if (tb->enable) {
-      hi[3] *= 0.3f; /* The blur already gives feedback, keep only a faint tint. */
+      // TODO(Tri): Have accent color here?
+      hi[3] *= 0.25f; /* The blur already gives feedback, keep only a faint tint. */
     }
  
     rctf rect{};

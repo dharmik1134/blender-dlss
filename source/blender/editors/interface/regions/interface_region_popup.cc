@@ -877,6 +877,30 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
      * keep the width at least half the height, capped so huge menus don't become absurdly wide. */
     popup_block_min_width_apply(block);
 
+    fprintf(stderr, "popup_block_refresh(): but=%d popover=%d\n", but != nullptr,
+            int(block->flag & BLOCK_POPOVER));
+    if (but && !(block->flag & BLOCK_POPOVER)) {
+      /* Pad, 10% of the shortside. */
+      const float pad = menu_back_padding(
+          std::min(BLI_rctf_size_x(&block->rect), BLI_rctf_size_y(&block->rect)),
+          &theme::theme_get()->tui.wcol_menu_back,
+          0.1f);
+
+      /* Flat edge touches the button: pad the far side. Trailing side always. */
+      if (block->direction & UI_DIR_DOWN) {
+        block->rect.ymin -= pad;
+      }
+      else if (block->direction & UI_DIR_UP) {
+        block->rect.ymax += pad;
+      }
+      block->rect.xmax += pad;
+      block->safety.xmax += pad;
+
+      fprintf(stderr, "popup_block_refresh(): pulldown pad=%.1f dir=%d blur=%d rect_y=%.0f..%.0f\n", pad,
+              int(block->direction), int(theme::theme_get()->tui.wcol_menu_back.blur),
+              block->rect.ymin, block->rect.ymax);
+    }
+
     /* clip block with window boundary */
     popup_block_clip(window, block);
 

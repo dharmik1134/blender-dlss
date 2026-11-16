@@ -3446,23 +3446,14 @@ static float menu_back_radius(const rcti *rect, const uiWidgetColors *wcol, cons
   return max_ff(base, relative_corner_radius(wcol->roundness, short_side));
 }
 
-/* Vertical padding keeping the first/last menu item clear of the rounded corners.
- * About a fifth of the corner radius, capped to 4% of the short side. Zero without blur. */
-// float menu_back_padding(const float short_side, const uiWidgetColors *wcol)
-// {
-//   if (!wcol->blur) {
-//     return 0.0f;
-//   }
-//   const float radius = min_ff(wcol->roundness * short_side / 3.0f, 0.5f * short_side); // Directly call menu_back_radius() here maybe?
-//   return min_ff(0.2f * radius, 0.04f * short_side);
-// }
-float menu_back_padding(const float short_side, const uiWidgetColors *wcol)
+/* Padding to keep the first/last menu item clear of the rounded corners. Zero without blur. */
+float menu_back_padding(const float short_side, const uiWidgetColors *wcol, const float factor)
 {
   if (!wcol->blur) {
     return 0.0f;
   }
   const float radius = relative_corner_radius(wcol->roundness, short_side);
-  return min_ff(0.2f * radius, 0.04f * short_side);
+  return min_ff(0.2f * radius, factor * short_side);
 }
 
 /** \} */
