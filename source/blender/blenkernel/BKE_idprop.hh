@@ -405,6 +405,7 @@ double IDP_coerce_to_double_or_zero(const IDProperty *prop);
  * Loop through all ID properties in hierarchy of given \a id_property_root included.
  *
  * \note Container types (groups and arrays) are processed after applying the callback on them.
+ * \note Struct ID properties (e.g. CurveMapping) are only processed when there is no filter.
  *
  * \param type_filter: If not 0, only apply callback on properties of matching types, see
  * IDP_TYPE_FILTER_ enum in DNA_ID.h.
