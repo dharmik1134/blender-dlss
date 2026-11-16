@@ -258,17 +258,19 @@ namespace {
 
 /** Cached settings for faster paint blending. */
 struct PaintBlendSettings {
-  explicit PaintBlendSettings(const Brush &brush)
+  explicit PaintBlendSettings(const ImagePaintSettings &paint_settings, const Brush &brush)
       : brush_alpha(brush.alpha),
         blend_mode(IMB_BlendMode(brush.blend)),
         lock_alpha((brush.flag & BRUSH_LOCK_ALPHA) &&
-                   !ELEM(blend_mode, IMB_BLEND_ERASE_ALPHA, IMB_BLEND_ADD_ALPHA))
+                   !ELEM(blend_mode, IMB_BLEND_ERASE_ALPHA, IMB_BLEND_ADD_ALPHA)),
+        dither_amount(paint_settings.dither)
   {
   }
 
   float brush_alpha;
   IMB_BlendMode blend_mode;
   bool lock_alpha;
+  float dither_amount;
 };
 
 }  // namespace
@@ -298,6 +300,13 @@ BLI_INLINE float4 paint_blend_pixel(const float4 &brush_color,
   return result;
 }
 
+void rgba_float_to_uchar_dither(
+    const float4 &color, const float dither, const int img_x, const int img_y, uchar4 &r_color)
+{
+  float_to_byte_dither_v3(r_color, color, dither, img_x, img_y);
+  r_color.w = unit_float_to_uchar_clamp(color.w);
+}
+
 #ifdef DEBUG_PIXEL_NODES
 static float4 paint_debug_color(float4 scene, const int img_y)
 {
@@ -319,6 +328,7 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
     const ColorsT colors,
     const Span<float> factors,
     const MutableSpan<PixelT> image_pixels,
+    [[maybe_unused]] const int img_x,
     [[maybe_unused]] const int img_y,
     const TileColorspaceProcessor &processors,
     Vector<float4> &paint_pixels)
@@ -370,8 +380,16 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
 
   /* Write out byte, float was already modified in place. */
   if constexpr (!is_float) {
-    for (int i = 0; i < size; i++) {
-      rgba_float_to_uchar(image_pixels[i], scene_linear_pixels[i]);
+    if (settings.dither_amount > 0.0f) {
+      for (int i = 0; i < size; i++) {
+        rgba_float_to_uchar_dither(
+            scene_linear_pixels[i], settings.dither_amount, img_x + i, img_y, image_pixels[i]);
+      }
+    }
+    else {
+      for (int i = 0; i < size; i++) {
+        rgba_float_to_uchar(image_pixels[i], scene_linear_pixels[i]);
+      }
     }
   }
 }
@@ -446,6 +464,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
                                const ColorsT colors,
                                const Span<float> factors,
                                const MutableSpan<PixelT> image_pixels,
+                               const int img_x,
                                const int img_y,
                                const TileColorspaceProcessor &processors,
                                Vector<float4> &paint_pixels)
@@ -455,7 +474,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
   if (!fast_colorspace) {
     /* Slow path with OpenColorIO. */
     paint_blend_pixels_color_managed<PixelT>(
-        settings, colors, factors, image_pixels, img_y, processors, paint_pixels);
+        settings, colors, factors, image_pixels, img_x, img_y, processors, paint_pixels);
     return;
   }
 
@@ -493,15 +512,26 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
           colors[i], brush_alpha, is_mix, blend_mode, lock_alpha, factors[i], scene);
     }
 
-    /* SIMD optimized write. */
-    const float (*matrix)[3] = blender::colorspace::scene_linear_is_rec709 ?
-                                   nullptr :
-                                   reinterpret_cast<const float (*)[3]>(
-                                       blender::colorspace::scene_linear_to_rec709.ptr());
-    linearrgb_to_srgb_uchar4_n(reinterpret_cast<uchar(*)[4]>(image_pixels.data()),
-                               reinterpret_cast<const float (*)[4]>(paint_pixels.data()),
-                               size,
-                               matrix);
+    if (settings.dither_amount > 0.0f) {
+      for (int i = 0; i < size; i++) {
+        float4 srgb;
+        IMB_colormanagement_scene_linear_to_srgb_v3(srgb, paint_pixels[i].xyz());
+        srgb.w = paint_pixels[i].w;
+        rgba_float_to_uchar_dither(
+            srgb, settings.dither_amount, img_x + i, img_y, image_pixels[i]);
+      }
+    }
+    else {
+      /* SIMD optimized write. */
+      const float (*matrix)[3] = blender::colorspace::scene_linear_is_rec709 ?
+                                     nullptr :
+                                     reinterpret_cast<const float (*)[3]>(
+                                         blender::colorspace::scene_linear_to_rec709.ptr());
+      linearrgb_to_srgb_uchar4_n(reinterpret_cast<uchar(*)[4]>(image_pixels.data()),
+                                 reinterpret_cast<const float (*)[4]>(paint_pixels.data()),
+                                 size,
+                                 matrix);
+    }
   }
 }
 
@@ -511,6 +541,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
                                const Span<float> factors,
                                const BufferType &buffer,
                                const int img_index,
+                               const int img_x,
                                const int img_y,
                                const TileColorspaceProcessor &processors,
                                Vector<float4> &paint_pixels)
@@ -521,6 +552,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
         colors,
         factors,
         std::get<MutableSpan<float4>>(buffer).slice(img_index, factors.size()),
+        img_x,
         img_y,
         processors,
         paint_pixels);
@@ -531,6 +563,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
       colors,
       factors,
       std::get<MutableSpan<uchar4>>(buffer).slice(img_index, factors.size()),
+      img_x,
       img_y,
       processors,
       paint_pixels);
@@ -1069,6 +1102,7 @@ static void do_paint_pixels(const PaintStepContext &ctx,
                                    run.factors,
                                    tile.buffer,
                                    run.y * tile.image_buffer.x + run.x,
+                                   run.x,
                                    run.y,
                                    tile.processors,
                                    tls.paint_blend_pixels);
@@ -1474,6 +1508,7 @@ static void do_apply_tile(const PaintBlendSettings &blend_settings,
                                       scratch_tile_factors.slice(span_start, size),
                                       mutable_buffer,
                                       img_y * img_width + img_start.x + scratch_tile_x,
+                                      img_start.x + scratch_tile_x,
                                       img_y,
                                       *processors,
                                       paint_pixels);
@@ -1556,7 +1591,7 @@ static void paint_constant_color(const Depsgraph &depsgraph,
   PixelData &pixel_data = *pbvh.pixels_;
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
-  const PaintBlendSettings blend_settings(brush);
+  const PaintBlendSettings blend_settings(paint_settings, brush);
 
   node_mask.foreach_index(
       [&](const int i) { fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]); });
@@ -1667,7 +1702,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     }
   });
 
-  const PaintBlendSettings blend_settings(brush);
+  const PaintBlendSettings blend_settings(paint_settings, brush);
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
       do_apply_tile(blend_settings, image_data, dirty_tiles[udim_tile_i]);

@@ -1392,9 +1392,7 @@ class VIEW3D_PT_tools_imagepaint_options(View3DPaintPanel, Panel):
 
         col = layout.column()
         if show_experimental_texture_paint(ipaint.brush):
-            # TODO: Enable dither support
             col.prop(ipaint, "dither", slider=True)
-            col.active = False
         else:
             col.prop(ipaint, "seam_bleed")
             col.prop(ipaint, "dither", slider=True)
