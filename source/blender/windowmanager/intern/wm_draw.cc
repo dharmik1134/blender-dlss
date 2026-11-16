@@ -780,7 +780,7 @@ static void wm_draw_region_backdrop_blur(
                        const float radius,
                        const float corners[4]) {
     /* x: saturation, y: brightness, z: noise, w: contrast factor. */
-    const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
+    const float material[4] = {p.saturation, p.brightness, p.bloom, 1.0f + p.contrast};
     /* x: dispersion, y: alpha treated as "not panel" (fallback mask only),
      * z: minimum region alpha for rect masks (0 = ignore region alpha). */
     const float material2[4] = {p.dispersion,
@@ -1509,7 +1509,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
         /* Blur for sidebars. */
         else if (ELEM(region.regiontype, RGN_TYPE_UI, RGN_TYPE_TOOL_PROPS)) {
           const ThemeBlur &tb = theme->tui.panel_blur;
-          p = {tb.radius, tb.saturation, tb.contrast, tb.brightness, tb.dispersion, tb.noise};
+          p = {tb.radius, tb.saturation, tb.contrast, tb.brightness, tb.dispersion, tb.bloom};
           p.type = tb.type;
           p.glass_refraction = tb.glass_refraction;
           p.glass_curve = tb.glass_curve;
@@ -1519,7 +1519,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           wants = tb.enable;
         }
         else if (const ThemeBlur *tb = wm_space_overlap_blur(theme, area->spacetype)) {
-          p = {tb->radius, tb->saturation, tb->contrast, tb->brightness, tb->dispersion, tb->noise};
+          p = {tb->radius, tb->saturation, tb->contrast, tb->brightness, tb->dispersion, tb->bloom};
           p.type = tb->type;
           /* Liquid Glass. */
           p.glass_refraction = tb->glass_refraction;

@@ -292,7 +292,7 @@
             blur_saturation="2"
             blur_brightness="0.9"
             blur_dispersion="0.03"
-            blur_noise="0"
+            blur_bloom="0"
             >
           </ThemeWidgetColors>
         </wcol_pie_menu>

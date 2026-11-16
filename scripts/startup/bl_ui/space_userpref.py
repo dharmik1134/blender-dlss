@@ -32,7 +32,7 @@ def draw_backdrop_blur_props(layout, blur, prefix="", show_toggle=True):
     col.prop(blur, p + "contrast", text="Contrast")
     col.prop(blur, p + "brightness", text="Brightness")
     col.prop(blur, p + "dispersion", text="Dispersion")
-    col.prop(blur, p + "noise", text="Noise")
+    col.prop(blur, p + "bloom", text="Bloom")
 
     sub = col.column(align=True)
     sub.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
@@ -629,6 +629,7 @@ class USERPREF_PT_edit_node_editor(EditingPanel, CenterAlignMixIn, Panel):
         row.prop(edit, "node_use_insert_offset", text="")
         subrow = row.row()
         subrow.prop(edit, "node_margin", text="")
+        col.active = theme_area.overlap_blur.show_blur
         subrow.prop(theme_area, "node_roundness")
         subrow.active = edit.node_use_insert_offset
 

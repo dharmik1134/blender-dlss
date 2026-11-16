@@ -96,20 +96,8 @@ struct FragOut {
   c.g = texture(srt.blur_tx, clamp(uv, srt.blur_clamp.xy, srt.blur_clamp.zw)).g;
   c.b = texture(srt.blur_tx, clamp(uv - d, srt.blur_clamp.xy, srt.blur_clamp.zw)).b;
 
-  /* Saturation. */
-  float luma = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
-  c = mix(float3(luma), c, srt.material.x);
-  /* Contrast */
-  c = clamp((c - 0.5f) * srt.material.w + 0.5f, 0.0f, 1.0f);
-  /* Brightness. */
-  c *= srt.material.y;
-  // TODO(Tri): Get rid of it, or replace with sth better
-  // /* Cheap dither noise to hide banding in heavy blurs. */
-  // float n = fract(sin(dot(frag_coord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
-  /* Bayer Interleaved gradient noise. */
-  float n = fract(52.9829189f *
-            fract(dot(frag_co.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
-  c += n * srt.material.z;
+  /* Saturation + Contrast + Brightness + Bloom. */
+  c = backdrop::grade(c, srt.material);
 
   frag_out.color = float4(c * m, m);
 }

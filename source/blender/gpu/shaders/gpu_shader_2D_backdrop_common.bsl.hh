@@ -36,4 +36,19 @@ inline void quad_corner(const float4 rect_geom, const int vertex_id, float2 &co,
   }
 }
 
+/* Saturation, contrast, brightness and bloom on a blurred backdrop sample.
+ * material: x saturation, y brightness, z bloom amount, w contrast factor. */
+inline float3 grade(float3 c, const float4 material)
+{
+  float luma = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
+  c = mix(float3(luma), c, material.x);
+  c = clamp((c - 0.5f) * material.w + 0.5f, 0.0f, 1.0f);
+  c *= material.y;
+
+  /* Bloom: bright areas of the backdrop glow a little more (soft-thresholded luminance). */
+  float l = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
+  float bloom = smoothstep(0.55f, 1.0f, l);
+  return c + c * bloom * material.z;
+}
+
 }  // namespace builtin::backdrop

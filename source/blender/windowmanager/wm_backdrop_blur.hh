@@ -52,7 +52,7 @@ constexpr int BLUR_LEVELS_MAX = 5;
 
 
 struct BackdropBlurParams {
-  float radius, saturation, contrast, brightness, dispersion, noise;
+  float radius, saturation, contrast, brightness, dispersion, bloom;
   float corner_radius = 0.0f;
   float corners[4] = {1, 1, 1, 1};
   int type = 0; /* #eThemeBlurType */

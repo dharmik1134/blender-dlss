@@ -23,26 +23,26 @@
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define THEME_BLUR_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.025f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.07f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define THEME_BLUR_GLASS_DIAMOND \
-  .glass_refraction = 0.35f, .glass_curve = 0.4f, .glass_aberration = 0.15f, \
+  .glass_refraction = 0.35f, .glass_curve = 0.4f, .glass_aberration = 0.09f, \
   .glass_highlight = 0.3f, .glass_edge = 0.15f
 
 #define THEME_BLUR_DEFAULTS \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 9.0f, .saturation = 1.5f, \
-  .brightness = 1.0f, .contrast = 0.05, .dispersion = 0.015f, .noise = 0.02f,\
+  .brightness = 1.0f, .contrast = 0.05, .dispersion = 0.015f, .bloom = 0.5f,\
   THEME_BLUR_GLASS_DEFAULTS
 
 #define THEME_BLUR_CRYSTAL \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
-  .brightness = 0.9f, .contrast = 0.09, .dispersion = 0.01f, .noise = 0.01f, \
+  .brightness = 0.9f, .contrast = 0.09, .dispersion = 0.01f, .bloom = 0.7f, \
   THEME_BLUR_GLASS_CRYSTAL
 
 #define THEME_BLUR_DIAMOND \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 4.0f, .saturation = 2.0f, \
-  .brightness = 1.0f, .contrast = 0.1f, .dispersion = 0.01f, .noise = 0.0f, \
+  .brightness = 1.0f, .contrast = 0.1f, .dispersion = 0.01f, .bloom = 1.25f, \
   THEME_BLUR_GLASS_DIAMOND
 
 // MARK: - Fields of uiWidgetColors
@@ -52,26 +52,26 @@
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define WIDGET_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.4f, .glass_aberration = 0.15f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.4f, .glass_aberration = 0.07f, \
   .glass_highlight = 0.3f, .glass_edge = 0.15f
 
 #define WIDGET_GLASS_DIAMOND \
-  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.025f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.09f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define WIDGET_BLUR_DEFAULTS \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 9.0f, .blur_saturation = 1.5f, \
-  .blur_brightness = 1.0f, .blur_contrast = 0.05, .blur_dispersion = 0.015f, .blur_noise = 0.02f, \
+  .blur_brightness = 1.0f, .blur_contrast = 0.05, .blur_dispersion = 0.015f, .blur_bloom = 0.5f, \
   WIDGET_GLASS_DEFAULTS
 
 #define WIDGET_BLUR_CRYSTAL \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
-  .blur_brightness = 0.9f, .blur_contrast = 0.09, .blur_dispersion = 0.01f, .blur_noise = 0.01f, \
+  .blur_brightness = 0.9f, .blur_contrast = 0.09, .blur_dispersion = 0.01f, .blur_bloom = 0.75f, \
   WIDGET_GLASS_CRYSTAL
 
 #define WIDGET_BLUR_DIAMOND \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 4.0f, .blur_saturation = 2.0f, \
-  .blur_brightness = 1.0f, .blur_contrast = 0.1, .blur_dispersion = 0.01f, .blur_noise = 0.0f, \
+  .blur_brightness = 1.0f, .blur_contrast = 0.1, .blur_dispersion = 0.01f, .blur_bloom = 1.25f, \
   WIDGET_GLASS_DIAMOND
 
 // TODO(Tri): Increase roundness
@@ -125,12 +125,12 @@ const bTheme U_theme_default = {
     .wcol_radio = {
       .outline = RGBA(0x3d3d3dff),
       .outline_sel = RGBA(0x3d3d3dff),
-      .inner = RGBA(0x545454ff),
+      .inner = RGBA(0x54545480),
       .inner_sel = RGBA(0x4772b3ff),
       .item = RGBA(0x252525ff),
       .text = RGBA(0xe6e6e6ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
+      .roundness = 0.3f,
     },
     .wcol_option = {
       .outline = RGBA(0x3d3d3dff),
@@ -155,12 +155,12 @@ const bTheme U_theme_default = {
     .wcol_num = {
       .outline = RGBA(0x3d3d3dff),
       .outline_sel = RGBA(0x3d3d3dff),
-      .inner = RGBA(0x545454ff),
+      .inner = RGBA(0x54545499),
       .inner_sel = RGBA(0x222222ff),
       .item = RGBA(0x4772b3ff),
       .text = RGBA(0xe6e6e6ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
+      .roundness = 0.3f,
     },
     .wcol_numslider = {
       .outline = RGBA(0x3d3d3dff),
@@ -354,11 +354,11 @@ const bTheme U_theme_default = {
     .panel_title = RGBA(0xe6e6e6ff),
     .panel_text = RGBA(0xe6e6e6ff),
     .panel_active = RGBA(0x4772b3ff),
-    .sidebar_panel_header = RGBA(0x30303066),
-    .sidebar_panel_back = RGBA(0x30303066),
+    .sidebar_panel_header = RGBA(0x30303099),
+    .sidebar_panel_back = RGBA(0x30303099),
     .sidebar_panel_sub_back = RGBA(0x0000001f),
     /* Blur options for panels. */
-    .panel_blur = {THEME_BLUR_CRYSTAL},
+    .panel_blur = {THEME_BLUR_DEFAULTS},
     .navigate_blur = {THEME_BLUR_DIAMOND},
   },
   .regions = {

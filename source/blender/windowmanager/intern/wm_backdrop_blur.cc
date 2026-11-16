@@ -112,7 +112,7 @@ namespace {
 BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
 {
   BackdropBlurParams p = {w.blur_radius, w.blur_saturation, w.blur_contrast,
-                          w.blur_brightness, w.blur_dispersion, w.blur_noise};
+                          w.blur_brightness, w.blur_dispersion, w.blur_bloom};
   p.type = w.blur_type;
   /* Liquid Glass. */
   p.glass_refraction = w.glass_refraction; p.glass_curve = w.glass_curve;
@@ -509,7 +509,7 @@ rect_geom should use r when the node is clipped.
 
 BackdropBlurParams blur_params_from_theme_blur(const ThemeBlur &tb)
 {
-  BackdropBlurParams p = {tb.radius, tb.saturation, tb.contrast, tb.brightness, tb.dispersion, tb.noise};
+  BackdropBlurParams p = {tb.radius, tb.saturation, tb.contrast, tb.brightness, tb.dispersion, tb.bloom};
   p.type = tb.type;
   p.glass_refraction = tb.glass_refraction;
   p.glass_curve = tb.glass_curve;
@@ -530,7 +530,7 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
 {
   const float2 rect_size(BLI_rcti_size_x(&rect), BLI_rcti_size_y(&rect));
 
-  const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
+  const float material[4] = {p.saturation, p.brightness, p.bloom, 1.0f + p.contrast};
   const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f}; // TODO(Tri): Alpha? 
 
   const float half_x = 0.5f * rect_size.x, half_y = 0.5f * rect_size.y;

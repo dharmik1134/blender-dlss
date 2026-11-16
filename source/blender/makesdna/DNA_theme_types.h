@@ -195,7 +195,7 @@ typedef struct uiWidgetColors {
   char _pad0[2];
   short shadetop, shadedown;
   float roundness;
-  float blur_radius, blur_saturation, blur_contrast, blur_brightness, blur_dispersion, blur_noise;
+  float blur_radius, blur_saturation, blur_contrast, blur_brightness, blur_dispersion, blur_bloom;
   char blur_type;           /* #eThemeBlurType */
   char _pad1[3];
   float glass_refraction;   /* Lens depth. */
@@ -226,7 +226,7 @@ typedef struct uiWidgetStateColors {
 } uiWidgetStateColors;
 
 typedef struct ThemeBlur {
-  float radius, saturation, contrast, brightness, dispersion, noise;
+  float radius, saturation, contrast, brightness, dispersion, bloom;
   unsigned char enable;
   unsigned char type;       /* #eThemeBlurType */
   char _pad[2];

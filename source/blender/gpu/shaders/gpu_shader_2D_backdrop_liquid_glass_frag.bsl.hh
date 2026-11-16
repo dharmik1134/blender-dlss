@@ -312,18 +312,18 @@ struct FragOut {
     backdrop = liquidGlassTap(srt, uv);
   }
 
-  /* Saturation. */
-  float luma = dot(backdrop, float3(0.2126f, 0.7152f, 0.0722f));
-  backdrop = mix(float3(luma), backdrop, srt.material.x);
-  /* Contrast. */ // TODO(Tri): Wrap around if contrast > 0
-  backdrop = clamp((backdrop - 0.5f) * srt.material.w + 0.5f, 0.0f, 1.0f);
-  backdrop *= srt.material.y;
-  /* Noise. */
-  // float n = fract(sin(dot(frag_coord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
-  /* Bayer Interleaved gradient noise. */
-  float n = fract(52.9829189f * fract(dot(frag_co.xy,
-                                          float2(0.06711056f, 0.00583715f)))) - 0.5f;
-  backdrop += n * srt.material.z; // TODO(Tri): Remove the noise option entirely?
+  /* Saturation + Contrast + Brightness + Bloom. */
+  backdrop = backdrop::grade(backdrop, srt.material);
+
+  /* Glow: a soft lift as if the glass were lit from above. Screen blend avoids clipping. */
+  // float up = clamp(0.5f + 0.5f * (frag_co.y - srt.mask_rect.y) / max(srt.mask_rect.w, 1.0f), 0.0f, 1.0f);
+  // float glow = srt.material.z * mix(0.5f, 1.0f, up);
+  // backdrop = 1.0f - (1.0f - backdrop) * (1.0f - glow);
+  /* Glow: light catching the glass near its edge, fading toward the center. Not a global
+   * brightness change, so it stays distinct from the Brightness slider. */
+  // float glow_band = max(srt.glass_params.z * 4.0f, 1.0f);
+  // float glow_edge = 1.0f - liquidGlassSaturate(shape.distance / glow_band);
+  // backdrop += srt.material.z * glow_edge * glow_edge;
 
 //   /* Shadow (liquidGlassApplyOver with black). */
 //   if (glass_shadow.x > 0.0f) { // !!!(Tri): Would cause dual shadowing
@@ -362,8 +362,12 @@ struct FragOut {
   /* Rim/edgeLighting (light located on the top-left). */ // TODO(Tri): Match UI shadow position
   float rimAmount = (srt.glass_layer_rim[0].x + srt.glass_layer_rim[1].x + srt.glass_layer_rim[2].x) *
                      srt.glass_params.w;
-  float rim = rimAmount * edgeSmooth * abs(dot(outward, normalize(float2(-1.0f, -1.0f))));
+  // float rim = rimAmount * edgeSmooth * abs(dot(outward, normalize(float2(-1.0f, -1.0f))));
+  float2 keyDir = srt.glass_light.xy;
+  /* Rim: soft, direction-aware, using the light axis. */
+  float rim = rimAmount * edgeSmooth * (0.35f + 0.65f * abs(dot(outward, keyDir)));
 
+  
 // !!!(Tri): >>> Experimental crisp rim
   // float crispLine = liquidGlassSaturate((glass_params.z - shape.distance) + 0.5f) * coverage;
   // rim += rimAmount * crispLine * 0.5f;
@@ -376,9 +380,13 @@ struct FragOut {
   //                   (liquidGlassLight(outward, 0.0f, spread) +
   //                   liquidGlassLight(outward, 3.1415927f, spread));
 // <<<
-  const float spreadCos = cos(1.3962634f);
-  float2 keyDir = srt.glass_light.xy;
-  float highlight = srt.glass_lens.w * edgeSmooth *
+  // const float spreadCos = cos(1.3962634f);
+  // float2 keyDir = srt.glass_light.xy;
+  // float highlight = srt.glass_lens.w * edgeSmooth *
+  //                   (liquidGlassLightDir(outward, keyDir, spreadCos) +
+  //                    liquidGlassLightDir(outward, -keyDir, spreadCos));
+  const float spreadCos = cos(1.1f); // !!!(Tri): Narrower lobes (was 80 deg) -> less bleed into top/bottom.
+  float highlight = srt.glass_lens.w * edgeSmooth * 0.8f *
                     (liquidGlassLightDir(outward, keyDir, spreadCos) +
                      liquidGlassLightDir(outward, -keyDir, spreadCos));
 
