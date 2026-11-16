@@ -171,7 +171,7 @@ static EvaluationResult evaluate_keyframe_data(PointerRNA &animated_id_ptr,
      * and store the result for later. */
     PathResolvedRNA &anim_rna = resolved_rna[i];
     if (!BKE_animsys_rna_path_resolve(
-              &animated_id_ptr, fcu->rna_path, fcu->array_index, &anim_rna))
+            &animated_id_ptr, fcu->rna_path, fcu->array_index, &anim_rna))
     {
       continue;
     }
