@@ -35,7 +35,7 @@ ccl_device Spectrum bsdf_sheen_setup(KernelGlobals kg,
                                      const float roughness)
 {
   SheenBsdf sheen;
-  ccl_private SheenBsdf *bsdf = bsdf_alloc_maybe_emission(sd, &sheen, weight * tint);
+  ccl_private SheenBsdf *bsdf = bsdf_alloc_maybe_emission(sd, &sheen, weight);
 
   if (!bsdf) {
     return zero_spectrum();
@@ -70,8 +70,8 @@ ccl_device Spectrum bsdf_sheen_setup(KernelGlobals kg,
     return zero_spectrum();
   }
 
-  bsdf->weight *= albedo;
-  bsdf->sample_weight *= albedo;
+  bsdf->weight *= tint * albedo;
+  bsdf->sample_weight = closure_sample_weight(sd->runtime_flag, bsdf->weight);
   if (bsdf != &sheen) {
     /* Add flag only if the closure is actually allocated in `sd->closure`. */
     sd->runtime_flag |= (SR_BSDF | SR_BSDF_HAS_EVAL);
