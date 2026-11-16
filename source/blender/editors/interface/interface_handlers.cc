@@ -8182,23 +8182,28 @@ static int do_but_COLORBAND(
        * Also select the stop, since the first click may have been used to close another popup. */
       ColorBand *coba = reinterpret_cast<ColorBand *>(but->poin);
       coba->cur = colorband_stop_at(block, but, coba, mx);
-        const CBData *cbd = static_cast<const CBData *>(but_color.rnapoin.data);
-        if (but_color.type == ButtonType::Color && cbd >= coba->data &&
-            cbd < coba->data + coba->tot)
       for (Button &but_color : block->buttons() | std::views::drop(block->but_index(but) + 1)) {
+        if (but_color.type != ButtonType::Color ||
+            but_color.rnapoin.type != RNA_ColorRampElement || but_color.rnaindex != -1)
         {
-          /* Make the color button edit the selected stop. */
-          but_color.rnapoin.data = coba->data + coba->cur;
-          /* Temporarily move the color button to the active stop so the popup opens here. */
-          const rctf rect_orig = but_color.rect;
-          but_color.rect = but->rect;
-          but_color.rect.xmin = but_color.rect.xmax = but->rect.xmin +
-                                                      coba->data[coba->cur].pos *
-                                                          BLI_rctf_size_x(&but->rect);
-          handle_button_activate(C, data->region, &but_color, BUTTON_ACTIVATE_OPEN);
-          but_color.rect = rect_orig;
-          return WM_UI_HANDLER_BREAK;
+          continue;
         }
+        /* Only use the color button of this color ramp. */
+        const CBData *cbd = static_cast<const CBData *>(but_color.rnapoin.data);
+        if (cbd < coba->data || cbd >= coba->data + coba->tot) {
+          continue;
+        }
+        /* Make the color button edit the selected stop. */
+        but_color.rnapoin.data = coba->data + coba->cur;
+        /* Temporarily move the color button to the active stop so the popup opens here. */
+        const rctf rect_orig = but_color.rect;
+        but_color.rect = but->rect;
+        but_color.rect.xmin = but_color.rect.xmax = but->rect.xmin +
+                                                    coba->data[coba->cur].pos *
+                                                        BLI_rctf_size_x(&but->rect);
+        handle_button_activate(C, data->region, &but_color, BUTTON_ACTIVATE_OPEN);
+        but_color.rect = rect_orig;
+        return WM_UI_HANDLER_BREAK;
       }
     }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {
