@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2025-07-23 15:31+0000\n"
 "Last-Translator: VertexSelection <amacsizk2021@gmail.com>\n"
 "Language-Team: Turkish <https://translate.blender.org/projects/blender-ui/ui/tr/>\n"
@@ -28707,12 +28707,40 @@ msgid "Editor menu containing buttons"
 msgstr "Düğmeler içeren düzenleyici menüsü"
 
 
-msgid "Show/Hide"
-msgstr "Göster/Gizle"
+msgid "Enable Bone Options"
+msgstr "Kemik Seçeneklerini Etkinleştir"
+
+
+msgid "Disable Bone Options"
+msgstr "Kemik Seçeneklerini Devre Dışı Bırak"
+
+
+msgid "Mesh Select Mode"
+msgstr "Örgü Seçim Kipi"
+
+
+msgid "Face Data"
+msgstr "Yüz Verileri"
+
+
+msgid "Select by Face Strength"
+msgstr "Yüz Gücüne Göre Seç"
+
+
+msgid "Set Face Strength"
+msgstr "Yüz Gücünü Ayarla"
 
 
 msgid "Clean Up"
 msgstr "Temizle"
+
+
+msgid "Merge"
+msgstr "Birleştir"
+
+
+msgid "Show/Hide"
+msgstr "Göster/Gizle"
 
 
 msgid "Special Characters"
@@ -28733,6 +28761,14 @@ msgstr "Adlar"
 
 msgid "Bone Roll"
 msgstr "Kemik Rulosu"
+
+
+msgid "Math"
+msgstr "Matematik"
+
+
+msgid "Utilities"
+msgstr "Kamu hizmetleri"
 
 
 msgid "Pivot Point"
@@ -28763,14 +28799,6 @@ msgid "Vertex Group Locks"
 msgstr "Vertex Grup Kilitleri"
 
 
-msgid "Math"
-msgstr "Matematik"
-
-
-msgid "Utilities"
-msgstr "Kamu hizmetleri"
-
-
 msgid "Read"
 msgstr "Okumak"
 
@@ -28779,20 +28807,24 @@ msgid "Sample"
 msgstr "Örnek"
 
 
-msgid "Mirror"
-msgstr "Yansıtma"
-
-
 msgid "Write"
 msgstr "Yazmak"
 
 
-msgid "UV Mapping"
-msgstr "UV Haritalama"
-
-
 msgid "Primitives"
 msgstr "İlkel"
+
+
+msgid "Mirror"
+msgstr "Yansıtma"
+
+
+msgid "Instances"
+msgstr "Örnekler"
+
+
+msgid "UV Mapping"
+msgstr "UV Haritalama"
 
 
 msgid "Local View"
@@ -28809,6 +28841,10 @@ msgstr "Navigasyon"
 
 msgid "Align View"
 msgstr "Görünümü hizala"
+
+
+msgid "Import"
+msgstr "İçe Aktar"
 
 
 msgid "Align View to Active"
@@ -28831,8 +28867,8 @@ msgid "Select All by Trait"
 msgstr "Özelliğe Göre Tümünü Seç"
 
 
-msgid "Instances"
-msgstr "Örnekler"
+msgid "Deprecated"
+msgstr "Kullanım dışı bırakıldı"
 
 
 msgid "Select Linked"
@@ -28843,20 +28879,12 @@ msgid "Select Loops"
 msgstr "Döngüleri Seç"
 
 
-msgid "Import"
-msgstr "İçe Aktar"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Assign Material"
 msgstr "Malzeme Atamak"
-
-
-msgid "Deprecated"
-msgstr "Kullanım dışı bırakıldı"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
@@ -28911,6 +28939,14 @@ msgid "Hooks"
 msgstr "Kancalar"
 
 
+msgid "Linked"
+msgstr "Bağlantılı"
+
+
+msgid "Layout"
+msgstr "Yerleşim"
+
+
 msgid "Trim/Add"
 msgstr "Kırp/Ekle"
 
@@ -28931,16 +28967,12 @@ msgid "Clear Transform"
 msgstr "Temizle Dönüşüm"
 
 
-msgid "Linked"
-msgstr "Bağlantılı"
+msgid "Adjust"
+msgstr "Ayarlamak"
 
 
 msgid "In-Betweens"
 msgstr "Arada Kalanlar"
-
-
-msgid "Layout"
-msgstr "Yerleşim"
 
 
 msgid "Propagate"
@@ -28951,48 +28983,16 @@ msgid "Bone Collections"
 msgstr "Kemik Koleksiyonları"
 
 
-msgid "Toggle Bone Options"
-msgstr "Kemik Seçeneklerini Değiştir"
-
-
-msgid "Enable Bone Options"
-msgstr "Kemik Seçeneklerini Etkinleştir"
-
-
-msgid "Disable Bone Options"
-msgstr "Kemik Seçeneklerini Devre Dışı Bırak"
-
-
-msgid "Mesh Select Mode"
-msgstr "Örgü Seçim Kipi"
-
-
-msgid "Adjust"
-msgstr "Ayarlamak"
-
-
-msgid "Face Data"
-msgstr "Yüz Verileri"
-
-
 msgid "Keying"
 msgstr "Anahtarlama"
-
-
-msgid "Select by Face Strength"
-msgstr "Yüz Gücüne Göre Seç"
-
-
-msgid "Set Face Strength"
-msgstr "Yüz Gücünü Ayarla"
 
 
 msgid "Tracking"
 msgstr "Takip"
 
 
-msgid "Merge"
-msgstr "Birleştir"
+msgid "Toggle Bone Options"
+msgstr "Kemik Seçeneklerini Değiştir"
 
 
 msgid "Keyframe Insert Pie"
@@ -43311,11 +43311,6 @@ msgid "Unassign Slot"
 msgstr "Yuvayı Atamayı Kaldır"
 
 
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Animasyonlu Dönüşüm Kısıtlamalarını Güncelle"
-
-
 msgid "Show all bone collections"
 msgstr "Tüm kemik koleksiyonlarını göster"
 
@@ -44768,11 +44763,6 @@ msgstr "Bir Blender XML tema dosyası yükleyin ve uygulayın"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Tema Kur..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Varlık Kütüphanesi Ekle"
 
 
 msgid "Add or remove a white balance preset"
@@ -46870,10 +46860,6 @@ msgstr "Başlangıç Karesi Ayarla"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Geçerli kareyi önizleme veya sahne başlangıç karesi olarak ayarlayın"
-
-
-msgid "Convert to Radians"
-msgstr "Radyana Dönüştür"
 
 
 msgid "Frame the property under the cursor in the Graph Editor"
@@ -63508,10 +63494,6 @@ msgid "New Collection"
 msgstr "Yeni Koleksiyon"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Seçili koleksiyonun içine yeni bir koleksiyon ekle"
-
-
 msgid "Nested"
 msgstr "İç içe geçmiş"
 
@@ -65732,6 +65714,11 @@ msgstr "Kaldırılacak eklentinin modül adı"
 
 msgid "Remove existing template with the same ID"
 msgstr "Aynı kimliğe sahip mevcut şablonu kaldırın"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Varlık Kütüphanesi Ekle"
 
 
 msgid "Identifier (not necessarily unique) for the asset library"
@@ -75412,14 +75399,6 @@ msgid "Curve Edit Mode"
 msgstr "Eğri Düzenleme Modu"
 
 
-msgid "glTF Variants"
-msgstr "glTF Çeşitleri"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF Malzeme Varyantları"
-
-
 msgid "Transform Orientations"
 msgstr "Dönüştürme Yönlendirmeleri"
 
@@ -75466,6 +75445,14 @@ msgstr "Eğriler Büyüyor/Küçülüyor Ölçekleme"
 
 msgid "Viewport Debug"
 msgstr "Görüş Alanı Hata Ayıklaması"
+
+
+msgid "glTF Variants"
+msgstr "glTF Çeşitleri"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF Malzeme Varyantları"
 
 
 msgid "VR"
@@ -102858,6 +102845,11 @@ msgid "Disable in Render"
 msgstr "Render'da devre dışı bırak"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "Yeni"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "Örnekten Sahneye"
@@ -102887,11 +102879,6 @@ msgstr "Nesne İçeriği"
 msgctxt "Operator"
 msgid "Hide One Level"
 msgstr "Bir Seviyeyi Gizle"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "Yeni"
 
 
 msgctxt "Operator"
@@ -112982,10 +112969,6 @@ msgid "No active item to rename"
 msgstr "Yeniden adlandırılacak etkin öğe yok"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "Kopyalanacak seçili veri bloğu yok"
-
-
 msgid "Operation requires an active keying set"
 msgstr "İşlem, etkin bir anahtarlama seti gerektirir"
 
@@ -113088,6 +113071,10 @@ msgstr "(boş)"
 
 msgid "Strip None"
 msgstr "Hiçbirini soyma"
+
+
+msgid "There is no asset library to remove"
+msgstr "Kaldırılacak varlık kütüphanesi yok"
 
 
 msgid "Add a color strip to the sequencer"
@@ -113424,10 +113411,6 @@ msgstr "Dizin kaldırılamıyor: %s"
 
 msgid "Extension operator not found \"%s\""
 msgstr "Uzantı operatörü bulunamadı \"%s\""
-
-
-msgid "There is no asset library to remove"
-msgstr "Kaldırılacak varlık kütüphanesi yok"
 
 
 msgid "There is no extension repository to remove"

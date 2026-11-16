@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Release Candidate (b'f78a5e153839')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-09 09:34+0000\n"
 "PO-Revision-Date: 2026-07-22 11:12+0000\n"
 "Last-Translator: Gamfid <gamfid@users.noreply.translate.blender.org>\n"
 "Language-Team: Ukrainian <https://translate.blender.org/projects/blender-ui/ui/uk/>\n"
@@ -26352,12 +26352,40 @@ msgid "Material slot name"
 msgstr "Назва гнізда матеріалу"
 
 
-msgid "Show/Hide"
-msgstr "Показати/приховати"
+msgid "Enable Bone Options"
+msgstr "Увімкнути параметри кісток"
+
+
+msgid "Disable Bone Options"
+msgstr "Відключити параметри кісток"
+
+
+msgid "Mesh Select Mode"
+msgstr "Режим Вибору Сіті"
+
+
+msgid "Face Data"
+msgstr "Дані граней"
+
+
+msgid "Select by Face Strength"
+msgstr "Вибрати за Силою Грані"
+
+
+msgid "Set Face Strength"
+msgstr "Задати Силу Грані"
 
 
 msgid "Clean Up"
 msgstr "Вичищення"
+
+
+msgid "Merge"
+msgstr "Об'єднання"
+
+
+msgid "Show/Hide"
+msgstr "Показати/приховати"
 
 
 msgid "Special Characters"
@@ -26378,6 +26406,14 @@ msgstr "Назви"
 
 msgid "Bone Roll"
 msgstr "Прокручення Кістки"
+
+
+msgid "Math"
+msgstr "Математика"
+
+
+msgid "Utilities"
+msgstr "Утиліти"
 
 
 msgid "Pivot Point"
@@ -26408,16 +26444,12 @@ msgid "Vertex Group Locks"
 msgstr "Блокування Груп Вершин"
 
 
-msgid "Math"
-msgstr "Математика"
-
-
-msgid "Utilities"
-msgstr "Утиліти"
-
-
 msgid "Sample"
 msgstr "Вибірка"
+
+
+msgid "Primitives"
+msgstr "Примітиви"
 
 
 msgid "Mirror"
@@ -26426,10 +26458,6 @@ msgstr "Дзеркалення"
 
 msgid "UV Mapping"
 msgstr "Розкладання UV"
-
-
-msgid "Primitives"
-msgstr "Примітиви"
 
 
 msgid "Local View"
@@ -26446,6 +26474,10 @@ msgstr "Навігація"
 
 msgid "Align View"
 msgstr "Вирівняти Огляд"
+
+
+msgid "Import"
+msgstr "Імпортувати"
 
 
 msgid "Align View to Active"
@@ -26476,16 +26508,12 @@ msgid "Select Loops"
 msgstr "Виділити петлі"
 
 
-msgid "Import"
-msgstr "Імпортувати"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Assign Material"
 msgstr "Призначити Матеріал"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
@@ -26540,6 +26568,14 @@ msgid "Hooks"
 msgstr "Гачки"
 
 
+msgid "Linked"
+msgstr "Пов'язане"
+
+
+msgid "Layout"
+msgstr "Розстановка"
+
+
 msgid "Sculpt Set Pivot"
 msgstr "Ліплення Задати Опертя"
 
@@ -26552,60 +26588,24 @@ msgid "Clear Transform"
 msgstr "Зчистити трансформації"
 
 
-msgid "Linked"
-msgstr "Пов'язане"
-
-
 msgid "In-Betweens"
 msgstr "У проміжках"
-
-
-msgid "Layout"
-msgstr "Розстановка"
 
 
 msgid "Propagate"
 msgstr "Поширити"
 
 
-msgid "Toggle Bone Options"
-msgstr "Перемкнути параметри кісток"
-
-
-msgid "Enable Bone Options"
-msgstr "Увімкнути параметри кісток"
-
-
-msgid "Disable Bone Options"
-msgstr "Відключити параметри кісток"
-
-
-msgid "Mesh Select Mode"
-msgstr "Режим Вибору Сіті"
-
-
-msgid "Face Data"
-msgstr "Дані граней"
-
-
 msgid "Keying"
 msgstr "Ключування"
-
-
-msgid "Select by Face Strength"
-msgstr "Вибрати за Силою Грані"
-
-
-msgid "Set Face Strength"
-msgstr "Задати Силу Грані"
 
 
 msgid "Tracking"
 msgstr "Стеження"
 
 
-msgid "Merge"
-msgstr "Об'єднання"
+msgid "Toggle Bone Options"
+msgstr "Перемкнути параметри кісток"
 
 
 msgid "Basic"
@@ -36186,15 +36186,6 @@ msgid "Export Keying Set..."
 msgstr "Експорт набору ключів ..."
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Оновити Ф-криві/драйвери, що впливають на примуси Трансформ (використовуйте для файлів версії 2.70 і раніших версій)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Оновити примуси анімованих трансформацій"
-
-
 msgctxt "Operator"
 msgid "Show All"
 msgstr "Показати Все"
@@ -36999,11 +36990,6 @@ msgstr "Завантажити та застосувати XML-файл з те�
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Інсталювати Тему..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Додати Бібліотеку Активів"
 
 
 msgid "Add an Integrator Preset"
@@ -38732,10 +38718,6 @@ msgstr "Встановити початковий кадр"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Задати поточний кадр як передогляд або кадр старту сцени"
-
-
-msgid "Convert to Radians"
-msgstr "Конвертувати в Радіани"
 
 
 msgctxt "Operator"
@@ -51590,10 +51572,6 @@ msgid "New Collection"
 msgstr "Нова Колекція"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Додати нову колекцію всередину вибраної колекції"
-
-
 msgid "Nested"
 msgstr "Вкладене"
 
@@ -53398,6 +53376,11 @@ msgstr "Назва модуля додатку для вилучення"
 
 msgid "Remove existing template with the same ID"
 msgstr "Вилучити наявний шаблон з таким самим ID"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Додати Бібліотеку Активів"
 
 
 msgid "Identifier (not necessarily unique) for the asset library"
@@ -85756,10 +85739,6 @@ msgstr "Шлях бібліотеки '%s' не є вірним, будь лас
 
 msgid "No active item to rename"
 msgstr "Немає активного елемента для перейменування"
-
-
-msgid "No selected data-blocks to copy"
-msgstr "Нема вибраних блоків даних для копіювання"
 
 
 msgid "Operation requires an active keying set"
