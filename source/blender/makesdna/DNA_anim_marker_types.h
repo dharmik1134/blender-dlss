@@ -27,7 +27,7 @@ struct TimeMarker {
 typedef enum TimeMarkerFlag : unsigned int {
   TIME_MARKER_SELECTED = (1 << 0),
 
-  /* Temporarily tag markers as elevated within draw functions. Flag is cleared afterwards. */
+  /** Temporarily tag markers as elevated within draw functions. Flag is cleared afterwards. */
   TIME_MARKER_ELEVATED_TEMP = (1 << 1),
 } TimeMarkerFlag;
 
@@ -80,7 +80,7 @@ struct TimeMarkers {
   {
     return list.end();
   }
-  /* Iterator that supports removing the item we're looping over. */
+  /** Iterator that supports removing the item we're looping over. */
   ListBaseMutableWrapper<TimeMarker> items_mutable()
   {
     return list.items_mutable();
@@ -96,7 +96,7 @@ struct TimeMarkers {
    */
   TimeMarkers sorted() const;
 
-  /* Number of items in the list. Note that this requires iterating over the whole list. */
+  /** Number of items in the list. Note that this requires iterating over the whole list. */
   int count() const
   {
     return list.count();
@@ -106,59 +106,59 @@ struct TimeMarkers {
     return list.is_empty();
   }
 
-  /* Frees the memory allocated by the marker list. See BKE_time_markers_free. */
+  /** Frees the memory allocated by the marker list. See BKE_time_markers_free. */
   void free_no_destruct()
   {
     list.free_no_destruct();
   }
-  /* Forgets the data that was in this list, by setting the first and last pointers to null. */
+  /** Forgets the data that was in this list, by setting the first and last pointers to null. */
   void clear_no_delete()
   {
     list.clear_no_delete();
   }
 
   void add(TimeMarker *marker);
-  /* Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
+  /** Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
   bool remove(int index);
-  /* Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
+  /** Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
   bool remove(TimeMarker *marker);
 
-  /* \return the marker with the given index. */
+  /** \return the marker with the given index. */
   TimeMarker *get_at_index(int index);
-  /* \return the marker with the given index. */
+  /** \return the marker with the given index. */
   const TimeMarker *get_at_index(const int index) const
   {
     return const_cast<TimeMarkers *>(this)->get_at_index(index);
   }
 
-  /* \return the marker at the given frame. Although we can have more than 1 marker per frame, this
-   * only returns the first found in the list. */
+  /** \return the marker at the given frame. Although we can have more than 1 marker per frame,
+   * this only returns the first found in the list. */
   TimeMarker *get_at_frame(int frame);
-  /* \return the marker at the given frame. Although we can have more than 1 marker per frame, this
-   * only returns the first found in the list. */
+  /** \return the marker at the given frame. Although we can have more than 1 marker per frame,
+   * this only returns the first found in the list. */
   const TimeMarker *get_at_frame(const int frame) const
   {
     return const_cast<TimeMarkers *>(this)->get_at_frame(frame);
   }
 
-  /* Find the given marker and return its index, or -1 if not found. */
+  /** Find the given marker and return its index, or -1 if not found. */
   int find_index(const TimeMarker *marker) const;
 
-  /* \return the marker at the given frame. If the frame has no marker, traverses the timeline
-   * backwards to find the first marker before the given frame. */
+  /** \return the marker at the given frame. If the frame has no marker, traverses the timeline
+   *  backwards to find the first marker before the given frame. */
   TimeMarker *find_latest(int frame);
-  /* \return the marker at the given frame. If the frame has no marker, traverses the timeline
-   * backwards to find the first marker before the given frame. */
+  /** \return the marker at the given frame. If the frame has no marker, traverses the timeline
+   *  backwards to find the first marker before the given frame. */
   const TimeMarker *find_latest(const int frame) const
   {
     return const_cast<TimeMarkers *>(this)->find_latest(frame);
   }
 
-  /* \return the marker closest to the given frame. Guaranteed to return a value if the list is not
-   * empty. */
+  /** \return the marker closest to the given frame. Guaranteed to return a value if the list is
+   * not empty. */
   TimeMarker *find_nearest(float frame);
-  /* \return the marker closest to the given frame. Guaranteed to return a value if the list is not
-   * empty. */
+  /** \return the marker closest to the given frame. Guaranteed to return a value if the list is
+   * not empty. */
   const TimeMarker *find_nearest(const float frame) const
   {
     return const_cast<TimeMarkers *>(this)->find_nearest(frame);
