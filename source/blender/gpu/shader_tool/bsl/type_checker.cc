@@ -351,7 +351,7 @@ struct ExpressionTypeParser
         ast::LocalVar var = t;
         const SymbolVariable &sym = scope.lookup_variable(table, var.identifier());
         if (sym.is_error) {
-          error(t, Diag::UnknownMember, std::string(var.identifier().str()));
+          error(t, Diag::UnknownVariable, std::string(var.identifier().str()));
           return *table.err_cls;
         }
         return sym;
@@ -419,7 +419,7 @@ struct ExpressionTypeParser
             call.identifier().str() != "interface_get" &&
             call.identifier().str() != "sampler_get" && call.identifier().str() != "buffer_get")
         {
-          error(t, Diag::FunctionCallNotAllowedInReferenceDefinition);
+          error(right, Diag::FunctionCallNotAllowedInReferenceDefinition);
         }
         auto sym = l.lookup_function(table, call.identifier(), call.parameters(), scope);
         return *sym.unwrap(err).return_type;
@@ -428,7 +428,7 @@ struct ExpressionTypeParser
         ast::LocalVar var = right;
         const SymbolVariable &sym = l.lookup_variable(table, var.identifier());
         if (sym.is_error) {
-          error(t, Diag::UnknownMember, std::string(var.identifier().str()));
+          error(right, Diag::UnknownMember, std::string(var.identifier().str()));
           return *table.err_cls;
         }
         return sym;
@@ -691,7 +691,7 @@ struct ExpressionTypeParser
           return {type, [&]() {
                     if (contains_zero(rhs.value)) {
                       error(t, Diag::ConstexprDivisionByZero);
-                      return lhs.value * rhs.value;
+                      return decltype(lhs.value / rhs.value)(0);
                     }
                     if (contains_division_overflow(lhs.value, rhs.value)) {
                       error(t, Diag::ConstexprIntegerOverflow);
@@ -795,10 +795,13 @@ struct ExpressionTypeParser
     }
 
     if (left.flags & ExprFlag::IsConstexpr) {
-      return {*tval.type, left.value.comp_as<int>(0) ? tval.value : fval.value};
+      ExpressionResult val = left.value.comp_as<int>(0) ? tval : fval;
+      val.is_temporary = true;
+      return val;
     }
-    /* Operand types match. We can return either. */
-    return {*tval.type, ExprFlag(tval.flags & fval.flags)};
+    /* Operand types match. We can return either but the value depends is only known at runtime, so
+     * it can't be constexpr. It is only constant if the condition and both branches are. */
+    return {*tval.type, ExprFlag(left.flags & tval.flags & fval.flags & ExprFlag::IsConstant)};
   }
 
   ExpressionResult error(ErrorType err, lexit::TokenType type)

@@ -335,8 +335,20 @@ class PROJECT_PT_variables(Panel):
             col.prop(var, "description")
 
 
+class PROJECT_PT_asset_libraries(Panel):
+    bl_label = "Asset Libraries"
+    bl_space_type = 'PROJECT'
+    bl_region_type = 'WINDOW'
+    bl_category = "Asset Libraries"
+    bl_translation_context = i18n_contexts.default
+    bl_context = "assets"
+    bl_category_group = "Asset Libraries"
+
+    def draw(self, context):
+        self.layout.template_project_asset_libraries_tree()
 # -------------------------------------------------------------
 # Register
+
 
 classes = (
     PROJECT_HT_header,
@@ -352,4 +364,5 @@ classes = (
     PROJECT_PT_color_management,
     PROJECT_PT_variables,
     PROJECT_UL_variables,
+    PROJECT_PT_asset_libraries,
 )
