@@ -1333,6 +1333,12 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                                               data->min,
                                               data->max);
         RNA_def_property_subtype(property, PropertySubType(data->subtype));
+        RNA_def_property_ui_range(
+            property,
+            data->min,
+            data->max,
+            std::clamp(data->step / UI_PRECISION_FLOAT_SCALE, 0.00001f, 1000.0f),
+            std::clamp(data->precision, 0, UI_PRECISION_FLOAT_MAX));
         set_scene_compositor_effect_property_common_properties(property);
       };
   return socktype;
