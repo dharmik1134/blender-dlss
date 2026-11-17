@@ -480,7 +480,11 @@ static void separate_fill_islands(bke::CurvesGeometry &dst,
  */
 
 /**
- * From Foster
+ * Theses intersection cases of half-open edges are from:
+ * Erich L. Foster; Kai Hormann; Romeo Traian Popa (2019). "Clipping simple polygons with
+ * degenerate intersections"
+ * Journal Computers & Graphics: X, Volume 2, December 2019 Pages Article 100007, 10 pages
+ *
  * Theses are the intersecting cases:
  *
  * P   Q
@@ -489,25 +493,25 @@ static void separate_fill_islands(bke::CurvesGeometry &dst,
  *  / \
  * Q   P
  *
- * P--T--P
- *    |
- *    |
- *    Q
- *
  * Q--T--Q
  *    |
  *    |
  *    P
  *
- * Q
- * |
- * |
- * V--P
+ * P--T--P
+ *    |
+ *    |
+ *    Q
+ *
+ * Q     P
+ *  \   /
+ *   \ /
+ *    V
  *
  * Theses are the overlapping cases:
  *
- * P---P
- *   Q---Q
+ * Q---Q
+ *   P---P
  *
  * P-----P
  *   Q-Q
