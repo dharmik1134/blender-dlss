@@ -405,15 +405,15 @@ class CommitInfo:
             self.module = new_module
             return True
 
-        if new_classification in (NEEDS_MANUAL_SORTING, FIXED_PR):
-            if (self.classification == UNKNOWN) or ((new_classification ==
-                                                     NEEDS_MANUAL_SORTING) and (self.classification == FIXED_PR)):
-                # Only replace information if the previous classification was the default (UNKNOWN)
-                # or the new classification is NEEDS_MANUAL_SORTING and the old one was
-                # FIXED_PR (NEEDS_MANUAL_SORTING is more useful than FIXED_PR).
-                self.classification = new_classification
-                self.report_title = new_title
-                self.module = new_module
+        if (self.classification == UNKNOWN) or ((new_classification == NEEDS_MANUAL_SORTING) and (
+                self.classification in (FIXED_PR, FIXED_OPEN_ISSUE, FIXED_ISSUE_CLOSED_AT_WRONG_TIME))):
+            # Only replace information if the previous classification was the default (UNKNOWN)
+            # or the new classification is NEEDS_MANUAL_SORTING and the old one was
+            # FIXED_PR, FIXED_OPEN_ISSU or FIXED_ISSUE_CLOSED_AT_WRONG_TIME
+            # (NEEDS_MANUAL_SORTING is more useful than the others).
+            self.classification = new_classification
+            self.report_title = new_title
+            self.module = new_module
 
         return False
 
