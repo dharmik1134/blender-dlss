@@ -42,7 +42,7 @@ namespace blender {
  * - run the standard connect operator.
  */
 
-#define CONNECT_EPS 0.00001f
+#define CONNECT_EPS_BASIS 0.00001f
 #define VERT_OUT 1
 #define VERT_EXCLUDE 2
 
@@ -84,6 +84,7 @@ struct PathContext {
   HeapSimple *states;
   float matrix[3][3];
   float axis_sep;
+  /* CONNECT_EPS_BASIS scaled by geometry. */
   float connect_eps;
 
   /* only to access BMO flags */
@@ -630,8 +631,8 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
   {
     pc.states = BLI_heapsimple_new();
     pc.link_pool = BLI_mempool_create(sizeof(PathLink), 0, 512, BLI_MEMPOOL_NOP);
-    pc.connect_eps = CONNECT_EPS *
-                     std::max(1.0f, std::max(len_v3(pc.v_pair[0]->co), len_v3(pc.v_pair[1]->co)));
+    /* Scale CONNECT_EPS_BASIS by pair extends to avoid precision issues, see #113111. */
+    pc.connect_eps = CONNECT_EPS_BASIS * std::max(1.0f, sqrtf(std::max(len_squared_v3(pc.v_pair[0]->co), len_squared_v3(pc.v_pair[1]->co)));
   }
 
   /* calculate matrix */
