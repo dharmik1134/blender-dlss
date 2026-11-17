@@ -2194,6 +2194,71 @@ void NODE_OT_cryptomatte_layer_remove(wmOperatorType *ot)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Update Dynamic Socket Types Operator
+ * \{ */
+
+static wmOperatorStatus update_dynamic_socket_types_exec(bContext *C, wmOperator *op)
+{
+  Main &bmain = *CTX_data_main(C);
+  bNodeTree &ntree = *CTX_wm_space_node(C)->edittree;
+  const bool use_selected = RNA_boolean_get(op->ptr, "use_selected");
+  const std::string node_name = RNA_string_get(op->ptr, "node_name");
+  const bNode *named_node = node_name.empty() ? nullptr :
+                                                bke::node_find_node_by_name(ntree, node_name);
+
+  bool changed = false;
+  for (const bke::node_dynamic_type_inferencing::StoredTypeChange &change :
+       bke::node_dynamic_type_inferencing::infer_stored_types(ntree))
+  {
+    if (change.node != named_node && !(use_selected && change.node->is_selected())) {
+      continue;
+    }
+    bke::node_modify_socket_type_static(
+        &ntree, change.node, change.socket, change.type, PROP_NONE);
+    BKE_ntree_update_tag_socket_type(&ntree, change.socket);
+    changed = true;
+  }
+  if (!changed) {
+    return OPERATOR_CANCELLED;
+  }
+  BKE_main_ensure_invariants(bmain, ntree.id);
+  return OPERATOR_FINISHED;
+}
+
+static wmOperatorStatus update_dynamic_socket_types_invoke(bContext *C,
+                                                           wmOperator *op,
+                                                           const wmEvent *event)
+{
+  if (event->modifier & KM_ALT) {
+    RNA_boolean_set(op->ptr, "use_selected", true);
+  }
+  return update_dynamic_socket_types_exec(C, op);
+}
+
+void NODE_OT_update_dynamic_socket_types(wmOperatorType *ot)
+{
+  ot->name = "Update Socket Types";
+  ot->description =
+      "Change the types of sockets that store their type to the types inferred from links";
+  ot->idname = "NODE_OT_update_dynamic_socket_types";
+
+  ot->invoke = update_dynamic_socket_types_invoke;
+  ot->exec = update_dynamic_socket_types_exec;
+  ot->poll = ED_operator_node_editable;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  PropertyRNA *prop = RNA_def_string(
+      ot->srna, "node_name", nullptr, MAX_NAME, "Node Name", "Name of the node to update");
+  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
+  prop = RNA_def_boolean(
+      ot->srna, "use_selected", false, "Selected", "Update all selected nodes as well");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+}
+
+/** \} */
+
 }  // namespace ed::space_node
 
 }  // namespace blender

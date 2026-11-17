@@ -2511,6 +2511,22 @@ static Vector<NodeExtraInfoRow> node_get_extra_info(const bContext &C,
     return rows;
   }
 
+  if (node.runtime->has_outdated_stored_dynamic_types) {
+    NodeExtraInfoRow row;
+    row.text = IFACE_("Update Types");
+    row.icon = ICON_FILE_REFRESH;
+    row.tooltip = TIP_(
+        "Activate socket types based on connected links.\n Hold Alt to update all selected nodes");
+    row.set_execute_fn = [node_name = std::string(node.name)](ui::Button &but) {
+      wmOperatorType *ot = WM_operatortype_find("NODE_OT_update_dynamic_socket_types", false);
+      button_operator_set(&but, ot, wm::OpCallContext::InvokeDefault);
+      PointerRNA *opptr = button_operator_ptr_ensure(&but);
+      opptr->data = bke::idprop::create_group("wmOperatorProperties").release();
+      RNA_string_set(opptr, "node_name", node_name.c_str());
+    };
+    rows.append(std::move(row));
+  }
+
   if (snode.overlay.flag & SN_OVERLAY_SHOW_NAMED_ATTRIBUTES) {
     if (std::optional<NodeExtraInfoRow> row = node_get_accessed_attributes_row(tree_draw_ctx,
                                                                                node))

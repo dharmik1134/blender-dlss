@@ -419,6 +419,12 @@ class bNodeRuntime : NonCopyable, NonMovable {
    */
   bool is_dangling_reroute = false;
 
+  /**
+   * True if some sockets that store their dynamic type have a different type than what would be
+   * inferred from links if the stored types were ignored. Updated by the node tree update.
+   */
+  bool has_outdated_stored_dynamic_types = false;
+
   /** Only valid if #topology_cache_is_dirty is false. */
   Vector<bNodeSocket *> inputs;
   Vector<bNodeSocket *> outputs;
@@ -503,7 +509,10 @@ bool update_structure_type_interface(bNodeTree &tree);
 
 namespace node_dynamic_type_inferencing {
 
-/** Update #bNodeSocketRuntime::inferred_dynamic_type for all #SOCK_DYNAMIC sockets. */
+/**
+ * Update #bNodeSocketRuntime::inferred_dynamic_type for all #SOCK_DYNAMIC sockets and
+ * #bNodeRuntime::has_outdated_stored_dynamic_types for all nodes.
+ */
 void update_inferred_types(bNodeTree &tree);
 
 struct StoredTypeChange {
@@ -513,11 +522,11 @@ struct StoredTypeChange {
 };
 
 /**
- * Infer the types of the sockets that store their type (see
- * #nodes::decl::Dynamic::store_inferred_type) in the node and all nodes downstream of it again,
- * ignoring their current types. Only the sockets whose type would change are returned.
+ * Infer the types of all sockets that store their type (see
+ * #nodes::decl::Dynamic::store_inferred_type) from links again, ignoring the stored types. Only
+ * the sockets whose type would change are returned.
  */
-Vector<StoredTypeChange> infer_stored_types_downstream(bNodeTree &tree, const bNode &node);
+Vector<StoredTypeChange> infer_stored_types(bNodeTree &tree);
 
 /** Check the link against the supported types of dynamic sockets it is connected to. */
 std::optional<std::string> get_link_type_error(const bNodeTree &tree, const bNodeLink &link);
