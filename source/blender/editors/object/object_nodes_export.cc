@@ -426,12 +426,15 @@ static void single_export_operator_ui(bContext * /*C*/, wmOperator *op)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
 
-  layout.prop(op->ptr, "frames_mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
-
   {
-    const ExportFramesMode mode = ExportFramesMode(RNA_enum_get(op->ptr, "frames_mode"));
     ui::Layout &row = layout.row(true);
-    row.enabled_set(mode == ExportFramesMode::CustomRange);
+    row.use_property_split_set(false);
+    row.prop(op->ptr, "frames_mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
+  }
+
+  const ExportFramesMode mode = ExportFramesMode(RNA_enum_get(op->ptr, "frames_mode"));
+  if (mode == ExportFramesMode::CustomRange) {
+    ui::Layout &row = layout.row(true);
     row.use_property_split_set(false);
     row.prop(op->ptr, "start_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     row.prop(op->ptr, "end_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
