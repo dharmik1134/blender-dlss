@@ -1715,7 +1715,7 @@ void RNA_property_float_ui_range(PointerRNA *ptr,
   }
 
   *step = max_ff(*step, 0.000001f);
-  *precision = std::clamp(*precision, 0.0f, 6.0f);
+  *precision = std::clamp(*precision, -1.0f, 6.0f);
 }
 
 int RNA_property_float_clamp(PointerRNA *ptr, PropertyRNA *prop, float *value)
