@@ -57,6 +57,11 @@ static void node_geo_exec(GeoNodeExecParams params)
         BKE_reports_init(&reports, RPT_STORE);
         BLI_SCOPED_DEFER([&]() { BKE_reports_free(&reports); });
         import_params.reports = &reports;
+        /* Set axes so that no transform is applied on import.
+         * This is just for clarity, transform settings are not used when importing geometry,
+         * only applied as object transforms by the scene import operator. */
+        import_params.forward_axis = IO_AXIS_Y;
+        import_params.up_axis = IO_AXIS_Z;
 
         Vector<bke::GeometrySet> geometries;
         OBJ_import_geometries(&import_params, geometries);

@@ -49,21 +49,6 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Geometry>("Geometry"_ustr).supported_type(GeometryComponent::Type::Mesh);
 
   {
-    auto &p = b.add_panel("Transform"_ustr).default_closed(true);
-    p.add_input<decl::Menu>("Forward Axis"_ustr)
-        .static_items(rna_enum_object_axis_items)
-        .default_value(OB_NEGZ);
-    p.add_input<decl::Menu>("Up Axis"_ustr)
-        .static_items(rna_enum_object_axis_items)
-        .default_value(OB_POSY);
-    p.add_input<decl::Float>("Scale"_ustr)
-        .default_value(1.0f)
-        .min(0.0001f)
-        .max(10000.0f)
-        .description(
-            "Value by which to enlarge or shrink the objects with respect to the world's origin");
-  }
-  {
     auto &p = b.add_panel("Attributes"_ustr).default_closed(true);
     p.add_input<decl::Bool>("UV"_ustr).default_value(true);
     p.add_input<decl::Bool>("Normals"_ustr)
@@ -185,9 +170,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     }
   };
 
-  int forward_axis_index;
-  int up_axis_index;
-  int global_scale_index;
   int uv_index;
   int normals_index;
   int colors_index;
@@ -209,9 +191,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     path_index = add_input("Path"_ustr, lf_graph_info);
     data_index = add_input("Geometry"_ustr, lf_graph_info);
 
-    forward_axis_index = add_input("Forward Axis"_ustr, lf_graph_info);
-    up_axis_index = add_input("Up Axis"_ustr, lf_graph_info);
-    global_scale_index = add_input("Scale"_ustr, lf_graph_info);
     uv_index = add_input("UV"_ustr, lf_graph_info);
     normals_index = add_input("Normals"_ustr, lf_graph_info);
     colors_index = add_input("Colors"_ustr, lf_graph_info);
@@ -225,32 +204,8 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     bitflag_smooth_groups_index = add_input("Bitflag Smooth Groups"_ustr, lf_graph_info);
   }
 
-  static eIOAxis to_io_axis(const eObject_Axis axis)
-  {
-    switch (axis) {
-      case OB_POSX:
-        return IO_AXIS_X;
-      case OB_POSY:
-        return IO_AXIS_Y;
-      case OB_POSZ:
-        return IO_AXIS_Z;
-      case OB_NEGX:
-        return IO_AXIS_NEGATIVE_X;
-      case OB_NEGY:
-        return IO_AXIS_NEGATIVE_Y;
-      case OB_NEGZ:
-        return IO_AXIS_NEGATIVE_Z;
-    }
-    BLI_assert_unreachable();
-    return eIOAxis::IO_AXIS_X;
-  }
-
   Exporter *try_get_exporter_or_request(lf::Params &params) const override
   {
-    const auto *forward_axis = params.try_get_input_data_ptr_or_request<eObject_Axis>(
-        forward_axis_index);
-    const auto *up_axis = params.try_get_input_data_ptr_or_request<eObject_Axis>(up_axis_index);
-    const auto *global_scale = params.try_get_input_data_ptr_or_request<float>(global_scale_index);
     const auto *uv = params.try_get_input_data_ptr_or_request<bool>(uv_index);
     const auto *normals = params.try_get_input_data_ptr_or_request<bool>(normals_index);
     const auto *colors = params.try_get_input_data_ptr_or_request<bool>(colors_index);
@@ -270,9 +225,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     const auto *bitflag_smooth_groups = params.try_get_input_data_ptr_or_request<bool>(
         bitflag_smooth_groups_index);
     if (ELEM(nullptr,
-             forward_axis,
-             up_axis,
-             global_scale,
              uv,
              normals,
              colors,
@@ -291,10 +243,11 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
 
     auto *exporter = new OBJExporter();
     OBJExportParams &obj_params = exporter->obj_params_const;
-    /* Geometry Transform options. */
-    obj_params.forward_axis = to_io_axis(*forward_axis);
-    obj_params.up_axis = to_io_axis(*up_axis);
-    obj_params.global_scale = *global_scale;
+    /* Geometry Transform options.
+     * Set axes so that no transform is applied on export. */
+    obj_params.forward_axis = IO_AXIS_Y;
+    obj_params.up_axis = IO_AXIS_Z;
+    obj_params.global_scale = 1.0f;
     /* File Write Options. */
     obj_params.export_uv = *uv;
     obj_params.export_normals = *normals;
