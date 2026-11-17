@@ -272,7 +272,6 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   /* draw data */
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    /* TODO reimplement. */
     graph_draw_ghost_curves(*scene, sipo, region->v2d);
     AnimfilterSpaceRuntime &runtime = sipo->runtime->animfilter_runtime;
     BLI_assert_msg(runtime.channel_arena.has_value(),
@@ -431,6 +430,7 @@ static void graph_channel_region_init(wmWindowManager *wm, ARegion *region)
   region->v2d.scroll |= V2D_SCROLL_VERTICAL_HIDE;
 
   view2d_region_reinit(&region->v2d, ui::V2D_COMMONVIEW_LIST, region->winx, region->winy);
+  region->v2d.tot.xmax = region->winx;
 
   /* own keymap */
   keymap = WM_keymap_ensure(
