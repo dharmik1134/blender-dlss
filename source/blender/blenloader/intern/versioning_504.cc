@@ -32,22 +32,31 @@ namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
+/**
+ * Scene strips start frame range is now independent of scene frame range. Initializing the new
+ * #Strip::scene_frame_start from the scene start frame range requires versioning to happen after
+ * linking as Strip::scene pointer may not be valid before that.
+ */
+static void version_scene_strip_frame_start(Main &bmain)
+{
+  for (Scene &scene : bmain.scenes) {
+    Editing *ed = seq::editing_get(&scene);
+    if (ed == nullptr) {
+      continue;
+    }
+    seq::foreach_strip(&ed->seqbase, [](Strip *strip) {
+      if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
+        strip->scene_frame_start = strip->scene->r.sfra;
+      }
+      return true;
+    });
+  }
+}
+
 void do_versions_after_linking_504(FileData * /*fd*/, Main *bmain)
 {
-  // todo(habib): doc why needed after linking and move to own function
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
-    for (Scene &scene : bmain->scenes) {
-      Editing *ed = seq::editing_get(&scene);
-      if (ed == nullptr) {
-        continue;
-      }
-      seq::foreach_strip(&ed->seqbase, [](Strip *strip) {
-        if (strip->type == STRIP_TYPE_SCENE && strip->scene != nullptr) {
-          strip->scene_frame_start = strip->scene->r.sfra;
-        }
-        return true;
-      });
-    }
+    version_scene_strip_frame_start(*bmain);
   }
 
   /**

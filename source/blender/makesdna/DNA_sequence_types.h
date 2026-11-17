@@ -452,6 +452,7 @@ struct Strip {
 
   eStripAlphaMode alpha_mode = SEQ_ALPHA_STRAIGHT;
   char _pad2[2] = {};
+
   // todo(habib): doc
   int scene_frame_start = 0;
 
