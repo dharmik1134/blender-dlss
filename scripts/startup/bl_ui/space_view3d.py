@@ -1209,7 +1209,7 @@ class VIEW3D_HT_header(Header):
             mask_enabled = (
                 automasking.use_automasking_cavity or
                 automasking.use_automasking_cavity_inverted or
-                automasking.use_automasking_view_normal or 
+                automasking.use_automasking_view_normal or
                 ipaint.use_stencil_layer
             )
         else:
