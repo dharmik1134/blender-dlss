@@ -453,7 +453,8 @@ struct Strip {
   eStripAlphaMode alpha_mode = SEQ_ALPHA_STRAIGHT;
   char _pad2[2] = {};
 
-  // todo(habib): doc
+  /** First frame of the referenced scene shown by this strip. Storing it per strip keeps strips in
+   * place when the scene's start frame changes. Only used for scene strips. */
   int scene_frame_start = 0;
 
   /* is sfra needed anymore? - it looks like its only used in one place */
