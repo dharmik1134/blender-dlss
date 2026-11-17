@@ -2991,10 +2991,13 @@ class WM_OT_batch_rename(Operator):
             if check_context:
                 return data_type_test
             if data_type == data_type_test:
+                strips = []
+                sequencer_scene = context.sequencer_scene
+                sequence_editor = sequencer_scene.sequence_editor if sequencer_scene else None
+                if sequence_editor:
+                    strips = context.selected_strips if only_selected else sequence_editor.strips_all
                 data = (
-                    context.selected_strips
-                    if only_selected else
-                    context.sequencer_scene.sequence_editor.strips_all,
+                    strips,
                     "name",
                     iface_("Strip(s)"),
                 )
@@ -3006,7 +3009,7 @@ class WM_OT_batch_rename(Operator):
                 data = (
                     context.selected_nodes
                     if only_selected else
-                    list(space.node_tree.nodes),
+                    list(node_tree.nodes) if (node_tree := space.node_tree) else [],
                     "name",
                     iface_("Node(s)"),
                 )
