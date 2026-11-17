@@ -808,7 +808,7 @@ static Array<float3> calc_tri_automask_factors(const Depsgraph &depsgraph,
           verts[pos * 3 + j] = corner_verts[tri[j]];
         }
       },
-      exec_mode::grain_size(4096));
+      exec_mode::grain_size(512));
 
   Array<float> vert_factors(verts.size(), 1.0f);
   auto_mask::calc_vert_factors(depsgraph, object, automasking, node, verts, vert_factors);
