@@ -40,13 +40,10 @@ void node_sock_label_clear(bNodeSocket *sock);
 void node_math_update(bNodeTree *ntree, bNode *node);
 
 /**** Labels ****/
-void node_blend_label(const bNodeTree *ntree, const bNode *node, char *label, int label_maxncpy);
-void node_image_label(const bNodeTree *ntree, const bNode *node, char *label, int label_maxncpy);
-void node_math_label(const bNodeTree *ntree, const bNode *node, char *label, int label_maxncpy);
-void node_vector_math_label(const bNodeTree *ntree,
-                            const bNode *node,
-                            char *label,
-                            int label_maxncpy);
+void node_blend_label(const bNodeTree *ntree, const bNode *node, MutableCStr label);
+void node_image_label(const bNodeTree *ntree, const bNode *node, MutableCStr label);
+void node_math_label(const bNodeTree *ntree, const bNode *node, MutableCStr label);
+void node_vector_math_label(const bNodeTree *ntree, const bNode *node, MutableCStr label);
 void node_combsep_color_label(const ListBaseT<bNodeSocket> *sockets, NodeCombSepColorMode mode);
 
 /*** Link Handling */
@@ -66,5 +63,10 @@ void node_socket_get_color(bNodeTree *ntree, bNode *node, bNodeSocket *sock, flo
 void node_socket_set_color(bNodeTree *ntree, bNode *node, bNodeSocket *sock, const float *value);
 void node_socket_get_vector(bNodeTree *ntree, bNode *node, bNodeSocket *sock, float *value);
 void node_socket_set_vector(bNodeTree *ntree, bNode *node, bNodeSocket *sock, const float *value);
+void node_socket_get_rotation(bNodeTree *ntree, bNode *node, bNodeSocket *sock, float *value);
+void node_socket_set_rotation(bNodeTree *ntree,
+                              bNode *node,
+                              bNodeSocket *sock,
+                              const float *value);
 
 }  // namespace blender

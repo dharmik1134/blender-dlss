@@ -7,8 +7,8 @@
  */
 
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_hash.h"
-#include "BLI_time.h"
+#include "BLI_hash_c.hh"
+#include "BLI_time.hh"
 
 #include "DNA_object_types.h"
 
@@ -57,19 +57,18 @@ void write_mask_mesh(const Depsgraph &depsgraph,
 
   undo::push_nodes(depsgraph, object, node_mask, undo::Type::Mask);
 
-  bke::SpanAttributeWriter mask = attributes.lookup_or_add_for_write_span<float>(
-      ".sculpt_mask", bke::AttrDomain::Point);
-  if (!mask) {
-    return;
-  }
-  threading::EnumerableThreadSpecific<Vector<int>> all_index_data;
+  bke::SpanAttributeWriter mask = attributes.ensure_for_write_span<float>(".sculpt_mask",
+                                                                          bke::AttrDomain::Point);
+
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    Vector<int> &index_data = all_index_data.local();
-    write_fn(mask.span, hide::node_visible_verts(nodes[i], hide_vert, index_data));
-    bke::pbvh::node_update_mask_mesh(mask.span, nodes[i]);
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        Vector<int, bke::pbvh::MESH_LEAF_LIMIT> index_data;
+        write_fn(mask.span, hide::node_visible_verts(nodes[i], hide_vert, index_data));
+        bke::pbvh::node_update_mask_mesh(mask.span, nodes[i]);
+      },
+      exec_mode::grain_size(1));
   pbvh.tag_masks_changed(node_mask);
   mask.finish();
 }
@@ -95,12 +94,14 @@ static void init_mask_grids(
 
   undo::push_nodes(depsgraph, object, node_mask, undo::Type::Mask);
 
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    for (const int grid : nodes[i].grids()) {
-      write_fn(grid_hidden, grid, masks.slice(bke::ccg::grid_range(key, grid)));
-    }
-    bke::pbvh::node_update_mask_grids(key, masks, nodes[i]);
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        for (const int grid : nodes[i].grids()) {
+          write_fn(grid_hidden, grid, masks.slice(bke::ccg::grid_range(key, grid)));
+        }
+        bke::pbvh::node_update_mask_grids(key, masks, nodes[i]);
+      },
+      exec_mode::grain_size(1));
   pbvh.tag_masks_changed(node_mask);
   BKE_subdiv_ccg_average_grids(subdiv_ccg);
 }
@@ -120,7 +121,7 @@ static wmOperatorStatus sculpt_mask_init_exec(bContext *C, wmOperator *op)
   SculptSession &ss = *ob.runtime->sculpt_session;
   Depsgraph &depsgraph = *CTX_data_ensure_evaluated_depsgraph(C);
 
-  BKE_sculpt_update_object_for_edit(&depsgraph, &ob, false);
+  BKE_sculptsession_update_for_edit(&depsgraph, &ob, false);
 
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   IndexMaskMemory memory;
@@ -153,7 +154,8 @@ static wmOperatorStatus sculpt_mask_init_exec(bContext *C, wmOperator *op)
 
           write_mask_mesh(depsgraph, ob, node_mask, [&](MutableSpan<float> mask, Span<int> verts) {
             for (const int vert : verts) {
-              const int face_set = face_set::vert_face_set_get(vert_to_face_map, face_sets, vert);
+              const int face_set = face_set::vert_face_set_max_get(
+                  vert_to_face_map, face_sets, vert);
               mask[vert] = BLI_hash_int_01(face_set + seed);
             }
           });
@@ -242,29 +244,32 @@ static wmOperatorStatus sculpt_mask_init_exec(bContext *C, wmOperator *op)
       MutableSpan<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
       const int offset = CustomData_get_offset_named(&ss.bm->vdata, CD_PROP_FLOAT, ".sculpt_mask");
       undo::push_nodes(depsgraph, ob, node_mask, undo::Type::Mask);
-      node_mask.foreach_index(GrainSize(1), [&](const int i) {
-        for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
-          if (BM_elem_flag_test(vert, BM_ELEM_HIDDEN)) {
-            continue;
-          }
-          switch (mode) {
-            case InitMode::Random:
-              BM_ELEM_CD_SET_FLOAT(vert, offset, BLI_hash_int_01(BM_elem_index_get(vert) + seed));
-              break;
-            case InitMode::FaceSet: {
-              BM_ELEM_CD_SET_FLOAT(vert, offset, 0.0f);
-              break;
+      node_mask.foreach_index(
+          [&](const int i) {
+            for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
+              if (BM_elem_flag_test(vert, BM_ELEM_HIDDEN)) {
+                continue;
+              }
+              switch (mode) {
+                case InitMode::Random:
+                  BM_ELEM_CD_SET_FLOAT(
+                      vert, offset, BLI_hash_int_01(BM_elem_index_get(vert) + seed));
+                  break;
+                case InitMode::FaceSet: {
+                  BM_ELEM_CD_SET_FLOAT(vert, offset, 0.0f);
+                  break;
+                }
+                case InitMode::Island:
+                  BM_ELEM_CD_SET_FLOAT(
+                      vert,
+                      offset,
+                      BLI_hash_int_01(islands::vert_id_get(ss, BM_elem_index_get(vert)) + seed));
+                  break;
+              }
             }
-            case InitMode::Island:
-              BM_ELEM_CD_SET_FLOAT(
-                  vert,
-                  offset,
-                  BLI_hash_int_01(islands::vert_id_get(ss, BM_elem_index_get(vert)) + seed));
-              break;
-          }
-        }
-        bke::pbvh::node_update_mask_bmesh(offset, nodes[i]);
-      });
+            bke::pbvh::node_update_mask_bmesh(offset, nodes[i]);
+          },
+          exec_mode::grain_size(1));
       pbvh.tag_masks_changed(node_mask);
       break;
     }
@@ -272,7 +277,7 @@ static wmOperatorStatus sculpt_mask_init_exec(bContext *C, wmOperator *op)
 
   undo::push_end(ob);
 
-  SCULPT_tag_update_overlays(C);
+  tag_update_overlays(C);
   return OPERATOR_FINISHED;
 }
 
@@ -283,7 +288,7 @@ void SCULPT_OT_mask_init(wmOperatorType *ot)
   ot->idname = "SCULPT_OT_mask_init";
 
   ot->exec = sculpt_mask_init_exec;
-  ot->poll = SCULPT_mode_poll;
+  ot->poll = sculpt_mode_poll;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 

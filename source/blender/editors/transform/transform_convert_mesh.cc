@@ -6,18 +6,21 @@
  * \ingroup edtransform
  */
 
+#include <algorithm>
+
 #include "DNA_mesh_types.h"
 
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array.hh"
-#include "BLI_linklist_stack.h"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
+#include "BLI_linklist_stack.hh"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_memarena.h"
+#include "BLI_memarena.hh"
+#include "BLI_task.hh"
 
 #include "BKE_context.hh"
 #include "BKE_crazyspace.hh"
@@ -373,8 +376,7 @@ static void mesh_customdatacorrect_init_container_merge_group(TransDataContainer
 static TransCustomDataLayer *mesh_customdatacorrect_create_impl(TransDataContainer *tc,
                                                                 const bool use_merge_group)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
-  BMesh *bm = em->bm;
+  BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
 
   if (bm->shapenr > 1) {
     /* Don't do this at all for non-basis shape keys, too easy to
@@ -577,15 +579,15 @@ static void mesh_customdatacorrect_apply_vert(TransCustomDataLayer *tcld,
        * its not important _which_ loop - as long as its not overlapping
        * `sv->co_orig_3d`, see: #45096. */
       project_plane_normalized_v3_v3v3(v_proj[0], co_prev, v_proj_axis);
-      while (UNLIKELY(((co_prev_ok = (len_squared_v3v3(v_proj[1], v_proj[0]) > eps)) == false) &&
-                      ((l_prev = l_prev->prev) != l->next)))
+      while (((co_prev_ok = (len_squared_v3v3(v_proj[1], v_proj[0]) > eps)) == false) &&
+             ((l_prev = l_prev->prev) != l->next)) [[unlikely]]
       {
         co_prev = mesh_vert_orig_co_get(tcld, l_prev->v);
         project_plane_normalized_v3_v3v3(v_proj[0], co_prev, v_proj_axis);
       }
       project_plane_normalized_v3_v3v3(v_proj[2], co_next, v_proj_axis);
-      while (UNLIKELY(((co_next_ok = (len_squared_v3v3(v_proj[1], v_proj[2]) > eps)) == false) &&
-                      ((l_next = l_next->next) != l->prev)))
+      while (((co_next_ok = (len_squared_v3v3(v_proj[1], v_proj[2]) > eps)) == false) &&
+             ((l_next = l_next->next) != l->prev)) [[unlikely]]
       {
         co_next = mesh_vert_orig_co_get(tcld, l_next->v);
         project_plane_normalized_v3_v3v3(v_proj[2], co_next, v_proj_axis);
@@ -596,7 +598,7 @@ static void mesh_customdatacorrect_apply_vert(TransCustomDataLayer *tcld,
             v->co, UNPACK3(v_proj), v_proj_axis);
 
         loop_weights[j] = (dist >= 0.0f) ? 1.0f : ((dist <= -eps) ? 0.0f : (1.0f + (dist / eps)));
-        if (UNLIKELY(!isfinite(loop_weights[j]))) {
+        if (!isfinite(loop_weights[j])) [[unlikely]] {
           loop_weights[j] = 0.0f;
         }
       }
@@ -733,7 +735,8 @@ static void mesh_customdatacorrect_restore(TransInfo *t)
 /** \name Island Creation
  * \{ */
 
-void transform_convert_mesh_islands_calc(BMEditMesh *em,
+void transform_convert_mesh_islands_calc(EditMesh *em,
+                                         BMesh *bm,
                                          const bool calc_single_islands,
                                          const bool calc_island_center,
                                          const bool calc_island_axismtx,
@@ -741,7 +744,6 @@ void transform_convert_mesh_islands_calc(BMEditMesh *em,
 {
   TransIslandData data = {nullptr};
 
-  BMesh *bm = em->bm;
   char htype;
   char itype;
   int i;
@@ -759,7 +761,7 @@ void transform_convert_mesh_islands_calc(BMEditMesh *em,
   /* We shouldn't need this, but with incorrect selection flushing
    * its possible we have a selected vertex that's not in a face,
    * for now best not crash in that case. */
-  copy_vn_i(data.island_vert_map, bm->totvert, -1);
+  std::fill_n(data.island_vert_map, bm->totvert, -1);
 
   if (!has_only_single_islands) {
     if (em->selectmode & (SCE_SELECT_VERTEX | SCE_SELECT_EDGE)) {
@@ -1093,8 +1095,12 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
            * - Edge itself is loose
            * - Edge has vertex that was originally selected
            * In all these cases a direct distance along the edge is accurate and
-           * required to make sure we visit all edges. Other edges are handled by
-           * propagation across edges below. */
+           * required to make sure we visit all edges.
+           *
+           * Additionally re-add edges whose other vertex already has a known
+           * distance, so that propagation across their adjacent faces can happen
+           * now that this vertex distance is known too. Other edges are handled
+           * by propagation across edges below. */
           const bool need_direct_distance = BM_elem_flag_test(e, tag_loose) ||
                                             BM_elem_flag_test(v1, BM_ELEM_SELECT) ||
                                             BM_elem_flag_test(v2, BM_ELEM_SELECT);
@@ -1103,7 +1109,8 @@ void transform_convert_mesh_connectivity_distance(BMesh *bm,
           BM_ITER_ELEM (e_other, &eiter, v2, BM_EDGES_OF_VERT) {
             if (e_other != e && BM_elem_flag_test(e_other, tag_queued) == 0 &&
                 !BM_elem_flag_test(e_other, BM_ELEM_HIDDEN) &&
-                (need_direct_distance || BM_elem_flag_test(e_other, tag_loose)))
+                (need_direct_distance || BM_elem_flag_test(e_other, tag_loose) ||
+                 dists[BM_elem_index_get(BM_edge_other_vert(e_other, v2))] != FLT_MAX))
             {
               BM_elem_flag_enable(e_other, tag_queued);
               BLI_LINKSTACK_PUSH(queue_next, e_other);
@@ -1188,7 +1195,8 @@ static bool is_in_quadrant_v3(const float co[3], const int quadrant[3], const fl
   return true;
 }
 
-void transform_convert_mesh_mirrordata_calc(BMEditMesh *em,
+void transform_convert_mesh_mirrordata_calc(EditMesh *em,
+                                            BMesh *bm,
                                             const bool use_select,
                                             const bool use_topology,
                                             const bool mirror_axis[3],
@@ -1196,7 +1204,6 @@ void transform_convert_mesh_mirrordata_calc(BMEditMesh *em,
 {
   MirrorDataVert *vert_map;
 
-  BMesh *bm = em->bm;
   BMVert *eve;
   BMIter iter;
   int i, flag, totvert = bm->totvert;
@@ -1235,8 +1242,15 @@ void transform_convert_mesh_mirrordata_calc(BMEditMesh *em,
     }
 
     index[a] = MEM_new_array_uninitialized<int>(totvert, __func__);
-    EDBM_verts_mirror_cache_begin_ex(
-        em, a, false, test_selected_only, true, use_topology, TRANSFORM_MAXDIST_MIRROR, index[a]);
+    EDBM_verts_mirror_cache_begin_ex(em,
+                                     bm,
+                                     a,
+                                     false,
+                                     test_selected_only,
+                                     true,
+                                     use_topology,
+                                     TRANSFORM_MAXDIST_MIRROR,
+                                     index[a]);
 
     flag = TD_MIRROR_X << a;
     BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, i) {
@@ -1321,7 +1335,6 @@ void transform_convert_mesh_mirrordata_free(TransMirrorData *mirror_data)
 
 void transform_convert_mesh_crazyspace_detect(TransInfo *t,
                                               TransDataContainer *tc,
-                                              BMEditMesh *em,
                                               TransMeshDataCrazySpace *r_crazyspace_data)
 {
   float (*quats)[4] = nullptr;
@@ -1336,7 +1349,7 @@ void transform_convert_mesh_crazyspace_detect(TransInfo *t,
       Scene *scene_eval = DEG_get_evaluated(t->depsgraph, t->scene);
       Object *obedit_eval = DEG_get_evaluated(t->depsgraph, tc->obedit);
       /* We always want the edit-mesh (evaluation may clear it). */
-      BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+      EditMesh *em = BKE_editmesh_from_object(tc->obedit);
       /* Check if we can use deform matrices for modifier from the
        * start up to stack, they are more accurate than quats. */
       totleft = BKE_crazyspace_get_first_deform_matrices_editbmesh(
@@ -1355,8 +1368,9 @@ void transform_convert_mesh_crazyspace_detect(TransInfo *t,
     {
       const Array<float3> mappedcos = BKE_crazyspace_get_mapped_editverts(t->depsgraph,
                                                                           tc->obedit);
-      quats = MEM_new_array_uninitialized<float[4]>(em->bm->totvert, "crazy quats");
-      BKE_crazyspace_set_quats_editmesh(em, defcos, mappedcos, quats, !prop_mode);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
+      quats = MEM_new_array_uninitialized<float[4]>(bm->totvert, "crazy quats");
+      BKE_crazyspace_set_quats_editmesh(bm, defcos, mappedcos, quats, !prop_mode);
     }
   }
   r_crazyspace_data->quats = quats;
@@ -1427,8 +1441,7 @@ static void mesh_transdata_center_copy(const TransIslandData *island_data,
 /* Way to overwrite what data is edited with transform. */
 static void VertsToTransData(TransInfo *t,
                              TransData *td,
-                             TransDataExtension *tx,
-                             BMEditMesh *em,
+                             EditMesh *em,
                              BMVert *eve,
                              const TransIslandData *island_data,
                              const int island_index)
@@ -1469,18 +1482,14 @@ static void VertsToTransData(TransInfo *t,
 
   td->val = nullptr;
   td->extra = eve;
-  if (t->mode == TFM_SHRINKFATTEN) {
-    tx->iscale[0] = BM_vert_calc_shell_factor_ex(eve, no, BM_ELEM_SELECT);
-  }
 }
 
 static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
 {
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-    TransDataExtension *tx = nullptr;
-    BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+    EditMesh *em = BKE_editmesh_from_object(tc->obedit);
     Mesh *mesh = id_cast<Mesh *>(tc->obedit->data);
-    BMesh *bm = em->bm;
+    BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
     BMVert *eve;
     BMIter iter;
     float mtx[3][3], smtx[3][3];
@@ -1550,7 +1559,7 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
       const bool calc_island_axismtx = !ELEM(t->mode, TFM_SHRINKFATTEN);
 
       transform_convert_mesh_islands_calc(
-          em, calc_single_islands, calc_island_center, calc_island_axismtx, &island_data);
+          em, bm, calc_single_islands, calc_island_center, calc_island_axismtx, &island_data);
     }
 
     copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
@@ -1567,7 +1576,7 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
       if (is_island_center) {
         dists_index = MEM_new_array_uninitialized<int>(bm->totvert, __func__);
       }
-      transform_convert_mesh_connectivity_distance(em->bm, mtx, dists, dists_index);
+      transform_convert_mesh_connectivity_distance(bm, mtx, dists, dists_index);
     }
 
     /* Create TransDataMirror. */
@@ -1577,7 +1586,7 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
       const bool mirror_axis[3] = {
           bool(tc->use_mirror_axis_x), bool(tc->use_mirror_axis_y), bool(tc->use_mirror_axis_z)};
       transform_convert_mesh_mirrordata_calc(
-          em, use_select, use_topology, mirror_axis, &mirror_data);
+          em, bm, use_select, use_topology, mirror_axis, &mirror_data);
 
       if (mirror_data.vert_map) {
         tc->data_mirror_len = mirror_data.mirror_elem_len;
@@ -1595,20 +1604,12 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
     }
 
     /* Detect CrazySpace [tm]. */
-    transform_convert_mesh_crazyspace_detect(t, tc, em, &crazyspace_data);
+    transform_convert_mesh_crazyspace_detect(t, tc, &crazyspace_data);
 
     /* Create TransData. */
     BLI_assert(data_len >= 1);
     tc->data_len = data_len;
     tc->data = MEM_new_array_zeroed<TransData>(data_len, "TransObData(Mesh EditMode)");
-    if (t->mode == TFM_SHRINKFATTEN) {
-      /* Warning: this is overkill, we only need 2 extra floats,
-       * but this stores loads of extra stuff, for TFM_SHRINKFATTEN its even more overkill
-       * since we may not use the 'alt' transform mode to maintain shell thickness,
-       * but with generic transform code its hard to lazy init variables. */
-      tx = tc->data_ext = MEM_new_array_zeroed<TransDataExtension>(tc->data_len,
-                                                                   "TransObData ext");
-    }
 
     TransData *tob = tc->data;
     TransDataMirror *td_mirror = tc->data_mirror;
@@ -1643,10 +1644,7 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
       else if (prop_mode || BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
         /* Do not use the island center in case we are using islands
          * only to get axis for snap/rotate to normal... */
-        VertsToTransData(t, tob, tx, em, eve, &island_data, island_index);
-        if (tx) {
-          tx++;
-        }
+        VertsToTransData(t, tob, em, eve, &island_data, island_index);
 
         /* Selected. */
         if (BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
@@ -1700,12 +1698,12 @@ static void createTransEditVerts(bContext * /*C*/, TransInfo *t)
 
     /* WORKAROUND: The transform operators rely on looptris being up-to-date.
      * However, this is not always the case, especially when called from scripts.
-     * If this happens, to prevent update issues, make sure the size of #BMEditMesh::looptris
+     * If this happens, to prevent update issues, make sure the size of #EditMesh::looptris
      * arrays aligns with the number looptris to update. */
     const bool looptri_is_dirty = em->looptris.size() !=
                                   poly_to_tri_count(bm->totface, bm->totloop);
     if (looptri_is_dirty) {
-      BKE_editmesh_looptris_calc(em);
+      BKE_editmesh_looptris_calc(em, bm);
     }
   }
 }
@@ -1762,9 +1760,9 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
     pupdate->cache = nullptr;
   }
 
-  BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
 
-  BM_mesh_elem_index_ensure(em->bm, BM_VERT);
+  BM_mesh_elem_index_ensure(bm, BM_VERT);
 
   /* Only use `verts_group` or `verts_mask`. */
   Array<int> verts_group;
@@ -1775,7 +1773,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
 
   if ((partial_type == PARTIAL_TYPE_GROUP) && ((t->flag & T_PROP_EDIT) || tc->use_mirror_axis_any))
   {
-    verts_group = Array<int>(em->bm->totvert, 0);
+    verts_group = Array<int>(bm->totvert, 0);
     int i;
     TransData *td;
     for (i = 0, td = tc->data; i < tc->data_len; i++, td++) {
@@ -1832,7 +1830,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
   }
   else {
     /* See the body of the comments in the previous block for details. */
-    verts_mask.resize(em->bm->totvert);
+    verts_mask.resize(bm->totvert);
     int i;
     TransData *td;
     for (i = 0, td = tc->data; i < tc->data_len; i++, td++) {
@@ -1868,7 +1866,7 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       params.do_tessellate = true;
       params.do_normals = true;
       pupdate->cache = BM_mesh_partial_create_from_verts(
-          *em->bm, params, verts_mask, verts_mask_count);
+          *bm, params, verts_mask, verts_mask_count);
       break;
     }
     case PARTIAL_TYPE_GROUP: {
@@ -1877,9 +1875,9 @@ static BMPartialUpdate *mesh_partial_ensure(TransInfo *t,
       params.do_normals = true;
       pupdate->cache = (!verts_group.is_empty() ?
                             BM_mesh_partial_create_from_verts_group_multi(
-                                *em->bm, params, verts_group, verts_group_count) :
+                                *bm, params, verts_group, verts_group_count) :
                             BM_mesh_partial_create_from_verts_group_single(
-                                *em->bm, params, verts_mask, verts_mask_count));
+                                *bm, params, verts_mask, verts_mask_count));
       break;
     }
     case PARTIAL_NONE: {
@@ -1917,6 +1915,9 @@ static void mesh_partial_types_calc(TransInfo *t, PartialTypeState *r_partial_st
       break;
     }
     case TFM_RESIZE: {
+      /* Ensure zero (or small) scale calculates normals, see: #159460. */
+      const float zero_resize_threshold_all = 1e-6f;
+
       partial_for_looptris = PARTIAL_TYPE_GROUP;
       partial_for_normals = PARTIAL_TYPE_GROUP;
       /* Non-uniform scale needs to recalculate all normals
@@ -1924,6 +1925,12 @@ static void mesh_partial_types_calc(TransInfo *t, PartialTypeState *r_partial_st
        * Uniform negative scale can keep normals as-is since the faces are flipped,
        * normals remain unchanged. */
       if ((t->con.mode & CON_APPLY) ||
+          /* NOTE(@ideasman42): negative values always recalculate, this is intentional
+           * although it switches between negative and positive uniform scales could be
+           * detected (minor optimization, not so important). */
+          ((t->values_final[0] <= zero_resize_threshold_all) ||
+           (t->values_final[1] <= zero_resize_threshold_all) ||
+           (t->values_final[2] <= zero_resize_threshold_all)) ||
           (t->values_final[0] != t->values_final[1] || t->values_final[0] != t->values_final[2]))
       {
         partial_for_normals = PARTIAL_TYPE_ALL;
@@ -1955,7 +1962,8 @@ static void mesh_partial_update(TransInfo *t,
                                 TransDataContainer *tc,
                                 const PartialTypeState *partial_state)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
+  EditMesh *em = BKE_editmesh_from_object(tc->obedit);
+  BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
 
   TransCustomDataMesh *tcmd = mesh_customdata_ensure(tc);
 
@@ -1970,7 +1978,7 @@ static void mesh_partial_update(TransInfo *t,
                                                          partial_state_prev->for_normals);
 
   if ((partial_for_looptris == PARTIAL_TYPE_ALL) && (partial_for_normals == PARTIAL_TYPE_ALL) &&
-      (em->bm->totvert == em->bm->totvertsel))
+      (bm->totvert == bm->totvertsel))
   {
     /* The additional cost of generating the partial connectivity data isn't justified
      * when all data needs to be updated.
@@ -1978,14 +1986,14 @@ static void mesh_partial_update(TransInfo *t,
      * While proportional editing can cause all geometry to need updating with a partial
      * selection. It's impractical to calculate this ahead of time. Further, the down side of
      * using partial updates when their not needed is negligible. */
-    BKE_editmesh_looptris_and_normals_calc(em);
+    BKE_editmesh_looptris_and_normals_calc(em, bm);
   }
   else {
     if (partial_for_looptris != PARTIAL_NONE) {
       BMPartialUpdate *bmpinfo = mesh_partial_ensure(t, tc, partial_for_looptris);
       BMeshCalcTessellation_Params params{};
       params.face_normals = true;
-      BKE_editmesh_looptris_calc_with_partial_ex(em, bmpinfo, &params);
+      BKE_editmesh_looptris_calc_with_partial_ex(em, bm, bmpinfo, &params);
     }
 
     if (partial_for_normals != PARTIAL_NONE) {
@@ -1996,7 +2004,7 @@ static void mesh_partial_update(TransInfo *t,
                                    (partial_for_normals == PARTIAL_TYPE_GROUP)));
       BMeshNormalsUpdate_Params params{};
       params.face_normals = face_normals;
-      BM_mesh_normals_update_with_partial_ex(em->bm, bmpinfo, &params);
+      BM_mesh_normals_update_with_partial_ex(bm, bmpinfo, &params);
     }
   }
 
@@ -2084,6 +2092,17 @@ static void recalcData_mesh(TransInfo *t)
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
     DEG_id_tag_update(tc->obedit->data, ID_RECALC_GEOMETRY);
 
+    /* Transformation is not affine when the mirror modifier's clipping boundary is hit so
+     * normal calculation does not have to be skipped. */
+    if (tc->has_mirror_clipping) {
+      if (partial_state.for_looptris == PARTIAL_TYPE_GROUP) {
+        partial_state.for_looptris = PARTIAL_TYPE_ALL;
+      }
+      if (partial_state.for_normals == PARTIAL_TYPE_GROUP) {
+        partial_state.for_normals = PARTIAL_TYPE_ALL;
+      }
+    }
+
     mesh_partial_update(t, tc, &partial_state);
   }
 }
@@ -2109,8 +2128,8 @@ static void special_aftertrans_update__mesh(bContext * /*C*/, TransInfo *t)
 
   if (use_automerge) {
     FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-      BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
-      BMesh *bm = em->bm;
+      EditMesh *em = BKE_editmesh_from_object(tc->obedit);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
       char hflag;
       bool has_face_sel = (bm->totfacesel != 0);
 
@@ -2141,7 +2160,7 @@ static void special_aftertrans_update__mesh(bContext * /*C*/, TransInfo *t)
       /* Special case, this is needed or faces won't re-select.
        * Flush selected edges to faces. */
       if (has_face_sel && (em->selectmode == SCE_SELECT_FACE)) {
-        EDBM_selectmode_flush_ex(em, SCE_SELECT_EDGE);
+        EDBM_selectmode_flush_ex(bm, SCE_SELECT_EDGE);
       }
     }
   }
@@ -2152,6 +2171,33 @@ static void special_aftertrans_update__mesh(bContext * /*C*/, TransInfo *t)
     /* TODO(@ideasman42): xform: We need support for many mirror objects at once! */
     break;
   }
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name API for Shrink/Fatten
+ * \{ */
+
+float *transform_convert_mesh_shell_factor_calc(const TransDataContainer *tc)
+{
+  float *shell_factors = MEM_new_array_uninitialized<float>(tc->data_len, __func__);
+  threading::parallel_for(IndexRange(tc->data_len), 1024, [&](const IndexRange range) {
+    for (const int i : range) {
+      const TransData *td = &tc->data[i];
+      if (td->flag & TD_SKIP) {
+        continue;
+      }
+      const BMVert *eve = static_cast<BMVert *>(td->extra);
+      const float *no = td->axismtx[2];
+      /* Extruded vertices from an edge are connected to faces with zero area
+       * at the initial point of extrusion so derive the shell factor from the coincident
+       * original vertices instead. See #119253. */
+      shell_factors[i] = BM_vert_calc_shell_factor_with_coincident_neighbors_ex(
+          eve, no, BM_ELEM_SELECT);
+    }
+  });
+  return shell_factors;
 }
 
 /** \} */
@@ -2285,9 +2331,7 @@ static float3 isect_face_dst(const BMLoop *l)
 Array<TransDataEdgeSlideVert> transform_mesh_edge_slide_data_create(const TransDataContainer *tc,
                                                                     int *r_group_len)
 {
-  BMEditMesh *em = BKE_editmesh_from_object(tc->obedit);
-  BMesh *bm = em->bm;
-
+  BMesh *bm = BKE_editmesh_bmesh_ensure(tc->obedit);
   int td_selected_len = 0;
 
   /* Ensure valid selection. */
@@ -2412,7 +2456,7 @@ Array<TransDataEdgeSlideVert> transform_mesh_edge_slide_data_create(const TransD
        * \param curr_side_other: previous state of the #SlideTempDataMesh where the faces are
        * linked to the previous edge.
        * \param l_src: the source corner in the edge to slide.
-       * \param l_dst: the current destination corner.
+       * \param v_dst: the vertex at the current destination corner.
        */
       int find_best_dir(const SlideTempDataMesh *curr_side_other,
                         const BMFace *f_curr,
@@ -2663,7 +2707,7 @@ Array<TransDataEdgeSlideVert> transform_mesh_edge_slide_data_create(const TransD
               const float3 dir2 = math::normalize(dst2 - float3(curr_orig));
               float len_n;
               const float3 n = math::normalize_and_get_length(math::cross(dir1, dir2), len_n);
-              if (UNLIKELY(len_n < isect_eps)) {
+              if (len_n < isect_eps) [[unlikely]] {
                 isect_line_line = 0;
               }
               else {
@@ -2673,7 +2717,7 @@ Array<TransDataEdgeSlideVert> transform_mesh_edge_slide_data_create(const TransD
                 const float3 plane_no_2 = math::normalize_and_get_length(math::cross(dir2, n),
                                                                          len2);
 
-                if (UNLIKELY((len1 < isect_eps) || (len2 < isect_eps))) {
+                if ((len1 < isect_eps) || (len2 < isect_eps)) [[unlikely]] {
                   isect_line_line = 0;
                 }
                 else {

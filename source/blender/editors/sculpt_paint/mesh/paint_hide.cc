@@ -13,7 +13,7 @@
 #include "BLI_array_utils.hh"
 #include "BLI_bit_span_ops.hh"
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "DNA_object_types.h"
@@ -131,11 +131,14 @@ void mesh_show_all(const Depsgraph &depsgraph, Object &object, const IndexMask &
   if (!hide_vert.is_empty()) {
     IndexMaskMemory memory;
     const IndexMask changed_nodes = IndexMask::from_predicate(
-        node_mask, GrainSize(1), memory, [&](const int i) {
+        node_mask,
+        memory,
+        [&](const int i) {
           const Span<int> verts = nodes[i].verts();
           return std::any_of(
               verts.begin(), verts.end(), [&](const int i) { return hide_vert[i]; });
-        });
+        },
+        exec_mode::grain_size(1));
     undo::push_nodes(depsgraph, object, changed_nodes, undo::Type::HideVert);
     pbvh.tag_visibility_changed(changed_nodes);
   }
@@ -155,12 +158,15 @@ void grids_show_all(Depsgraph &depsgraph, Object &object, const IndexMask &node_
   if (!grid_hidden.is_empty()) {
     IndexMaskMemory memory;
     const IndexMask changed_nodes = IndexMask::from_predicate(
-        node_mask, GrainSize(1), memory, [&](const int i) {
+        node_mask,
+        memory,
+        [&](const int i) {
           const Span<int> grids = nodes[i].grids();
           return std::any_of(grids.begin(), grids.end(), [&](const int i) {
             return bits::any_bit_set(grid_hidden[i]);
           });
-        });
+        },
+        exec_mode::grain_size(1));
     if (changed_nodes.is_empty()) {
       return;
     }
@@ -216,7 +222,7 @@ static void flush_face_changes_node(Mesh &mesh,
   const OffsetIndices<int> faces = mesh.faces();
   const Span<int> corner_verts = mesh.corner_verts();
 
-  bke::SpanAttributeWriter<bool> hide_poly = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_poly = attributes.ensure_for_write_span<bool>(
       ".hide_poly", bke::AttrDomain::Face);
 
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
@@ -227,23 +233,25 @@ static void flush_face_changes_node(Mesh &mesh,
     Vector<bool> new_hide;
   };
   threading::EnumerableThreadSpecific<TLS> all_tls;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    TLS &tls = all_tls.local();
-    const Span<int> node_faces = nodes[i].faces();
+  node_mask.foreach_index(
+      [&](const int i) {
+        TLS &tls = all_tls.local();
+        const Span<int> node_faces = nodes[i].faces();
 
-    tls.new_hide.resize(node_faces.size());
-    gather_data_mesh(hide_poly.span.as_span(), node_faces, tls.new_hide.as_mutable_span());
+        tls.new_hide.resize(node_faces.size());
+        gather_data_mesh(hide_poly.span.as_span(), node_faces, tls.new_hide.as_mutable_span());
 
-    calc_face_hide(node_faces, faces, corner_verts, hide_vert, tls.new_hide.as_mutable_span());
+        calc_face_hide(node_faces, faces, corner_verts, hide_vert, tls.new_hide.as_mutable_span());
 
-    if (array_utils::indexed_data_equal<bool>(hide_poly.span, node_faces, tls.new_hide)) {
-      return;
-    }
+        if (array_utils::indexed_data_equal<bool>(hide_poly.span, node_faces, tls.new_hide)) {
+          return;
+        }
 
-    scatter_data_mesh(tls.new_hide.as_span(), node_faces, hide_poly.span);
-    node_changed[i] = true;
-    bke::pbvh::node_update_visibility_mesh(hide_vert, nodes[i]);
-  });
+        scatter_data_mesh(tls.new_hide.as_span(), node_faces, hide_poly.span);
+        node_changed[i] = true;
+        bke::pbvh::node_update_visibility_mesh(hide_vert, nodes[i]);
+      },
+      exec_mode::grain_size(1));
   hide_poly.finish();
 
   IndexMaskMemory memory;
@@ -259,7 +267,7 @@ static void flush_face_changes(Mesh &mesh, const Span<bool> hide_vert)
 {
   bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
 
-  bke::SpanAttributeWriter<bool> hide_poly = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_poly = attributes.ensure_for_write_span<bool>(
       ".hide_poly", bke::AttrDomain::Face);
 
   bke::mesh_face_hide_from_vert(mesh.faces(), mesh.corner_verts(), hide_vert, hide_poly.span);
@@ -271,7 +279,7 @@ static void flush_edge_changes(Mesh &mesh, const Span<bool> hide_vert)
 {
   bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
 
-  bke::SpanAttributeWriter<bool> hide_edge = attributes.lookup_or_add_for_write_only_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_edge = attributes.ensure_for_write_only_span<bool>(
       ".hide_edge", bke::AttrDomain::Edge);
   bke::mesh_edge_hide_from_vert(mesh.edges(), hide_vert, hide_edge.span);
   hide_edge.finish();
@@ -287,26 +295,28 @@ static void vert_hide_update(const Depsgraph &depsgraph,
 
   Mesh &mesh = *id_cast<Mesh *>(object.data);
   bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  bke::SpanAttributeWriter<bool> hide_vert = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_vert = attributes.ensure_for_write_span<bool>(
       ".hide_vert", bke::AttrDomain::Point);
 
   bool any_changed = false;
   threading::EnumerableThreadSpecific<Vector<bool>> all_new_hide;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    Vector<bool> &new_hide = all_new_hide.local();
-    const Span<int> verts = nodes[i].verts();
+  node_mask.foreach_index(
+      [&](const int i) {
+        Vector<bool> &new_hide = all_new_hide.local();
+        const Span<int> verts = nodes[i].verts();
 
-    new_hide.resize(verts.size());
-    gather_data_mesh(hide_vert.span.as_span(), verts, new_hide.as_mutable_span());
-    calc_hide(verts, new_hide);
-    if (array_utils::indexed_data_equal<bool>(hide_vert.span, verts, new_hide)) {
-      return;
-    }
+        new_hide.resize(verts.size());
+        gather_data_mesh(hide_vert.span.as_span(), verts, new_hide.as_mutable_span());
+        calc_hide(verts, new_hide);
+        if (array_utils::indexed_data_equal<bool>(hide_vert.span, verts, new_hide)) {
+          return;
+        }
 
-    any_changed = true;
-    undo::push_node(depsgraph, object, &nodes[i], undo::Type::HideVert);
-    scatter_data_mesh(new_hide.as_span(), verts, hide_vert.span);
-  });
+        any_changed = true;
+        undo::push_node(depsgraph, object, &nodes[i], undo::Type::HideVert);
+        scatter_data_mesh(new_hide.as_span(), verts, hide_vert.span);
+      },
+      exec_mode::grain_size(1));
 
   hide_vert.finish();
   if (any_changed) {
@@ -332,34 +342,38 @@ static void grid_hide_update(Depsgraph &depsgraph,
   Array<bool> node_changed(node_mask.min_array_size(), false);
 
   bool any_changed = false;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    const Span<int> grids = nodes[i].grids();
-    BitGroupVector<> new_hide(grids.size(), grid_hidden.group_size());
-    for (const int i : grids.index_range()) {
-      new_hide[i].copy_from(grid_hidden[grids[i]].as_span());
-    }
+  node_mask.foreach_index(
+      [&](const int i) {
+        const Span<int> grids = nodes[i].grids();
+        BitGroupVector<> new_hide(grids.size(), grid_hidden.group_size());
+        for (const int i : grids.index_range()) {
+          new_hide[i].copy_from(grid_hidden[grids[i]].as_span());
+        }
 
-    for (const int i : grids.index_range()) {
-      calc_hide(grids[i], new_hide[i]);
-    }
+        for (const int i : grids.index_range()) {
+          calc_hide(grids[i], new_hide[i]);
+        }
 
-    if (std::all_of(grids.index_range().begin(), grids.index_range().end(), [&](const int i) {
-          return bits::spans_equal(grid_hidden[grids[i]], new_hide[i]);
-        }))
-    {
-      return;
-    }
+        if (std::all_of(grids.index_range().begin(),
+                        grids.index_range().end(),
+                        [&](const int i) {
+                          return bits::spans_equal(grid_hidden[grids[i]], new_hide[i]);
+                        }))
+        {
+          return;
+        }
 
-    any_changed = true;
-    undo::push_node(depsgraph, object, &nodes[i], undo::Type::HideVert);
+        any_changed = true;
+        undo::push_node(depsgraph, object, &nodes[i], undo::Type::HideVert);
 
-    for (const int i : grids.index_range()) {
-      grid_hidden[grids[i]].copy_from(new_hide[i].as_span());
-    }
+        for (const int i : grids.index_range()) {
+          grid_hidden[grids[i]].copy_from(new_hide[i].as_span());
+        }
 
-    node_changed[i] = true;
-    bke::pbvh::node_update_visibility_grids(grid_hidden, nodes[i]);
-  });
+        node_changed[i] = true;
+        bke::pbvh::node_update_visibility_grids(grid_hidden, nodes[i]);
+      },
+      exec_mode::grain_size(1));
 
   IndexMaskMemory memory;
   const IndexMask changed_nodes = IndexMask::from_bools(node_changed, memory);
@@ -397,7 +411,7 @@ static void partialvis_update_bmesh_verts(const Set<BMVert *, 0> &verts,
 static void partialvis_update_bmesh_faces(const Set<BMFace *, 0> &faces)
 {
   for (BMFace *f : faces) {
-    if (paint_is_bmesh_face_hidden(f)) {
+    if (BKE_paint_is_bmesh_face_hidden(f)) {
       BM_elem_flag_enable(f, BM_ELEM_HIDDEN);
     }
     else {
@@ -689,7 +703,7 @@ void PAINT_OT_hide_show_masked(wmOperatorType *ot)
 
   ot->exec = hide_show_masked_exec;
   /* Sculpt-only for now. */
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -704,7 +718,7 @@ void PAINT_OT_hide_show_all(wmOperatorType *ot)
 
   ot->exec = hide_show_all_exec;
   /* Sculpt-only for now. */
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -720,16 +734,18 @@ static void invert_visibility_mesh(const Depsgraph &depsgraph,
 
   Mesh &mesh = *id_cast<Mesh *>(object.data);
   bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  bke::SpanAttributeWriter<bool> hide_poly = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_poly = attributes.ensure_for_write_span<bool>(
       ".hide_poly", bke::AttrDomain::Face);
 
   undo::push_nodes(depsgraph, object, node_mask, undo::Type::HideFace);
 
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    for (const int face : nodes[i].faces()) {
-      hide_poly.span[face] = !hide_poly.span[face];
-    }
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        for (const int face : nodes[i].faces()) {
+          hide_poly.span[face] = !hide_poly.span[face];
+        }
+      },
+      exec_mode::grain_size(1));
 
   hide_poly.finish();
   bke::mesh_hide_face_flush(mesh);
@@ -748,12 +764,14 @@ static void invert_visibility_grids(Depsgraph &depsgraph,
   undo::push_nodes(depsgraph, object, node_mask, undo::Type::HideVert);
 
   BitGroupVector<> &grid_hidden = BKE_subdiv_ccg_grid_hidden_ensure(subdiv_ccg);
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    for (const int i : nodes[i].grids()) {
-      bits::invert(grid_hidden[i]);
-    }
-    bke::pbvh::node_update_visibility_grids(grid_hidden, nodes[i]);
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        for (const int i : nodes[i].grids()) {
+          bits::invert(grid_hidden[i]);
+        }
+        bke::pbvh::node_update_visibility_grids(grid_hidden, nodes[i]);
+      },
+      exec_mode::grain_size(1));
 
   pbvh.tag_visibility_changed(node_mask);
   multires_mark_as_modified(&depsgraph, &object, MULTIRES_HIDDEN_MODIFIED);
@@ -768,17 +786,19 @@ static void invert_visibility_bmesh(const Depsgraph &depsgraph,
   MutableSpan<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
   undo::push_nodes(depsgraph, object, node_mask, undo::Type::HideVert);
 
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    bool fully_hidden = true;
-    for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
-      BM_elem_flag_toggle(vert, BM_ELEM_HIDDEN);
-      fully_hidden &= BM_elem_flag_test_bool(vert, BM_ELEM_HIDDEN);
-    }
-    BKE_pbvh_node_fully_hidden_set(nodes[i], fully_hidden);
-  });
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    partialvis_update_bmesh_faces(BKE_pbvh_bmesh_node_faces(&nodes[i]));
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        bool fully_hidden = true;
+        for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
+          BM_elem_flag_toggle(vert, BM_ELEM_HIDDEN);
+          fully_hidden &= BM_elem_flag_test_bool(vert, BM_ELEM_HIDDEN);
+        }
+        BKE_pbvh_node_fully_hidden_set(nodes[i], fully_hidden);
+      },
+      exec_mode::grain_size(1));
+  node_mask.foreach_index(
+      [&](const int i) { partialvis_update_bmesh_faces(BKE_pbvh_bmesh_node_faces(&nodes[i])); },
+      exec_mode::grain_size(1));
   pbvh.tag_visibility_changed(node_mask);
 }
 
@@ -820,7 +840,7 @@ void PAINT_OT_visibility_invert(wmOperatorType *ot)
   ot->description = "Invert the visibility of all vertices";
 
   ot->exec = visibility_invert_exec;
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 }
@@ -907,14 +927,16 @@ static void update_undo_state(const Depsgraph &depsgraph,
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Span<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
 
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    for (const int vert : nodes[i].verts()) {
-      if (old_hide_vert[vert] != new_hide_vert[vert]) {
-        undo::push_node(depsgraph, object, &nodes[i], undo::Type::HideVert);
-        break;
-      }
-    }
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        for (const int vert : nodes[i].verts()) {
+          if (old_hide_vert[vert] != new_hide_vert[vert]) {
+            undo::push_node(depsgraph, object, &nodes[i], undo::Type::HideVert);
+            break;
+          }
+        }
+      },
+      exec_mode::grain_size(1));
 }
 
 static void update_node_visibility_from_face_changes(bke::pbvh::Tree &pbvh,
@@ -926,21 +948,23 @@ static void update_node_visibility_from_face_changes(bke::pbvh::Tree &pbvh,
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
   Array<bool> node_changed(node_mask.min_array_size(), false);
 
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    bool any_changed = false;
-    const Span<int> indices = nodes[i].faces();
-    for (const int face_index : indices) {
-      if (orig_hide_poly[face_index] != new_hide_poly[face_index]) {
-        any_changed = true;
-        break;
-      }
-    }
+  node_mask.foreach_index(
+      [&](const int i) {
+        bool any_changed = false;
+        const Span<int> indices = nodes[i].faces();
+        for (const int face_index : indices) {
+          if (orig_hide_poly[face_index] != new_hide_poly[face_index]) {
+            any_changed = true;
+            break;
+          }
+        }
 
-    if (any_changed) {
-      node_changed[i] = true;
-      bke::pbvh::node_update_visibility_mesh(hide_vert, nodes[i]);
-    }
-  });
+        if (any_changed) {
+          node_changed[i] = true;
+          bke::pbvh::node_update_visibility_mesh(hide_vert, nodes[i]);
+        }
+      },
+      exec_mode::grain_size(1));
 
   IndexMaskMemory memory;
   const IndexMask changed_nodes = IndexMask::from_bools(node_changed, memory);
@@ -963,7 +987,7 @@ static void grow_shrink_visibility_mesh(const Depsgraph &depsgraph,
     return;
   }
 
-  bke::SpanAttributeWriter<bool> hide_vert = attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> hide_vert = attributes.ensure_for_write_span<bool>(
       ".hide_vert", bke::AttrDomain::Point);
   const VArraySpan hide_poly = *attributes.lookup_or_default<bool>(
       ".hide_poly", bke::AttrDomain::Face, false);
@@ -1033,35 +1057,37 @@ static void grow_shrink_visibility_grid(Depsgraph &depsgraph,
     BitGroupVector<> &read_buffer = buffers.read_buffer(i);
     BitGroupVector<> &write_buffer = buffers.write_buffer(i);
 
-    node_mask.foreach_index(GrainSize(1), [&](const int i) {
-      for (const int grid : nodes[i].grids()) {
-        for (const int y : IndexRange(key.grid_size)) {
-          for (const int x : IndexRange(key.grid_size)) {
-            const int grid_elem_idx = CCG_grid_xy_to_index(key.grid_size, x, y);
-            if (read_buffer[grid][grid_elem_idx] != desired_state) {
-              continue;
-            }
+    node_mask.foreach_index(
+        [&](const int i) {
+          for (const int grid : nodes[i].grids()) {
+            for (const int y : IndexRange(key.grid_size)) {
+              for (const int x : IndexRange(key.grid_size)) {
+                const int grid_elem_idx = CCG_grid_xy_to_index(key.grid_size, x, y);
+                if (read_buffer[grid][grid_elem_idx] != desired_state) {
+                  continue;
+                }
 
-            SubdivCCGCoord coord{};
-            coord.grid_index = grid;
-            coord.x = x;
-            coord.y = y;
+                SubdivCCGCoord coord{};
+                coord.grid_index = grid;
+                coord.x = x;
+                coord.y = y;
 
-            SubdivCCGNeighbors neighbors;
-            BKE_subdiv_ccg_neighbor_coords_get(subdiv_ccg, coord, true, neighbors);
+                SubdivCCGNeighbors neighbors;
+                BKE_subdiv_ccg_neighbor_coords_get(subdiv_ccg, coord, true, neighbors);
 
-            for (const SubdivCCGCoord neighbor : neighbors.coords) {
-              const int neighbor_grid_elem_idx = CCG_grid_xy_to_index(
-                  key.grid_size, neighbor.x, neighbor.y);
+                for (const SubdivCCGCoord neighbor : neighbors.coords) {
+                  const int neighbor_grid_elem_idx = CCG_grid_xy_to_index(
+                      key.grid_size, neighbor.x, neighbor.y);
 
-              write_buffer[neighbor.grid_index][neighbor_grid_elem_idx].set(desired_state);
+                  write_buffer[neighbor.grid_index][neighbor_grid_elem_idx].set(desired_state);
+                }
+              }
             }
           }
-        }
-      }
 
-      node_changed[i] = true;
-    });
+          node_changed[i] = true;
+        },
+        exec_mode::grain_size(1));
   }
 
   IndexMaskMemory memory;
@@ -1125,7 +1151,7 @@ static wmOperatorStatus visibility_filter_exec(bContext *C, wmOperator *op)
   IndexMaskMemory memory;
   const IndexMask node_mask = bke::pbvh::all_leaf_nodes(pbvh, memory);
 
-  int num_verts = SCULPT_vertex_count_get(object);
+  int num_verts = vertex_count_get(object);
 
   int iterations = RNA_int_get(op->ptr, "iterations");
 
@@ -1176,7 +1202,7 @@ void PAINT_OT_visibility_filter(wmOperatorType *ot)
   ot->description = "Edit the visibility of the current mesh";
 
   ot->exec = visibility_filter_exec;
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
@@ -1227,12 +1253,21 @@ static void partialvis_gesture_update_mesh(gesture::GestureData &gesture_data)
     return;
   }
 
+  const View3D *v3d = gesture_data.vc.v3d;
+  RegionView3D *rv3d = gesture_data.vc.rv3d;
+  const bool clipping_enabled = RV3D_CLIPPING_ENABLED(v3d, rv3d);
+  if (clipping_enabled) {
+    ED_view3d_clipping_local(rv3d, object->object_to_world().ptr());
+  }
   const bool value = action_to_hide(action);
   const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, *object);
   const Span<float3> normals = bke::pbvh::vert_normals_eval(depsgraph, *object);
   vert_hide_update(
       depsgraph, *object, node_mask, [&](const Span<int> verts, MutableSpan<bool> hide) {
         for (const int i : verts.index_range()) {
+          if (clipping_enabled && ED_view3d_clipping_test(rv3d, positions[verts[i]], true)) {
+            continue;
+          }
           if (gesture::is_affected(gesture_data, positions[verts[i]], normals[verts[i]])) {
             hide[i] = value;
           }
@@ -1250,6 +1285,13 @@ static void partialvis_gesture_update_grids(Depsgraph &depsgraph,
 
   SubdivCCG &subdiv_ccg = *object->runtime->sculpt_session->subdiv_ccg;
 
+  const View3D *v3d = gesture_data.vc.v3d;
+  RegionView3D *rv3d = gesture_data.vc.rv3d;
+  const bool clipping_enabled = RV3D_CLIPPING_ENABLED(v3d, rv3d);
+  if (clipping_enabled) {
+    ED_view3d_clipping_local(rv3d, object->object_to_world().ptr());
+  }
+
   const bool value = action_to_hide(action);
   const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
   const Span<float3> positions = subdiv_ccg.positions;
@@ -1258,6 +1300,9 @@ static void partialvis_gesture_update_grids(Depsgraph &depsgraph,
     const Span<float3> grid_positions = positions.slice(bke::ccg::grid_range(key, grid));
     const Span<float3> grid_normals = normals.slice(bke::ccg::grid_range(key, grid));
     for (const int i : grid_positions.index_range()) {
+      if (clipping_enabled && ED_view3d_clipping_test(rv3d, grid_positions[i], true)) {
+        continue;
+      }
       if (gesture::is_affected(gesture_data, grid_positions[i], grid_normals[i])) {
         hide[i].set(value);
       }
@@ -1267,7 +1312,19 @@ static void partialvis_gesture_update_grids(Depsgraph &depsgraph,
 
 static void partialvis_gesture_update_bmesh(gesture::GestureData &gesture_data)
 {
+  const View3D *v3d = gesture_data.vc.v3d;
+  RegionView3D *rv3d = gesture_data.vc.rv3d;
+  Object *object = gesture_data.vc.obact;
+
+  const bool clipping_enabled = RV3D_CLIPPING_ENABLED(v3d, rv3d);
+  if (clipping_enabled) {
+    ED_view3d_clipping_local(rv3d, object->object_to_world().ptr());
+  }
+
   const auto selection_test_fn = [&](const BMVert *v) {
+    if (clipping_enabled && ED_view3d_clipping_test(rv3d, v->co, true)) {
+      return false;
+    }
     return gesture::is_affected(gesture_data, v->co, v->no);
   };
 
@@ -1408,7 +1465,7 @@ void PAINT_OT_hide_show(wmOperatorType *ot)
   ot->modal = WM_gesture_box_modal;
   ot->exec = hide_show_gesture_box_exec;
   /* Sculpt-only for now. */
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -1428,7 +1485,7 @@ void PAINT_OT_hide_show_lasso_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_lasso_modal;
   ot->exec = hide_show_gesture_lasso_exec;
   /* Sculpt-only for now. */
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_DEPENDS_ON_CURSOR;
 
@@ -1448,7 +1505,7 @@ void PAINT_OT_hide_show_line_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_straightline_oneshot_modal;
   ot->exec = hide_show_gesture_line_exec;
   /* Sculpt-only for now. */
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -1468,7 +1525,7 @@ void PAINT_OT_hide_show_polyline_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_polyline_modal;
   ot->exec = hide_show_gesture_polyline_exec;
   /* Sculpt-only for now. */
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_DEPENDS_ON_CURSOR;
 

@@ -9,17 +9,19 @@
 #include <cstring>
 #include <fmt/format.h>
 
+#include "AS_remote_library.hh"
+
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #ifdef WIN32
-#  include "BLI_winstuff.h"
+#  include "BLI_winstuff.hh"
 #endif
-#include "BLI_fileops.h"
+#include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_callbacks.hh"
 #include "BKE_context.hh"
@@ -61,7 +63,6 @@ static wmOperatorStatus preferences_reset_default_theme_exec(bContext *C, wmOper
 {
   Main *bmain = CTX_data_main(C);
   ui::theme::init_default();
-  ui::style_init_default();
   WM_reinit_gizmomap_all(bmain);
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
   U.runtime.is_dirty = true;
@@ -145,36 +146,109 @@ static void PREFERENCES_OT_autoexec_path_remove(wmOperatorType *ot)
 
 static wmOperatorStatus preferences_asset_library_add_exec(bContext *C, wmOperator *op)
 {
-  char *path = RNA_string_get_alloc(op->ptr, "directory", nullptr, 0, nullptr);
-  char dirname[FILE_MAXFILE];
+  const bUserAssetLibraryAddType library_type = bUserAssetLibraryAddType(
+      RNA_enum_get(op->ptr, "type"));
 
-  BLI_path_slash_rstrip(path);
-  BLI_path_split_file_part(path, dirname, sizeof(dirname));
+  char name[sizeof(bUserAssetLibrary::name)] = "";
+  PropertyRNA *prop = RNA_struct_find_property(op->ptr, "name");
+  if (RNA_property_is_set(op->ptr, prop)) {
+    RNA_property_string_get(op->ptr, prop, name);
+  }
 
-  /* nullptr is a valid directory path here. A library without path will be created then. */
-  const bUserAssetLibrary *new_library = BKE_preferences_asset_library_add(&U, dirname, path);
-  /* Activate new library in the UI for further setup. */
-  U.active_asset_library = BLI_findindex(&U.asset_libraries, new_library);
+  switch (library_type) {
+    case bUserAssetLibraryAddType::Local: {
+      char *dirpath = RNA_string_get_alloc(op->ptr, "directory", std::nullopt, nullptr);
+      ED_userpref_asset_library_new(C, name, dirpath, library_type, false, {}, {});
+      MEM_delete(dirpath);
+      break;
+    }
+    case bUserAssetLibraryAddType::Remote: {
+      char *remote_url = RNA_string_get_alloc(op->ptr, "remote_url", std::nullopt, nullptr);
+      char *auth_token_str = RNA_string_get_alloc(op->ptr, "auth_token", std::nullopt, nullptr);
+      const bool use_auth_token = RNA_boolean_get(op->ptr, "use_auth_token");
+      std::optional<char *> auth_token = {};
+      if (use_auth_token) {
+        auth_token = auth_token_str;
+      }
+      ED_userpref_asset_library_new(C, name, remote_url, library_type, false, {}, auth_token);
+      MEM_delete(remote_url);
+      MEM_delete(auth_token_str);
+      break;
+    }
+  }
+
   U.runtime.is_dirty = true;
-
-  /* There's no dedicated notifier for the Preferences. */
-  WM_main_add_notifier(NC_WINDOW, nullptr);
-  ed::asset::list::clear_all_library(C);
-
-  MEM_delete(path);
   return OPERATOR_FINISHED;
 }
 
 static wmOperatorStatus preferences_asset_library_add_invoke(bContext *C,
                                                              wmOperator *op,
-                                                             const wmEvent * /*event*/)
+                                                             const wmEvent *event)
 {
-  if (!RNA_struct_property_is_set(op->ptr, "directory")) {
+  const bUserAssetLibraryAddType library_type = bUserAssetLibraryAddType(
+      RNA_enum_get(op->ptr, "type"));
+
+  if ((library_type == bUserAssetLibraryAddType::Local) &&
+      !RNA_struct_property_is_set(op->ptr, "directory"))
+  {
     WM_event_add_fileselect(C, op);
     return OPERATOR_RUNNING_MODAL;
   }
 
-  return preferences_asset_library_add_exec(C, op);
+  return WM_operator_props_popup_confirm_ex(
+      C, op, event, IFACE_("Add Asset Library"), IFACE_("Create"));
+}
+
+static void preferences_asset_library_add_ui(bContext * /*C*/, wmOperator *op)
+{
+  blender::ui::Layout *layout = op->layout;
+  layout->use_property_split_set(true);
+  layout->use_property_decorate_set(false);
+
+  PointerRNA *ptr = op->ptr;
+  const bUserAssetLibraryAddType library_type = bUserAssetLibraryAddType(
+      RNA_enum_get(ptr, "type"));
+  switch (library_type) {
+    case bUserAssetLibraryAddType::Remote: {
+      layout->prop(op->ptr, "remote_url", ui::ITEM_R_IMMEDIATE, std::nullopt, ICON_NONE);
+
+      const bool use_auth_token = RNA_boolean_get(ptr, "use_auth_token");
+      const int token_icon = (use_auth_token && RNA_string_length(ptr, "auth_token")) ?
+                                 ICON_LOCKED :
+                                 ICON_UNLOCKED;
+
+      ui::Layout &col = layout->column(true, IFACE_("Authentication"));
+      col.prop(ptr, "use_auth_token", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+      if (use_auth_token) {
+        ui::Layout &row = col.row(false);
+        /* Use "immediate" flag to refresh the icon. */
+        row.prop(ptr, "auth_token", ui::ITEM_R_IMMEDIATE, IFACE_("Secret"), token_icon);
+      }
+      break;
+    }
+    case bUserAssetLibraryAddType::Local: {
+      layout->prop(op->ptr, "name", ui::ITEM_R_IMMEDIATE, std::nullopt, ICON_NONE);
+      break;
+    }
+  }
+}
+
+static const EnumPropertyItem *custom_library_type_itemf(bContext * /*C*/,
+                                                         PointerRNA * /*ptr*/,
+                                                         PropertyRNA * /*prop*/,
+                                                         bool *r_free)
+{
+  *r_free = false;
+
+  if (USER_EXPERIMENTAL_TEST(&U, use_remote_asset_libraries)) {
+    /* Experimental flag is enabled, just return all items. */
+    return custom_library_type_items;
+  }
+
+  /* Since the Remote item is the first in the list, we can just return a pointer to
+   * the 2nd item in the list, when remote asset libraries should be hidden. */
+  BLI_assert(custom_library_type_items[0].value == int(bUserAssetLibraryAddType::Remote));
+  return custom_library_type_items + 1;
 }
 
 static void PREFERENCES_OT_asset_library_add(wmOperatorType *ot)
@@ -185,8 +259,9 @@ static void PREFERENCES_OT_asset_library_add(wmOperatorType *ot)
 
   ot->exec = preferences_asset_library_add_exec;
   ot->invoke = preferences_asset_library_add_invoke;
+  ot->ui = preferences_asset_library_add_ui;
 
-  ot->flag = OPTYPE_INTERNAL;
+  ot->flag = OPTYPE_INTERNAL | OPTYPE_REGISTER;
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER,
@@ -195,6 +270,64 @@ static void PREFERENCES_OT_asset_library_add(wmOperatorType *ot)
                                  WM_FILESEL_DIRECTORY,
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
+
+  /* Copy the RNA values are copied into the operator to avoid repetition. */
+  StructRNA *type_ref = RNA_UserAssetLibrary;
+
+  { /* Name. */
+    const char *prop_id = "name";
+    const PropertyRNA *prop_ref = RNA_struct_type_find_property(type_ref, prop_id);
+    PropertyRNA *prop = RNA_def_string(ot->srna,
+                                       prop_id,
+                                       nullptr,
+                                       sizeof(bUserExtensionRepo::name),
+                                       RNA_property_ui_name_raw(prop_ref),
+                                       RNA_property_ui_description_raw(prop_ref));
+    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  }
+
+  { /* Remote Path. */
+    const char *prop_id = "remote_url";
+    const PropertyRNA *prop_ref = RNA_struct_type_find_property(type_ref, prop_id);
+    PropertyRNA *prop = RNA_def_string(ot->srna,
+                                       prop_id,
+                                       nullptr,
+                                       sizeof(bUserAssetLibrary::remote_url),
+                                       RNA_property_ui_name_raw(prop_ref),
+                                       RNA_property_ui_description_raw(prop_ref));
+    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  }
+  { /* Use Authentication Token. */
+    const char *prop_id = "use_auth_token";
+    const PropertyRNA *prop_ref = RNA_struct_type_find_property(type_ref, prop_id);
+    PropertyRNA *prop = RNA_def_boolean(ot->srna,
+                                        prop_id,
+                                        false,
+                                        RNA_property_ui_name_raw(prop_ref),
+                                        RNA_property_ui_description_raw(prop_ref));
+    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  }
+  { /* Authentication Token (dynamic length). */
+    const char *prop_id = "auth_token";
+    const PropertyRNA *prop_ref = RNA_struct_type_find_property(type_ref, prop_id);
+    PropertyRNA *prop = RNA_def_string(ot->srna,
+                                       prop_id,
+                                       nullptr,
+                                       0,
+                                       RNA_property_ui_name_raw(prop_ref),
+                                       RNA_property_ui_description_raw(prop_ref));
+    RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+    RNA_def_property_subtype(prop, PROP_PASSWORD);
+  }
+
+  ot->prop = RNA_def_enum(ot->srna,
+                          "type",
+                          custom_library_type_items,
+                          int(bUserAssetLibraryAddType::Local),
+                          "Type",
+                          "The kind of asset library to add");
+  RNA_def_enum_funcs(ot->prop, custom_library_type_itemf);
+  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */
@@ -205,7 +338,7 @@ static void PREFERENCES_OT_asset_library_add(wmOperatorType *ot)
 
 static bool preferences_asset_library_remove_poll(bContext *C)
 {
-  if (BLI_listbase_is_empty(&U.asset_libraries)) {
+  if (U.asset_libraries.is_empty()) {
     CTX_wm_operator_poll_msg_set(C, "There is no asset library to remove");
     return false;
   }
@@ -220,16 +353,16 @@ static wmOperatorStatus preferences_asset_library_remove_exec(bContext *C, wmOpe
   if (!library) {
     return OPERATOR_CANCELLED;
   }
+  if (library->extension_id[0]) {
+    BKE_report(
+        op->reports,
+        RPT_ERROR,
+        "Asset libraries defined by an extension are removed by uninstalling the extension");
+    return OPERATOR_CANCELLED;
+  }
 
-  BKE_preferences_asset_library_remove(&U, library);
-  const int count_remaining = BLI_listbase_count(&U.asset_libraries);
-  /* Update active library index to be in range. */
-  CLAMP(U.active_asset_library, 0, count_remaining - 1);
+  ED_userpref_asset_library_remove(C, library);
   U.runtime.is_dirty = true;
-
-  ed::asset::list::clear_all_library(C);
-  /* Trigger refresh for the Asset Browser. */
-  WM_main_add_notifier(NC_SPACE | ND_SPACE_ASSET_PARAMS, nullptr);
 
   return OPERATOR_FINISHED;
 }
@@ -301,7 +434,7 @@ static wmOperatorStatus preferences_extension_repo_add_exec(bContext *C, wmOpera
 
     if (use_access_token) {
       if (RNA_string_length(op->ptr, "access_token")) {
-        access_token = RNA_string_get_alloc(op->ptr, "access_token", nullptr, 0, nullptr);
+        access_token = RNA_string_get_alloc(op->ptr, "access_token", std::nullopt, nullptr);
       }
     }
   }
@@ -451,11 +584,12 @@ static void preferences_extension_repo_add_ui(bContext * /*C*/, wmOperator *op)
 
       ui::Layout &row = layout.row(true, IFACE_("Authentication"));
       row.prop(op->ptr, "use_access_token", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-      ui::Layout &col = layout.row(false);
-      col.active_set(use_access_token);
-      /* Use "immediate" flag to refresh the icon. */
-      col.prop(op->ptr, "access_token", ui::ITEM_R_IMMEDIATE, std::nullopt, token_icon);
-
+      if (use_access_token) {
+        ui::Layout &col = layout.row(false);
+        col.active_set(use_access_token);
+        /* Use "immediate" flag to refresh the icon. */
+        col.prop(op->ptr, "access_token", ui::ITEM_R_IMMEDIATE, std::nullopt, token_icon);
+      }
       layout.separator(0.2f, ui::LayoutSeparatorType::Line);
 
       break;
@@ -607,7 +741,7 @@ static void PREFERENCES_OT_extension_repo_add(wmOperatorType *ot)
 
 static bool preferences_extension_repo_remove_poll(bContext *C)
 {
-  if (BLI_listbase_is_empty(&U.extension_repos)) {
+  if (U.extension_repos.is_empty()) {
     CTX_wm_operator_poll_msg_set(C, "There is no extension repository to remove");
     return false;
   }
@@ -639,8 +773,8 @@ static wmOperatorStatus preferences_extension_repo_remove_invoke(bContext *C,
   if (remove_files) {
     char dirpath[FILE_MAX];
     char user_dirpath[FILE_MAX];
-    BKE_preferences_extension_repo_dirpath_get(repo, dirpath, sizeof(dirpath));
-    BKE_preferences_extension_repo_user_dirpath_get(repo, user_dirpath, sizeof(user_dirpath));
+    BKE_preferences_extension_repo_dirpath_get(repo, dirpath);
+    BKE_preferences_extension_repo_user_dirpath_get(repo, user_dirpath);
 
     if (dirpath[0] || user_dirpath[0]) {
       message = IFACE_("Remove all files in:");
@@ -706,7 +840,7 @@ static wmOperatorStatus preferences_extension_repo_remove_exec(bContext *C, wmOp
 
   if (remove_files) {
     char dirpath[FILE_MAX];
-    BKE_preferences_extension_repo_dirpath_get(repo, dirpath, sizeof(dirpath));
+    BKE_preferences_extension_repo_dirpath_get(repo, dirpath);
     if (dirpath[0] && BLI_is_dir(dirpath)) {
 
       /* Removing custom directories has the potential to remove user data
@@ -732,7 +866,7 @@ static wmOperatorStatus preferences_extension_repo_remove_exec(bContext *C, wmOp
       }
     }
 
-    BKE_preferences_extension_repo_user_dirpath_get(repo, dirpath, sizeof(dirpath));
+    BKE_preferences_extension_repo_user_dirpath_get(repo, dirpath);
     if (dirpath[0] && BLI_is_dir(dirpath)) {
       if (BLI_delete(dirpath, true, true) != 0) {
         BKE_reportf(op->reports,
@@ -744,7 +878,7 @@ static wmOperatorStatus preferences_extension_repo_remove_exec(bContext *C, wmOp
   }
 
   BKE_preferences_extension_repo_remove(&U, repo);
-  const int count_remaining = BLI_listbase_count(&U.extension_repos);
+  const int count_remaining = U.extension_repos.count();
   /* Update active repo index to be in range. */
   CLAMP(U.active_extension_repo, 0, count_remaining - 1);
   U.runtime.is_dirty = true;
@@ -1101,7 +1235,7 @@ static wmOperatorStatus preferences_start_filter_exec(bContext *C, wmOperator * 
   SpaceUserPref *space = CTX_wm_space_userpref(C);
   ScrArea *area = CTX_wm_area(C);
   ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_UI);
-  ui::textbutton_activate_rna(C, region, space, "search_filter");
+  ED_region_activate_rna_prop(C, region, space, "search_filter");
   return OPERATOR_FINISHED;
 }
 

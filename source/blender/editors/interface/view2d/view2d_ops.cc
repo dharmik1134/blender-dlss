@@ -13,10 +13,10 @@
 #include "DNA_userdef_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "BLI_math_base.h"
-#include "BLI_math_vector.h"
-#include "BLI_time.h" /* USER_ZOOM_CONTINUE */
-#include "BLI_utildefines.h"
+#include "BLI_math_base_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_time.hh" /* USER_ZOOM_CONTINUE */
+#include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
 
@@ -233,17 +233,6 @@ static wmOperatorStatus view_pan_exec(bContext *C, wmOperator *op)
 /* set up modal operator and relevant settings */
 static wmOperatorStatus view_pan_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-#ifdef WITH_APPLE_CROSSPLATFORM
-  ScrArea *area = CTX_wm_area(C);
-  ARegion *region = CTX_wm_region(C);
-  /* Only scroll the File/Asset Browser and Asset Shelf views with multiple finger on iOS. */
-  if ((area->spacetype == SPACE_FILE || region->regiontype == RGN_TYPE_ASSET_SHELF) &&
-      !(event->flag & WM_EVENT_MULTITOUCH_TWO_FINGERS))
-  {
-    return OPERATOR_FINISHED;
-  }
-#endif
-
   wmWindow *window = CTX_wm_window(C);
 
   /* set up customdata */

@@ -17,11 +17,13 @@ set(SRC
   operators/bmo_bevel.cc
   operators/bmo_bisect_plane.cc
   operators/bmo_bridge.cc
+  operators/bmo_circularize.cc
   operators/bmo_connect.cc
   operators/bmo_connect_concave.cc
   operators/bmo_connect_nonplanar.cc
   operators/bmo_connect_pair.cc
   operators/bmo_create.cc
+  operators/bmo_curve_edge_loops_between_selected.cc
   operators/bmo_dissolve.cc
   operators/bmo_dupe.cc
   operators/bmo_edgenet.cc
@@ -30,6 +32,7 @@ set(SRC
   operators/bmo_fill_edgeloop.cc
   operators/bmo_fill_grid.cc
   operators/bmo_fill_holes.cc
+  operators/bmo_flatten.cc
   operators/bmo_hull.cc
   operators/bmo_inset.cc
   operators/bmo_join_triangles.cc
@@ -40,13 +43,16 @@ set(SRC
   operators/bmo_planar_faces.cc
   operators/bmo_poke.cc
   operators/bmo_primitive.cc
+  operators/bmo_relax_edge_loops.cc
   operators/bmo_removedoubles.cc
   operators/bmo_rotate_edges.cc
   operators/bmo_smooth_laplacian.cc
+  operators/bmo_space_edge_loops_evenly.cc
   operators/bmo_split_edges.cc
   operators/bmo_subdivide.cc
   operators/bmo_subdivide_edgering.cc
   operators/bmo_symmetrize.cc
+  operators/bmo_fit_edge_loops_to_annotation.cc
   operators/bmo_triangulate.cc
   operators/bmo_unsubdivide.cc
   operators/bmo_utils.cc
@@ -68,6 +74,7 @@ set(SRC
   intern/bmesh_iterators.cc
   intern/bmesh_iterators.hh
   intern/bmesh_iterators_inline.hh
+  intern/bmesh_iterators_parallel.hh
   intern/bmesh_log.cc
   intern/bmesh_log.hh
   intern/bmesh_marking.cc
@@ -186,15 +193,6 @@ endif()
 if(WITH_FREESTYLE)
   add_definitions(-DWITH_FREESTYLE)
 endif()
-
-if(WITH_TBB)
-  if(WIN32)
-    # TBB includes Windows.h which will define min/max macros
-    # that will collide with the STL versions.
-    add_definitions(-DNOMINMAX)
-  endif()
-endif()
-
 
 blender_add_lib(bf_bmesh "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::bmesh ALIAS bf_bmesh)

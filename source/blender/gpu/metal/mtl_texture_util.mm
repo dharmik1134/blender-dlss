@@ -19,6 +19,7 @@
 
 #include "mtl_backend.hh"
 #include "mtl_context.hh"
+#include "mtl_debug.hh"
 #include "mtl_texture.hh"
 
 /* Utility file for secondary functionality which supports mtl_texture.mm. */
@@ -28,190 +29,24 @@ extern char datatoc_compute_texture_read_msl[];
 
 namespace blender::gpu {
 
+static CLG_LogRef LOG = {"gpu.metal"};
+
 /* -------------------------------------------------------------------- */
 /** \name Texture Utility Functions
  * \{ */
 
 MTLPixelFormat gpu_texture_format_to_metal(TextureFormat tex_format)
 {
+#define CASE(a, b, c, blender_enum, d, mtl_pixel_enum, f, g, h) \
+  case TextureFormat::blender_enum: \
+    return MTLPixelFormat##mtl_pixel_enum;
+
   switch (tex_format) {
-    /* Texture & Render-Buffer Formats. */
-    case TextureFormat::UINT_8_8_8_8:
-      return MTLPixelFormatRGBA8Uint;
-    case TextureFormat::SINT_8_8_8_8:
-      return MTLPixelFormatRGBA8Sint;
-    case TextureFormat::UNORM_8_8_8_8:
-      return MTLPixelFormatRGBA8Unorm;
-    case TextureFormat::UINT_32_32_32_32:
-      return MTLPixelFormatRGBA32Uint;
-    case TextureFormat::SINT_32_32_32_32:
-      return MTLPixelFormatRGBA32Sint;
-    case TextureFormat::SFLOAT_32_32_32_32:
-      return MTLPixelFormatRGBA32Float;
-    case TextureFormat::UINT_16_16_16_16:
-      return MTLPixelFormatRGBA16Uint;
-    case TextureFormat::SINT_16_16_16_16:
-      return MTLPixelFormatRGBA16Sint;
-    case TextureFormat::SFLOAT_16_16_16_16:
-      return MTLPixelFormatRGBA16Float;
-    case TextureFormat::UNORM_16_16_16_16:
-      return MTLPixelFormatRGBA16Unorm;
-    case TextureFormat::UINT_8_8:
-      return MTLPixelFormatRG8Uint;
-    case TextureFormat::SINT_8_8:
-      return MTLPixelFormatRG8Sint;
-    case TextureFormat::UNORM_8_8:
-      return MTLPixelFormatRG8Unorm;
-    case TextureFormat::UINT_32_32:
-      return MTLPixelFormatRG32Uint;
-    case TextureFormat::SINT_32_32:
-      return MTLPixelFormatRG32Sint;
-    case TextureFormat::SFLOAT_32_32:
-      return MTLPixelFormatRG32Float;
-    case TextureFormat::UINT_16_16:
-      return MTLPixelFormatRG16Uint;
-    case TextureFormat::SINT_16_16:
-      return MTLPixelFormatRG16Sint;
-    case TextureFormat::SFLOAT_16_16:
-      return MTLPixelFormatRG16Float;
-    case TextureFormat::UNORM_16_16:
-      return MTLPixelFormatRG16Unorm;
-    case TextureFormat::UINT_8:
-      return MTLPixelFormatR8Uint;
-    case TextureFormat::SINT_8:
-      return MTLPixelFormatR8Sint;
-    case TextureFormat::UNORM_8:
-      return MTLPixelFormatR8Unorm;
-    case TextureFormat::UINT_32:
-      return MTLPixelFormatR32Uint;
-    case TextureFormat::SINT_32:
-      return MTLPixelFormatR32Sint;
-    case TextureFormat::SFLOAT_32:
-      return MTLPixelFormatR32Float;
-    case TextureFormat::UINT_16:
-      return MTLPixelFormatR16Uint;
-    case TextureFormat::SINT_16:
-      return MTLPixelFormatR16Sint;
-    case TextureFormat::SFLOAT_16:
-      return MTLPixelFormatR16Float;
-    case TextureFormat::UNORM_16:
-      return MTLPixelFormatR16Unorm;
-    /* Special formats texture & render-buffer. */
-    case TextureFormat::UNORM_10_10_10_2:
-      return MTLPixelFormatRGB10A2Unorm;
-    case TextureFormat::UINT_10_10_10_2:
-      return MTLPixelFormatRGB10A2Uint;
-    case TextureFormat::UFLOAT_11_11_10:
-      return MTLPixelFormatRG11B10Float;
-    case TextureFormat::SFLOAT_32_DEPTH_UINT_8:
-      return MTLPixelFormatDepth32Float_Stencil8;
-    case TextureFormat::SRGBA_8_8_8_8:
-      return MTLPixelFormatRGBA8Unorm_sRGB;
-    /* Texture only formats. */
-    case TextureFormat::SFLOAT_16_16_16:
-      /* 48-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA16Float;
-    case TextureFormat::SNORM_16_16_16_16:
-      return MTLPixelFormatRGBA16Snorm;
-    case TextureFormat::SNORM_8_8_8_8:
-      return MTLPixelFormatRGBA8Snorm;
-    case TextureFormat::SFLOAT_32_32_32:
-      /* 96-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA32Float;
-    case TextureFormat::SINT_32_32_32:
-      /* 96-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA32Sint;
-    case TextureFormat::UINT_32_32_32:
-      /* 96-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA32Uint;
-    case TextureFormat::SNORM_16_16_16:
-      /* 48-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA16Snorm;
-    case TextureFormat::SINT_16_16_16:
-      /* 48-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA16Sint;
-    case TextureFormat::UINT_16_16_16:
-      /* 48-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA16Uint;
-    case TextureFormat::UNORM_16_16_16:
-      /* 48-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA16Unorm;
-    case TextureFormat::SNORM_8_8_8:
-      /* 24-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA8Snorm;
-    case TextureFormat::UNORM_8_8_8:
-      /* 24-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA8Unorm;
-    case TextureFormat::SINT_8_8_8:
-      /* 24-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA8Sint;
-    case TextureFormat::UINT_8_8_8:
-      /* 24-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA8Uint;
-    case TextureFormat::SNORM_16_16:
-      return MTLPixelFormatRG16Snorm;
-    case TextureFormat::SNORM_8_8:
-      return MTLPixelFormatRG8Snorm;
-    case TextureFormat::SNORM_16:
-      return MTLPixelFormatR16Snorm;
-    case TextureFormat::SNORM_8:
-      return MTLPixelFormatR8Snorm;
-    /* Special formats, texture only. */
-    case TextureFormat::SRGB_DXT1:
-      if (@available(iOS 16.4, *)) {
-        return MTLPixelFormatBC1_RGBA_sRGB;
-      }
-      else {
-        // Fallback on earlier versions
-      }
-    case TextureFormat::SRGB_DXT3:
-      if (@available(iOS 16.4, *)) {
-        return MTLPixelFormatBC2_RGBA_sRGB;
-      }
-      else {
-        // Fallback on earlier versions
-      }
-    case TextureFormat::SRGB_DXT5:
-      if (@available(iOS 16.4, *)) {
-        return MTLPixelFormatBC3_RGBA_sRGB;
-      }
-      else {
-        // Fallback on earlier versions
-      }
-    case TextureFormat::SNORM_DXT1:
-      if (@available(iOS 16.4, *)) {
-        return MTLPixelFormatBC1_RGBA;
-      }
-      else {
-        // Fallback on earlier versions
-      }
-    case TextureFormat::SNORM_DXT3:
-      if (@available(iOS 16.4, *)) {
-        return MTLPixelFormatBC2_RGBA;
-      }
-      else {
-        // Fallback on earlier versions
-      }
-    case TextureFormat::SNORM_DXT5:
-      if (@available(iOS 16.4, *)) {
-        return MTLPixelFormatBC3_RGBA;
-      }
-      else {
-        // Fallback on earlier versions
-      }
-    case TextureFormat::SRGBA_8_8_8:
-      /* 24-Bit pixel format are not supported. Emulate using a padded type with alpha. */
-      return MTLPixelFormatRGBA8Unorm_sRGB;
-    case TextureFormat::UFLOAT_9_9_9_EXP_5:
-      return MTLPixelFormatRGB9E5Float;
-    /* Depth Formats. */
-    case TextureFormat::SFLOAT_32_DEPTH:
-      return MTLPixelFormatDepth32Float;
-    case TextureFormat::UNORM_16_DEPTH:
-      return MTLPixelFormatDepth16Unorm;
+    GPU_TEXTURE_FORMAT_EXPAND(CASE)
     case TextureFormat::Invalid:
-      BLI_assert_msg(false, "Unrecognised GPU pixel format!\n");
+      break;
   }
+#undef CASE
   BLI_assert_msg(false, "Unrecognised GPU pixel format!\n");
   return MTLPixelFormatRGBA8Unorm;
 }
@@ -273,9 +108,7 @@ size_t get_mtl_format_bytesize(MTLPixelFormat tex_format)
       return 8;
     case MTLPixelFormatRGBA8Unorm_sRGB:
     case MTLPixelFormatDepth32Float:
-#if MTL_BACKEND_SUPPORTS_D24_S8_SYMBOLS
     case MTLPixelFormatDepth24Unorm_Stencil8:
-#endif
       return 4;
     case MTLPixelFormatDepth16Unorm:
       return 2;
@@ -352,9 +185,7 @@ int get_mtl_format_num_components(MTLPixelFormat tex_format)
     case MTLPixelFormatR16Snorm:
     case MTLPixelFormatDepth32Float:
     case MTLPixelFormatDepth16Unorm:
-#if MTL_BACKEND_SUPPORTS_D24_S8_SYMBOLS
     case MTLPixelFormatDepth24Unorm_Stencil8:
-#endif
       /* Treating this format as single-channel for direct data copies -- Stencil component is not
        * addressable. */
       return 1;
@@ -427,8 +258,8 @@ bool mtl_format_supports_blending(MTLPixelFormat format)
  * \{ */
 
 id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_update_impl(
-    TextureUpdateRoutineSpecialisation specialization_params,
-    Map<TextureUpdateRoutineSpecialisation, id<MTLComputePipelineState>> &specialization_cache,
+    TextureUpdateRoutineSpecialization specialization_params,
+    Map<TextureUpdateRoutineSpecialization, id<MTLComputePipelineState>> &specialization_cache,
     GPUTextureType texture_type)
 {
   /* Check whether the Kernel exists. */
@@ -475,7 +306,9 @@ id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_update_impl(
       if ([[error localizedDescription] rangeOfString:@"Compilation succeeded"].location ==
           NSNotFound)
       {
-        NSLog(@"Compile Error - Metal Shader Library error %@ ", error);
+        CLOG_ERROR(&LOG,
+                   "Compile Error - Metal Shader Library error %s",
+                   [[error localizedDescription] UTF8String]);
         BLI_assert(false);
         return nil;
       }
@@ -492,7 +325,9 @@ id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_update_impl(
         newComputePipelineStateWithFunction:temp_compute_function
                                       error:&error];
     if (error || compute_pso == nil) {
-      NSLog(@"Failed to prepare texture_update MTLComputePipelineState %@", error);
+      CLOG_ERROR(&LOG,
+                 "Failed to prepare texture_update MTLComputePipelineState %s",
+                 [[error localizedDescription] UTF8String]);
       BLI_assert(false);
     }
 
@@ -506,7 +341,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_update_impl(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_update_1d_get_kernel(
-    TextureUpdateRoutineSpecialisation specialization)
+    TextureUpdateRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -516,7 +351,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_update_1d_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_update_1d_array_get_kernel(
-    TextureUpdateRoutineSpecialisation specialization)
+    TextureUpdateRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -527,7 +362,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_update_1d_array_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_update_2d_get_kernel(
-    TextureUpdateRoutineSpecialisation specialization)
+    TextureUpdateRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -537,7 +372,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_update_2d_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_update_2d_array_get_kernel(
-    TextureUpdateRoutineSpecialisation specialization)
+    TextureUpdateRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -548,7 +383,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_update_2d_array_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_update_3d_get_kernel(
-    TextureUpdateRoutineSpecialisation specialization)
+    TextureUpdateRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -561,7 +396,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_update_3d_get_kernel(
  * Currently does not appear to be hit. */
 
 gpu::Shader *gpu::MTLTexture::depth_2d_update_sh_get(
-    DepthTextureUpdateRoutineSpecialisation specialization)
+    DepthTextureUpdateRoutineSpecialization specialization)
 {
 
   /* Check whether the Kernel exists. */
@@ -624,7 +459,7 @@ void gpu::MTLTexture::update_sub_depth_2d(
   TextureFormat format = (is_float) ? TextureFormat::SFLOAT_32 : TextureFormat::SINT_32;
 
   /* Shader key - Add parameters here for different configurations. */
-  DepthTextureUpdateRoutineSpecialisation specialization;
+  DepthTextureUpdateRoutineSpecialization specialization;
   switch (type) {
     case GPU_DATA_FLOAT:
       specialization.data_mode = MTL_DEPTH_UPDATE_MODE_FLOAT;
@@ -714,8 +549,8 @@ void gpu::MTLTexture::update_sub_depth_2d(
  * \{ */
 
 id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_read_impl(
-    TextureReadRoutineSpecialisation specialization_params,
-    Map<TextureReadRoutineSpecialisation, id<MTLComputePipelineState>> &specialization_cache,
+    TextureReadRoutineSpecialization specialization_params,
+    Map<TextureReadRoutineSpecialization, id<MTLComputePipelineState>> &specialization_cache,
     GPUTextureType texture_type)
 {
   /* Check whether the Kernel exists. */
@@ -792,7 +627,9 @@ id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_read_impl(
       if ([[error localizedDescription] rangeOfString:@"Compilation succeeded"].location ==
           NSNotFound)
       {
-        NSLog(@"Compile Error - Metal Shader Library error %@ ", error);
+        CLOG_ERROR(&LOG,
+                   "Compile Error - Metal Shader Library error %s",
+                   [[error localizedDescription] UTF8String]);
         BLI_assert(false);
         return nil;
       }
@@ -809,7 +646,9 @@ id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_read_impl(
         newComputePipelineStateWithFunction:temp_compute_function
                                       error:&error];
     if (error || compute_pso == nil) {
-      NSLog(@"Failed to prepare texture_read MTLComputePipelineState %@", error);
+      CLOG_ERROR(&LOG,
+                 "Failed to prepare texture_read MTLComputePipelineState %s",
+                 [[error localizedDescription] UTF8String]);
       BLI_assert(false);
       return nil;
     }
@@ -824,7 +663,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::mtl_texture_read_impl(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_read_2d_get_kernel(
-    TextureReadRoutineSpecialisation specialization)
+    TextureReadRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -834,7 +673,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_read_2d_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_read_2d_array_get_kernel(
-    TextureReadRoutineSpecialisation specialization)
+    TextureReadRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -844,7 +683,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_read_2d_array_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_read_1d_get_kernel(
-    TextureReadRoutineSpecialisation specialization)
+    TextureReadRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -854,7 +693,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_read_1d_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_read_1d_array_get_kernel(
-    TextureReadRoutineSpecialisation specialization)
+    TextureReadRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);
@@ -864,7 +703,7 @@ id<MTLComputePipelineState> gpu::MTLTexture::texture_read_1d_array_get_kernel(
 }
 
 id<MTLComputePipelineState> gpu::MTLTexture::texture_read_3d_get_kernel(
-    TextureReadRoutineSpecialisation specialization)
+    TextureReadRoutineSpecialization specialization)
 {
   MTLContext *mtl_context = MTLContext::get();
   BLI_assert(mtl_context != nullptr);

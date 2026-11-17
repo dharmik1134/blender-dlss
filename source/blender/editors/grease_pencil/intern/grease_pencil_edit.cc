@@ -8,20 +8,20 @@
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_index_range.hh"
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
-#include "BLI_utildefines.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
@@ -36,7 +36,7 @@
 #include "DNA_windowmanager_types.h"
 
 #include "BKE_anim_data.hh"
-#include "BKE_animsys.h"
+#include "BKE_animsys.hh"
 #include "BKE_attribute.hh"
 #include "BKE_attribute_legacy_convert.hh"
 #include "BKE_context.hh"
@@ -259,7 +259,7 @@ static IndexMask simplify_fixed(const bke::CurvesGeometry &curves,
 
   /* Find points to keep among selected points. */
   const IndexMask selected_to_keep = IndexMask::from_predicate(
-      selected_points, GrainSize(2048), memory, [&](const int64_t i) {
+      selected_points, memory, [&](const int64_t i) {
         const int curve_i = point_to_curve_map[i];
         const IndexRange points = points_by_curve[curve_i];
         if (points.size() <= 2) {
@@ -347,7 +347,7 @@ static wmOperatorStatus grease_pencil_stroke_simplify_exec(bContext *C, wmOperat
         const float merge_distance = RNA_float_get(op->ptr, "distance");
         const IndexMask selected_points = IndexMask::from_ranges(points_by_curve, strokes, memory);
         const IndexMask filtered_points = IndexMask::from_predicate(
-            selected_points, GrainSize(2048), memory, [&](const int64_t i) {
+            selected_points, memory, [&](const int64_t i) {
               const int curve_i = point_to_curve_map[i];
               const IndexRange points = points_by_curve[curve_i];
               if (points.drop_front(1).drop_back(1).contains(i)) {
@@ -469,17 +469,15 @@ static bool remove_curves_based_on_mode(Object &object,
   const IndexMask strokes_to_delete = [&]() -> IndexMask {
     if (mode == DeleteMode::OnlyStrokes) {
       /* Only curves that are unfilled and have the stroke set. */
-      return IndexMask::from_predicate(
-          editable_strokes, GrainSize(1024), memory, [&](const int index) {
-            return fill_ids[index] == 0 && !hidden_strokes[index];
-          });
+      return IndexMask::from_predicate(editable_strokes, memory, [&](const int index) {
+        return fill_ids[index] == 0 && !hidden_strokes[index];
+      });
     }
     if (mode == DeleteMode::OnlyFills) {
       /* Only curves that don't have the stroke set and are filled. */
-      return IndexMask::from_predicate(
-          editable_strokes, GrainSize(1024), memory, [&](const int index) {
-            return hidden_strokes[index] && fill_ids[index] != 0;
-          });
+      return IndexMask::from_predicate(editable_strokes, memory, [&](const int index) {
+        return hidden_strokes[index] && fill_ids[index] != 0;
+      });
     }
     BLI_assert_unreachable();
     return {};
@@ -509,14 +507,14 @@ static bool remove_stroke_or_fill_based_on_mode(Object &object,
   const VArray<bool> hidden_strokes = *attributes.lookup_or_default<bool>(
       "hide_stroke", bke::AttrDomain::Curve, false);
   const IndexMask fills_with_stroke = IndexMask::from_predicate(
-      editable_strokes, GrainSize(1024), memory, [&](const int index) {
+      editable_strokes, memory, [&](const int index) {
         return fill_ids[index] != 0 && !hidden_strokes[index];
       });
   if (fills_with_stroke.is_empty()) {
     return false;
   }
   if (mode == DeleteMode::OnlyStrokes) {
-    bke::SpanAttributeWriter<bool> hide_strokes = attributes.lookup_or_add_for_write_span<bool>(
+    bke::SpanAttributeWriter<bool> hide_strokes = attributes.ensure_for_write_span<bool>(
         "hide_stroke", bke::AttrDomain::Curve, bke::AttributeInitValue(false));
     index_mask::masked_fill(hide_strokes.span, true, fills_with_stroke);
     hide_strokes.finish();
@@ -557,7 +555,7 @@ static wmOperatorStatus grease_pencil_delete_exec(bContext *C, wmOperator *op)
         changed = true;
       }
       else if (selection_domain == bke::AttrDomain::Point) {
-        curves = geometry::remove_points_and_split(curves, elements_to_delete);
+        curves = geometry::grease_pencil_remove_points_and_split(curves, elements_to_delete);
         info.drawing.tag_topology_changed();
         changed = true;
       }
@@ -702,6 +700,7 @@ static wmOperatorStatus grease_pencil_dissolve_exec(bContext *C, wmOperator *op)
   const Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   View3D *v3d = CTX_wm_view3d(C);
+  const eHandleDisplay handle_display = view3d_handle_type_or_default(v3d);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
   const DissolveMode mode = DissolveMode(RNA_enum_get(op->ptr, "type"));
@@ -716,7 +715,7 @@ static wmOperatorStatus grease_pencil_dissolve_exec(bContext *C, wmOperator *op)
 
     IndexMaskMemory memory;
     const IndexMask points = ed::greasepencil::retrieve_editable_and_all_selected_points(
-        *object, info.drawing, info.layer_index, v3d->overlay.handle_display, memory);
+        *object, info.drawing, info.layer_index, handle_display, memory);
     if (points.is_empty()) {
       return;
     }
@@ -886,7 +885,7 @@ static wmOperatorStatus grease_pencil_stroke_material_set_exec(bContext *C, wmOp
 
     bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
     bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-    bke::SpanAttributeWriter<int> materials = attributes.lookup_or_add_for_write_span<int>(
+    bke::SpanAttributeWriter<int> materials = attributes.ensure_for_write_span<int>(
         "material_index", bke::AttrDomain::Curve);
 
     const IndexMask fill_strokes = bke::greasepencil::selected_mask_to_fills(
@@ -939,8 +938,8 @@ static const EnumPropertyItem prop_cyclical_types[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static bke::CurvesGeometry subdivide_last_segement(const bke::CurvesGeometry &curves,
-                                                   const IndexMask &strokes)
+static bke::CurvesGeometry subdivide_last_segment(const bke::CurvesGeometry &curves,
+                                                  const IndexMask &strokes)
 {
   const VArray<bool> cyclic = curves.cyclic();
   const Span<float3> positions = curves.positions();
@@ -949,21 +948,23 @@ static bke::CurvesGeometry subdivide_last_segement(const bke::CurvesGeometry &cu
   Array<int> use_cuts(curves.points_num(), 0);
   const OffsetIndices points_by_curve = curves.points_by_curve();
 
-  strokes.foreach_index(GrainSize(4096), [&](const int curve_i) {
-    if (cyclic[curve_i]) {
-      const IndexRange points = points_by_curve[curve_i];
-      const float end_distance = math::distance(positions[points.first()],
-                                                positions[points.last()]);
+  strokes.foreach_index(
+      [&](const int curve_i) {
+        if (cyclic[curve_i]) {
+          const IndexRange points = points_by_curve[curve_i];
+          const float end_distance = math::distance(positions[points.first()],
+                                                    positions[points.last()]);
 
-      /* Because the curve is already cyclical the last segment has to be subtracted. */
-      const float curve_length = curves.evaluated_length_total_for_curve(curve_i, true) -
-                                 end_distance;
+          /* Because the curve is already cyclical the last segment has to be subtracted. */
+          const float curve_length = curves.evaluated_length_total_for_curve(curve_i, true) -
+                                     end_distance;
 
-      /* Calculate cuts to match the average density. */
-      const float point_density = float(points.size()) / curve_length;
-      use_cuts[points.last()] = int(point_density * end_distance);
-    }
-  });
+          /* Calculate cuts to match the average density. */
+          const float point_density = float(points.size()) / curve_length;
+          use_cuts[points.last()] = int(point_density * end_distance);
+        }
+      },
+      exec_mode::grain_size(4096));
 
   const VArray<int> cuts = VArray<int>::from_span(use_cuts.as_span());
 
@@ -1019,7 +1020,7 @@ static wmOperatorStatus grease_pencil_cyclical_set_exec(bContext *C, wmOperator 
       /* Update to properly calculate the lengths. */
       curves.tag_topology_changed();
 
-      curves = subdivide_last_segement(curves, strokes);
+      curves = subdivide_last_segment(curves, strokes);
     }
 
     info.drawing.tag_topology_changed();
@@ -1085,6 +1086,7 @@ static wmOperatorStatus grease_pencil_set_active_material_exec(bContext *C, wmOp
     const VArray<int> materials = *curves.attributes().lookup_or_default<int>(
         "material_index", bke::AttrDomain::Curve, 0);
     object->actcol = materials[strokes.first()] + 1;
+    BKE_object_material_active_index_sanitize(object);
     break;
   };
 
@@ -1191,10 +1193,8 @@ static wmOperatorStatus grease_pencil_set_uniform_opacity_exec(bContext *C, wmOp
     MutableSpan<float> opacities = info.drawing.opacities_for_write();
     bke::curves::fill_points<float>(points_by_curve, strokes, opacity_stroke, opacities);
 
-    if (SpanAttributeWriter<float> fill_opacities = attributes.lookup_or_add_for_write_span<float>(
-            "fill_opacity",
-            AttrDomain::Curve,
-            bke::AttributeInitVArray(VArray<float>::from_single(1.0f, curves.curves_num()))))
+    if (SpanAttributeWriter<float> fill_opacities = attributes.ensure_for_write_span<float>(
+            "fill_opacity", AttrDomain::Curve, bke::AttributeInitValue(1.0f)))
     {
       index_mask::masked_fill(fill_opacities.span, opacity_fill, strokes);
       fill_opacities.finish();
@@ -1449,39 +1449,29 @@ static wmOperatorStatus grease_pencil_caps_set_exec(bContext *C, wmOperator *op)
     if (ELEM(mode, CapsMode::ROUND, CapsMode::FLAT)) {
       const int8_t flag_set = (mode == CapsMode::ROUND) ? int8_t(GP_STROKE_CAP_TYPE_ROUND) :
                                                           int8_t(GP_STROKE_CAP_TYPE_FLAT);
-      if (bke::SpanAttributeWriter<int8_t> start_caps =
-              attributes.lookup_or_add_for_write_span<int8_t>("start_cap", bke::AttrDomain::Curve))
-      {
-        index_mask::masked_fill(start_caps.span, flag_set, strokes);
-        start_caps.finish();
-      }
-      if (bke::SpanAttributeWriter<int8_t> end_caps =
-              attributes.lookup_or_add_for_write_span<int8_t>("end_cap", bke::AttrDomain::Curve))
-      {
-        index_mask::masked_fill(end_caps.span, flag_set, strokes);
-        end_caps.finish();
-      }
+      bke::SpanAttributeWriter<int8_t> start_caps = attributes.ensure_for_write_span<int8_t>(
+          "start_cap", bke::AttrDomain::Curve);
+      index_mask::masked_fill(start_caps.span, flag_set, strokes);
+      start_caps.finish();
+      bke::SpanAttributeWriter<int8_t> end_caps = attributes.ensure_for_write_span<int8_t>(
+          "end_cap", bke::AttrDomain::Curve);
+      index_mask::masked_fill(end_caps.span, flag_set, strokes);
+      end_caps.finish();
     }
     else {
       switch (mode) {
         case CapsMode::START: {
-          if (bke::SpanAttributeWriter<int8_t> caps =
-                  attributes.lookup_or_add_for_write_span<int8_t>("start_cap",
-                                                                  bke::AttrDomain::Curve))
-          {
-            toggle_caps(caps.span, strokes);
-            caps.finish();
-          }
+          bke::SpanAttributeWriter<int8_t> caps = attributes.ensure_for_write_span<int8_t>(
+              "start_cap", bke::AttrDomain::Curve);
+          toggle_caps(caps.span, strokes);
+          caps.finish();
           break;
         }
         case CapsMode::END: {
-          if (bke::SpanAttributeWriter<int8_t> caps =
-                  attributes.lookup_or_add_for_write_span<int8_t>("end_cap",
-                                                                  bke::AttrDomain::Curve))
-          {
-            toggle_caps(caps.span, strokes);
-            caps.finish();
-          }
+          bke::SpanAttributeWriter<int8_t> caps = attributes.ensure_for_write_span<int8_t>(
+              "end_cap", bke::AttrDomain::Curve);
+          toggle_caps(caps.span, strokes);
+          caps.finish();
           break;
         }
         case CapsMode::ROUND:
@@ -1504,8 +1494,8 @@ static wmOperatorStatus grease_pencil_caps_set_exec(bContext *C, wmOperator *op)
 static void GREASE_PENCIL_OT_caps_set(wmOperatorType *ot)
 {
   static const EnumPropertyItem prop_caps_types[] = {
-      {int(CapsMode::ROUND), "ROUND", 0, "Rounded", "Set as default rounded"},
-      {int(CapsMode::FLAT), "FLAT", 0, "Flat", ""},
+      {int(CapsMode::ROUND), "ROUND", ICON_GP_CAPS_ROUND, "Rounded", "Set as default rounded"},
+      {int(CapsMode::FLAT), "FLAT", ICON_GP_CAPS_FLAT, "Flat", ""},
       RNA_ENUM_ITEM_SEPR,
       {int(CapsMode::START), "START", 0, "Toggle Start", ""},
       {int(CapsMode::END), "END", 0, "Toggle End", ""},
@@ -1607,6 +1597,7 @@ static wmOperatorStatus grease_pencil_duplicate_exec(bContext *C, wmOperator * /
   const Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   View3D *v3d = CTX_wm_view3d(C);
+  const eHandleDisplay handle_display = view3d_handle_type_or_default(v3d);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
   const bke::AttrDomain selection_domain = ED_grease_pencil_edit_selection_domain_get(
@@ -1629,7 +1620,7 @@ static wmOperatorStatus grease_pencil_duplicate_exec(bContext *C, wmOperator * /
     }
     else if (selection_domain == bke::AttrDomain::Point) {
       const IndexMask points = ed::greasepencil::retrieve_editable_and_all_selected_points(
-          *object, info.drawing, info.layer_index, v3d->overlay.handle_display, memory);
+          *object, info.drawing, info.layer_index, handle_display, memory);
       if (points.is_empty()) {
         return;
       }
@@ -1678,9 +1669,7 @@ static wmOperatorStatus grease_pencil_clean_loose_exec(bContext *C, wmOperator *
         *object, info.drawing, info.layer_index, memory);
 
     const IndexMask curves_to_delete = IndexMask::from_predicate(
-        editable_strokes, GrainSize(4096), memory, [&](const int i) {
-          return points_by_curve[i].size() <= limit;
-        });
+        editable_strokes, memory, [&](const int i) { return points_by_curve[i].size() <= limit; });
 
     curves.remove_curves(curves_to_delete, {});
   });
@@ -1738,6 +1727,7 @@ static wmOperatorStatus gpencil_stroke_subdivide_exec(bContext *C, wmOperator *o
   const Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   View3D *v3d = CTX_wm_view3d(C);
+  const eHandleDisplay handle_display = view3d_handle_type_or_default(v3d);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   const bke::AttrDomain selection_domain = ED_grease_pencil_edit_selection_domain_get(
       scene->toolsettings);
@@ -1775,7 +1765,7 @@ static wmOperatorStatus gpencil_stroke_subdivide_exec(bContext *C, wmOperator *o
         if (selection[point_i]) {
           return true;
         }
-        if (v3d->overlay.handle_display == CURVE_HANDLE_NONE) {
+        if (handle_display == CURVE_HANDLE_NONE) {
           return false;
         }
         if (curve_types[curve_i] == CURVE_TYPE_BEZIER) {
@@ -2023,11 +2013,20 @@ static wmOperatorStatus grease_pencil_move_to_layer_exec(bContext *C, wmOperator
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
   std::string target_layer_name = RNA_string_get(op->ptr, "target_layer_name");
+  std::string target_group_name = RNA_string_get(op->ptr, "target_group_name");
   const bool add_new_layer = RNA_boolean_get(op->ptr, "add_new_layer");
   TreeNode *target_node = nullptr;
 
   if (add_new_layer) {
     target_node = &grease_pencil.add_layer(target_layer_name).as_node();
+
+    if (!target_group_name.empty()) {
+      TreeNode *group_node = grease_pencil.find_node_by_name(target_group_name);
+
+      if (group_node && group_node->is_group()) {
+        grease_pencil.move_node_into(*target_node, group_node->as_group());
+      }
+    }
   }
   else {
     target_node = grease_pencil.find_node_by_name(target_layer_name);
@@ -2039,10 +2038,6 @@ static wmOperatorStatus grease_pencil_move_to_layer_exec(bContext *C, wmOperator
   }
 
   Layer &layer_dst = target_node->as_layer();
-  if (layer_dst.is_locked()) {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s' Layer is locked", target_layer_name.c_str());
-    return OPERATOR_CANCELLED;
-  }
 
   /* Iterate through all the drawings at current scene frame. */
   const Vector<MutableDrawingInfo> drawings_src = retrieve_editable_drawings(*scene,
@@ -2069,8 +2064,12 @@ static wmOperatorStatus grease_pencil_move_to_layer_exec(bContext *C, wmOperator
     }
 
     if (has_active_key && is_key_inserted) {
+      /* If we inserted new key frame on target layer, then it means target layer/drawing was newly
+       * created, so we move strokes to that drawing instead, otherwise insert to their original
+       * frames. */
+      const int frame_number_dst = is_key_inserted ? scene->r.cfra : info.frame_number;
       /* Move geometry to a new drawing in target layer. */
-      Drawing &drawing_dst = *grease_pencil.get_drawing_at(layer_dst, info.frame_number);
+      Drawing &drawing_dst = *grease_pencil.get_drawing_at(layer_dst, frame_number_dst);
       drawing_dst.strokes_for_write() = bke::curves_copy_curve_selection(
           curves_src, selected_strokes, {});
 
@@ -2151,6 +2150,13 @@ static void GREASE_PENCIL_OT_move_to_layer(wmOperatorType *ot)
   prop = RNA_def_string(
       ot->srna, "target_layer_name", nullptr, INT16_MAX, "Name", "Target Grease Pencil Layer");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  prop = RNA_def_string(ot->srna,
+                        "target_group_name",
+                        nullptr,
+                        INT16_MAX,
+                        "Target Group",
+                        "Group to add the new layer to");
+  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
   prop = RNA_def_boolean(
       ot->srna, "add_new_layer", false, "New Layer", "Move selection to a new layer");
   RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
@@ -2178,31 +2184,14 @@ static const EnumPropertyItem prop_separate_modes[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static void remove_unused_materials(Main *bmain, Object *object)
-{
-  int actcol = object->actcol;
-  for (int slot = 1; slot <= object->totcol; slot++) {
-    while (slot <= object->totcol && !BKE_object_material_slot_used(object, slot)) {
-      object->actcol = slot;
-      if (!BKE_object_material_slot_remove(bmain, object)) {
-        break;
-      }
-
-      if (actcol >= slot) {
-        actcol--;
-      }
-    }
-  }
-  object->actcol = actcol;
-}
-
 static Object *duplicate_grease_pencil_object(Main *bmain,
                                               Scene *scene,
                                               ViewLayer *view_layer,
                                               Base *base_prev,
                                               const GreasePencil &grease_pencil_src)
 {
-  const eDupli_ID_Flags dupflag = eDupli_ID_Flags(U.dupflag & USER_DUP_GPENCIL);
+  const eDupli_ID_Flags dupflag = eDupli_ID_Flags((U.dupflag & USER_DUP_GPENCIL) |
+                                                  (U.dupflag & USER_DUP_ACT));
   Base *base_new = object::add_duplicate(bmain, scene, view_layer, base_prev, dupflag);
   Object *object_dst = base_new->object;
   object_dst->mode = OB_MODE_OBJECT;
@@ -2272,7 +2261,7 @@ static bool grease_pencil_separate_selected(bContext &C,
     /* Copy strokes to new CurvesGeometry. */
     drawing_dst->strokes_for_write() = bke::curves_copy_point_selection(
         curves_src, selected_points, {});
-    curves_src = geometry::remove_points_and_split(curves_src, selected_points);
+    curves_src = geometry::grease_pencil_remove_points_and_split(curves_src, selected_points);
 
     info.drawing.tag_topology_changed();
     drawing_dst->tag_topology_changed();
@@ -2305,7 +2294,7 @@ static bool grease_pencil_separate_selected(bContext &C,
                                      *BKE_object_material_len_p(&object_src),
                                      false);
 
-    remove_unused_materials(&bmain, object_dst);
+    BKE_object_material_remove_unused(&bmain, object_dst);
     DEG_id_tag_update(&grease_pencil_dst.id, ID_RECALC_GEOMETRY);
     WM_event_add_notifier(&C, NC_OBJECT | ND_DRAW, &grease_pencil_dst);
   }
@@ -2381,7 +2370,7 @@ static bool grease_pencil_separate_layer(bContext &C,
                            src_to_dst_layer_indices.as_span(),
                            grease_pencil_dst.attributes_for_write());
 
-    remove_unused_materials(&bmain, object_dst);
+    BKE_object_material_remove_unused(&bmain, object_dst);
 
     DEG_id_tag_update(&grease_pencil_dst.id, ID_RECALC_GEOMETRY);
     WM_event_add_notifier(&C, NC_OBJECT | ND_DRAW, &grease_pencil_dst);
@@ -2459,14 +2448,14 @@ static bool grease_pencil_separate_material(bContext &C,
                            src_to_dst_layer_indices.as_span(),
                            grease_pencil_dst.attributes_for_write());
 
-    remove_unused_materials(&bmain, object_dst);
+    BKE_object_material_remove_unused(&bmain, object_dst);
 
     DEG_id_tag_update(&grease_pencil_dst.id, ID_RECALC_GEOMETRY);
     WM_event_add_notifier(&C, NC_OBJECT | ND_DRAW, &grease_pencil_dst);
   }
 
   if (changed) {
-    remove_unused_materials(&bmain, &object_src);
+    BKE_object_material_remove_unused(&bmain, &object_src);
   }
 
   return changed;
@@ -2578,6 +2567,7 @@ static struct Clipboard {
    * clipboard into another object. */
   Vector<std::pair<uint, int>> materials;
   int materials_in_source_num;
+  ListBaseT<bDeformGroup> defnames;
 } *grease_pencil_clipboard = nullptr;
 
 /** The clone brush accesses the clipboard from multiple threads. Protect from parallel access. */
@@ -2699,7 +2689,7 @@ static wmOperatorStatus grease_pencil_copy_strokes_exec(bContext *C, wmOperator 
     }
     else if (selection_domain == bke::AttrDomain::Point) {
       const IndexMask selected_points = ed::curves::retrieve_selected_points(curves, memory);
-      copied_curves = geometry::remove_points_and_split(
+      copied_curves = geometry::grease_pencil_remove_points_and_split(
           curves, selected_points.complement(curves.points_range(), memory));
       num_elements_copied += copied_curves.points_num();
     }
@@ -2753,6 +2743,8 @@ static wmOperatorStatus grease_pencil_copy_strokes_exec(bContext *C, wmOperator 
     const Material *material = BKE_object_material_get(object, material_index + 1);
     clipboard.materials.append({material ? material->id.session_uid : 0, material_index});
   }
+
+  BKE_defgroup_copy_list(&clipboard.defnames, BKE_id_defgroup_list_get(object->data));
 
   /* Report the numbers. */
   if (selection_domain == bke::AttrDomain::Curve) {
@@ -2817,14 +2809,12 @@ static IndexRange clipboard_paste_strokes_ex(Main &bmain,
   if (!clipboard_material_remap.is_empty()) {
     /* Remap the material indices of the pasted curves to the target object material indices. */
     bke::MutableAttributeAccessor attributes = drawing.strokes_for_write().attributes_for_write();
-    bke::SpanAttributeWriter<int> material_indices = attributes.lookup_or_add_for_write_span<int>(
+    bke::SpanAttributeWriter<int> material_indices = attributes.ensure_for_write_span<int>(
         "material_index", bke::AttrDomain::Curve);
-    if (material_indices) {
-      for (const int i : pasted_curves_range) {
-        material_indices.span[i] = clipboard_material_remap[material_indices.span[i]];
-      }
-      material_indices.finish();
+    for (const int i : pasted_curves_range) {
+      material_indices.span[i] = clipboard_material_remap[material_indices.span[i]];
     }
+    material_indices.finish();
   }
 
   drawing.tag_topology_changed();
@@ -2929,7 +2919,7 @@ static wmOperatorStatus grease_pencil_paste_strokes_exec(bContext *C, wmOperator
       if (!active_layer) {
         BKE_report(op->reports, RPT_ERROR, "No active Grease Pencil layer to paste into");
       }
-      if (!active_layer->is_editable()) {
+      else if (!active_layer->is_editable()) {
         BKE_report(op->reports, RPT_ERROR, "Active layer is not editable");
       }
       return OPERATOR_CANCELLED;
@@ -2981,6 +2971,18 @@ static wmOperatorStatus grease_pencil_paste_strokes_exec(bContext *C, wmOperator
   }
   else {
     BLI_assert_unreachable();
+  }
+
+  if (!clipboard.defnames.is_empty()) {
+    ListBaseT<bDeformGroup> *deflist = BKE_id_defgroup_list_get_mutable(object->data);
+    for (const bDeformGroup &defgroup : clipboard.defnames) {
+      if (BKE_defgroup_name_index(deflist, defgroup.name) != -1) {
+        continue;
+      }
+      bDeformGroup *new_group = BKE_defgroup_duplicate(&defgroup);
+      BLI_addtail(deflist, new_group);
+    }
+    clipboard.defnames.free_no_destruct();
   }
 
   DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
@@ -3253,7 +3255,7 @@ static bke::CurvesGeometry extrude_grease_pencil_curves(const bke::CurvesGeometr
     const VArray<int8_t> knot_modes = dst.nurbs_knots_modes();
     const OffsetIndices<int> dst_points_by_curve = dst.points_by_curve();
     const IndexMask include_curves = IndexMask::from_predicate(
-        src.curves_range(), GrainSize(512), memory, [&](const int64_t curve_index) {
+        src.curves_range(), memory, [&](const int64_t curve_index) {
           return curve_types[curve_index] == CURVE_TYPE_NURBS &&
                  knot_modes[curve_index] == NURBS_KNOT_MODE_CUSTOM &&
                  points_by_curve[curve_index].size() == dst_points_by_curve[curve_index].size();
@@ -3273,6 +3275,8 @@ static wmOperatorStatus grease_pencil_extrude_exec(bContext *C, wmOperator * /*o
   const Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   View3D *v3d = CTX_wm_view3d(C);
+  const eHandleDisplay handle_display = view3d_handle_type_or_default(v3d);
+
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
   std::atomic<bool> changed = false;
@@ -3281,7 +3285,7 @@ static wmOperatorStatus grease_pencil_extrude_exec(bContext *C, wmOperator * /*o
     IndexMaskMemory memory;
     const IndexMask points_to_extrude =
         ed::greasepencil::retrieve_editable_and_all_selected_points(
-            *object, info.drawing, info.layer_index, v3d->overlay.handle_display, memory);
+            *object, info.drawing, info.layer_index, handle_display, memory);
     if (points_to_extrude.is_empty()) {
       return;
     }
@@ -3436,63 +3440,69 @@ static wmOperatorStatus grease_pencil_reproject_exec(bContext *C, wmOperator *op
         if (mode == ReprojectMode::Surface) {
           const float4x4 layer_space_to_world_space = layer.to_world_space(*object);
           const float4x4 world_space_to_layer_space = math::invert(layer_space_to_world_space);
-          points_to_reproject.foreach_index(GrainSize(4096), [&](const int point_i) {
-            float3 &position = positions[point_i];
-            const float3 world_pos = math::transform_point(layer_space_to_world_space, position);
-            float2 screen_co;
-            if (ED_view3d_project_float_global(region, world_pos, screen_co, V3D_PROJ_TEST_NOP) !=
-                eV3DProjStatus::V3D_PROJ_RET_OK)
-            {
-              return;
-            }
+          points_to_reproject.foreach_index(
+              [&](const int point_i) {
+                float3 &position = positions[point_i];
+                const float3 world_pos = math::transform_point(layer_space_to_world_space,
+                                                               position);
+                float2 screen_co;
+                if (ED_view3d_project_float_global(
+                        region, world_pos, screen_co, V3D_PROJ_TEST_NOP) !=
+                    eV3DProjStatus::V3D_PROJ_RET_OK)
+                {
+                  return;
+                }
 
-            float3 ray_start, ray_direction;
-            if (!ED_view3d_win_to_ray_clipped(
-                    depsgraph, region, v3d, screen_co, ray_start, ray_direction, true))
-            {
-              return;
-            }
+                float3 ray_start, ray_direction;
+                if (!ED_view3d_win_to_ray_clipped(
+                        depsgraph, region, v3d, screen_co, ray_start, ray_direction, true))
+                {
+                  return;
+                }
 
-            float hit_depth = std::numeric_limits<float>::max();
-            float3 hit_position(0.0f);
-            float3 hit_normal(0.0f);
+                float hit_depth = std::numeric_limits<float>::max();
+                float3 hit_position(0.0f);
+                float3 hit_normal(0.0f);
 
-            transform::SnapObjectParams params{};
-            params.snap_target_select = SCE_SNAP_TARGET_ALL;
-            transform::SnapObjectContext *snap_context = thread_snap_contexts.local();
-            if (transform::snap_object_project_ray(snap_context,
-                                                   depsgraph,
-                                                   v3d,
-                                                   &params,
-                                                   ray_start,
-                                                   ray_direction,
-                                                   &hit_depth,
-                                                   hit_position,
-                                                   hit_normal))
-            {
-              /* Apply offset over surface. */
-              const float3 new_pos = math::transform_point(
-                  world_space_to_layer_space,
-                  hit_position + math::normalize(ray_start - hit_position) * offset);
+                transform::SnapObjectParams params{};
+                params.snap_target_select = SCE_SNAP_TARGET_ALL;
+                transform::SnapObjectContext *snap_context = thread_snap_contexts.local();
+                if (transform::snap_object_project_ray(snap_context,
+                                                       depsgraph,
+                                                       v3d,
+                                                       &params,
+                                                       ray_start,
+                                                       ray_direction,
+                                                       &hit_depth,
+                                                       hit_position,
+                                                       hit_normal))
+                {
+                  /* Apply offset over surface. */
+                  const float3 new_pos = math::transform_point(
+                      world_space_to_layer_space,
+                      hit_position + math::normalize(ray_start - hit_position) * offset);
 
-              if (selection_name == ".selection") {
-                radii[point_i] *= calculate_radius_projection_factor(rv3d, position, new_pos);
-              }
-              position = new_pos;
-            }
-          });
+                  if (selection_name == ".selection") {
+                    radii[point_i] *= calculate_radius_projection_factor(rv3d, position, new_pos);
+                  }
+                  position = new_pos;
+                }
+              },
+              exec_mode::grain_size(4096));
         }
         else {
           const DrawingPlacement drawing_placement(
               scene, *region, *v3d, *object, &layer, mode, offset, nullptr);
-          points_to_reproject.foreach_index(GrainSize(4096), [&](const int point_i) {
-            const float3 new_pos = drawing_placement.reproject(positions[point_i]);
-            if (selection_name == ".selection") {
-              radii[point_i] *= calculate_radius_projection_factor(
-                  rv3d, positions[point_i], new_pos);
-            }
-            positions[point_i] = new_pos;
-          });
+          points_to_reproject.foreach_index(
+              [&](const int point_i) {
+                const float3 new_pos = drawing_placement.reproject(positions[point_i]);
+                if (selection_name == ".selection") {
+                  radii[point_i] *= calculate_radius_projection_factor(
+                      rv3d, positions[point_i], new_pos);
+                }
+                positions[point_i] = new_pos;
+              },
+              exec_mode::grain_size(4096));
         }
 
         info.drawing.tag_positions_changed();
@@ -3668,11 +3678,13 @@ static wmOperatorStatus grease_pencil_snap_to_grid_exec(bContext *C, wmOperator 
       else if (selection_name == ".selection_handle_right") {
         positions = curves.handle_positions_right_for_write();
       }
-      selected_points.foreach_index(GrainSize(4096), [&](const int point_i) {
-        const float3 pos_world = math::transform_point(layer_to_world, positions[point_i]);
-        const float3 pos_snapped = grid_size * math::floor(pos_world / grid_size + 0.5f);
-        positions[point_i] = math::transform_point(world_to_layer, pos_snapped);
-      });
+      selected_points.foreach_index(
+          [&](const int point_i) {
+            const float3 pos_world = math::transform_point(layer_to_world, positions[point_i]);
+            const float3 pos_snapped = grid_size * math::floor(pos_world / grid_size + 0.5f);
+            positions[point_i] = math::transform_point(world_to_layer, pos_snapped);
+          },
+          exec_mode::grain_size(4096));
     }
 
     drawing_info.drawing.tag_positions_changed();
@@ -3739,14 +3751,17 @@ static wmOperatorStatus grease_pencil_snap_to_cursor_exec(bContext *C, wmOperato
       const IndexMask selected_curves = ed::curves::retrieve_selected_curves(
           curves, selected_curves_memory);
 
-      selected_curves.foreach_index(GrainSize(512), [&](const int curve_i) {
-        const IndexRange points = points_by_curve[curve_i];
+      selected_curves.foreach_index(
+          [&](const int curve_i) {
+            const IndexRange points = points_by_curve[curve_i];
 
-        /* Offset from first point of the curve. */
-        const float3 offset = cursor_layer - positions[points.first()];
-        selected_points.slice_content(points).foreach_index_optimized<int>(
-            GrainSize(4096), [&](const int point_i) { positions[point_i] += offset; });
-      });
+            /* Offset from first point of the curve. */
+            const float3 offset = cursor_layer - positions[points.first()];
+            selected_points.slice_content(points).foreach_index_optimized<int>(
+                [&](const int point_i) { positions[point_i] += offset; },
+                exec_mode::grain_size(4096));
+          },
+          exec_mode::grain_size(512));
     }
     else {
       /* Set all selected positions to the cursor location. */
@@ -3826,11 +3841,13 @@ static bool grease_pencil_snap_compute_centroid(const Scene &scene,
     const float4x4 layer_to_world = layer.to_world_space(object);
 
     Span<float3> positions = curves.positions();
-    selected_points.foreach_index(GrainSize(4096), [&](const int point_i) {
-      const float3 pos_world = math::transform_point(layer_to_world, positions[point_i]);
-      r_centroid += pos_world;
-      math::min_max(pos_world, r_min, r_max);
-    });
+    selected_points.foreach_index(
+        [&](const int point_i) {
+          const float3 pos_world = math::transform_point(layer_to_world, positions[point_i]);
+          r_centroid += pos_world;
+          math::min_max(pos_world, r_min, r_max);
+        },
+        exec_mode::grain_size(4096));
     num_selected += selected_points.size();
   }
   if (num_selected == 0) {
@@ -3918,7 +3935,16 @@ static wmOperatorStatus grease_pencil_texture_gradient_exec(bContext *C, wmOpera
   ARegion *region = CTX_wm_region(C);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
-  std::atomic<bool> changed = false;
+  bool inserted_keyframe = false;
+  const bool use_duplicate_previous_key = true;
+  for (bke::greasepencil::Layer *layer : grease_pencil.layers_for_write()) {
+    if (layer->is_editable()) {
+      ed::greasepencil::ensure_active_keyframe(
+          *scene, grease_pencil, *layer, use_duplicate_previous_key, inserted_keyframe);
+    }
+  }
+
+  std::atomic<bool> changed = inserted_keyframe;
   const Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
   threading::parallel_for_each(drawings, [&](const MutableDrawingInfo &info) {
     IndexMaskMemory memory;
@@ -4017,7 +4043,7 @@ static wmOperatorStatus grease_pencil_texture_gradient_exec(bContext *C, wmOpera
     WM_event_add_notifier(C, NC_GEOM | ND_DATA, &grease_pencil);
   }
 
-  return OPERATOR_RUNNING_MODAL;
+  return OPERATOR_FINISHED;
 }
 
 static wmOperatorStatus grease_pencil_texture_gradient_modal(bContext *C,
@@ -4202,17 +4228,19 @@ static wmOperatorStatus grease_pencil_set_handle_type_exec(bContext *C, wmOperat
     const OffsetIndices<int> points_by_curve = curves.points_by_curve();
     MutableSpan<int8_t> handle_types_left = curves.handle_types_left_for_write();
     MutableSpan<int8_t> handle_types_right = curves.handle_types_right_for_write();
-    bezier_curves.foreach_index(GrainSize(256), [&](const int curve_i) {
-      const IndexRange points = points_by_curve[curve_i];
-      for (const int point_i : points) {
-        if (selection_left[point_i] || selection[point_i]) {
-          handle_types_left[point_i] = new_handle_type(handle_types_left[point_i]);
-        }
-        if (selection_right[point_i] || selection[point_i]) {
-          handle_types_right[point_i] = new_handle_type(handle_types_right[point_i]);
-        }
-      }
-    });
+    bezier_curves.foreach_index(
+        [&](const int curve_i) {
+          const IndexRange points = points_by_curve[curve_i];
+          for (const int point_i : points) {
+            if (selection_left[point_i] || selection[point_i]) {
+              handle_types_left[point_i] = new_handle_type(handle_types_left[point_i]);
+            }
+            if (selection_right[point_i] || selection[point_i]) {
+              handle_types_right[point_i] = new_handle_type(handle_types_right[point_i]);
+            }
+          }
+        },
+        exec_mode::grain_size(256));
 
     curves.calculate_bezier_auto_handles();
     curves.calculate_bezier_aligned_handles();
@@ -4534,6 +4562,8 @@ static void GREASE_PENCIL_OT_remove_fill_guides(wmOperatorType *ot)
       ot->srna, "mode", rna_mode_items, int(RemoveFillGuidesMode::AllFrames), "Mode", "");
 }
 
+/** \} */
+
 /* -------------------------------------------------------------------- */
 /** \name Outline Operator
  * \{ */
@@ -4576,8 +4606,9 @@ static wmOperatorStatus grease_pencil_outline_exec(bContext *C, wmOperator *op)
   float4x4 viewinv = float4x4::identity();
   switch (mode) {
     case OutlineMode::View: {
-      RegionView3D *rv3d = CTX_wm_region_view3d(C);
-      viewinv = float4x4(rv3d->viewmat);
+      if (RegionView3D *rv3d = CTX_wm_region_view3d(C)) {
+        viewinv = float4x4(rv3d->viewmat);
+      }
       break;
     }
     case OutlineMode::Front:
@@ -4600,6 +4631,10 @@ static wmOperatorStatus grease_pencil_outline_exec(bContext *C, wmOperator *op)
       break;
     }
     case OutlineMode::Camera:
+      if (scene->camera == nullptr) {
+        BKE_report(op->reports, RPT_ERROR, "No camera in the scene");
+        return OPERATOR_CANCELLED;
+      }
       viewinv = scene->camera->world_to_object();
       break;
     default:
@@ -4916,6 +4951,7 @@ static wmOperatorStatus grease_pencil_set_corner_type_exec(bContext *C, wmOperat
   const Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   View3D *v3d = CTX_wm_view3d(C);
+  const eHandleDisplay handle_display = view3d_handle_type_or_default(v3d);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
   const CornerType corner_type = CornerType(RNA_enum_get(op->ptr, "corner_type"));
@@ -4928,7 +4964,7 @@ static wmOperatorStatus grease_pencil_set_corner_type_exec(bContext *C, wmOperat
     miter_angle = GP_STROKE_MITER_ANGLE_BEVEL;
   }
   else if (corner_type == CornerType::Miter) {
-    /* Prevent the angle from being set to zero, and becoming the `Round` type.*/
+    /* Prevent the angle from being set to zero, and becoming the `Round` type. */
     if (miter_angle == 0.0f) {
       miter_angle = DEG2RADF(1.0f);
     }
@@ -4939,7 +4975,7 @@ static wmOperatorStatus grease_pencil_set_corner_type_exec(bContext *C, wmOperat
   threading::parallel_for_each(drawings, [&](const MutableDrawingInfo &info) {
     IndexMaskMemory memory;
     const IndexMask selection = ed::greasepencil::retrieve_editable_and_all_selected_points(
-        *object, info.drawing, info.layer_index, v3d->overlay.handle_display, memory);
+        *object, info.drawing, info.layer_index, handle_display, memory);
     if (selection.is_empty()) {
       return;
     }
@@ -4959,17 +4995,13 @@ static wmOperatorStatus grease_pencil_set_corner_type_exec(bContext *C, wmOperat
       return;
     }
 
-    if (bke::SpanAttributeWriter<float> miter_angles =
-            attributes.lookup_or_add_for_write_span<float>(
-                "miter_angle",
-                bke::AttrDomain::Point,
-                bke::AttributeInitVArray(
-                    VArray<float>::from_single(GP_STROKE_MITER_ANGLE_ROUND, curves.points_num()))))
-    {
-      index_mask::masked_fill(miter_angles.span, miter_angle, selection);
-      miter_angles.finish();
-      changed.store(true, std::memory_order_relaxed);
-    }
+    bke::SpanAttributeWriter<float> miter_angles = attributes.ensure_for_write_span<float>(
+        "miter_angle",
+        bke::AttrDomain::Point,
+        bke::AttributeInitValue(GP_STROKE_MITER_ANGLE_ROUND));
+    index_mask::masked_fill(miter_angles.span, miter_angle, selection);
+    miter_angles.finish();
+    changed.store(true, std::memory_order_relaxed);
   });
 
   if (changed) {
@@ -5036,15 +5068,14 @@ static void GREASE_PENCIL_OT_set_corner_type(wmOperatorType *ot)
 /** \name Set Stroke Mode Operator
  * \{ */
 
-enum class StrokeType : int8_t { Stroke = 0, Fill = 1, Both = 2 };
-
 static wmOperatorStatus grease_pencil_set_stroke_type_exec(bContext *C, wmOperator *op)
 {
   const Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
 
-  const StrokeType type = StrokeType(RNA_enum_get(op->ptr, "type"));
+  const bke::greasepencil::StrokeType type = bke::greasepencil::StrokeType(
+      RNA_enum_get(op->ptr, "type"));
   std::atomic<bool> changed = false;
   const Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
   threading::parallel_for_each(drawings, [&](const MutableDrawingInfo &info) {
@@ -5058,70 +5089,7 @@ static wmOperatorStatus grease_pencil_set_stroke_type_exec(bContext *C, wmOperat
     bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
     bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
 
-    bke::SpanAttributeWriter<bool> hide_stroke = attributes.lookup_or_add_for_write_span<bool>(
-        "hide_stroke", bke::AttrDomain::Curve);
-    bke::SpanAttributeWriter<int> fill_ids = attributes.lookup_or_add_for_write_span<int>(
-        "fill_id", bke::AttrDomain::Curve);
-
-    switch (type) {
-      case StrokeType::Stroke: {
-        index_mask::masked_fill(hide_stroke.span, false, strokes);
-        index_mask::masked_fill(fill_ids.span, 0, strokes);
-        break;
-      }
-      case StrokeType::Fill: {
-        index_mask::masked_fill(hide_stroke.span, true, strokes);
-        break;
-      }
-      case StrokeType::Both: {
-        index_mask::masked_fill(hide_stroke.span, false, strokes);
-        break;
-      }
-    }
-
-    if (ELEM(type, StrokeType::Fill, StrokeType::Both)) {
-      /* Get the first id that does not already exist. */
-      int new_fill_id = *std::max_element(fill_ids.span.begin(), fill_ids.span.end()) + 1;
-
-      if (new_fill_id == 0) {
-        new_fill_id++;
-      }
-
-      /* Each non fill selected stroke becomes a new fill. */
-      strokes.foreach_index([&](const int64_t i) {
-        if (fill_ids.span[i] == 0) {
-          fill_ids.span[i] = new_fill_id;
-          new_fill_id++;
-        }
-      });
-    }
-
-    hide_stroke.finish();
-    fill_ids.finish();
-
-    if (type == StrokeType::Stroke) {
-      if (std::all_of(fill_ids.span.begin(), fill_ids.span.end(), [&](const int64_t i) {
-            return fill_ids.span[i] == 0;
-          }))
-      {
-        /* Remove #fill_id attribute if there are no fills left. */
-        attributes.remove("fill_id");
-      }
-    }
-
-    if (ELEM(type, StrokeType::Stroke, StrokeType::Both)) {
-      const array_utils::BooleanMix hide_strokes_mix = array_utils::booleans_mix_calc(
-          hide_stroke.span.varray());
-      if (hide_strokes_mix == array_utils::BooleanMix::AllFalse) {
-        /* Remove #hide_stroke attribute if all strokes are visible. */
-        attributes.remove("hide_stroke");
-      }
-      else {
-        /* If some strokes got unhidden, make sure that we create the radius attribute if it
-         * doesn't exist already. */
-        attributes.add<float>("radius", bke::AttrDomain::Point, bke::AttributeInitValue(0.005f));
-      }
-    }
+    bke::greasepencil::set_stroke_type(attributes, strokes, type);
 
     info.drawing.tag_topology_changed();
     changed.store(true, std::memory_order_relaxed);
@@ -5138,9 +5106,9 @@ static wmOperatorStatus grease_pencil_set_stroke_type_exec(bContext *C, wmOperat
 static void GREASE_PENCIL_OT_set_stroke_type(wmOperatorType *ot)
 {
   static const EnumPropertyItem prop_stroke_type_types[] = {
-      {int(StrokeType::Stroke), "STROKE", 0, "Stroke", ""},
-      {int(StrokeType::Fill), "FILL", 0, "Fill", ""},
-      {int(StrokeType::Both), "BOTH", 0, "Both", ""},
+      {int(bke::greasepencil::StrokeType::Stroke), "STROKE", ICON_GP_DRAW_STROKE, "Stroke", ""},
+      {int(bke::greasepencil::StrokeType::Fill), "FILL", ICON_GP_DRAW_FILL, "Fill", ""},
+      {int(bke::greasepencil::StrokeType::Both), "BOTH", ICON_GP_DRAW_BOTH, "Both", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
@@ -5155,8 +5123,12 @@ static void GREASE_PENCIL_OT_set_stroke_type(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_enum(
-      ot->srna, "type", prop_stroke_type_types, int(StrokeType::Stroke), "Type", "");
+  ot->prop = RNA_def_enum(ot->srna,
+                          "type",
+                          prop_stroke_type_types,
+                          int(bke::greasepencil::StrokeType::Stroke),
+                          "Type",
+                          "");
   RNA_def_property_translation_context(ot->prop, BLT_I18NCONTEXT_ID_GPENCIL);
 }
 
@@ -5324,7 +5296,7 @@ static wmOperatorStatus grease_pencil_join_fills_exec(bContext *C, wmOperator *o
   }
   bke::CurvesGeometry &curves = drawing_dst->strokes_for_write();
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<int> fill_ids = attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter<int> fill_ids = attributes.ensure_for_write_span<int>(
       "fill_id", bke::AttrDomain::Curve);
 
   const IndexMask selected_strokes = bke::greasepencil::selected_mask_to_fills(
@@ -5420,8 +5392,8 @@ static wmOperatorStatus grease_pencil_separate_fills_exec(bContext *C, wmOperato
     if (individual) {
       /* Each selected stroke becomes a new fill. */
       strokes.foreach_index_optimized<int>(
-          GrainSize(4096),
-          [&](const int64_t i, const int64_t pos) { fill_ids.span[i] = pos + new_fill_id; });
+          [&](const int64_t i, const int64_t pos) { fill_ids.span[i] = pos + new_fill_id; },
+          exec_mode::grain_size(4096));
     }
     else {
       /* All selected strokes become a new fill. */
@@ -5509,6 +5481,7 @@ void ED_operatortypes_grease_pencil_edit()
   WM_operatortype_append(GREASE_PENCIL_OT_set_stroke_type);
   WM_operatortype_append(GREASE_PENCIL_OT_join_fills);
   WM_operatortype_append(GREASE_PENCIL_OT_separate_fills);
+  WM_operatortype_append(GREASE_PENCIL_OT_stroke_carver);
 }
 
 /* -------------------------------------------------------------------- */
@@ -5600,7 +5573,7 @@ static void remap_material_indices(bke::greasepencil::Drawing &drawing,
   bke::CurvesGeometry &curves = drawing.strokes_for_write();
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
   /* Validate material indices and add missing materials. */
-  bke::SpanAttributeWriter<int> material_writer = attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter<int> material_writer = attributes.ensure_for_write_span<int>(
       "material_index", bke::AttrDomain::Curve);
   threading::parallel_for(curves.curves_range(), 1024, [&](const IndexRange range) {
     for (const int curve_i : range) {
@@ -5656,16 +5629,16 @@ static bke::AttributeStorage merge_attributes(const bke::AttributeAccessor &a,
   bke::AttributeStorage new_storage;
   for (const auto &[name, type] : new_types.items()) {
     const CPPType &cpp_type = bke::attribute_type_to_cpp_type(type);
-    auto new_data = bke::Attribute::ArrayData::from_uninitialized(cpp_type, dst_size);
+    GArray<> new_data(cpp_type, dst_size, NoInitialization());
 
     const GVArray data_a = *a.lookup_or_default(name, bke::AttrDomain::Layer, type);
-    data_a.materialize_to_uninitialized(new_data.data);
+    data_a.materialize_to_uninitialized(new_data.data());
 
     const GVArray data_b = *b.lookup_or_default(name, bke::AttrDomain::Layer, type);
     data_b.materialize_to_uninitialized(
-        POINTER_OFFSET(new_data.data, cpp_type.size * domain_size_a));
+        POINTER_OFFSET(new_data.data(), cpp_type.size * domain_size_a));
 
-    new_storage.add(name, bke::AttrDomain::Layer, type, std::move(new_data));
+    new_storage.add(name, bke::AttrDomain::Layer, bke::GList(std::move(new_data)));
   }
 
   return new_storage;
@@ -5780,14 +5753,15 @@ static void join_object_with_active(Main &bmain,
 
   /* Rename animation paths to layers. */
   BKE_fcurves_main_cb(&bmain, [&](ID *id, FCurve *fcu) {
-    if (id == &grease_pencil_src.id && fcu->rna_path && strstr(fcu->rna_path, "layers[")) {
+    const StringRefNull rna_path = fcu->rna_path();
+    if (id == &grease_pencil_src.id && strstr(rna_path.c_str(), "layers[")) {
       /* Have to use linear search, the layer name map only contains sub-strings of RNA paths. */
       for (auto [name_src, name_dst] : layer_name_map.items()) {
         if (name_dst != name_src) {
-          const char *old_path = fcu->rna_path;
-          fcu->rna_path = BKE_animsys_fix_rna_path_rename(
-              id, fcu->rna_path, "layers", name_src.c_str(), name_dst.c_str(), 0, 0, false);
-          if (old_path != fcu->rna_path) {
+          if (char *new_path = BKE_animsys_fix_rna_path_rename(
+                  id, rna_path.c_str(), "layers", name_src, name_dst))
+          {
+            fcu->rna_path_set_move(new_path);
             /* Stop after first match. */
             break;
           }
@@ -5807,10 +5781,11 @@ static void join_object_with_active(Main &bmain,
           if (dtar->rna_path && strstr(dtar->rna_path, "layers[")) {
             for (auto [name_src, name_dst] : layer_name_map.items()) {
               if (name_dst != name_src) {
-                const char *old_path = fcu->rna_path;
-                dtar->rna_path = BKE_animsys_fix_rna_path_rename(
-                    id, dtar->rna_path, "layers", name_src.c_str(), name_dst.c_str(), 0, 0, false);
-                if (old_path != dtar->rna_path) {
+                if (char *new_path = BKE_animsys_fix_rna_path_rename(
+                        id, dtar->rna_path, "layers", name_src, name_dst))
+                {
+                  MEM_delete(dtar->rna_path);
+                  dtar->rna_path = new_path;
                   break;
                 }
               }

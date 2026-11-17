@@ -112,33 +112,6 @@ set(USD_EXTRA_ARGS
   -DSpirvReflect_ROOT=${LIBDIR}/spirv_reflect
 )
 
-if(WITH_APPLE_CROSSPLATFORM)
-
-  # Use iOS utility to set some env vars to help us build for iOS
-  include(cmake/ios_defines.cmake)
-  ios_get_dependency_env_vars(MATERIALX)
-  set(USD_CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${IOSDEP_INCLUDES_STRING}")
-  set(USD_CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${IOSDEP_INCLUDES_STRING}")
-  set(USD_CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} ${IOSDEP_LIBDIRS_STRING}")
-
-  set(USD_EXTRA_ARGS
-    ${USD_EXTRA_ARGS}
-    # Disable OpenGL for iOS.
-    -DPXR_ENABLE_GL_SUPPORT=OFF
-    # TODO: Re-enable metal support once iOS compatible. Require updating USD.
-    # NOTE: Temporarily disables: PXR_BUILD_GPU_SUPPORT, which will disable hydra storm.
-    -DPXR_ENABLE_METAL_SUPPORT=OFF
-
-    # Override CXX flags to directly provide required headers.	
-    -DCMAKE_CXX_FLAGS=${USD_CMAKE_CXX_FLAGS} 
-    -DCMAKE_C_FLAGS=${USD_CMAKE_C_FLAGS}
-    -DCMAKE_CXX_STANDARD_LIBRARIES=${USD_CMAKE_CXX_STANDARD_LIBRARIES} 
-  )
-  set(USD_BASE_PATCH ${PATCH_DIR}/usd_ios.diff)
-else()
-  set(USD_BASE_PATCH ${PATCH_DIR}/usd.diff)
-endif()
-
 # Ray: I'm not sure if the other platforms relied on this or not but this is no longer
 # needed for windows. If mac/lin confirm, this can be removed.
 if(NOT WIN32)
@@ -160,7 +133,7 @@ ExternalProject_Add(external_usd
   PATCH_COMMAND
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/usd/src/external_usd <
-      ${USD_BASE_PATCH} &&
+      ${PATCH_DIR}/usd.diff &&
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/usd/src/external_usd <
       ${PATCH_DIR}/usd_core_profile.diff &&
@@ -172,9 +145,6 @@ ExternalProject_Add(external_usd
       ${PATCH_DIR}/usd_noboost.diff &&
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/usd/src/external_usd <
-      ${PATCH_DIR}/usd_mip_trace_3837.diff &&
-    ${PATCH_CMD} -p 1 -d
-      ${BUILD_DIR}/usd/src/external_usd <
       ${PATCH_DIR}/usd_no_vulkan_sdk.diff &&
     # The patch just makes empty, but we need it to be removed to avoid
     # including an empty file instead of the actual vma header.
@@ -184,10 +154,8 @@ ExternalProject_Add(external_usd
       ${PATCH_DIR}/usd_storm_vulkan.diff &&
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/usd/src/external_usd <
-      ${PATCH_DIR}/usd_vulkan_headless_3931.diff &&
-    ${PATCH_CMD} -p 1 -d
-      ${BUILD_DIR}/usd/src/external_usd <
-      ${PATCH_DIR}/usd_linux_arm64_3764.diff
+      ${PATCH_DIR}/usd_vulkan_headless_3931.diff
+
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/usd
     -Wno-dev
@@ -210,7 +178,7 @@ add_dependencies(
   external_vulkan_utility_libraries
   external_shaderc
   external_spirv_reflect
-  openvdb
+  external_openvdb
 )
 
 # Since USD 21.11 the libraries are prefixed with "usd_",
@@ -237,8 +205,8 @@ if(WIN32)
   if(BUILD_MODE STREQUAL Debug)
     ExternalProject_Add_Step(external_usd after_install
       COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${LIBDIR}/usd/lib/python
-        ${HARVEST_TARGET}/usd/lib/debug/python
+        ${LIBDIR}/usd/lib/site-packages
+        ${HARVEST_TARGET}/usd/lib/debug/site-packages
       COMMAND ${CMAKE_COMMAND} -E copy
         ${LIBDIR}/usd/lib/usd_ms_d.dll
         ${HARVEST_TARGET}/usd/lib/usd_ms_d.dll
@@ -255,7 +223,7 @@ else()
   harvest(external_usd usd/lib/usd usd/lib/usd "*")
   harvest_rpath_python(
     external_usd
-    usd/lib/python/pxr
+    usd/lib/python${PYTHON_SHORT_VERSION}/site-packages/pxr
     python/lib/python${PYTHON_SHORT_VERSION}/site-packages/pxr
     "*"
   )

@@ -11,7 +11,8 @@
 #include <cmath>
 
 #include "BLI_array.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_context.hh"
 #include "BKE_global.hh"
@@ -139,7 +140,7 @@ static bool interactive_value_update(ValueInteraction *inter,
   if (changed) {
     /* Set the property for the operator and call its modal function. */
     char str[64];
-    SNPRINTF(str, "%.4f", value_final);
+    SNPRINTF_UTF8(str, "%.4f", value_final);
     ED_area_status_text(inter->context_vars.area, str);
   }
 
@@ -203,10 +204,11 @@ static wmOperatorStatus op_generic_value_invoke(bContext *C, wmOperator *op, con
     return WM_operator_call_notest(C, op);
   }
 
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
-      scene, view_layer, CTX_wm_view3d(C));
+      *bmain, scene, view_layer, CTX_wm_view3d(C));
   if (objects.is_empty()) {
     return OPERATOR_CANCELLED;
   }

@@ -30,7 +30,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_memory_utils.hh"
 #include "BLI_span.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 namespace blender {
 
@@ -112,15 +112,6 @@ class Vector {
 #  define UPDATE_VECTOR_SIZE(ptr) (ptr)->debug_size_ = int64_t((ptr)->end_ - (ptr)->begin_)
 #else
 #  define UPDATE_VECTOR_SIZE(ptr) ((void)0)
-#  if defined(WITH_APPLE_CROSSPLATFORM) || defined(WITH_CROSSCOMPILED_TOOLS)
-  /*
-   IOS_FIXME: We need Blender and the cross-compiled tools to agree on the size of a vector or bad
-   things will happen when we attempt to unpack the RNA packets (i.e. in rna_ui_gen.cc),
-   so make sure this is always defined. A better way to fix this might be to
-   make sure that we match build-type (Release, Debug etc.) for the cross-compiled tools.
-   */
-  int64_t debug_size_;
-#  endif
 #endif
 
   /**
@@ -1122,7 +1113,7 @@ class Vector {
  private:
   void ensure_space_for_one()
   {
-    if (UNLIKELY(end_ >= capacity_end_)) {
+    if (end_ >= capacity_end_) [[unlikely]] {
       this->realloc_to_at_least(this->size() + 1);
     }
   }

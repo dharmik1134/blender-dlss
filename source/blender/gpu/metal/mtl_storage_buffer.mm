@@ -6,8 +6,8 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.h"
-#include "BLI_time.h"
+#include "BLI_string.hh"
+#include "BLI_time.hh"
 
 #include "GPU_state.hh"
 #include "gpu_backend.hh"
@@ -24,6 +24,8 @@
 #include <cstdio>
 
 namespace blender::gpu {
+
+static CLG_LogRef LOG = {"gpu.metal"};
 
 /* -------------------------------------------------------------------- */
 /** \name Creation & Deletion
@@ -221,13 +223,13 @@ void MTLStorageBuf::update(const void *data)
 
 void MTLStorageBuf::bind(int slot)
 {
-  if (slot >= MTL_MAX_BUFFER_BINDINGS) {
-    fprintf(
-        stderr,
-        "Error: Trying to bind \"%s\" ssbo to slot %d which is above the reported limit of %d.\n",
-        name_,
-        slot,
-        MTL_MAX_BUFFER_BINDINGS);
+  if (slot >= MTL_MAX_SSBO) {
+    CLOG_ERROR(&LOG,
+               "Error: Trying to bind \"%s\" ssbo to slot %d which is above the reported limit of "
+               "%d.",
+               name_,
+               slot,
+               MTL_MAX_SSBO);
     BLI_assert(false);
     return;
   }
@@ -364,25 +366,26 @@ void MTLStorageBuf::async_flush_to_host()
   MTLContext *ctx = MTLContext::get();
   BLI_assert(ctx);
 
-  if (gpu_write_fence_ == nil) {
-    gpu_write_fence_ = [ctx->device newSharedEvent];
-  }
-
   if (metal_buffer_ == nullptr) {
     this->init();
   }
 
-  /* For discrete memory systems, explicitly flush GPU-resident memory back to host. */
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
+  /* Unified memory: GPU writes are host-visible after command-buffer completion, so the
+   * sync blit and signal event are unnecessary; read() falls back to GPU_finish() when
+   * gpu_write_fence_ is nil. Skipping the signal event also avoids a crash in AGXMetalG17X
+   * (M5 family) where encodeSignalEvent: aborts inside the driver. */
   id<MTLBuffer> storage_buf_mtl = this->metal_buffer_->get_metal_buffer();
-  if (storage_buf_mtl.storageMode == MTLStorageModeManaged) {
-    id<MTLBlitCommandEncoder> blit_encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
-    [blit_encoder synchronizeResource:storage_buf_mtl];
+  if (storage_buf_mtl.storageMode != MTLStorageModeManaged) {
+    return;
   }
-#endif
 
-  /* Encode event signal and flush command buffer to ensure GPU work is in the pipeline for future
-   * reads. */
+  if (gpu_write_fence_ == nil) {
+    gpu_write_fence_ = [ctx->device newSharedEvent];
+  }
+
+  id<MTLBlitCommandEncoder> blit_encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
+  [blit_encoder synchronizeResource:storage_buf_mtl];
+
   ctx->main_command_buffer.encode_signal_event(gpu_write_fence_, ++host_read_signal_value_);
   ctx->flush();
 }
@@ -422,11 +425,9 @@ void MTLStorageBuf::read(void *data)
                         toBuffer:staging_buf_mtl
                destinationOffset:0
                             size:size_in_bytes_];
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
     if (staging_buf_mtl.storageMode == MTLStorageModeManaged) {
       [blit_encoder synchronizeResource:staging_buf_mtl];
     }
-#endif
 
     /* Device-only reads will always stall the GPU pipe. */
     GPU_finish();
@@ -453,7 +454,6 @@ void MTLStorageBuf::read(void *data)
       GPU_finish();
     }
 
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
     /* Managed buffers need to be explicitly flushed back to host. */
     if (metal_buffer_->get_resource_options() & MTLResourceStorageModeManaged) {
       /* Fetch active context. */
@@ -468,7 +468,6 @@ void MTLStorageBuf::read(void *data)
       /* Wait for the blit to finish. */
       GPU_finish();
     }
-#endif
 
     /* Read data. NOTE: Unless explicitly synchronized with GPU work, results may not be ready. */
     memcpy(data, metal_buffer_->get_host_ptr(), size_in_bytes_);
@@ -529,5 +528,7 @@ size_t MTLStorageBuf::get_size()
   BLI_assert(this);
   return size_in_bytes_;
 }
+
+/** \} */
 
 }  // namespace blender::gpu

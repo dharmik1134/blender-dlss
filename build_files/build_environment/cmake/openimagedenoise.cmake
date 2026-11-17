@@ -2,21 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-if(WITH_APPLE_CROSSPLATFORM)
-  # Use cross-compiled host ISPC
-  set(ISPC_EXECUTABLE_PATH ${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/ispc/bin/ispc)
-  if(NOT EXISTS ${ISPC_EXECUTABLE_PATH})
-    message(FATAL_ERROR "Could not find cross-compiled ISPC executable at: ${ISPC_EXECUTABLE_PATH}. Please ensure host dependencies are built before attempting to build for ios.")
-  endif()
-else()
-  set(ISPC_EXECUTABLE_PATH ${LIBDIR}/ispc/bin/ispc)
-endif()
-
 set(OIDN_EXTRA_ARGS
   -DCMAKE_BUILD_TYPE=Release
   -DOIDN_APPS=OFF
   -DTBB_ROOT=${LIBDIR}/tbb
-  -DISPC_EXECUTABLE=${ISPC_EXECUTABLE_PATH}
+  -DISPC_EXECUTABLE=${LIBDIR}/ispc/bin/ispc
   -DOIDN_FILTER_RTLIGHTMAP=OFF
   -DPython_EXECUTABLE=${PYTHON_BINARY}
 )
@@ -25,15 +15,11 @@ if(APPLE)
     ${OIDN_EXTRA_ARGS}
     -DOIDN_DEVICE_METAL=ON
   )
-  if(WITH_APPLE_CROSSPLATFORM)
-    list(APPEND OIDN_EXTRA_ARGS
-      -DOIDN_DEVICE_CPU=OFF
-    )
-  endif()
 else()
   set(OIDN_EXTRA_ARGS
     ${OIDN_EXTRA_ARGS}
     -DOIDN_DEVICE_CPU=ON
+    -DOIDN_DEVICE_CUDA=ON
     -DLEVEL_ZERO_ROOT=${LIBDIR}/level-zero
   )
 
@@ -43,12 +29,18 @@ else()
       ${OIDN_EXTRA_ARGS}
       -DOIDN_DEVICE_SYCL=ON
       -DOIDN_DEVICE_SYCL_AOT=OFF
-      -DOIDN_DEVICE_CUDA=ON
       -DOIDN_DEVICE_HIP=ON)
-  elseif(UNIX)
+  endif()
+
+  if(BLENDER_PLATFORM_ARM)
+    # Target ARMv8.2-A with dot product and half float.
+    # There is no -march=armv8.2-a+dotprod+fp16+lse flag for ISPC, so we target
+    # a CPU with the same features. Otherwise ISPC will do something similar to
+    # -march=native and results depend on the current processor.
     set(OIDN_EXTRA_ARGS
       ${OIDN_EXTRA_ARGS}
-      -DOIDN_DEVICE_CUDA=ON)
+      "-DISPC_FLAGS_RELEASE:STRING=-O3 --cpu=cortex-a78"
+    )
   endif()
 endif()
 
@@ -125,15 +117,8 @@ add_dependencies(
   external_openimagedenoise
   external_tbb
   external_ispc
+  external_python
 )
-
-# Only require host python
-if(NOT WITH_APPLE_CROSSPLATFORM)
-  add_dependencies(
-    external_openimagedenoise
-    external_python
-  )
-endif()
 
 if(NOT (APPLE OR WIN32 OR BLENDER_PLATFORM_ARM))
   add_dependencies(

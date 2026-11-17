@@ -19,8 +19,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BLI_listbase.h"
-#include "BLI_string_utf8.h"
+#include "BLI_listbase.hh"
+#include "BLI_string_utf8.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -29,6 +29,7 @@
 #include "DNA_key_types.h"
 #include "DNA_material_types.h"
 #include "DNA_particle_types.h"
+#include "DNA_world_types.h"
 
 #include "RNA_access.hh"
 
@@ -118,6 +119,15 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
         Material *mat = reinterpret_cast<Material *>(related_id);
         if (mat->nodetree && ID_REAL_USERS(&mat->nodetree->id) == 1) {
           related_ids.append_non_duplicates(&mat->nodetree->id);
+        }
+        break;
+      }
+
+      case ID_WO: {
+        /* Explicitly not relating worlds and scenes. */
+        World *world = reinterpret_cast<World *>(related_id);
+        if (world->nodetree) {
+          related_ids.append_non_duplicates(&world->nodetree->id);
         }
         break;
       }
@@ -251,7 +261,7 @@ bAction *id_action_ensure(Main *bmain, ID *id)
 void animdata_fcurve_delete(AnimData *adt, FCurve *fcu)
 {
   /* - If no AnimData, we've got nowhere to remove the F-Curve from
-   *   (this doesn't guarantee that the F-Curve is in there, but at least we tried
+   *   (this doesn't guarantee that the F-Curve is in there, but at least we tried).
    * - If no F-Curve, there is nothing to remove
    */
   if (ELEM(nullptr, adt, fcu)) {
@@ -346,7 +356,7 @@ const FCurve *fcurve_find_by_rna_path(const AnimData &adt,
   return nullptr;
 }
 
-Vector<FCurve *> fcurves_for_assigned_action(AnimData *adt)
+Span<FCurve *> fcurves_for_assigned_action(AnimData *adt)
 {
   if (!adt || !adt->action) {
     return {};
@@ -354,7 +364,7 @@ Vector<FCurve *> fcurves_for_assigned_action(AnimData *adt)
   return fcurves_for_action_slot(adt->action->wrap(), adt->slot_handle);
 }
 
-Vector<const FCurve *> fcurves_for_assigned_action(const AnimData *adt)
+Span<const FCurve *> fcurves_for_assigned_action(const AnimData *adt)
 {
   if (!adt || !adt->action) {
     return {};

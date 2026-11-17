@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #include "BKE_attribute_storage.hh"
 #include "BKE_grease_pencil.hh"
 
@@ -151,14 +155,28 @@ static AttributeAccessorFunctions get_grease_pencil_accessor_functions()
       return false;
     }
     const bool array = array_storage_required().contains(name);
-    Attribute::DataVariant data = attribute_init_to_data(type, domain_size, initializer, array);
-    storage.add(name, domain, type, std::move(data));
+    GList data = attribute_init_to_list(type, domain_size, initializer, array);
+    storage.add(name, domain, std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {
         (*fn)(owner);
       }
     }
     return true;
+  };
+  fn.rename = [](void *owner,
+                 const Map<StringRef, StringRef> &name_map,
+                 bool overwrite) -> Set<StringRef> {
+    GreasePencil &grease_pencil = *static_cast<GreasePencil *>(owner);
+    return rename_attributes(
+        grease_pencil.attribute_storage.wrap(),
+        name_map,
+        overwrite,
+        builtin_attributes(),
+        array_storage_required(),
+        [&](const bke::AttrDomain domain) { return get_domain_size(owner, domain); },
+        std::nullopt,
+        {});
   };
   fn.assign_data = [](void *owner, StringRef name, const AttributeInit &initializer) {
     GreasePencil &grease_pencil = *static_cast<GreasePencil *>(owner);
@@ -167,10 +185,10 @@ static AttributeAccessorFunctions get_grease_pencil_accessor_functions()
     if (!attr) {
       return false;
     }
-    Attribute::DataVariant data = attribute_init_to_data(attr->data_type(),
-                                                         get_domain_size(owner, attr->domain()),
-                                                         initializer,
-                                                         array_storage_required().contains(name));
+    GList data = attribute_init_to_list(attr->data_type(),
+                                        get_domain_size(owner, attr->domain()),
+                                        initializer,
+                                        array_storage_required().contains(name));
     attr->assign_data(std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {

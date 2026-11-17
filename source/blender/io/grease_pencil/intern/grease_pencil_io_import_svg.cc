@@ -4,17 +4,17 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_main.hh"
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
 #include "BLI_bounds.hh"
-#include "BLI_color.hh"
-#include "BLI_math_color.h"
+#include "BLI_color_types.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_euler_types.hh"
 #include "BLI_math_matrix.hh"
-#include "BLI_math_rotation.h"
+#include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 
 #include "BKE_curves.hh"
 #include "BKE_grease_pencil.hh"
@@ -142,7 +142,8 @@ static IndexRange extend_curves_geometry(bke::CurvesGeometry &curves, const NSVG
     /* Extra points can be at the end of the path, so loop through until they are gone. */
     const float2 pos_first = svg_path_data.first();
     float2 pos_last = svg_path_data[(point_num - 1) * 3];
-    while (math::almost_equal_relative(pos_first, pos_last, 1e-6f)) {
+
+    while (math::almost_equal_relative(pos_first, pos_last, 1e-6f) && point_num > 1) {
       point_num--;
       pos_last = svg_path_data[(point_num - 1) * 3];
     }
@@ -192,13 +193,13 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
   curves.update_curve_types();
 
   bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-  bke::SpanAttributeWriter<int> materials = attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter<int> materials = attributes.ensure_for_write_span<int>(
       "material_index", bke::AttrDomain::Curve);
   MutableSpan<bool> cyclic = curves.cyclic_for_write();
 
-  bke::SpanAttributeWriter fill_colors = attributes.lookup_or_add_for_write_span<ColorGeometry4f>(
+  bke::SpanAttributeWriter fill_colors = attributes.ensure_for_write_span<ColorGeometry4f>(
       "fill_color", bke::AttrDomain::Curve);
-  bke::SpanAttributeWriter<float> fill_opacities = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> fill_opacities = attributes.ensure_for_write_span<float>(
       "fill_opacity", bke::AttrDomain::Curve);
 
   MutableSpan<float3> positions = curves.positions_for_write();
@@ -206,35 +207,31 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
   MutableSpan<float3> handle_positions_right = curves.handle_positions_right_for_write();
   MutableSpan<int8_t> handle_types_left = curves.handle_types_left_for_write();
   MutableSpan<int8_t> handle_types_right = curves.handle_types_right_for_write();
-  bke::SpanAttributeWriter<float> radii = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> radii = attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point);
   bke::SpanAttributeWriter<ColorGeometry4f> vertex_colors =
-      attributes.lookup_or_add_for_write_span<ColorGeometry4f>("vertex_color",
-                                                               bke::AttrDomain::Point);
-  bke::SpanAttributeWriter<float> point_opacities = attributes.lookup_or_add_for_write_span<float>(
+      attributes.ensure_for_write_span<ColorGeometry4f>("vertex_color", bke::AttrDomain::Point);
+  bke::SpanAttributeWriter<float> point_opacities = attributes.ensure_for_write_span<float>(
       "opacity", bke::AttrDomain::Point);
 
   materials.span.slice(curves_range).fill(material_index);
   const ColorGeometry4f shape_color = convert_svg_color(shape.fill);
-  if (fill_colors) {
-    fill_colors.span.slice(curves_range).fill(shape_color);
-  }
-  if (fill_opacities) {
-    fill_opacities.span.slice(curves_range).fill(shape_color.a);
-  }
+  fill_colors.span.slice(curves_range).fill(shape_color);
+  fill_opacities.span.slice(curves_range).fill(shape_color.a);
 
   const bool use_stroke = bool(shape.stroke.type);
   const bool use_fill = bool(shape.fill.type);
+  /* Ensure stroke/fill attributes exist if non-zero values need to be written. */
   if (!use_stroke) {
-    bke::SpanAttributeWriter<bool> hide_stroke = attributes.lookup_or_add_for_write_span<bool>(
+    bke::SpanAttributeWriter<bool> hide_stroke = attributes.ensure_for_write_span<bool>(
         "hide_stroke", bke::AttrDomain::Curve);
-    hide_stroke.span.slice(curves_range).fill(true);
+    hide_stroke.span.slice(curves_range).fill(!use_stroke);
     hide_stroke.finish();
   }
   if (use_fill) {
-    bke::SpanAttributeWriter<int> fill_ids = attributes.lookup_or_add_for_write_span<int>(
+    bke::SpanAttributeWriter<int> fill_ids = attributes.ensure_for_write_span<int>(
         "fill_id", bke::AttrDomain::Curve);
-    fill_ids.span.slice(curves_range).fill(shape_index + 1);
+    fill_ids.span.slice(curves_range).fill(use_fill ? shape_index + 1 : 0);
     fill_ids.finish();
   }
 
@@ -243,13 +240,16 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
     if (path->npts == 0) {
       continue;
     }
-    const bool closed = bool(path->closed);
+    const IndexRange points = points_by_curve[curve_index];
+
+    /* Close the curve if any points have been removed. An unmodified non-closed curve will have 3
+     * positions for every point (Center, Left, Right) except for the 2 ends which each remove 1
+     * (either Left or Right for the Start and End) */
+    const bool closed = bool(path->closed) || (points.size() * 3 - 2 != path->npts);
     cyclic[curve_index] = closed;
 
     /* 2D vectors in triplets: [control point, left handle, right handle]. */
     const Span<float2> svg_path_data = Span<float>(path->pts, 2 * path->npts).cast<float2>();
-
-    const IndexRange points = points_by_curve[curve_index];
     const ColorGeometry4f point_color = convert_svg_color(shape.stroke);
 
     /* Handle first point separately. */
@@ -268,12 +268,8 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
 
       radii.span[points.first()] = shape.strokeWidth * path_width_scale;
 
-      if (vertex_colors) {
-        vertex_colors.span[points.first()] = point_color;
-      }
-      if (point_opacities) {
-        point_opacities.span[points.first()] = point_color.a;
-      }
+      vertex_colors.span[points.first()] = point_color;
+      point_opacities.span[points.first()] = point_color.a;
     }
 
     for (const int i : points.index_range().drop_front(1)) {
@@ -360,7 +356,7 @@ bool SVGImporter::read(StringRefNull filepath)
 
   /* Create grease pencil object. */
   char filename[FILE_MAX];
-  BLI_path_split_file_part(abs_filepath, filename, ARRAY_SIZE(filename));
+  BLI_path_split_file_part(abs_filepath, filename);
   object_ = create_object(filename);
   if (object_ == nullptr) {
     BKE_report(context_.reports, RPT_ERROR, "Unable to create new object");
@@ -379,7 +375,7 @@ bool SVGImporter::read(StringRefNull filepath)
                                      context_.scene->unit.scale_length :
                                      1.0f;
   /* Overall scale for SVG coordinates in millimeters. */
-  const float svg_scale = 0.001f * scene_unit_scale * params_.scale;
+  const float svg_scale = 0.001f / scene_unit_scale * params_.scale;
   /* Grease pencil is rotated 90 degrees in X axis by default. */
   const float4x4 transform = math::scale(
       math::from_rotation<float4x4>(math::EulerXYZ(DEG2RAD(-90), 0, 0)), float3(svg_scale));

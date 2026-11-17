@@ -2,7 +2,11 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.h"
+/** \file
+ * \ingroup bke
+ */
+
+#include "BLI_listbase.hh"
 
 #include "DNA_object_types.h"
 
@@ -127,29 +131,6 @@ static GAttributeWriter try_get_vertex_group_for_write(void *owner, const String
   return {varray_for_mutable_deform_verts(dverts, vertex_group_index), AttrDomain::Point};
 }
 
-static bool try_delete_vertex_group(void *owner, const StringRef name)
-{
-  CurvesGeometry *curves = static_cast<CurvesGeometry *>(owner);
-  if (curves == nullptr) {
-    return true;
-  }
-
-  int index;
-  bDeformGroup *group;
-  if (!BKE_defgroup_listbase_name_find(&curves->vertex_group_names, name, &index, &group)) {
-    return false;
-  }
-  BLI_remlink(&curves->vertex_group_names, group);
-  MEM_delete(group);
-  if (curves->deform_verts().is_empty()) {
-    return true;
-  }
-
-  MutableSpan<MDeformVert> dverts = curves->deform_verts_for_write();
-  remove_defgroup_index(dverts, index);
-  return true;
-}
-
 static bool foreach_vertex_group(const void *owner, FunctionRef<void(const AttributeIter &)> fn)
 {
   const CurvesGeometry *curves = static_cast<const CurvesGeometry *>(owner);
@@ -241,8 +222,7 @@ static const auto &builtin_attributes()
     static const auto knots_mode_clamp = mf::build::SI1_SO<int8_t, int8_t>(
         "Knots Mode Validate",
         [](int8_t value) {
-          return std::clamp<int8_t>(
-              value, NURBS_KNOT_MODE_NORMAL, NURBS_KNOT_MODE_ENDPOINT_BEZIER);
+          return std::clamp<int8_t>(value, NURBS_KNOT_MODE_NORMAL, NURBS_KNOT_MODE_CUSTOM);
         },
         mf::build::exec_presets::AllSpanOrSingle());
     AttrBuiltinInfo knots_mode(AttrDomain::Curve, AttrType::Int8);
@@ -252,7 +232,7 @@ static const auto &builtin_attributes()
     static const auto curve_type_clamp = mf::build::SI1_SO<int8_t, int8_t>(
         "Curve Type Validate",
         [](int8_t value) {
-          return std::clamp<int8_t>(value, CURVE_TYPE_CATMULL_ROM, CURVE_TYPES_NUM);
+          return std::clamp<int8_t>(value, CURVE_TYPE_CATMULL_ROM, CURVE_TYPE_NURBS);
         },
         mf::build::exec_presets::AllSpanOrSingle());
     AttrBuiltinInfo curve_type(AttrDomain::Curve, AttrType::Int8);
@@ -294,8 +274,6 @@ static const auto &array_storage_required()
       "position", "handle_left", "handle_right", "nurbs_weight", "surface_uv_coordinate"};
   return attributes;
 }
-
-/** \} */
 
 static AttributeAccessorFunctions get_curves_accessor_functions()
 {
@@ -355,8 +333,7 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
                             const AttributeAccessor &accessor) {
     const CurvesGeometry &curves = *static_cast<const CurvesGeometry *>(owner);
 
-    const bool should_continue = foreach_vertex_group(
-        owner, [&](const AttributeIter &iter) { fn(iter); });
+    const bool should_continue = foreach_vertex_group(owner, fn);
     if (!should_continue) {
       return;
     }
@@ -402,7 +379,9 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
   fn.remove = [](void *owner, const StringRef name) -> bool {
     CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
 
-    if (try_delete_vertex_group(owner, name)) {
+    if (try_delete_vertex_group(
+            curves.vertex_group_names, name, [&]() { return curves.deform_verts_for_write(); }))
+    {
       return true;
     }
 
@@ -439,14 +418,26 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
       return false;
     }
     const bool array = array_storage_required().contains(name);
-    Attribute::DataVariant data = attribute_init_to_data(type, domain_size, initializer, array);
-    storage.add(name, domain, type, std::move(data));
+    GList data = attribute_init_to_list(type, domain_size, initializer, array);
+    storage.add(name, domain, std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {
         (*fn)(owner);
       }
     }
     return true;
+  };
+  fn.rename = [](void *owner, const Map<StringRef, StringRef> &name_map, bool overwrite) {
+    CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
+    return rename_attributes(
+        curves.attribute_storage.wrap(),
+        name_map,
+        overwrite,
+        builtin_attributes(),
+        array_storage_required(),
+        [&](const bke::AttrDomain domain) { return get_domain_size(owner, domain); },
+        &curves.vertex_group_names,
+        [&]() { return curves.deform_verts_for_write(); });
   };
   fn.assign_data = [](void *owner, StringRef name, const AttributeInit &initializer) {
     CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
@@ -455,10 +446,10 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
     if (!attr) {
       return false;
     }
-    Attribute::DataVariant data = attribute_init_to_data(attr->data_type(),
-                                                         get_domain_size(owner, attr->domain()),
-                                                         initializer,
-                                                         array_storage_required().contains(name));
+    GList data = attribute_init_to_list(attr->data_type(),
+                                        get_domain_size(owner, attr->domain()),
+                                        initializer,
+                                        array_storage_required().contains(name));
     attr->assign_data(std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {

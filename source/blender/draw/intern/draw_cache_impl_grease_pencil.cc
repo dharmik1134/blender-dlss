@@ -10,17 +10,20 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_curves.hh"
+#include "BKE_curves_utils.hh"
 #include "BKE_grease_pencil.h"
 #include "BKE_grease_pencil.hh"
 #include "BKE_grease_pencil_fills.hh"
+#include "BKE_material.hh"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_task.hh"
 #include "BLI_task_size_hints.hh"
 
 #include "DNA_grease_pencil_types.h"
+#include "DNA_material_types.h"
 
 #include "DRW_engine.hh"
 #include "DRW_render.hh"
@@ -53,11 +56,11 @@ struct GreasePencilBatchCache {
   /** Indices in material order, then stroke order with fill first. */
   gpu::IndexBuf *ibo;
   /** Batches */
-  gpu::Batch *geom_batch;
-  gpu::Batch *lines_batch;
-  gpu::Batch *edit_points;
-  gpu::Batch *edit_lines;
-  gpu::Batch *edit_handles;
+  Batch *geom_batch;
+  Batch *lines_batch;
+  Batch *edit_points;
+  Batch *edit_lines;
+  Batch *edit_handles;
 
   /* Crazy-space point positions for original points. */
   gpu::VertBuf *edit_points_pos;
@@ -180,15 +183,15 @@ static void grease_pencil_batch_cache_clear(GreasePencil &grease_pencil)
     return;
   }
 
-  GPU_BATCH_DISCARD_SAFE(cache->geom_batch);
+  MEM_SAFE_DELETE(cache->geom_batch);
   GPU_VERTBUF_DISCARD_SAFE(cache->vbo);
   GPU_VERTBUF_DISCARD_SAFE(cache->vbo_col);
   GPU_INDEXBUF_DISCARD_SAFE(cache->ibo);
 
-  GPU_BATCH_DISCARD_SAFE(cache->lines_batch);
-  GPU_BATCH_DISCARD_SAFE(cache->edit_points);
-  GPU_BATCH_DISCARD_SAFE(cache->edit_lines);
-  GPU_BATCH_DISCARD_SAFE(cache->edit_handles);
+  MEM_SAFE_DELETE(cache->lines_batch);
+  MEM_SAFE_DELETE(cache->edit_points);
+  MEM_SAFE_DELETE(cache->edit_lines);
+  MEM_SAFE_DELETE(cache->edit_handles);
 
   GPU_VERTBUF_DISCARD_SAFE(cache->edit_points_pos);
   GPU_VERTBUF_DISCARD_SAFE(cache->edit_points_rad);
@@ -276,6 +279,220 @@ BLI_INLINE int32_t pack_rotation_aspect_hardness_miter(const float rot,
          cache->edit_lines == nullptr;
 }
 
+static IndexMask grease_pencil_get_editable_non_nurbs_curves(
+    Object &object,
+    const bke::greasepencil::Drawing &drawing,
+    const int layer_index,
+    IndexMaskMemory &memory)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+  const IndexMask editable_strokes = ed::greasepencil::retrieve_editable_strokes(
+      object, drawing, layer_index, memory);
+  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
+    return editable_strokes;
+  }
+
+  const VArray<int8_t> types = curves.curve_types();
+  return IndexMask::from_predicate(editable_strokes, memory, [&](const int64_t curve) {
+    return types[curve] != CURVE_TYPE_NURBS;
+  });
+}
+
+static IndexMask grease_pencil_get_visible_non_nurbs_curves(
+    Object &object, const bke::greasepencil::Drawing &drawing, IndexMaskMemory &memory)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+
+  const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
+      object, drawing, memory);
+  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
+    return visible_strokes;
+  }
+
+  const VArray<int8_t> types = curves.curve_types();
+  return IndexMask::from_predicate(visible_strokes, memory, [&](const int64_t curve) {
+    return types[curve] != CURVE_TYPE_NURBS;
+  });
+}
+
+static void index_buf_add_line_points(const bke::greasepencil::Drawing &drawing,
+                                      const IndexMask &curves_mask,
+                                      MutableSpan<uint> lines_data,
+                                      int *r_drawing_line_index,
+                                      int *r_drawing_line_start_offset)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+  const VArray<bool> cyclic = curves.cyclic();
+  const OffsetIndices<int> points_by_curve_eval = curves.evaluated_points_by_curve();
+
+  const int offset = *r_drawing_line_start_offset;
+  int line_index = *r_drawing_line_index;
+
+  /* Fill line indices. */
+  curves_mask.foreach_index([&](const int curve_i) {
+    const IndexRange points = points_by_curve_eval[curve_i];
+    const bool is_cyclic = cyclic[curve_i];
+
+    for (const int point : points) {
+      lines_data[line_index++] = point + offset;
+    }
+
+    if (is_cyclic) {
+      lines_data[line_index++] = points.first() + offset;
+    }
+
+    lines_data[line_index++] = gpu::RESTART_INDEX;
+  });
+
+  *r_drawing_line_index = line_index;
+  *r_drawing_line_start_offset += curves.evaluated_points_num();
+}
+
+static void index_buf_add_points(const bke::greasepencil::Drawing &drawing,
+                                 const IndexMask &curves_mask,
+                                 MutableSpan<uint> points_data,
+                                 int *r_drawing_point_index,
+                                 int *r_drawing_start_offset)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
+
+  const int offset = *r_drawing_start_offset;
+  int ibo_index = *r_drawing_point_index;
+
+  /* Fill point indices. */
+  curves_mask.foreach_index([&](const int curve_i) {
+    const IndexRange points = points_by_curve[curve_i];
+    for (const int point : points) {
+      points_data[ibo_index++] = point + offset;
+    }
+  });
+
+  *r_drawing_point_index = ibo_index;
+  *r_drawing_start_offset += curves.points_num();
+}
+
+static IndexMask grease_pencil_get_editable_selected_nurbs_curves(
+    Object &object,
+    const bke::greasepencil::Drawing &drawing,
+    int layer_index,
+    IndexMaskMemory &memory)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+
+  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
+    return IndexMask(0);
+  }
+
+  const IndexMask selected_editable_strokes =
+      ed::greasepencil::retrieve_editable_and_selected_strokes(
+          object, drawing, layer_index, memory);
+
+  return bke::curves::indices_for_type(curves.curve_types(),
+                                       curves.curve_type_counts(),
+                                       CURVE_TYPE_NURBS,
+                                       selected_editable_strokes,
+                                       memory);
+}
+
+static IndexMask grease_pencil_get_visible_nurbs_curves(Object &object,
+                                                        const bke::greasepencil::Drawing &drawing,
+                                                        int layer_index,
+                                                        IndexMaskMemory &memory)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+
+  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
+    return IndexMask(0);
+  }
+
+  const IndexMask selected_editable_strokes = ed::greasepencil::retrieve_editable_strokes(
+      object, drawing, layer_index, memory);
+
+  return bke::curves::indices_for_type(curves.curve_types(),
+                                       curves.curve_type_counts(),
+                                       CURVE_TYPE_NURBS,
+                                       selected_editable_strokes,
+                                       memory);
+}
+
+static void gather_transformed_positions(const Span<float3> src,
+                                         const IndexMask &mask,
+                                         const float4x4 &transform,
+                                         MutableSpan<float3> dst)
+{
+  mask.foreach_index_optimized<int>(
+      [&](const int i, const int pos) { dst[pos] = math::transform_point(transform, src[i]); },
+      exec_mode::grain_size(4096));
+}
+static void grease_pencil_cache_add_nurbs(const bke::greasepencil::Drawing &drawing,
+                                          const IndexMask &nurbs_curves,
+                                          const VArray<float> &selected_point,
+                                          const float4x4 &layer_space_to_object_space,
+                                          MutableSpan<float3> edit_line_points,
+                                          MutableSpan<float> edit_line_selection,
+                                          int *r_drawing_line_start_offset,
+                                          int *r_total_line_ids_num)
+{
+  if (nurbs_curves.is_empty()) {
+    return;
+  }
+
+  const bke::CurvesGeometry &curves = drawing.strokes();
+  const Span<float3> positions = curves.positions();
+
+  IndexMaskMemory memory;
+  const IndexMask nurbs_points = bke::curves::curve_to_point_selection(
+      curves.points_by_curve(), nurbs_curves, memory);
+  const IndexRange eval_slice = IndexRange(*r_drawing_line_start_offset, nurbs_points.size());
+
+  MutableSpan<float3> positions_eval_slice = edit_line_points.slice(eval_slice);
+
+  gather_transformed_positions(
+      positions, nurbs_points, layer_space_to_object_space, positions_eval_slice);
+
+  MutableSpan<float> selection_eval_slice = edit_line_selection.slice(eval_slice);
+
+  array_utils::gather(selected_point, nurbs_points, selection_eval_slice);
+
+  /* Add one point for each NURBS point. */
+  *r_drawing_line_start_offset += nurbs_points.size();
+  *r_total_line_ids_num += nurbs_points.size();
+
+  /* Add one id for the restart after every NURBS. */
+  *r_total_line_ids_num += nurbs_curves.size();
+}
+
+static void index_buf_add_nurbs_lines(const bke::greasepencil::Drawing &drawing,
+                                      const IndexMask &nurbs_curves,
+                                      MutableSpan<uint> lines_data,
+                                      int *r_drawing_line_index,
+                                      int *r_drawing_line_start_offset)
+{
+  const bke::CurvesGeometry &curves = drawing.strokes();
+  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
+  if (nurbs_curves.is_empty()) {
+    return;
+  }
+
+  int line_index = *r_drawing_line_index;
+
+  /* Add all NURBS points. */
+  nurbs_curves.foreach_index([&](const int curve_i) {
+    const IndexRange points = points_by_curve[curve_i];
+
+    for (const int point : points.index_range()) {
+      lines_data[line_index++] = point + *r_drawing_line_start_offset;
+    }
+
+    lines_data[line_index++] = gpu::RESTART_INDEX;
+
+    *r_drawing_line_start_offset += points.size();
+  });
+
+  *r_drawing_line_index = line_index;
+}
+
 static void grease_pencil_weight_batch_ensure(Object &object,
                                               const GreasePencil &grease_pencil,
                                               const Scene &scene)
@@ -311,16 +528,43 @@ static void grease_pencil_weight_batch_ensure(Object &object,
   static const GPUVertFormat format_points_weight = GPU_vertformat_from_attribute(
       "selection", gpu::VertAttrType::SFLOAT_32);
 
+  static const GPUVertFormat format_edit_line_pos = GPU_vertformat_from_attribute(
+      "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+
+  static const GPUVertFormat format_edit_line_selection = GPU_vertformat_from_attribute(
+      "selection", gpu::VertAttrType::SFLOAT_32);
+
   GPUUsageType vbo_flag = GPU_USAGE_STATIC | GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY;
   cache->edit_points_pos = GPU_vertbuf_create_with_format_ex(format_points_pos, vbo_flag);
   cache->edit_points_selection = GPU_vertbuf_create_with_format_ex(format_points_weight, vbo_flag);
+  cache->edit_line_pos = GPU_vertbuf_create_with_format_ex(format_edit_line_pos, vbo_flag);
+  cache->edit_line_selection = GPU_vertbuf_create_with_format_ex(format_edit_line_selection,
+                                                                 vbo_flag);
 
   int visible_points_num = 0;
   int total_line_ids_num = 0;
   int total_points_num = 0;
+  int total_line_points_num = 0;
   for (const ed::greasepencil::DrawingInfo &info : drawings) {
+    const Layer &layer = *layers[info.layer_index];
     const bke::CurvesGeometry &curves = info.drawing.strokes();
+    total_line_points_num += curves.evaluated_points_num();
+
+    /* Do not show points for locked layers. */
+    if (layer.is_locked()) {
+      continue;
+    }
+
     total_points_num += curves.points_num();
+
+    IndexMaskMemory memory;
+    const IndexMask nurbs_curves = grease_pencil_get_visible_nurbs_curves(
+        object, info.drawing, info.layer_index, memory);
+    const IndexMask nurbs_points = bke::curves::curve_to_point_selection(
+        curves.points_by_curve(), nurbs_curves, memory);
+
+    /* Add one point for each NURBS point. */
+    total_line_points_num += nurbs_points.size();
   }
 
   if (total_points_num == 0) {
@@ -329,48 +573,103 @@ static void grease_pencil_weight_batch_ensure(Object &object,
 
   GPU_vertbuf_data_alloc(*cache->edit_points_pos, total_points_num);
   GPU_vertbuf_data_alloc(*cache->edit_points_selection, total_points_num);
+  GPU_vertbuf_data_alloc(*cache->edit_line_pos, total_line_points_num);
+  GPU_vertbuf_data_alloc(*cache->edit_line_selection, total_line_points_num);
 
   MutableSpan<float3> points_pos = cache->edit_points_pos->data<float3>();
   MutableSpan<float> points_weight = cache->edit_points_selection->data<float>();
+  MutableSpan<float3> edit_line_points = cache->edit_line_pos->data<float3>();
+  MutableSpan<float> edit_line_weight = cache->edit_line_selection->data<float>();
 
   int drawing_start_offset = 0;
+  int drawing_line_start_offset = 0;
   for (const ed::greasepencil::DrawingInfo &info : drawings) {
     const Layer &layer = *layers[info.layer_index];
     const float4x4 layer_space_to_object_space = layer.to_object_space(object);
     const bke::CurvesGeometry &curves = info.drawing.strokes();
+    const OffsetIndices<int> points_by_curve_eval = curves.evaluated_points_by_curve();
     const OffsetIndices<int> points_by_curve = curves.points_by_curve();
     const VArray<bool> cyclic = curves.cyclic();
     IndexMaskMemory memory;
-    const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
+
+    const IndexMask visible_strokes_for_points = ed::greasepencil::retrieve_editable_strokes(
+        object, info.drawing, info.layer_index, memory);
+    const IndexMask visible_strokes_for_lines = grease_pencil_get_visible_non_nurbs_curves(
         object, info.drawing, memory);
 
     const IndexRange points(drawing_start_offset, curves.points_num());
-    math::transform_points(
-        curves.positions(), layer_space_to_object_space, points_pos.slice(points));
+    const IndexRange points_eval(drawing_line_start_offset, curves.evaluated_points_num());
+
+    math::transform_points(curves.evaluated_positions(),
+                           layer_space_to_object_space,
+                           edit_line_points.slice(points_eval));
+
+    drawing_line_start_offset += curves.evaluated_points_num();
+
+    /* Add one id for the restart after every curve. */
+    total_line_ids_num += visible_strokes_for_lines.size();
+    /* Add one id for every non-cyclic segment. */
+    total_line_ids_num += offset_indices::sum_group_sizes(points_by_curve_eval,
+                                                          visible_strokes_for_lines);
+    /* Add one id for the last segment of every cyclic curve. */
+    total_line_ids_num += array_utils::count_booleans(curves.cyclic(), visible_strokes_for_lines);
 
     /* Get vertex weights of the active vertex group in this drawing. */
     const VArray<float> weights = *curves.attributes().lookup_or_default<float>(
         active_defgroup_name, bke::AttrDomain::Point, no_active_weight);
-    MutableSpan<float> weights_slice = points_weight.slice(points);
-    weights.materialize(weights_slice);
 
-    drawing_start_offset += curves.points_num();
+    MutableSpan<float> line_weights_slice = edit_line_weight.slice(points_eval);
 
-    const int drawing_visible_points_num = offset_indices::sum_group_sizes(points_by_curve,
-                                                                           visible_strokes);
+    /* Poly curves evaluated points match the curve points, no need to interpolate. */
+    if (curves.is_single_type(CURVE_TYPE_POLY)) {
+      array_utils::copy(weights, line_weights_slice);
+    }
+    else {
+      curves.ensure_can_interpolate_to_evaluated();
+      Array<float> weights_array(curves.points_num());
+      array_utils::copy(weights, weights_array.as_mutable_span());
+      if (curves.has_curve_with_type(CURVE_TYPE_CATMULL_ROM)) {
+        /* Interpolated attributes from Catmull Rom can go outside of the original range.
+         * So clamp the weight to ensure the range. Interpolate to a separate array first, since
+         * the vertex buffer data should not be read. */
+        Array<float> weights_eval(line_weights_slice.size());
+        curves.interpolate_to_evaluated(weights_array.as_span(), weights_eval.as_mutable_span());
+        for (const int point : weights_eval.index_range()) {
+          const float weight = weights_eval[point];
+          line_weights_slice[point] = weight == no_active_weight ? weight :
+                                                                   math::clamp(weight, 0.0f, 1.0f);
+        }
+      }
+      else {
+        curves.interpolate_to_evaluated(weights_array.as_span(), line_weights_slice);
+      }
+    }
 
-    /* Add one id for the restart after every curve. */
-    total_line_ids_num += visible_strokes.size();
-    /* Add one id for every non-cyclic segment. */
-    total_line_ids_num += drawing_visible_points_num;
-    /* Add one id for the last segment of every cyclic curve. */
-    total_line_ids_num += array_utils::count_booleans(curves.cyclic(), visible_strokes);
-
-    /* Do not show weights for locked layers. */
+    /* Do not show points for locked layers. */
     if (layer.is_locked()) {
       continue;
     }
 
+    math::transform_points(
+        curves.positions(), layer_space_to_object_space, points_pos.slice(points));
+    MutableSpan<float> weights_slice = points_weight.slice(points);
+    array_utils::copy(weights, weights_slice);
+
+    drawing_start_offset += curves.points_num();
+
+    const IndexMask nurbs_curves = grease_pencil_get_visible_nurbs_curves(
+        object, info.drawing, info.layer_index, memory);
+    grease_pencil_cache_add_nurbs(info.drawing,
+                                  nurbs_curves,
+                                  weights,
+                                  layer_space_to_object_space,
+                                  edit_line_points,
+                                  edit_line_weight,
+                                  &drawing_line_start_offset,
+                                  &total_line_ids_num);
+
+    const int drawing_visible_points_num = offset_indices::sum_group_sizes(
+        points_by_curve, visible_strokes_for_points);
     visible_points_num += drawing_visible_points_num;
   }
 
@@ -386,245 +685,59 @@ static void grease_pencil_weight_batch_ensure(Object &object,
 
   /* Fill point index buffer with data. */
   drawing_start_offset = 0;
+  drawing_line_start_offset = 0;
   for (const ed::greasepencil::DrawingInfo &info : drawings) {
-    const Layer *layer = layers[info.layer_index];
-    const bke::CurvesGeometry &curves = info.drawing.strokes();
-    const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-    const VArray<bool> cyclic = curves.cyclic();
+    const Layer &layer = *layers[info.layer_index];
     IndexMaskMemory memory;
-    const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
+
+    const IndexMask visible_strokes_for_lines = grease_pencil_get_visible_non_nurbs_curves(
         object, info.drawing, memory);
+    const IndexMask visible_strokes_for_points = ed::greasepencil::retrieve_editable_strokes(
+        object, info.drawing, info.layer_index, memory);
 
-    /* Fill line indices. */
-    visible_strokes.foreach_index([&](const int curve_i) {
-      const IndexRange points = points_by_curve[curve_i];
-      const bool is_cyclic = cyclic[curve_i];
+    index_buf_add_line_points(info.drawing,
+                              visible_strokes_for_lines,
+                              lines_data,
+                              &lines_ibo_index,
+                              &drawing_line_start_offset);
 
-      for (const int point : points) {
-        lines_data[lines_ibo_index++] = point + drawing_start_offset;
-      }
-
-      if (is_cyclic) {
-        lines_data[lines_ibo_index++] = points.first() + drawing_start_offset;
-      }
-
-      lines_data[lines_ibo_index++] = gpu::RESTART_INDEX;
-    });
-
-    /* Fill point indices. */
-    if (!layer->is_locked()) {
-      visible_strokes.foreach_index([&](const int curve_i) {
-        const IndexRange points = points_by_curve[curve_i];
-        for (const int point : points) {
-          points_data[points_ibo_index++] = point + drawing_start_offset;
-        }
-      });
+    /* Do not show points for locked layers. */
+    if (layer.is_locked()) {
+      continue;
     }
 
-    drawing_start_offset += curves.points_num();
+    const IndexMask nurbs_curves = grease_pencil_get_visible_nurbs_curves(
+        object, info.drawing, info.layer_index, memory);
+    index_buf_add_nurbs_lines(
+        info.drawing, nurbs_curves, lines_data, &lines_ibo_index, &drawing_line_start_offset);
+    index_buf_add_points(info.drawing,
+                         visible_strokes_for_points,
+                         points_data,
+                         &points_ibo_index,
+                         &drawing_start_offset);
   }
 
-  cache->edit_line_indices = GPU_indexbuf_build_ex(&lines_builder, 0, total_points_num, true);
-  cache->edit_points_indices = GPU_indexbuf_build_ex(&points_builder, 0, total_points_num, false);
+  cache->edit_line_indices = GPU_indexbuf_build_ex(&lines_builder, 0, INT_MAX, true);
+  cache->edit_points_indices = GPU_indexbuf_build_ex(&points_builder, 0, INT_MAX, false);
 
   /* Create the batches. */
-  cache->edit_points = GPU_batch_create(
-      GPU_PRIM_POINTS, cache->edit_points_pos, cache->edit_points_indices);
-  GPU_batch_vertbuf_add(cache->edit_points, cache->edit_points_selection, false);
+  cache->edit_points = MEM_new<Batch>(
+      __func__,
+      GPU_batch_create(GPU_PRIM_POINTS, cache->edit_points_pos, cache->edit_points_indices));
+  GPU_batch_vertbuf_add(cache->edit_points->gpu_batch(), cache->edit_points_selection, false);
 
-  cache->edit_lines = GPU_batch_create(
-      GPU_PRIM_LINE_STRIP, cache->edit_points_pos, cache->edit_line_indices);
-  GPU_batch_vertbuf_add(cache->edit_lines, cache->edit_points_selection, false);
+  cache->edit_lines = MEM_new<Batch>(
+      __func__,
+      GPU_batch_create(GPU_PRIM_LINE_STRIP, cache->edit_line_pos, cache->edit_line_indices));
+  GPU_batch_vertbuf_add(cache->edit_lines->gpu_batch(), cache->edit_line_selection, false);
 
   /* Allow creation of buffer texture. */
   GPU_vertbuf_use(cache->edit_points_pos);
   GPU_vertbuf_use(cache->edit_points_selection);
+  GPU_vertbuf_use(cache->edit_line_pos);
+  GPU_vertbuf_use(cache->edit_line_selection);
 
   cache->is_dirty = false;
-}
-
-static IndexMask grease_pencil_get_visible_nurbs_points(Object &object,
-                                                        const bke::greasepencil::Drawing &drawing,
-                                                        int layer_index,
-                                                        IndexMaskMemory &memory)
-{
-  const bke::CurvesGeometry &curves = drawing.strokes();
-
-  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
-    return IndexMask(0);
-  }
-
-  const Array<int> point_to_curve_map = curves.point_to_curve_map();
-  const VArray<int8_t> types = curves.curve_types();
-
-  const IndexMask editable_and_selected_curves =
-      ed::greasepencil::retrieve_editable_and_selected_strokes(
-          object, drawing, layer_index, memory);
-
-  const IndexMask nurbs_points = IndexMask::from_predicate(
-      curves.points_range(), GrainSize(4096), memory, [&](const int64_t point_i) {
-        const int curve_i = point_to_curve_map[point_i];
-        const bool is_selected = editable_and_selected_curves.contains(curve_i);
-        const bool is_nurbs = types[curve_i] == CURVE_TYPE_NURBS;
-        return is_selected && is_nurbs;
-      });
-
-  return nurbs_points;
-}
-
-static IndexMask grease_pencil_get_visible_nurbs_curves(Object &object,
-                                                        const bke::greasepencil::Drawing &drawing,
-                                                        int layer_index,
-                                                        IndexMaskMemory &memory)
-{
-  const bke::CurvesGeometry &curves = drawing.strokes();
-
-  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
-    return IndexMask(0);
-  }
-
-  const IndexMask selected_editable_strokes =
-      ed::greasepencil::retrieve_editable_and_selected_strokes(
-          object, drawing, layer_index, memory);
-
-  const VArray<int8_t> types = curves.curve_types();
-  return IndexMask::from_predicate(
-      selected_editable_strokes, GrainSize(4096), memory, [&](const int64_t curve_i) {
-        return types[curve_i] == CURVE_TYPE_NURBS;
-      });
-}
-
-static IndexMask grease_pencil_get_visible_non_nurbs_curves(
-    Object &object,
-    const bke::greasepencil::Drawing &drawing,
-    const int layer_index,
-    IndexMaskMemory &memory)
-{
-  const bke::CurvesGeometry &curves = drawing.strokes();
-  const IndexMask visible_strokes = ed::greasepencil::retrieve_editable_strokes(
-      object, drawing, layer_index, memory);
-  if (!curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
-    return visible_strokes;
-  }
-
-  const VArray<int8_t> types = curves.curve_types();
-  return IndexMask::from_predicate(
-      visible_strokes, GrainSize(4096), memory, [&](const int64_t curve) {
-        return types[curve] != CURVE_TYPE_NURBS;
-      });
-}
-
-static void grease_pencil_cache_add_nurbs(Object &object,
-                                          const bke::greasepencil::Drawing &drawing,
-                                          const int layer_index,
-                                          IndexMaskMemory &memory,
-                                          const VArray<float> &selected_point,
-                                          const float4x4 &layer_space_to_object_space,
-                                          MutableSpan<float3> edit_line_points,
-                                          MutableSpan<float> edit_line_selection,
-                                          int *r_drawing_line_start_offset,
-                                          int *r_total_line_ids_num)
-{
-  const IndexMask nurbs_curves = grease_pencil_get_visible_nurbs_curves(
-      object, drawing, layer_index, memory);
-  if (nurbs_curves.is_empty()) {
-    return;
-  }
-
-  const bke::CurvesGeometry &curves = drawing.strokes();
-  const Span<float3> positions = curves.positions();
-
-  const IndexMask nurbs_points = grease_pencil_get_visible_nurbs_points(
-      object, drawing, layer_index, memory);
-  const IndexRange eval_slice = IndexRange(*r_drawing_line_start_offset, nurbs_points.size());
-
-  MutableSpan<float3> positions_eval_slice = edit_line_points.slice(eval_slice);
-
-  array_utils::gather(positions, nurbs_points, positions_eval_slice);
-  math::transform_points(layer_space_to_object_space, positions_eval_slice);
-
-  MutableSpan<float> selection_eval_slice = edit_line_selection.slice(eval_slice);
-
-  array_utils::gather(selected_point, nurbs_points, selection_eval_slice);
-
-  /* Add one point for each NURBS point. */
-  *r_drawing_line_start_offset += nurbs_points.size();
-  *r_total_line_ids_num += nurbs_points.size();
-
-  /* Add one id for the restart after every NURBS. */
-  *r_total_line_ids_num += nurbs_curves.size();
-}
-
-static void index_buf_add_line_points(Object &object,
-                                      const bke::greasepencil::Drawing &drawing,
-                                      const int layer_index,
-                                      IndexMaskMemory &memory,
-                                      MutableSpan<uint> lines_data,
-                                      int *r_drawing_line_index,
-                                      int *r_drawing_line_start_offset)
-{
-  const bke::CurvesGeometry &curves = drawing.strokes();
-  const VArray<bool> cyclic = curves.cyclic();
-  const OffsetIndices<int> points_by_curve_eval = curves.evaluated_points_by_curve();
-
-  const IndexMask visible_strokes_for_lines = grease_pencil_get_visible_non_nurbs_curves(
-      object, drawing, layer_index, memory);
-
-  const int offset = *r_drawing_line_start_offset;
-  int line_index = *r_drawing_line_index;
-
-  /* Fill line indices. */
-  visible_strokes_for_lines.foreach_index([&](const int curve_i) {
-    const IndexRange points = points_by_curve_eval[curve_i];
-    const bool is_cyclic = cyclic[curve_i];
-
-    for (const int point : points) {
-      lines_data[line_index++] = point + offset;
-    }
-
-    if (is_cyclic) {
-      lines_data[line_index++] = points.first() + offset;
-    }
-
-    lines_data[line_index++] = gpu::RESTART_INDEX;
-  });
-
-  *r_drawing_line_index = line_index;
-  *r_drawing_line_start_offset += curves.evaluated_points_num();
-}
-
-static void index_buf_add_nurbs_lines(Object &object,
-                                      const bke::greasepencil::Drawing &drawing,
-                                      int layer_index,
-                                      IndexMaskMemory &memory,
-                                      MutableSpan<uint> lines_data,
-                                      int *r_drawing_line_index,
-                                      int *r_drawing_line_start_offset)
-{
-  const bke::CurvesGeometry &curves = drawing.strokes();
-  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-  const IndexMask nurbs_curves = grease_pencil_get_visible_nurbs_curves(
-      object, drawing, layer_index, memory);
-  if (nurbs_curves.is_empty()) {
-    return;
-  }
-
-  int line_index = *r_drawing_line_index;
-
-  /* Add all NURBS points. */
-  nurbs_curves.foreach_index([&](const int curve_i) {
-    const IndexRange points = points_by_curve[curve_i];
-
-    for (const int point : points.index_range()) {
-      lines_data[line_index++] = point + *r_drawing_line_start_offset;
-    }
-
-    lines_data[line_index++] = gpu::RESTART_INDEX;
-
-    *r_drawing_line_start_offset += points.size();
-  });
-
-  *r_drawing_line_index = line_index;
 }
 
 static void index_buf_add_bezier_handle_lines(const IndexMask bezier_points,
@@ -649,39 +762,6 @@ static void index_buf_add_bezier_handle_lines(const IndexMask bezier_points,
   });
 
   *r_drawing_line_index = line_index;
-}
-
-static void index_buf_add_points(Object &object,
-                                 const bke::greasepencil::Drawing &drawing,
-                                 int layer_index,
-                                 IndexMaskMemory &memory,
-                                 MutableSpan<uint> points_data,
-                                 int *r_drawing_point_index,
-                                 int *r_drawing_start_offset)
-{
-  const bke::CurvesGeometry &curves = drawing.strokes();
-  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-
-  /* Fill point indices. */
-  const IndexMask selected_editable_strokes =
-      ed::greasepencil::retrieve_editable_and_selected_strokes(
-          object, drawing, layer_index, memory);
-
-  const IndexMask selected_editable_fill_strokes = bke::greasepencil::selected_mask_to_fills(
-      selected_editable_strokes, curves, bke::AttrDomain::Curve, memory);
-
-  const int offset = *r_drawing_start_offset;
-  int ibo_index = *r_drawing_point_index;
-
-  selected_editable_fill_strokes.foreach_index([&](const int curve_i) {
-    const IndexRange points = points_by_curve[curve_i];
-    for (const int point : points) {
-      points_data[ibo_index++] = point + offset;
-    }
-  });
-
-  *r_drawing_point_index = ibo_index;
-  *r_drawing_start_offset += curves.points_num();
 }
 
 static uint32_t bezier_data_value(int8_t handle_type, bool is_active)
@@ -800,9 +880,13 @@ static void grease_pencil_edit_batch_ensure(Object &object,
   }
 
   for (const ed::greasepencil::DrawingInfo &info : drawings) {
+    const bke::CurvesGeometry &curves = info.drawing.strokes();
+
     IndexMaskMemory memory;
-    const IndexMask nurbs_points = grease_pencil_get_visible_nurbs_points(
+    const IndexMask nurbs_curves = grease_pencil_get_editable_selected_nurbs_curves(
         object, info.drawing, info.layer_index, memory);
+    const IndexMask nurbs_points = bke::curves::curve_to_point_selection(
+        curves.points_by_curve(), nurbs_curves, memory);
 
     /* Add one point for each NURBS point. */
     total_line_points_num += nurbs_points.size();
@@ -851,7 +935,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
     const VArraySpan<float> radii = curves.radius();
 
     IndexMaskMemory memory;
-    const IndexMask visible_strokes_for_lines = grease_pencil_get_visible_non_nurbs_curves(
+    const IndexMask visible_strokes_for_lines = grease_pencil_get_editable_non_nurbs_curves(
         object, info.drawing, info.layer_index, memory);
 
     const IndexRange points(drawing_start_offset, curves.points_num());
@@ -873,8 +957,15 @@ static void grease_pencil_edit_batch_ensure(Object &object,
       /* Flag the start and end points. */
       for (const int curve_i : curves.curves_range()) {
         const IndexRange sub_points = points_by_curve[curve_i].shift(drawing_start_offset);
-        edit_points_vflag[sub_points.first()] |= GREASE_PENCIL_EDIT_STROKE_START;
-        edit_points_vflag[sub_points.last()] |= GREASE_PENCIL_EDIT_STROKE_END;
+        /* Assign rather than combine flags, the vertex buffer data should not be read. */
+        if (sub_points.size() == 1) {
+          edit_points_vflag[sub_points.first()] = GREASE_PENCIL_EDIT_STROKE_START |
+                                                  GREASE_PENCIL_EDIT_STROKE_END;
+        }
+        else {
+          edit_points_vflag[sub_points.first()] = GREASE_PENCIL_EDIT_STROKE_START;
+          edit_points_vflag[sub_points.last()] = GREASE_PENCIL_EDIT_STROKE_END;
+        }
       }
 
       const IndexMask selected_editable_points =
@@ -933,10 +1024,10 @@ static void grease_pencil_edit_batch_ensure(Object &object,
     const VArray<float> selected_point = *curves.attributes().lookup_or_default<float>(
         ".selection", bke::AttrDomain::Point, true);
 
-    grease_pencil_cache_add_nurbs(object,
-                                  info.drawing,
-                                  info.layer_index,
-                                  memory,
+    const IndexMask nurbs_curves = grease_pencil_get_editable_selected_nurbs_curves(
+        object, info.drawing, info.layer_index, memory);
+    grease_pencil_cache_add_nurbs(info.drawing,
+                                  nurbs_curves,
                                   selected_point,
                                   layer_space_to_object_space,
                                   edit_line_points,
@@ -960,14 +1051,20 @@ static void grease_pencil_edit_batch_ensure(Object &object,
     MutableSpan<float> radius_slice_left = edit_rad.slice(left_slice);
     MutableSpan<float> radius_slice_right = edit_rad.slice(right_slice);
 
-    const Span<float3> handles_left = *curves.handle_positions_left();
-    const Span<float3> handles_right = *curves.handle_positions_right();
-
-    array_utils::gather(handles_left, bezier_points, positions_slice_left);
-    array_utils::gather(handles_right, bezier_points, positions_slice_right);
-
-    math::transform_points(layer_space_to_object_space, positions_slice_left);
-    math::transform_points(layer_space_to_object_space, positions_slice_right);
+    if (const std::optional<Span<float3>> handles_left = curves.handle_positions_left()) {
+      gather_transformed_positions(
+          *handles_left, bezier_points, layer_space_to_object_space, positions_slice_left);
+    }
+    else {
+      positions_slice_left.fill(float3(0.0f));
+    }
+    if (const std::optional<Span<float3>> handles_right = curves.handle_positions_right()) {
+      gather_transformed_positions(
+          *handles_right, bezier_points, layer_space_to_object_space, positions_slice_right);
+    }
+    else {
+      positions_slice_right.fill(float3(0.0f));
+    }
 
     const VArray<float> selected_left = *curves.attributes().lookup_or_default<float>(
         ".selection_handle_left", bke::AttrDomain::Point, true);
@@ -1024,10 +1121,11 @@ static void grease_pencil_edit_batch_ensure(Object &object,
     const Layer *layer = layers[info.layer_index];
     IndexMaskMemory memory;
 
-    index_buf_add_line_points(object,
-                              info.drawing,
-                              info.layer_index,
-                              memory,
+    const IndexMask visible_strokes_for_lines = grease_pencil_get_editable_non_nurbs_curves(
+        object, info.drawing, info.layer_index, memory);
+
+    index_buf_add_line_points(info.drawing,
+                              visible_strokes_for_lines,
                               lines_data,
                               &lines_ibo_index,
                               &drawing_line_start_offset);
@@ -1035,23 +1133,23 @@ static void grease_pencil_edit_batch_ensure(Object &object,
     if (!layer->is_locked()) {
       const IndexMask bezier_points = ed::greasepencil::retrieve_visible_bezier_handle_points(
           object, info.drawing, info.layer_index, CURVE_HANDLE_ALL, memory);
+      const IndexMask selected_editable_strokes =
+          ed::greasepencil::retrieve_editable_and_selected_strokes(
+              object, info.drawing, info.layer_index, memory);
+      const IndexMask nurbs_curves = grease_pencil_get_editable_selected_nurbs_curves(
+          object, info.drawing, info.layer_index, memory);
+      const IndexMask selected_editable_fill_strokes = bke::greasepencil::selected_mask_to_fills(
+          selected_editable_strokes, info.drawing.strokes(), bke::AttrDomain::Curve, memory);
 
-      index_buf_add_nurbs_lines(object,
-                                info.drawing,
-                                info.layer_index,
-                                memory,
-                                lines_data,
-                                &lines_ibo_index,
-                                &drawing_line_start_offset);
+      index_buf_add_nurbs_lines(
+          info.drawing, nurbs_curves, lines_data, &lines_ibo_index, &drawing_line_start_offset);
       index_buf_add_bezier_handle_lines(bezier_points,
                                         info.drawing.strokes().points_num(),
                                         handle_lines,
                                         &handle_lines_id,
                                         &drawing_start_offset);
-      index_buf_add_points(object,
-                           info.drawing,
-                           info.layer_index,
-                           memory,
+      index_buf_add_points(info.drawing,
+                           selected_editable_fill_strokes,
                            points_data,
                            &points_ibo_index,
                            &drawing_start_offset);
@@ -1065,21 +1163,23 @@ static void grease_pencil_edit_batch_ensure(Object &object,
   cache->edit_handles_ibo = GPU_indexbuf_build_ex(&handles_builder, 0, INT_MAX, false);
 
   /* Create the batches */
-  cache->edit_points = GPU_batch_create(
-      GPU_PRIM_POINTS, cache->edit_points_pos, cache->edit_points_indices);
-  GPU_batch_vertbuf_add(cache->edit_points, cache->edit_points_selection, false);
-  GPU_batch_vertbuf_add(cache->edit_points, cache->edit_points_vflag, false);
-  GPU_batch_vertbuf_add(cache->edit_points, cache->edit_points_info, false);
+  cache->edit_points = MEM_new<Batch>(
+      __func__,
+      GPU_batch_create(GPU_PRIM_POINTS, cache->edit_points_pos, cache->edit_points_indices));
+  GPU_batch_vertbuf_add(cache->edit_points->gpu_batch(), cache->edit_points_selection, false);
+  GPU_batch_vertbuf_add(cache->edit_points->gpu_batch(), cache->edit_points_vflag, false);
+  GPU_batch_vertbuf_add(cache->edit_points->gpu_batch(), cache->edit_points_info, false);
 
-  cache->edit_lines = GPU_batch_create(
-      GPU_PRIM_LINE_STRIP, cache->edit_line_pos, cache->edit_line_indices);
-  GPU_batch_vertbuf_add(cache->edit_lines, cache->edit_line_selection, false);
+  cache->edit_lines = MEM_new<Batch>(
+      __func__,
+      GPU_batch_create(GPU_PRIM_LINE_STRIP, cache->edit_line_pos, cache->edit_line_indices));
+  GPU_batch_vertbuf_add(cache->edit_lines->gpu_batch(), cache->edit_line_selection, false);
 
-  cache->edit_handles = GPU_batch_create(
-      GPU_PRIM_LINES, cache->edit_points_pos, cache->edit_handles_ibo);
-  GPU_batch_vertbuf_add(cache->edit_handles, cache->edit_points_info, false);
-  GPU_batch_vertbuf_add(cache->edit_handles, cache->edit_points_rad, false);
-  GPU_batch_vertbuf_add(cache->edit_handles, cache->edit_points_selection, false);
+  cache->edit_handles = MEM_new<Batch>(
+      __func__, GPU_batch_create(GPU_PRIM_LINES, cache->edit_points_pos, cache->edit_handles_ibo));
+  GPU_batch_vertbuf_add(cache->edit_handles->gpu_batch(), cache->edit_points_info, false);
+  GPU_batch_vertbuf_add(cache->edit_handles->gpu_batch(), cache->edit_points_rad, false);
+  GPU_batch_vertbuf_add(cache->edit_handles->gpu_batch(), cache->edit_points_selection, false);
 
   /* Allow creation of buffer texture. */
   GPU_vertbuf_use(cache->edit_points_pos);
@@ -1148,13 +1248,62 @@ static VArray<float> interpolate_corners(const bke::CurvesGeometry &curves)
         }
         case CURVE_TYPE_NURBS:
         case CURVE_TYPE_CATMULL_ROM: {
-          /* NUBRS and Catmull-Rom are continuous and don't have corners. */
+          /* NURBS and Catmull-Rom are continuous and don't have corners. */
           break;
         }
       }
     }
   });
   return VArray<float>::from_container(std::move(eval_corners));
+}
+
+/**
+ * Calculate the number of radii that can fit within a segment. (including fractional part)
+ *
+ * For tapered segments the radii are calculated such that they tangentially touch the segment's
+ * taper and each other.
+ */
+static float segment_radius_length(const float l, const float r1, const float r2)
+{
+  const float a = r2 - r1;
+
+  /* Avoid division by zero. */
+  if (r1 <= 0.0f || l <= 0.0f || l == a) {
+    return 0.0f;
+  }
+
+  /* If the two radii are close to being the same, calculate as if they were. */
+  if (abs(a) < 0.001f * l) {
+    return l / r1;
+  }
+
+  const float E = (l + a) / (l - a);
+  const float E_i = a / r1 + 1.0f;
+
+  /* Return zero if one dot is inside the other. */
+  if (E <= 0.0f || E_i <= 0.0f) {
+    return 0.0f;
+  }
+
+  return 2.0f * log(E_i) / log(E);
+}
+
+static Array<float> get_radii_lengths(const Span<float> lengths,
+                                      const VArray<float> &radii,
+                                      const IndexRange &points)
+{
+  Array<float> radii_lengths(lengths.size());
+
+  float radii_length = 0.0f;
+  for (const int i : lengths.index_range()) {
+    const float l = lengths[i] - (i > 0 ? lengths[i - 1] : 0.0f);
+    const float r1 = radii[points[i]];
+    const float r2 = radii[points[(i + 1) % points.size()]];
+    radii_length += segment_radius_length(l, r1, r2);
+    radii_lengths[i] = radii_length;
+  }
+
+  return radii_lengths;
 }
 
 static void grease_pencil_geom_batch_ensure(Object &object,
@@ -1192,8 +1341,9 @@ static void grease_pencil_geom_batch_ensure(Object &object,
     const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
         object, info.drawing, memory);
     const std::optional<GroupedSpan<int3>> triangles = info.drawing.triangles();
+    const GroupedSpan<float3> intersection_points = info.drawing.intersection_points();
 
-    Array<int> verts_start_offsets(curves.curves_num(), 0);
+    Array<int> verts_start_offsets(curves.curves_num() + 1, 0);
 
     int num_cyclic = 0;
     int num_points = 0;
@@ -1218,6 +1368,14 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       total_verts_num += (is_cyclic ? 1 : 0);
       num_points += points.size();
     });
+
+    verts_start_offsets.last() = total_verts_num;
+
+    for (const int fill_index : intersection_points.index_range()) {
+      const Span<float3> inter_points = intersection_points[fill_index];
+
+      total_verts_num += inter_points.size();
+    }
 
     total_triangles_num += (num_points + num_cyclic) * 2;
 
@@ -1295,6 +1453,8 @@ static void grease_pencil_geom_batch_ensure(Object &object,
 
     const std::optional<GroupedSpan<int3>> triangles = info.drawing.triangles();
     const std::optional<GroupedSpan<int>> fills = info.drawing.fills();
+    const GroupedSpan<float3> intersection_points = info.drawing.intersection_points();
+    const OffsetIndices<int> intersection_offsets = intersection_points.offsets;
     const Span<float4x2> texture_matrices = info.drawing.texture_matrices();
     const Span<int> verts_start_offsets = verts_start_offsets_per_visible_drawing[drawing_i];
     IndexMaskMemory memory;
@@ -1342,8 +1502,9 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       copy_v2_v2(s_vert.uv_fill, texture_matrix * float4(pos, 1.0f));
 
       copy_v4_v4(c_vert.vcol, vertex_colors[point_i]);
-      copy_v4_v4(c_vert.fcol, stroke_fill_colors[first_curve]);
-      c_vert.fcol[3] = (int(c_vert.fcol[3] * 10000.0f) * 10.0f) + fill_opacities[first_curve];
+      const ColorGeometry4f fill_color = stroke_fill_colors[first_curve];
+      copy_v3_v3(c_vert.fcol, fill_color);
+      c_vert.fcol[3] = (int(fill_color.a * 10000.0f) * 10.0f) + fill_opacities[first_curve];
     };
 
     auto populate_curve = [&](const int curve_i,
@@ -1359,6 +1520,43 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       MutableSpan<GreasePencilColorVert> cols_slice = cols.slice(verts_range);
 
       const Span<float> lengths = curves.evaluated_lengths_for_curve(curve_i, cyclic[curve_i]);
+      const float u_translation = u_translations[curve_i];
+      const float u_scale = u_scales[curve_i];
+      const int mat_id = materials[curve_i];
+
+      MaterialGPencilStyle *gp_style = BKE_gpencil_material_settings(&object, mat_id + 1);
+
+      Array<float> radii_lengths;
+      const bool is_line = gp_style->mode == GP_MATERIAL_MODE_LINE;
+
+      if (gp_style->placement_mode == GP_MATERIAL_PLACEMENT_RADIUS && !is_line) {
+        radii_lengths = get_radii_lengths(lengths, radii, points);
+      }
+
+      auto get_u_stroke = [&](const int i) {
+        if (is_line) {
+          const float u = i > 0 ? lengths[i - 1] : 0.0f;
+          return u_scale * u + u_translation;
+        }
+        switch (gp_style->placement_mode) {
+          case GP_MATERIAL_PLACEMENT_COUNT: {
+            if (gp_style->placement_count == 1) {
+              return float(i + int(u_translation));
+            }
+            return u_scale * float(i) + u_translation;
+          }
+          case GP_MATERIAL_PLACEMENT_RADIUS: {
+            const float u = i > 0 ? radii_lengths[i - 1] : 0.0f;
+            return u + u_translation;
+          }
+          case GP_MATERIAL_PLACEMENT_DENSITY: {
+            const float u = i > 0 ? lengths[i - 1] : 0.0f;
+            return u_scale * u + u_translation;
+          }
+        }
+        /* Fallback to single dot per point. */
+        return float(i + int(u_translation));
+      };
 
       /* First vertex is not drawn. */
       verts_slice.first().mat = -1;
@@ -1366,11 +1564,9 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       verts_slice.first().stroke_id = verts_range.last();
 
       /* Write all the point attributes to the vertex buffers. Create a quad for each point. */
-      const float u_scale = u_scales[curve_i];
-      const float u_translation = u_translations[curve_i];
       for (const int i : IndexRange(points.size())) {
         const int idx = i + 1;
-        const float u_stroke = u_scale * (i > 0 ? lengths[i - 1] : 0.0f) + u_translation;
+        const float u_stroke = get_u_stroke(i);
         populate_point(verts_range,
                        curve_i,
                        start_caps[curve_i],
@@ -1388,8 +1584,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
 
       if (is_cyclic) {
         const int idx = points.size() + 1;
-        const float u = points.size() > 1 ? lengths[points.size() - 1] : 0.0f;
-        const float u_stroke = u_scale * u + u_translation;
+        const float u_stroke = get_u_stroke(points.size());
         populate_point(verts_range,
                        curve_i,
                        start_caps[curve_i],
@@ -1451,6 +1646,49 @@ static void grease_pencil_geom_batch_ensure(Object &object,
           threading::accumulated_task_sizes([&](const IndexRange range) {
             return offset_indices::sum_group_sizes(points_by_curve, visible_strokes.slice(range));
           }));
+
+      /* Add all of the intersection points at the end. */
+      for (const int fill_index : intersection_points.index_range()) {
+        const Span<float3> inter_points = intersection_points[fill_index];
+
+        if (inter_points.is_empty()) {
+          continue;
+        }
+
+        const int first_curve = (*fills)[fill_index].first();
+
+        const float4x2 texture_matrix = texture_matrices[first_curve] *
+                                        object_space_to_layer_space;
+
+        const int fill_intersect_offset = intersection_offsets[fill_index].first();
+
+        for (const int inter_i : inter_points.index_range()) {
+          const float3 &pos_3d = inter_points[inter_i];
+
+          const int verts_start_offset = verts_start_offsets.last() + inter_i +
+                                         fill_intersect_offset;
+
+          GreasePencilStrokeVert &s_vert = verts[verts_start_offset];
+          GreasePencilColorVert &c_vert = cols[verts_start_offset];
+
+          const float3 pos = math::transform_point(layer_space_to_object_space, pos_3d);
+          copy_v3_v3(s_vert.pos, pos);
+
+          s_vert.point_id = verts_start_offset;
+          s_vert.stroke_id = verts_start_offsets[first_curve];
+
+          /* The material index is allowed to be negative as it's stored as a generic attribute. To
+           * ensure the material used by the shader is valid this needs to be clamped to zero. */
+          s_vert.mat = std::max(materials[first_curve], 0) % GPENCIL_MATERIAL_BUFFER_LEN;
+
+          s_vert.u_stroke = 0.0f;
+          copy_v2_v2(s_vert.uv_fill, texture_matrix * float4(pos, 1.0f));
+
+          const ColorGeometry4f fill_color = stroke_fill_colors[first_curve];
+          copy_v3_v3(c_vert.fcol, fill_color);
+          c_vert.fcol[3] = (int(fill_color.a * 10000.0f) * 10.0f) + fill_opacities[first_curve];
+        }
+      }
     }
     else {
       threading::parallel_for(
@@ -1523,7 +1761,15 @@ static void grease_pencil_geom_batch_ensure(Object &object,
             }
           });
 
+          const int fill_intersect_offset = intersection_points.is_empty() ?
+                                                0 :
+                                                intersection_offsets[fill_index].start();
+
           auto point_to_id = [&](int32_t p) {
+            if (p < 0) {
+              return (-(p + 1) + fill_intersect_offset + verts_start_offsets.last())
+                     << GP_VERTEX_ID_SHIFT;
+            }
             const int pos_ = fill_point_to_pos_map[p];
             const int curve_ = fill[pos_];
             const int fill_offset = fill_point_offset[pos_].first();
@@ -1565,10 +1811,10 @@ static void grease_pencil_geom_batch_ensure(Object &object,
       });
     }
     else {
-      visible_strokes.foreach_index([&](const int curve_i, const int pos) {
+      visible_strokes.foreach_index([&](const int curve_i) {
         const IndexRange points = points_by_curve[curve_i];
         const bool is_cyclic = cyclic[curve_i] && (points.size() > 2);
-        const int verts_start_offset = verts_start_offsets[pos];
+        const int verts_start_offset = verts_start_offsets[curve_i];
         const int num_verts = 1 + points.size() + (is_cyclic ? 1 : 0) + 1;
         const IndexRange verts_range = IndexRange(verts_start_offset, num_verts);
 
@@ -1603,7 +1849,8 @@ static void grease_pencil_geom_batch_ensure(Object &object,
   /* Finish the IBO. */
   cache->ibo = GPU_indexbuf_build_ex(&ibo, 0, INT_MAX, false);
   /* Create the batches */
-  cache->geom_batch = GPU_batch_create(GPU_PRIM_TRIS, cache->vbo, cache->ibo);
+  cache->geom_batch = MEM_new<Batch>(__func__,
+                                     GPU_batch_create(GPU_PRIM_TRIS, cache->vbo, cache->ibo));
   /* Allow creation of buffer texture. */
   GPU_vertbuf_use(cache->vbo);
   GPU_vertbuf_use(cache->vbo_col);
@@ -1634,11 +1881,14 @@ static void grease_pencil_wire_batch_ensure(Object &object,
   Vector<int> index_start_per_curve;
   Vector<bool> cyclic_per_curve;
   Vector<bool> is_onion_per_curve;
+  Vector<int> curve_intersections_start_offsets;
 
   int index_len = 0;
+  int curve_inter_offset = 0;
   for (const ed::greasepencil::DrawingInfo &info : drawings) {
     const bke::CurvesGeometry &curves = info.drawing.strokes();
     const OffsetIndices<int> points_by_curve = curves.evaluated_points_by_curve();
+    const GroupedSpan<float3> intersection_points = info.drawing.intersection_points();
     const VArray<bool> cyclic = curves.cyclic();
     IndexMaskMemory memory;
     const IndexMask visible_strokes = ed::greasepencil::retrieve_visible_strokes(
@@ -1656,6 +1906,9 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       cyclic_per_curve.append(is_cyclic);
       is_onion_per_curve.append(info.onion_id != 0);
     });
+
+    curve_intersections_start_offsets.append_n_times(curve_inter_offset, visible_strokes.size());
+    curve_inter_offset += intersection_points.offsets.total_size();
   }
   index_start_per_curve.append(index_len);
   const OffsetIndices<int> range_per_curve(index_start_per_curve, offset_indices::NoSortCheck{});
@@ -1670,8 +1923,11 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       /* Drop the trailing restart index. */
       const IndexRange offset_range = range_per_curve[curve].drop_back(1);
       /* Shift the range by `curve` to account for the second padding vertices.
-       * The first one is already accounted for during counting (as primitive restart). */
-      const IndexRange index_range = offset_range.shift(curve + 1);
+       * The first one is already accounted for during counting (as primitive restart).
+       * Shift by the number of intersection points that are at the end of the point indices in the
+       * drawing. */
+      const IndexRange index_range = offset_range.shift(curve + 1 +
+                                                        curve_intersections_start_offsets[curve]);
       if (is_onion_per_curve[curve]) {
         for (const int i : offset_range.index_range()) {
           indices[offset_range[i]] = gpu::RESTART_INDEX;
@@ -1694,8 +1950,8 @@ static void grease_pencil_wire_batch_ensure(Object &object,
 
   gpu::IndexBuf *ibo = GPU_indexbuf_build_ex(&elb, 0, max_index, true);
 
-  cache->lines_batch = GPU_batch_create_ex(
-      GPU_PRIM_LINE_STRIP, cache->vbo, ibo, GPU_BATCH_OWNS_INDEX);
+  cache->lines_batch = MEM_new<Batch>(
+      __func__, GPU_batch_create_ex(GPU_PRIM_LINE_STRIP, cache->vbo, ibo, GPU_BATCH_OWNS_INDEX));
 
   cache->is_dirty = false;
 }
@@ -1734,7 +1990,7 @@ void DRW_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
   grease_pencil->runtime->batch_cache = nullptr;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
@@ -1743,7 +1999,7 @@ gpu::Batch *DRW_cache_grease_pencil_get(const Scene *scene, Object *ob)
   return cache->geom_batch;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_edit_points_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_edit_points_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
@@ -1753,7 +2009,7 @@ gpu::Batch *DRW_cache_grease_pencil_edit_points_get(const Scene *scene, Object *
   return cache->edit_points;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_edit_lines_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_edit_lines_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
@@ -1763,7 +2019,7 @@ gpu::Batch *DRW_cache_grease_pencil_edit_lines_get(const Scene *scene, Object *o
   return cache->edit_lines;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_edit_handles_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_edit_handles_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
@@ -1791,7 +2047,7 @@ gpu::VertBuf *DRW_cache_grease_pencil_color_buffer_get(const Scene *scene, Objec
   return cache->vbo_col;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_weight_points_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_weight_points_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
@@ -1801,7 +2057,7 @@ gpu::Batch *DRW_cache_grease_pencil_weight_points_get(const Scene *scene, Object
   return cache->edit_points;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_weight_lines_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_weight_lines_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
@@ -1811,7 +2067,7 @@ gpu::Batch *DRW_cache_grease_pencil_weight_lines_get(const Scene *scene, Object 
   return cache->edit_lines;
 }
 
-gpu::Batch *DRW_cache_grease_pencil_face_wireframe_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_grease_pencil_face_wireframe_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
   GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);

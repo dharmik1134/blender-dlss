@@ -45,7 +45,7 @@ std::optional<FillCache> fill_cache_from_fill_ids(const VArray<int> &fill_ids)
           fill_sizes.append(1);
           curve_indices_by_fill.append(Vector<int>({curve}));
         },
-        [&](int *value) {
+        [&](const int *value) {
           const int fill_index = *value;
           fill_sizes[fill_index]++;
           curve_indices_by_fill[fill_index].append(curve);
@@ -75,13 +75,116 @@ std::optional<FillCache> fill_cache_from_fill_ids(const VArray<int> &fill_ids)
   return fill_cache;
 }
 
+ShapeData shapes_from_fill_ids(const VArray<int> &fill_ids, const int num_curves)
+{
+  if (!fill_ids || fill_ids.is_empty()) {
+    Vector<int> shape_map(num_curves);
+    Vector<int> shape_offset(num_curves + 1);
+
+    array_utils::fill_index_range(shape_map.as_mutable_span());
+    array_utils::fill_index_range(shape_offset.as_mutable_span());
+
+    ShapeData shape_data;
+    shape_data.shape_map = std::move(shape_map);
+    shape_data.shape_offsets = std::move(shape_offset);
+
+    return shape_data;
+  }
+
+  BLI_assert(fill_ids.size() == num_curves);
+
+  /* The size of each shape. This includes zero fill id shapes (which always have a size of 1). */
+  Vector<int> shape_sizes;
+  /* Maps the non-zero fill id to the index of the shape. */
+  Map<int, int> fill_id_to_shape;
+  /* The fill id of each fill. The fill id zero can appear more than once, others may appear
+   * at most once. */
+  Vector<int> all_fill_ids;
+  /* The index of the curve if the shape is a zero fill. Otherwise -1. */
+  Vector<int> all_zero_fill_curve_indices;
+
+  /* Contains the curve indices for each non-zero fill. */
+  Vector<Vector<int>> curve_indices_by_non_zero_fill;
+  /* Maps the fill id to the index in the #curve_indices_by_non_zero_fill vector. */
+  Map<int, int> non_zero_fill_indexing;
+
+  for (const int curve : IndexRange(num_curves)) {
+    const int fill_id = fill_ids[curve];
+    if (fill_id == 0) {
+      shape_sizes.append(1);
+      all_fill_ids.append(0);
+      all_zero_fill_curve_indices.append(curve);
+    }
+    /* Try adding non zero fill id to the map. */
+    else if (fill_id_to_shape.add(fill_id, shape_sizes.size())) {
+      shape_sizes.append(1);
+      all_fill_ids.append(fill_id);
+      /* Not a zero fill. */
+      all_zero_fill_curve_indices.append(-1);
+    }
+    else {
+      shape_sizes[fill_id_to_shape.lookup(fill_id)]++;
+    }
+
+    /* Keep track of curve indices for non-zero fills. */
+    if (fill_id != 0) {
+      if (non_zero_fill_indexing.add(fill_id, curve_indices_by_non_zero_fill.size())) {
+        curve_indices_by_non_zero_fill.append(Vector<int>({curve}));
+      }
+      else {
+        curve_indices_by_non_zero_fill[non_zero_fill_indexing.lookup(fill_id)].append(curve);
+      }
+    }
+  }
+
+  shape_sizes.append(0);
+  OffsetIndices<int> shape_offsets = offset_indices::accumulate_counts_to_offsets(shape_sizes);
+
+  Vector<int> shape_map(num_curves);
+  MutableSpan<int> shape_map_span = shape_map.as_mutable_span();
+  threading::parallel_for(shape_offsets.index_range(), 4096, [&](const IndexRange range) {
+    for (const int shape_i : range) {
+      const IndexRange shape_range = shape_offsets[shape_i];
+      const bool is_zero_fill = all_fill_ids[shape_i] == 0;
+      if (is_zero_fill) {
+        const int curve_i = all_zero_fill_curve_indices[shape_i];
+        BLI_assert(shape_range.size() == 1);
+        shape_map_span[shape_range.first()] = curve_i;
+      }
+      else {
+        const int fill_id = all_fill_ids[shape_i];
+        const Span<int> curve_indices =
+            curve_indices_by_non_zero_fill[non_zero_fill_indexing.lookup(fill_id)].as_span();
+        shape_map_span.slice(shape_range).copy_from(curve_indices);
+      }
+    }
+  });
+
+  ShapeData shape_data;
+  shape_data.shape_map = std::move(shape_map);
+  shape_data.shape_offsets = std::move(shape_sizes);
+
+  return shape_data;
+}
+
+static int get_next_available_fill_id_from_max(const int max_fill_id)
+{
+  /* Make sure the fill ID is greater than zero. This avoids the issue of hitting an invalid fill
+   * ID of zero when creating multiple IDs at once. */
+  return max_fill_id <= 0 ? 1 : max_fill_id + 1;
+}
+
+int get_next_available_fill_id(const Span<int> fill_ids)
+{
+  if (std::optional<int64_t> max_i = array_utils::max_element_index(fill_ids)) {
+    return get_next_available_fill_id_from_max(fill_ids[*max_i]);
+  }
+  return 1;
+}
 int get_next_available_fill_id(const VArray<int> &fill_ids)
 {
   if (std::optional<int64_t> max_i = array_utils::max_element_index(fill_ids)) {
-    const int max_fill_id = fill_ids[*max_i];
-    /* Make sure the fill ID is greater than zero. This avoids the issue of hitting an invalid fill
-     * ID of zero when creating multiple IDs at once. */
-    return max_fill_id <= 0 ? 1 : max_fill_id + 1;
+    return get_next_available_fill_id_from_max(fill_ids[*max_i]);
   }
   return 1;
 }
@@ -91,15 +194,14 @@ void gather_next_available_fill_ids(const VArray<int> &fill_ids, MutableSpan<int
   const int next_fill_id = get_next_available_fill_id(fill_ids);
   array_utils::fill_index_range(r_new_fill_ids, next_fill_id);
 }
-
 void gather_next_available_fill_ids(const VArray<int> &fill_ids,
                                     const IndexMask &curve_mask,
                                     MutableSpan<int> r_new_fill_ids)
 {
   const int next_fill_id = get_next_available_fill_id(fill_ids);
-  curve_mask.foreach_index(GrainSize(1024), [&](const int index, const int pos) {
-    r_new_fill_ids[index] = next_fill_id + pos;
-  });
+  curve_mask.foreach_index(
+      [&](const int index, const int pos) { r_new_fill_ids[index] = next_fill_id + pos; },
+      exec_mode::grain_size(1024));
 }
 
 IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
@@ -118,18 +220,8 @@ IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
     }
     BLI_assert(domain == AttrDomain::Point);
 
-    Array<bool> selected_points(curves.points_num());
-    selected_mask.to_bools(selected_points);
-
-    const IndexMask selected_curves = IndexMask::from_predicate(
-        curves.curves_range(), GrainSize(512), memory, [&](const int curve_i) {
-          const IndexRange points = points_by_curve[curve_i];
-          const Span<bool> selected_curve_points = selected_points.as_span().slice(points);
-          return std::any_of(selected_curve_points.begin(),
-                             selected_curve_points.end(),
-                             [](const bool value) { return value; });
-        });
-
+    const IndexMask selected_curves = curves::point_to_curve_selection(
+        points_by_curve, selected_mask, memory);
     return curves::curve_to_point_selection(points_by_curve, selected_curves, memory);
   }
 
@@ -137,17 +229,8 @@ IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
   Array<bool> src_selected_curves(curves.curves_num());
 
   if (domain == AttrDomain::Point) {
-    Array<bool> selected_points(curves.points_num());
-    selected_mask.to_bools(selected_points);
-
-    const IndexMask selected_curves = IndexMask::from_predicate(
-        curves.curves_range(), GrainSize(512), memory, [&](const int curve_i) {
-          const IndexRange points = points_by_curve[curve_i];
-          const Span<bool> selected_curve_points = selected_points.as_span().slice(points);
-          return std::any_of(selected_curve_points.begin(),
-                             selected_curve_points.end(),
-                             [](const bool value) { return value; });
-        });
+    const IndexMask selected_curves = curves::point_to_curve_selection(
+        points_by_curve, selected_mask, memory);
 
     selected_curves.foreach_index([&](const int64_t curve_i) {
       const int fill_id = fill_ids[curve_i];
@@ -168,7 +251,7 @@ IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
   }
 
   const IndexMask selected_curves = IndexMask::from_predicate(
-      curves.curves_range(), GrainSize(4096), memory, [&](const int64_t curve_i) {
+      curves.curves_range(), memory, [&](const int64_t curve_i) {
         const int fill_id = fill_ids[curve_i];
         if (fill_id == 0) {
           return src_selected_curves[curve_i];
@@ -182,6 +265,36 @@ IndexMask selected_mask_to_fills(const IndexMask &selected_mask,
   BLI_assert(domain == AttrDomain::Point);
 
   return curves::curve_to_point_selection(curves.points_by_curve(), selected_curves, memory);
+}
+
+IndexMask curves_mask_to_shapes(const IndexMask &curve_mask,
+                                const GroupedSpan<int> shapes,
+                                IndexMaskMemory &memory)
+{
+  const int curves_num = shapes.data.size();
+
+  /* If every shape is just one curve then the sames and curves are the same. */
+  if (shapes.size() == curves_num) {
+    return curve_mask;
+  }
+
+  Array<int> curve_to_shape_map(curves_num);
+  threading::parallel_for(shapes.index_range(), 4096, [&](const IndexRange range) {
+    for (const int shape_i : range) {
+      const Span<int> shape = shapes[shape_i];
+      for (const int curve_i : shape) {
+        curve_to_shape_map[curve_i] = shape_i;
+      }
+    }
+  });
+
+  VectorSet<int> selected_shapes;
+  curve_mask.foreach_index([&](const int curve_i) {
+    const int shape_i = curve_to_shape_map[curve_i];
+    selected_shapes.add(shape_i);
+  });
+
+  return IndexMask::from_indices(selected_shapes.as_span(), memory);
 }
 
 void separate_fill_ids(CurvesGeometry &curves, const IndexMask &strokes_to_keep)
@@ -205,6 +318,7 @@ void separate_fill_ids(CurvesGeometry &curves, const IndexMask &strokes_to_keep)
       [&](const int curve_i) { max_id = math::max(max_id, fill_ids.span[curve_i]); });
 
   if (max_id == 0) {
+    fill_ids.finish();
     return;
   }
 
@@ -212,12 +326,14 @@ void separate_fill_ids(CurvesGeometry &curves, const IndexMask &strokes_to_keep)
   strokes_to_change.foreach_index(
       [&](const int curve_i) { fill_indexing.add(fill_ids.span[curve_i]); });
 
-  strokes_to_change.foreach_index(GrainSize(1024), [&](const int curve_i) {
-    if (fill_ids.span[curve_i] == 0) {
-      return;
-    }
-    fill_ids.span[curve_i] = fill_indexing.index_of(fill_ids.span[curve_i]) + max_id + 1;
-  });
+  strokes_to_change.foreach_index(
+      [&](const int curve_i) {
+        if (fill_ids.span[curve_i] == 0) {
+          return;
+        }
+        fill_ids.span[curve_i] = fill_indexing.index_of(fill_ids.span[curve_i]) + max_id + 1;
+      },
+      exec_mode::grain_size(1024));
 
   fill_ids.finish();
 }

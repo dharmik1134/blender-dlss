@@ -65,11 +65,19 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
     -fsycl-max-parallel-link-jobs=${SYCL_OFFLINE_COMPILER_PARALLEL_JOBS}
     --offload-compress
     --offload-compression-level=19
+    # Hardware ray tracing kernels such as intersect_* make Embree calls
+    # that rely on intel_* functions defined at the intel-graphics-compiler
+    # level. In an earlier compilation stage, DPC++ warns about these
+    # functions being potentially missing.
+    # These warnings are fine to ignore, so we silence them with
+    # the compiler option below.
+    -Wno-sycl-undefined-func-in-image
     -shared
     -DWITH_ONEAPI
     -O2
     -ffast-math
-    -D__KERNEL_LOCAL_ATOMIC_SORT__
+    # strict aliasing is the default on Linux - use the same on all OSes.
+    -fstrict-aliasing
     -o"${cycles_kernel_oneapi_lib}"
     -I"${CMAKE_CURRENT_SOURCE_DIR}/../../.."
   )
@@ -94,29 +102,12 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
     # Add the list of Intel devices to build binaries for.
     foreach(device ${CYCLES_ONEAPI_INTEL_BINARIES_ARCH})
       # Run `ocloc` ids to test if the device is supported.
-      if(WIN32)
-        execute_process(
-          COMMAND ${OCLOC_INSTALL_DIR}/ocloc.exe ids ${device}
-          RESULT_VARIABLE oclocids_ret
-          OUTPUT_QUIET
-          ERROR_QUIET
-        )
-      else()
-        set(_ocloc_ld_library_path "${OCLOC_INSTALL_DIR}/lib")
-        if(DEFINED IGC_INSTALL_DIR)
-          string(APPEND _ocloc_ld_library_path ":${IGC_INSTALL_DIR}/lib")
-        endif()
-        execute_process(
-          COMMAND ${CMAKE_COMMAND}
-          -E env "LD_LIBRARY_PATH=${_ocloc_ld_library_path}"
-          ${OCLOC_INSTALL_DIR}/bin/ocloc ids ${device}
-
-          RESULT_VARIABLE oclocids_ret
-          OUTPUT_QUIET
-          ERROR_QUIET
-        )
-        unset(_ocloc_ld_library_path)
-      endif()
+      execute_process(
+        COMMAND ${OCLOC_ENV_COMMAND} ${OCLOC_BINARY_FULL_FILEPATH} ids ${device}
+        RESULT_VARIABLE oclocids_ret
+        OUTPUT_QUIET
+        ERROR_QUIET
+      )
       if(NOT oclocids_ret EQUAL 0)
         list(REMOVE_ITEM CYCLES_ONEAPI_INTEL_BINARIES_ARCH ${device})
         message(STATUS
@@ -153,7 +144,7 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
       -DWITH_NANOVDB)
   endif()
 
-  if(WITH_CYCLES_EMBREE AND EMBREE_SYCL_SUPPORT)
+  if(WITH_EMBREE AND EMBREE_SYCL_SUPPORT)
     list(APPEND sycl_compiler_flags
       -DWITH_EMBREE
       -DWITH_EMBREE_GPU
@@ -208,6 +199,10 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
 
   if(WITH_CYCLES_DEBUG)
     list(APPEND sycl_compiler_flags -DWITH_CYCLES_DEBUG)
+  endif()
+
+  if(WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING)
+    list(APPEND sycl_compiler_flags -DWITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING)
   endif()
 
   get_filename_component(sycl_compiler_root ${SYCL_COMPILER} DIRECTORY)
@@ -273,9 +268,6 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
       COMMAND_EXPAND_LISTS
       DEPENDS ${cycles_oneapi_kernel_sources} ${SYCL_COMPILER})
   else()
-    if(NOT IGC_INSTALL_DIR)
-      get_filename_component(IGC_INSTALL_DIR "${sycl_compiler_root}/../lib/igc" ABSOLUTE)
-    endif()
     # The following join/replace operations are to prevent cmake from
     # escaping space chars with backslashes in add_custom_command.
     list(JOIN sycl_compiler_flags_Release " " sycl_compiler_flags_Release_str)
@@ -288,7 +280,7 @@ if(WITH_CYCLES_DEVICE_ONEAPI)
       OUTPUT ${cycles_kernel_oneapi_lib}
       COMMAND
         ${CMAKE_COMMAND} -E env
-        "LD_LIBRARY_PATH=${sycl_compiler_root}/../lib:${OCLOC_INSTALL_DIR}/lib:${IGC_INSTALL_DIR}/lib"
+        "LD_LIBRARY_PATH=${sycl_compiler_root}/../lib:${OCLOC_LD_LIBRARY_PATH}"
         # `$ENV{PATH}` is for compiler to find `ld`.
         "PATH=${OCLOC_INSTALL_DIR}/bin:${sycl_compiler_root}:$ENV{PATH}"
         ${SYCL_COMPILER}

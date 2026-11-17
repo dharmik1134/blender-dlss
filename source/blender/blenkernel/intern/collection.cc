@@ -11,15 +11,17 @@
 
 #include "CLG_log.h"
 
+#include <fmt/format.h>
+
 #include <cstring>
 #include <optional>
 
-#include "BLI_iterator.h"
-#include "BLI_listbase.h"
-#include "BLI_math_base.h"
+#include "BLI_iterator.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_base_c.hh"
 #include "BLI_mutex.hh"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
 #include "BLT_translation.hh"
@@ -113,6 +115,7 @@ static void collection_gobject_hash_ensure(Collection *collection);
 static void collection_gobject_hash_update_object(Collection *collection,
                                                   Object *ob_old,
                                                   CollectionObject *cob);
+static void collection_importer_copy(Collection *collection, const CollectionImport *data);
 static void collection_exporter_copy(Collection *collection, CollectionExport *data);
 
 /** \} */
@@ -152,8 +155,7 @@ static void collection_copy_data(Main *bmain,
   BLI_assert(((collection_src->flag & COLLECTION_IS_MASTER) != 0) ==
              ((collection_src->id.flag & ID_FLAG_EMBEDDED_DATA) != 0));
 
-  /* Do not copy collection's preview (same behavior as for objects). */
-  if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0 && false) { /* XXX TODO: temp hack. */
+  if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
     BKE_previewimg_id_copy(&collection_dst->id, &collection_src->id);
   }
   else {
@@ -162,9 +164,10 @@ static void collection_copy_data(Main *bmain,
 
   collection_dst->flag &= ~(COLLECTION_HAS_OBJECT_CACHE | COLLECTION_HAS_OBJECT_CACHE_INSTANCED);
 
-  BLI_listbase_clear(&collection_dst->gobject);
-  BLI_listbase_clear(&collection_dst->children);
-  BLI_listbase_clear(&collection_dst->exporters);
+  collection_dst->gobject.clear_no_delete();
+  collection_dst->children.clear_no_delete();
+  collection_dst->exporters.clear_no_delete();
+  collection_dst->importer = nullptr;
 
   for (CollectionChild &child : collection_src->children) {
     collection_child_add(
@@ -176,6 +179,9 @@ static void collection_copy_data(Main *bmain,
   for (CollectionExport &data : collection_src->exporters) {
     collection_exporter_copy(collection_dst, &data);
   }
+  if (collection_src->importer) {
+    collection_importer_copy(collection_dst, collection_src->importer);
+  }
 }
 
 static void collection_free_data(ID *id)
@@ -185,19 +191,25 @@ static void collection_free_data(ID *id)
   /* No animation-data here. */
   BKE_previewimg_id_free(&collection->id);
 
-  BLI_freelistN(&collection->gobject);
+  collection->gobject.free_no_destruct();
   if (collection->runtime->gobject_hash) {
     MEM_delete(collection->runtime->gobject_hash);
     collection->runtime->gobject_hash = nullptr;
   }
 
-  BLI_freelistN(&collection->children);
-  BLI_freelistN(&collection->runtime->parents);
+  collection->children.free_no_destruct();
+  collection->runtime->parents.free_no_destruct();
 
   for (CollectionExport &data : collection->exporters) {
     BKE_collection_exporter_free_data(&data);
   }
-  BLI_freelistN(&collection->exporters);
+  collection->exporters.free_no_destruct();
+
+  if (collection->importer) {
+    BKE_collection_importer_free_data(collection->importer);
+    MEM_delete(collection->importer);
+    collection->importer = nullptr;
+  }
 
   /* No need for depsgraph tagging here, since the data is being deleted. */
   collection_object_cache_free(nullptr, collection, LIB_ID_CREATE_NO_DEG_TAG, 0);
@@ -250,6 +262,14 @@ static void collection_foreach_id(ID *id, LibraryForeachIDData *data)
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(
         data, parent.collection, IDWALK_CB_NEVER_SELF | IDWALK_CB_LOOPBACK | cb_flag);
   }
+
+  /* Clear the archive library pointer when the library is deleted. */
+  if (collection->importer && collection->importer->runtime) {
+    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data,
+                                      collection->importer->runtime->archive_library,
+                                      IDWALK_CB_NEVER_SELF | IDWALK_CB_READFILE_IGNORE |
+                                          IDWALK_CB_WRITEFILE_IGNORE);
+  }
 }
 
 static ID **collection_owner_pointer_get(ID *id, const bool debug_relationship_assert)
@@ -291,10 +311,22 @@ void BKE_collection_blend_write_nolib(BlendWriter *writer, Collection *collectio
     writer->write_struct(&child);
   }
 
+  writer->write_struct(collection->importer,
+                       [](BlendStructWriter<CollectionImport> &struct_writer) {
+                         struct_writer.shallow_data.runtime = nullptr;
+                       });
+  if (collection->importer && collection->importer->import_properties) {
+    IDP_BlendWrite(writer, collection->importer->import_properties);
+  }
+
   for (CollectionExport &data : collection->exporters) {
     writer->write_struct(&data);
     if (data.export_properties) {
       IDP_BlendWrite(writer, data.export_properties);
+    }
+    writer->write_struct_list(&data.layout_panel_states);
+    for (const LayoutPanelState &state : data.layout_panel_states) {
+      writer->write_string(state.idname);
     }
   }
 }
@@ -343,14 +375,30 @@ void BKE_collection_blend_read_data(BlendDataReader *reader, Collection *collect
   collection->flag &= ~COLLECTION_FLAG_ALL_RUNTIME;
 
   collection->owner_id = owner_id;
+  if (owner_id != nullptr) {
+    BKE_libblock_owner_bmain_set(collection->id, owner_id->owner_bmain_for_write(), false);
+  }
 
   BLO_read_struct_list(reader, CollectionObject, &collection->gobject);
   BLO_read_struct_list(reader, CollectionChild, &collection->children);
+
+  BLO_read_struct(reader, CollectionImport, &collection->importer);
+  if (collection->importer) {
+    collection->importer->runtime = MEM_new<bke::CollectionImportRuntime>(
+        "CollectionImportRuntime");
+
+    BLO_read_struct(reader, IDProperty, &collection->importer->import_properties);
+    IDP_BlendDataRead(reader, &collection->importer->import_properties);
+  }
 
   BLO_read_struct_list(reader, CollectionExport, &collection->exporters);
   for (CollectionExport &data : collection->exporters) {
     BLO_read_struct(reader, IDProperty, &data.export_properties);
     IDP_BlendDataRead(reader, &data.export_properties);
+    BLO_read_struct_list(reader, LayoutPanelState, &data.layout_panel_states);
+    for (LayoutPanelState &state : data.layout_panel_states) {
+      BLO_read_string(reader, &state.idname);
+    }
   }
 
   BLO_read_struct(reader, PreviewImage, &collection->preview);
@@ -380,37 +428,49 @@ static void collection_blend_read_after_liblink(BlendLibReader * /*reader*/, ID 
    * just clear it here. */
   BLI_assert(collection->runtime->gobject_hash == nullptr);
   collection->runtime->tag &= ~COLLECTION_TAG_COLLECTION_OBJECT_DIRTY;
+
+  /* Restore the collection importer's archive library by using the first object's library. */
+  if (collection->importer) {
+    if (!collection->gobject.is_empty()) {
+      const CollectionObject *cob = collection->gobject.first_as<CollectionObject>();
+      Library *lib = cob->ob->id.lib;
+
+      BLI_assert((lib->flag & (LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL)) != 0);
+      collection->importer->runtime->archive_library = lib;
+    }
+  }
 }
 
 IDTypeInfo IDType_ID_GR = {
-    /*id_code*/ Collection::id_type,
-    /*id_filter*/ FILTER_ID_GR,
-    /*dependencies_id_types*/ FILTER_ID_OB | FILTER_ID_GR,
-    /*main_listbase_index*/ INDEX_ID_GR,
-    /*struct_size*/ sizeof(Collection),
-    /*name*/ "Collection",
-    /*name_plural*/ N_("collections"),
-    /*translation_context*/ BLT_I18NCONTEXT_ID_COLLECTION,
-    /*flags*/ IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_APPEND_IS_REUSABLE,
-    /*asset_type_info*/ nullptr,
+    .id_code = Collection::id_type,
+    .id_filter = FILTER_ID_GR,
+    .dependencies_id_types = FILTER_ID_OB | FILTER_ID_GR | FILTER_ID_LI,
+    .main_listbase_index = INDEX_ID_GR,
+    .struct_size = sizeof(Collection),
+    .name = "Collection",
+    .name_plural = N_("collections"),
+    .translation_context = BLT_I18NCONTEXT_ID_COLLECTION,
+    .flags = IDTYPE_FLAGS_NO_ANIMDATA | IDTYPE_FLAGS_APPEND_IS_REUSABLE,
+    .asset_type_info = nullptr,
 
-    /*init_data*/ collection_init_data,
-    /*copy_data*/ collection_copy_data,
-    /*free_data*/ collection_free_data,
-    /*make_local*/ nullptr,
-    /*foreach_id*/ collection_foreach_id,
-    /*foreach_cache*/ nullptr,
-    /*foreach_path*/ nullptr,
-    /*foreach_working_space_color*/ nullptr,
-    /*owner_pointer_get*/ collection_owner_pointer_get,
+    .init_data = collection_init_data,
+    .copy_data = collection_copy_data,
+    .free_data = collection_free_data,
+    .make_local = nullptr,
+    .foreach_id = collection_foreach_id,
+    .foreach_cache = nullptr,
+    .foreach_path = nullptr,
+    .foreach_working_space_color = nullptr,
+    .foreach_asset_weak_reference = nullptr,
+    .owner_pointer_get = collection_owner_pointer_get,
 
-    /*blend_write*/ collection_blend_write,
-    /*blend_read_data*/ collection_blend_read_data,
-    /*blend_read_after_liblink*/ collection_blend_read_after_liblink,
+    .blend_write = collection_blend_write,
+    .blend_read_data = collection_blend_read_data,
+    .blend_read_after_liblink = collection_blend_read_after_liblink,
 
-    /*blend_read_undo_preserve*/ nullptr,
+    .blend_read_undo_preserve = nullptr,
 
-    /*lib_override_apply_post*/ nullptr,
+    .lib_override_apply_post = nullptr,
 };
 
 /** \} */
@@ -443,6 +503,7 @@ static Collection *collection_add(Main *bmain,
   /* Optionally add to parent collection. */
   if (collection_parent) {
     collection_child_add(bmain, collection_parent, collection, nullptr, 0, true);
+    collection->color_tag = collection_parent->color_tag;
   }
 
   return collection;
@@ -487,7 +548,7 @@ void BKE_collection_add_from_collection(Main *bmain,
   bool is_instantiated = false;
 
   FOREACH_SCENE_COLLECTION_BEGIN (scene, collection) {
-    if (ID_IS_EDITABLE(collection) && !ID_IS_OVERRIDE_LIBRARY(collection) &&
+    if (BKE_collection_is_content_editable(collection) &&
         BKE_collection_child_find(collection, collection_src))
     {
       collection_child_add(bmain, collection, collection_dst, nullptr, 0, true);
@@ -526,8 +587,7 @@ void BKE_collection_exporter_name_set(const ListBaseT<CollectionExport> *exporte
 {
   /* Only use the new name if it's not empty. */
   if (newname && newname[0] != '\0') {
-    ListBaseT<CollectionExport> list = exporters ? *exporters :
-                                                   ListBaseT<CollectionExport>{data, data};
+    ListBaseT<CollectionExport> list = exporters ? *exporters : BLI_listbase_from_link(data);
 
     STRNCPY(data->name, newname);
     BLI_uniquename(
@@ -535,10 +595,23 @@ void BKE_collection_exporter_name_set(const ListBaseT<CollectionExport> *exporte
   }
 }
 
+void BKE_collection_importer_free_data(CollectionImport *data)
+{
+  if (data->import_properties) {
+    IDP_FreeProperty(data->import_properties);
+  }
+
+  MEM_delete(data->runtime);
+}
+
 void BKE_collection_exporter_free_data(CollectionExport *data)
 {
   if (data->export_properties) {
     IDP_FreeProperty(data->export_properties);
+  }
+  for (const LayoutPanelState &state : data->layout_panel_states.items_mutable()) {
+    MEM_delete(state.idname);
+    MEM_delete(&state);
   }
 }
 
@@ -561,18 +634,18 @@ bool BKE_collection_delete(Main *bmain, Collection *collection, bool hierarchy)
 
   if (hierarchy) {
     /* Remove child objects. */
-    CollectionObject *cob = static_cast<CollectionObject *>(collection->gobject.first);
+    CollectionObject *cob = collection->gobject.first();
     while (cob != nullptr) {
       collection_object_remove_no_gobject_hash(
           bmain, collection, cob, LIB_ID_CREATE_NO_DEG_TAG, true);
-      cob = static_cast<CollectionObject *>(collection->gobject.first);
+      cob = collection->gobject.first();
     }
 
     /* Delete all child collections recursively. */
-    CollectionChild *child = static_cast<CollectionChild *>(collection->children.first);
+    CollectionChild *child = collection->children.first();
     while (child != nullptr) {
       BKE_collection_delete(bmain, child->collection, hierarchy);
-      child = static_cast<CollectionChild *>(collection->children.first);
+      child = collection->children.first();
     }
   }
   else {
@@ -584,7 +657,7 @@ bool BKE_collection_delete(Main *bmain, Collection *collection, bool hierarchy)
       }
     }
 
-    CollectionObject *cob = static_cast<CollectionObject *>(collection->gobject.first);
+    CollectionObject *cob = collection->gobject.first();
     while (cob != nullptr) {
       /* Link child object into parent collections. */
       for (CollectionParent &cparent : collection->runtime->parents) {
@@ -595,7 +668,7 @@ bool BKE_collection_delete(Main *bmain, Collection *collection, bool hierarchy)
       /* Remove child object. */
       collection_object_remove_no_gobject_hash(
           bmain, collection, cob, LIB_ID_CREATE_NO_DEG_TAG, true);
-      cob = static_cast<CollectionObject *>(collection->gobject.first);
+      cob = collection->gobject.first();
     }
   }
 
@@ -809,13 +882,11 @@ void BKE_collection_new_name_get(Collection *collection_parent, char r_name[MAX_
     BLI_strncpy_utf8(r_name, DATA_("Collection"), name_maxncpy);
   }
   else if (collection_parent->flag & COLLECTION_IS_MASTER) {
-    BLI_snprintf_utf8(r_name,
-                      name_maxncpy,
-                      DATA_("Collection %d"),
-                      BLI_listbase_count(&collection_parent->children) + 1);
+    BLI_snprintf_utf8(
+        r_name, name_maxncpy, DATA_("Collection %d"), collection_parent->children.count() + 1);
   }
   else {
-    const int number = BLI_listbase_count(&collection_parent->children) + 1;
+    const int number = collection_parent->children.count() + 1;
     const int digits = integer_digits_i(number);
     const size_t name_part_maxncpy = name_maxncpy - (1 + digits);
     const size_t name_part_len = BLI_strncpy_utf8_rlen(
@@ -912,8 +983,8 @@ static void collection_object_cache_free(const Main *bmain,
                                          const uint id_recalc_flag)
 {
   collection->flag &= ~(COLLECTION_HAS_OBJECT_CACHE | COLLECTION_HAS_OBJECT_CACHE_INSTANCED);
-  BLI_freelistN(&collection->runtime->object_cache);
-  BLI_freelistN(&collection->runtime->object_cache_instanced);
+  collection->runtime->object_cache.free_no_destruct();
+  collection->runtime->object_cache_instanced.free_no_destruct();
 
   /* Although it may seem abusive to call depsgraph updates from this utility function,
    * it is called from any code-path modifying the collections hierarchy and/or their objects.
@@ -963,30 +1034,30 @@ void BKE_collection_object_cache_free(const Main *bmain,
 
 void BKE_main_collections_object_cache_free(const Main *bmain)
 {
-  for (Scene *scene = static_cast<Scene *>(bmain->scenes.first); scene != nullptr;
+  for (Scene *scene = bmain->scenes.first(); scene != nullptr;
        scene = static_cast<Scene *>(scene->id.next))
   {
     collection_object_cache_free(
         bmain, scene->master_collection, 0, ID_RECALC_HIERARCHY | ID_RECALC_GEOMETRY);
   }
 
-  for (Collection *collection = static_cast<Collection *>(bmain->collections.first);
-       collection != nullptr;
+  for (Collection *collection = bmain->collections.first(); collection != nullptr;
        collection = static_cast<Collection *>(collection->id.next))
   {
     collection_object_cache_free(bmain, collection, 0, ID_RECALC_HIERARCHY | ID_RECALC_GEOMETRY);
   }
 }
 
-Base *BKE_collection_or_layer_objects(const Scene *scene,
+Base *BKE_collection_or_layer_objects(const Main &bmain,
+                                      const Scene *scene,
                                       ViewLayer *view_layer,
                                       Collection *collection)
 {
   if (collection) {
-    return static_cast<Base *>(BKE_collection_object_cache_get(collection).first);
+    return BKE_collection_object_cache_get(collection).first();
   }
-  BKE_view_layer_synced_ensure(scene, view_layer);
-  return static_cast<Base *>(BKE_view_layer_object_bases_get(view_layer)->first);
+  BKE_view_layer_synced_ensure(bmain, scene, view_layer);
+  return BKE_view_layer_object_bases_get(view_layer)->first();
 }
 
 /** \} */
@@ -1006,6 +1077,7 @@ Collection *BKE_collection_master_add(Scene *scene)
   master_collection->owner_id = &scene->id;
   master_collection->flag |= COLLECTION_IS_MASTER;
   master_collection->color_tag = COLLECTION_COLOR_NONE;
+  BKE_libblock_owner_bmain_set(master_collection->id, scene->id.owner_bmain_for_write(), false);
 
   BLI_assert(scene->id.lib == master_collection->id.lib);
   master_collection->runtime = MEM_new<bke::CollectionRuntime>(__func__);
@@ -1111,7 +1183,7 @@ bool BKE_collection_contains_geometry_recursive(const Collection *collection)
     if (col_ob.ob->visibility_flag & OB_HIDE_RENDER) {
       continue;
     }
-    if (OB_TYPE_IS_GEOMETRY(col_ob.ob->type)) {
+    if (DEG_object_has_geometry_component(col_ob.ob)) {
       return true;
     }
   }
@@ -1131,7 +1203,7 @@ bool BKE_collection_contains_geometry_recursive(const Collection *collection)
 static Collection *collection_next_find(Main *bmain, Scene *scene, Collection *collection)
 {
   if (scene && collection == scene->master_collection) {
-    return static_cast<Collection *>(bmain->collections.first);
+    return bmain->collections.first();
   }
 
   return static_cast<Collection *>(collection->id.next);
@@ -1149,7 +1221,7 @@ Collection *BKE_collection_object_find(Main *bmain,
     collection = scene->master_collection;
   }
   else {
-    collection = static_cast<Collection *>(bmain->collections.first);
+    collection = bmain->collections.first();
   }
 
   while (collection) {
@@ -1163,8 +1235,7 @@ Collection *BKE_collection_object_find(Main *bmain,
 
 bool BKE_collection_is_empty(const Collection *collection)
 {
-  return BLI_listbase_is_empty(&collection->gobject) &&
-         BLI_listbase_is_empty(&collection->children);
+  return collection->gobject.is_empty() && collection->children.is_empty();
 }
 
 /** \} */
@@ -1179,7 +1250,7 @@ static void collection_gobject_assert_internal_consistency(Collection *collectio
 static CollectionObjectMap *collection_gobject_hash_alloc(const Collection *collection)
 {
   auto *gobject_hash = MEM_new<CollectionObjectMap>(__func__);
-  gobject_hash->reserve(BLI_listbase_count(&collection->gobject));
+  gobject_hash->reserve(collection->gobject.count());
   return gobject_hash;
 }
 
@@ -1187,7 +1258,7 @@ static void collection_gobject_hash_create(Collection *collection)
 {
   CollectionObjectMap *gobject_hash = collection_gobject_hash_alloc(collection);
   for (CollectionObject &cob : collection->gobject) {
-    if (UNLIKELY(cob.ob == nullptr)) {
+    if (cob.ob == nullptr) [[unlikely]] {
       BLI_assert(collection->runtime->tag & COLLECTION_TAG_COLLECTION_OBJECT_DIRTY);
       continue;
     }
@@ -1355,7 +1426,7 @@ static bool collection_is_editable_in_viewlayer(const ViewLayer *view_layer,
                                           nullptr;
   r_is_in_viewlayer = layer_collection != nullptr;
 
-  if (!ID_IS_EDITABLE(collection) || ID_IS_OVERRIDE_LIBRARY(collection)) {
+  if (!BKE_collection_is_content_editable(collection)) {
     return false;
   }
   if (!view_layer) {
@@ -1399,6 +1470,44 @@ Collection *BKE_collection_parent_editable_find_recursive(const ViewLayer *view_
   return nullptr;
 }
 
+CollectionObject *BKE_collection_object_find_in(const Collection &collection, const Object &ob)
+{
+  collection_gobject_hash_ensure(const_cast<Collection *>(&collection));
+  return collection.runtime->gobject_hash->lookup_default(&ob, nullptr);
+}
+
+void BKE_collection_object_parented_sort_index_reset(Main &bmain, Object &ob)
+{
+  Collection *collection = nullptr;
+  while ((collection = BKE_collection_object_find(&bmain, nullptr, collection, &ob))) {
+    CollectionObject *cob = BKE_collection_object_find_in(*collection, ob);
+    if (cob != nullptr) {
+      cob->parented_sort_index = -1;
+    }
+  }
+}
+
+void BKE_collection_object_parent_clear_sort_index_reset(Main &bmain, Object &ob)
+{
+  Collection *collection = nullptr;
+  while ((collection = BKE_collection_object_find(&bmain, nullptr, collection, &ob))) {
+    CollectionObject *cob = BKE_collection_object_find_in(*collection, ob);
+    if (cob != nullptr) {
+      cob->parented_sort_index = -1;
+      if (ob.parent != nullptr) {
+        for (Object *parent_iter = ob.parent; parent_iter != nullptr;
+             parent_iter = parent_iter->parent)
+        {
+          if (BKE_collection_object_find_in(*collection, *parent_iter) != nullptr) {
+            cob->sort_index = -1;
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+
 static bool collection_object_add(Main *bmain,
                                   Collection *collection,
                                   Object *ob,
@@ -1420,7 +1529,7 @@ static bool collection_object_add(Main *bmain,
   bool newly_added = false;
   CollectionObject *cob = collection->runtime->gobject_hash->lookup_or_add_cb(ob, [&]() {
     newly_added = true;
-    return MEM_new<CollectionObject>(__func__);
+    return MEM_new<CollectionObject>("collection_object_add");
   });
   if (!newly_added) {
     return false;
@@ -1459,6 +1568,7 @@ static void collection_object_remove_no_gobject_hash(Main *bmain,
   BKE_collection_object_cache_free(bmain, collection, id_create_flag);
 
   if (free_us) {
+    BLI_assert(bmain);
     BKE_id_free_us(bmain, ob);
   }
   else {
@@ -1478,6 +1588,54 @@ static bool collection_object_remove(
   return true;
 }
 
+bool BKE_collection_is_content_editable(const Collection *collection, std::string *r_reason)
+{
+  if (ID_IS_OVERRIDE_LIBRARY(collection)) {
+    if (r_reason) {
+      *r_reason = fmt::format(fmt::runtime(RPT_("Collection '{}' is overridden.")),
+                              collection->id.name + 2);
+    }
+    return false;
+  }
+
+  if (!ID_IS_EDITABLE(collection)) {
+    if (r_reason) {
+      *r_reason = fmt::format(fmt::runtime(RPT_("Collection '{}' is linked.")),
+                              collection->id.name + 2);
+    }
+    return false;
+  }
+
+  if (collection->importer != nullptr) {
+    if (r_reason) {
+      *r_reason = fmt::format(
+          fmt::runtime(RPT_("Collection '{}' belongs to a collection importer.")),
+          collection->id.name + 2);
+    }
+    return false;
+  }
+
+  return true;
+}
+
+CollectionImport *BKE_collection_importer_add(Collection *collection, const char *idname)
+{
+  /* Add a new #CollectionExport item to our handler list and fill it with #FileHandlerType
+   * information. Also load in the operator's properties now as well. */
+  CollectionImport *data = MEM_new<CollectionImport>("CollectionImport");
+  STRNCPY(data->fh_idname, idname);
+
+  IDPropertyTemplate val{};
+  data->import_properties = IDP_New(IDP_GROUP, &val, "import_properties");
+  data->flag |= IO_HANDLER_PANEL_OPEN;
+
+  data->runtime = MEM_new<bke::CollectionImportRuntime>("CollectionImportRuntime");
+
+  collection->importer = data;
+
+  return data;
+}
+
 CollectionExport *BKE_collection_exporter_add(Collection *collection, char *idname, char *label)
 {
   /* Add a new #CollectionExport item to our handler list and fill it with #FileHandlerType
@@ -1492,7 +1650,7 @@ CollectionExport *BKE_collection_exporter_add(Collection *collection, char *idna
   data->flag |= IO_HANDLER_PANEL_OPEN;
 
   BLI_addtail(&collection->exporters, data);
-  collection->active_exporter_index = BLI_listbase_count(&collection->exporters) - 1;
+  collection->active_exporter_index = collection->exporters.count() - 1;
 
   return data;
 }
@@ -1505,7 +1663,7 @@ void BKE_collection_exporter_remove(Collection *collection, CollectionExport *da
 
   MEM_delete(data);
 
-  const int count = BLI_listbase_count(exporters);
+  const int count = exporters->count();
   const int new_index = count == 0 ? 0 : std::min(collection->active_exporter_index, count - 1);
   collection->active_exporter_index = new_index;
 }
@@ -1517,6 +1675,17 @@ bool BKE_collection_exporter_move(Collection *collection, const int from, const 
   }
 
   return BLI_listbase_move_index(&collection->exporters, from, to);
+}
+
+static void collection_importer_copy(Collection *collection, const CollectionImport *data)
+{
+  CollectionImport *new_data = MEM_new<CollectionImport>("CollectionImport");
+  STRNCPY(new_data->fh_idname, data->fh_idname);
+  new_data->import_properties = IDP_CopyProperty(data->import_properties);
+  new_data->flag = data->flag;
+  new_data->runtime = MEM_new<bke::CollectionImportRuntime>("CollectionImportRuntime");
+  new_data->runtime->archive_library = data->runtime->archive_library;
+  collection->importer = new_data;
 }
 
 static void collection_exporter_copy(Collection *collection, CollectionExport *data)
@@ -1531,7 +1700,11 @@ static void collection_exporter_copy(Collection *collection, CollectionExport *d
   if (filepath) {
     IDP_AssignString(filepath, "");
   }
-
+  for (LayoutPanelState &state : data->layout_panel_states) {
+    LayoutPanelState *new_state = MEM_new<LayoutPanelState>(__func__, state);
+    new_state->idname = BLI_strdup(state.idname);
+    BLI_addtail(&new_data->layout_panel_states, new_state);
+  }
   BLI_addtail(&collection->exporters, new_data);
 }
 
@@ -1588,7 +1761,7 @@ void BKE_collection_object_add_from(Main *bmain, Scene *scene, Object *ob_src, O
   bool is_instantiated = false;
 
   FOREACH_SCENE_COLLECTION_BEGIN (scene, collection) {
-    if (ID_IS_EDITABLE(collection) && !ID_IS_OVERRIDE_LIBRARY(collection) &&
+    if (BKE_collection_is_content_editable(collection) &&
         BKE_collection_has_object(collection, ob_src))
     {
       collection_object_add(bmain, collection, ob_dst, nullptr, 0, true);
@@ -1647,10 +1820,11 @@ bool BKE_collection_object_replace(Main *bmain,
     collection->runtime->gobject_hash->add(cob->ob, cob);
   }
   else {
-    collection_object_remove_no_gobject_hash(bmain, collection, cob, 0, false);
+    collection_object_remove_no_gobject_hash(
+        bmain, collection, cob, bmain ? 0 : LIB_ID_CREATE_NO_DEG_TAG, false);
   }
 
-  if (BKE_collection_is_in_scene(collection)) {
+  if (bmain && BKE_collection_is_in_scene(collection)) {
     BKE_main_collection_sync(bmain);
   }
 
@@ -1674,7 +1848,7 @@ static bool scene_collections_object_remove(
   }
 
   FOREACH_SCENE_COLLECTION_BEGIN (scene, collection) {
-    if (!ID_IS_EDITABLE(collection) || ID_IS_OVERRIDE_LIBRARY(collection)) {
+    if (!BKE_collection_is_content_editable(collection)) {
       continue;
     }
     if (collection == collection_skip) {
@@ -2078,7 +2252,7 @@ void BKE_main_collections_parent_relations_rebuild(Main *bmain)
 {
   /* Only collections not in bmain (master ones in scenes) have no parent... */
   for (Collection &collection : bmain->collections) {
-    BLI_freelistN(&collection.runtime->parents);
+    collection.runtime->parents.free_no_destruct();
 
     collection.runtime->tag |= COLLECTION_TAG_RELATION_REBUILD;
   }
@@ -2090,7 +2264,7 @@ void BKE_main_collections_parent_relations_rebuild(Main *bmain)
      * nullptr.
      */
     if (scene.master_collection != nullptr) {
-      BLI_assert(BLI_listbase_is_empty(&scene.master_collection->runtime->parents));
+      BLI_assert(scene.master_collection->runtime->parents.is_empty());
       scene.master_collection->runtime->tag |= COLLECTION_TAG_RELATION_REBUILD;
       collection_parents_rebuild_recursive(scene.master_collection);
     }
@@ -2370,7 +2544,7 @@ static void scene_objects_iterator_begin(BLI_Iterator *iter,
   BKE_scene_collections_iterator_begin(&data->scene_collection_iter, scene);
 
   Collection *collection = static_cast<Collection *>(data->scene_collection_iter.current);
-  data->cob_next = static_cast<CollectionObject *>(collection->gobject.first);
+  data->cob_next = collection->gobject.first();
 
   BKE_scene_objects_iterator_next(iter);
 }
@@ -2473,8 +2647,7 @@ void BKE_scene_objects_iterator_next(BLI_Iterator *iter)
     do {
       collection = static_cast<Collection *>(data->scene_collection_iter.current);
       /* get the first unique object of this collection */
-      CollectionObject *new_cob = object_base_unique(
-          *data->visited, static_cast<CollectionObject *>(collection->gobject.first));
+      CollectionObject *new_cob = object_base_unique(*data->visited, collection->gobject.first());
       if (new_cob) {
         data->cob_next = new_cob->next;
         iter->current = new_cob->ob;

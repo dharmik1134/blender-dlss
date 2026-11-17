@@ -9,15 +9,18 @@
  */
 
 #include "BLI_function_ref.hh"
+#include "BLI_math_vector_types.hh"
 
 #include "DNA_boid_types.h" /* for #BoidData */
 #include "DNA_listBase.h"
-#include "DNA_particle_types.h"   /* for KDTree3d */
+#include "DNA_particle_types.h"
 #include "DNA_pointcache_types.h" /* for #BPHYS_TOT_DATA */
 
 #include <stdio.h> /* for #FILE */
 
 namespace blender {
+
+template<typename T> class KDTree;
 
 /* Point cache clearing option, for BKE_ptcache_id_clear, before
  * and after are non-inclusive (they won't remove the cfra) */
@@ -221,9 +224,8 @@ struct PTCacheUndo {
 
   /* particles stuff */
   struct ParticleData *particles;
-  KDTree3d *emitter_field;
   float *emitter_cosnos;
-  int psys_flag;
+  eParticleSystem_Flag psys_flag;
 
   /* cache stuff */
   ListBaseT<PTCacheMem> mem_cache;
@@ -252,9 +254,12 @@ struct PTCacheEdit {
   struct ParticleSystem *psys_eval;
   struct ParticleSystemModifierData *psmd;
   struct ParticleSystemModifierData *psmd_eval;
-  KDTree3d *emitter_field;
-  /** Local-space face centers and normals (average of its verts), from the derived mesh. */
-  float *emitter_cosnos;
+  /** Tree of the #emitter_cos, which it references. */
+  KDTree<float3> *emitter_field;
+  /** Local-space face centers (average of its verts), from the derived mesh. */
+  float3 *emitter_cos;
+  /** Local-space face normals (average of its verts), from the derived mesh. */
+  float3 *emitter_nos;
   int *mirror_cache;
 
   struct ParticleCacheKey **pathcache; /* path cache (runtime) */
@@ -324,7 +329,7 @@ void BKE_ptcache_update_info(PTCacheID *pid);
  *
  * \param dirname: pointer to write the cache path to, should be at least MAX_PTCACHE_PATH bytes
  * (see pointcache.cc, at the moment of writing this is equal to FILE_MAX).
- * \returns: strlen(dirname).
+ * \returns: `strlen(dirname)`.
  */
 int BKE_ptcache_path(PTCacheID *pid, char *dirname);
 

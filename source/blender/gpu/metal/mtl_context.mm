@@ -11,6 +11,7 @@
 #include "mtl_immediate.hh"
 #include "mtl_memory.hh"
 #include "mtl_primitive.hh"
+#include "mtl_ray_tracing.hh"
 #include "mtl_shader.hh"
 #include "mtl_shader_generate.hh"
 #include "mtl_shader_interface.hh"
@@ -30,7 +31,7 @@
 #include "GPU_vertex_buffer.hh"
 #include "intern/gpu_matrix_private.hh"
 
-#include "BLI_time.h"
+#include "BLI_time.hh"
 
 #include <fstream>
 #include <string>
@@ -63,6 +64,8 @@ using namespace blender::gpu;
 
 namespace blender::gpu {
 
+static CLG_LogRef LOG = {"gpu.metal"};
+
 /* Global memory manager. */
 std::mutex MTLContext::global_memory_manager_reflock;
 int MTLContext::global_memory_manager_refcount = 0;
@@ -94,7 +97,7 @@ void MTLContext::set_ghost_context(GHOST_IContext *ghostCtxHandle)
   mtl_front_left->remove_all_attachments();
   mtl_back_left->remove_all_attachments();
 
-  GHOST_ContextMetal *ghost_mtl_ctx = dynamic_cast<GHOST_ContextMetal *>(ghost_ctx);
+  GHOST_ContextMTL *ghost_mtl_ctx = dynamic_cast<GHOST_ContextMTL *>(ghost_ctx);
   if (ghost_mtl_ctx != nullptr) {
     default_fbo_mtltexture_ = ghost_mtl_ctx->metalOverlayTexture();
 
@@ -159,7 +162,7 @@ void MTLContext::set_ghost_context(GHOST_IContext *ghostCtxHandle)
   }
   else {
     MTL_LOG_DEBUG(
-        " Failed to bind GHOST context to MTLContext -- GHOST_ContextMetal is null "
+        " Failed to bind GHOST context to MTLContext -- GHOST_ContextMTL is null "
         "(GhostContext: %p, GhostContext_MTL: %p)",
         ghost_ctx,
         ghost_mtl_ctx);
@@ -204,17 +207,9 @@ MTLContext::MTLContext(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_contex
   default_fbo_mtltexture_ = nil;
   default_fbo_gputexture_ = nullptr;
 
-  /** Fetch GHOSTContext and fetch Metal device/queue. */
   ghost_window_ = ghost_window;
-  if (ghost_window_ && ghost_context == nullptr) {
-    /* NOTE(Metal): Fetch ghost_context from ghost_window if it is not provided.
-     * Regardless of whether windowed or not, we need access to the GhostContext
-     * for presentation, and device/queue access. */
-    GHOST_Window *ghostWin = reinterpret_cast<GHOST_Window *>(ghost_window_);
-    ghost_context = (ghostWin ? ghostWin->getContext() : nullptr);
-  }
-  BLI_assert(ghost_context);
-  this->ghost_context_ = static_cast<GHOST_ContextMetal *>(ghost_context);
+  this->ghost_context_ = static_cast<GHOST_ContextMTL *>(ghost_context);
+  /** Fetch Metal device/queue. */
   this->queue = (id<MTLCommandQueue>)this->ghost_context_->metalCommandQueue();
   this->device = (id<MTLDevice>)this->ghost_context_->metalDevice();
   BLI_assert(this->queue);
@@ -227,18 +222,15 @@ MTLContext::MTLContext(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_contex
   /* Enable increased concurrent shader compiler limit.
    * NOTE: Disable warning for missing method when building on older OS's, as compiled code will
    * still work correctly when run on a system with the API available. */
-#ifndef WITH_APPLE_CROSSPLATFORM
   if (@available(macOS 13.3, *)) {
     [this->device setShouldMaximizeConcurrentCompilation:YES];
   }
-#endif
 #pragma clang diagnostic pop
 
   /* Register present callback. */
   this->ghost_context_->metalRegisterPresentCallback(&present);
-#ifndef WITH_APPLE_CROSSPLATFORM
   this->ghost_context_->metalRegisterXrBlitCallback(&xr_blit);
-#endif
+
   /* Create FrameBuffer handles. */
   MTLFrameBuffer *mtl_front_left = new MTLFrameBuffer(this, "front_left");
   MTLFrameBuffer *mtl_back_left = new MTLFrameBuffer(this, "back_left");
@@ -248,8 +240,7 @@ MTLContext::MTLContext(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_contex
 
   /* Prepare platform and capabilities. (NOTE: With METAL, this needs to be done after CTX
    * initialization). */
-  MTLBackend::platform_init(this);
-  MTLBackend::capabilities_init(this);
+  MTLBackend::get()->platform_and_capabilities_ensure(this);
 
   /* Ensure global memory manager is initialized. */
   MTLContext::global_memory_manager_acquire_ref();
@@ -410,6 +401,9 @@ void MTLContext::activate()
 {
   /* Make sure no other context is already bound to this thread. */
   BLI_assert(is_active_ == false);
+  /* Make sure the active GHOST context matches the one this GPU Context was created for. */
+  BLI_assert(ghost_context_ == GHOST_IContext::getActiveDrawingContext());
+
   is_active_ = true;
   thread_ = pthread_self();
 
@@ -565,19 +559,12 @@ id<MTLBuffer> MTLContext::get_null_buffer()
    * buffer. The null buffer needs to at least cover the size of these
    * UBOs to avoid any GPU memory issues. */
   static const int null_buffer_size = 20480;
-
-  MTLResourceOptions options = MTLResourceStorageModeShared;
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
-  options = MTLResourceStorageModeManaged;
-#endif
-
-  null_buffer_ = [this->device newBufferWithLength:null_buffer_size options:options];
+  null_buffer_ = [this->device newBufferWithLength:null_buffer_size
+                                           options:MTLResourceStorageModeManaged];
   [null_buffer_ retain];
   uint32_t *null_data = (uint32_t *)calloc(1, null_buffer_size);
   memcpy([null_buffer_ contents], null_data, null_buffer_size);
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   [null_buffer_ didModifyRange:NSMakeRange(0, null_buffer_size)];
-#endif
   free(null_data);
 
   BLI_assert(null_buffer_ != nil);
@@ -593,19 +580,14 @@ id<MTLBuffer> MTLContext::get_null_attribute_buffer()
   /* Allocate Null buffer if it has not yet been created.
    * Min buffer size is 256 bytes -- though we only need 64 bytes of data. */
   static const int null_buffer_size = 256;
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
-  MTLResourceOptions options = MTLResourceStorageModeManaged;
-#else
-  MTLResourceOptions options = MTLResourceStorageModeShared;
-#endif
-  null_attribute_buffer_ = [this->device newBufferWithLength:null_buffer_size options:options];
+  null_attribute_buffer_ = [this->device newBufferWithLength:null_buffer_size
+                                                     options:MTLResourceStorageModeManaged];
   BLI_assert(null_attribute_buffer_ != nil);
   [null_attribute_buffer_ retain];
   float data[4] = {0.0f, 0.0f, 0.0f, 1.0f};
   memcpy([null_attribute_buffer_ contents], data, sizeof(float) * 4);
-#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   [null_attribute_buffer_ didModifyRange:NSMakeRange(0, null_buffer_size)];
-#endif
+
   return null_attribute_buffer_;
 }
 
@@ -922,7 +904,7 @@ static void ensure_push_constant(MTLContext &ctx,
 }
 
 /* Bind UBOs and SSBOs to an active render command encoder using the rendering state of the
- * current context -> Active shader, Bound UBOs).
+ * current context -> Active shader, Bound UBOs.
  * NOTE: `ensure_buffer_bindings` must be called after `ensure_texture_bindings` to allow
  * for binding of buffer-backed texture's data buffer and metadata. */
 template<typename CommandEncoderT>
@@ -938,8 +920,14 @@ static void ensure_buffer_bindings(MTLContext &ctx,
   uint32_t dirty_ubo_mask = ~uint32_t(0u);
   uint32_t dirty_ssbo_mask = ~uint32_t(0u);
 
-  uint32_t dirty_enabled_ubo_mask = shader_interface.enabled_ubo_mask_ & dirty_ubo_mask;
-  uint32_t dirty_enabled_ssbo_mask = shader_interface.enabled_ssbo_mask_ & dirty_ssbo_mask;
+  /* Ignore slots beyond the context bindings, declared by invalid shaders. */
+  const uint32_t valid_ubo_mask = (1u << MTL_MAX_UBO) - 1u;
+  const uint32_t valid_ssbo_mask = (1u << MTL_MAX_SSBO) - 1u;
+
+  uint32_t dirty_enabled_ubo_mask = shader_interface.enabled_ubo_mask_ & dirty_ubo_mask &
+                                    valid_ubo_mask;
+  uint32_t dirty_enabled_ssbo_mask = shader_interface.enabled_ssbo_mask_ & dirty_ssbo_mask &
+                                     valid_ssbo_mask;
 
   uint32_t bind_ubo = dirty_enabled_ubo_mask & (stage_buf_mask >> MTL_UBO_SLOT_OFFSET);
   for (const uint slot : bits::iter_1_indices(bind_ubo)) {
@@ -967,6 +955,24 @@ static void ensure_buffer_bindings(MTLContext &ctx,
       MTL_LOG_ERROR("Shader %s: Missing SSBO bind: %s slot(%d).",
                     shader.name_get().c_str(),
                     shader_interface.name_at_offset(name_ofs),
+                    slot);
+    }
+  }
+
+  /* Bind acceleration structures for any shader stage that declares one. */
+  uint32_t bind_accel = shader_interface.enabled_accel_mask() &
+                        (stage_buf_mask >> MTL_ACCELERATION_STRUCTURE_SLOT);
+  for (const uint slot : bits::iter_1_indices(bind_accel)) {
+    MTLAccelerationStructureBinding &bind =
+        ctx.pipeline_state.acceleration_structure_bindings[slot];
+    if (bind.tlas) {
+      enc.set_acceleration_structure(bind.tlas->acceleration_structure(),
+                                     MTL_ACCELERATION_STRUCTURE_SLOT + slot);
+      bind.tlas->make_resident(enc);
+    }
+    else {
+      MTL_LOG_ERROR("Shader %s: Missing acceleration structure bind at slot(%d).",
+                    shader.name_get().c_str(),
                     slot);
     }
   }
@@ -1282,23 +1288,23 @@ bool MTLContext::ensure_render_pipeline_state(MTLPrimitiveType mtl_prim_type)
 
       /* Some scissor assignments exceed the bounds of the viewport due to implicitly added
        * padding to the width/height - Clamp width/height. */
-      BLI_assert(scissor.x >= 0 && scissor.x < render_fb->get_default_width());
-      BLI_assert(scissor.y >= 0 && scissor.y < render_fb->get_default_height());
-      scissor.width = (uint)min_ii(scissor.width,
-                                   max_ii(render_fb->get_default_width() - (int)(scissor.x), 0));
-      scissor.height = (uint)min_ii(scissor.height,
-                                    max_ii(render_fb->get_default_height() - (int)(scissor.y), 0));
+      BLI_assert(scissor.x >= 0 && scissor.x < render_fb->get_attachment_width());
+      BLI_assert(scissor.y >= 0 && scissor.y < render_fb->get_attachment_height());
+      scissor.width = (uint)min_ii(
+          scissor.width, max_ii(render_fb->get_attachment_width() - (int)(scissor.x), 0));
+      scissor.height = (uint)min_ii(
+          scissor.height, max_ii(render_fb->get_attachment_height() - (int)(scissor.y), 0));
       BLI_assert(scissor.width > 0 &&
-                 (scissor.x + scissor.width <= render_fb->get_default_width()));
-      BLI_assert(scissor.height > 0 && (scissor.height <= render_fb->get_default_height()));
+                 (scissor.x + scissor.width <= render_fb->get_attachment_width()));
+      BLI_assert(scissor.height > 0 && (scissor.height <= render_fb->get_attachment_height()));
     }
     else {
-      /* Scissor is disabled, reset to default size as scissor state may have been previously
+      /* Scissor is disabled, reset to attachment size as scissor state may have been previously
        * assigned on this encoder.
        * NOTE: If an attachment-less framebuffer is used, fetch specified width/height rather
-       * than active attachment width/height as provided by get_default_w/h(). */
-      uint default_w = render_fb->get_default_width();
-      uint default_h = render_fb->get_default_height();
+       * than active attachment width/height as provided by get_attachment_w/h(). */
+      uint default_w = render_fb->get_attachment_width();
+      uint default_h = render_fb->get_attachment_height();
       bool is_attachmentless = (default_w == 0) && (default_h == 0);
       scissor.x = 0;
       scissor.y = 0;
@@ -1822,11 +1828,7 @@ static inline MTLSamplerAddressMode to_mtl_type(GPUSamplerExtendMode wrap_mode)
     case GPU_SAMPLER_EXTEND_MODE_MIRRORED_REPEAT:
       return MTLSamplerAddressModeMirrorRepeat;
     case GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER:
-#if MTL_BACKEND_SUPPORTS_BORDER_COLOR
       return MTLSamplerAddressModeClampToBorderColor;
-#else
-      return MTLSamplerAddressModeClampToEdge;
-#endif
     default:
       BLI_assert_unreachable();
       return MTLSamplerAddressModeClampToEdge;
@@ -1851,9 +1853,7 @@ void MTLContext::sampler_state_cache_init()
         descriptor.sAddressMode = extend_s;
         descriptor.tAddressMode = extend_t;
         descriptor.rAddressMode = extend_t;
-#if MTL_BACKEND_SUPPORTS_BORDER_COLOR
         descriptor.borderColor = MTLSamplerBorderColorTransparentBlack;
-#endif
         descriptor.minFilter = (filtering & GPU_SAMPLER_FILTERING_LINEAR) ?
                                    MTLSamplerMinMagFilterLinear :
                                    MTLSamplerMinMagFilterNearest;
@@ -1865,7 +1865,7 @@ void MTLContext::sampler_state_cache_init()
                                    MTLSamplerMipFilterNotMipmapped;
         descriptor.lodMinClamp = -1000;
         descriptor.lodMaxClamp = 1000;
-        float aniso_filter = max_ff(16, U.anisotropic_filter);
+        float aniso_filter = min_ff(float(GPU_anisotropic_samples_get(filtering)), 16.0f);
         descriptor.maxAnisotropy = (filtering & GPU_SAMPLER_FILTERING_MIPMAP) ? aniso_filter : 1;
         descriptor.compareFunction = MTLCompareFunctionAlways;
         descriptor.supportArgumentBuffers = true;
@@ -1966,7 +1966,9 @@ id<MTLComputePipelineState> MTLContextComputeUtils::get_buffer_clear_pso()
       if ([[error localizedDescription] rangeOfString:@"Compilation succeeded"].location ==
           NSNotFound)
       {
-        NSLog(@"Compile Error - Metal Shader Library error %@ ", error);
+        CLOG_ERROR(&LOG,
+                   "Compile Error - Metal Shader Library error %s",
+                   [[error localizedDescription] UTF8String]);
         BLI_assert(false);
         return nil;
       }
@@ -1982,7 +1984,9 @@ id<MTLComputePipelineState> MTLContextComputeUtils::get_buffer_clear_pso()
     buffer_clear_pso_ = [ctx->device newComputePipelineStateWithFunction:temp_compute_function
                                                                    error:&error];
     if (error || buffer_clear_pso_ == nil) {
-      NSLog(@"Failed to prepare compute_buffer_clear MTLComputePipelineState %@", error);
+      CLOG_ERROR(&LOG,
+                 "Failed to prepare compute_buffer_clear MTLComputePipelineState %s",
+                 [[error localizedDescription] UTF8String]);
       BLI_assert(false);
       return nil;
     }
@@ -2039,6 +2043,13 @@ void present(MTLRenderPassDescriptor *blit_descriptor,
   id<MTLCommandBuffer> cmdbuf = [ctx->queue commandBuffer];
   ctx->main_command_buffer.inc_active_command_buffer_count();
 
+  /* Ensure freed buffers have usage tracked against active CommandBuffer submissions. Referenced
+   * from creation until completion of the command buffer, like
+   * #MTLCommandBufferManager::ensure_begin. */
+  MTLSafeFreeList *cmd_free_buffer_list =
+      MTLContext::get_global_memory_manager()->acquire_current_safe_list();
+  BLI_assert(cmd_free_buffer_list);
+
   /* Do Present Call and final Blit to MTLDrawable. */
   id<MTLRenderCommandEncoder> enc = [cmdbuf renderCommandEncoderWithDescriptor:blit_descriptor];
   [enc setRenderPipelineState:blit_pso];
@@ -2050,17 +2061,11 @@ void present(MTLRenderPassDescriptor *blit_descriptor,
   BLI_assert(drawable);
   [cmdbuf presentDrawable:drawable];
 
-  /* Ensure freed buffers have usage tracked against active CommandBuffer submissions. */
-  MTLSafeFreeList *cmd_free_buffer_list =
-      MTLContext::get_global_memory_manager()->get_current_safe_list();
-  BLI_assert(cmd_free_buffer_list);
-
   /* Increment drawables in flight limiter. */
   MTLContext::max_drawables_in_flight++;
   std::chrono::time_point submission_time = std::chrono::high_resolution_clock::now();
 
-  /* Increment free pool reference and decrement upon command buffer completion. */
-  cmd_free_buffer_list->increment_reference();
+  /* Decrement free pool reference upon command buffer completion. */
   [cmdbuf addCompletedHandler:^(id<MTLCommandBuffer> /*cb*/) {
     /* Flag freed buffers associated with this CMD buffer as ready to be freed. */
     cmd_free_buffer_list->decrement_reference();
@@ -2092,7 +2097,7 @@ void present(MTLRenderPassDescriptor *blit_descriptor,
     [cmdbuf waitUntilCompleted];
     NSError *error = [cmdbuf error];
     if (error != nil) {
-      NSLog(@"%@", error);
+      CLOG_ERROR(&LOG, "Command buffer error: %s", [[error localizedDescription] UTF8String]);
       BLI_assert(false);
     }
   }

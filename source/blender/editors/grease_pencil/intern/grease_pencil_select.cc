@@ -9,11 +9,15 @@
 #include "BKE_attribute.hh"
 #include "BKE_context.hh"
 #include "BKE_curves.hh"
+#include "BKE_curves_utils.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_grease_pencil_fills.hh"
+#include "BKE_layer.hh"
 #include "BKE_object.hh"
 
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_generic_array.hh"
+#include "BLI_implicit_sharing.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_task.hh"
@@ -115,21 +119,40 @@ bool apply_mask_as_selection(bke::CurvesGeometry &curves,
                              const IndexMask &selection_mask,
                              const bke::AttrDomain selection_domain,
                              const StringRef attribute_name,
-                             const GrainSize grain_size,
                              const eSelectOp sel_op)
 {
   if (selection_mask.is_empty()) {
     return false;
   }
 
-  bke::GSpanAttributeWriter writer = ed::curves::ensure_selection_attribute(
-      curves, selection_domain, bke::AttrType::Bool, attribute_name);
+  if (selection_domain == bke::AttrDomain::Curve) {
+    const Span<StringRef> selection_attribute_names =
+        ed::curves::get_curves_selection_attribute_names(curves);
+    for (const StringRef selection_attribute_name : selection_attribute_names) {
+      bke::GSpanAttributeWriter writer = ed::curves::ensure_selection_attribute(
+          curves, selection_domain, bke::AttrType::Bool, selection_attribute_name);
 
-  selection_mask.foreach_index(grain_size, [&](const int64_t element_i) {
-    ed::curves::apply_selection_operation_at_index(writer.span, element_i, sel_op);
-  });
+      selection_mask.foreach_index(
+          [&](const int64_t element_i) {
+            ed::curves::apply_selection_operation_at_index(writer.span, element_i, sel_op);
+          },
+          exec_mode::grain_size(4096));
 
-  writer.finish();
+      writer.finish();
+    }
+  }
+  else {
+    bke::GSpanAttributeWriter writer = ed::curves::ensure_selection_attribute(
+        curves, selection_domain, bke::AttrType::Bool, attribute_name);
+
+    selection_mask.foreach_index(
+        [&](const int64_t element_i) {
+          ed::curves::apply_selection_operation_at_index(writer.span, element_i, sel_op);
+        },
+        exec_mode::grain_size(4096));
+
+    writer.finish();
+  }
 
   return true;
 }
@@ -139,13 +162,12 @@ bool apply_mask_as_segment_selection(bke::CurvesGeometry &curves,
                                      const StringRef attribute_name,
                                      const Curves2DBVHTree &tree_data,
                                      const IndexRange tree_data_range,
-                                     const GrainSize grain_size,
                                      const eSelectOp sel_op)
 {
   /* Use regular selection for anything other than the ".selection" attribute. */
   if (attribute_name != ".selection") {
     return apply_mask_as_selection(
-        curves, point_selection_mask, bke::AttrDomain::Point, attribute_name, grain_size, sel_op);
+        curves, point_selection_mask, bke::AttrDomain::Point, attribute_name, sel_op);
   }
 
   if (point_selection_mask.is_empty()) {
@@ -153,10 +175,10 @@ bool apply_mask_as_segment_selection(bke::CurvesGeometry &curves,
   }
   IndexMaskMemory memory;
 
-  const IndexMask changed_curve_mask = ed::curves::curve_mask_from_points(
-      curves, point_selection_mask, GrainSize(512), memory);
-
   const OffsetIndices points_by_curve = curves.points_by_curve();
+  const IndexMask changed_curve_mask = bke::curves::point_to_curve_selection(
+      points_by_curve, point_selection_mask, memory);
+
   const Span<float2> screen_space_positions = tree_data.start_positions.as_span().slice(
       tree_data_range);
 
@@ -185,27 +207,26 @@ bool apply_mask_as_segment_selection(bke::CurvesGeometry &curves,
     }
   };
 
-  threading::parallel_for(
-      segments_by_curve.index_range(), grain_size.value, [&](const IndexRange range) {
-        for (const int curve_i : range) {
-          const IndexRange points = points_by_curve[curve_i];
+  threading::parallel_for(segments_by_curve.index_range(), 2048, [&](const IndexRange range) {
+    for (const int curve_i : range) {
+      const IndexRange points = points_by_curve[curve_i];
 
-          const int num_segments = foreach_curve_segment(
-              segment_data,
-              curve_i,
-              points,
-              [&](const int /*segment_i*/, const IndexRange points1, const IndexRange points2) {
-                if (test_points_range(points1) || test_points_range(points2)) {
-                  update_points_range(points1);
-                  update_points_range(points2);
-                }
-              });
-          if (num_segments == 0 && test_points_range(points)) {
-            /* Cyclic curve without cuts, select all. */
-            update_points_range(points);
-          }
-        }
-      });
+      const int num_segments = foreach_curve_segment(
+          segment_data,
+          curve_i,
+          points,
+          [&](const int /*segment_i*/, const IndexRange points1, const IndexRange points2) {
+            if (test_points_range(points1) || test_points_range(points2)) {
+              update_points_range(points1);
+              update_points_range(points2);
+            }
+          });
+      if (num_segments == 0 && test_points_range(points)) {
+        /* Cyclic curve without cuts, select all. */
+        update_points_range(points);
+      }
+    }
+  });
 
   attribute_writer.finish();
   return true;
@@ -260,6 +281,20 @@ bool selection_update(const ViewContext *vc,
         continue;
       }
 
+      /* Modes that un-set all elements not in the mask. */
+      if (ELEM(sel_op, SEL_OP_SET, SEL_OP_AND)) {
+        for (const StringRef attribute_name : selection_attribute_names) {
+          if (bke::SpanAttributeWriter<bool> selection =
+                  curves.attributes_for_write().lookup_or_add_for_write_span<bool>(
+                      attribute_name, selection_domain))
+          {
+            ed::curves::fill_selection_false(selection.span);
+            changed = true;
+            selection.finish();
+          }
+        }
+      }
+
       for (const StringRef attribute_name : selection_attribute_names) {
         IndexMask changed_element_mask = select_operation(info, elements, attribute_name, memory);
 
@@ -269,39 +304,16 @@ bool selection_update(const ViewContext *vc,
               changed_element_mask, curves, selection_domain, memory);
         }
 
-        /* Modes that un-set all elements not in the mask. */
-        if (ELEM(sel_op, SEL_OP_SET, SEL_OP_AND)) {
-          if (bke::SpanAttributeWriter<bool> selection =
-                  curves.attributes_for_write().lookup_or_add_for_write_span<bool>(
-                      attribute_name, selection_domain))
-          {
-            const IndexMask not_in_mask = changed_element_mask.complement(
-                selection.span.index_range(), memory);
-            ed::curves::fill_selection_false(selection.span, not_in_mask);
-            changed = true;
-            selection.finish();
-          }
-        }
-
         if (use_segment_selection) {
           /* Range of points in tree data matching this curve, for re-using screen space
            * positions. */
           const IndexRange tree_data_range = tree_data_by_drawing[i_drawing];
-          changed |= ed::greasepencil::apply_mask_as_segment_selection(curves,
-                                                                       changed_element_mask,
-                                                                       attribute_name,
-                                                                       tree_data,
-                                                                       tree_data_range,
-                                                                       GrainSize(4096),
-                                                                       sel_op);
+          changed |= ed::greasepencil::apply_mask_as_segment_selection(
+              curves, changed_element_mask, attribute_name, tree_data, tree_data_range, sel_op);
         }
         else {
-          changed |= ed::greasepencil::apply_mask_as_selection(curves,
-                                                               changed_element_mask,
-                                                               selection_domain,
-                                                               attribute_name,
-                                                               GrainSize(4096),
-                                                               sel_op);
+          changed |= ed::greasepencil::apply_mask_as_selection(
+              curves, changed_element_mask, selection_domain, attribute_name, sel_op);
         }
       }
     }
@@ -311,7 +323,7 @@ bool selection_update(const ViewContext *vc,
     /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
      * generic attribute for now. */
     DEG_id_tag_update(object->data, ID_RECALC_GEOMETRY);
-    WM_event_add_notifier(vc->C, NC_GEOM | ND_DATA, object->data);
+    WM_main_add_notifier(NC_GEOM | ND_DATA, object->data);
   }
 
   return changed;
@@ -439,11 +451,12 @@ static void GREASE_PENCIL_OT_select_less(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
-static wmOperatorStatus select_linked_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus select_linked_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
   Object *object = CTX_data_active_object(C);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
+  const bool unselect = RNA_boolean_get(op->ptr, "deselect");
 
   const Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
   threading::parallel_for_each(drawings, [&](const MutableDrawingInfo &info) {
@@ -453,7 +466,7 @@ static wmOperatorStatus select_linked_exec(bContext *C, wmOperator * /*op*/)
     if (selectable_strokes.is_empty()) {
       return;
     }
-    ed::curves::select_linked(info.drawing.strokes_for_write(), selectable_strokes);
+    ed::curves::select_linked(info.drawing.strokes_for_write(), selectable_strokes, unselect);
   });
 
   /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a generic
@@ -474,6 +487,87 @@ static void GREASE_PENCIL_OT_select_linked(wmOperatorType *ot)
   ot->poll = editable_grease_pencil_point_selection_poll;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  PropertyRNA *prop = RNA_def_boolean(
+      ot->srna, "deselect", false, "Deselect linked", "Deselect linked strokes");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+}
+
+static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_Params &params)
+{
+  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(&C);
+  const ViewContext vc = ED_view3d_viewcontext_init(&C, depsgraph);
+  Object *object = CTX_data_active_object(&C);
+
+  ClosestGreasePencilDrawing closest = find_closest_editable_greasepencil_drawing_screen_space(
+      vc, object, mval, std::nullopt, bke::AttrDomain::Curve);
+
+  if (closest.drawing == nullptr) {
+    return false;
+  }
+
+  bke::CurvesGeometry &closest_curves = closest.drawing->strokes_for_write();
+  const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
+      vc.scene->toolsettings, object);
+
+  if (selection_domain == bke::AttrDomain::Point) {
+    const OffsetIndices points_by_curve = closest_curves.points_by_curve();
+    blender::ed::curves::foreach_selection_attribute_writer(
+        closest_curves, bke::AttrDomain::Point, [&](bke::GSpanAttributeWriter &selection) {
+          for (const int point : points_by_curve[closest.stroke_index]) {
+            blender::ed::curves::apply_selection_operation_at_index(
+                selection.span, point, params.sel_op);
+          }
+        });
+  }
+  else if (selection_domain == bke::AttrDomain::Curve) {
+    bke::GSpanAttributeWriter selection = blender::ed::curves::ensure_selection_attribute(
+        closest_curves, bke::AttrDomain::Curve, bke::AttrType::Bool);
+    blender::ed::curves::apply_selection_operation_at_index(
+        selection.span, closest.stroke_index, params.sel_op);
+    selection.finish();
+  }
+
+  /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
+   * generic attribute for now. */
+  DEG_id_tag_update(object->data, ID_RECALC_GEOMETRY);
+  WM_event_add_notifier(&C, NC_GEOM | ND_DATA, object->data);
+
+  return true;
+}
+
+static wmOperatorStatus select_linked_pick_invoke(bContext *C,
+                                                  wmOperator *op,
+                                                  const wmEvent *event)
+{
+  SelectPick_Params params{};
+  params.sel_op = RNA_boolean_get(op->ptr, "deselect") ? SEL_OP_SUB : SEL_OP_ADD;
+  params.deselect_all = false;
+  params.select_passthrough = false;
+
+  if (!select_linked_pick(*C, event->mval, params)) {
+    return OPERATOR_CANCELLED;
+  }
+
+  return OPERATOR_FINISHED;
+}
+
+static void GREASE_PENCIL_OT_select_linked_pick(wmOperatorType *ot)
+{
+  ot->name = "Select Linked Pick";
+  ot->idname = "GREASE_PENCIL_OT_select_linked_pick";
+  ot->description = "Select all points in the stroke under the cursor";
+
+  ot->invoke = select_linked_pick_invoke;
+  ot->poll = editable_grease_pencil_poll;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  RNA_def_boolean(ot->srna,
+                  "deselect",
+                  false,
+                  "Deselect",
+                  "Deselect stroke points rather than selecting them");
 }
 
 static wmOperatorStatus select_random_exec(bContext *C, wmOperator *op)
@@ -594,7 +688,7 @@ void insert_selected_values(Object *object,
                             const MutableDrawingInfo &info,
                             const bke::AttrDomain domain,
                             const StringRef name,
-                            const int handle_display,
+                            const eHandleDisplay handle_display,
                             Set<T> &r_value_set)
 {
   T default_value;
@@ -609,19 +703,23 @@ void insert_selected_values(Object *object,
   if (domain == bke::AttrDomain::Point) {
     const IndexMask points = ed::greasepencil::retrieve_editable_and_all_selected_points(
         *object, info.drawing, info.layer_index, handle_display, memory);
-    points.foreach_index(GrainSize(1024), [&](const int index) {
-      Set<T> &local_value_set = value_set_by_thread.local();
-      local_value_set.add(values[index]);
-    });
+    points.foreach_index(
+        [&](const int index) {
+          Set<T> &local_value_set = value_set_by_thread.local();
+          local_value_set.add(values[index]);
+        },
+        exec_mode::grain_size(1024));
   }
   else if (domain == bke::AttrDomain::Curve) {
     const IndexMask strokes = ed::greasepencil::retrieve_editable_and_selected_strokes(
         *object, info.drawing, info.layer_index, memory);
 
-    strokes.foreach_index(GrainSize(1024), [&](const int index) {
-      Set<T> &local_value_set = value_set_by_thread.local();
-      local_value_set.add(values[index]);
-    });
+    strokes.foreach_index(
+        [&](const int index) {
+          Set<T> &local_value_set = value_set_by_thread.local();
+          local_value_set.add(values[index]);
+        },
+        exec_mode::grain_size(1024));
   }
   else {
     BLI_assert_unreachable();
@@ -641,7 +739,7 @@ static void select_similar_by_value(Scene *scene,
                                     GreasePencil &grease_pencil,
                                     const bke::AttrDomain selection_domain,
                                     const StringRef name,
-                                    const int handle_display,
+                                    const eHandleDisplay handle_display,
                                     float threshold,
                                     DistanceFn distance_fn)
 {
@@ -672,16 +770,18 @@ static void select_similar_by_value(Scene *scene,
           curves, selection_domain, bke::AttrType::Bool, selection_attribute_names[i]);
       MutableSpan<bool> selection = selection_writer.span.typed<bool>();
 
-      elements.foreach_index(GrainSize(1024), [&](const int index) {
-        if (selection[index]) {
-          return;
-        }
-        for (const T &test_value : selected_values) {
-          if (distance_fn(values[index], test_value) <= threshold) {
-            selection[index] = true;
-          }
-        }
-      });
+      elements.foreach_index(
+          [&](const int index) {
+            if (selection[index]) {
+              return;
+            }
+            for (const T &test_value : selected_values) {
+              if (distance_fn(values[index], test_value) <= threshold) {
+                selection[index] = true;
+              }
+            }
+          },
+          exec_mode::grain_size(1024));
 
       selection_writer.finish();
     }
@@ -733,7 +833,7 @@ static wmOperatorStatus select_similar_exec(bContext *C, wmOperator *op)
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(scene->toolsettings,
                                                                            object);
-  const int handle_display = v3d->overlay.handle_display;
+  const eHandleDisplay handle_display = ed::greasepencil::view3d_handle_type_or_default(v3d);
 
   switch (mode) {
     case SelectSimilarMode::LAYER:
@@ -912,7 +1012,7 @@ static wmOperatorStatus select_fill_exec(bContext *C, wmOperator * /*op*/)
     selected_strokes.to_bools(selected_curves);
 
     const IndexMask strokes = IndexMask::from_predicate(
-        curves.curves_range(), GrainSize(4096), memory, [&](const int64_t curve_i) {
+        curves.curves_range(), memory, [&](const int64_t curve_i) {
           const int fill_id = fill_ids[curve_i];
           if (fill_id == 0) {
             return selected_curves[curve_i];
@@ -933,10 +1033,12 @@ static wmOperatorStatus select_fill_exec(bContext *C, wmOperator * /*op*/)
           break;
         }
         case bke::AttrDomain::Point: {
-          strokes.foreach_index(GrainSize(512), [&](const int curve) {
-            const IndexRange points = points_by_curve[curve];
-            ed::curves::fill_selection_true(selection.span.slice(points));
-          });
+          strokes.foreach_index(
+              [&](const int curve) {
+                const IndexRange points = points_by_curve[curve];
+                ed::curves::fill_selection_true(selection.span.slice(points));
+              },
+              exec_mode::grain_size(512));
           break;
         }
         default:
@@ -991,6 +1093,12 @@ bool ensure_selection_domain(ToolSettings *ts, Object *object)
     const std::optional<bke::AttributeMetaData> meta_data = attributes.lookup_meta_data(
         ".selection");
 
+    /* Skip curve when the selection domain already matches, or when there is no selection
+     * attribute (all/none selected). */
+    if ((!meta_data) || (meta_data->domain == domain)) {
+      continue;
+    }
+
     /* When the selection domain is 'curve', ensure all *fills* with a point selection
      * are selected. */
     if (domain == bke::AttrDomain::Curve) {
@@ -1011,7 +1119,7 @@ bool ensure_selection_domain(ToolSettings *ts, Object *object)
         }
       }
       else {
-        BLI_assert(ELEM(meta_data->domain, bke::AttrDomain::Auto, bke::AttrDomain::Curve));
+        BLI_assert(meta_data->domain == bke::AttrDomain::Curve);
 
         const IndexMask selected_curves = ed::curves::retrieve_selected_curves(curves, memory);
         const IndexMask selected_mask = bke::greasepencil::selected_mask_to_fills(
@@ -1031,31 +1139,26 @@ bool ensure_selection_domain(ToolSettings *ts, Object *object)
       changed |= true;
     }
 
-    /* Skip curve when the selection domain already matches, or when there is no selection
-     * at all. */
-    if ((!meta_data) || (meta_data->domain == domain)) {
-      continue;
-    }
+    for (const StringRef selection_attribute_name :
+         ed::curves::get_curves_selection_attribute_names(curves))
+    {
+      /* Convert selection domain. */
+      const GVArray src = *attributes.lookup(selection_attribute_name, domain);
+      if (src) {
+        auto *dst = new ImplicitSharedValue<GArray<>>(src.type(), src.size(), NoInitialization());
+        src.materialize_to_uninitialized(dst->data.data());
 
-    /* Convert selection domain. */
-    const GVArray src = *attributes.lookup(".selection", domain);
-    if (src) {
-      const CPPType &type = src.type();
-      void *dst = MEM_new_array_uninitialized(attributes.domain_size(domain), type.size, __func__);
-      src.materialize(dst);
+        attributes.remove(selection_attribute_name);
+        attributes.add(selection_attribute_name,
+                       domain,
+                       bke::cpp_type_to_attribute_type(dst->data.type()),
+                       bke::AttributeInitShared(dst->data.data(), *dst));
+        dst->remove_user_and_delete_if_last();
 
-      attributes.remove(".selection");
-      if (!attributes.add(".selection",
-                          domain,
-                          bke::cpp_type_to_attribute_type(type),
-                          bke::AttributeInitMoveArray(dst)))
-      {
-        MEM_delete_void(dst);
+        changed = true;
+
+        /* TODO: expand point selection to segments when in 'segment' mode. */
       }
-
-      changed = true;
-
-      /* TODO: expand point selection to segments when in 'segment' mode. */
     }
   }
 
@@ -1074,15 +1177,15 @@ static wmOperatorStatus select_set_mode_exec(bContext *C, wmOperator *op)
   bool changed = false;
   if (BKE_object_is_mode_compat(ob, OB_MODE_EDIT)) {
     changed = (mode_new != ts->gpencil_selectmode_edit);
-    ts->gpencil_selectmode_edit = mode_new;
+    ts->gpencil_selectmode_edit = eGPencil_Selectmode_types(mode_new);
   }
   else if (BKE_object_is_mode_compat(ob, OB_MODE_SCULPT_GREASE_PENCIL)) {
     changed = (mode_new != ts->gpencil_selectmode_sculpt);
-    ts->gpencil_selectmode_sculpt = mode_new;
+    ts->gpencil_selectmode_sculpt = eGP_Sculpt_SelectMaskFlag(mode_new);
   }
   else if (BKE_object_is_mode_compat(ob, OB_MODE_VERTEX_GREASE_PENCIL)) {
     changed = (mode_new != ts->gpencil_selectmode_vertex);
-    ts->gpencil_selectmode_vertex = mode_new;
+    ts->gpencil_selectmode_vertex = eGP_Vertex_SelectMaskFlag(mode_new);
   }
 
   changed |= ensure_selection_domain(ts, ob);
@@ -1194,8 +1297,6 @@ static void GREASE_PENCIL_OT_material_select(wmOperatorType *ot)
   RNA_def_property_flag(ot->prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
-enum class StrokeType : int8_t { Stroke, Fill };
-
 static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wmOperator *op)
 {
   Scene *scene = CTX_data_scene(C);
@@ -1205,7 +1306,8 @@ static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wm
 
   const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(ts, object);
 
-  const StrokeType stroke_type = StrokeType(RNA_enum_get(op->ptr, "type"));
+  const bke::greasepencil::StrokeType stroke_type = bke::greasepencil::StrokeType(
+      RNA_enum_get(op->ptr, "type"));
   const bool select = !RNA_boolean_get(op->ptr, "deselect");
   const int action = select ? SEL_SELECT : SEL_DESELECT;
 
@@ -1220,14 +1322,11 @@ static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wm
     }
 
     const bke::CurvesGeometry &curves = info.drawing.strokes();
-    if (stroke_type == StrokeType::Stroke) {
+    if (stroke_type == bke::greasepencil::StrokeType::Stroke) {
       if (const VArray<bool> hide_stroke = *curves.attributes().lookup<bool>(
               "hide_stroke", bke::AttrDomain::Curve))
       {
-        IndexMask mask = IndexMask::from_predicate(
-            selectable_strokes, GrainSize(1024), memory, [&](const int index) {
-              return !hide_stroke[index];
-            });
+        IndexMask mask = IndexMask::from_bools_inverse(selectable_strokes, hide_stroke, memory);
         if (selection_domain == bke::AttrDomain::Point) {
           mask = IndexMask::from_ranges(curves.points_by_curve(), mask, memory);
         }
@@ -1238,14 +1337,12 @@ static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wm
       }
       changed.store(true, std::memory_order_relaxed);
     }
-    else if (stroke_type == StrokeType::Fill) {
+    else if (stroke_type == bke::greasepencil::StrokeType::Fill) {
       if (const VArray<int> fill_id = *curves.attributes().lookup<int>("fill_id",
                                                                        bke::AttrDomain::Curve))
       {
         IndexMask mask = IndexMask::from_predicate(
-            selectable_strokes, GrainSize(1024), memory, [&](const int index) {
-              return fill_id[index] != 0;
-            });
+            selectable_strokes, memory, [&](const int index) { return fill_id[index] != 0; });
         if (selection_domain == bke::AttrDomain::Point) {
           mask = IndexMask::from_ranges(curves.points_by_curve(), mask, memory);
         }
@@ -1266,8 +1363,8 @@ static wmOperatorStatus grease_pencil_select_by_stroke_type_exec(bContext *C, wm
 }
 
 static const EnumPropertyItem select_by_stroke_type_items[] = {
-    {int(StrokeType::Stroke), "STROKE", 0, "Stroke", ""},
-    {int(StrokeType::Fill), "FILL", 0, "Fill", ""},
+    {int(bke::greasepencil::StrokeType::Stroke), "STROKE", 0, "Stroke", ""},
+    {int(bke::greasepencil::StrokeType::Fill), "FILL", 0, "Fill", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
@@ -1342,6 +1439,10 @@ bke::AttrDomain ED_grease_pencil_selection_domain_get(const ToolSettings *tool_s
   if (object->mode & OB_MODE_VERTEX_GREASE_PENCIL) {
     return ED_grease_pencil_vertex_selection_domain_get(tool_settings);
   }
+  if (object->mode & OB_MODE_PAINT_GREASE_PENCIL) {
+    /* Always use curve selection in Draw Mode. */
+    return bke::AttrDomain::Curve;
+  }
   return bke::AttrDomain::Point;
 }
 
@@ -1393,6 +1494,7 @@ void ED_operatortypes_grease_pencil_select()
   WM_operatortype_append(GREASE_PENCIL_OT_select_more);
   WM_operatortype_append(GREASE_PENCIL_OT_select_less);
   WM_operatortype_append(GREASE_PENCIL_OT_select_linked);
+  WM_operatortype_append(GREASE_PENCIL_OT_select_linked_pick);
   WM_operatortype_append(GREASE_PENCIL_OT_select_random);
   WM_operatortype_append(GREASE_PENCIL_OT_select_alternate);
   WM_operatortype_append(GREASE_PENCIL_OT_select_similar);

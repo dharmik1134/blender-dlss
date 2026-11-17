@@ -684,7 +684,7 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
 
   this->assign_materials(context, *usd_curves);
 
-  /* TODO: We cannot write custom privars for cyclic NURBS curves at the moment. */
+  /* TODO: We cannot write custom primvars for cyclic NURBS curves at the moment. */
   if (!is_cyclic || (is_cyclic && curve_type != CURVE_TYPE_NURBS)) {
     this->write_velocities(curves, *usd_curves);
     this->write_custom_data(curves, *usd_curves);
@@ -702,13 +702,18 @@ void USDCurvesWriter::do_write(HierarchyContext &context)
 void USDCurvesWriter::assign_materials(const HierarchyContext &context,
                                        const pxr::UsdGeomCurves &usd_curves)
 {
-  if (context.object->totcol == 0) {
+  if (!usd_export_context_.export_params.export_materials) {
+    return;
+  }
+
+  const int totcol = BKE_object_material_count_eval(context.object);
+  if (totcol == 0) {
     return;
   }
 
   bool curve_material_bound = false;
-  for (int mat_num = 0; mat_num < context.object->totcol; mat_num++) {
-    Material *material = BKE_object_material_get(context.object, mat_num + 1);
+  for (int mat_num = 0; mat_num < totcol; mat_num++) {
+    Material *material = BKE_object_material_get_eval(context.object, mat_num + 1);
     if (material == nullptr) {
       continue;
     }

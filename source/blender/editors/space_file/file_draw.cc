@@ -13,32 +13,42 @@
 
 #include <fmt/format.h>
 
+#include "BLI_rect.hh"
+#include "DNA_space_enums.h"
+#include "ED_asset_menu_utils.hh"
 #include "MEM_guardedalloc.h"
 
+#include "AS_asset_library.hh"
 #include "AS_asset_representation.hh"
+#include "AS_remote_library.hh"
 
-#include "BLI_fileops.h"
-#include "BLI_fileops_types.h"
-#include "BLI_listbase.h"
-#include "BLI_math_color.h"
-#include "BLI_math_vector.h"
+#include "BLI_fileops.hh"
+#include "BLI_fileops_types.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
-#include "BLI_utildefines.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
 
 #ifdef WIN32
-#  include "BLI_winstuff.h"
+#  include "BLI_winstuff.hh"
 #endif
 
 #include "BIF_glutil.hh"
 
 #include "BKE_blendfile.hh"
 #include "BKE_context.hh"
+#include "BKE_global.hh"
+#include "BKE_icons.hh"
+#include "BKE_preferences.h"
 #include "BKE_report.hh"
 
 #include "BLO_readfile.hh"
 
+#include "BLT_date_string.hh"
+#include "BLT_lang.hh"
 #include "BLT_translation.hh"
 
 #include "BLF_api.hh"
@@ -59,7 +69,9 @@
 #include "ED_screen.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_c.hh"
 #include "UI_interface_icons.hh"
+#include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
@@ -70,14 +82,17 @@
 #include "GPU_immediate_util.hh"
 #include "GPU_state.hh"
 
+#include "file_banner.hh"
 #include "filelist.hh"
 
 #include "file_intern.hh" /* own include */
 
 namespace blender {
 
+using RemoteLibraryLoadingStatus = asset_system::RemoteLibraryLoadingStatus;
+
 void ED_file_path_button(bScreen *screen,
-                         const SpaceFile *sfile,
+                         SpaceFile *sfile,
                          FileSelectParams *params,
                          ui::Block *block)
 {
@@ -85,9 +100,11 @@ void ED_file_path_button(bScreen *screen,
 
   BLI_assert_msg(params != nullptr,
                  "File select parameters not set. The caller is expected to check this.");
+  BLI_assert(params == sfile->params || params == &sfile->asset_params->base_params);
 
-  PointerRNA params_rna_ptr = RNA_pointer_create_discrete(
-      &screen->id, RNA_FileSelectParams, params);
+  PointerRNA space_ptr = RNA_pointer_create_discrete(&screen->id, RNA_SpaceFileBrowser, sfile);
+  PointerRNA params_rna_ptr = RNA_pointer_create_with_parent(
+      space_ptr, RNA_FileSelectParams, params);
 
   /* callbacks for operator check functions */
   block_func_set(block, file_draw_check_cb, nullptr, nullptr);
@@ -105,13 +122,14 @@ void ED_file_path_button(bScreen *screen,
                   0.0f,
                   float(FILE_MAX),
                   TIP_("File path"));
-  button_retval_set(but, -1);
 
   BLI_assert(!button_flag_is_set(but, ui::BUT_UNDO));
   BLI_assert(!but_is_utf8(but));
 
   button_func_complete_set(but, autocomplete_directory, nullptr);
-  button_funcN_set(but, file_directory_enter_handle, nullptr, but);
+  button_funcN_set(but, file_directory_enter_handle, nullptr, but, nullptr, nullptr);
+  /* Keep editing after Tab completes a directory. */
+  button_flag_enable(but, ui::BUT_TEXTEDIT_AUTOCOMPLETE_KEEP_ACTIVE);
 
   /* TODO: directory editing is non-functional while a library is loaded
    * until this is properly supported just disable it. */
@@ -165,7 +183,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
 
     if (params->recursion_level > 0) {
       char root[FILE_MAX];
-      BLI_path_split_dir_part(full_path, root, FILE_MAX);
+      BLI_path_split_dir_part(full_path, root);
       tooltip_text_field_add(tip, root, {}, ui::TIP_STYLE_NORMAL, ui::TIP_LC_NORMAL);
     }
 
@@ -201,8 +219,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
       }
       if (thumb) {
         /* Look for version in existing thumbnail if available. */
-        IMB_metadata_get_field(
-            thumb->metadata, "Thumb::Blender::Version", version_str, sizeof(version_str));
+        IMB_metadata_get_field(thumb->metadata(), "Thumb::Blender::Version", version_str);
       }
 
       if (!version_str[0] && !(file->attributes & FILE_ATTR_OFFLINE)) {
@@ -230,10 +247,8 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
       if (thumb) {
         char value1[128];
         char value2[128];
-        if (IMB_metadata_get_field(
-                thumb->metadata, "Thumb::Image::Width", value1, sizeof(value1)) &&
-            IMB_metadata_get_field(
-                thumb->metadata, "Thumb::Image::Height", value2, sizeof(value2)))
+        if (IMB_metadata_get_field(thumb->metadata(), "Thumb::Image::Width", value1) &&
+            IMB_metadata_get_field(thumb->metadata(), "Thumb::Image::Height", value2))
         {
           tooltip_text_field_add(tip,
                                  fmt::format("{} \u00D7 {}", value1, value2),
@@ -253,10 +268,8 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
         char value1[128];
         char value2[128];
         char value3[128];
-        if (IMB_metadata_get_field(
-                thumb->metadata, "Thumb::Video::Width", value1, sizeof(value1)) &&
-            IMB_metadata_get_field(
-                thumb->metadata, "Thumb::Video::Height", value2, sizeof(value2)))
+        if (IMB_metadata_get_field(thumb->metadata(), "Thumb::Video::Width", value1) &&
+            IMB_metadata_get_field(thumb->metadata(), "Thumb::Video::Height", value2))
         {
           tooltip_text_field_add(tip,
                                  fmt::format("{} \u00D7 {}", value1, value2),
@@ -264,11 +277,9 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
                                  ui::TIP_STYLE_NORMAL,
                                  ui::TIP_LC_NORMAL);
         }
-        if (IMB_metadata_get_field(
-                thumb->metadata, "Thumb::Video::Frames", value1, sizeof(value1)) &&
-            IMB_metadata_get_field(thumb->metadata, "Thumb::Video::FPS", value2, sizeof(value2)) &&
-            IMB_metadata_get_field(
-                thumb->metadata, "Thumb::Video::Duration", value3, sizeof(value3)))
+        if (IMB_metadata_get_field(thumb->metadata(), "Thumb::Video::Frames", value1) &&
+            IMB_metadata_get_field(thumb->metadata(), "Thumb::Video::FPS", value2) &&
+            IMB_metadata_get_field(thumb->metadata(), "Thumb::Video::Duration", value3))
         {
           tooltip_text_field_add(
               tip,
@@ -287,7 +298,7 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
     }
     else if (file->typeflag & FILE_TYPE_FTFONT) {
       float color[4];
-      bTheme *btheme = ui::theme::theme_get();
+      const bTheme *btheme = ui::theme::theme_get();
       rgba_uchar_to_float(color, btheme->tui.wcol_tooltip.text);
       thumb = IMB_font_preview(file->redirection_path ? file->redirection_path : full_path,
                                512 * UI_SCALE_FAC,
@@ -296,19 +307,20 @@ static void file_draw_tooltip_custom_func(bContext & /*C*/,
       free_imbuf = true;
     }
 
-    char date_str[FILELIST_DIRENTRY_DATE_LEN], time_str[FILELIST_DIRENTRY_TIME_LEN];
-    bool is_today, is_yesterday;
-    std::string day_string;
-    BLI_filelist_entry_datetime_to_string(
-        nullptr, file->time, false, time_str, date_str, &is_today, &is_yesterday);
-    if (is_today || is_yesterday) {
-      day_string = (is_today ? TIP_("Today") : TIP_("Yesterday")) + std::string(" ");
-    }
+    const time_t file_time = (time_t)file->time;
+    const std::tm mod_time = date_string::localtime_safe(file_time);
+    const time_t ts_now = time(nullptr);
+    const std::tm now = date_string::localtime_safe(ts_now);
+    const char *lang = BLT_lang_get();
+    std::string modified_s = blender::date_string::datetime(mod_time,
+                                                            lang,
+                                                            date_string::DateFormat(U.date_format),
+                                                            date_string::TimeFormat(U.time_format),
+                                                            &now,
+                                                            TIP_("Today"),
+                                                            TIP_("Yesterday"));
     tooltip_text_field_add(tip,
-                           fmt::format(fmt::runtime(TIP_("Modified: {}{}{}")),
-                                       day_string,
-                                       (is_today || is_yesterday) ? "" : date_str,
-                                       (is_today || is_yesterday) ? time_str : ""),
+                           fmt::format(fmt::runtime(TIP_("Modified: {}")), modified_s),
                            {},
                            ui::TIP_STYLE_NORMAL,
                            ui::TIP_LC_NORMAL);
@@ -378,15 +390,49 @@ static void file_draw_asset_tooltip_custom_func(bContext & /*C*/,
   ed::asset::asset_tooltip(*asset, tip);
 }
 
-static void draw_tile_background(const rcti *draw_rect, int colorid, int shade)
+static void draw_tile_background(const rcti *draw_rect, bool is_selected, bool is_highlighted)
 {
-  float color[4];
+  uiWidgetColors wcol = ui::theme::theme_get()->tui.wcol_list_item;
+  float color_background_1[4], color_background_2[4], color_outline[4];
+  const float roundness = wcol.roundness * U.widget_unit;
   rctf draw_rect_fl;
   BLI_rctf_rcti_copy(&draw_rect_fl, draw_rect);
 
-  ui::theme::get_color_shade_4fv(colorid, shade, color);
+  if (is_selected) {
+    rgba_uchar_to_float(color_background_1, wcol.inner_sel);
+    rgba_uchar_to_float(color_outline, wcol.outline_sel);
+    std::swap(wcol.shadetop, wcol.shadedown);
+  }
+  else {
+    rgba_uchar_to_float(color_background_1, wcol.inner);
+    rgba_uchar_to_float(color_outline, wcol.outline);
+  }
+
+  /* Gradient fill, if list_item is set to shaded in the theme. */
+  if (wcol.shaded == 0) {
+    copy_v4_v4(color_background_2, color_background_1);
+  }
+  else {
+    constexpr float inv_255 = 1.0f / 255.0f;
+    float color_base[3];
+    copy_v3_v3(color_base, color_background_1);
+
+    for (int i = 0; i < 3; i++) {
+      color_background_1[i] = std::clamp(color_base[i] + wcol.shadetop * inv_255, 0.0f, 1.0f);
+      color_background_2[i] = std::clamp(color_base[i] + wcol.shadedown * inv_255, 0.0f, 1.0f);
+    }
+  }
+
+  /* Hover effect. Force opacity of inner color at least 10%. */
+  if (is_highlighted) {
+    color_background_1[3] = std::min(color_background_1[3] + 0.1f, 1.0f);
+  }
+
+  color_background_2[3] = color_background_1[3];
+
   draw_roundbox_corner_set(ui::CNR_ALL);
-  ui::draw_roundbox_aa(&draw_rect_fl, true, 5.0f, color);
+  ui::draw_roundbox_4fv_ex(
+      &draw_rect_fl, color_background_1, color_background_2, 1.0f, color_outline, 1.0f, roundness);
 }
 
 static void file_but_enable_drag(ui::Button *but,
@@ -439,10 +485,8 @@ static void file_but_tooltip_func_set(const SpaceFile *sfile,
     button_func_tooltip_custom_set(but, file_draw_asset_tooltip_custom_func, file->asset, nullptr);
   }
   else {
-    button_func_tooltip_custom_set(but,
-                                   file_draw_tooltip_custom_func,
-                                   file_tooltip_data_create(sfile, file),
-                                   MEM_delete_void);
+    button_func_tooltip_custom_set(
+        but, file_draw_tooltip_custom_func, file_tooltip_data_create(sfile, file));
   }
 }
 
@@ -540,8 +584,8 @@ static void file_draw_string(int sx,
   const uiStyle *style = ui::style_get();
   fs = style->widget;
 
-  STRNCPY(filename, string);
-  ui::text_clip_middle_ex(&fs, filename, width, UI_ICON_SIZE, sizeof(filename), '\0');
+  STRNCPY_UTF8(filename, string);
+  ui::text_clip_middle_ex(&fs, filename, width, UI_ICON_SIZE, '\0');
 
   /* no text clipping needed, fontstyle_draw does it but is a bit too strict
    * (for buttons it works) */
@@ -574,6 +618,26 @@ static void file_draw_string_mulitline_clipped(const rcti *rect,
   fontstyle_draw_multiline_clipped(&fs, rect, string, col, align);
 }
 
+static rcti file_measure_string_multiline(const StringRef string, const int wrap_width)
+{
+  if (string[0] == '\0' || wrap_width < 1) {
+    return {.xmin = 0, .xmax = 0, .ymin = 0, .ymax = 0};
+  }
+
+  const uiStyle *style = ui::style_get();
+  const int font_id = style->widget.uifont_id;
+
+  rcti textbox;
+  BLF_wordwrap(font_id,
+               wrap_width,
+               BLFWrapMode::Typographical | BLFWrapMode::Path | BLFWrapMode::HardLimit);
+  BLF_enable(font_id, BLF_WORD_WRAP);
+  BLF_boundbox(font_id, string.data(), string.size(), &textbox);
+  BLF_disable(font_id, BLF_WORD_WRAP);
+
+  return textbox;
+}
+
 /**
  * \param r_sx, r_sy: The lower right corner of the last line drawn, plus the height of the last
  *                    line. This is the cursor position on completion to allow drawing more text
@@ -581,7 +645,7 @@ static void file_draw_string_mulitline_clipped(const rcti *rect,
  */
 static void file_draw_string_multiline(int sx,
                                        int sy,
-                                       const char *string,
+                                       const StringRef string,
                                        int wrap_width,
                                        int line_height,
                                        const uchar text_col[4],
@@ -595,14 +659,7 @@ static void file_draw_string_multiline(int sx,
   }
 
   const uiStyle *style = ui::style_get();
-  int font_id = style->widget.uifont_id;
-  int len = strlen(string);
-
-  rcti textbox;
-  BLF_wordwrap(font_id, wrap_width);
-  BLF_enable(font_id, BLF_WORD_WRAP);
-  BLF_boundbox(font_id, string, len, &textbox);
-  BLF_disable(font_id, BLF_WORD_WRAP);
+  const rcti textbox = file_measure_string_multiline(string, wrap_width);
 
   /* no text clipping needed, fontstyle_draw does it but is a bit too strict
    * (for buttons it works) */
@@ -618,8 +675,15 @@ static void file_draw_string_multiline(int sx,
   font_style_params.word_wrap = true;
 
   ResultBLF result;
-  fontstyle_draw_ex(
-      &style->widget, &rect, string, len, text_col, &font_style_params, nullptr, nullptr, &result);
+  fontstyle_draw_ex(&style->widget,
+                    &rect,
+                    string.data(),
+                    string.size(),
+                    text_col,
+                    &font_style_params,
+                    nullptr,
+                    nullptr,
+                    &result);
   if (r_sx) {
     *r_sx = result.width;
   }
@@ -662,50 +726,72 @@ static std::tuple<int, int, float> preview_image_scaled_dimensions_get(const int
 
 static void file_add_preview_drag_but(const SpaceFile *sfile,
                                       ui::Block *block,
-                                      FileLayout *layout,
                                       const FileDirEntry *file,
                                       const char *path,
                                       const rcti *tile_draw_rect,
-                                      const ImBuf *preview_image,
                                       const int file_type_icon)
 {
   /* Invisible button for dragging. */
-  rcti drag_rect = *tile_draw_rect;
-  /* A bit smaller than the full tile, to increase the gap between items that users can drag from
-   * for box select. */
-  BLI_rcti_pad(&drag_rect, -layout->tile_border_x, -layout->tile_border_y);
-
   ui::Button *but = uiDefBut(block,
                              ui::ButtonType::Label,
                              "",
-                             drag_rect.xmin,
-                             drag_rect.ymin,
-                             BLI_rcti_size_x(&drag_rect),
-                             BLI_rcti_size_y(&drag_rect),
+                             tile_draw_rect->xmin,
+                             tile_draw_rect->ymin,
+                             BLI_rcti_size_x(tile_draw_rect),
+                             BLI_rcti_size_y(tile_draw_rect),
                              nullptr,
                              0.0,
                              0.0,
                              std::nullopt);
 
-  const ImBuf *drag_image = preview_image ? preview_image :
-                                            /* Larger directory or document icon. */
-                                            filelist_geticon_special_file_image_ex(file);
-  const float scale = (PREVIEW_DRAG_DRAW_SIZE * UI_SCALE_FAC) /
-                      std::max(drag_image->x, drag_image->y);
+  const ImBuf *preview_image = filelist_file_get_preview_image(file);
+  const ImBuf *drag_image = (preview_image || file->asset) ?
+                                preview_image :
+                                /* Larger directory or document icon. */
+                                filelist_geticon_special_file_image_ex(file);
+  const float scale = drag_image ? (PREVIEW_DRAG_DRAW_SIZE * UI_SCALE_FAC) /
+                                       std::max(drag_image->x, drag_image->y) :
+                                   1.0f;
   file_but_enable_drag(but, sfile, file, path, drag_image, file_type_icon, scale);
   file_but_tooltip_func_set(sfile, file, but);
 }
 
+static void file_add_asset_download_but(ui::Block *block,
+                                        const FileLayout *layout,
+                                        const FileDirEntry *file,
+                                        const rcti *tile_draw_rect)
+{
+  const int preview_center_x = BLI_rcti_cent_x(tile_draw_rect);
+  const int preview_center_y = tile_draw_rect->ymax - layout->tile_border_y - layout->prv_h * 0.5f;
+  const int icon_width = ICON_DEFAULT_WIDTH_SCALE * 2.0f;
+  const int icon_height = ICON_DEFAULT_HEIGHT_SCALE * 2.0f;
+  const int icon_x = preview_center_x - icon_width * 0.5f;
+  const int icon_y = preview_center_y - icon_height * 0.5f;
+
+  ui::Button *but = uiDefIconButO(block,
+                                  ui::ButtonType::But,
+                                  "ASSET_OT_asset_download",
+                                  wm::OpCallContext::ExecDefault,
+                                  ICON_DOWNLOAD,
+                                  icon_x,
+                                  icon_y,
+                                  icon_width,
+                                  icon_height,
+                                  std::nullopt);
+  PointerRNA *opptr = ui::button_operator_ptr_ensure(but);
+  ed::asset::operator_asset_reference_props_set(*file->asset, *opptr);
+  ui::button_icon_scale_set(but, 1.5f);
+  ui::button_pushbutton_draw_as_overlay_set(but, true);
+}
+
 static void file_draw_preview(const FileDirEntry *file,
                               const rcti *tile_draw_rect,
-                              const ImBuf *imb,
+                              const IconBufferRef &preview,
                               FileLayout *layout,
                               const bool dimmed)
 {
-  BLI_assert(imb != nullptr);
-
   const auto [scaled_width, scaled_height, scale] = preview_image_scaled_dimensions_get(
-      imb->x, imb->y, *layout);
+      preview.width, preview.height, *layout);
 
   /* Additional offset to keep the scaled image centered. Difference between maximum
    * width/height and the actual width/height, divided by two for centering. */
@@ -735,20 +821,20 @@ static void file_draw_preview(const FileDirEntry *file,
     GPU_blend(GPU_BLEND_ALPHA_PREMULT);
   }
 
-  IMMDrawPixelsTexState state = immDrawPixelsTexSetup(GPU_SHADER_3D_IMAGE_COLOR);
-  immDrawPixelsTexTiled_scaling(&state,
-                                float(xmin),
-                                float(ymin),
-                                imb->x,
-                                imb->y,
-                                gpu::TextureFormat::UNORM_8_8_8_8,
-                                true,
-                                imb->byte_buffer.data,
-                                scale,
-                                scale,
-                                1.0f,
-                                1.0f,
-                                document_img_col);
+  const gpu::TextureFormat format = gpu::TextureFormat::UNORM_8_8_8_8;
+  BLI_assert_msg(preview.channels == 4, "preview images are expected to be 4 channels");
+
+  PixelBitmapDrawer drawer(GPU_SHADER_3D_IMAGE_COLOR);
+  drawer.draw(float(xmin),
+              float(ymin),
+              preview.width,
+              preview.height,
+              format,
+              true,
+              preview.buffer.data(),
+              scale,
+              scale,
+              document_img_col);
 
   const bool show_outline = (file->typeflag & (FILE_TYPE_IMAGE | FILE_TYPE_OBJECT_IO |
                                                FILE_TYPE_MOVIE | FILE_TYPE_BLENDER));
@@ -784,14 +870,17 @@ static void file_draw_special_image(const FileDirEntry *file,
                                     const int file_type_icon,
                                     const float icon_aspect,
                                     const FileLayout *layout,
-                                    const bool dimmed)
+                                    const bool dimmed,
+                                    eDirEntry_SelectFlag file_selflag)
 {
   float document_img_col[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+  const bool selected = file_selflag & FILE_SEL_SELECTED;
   if (file->typeflag & FILE_TYPE_DIR) {
     ui::theme::get_color_4fv(TH_ICON_FOLDER, document_img_col);
   }
   else {
-    ui::theme::get_color_4fv(TH_TEXT, document_img_col);
+    const uiWidgetColors wcol = ui::theme::theme_get()->tui.wcol_list_item;
+    rgba_uchar_to_float(document_img_col, !selected ? wcol.text : wcol.text_sel);
   }
 
   if (dimmed) {
@@ -882,28 +971,34 @@ static void file_draw_indicator_icons(const FileList *files,
                                       const rcti *tile_draw_rect,
                                       const float preview_icon_aspect,
                                       const int file_type_icon,
-                                      const bool has_special_file_image)
+                                      const bool has_special_file_image,
+                                      const eDirEntry_SelectFlag file_selflag)
 {
   const bool is_offline = (file->attributes & FILE_ATTR_OFFLINE);
   const bool is_link = (file->attributes & FILE_ATTR_ANY_LINK);
   const bool is_loading = filelist_file_is_preview_pending(files, file);
+  const bool selected = file_selflag & FILE_SEL_SELECTED;
+
+  const uiWidgetColors wcol = ui::theme::theme_get()->tui.wcol_list_item;
+  const uchar *icon_color = !selected ? wcol.text : wcol.text_sel;
+  const uchar icon_color_lightness = srgb_to_grayscale_byte(icon_color);
+  const bool show_icon_border = (icon_color_lightness > 96);
 
   /* Don't draw these icons if the preview image is small. They are just indicators and shouldn't
    * cover the preview. */
   if (preview_icon_aspect < 2.0f) {
     const float icon_x = float(tile_draw_rect->xmin) + (3.0f * UI_SCALE_FAC);
     const float icon_y = float(tile_draw_rect->ymax) - layout->prv_border_y - layout->prv_h;
-    const uchar light[4] = {255, 255, 255, 255};
     if (is_offline) {
       /* Icon at bottom to indicate the file is offline. */
       ui::icon_draw_ex(icon_x,
                        icon_y,
                        ICON_INTERNET,
                        1.0f / UI_SCALE_FAC,
-                       0.6f,
+                       1.0f,
                        0.0f,
-                       light,
-                       true,
+                       icon_color,
+                       show_icon_border,
                        UI_NO_ICON_OVERLAY_TEXT);
     }
     else if (is_link) {
@@ -931,50 +1026,76 @@ static void file_draw_indicator_icons(const FileList *files,
                          icon_y,
                          file_type_icon,
                          1.0f / UI_SCALE_FAC,
-                         0.6f,
+                         1.0f,
                          0.0f,
-                         light,
-                         true,
+                         icon_color,
+                         show_icon_border,
                          UI_NO_ICON_OVERLAY_TEXT);
       }
     }
   }
 
-  const bool is_current_main_data = filelist_file_get_id(file) != nullptr;
-  if (is_current_main_data) {
-    /* Smaller, fainter icon at the top-right indicating that the file represents data from the
-     * current file (from current #Main in fact). */
-    float icon_x, icon_y;
-    const uchar light[4] = {255, 255, 255, 255};
-    icon_x = float(tile_draw_rect->xmax) - (16.0f * UI_SCALE_FAC);
-    icon_y = float(tile_draw_rect->ymax) - (20.0f * UI_SCALE_FAC);
-    ui::icon_draw_ex(icon_x,
-                     icon_y,
-                     ICON_CURRENT_FILE,
-                     1.0f / UI_SCALE_FAC,
-                     0.6f,
-                     0.0f,
-                     light,
-                     true,
-                     UI_NO_ICON_OVERLAY_TEXT);
+  {
+    const float icon_x = float(tile_draw_rect->xmax) - (16.0f * UI_SCALE_FAC);
+    const float icon_y = float(tile_draw_rect->ymax) - (20.0f * UI_SCALE_FAC);
+
+    const bool is_current_main_data = filelist_file_get_id(file) != nullptr;
+    if (is_current_main_data) {
+      /* Smaller, fainter icon at the top-right indicating that the file represents data from the
+       * current file (from current #Main in fact). */
+      ui::icon_draw_ex(icon_x,
+                       icon_y,
+                       ICON_CURRENT_FILE,
+                       1.0f / UI_SCALE_FAC,
+                       1.0f,
+                       0.0f,
+                       icon_color,
+                       show_icon_border,
+                       UI_NO_ICON_OVERLAY_TEXT);
+    }
+    else if ((file->typeflag & FILE_TYPE_ASSET_ONLINE) != 0) {
+      ui::icon_draw_ex(icon_x,
+                       icon_y,
+                       ICON_INTERNET,
+                       1.0f / UI_SCALE_FAC,
+                       1.0f,
+                       0.0f,
+                       icon_color,
+                       show_icon_border,
+                       UI_NO_ICON_OVERLAY_TEXT);
+    }
+    else if (file->asset &&
+             file->asset->remote_file_status() == asset_system::RemoteAssetFileStatus::NO_MATCH)
+    {
+      /* This on-disk asset no longer matches the asset listing it was downloaded from. */
+      ui::icon_draw_ex(icon_x,
+                       icon_y,
+                       ICON_STATUS_WARNING_FILLED,
+                       1.0f / UI_SCALE_FAC,
+                       1.0f,
+                       0.0f,
+                       icon_color,
+                       show_icon_border,
+                       UI_NO_ICON_OVERLAY_TEXT);
+    }
   }
 }
 
-static void renamebutton_cb(bContext *C, void * /*arg1*/, char *oldname)
+static void renamebutton_cb(bContext &C, StringRefNull oldname)
 {
   char newname[FILE_MAX + 12];
   char orgname[FILE_MAX + 12];
   char filename[FILE_MAX + 12];
-  wmWindowManager *wm = CTX_wm_manager(C);
-  wmWindow *win = CTX_wm_window(C);
-  SpaceFile *sfile = reinterpret_cast<SpaceFile *>(CTX_wm_space_data(C));
-  ARegion *region = CTX_wm_region(C);
+  wmWindowManager *wm = CTX_wm_manager(&C);
+  wmWindow *win = CTX_wm_window(&C);
+  SpaceFile *sfile = reinterpret_cast<SpaceFile *>(CTX_wm_space_data(&C));
+  ARegion *region = CTX_wm_region(&C);
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
 
-  BLI_path_join(orgname, sizeof(orgname), params->dir, oldname);
+  BLI_path_join(orgname, params->dir, oldname.c_str());
   STRNCPY(filename, params->renamefile);
   BLI_path_make_safe_filename(filename);
-  BLI_path_join(newname, sizeof(newname), params->dir, filename);
+  BLI_path_join(newname, params->dir, filename);
 
   if (!STREQ(orgname, newname)) {
     errno = 0;
@@ -983,7 +1104,7 @@ static void renamebutton_cb(bContext *C, void * /*arg1*/, char *oldname)
           RPT_ERROR, "Could not rename: %s", errno ? strerror(errno) : "unknown error");
       WM_report_banner_show(wm, win);
       /* Renaming failed, reset the name for further renaming handling. */
-      STRNCPY(params->renamefile, oldname);
+      STRNCPY(params->renamefile, oldname.c_str());
     }
     else {
       /* If rename is successful, set renamefile to newly renamed entry.
@@ -995,7 +1116,7 @@ static void renamebutton_cb(bContext *C, void * /*arg1*/, char *oldname)
     /* Ensure we select and scroll to the renamed file.
      * This is done even if the rename fails as we want to make sure that the file we tried to
      * rename is still selected and in view. (it can move if something added files/folders to the
-     * directory while we were renaming.
+     * directory while we were renaming).
      */
     file_params_invoke_rename_postscroll(wm, win, sfile);
     /* to make sure we show what is on disk */
@@ -1085,18 +1206,14 @@ static void draw_dividers(FileLayout *layout, View2D *v2d)
   }
 }
 
-static void draw_columnheader_background(const FileLayout *layout, const View2D *v2d)
+static void draw_fixed_header_background(const View2D *v2d, const float height)
 {
   uint pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformThemeColorShade(TH_BACK, 11);
 
-  immRectf(pos,
-           v2d->cur.xmin,
-           v2d->cur.ymax - layout->attribute_column_header_h,
-           v2d->cur.xmax,
-           v2d->cur.ymax);
+  immRectf(pos, v2d->cur.xmin, v2d->cur.ymax - height, v2d->cur.xmax, v2d->cur.ymax);
 
   immUnbindProgram();
 }
@@ -1182,18 +1299,22 @@ static const char *filelist_get_details_column_string(
     case COLUMN_DATETIME:
       if (!(file->typeflag & FILE_TYPE_BLENDERLIB) && !FILENAME_IS_CURRPAR(file->relpath)) {
         if (file->draw_data.datetime_str[0] == '\0' || update_stat_strings) {
-          char date[FILELIST_DIRENTRY_DATE_LEN], time[FILELIST_DIRENTRY_TIME_LEN];
-          bool is_today, is_yesterday;
-
-          BLI_filelist_entry_datetime_to_string(
-              nullptr, file->time, compact, time, date, &is_today, &is_yesterday);
-
-          if (!compact && (is_today || is_yesterday)) {
-            STRNCPY_UTF8(date, is_today ? IFACE_("Today") : IFACE_("Yesterday"));
-          }
-          SNPRINTF_UTF8(file->draw_data.datetime_str, compact ? "%s" : "%s %s", date, time);
+          const time_t file_time = (time_t)file->time;
+          const std::tm mod_time = date_string::localtime_safe(file_time);
+          const time_t ts_now = time(nullptr);
+          const std::tm now = date_string::localtime_safe(ts_now);
+          const char *lang = BLT_lang_get();
+          std::string modified_s =
+              compact ? date_string::date(mod_time, lang, date_string::DateFormat(U.date_format)) :
+                        date_string::datetime(mod_time,
+                                              lang,
+                                              date_string::DateFormat(U.date_format),
+                                              date_string::TimeFormat(U.time_format),
+                                              &now,
+                                              TIP_("Today"),
+                                              TIP_("Yesterday"));
+          STRNCPY_UTF8(file->draw_data.datetime_str, modified_s.c_str());
         }
-
         return file->draw_data.datetime_str;
       }
       break;
@@ -1315,6 +1436,7 @@ void file_draw_list(const bContext *C, ARegion *region)
   ui::FontStyleAlign align;
   bool do_drag;
   uchar text_col[4];
+  const uiWidgetColors wcol = ui::theme::theme_get()->tui.wcol_list_item;
   const bool draw_columnheader = (params->display == FILE_VERTICALDISPLAY);
   const float thumb_icon_aspect = std::min(64.0f / float(params->thumbnail_size), 4.0f);
 
@@ -1353,7 +1475,9 @@ void file_draw_list(const bContext *C, ARegion *region)
 
     /* Handle preview timer here,
      * since it's filelist_file_cache_block() and filelist_cache_previews_update()
-     * which controls previews task. */
+     * which controls previews task.
+     * Note that online assets don't use this system.
+     */
     {
       const bool previews_running = filelist_cache_previews_running(files) &&
                                     !filelist_cache_previews_done(files);
@@ -1373,32 +1497,34 @@ void file_draw_list(const bContext *C, ARegion *region)
 
   BLF_batch_draw_begin();
 
+  /* Default text color, used for the empty/not-ready message and column headers when the
+   * per-file loop below does not run (empty directory, no search matches, still loading). */
   ui::theme::get_color_4ubv(TH_TEXT, text_col);
 
+  const bool filelist_loading = !filelist_is_ready(files);
+
   for (i = offset; (i < numfiles) && (i < offset + numfiles_layout); i++) {
-    eDirEntry_SelectFlag file_selflag;
     const int padx = 0.1f * UI_UNIT_X;
     int icon_ofs = 0;
 
     const rcti tile_draw_rect = tile_draw_rect_get(v2d, layout, i);
 
     file = filelist_file(files, i);
-    file_selflag = filelist_entry_select_get(sfile->files, file, CHECK_ALL);
+    eDirEntry_SelectFlag file_selflag = filelist_entry_select_get(sfile->files, file, CHECK_ALL);
+    if (params->highlight_file == i) {
+      file_selflag |= FILE_SEL_HIGHLIGHTED;
+    }
 
     char path[FILE_MAX_LIBEXTRA];
     filelist_file_get_full_path(files, file, path);
 
-    if (!(file_selflag & FILE_SEL_EDITING)) {
-      if ((params->highlight_file == i) || (file_selflag & FILE_SEL_HIGHLIGHTED) ||
-          (file_selflag & FILE_SEL_SELECTED))
-      {
-        int colorid = (file_selflag & FILE_SEL_SELECTED) ? TH_HILITE : TH_BACK;
-        int shade = (params->highlight_file == i) || (file_selflag & FILE_SEL_HIGHLIGHTED) ? 35 :
-                                                                                             0;
-        BLI_assert(i == 0 || !FILENAME_IS_CURRPAR(file->relpath));
+    const bool is_selected = file_selflag & FILE_SEL_SELECTED;
+    const bool is_highlighted = file_selflag & FILE_SEL_HIGHLIGHTED;
+    copy_v4_v4_uchar(text_col, is_selected ? wcol.text_sel : wcol.text);
 
-        draw_tile_background(&tile_draw_rect, colorid, shade);
-      }
+    if (!(file_selflag & FILE_SEL_EDITING)) {
+      BLI_assert(i == 0 || !FILENAME_IS_CURRPAR(file->relpath));
+      draw_tile_background(&tile_draw_rect, is_selected, is_highlighted);
     }
     draw_roundbox_corner_set(ui::CNR_NONE);
 
@@ -1407,8 +1533,22 @@ void file_draw_list(const bContext *C, ARegion *region)
     const bool is_hidden = (file->attributes & FILE_ATTR_HIDDEN);
 
     if (FILE_IMGDISPLAY == params->display) {
+      if ((file->typeflag & FILE_TYPE_ASSET_ONLINE) && !filelist_loading) {
+        filelist_online_asset_preview_request(C, file);
+        /* Trigger the preview loader to wait until the download is done and load the preview from
+         * disk. Has to be done explicitly here because the preview isn't attached to a button. */
+        if (!file->asset->is_local_id()) {
+          if (PreviewImage *preview = file->asset->get_preview()) {
+            ui::icon_render_id_ex(C, nullptr, nullptr, ICON_SIZE_PREVIEW, true, preview);
+          }
+        }
+      }
+
       const int file_type_icon = filelist_geticon_file_type(files, i, false);
-      const ImBuf *preview_imb = filelist_get_preview_image(files, i);
+      std::optional<IconBufferRef> preview_buf = file->preview_icon_id ?
+                                                     BKE_icon_get_buffer(file->preview_icon_id,
+                                                                         ICON_SIZE_PREVIEW) :
+                                                     std::nullopt;
 
       bool has_special_file_image = false;
 
@@ -1416,13 +1556,18 @@ void file_draw_list(const bContext *C, ARegion *region)
       if (is_loading) {
         file_draw_loading_icon(&tile_draw_rect, thumb_icon_aspect, layout);
       }
-      else if (preview_imb) {
-        file_draw_preview(file, &tile_draw_rect, preview_imb, layout, is_hidden);
+      else if (preview_buf) {
+        file_draw_preview(file, &tile_draw_rect, *preview_buf, layout, is_hidden);
       }
       else {
         /* Larger folder or document icon, with file/folder type icon in the middle (if any). */
-        file_draw_special_image(
-            file, &tile_draw_rect, file_type_icon, thumb_icon_aspect, layout, is_hidden);
+        file_draw_special_image(file,
+                                &tile_draw_rect,
+                                file_type_icon,
+                                thumb_icon_aspect,
+                                layout,
+                                is_hidden,
+                                file_selflag);
         has_special_file_image = true;
       }
 
@@ -1432,18 +1577,21 @@ void file_draw_list(const bContext *C, ARegion *region)
                                 &tile_draw_rect,
                                 thumb_icon_aspect,
                                 file_type_icon,
-                                has_special_file_image);
+                                has_special_file_image,
+                                file_selflag);
 
       if (do_drag) {
-        file_add_preview_drag_but(
-            sfile, block, layout, file, path, &tile_draw_rect, preview_imb, file_type_icon);
+        file_add_preview_drag_but(sfile, block, file, path, &tile_draw_rect, file_type_icon);
+      }
+
+      if (is_highlighted && file->asset && file->asset->needs_download()) {
+        file_add_asset_download_but(block, layout, file, &tile_draw_rect);
       }
     }
     else {
-      const bool filelist_loading = !filelist_is_ready(files);
       const BIFIconID icon = [&]() {
         if (file->asset) {
-          file->asset->ensure_previewable();
+          file->asset->ensure_previewable(*C);
 
           if (filelist_loading) {
             return BIFIconID(ICON_PREVIEW_LOADING);
@@ -1531,8 +1679,7 @@ void file_draw_list(const bContext *C, ARegion *region)
                                  1.0f,
                                  float(sizeof(params->renamefile)),
                                  "");
-      button_retval_set(but, 1);
-      button_func_rename_set(but, renamebutton_cb, file);
+      text_button_func_rename_set(but, renamebutton_cb);
       button_flag_enable(but, ui::BUT_NO_UTF8); /* Allow non UTF8 names. */
       button_flag_disable(but, ui::BUT_UNDO);
       if (false == button_active_only(C, region, block, but)) {
@@ -1568,6 +1715,7 @@ void file_draw_list(const bContext *C, ARegion *region)
       }
     }
 
+    ui::theme::get_color_4ubv(TH_TEXT, text_col);
     if (params->display != FILE_IMGDISPLAY) {
       draw_details_columns(params, layout, file, &tile_draw_rect, text_col);
     }
@@ -1592,6 +1740,13 @@ void file_draw_list(const bContext *C, ARegion *region)
       if (is_filtered) {
         return IFACE_("No results match the search filter");
       }
+      FileAssetSelectParams *asset_params = ED_fileselect_get_asset_params(sfile);
+      if (asset_params && (asset_params->asset_access == AssetAccess::OnlyOnline)) {
+        return IFACE_("No items. Note: The \"Only Online\" filter option is enabled.");
+      }
+      if (asset_params && (asset_params->asset_access == AssetAccess::OnlyOffline)) {
+        return IFACE_("No items. Note: The \"Only Offline\" filter option is enabled.");
+      }
       return IFACE_("No items");
     }();
 
@@ -1609,7 +1764,7 @@ void file_draw_list(const bContext *C, ARegion *region)
 
   /* Draw last, on top of file list. */
   if (draw_columnheader) {
-    draw_columnheader_background(layout, v2d);
+    draw_fixed_header_background(v2d, layout->attribute_column_header_h);
     draw_columnheader_columns(params, layout, v2d, text_col);
   }
 
@@ -1619,13 +1774,42 @@ void file_draw_list(const bContext *C, ARegion *region)
   }
 }
 
+void file_draw_banner(const bContext *C, const SpaceFile *sfile, ARegion *region)
+{
+  /* Passed into lambda as block ID-name. */
+  static const char *funcname = __func__;
+
+  file_banners_for_first_visible(*sfile, [&](const BannerType &banner) {
+    draw_fixed_header_background(&region->v2d, sfile->layout->offset_top);
+
+    ui::Block *block = block_begin(C, region, funcname, ui::EmbossType::Emboss);
+    ui::Layout &layout = ui::block_layout(
+        block,
+        ui::LayoutDirection::Vertical,
+        ui::LayoutType::Panel,
+        sfile->layout->tile_border_x,
+        -sfile->layout->tile_border_y + region->v2d.cur.ymax,
+        std::max(0, region->winx - 2 * sfile->layout->tile_border_x),
+        0,
+        0,
+        ui::style_get_dpi());
+
+    banner.layout(*sfile, layout.row(false));
+
+    block_layout_resolve(block);
+    block_end(C, block);
+    block_draw(C, block);
+  });
+}
+
 static void file_draw_invalid_asset_library_hint(const bContext *C,
                                                  const SpaceFile *sfile,
                                                  ARegion *region,
-                                                 FileAssetSelectParams *asset_params)
+                                                 FileAssetSelectParams *asset_params,
+                                                 bool is_project_library)
 {
   char library_ui_path[FILE_MAX_LIBEXTRA];
-  file_path_to_ui_path(asset_params->base_params.dir, library_ui_path, sizeof(library_ui_path));
+  file_path_to_ui_path(asset_params->base_params.dir, library_ui_path);
 
   uchar text_col[4];
   ui::theme::get_color_4ubv(TH_TEXT, text_col);
@@ -1651,16 +1835,22 @@ static void file_draw_invalid_asset_library_hint(const bContext *C,
   sy -= line_height * 2.2f;
 
   {
-    ui::icon_draw(sx, sy - UI_UNIT_Y, ICON_INFO);
+    ui::icon_draw(sx, sy - UI_UNIT_Y, ICON_STATUS_INFO);
 
     const char *suggestion = RPT_(
         "Asset Libraries are local directories that can contain .blend files with assets inside.\n"
-        "Manage Asset Libraries from the File Paths section in Preferences");
+        "Manage Asset Libraries from the Asset Libraries section in the Preferences");
     file_draw_string_multiline(
         sx + UI_UNIT_X, sy, suggestion, width - UI_UNIT_X, line_height, text_col, nullptr, &sy);
 
     ui::Block *block = block_begin(C, region, __func__, ui::EmbossType::Emboss);
-    wmOperatorType *ot = WM_operatortype_find("SCREEN_OT_userpref_show", false);
+    wmOperatorType *ot;
+    if (is_project_library) {
+      ot = WM_operatortype_find("SCREEN_OT_project_settings_show", false);
+    }
+    else {
+      ot = WM_operatortype_find("SCREEN_OT_userpref_show", false);
+    }
     ui::Button *but = uiDefIconTextButO_ptr(block,
                                             ui::ButtonType::But,
                                             ot,
@@ -1673,11 +1863,208 @@ static void file_draw_invalid_asset_library_hint(const bContext *C,
                                             UI_UNIT_Y,
                                             std::nullopt);
     PointerRNA *but_opptr = button_operator_ptr_ensure(but);
-    RNA_enum_set(but_opptr, "section", USER_SECTION_FILE_PATHS);
+    if (is_project_library) {
+      RNA_string_set(but_opptr, "section", "Asset Libraries");
+    }
+    else {
+      RNA_enum_set(but_opptr, "section", USER_SECTION_ASSETS);
+    }
 
     block_end(C, block);
     block_draw(C, block);
   }
+}
+
+static void file_draw_asset_library_internet_access_required_hint(const bContext *C,
+                                                                  const SpaceFile *sfile,
+                                                                  ARegion *region)
+{
+  using namespace blender;
+
+  uchar text_col[4];
+  ui::theme::get_color_4ubv(TH_TEXT, text_col);
+
+  const View2D *v2d = &region->v2d;
+  const int pad_x = sfile->layout->tile_border_x * 2;
+  const int pad_y = sfile->layout->tile_border_y * 2;
+  const int available_width = BLI_rctf_size_x(&v2d->tot) - (2 * pad_x);
+  const int line_height = sfile->layout->text_line_height;
+  const char *message = RPT_(
+      "Allow Online Access in order to browse and download online assets, or turn off the "
+      "\"Remote Assets\" filter to show only the downloaded assets.\n\nYou can adjust this "
+      "later from the \"System\" preferences.");
+
+  const int box_width = std::min(available_width, UI_UNIT_X * 28);
+  /* The width we have available inside the box. */
+  const int wrap_width = box_width - 2 * pad_x;
+  const rcti message_textbox = file_measure_string_multiline(message, wrap_width);
+  /* The text box doesn't seem to encompass all text, apparently half a line too little. */
+  const int message_height = BLI_rcti_size_y(&message_textbox) + 0.5f * line_height;
+
+  const int heading_height = UI_UNIT_Y;
+  const int box_height = heading_height + message_height +
+                         /* Extra spacing after header and after main message. */
+                         2 * pad_y +
+                         /* Button height. */
+                         UI_UNIT_Y +
+                         /* Top and bottom padding. */
+                         2 * pad_y;
+
+  int sx = round_fl_to_int(BLI_rctf_cent_x(&v2d->tot) - box_width / 2.0f);
+  int sy = round_fl_to_int(BLI_rctf_cent_y(&v2d->tot) + box_height / 2.0f);
+
+  ui::Block *block = ui::block_begin(C, region, __func__, ui::EmbossType::Emboss);
+
+  uiDefBut(block,
+           ui::ButtonType::Roundbox,
+           "",
+           sx,
+           sy - box_height,
+           box_width,
+           box_height,
+           nullptr,
+           0.0,
+           0.0,
+           "");
+
+  /* Top left padding within the box. */
+  sx += pad_x;
+  sy -= pad_y;
+
+  {
+    uiDefIconTextBut(block,
+                     ui::ButtonType::Label,
+                     ICON_INTERNET_OFFLINE,
+                     "Internet Access Required",
+                     sx,
+                     sy - heading_height,
+                     wrap_width,
+                     heading_height,
+                     nullptr,
+                     {});
+
+    const int button_width = (wrap_width - pad_x) * 0.5f;
+    ui::Button *but = uiDefIconTextButO(block,
+                                        ui::ButtonType::But,
+                                        "WM_OT_context_set_boolean",
+                                        wm::OpCallContext::InvokeDefault,
+                                        ICON_X,
+                                        "Continue Offline",
+                                        sx,
+                                        sy + pad_y - box_height + pad_y,
+                                        button_width,
+                                        UI_UNIT_Y,
+                                        {});
+    PointerRNA *but_opptr = ui::button_operator_ptr_ensure(but);
+    RNA_string_set(but_opptr, "data_path", "preferences.extensions.use_online_access_handled");
+    RNA_boolean_set(but_opptr, "value", true);
+
+    uiDefIconTextButO(block,
+                      ui::ButtonType::But,
+                      "extensions.userpref_allow_online",
+                      wm::OpCallContext::InvokeDefault,
+                      ICON_CHECKMARK,
+                      "Allow Online Access",
+                      sx + button_width + pad_x,
+                      sy + pad_y - box_height + pad_y,
+                      button_width,
+                      UI_UNIT_Y,
+                      {});
+  }
+
+  ui::block_end(C, block);
+  ui::block_draw(C, block);
+
+  /* Draw multi-line text on top of widget drawing. */
+  file_draw_string_multiline(sx,
+                             sy - heading_height - pad_y,
+                             message,
+                             wrap_width,
+                             line_height,
+                             text_col,
+                             nullptr,
+                             nullptr);
+}
+
+static void file_draw_asset_library_remote_loading_failed_hint(const bContext *C,
+                                                               const SpaceFile *sfile,
+                                                               ARegion *region,
+                                                               const bUserAssetLibrary *library)
+{
+  using namespace blender;
+
+  uchar text_col[4];
+  ui::theme::get_color_4ubv(TH_TEXT, text_col);
+
+  const View2D *v2d = &region->v2d;
+  const int pad_x = sfile->layout->tile_border_x * 2;
+  const int pad_y = sfile->layout->tile_border_y * 2;
+  const int available_width = BLI_rctf_size_x(&v2d->tot) - (2 * pad_x);
+  const int line_height = sfile->layout->text_line_height;
+  StringRefNull message =
+      RemoteLibraryLoadingStatus::failure_message(library->remote_url).value_or("Unknown reason");
+
+  const int message_width = ui::fontstyle_string_width(&ui::style_get()->widget, message.c_str());
+  const int box_width = std::min({available_width, UI_UNIT_X * 28, message_width + (2 * pad_x)});
+  /* The width we have available inside the box. */
+  const int wrap_width = box_width - 2 * pad_x;
+  const rcti message_textbox = file_measure_string_multiline(message, wrap_width);
+  /* The text box doesn't seem to encompass all text, apparently half a line too little. */
+  const int message_height = BLI_rcti_size_y(&message_textbox) + 0.5f * line_height;
+
+  const int heading_height = UI_UNIT_Y;
+  const int box_height = heading_height + message_height +
+                         /* Extra spacing after header. */
+                         pad_y +
+                         /* Top and bottom padding. */
+                         2 * pad_y;
+
+  int sx = round_fl_to_int(BLI_rctf_cent_x(&v2d->tot) - box_width / 2.0f);
+  int sy = round_fl_to_int(BLI_rctf_cent_y(&v2d->tot) + box_height / 2.0f);
+
+  ui::Block *block = ui::block_begin(C, region, __func__, ui::EmbossType::Emboss);
+
+  uiDefBut(block,
+           ui::ButtonType::Roundbox,
+           "",
+           sx,
+           sy - box_height,
+           box_width,
+           box_height,
+           nullptr,
+           0.0,
+           0.0,
+           "");
+
+  /* Top left padding within the box. */
+  sx += pad_x;
+  sy -= pad_y;
+
+  {
+    uiDefIconTextBut(block,
+                     ui::ButtonType::Label,
+                     ICON_STATUS_ERROR_FILLED,
+                     "Asset Library Download Failed",
+                     sx,
+                     sy - heading_height,
+                     wrap_width,
+                     heading_height,
+                     nullptr,
+                     {});
+  }
+
+  ui::block_end(C, block);
+  ui::block_draw(C, block);
+
+  /* Draw multi-line text on top of widget drawing. */
+  file_draw_string_multiline(sx,
+                             sy - heading_height - pad_y,
+                             message,
+                             wrap_width,
+                             line_height,
+                             text_col,
+                             nullptr,
+                             nullptr);
 }
 
 static void file_draw_invalid_library_hint(const bContext * /*C*/,
@@ -1714,9 +2101,9 @@ static void file_draw_invalid_library_hint(const bContext * /*C*/,
       continue;
     }
 
-    int icon = ICON_INFO;
+    int icon = ICON_STATUS_INFO;
     if (report_type > RPT_WARNING) {
-      icon = ICON_ERROR;
+      icon = ICON_STATUS_WARNING_FILLED;
     }
     ui::icon_draw(sx, sy - UI_UNIT_Y, icon);
 
@@ -1732,6 +2119,81 @@ static void file_draw_invalid_library_hint(const bContext * /*C*/,
   }
 }
 
+static const bUserAssetLibrary *assetlib_ref_as_library(
+    const AssetLibraryReference &asset_library_ref)
+{
+  if (asset_library_ref.type != ASSET_LIBRARY_CUSTOM) {
+    return nullptr;
+  }
+
+  const bUserAssetLibrary *library = BKE_preferences_asset_library_find_index(
+      &U, asset_library_ref.custom_library_index);
+  if (!library) {
+    return nullptr;
+  }
+
+  return library;
+}
+
+static bool show_asset_library_message(const bContext *C,
+                                       const SpaceFile *sfile,
+                                       ARegion *region,
+                                       const auto setup_view)
+{
+  FileAssetSelectParams *asset_params = ED_fileselect_get_asset_params(sfile);
+
+  const bUserAssetLibrary *library = assetlib_ref_as_library(asset_params->asset_library_ref);
+
+  if (!library) {
+    /* We do not need to draw or check for any error in non user defined asset libraries.
+     * This is because we do not expect the paths to ever be invalid for these.
+     */
+    return false;
+  }
+
+  const bool is_remote_library = library->flag & ASSET_LIBRARY_USE_REMOTE_URL;
+  const bool is_project_library = library->flag & ASSET_LIBRARY_PROJECT_DEFINED;
+
+  if (is_remote_library) {
+    /* With remote libraries, there may be already-downloaded assets available that should be
+     * displayed. Don't show the "internet access required" hint until done loading, and only if
+     * there are no already-downloaded assets to display. */
+    if (!filelist_is_ready(sfile->files) || !filelist_files_num_entries(sfile->files)) {
+      return false;
+    }
+
+    const bool is_online_allowed = G.f & G_FLAG_INTERNET_ALLOW;
+    const bool was_choice_made = U.extension_flag & USER_EXTENSION_FLAG_ONLINE_ACCESS_HANDLED;
+    if (!is_online_allowed && !was_choice_made) {
+      setup_view();
+      file_draw_asset_library_internet_access_required_hint(C, sfile, region);
+      return true;
+    }
+    if (RemoteLibraryLoadingStatus::status(library->remote_url) ==
+        RemoteLibraryLoadingStatus::Failure)
+    {
+      setup_view();
+      file_draw_asset_library_remote_loading_failed_hint(C, sfile, region, library);
+      return true;
+    }
+  }
+
+  const bool is_on_disk_library = !ELEM(asset_params->asset_library_ref.type,
+                                        ASSET_LIBRARY_LOCAL,
+                                        ASSET_LIBRARY_ALL) &&
+                                  !is_remote_library;
+
+  /* Check if the asset library exists. */
+  if (is_on_disk_library && !filelist_is_dir(sfile->files, asset_params->base_params.dir)) {
+    setup_view();
+    file_draw_invalid_asset_library_hint(C, sfile, region, asset_params, is_project_library);
+    return true;
+  }
+
+  /* We didn't draw any messages. */
+  return false;
+}
+
 bool file_draw_hint_if_invalid(const bContext *C, const SpaceFile *sfile, ARegion *region)
 {
   char blendfile_path[FILE_MAX_LIBEXTRA];
@@ -1744,17 +2206,8 @@ bool file_draw_hint_if_invalid(const bContext *C, const SpaceFile *sfile, ARegio
     ui::view2d_view_ortho(&region->v2d);
   };
 
-  if (is_asset_browser) {
-    FileAssetSelectParams *asset_params = ED_fileselect_get_asset_params(sfile);
-
-    /* Check if the asset library exists. */
-    if (!((asset_params->asset_library_ref.type == ASSET_LIBRARY_LOCAL) ||
-          filelist_is_dir(sfile->files, asset_params->base_params.dir)))
-    {
-      setup_view();
-      file_draw_invalid_asset_library_hint(C, sfile, region, asset_params);
-      return true;
-    }
+  if (is_asset_browser && show_asset_library_message(C, sfile, region, setup_view)) {
+    return true;
   }
 
   /* Check if the blendfile library is valid (has entries). */

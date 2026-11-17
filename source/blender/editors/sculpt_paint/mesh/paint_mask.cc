@@ -205,11 +205,8 @@ void update_mask_mesh(const Depsgraph &depsgraph,
   Mesh &mesh = *id_cast<Mesh *>(object.data);
   bke::MutableAttributeAccessor attributes = mesh.attributes_for_write();
   const VArraySpan hide_vert = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
-  bke::SpanAttributeWriter<float> mask = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> mask = attributes.ensure_for_write_span<float>(
       ".sculpt_mask", bke::AttrDomain::Point);
-  if (!mask) {
-    return;
-  }
 
   struct LocalData {
     Vector<int> visible_verts;
@@ -219,20 +216,49 @@ void update_mask_mesh(const Depsgraph &depsgraph,
   Array<bool> node_changed(node_mask.min_array_size(), false);
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    LocalData &tls = all_tls.local();
-    const Span<int> verts = hide::node_visible_verts(nodes[i], hide_vert, tls.visible_verts);
-    tls.mask.resize(verts.size());
-    gather_data_mesh(mask.span.as_span(), verts, tls.mask.as_mutable_span());
-    update_fn(tls.mask, verts);
-    if (array_utils::indexed_data_equal<float>(mask.span, verts, tls.mask)) {
-      return;
-    }
-    undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
-    scatter_data_mesh(tls.mask.as_span(), verts, mask.span);
-    bke::pbvh::node_update_mask_mesh(mask.span, nodes[i]);
-    node_changed[i] = true;
-  });
+  /* Even if only shared vertices of a node are updated it needs to be marked dirty, The mask
+   * values for the shared vertices are written by the thread processing the owning node, so
+   * cache the values before the main update loop to avoid nondeterministic read/write ordering.
+   */
+  Array<Vector<float>> old_masks(node_mask.min_array_size());
+  node_mask.foreach_index(
+      [&](const int i) {
+        LocalData &tls = all_tls.local();
+        const Span<int> shared_visible_verts = hide::node_visible_shared_verts(
+            nodes[i], hide_vert, tls.visible_verts);
+        old_masks[i].resize(shared_visible_verts.size());
+        gather_data_mesh(
+            mask.span.as_span(), shared_visible_verts, old_masks[i].as_mutable_span());
+      },
+      exec_mode::grain_size(1));
+
+  node_mask.foreach_index(
+      [&](const int i) {
+        LocalData &tls = all_tls.local();
+        int unique_visible_verts_num = 0;
+        const Span<int> all_visible_verts = hide::node_visible_all_verts(
+            nodes[i], hide_vert, tls.visible_verts, unique_visible_verts_num);
+        const Span<int> unique_verts = all_visible_verts.take_front(unique_visible_verts_num);
+        const Span<int> shared_verts = all_visible_verts.drop_front(unique_visible_verts_num);
+        tls.mask.resize(all_visible_verts.size());
+        gather_data_mesh(mask.span.as_span(), all_visible_verts, tls.mask.as_mutable_span());
+        update_fn(tls.mask, all_visible_verts);
+        if (array_utils::indexed_data_equal<float>(
+                mask.span, unique_verts, tls.mask.as_span().take_front(unique_verts.size())))
+        {
+          if (shared_verts.is_empty() ||
+              old_masks[i].as_span() == tls.mask.as_span().drop_front(unique_verts.size()))
+          {
+            return;
+          }
+        }
+        undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
+        scatter_data_mesh(
+            tls.mask.as_span().take_front(unique_verts.size()), unique_verts, mask.span);
+        bke::pbvh::node_update_mask_mesh(mask.span, nodes[i]);
+        node_changed[i] = true;
+      },
+      exec_mode::grain_size(1));
 
   IndexMaskMemory memory;
   pbvh.tag_masks_changed(IndexMask::from_bools(node_changed, memory));
@@ -370,11 +396,14 @@ static bool try_remove_mask_mesh(const Depsgraph &depsgraph,
 
   IndexMaskMemory memory;
   const IndexMask changed_nodes = IndexMask::from_predicate(
-      node_mask, GrainSize(1), memory, [&](const int i) {
+      node_mask,
+      memory,
+      [&](const int i) {
         const Span<int> verts = nodes[i].verts();
         return std::any_of(
             verts.begin(), verts.end(), [&](const int i) { return mask[i] != 0.0f; });
-      });
+      },
+      exec_mode::grain_size(1));
 
   undo::push_nodes(depsgraph, object, changed_nodes, undo::Type::Mask);
   attributes.remove(".sculpt_mask");
@@ -403,22 +432,24 @@ static void fill_mask_mesh(const Depsgraph &depsgraph,
     }
   }
 
-  bke::SpanAttributeWriter<float> mask = attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> mask = attributes.ensure_for_write_span<float>(
       ".sculpt_mask", bke::AttrDomain::Point);
 
   Array<bool> node_changed(node_mask.min_array_size(), false);
 
-  threading::EnumerableThreadSpecific<Vector<int>> all_index_data;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    Vector<int> &index_data = all_index_data.local();
-    const Span<int> verts = hide::node_visible_verts(nodes[i], hide_vert, index_data);
-    if (std::all_of(verts.begin(), verts.end(), [&](int i) { return mask.span[i] == value; })) {
-      return;
-    }
-    undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
-    mask.span.fill_indices(verts, value);
-    node_changed[i] = true;
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        Vector<int, bke::pbvh::MESH_LEAF_LIMIT> index_data;
+        const Span<int> verts = hide::node_visible_verts(nodes[i], hide_vert, index_data);
+        if (std::all_of(
+                verts.begin(), verts.end(), [&](int i) { return mask.span[i] == value; })) {
+          return;
+        }
+        undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
+        mask.span.fill_indices(verts, value);
+        node_changed[i] = true;
+      },
+      exec_mode::grain_size(1));
 
   IndexMaskMemory memory;
   const IndexMask changed_nodes = IndexMask::from_bools(node_mask, node_changed, memory);
@@ -458,32 +489,37 @@ static void fill_mask_grids(Main &bmain,
   Array<bool> node_changed(node_mask.min_array_size(), false);
 
   MutableSpan<float> masks = subdiv_ccg.masks;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    const Span<int> grid_indices = nodes[i].grids();
-    if (std::all_of(grid_indices.begin(), grid_indices.end(), [&](const int grid) {
-          const Span<float> grid_masks = masks.slice(bke::ccg::grid_range(key, grid));
-          return std::all_of(grid_masks.begin(), grid_masks.end(), [&](const float mask) {
-            return mask == value;
-          });
-        }))
-    {
-      return;
-    }
-    undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
+  node_mask.foreach_index(
+      [&](const int i) {
+        const Span<int> grid_indices = nodes[i].grids();
+        if (std::all_of(
+                grid_indices.begin(),
+                grid_indices.end(),
+                [&](const int grid) {
+                  const Span<float> grid_masks = masks.slice(bke::ccg::grid_range(key, grid));
+                  return std::all_of(grid_masks.begin(), grid_masks.end(), [&](const float mask) {
+                    return mask == value;
+                  });
+                }))
+        {
+          return;
+        }
+        undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
 
-    if (grid_hidden.is_empty()) {
-      for (const int grid : grid_indices) {
-        masks.slice(bke::ccg::grid_range(key, grid)).fill(value);
-      }
-    }
-    else {
-      for (const int grid : grid_indices) {
-        MutableSpan<float> grid_masks = masks.slice(bke::ccg::grid_range(key, grid));
-        bits::foreach_0_index(grid_hidden[grid], [&](const int i) { grid_masks[i] = value; });
-      }
-    }
-    node_changed[i] = true;
-  });
+        if (grid_hidden.is_empty()) {
+          for (const int grid : grid_indices) {
+            masks.slice(bke::ccg::grid_range(key, grid)).fill(value);
+          }
+        }
+        else {
+          for (const int grid : grid_indices) {
+            MutableSpan<float> grid_masks = masks.slice(bke::ccg::grid_range(key, grid));
+            bits::foreach_0_index(grid_hidden[grid], [&](const int i) { grid_masks[i] = value; });
+          }
+        }
+        node_changed[i] = true;
+      },
+      exec_mode::grain_size(1));
 
   IndexMaskMemory memory;
   const IndexMask changed_nodes = IndexMask::from_bools(node_changed, memory);
@@ -522,20 +558,22 @@ static void fill_mask_bmesh(const Depsgraph &depsgraph,
 
   Array<bool> node_changed(node_mask.min_array_size(), false);
 
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    bool changed = false;
-    for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
-      if (!BM_elem_flag_test(vert, BM_ELEM_HIDDEN)) {
-        if (BM_ELEM_CD_GET_FLOAT(vert, offset) != value) {
-          BM_ELEM_CD_SET_FLOAT(vert, offset, value);
-          changed = true;
+  node_mask.foreach_index(
+      [&](const int i) {
+        bool changed = false;
+        for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
+          if (!BM_elem_flag_test(vert, BM_ELEM_HIDDEN)) {
+            if (BM_ELEM_CD_GET_FLOAT(vert, offset) != value) {
+              BM_ELEM_CD_SET_FLOAT(vert, offset, value);
+              changed = true;
+            }
+          }
         }
-      }
-    }
-    if (changed) {
-      node_changed[i] = true;
-    }
-  });
+        if (changed) {
+          node_changed[i] = true;
+        }
+      },
+      exec_mode::grain_size(1));
   IndexMaskMemory memory;
   const IndexMask changed_nodes = IndexMask::from_bools(node_changed, memory);
   if (node_changed.is_empty()) {
@@ -587,24 +625,26 @@ static void invert_mask_grids(Main &bmain,
 
   const CCGKey key = BKE_subdiv_ccg_key_top_level(subdiv_ccg);
   MutableSpan<float> masks = subdiv_ccg.masks;
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    const Span<int> grid_indices = nodes[i].grids();
-    if (grid_hidden.is_empty()) {
-      for (const int grid : grid_indices) {
-        for (float &value : masks.slice(bke::ccg::grid_range(key, grid))) {
-          value = 1.0f - value;
+  node_mask.foreach_index(
+      [&](const int i) {
+        const Span<int> grid_indices = nodes[i].grids();
+        if (grid_hidden.is_empty()) {
+          for (const int grid : grid_indices) {
+            for (float &value : masks.slice(bke::ccg::grid_range(key, grid))) {
+              value = 1.0f - value;
+            }
+          }
         }
-      }
-    }
-    else {
-      for (const int grid : grid_indices) {
-        MutableSpan<float> grid_masks = masks.slice(bke::ccg::grid_range(key, grid));
-        bits::foreach_0_index(grid_hidden[grid],
-                              [&](const int i) { grid_masks[i] = 1.0f - grid_masks[i]; });
-      }
-    }
-    bke::pbvh::node_update_mask_grids(key, masks, nodes[i]);
-  });
+        else {
+          for (const int grid : grid_indices) {
+            MutableSpan<float> grid_masks = masks.slice(bke::ccg::grid_range(key, grid));
+            bits::foreach_0_index(grid_hidden[grid],
+                                  [&](const int i) { grid_masks[i] = 1.0f - grid_masks[i]; });
+          }
+        }
+        bke::pbvh::node_update_mask_grids(key, masks, nodes[i]);
+      },
+      exec_mode::grain_size(1));
   pbvh.tag_masks_changed(node_mask);
 
   multires_mark_as_modified(&depsgraph, &object, MULTIRES_COORDS_MODIFIED);
@@ -624,14 +664,16 @@ static void invert_mask_bmesh(const Depsgraph &depsgraph,
   }
 
   undo::push_nodes(depsgraph, object, node_mask, undo::Type::Mask);
-  node_mask.foreach_index(GrainSize(1), [&](const int i) {
-    for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
-      if (!BM_elem_flag_test(vert, BM_ELEM_HIDDEN)) {
-        BM_ELEM_CD_SET_FLOAT(vert, offset, 1.0f - BM_ELEM_CD_GET_FLOAT(vert, offset));
-      }
-    }
-    bke::pbvh::node_update_mask_bmesh(offset, nodes[i]);
-  });
+  node_mask.foreach_index(
+      [&](const int i) {
+        for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
+          if (!BM_elem_flag_test(vert, BM_ELEM_HIDDEN)) {
+            BM_ELEM_CD_SET_FLOAT(vert, offset, 1.0f - BM_ELEM_CD_GET_FLOAT(vert, offset));
+          }
+        }
+        bke::pbvh::node_update_mask_bmesh(offset, nodes[i]);
+      },
+      exec_mode::grain_size(1));
   pbvh.tag_masks_changed(node_mask);
 }
 
@@ -667,7 +709,7 @@ static wmOperatorStatus mask_flood_fill_exec(bContext *C, wmOperator *op)
   const FloodFillMode mode = FloodFillMode(RNA_enum_get(op->ptr, "mode"));
   const float value = RNA_float_get(op->ptr, "value");
 
-  BKE_sculpt_update_object_for_edit(&depsgraph, &object, false);
+  BKE_sculptsession_update_for_edit(&depsgraph, &object, false);
 
   ed::sculpt_paint::mask_overlay_check(*C, *op);
 
@@ -686,7 +728,7 @@ static wmOperatorStatus mask_flood_fill_exec(bContext *C, wmOperator *op)
 
   undo::push_end(object);
 
-  SCULPT_tag_update_overlays(C);
+  tag_update_overlays(C);
 
   return OPERATOR_FINISHED;
 }
@@ -700,7 +742,7 @@ void PAINT_OT_mask_flood_fill(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = mask_flood_fill_exec;
-  ot->poll = SCULPT_mode_poll;
+  ot->poll = sculpt_mode_poll;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -736,7 +778,7 @@ static void gesture_begin(bContext &C, wmOperator &op, gesture::GestureData &ges
 {
   const Scene &scene = *CTX_data_scene(&C);
   Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
-  BKE_sculpt_update_object_for_edit(depsgraph, gesture_data.vc.obact, false);
+  BKE_sculptsession_update_for_edit(depsgraph, gesture_data.vc.obact, false);
   undo::push_begin(scene, *gesture_data.vc.obact, &op);
 }
 
@@ -756,9 +798,15 @@ static float mask_gesture_get_new_value(const float elem, FloodFillMode mode, fl
 
 static void gesture_apply_for_symmetry_pass(bContext & /*C*/, gesture::GestureData &gesture_data)
 {
+  const View3D *v3d = gesture_data.vc.v3d;
+  RegionView3D *rv3d = gesture_data.vc.rv3d;
+  Object &object = *gesture_data.vc.obact;
+  const bool clipping_enabled = RV3D_CLIPPING_ENABLED(v3d, rv3d);
+  if (clipping_enabled) {
+    ED_view3d_clipping_local(rv3d, object.object_to_world().ptr());
+  }
   const IndexMask &node_mask = gesture_data.node_mask;
   const MaskOperation &op = *reinterpret_cast<const MaskOperation *>(gesture_data.operation);
-  Object &object = *gesture_data.vc.obact;
   const Depsgraph &depsgraph = *gesture_data.vc.depsgraph;
   switch (bke::object::pbvh_get(object)->type()) {
     case bke::pbvh::Type::Mesh: {
@@ -768,6 +816,9 @@ static void gesture_apply_for_symmetry_pass(bContext & /*C*/, gesture::GestureDa
           depsgraph, object, node_mask, [&](MutableSpan<float> node_mask, const Span<int> verts) {
             for (const int i : verts.index_range()) {
               const int vert = verts[i];
+              if (clipping_enabled && ED_view3d_clipping_test(rv3d, positions[vert], true)) {
+                continue;
+              }
               if (gesture::is_affected(gesture_data, positions[vert], normals[vert])) {
                 node_mask[i] = mask_gesture_get_new_value(node_mask[i], op.mode, op.value);
               }
@@ -787,28 +838,33 @@ static void gesture_apply_for_symmetry_pass(bContext & /*C*/, gesture::GestureDa
 
       Array<bool> node_changed(node_mask.min_array_size(), false);
 
-      node_mask.foreach_index(GrainSize(1), [&](const int node_index) {
-        bke::pbvh::GridsNode &node = nodes[node_index];
-        bool any_changed = false;
-        for (const int grid : node.grids()) {
-          const int vert_start = grid * key.grid_area;
-          BKE_subdiv_ccg_foreach_visible_grid_vert(key, grid_hidden, grid, [&](const int i) {
-            const int vert = vert_start + i;
-            if (gesture::is_affected(gesture_data, positions[vert], normals[vert])) {
-              float &mask = masks[vert];
-              if (!any_changed) {
-                any_changed = true;
-                undo::push_node(depsgraph, object, &node, undo::Type::Mask);
+      node_mask.foreach_index(
+          [&](const int node_index) {
+            bke::pbvh::GridsNode &node = nodes[node_index];
+            bool any_changed = false;
+            for (const int grid : node.grids()) {
+              const int vert_start = grid * key.grid_area;
+              BKE_subdiv_ccg_foreach_visible_grid_vert(key, grid_hidden, grid, [&](const int i) {
+                const int vert = vert_start + i;
+                if (clipping_enabled && ED_view3d_clipping_test(rv3d, positions[vert], true)) {
+                  return;
+                }
+                if (gesture::is_affected(gesture_data, positions[vert], normals[vert])) {
+                  float &mask = masks[vert];
+                  if (!any_changed) {
+                    any_changed = true;
+                    undo::push_node(depsgraph, object, &node, undo::Type::Mask);
+                  }
+                  mask = mask_gesture_get_new_value(mask, op.mode, op.value);
+                }
+              });
+              if (any_changed) {
+                bke::pbvh::node_update_mask_grids(key, masks, node);
+                node_changed[node_index] = true;
               }
-              mask = mask_gesture_get_new_value(mask, op.mode, op.value);
             }
-          });
-          if (any_changed) {
-            bke::pbvh::node_update_mask_grids(key, masks, node);
-            node_changed[node_index] = true;
-          }
-        }
-      });
+          },
+          exec_mode::grain_size(1));
 
       IndexMaskMemory memory;
       pbvh.tag_masks_changed(IndexMask::from_bools(node_changed, memory));
@@ -822,24 +878,29 @@ static void gesture_apply_for_symmetry_pass(bContext & /*C*/, gesture::GestureDa
 
       Array<bool> node_changed(node_mask.min_array_size(), false);
 
-      node_mask.foreach_index(GrainSize(1), [&](const int i) {
-        bool any_changed = false;
-        for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
-          if (gesture::is_affected(gesture_data, vert->co, vert->no)) {
-            const float old_mask = BM_ELEM_CD_GET_FLOAT(vert, offset);
-            if (!any_changed) {
-              any_changed = true;
-              undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
+      node_mask.foreach_index(
+          [&](const int i) {
+            bool any_changed = false;
+            for (BMVert *vert : BKE_pbvh_bmesh_node_unique_verts(&nodes[i])) {
+              if (clipping_enabled && ED_view3d_clipping_test(rv3d, vert->co, true)) {
+                continue;
+              }
+              if (gesture::is_affected(gesture_data, vert->co, vert->no)) {
+                const float old_mask = BM_ELEM_CD_GET_FLOAT(vert, offset);
+                if (!any_changed) {
+                  any_changed = true;
+                  undo::push_node(depsgraph, object, &nodes[i], undo::Type::Mask);
+                }
+                const float new_mask = mask_gesture_get_new_value(old_mask, op.mode, op.value);
+                BM_ELEM_CD_SET_FLOAT(vert, offset, new_mask);
+              }
             }
-            const float new_mask = mask_gesture_get_new_value(old_mask, op.mode, op.value);
-            BM_ELEM_CD_SET_FLOAT(vert, offset, new_mask);
-          }
-        }
-        if (any_changed) {
-          bke::pbvh::node_update_mask_bmesh(offset, nodes[i]);
-          node_changed[i] = true;
-        }
-      });
+            if (any_changed) {
+              bke::pbvh::node_update_mask_bmesh(offset, nodes[i]);
+              node_changed[i] = true;
+            }
+          },
+          exec_mode::grain_size(1));
 
       IndexMaskMemory memory;
       pbvh.tag_masks_changed(IndexMask::from_bools(node_changed, memory));
@@ -951,7 +1012,7 @@ void PAINT_OT_mask_lasso_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_lasso_modal;
   ot->exec = gesture_lasso_exec;
 
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_DEPENDS_ON_CURSOR;
 
@@ -971,7 +1032,7 @@ void PAINT_OT_mask_box_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_box_modal;
   ot->exec = gesture_box_exec;
 
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -991,7 +1052,7 @@ void PAINT_OT_mask_line_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_straightline_oneshot_modal;
   ot->exec = gesture_line_exec;
 
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER;
 
@@ -1011,7 +1072,7 @@ void PAINT_OT_mask_polyline_gesture(wmOperatorType *ot)
   ot->modal = WM_gesture_polyline_modal;
   ot->exec = gesture_polyline_exec;
 
-  ot->poll = SCULPT_mode_poll_view3d;
+  ot->poll = sculpt_mode_poll_view3d;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_DEPENDS_ON_CURSOR;
 

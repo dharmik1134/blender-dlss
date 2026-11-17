@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_bounds.hh"
-#include "BLI_color.hh"
-#include "BLI_string_utf8.h"
+#include "BLI_color_types.hh"
+#include "BLI_math_color_c.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_curves.hh"
@@ -41,15 +42,15 @@ constexpr const char *svg_exporter_version = "v2.1";
 
 static std::string rgb_to_hexstr(const float color[3])
 {
-  uint8_t r = color[0] * 255.0f;
-  uint8_t g = color[1] * 255.0f;
-  uint8_t b = color[2] * 255.0f;
-  return fmt::format("#{:02X}{:02X}{:02X}", r, g, b);
+  uchar rgb[3];
+  rgb_float_to_uchar(rgb, color);
+  return fmt::format("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2]);
 }
 
 static void write_stroke_color_attribute(pugi::xml_node node,
                                          const ColorGeometry4f &stroke_color,
                                          const float stroke_opacity,
+                                         const std::optional<float> miter_limit_angle,
                                          const bool round_cap)
 {
   ColorGeometry4f color;
@@ -61,6 +62,22 @@ static void write_stroke_color_attribute(pugi::xml_node node,
 
   node.append_attribute("fill").set_value("none");
   node.append_attribute("stroke-linecap").set_value(round_cap ? "round" : "square");
+
+  if (miter_limit_angle) {
+    if (*miter_limit_angle <= GP_STROKE_MITER_ANGLE_ROUND) {
+      node.append_attribute("stroke-linejoin").set_value("round");
+    }
+    else if (*miter_limit_angle >= GP_STROKE_MITER_ANGLE_BEVEL) {
+      node.append_attribute("stroke-linejoin").set_value("bevel");
+    }
+    else {
+      /* Convert the Miter angle to the Miter limit. */
+      const float miter_limit = 1.0f / math::sin(*miter_limit_angle / 2.0f);
+
+      node.append_attribute("stroke-linejoin").set_value("miter");
+      node.append_attribute("stroke-miterlimit").set_value(miter_limit);
+    }
+  }
 }
 
 static void write_fill_color_attribute(pugi::xml_node node,
@@ -121,8 +138,8 @@ class SVGExporter : public GreasePencilExporter {
   pugi::xml_node write_path(pugi::xml_node node,
                             const float4x4 &transform,
                             const Span<float3> positions,
-                            const Span<float3> positions_left,
-                            const Span<float3> positions_right,
+                            const std::optional<Span<float3>> positions_left,
+                            const std::optional<Span<float3>> positions_right,
                             const OffsetIndices<int> points_by_curve,
                             const Span<int> shape,
                             const VArray<bool> &cyclic,
@@ -164,15 +181,14 @@ ExportStatus SVGExporter::export_scene(Scene &scene, StringRefNull filepath)
 
       IndexMaskMemory memory;
       if (selection_only) {
-        const Object &ob_eval = *DEG_get_evaluated(context_.depsgraph, params_.object);
-        if (ob_eval.type != OB_GREASE_PENCIL) {
+        const Object *ob_eval = DEG_get_evaluated(context_.depsgraph, params_.object);
+        if (!ob_eval || ob_eval->type != OB_GREASE_PENCIL) {
           return ExportStatus::InvalidActiveObjectType;
         }
-        const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob_eval.data);
-        frames = IndexMask::from_predicate(
-            frames, GrainSize(1024), memory, [&](const int frame_number) {
-              return this->is_selected_frame(grease_pencil, frame_number);
-            });
+        const GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob_eval->data);
+        frames = IndexMask::from_predicate(frames, memory, [&](const int frame_number) {
+          return this->is_selected_frame(grease_pencil, frame_number);
+        });
       }
 
       if (frames.is_empty()) {
@@ -315,8 +331,8 @@ void SVGExporter::export_grease_pencil_layer(pugi::xml_node layer_node,
   const float4x4 layer_to_world = layer.to_world_space(object);
 
   auto write_shape = [&](const Span<float3> positions,
-                         const Span<float3> positions_left,
-                         const Span<float3> positions_right,
+                         const std::optional<Span<float3>> positions_left,
+                         const std::optional<Span<float3>> positions_right,
                          const OffsetIndices<int> points_by_curve,
                          const Span<int> shape,
                          const VArray<bool> &cyclic,
@@ -324,6 +340,7 @@ void SVGExporter::export_grease_pencil_layer(pugi::xml_node layer_node,
                          const ColorGeometry4f &color,
                          const float opacity,
                          const std::optional<float> width,
+                         const std::optional<float> miter_limit_angle,
                          const bool round_cap,
                          const bool is_outline) {
     pugi::xml_node element_node = write_path(layer_node,
@@ -345,7 +362,7 @@ void SVGExporter::export_grease_pencil_layer(pugi::xml_node layer_node,
     else {
       element_node.append_attribute("fill-rule").set_value("evenodd");
       if (width) {
-        write_stroke_color_attribute(element_node, color, opacity, round_cap);
+        write_stroke_color_attribute(element_node, color, opacity, miter_limit_angle, round_cap);
       }
       else {
         write_fill_color_attribute(element_node, color, opacity);
@@ -419,7 +436,7 @@ pugi::xml_node SVGExporter::write_animation_node(pugi::xml_node parent_node,
   animate_node.append_attribute("repeatCount").set_value("indefinite");
 
   std::string animated_frame_ids = [&]() {
-    std::string frame_ids_text = "";
+    std::string frame_ids_text;
     frames.foreach_index([&](const int frame) {
       std::string frame_url_entry = "#" + frame_name(frame) + ";";
       frame_ids_text.append(frame_url_entry);
@@ -435,8 +452,8 @@ pugi::xml_node SVGExporter::write_animation_node(pugi::xml_node parent_node,
 pugi::xml_node SVGExporter::write_path(pugi::xml_node node,
                                        const float4x4 &transform,
                                        const Span<float3> positions,
-                                       const Span<float3> positions_left,
-                                       const Span<float3> positions_right,
+                                       const std::optional<Span<float3>> positions_left,
+                                       const std::optional<Span<float3>> positions_right,
                                        const OffsetIndices<int> points_by_curve,
                                        const Span<int> shape,
                                        const VArray<bool> &cyclic,
@@ -456,7 +473,7 @@ pugi::xml_node SVGExporter::write_path(pugi::xml_node node,
 
     const Span<float3> curve_pos = positions.slice(points);
 
-    if (types[curve_i] != CURVE_TYPE_BEZIER) {
+    if (types[curve_i] != CURVE_TYPE_BEZIER || !positions_left || !positions_right) {
       for (const int i : curve_pos.index_range()) {
         const float2 screen_co = this->project_to_screen(transform, curve_pos[i]);
 
@@ -467,13 +484,13 @@ pugi::xml_node SVGExporter::write_path(pugi::xml_node node,
         txt.append(coord_to_svg_string(screen_co));
       }
       /* Close path (cyclic). */
-      if (cyclic) {
+      if (cyclic[curve_i]) {
         txt.append("z");
       }
     }
     else {
-      const Span<float3> curve_pos_right = positions_right.slice(points);
-      const Span<float3> curve_pos_left = positions_left.slice(points);
+      const Span<float3> curve_pos_right = positions_right->slice(points);
+      const Span<float3> curve_pos_left = positions_left->slice(points);
 
       for (const int i : curve_pos.index_range().drop_back(1)) {
         const float2 screen_co = this->project_to_screen(transform, curve_pos[i]);
@@ -498,7 +515,7 @@ pugi::xml_node SVGExporter::write_path(pugi::xml_node node,
       }
 
       /* Close path (cyclic). */
-      if (cyclic) {
+      if (cyclic[curve_i]) {
         const float2 screen_co_right = this->project_to_screen(transform, curve_pos_right.last());
         const float2 screen_co_left = this->project_to_screen(transform, curve_pos_left.first());
         const float2 screen_co = this->project_to_screen(transform, curve_pos.first());

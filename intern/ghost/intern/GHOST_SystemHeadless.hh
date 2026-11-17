@@ -91,35 +91,6 @@ class GHOST_SystemHeadless : public GHOST_System {
   void putClipboard(const char * /*buffer*/, bool /*selection*/) const override
   { /* nop */
   }
-#if (WITH_APPLE_CROSSPLATFORM)
-  GHOST_TSuccess popupOnScreenKeyboard(
-      GHOST_IWindow * /*window*/,
-      const GHOST_KeyboardProperties & /*keyboard_properties*/) override
-  {
-    return GHOST_kSuccess;
-  }
-
-  GHOST_TSuccess hideOnScreenKeyboard(GHOST_IWindow * /*window*/) override
-  {
-    return GHOST_kSuccess;
-  }
-
-  const char *getKeyboardInput(GHOST_IWindow * /*window*/) override
-  {
-    return nullptr;
-  }
-
-  GHOST_TSuccess startSecurityScopedFileAccess(const char * /*filepath*/) override
-  {
-    return GHOST_kSuccess;
-  }
-
-  GHOST_TSuccess stopSecurityScopedFileAccess(const char * /*filepath*/) override
-  {
-    return GHOST_kSuccess;
-  }
-
-#endif
   uint64_t getMilliSeconds() const override
   {
     return 0;
@@ -152,12 +123,15 @@ class GHOST_SystemHeadless : public GHOST_System {
     switch (gpu_settings.context_type) {
 #ifdef WITH_VULKAN_BACKEND
       case GHOST_kDrawingContextTypeVulkan: {
-#  ifdef _WIN32
+#  if defined(WITH_GHOST_SDL)
         GHOST_Context *context = new GHOST_ContextVK(
-            context_params_offscreen, (HWND)0, 1, 2, gpu_settings.preferred_device);
+            context_params_offscreen, nullptr, 1, 1, gpu_settings.preferred_device);
+#  elif defined(_WIN32)
+        GHOST_Context *context = new GHOST_ContextVK(
+            context_params_offscreen, (HWND)0, 1, 1, gpu_settings.preferred_device);
 #  elif defined(__APPLE__)
         GHOST_Context *context = new GHOST_ContextVK(
-            context_params_offscreen, nullptr, 1, 2, gpu_settings.preferred_device);
+            context_params_offscreen, nullptr, 1, 1, gpu_settings.preferred_device);
 #  else
         GHOST_Context *context = new GHOST_ContextVK(context_params_offscreen,
                                                      GHOST_kVulkanPlatformHeadless,
@@ -167,7 +141,7 @@ class GHOST_SystemHeadless : public GHOST_System {
                                                      nullptr,
                                                      nullptr,
                                                      1,
-                                                     2,
+                                                     1,
                                                      gpu_settings.preferred_device);
 #  endif
         if (context->initializeDrawingContext()) {

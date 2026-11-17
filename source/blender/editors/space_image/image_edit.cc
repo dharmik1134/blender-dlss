@@ -8,11 +8,12 @@
 
 #include "DNA_brush_types.h"
 #include "DNA_mask_types.h"
+#include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_listbase.h"
-#include "BLI_rect.h"
+#include "BLI_listbase.hh"
+#include "BLI_rect.hh"
 
 #include "BKE_colortools.hh"
 #include "BKE_context.hh"
@@ -52,6 +53,7 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
     sima->pin = true;
   }
 
+  const bool image_changed = sima->image != ima;
   sima->image = ima;
 
   if (ima == nullptr || ima->type == IMA_TYPE_R_RESULT || ima->type == IMA_TYPE_COMPOSITE) {
@@ -62,16 +64,27 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
 
   if (sima->image) {
     BKE_image_signal(bmain, sima->image, &sima->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+
+    /* The stored frame belongs to the previous image. */
+    if (image_changed) {
+      sima->iuser.flag |= IMA_NEED_FRAME_RECALC;
+    }
   }
 
   id_us_ensure_real(id_cast<ID *>(sima->image));
+
+  if (ima) {
+    sima->xof = ima->runtime->view_offset[0];
+    sima->yof = ima->runtime->view_offset[1];
+    sima->zoom = ima->runtime->view_zoom;
+  }
 
   WM_main_add_notifier(NC_SPACE | ND_SPACE_IMAGE, nullptr);
 }
 
 void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer)
 {
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
     const bScreen *screen = WM_window_get_active_screen(&win);
     for (ScrArea &area : screen->areabase) {
@@ -106,8 +119,7 @@ void ED_space_image_auto_set(const bContext *C, SpaceImage *sima)
     return;
   }
 
-  BMEditMesh *em = BKE_editmesh_from_object(ob);
-  BMesh *bm = em->bm;
+  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
   BMFace *efa = BM_mesh_active_face_get(bm, true, false);
   if (efa == nullptr) {
     return;
@@ -122,6 +134,7 @@ void ED_space_image_auto_set(const bContext *C, SpaceImage *sima)
     if (sima->image) {
       Main *bmain = CTX_data_main(C);
       BKE_image_signal(bmain, sima->image, &sima->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+      sima->iuser.flag |= IMA_NEED_FRAME_RECALC;
       WM_main_add_notifier(NC_SPACE | ND_SPACE_IMAGE, sima);
     }
   }
@@ -144,7 +157,10 @@ void ED_space_image_set_mask(bContext *C, SpaceImage *sima, Mask *mask)
   }
 }
 
-ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima, void **r_lock, int tile)
+ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima,
+                                     void **r_lock,
+                                     int tile,
+                                     const bool ensure_host_buffer)
 {
   ImBuf *ibuf;
 
@@ -159,7 +175,12 @@ ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima, void **r_lock, int tile)
 #endif
     {
       sima->iuser.tile = tile;
-      ibuf = BKE_image_acquire_ibuf(sima->image, &sima->iuser, r_lock);
+      if (ensure_host_buffer) {
+        ibuf = BKE_image_acquire_ibuf(sima->image, &sima->iuser, r_lock);
+      }
+      else {
+        ibuf = BKE_image_acquire_ibuf_gpu(sima->image, &sima->iuser, r_lock);
+      }
       sima->iuser.tile = 0;
     }
 
@@ -170,7 +191,7 @@ ImBuf *ED_space_image_acquire_buffer(SpaceImage *sima, void **r_lock, int tile)
         return ibuf;
       }
 
-      if (ibuf->byte_buffer.data || ibuf->float_buffer.data) {
+      if (ibuf->byte_data() || ibuf->float_data() || ibuf->gpu.texture) {
         return ibuf;
       }
       BKE_image_release_ibuf(sima->image, ibuf, *r_lock);
@@ -220,7 +241,7 @@ bool ED_space_image_has_buffer(SpaceImage *sima)
   void *lock;
   bool has_buffer;
 
-  ibuf = ED_space_image_acquire_buffer(sima, &lock, 0);
+  ibuf = ED_space_image_acquire_buffer(sima, &lock, 0, false);
   has_buffer = (ibuf != nullptr);
   ED_space_image_release_buffer(sima, ibuf, lock);
 
@@ -234,7 +255,7 @@ void ED_space_image_get_size(SpaceImage *sima, int *r_width, int *r_height)
   void *lock;
 
   /* TODO(lukas): Support tiled images with different sizes */
-  ibuf = ED_space_image_acquire_buffer(sima, &lock, 0);
+  ibuf = ED_space_image_acquire_buffer(sima, &lock, 0, false);
 
   if (ibuf && ibuf->x > 0 && ibuf->y > 0) {
     *r_width = ibuf->x;
@@ -390,7 +411,7 @@ bool ED_image_slot_cycle(Image *image, int direction)
 
   BLI_assert(ELEM(direction, -1, 1));
 
-  int num_slots = BLI_listbase_count(&image->renderslots);
+  int num_slots = image->renderslots.count();
   for (i = 1; i < num_slots; i++) {
     slot = (cur + ((direction == -1) ? -i : i)) % num_slots;
     if (slot < 0) {
@@ -411,9 +432,6 @@ bool ED_image_slot_cycle(Image *image, int direction)
     image->render_slot = ((cur == 1) ? 0 : 1);
   }
 
-  if (cur != image->render_slot) {
-    BKE_image_partial_update_mark_full_update(image);
-  }
   return (cur != image->render_slot);
 }
 
@@ -478,12 +496,7 @@ bool ED_space_image_show_uvedit(const SpaceImage *sima, Object *obedit)
   }
 
   if (obedit && obedit->type == OB_MESH) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    bool ret;
-
-    ret = EDBM_uv_check(em);
-
-    return ret;
+    return EDBM_uv_check(id_cast<const Mesh *>(obedit->data));
   }
 
   return false;
@@ -504,9 +517,10 @@ bool ED_space_image_maskedit_poll(bContext *C)
   SpaceImage *sima = CTX_wm_space_image(C);
 
   if (sima) {
+    const Main *bmain = CTX_data_main(C);
     Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(scene, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     Object *obedit = BKE_view_layer_edit_object_get(view_layer);
     return ED_space_image_check_show_maskedit(sima, obedit);
   }
@@ -563,6 +577,15 @@ bool ED_space_image_cursor_poll(bContext *C)
 {
   return ED_operator_uvedit_space_image(C) || ED_space_image_maskedit_poll(C) ||
          ED_space_image_paint_curve(C);
+}
+
+bool ED_space_image_region_cursor_poll(bContext *C)
+{
+  const ARegion *region = CTX_wm_region(C);
+  if (!(region && region->regiontype == RGN_TYPE_WINDOW)) {
+    return false;
+  }
+  return ED_space_image_cursor_poll(C);
 }
 
 }  // namespace blender

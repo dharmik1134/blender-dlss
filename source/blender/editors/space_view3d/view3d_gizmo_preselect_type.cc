@@ -22,9 +22,10 @@
 #include "BKE_mesh.hh"
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
+#include "BKE_view3d_runtime.hh"
 
-#include "BLI_math_matrix.h"
-#include "BLI_math_vector.h"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_vector_c.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -62,13 +63,14 @@ namespace blender {
  * outside the scope of what gizmos are meant to be used for, so keep this workaround localized
  * to this gizmo type unless this seems worth supporting for more typical use-cases.
  *
- * Longer term it may be better to use #wmPaintCursor instead of gizmos (as snapping preview does).
+ * Longer term it may be better to use #wmCursorOverlay instead of gizmos (as snapping preview
+ * does).
  */
 static bool gizmo_preselect_poll_for_draw(const bContext *C, wmGizmo *gz)
 {
   if (G.moving == false) {
     RegionView3D *rv3d = CTX_wm_region_view3d(C);
-    if (!(rv3d && (rv3d->rflag & RV3D_NAVIGATING))) {
+    if (!(rv3d && (rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING))) {
       return true;
     }
   }
@@ -130,14 +132,15 @@ static int gizmo_preselect_elem_test_select(bContext *C, wmGizmo *gz, const int 
   best.dist = ED_view3d_select_dist_px();
 
   {
+    const Main *bmain = CTX_data_main(C);
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
     View3D *v3d = CTX_wm_view3d(C);
-    BKE_view_layer_synced_ensure(scene, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     if (gz_ele->bases.is_empty() ||
         (gz_ele->bases[0] != BKE_view_layer_active_base_get(view_layer)))
     {
-      gz_ele->bases = BKE_view_layer_array_from_bases_in_edit_mode(scene, view_layer, v3d);
+      gz_ele->bases = BKE_view_layer_array_from_bases_in_edit_mode(*bmain, scene, view_layer, v3d);
     }
   }
 
@@ -220,7 +223,7 @@ static int gizmo_preselect_elem_test_select(bContext *C, wmGizmo *gz, const int 
 
   if (best.ele) {
     gz_ele->base_index = best.base_index;
-    bm = BKE_editmesh_from_object(gz_ele->bases[gz_ele->base_index]->object)->bm;
+    bm = BKE_editmesh_bmesh_ensure(gz_ele->bases[gz_ele->base_index]->object);
     BM_mesh_elem_index_ensure(bm, best.ele->head.htype);
 
     if (best.ele->head.htype == BM_VERT) {
@@ -362,7 +365,7 @@ static int loopcut_tool_preview_cuts_from_toolsettings(const bContext *C)
   }
 
   PointerRNA loopcut_ptr = RNA_pointer_get(&tool_props, "MESH_OT_loopcut");
-  if (loopcut_ptr.data == nullptr) {
+  if (!loopcut_ptr) {
     return default_cuts;
   }
 
@@ -388,14 +391,16 @@ static int gizmo_preselect_edgering_test_select(bContext *C, wmGizmo *gz, const 
   prev.edge_index = gz_ring->edge_index;
 
   {
+    const Main *bmain = CTX_data_main(C);
     const Scene *scene = CTX_data_scene(C);
     ViewLayer *view_layer = CTX_data_view_layer(C);
     View3D *v3d = CTX_wm_view3d(C);
-    BKE_view_layer_synced_ensure(scene, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     if (gz_ring->bases.is_empty() ||
         (gz_ring->bases[0] != BKE_view_layer_active_base_get(view_layer)))
     {
-      gz_ring->bases = BKE_view_layer_array_from_bases_in_edit_mode(scene, view_layer, v3d);
+      gz_ring->bases = BKE_view_layer_array_from_bases_in_edit_mode(
+          *bmain, scene, view_layer, v3d);
     }
   }
 
@@ -415,7 +420,7 @@ static int gizmo_preselect_edgering_test_select(bContext *C, wmGizmo *gz, const 
   BMesh *bm = nullptr;
   if (best.eed) {
     gz_ring->base_index = best.base_index;
-    bm = BKE_editmesh_from_object(gz_ring->bases[gz_ring->base_index]->object)->bm;
+    bm = BKE_editmesh_bmesh_ensure(gz_ring->bases[gz_ring->base_index]->object);
     BM_mesh_elem_index_ensure(bm, BM_EDGE);
     gz_ring->edge_index = BM_elem_index_get(best.eed);
   }
@@ -432,12 +437,11 @@ static int gizmo_preselect_edgering_test_select(bContext *C, wmGizmo *gz, const 
       Object *ob = gz_ring->bases[gz_ring->base_index]->object;
       Scene *scene_eval = DEG_get_evaluated(vc.depsgraph, vc.scene);
       Object *ob_eval = DEG_get_evaluated(vc.depsgraph, ob);
-      BMEditMesh *em = BKE_editmesh_from_object(ob);
       /* Re-allocate coords each update isn't ideal, however we can't be sure
        * the mesh hasn't been edited since last update. */
       Array<float3> storage;
       const Span<float3> vert_positions = BKE_editmesh_vert_coords_when_deformed(
-          vc.depsgraph, em, scene_eval, ob_eval, storage);
+          vc.depsgraph, scene_eval, ob_eval, storage);
       const int preview_cuts = loopcut_tool_preview_cuts_from_toolsettings(C);
       EDBM_preselect_edgering_update_from_edge(
           gz_ring->psel, bm, best.eed, preview_cuts, vert_positions);
@@ -529,6 +533,7 @@ void ED_view3d_gizmo_mesh_preselect_get_active(const bContext *C,
                                                Base **r_base,
                                                BMElem **r_ele)
 {
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
@@ -539,7 +544,7 @@ void ED_view3d_gizmo_mesh_preselect_get_active(const bContext *C,
   Object *obedit = nullptr;
   if (object_index != -1) {
     Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode(
-        scene, view_layer, CTX_wm_view3d(C));
+        *bmain, scene, view_layer, CTX_wm_view3d(C));
     if (object_index < bases.size()) {
       base = bases[object_index];
       obedit = base->object;
@@ -550,8 +555,7 @@ void ED_view3d_gizmo_mesh_preselect_get_active(const bContext *C,
   *r_ele = nullptr;
 
   if (obedit) {
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = em->bm;
+    BMesh *bm = BKE_editmesh_bmesh_ensure(obedit);
     PropertyRNA *prop;
 
     /* Ring select only defines edge, check properties exist first. */

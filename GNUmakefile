@@ -22,6 +22,7 @@ Blender Convenience Targets
    * developer:     Enable faster builds, error checking and tests, recommended for developers.
    * ninja:         Use ninja build tool for faster builds.
    * ccache:        Use ccache for faster rebuilds.
+   * test_gpu_draw: Enable EEVEE, Workbench, Grease Pencil, Compositor, GPU module and UI tests.
 
    Note: when passing in multiple targets their order is not important.
    For example, for a fast build you can run 'make lite ccache ninja'.
@@ -155,6 +156,8 @@ Documentation Targets
      Set the environment variable BLENDER_DOC_SPHINX=0
      to only generate RST files (skip the sphinx HTML build).
 
+   * python_stubs:
+     Generate Python API stubs (.pyi) from RST documentation.
    * doc_doxy:
      Generate doxygen C/C++ docs.
    * doc_dna:
@@ -179,20 +182,6 @@ endif
 # System Vars
 OS:=$(shell uname -s)
 OS_NCASE:=$(shell uname -s | tr '[A-Z]' '[a-z]')
-# Path to host machine build folder. Cross compiled builds will require native host tools during build process.
-OS_NCASE_CROSSCOMPILE:=$(OS_NCASE)
-# Apple: ios and ios-simulator
-# iOS and iOS-Simulator libs will build to /ios{_simulator}_arm64 instead of /darwin_arm64.
-ifneq "$(findstring ios-simulator, $(MAKECMDGOALS))" ""
-	OS_NCASE:=ios-simulator
-	DEPS_ARGS:=-DAPPLE_TARGET_DEVICE=ios-simulator
-else ifneq "$(findstring ios, $(MAKECMDGOALS))" ""
-	OS_NCASE:=ios
-	DEPS_ARGS:=-DAPPLE_TARGET_DEVICE=ios
-else
-	DEPS_ARGS:=-DAPPLE_TARGET_DEVICE=macos
-endif
-
 CPU:=$(shell uname -m)
 
 # Use our OS and CPU architecture naming conventions.
@@ -221,10 +210,6 @@ ifndef BUILD_DIR
 	BUILD_DIR:=$(shell dirname "$(BLENDER_DIR)")/build_$(OS_NCASE)
 endif
 
-ifndef CROSSCOMPILE_BUILD_DIR
-	CROSSCOMPILE_BUILD_DIR:=$(shell dirname "$(BLENDER_DIR)")/build_$(OS_NCASE_CROSSCOMPILE)
-endif
-
 # Dependencies DIR's
 DEPS_SOURCE_DIR:=$(BLENDER_DIR)/build_files/build_environment
 
@@ -236,26 +221,6 @@ ifndef DEPS_INSTALL_DIR
 	DEPS_INSTALL_DIR:=$(BLENDER_DIR)/lib/$(OS_LIBDIR)_$(CPU)
 endif
 
-ifndef CROSSCOMPILE_DEPS_INSTALL_DIR
-	#CROSSCOMPILE_DEPS_INSTALL_DIR:=$(shell dirname "$(BLENDER_DIR)")/lib/$(OS_NCASE_CROSSCOMPILE)
-	#CROSSCOMPILE_DEPS_INSTALL_DIR:=$(BLENDER_DIR)/lib/$(OS_NCASE_CROSSCOMPILE)
-	# IOS_FIXME: "macos" should probably not be hardcoded?
-	CROSSCOMPILE_DEPS_INSTALL_DIR:=$(BLENDER_DIR)/lib/macos
-
-	# Add processor type to directory name, except for darwin x86_64
-	# which by convention does not have it.
-	ifeq ($(OS_NCASE_CROSSCOMPILE),darwin)
-		ifneq ($(CPU),x86_64)
-			CROSSCOMPILE_DEPS_INSTALL_DIR:=$(CROSSCOMPILE_DEPS_INSTALL_DIR)_$(CPU)
-		endif
-	else
-		CROSSCOMPILE_DEPS_INSTALL_DIR:=$(CROSSCOMPILE_DEPS_INSTALL_DIR)_$(CPU)
-	endif
-endif
-
-# For Cross-compiled builds, we pass in host dependencies path via crosscompile directory
-DEPS_CROSSCOMPILE_ARGS:=-DCMAKE_DEPS_CROSSCOMPILE_BUILDDIR=$(CROSSCOMPILE_BUILD_DIR) \
-					    -DCMAKE_DEPS_CROSSCOMPILE_INSTALLDIR=$(CROSSCOMPILE_DEPS_INSTALL_DIR)
 # Set the LIBDIR, an empty string when not found.
 LIBDIR:=$(wildcard $(BLENDER_DIR)/lib/${OS_LIBDIR}_${CPU})
 ifeq (, $(LIBDIR))
@@ -311,6 +276,7 @@ endif
 
 # -----------------------------------------------------------------------------
 # Additional targets for the build configuration
+#
 
 # NOTE: These targets can be combined and are applied in reverse order listed here.
 # So it's important that `bpy` comes before `release` (for example)
@@ -355,8 +321,13 @@ ifneq "$(filter ccache, $(MAKECMDGOALS))" ""
 	CMAKE_CONFIG_ARGS:=-DWITH_COMPILER_CCACHE=YES $(CMAKE_CONFIG_ARGS)
 endif
 
+ifneq "$(filter test_gpu_draw, $(MAKECMDGOALS))" ""
+	CMAKE_CONFIG_ARGS:=-C"$(BLENDER_DIR)/build_files/cmake/config/blender_test_gpu_draw.cmake" $(CMAKE_CONFIG_ARGS)
+endif
+
 # -----------------------------------------------------------------------------
-# build tool
+# Build tool
+#
 
 ifneq "$(filter ninja, $(MAKECMDGOALS))" ""
 	CMAKE_CONFIG_ARGS:=$(CMAKE_CONFIG_ARGS) -G Ninja
@@ -372,16 +343,13 @@ else
 	ifneq ("$(wildcard $(DEPS_BUILD_DIR)/build.ninja)","")
 		DEPS_BUILD_COMMAND:=ninja
 	else
-		ifeq ($(OS), Darwin)
-			DEPS_BUILD_COMMAND:=make -s
-		else
-			DEPS_BUILD_COMMAND:="$(BLENDER_DIR)/build_files/build_environment/linux/make_deps_wrapper.sh" -s
-		endif
+		DEPS_BUILD_COMMAND:="$(BLENDER_DIR)/build_files/build_environment/linux/make_deps_wrapper.sh" -s
 	endif
 endif
 
 # -----------------------------------------------------------------------------
 # Blender binary path
+#
 
 # Allow passing in own BLENDER_BIN so developers who don't
 # use the default build path can still use utility helpers.
@@ -396,6 +364,8 @@ endif
 
 # -----------------------------------------------------------------------------
 # Get the number of cores for threaded build
+#
+
 ifndef NPROCS
 	NPROCS:=1
 	ifeq ($(OS), Linux)
@@ -412,15 +382,17 @@ endif
 
 # -----------------------------------------------------------------------------
 # Macro for configuring cmake
+#
 
 CMAKE_CONFIG = cmake $(CMAKE_CONFIG_ARGS) \
-                     -H"$(BLENDER_DIR)" \
+                     -S"$(BLENDER_DIR)" \
                      -B"$(BUILD_DIR)" \
                      -DCMAKE_BUILD_TYPE_INIT:STRING=$(BUILD_TYPE)
 
 
 # -----------------------------------------------------------------------------
 # Tool for 'make config'
+#
 
 # X11 specific.
 ifdef DISPLAY
@@ -432,6 +404,8 @@ endif
 
 # -----------------------------------------------------------------------------
 # Build Blender
+#
+
 all: .FORCE
 	@echo
 	@echo Configuring Blender in \"$(BUILD_DIR)\" ...
@@ -465,21 +439,13 @@ bpy: all
 developer: all
 ninja: all
 ccache: all
-tools: .FORCE
-	@echo
-	@echo Configuring Blender Host Tools in \"$(BUILD_DIR)\" ...
-	@$(CMAKE_CONFIG)
+test_gpu_draw: all
 
-	@echo
-	@echo Building Blender ...
-	$(BUILD_COMMAND) -C "$(BUILD_DIR)" -j $(NPROCS) shader_tool
-	$(BUILD_COMMAND) -C "$(BUILD_DIR)" -j $(NPROCS) datatoc
-	$(BUILD_COMMAND) -C "$(BUILD_DIR)" -j $(NPROCS) makesrna
-	$(BUILD_COMMAND) -C "$(BUILD_DIR)" -j $(NPROCS) makesdna
-	$(BUILD_COMMAND) -C "$(BUILD_DIR)" -j $(NPROCS) msgfmt
 
 # -----------------------------------------------------------------------------
 # Build dependencies
+#
+
 DEPS_TARGET = install
 ifneq "$(filter clean, $(MAKECMDGOALS))" ""
 	DEPS_TARGET = clean
@@ -491,11 +457,9 @@ deps: .FORCE
 	@echo
 	@echo Configuring dependencies in \"$(DEPS_BUILD_DIR)\", install to \"$(DEPS_INSTALL_DIR)\"
 
-	@cmake -H"$(DEPS_SOURCE_DIR)" \
+	@cmake -S"$(DEPS_SOURCE_DIR)" \
 	       -B"$(DEPS_BUILD_DIR)" \
-	       -DHARVEST_TARGET=$(DEPS_INSTALL_DIR) \
-	       ${DEPS_ARGS} \
-	       ${DEPS_CROSSCOMPILE_ARGS}
+	       -DHARVEST_TARGET=$(DEPS_INSTALL_DIR)
 
 	@echo
 	@echo Building dependencies ...
@@ -504,17 +468,23 @@ deps: .FORCE
 	@echo Dependencies successfully built and installed to $(DEPS_INSTALL_DIR).
 	@echo
 
+
 # -----------------------------------------------------------------------------
 # Configuration (save some cd'ing around)
+#
+
 config: .FORCE
 	$(CMAKE_CONFIG_TOOL) "$(BUILD_DIR)"
 
 
 # -----------------------------------------------------------------------------
 # Help for build targets
+#
+
 export HELP_TEXT
 help: .FORCE
 	@echo "$$HELP_TEXT"
+
 
 # -----------------------------------------------------------------------------
 # Packages
@@ -528,8 +498,12 @@ package_archive: .FORCE
 # -----------------------------------------------------------------------------
 # Tests
 #
+
 test: .FORCE
 	@$(PYTHON) ./build_files/utils/make_test.py "$(BUILD_DIR)"
+
+benchmark: .FORCE
+	@$(PYTHON) ./build_files/utils/make_benchmark.py "$(BUILD_DIR)"
 
 
 # -----------------------------------------------------------------------------
@@ -540,7 +514,7 @@ project_qtcreator: .FORCE
 	$(PYTHON) tools/utils_ide/cmake_qtcreator_project.py --build-dir "$(BUILD_DIR)"
 
 project_eclipse: .FORCE
-	cmake -G"Eclipse CDT4 - Unix Makefiles" -H"$(BLENDER_DIR)" -B"$(BUILD_DIR)"
+	cmake -G"Eclipse CDT4 - Unix Makefiles" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)"
 
 
 # -----------------------------------------------------------------------------
@@ -655,8 +629,8 @@ source_archive: .FORCE
 source_archive_complete: .FORCE
 	@cmake \
 	    -S "$(BLENDER_DIR)/build_files/build_environment" -B"$(BUILD_DIR)/source_archive" \
-	    -DCMAKE_BUILD_TYPE_INIT:STRING=$(BUILD_TYPE) -DPACKAGE_USE_UPSTREAM_SOURCES=OFF
-# This assumes CMake is still using a default `PACKAGE_DIR` variable:
+	    -DCMAKE_BUILD_TYPE_INIT:STRING=$(BUILD_TYPE) -DPACKAGE_USE_UPSTREAM_SOURCES=OFF -DPACKAGE_DOWNLOAD_ONLY=ON
+# This assumes the CMake build_environment `PACKAGE_DIR` variable wasn't modified:
 	@$(PYTHON) ./build_files/utils/make_source_archive.py --include-packages "$(BUILD_DIR)/source_archive/packages"
 # We assume that the tests will not change for minor releases so only package them for major versions
 	@$(PYTHON) ./build_files/utils/make_source_archive.py --package-test-data
@@ -678,6 +652,7 @@ format: .FORCE
 license: .FORCE
 	@$(PYTHON) tools/utils_maintenance/make_license.py
 
+
 # -----------------------------------------------------------------------------
 # Documentation
 #
@@ -692,6 +667,15 @@ ifneq ($(BLENDER_DOC_SPHINX), 0)
 	@sphinx-build -b html -j $(NPROCS) doc/python_api/sphinx-in doc/python_api/sphinx-out
 	@echo "docs written into: '$(BLENDER_DIR)/doc/python_api/sphinx-out/index.html'"
 endif
+
+python_stubs: .FORCE
+	@rm -rf "$(BLENDER_DIR)/doc/python_api/stubs"
+	@ASAN_OPTIONS=halt_on_error=0:${ASAN_OPTIONS} \
+	$(BLENDER_BIN) \
+	    --background --factory-startup --quiet \
+	    --python-exit-code 1 \
+	    --python doc/python_api/sphinx_doc_gen.py
+	@$(PYTHON) doc/python_api/sphinx_stub_gen.py
 
 doc_doxy: .FORCE
 	@cd doc/doxygen; doxygen Doxyfile
@@ -713,12 +697,6 @@ clean: .FORCE
 	@if [ -d "$(BUILD_DIR)" ] ; then \
 		$(BUILD_COMMAND) -C "$(BUILD_DIR)" clean ; \
 	fi
-
-# Do-nothing target so Make doesn't raise warning when we specify 'ios-{simulator}' in 'make deps ios{-simluator}'
-ios: .FORCE
-	@echo "iOS target detected"
-ios-simulator: .FORCE
-	@echo "iOS-simulator target detected"
 
 .PHONY: all
 

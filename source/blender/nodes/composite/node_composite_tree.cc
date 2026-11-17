@@ -10,8 +10,9 @@
 #include "DNA_scene_types.h"
 #include "DNA_space_types.h"
 
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 
+#include "BKE_compositor.hh"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_image.hh"
@@ -44,43 +45,47 @@ static void composite_get_from_context(const bContext *C,
 {
   const SpaceNode *snode = CTX_wm_space_node(C);
   if (snode->node_tree_sub_type == SNODE_COMPOSITOR_SEQUENCER) {
+    *r_ntree = nullptr;
     Scene *sequencer_scene = CTX_data_sequencer_scene(C);
     if (!sequencer_scene) {
-      *r_ntree = nullptr;
-      return;
-    }
-    Editing *ed = seq::editing_get(sequencer_scene);
-    if (!ed) {
-      *r_ntree = nullptr;
       return;
     }
     Strip *strip = seq::select_active_get(sequencer_scene);
     if (!strip) {
-      *r_ntree = nullptr;
       return;
     }
-    StripModifierData *smd = seq::modifier_get_active(strip);
-    if (!smd) {
-      *r_ntree = nullptr;
-      return;
+
+    bNodeTree *node_group = nullptr;
+    if (strip->type == STRIP_TYPE_COMPOSITOR && strip->effectdata) {
+      CompositorEffectVars *comp_data = static_cast<CompositorEffectVars *>(strip->effectdata);
+      node_group = comp_data->node_group;
     }
-    if (smd->type != eSeqModifierType_Compositor) {
-      *r_ntree = nullptr;
-      return;
+    else {
+      StripModifierData *smd = seq::modifier_get_active(strip);
+      if (smd && smd->type == eSeqModifierType_Compositor) {
+        SequencerCompositorModifierData *scmd =
+            reinterpret_cast<SequencerCompositorModifierData *>(smd);
+        node_group = scmd->node_group;
+      }
     }
-    SequencerCompositorModifierData *scmd = reinterpret_cast<SequencerCompositorModifierData *>(
-        smd);
-    *r_from = nullptr;
-    *r_id = &sequencer_scene->id;
-    *r_ntree = scmd->node_group;
+
+    if (node_group) {
+      *r_from = nullptr;
+      *r_id = &sequencer_scene->id;
+      *r_ntree = node_group;
+    }
     return;
   }
 
   Scene *scene = CTX_data_scene(C);
+  SceneCompositorEffect *effect = bke::compositor::get_active_effect(*scene);
+  if (!effect || !effect->node_group || ID_MISSING(effect->node_group)) {
+    return;
+  }
 
-  *r_from = nullptr;
+  *r_from = &scene->id;
   *r_id = &scene->id;
-  *r_ntree = scene->compositing_node_group;
+  *r_ntree = effect->node_group;
 }
 
 static void foreach_nodeclass(void *calldata, bke::bNodeClassCallback func)
@@ -113,9 +118,16 @@ static bool composite_node_tree_socket_type_valid(bke::bNodeTreeType * /*ntreety
                                                                SOCK_INT,
                                                                SOCK_BOOLEAN,
                                                                SOCK_VECTOR,
+                                                               SOCK_INT_VECTOR,
                                                                SOCK_RGBA,
+                                                               SOCK_MATRIX,
                                                                SOCK_MENU,
-                                                               SOCK_STRING);
+                                                               SOCK_ROTATION,
+                                                               SOCK_STRING,
+                                                               SOCK_OBJECT,
+                                                               SOCK_FONT,
+                                                               SOCK_BUNDLE,
+                                                               SOCK_CLOSURE);
 }
 
 /**
@@ -125,9 +137,30 @@ static bool composite_node_tree_socket_type_valid(bke::bNodeTreeType * /*ntreety
 static bool composite_validate_link(eNodeSocketDatatype from_type, eNodeSocketDatatype to_type)
 {
   /* Basic math types can be implicitly converted to each other. */
-  if (ELEM(from_type, SOCK_FLOAT, SOCK_VECTOR, SOCK_RGBA, SOCK_BOOLEAN, SOCK_INT) &&
-      ELEM(to_type, SOCK_FLOAT, SOCK_VECTOR, SOCK_RGBA, SOCK_BOOLEAN, SOCK_INT))
+  if (ELEM(from_type,
+           SOCK_FLOAT,
+           SOCK_VECTOR,
+           SOCK_INT_VECTOR,
+           SOCK_RGBA,
+           SOCK_BOOLEAN,
+           SOCK_INT) &&
+      ELEM(to_type, SOCK_FLOAT, SOCK_VECTOR, SOCK_INT_VECTOR, SOCK_RGBA, SOCK_BOOLEAN, SOCK_INT))
   {
+    return true;
+  }
+
+  if (ELEM(from_type, SOCK_FLOAT, SOCK_VECTOR) && to_type == SOCK_ROTATION) {
+    return true;
+  }
+
+  if (from_type == SOCK_MATRIX && to_type == SOCK_ROTATION) {
+    return true;
+  }
+  if (from_type == SOCK_ROTATION && to_type == SOCK_MATRIX) {
+    return true;
+  }
+
+  if (from_type == SOCK_ROTATION && to_type == SOCK_VECTOR) {
     return true;
   }
 
@@ -141,11 +174,12 @@ void register_node_tree_type_cmp()
   bke::bNodeTreeType *tt = ntreeType_Composite = MEM_new<bke::bNodeTreeType>(__func__);
 
   tt->type = NTREE_COMPOSIT;
-  tt->idname = "CompositorNodeTree";
-  tt->group_idname = "CompositorNodeGroup";
+  tt->idname = "CompositorNodeTree"_ustr;
+  tt->group_idname = "CompositorNodeGroup"_ustr;
   tt->ui_name = N_("Compositor");
   tt->ui_icon = ICON_NODE_COMPOSITING;
   tt->ui_description = N_("Create effects and post-process renders, images, and the 3D Viewport");
+  tt->asset_catalog_path_prefix = "Compositing";
 
   tt->foreach_nodeclass = foreach_nodeclass;
   tt->update = update;
@@ -167,13 +201,15 @@ void ntreeCompositTagRender(Scene *scene)
    * This is still rather weak though,
    * ideally render struct would store its own main AND original G_MAIN. */
 
-  for (Scene *sce_iter = static_cast<Scene *>(G_MAIN->scenes.first); sce_iter;
+  for (Scene *sce_iter = G_MAIN->scenes.first(); sce_iter;
        sce_iter = static_cast<Scene *>(sce_iter->id.next))
   {
-    if (sce_iter->compositing_node_group) {
-      for (bNode *node : sce_iter->compositing_node_group->all_nodes()) {
-        if (node->id == (ID *)scene) {
-          BKE_ntree_update_tag_node_property(sce_iter->compositing_node_group, node);
+    for (const SceneCompositorEffect &effect : sce_iter->compositor_effects) {
+      if (effect.node_group && !ID_MISSING(effect.node_group)) {
+        for (bNode *node : effect.node_group->all_nodes()) {
+          if (node->id == (ID *)scene) {
+            BKE_ntree_update_tag_node_property(effect.node_group, node);
+          }
         }
       }
     }

@@ -21,7 +21,9 @@ set(FFMPEG_CFLAGS "\
 -I${temp_LIBDIR}/x264/include \
 -I${temp_LIBDIR}/zlib/include \
 -I${temp_LIBDIR}/aom/include \
--I${temp_LIBDIR}/x265/include"
+-I${temp_LIBDIR}/x265/include \
+-I${temp_LIBDIR}/vulkan_headers/include \
+-I${temp_LIBDIR}/ffnvcodec/include"
 )
 set(FFMPEG_LDFLAGS "\
 ${LIBDIR_FLAG}${temp_LIBDIR}/lame/lib \
@@ -44,6 +46,7 @@ if(WIN32)
 ${FFMPEG_CFLAGS} \
 -I${temp_LIBDIR}/openjpeg_msvc/include/openjpeg-2.5 \
 -I${temp_LIBDIR}/opus/include/opus \
+-I${temp_LIBDIR}/amf/include \
 -DOPJ_STATIC \
 -MD \
 -UHAVE_UNISTD_H"
@@ -59,15 +62,11 @@ ucrt.lib"
   # so this patch removes those checks in favour of looking for the libs directly.
   set(FFMPEG_PATCH_FILE ${PATCH_DIR}/ffmpeg_windows.diff)
 else()
-  if(WITH_APPLE_CROSSPLATFORM)
-    set(FFMPEG_PATCH_FILE ${PATCH_DIR}/ffmpeg_ios.diff)
-  else()
-    # OpenJpeg is compiled with pthread support on Linux, which is all fine and is what we
-    # want for maximum runtime performance, but due to static nature of that library we
-    # need to force ffmpeg to link against pthread, otherwise test program used by autoconf
-    # will fail. This patch does that in a way that is compatible with multiple distributions.
-    set(FFMPEG_PATCH_FILE ${PATCH_DIR}/ffmpeg.diff)
-  endif()
+  # OpenJpeg is compiled with pthread support on Linux, which is all fine and is what we
+  # want for maximum runtime performance, but due to static nature of that library we
+  # need to force ffmpeg to link against pthread, otherwise test program used by autoconf
+  # will fail. This patch does that in a way that is compatible with multiple distributions.
+  set(FFMPEG_PATCH_FILE ${PATCH_DIR}/ffmpeg.diff)
 endif()
 
 set(FFMPEG_EXTRA_FLAGS
@@ -88,7 +87,8 @@ ${temp_LIBDIR}/theora/lib/pkgconfig:\
 ${temp_LIBDIR}/openjpeg/lib/pkgconfig:\
 ${temp_LIBDIR}/opus/lib/pkgconfig:\
 ${temp_LIBDIR}/aom/lib/pkgconfig:\
-${temp_LIBDIR}/x265/lib/pkgconfig:"
+${temp_LIBDIR}/x265/lib/pkgconfig:\
+${temp_LIBDIR}/ffnvcodec/lib/pkgconfig:"
   )
 endif()
 
@@ -139,40 +139,55 @@ else()
   set(FFMPEG_CONFIGURE_COMMAND ${CONFIGURE_ENV_NO_PERL})
 endif()
 
-if(APPLE)
-  if(WITH_APPLE_CROSSPLATFORM)
-    set(FFMPEG_EXTRA_FLAGS
-      ${FFMPEG_EXTRA_FLAGS}
-      --enable-cross-compile
-      --arch=aarch64
-      --target-os=${APPLE_TARGET_DEVICE}
-
-      --sysroot=${CMAKE_OSX_SYSROOT} 
-      --extra-ldflags=${PLATFORM_LDFLAGS} 
-      --extra-ldsoflags=${PLATFORM_LDFLAGS} 
-      --extra-cflags=${PLATFORM_C_FLAGS}
-      --extra-cxxflags=${PLATFORM_CXX_FLAGS}
-      --extra-objcflags=${PLATFORM_C_FLAGS}
-
-    )
-  else()
-    set(FFMPEG_EXTRA_FLAGS
-    ${FFMPEG_EXTRA_FLAGS}
-    --target-os=darwin
-    --x86asmexe=${LIBDIR}/nasm/bin/nasm
-    )
-  endif()
-elseif(UNIX)
+if(UNIX)
   set(FFMPEG_EXTRA_FLAGS
     ${FFMPEG_EXTRA_FLAGS}
     --x86asmexe=${LIBDIR}/nasm/bin/nasm
   )
 endif()
 
-if(NOT WITH_APPLE_CROSSPLATFORM)
+if(APPLE)
   set(FFMPEG_EXTRA_FLAGS
     ${FFMPEG_EXTRA_FLAGS}
-    --enable-libvpx
+    --target-os=darwin
+    --enable-videotoolbox
+    --disable-vulkan
+    --x86asmexe=${LIBDIR}/nasm/bin/nasm
+    --disable-nvenc
+    --disable-nvdec
+    --disable-amf
+  )
+elseif(WIN32)
+  set(FFMPEG_EXTRA_FLAGS
+    ${FFMPEG_EXTRA_FLAGS}
+    --enable-d3d11va
+    --disable-videotoolbox
+    --enable-vulkan
+  )
+  if(BLENDER_PLATFORM_WINDOWS_ARM)
+    set(FFMPEG_EXTRA_FLAGS
+      ${FFMPEG_EXTRA_FLAGS}
+      --disable-nvenc
+      --disable-nvdec
+      --disable-amf
+    )
+  else()
+    set(FFMPEG_EXTRA_FLAGS
+      ${FFMPEG_EXTRA_FLAGS}
+      --enable-nvenc
+      --enable-nvdec
+      --enable-amf
+    )
+  endif()
+elseif(UNIX)
+  set(FFMPEG_EXTRA_FLAGS
+    ${FFMPEG_EXTRA_FLAGS}
+    --x86asmexe=${LIBDIR}/nasm/bin/nasm
+    --disable-videotoolbox
+    --enable-nvdec
+    --enable-nvenc
+    --enable-vulkan
+    --disable-amf
   )
 endif()
 
@@ -195,6 +210,7 @@ ExternalProject_Add(external_ffmpeg
       --disable-bzlib
       --disable-libgsm
       --disable-libspeex
+      --enable-libvpx
       --enable-libopus
       --prefix=${LIBDIR}/ffmpeg
       --enable-libtheora
@@ -205,7 +221,6 @@ ExternalProject_Add(external_ffmpeg
       --disable-vaapi
       --disable-nonfree
       --enable-gpl
-      --disable-postproc
       --enable-libmp3lame
       --disable-librtmp
       --enable-libx264
@@ -224,12 +239,10 @@ ExternalProject_Add(external_ffmpeg
       --disable-indev=qtkit
       --disable-sdl2
       --disable-gnutls
-      --disable-videotoolbox
       --disable-libxcb
       --disable-xlib
       --disable-audiotoolbox
       --disable-cuvid
-      --disable-nvenc
       --disable-indev=jack
       --disable-indev=alsa
       --disable-outdev=alsa
@@ -269,6 +282,7 @@ add_dependencies(
   external_aom
   external_sndfile
   external_flac
+  external_vulkan_headers
 )
 if(WIN32)
   add_dependencies(
@@ -280,7 +294,7 @@ if(WIN32)
   if(BLENDER_PLATFORM_ARM)
     add_dependencies(
       external_ffmpeg
-      ll
+      external_llvm
     )
   endif()
 endif()
@@ -289,6 +303,18 @@ if(UNIX)
     external_ffmpeg
     external_nasm
     external_openjpeg
+  )
+endif()
+if(NOT APPLE AND NOT BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(
+    external_ffmpeg
+    external_ffnvcodec
+  )
+endif()
+if(WIN32 AND NOT BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(
+    external_ffmpeg
+    external_amf
   )
 endif()
 

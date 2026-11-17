@@ -27,11 +27,7 @@
 #elif defined(WIN32)
 #  include "GHOST_SystemWin32.hh"
 #elif defined(__APPLE__)
-#  if defined(WITH_APPLE_CROSSPLATFORM)
-#    include "GHOST_SystemIOS.hh"
-#  else
-#    include "GHOST_SystemCocoa.hh"
-#  endif
+#  include "GHOST_SystemCocoa.hh"
 #endif
 
 #include "CLG_log.h"
@@ -47,7 +43,6 @@ bool GHOST_ISystem::use_window_frame_ = true;
 
 GHOST_TSuccess GHOST_ISystem::createSystem(bool verbose, [[maybe_unused]] bool background)
 {
-
   /* When GHOST fails to start, report the back-ends that were attempted.
    * A Verbose argument could be supported in printing isn't always desired. */
   struct GHOST_BackendInfo {
@@ -162,14 +157,9 @@ GHOST_TSuccess GHOST_ISystem::createSystem(bool verbose, [[maybe_unused]] bool b
     CLOG_INFO(&LOG, "Create Windows system");
     system_ = new GHOST_SystemWin32();
 #elif defined(__APPLE__)
-#  if defined(WITH_APPLE_CROSSPLATFORM)
-    backends_attempted.push_back({"IOS"});
-    system_ = new GHOST_SystemIOS();
-#  else
     backends_attempted.push_back({"COCOA"});
     CLOG_INFO(&LOG, "Create Cocoa system");
-    system_ = new GHOST_SystemCocoa();
-#  endif
+    system_ = new GHOST_SystemCocoa(background);
 #endif
 
     if (system_) {

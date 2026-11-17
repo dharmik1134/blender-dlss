@@ -16,6 +16,7 @@
 #include "GPU_vertex_format.hh"
 
 #include <Metal/Metal.h>
+#include <QuartzCore/QuartzCore.h>
 #include <functional>
 #include <unordered_map>
 
@@ -40,13 +41,6 @@ class MTLContext;
 /* Debug control. */
 #define MTL_SHADER_DEBUG_EXPORT_SOURCE 0
 #define MTL_SHADER_TRANSLATION_DEBUG_OUTPUT 0
-
-/* Separate print used only during development and debugging. */
-#if MTL_SHADER_TRANSLATION_DEBUG_OUTPUT
-#  define shader_debug_printf printf
-#else
-#  define shader_debug_printf(...) /* Null print. */
-#endif
 
 /* Maximum threshold for specialized shader variant count.
  * This is a catch-all to prevent excessive PSO permutations from being created and also catch
@@ -73,7 +67,8 @@ struct MTLRenderPipelineStateInstance {
   /**
    * Reflection Data.
    * This information can also be used to eliminate redundant/unused bindings.
-   * Does only contains SSBO, UBO, Argument and Push Constant buffers. VBO bindings are masked out.
+   * Does only contains SSBO, UBO, Acceleration Structure, Argument and Push Constant buffers.
+   * VBO bindings are masked out.
    */
   uint32_t used_buf_vert_mask = 0;
   uint32_t used_buf_frag_mask = 0;

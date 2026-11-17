@@ -13,6 +13,7 @@
 #include <string>
 
 #ifdef WITH_VULKAN_BACKEND
+#  define VK_NO_PROTOTYPES
 #  include <vulkan/vulkan_core.h>
 VK_DEFINE_HANDLE(VmaAllocator)
 #endif
@@ -77,10 +78,33 @@ struct GHOST_CursorGenerator {
   GHOST_TUserDataPtr user_data;
 };
 
+class GHOST_IWindow;
+
+struct GHOST_IconGenerator {
+  /**
+   * Generate a top-level window icon.
+   *
+   * The callback writes RGBA pixels into a pre-allocated buffer.
+   * The color is "straight" (alpha is not pre-multiplied).
+   *
+   * \param icon_generator: Pass in to allow accessing the user_data argument.
+   * \param window: The window requesting an icon.
+   * \param pixels: Pre-allocated RGBA buffer (`icon_size * icon_size * 4` bytes).
+   * \param icon_size: The width and height of the square icon in pixels.
+   */
+  void (*generate_fn)(const struct GHOST_IconGenerator *icon_generator,
+                      GHOST_IWindow *window,
+                      uint8_t *pixels,
+                      int icon_size);
+  /** Implementation specific data. */
+  GHOST_TUserDataPtr user_data;
+};
+
 enum GHOST_GPUFlags {
   GHOST_gpuStereoVisual = (1 << 0),
   GHOST_gpuDebugContext = (1 << 1),
   GHOST_gpuVSyncIsOverridden = (1 << 2),
+  GHOST_gpuNoHWRaytracing = (1 << 3),
 };
 
 enum GHOST_DialogOptions {
@@ -230,6 +254,19 @@ enum GHOST_TModifierKey {
 };
 
 /**
+ * Window edges the compositor has tiled against something else (a screen edge or another
+ * window). Decorations are expected to square off against a tiled edge. See
+ * #GHOST_IWindow::getTiledEdges.
+ */
+enum GHOST_TWindowTiledFlag {
+  GHOST_kWindowTiledNone = 0,
+  GHOST_kWindowTiledLeft = (1 << 0),
+  GHOST_kWindowTiledRight = (1 << 1),
+  GHOST_kWindowTiledTop = (1 << 2),
+  GHOST_kWindowTiledBottom = (1 << 3),
+};
+
+/**
  * \note these values are stored in #wmWindow::windowstate,
  * don't change, only add new values.
  */
@@ -304,17 +341,6 @@ enum GHOST_TEventType {
    * \note #GHOST_GetEventData returns #GHOST_TEventTrackpadData.
    */
   GHOST_kEventTrackpad,
-  /**
-   * Touch event.
-   *
-   * \note #GHOST_GetEventData returns #GHOST_TEventTouchData.
-   */
-  GHOST_kEventTouch,
-
-  /** Multi touch event. */
-  GHOST_kEventTwoFingerTap,
-  GHOST_kEventThreeFingerTap,
-  GHOST_kEventFourFingerTap,
 
 #ifdef WITH_INPUT_NDOF
   /**
@@ -572,10 +598,6 @@ enum GHOST_TKey {
   GHOST_kKeyF23,
   GHOST_kKeyF24,
 
-#if (WITH_APPLE_CROSSPLATFORM)
-  GHOST_kKeyTextEdit,
-#endif
-
   /* Multimedia keypad buttons. */
   GHOST_kKeyMediaPlay,
   GHOST_kKeyMediaStop,
@@ -664,27 +686,6 @@ struct GHOST_TEventTrackpadData {
   int32_t deltaY;
   /** The delta is inverted from the device due to system preferences. */
   char isDirectionInverted;
-  /** Number of fingers triggering trackpad or touch event. */
-  uint numFingers;
-};
-
-enum GHOST_TTouchEventSubTypes {
-  GHOST_kTouchEventUnknown = 0,
-  GHOST_kTouchEventEdgeSwipeInLeft,
-  GHOST_kTouchEventEdgeSwipeOutLeft,
-  GHOST_kTouchEventEdgeSwipeInRight,
-  GHOST_kTouchEventEdgeSwipeOutRight,
-};
-
-struct GHOST_TEventTouchData {
-  /** The event subtype */
-  GHOST_TTouchEventSubTypes subtype;
-  /** The x-location of the touch event */
-  int32_t x;
-  /** The y-location of the touch event */
-  int32_t y;
-  /** Number of fingers triggering touch or touch event. */
-  uint numFingers;
 };
 
 enum GHOST_TDragnDropTypes {
@@ -782,7 +783,7 @@ struct GHOST_TEventKeyData {
 };
 
 enum GHOST_TUserSpecialDirTypes {
-  GHOST_kUserSpecialDirDesktop,
+  GHOST_kUserSpecialDirDesktop = 0,
   GHOST_kUserSpecialDirDocuments,
   GHOST_kUserSpecialDirDownloads,
   GHOST_kUserSpecialDirMusic,
@@ -791,6 +792,7 @@ enum GHOST_TUserSpecialDirTypes {
   GHOST_kUserSpecialDirCaches,
   /* Can be extended as needed. */
 };
+#define GHOST_kUserSpecialDirType_Num (GHOST_kUserSpecialDirCaches + 1)
 
 enum GHOST_TWindowDecorationStyleFlags {
   GHOST_kDecorationNone = 0,
@@ -798,12 +800,27 @@ enum GHOST_TWindowDecorationStyleFlags {
 };
 
 struct GHOST_GPUDevice {
+  /**
+   * When true: use the specified GPU.
+   * When false: fallback to saved GPU.
+   */
+  bool is_override;
+  /**
+   * When true, a missing override device causes context creation to fail instead of falling back.
+   */
+  bool fail_on_invalid_override;
   /** Index of the GPU device in the list provided by the platform. */
   int index;
   /** (PCI) Vendor ID of the GPU. */
   uint vendor_id;
   /** Device ID of the GPU provided by the vendor. */
   uint device_id;
+  /** Saved preference to fall back to when the override device is unavailable. */
+  int fallback_index;
+  /** Saved preference fallback (PCI) Vendor ID. */
+  uint fallback_vendor_id;
+  /** Saved preference fallback Device ID. */
+  uint fallback_device_id;
 };
 
 /**
@@ -832,6 +849,16 @@ enum GHOST_TVSyncModes {
 struct GHOST_ContextParams {
   bool is_stereo_visual;
   bool is_debug;
+  bool no_hw_rt;
+  /**
+   * Request a frame-buffer with an alpha channel that the compositor blends against the
+   * desktop, instead of presenting the surface as opaque. Only needed for client-side-decorations
+   * (rounded corners), see `WITH_GHOST_CSD`. Opaque presentation is used otherwise.
+   *
+   * Used to request the alpha channel, but that request may be rejected in which case this will
+   * become false.
+   */
+  bool use_alpha;
   GHOST_TVSyncModes vsync;
 };
 
@@ -839,6 +866,8 @@ struct GHOST_ContextParams {
   { \
       /*is_stereo_visual*/ false, \
       /*is_debug*/ false, \
+      /*no_hw_rt*/ false, \
+      /*use_alpha*/ false, \
       /*vsync*/ GHOST_kVSyncModeUnset, \
   }
 
@@ -846,13 +875,17 @@ struct GHOST_ContextParams {
   { \
       /*is_stereo_visual*/ false, \
       /*is_debug*/ (((gpu_settings).flags & GHOST_gpuDebugContext) != 0), \
+      /*no_hw_rt*/ (((gpu_settings).flags & GHOST_gpuNoHWRaytracing) != 0), \
+      /*use_alpha*/ false, \
       /*vsync*/ GHOST_kVSyncModeUnset, \
   }
 
 #define GHOST_CONTEXT_PARAMS_FROM_GPU_SETTINGS(gpu_settings) \
   { \
       /*is_stereo_visual*/ (((gpu_settings).flags & GHOST_gpuStereoVisual) != 0), \
-      /*is_debug*/ (((gpu_settings).flags & GHOST_gpuDebugContext) != 0), /*vsync*/ \
+      /*is_debug*/ (((gpu_settings).flags & GHOST_gpuDebugContext) != 0), \
+      /*no_hw_rt*/ (((gpu_settings).flags & GHOST_gpuNoHWRaytracing) != 0), \
+      /*use_alpha*/ false, /*vsync*/ \
       (((gpu_settings).flags & GHOST_gpuVSyncIsOverridden) ? (gpu_settings).vsync : \
                                                              GHOST_kVSyncModeUnset), \
   }
@@ -1107,6 +1140,20 @@ struct GHOST_CSD_Params {
   /** Used for window interactions. */
   int cursor_drag_threshold;
   int cursor_double_click_ms;
+  /**
+   * Extra margin outside the window where the pointer still resolves to a resize border
+   * (in points, scaled by the windows DPI). Zero disables the margin.
+   */
+  int resize_margin_size;
+  /**
+   * Radius of the rounded window corners (in points, scaled by the windows DPI).
+   * Zero draws square corners.
+   *
+   * GHOST only uses this to exclude the corners from the surfaces opaque region, the corners
+   * themselves are drawn by the caller which must use the same radius.
+   * Not applied when maximized or full-screen.
+   */
+  int corner_radius;
 };
 
 #ifdef WITH_XR_OPENXR
@@ -1399,46 +1446,4 @@ enum GHOST_NDOF_ButtonT {
   GHOST_NDOF_BUTTON_NP_F4 = 232,
 
   GHOST_NDOF_BUTTON_USER = 0x10000
-
 };
-
-#if (WITH_APPLE_CROSSPLATFORM)
-
-/** How to setup an onscreen keyboard */
-struct GHOST_KeyboardProperties {
-
-  /* Initial starting state of text box. */
-  enum text_field_state {
-    move_cursor_to_start,
-    move_cursor_to_end,
-    select_all_text,
-    select_text_range
-  };
-  text_field_state inital_text_state;
-  int text_select_range[2];
-
-  /* Type of keyboard to display. */
-  enum keyboard_type_desc {
-    ascii_keyboard_type,
-    decimal_numpad_keyboard_type,
-    numpad_keyboard_type
-  };
-  keyboard_type_desc keyboard_type;
-
-  /* Size is in points. */
-  float font_size;
-  /* Format is RGBA. */
-  float font_color[4];
-
-  /* On-screen location of text box. */
-  float text_box_origin[2];
-  float text_box_size[2];
-
-  /* Any tips to display next to keyboard input. */
-  const char *tip_text;
-
-  /* Initial string. */
-  const char *text_string;
-};
-
-#endif

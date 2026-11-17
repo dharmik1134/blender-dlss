@@ -6,7 +6,10 @@
  * \ingroup edgreasepencil
  */
 
+#include "BLI_bytes_type_common.hh"
+
 #include "BKE_attribute.hh"
+#include "BKE_attribute_math.hh"
 #include "BKE_context.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_report.hh"
@@ -155,8 +158,8 @@ void reverse_points_of(bke::CurvesGeometry &dst_curves, const IndexRange points_
     }
 
     bke::GSpanAttributeWriter attribute = attributes.lookup_for_write_span(iter.name);
-    bke::attribute_math::to_static_type(attribute.span.type(), [&]<typename T>() {
-      reverse_point_data<T>(points_to_reverse, attribute.span.typed<T>());
+    bke::attribute_math::to_static_bytes_type(attribute.span.type(), [&]<typename T>() {
+      reverse_point_data<T>(points_to_reverse, bytes_type::typed<T>(attribute.span));
     });
     attribute.finish();
   });
@@ -408,17 +411,18 @@ void clear_selection_attribute(Span<PointsRange> ranges_selected,
   for (const PointsRange &range : ranges_selected) {
     bke::CurvesGeometry &curves = range.from_drawing->strokes_for_write();
     bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-    if (bke::SpanAttributeWriter<bool> selection = attributes.lookup_or_add_for_write_span<bool>(
-            ".selection", selection_domain))
-    {
-      selection.span.fill(false);
-      selection.finish();
-    }
+
+    bke::SpanAttributeWriter<bool> selection = attributes.ensure_for_write_span<bool>(
+        ".selection", selection_domain);
+    selection.span.fill(false);
+    selection.finish();
+
     if (bke::GSpanAttributeWriter selection = attributes.lookup_for_write_span(".selection_left"))
     {
       ed::curves::fill_selection_false(selection.span);
       selection.finish();
     }
+
     if (bke::GSpanAttributeWriter selection = attributes.lookup_for_write_span(".selection_right"))
     {
       ed::curves::fill_selection_false(selection.span);
@@ -553,6 +557,8 @@ wmOperatorStatus grease_pencil_join_selection_exec(bContext *C, wmOperator *op)
     remove_selected_points(ranges_selected);
   }
 
+  const int tmp_curves_num = tmp_curves.curves_num();
+  const int tmp_points_num = tmp_curves.points_num();
   append_strokes_from(std::move(tmp_curves), dst_curves);
 
   if (active_layer_behavior != ActiveLayerBehavior::JoinStrokes) {
@@ -560,10 +566,10 @@ wmOperatorStatus grease_pencil_join_selection_exec(bContext *C, wmOperator *op)
         dst_curves, selection_domain, bke::AttrType::Bool);
 
     if (selection_domain == bke::AttrDomain::Curve) {
-      ed::curves::fill_selection_true(selection.span.take_back(tmp_curves.curves_num()));
+      ed::curves::fill_selection_true(selection.span.take_back(tmp_curves_num));
     }
     else {
-      ed::curves::fill_selection_true(selection.span.take_back(tmp_curves.points_num()));
+      ed::curves::fill_selection_true(selection.span.take_back(tmp_points_num));
     }
     selection.finish();
   }

@@ -149,7 +149,7 @@ class Shader {
                                   StringRef extension,
                                   StringRef source);
 
-  static std::string run_preprocessor(StringRef source);
+  static std::string run_preprocessor(StringRef source, bool no_dead_code_elimination);
 
  protected:
   void print_log(Span<StringRefNull> sources,
@@ -228,7 +228,7 @@ class ShaderCompiler {
 
   AsyncCompilationHandle async_compilation(const shader::ShaderCreateInfo *info,
                                            CompilationPriority priority);
-  void asyc_compilation_cancel(AsyncCompilationHandle &handle);
+  void async_compilation_cancel(AsyncCompilationHandle &handle);
   bool async_compilation_is_ready(AsyncCompilationHandle handle);
   Shader *async_compilation_finalize(AsyncCompilationHandle &handle);
 

@@ -7,12 +7,12 @@
  */
 
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
+#include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector.hh"
+#include "BLI_math_vector_c.hh"
 
 #include "DNA_brush_types.h"
 #include "DNA_object_types.h"
@@ -134,10 +134,11 @@ BLI_NOINLINE static void calc_segment_translations(const Span<float3> positions,
                                                    const IKChainSegment &segment,
                                                    const MutableSpan<float3> translations)
 {
+  PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == translations.size());
   for (const int i : positions.index_range()) {
     float3 position = positions[i];
-    const ePaintSymmetryAreas symm_area = SCULPT_get_vertex_symm_area(position);
+    const ePaintSymmetryAreas symm_area = get_vertex_symm_area(position);
     position = math::transform_point(segment.pivot_mat_inv[int(symm_area)], position);
     position = math::transform_point(segment.trans_mat[int(symm_area)], position);
     position = math::transform_point(segment.pivot_mat[int(symm_area)], position);
@@ -147,6 +148,7 @@ BLI_NOINLINE static void calc_segment_translations(const Span<float3> positions,
 
 BLI_NOINLINE static void add_arrays(const MutableSpan<float3> a, const Span<float3> b)
 {
+  PRF_scope(ProfileCategory::Editor);
   BLI_assert(a.size() == b.size());
   for (const int i : a.index_range()) {
     a[i] += b[i];
@@ -159,33 +161,29 @@ static void calc_mesh(const Depsgraph &depsgraph,
                       const MeshAttributeData &attribute_data,
                       const bke::pbvh::MeshNode &node,
                       Object &object,
-                      BrushLocalData &tls,
                       const PositionDeformData &position_data)
 {
   SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
 
   const Span<int> verts = node.verts();
-  const Span<float3> positions = gather_data_mesh(position_data.eval, verts, tls.positions);
+  Array<float3, bke::pbvh::MESH_LEAF_LIMIT> positions(verts.size());
+  gather_data_mesh(position_data.eval, verts, positions.as_mutable_span());
   const OrigPositionData orig_data = orig_position_data_get_mesh(object, node);
 
-  tls.factors.resize(verts.size());
-  const MutableSpan<float> factors = tls.factors;
+  Array<float, bke::pbvh::MESH_LEAF_LIMIT> factors(verts.size());
   fill_factor_from_hide_and_mask(attribute_data.hide_vert, attribute_data.mask, verts, factors);
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  tls.translations.resize(verts.size());
-  const MutableSpan<float3> translations = tls.translations;
+  Array<float3, bke::pbvh::MESH_LEAF_LIMIT> translations(verts.size());
   translations.fill(float3(0));
 
-  tls.segment_weights.resize(verts.size());
-  tls.segment_translations.resize(verts.size());
-  const MutableSpan<float> segment_weights = tls.segment_weights;
-  const MutableSpan<float3> segment_translations = tls.segment_translations;
+  Array<float, bke::pbvh::MESH_LEAF_LIMIT> segment_weights(verts.size());
+  Array<float3, bke::pbvh::MESH_LEAF_LIMIT> segment_translations(verts.size());
 
   for (const IKChainSegment &segment : cache.pose_ik_chain->segments) {
     calc_segment_translations(orig_data.positions, segment, segment_translations);
-    gather_data_mesh(segment.weights.as_span(), verts, segment_weights);
+    gather_data_mesh(segment.weights.as_span(), verts, segment_weights.as_mutable_span());
     scale_translations(segment_translations, segment_weights);
     add_arrays(translations, segment_translations);
   }
@@ -335,6 +333,7 @@ BLI_NOINLINE static void add_fake_neighbors(const Span<int> fake_neighbors,
                                             MutableSpan<int> neighbor_offsets,
                                             Vector<int> &neighbor_data_with_fake)
 {
+  PRF_scope(ProfileCategory::Editor);
   const OffsetIndices<int> offsets(neighbor_offsets);
   for (const int i : verts.index_range()) {
     const Span<int> orig_neighbors = orig_neighbor_data.slice(offsets[i]);
@@ -365,7 +364,8 @@ static void grow_factors_mesh(const ePaintSymmetryFlags symm,
                               const MutableSpan<float> pose_factor,
                               PoseGrowFactorData &gftd)
 {
-  const Span<int> verts = hide::node_visible_verts(node, hide_vert, tls.vert_indices);
+  Vector<int, bke::pbvh::MESH_LEAF_LIMIT> index_data;
+  const Span<int> verts = hide::node_visible_verts(node, hide_vert, index_data);
 
   calc_vert_neighbors(faces,
                       corner_verts,
@@ -397,7 +397,7 @@ static void grow_factors_mesh(const ePaintSymmetryFlags symm,
     if (max > prev_mask[vert]) {
       const float3 &position = vert_positions[verts[i]];
       pose_factor[vert] = max;
-      if (SCULPT_check_vertex_pivot_symmetry(position, pose_initial_position, symm)) {
+      if (check_vertex_pivot_symmetry(position, pose_initial_position, symm)) {
         gftd.pos_avg += position;
         gftd.pos_count++;
       }
@@ -447,7 +447,7 @@ static void grow_factors_grids(const ePaintSymmetryFlags symm,
         if (max > prev_mask[vert]) {
           const float3 &position = positions[vert];
           pose_factor[vert] = max;
-          if (SCULPT_check_vertex_pivot_symmetry(position, pose_initial_position, symm)) {
+          if (check_vertex_pivot_symmetry(position, pose_initial_position, symm)) {
             gftd.pos_avg += position;
             gftd.pos_count++;
           }
@@ -485,7 +485,7 @@ static void grow_factors_bmesh(const ePaintSymmetryFlags symm,
     if (max > prev_mask[vert]) {
       const float3 position = bm_vert->co;
       pose_factor[vert] = max;
-      if (SCULPT_check_vertex_pivot_symmetry(position, pose_initial_position, symm)) {
+      if (check_vertex_pivot_symmetry(position, pose_initial_position, symm)) {
         gftd.pos_avg += position;
         gftd.pos_count++;
       }
@@ -504,8 +504,9 @@ static void grow_pose_factor(const Depsgraph &depsgraph,
                              float *r_pose_origin,
                              MutableSpan<float> pose_factor)
 {
+  PRF_scope(ProfileCategory::Editor);
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-  const ePaintSymmetryFlags symm = SCULPT_mesh_symmetry_xyz_get(ob);
+  const ePaintSymmetryFlags symm = mesh_symmetry_xyz_get(ob);
 
   IndexMaskMemory memory;
   const IndexMask node_mask = bke::pbvh::all_leaf_nodes(pbvh, memory);
@@ -513,7 +514,7 @@ static void grow_pose_factor(const Depsgraph &depsgraph,
 
   bool grow_next_iteration = true;
   float prev_len = FLT_MAX;
-  Array<float> prev_mask(SCULPT_vertex_count_get(ob));
+  Array<float> prev_mask(vertex_count_get(ob));
   while (grow_next_iteration) {
     prev_mask.as_mutable_span().copy_from(pose_factor);
 
@@ -680,7 +681,7 @@ static void calc_pose_origin_and_factor_mesh(const Depsgraph &depsgraph,
   flood_fill::FillDataMesh flood(positions_eval.size(), ss.fake_neighbors.fake_neighbor_index);
   flood.add_initial(find_symm_verts_mesh(depsgraph, object, ss.active_vert_index(), radius));
 
-  const int symm = SCULPT_mesh_symmetry_xyz_get(object);
+  const int symm = mesh_symmetry_xyz_get(object);
 
   int tot_co = 0;
   float3 pose_origin(0);
@@ -699,7 +700,7 @@ static void calc_pose_origin_and_factor_mesh(const Depsgraph &depsgraph,
       return true;
     }
 
-    if (SCULPT_check_vertex_pivot_symmetry(co, initial_location, symm)) {
+    if (check_vertex_pivot_symmetry(co, initial_location, symm)) {
       pose_origin += co;
       tot_co++;
     }
@@ -732,7 +733,7 @@ static void calc_pose_origin_and_factor_grids(Object &object,
   flood_fill::FillDataGrids flood(positions.size(), ss.fake_neighbors.fake_neighbor_index);
   flood.add_initial(key, find_symm_verts_grids(object, ss.active_vert_index(), radius));
 
-  const int symm = SCULPT_mesh_symmetry_xyz_get(object);
+  const int symm = mesh_symmetry_xyz_get(object);
 
   int tot_co = 0;
   float3 pose_origin(0);
@@ -754,7 +755,7 @@ static void calc_pose_origin_and_factor_grids(Object &object,
           return true;
         }
 
-        if (SCULPT_check_vertex_pivot_symmetry(co, initial_location, symm)) {
+        if (check_vertex_pivot_symmetry(co, initial_location, symm)) {
           if (!is_duplicate) {
             pose_origin += co;
             tot_co++;
@@ -787,7 +788,7 @@ static void calc_pose_origin_and_factor_bmesh(Object &object,
                                   ss.fake_neighbors.fake_neighbor_index);
   flood.add_initial(*ss.bm, find_symm_verts_bmesh(object, ss.active_vert_index(), radius));
 
-  const int symm = SCULPT_mesh_symmetry_xyz_get(object);
+  const int symm = mesh_symmetry_xyz_get(object);
 
   int tot_co = 0;
   float3 pose_origin(0);
@@ -807,7 +808,7 @@ static void calc_pose_origin_and_factor_bmesh(Object &object,
       return true;
     }
 
-    if (SCULPT_check_vertex_pivot_symmetry(co, initial_location, symm)) {
+    if (check_vertex_pivot_symmetry(co, initial_location, symm)) {
       pose_origin += co;
       tot_co++;
     }
@@ -832,6 +833,7 @@ static void calc_pose_data(const Depsgraph &depsgraph,
                            float3 &r_pose_origin,
                            MutableSpan<float> r_pose_factor)
 {
+  PRF_scope(ProfileCategory::Editor);
   BLI_assert(!r_pose_factor.is_empty());
 
   float3 pose_origin;
@@ -920,7 +922,7 @@ static std::unique_ptr<IKChain> ik_chain_init_topology(const Depsgraph &depsgrap
 
   const float chain_segment_len = radius * (1.0f + brush.pose_offset);
 
-  const int totvert = SCULPT_vertex_count_get(object);
+  const int totvert = vertex_count_get(object);
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
 
   int nearest_vertex_index = -1;
@@ -1058,7 +1060,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_mesh(const Depsgraph &de
 
   SegmentData current_data = {std::get<int>(ss.active_vert()), face_set_none_id};
 
-  const int symm = SCULPT_mesh_symmetry_xyz_get(object);
+  const int symm = mesh_symmetry_xyz_get(object);
   Vector<int> neighbors;
   int num_valid_segments = 0;
   for (const int i : ik_chain->segments.index_range()) {
@@ -1083,7 +1085,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_mesh(const Depsgraph &de
     const float3 &pose_initial_co = vert_positions[current_data.vert];
     flood_fill.execute(object, vert_to_face_map, [&](int /*from_v*/, int to_v) {
       const float3 &to_v_position = vert_positions[to_v];
-      const bool symmetry_check = SCULPT_check_vertex_pivot_symmetry(
+      const bool symmetry_check = check_vertex_pivot_symmetry(
           to_v_position, pose_initial_co, symm);
 
       /* First iteration. Continue expanding using topology until a vertex is outside the brush
@@ -1094,12 +1096,13 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_mesh(const Depsgraph &de
         is_weighted[to_v].set();
 
         if (vert_inside_brush_radius(to_v_position, pose_initial_co, radius, symm)) {
-          const int visited_face_set = face_set::vert_face_set_get(
+          const int visited_face_set = face_set::vert_face_set_max_get(
               vert_to_face_map, face_sets, to_v);
           visited_face_sets.add(visited_face_set);
         }
         else if (symmetry_check) {
-          current_data.face_set = face_set::vert_face_set_get(vert_to_face_map, face_sets, to_v);
+          current_data.face_set = face_set::vert_face_set_max_get(
+              vert_to_face_map, face_sets, to_v);
           visited_face_sets.add(current_data.face_set);
         }
         return true;
@@ -1150,7 +1153,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_mesh(const Depsgraph &de
       for (const int neighbor_idx : vert_neighbors_get_mesh(
                faces, corner_verts, vert_to_face_map, hide_poly, to_v, neighbors))
       {
-        const int next_face_set_candidate = face_set::vert_face_set_get(
+        const int next_face_set_candidate = face_set::vert_face_set_max_get(
             vert_to_face_map, face_sets, neighbor_idx);
 
         /* Check if we can get a valid face set for the next iteration from this neighbor. */
@@ -1229,7 +1232,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_grids(Object &object,
 
   SegmentData current_data = {ss.active_vert_index(), face_set_none_id};
 
-  const int symm = SCULPT_mesh_symmetry_xyz_get(object);
+  const int symm = mesh_symmetry_xyz_get(object);
   SubdivCCGNeighbors neighbors;
   int num_valid_segments = 0;
   for (const int i : ik_chain->segments.index_range()) {
@@ -1258,7 +1261,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_grids(Object &object,
           const int to_v_i = to_v.to_index(key);
 
           const float3 to_v_position = positions[to_v_i];
-          const bool symmetry_check = SCULPT_check_vertex_pivot_symmetry(
+          const bool symmetry_check = check_vertex_pivot_symmetry(
                                           to_v_position, pose_initial_co, symm) &&
                                       !is_duplicate;
 
@@ -1398,7 +1401,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_bmesh(Object &object,
 
   SegmentData current_data = {std::get<BMVert *>(ss.active_vert()), face_set_none_id};
 
-  const int symm = SCULPT_mesh_symmetry_xyz_get(object);
+  const int symm = mesh_symmetry_xyz_get(object);
   BMeshNeighborVerts neighbors;
   int num_valid_segments = 0;
   for (const int i : ik_chain->segments.index_range()) {
@@ -1425,7 +1428,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_bmesh(Object &object,
       const int to_v_i = BM_elem_index_get(to_v);
 
       const float3 to_v_position = to_v->co;
-      const bool symmetry_check = SCULPT_check_vertex_pivot_symmetry(
+      const bool symmetry_check = check_vertex_pivot_symmetry(
           to_v_position, pose_initial_co, symm);
 
       /* First iteration. Continue expanding using topology until a vertex is outside the brush
@@ -1436,11 +1439,11 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_bmesh(Object &object,
         is_weighted[to_v_i].set();
 
         if (vert_inside_brush_radius(to_v_position, pose_initial_co, radius, symm)) {
-          const int visited_face_set = face_set::vert_face_set_get(face_set_offset, *to_v);
+          const int visited_face_set = face_set::vert_face_set_max_get(face_set_offset, *to_v);
           visited_face_sets.add(visited_face_set);
         }
         else if (symmetry_check) {
-          current_data.face_set = face_set::vert_face_set_get(face_set_offset, *to_v);
+          current_data.face_set = face_set::vert_face_set_max_get(face_set_offset, *to_v);
           visited_face_sets.add(current_data.face_set);
         }
         return true;
@@ -1487,8 +1490,8 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_bmesh(Object &object,
       bool count_as_boundary = false;
 
       for (BMVert *neighbor : vert_neighbors_get_bmesh(*to_v, neighbors)) {
-        const int next_face_set_candidate = face_set::vert_face_set_get(face_set_offset,
-                                                                        *neighbor);
+        const int next_face_set_candidate = face_set::vert_face_set_max_get(face_set_offset,
+                                                                            *neighbor);
 
         /* Check if we can get a valid face set for the next iteration from this neighbor. */
         if (face_set::vert_has_unique_face_set(face_set_offset, *neighbor) &&
@@ -1521,7 +1524,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_bmesh(Object &object,
 
     if (!next_segment_data) {
       /* It is possible that when traversing neighbors that we no longer have any vertices that
-       * have not been assigned to a face set when trying to find the next segement's starting
+       * have not been assigned to a face set when trying to find the next segment's starting
        * point. All further segments are invalid in this case. */
       break;
     }
@@ -1541,6 +1544,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets(const Depsgraph &depsgra
                                                         const Brush &brush,
                                                         const float radius)
 {
+  PRF_scope(ProfileCategory::Editor);
   switch (bke::object::pbvh_get(object)->type()) {
     case bke::pbvh::Type::Mesh:
       return ik_chain_init_face_sets_mesh(depsgraph, object, ss, brush, radius);
@@ -1560,6 +1564,7 @@ static std::optional<float3> calc_average_face_set_center(const Depsgraph &depsg
                                                           const int active_face_set,
                                                           const int target_face_set)
 {
+  PRF_scope(ProfileCategory::Editor);
   int count = 0;
   float3 sum(0.0f);
 
@@ -1663,7 +1668,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_fk_mesh(const Depsgraph 
   step_floodfill.execute(object, vert_to_face_map, [&](int from_v, int to_v) {
     floodfill_step[to_v] = floodfill_step[from_v] + 1;
 
-    const int to_face_set = face_set::vert_face_set_get(vert_to_face_map, face_sets, to_v);
+    const int to_face_set = face_set::vert_face_set_max_get(vert_to_face_map, face_sets, to_v);
     if (!visited_face_sets.contains(to_face_set)) {
       if (face_set::vert_has_unique_face_set(vert_to_face_map, face_sets, to_v) &&
           !face_set::vert_has_unique_face_set(vert_to_face_map, face_sets, from_v) &&
@@ -1849,7 +1854,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_fk_bmesh(const Depsgraph
 
     floodfill_step[to_v_i] = floodfill_step[from_v_i] + 1;
 
-    const int to_face_set = face_set::vert_face_set_get(face_set_offset, *to_v);
+    const int to_face_set = face_set::vert_face_set_max_get(face_set_offset, *to_v);
     if (!visited_face_sets.contains(to_face_set)) {
       if (face_set::vert_has_unique_face_set(face_set_offset, *to_v) &&
           !face_set::vert_has_unique_face_set(face_set_offset, *from_v) &&
@@ -1906,6 +1911,7 @@ static std::unique_ptr<IKChain> ik_chain_init_face_sets_fk(const Depsgraph &deps
                                                            const float radius,
                                                            const float3 &initial_location)
 {
+  PRF_scope(ProfileCategory::Editor);
   switch (bke::object::pbvh_get(object)->type()) {
     case bke::pbvh::Type::Mesh:
       return ik_chain_init_face_sets_fk_mesh(depsgraph, object, ss, radius, initial_location);
@@ -1930,10 +1936,10 @@ static std::unique_ptr<IKChain> ik_chain_init(const Depsgraph &depsgraph,
   const bool use_fake_neighbors = !(brush.flag2 & BRUSH_USE_CONNECTED_ONLY);
 
   if (use_fake_neighbors) {
-    SCULPT_fake_neighbors_ensure(depsgraph, ob, brush.disconnected_distance_max);
+    fake_neighbors_ensure(depsgraph, ob, brush.disconnected_distance_max);
   }
   else {
-    SCULPT_fake_neighbors_free(ob);
+    fake_neighbors_free(ob);
   }
 
   switch (brush.pose_origin_type) {
@@ -2057,7 +2063,7 @@ static void calc_rotate_deform(SculptSession &ss, const Brush &brush)
 
 static void calc_rotate_twist_deform(SculptSession &ss, const Brush &brush)
 {
-  if (ss.cache->invert) {
+  if (ss.cache->toggle_settings.invert) {
     calc_twist_deform(ss, brush);
   }
   else {
@@ -2067,7 +2073,7 @@ static void calc_rotate_twist_deform(SculptSession &ss, const Brush &brush)
 
 static void calc_scale_translate_deform(SculptSession &ss, const Brush &brush)
 {
-  if (ss.cache->invert) {
+  if (ss.cache->toggle_settings.invert) {
     sculpt_pose_do_translate_deform(ss, brush);
   }
   else {
@@ -2105,10 +2111,8 @@ static void align_pivot_local_space(float r_mat[4][4],
                                     IKChainSegment *segment,
                                     const float3 &grab_location)
 {
-  const float3 symm_head = SCULPT_flip_v3_by_symm_area(
-      segment->head, symm, symm_area, grab_location);
-  const float3 symm_orig = SCULPT_flip_v3_by_symm_area(
-      segment->orig, symm, symm_area, grab_location);
+  const float3 symm_head = flip_v3_by_symm_area(segment->head, symm, symm_area, grab_location);
+  const float3 symm_orig = flip_v3_by_symm_area(segment->orig, symm, symm_area, grab_location);
 
   float3 segment_origin_head = math::normalize(symm_head - symm_orig);
 
@@ -2121,10 +2125,11 @@ void do_pose_brush(const Depsgraph &depsgraph,
                    Object &ob,
                    const IndexMask &node_mask)
 {
+  PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *ob.runtime->sculpt_session;
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-  const ePaintSymmetryFlags symm = SCULPT_mesh_symmetry_xyz_get(ob);
+  const ePaintSymmetryFlags symm = mesh_symmetry_xyz_get(ob);
 
   if (!ss.cache->pose_ik_chain) {
     if (!pose_brush_init(depsgraph, ob, ss, brush)) {
@@ -2164,10 +2169,10 @@ void do_pose_brush(const Depsgraph &depsgraph,
       copy_qt_qt(symm_rot, ik_chain.segments[i].rot);
 
       /* Flip the origins and rotation quats of each segment. */
-      SCULPT_flip_quat_by_symm_area(symm_rot, symm, symm_area, ss.cache->orig_grab_location);
-      float3 symm_orig = SCULPT_flip_v3_by_symm_area(
+      flip_quat_by_symm_area(symm_rot, symm, symm_area, ss.cache->orig_grab_location);
+      float3 symm_orig = flip_v3_by_symm_area(
           ik_chain.segments[i].orig, symm, symm_area, ss.cache->orig_grab_location);
-      float3 symm_initial_orig = SCULPT_flip_v3_by_symm_area(
+      float3 symm_initial_orig = flip_v3_by_symm_area(
           ik_chain.segments[i].initial_orig, symm, symm_area, ss.cache->orig_grab_location);
 
       float pivot_local_space[4][4];
@@ -2214,31 +2219,36 @@ void do_pose_brush(const Depsgraph &depsgraph,
       const MeshAttributeData attribute_data(mesh);
       MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
       const PositionDeformData position_data(depsgraph, ob);
-      node_mask.foreach_index(GrainSize(1), [&](const int i) {
-        BrushLocalData &tls = all_tls.local();
-        calc_mesh(depsgraph, sd, brush, attribute_data, nodes[i], ob, tls, position_data);
-        bke::pbvh::update_node_bounds_mesh(position_data.eval, nodes[i]);
-      });
+      node_mask.foreach_index(
+          [&](const int i) {
+            calc_mesh(depsgraph, sd, brush, attribute_data, nodes[i], ob, position_data);
+            bke::pbvh::update_node_bounds_mesh(position_data.eval, nodes[i]);
+          },
+          exec_mode::grain_size(1));
       break;
     }
     case bke::pbvh::Type::Grids: {
       SubdivCCG &subdiv_ccg = *ob.runtime->sculpt_session->subdiv_ccg;
       MutableSpan<float3> positions = subdiv_ccg.positions;
       MutableSpan<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
-      node_mask.foreach_index(GrainSize(1), [&](const int i) {
-        BrushLocalData &tls = all_tls.local();
-        calc_grids(depsgraph, sd, brush, nodes[i], ob, tls);
-        bke::pbvh::update_node_bounds_grids(subdiv_ccg.grid_area, positions, nodes[i]);
-      });
+      node_mask.foreach_index(
+          [&](const int i) {
+            BrushLocalData &tls = all_tls.local();
+            calc_grids(depsgraph, sd, brush, nodes[i], ob, tls);
+            bke::pbvh::update_node_bounds_grids(subdiv_ccg.grid_area, positions, nodes[i]);
+          },
+          exec_mode::grain_size(1));
       break;
     }
     case bke::pbvh::Type::BMesh: {
       MutableSpan<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
-      node_mask.foreach_index(GrainSize(1), [&](const int i) {
-        BrushLocalData &tls = all_tls.local();
-        calc_bmesh(depsgraph, sd, brush, nodes[i], ob, tls);
-        bke::pbvh::update_node_bounds_bmesh(nodes[i]);
-      });
+      node_mask.foreach_index(
+          [&](const int i) {
+            BrushLocalData &tls = all_tls.local();
+            calc_bmesh(depsgraph, sd, brush, nodes[i], ob, tls);
+            bke::pbvh::update_node_bounds_bmesh(nodes[i]);
+          },
+          exec_mode::grain_size(1));
       break;
     }
   }

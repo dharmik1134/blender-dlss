@@ -2,13 +2,6 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-if(WITH_APPLE_CROSSPLATFORM)
-  # Building for non-local architecture.
-  set(CROSS_COMPILE_FLAGS "--host=aarch64")
-else()
-  set(CROSS_COMPILE_FLAGS)
-endif()
-
 if(WIN32)
   if(BLENDER_PLATFORM_WINDOWS_ARM)
     set(FFI_TARGET_HOST aarch64-w64-mingw32)
@@ -62,7 +55,6 @@ ExternalProject_Add(external_ffi
     ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/ffi
       --libdir=${LIBDIR}/ffi/lib/
       ${FFI_EXTRA_ARGS}
-      ${CROSS_COMPILE_FLAGS}
 
   BUILD_COMMAND ${CONFIGURE_ENV_FFI} &&
     cd ${BUILD_DIR}/ffi/src/external_ffi/ &&
@@ -105,9 +97,4 @@ elseif(WIN32)
       ${LIBDIR}/ffi/${FFI_PYTHON_TARGET_ARCH}/include/fficonfig.h
     DEPENDEES install
   )
-endif()
-
-if(WITH_APPLE_CROSSPLATFORM)
-  # Required to provide libs for IOS_PYTHON_STATIC_LIBS
-  harvest_rpath_lib(external_ffi ffi/lib ffi/lib "*.a")
 endif()

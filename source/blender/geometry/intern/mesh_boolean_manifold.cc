@@ -2,16 +2,21 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup geo
+ */
+
 #ifdef WITH_MANIFOLD
 #  include <algorithm>
+#  include <iomanip>
 #  include <iostream>
 
 #  include "BLI_array.hh"
 #  include "BLI_array_utils.hh"
 #  include "BLI_map.hh"
-#  include "BLI_math_geom.h"
-#  include "BLI_math_matrix.h"
+#  include "BLI_math_geom_c.hh"
 #  include "BLI_math_matrix.hh"
+#  include "BLI_math_matrix_c.hh"
 #  include "BLI_math_matrix_types.hh"
 #  include "BLI_math_vector.hh"
 #  include "BLI_math_vector_types.hh"
@@ -134,6 +139,7 @@ static void dump_meshgl(const MeshGL &mgl, const std::string &name)
 {
   std::string indent = "    ";
   std::cout << indent << "MeshGL m;\n";
+  std::cout << std::setprecision(9);
   std::cout << indent << "m.numProp = " << mgl.numProp << ";\n";
   dump_vector_values(indent, "m.vertProperties", mgl.vertProperties);
   dump_vector_values(indent, "m.triVerts", mgl.triVerts);
@@ -144,11 +150,33 @@ static void dump_meshgl(const MeshGL &mgl, const std::string &name)
   dump_vector_values(indent, "m.runIndex", mgl.runIndex);
   dump_vector_values(indent, "m.runOriginalID", mgl.runOriginalID);
   dump_vector_values(indent, "m.faceID", mgl.faceID);
-  BLI_assert(mgl.runTransform.size() == 0);
-  BLI_assert(mgl.halfedgeTangent.size() == 0);
+  if (!mgl.runTransform.empty()) {
+    dump_vector_values(indent, "m.runTransform", mgl.runTransform);
+  }
+  if (!mgl.halfedgeTangent.empty()) {
+    dump_vector_values(indent, "m.halfedgeTangent", mgl.halfedgeTangent);
+  }
   if (mgl.tolerance != 0) {
     std::cout << indent << "m.tolerance = " << mgl.tolerance << ";\n";
   }
+}
+
+[[maybe_unused]] static void dump_meshgl_as_obj(const MeshGL &mgl)
+{
+  std::cout << "\n# Meshgl as OBJ\n";
+  std::cout << std::setprecision(9);
+  for (const int v : IndexRange(mgl.NumVert())) {
+    const int k = v * 3;
+    std::cout << "v " << mgl.vertProperties[k] << " " << mgl.vertProperties[k + 1] << " "
+              << mgl.vertProperties[k + 2] << "\n";
+  }
+  std::cout << "\n";
+  for (const int t : IndexRange(mgl.NumTri())) {
+    const int k = t * 3;
+    std::cout << "f " << mgl.triVerts[k] << " " << mgl.triVerts[k + 1] << " "
+              << mgl.triVerts[k + 2] << "\n";
+  }
+  std::cout << "\n";
 }
 
 static const char *domain_names[] = {
@@ -349,6 +377,72 @@ static void get_manifolds(MutableSpan<Manifold> manifolds,
       BKE_id_free(nullptr, const_cast<Mesh *>(transformed_meshes[i]));
     }
   }
+}
+
+/* Check if the MeshGL \a mgl has problems like bad faces, and if so, correct them
+ * in place by removing the bad faces.
+ * This shouldn't happen but happens sometimes in Manifold library v3.2.0.
+ * (See Issue #155657). It might be possible to remove this function in the future.
+ */
+static void clean_meshgl(MeshGL &mgl)
+{
+  /* See if any triangle has out-of-bounds or repeated vertex indices.
+   * Usually there won't be any, so do this test as fast as possible.
+   */
+  const int numtri = mgl.NumTri();
+  const int numvert = mgl.NumVert();
+  auto bad_tri = [&mgl, numvert](const int t) {
+    const int k = t * 3;
+    const uint32_t i0 = mgl.triVerts[k];
+    const uint32_t i1 = mgl.triVerts[k + 1];
+    const uint32_t i2 = mgl.triVerts[k + 2];
+    if (i0 >= numvert || i1 >= numvert || i2 >= numvert || i0 == i1 || i0 == i2 || i1 == i2) {
+      return true;
+    }
+    return false;
+  };
+  const bool any_bad_faces = threading::parallel_reduce(
+      IndexRange(numtri),
+      20000,
+      false,
+      [&](const IndexRange range, const bool init) {
+        if (init) {
+          return true;
+        }
+        for (const int t : range) {
+          if (bad_tri(t)) {
+            return true;
+          }
+        }
+        return false;
+      },
+      [](const bool a, const bool b) { return a || b; });
+  if (!any_bad_faces) {
+    /* No cleaning necessary. */
+    return;
+  }
+
+  int from_t = 0;
+  int to_t = 0;
+  int from_3t = 0;
+  int to_3t = 0;
+  while (from_t < numtri) {
+    if (bad_tri(from_t)) {
+      from_t++;
+      from_3t += 3;
+    }
+    else {
+      mgl.triVerts[to_3t++] = mgl.triVerts[from_3t++];
+      mgl.triVerts[to_3t++] = mgl.triVerts[from_3t++];
+      mgl.triVerts[to_3t++] = mgl.triVerts[from_3t++];
+      mgl.faceID[to_t++] = mgl.faceID[from_t++];
+    }
+  }
+  const int num_deleted = from_t - to_t;
+  mgl.triVerts.resize(mgl.triVerts.size() - 3 * num_deleted);
+  mgl.faceID.resize(mgl.faceID.size() - num_deleted);
+  /* Note: if need runOriginalIDs those should be adjusted too,
+   * but we aren't currently using those.*/
 }
 
 constexpr int inline_outface_size = 8;
@@ -732,7 +826,7 @@ constexpr int face_group_inline = 4;
 /**
  * Return an array of length \a input_faces_num, where the i'th entry
  * is a Vector of the \a mgl triangles that derive from the i'th input
- * face (where i is an index in the concatenated input mesh face space.
+ * face (where i is an index in the concatenated input mesh face space).
  */
 static Array<Vector<int, face_group_inline>> get_face_groups(const MeshGL &mgl,
                                                              int input_faces_num)
@@ -1493,20 +1587,20 @@ static MeshGL mesh_trim_manifold(Manifold &manifold0,
   MeshGL meshgl = man_result.GetMeshGL();
   if (man_result.Status() != Manifold::Error::NoError) {
     if (man_result.Status() == Manifold::Error::ResultTooLarge) {
-      *r_error = BooleanError::ResultTooBig;
+      r_error->type = BooleanErrorType::ResultTooBig;
     }
     else if (man_result.Status() == Manifold::Error::NotManifold) {
-      *r_error = BooleanError::NonManifold;
+      r_error->type = BooleanErrorType::NonManifold;
     }
     else {
-      *r_error = BooleanError::UnknownError;
+      r_error->type = BooleanErrorType::UnknownError;
     }
     return meshgl;
   }
   /* This meshgl_result has a non-standard (but non-zero) original ID for the
    * plane faces, and faceIDs that make no sense for them. Fix this.
    * But only do this if the result is not empty. */
-  if (meshgl.vertProperties.size() > 0) {
+  if (!meshgl.vertProperties.empty()) {
     BLI_assert(meshgl.runOriginalID.size() == 2 && meshgl.runOriginalID[1] > 0);
     meshgl.runOriginalID[1] = 1;
     BLI_assert(meshgl.runIndex.size() == 3);
@@ -1646,27 +1740,29 @@ static Mesh *meshgl_to_mesh(MeshGL &mgl,
         return;
       }
       const GVArraySpan src_span = src;
-      bke::GSpanAttributeWriter dst = output_attrs.lookup_or_add_for_write_only_span(
-          iter.name, iter.domain, iter.data_type);
-      switch (iter.domain) {
-        case bke::AttrDomain::Point: {
-          copy_attribute_using_map(src_span, out_to_in.ensure_vertex_map(), dst.span);
-          break;
+      if (bke::GSpanAttributeWriter dst = output_attrs.lookup_or_add_for_write_only_span(
+              iter.name, iter.domain, iter.data_type))
+      {
+        switch (iter.domain) {
+          case bke::AttrDomain::Point: {
+            copy_attribute_using_map(src_span, out_to_in.ensure_vertex_map(), dst.span);
+            break;
+          }
+          case bke::AttrDomain::Face: {
+            copy_attribute_using_map(src_span, out_to_in.ensure_face_map(), dst.span);
+            break;
+          }
+          case bke::AttrDomain::Edge: {
+            copy_attribute_using_map(src_span, out_to_in.ensure_edge_map(), dst.span);
+            break;
+          }
+          default: {
+            BLI_assert_unreachable();
+            break;
+          }
         }
-        case bke::AttrDomain::Face: {
-          copy_attribute_using_map(src_span, out_to_in.ensure_face_map(), dst.span);
-          break;
-        }
-        case bke::AttrDomain::Edge: {
-          copy_attribute_using_map(src_span, out_to_in.ensure_edge_map(), dst.span);
-          break;
-        }
-        default: {
-          BLI_assert_unreachable();
-          break;
-        }
+        dst.finish();
       }
-      dst.finish();
     });
 
     if (join_attrs.contains("material_index")) {
@@ -1674,7 +1770,7 @@ static Mesh *meshgl_to_mesh(MeshGL &mgl,
        * face "material_index" property instead of taking it from the joined mesh.
        * This should only happen if the user wants something other than the default
        * "transfer the materials" mode, which has already happened in the joined mesh. */
-      bke::SpanAttributeWriter dst = output_attrs.lookup_or_add_for_write_only_span<int>(
+      bke::SpanAttributeWriter dst = output_attrs.ensure_for_write_only_span<int>(
           "material_index", bke::AttrDomain::Face);
       if (material_remaps.is_empty()) {
         const VArraySpan src = *join_attrs.lookup<int>("material_index");
@@ -1718,7 +1814,7 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
   if (dbg_level > 0) {
     std::cout << "\nMESH_BOOLEAN_MANIFOLD with " << meshes.size() << " args\n";
   }
-  *r_error = BooleanError::NoError;
+  r_error->type = BooleanErrorType::NoError;
   try {
 #  ifdef DEBUG_TIME
     timeit::ScopedTimer timer("MANIFOLD BOOLEAN");
@@ -1738,9 +1834,9 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
 
     MeshGL meshgl_result;
     Operation op = op_params.boolean_mode;
-    if (std::any_of(manifolds.begin(), manifolds.end(), [](const Manifold &m) {
-          return m.Status() != Manifold::Error::NoError;
-        }))
+    if (std::any_of(manifolds.begin(),
+                    manifolds.end(),
+                    [](const Manifold &m) { return m.Status() != Manifold::Error::NoError; }))
     {
       /* Check special case of subtracting a plane, which Manifold can handle. */
       float3 normal;
@@ -1754,19 +1850,20 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
 #  endif
         meshgl_result = mesh_trim_manifold(
             manifolds[0], normal, origin_offset, mesh_offsets, r_error);
-        if (*r_error != BooleanError::NoError) {
+        if (r_error->type != BooleanErrorType::NoError) {
           return nullptr;
         }
       }
       else {
-        if (std::any_of(manifolds.begin(), manifolds.end(), [](const Manifold &m) {
-              return m.Status() == Manifold::Error::NotManifold;
-            }))
-        {
-          *r_error = BooleanError::NonManifold;
+        for (int i = 0; i < manifolds.size(); i++) {
+          if (manifolds[i].Status() == Manifold::Error::NotManifold) {
+            r_error->type = BooleanErrorType::NonManifold;
+            r_error->non_manifold_mesh_indices.append(i);
+          }
         }
-        else {
-          *r_error = BooleanError::UnknownError;
+
+        if (r_error->non_manifold_mesh_indices.is_empty()) {
+          r_error->type = BooleanErrorType::UnknownError;
         }
         return nullptr;
       }
@@ -1784,10 +1881,10 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
       /* Have to wait until after converting to MeshGL to check status. */
       if (man_result.Status() != Manifold::Error::NoError) {
         if (man_result.Status() == Manifold::Error::ResultTooLarge) {
-          *r_error = BooleanError::ResultTooBig;
+          r_error->type = BooleanErrorType::ResultTooBig;
         }
         else {
-          *r_error = BooleanError::UnknownError;
+          r_error->type = BooleanErrorType::UnknownError;
         }
         if (dbg_level > 0) {
           std::cout << "manifold boolean returned with error status\n";
@@ -1798,7 +1895,11 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
     if (dbg_level > 0) {
       std::cout << "boolean result has " << meshgl_result.NumTri() << " tris\n";
       dump_meshgl(meshgl_result, "boolean result meshgl");
+      if (dbg_level > 1) {
+        dump_meshgl_as_obj(meshgl_result);
+      }
     }
+    clean_meshgl(meshgl_result);
     Mesh *mesh_result;
     {
 #  ifdef DEBUG_TIME
@@ -1815,7 +1916,7 @@ Mesh *mesh_boolean_manifold(Span<const Mesh *> meshes,
   catch (...) {
     std::cout << "mesh_boolean_manifold: unknown exception\n";
   }
-  *r_error = BooleanError::UnknownError;
+  r_error->type = BooleanErrorType::UnknownError;
   return nullptr;
 }
 

@@ -23,7 +23,7 @@ struct IconViewMenuArgs {
 };
 
 /* ID Search browse menu, open */
-static Block *ui_icon_view_menu_cb(bContext *C, ARegion *region, void *arg_litem)
+static Block *icon_view_menu_cb(bContext *C, ARegion *region, void *arg_litem)
 {
   static IconViewMenuArgs args;
 
@@ -144,16 +144,14 @@ void template_icon_view(Layout *layout,
     cb_args->icon_scale = icon_scale_popup;
 
     but = uiDefBlockButN(block,
-                         ui_icon_view_menu_cb,
+                         icon_view_menu_cb,
                          cb_args,
                          "",
                          0,
                          0,
                          UI_UNIT_X * icon_scale,
                          UI_UNIT_Y * icon_scale,
-                         "",
-                         but_func_argN_free<IconViewMenuArgs>,
-                         but_func_argN_copy<IconViewMenuArgs>);
+                         "");
   }
   else {
     but = uiDefIconBut(block,

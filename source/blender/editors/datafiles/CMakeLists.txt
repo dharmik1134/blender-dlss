@@ -23,6 +23,7 @@ set(LIB
 # See: `make icons_geom` and the script `./release/datafiles/blender_icons_geom_update.py`.
 set_property(GLOBAL PROPERTY ICON_GEOM_NAMES
   # BEGIN ICON_GEOM_NAMES
+  brush.draw
   brush.generic
   brush.gpencil_draw.erase
   brush.gpencil_draw.fill
@@ -49,6 +50,7 @@ set_property(GLOBAL PROPERTY ICON_GEOM_NAMES
   brush.sculpt.displacement_smear
   brush.sculpt.draw_face_sets
   brush.sculpt.mask
+  brush.sculpt
   brush.sculpt.paint
   brush.sculpt.simplify
   brush.uv_sculpt.grab
@@ -73,6 +75,7 @@ set_property(GLOBAL PROPERTY ICON_GEOM_NAMES
   ops.generic.select_circle
   ops.generic.select_lasso
   ops.generic.select_paint
+  ops.gpencil.carver
   ops.gpencil.draw
   ops.gpencil.draw.eraser
   ops.gpencil.draw.line
@@ -221,6 +224,8 @@ if(WITH_BLENDER)
       axis_side
       axis_top
       back
+      backdrop_pan
+      backdrop_zoom
       blank1
       blender
       blender_logo_large
@@ -322,6 +327,8 @@ if(WITH_BLENDER)
       documents
       dot
       downarrow_hlt
+      download
+      download_done
       driver
       driver_distance
       driver_rotational_difference
@@ -340,6 +347,7 @@ if(WITH_BLENDER)
       error
       experimental
       export
+      extension
       external_drive
       external_drive_large
       eyedropper
@@ -377,6 +385,7 @@ if(WITH_BLENDER)
       file_tick
       file_volume
       filter
+      filter_filled
       fixed_size
       folder_redirect
       fontpreview
@@ -411,6 +420,10 @@ if(WITH_BLENDER)
       gizmo
       gp_caps_flat
       gp_caps_round
+      gp_cyclic_stroke
+      gp_draw_stroke
+      gp_draw_fill
+      gp_draw_both
       gp_multiframe_editing
       gp_only_selected
       gp_select_between_strokes
@@ -422,6 +435,7 @@ if(WITH_BLENDER)
       grid
       grip
       grip_v
+      grip_corner_bottom_right
       group
       group_bone
       group_uvs
@@ -452,6 +466,7 @@ if(WITH_BLENDER)
       image_zdepth
       imgdisplay
       import
+      import_export
       indirect_only_off
       indirect_only_on
       info
@@ -559,6 +574,7 @@ if(WITH_BLENDER)
       mesh_monkey
       mesh_plane
       mesh_torus
+      mesh_quadsphere
       mesh_uvsphere
       meta_ball
       meta_capsule
@@ -782,6 +798,7 @@ if(WITH_BLENDER)
       render_animation
       render_result
       render_still
+      render_swap_dimensions
       restrict_color_off
       restrict_color_on
       restrict_instanced_off
@@ -815,9 +832,14 @@ if(WITH_BLENDER)
       seq_chroma_scope
       seq_histogram
       seq_luma_waveform
+      seq_overlap_overwrite
+      seq_overlap_ripple
+      seq_overlap_shuffle
       seq_preview
       seq_sequencer
       seq_splitview
+      seq_strip
+      seq_strip_data
       seq_strip_duplicate
       seq_strip_meta
       seq_strip_modifier
@@ -862,6 +884,12 @@ if(WITH_BLENDER)
       split_horizontal
       split_vertical
       spreadsheet
+      status_error
+      status_error_filled
+      status_info
+      status_info_filled
+      status_warning
+      status_warning_filled
       statusbar
       sticky_uvs_disable
       sticky_uvs_loc

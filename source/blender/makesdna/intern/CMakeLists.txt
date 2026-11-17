@@ -17,6 +17,7 @@ set(LIB
   PRIVATE bf::intern::atomic
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::dependencies::optional::tbb
+  PUBLIC bf::dependencies::openimageio
   bf::dependencies::fmt
 )
 
@@ -33,7 +34,7 @@ set(dna_header_string_file "${CMAKE_CURRENT_BINARY_DIR}/dna_includes_as_strings.
 set(DNA_INCLUDE_TEXT "/* Do not edit manually, changes will be overwritten. */\n")
 set(DNA_FILE_LIST "/* Do not edit manually, changes will be overwritten. */\n")
 foreach(header ${SRC_DNA_INC})
-  get_filename_component(dna_header_file ${header} NAME)
+  cmake_path(GET header FILENAME dna_header_file)
   string(APPEND DNA_INCLUDE_TEXT "#include \"${header}\"\n")
   string(APPEND DNA_FILE_LIST "\t\"${dna_header_file}\",\n")
 endforeach()
@@ -65,33 +66,35 @@ set(BLENLIB_SRC
 )
 
 set(SRC
+  dna_parse.cc
   dna_utils.cc
   makesdna.cc
   ${BLENLIB_SRC}
   ${dna_header_include_file}
   ${dna_header_string_file}
+
+  dna_parse.h
+  dna_utils.h
 )
 
-if(NOT WITH_CROSSCOMPILED_TOOLS)
-  # BLI_mempool.cc needs these files for ThreadMutex when
-  # compiling in address sanitizer mode.
-  if(WITH_COMPILER_ASAN)
-    list(APPEND SRC
-    )
-  endif()
-
-  # `SRC_DNA_INC` is defined in the parent directory.
-
-  add_cc_flags_custom_test(makesdna)
-
-  add_executable(makesdna ${SRC} ${SRC_DNA_INC})
-  setup_platform_linker_flags(makesdna)
-  setup_platform_linker_libs(makesdna)
-  blender_target_include_dirs(makesdna ${INC})
-  blender_target_include_dirs_sys(makesdna ${INC_SYS})
-  target_link_libraries(makesdna ${LIB})
-  target_link_libraries(makesdna PRIVATE bf::dependencies::pthreads)
+# BLI_mempool.cc needs these files for ThreadMutex when
+# compiling in address sanitizer mode.
+if(WITH_COMPILER_ASAN)
+  list(APPEND SRC
+  )
 endif()
+
+# `SRC_DNA_INC` is defined in the parent directory.
+
+add_c_and_cxx_flags_custom_test(makesdna)
+
+add_executable(makesdna ${SRC} ${SRC_DNA_INC})
+setup_platform_linker_flags(makesdna)
+setup_platform_linker_libs(makesdna)
+blender_target_include_dirs(makesdna ${INC})
+blender_target_include_dirs_sys(makesdna ${INC_SYS})
+target_link_libraries(makesdna ${LIB})
+target_link_libraries(makesdna PRIVATE bf::dependencies::pthreads)
 
 # Output dna.cc
 add_custom_command(
@@ -171,11 +174,15 @@ set(INC_SYS
 set(SRC
   ${BLENLIB_SRC}
   ${SRC_DNA_OTHER_INC}
+
+  # Needed by `rna_define.cc` for `UString` identifier storage.
+  ../../blenlib/intern/ustring.cc
 )
 
 set(LIB
   PRIVATE bf::intern::atomic
   PRIVATE bf::intern::guardedalloc
+  PRIVATE bf::dependencies::fmt
   PRIVATE bf::dependencies::optional::tbb
 )
 

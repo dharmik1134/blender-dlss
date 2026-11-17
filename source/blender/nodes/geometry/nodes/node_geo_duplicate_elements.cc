@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_array_utils.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_noise.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
@@ -12,8 +13,10 @@
 
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
+#include "BKE_customdata.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_instances.hh"
+#include "BKE_mesh.h"
 #include "BKE_mesh.hh"
 #include "BKE_pointcloud.hh"
 
@@ -23,7 +26,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
-#include "FN_multi_function_builder.hh"
+#include "FN_multi_function_registry.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -34,20 +37,23 @@ NODE_STORAGE_FUNCS(NodeGeometryDuplicateElements);
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Geometry>("Geometry").description("Geometry to duplicate elements of");
-  b.add_input<decl::Bool>("Selection").default_value(true).hide_value().field_on_all();
-  b.add_input<decl::Int>("Amount")
+  b.add_input<decl::Geometry>("Geometry"_ustr).description("Geometry to duplicate elements of");
+  b.add_input<decl::Bool>("Selection"_ustr)
+      .default_value(true)
+      .hide_value()
+      .evaluated_geometry_field();
+  b.add_input<decl::Int>("Amount"_ustr)
       .min(0)
       .default_value(1)
-      .field_on_all()
+      .evaluated_geometry_field()
       .description("The number of duplicates to create for each element")
       .translation_context(BLT_I18NCONTEXT_COUNTABLE);
 
-  b.add_output<decl::Geometry>("Geometry")
-      .propagate_all()
+  b.add_output<decl::Geometry>("Geometry"_ustr)
+      .propagate_all_geometry()
       .description("The duplicated geometry, not including the original geometry");
-  b.add_output<decl::Int>("Duplicate Index")
-      .field_on_all()
+  b.add_output<decl::Int>("Duplicate Index"_ustr)
+      .anonymous_attribute_output()
       .description("The indices of the duplicates for each element");
 }
 
@@ -80,7 +86,10 @@ static OffsetIndices<int> accumulate_counts_to_offsets(const IndexMask &selectio
     offset_indices::fill_constant_group_size(*count, 0, r_offset_data);
   }
   else {
-    array_utils::gather(counts, selection, r_offset_data.as_mutable_span().drop_back(1), 1024);
+    array_utils::gather(counts,
+                        selection,
+                        r_offset_data.as_mutable_span().drop_back(1),
+                        exec_mode::grain_size(1024));
     offset_indices::accumulate_counts_to_offsets(r_offset_data);
   }
   return OffsetIndices<int>(r_offset_data);
@@ -119,15 +128,15 @@ static void create_duplicate_index_attribute(bke::MutableAttributeAccessor attri
                                              const IndexAttributes &attribute_outputs,
                                              const OffsetIndices<int> offsets)
 {
-  SpanAttributeWriter<int> duplicate_indices = attributes.lookup_or_add_for_write_only_span<int>(
-      *attribute_outputs.duplicate_index, output_domain);
-  for (const int i : IndexRange(selection.size())) {
-    MutableSpan<int> indices = duplicate_indices.span.slice(offsets[i]);
-    for (const int i : indices.index_range()) {
-      indices[i] = i;
+  if (SpanAttributeWriter<int> duplicate_indices =
+          attributes.lookup_or_add_for_write_only_span<int>(*attribute_outputs.duplicate_index,
+                                                            output_domain))
+  {
+    for (const int i : selection.index_range()) {
+      array_utils::fill_index_range(duplicate_indices.span.slice(offsets[i]));
     }
+    duplicate_indices.finish();
   }
-  duplicate_indices.finish();
 }
 
 /**
@@ -148,11 +157,8 @@ static void copy_stable_id_point(const OffsetIndices<int> offsets,
   if (!src_attribute.varray.type().is<int>()) {
     return;
   }
-  SpanAttributeWriter dst_attribute = dst_attributes.lookup_or_add_for_write_only_span<int>(
+  SpanAttributeWriter dst_attribute = dst_attributes.ensure_for_write_only_span<int>(
       "id", AttrDomain::Point);
-  if (!dst_attribute) {
-    return;
-  }
 
   VArraySpan<int> src{src_attribute.varray.typed<int>()};
   MutableSpan<int> dst = dst_attribute.span;
@@ -187,20 +193,20 @@ static void copy_curve_attributes_without_id(const bke::CurvesGeometry &src_curv
   {
     switch (attribute.meta_data.domain) {
       case AttrDomain::Curve:
-        bke::attribute_math::gather_to_groups(
-            curve_offsets, selection, attribute.src, attribute.dst.span);
+        array_utils::gather_to_groups(curve_offsets, selection, attribute.src, attribute.dst.span);
         break;
       case AttrDomain::Point:
-        bke::attribute_math::to_static_type(attribute.src.type(), [&]<typename T>() {
-          const Span<T> src = attribute.src.typed<T>();
-          MutableSpan<T> dst = attribute.dst.span.typed<T>();
+        bke::attribute_math::to_static_bytes_type(attribute.src.type(), [&]<typename T>() {
+          const Span<T> src = bytes_type::typed<T>(attribute.src);
+          MutableSpan<T> dst = bytes_type::typed<T>(attribute.dst.span);
           selection.foreach_index(
-              GrainSize(512), [&](const int64_t index, const int64_t i_selection) {
+              [&](const int64_t index, const int64_t i_selection) {
                 const Span<T> curve_src = src.slice(src_points_by_curve[index]);
                 for (const int dst_curve_index : curve_offsets[i_selection]) {
                   dst.slice(dst_points_by_curve[dst_curve_index]).copy_from(curve_src);
                 }
-              });
+              },
+              exec_mode::grain_size(512));
         });
         break;
       default:
@@ -247,7 +253,7 @@ static void copy_stable_id_curves(const bke::CurvesGeometry &src_curves,
   const OffsetIndices dst_points_by_curve = dst_curves.points_by_curve();
 
   selection.foreach_index(
-      GrainSize(512), [&](const int64_t i_src_curve, const int64_t i_selection) {
+      [&](const int64_t i_src_curve, const int64_t i_selection) {
         const Span<int> curve_src = src.slice(src_points_by_curve[i_src_curve]);
         const IndexRange duplicates_range = offsets[i_selection];
         dst.slice(dst_points_by_curve[duplicates_range.first()]).copy_from(curve_src);
@@ -255,7 +261,8 @@ static void copy_stable_id_curves(const bke::CurvesGeometry &src_curves,
           const int i_dst_curve = duplicates_range[i_duplicate];
           copy_hashed_ids(curve_src, i_duplicate, dst.slice(dst_points_by_curve[i_dst_curve]));
         }
-      });
+      },
+      exec_mode::grain_size(512));
 
   dst_attribute.finish();
 }
@@ -303,16 +310,17 @@ static bke::CurvesGeometry duplicate_curves_CurveGeometry(const bke::CurvesGeome
 
   bke::CurvesGeometry new_curves{dst_points_num, dst_curves_num};
   MutableSpan<int> all_dst_offsets = new_curves.offsets_for_write();
-  selection.foreach_index(GrainSize(512),
-                          [&](const int64_t i_src_curve, const int64_t i_selection) {
-                            const IndexRange src_curve_range = points_by_curve[i_src_curve];
-                            const IndexRange dst_curves_range = curve_offsets[i_selection];
-                            MutableSpan<int> dst_offsets = all_dst_offsets.slice(dst_curves_range);
-                            for (const int i_duplicate : IndexRange(dst_curves_range.size())) {
-                              dst_offsets[i_duplicate] = point_offsets[i_selection].start() +
-                                                         src_curve_range.size() * i_duplicate;
-                            }
-                          });
+  selection.foreach_index(
+      [&](const int64_t i_src_curve, const int64_t i_selection) {
+        const IndexRange src_curve_range = points_by_curve[i_src_curve];
+        const IndexRange dst_curves_range = curve_offsets[i_selection];
+        MutableSpan<int> dst_offsets = all_dst_offsets.slice(dst_curves_range);
+        for (const int i_duplicate : IndexRange(dst_curves_range.size())) {
+          dst_offsets[i_duplicate] = point_offsets[i_selection].start() +
+                                     src_curve_range.size() * i_duplicate;
+        }
+      },
+      exec_mode::grain_size(512));
   all_dst_offsets.last() = dst_points_num;
 
   copy_curve_attributes_without_id(curves, selection, curve_offsets, attribute_filter, new_curves);
@@ -408,17 +416,16 @@ static void copy_face_attributes_without_id(const Span<int> edge_mapping,
   {
     switch (attribute.meta_data.domain) {
       case AttrDomain::Point:
-        bke::attribute_math::gather(attribute.src, vert_mapping, attribute.dst.span);
+        array_utils::gather(attribute.src, vert_mapping, attribute.dst.span);
         break;
       case AttrDomain::Edge:
-        bke::attribute_math::gather(attribute.src, edge_mapping, attribute.dst.span);
+        array_utils::gather(attribute.src, edge_mapping, attribute.dst.span);
         break;
       case AttrDomain::Face:
-        bke::attribute_math::gather_to_groups(
-            offsets, selection, attribute.src, attribute.dst.span);
+        array_utils::gather_to_groups(offsets, selection, attribute.src, attribute.dst.span);
         break;
       case AttrDomain::Corner:
-        bke::attribute_math::gather(attribute.src, loop_mapping, attribute.dst.span);
+        array_utils::gather(attribute.src, loop_mapping, attribute.dst.span);
         break;
       default:
         BLI_assert_unreachable();
@@ -452,11 +459,8 @@ static void copy_stable_id_faces(const Mesh &mesh,
   if (!src_attribute.varray.type().is<int>()) {
     return;
   }
-  SpanAttributeWriter dst_attribute = dst_attributes.lookup_or_add_for_write_only_span<int>(
+  SpanAttributeWriter dst_attribute = dst_attributes.ensure_for_write_only_span<int>(
       "id", AttrDomain::Point);
-  if (!dst_attribute) {
-    return;
-  }
 
   VArraySpan<int> src{src_attribute.varray.typed<int>()};
   MutableSpan<int> dst = dst_attribute.span;
@@ -524,6 +528,7 @@ static void duplicate_faces(GeometrySet &geometry_set,
   const OffsetIndices<int> duplicates(offset_data);
 
   Mesh *new_mesh = BKE_mesh_new_nomain(total_loops, total_loops, total_faces, total_loops);
+  BKE_mesh_copy_parameters_for_eval(new_mesh, &mesh);
   MutableSpan<int2> new_edges = new_mesh->edges_for_write();
   MutableSpan<int> new_face_offsets = new_mesh->face_offsets_for_write();
   MutableSpan<int> new_corner_verts = new_mesh->corner_verts_for_write();
@@ -572,6 +577,33 @@ static void duplicate_faces(GeometrySet &geometry_set,
                                   mesh.attributes(),
                                   new_mesh->attributes_for_write());
 
+  if (CustomData_has_layer(&mesh.vert_data, CD_ORIGINDEX)) {
+    const Span src(static_cast<const int *>(CustomData_get_layer(&mesh.vert_data, CD_ORIGINDEX)),
+                   mesh.verts_num);
+    MutableSpan dst(static_cast<int *>(CustomData_add_layer(
+                        &new_mesh->vert_data, CD_ORIGINDEX, CD_CONSTRUCT, new_mesh->verts_num)),
+                    new_mesh->verts_num);
+    array_utils::gather(src, vert_mapping.as_span(), dst);
+  }
+
+  if (CustomData_has_layer(&mesh.edge_data, CD_ORIGINDEX)) {
+    const Span src(static_cast<const int *>(CustomData_get_layer(&mesh.edge_data, CD_ORIGINDEX)),
+                   mesh.edges_num);
+    MutableSpan dst(static_cast<int *>(CustomData_add_layer(
+                        &new_mesh->edge_data, CD_ORIGINDEX, CD_CONSTRUCT, new_mesh->edges_num)),
+                    new_mesh->edges_num);
+    array_utils::gather(src, edge_mapping.as_span(), dst);
+  }
+
+  if (CustomData_has_layer(&mesh.face_data, CD_ORIGINDEX)) {
+    const Span src(static_cast<const int *>(CustomData_get_layer(&mesh.face_data, CD_ORIGINDEX)),
+                   mesh.faces_num);
+    MutableSpan dst(static_cast<int *>(CustomData_add_layer(
+                        &new_mesh->face_data, CD_ORIGINDEX, CD_CONSTRUCT, new_mesh->faces_num)),
+                    new_mesh->faces_num);
+    array_utils::gather_to_groups(duplicates, selection, src, dst);
+  }
+
   copy_stable_id_faces(mesh,
                        selection,
                        duplicates,
@@ -615,11 +647,10 @@ static void copy_edge_attributes_without_id(const Span<int> point_mapping,
   {
     switch (attribute.meta_data.domain) {
       case AttrDomain::Edge:
-        bke::attribute_math::gather_to_groups(
-            offsets, selection, attribute.src, attribute.dst.span);
+        array_utils::gather_to_groups(offsets, selection, attribute.src, attribute.dst.span);
         break;
       case AttrDomain::Point:
-        bke::attribute_math::gather(attribute.src, point_mapping, attribute.dst.span);
+        array_utils::gather(attribute.src, point_mapping, attribute.dst.span);
         break;
       default:
         BLI_assert_unreachable();
@@ -627,6 +658,69 @@ static void copy_edge_attributes_without_id(const Span<int> point_mapping,
     }
     attribute.dst.finish();
   }
+}
+
+/**
+ * Copy attributes from domains that are not represented by the output topology to the domain of
+ * the duplicated elements. The source attributes are adapted before gathering, so their values
+ * are interpolated in the same way as for field evaluation.
+ */
+static void copy_attributes_from_other_domains(const bke::AttributeAccessor src_attributes,
+                                               const AttrDomain domain,
+                                               const Span<AttrDomain> copied_domains,
+                                               const OffsetIndices<int> offsets,
+                                               const IndexMask &selection,
+                                               const AttributeFilter &attribute_filter,
+                                               bke::MutableAttributeAccessor dst_attributes)
+{
+  src_attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
+    if (copied_domains.contains(iter.domain)) {
+      return;
+    }
+    if (dst_attributes.contains(iter.name)) {
+      return;
+    }
+    if (iter.is_builtin || bke::mesh::is_uv_map({iter.domain, iter.data_type}) ||
+        iter.name == "id" || iter.data_type == bke::AttrType::String ||
+        attribute_filter.allow_skip(iter.name))
+    {
+      return;
+    }
+    if (ELEM(iter.name,
+             ".corner_vert",
+             ".corner_edge",
+             ".edge_verts",
+             ".select_edge",
+             ".select_poly",
+             ".hide_edge",
+             ".hide_poly",
+             ".sculpt_face_set",
+             "custom_normal"))
+    {
+      return;
+    }
+
+    const bke::GAttributeReader src = iter.get(domain);
+    if (!src) {
+      return;
+    }
+    const CommonVArrayInfo info = src.varray.common_info();
+    if (info.type == CommonVArrayInfo::Type::Single) {
+      const CPPType &type = src.varray.type();
+      const bke::AttributeInitValue init(GPointer(type, info.data));
+      dst_attributes.add(iter.name, domain, iter.data_type, init);
+      return;
+    }
+
+    GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
+        iter.name, domain, iter.data_type);
+    if (!dst) {
+      return;
+    }
+    const GVArraySpan src_span = src.varray;
+    array_utils::gather_to_groups(offsets, selection, src_span, dst.span);
+    dst.finish();
+  });
 }
 
 /**
@@ -649,31 +743,30 @@ static void copy_stable_id_edges(const Mesh &mesh,
   if (!src_attribute.varray.type().is<int>()) {
     return;
   }
-  SpanAttributeWriter dst_attribute = dst_attributes.lookup_or_add_for_write_only_span<int>(
+  SpanAttributeWriter dst_attribute = dst_attributes.ensure_for_write_only_span<int>(
       "id", AttrDomain::Point);
-  if (!dst_attribute) {
-    return;
-  }
 
   const Span<int2> edges = mesh.edges();
 
   VArraySpan<int> src{src_attribute.varray.typed<int>()};
   MutableSpan<int> dst = dst_attribute.span;
-  selection.foreach_index(GrainSize(1024), [&](const int64_t index, const int64_t i_selection) {
-    const IndexRange edge_range = offsets[i_selection];
-    if (edge_range.is_empty()) {
-      return;
-    }
-    const int2 &edge = edges[index];
-    const IndexRange vert_range = {edge_range.start() * 2, edge_range.size() * 2};
+  selection.foreach_index(
+      [&](const int64_t index, const int64_t i_selection) {
+        const IndexRange edge_range = offsets[i_selection];
+        if (edge_range.is_empty()) {
+          return;
+        }
+        const int2 &edge = edges[index];
+        const IndexRange vert_range = {edge_range.start() * 2, edge_range.size() * 2};
 
-    dst[vert_range[0]] = src[edge[0]];
-    dst[vert_range[1]] = src[edge[1]];
-    for (const int i_duplicate : IndexRange(1, edge_range.size() - 1)) {
-      dst[vert_range[i_duplicate * 2]] = noise::hash(src[edge[0]], i_duplicate);
-      dst[vert_range[i_duplicate * 2 + 1]] = noise::hash(src[edge[1]], i_duplicate);
-    }
-  });
+        dst[vert_range[0]] = src[edge[0]];
+        dst[vert_range[1]] = src[edge[1]];
+        for (const int i_duplicate : IndexRange(1, edge_range.size() - 1)) {
+          dst[vert_range[i_duplicate * 2]] = noise::hash(src[edge[0]], i_duplicate);
+          dst[vert_range[i_duplicate * 2 + 1]] = noise::hash(src[edge[1]], i_duplicate);
+        }
+      },
+      exec_mode::grain_size(1024));
   dst_attribute.finish();
 }
 
@@ -704,19 +797,22 @@ static void duplicate_edges(GeometrySet &geometry_set,
   const int output_edges_num = duplicates.total_size();
 
   Mesh *new_mesh = BKE_mesh_new_nomain(output_edges_num * 2, output_edges_num, 0, 0);
+  BKE_mesh_copy_parameters_for_eval(new_mesh, &mesh);
   MutableSpan<int2> new_edges = new_mesh->edges_for_write();
 
   Array<int> vert_orig_indices(output_edges_num * 2);
-  selection.foreach_index(GrainSize(1024), [&](const int64_t index, const int64_t i_selection) {
-    const int2 &edge = edges[index];
-    const IndexRange edge_range = duplicates[i_selection];
-    const IndexRange vert_range(edge_range.start() * 2, edge_range.size() * 2);
+  selection.foreach_index(
+      [&](const int64_t index, const int64_t i_selection) {
+        const int2 &edge = edges[index];
+        const IndexRange edge_range = duplicates[i_selection];
+        const IndexRange vert_range(edge_range.start() * 2, edge_range.size() * 2);
 
-    for (const int i_duplicate : IndexRange(edge_range.size())) {
-      vert_orig_indices[vert_range[i_duplicate * 2]] = edge[0];
-      vert_orig_indices[vert_range[i_duplicate * 2 + 1]] = edge[1];
-    }
-  });
+        for (const int i_duplicate : IndexRange(edge_range.size())) {
+          vert_orig_indices[vert_range[i_duplicate * 2]] = edge[0];
+          vert_orig_indices[vert_range[i_duplicate * 2 + 1]] = edge[1];
+        }
+      },
+      exec_mode::grain_size(1024));
 
   threading::parallel_for(selection.index_range(), 1024, [&](IndexRange range) {
     for (const int i_selection : range) {
@@ -736,6 +832,32 @@ static void duplicate_edges(GeometrySet &geometry_set,
                                   attribute_filter,
                                   mesh.attributes(),
                                   new_mesh->attributes_for_write());
+
+  copy_attributes_from_other_domains(mesh.attributes(),
+                                     AttrDomain::Edge,
+                                     {AttrDomain::Point, AttrDomain::Edge},
+                                     duplicates,
+                                     selection,
+                                     attribute_filter,
+                                     new_mesh->attributes_for_write());
+
+  if (CustomData_has_layer(&mesh.vert_data, CD_ORIGINDEX)) {
+    const Span src(static_cast<const int *>(CustomData_get_layer(&mesh.vert_data, CD_ORIGINDEX)),
+                   mesh.verts_num);
+    MutableSpan dst(static_cast<int *>(CustomData_add_layer(
+                        &new_mesh->vert_data, CD_ORIGINDEX, CD_CONSTRUCT, new_mesh->verts_num)),
+                    new_mesh->verts_num);
+    array_utils::gather(src, vert_orig_indices.as_span(), dst);
+  }
+
+  if (CustomData_has_layer(&mesh.edge_data, CD_ORIGINDEX)) {
+    const Span src(static_cast<const int *>(CustomData_get_layer(&mesh.edge_data, CD_ORIGINDEX)),
+                   mesh.edges_num);
+    MutableSpan dst(static_cast<int *>(CustomData_add_layer(
+                        &new_mesh->edge_data, CD_ORIGINDEX, CD_CONSTRUCT, new_mesh->edges_num)),
+                    new_mesh->edges_num);
+    array_utils::gather_to_groups(duplicates, selection, src, dst);
+  }
 
   copy_stable_id_edges(
       mesh, selection, duplicates, mesh.attributes(), new_mesh->attributes_for_write());
@@ -802,13 +924,15 @@ static bke::CurvesGeometry duplicate_points_CurvesGeometry(
            {bke::AttrDomain::Curve},
            bke::attribute_filter_with_skip_ref(attribute_filter, {"id"})))
   {
-    bke::attribute_math::to_static_type(attribute.src.type(), [&]<typename T>() {
-      const Span<T> src = attribute.src.typed<T>();
-      MutableSpan<T> dst = attribute.dst.span.typed<T>();
-      selection.foreach_index(GrainSize(512), [&](const int64_t index, const int64_t i_selection) {
-        const T &src_value = src[point_to_curve_map[index]];
-        dst.slice(duplicates[i_selection]).fill(src_value);
-      });
+    bke::attribute_math::to_static_bytes_type(attribute.src.type(), [&]<typename T>() {
+      const Span<T> src = bytes_type::typed<T>(attribute.src);
+      MutableSpan<T> dst = bytes_type::typed<T>(attribute.dst.span);
+      selection.foreach_index(
+          [&](const int64_t index, const int64_t i_selection) {
+            const T &src_value = src[point_to_curve_map[index]];
+            dst.slice(duplicates[i_selection]).fill(src_value);
+          },
+          exec_mode::grain_size(512));
     });
     attribute.dst.finish();
   }
@@ -911,6 +1035,7 @@ static void duplicate_points_mesh(GeometrySet &geometry_set,
       selection, counts, offset_data);
 
   Mesh *new_mesh = BKE_mesh_new_nomain(duplicates.total_size(), 0, 0, 0);
+  BKE_mesh_copy_parameters_for_eval(new_mesh, &mesh);
 
   bke::gather_attributes_to_groups(mesh.attributes(),
                                    AttrDomain::Point,
@@ -920,6 +1045,14 @@ static void duplicate_points_mesh(GeometrySet &geometry_set,
                                    selection,
                                    new_mesh->attributes_for_write());
 
+  copy_attributes_from_other_domains(mesh.attributes(),
+                                     AttrDomain::Point,
+                                     {AttrDomain::Point},
+                                     duplicates,
+                                     selection,
+                                     attribute_filter,
+                                     new_mesh->attributes_for_write());
+
   copy_stable_id_point(duplicates, mesh.attributes(), new_mesh->attributes_for_write());
 
   if (attribute_outputs.duplicate_index) {
@@ -928,6 +1061,15 @@ static void duplicate_points_mesh(GeometrySet &geometry_set,
                                      selection,
                                      attribute_outputs,
                                      duplicates);
+  }
+
+  if (CustomData_has_layer(&mesh.vert_data, CD_ORIGINDEX)) {
+    const Span src(static_cast<const int *>(CustomData_get_layer(&mesh.vert_data, CD_ORIGINDEX)),
+                   mesh.verts_num);
+    MutableSpan dst(static_cast<int *>(CustomData_add_layer(
+                        &new_mesh->vert_data, CD_ORIGINDEX, CD_CONSTRUCT, new_mesh->verts_num)),
+                    new_mesh->verts_num);
+    array_utils::gather_to_groups(duplicates, selection, src, dst);
   }
 
   new_mesh->tag_overlapping_none();
@@ -961,7 +1103,7 @@ static void duplicate_points_pointcloud(GeometrySet &geometry_set,
   const OffsetIndices<int> duplicates = accumulate_counts_to_offsets(
       selection, counts, offset_data);
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(duplicates.total_size());
+  PointCloud *pointcloud = BKE_pointcloud_new_nomain(src_points.type, duplicates.total_size());
 
   bke::gather_attributes_to_groups(src_points.attributes(),
                                    AttrDomain::Point,
@@ -1192,24 +1334,21 @@ static void duplicate_instances(GeometrySet &geometry_set,
 
 static void node_geo_exec(GeoNodeExecParams params)
 {
-  GeometrySet geometry_set = params.extract_input<GeometrySet>("Geometry");
+  GeometrySet geometry_set = params.extract_input<GeometrySet>("Geometry"_ustr);
 
   const NodeGeometryDuplicateElements &storage = node_storage(params.node());
   const AttrDomain duplicate_domain = AttrDomain(storage.domain);
 
-  static auto max_zero_fn = mf::build::SI1_SO<int, int>(
-      "max_zero",
-      [](int value) { return std::max(0, value); },
-      mf::build::exec_presets::AllSpanOrSingle());
-  Field<int> count_field(
-      FieldOperation::from(max_zero_fn, {params.extract_input<Field<int>>("Amount")}));
+  const Field<int> count_field(
+      FieldOperation::from(fn::multi_function::registry::lookup("max(int, int)"_ustr),
+                           {fn::Field<int>(0), params.extract_input<Field<int>>("Amount"_ustr)}));
 
-  Field<bool> selection_field = params.extract_input<Field<bool>>("Selection");
+  Field<bool> selection_field = params.extract_input<Field<bool>>("Selection"_ustr);
   IndexAttributes attribute_outputs;
   attribute_outputs.duplicate_index = params.get_output_anonymous_attribute_id_if_needed(
-      "Duplicate Index");
+      "Duplicate Index"_ustr);
 
-  const NodeAttributeFilter &attribute_filter = params.get_attribute_filter("Geometry");
+  const NodeAttributeFilter &attribute_filter = params.get_attribute_filter("Geometry"_ustr);
 
   if (duplicate_domain == AttrDomain::Instance) {
     duplicate_instances(
@@ -1250,7 +1389,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     return;
   }
 
-  params.set_output("Geometry", std::move(geometry_set));
+  params.set_output("Geometry"_ustr, std::move(geometry_set));
 }
 
 /** \} */
@@ -1281,7 +1420,7 @@ static void node_rna(StructRNA *srna)
 static void node_register()
 {
   static bke::bNodeType ntype;
-  geo_node_type_base(&ntype, "GeometryNodeDuplicateElements", GEO_NODE_DUPLICATE_ELEMENTS);
+  geo_node_type_base(&ntype, "GeometryNodeDuplicateElements"_ustr, GEO_NODE_DUPLICATE_ELEMENTS);
   ntype.ui_name = "Duplicate Elements";
   ntype.ui_description = "Generate an arbitrary number copies of each selected input element";
   ntype.enum_name_legacy = "DUPLICATE_ELEMENTS";
