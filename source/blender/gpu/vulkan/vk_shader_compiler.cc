@@ -376,7 +376,7 @@ static bool compile_ex(shaderc::Compiler &compiler,
   }
   /* SpirV optimizer (redundancy-elimination) uses a lot of memory. Upstream this has been fixed
    * (https://github.com/KhronosGroup/SPIRV-Tools/pull/6962v). But isn't part of the SpirV version
-   * we are targetting for 5.4. For now we work around this issue by disabling optimizations for
+   * we are targeting for 5.4. For now we work around this issue by disabling optimizations for
    * large shaders.
    */
   if (shader_module.combined_sources.size() > 128000) {
