@@ -30,6 +30,7 @@
 #include "FN_lazy_function_graph_executor.hh"
 
 #include "NOD_eval_log.hh"
+#include "NOD_geometry_nodes_export.hh"
 #include "NOD_multi_function.hh"
 #include "NOD_nested_node_id.hh"
 
@@ -124,7 +125,7 @@ namespace geo_export {
 struct Ignore {};
 
 struct Export {
-  using Exporter = bke::bake::NodeDataExporter;
+  using Exporter = nodes::NodeDataExporter;
 
   /** This takes ownership of the \a exporter. */
   std::function<void(const StringRef path, bke::SocketValueVariant data, Exporter *exporter)>

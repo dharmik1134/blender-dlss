@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include "BKE_bake_geometry_nodes_modifier.hh"
 #include "BKE_node_socket_value.hh"
 
 #include "DNA_modifier_types.h"
@@ -45,9 +44,6 @@ void draw_export_button_row(const ExportDrawContext &ctx,
 
 /** Common lazy function for export functions. */
 class LazyFunctionForExportNode : public LazyFunction {
- public:
-  using Exporter = bke::bake::NodeDataExporter;
-
  protected:
   const bNode &node_;
   int path_index;
@@ -119,7 +115,7 @@ class LazyFunctionForExportNode : public LazyFunction {
     std::string *path = params.try_get_input_data_ptr_or_request<std::string>(path_index);
     bke::SocketValueVariant *data =
         params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(data_index);
-    Exporter *exporter = this->try_get_exporter_or_request(params);
+    NodeDataExporter *exporter = this->try_get_exporter_or_request(params);
     if (!path || !data || !exporter) {
       /* Wait for requested inputs. */
       return;
@@ -127,7 +123,7 @@ class LazyFunctionForExportNode : public LazyFunction {
     info.store_fn(std::move(*path), std::move(*data), exporter);
   }
 
-  virtual Exporter *try_get_exporter_or_request(lf::Params &params) const = 0;
+  virtual NodeDataExporter *try_get_exporter_or_request(lf::Params &params) const = 0;
 };
 
 /** Common lazy function for node socket usage in export nodes. */

@@ -11,6 +11,8 @@
 #include <memory>
 
 #include "BLI_array.hh"
+
+#include "NOD_geometry_nodes_export.hh"
 #include "NOD_socket_usage_inference_fwd.hh"
 
 namespace blender {
@@ -62,6 +64,8 @@ struct NodesModifierRuntime {
    * used by the evaluated modifier.
    */
   std::shared_ptr<bke::bake::ModifierCache> cache;
+  /** Runtime data for export operator. */
+  std::shared_ptr<nodes::ExportCache> export_cache;
   /**
    * Cache the usage of the node group inputs and outputs to accelerate drawing the UI when no
    * properties change.

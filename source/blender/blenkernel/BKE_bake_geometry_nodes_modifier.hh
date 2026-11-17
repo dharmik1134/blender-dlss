@@ -88,33 +88,6 @@ struct NodeBakeCache {
   void reset();
 };
 
-class NodeDataExporter {
- public:
-  virtual ~NodeDataExporter() = default;
-
-  virtual bool export_frame(const StringRefNull filepath,
-                            const SocketValueVariant &data,
-                            const Main *bmain,
-                            ReportList *reports,
-                            std::string &error_message) const = 0;
-};
-
-/**
- * Exported data that corresponds to an export node.
- */
-struct NodeExportCache {
-  struct Frame {
-    SubFrame frame;
-    std::string path;
-    bke::SocketValueVariant data;
-    std::unique_ptr<NodeDataExporter> exporter;
-  };
-
-  std::unique_ptr<Frame> current_frame;
-
-  void reset();
-};
-
 struct SimulationNodeCache {
   NodeBakeCache bake;
 
@@ -132,13 +105,6 @@ struct BakeNodeCache {
   void reset();
 };
 
-struct ExportNodeCache {
-  NodeExportCache export_cache;
-
-  void reset();
-};
-
-// TODO Should be outside of "bake" namespace
 struct ModifierCache {
   mutable Mutex mutex;
   /**
@@ -153,14 +119,10 @@ struct ModifierCache {
   Set<int> requested_exports;
   Map<int, std::unique_ptr<SimulationNodeCache>> simulation_cache_by_id;
   Map<int, std::unique_ptr<BakeNodeCache>> bake_cache_by_id;
-  Map<int, std::unique_ptr<ExportNodeCache>> export_cache_by_id;
 
   SimulationNodeCache *get_simulation_node_cache(const int id);
   BakeNodeCache *get_bake_node_cache(const int id);
   NodeBakeCache *get_node_bake_cache(const int id);
-
-  ExportNodeCache *get_export_node_cache(const int id);
-  NodeExportCache *get_node_export_cache(const int id);
 
   void reset_cache(int id);
 };

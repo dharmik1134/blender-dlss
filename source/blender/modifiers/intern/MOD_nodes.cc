@@ -1756,7 +1756,7 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
   const ModifierEvalContext &ctx_;
   Main *bmain_;
   SubFrame current_frame_;
-  bake::ModifierCache *modifier_cache_;
+  nodes::ExportCache *export_cache_;
   bool depsgraph_is_active_;
 
  public:
@@ -1770,17 +1770,17 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
   {
     const Depsgraph *depsgraph = ctx_.depsgraph;
     current_frame_ = DEG_get_ctime(depsgraph);
-    modifier_cache_ = nmd.runtime->cache.get();
+    export_cache_ = nmd.runtime->export_cache.get();
     depsgraph_is_active_ = DEG_is_active(depsgraph);
     bmain_ = DEG_get_bmain(depsgraph);
   }
 
   nodes::ExportNodeBehavior *get(const int id) const override
   {
-    if (!modifier_cache_) {
+    if (!export_cache_) {
       return nullptr;
     }
-    std::lock_guard lock{modifier_cache_->mutex};
+    std::lock_guard lock{export_cache_->mutex};
     return &this->data_by_node_id
                 .lookup_or_add_cb(id,
                                   [&]() {
@@ -1795,25 +1795,25 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
  private:
   void init_export_behavior(const int id, nodes::ExportNodeBehavior &behavior) const
   {
-    bake::ExportNodeCache &node_cache = *modifier_cache_->export_cache_by_id.lookup_or_add_cb(
-        id, []() { return std::make_unique<bake::ExportNodeCache>(); });
+    nodes::ExportNodeCache &node_cache = *export_cache_->export_cache_by_id.lookup_or_add_cb(
+        id, []() { return std::make_unique<nodes::ExportNodeCache>(); });
     // const NodesModifierBake &bake = *nmd_.find_bake(id);
 
     if (depsgraph_is_active_) {
-      if (modifier_cache_->requested_exports.contains(id)) {
+      if (export_cache_->requested_exports.contains(id)) {
         /* This node is exported during the current evaluation. */
         auto &store_info = behavior.behavior.emplace<nodes::geo_export::Export>();
-        store_info.store_fn = [modifier_cache = modifier_cache_,
+        store_info.store_fn = [export_cache = export_cache_,
                                node_cache = &node_cache,
                                current_frame = current_frame_](const StringRef path,
                                                                bke::SocketValueVariant data,
-                                                               bake::NodeDataExporter *exporter) {
-          std::lock_guard lock{modifier_cache->mutex};
-          auto frame_cache = std::make_unique<bake::NodeExportCache::Frame>();
+                                                               nodes::NodeDataExporter *exporter) {
+          std::lock_guard lock{export_cache->mutex};
+          auto frame_cache = std::make_unique<nodes::NodeExportCache::Frame>();
           frame_cache->frame = current_frame;
           frame_cache->path = path;
           frame_cache->data = std::move(data);
-          frame_cache->exporter = std::unique_ptr<bake::NodeDataExporter>(exporter);
+          frame_cache->exporter = std::unique_ptr<nodes::NodeDataExporter>(exporter);
           BLI_assert(frame_cache->exporter);
 
           node_cache->export_cache.current_frame = std::move(frame_cache);

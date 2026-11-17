@@ -129,7 +129,7 @@ NOD_REGISTER_NODE(node_register)
 
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
  public:
-  class OBJExporter : public Exporter {
+  class OBJExporter : public NodeDataExporter {
    public:
     OBJExportParams obj_params_const;
 
@@ -196,7 +196,7 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     bitflag_smooth_groups_index = add_input("Bitflag Smooth Groups"_ustr, lf_graph_info);
   }
 
-  Exporter *try_get_exporter_or_request(lf::Params &params) const override
+  NodeDataExporter *try_get_exporter_or_request(lf::Params &params) const override
   {
     const auto *uv = params.try_get_input_data_ptr_or_request<bool>(uv_index);
     const auto *normals = params.try_get_input_data_ptr_or_request<bool>(normals_index);

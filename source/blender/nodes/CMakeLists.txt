@@ -140,6 +140,7 @@ set(SRC
   NOD_geometry_nodes_closure_location.hh
   NOD_geometry_nodes_closure_signature.hh
   NOD_geometry_nodes_execute.hh
+  NOD_geometry_nodes_export.hh
   NOD_geometry_nodes_gizmos.hh
   NOD_geometry_nodes_lazy_function.hh
   NOD_geometry_nodes_list.hh

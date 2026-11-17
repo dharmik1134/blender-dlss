@@ -31,7 +31,6 @@
 #include "BKE_main.hh"
 #include "BKE_modifier.hh"
 #include "BKE_node_runtime.hh"
-#include "BKE_node_socket_value.hh"
 #include "BKE_packedFile.hh"
 #include "BKE_path_templates.hh"
 #include "BKE_report.hh"
@@ -160,16 +159,15 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
     for (NodeExportRequest &request : job.export_requests) {
       NodesModifierData &nmd = *request.nmd;
-      bake::ModifierCache &modifier_cache = *nmd.runtime->cache;
-      bake::NodeExportCache *export_cache = modifier_cache.get_node_export_cache(
-          request.export_id);
-      if (export_cache == nullptr) {
+      nodes::ExportCache &export_cache = *nmd.runtime->export_cache;
+      nodes::NodeExportCache *node_cache = export_cache.get_node_export_cache(request.export_id);
+      if (node_cache == nullptr) {
         continue;
       }
-      if (!export_cache->current_frame) {
+      if (!node_cache->current_frame) {
         continue;
       }
-      const bake::NodeExportCache::Frame &frame_cache = *export_cache->current_frame;
+      const nodes::NodeExportCache::Frame &frame_cache = *node_cache->current_frame;
       if (frame_cache.frame != frame) {
         continue;
       }
@@ -187,7 +185,7 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
       // }
 
       /* Reset cache after export. */
-      export_cache->reset();
+      node_cache->reset();
     }
 
     if (!job.error_message.empty()) {

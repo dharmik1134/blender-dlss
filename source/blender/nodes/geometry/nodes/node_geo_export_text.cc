@@ -61,7 +61,7 @@ NOD_REGISTER_NODE(node_register)
 
 class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
  public:
-  class TextExporter : public Exporter {
+  class TextExporter : public NodeDataExporter {
     bool export_frame(const StringRefNull filepath,
                       const SocketValueVariant &data,
                       const Main * /*bmain*/,
@@ -98,7 +98,7 @@ class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
     data_index = add_input("Text"_ustr, lf_graph_info);
   }
 
-  Exporter *try_get_exporter_or_request(lf::Params & /*params*/) const override
+  NodeDataExporter *try_get_exporter_or_request(lf::Params & /*params*/) const override
   {
     return new TextExporter();
   }
@@ -116,6 +116,39 @@ std::unique_ptr<LazyFunction> get_export_text_lazy_function(
 std::unique_ptr<LazyFunction> get_export_inputs_usage_lazy_function(const bNode &node)
 {
   return std::make_unique<LazyFunctionForExportInputsUsage>(node);
+}
+
+void ExportNodeCache::reset()
+{
+  std::destroy_at(this);
+  new (this) ExportNodeCache();
+}
+
+void NodeExportCache::reset()
+{
+  std::destroy_at(this);
+  new (this) NodeExportCache();
+}
+
+ExportNodeCache *ExportCache::get_export_node_cache(const int id)
+{
+  std::unique_ptr<ExportNodeCache> *ptr = this->export_cache_by_id.lookup_ptr(id);
+  return ptr ? (*ptr).get() : nullptr;
+}
+
+NodeExportCache *ExportCache::get_node_export_cache(const int id)
+{
+  if (ExportNodeCache *cache = this->get_export_node_cache(id)) {
+    return &cache->export_cache;
+  }
+  return nullptr;
+}
+
+void ExportCache::reset_cache(const int id)
+{
+  if (ExportNodeCache *cache = this->get_export_node_cache(id)) {
+    cache->reset();
+  }
 }
 
 bool get_export_draw_context(const bContext *C, const bNode &node, ExportDrawContext &r_ctx)
