@@ -1688,6 +1688,8 @@ void RNA_property_float_ui_range(PointerRNA *ptr,
 
   *softmin = fprop->softmin;
   *softmax = fprop->softmax;
+  *step = fprop->step;
+  *precision = float(fprop->precision);
 
   if (fprop->range) {
     hardmin = -FLT_MAX;
@@ -1708,8 +1710,11 @@ void RNA_property_float_ui_range(PointerRNA *ptr,
     *softmax = min_ff(*softmax, hardmax);
   }
 
-  *step = fprop->step;
-  *precision = float(fprop->precision);
+  if (fprop->precision_fn) {
+    fprop->precision_fn(ptr, step, precision);
+    *step = max_ff(*step, 0.000001f);
+    *precision = max_ff(*precision, 0.0f);
+  }
 }
 
 int RNA_property_float_clamp(PointerRNA *ptr, PropertyRNA *prop, float *value)
