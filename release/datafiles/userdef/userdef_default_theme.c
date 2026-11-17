@@ -334,7 +334,7 @@ const bTheme U_theme_default = {
       .keyframe_generated_selected = RGBA(0xa28962ff),
       .long_key = RGBA(0xffffff1f),
       .long_key_selected = RGBA(0xff8c0099),
-      .scene_strip_range = RGBA(0x00000080),
+      .scene_strip_range = RGBA(0xbababaff),
     },
     .curves = {
       .handle_free = RGBA(0x745900ff),

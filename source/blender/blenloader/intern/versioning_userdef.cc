@@ -477,6 +477,11 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     }
   }
 
+  /* The scene strip range color was too dark to be visible, use the new default color. */
+  if (!USER_VERSION_ATLEAST(504, 7)) {
+    FROM_DEFAULT_V4_UCHAR(common.anim.scene_strip_range);
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
