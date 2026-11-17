@@ -6,6 +6,8 @@
  * \ingroup edanimation
  */
 
+#include <optional>
+
 #include "BLI_sys_types.hh"
 
 #include "DNA_anim_types.h"
@@ -135,16 +137,10 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
     return;
   }
 
-  // todo(habib): distinguish scenes and strips better
   const float scene_start = scene->r.sfra;
   const float scene_end = scene->r.efra;
   const float strip_start = range->start_frame;
   const float strip_end = range->end_frame;
-  // const bool has_scene_range = scene_start < scene_end;
-  // const bool has_strip_range = strip_start < strip_end;
-  // if (!has_scene_range && !has_strip_range) {
-  //   return;
-  // }
 
   GPU_blend(GPU_BLEND_ALPHA);
 
@@ -153,15 +149,15 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
-  // if (has_scene_range) {
-  immUniformThemeColorShadeAlpha(TH_BACK, 40, -100);
-  immRectf(pos, scene_start, v2d->cur.ymin, scene_end, v2d->cur.ymax);
-  // }
+  /* Scene range. */
+  if (scene_start < scene_end) {
+    immUniformThemeColorShadeAlpha(TH_BACK, 40, -100);
+    immRectf(pos, scene_start, v2d->cur.ymin, scene_end, v2d->cur.ymax);
+  }
 
-  // if (has_strip_range) {
-  immUniformThemeColorShadeAlpha(TH_BACK, 80, -60);
+  /* Scene strip range. */
+  immUniformThemeColor(TH_ANIM_SCENE_STRIP_RANGE);
   immRectf(pos, strip_start, v2d->cur.ymin, strip_end, v2d->cur.ymax);
-  // }
 
   immUnbindProgram();
 
