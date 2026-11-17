@@ -296,7 +296,20 @@ static void menu_reset_shortcut_to_default(bContext *C, Button *but)
   wmKeyMap *km;
   wmKeyMapItem *kmi = shortcut_find(C, but, idname, prop, EVT_TYPE_MASK_ALL, 0, &km);
   U.runtime.is_dirty = true;
-  WM_keymap_item_restore_to_default(CTX_wm_manager(C), km, kmi);
+  wmKeyMap *defaultmap = WM_keymap_list_find(
+      &wm->runtime->defaultconf->keymaps, km->idname, km->spaceid, km->regionid);
+  if (wmKeyMapItem *default_item = WM_keymap_item_find_id(defaultmap, kmi->id)) {
+    /* Maybe use #WM_keymap_item_restore_to_default(wm, km, kmi)? */
+    kmi->type = default_item->type;
+    kmi->val = default_item->val;
+    kmi->shift = default_item->shift;
+    kmi->ctrl = default_item->ctrl;
+    kmi->alt = default_item->alt;
+    kmi->oskey = default_item->oskey;
+    kmi->hyper = default_item->hyper;
+    kmi->keymodifier = default_item->keymodifier;
+  }
+
   but_shortcut_name_func(C, but, 0);
 }
 
@@ -1261,18 +1274,6 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         button_func_set(but2, [but](bContext &C) {
           popup_block_invoke(&C, menu_change_shortcut, but, nullptr);
         });
-        Button *but3 = uiDefIconTextBut(
-            block,
-            ButtonType::But,
-            ICON_BLANK1,
-            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Restore default Shortcut"),
-            0,
-            0,
-            w,
-            UI_UNIT_Y,
-            nullptr,
-            "");
-        button_func_set(but3, [but](bContext &C) { menu_reset_shortcut_to_default(&C, but); });
       }
       else {
         Button *but2 = uiDefIconTextBut(block,
@@ -1320,6 +1321,20 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       });
     }
 
+    if (kmi) {
+      Button *but3 = uiDefIconTextBut(
+          block,
+          ButtonType::But,
+          ICON_BLANK1,
+          CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Restore default Shortcut"),
+          0,
+          0,
+          w,
+          UI_UNIT_Y,
+          nullptr,
+          "");
+      button_func_set(but3, [but](bContext &C) { menu_reset_shortcut_to_default(&C, but); });
+    }
     shortcut_free_operator_property(prop);
 
     /* Set the operator pointer for python access */
