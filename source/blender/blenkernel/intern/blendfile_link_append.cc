@@ -548,6 +548,15 @@ static void loose_data_instantiate_object_base_instance_init(Main *bmain,
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   Base *base = BKE_view_layer_base_find(view_layer, ob);
 
+  /* Not common, but might happen when e.g. pasting data which _links_ from the _current local
+   * blendfile_, in case e.g. this would add an empty instantiating the active locale collection.
+   *
+   * See also TODO TODO
+   */
+  if (!base) {
+    return;
+  }
+
   if (v3d != nullptr) {
     base->local_view_bits |= v3d->local_view_uid;
   }
@@ -1041,7 +1050,12 @@ static bool foreach_libblock_link_append_common_processing(
   if (id == nullptr) {
     return false;
   }
-  if (!ID_IS_LINKED(id)) {
+
+  const BlendfileLinkAppendContextCallBack *data =
+      static_cast<BlendfileLinkAppendContextCallBack *>(cb_data->user_data);
+  if (!ID_IS_LINKED(id) &&
+      (data->lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES) == 0)
+  {
     CLOG_ERROR(
         &LOG,
         "Local ID '%s' found as part of the linked data hierarchy, this should never happen",
@@ -1079,6 +1093,8 @@ static bool foreach_libblock_link_append_common_processing(
 void BKE_blendfile_link_pack(BlendfileLinkAppendContext *lapp_context, ReportList * /*reports*/)
 {
   Main *bmain = lapp_context->params->bmain;
+
+  BLI_assert((lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES) == 0);
 
   new_id_to_item_mapping_create(*lapp_context);
 
@@ -1322,13 +1338,14 @@ static void blendfile_append_define_actions(BlendfileLinkAppendContext &lapp_con
      *  - Newly appended data need to get their weak reference, such that it can be reused later
      * if requested.
      *  - Existing appended data may need to get this 'reuse' weak reference cleared, e.g. if a
-     * new version of it is made local. */
-    item.reusable_local_id = BKE_idtype_idcode_append_is_reusable(id->id_type()) ?
-                                 BKE_main_library_weak_reference_search_item(
-                                     lapp_context.library_weak_reference_mapping,
-                                     id->lib->filepath,
-                                     id->name) :
-                                 nullptr;
+     * new version of it is made local.
+     *
+     * NOTE: ID may be local in case `BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES` is used. */
+    item.reusable_local_id =
+        ID_IS_LINKED(id) && BKE_idtype_idcode_append_is_reusable(id->id_type()) ?
+            BKE_main_library_weak_reference_search_item(
+                lapp_context.library_weak_reference_mapping, id->lib->filepath, id->name) :
+            nullptr;
 
     BlendfileLinkAppendContextCallBack cb_data{};
     cb_data.lapp_context = &lapp_context;
@@ -1549,6 +1566,10 @@ void BKE_blendfile_append(BlendfileLinkAppendContext *lapp_context, ReportList *
     if (id == nullptr) {
       continue;
     }
+    /* ID may be local in case `BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES` is used. */
+    if (!ID_IS_LINKED(id)) {
+      continue;
+    }
 
     ID *local_appended_new_id = nullptr;
     char lib_filepath[FILE_MAX];
@@ -1662,6 +1683,34 @@ void BKE_blendfile_append(BlendfileLinkAppendContext *lapp_context, ReportList *
   BKE_id_multi_tagged_delete(bmain);
 
   BKE_main_id_newptr_and_tag_clear(bmain);
+
+  /* in case not all data was made local, and linked IDs are allowed to reference local data,
+   * ensure no linked data remain doing so at this stage. */
+  if ((lapp_context->params->flag & BLO_LIBLINK_APPEND_RECURSIVE) == 0 &&
+      (lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES) != 0)
+  {
+    for (ID &id : MainAllIDsIterator(*bmain)) {
+      BKE_library_foreach_ID_link(
+          bmain,
+          &id,
+          [&reports](LibraryIDLinkCallbackData *cb_data) -> int {
+            if (*cb_data->id_pointer && !ID_IS_LINKED(*cb_data->id_pointer) &&
+                ID_IS_LINKED(cb_data->owner_id))
+            {
+              BKE_reportf(reports,
+                          RPT_WARNING,
+                          "ID '%s' from library '%s' usage of the local ID '%s' has been cleared",
+                          BKE_id_name(*cb_data->owner_id),
+                          cb_data->owner_id->lib->runtime->filepath_abs,
+                          BKE_id_name(**cb_data->id_pointer));
+              *cb_data->id_pointer = nullptr;
+            }
+            return IDWALK_RET_NOP;
+          },
+          nullptr,
+          IDWALK_NOP);
+    }
+  }
 
   BlendFileReadReport bf_reports{};
   bf_reports.reports = reports;
@@ -1878,6 +1927,7 @@ void BKE_blendfile_link(BlendfileLinkAppendContext *lapp_context, ReportList *re
    * In append case, the finalizing process is much more complex and requires and additional call
    * to #BKE_blendfile_append for caller code. */
   if (lapp_context->params->flag & FILE_LINK) {
+    BLI_assert((lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES) == 0);
     BlendFileReadReport bf_reports{};
     bf_reports.reports = reports;
     BLO_read_do_version_after_setup(lapp_context->params->bmain, lapp_context, &bf_reports);
