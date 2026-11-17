@@ -110,8 +110,8 @@ class DynamicTypeInferencer {
   }
 
   /**
-   * The type shared by the given inputs and output: the first known type linked to the inputs, or
-   * otherwise the type of a socket that the output is linked to.
+   * The type shared by the given inputs and output: the first known type linked to the inputs that
+   * is supported by all of them.
    *
    * \param linked_types: The known type linked to each input of the node, or #SOCK_DYNAMIC.
    */
@@ -131,14 +131,6 @@ class DynamicTypeInferencer {
     for (const int input_index : input_indices) {
       if (is_valid(linked_types[input_index])) {
         return linked_types[input_index];
-      }
-    }
-    for (const bNodeLink *link : output.directly_linked_links()) {
-      /* Sockets that are inferred themselves aren't known yet. */
-      if (link->is_used() && !this->is_inferred(*link->tosock) &&
-          is_valid(eNodeSocketDatatype(link->tosock->type)))
-      {
-        return eNodeSocketDatatype(link->tosock->type);
       }
     }
     return SOCK_DYNAMIC;
