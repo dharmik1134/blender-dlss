@@ -324,10 +324,11 @@ static void blo_update_defaults_screen(bScreen *screen,
         v3d->flag2 |= V3D_SHOW_ANNOTATION;
 
         if (ARegion *region_ui = BKE_area_find_region_type(&area, RGN_TYPE_UI)) {
-          /* Open the sidebar by default. */
-          region_ui->flag &= ~RGN_FLAG_HIDDEN;
+          /* Keep the sidebar closed by default. */
+          region_ui->flag |= RGN_FLAG_HIDDEN;
 
-          /* Show the "Tool" sidebar tab by default. */
+          /* Show the "Tool" sidebar tab by default. This is useful even when the sidebar is closed
+           * by default because accessing brush color is only one key stroke away. */
           PanelCategoryStack *pc_act = MEM_new<PanelCategoryStack>(__func__);
           STRNCPY_UTF8(pc_act->idname, "Tool");
           BLI_addtail(&region_ui->panels_category_active, pc_act);
