@@ -496,7 +496,11 @@ ccl_device_inline float iridescence_airy_summation_channel(KernelGlobals kg,
 }
 
 template<bool conductive>
+#if defined(__KERNEL_METAL_APPLE__)
+ccl_device __attribute__((noinline)) float fresnel_iridescence_channel(KernelGlobals kg,
+#else
 ccl_device float fresnel_iridescence_channel(KernelGlobals kg,
+#endif
                                              const int channel,
                                              const float ambient_ior,
                                              const FresnelThinFilm thin_film,
