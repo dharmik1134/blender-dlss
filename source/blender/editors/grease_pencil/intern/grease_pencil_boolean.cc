@@ -560,7 +560,7 @@ static void find_intersections_with_bvh(const Span<float2> points,
                                         const BVHTree *subject_tree,
                                         const BVHTree *clipping_tree,
                                         const OffsetIndices<int> points_by_curve,
-                                        const Span<int> curve_of_point,
+                                        const Span<int> point_to_curve_map,
                                         Array<Vector<int>> &r_inters_per_curves,
                                         Vector<IntersectionPoint> &r_intersections)
 {
@@ -576,16 +576,11 @@ static void find_intersections_with_bvh(const Span<float2> points,
   }
   MutableSpan<BVHTreeOverlap> overlaps(overlaps_data, overlaps_num);
 
-  std::sort(
-      overlaps.begin(), overlaps.end(), [](const BVHTreeOverlap &a, const BVHTreeOverlap &b) {
-        return a.indexA != b.indexA ? a.indexA < b.indexA : a.indexB < b.indexB;
-      });
-
   for (const BVHTreeOverlap &overlap : overlaps) {
     const int point_i = overlap.indexA;
     const int point_j = overlap.indexB;
-    const int curve_i = curve_of_point[point_i];
-    const int curve_j = curve_of_point[point_j];
+    const int curve_i = point_to_curve_map[point_i];
+    const int curve_j = point_to_curve_map[point_j];
 
     const IndexRange curve_points_i = points_by_curve[curve_i];
     const IndexRange curve_points_j = points_by_curve[curve_j];
@@ -707,7 +702,7 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
                                           const OffsetIndices<int> points_by_curve,
                                           const IndexMask &clipping_shapes,
                                           const BVHTree *clipping_tree,
-                                          const Span<int> curve_of_point,
+                                          const Span<int> point_to_curve_map,
                                           const VArray<bool> &is_fill,
                                           const VArray<bool> &cyclic)
 {
@@ -724,7 +719,7 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
                               subject_tree.get(),
                               clipping_tree,
                               points_by_curve,
-                              curve_of_point,
+                              point_to_curve_map,
                               inters_per_curves,
                               intersections);
 
@@ -911,8 +906,8 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
 
   const std::unique_ptr<BVHTree, BVHTreeDeleter> clipping_tree = build_segments_bvh(
       positions_2d, shapes, clipping_shapes, points_by_curve, cyclic);
-  Array<int> curve_of_point(positions_2d.size());
-  offset_indices::build_reverse_map(points_by_curve, curve_of_point);
+  Array<int> point_to_curve_map(positions_2d.size());
+  offset_indices::build_reverse_map(points_by_curve, point_to_curve_map);
 
   subject_shapes.foreach_index([&](const int64_t shape_i) {
     /* Only do full calculation with the bounding boxes are intersecting. */
@@ -924,7 +919,7 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
                                                       points_by_curve,
                                                       clipping_shapes,
                                                       clipping_tree.get(),
-                                                      curve_of_point,
+                                                      point_to_curve_map,
                                                       is_fill,
                                                       cyclic);
 
