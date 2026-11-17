@@ -119,8 +119,19 @@ struct bContextStoreEntry {
 };
 
 struct bContextStore {
+  bContextStore *parent = nullptr;
   Vector<bContextStoreEntry> entries;
   bool used = false;
+
+  bContextStore() = default;
+
+  /** Creates a copy of the \a other context store. The resulting context store would contain
+   * values from \a other ancestors. */
+  bContextStore(const bContextStore &other);
+  bContextStore &operator=(const bContextStore &other);
+
+  bContextStore &operator=(bContextStore &&other) = delete;
+  bContextStore(bContextStore &&other) = delete;
 };
 
 namespace asset_system {
@@ -170,16 +181,20 @@ bContext *CTX_copy(const bContext *C);
 /* Stored Context */
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              StringRef name,
                              const PointerRNA *ptr);
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              StringRef name,
                              StringRef str);
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              StringRef name,
                              int64_t value);
 bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
-                                 const bContextStore *context);
+                                 bContextStore *context,
+                                 const bContextStore *src_context);
 const bContextStore *CTX_store_get(const bContext *C);
 void CTX_store_set(bContext *C, const bContextStore *store);
 const PointerRNA *CTX_store_ptr_lookup(const bContextStore *store,

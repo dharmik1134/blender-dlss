@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <ranges>
 
 #include <fmt/format.h>
 
@@ -141,58 +142,117 @@ void CTX_free(bContext *C)
 /* store */
 
 /**
- * Append a new context store to \a contexts, copying entries from the previous one if any.
+ * Append a new context store to \a contexts, copying entries from \a context.
  */
-static bContextStore *ctx_store_extend(Vector<std::unique_ptr<bContextStore>> &contexts)
+static bContextStore *ctx_store_extend(Vector<std::unique_ptr<bContextStore>> &contexts,
+                                       bContextStore *context)
 {
-  /* ensure we have a context to put the entry in, if it was already used
-   * we have to copy the context to ensure */
-  if (contexts.is_empty()) {
+  if (context) {
+    /* Return the #context if is not in use. */
+    if (context->used == false) {
+      return context;
+    }
+    /* Make a child context. */
     contexts.append(std::make_unique<bContextStore>());
+    contexts.last()->parent = context;
   }
-  else if (contexts.last()->used) {
-    auto new_ctx = std::make_unique<bContextStore>(bContextStore{contexts.last()->entries, false});
-    contexts.append(std::move(new_ctx));
+  else {
+    /* Make a empty context. */
+    contexts.append(std::make_unique<bContextStore>());
   }
 
   return contexts.last().get();
 }
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              const StringRef name,
                              const PointerRNA *ptr)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
+  bContextStore *ctx = ctx_store_extend(contexts, context);
   ctx->entries.append(bContextStoreEntry{name, *ptr});
   return ctx;
 }
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              const StringRef name,
                              const StringRef str)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
+  bContextStore *ctx = ctx_store_extend(contexts, context);
   ctx->entries.append(bContextStoreEntry{name, std::string{str}});
   return ctx;
 }
 
 bContextStore *CTX_store_add(Vector<std::unique_ptr<bContextStore>> &contexts,
+                             bContextStore *context,
                              const StringRef name,
                              const int64_t value)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
+  bContextStore *ctx = ctx_store_extend(contexts, context);
   ctx->entries.append(bContextStoreEntry{name, value});
   return ctx;
 }
 
-bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
-                                 const bContextStore *context)
+/** Copies context store values from the \a src_context and its ancertos into \a dest_context,
+ * while avoiding duplicate name entries. */
+static void ctx_store_add_all_unique(bContextStore *dest_context, const bContextStore *src_context)
 {
-  bContextStore *ctx = ctx_store_extend(contexts);
-  for (const bContextStoreEntry &src_entry : context->entries) {
-    ctx->entries.append(src_entry);
+  /* Filters values with by type and name. */
+  Set<StringRef> strings_names;
+  Set<StringRef> int_names;
+  Set<std::pair<StringRef, StructRNA *>> rna_names;
+  Vector<const bContextStoreEntry *> unique_entries;
+
+  while (src_context) {
+    for (const bContextStoreEntry &entry : src_context->entries) {
+      if (std::holds_alternative<std::string>(entry.value)) {
+        if (strings_names.contains(entry.name)) {
+          continue;
+        }
+        strings_names.add(entry.name);
+      }
+      else if (std::holds_alternative<int64_t>(entry.value)) {
+        if (int_names.contains(entry.name)) {
+          continue;
+        }
+        int_names.add(entry.name);
+      }
+      else {
+        const PointerRNA &ptr = std::get<PointerRNA>(entry.value);
+        if (rna_names.contains(std::pair{StringRef(entry.name), ptr.type})) {
+          continue;
+        }
+        rna_names.add(std::pair{StringRef(entry.name), ptr.type});
+      }
+      unique_entries.append(&entry);
+    }
+    src_context = src_context->parent;
   }
+  dest_context->entries.reserve(unique_entries.size());
+  for (const bContextStoreEntry *entry : std::views::reverse(unique_entries)) {
+    dest_context->entries.append(*entry);
+  }
+}
+
+bContextStore *CTX_store_add_all(Vector<std::unique_ptr<bContextStore>> &contexts,
+                                 bContextStore *context,
+                                 const bContextStore *src_context)
+{
+  bContextStore *ctx = ctx_store_extend(contexts, context);
+  ctx_store_add_all_unique(ctx, src_context);
   return ctx;
+}
+
+bContextStore &bContextStore::operator=(const bContextStore &other)
+{
+  ctx_store_add_all_unique(this, &other);
+  return *this;
+}
+
+bContextStore::bContextStore(const bContextStore &other)
+{
+  ctx_store_add_all_unique(this, &other);
 }
 
 const bContextStore *CTX_store_get(const bContext *C)
@@ -209,13 +269,16 @@ const PointerRNA *CTX_store_ptr_lookup(const bContextStore *store,
                                        const StringRef name,
                                        const StructRNA *type)
 {
-  for (auto entry = store->entries.rbegin(); entry != store->entries.rend(); ++entry) {
-    if (entry->name == name && std::holds_alternative<PointerRNA>(entry->value)) {
-      const PointerRNA &ptr = std::get<PointerRNA>(entry->value);
-      if (!type || RNA_struct_is_a(ptr.type, type)) {
-        return &ptr;
+  while (store) {
+    for (auto entry = store->entries.rbegin(); entry != store->entries.rend(); ++entry) {
+      if (entry->name == name && std::holds_alternative<PointerRNA>(entry->value)) {
+        const PointerRNA &ptr = std::get<PointerRNA>(entry->value);
+        if (!type || RNA_struct_is_a(ptr.type, type)) {
+          return &ptr;
+        }
       }
     }
+    store = store->parent;
   }
   return nullptr;
 }
@@ -223,10 +286,13 @@ const PointerRNA *CTX_store_ptr_lookup(const bContextStore *store,
 template<typename T>
 const T *ctx_store_lookup_impl(const bContextStore *store, const StringRef name)
 {
-  for (auto entry = store->entries.rbegin(); entry != store->entries.rend(); ++entry) {
-    if (entry->name == name && std::holds_alternative<T>(entry->value)) {
-      return &std::get<T>(entry->value);
+  while (store) {
+    for (auto entry = store->entries.rbegin(); entry != store->entries.rend(); ++entry) {
+      if (entry->name == name && std::holds_alternative<T>(entry->value)) {
+        return &std::get<T>(entry->value);
+      }
     }
+    store = store->parent;
   }
   return nullptr;
 }
@@ -811,8 +877,12 @@ ListBaseT<LinkData> CTX_data_dir_get_ex(const bContext *C,
     RNA_PROP_END;
   }
   if (use_store && C->wm.store) {
-    for (const bContextStoreEntry &entry : C->wm.store->entries) {
-      data_dir_add(&lb, entry.name.c_str(), use_all);
+    const bContextStore *store = C->wm.store;
+    while (store) {
+      for (const bContextStoreEntry &entry : C->wm.store->entries) {
+        data_dir_add(&lb, entry.name.c_str(), use_all);
+      }
+      store = store->parent;
     }
   }
   if ((region = CTX_wm_region(C)) && region->runtime->type && region->runtime->type->context) {
