@@ -1656,7 +1656,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                        image_data,
                        mask_data,
                        brush_color,
-                       color_mtex,
+                       color_mtex->tex ? color_mtex : nullptr,
                        node_mask);
 }
 
