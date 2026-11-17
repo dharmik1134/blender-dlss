@@ -228,7 +228,6 @@ class Params:
 # Constants
 
 from math import pi
-
 PI_2 = pi / 2.0
 
 # Physical layout.
@@ -3820,9 +3819,9 @@ def km_frames(params):
     items.extend([
         # Frame offsets
         ("screen.frame_offset", {"type": 'LEFT_ARROW', "value": 'PRESS', "repeat": True},
-         {"properties": [("delta", -1), ("stop", True)]}),
+         {"properties": [("delta", -1)]}),
         ("screen.frame_offset", {"type": 'RIGHT_ARROW', "value": 'PRESS', "repeat": True},
-         {"properties": [("delta", 1), ("stop", True)]}),
+         {"properties": [("delta", 1)]}),
         ("screen.frame_jump", {"type": 'RIGHT_ARROW', "value": 'PRESS', "shift": True, "repeat": True},
          {"properties": [("end", True)]}),
         ("screen.frame_jump", {"type": 'LEFT_ARROW', "value": 'PRESS', "shift": True, "repeat": True},
@@ -3840,9 +3839,9 @@ def km_frames(params):
         ("screen.keyframe_jump", {"type": 'MEDIA_FIRST', "value": 'PRESS'},
          {"properties": [("next", False)]}),
         ("screen.frame_offset", {"type": 'WHEELDOWNMOUSE', "value": 'PRESS', "alt": True},
-         {"properties": [("delta", 1), ("stop", True)]}),
+         {"properties": [("delta", 1)]}),
         ("screen.frame_offset", {"type": 'WHEELUPMOUSE', "value": 'PRESS', "alt": True},
-         {"properties": [("delta", -1), ("stop", True)]}),
+         {"properties": [("delta", -1)]}),
     ])
 
     if not params.legacy:
@@ -3866,9 +3865,9 @@ def km_frames(params):
         # Old playback
         items.extend([
             ("screen.frame_offset", {"type": 'UP_ARROW', "value": 'PRESS', "shift": True, "repeat": True},
-             {"properties": [("delta", 10), ("stop", True)]}),
+             {"properties": [("delta", 10)]}),
             ("screen.frame_offset", {"type": 'DOWN_ARROW', "value": 'PRESS', "shift": True, "repeat": True},
-             {"properties": [("delta", -10), ("stop", True)]}),
+             {"properties": [("delta", -10)]}),
             ("screen.frame_jump", {"type": 'UP_ARROW', "value": 'PRESS', "shift": True, "ctrl": True, "repeat": True},
              {"properties": [("end", True)]}),
             ("screen.frame_jump", {"type": 'DOWN_ARROW', "value": 'PRESS', "shift": True, "ctrl": True, "repeat": True},

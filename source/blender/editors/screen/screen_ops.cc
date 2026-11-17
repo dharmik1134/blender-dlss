@@ -3896,7 +3896,6 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
   }
 
   int delta = RNA_int_get(op->ptr, "delta");
-  int stop = RNA_int_get(op->ptr, "stop");
 
   /* In order to jump from e.g. 1.5 to 1 the delta needs to be incremented by 1 since the sub-frame
    * is always zeroed. Otherwise it would jump to 0. */
@@ -3915,10 +3914,6 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
   }
   scene->r.subframe = 0.0f;
 
-  if (stop) {
-    stop_playback(C);
-  }
-
   ED_areas_do_frame_follow(C, false);
 
   ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
@@ -3930,6 +3925,15 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+static wmOperatorStatus frame_offset_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+{
+  wmOperatorStatus status = frame_offset_exec(C, op);
+  if (status == OPERATOR_FINISHED) {
+    stop_playback(C);
+  }
+  return status;
+}
+
 static void SCREEN_OT_frame_offset(wmOperatorType *ot)
 {
   ot->name = "Frame Offset";
@@ -3937,6 +3941,7 @@ static void SCREEN_OT_frame_offset(wmOperatorType *ot)
   ot->description = "Move current frame forward/backward by a given number";
 
   ot->exec = frame_offset_exec;
+  ot->invoke = frame_offset_invoke;
 
   ot->poll = operator_screenactive_norender;
   ot->flag = OPTYPE_UNDO_GROUPED;
@@ -3944,7 +3949,6 @@ static void SCREEN_OT_frame_offset(wmOperatorType *ot)
 
   /* rna */
   RNA_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
-  RNA_def_boolean(ot->srna, "stop", false, "Stop Playback", "");
 }
 
 /** \} */
