@@ -3517,8 +3517,18 @@ struct GeometryNodesLazyFunctionBuilder {
 
     mapping_->possible_side_effect_node_map.add(bnode.identifier, &lf_node);
 
-    // TODO is this needed?
-    // this->build_export_node_socket_usage(bnode, graph_params);
+    this->build_export_node_socket_usage(bnode, graph_params);
+  }
+
+  void build_export_node_socket_usage(const bNode &bnode, BuildGraphParams &graph_params)
+  {
+    std::unique_ptr<LazyFunction> lazy_function = get_export_inputs_usage_lazy_function(bnode);
+    lf::FunctionNode &lf_usage_node = graph_params.lf_graph.add_function(*lazy_function);
+    scope_.add(std::move(lazy_function));
+    for (const int i : bnode.input_sockets().index_range()) {
+      /* All bNode inputs share a single lazy function output. */
+      graph_params.usage_by_bsocket.add(&bnode.input_socket(i), &lf_usage_node.output(0));
+    }
   }
 
   void build_switch_node(const bNode &bnode, BuildGraphParams &graph_params)

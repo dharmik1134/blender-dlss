@@ -322,6 +322,51 @@ class LazyFunctionForExportNode : public LazyFunction {
   virtual Exporter *try_get_exporter_or_request(lf::Params &params) const = 0;
 };
 
+class LazyFunctionForExportInputsUsage : public LazyFunction {
+ private:
+  const bNode &node_;
+
+ public:
+  LazyFunctionForExportInputsUsage(const bNode &node) : node_(node)
+  {
+    debug_name_ = "Export Inputs Usage";
+    /* Only one output is needed, all node inputs get mapped to this.
+     * Either all inputs are used or none of them. */
+    outputs_.append_as("Used", CPPType::get<bool>());
+  }
+
+  void execute_impl(lf::Params &params, const lf::Context &context) const override
+  {
+    GeoNodesUserData &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
+    if (!user_data.call_data->export_params) {
+      this->set_default_outputs(params);
+      return;
+    }
+    std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node_.identifier);
+    if (!found_id) {
+      this->set_default_outputs(params);
+      return;
+    }
+    if (found_id->is_in_loop || found_id->is_in_closure) {
+      /* Unsupported node context, ignore. */
+      this->set_default_outputs(params);
+      return;
+    }
+    ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
+    if (!behavior) {
+      this->set_default_outputs(params);
+      return;
+    }
+    const bool need_inputs = std::holds_alternative<geo_export::Export>(behavior->behavior);
+    params.set_output(0, need_inputs);
+  }
+
+  void set_default_outputs(lf::Params &params) const
+  {
+    params.set_output(0, false);
+  }
+};
+
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
  public:
   class OBJExporter : public Exporter {
@@ -548,6 +593,12 @@ std::unique_ptr<LazyFunction> get_export_lazy_function(
 
   BLI_assert_unreachable();
   return nullptr;
+}
+
+std::unique_ptr<LazyFunction> get_export_inputs_usage_lazy_function(const bNode &node)
+{
+  namespace file_ns = nodes::node_geo_export_cc;
+  return std::make_unique<file_ns::LazyFunctionForExportInputsUsage>(node);
 }
 
 }  // namespace blender::nodes
