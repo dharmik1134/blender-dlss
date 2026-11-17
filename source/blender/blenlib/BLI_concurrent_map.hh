@@ -28,7 +28,8 @@ namespace blender {
  * sure that only one thread can modify a value at a time. Multiple threads may read from the same
  * key at the same time though.
  *
- * \note #ConcurrentMap does not support iteration over all values.
+ * \warning Iterating over the values is not a thread-safe operation, and cannot be done at the
+ * same time as any other safe operation.
  *
  * This is a thin wrapper around #tbb::concurrent_hash_map that also has a fallback implementation
  * if TBB is not available. The fallback implementation is not optimized for performance. It mainly
@@ -63,6 +64,8 @@ class ConcurrentMap {
   TBBMap map_;
 
  public:
+  using iterator = typename TBBMap::iterator;
+  using const_iterator = typename TBBMap::const_iterator;
   using MutableAccessor = typename TBBMap::accessor;
   using ConstAccessor = typename TBBMap::const_accessor;
 
@@ -110,22 +113,22 @@ class ConcurrentMap {
     return map_.erase(key);
   }
 
-  TBBMap::iterator begin()
+  iterator begin()
   {
     return map_.begin();
   }
 
-  TBBMap::iterator end()
+  iterator end()
   {
     return map_.end();
   }
 
-  TBBMap::const_iterator begin() const
+  const_iterator begin() const
   {
     return map_.begin();
   }
 
-  TBBMap::const_iterator end() const
+  const_iterator end() const
   {
     return map_.end();
   }
@@ -183,6 +186,8 @@ class ConcurrentMap {
   UsedSet set_;
 
  public:
+  using iterator = typename UsedSet::iterator;
+  using const_iterator = typename UsedSet::const_iterator;
   using MutableAccessor = Accessor;
   using ConstAccessor = Accessor;
 
@@ -212,6 +217,25 @@ class ConcurrentMap {
     return set_.remove_as(key);
   }
 
+  iterator begin()
+  {
+    return set_.begin();
+  }
+
+  iterator end()
+  {
+    return set_.end();
+  }
+
+  const_iterator begin() const
+  {
+    return set_.begin();
+  }
+
+  const_iterator end() const
+  {
+    return set_.end();
+  }
 #endif
 };
 

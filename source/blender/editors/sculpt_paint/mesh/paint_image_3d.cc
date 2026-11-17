@@ -1867,9 +1867,7 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
-   * tile.
-   * TODO: is this needed?
-   */
+   * tile. */
   for (const int i : pixel_nodes.index_range()) {
     fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]);
   }

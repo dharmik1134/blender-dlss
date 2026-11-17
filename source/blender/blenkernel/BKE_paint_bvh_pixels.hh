@@ -285,8 +285,6 @@ class PaintHashGrid : NonCopyable, NonMovable {
                               const std::pair<int3, int3> min_max,
                               const Array<std::optional<float4>, 8> &neighbor_colors) const;
 
-  void print_stats();
-
  private:
   Value *get_or_create(const Key cell_key)
   {
