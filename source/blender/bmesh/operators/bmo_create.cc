@@ -23,7 +23,30 @@ namespace blender {
 #define ELE_NEW 1
 #define ELE_OUT 2
 
-static Vector<BMEdge *> edgenet_build_exclusion_list(BMesh *bm, float angle_limit);
+enum class EdgeNetFaceGroupCategory { Uncategorized, Closed, NonManifold, Open, OpenPlanar };
+
+struct EdgeNetFaceGroup {
+  EdgeNetFaceGroupCategory category = EdgeNetFaceGroupCategory::Uncategorized;
+  Vector<BMFace *> faces;
+  Vector<Vector<BMLoop *>> boundaries;
+  bool selected = true;
+};
+
+struct EdgeNetCreationContext {
+  BMesh *bm;
+  BMOperator *op;
+  short mat_nr;
+  bool use_smooth;
+  float angle_limit;
+  int totf;
+  Vector<BMEdge *> excluded_edges;
+  Vector<BMFace *> filled_faces;
+  Vector<BMFace *> dissolved_faces;
+  Vector<EdgeNetFaceGroup> face_groups;
+};
+
+static bool edgenet_contextual_create(
+    BMesh *bm, BMOperator *op, float angle_limit, short mat_nr, bool use_smooth, int totf);
 
 void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
 {
@@ -145,79 +168,10 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
   /* -------------------------------------------------------------------- */
   /* EdgeNet Create */
   if (tote != 0) {
-
-    /* Special case - when 2-manifold open shells are fully selected we hide them from edgenet
-     * create this is needed for dissolve to behave more consistently.
-     *
-     * The following examples illustrate the problem
-     * 1. A fully selected 2-manifold 2-faced open shell made of faces joined by single edge
-     *    (such as a quad split down the middle)
-     * 2. A fully selected 2-manifold N-faced open shell made of faces joined by single edges
-     *    (such as a grid)
-     * 3. A fully selected 2-manifold N-faced open shell made of faces joined by multiple edges
-     *    (such as a grid where the interior edges have been subdivided)
-     *
-     * Currently edgenet will reject the first, which falls through to dissolve below. It will not
-     * reject the second or third, which leads to an inconsistent user experience with respect to
-     * the behavior of the dissolve fall-through. Since this is a issue specifically for contextual
-     * create, the least intrusive solution is to build a list of excluded edges to hide from
-     * edgenet create.
-     *
-     * Note that the exclusion list is crafted specifically to preserve two other behaviors present
-     * today that users rely on:
-     * 1. Filling holes in selections.
-     * 2. Filling holes in non-planar sheets
-     *
-     * It achieves the first by counting the number of boundary loops incident on a shell. If the
-     * number is not exactly one, the exclusion list is empty and edgenet create proceeds as
-     * normal. This means that operations like capping the ends of cylinders work as expected.
-     *
-     * It achieves the second by calculating the average face-area-weighted normal for the entire
-     * shell and comparing each face normal against it. If the angle between any face in the shell
-     * and this normal is greater than a given tolerance, the shell is considered non-planar and
-     * it's boundary is not added to the exclusion list. This means that operations like capping
-     * the ends of cones or hemispheres works as expected.
-     */
-    Vector<BMEdge *> exclusion_list;
     float angle_limit = BMO_slot_float_get(op->slots_in, "angle_limit");
-    if (totf != 0 && angle_limit > 0.0f) {
-      exclusion_list = edgenet_build_exclusion_list(bm, angle_limit);
-    }
-    for (BMEdge *excluded_edge : exclusion_list) {
-      /* Assumes face selection has been flushed to edges. */
-      BMO_edge_flag_disable(bm, excluded_edge, ELE_NEW);
-    }
-
-    /* call edgenet prepare op so additional face creation cases work */
-    BMOperator op_sub;
-    BMO_op_initf(bm, &op_sub, op->flag, "edgenet_prepare edges=%fe", ELE_NEW);
-    BMO_op_exec(bm, &op_sub);
-    BMO_slot_buffer_flag_enable(bm, op_sub.slots_out, "edges.out", BM_EDGE, ELE_NEW);
-    BMO_op_finish(bm, &op_sub);
-
-    BMO_op_initf(bm,
-                 &op_sub,
-                 op->flag,
-                 "edgenet_fill edges=%fe mat_nr=%i use_smooth=%b sides=%i",
-                 ELE_NEW,
-                 mat_nr,
-                 use_smooth,
-                 10000);
-
-    BMO_op_exec(bm, &op_sub);
-
-    /* return if edge net create did something */
-    if (BMO_slot_buffer_len(op_sub.slots_out, "faces.out")) {
-      BMO_slot_copy(&op_sub, slots_out, "faces.out", op, slots_out, "faces.out");
-      BMO_op_finish(bm, &op_sub);
+    bool edgenet_filled = edgenet_contextual_create(bm, op, angle_limit, mat_nr, use_smooth, totf);
+    if (edgenet_filled) {
       return;
-    }
-
-    BMO_op_finish(bm, &op_sub);
-
-    /* Unhide the exclusion list */
-    for (BMEdge *excluded_edge : exclusion_list) {
-      BMO_edge_flag_enable(bm, excluded_edge, ELE_NEW);
     }
   }
 
@@ -359,11 +313,10 @@ static BMLoop *edgenet_boundary_loop_next(BMLoop *l, BMVert *v)
   }
 }
 
-static int edgenet_find_shell_boundaries(Span<BMFace *> faces)
+static Vector<Vector<BMLoop *>> edgenet_find_shell_boundaries(Span<BMFace *> faces)
 {
-
   Set<BMLoop *> visited;
-  int boundaries = 0;
+  Vector<Vector<BMLoop *>> boundaries;
   for (const BMFace *face : faces) {
     BMLoop *first_loop = BM_FACE_FIRST_LOOP(face);
     BMLoop *current_loop = first_loop;
@@ -377,15 +330,16 @@ static int edgenet_find_shell_boundaries(Span<BMFace *> faces)
         continue;
       }
 
-      boundaries++;
+      Vector<BMLoop *> boundary;
       BMLoop *boundary_loop = current_loop;
       BMVert *boundary_vert = current_loop->next->v;
       do {
         visited.add(boundary_loop);
-
+        boundary.append(boundary_loop);
         boundary_loop = edgenet_boundary_loop_next(boundary_loop, boundary_vert);
         boundary_vert = BM_edge_other_vert(boundary_loop->e, boundary_vert);
       } while (boundary_loop != current_loop);
+      boundaries.append(std::move(boundary));
     } while ((current_loop = current_loop->next) != first_loop);
   }
   return boundaries;
@@ -438,7 +392,7 @@ static bool edgenet_shell_is_planar(Span<BMFace *> shell, const float angle_limi
   return true;
 }
 
-static Vector<BMEdge *> edgenet_build_exclusion_list(BMesh *bm, float angle_limit)
+static Vector<EdgeNetFaceGroup> edgenet_build_face_groups(BMesh *bm)
 {
   int *groups_array = MEM_new_array_uninitialized<int>(bm->totface, __func__);
   int (*group_index)[2];
@@ -448,81 +402,261 @@ static Vector<BMEdge *> edgenet_build_exclusion_list(BMesh *bm, float angle_limi
 
   BM_mesh_elem_table_ensure(bm, BM_FACE);
 
-  Vector<BMEdge *> exclusion_list;
+  Vector<EdgeNetFaceGroup> face_groups;
   for (int group_idx = 0; group_idx < group_tot; group_idx++) {
     const int start = group_index[group_idx][0];
     const int length = group_index[group_idx][1];
     const Span<int> face_indices(groups_array + start, length);
 
+    EdgeNetFaceGroup face_group;
+    face_group.faces.reserve(face_indices.size());
+    for (const int idx : face_indices) {
+      face_group.faces.append(BM_face_at_index(bm, idx));
+    }
+    face_groups.append(std::move(face_group));
+  }
+  MEM_delete(groups_array);
+  MEM_delete(group_index);
+  return face_groups;
+}
+
+static void edgenet_categorize_face_groups(EdgeNetCreationContext &ctx)
+{
+  ctx.face_groups = edgenet_build_face_groups(ctx.bm);
+  for (EdgeNetFaceGroup &face_group : ctx.face_groups) {
     /* We don't want to pay for more expensive checks in the common case
      * so first we filter by the one gate that has to be passed for the
      * feature to apply at all - the shell is completely selected.
      */
-    bool all_selected = true;
-    for (int idx : face_indices) {
-      BMFace *group_face = BM_face_at_index(bm, idx);
-      if (!BMO_face_flag_test(bm, group_face, ELE_NEW)) {
-        all_selected = false;
+
+    for (BMFace *face : face_group.faces) {
+      if (!BMO_face_flag_test(ctx.bm, face, ELE_NEW)) {
+        face_group.selected = false;
         break;
       }
     }
-    if (!all_selected) {
+
+    if (!face_group.selected) {
       continue;
     }
 
     /* Second check - is the shell even open? */
-    bool has_boundary_edges = false;
-    for (int idx : face_indices) {
-      BMFace *group_face = BM_face_at_index(bm, idx);
-
-      if (edgenet_has_boundary_loop(group_face)) {
-        has_boundary_edges = true;
+    face_group.category = EdgeNetFaceGroupCategory::Closed;
+    for (BMFace *face : face_group.faces) {
+      if (edgenet_has_boundary_loop(face)) {
+        face_group.category = EdgeNetFaceGroupCategory::Open;
         break;
       }
     }
-    if (!has_boundary_edges) {
+    if (face_group.category == EdgeNetFaceGroupCategory::Closed) {
       continue;
     }
 
     /* Finally and probably most expensive check - non-manifold conditions. */
-    bool has_unhandled_topology = false;
-    for (int idx : face_indices) {
-      BMFace *group_face = BM_face_at_index(bm, idx);
-      if (edgenet_has_unhandled_topology(group_face)) {
-        has_unhandled_topology = true;
+    for (BMFace *face : face_group.faces) {
+      if (edgenet_has_unhandled_topology(face)) {
+        face_group.category = EdgeNetFaceGroupCategory::NonManifold;
         break;
       }
     }
-    if (has_unhandled_topology) {
+
+    if (face_group.category == EdgeNetFaceGroupCategory::NonManifold) {
       continue;
     }
 
-    Vector<BMFace *> shell;
-    shell.reserve(face_indices.size());
-    for (const int idx : face_indices) {
-      shell.append(BM_face_at_index(bm, idx));
-    }
-
-    int boundaries = edgenet_find_shell_boundaries(shell);
-    if (boundaries != 1) {
+    /* Build boundaries */
+    Vector<Vector<BMLoop *>> boundaries = edgenet_find_shell_boundaries(face_group.faces);
+    face_group.boundaries = std::move(boundaries);
+    if (face_group.boundaries.size() != 1) {
       continue;
     }
 
-    if (!edgenet_shell_is_planar(shell, angle_limit)) {
+    if (edgenet_shell_is_planar(face_group.faces, ctx.angle_limit)) {
+      face_group.category = EdgeNetFaceGroupCategory::OpenPlanar;
+    }
+  }
+}
+static void edgenet_find_excluded_edges(EdgeNetCreationContext &ctx)
+{
+  for (EdgeNetFaceGroup &edgenet_group : ctx.face_groups) {
+    if (edgenet_group.category != EdgeNetFaceGroupCategory::OpenPlanar) {
       continue;
     }
-
-    for (BMFace *face : shell) {
+    for (BMFace *face : edgenet_group.faces) {
       BMLoop *first_loop = BM_FACE_FIRST_LOOP(face);
       BMLoop *current_loop = first_loop;
       do {
-        exclusion_list.append(current_loop->e);
+        /* Assumes face selection has been flushed to edges. */
+        BMO_edge_flag_disable(ctx.bm, current_loop->e, ELE_NEW);
+        ctx.excluded_edges.append(current_loop->e);
       } while ((current_loop = current_loop->next) != first_loop);
     }
   }
-  MEM_delete(groups_array);
-  MEM_delete(group_index);
+}
 
-  return exclusion_list;
+static void edgenet_call(EdgeNetCreationContext &ctx)
+{
+  /* call edgenet prepare op so additional face creation cases work */
+  BMOperator op_sub;
+  BMO_op_initf(ctx.bm, &op_sub, ctx.op->flag, "edgenet_prepare edges=%fe", ELE_NEW);
+  BMO_op_exec(ctx.bm, &op_sub);
+  BMO_slot_buffer_flag_enable(ctx.bm, op_sub.slots_out, "edges.out", BM_EDGE, ELE_NEW);
+  BMO_op_finish(ctx.bm, &op_sub);
+
+  BMO_op_initf(ctx.bm,
+               &op_sub,
+               ctx.op->flag,
+               "edgenet_fill edges=%fe mat_nr=%i use_smooth=%b sides=%i",
+               ELE_NEW,
+               ctx.mat_nr,
+               ctx.use_smooth,
+               10000);
+  BMO_op_exec(ctx.bm, &op_sub);
+
+  BMFace *face;
+  BMOIter slot_iter;
+  BMO_ITER (face, &slot_iter, op_sub.slots_out, "faces.out", BM_FACE) {
+    ctx.filled_faces.append(face);
+  }
+
+  BMO_op_finish(ctx.bm, &op_sub);
+}
+
+static void edgenet_dissolve(EdgeNetCreationContext &ctx)
+{
+  /* Any open shells should have been closed. We don't want to dissolve them if so.*/
+  for (EdgeNetFaceGroup &group : ctx.face_groups) {
+    if (group.category != EdgeNetFaceGroupCategory::Open &&
+        group.category != EdgeNetFaceGroupCategory::NonManifold)
+    {
+      continue;
+    }
+    BLI_assert(group.selected);
+
+    /* Note - non-manifold regions haven't had their boundaries extracted. this means
+     *  that they are marked as "capped" by the following code, but this check doesn't
+     *  actually gauruntee that. In practice, scenarios like two cones at the tip work
+     *  as expected, but it's not because we are actually checking their boundaries.
+     */
+    bool capped = true;
+    for (Vector<BMLoop *> &boundary : group.boundaries) {
+      for (BMLoop *boundary_loop : boundary) {
+        if (BM_edge_is_boundary(boundary_loop->e)) {
+          capped = false;
+          break;
+        }
+      }
+
+      if (!capped) {
+        break;
+      }
+    }
+
+    if (capped) {
+      for (BMFace *group_face : group.faces) {
+        BMO_face_flag_disable(ctx.bm, group_face, ELE_NEW);
+        ctx.totf--;
+      }
+    }
+  }
+
+  if (ctx.totf != 0) {
+    BMOperator op_sub;
+    BMO_op_initf(ctx.bm, &op_sub, ctx.op->flag, "dissolve_faces faces=%ff", ELE_NEW);
+    BMO_op_exec(ctx.bm, &op_sub);
+
+    BMFace *face;
+    BMOIter slot_iter;
+    BMO_ITER (face, &slot_iter, op_sub.slots_out, "region.out", BM_FACE) {
+      ctx.dissolved_faces.append(face);
+    }
+    BMO_op_finish(ctx.bm, &op_sub);
+  }
+}
+
+static void edgenet_restore_excluded_edges(EdgeNetCreationContext &ctx)
+{
+  for (BMEdge *edge : ctx.excluded_edges) {
+    BMO_edge_flag_enable(ctx.bm, edge, ELE_NEW);
+  }
+}
+
+static void edgenet_flag_outputs(EdgeNetCreationContext &ctx)
+{
+  for (const Span<BMFace *> faces : {ctx.filled_faces.as_span(), ctx.dissolved_faces.as_span()}) {
+    for (BMFace *face : faces) {
+      BMO_face_flag_enable(ctx.bm, face, ELE_OUT);
+    }
+  }
+  BMO_slot_buffer_from_enabled_flag(
+      ctx.bm, ctx.op, ctx.op->slots_out, "faces.out", BM_FACE, ELE_OUT);
+}
+
+static bool edgenet_contextual_create(
+    BMesh *bm, BMOperator *op, float angle_limit, short mat_nr, bool use_smooth, int totf)
+{
+  EdgeNetCreationContext ctx{.bm = bm,
+                             .op = op,
+                             .mat_nr = mat_nr,
+                             .use_smooth = use_smooth,
+                             .angle_limit = angle_limit,
+                             .totf = totf};
+
+  bool categorization_run = false;
+  if (ctx.totf != 0 && ctx.angle_limit > 0.0f) {
+    /* Special case - when 2-manifold open shells are fully selected we hide them from edgenet
+     * create this is needed for dissolve to behave more consistently.
+     *
+     * The following examples illustrate the problem
+     * 1. A fully selected 2-manifold 2-faced open shell made of faces joined by single edge
+     *    (such as a quad split down the middle)
+     * 2. A fully selected 2-manifold N-faced open shell made of faces joined by single edges
+     *    (such as a grid)
+     * 3. A fully selected 2-manifold N-faced open shell made of faces joined by multiple edges
+     *    (such as a grid where the interior edges have been subdivided)
+     *
+     * If we do nothing, edgenet will reject the first, which falls through to dissolve elsewhere.
+     * It will not reject the second or third, which leads to an inconsistent user experience with
+     * respect to the behavior of the dissolve fall-through. Since this is a issue specifically for
+     * contextual create, the least intrusive solution is to categorize the faces in the mesh based
+     * on criteria that will allow us to build a list of excluded edges to hide from edgenet.
+     *
+     * Note that the exclusion list derived from the categorization is crafted specifically to
+     * preserve two other behaviors present today that users rely on:
+     * 1. Filling holes in selections.
+     * 2. Filling holes in non-planar sheets
+     *
+     * It achieves the first by counting the number of boundary loops incident on a shell. If the
+     * number is not exactly one, the exclusion list is empty and edgenet create proceeds as
+     * normal. This means that operations like capping the ends of cylinders work as expected.
+     *
+     * It achieves the second by calculating the average face-area-weighted normal for the entire
+     * shell and comparing each face normal against it. If the angle between any face in the shell
+     * and this normal is greater than a given tolerance, the shell is considered non-planar and
+     * it's boundary is not added to the exclusion list. This means that operations like capping
+     * the ends of cones or hemispheres works as expected.
+     *
+     * Additionally the face categorization we calculate here is used below to support dissolving
+     * selected regions topologically disconnected from the boundaries edgenet fills.
+     */
+    edgenet_categorize_face_groups(ctx);
+    edgenet_find_excluded_edges(ctx);
+    categorization_run = true;
+  }
+  edgenet_call(ctx);
+  if (!ctx.filled_faces.is_empty()) {
+    /* Dissolving depends on categorization of face groups to have run. */
+    if (categorization_run) {
+      /* Leverage our face group categorization to attempt to dissolve selected regions
+       * topologically disconnected from the boundaries edgenet has filled.
+       */
+      edgenet_dissolve(ctx);
+    }
+    edgenet_flag_outputs(ctx);
+    return true;
+  }
+
+  edgenet_restore_excluded_edges(ctx);
+  return false;
 }
 }  // namespace blender

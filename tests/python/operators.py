@@ -303,11 +303,28 @@ def main():
         ),
 
         SpecMeshTest(
-            "ShellsEdgeFaceAddFillWins",
-            "testShellsEdgeFaceAddFillWins",
-            "expectedShellsEdgeFaceAddFillWins",
+            "ShellsEdgeFaceAddFillAndDissolve",
+            "testShellsEdgeFaceAddFillAndDissolve",
+            "expectedShellsEdgeFaceAddFillAndDissolve",
             [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(63)})],
         ),
+
+        SpecMeshTest(
+            "EdgeNetEdgeFaceAddFillAndDissolve",
+            "testEdgeNetEdgeFaceAddFillAndDissolve",
+            "expectedEdgeNetEdgeFaceAddFillAndDissolve",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+                12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+                22, 23, 27, 30, 34, 35, 36, 37, 38, 48 })],
+        ),
+
+        SpecMeshTest(
+            "NonManifoldEdgeFaceAddFillCap",
+            "testNonManifoldEdgeFaceAddFillCap",
+            "expectedNonManifoldEdgeFaceAddFillCap",
+            [OperatorSpecEditMode("edge_face_add", {}, "VERT", {idx for idx in range(65)})],
+        ),        
 
         # edge rotate
         SpecMeshTest(
