@@ -133,12 +133,6 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       if (brush.curve_jitter == nullptr) {
         brush.curve_jitter = BKE_paint_default_curve();
       }
-      if (brush.curve_auto_smooth == nullptr) {
-        brush.curve_auto_smooth = BKE_paint_default_curve_inverted();
-      }
-      if (brush.curve_spacing == nullptr) {
-        brush.curve_spacing = BKE_paint_default_curve();
-      }
       if (brush.mesh_automasking_settings != nullptr &&
           brush.mesh_automasking_settings->cavity_curve == nullptr)
       {
