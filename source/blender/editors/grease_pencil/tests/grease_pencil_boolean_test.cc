@@ -437,9 +437,11 @@ static bke::CurvesGeometry test_curve_boolean(const Operation opt,
   using namespace bke::greasepencil;
   CurveBooleanOpParameters op_params;
   op_params.boolean_mode = opt;
+  op_params.fill_rule = FillRule::OddEven;
   op_params.keep_caps = true;
   op_params.skip_clipping_attributes = false;
   op_params.separate_islands = false;
+  op_params.self_intersect = false;
 
   const ShapeData shapes_data = shapes_from_fill_ids(VArray<int>::from_span(fill_ids),
                                                      src_curves.curves_num());
@@ -990,6 +992,18 @@ TEST_F(GreasePencilBooleanTest, Multiple_Shapes)
     expect_boolean_result_coord(dst_curves, expected_points);
 
     draw_results("2 Subjects Difference", "polygon", src_curves, dst_curves, clipping_shapes);
+  }
+
+  {
+    const IndexRange clipping_shapes = IndexRange::from_begin_end(2, 3);
+    const bke::CurvesGeometry dst_curves = test_curve_boolean(
+        Operation::Union, src_curves, fill_ids, clipping_shapes);
+
+    const Array<Vector<float2>> expected_points = {
+        {{2, 2}, {0, 2}, {0, 7}, {3, 7}, {3, 8}, {8, 8}, {8, 3}, {7, 3}, {7, 0}, {2, 0}}};
+    expect_boolean_result_coord(dst_curves, expected_points);
+
+    draw_results("3 Union", "polygon", src_curves, dst_curves, clipping_shapes);
   }
   draw_divider_end();
 }
