@@ -876,7 +876,7 @@ void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
  * \param parent_id: the ID that owns the shape key data.  Needed because the shape key data is an
  * embedded ID, so we need to include the parent.
  */
-static void collect_shape_key_channels(Main &bmain, ChannelArena &arena, Key &key)
+static void collect_shape_key_channels(ChannelArena &arena, Key &key)
 {
   using namespace animrig;
   PRF_scope_with_name("ed::animfilter::collect_shape_key_channels", ProfileCategory::Editor);
@@ -981,8 +981,7 @@ void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
    * the object to have no data. */
   BLI_assert(active_object->data != nullptr);
 
-  Main *bmain = CTX_data_main(&C);
-  collect_shape_key_channels(*bmain, arena, *active_object_key);
+  collect_shape_key_channels(arena, *active_object_key);
 }
 
 void collect_animation_channels(const bContext &C, ChannelArena &arena)

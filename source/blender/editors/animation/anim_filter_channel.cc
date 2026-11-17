@@ -466,37 +466,6 @@ class PoseBoneChannelAPI : public AbstractChannelAPI {
   }
 };
 
-class SentinelChannelAPI : public AbstractChannelAPI {
-  KeyBlock *shape_key_;
-  int shape_key_index_;
-  Object *object_;
-
- public:
-  SentinelChannelAPI(KeyBlock *shape_key_ptr, int shape_key_index, Object *object)
-      : shape_key_(shape_key_ptr), shape_key_index_(shape_key_index), object_(object)
-  {
-  }
-
-  void set_selected(const bContext & /*C*/,
-                    const bool is_selected,
-                    const bool do_sync_to_secondary) override
-  {
-    flag_update(this->shape_key_->flag, KeyBlockFlag::KEYBLOCK_SEL, is_selected);
-  }
-
-  bool is_selected() const override
-  {
-    return flag_is_set(this->shape_key_->flag, KeyBlockFlag::KEYBLOCK_SEL);
-  }
-
-  void set_active(const bContext &C, bool do_sync_to_secondary) override
-  {
-    if (this->object_ != nullptr && this->shape_key_index_ >= 0) {
-      this->object_->shapenr = this->shape_key_index_;
-    }
-  }
-};
-
 void AbstractChannelAPI::set_active(const bContext & /*C*/, bool /*do_sync_to_secondary*/) {}
 
 std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &channel)
