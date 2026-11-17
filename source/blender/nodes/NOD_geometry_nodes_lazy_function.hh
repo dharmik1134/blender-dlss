@@ -505,7 +505,9 @@ std::unique_ptr<LazyFunction> get_index_switch_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info);
 std::unique_ptr<LazyFunction> get_bake_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
-std::unique_ptr<LazyFunction> get_export_lazy_function(
+std::unique_ptr<LazyFunction> get_export_text_lazy_function(
+    const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
+std::unique_ptr<LazyFunction> get_export_obj_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
 std::unique_ptr<LazyFunction> get_export_inputs_usage_lazy_function(const bNode &node);
 std::unique_ptr<LazyFunction> get_menu_switch_node_lazy_function(

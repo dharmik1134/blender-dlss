@@ -2982,10 +2982,13 @@ struct GeometryNodesLazyFunctionBuilder {
           this->build_enable_output_node(bnode, graph_params);
           break;
         }
-        if (bnode.is_type("GeometryNodeExportOBJ"_ustr) ||
-            bnode.is_type("GeometryNodeExportText"_ustr))
-        {
-          this->build_export_node(bnode, graph_params);
+        if (bnode.is_type("GeometryNodeExportOBJ"_ustr)) {
+          this->build_export_node(
+              bnode, graph_params, get_export_obj_lazy_function(bnode, *lf_graph_info_));
+        }
+        if (bnode.is_type("GeometryNodeExportText"_ustr)) {
+          this->build_export_node(
+              bnode, graph_params, get_export_text_lazy_function(bnode, *lf_graph_info_));
           break;
         }
         if (bnode.is_undefined()) {
@@ -3495,9 +3498,10 @@ struct GeometryNodesLazyFunctionBuilder {
     }
   }
 
-  void build_export_node(const bNode &bnode, BuildGraphParams &graph_params)
+  void build_export_node(const bNode &bnode,
+                         BuildGraphParams &graph_params,
+                         std::unique_ptr<LazyFunction> lazy_function)
   {
-    std::unique_ptr<LazyFunction> lazy_function = get_export_lazy_function(bnode, *lf_graph_info_);
     lf::FunctionNode &lf_node = graph_params.lf_graph.add_function(*lazy_function);
     scope_.add(std::move(lazy_function));
     for (const int i : bnode.input_sockets().index_range()) {

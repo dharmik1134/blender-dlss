@@ -2,11 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BLI_string.hh"
+
 #include "BKE_context.hh"
 #include "BKE_main.hh"
 
 #include "UI_interface_layout.hh"
-#include "UI_resources.hh"
 
 #include "ED_node.hh"
 
@@ -25,41 +26,6 @@
 #include "node_geometry_util.hh"
 
 namespace blender::nodes {
-
-namespace node_geo_export_text_cc {
-
-static void node_declare(NodeDeclarationBuilder &b)
-{
-  b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
-  b.add_input<decl::String>("Text"_ustr);
-}
-
-static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
-{
-  ExportDrawContext ctx;
-  const bNode &node = *static_cast<const bNode *>(ptr->data);
-  if (!get_export_draw_context(C, node, ctx)) {
-    return;
-  }
-  layout.active_set(ctx.is_exportable_in_current_context);
-  ui::Layout &col = layout.column(false);
-  draw_export_button_row(ctx, col);
-}
-
-static void node_register()
-{
-  static bke::bNodeType ntype;
-  geo_node_type_base(&ntype, "GeometryNodeExportText"_ustr);
-  ntype.ui_name = "Export Text";
-  ntype.ui_description = "Export a text string to a file";
-  ntype.nclass = NODE_CLASS_OUTPUT;
-  ntype.declare = node_declare;
-  ntype.draw_buttons = node_layout;
-  bke::node_register_type(ntype);
-}
-NOD_REGISTER_NODE(node_register)
-
-}  // namespace node_geo_export_text_cc
 
 namespace node_geo_export_obj_cc {
 
@@ -181,191 +147,6 @@ static void node_register()
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
-
-}  // namespace node_geo_export_obj_cc
-
-bool get_export_draw_context(const bContext *C, const bNode &node, ExportDrawContext &r_ctx)
-{
-  r_ctx.node = &node;
-  r_ctx.snode = CTX_wm_space_node(C);
-  if (!r_ctx.snode) {
-    return false;
-  }
-  std::optional<ed::space_node::ObjectAndModifier> object_and_modifier =
-      ed::space_node::get_geometry_nodes_modifier_for_node_editor(*r_ctx.snode);
-  if (!object_and_modifier) {
-    return false;
-  }
-  r_ctx.object = object_and_modifier->object;
-  r_ctx.nmd = object_and_modifier->nmd;
-  const std::optional<FoundNestedNodeID> export_id = ed::space_node::find_nested_node_id_in_root(
-      *r_ctx.snode, *r_ctx.node);
-  if (!export_id) {
-    return false;
-  }
-  r_ctx.nested_node_id = export_id->id;
-  r_ctx.is_exportable_in_current_context = !export_id->is_in_loop && !export_id->is_in_closure;
-  return true;
-}
-
-void draw_export_button_row(const ExportDrawContext &ctx,
-                            ui::Layout &layout,
-                            const bool /*is_in_sidebar*/)
-{
-  ui::Layout &col = layout.column(true);
-  ui::Layout &row = col.row(true);
-  {
-    const char *export_label = IFACE_("Export");
-
-    PointerRNA ptr = row.op("OBJECT_OT_geometry_node_export_single",
-                            export_label,
-                            ICON_NONE,
-                            wm::OpCallContext::InvokeDefault,
-                            UI_ITEM_NONE);
-    WM_operator_properties_id_lookup_set_from_id(&ptr, &ctx.object->id);
-    RNA_string_set(&ptr, "modifier_name", ctx.nmd->modifier.name);
-    RNA_int_set(&ptr, "export_id", ctx.nested_node_id);
-  }
-}
-
-namespace node_geo_export_cc {
-
-/* Note: Export nodes need a specialized lazy function because
- * 1. They need to be marked as a possible side effect node by the lazy function builder.
- * 2. They need to execute even without any "required" outputs, which the generic lazy function
- * does not allow.
- */
-
-class LazyFunctionForExportNode : public LazyFunction {
- public:
-  using Exporter = bke::bake::NodeDataExporter;
-
- protected:
-  const bNode &node_;
-  int path_index;
-  int data_index;
-
- public:
-  LazyFunctionForExportNode(const bNode &node) : node_(node) {}
-
-  /* Note: input usage should be set to lf::ValueUsage::Maybe so that input data is only calculated
-   * when the export node itself is requested and in turn requests that input data. */
-  int add_input(const UString identifier,
-                GeometryNodesLazyFunctionGraphInfo &lf_graph_info,
-                const lf::ValueUsage usage = lf::ValueUsage::Maybe)
-  {
-    const bNodeSocket *socket = node_.input_by_identifier(identifier);
-    BLI_assert(socket);
-    const int lf_index = inputs_.append_and_get_index_as(
-        socket->identifier_ustr().c_str(), CPPType::get<SocketValueVariant>(), usage);
-    lf_graph_info.mapping.lf_index_by_bsocket[socket->index_in_tree()] = lf_index;
-    return lf_index;
-  }
-
-  void execute_impl(lf::Params &params, const lf::Context &context) const final
-  {
-    GeoNodesUserData &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
-    if (!user_data.call_data->export_params) {
-      this->set_default_outputs(params);
-      return;
-    }
-    std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node_.identifier);
-    if (!found_id) {
-      this->set_default_outputs(params);
-      return;
-    }
-    if (found_id->is_in_loop || found_id->is_in_closure) {
-      /* Unsupported node context, ignore. */
-      this->ignore(params);
-      return;
-    }
-    ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
-    if (!behavior) {
-      this->set_default_outputs(params);
-      return;
-    }
-    if (std::get_if<geo_export::Ignore>(&behavior->behavior)) {
-      this->ignore(params);
-    }
-    else if (auto *info = std::get_if<geo_export::Export>(&behavior->behavior)) {
-      this->store(params, *info);
-    }
-    else {
-      BLI_assert_unreachable();
-    }
-  }
-
-  void set_default_outputs(lf::Params &params) const
-  {
-    set_default_remaining_node_outputs(params, node_);
-  }
-
-  void ignore(lf::Params &params) const
-  {
-    /* Nothing to do. */
-    this->set_default_outputs(params);
-  }
-
-  void store(lf::Params &params, const geo_export::Export &info) const
-  {
-    std::string *path = params.try_get_input_data_ptr_or_request<std::string>(path_index);
-    bke::SocketValueVariant *data =
-        params.try_get_input_data_ptr_or_request<bke::SocketValueVariant>(data_index);
-    Exporter *exporter = this->try_get_exporter_or_request(params);
-    if (!path || !data || !exporter) {
-      /* Wait for requested inputs. */
-      return;
-    }
-    info.store_fn(std::move(*path), std::move(*data), exporter);
-  }
-
-  virtual Exporter *try_get_exporter_or_request(lf::Params &params) const = 0;
-};
-
-class LazyFunctionForExportInputsUsage : public LazyFunction {
- private:
-  const bNode &node_;
-
- public:
-  LazyFunctionForExportInputsUsage(const bNode &node) : node_(node)
-  {
-    debug_name_ = "Export Inputs Usage";
-    /* Only one output is needed, all node inputs get mapped to this.
-     * Either all inputs are used or none of them. */
-    outputs_.append_as("Used", CPPType::get<bool>());
-  }
-
-  void execute_impl(lf::Params &params, const lf::Context &context) const override
-  {
-    GeoNodesUserData &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
-    if (!user_data.call_data->export_params) {
-      this->set_default_outputs(params);
-      return;
-    }
-    std::optional<FoundNestedNodeID> found_id = find_nested_node_id(user_data, node_.identifier);
-    if (!found_id) {
-      this->set_default_outputs(params);
-      return;
-    }
-    if (found_id->is_in_loop || found_id->is_in_closure) {
-      /* Unsupported node context, ignore. */
-      this->set_default_outputs(params);
-      return;
-    }
-    ExportNodeBehavior *behavior = user_data.call_data->export_params->get(found_id->id);
-    if (!behavior) {
-      this->set_default_outputs(params);
-      return;
-    }
-    const bool need_inputs = std::holds_alternative<geo_export::Export>(behavior->behavior);
-    params.set_output(0, need_inputs);
-  }
-
-  void set_default_outputs(lf::Params &params) const
-  {
-    params.set_output(0, false);
-  }
-};
 
 class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
  public:
@@ -532,73 +313,13 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
   }
 };
 
-class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
- public:
-  class TextExporter : public Exporter {
-    bool export_frame(const StringRefNull filepath,
-                      const SocketValueVariant &data,
-                      const Main * /*bmain*/,
-                      ReportList * /*reports*/,
-                      std::string &error_message) const override
-    {
-      const std::string *text = data.get_if<std::string>();
-      BLI_assert(text);
+}  // namespace node_geo_export_obj_cc
 
-      FILE *outfile = BLI_fopen(filepath.c_str(), "wb");
-      if (!outfile) {
-        error_message = "Cannot open file " + filepath;
-        return false;
-      }
-
-      fwrite(text->c_str(), 1, text->size(), outfile);
-
-      if (std::fclose(outfile) != 0) {
-        error_message = "Could not close file '" + filepath + "' properly, it may be corrupted.";
-        return false;
-      }
-
-      return true;
-    }
-  };
-
-  LazyFunctionForExportNode__Text(const bNode &node,
-                                  GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
-      : LazyFunctionForExportNode(node)
-  {
-    debug_name_ = "Export Text";
-
-    path_index = add_input("Path"_ustr, lf_graph_info);
-    data_index = add_input("Text"_ustr, lf_graph_info);
-  }
-
-  Exporter *try_get_exporter_or_request(lf::Params & /*params*/) const override
-  {
-    return new TextExporter();
-  }
-};
-
-}  // namespace node_geo_export_cc
-
-std::unique_ptr<LazyFunction> get_export_lazy_function(
+std::unique_ptr<LazyFunction> get_export_obj_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
 {
-  namespace file_ns = nodes::node_geo_export_cc;
-
-  if (node.is_type("GeometryNodeExportOBJ"_ustr)) {
-    return std::make_unique<file_ns::LazyFunctionForExportNode__OBJ>(node, lf_graph_info);
-  }
-  if (node.is_type("GeometryNodeExportText"_ustr)) {
-    return std::make_unique<file_ns::LazyFunctionForExportNode__Text>(node, lf_graph_info);
-  }
-
-  BLI_assert_unreachable();
-  return nullptr;
-}
-
-std::unique_ptr<LazyFunction> get_export_inputs_usage_lazy_function(const bNode &node)
-{
-  namespace file_ns = nodes::node_geo_export_cc;
-  return std::make_unique<file_ns::LazyFunctionForExportInputsUsage>(node);
+  namespace file_ns = nodes::node_geo_export_obj_cc;
+  return std::make_unique<file_ns::LazyFunctionForExportNode__OBJ>(node, lf_graph_info);
 }
 
 }  // namespace blender::nodes
