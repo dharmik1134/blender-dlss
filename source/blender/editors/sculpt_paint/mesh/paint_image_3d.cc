@@ -27,6 +27,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
+#include "BLI_task_c.hh"
 #ifdef DEBUG_PIXEL_NODES
 #  include "BLI_hash_c.hh"
 #endif
@@ -435,6 +436,16 @@ struct ArrayPaintColor {
   }
 };
 
+/** Premultiplied colors, where the alpha acts as an additional mask. */
+struct TexturePaintColor {
+  Span<float4> colors;
+
+  const float4 &operator[](const int i) const
+  {
+    return colors[i];
+  }
+};
+
 };  // namespace
 
 /**
@@ -544,6 +555,7 @@ struct PaintLocalData {
   Vector<float> factors;
 
   Vector<float4> paint_blend_pixels;
+  Vector<float4> texture_colors;
 
   /** Spans that were painted on by the thread. */
   struct ModifiedSpan {
@@ -1050,9 +1062,37 @@ static void foreach_run(const PaintStepContext &ctx,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
+static void calc_brush_texture_colors(const SculptSession &ss,
+                                      const Brush &brush,
+                                      const MTex &mtex,
+                                      const float4 &brush_color,
+                                      const Span<float3> positions,
+                                      const Span<float> factors,
+                                      const MutableSpan<float4> r_colors)
+{
+  PRF_scope(ProfileCategory::Editor);
+  BLI_assert(positions.size() == r_colors.size());
+
+  const int thread_id = BLI_task_parallel_thread_id(nullptr);
+  for (const int i : positions.index_range()) {
+    if (factors[i] == 0.0f) {
+      r_colors[i] = float4(0.0f);
+      continue;
+    }
+    float texture_value;
+    float4 texture_rgba;
+    /* NOTE: This is not a thread-safe call. */
+    apply_brush_texture(ss, brush, mtex, positions[i], thread_id, &texture_value, texture_rgba);
+    /* NOTE: Use the same logic as in `do_projectpaint_draw_f`. The RGB channels are the brush
+     * color multiplied by the texture color and pre-multiplied with the texture alpha channel. */
+    r_colors[i] = float4(brush_color.xyz() * texture_rgba.xyz() * texture_rgba.w, texture_rgba.w);
+  }
+}
+
 static void do_paint_pixels(const PaintStepContext &ctx,
                             const PaintBlendSettings &blend_settings,
                             const float4 &brush_color,
+                            const MTex *color_mtex,
                             ImageData &image_data,
                             bke::pbvh::Node & /*node*/,
                             PixelNode &pixel_node)
@@ -1063,15 +1103,36 @@ static void do_paint_pixels(const PaintStepContext &ctx,
               image_data,
               pixel_node,
               [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
-                /* Blend pixels with computed factors. */
-                paint_blend_pixels(blend_settings,
-                                   SinglePaintColor{brush_color},
-                                   run.factors,
-                                   tile.buffer,
-                                   run.y * tile.image_buffer.x + run.x,
-                                   run.y,
-                                   tile.processors,
-                                   tls.paint_blend_pixels);
+                const int img_index = run.y * tile.image_buffer.x + run.x;
+                if (color_mtex) {
+                  tls.texture_colors.resize(run.size);
+                  calc_brush_texture_colors(ctx.ss,
+                                            ctx.brush,
+                                            *color_mtex,
+                                            brush_color,
+                                            run.positions,
+                                            run.factors,
+                                            tls.texture_colors);
+                  paint_blend_pixels(blend_settings,
+                                     TexturePaintColor{tls.texture_colors},
+                                     run.factors,
+                                     tile.buffer,
+                                     img_index,
+                                     run.y,
+                                     tile.processors,
+                                     tls.paint_blend_pixels);
+                }
+                else {
+                  /* Blend pixels with computed factors. */
+                  paint_blend_pixels(blend_settings,
+                                     SinglePaintColor{brush_color},
+                                     run.factors,
+                                     tile.buffer,
+                                     img_index,
+                                     run.y,
+                                     tile.processors,
+                                     tls.paint_blend_pixels);
+                }
               });
 }
 
@@ -1547,6 +1608,7 @@ static void paint_constant_color(const Depsgraph &depsgraph,
                                  ImageData &image_data,
                                  ImageData *mask_data,
                                  const float4 &brush_color,
+                                 const MTex *color_mtex,
                                  const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1565,7 +1627,8 @@ static void paint_constant_color(const Depsgraph &depsgraph,
 
   node_mask.foreach_index(
       [&](const int i) {
-        do_paint_pixels(ctx, blend_settings, brush_color, image_data, nodes[i], pixel_nodes[i]);
+        do_paint_pixels(
+            ctx, blend_settings, brush_color, color_mtex, image_data, nodes[i], pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
 
@@ -1585,8 +1648,16 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                                BKE_brush_secondary_color_get(&paint_settings.paint, &brush) :
                                BKE_brush_color_get(&paint_settings.paint, &brush),
                            1.0f);
-  paint_constant_color(
-      depsgraph, paint_settings, brush, ob, image_data, mask_data, brush_color, node_mask);
+  const MTex *color_mtex = BKE_brush_color_texture_get(&brush, PaintMode::Texture3D);
+  paint_constant_color(depsgraph,
+                       paint_settings,
+                       brush,
+                       ob,
+                       image_data,
+                       mask_data,
+                       brush_color,
+                       color_mtex,
+                       node_mask);
 }
 
 void do_3d_image_mask_brush(const Depsgraph &depsgraph,
@@ -1599,7 +1670,7 @@ void do_3d_image_mask_brush(const Depsgraph &depsgraph,
   const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
   const float4 brush_color(is_inverted ? float3(1.0f - brush.weight) : float3(brush.weight), 1.0f);
   paint_constant_color(
-      depsgraph, paint_settings, brush, ob, mask_image, nullptr, brush_color, node_mask);
+      depsgraph, paint_settings, brush, ob, mask_image, nullptr, brush_color, nullptr, node_mask);
 }
 
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
