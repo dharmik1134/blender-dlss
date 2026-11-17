@@ -33,6 +33,25 @@ namespace nodes {
  */
 void update_node_declaration_and_sockets(bNodeTree &ntree, bNode &node, Main *bmain = nullptr);
 
+/**
+ * Change the type of a socket that stores its dynamic type (see
+ * #decl::Dynamic::store_inferred_type), and of all other sockets in the node that share their
+ * type with it.
+ */
+void set_stored_dynamic_type(bNodeTree &ntree,
+                             bNode &node,
+                             bNodeSocket &socket,
+                             eNodeSocketDatatype type);
+
+/**
+ * Sockets that store their dynamic type start out with the dynamic type. When they are linked to a
+ * socket with a known type for the first time, they get that type. Afterwards, their type only
+ * changes when it's set explicitly.
+ *
+ * \param node: The node on either side of the link whose socket may change its type.
+ */
+void update_stored_dynamic_type_for_link(bNodeTree &ntree, bNode &node, const bNodeLink &link);
+
 constexpr std::array FIELD_SOCKET_TYPES{SOCK_FLOAT,
                                         SOCK_VECTOR,
                                         SOCK_RGBA,

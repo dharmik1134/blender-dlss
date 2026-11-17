@@ -93,11 +93,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .propagate_references(dynamic_inputs);
 }
 
-static void node_layout_ex(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
   NodeGeometryRaycast *data = MEM_new<NodeGeometryRaycast>(__func__);
@@ -380,7 +375,6 @@ static void node_register()
       ntype, "NodeGeometryRaycast", node_free_standard_storage, node_copy_standard_storage);
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons_ex = node_layout_ex;
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

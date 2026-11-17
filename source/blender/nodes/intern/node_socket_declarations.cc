@@ -1157,7 +1157,7 @@ bool Dynamic::can_connect(const bNodeSocket &socket) const
 
 bNodeSocket &Dynamic::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
 {
-  /* With a stored type, the socket type is controlled by the node tree update instead. */
+  /* With a stored type, any socket type matches the declaration. */
   if (socket.type != SOCK_DYNAMIC && !this->store_inferred_type) {
     BLI_assert(socket.in_out == this->in_out);
     return this->build(ntree, node);

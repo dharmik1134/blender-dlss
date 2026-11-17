@@ -528,7 +528,11 @@ class Dynamic : public SocketDeclaration {
   static constexpr eNodeSocketDatatype static_socket_type = SOCK_DYNAMIC;
 
   /**
-   * The inferred socket type is stored in the
+   * The socket type is stored on the socket, so that its default value can be displayed and
+   * edited. New sockets start with the dynamic type, and get the type of the first socket with a
+   * known type they are linked to. Afterwards, the type only changes when it's set explicitly,
+   * see #update_stored_dynamic_type_for_link. The socket is still evaluated like a dynamic
+   * socket, so values keep the type they have at run-time.
    */
   bool store_inferred_type = false;
 

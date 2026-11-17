@@ -487,8 +487,13 @@ static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const b
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  return socket_items::try_add_item_via_any_extend_socket<IndexSwitchItemsAccessor>(
-      params.ntree, params.node, params.node, params.link);
+  if (!socket_items::try_add_item_via_any_extend_socket<IndexSwitchItemsAccessor>(
+          params.ntree, params.node, params.node, params.link))
+  {
+    return false;
+  }
+  update_stored_dynamic_type_for_link(params.ntree, params.node, params.link);
+  return true;
 }
 
 static void node_blend_write(const bNodeTree & /*tree*/, const bNode &node, BlendWriter &writer)

@@ -82,6 +82,59 @@ const EnumPropertyItem rna_enum_node_grease_pencil_stroke_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+/** Identifiers match #rna_enum_attribute_type_items. */
+const EnumPropertyItem rna_enum_geometry_nodes_attribute_type_items[] = {
+    {int(GeometryNodeAttributeType::Float), "FLOAT", 0, "Float", "Floating-point value"},
+    {int(GeometryNodeAttributeType::Int), "INT", 0, "Integer", "32-bit integer"},
+    {int(GeometryNodeAttributeType::Bool), "BOOLEAN", 0, "Boolean", "True or false"},
+    {int(GeometryNodeAttributeType::Vector),
+     "FLOAT_VECTOR",
+     0,
+     "Vector",
+     "3D vector with floating-point values"},
+    {int(GeometryNodeAttributeType::Color),
+     "FLOAT_COLOR",
+     0,
+     "Color",
+     "RGBA color with 32-bit floating-point values"},
+    {int(GeometryNodeAttributeType::Quaternion),
+     "QUATERNION",
+     0,
+     "Quaternion",
+     "Floating point quaternion rotation"},
+    {int(GeometryNodeAttributeType::Float4x4),
+     "FLOAT4X4",
+     0,
+     "4x4 Matrix",
+     "Floating point matrix"},
+    {int(GeometryNodeAttributeType::Int8),
+     "INT8",
+     0,
+     "8-Bit Integer",
+     "Smaller integer with a range from -128 to 127"},
+    {int(GeometryNodeAttributeType::Float2),
+     "FLOAT2",
+     0,
+     "2D Vector",
+     "2D vector with floating-point values"},
+    {int(GeometryNodeAttributeType::Float4),
+     "FLOAT4",
+     0,
+     "4D Vector",
+     "4D vector with floating-point values"},
+    {int(GeometryNodeAttributeType::ByteColor),
+     "BYTE_COLOR",
+     0,
+     "Byte Color",
+     "RGBA color with 8-bit positive integer values"},
+    {int(GeometryNodeAttributeType::Dynamic),
+     "DYNAMIC",
+     0,
+     "Dynamic",
+     "Infer the type from links"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 }  // namespace blender
 
 #ifdef RNA_RUNTIME
@@ -282,7 +335,7 @@ static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_it
     bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
 {
   *r_free = true;
-  return itemf_function_check(rna_enum_geometry_node_attribute_type_items,
+  return itemf_function_check(rna_enum_geometry_nodes_attribute_type_items,
                               [](const EnumPropertyItem *item) {
                                 return !ELEM(GeometryNodeAttributeType(item->value),
                                              GeometryNodeAttributeType::Int8,
@@ -292,10 +345,7 @@ static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_it
                               });
 }
 
-/**
- * The item's type is stored on its sockets, because it is inferred from links. The type in the
- * item is only the last type that was set explicitly.
- */
+/** The item's type is stored on its sockets, see #NodeGeometryAttributeCaptureItem::data_type. */
 static int rna_NodeGeometryCaptureAttributeItem_data_type_get(PointerRNA *ptr)
 {
   using AccessorT = CaptureAttributeItemsAccessor;
@@ -314,8 +364,7 @@ static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, 
 {
   using AccessorT = CaptureAttributeItemsAccessor;
   bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
-  auto &item = *static_cast<NodeGeometryAttributeCaptureItem *>(ptr->data);
-  item.data_type = GeometryNodeAttributeType(value);
+  const auto &item = *static_cast<const NodeGeometryAttributeCaptureItem *>(ptr->data);
   bNode *node = nodes::socket_items::find_node_by_item<AccessorT>(ntree, item);
   if (!node) {
     return;
@@ -324,7 +373,8 @@ static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, 
       UString(AccessorT::input_socket_identifier_for_item(item)));
   bNodeSocket *output = node->output_by_identifier(
       UString(AccessorT::output_socket_identifier_for_item(item)));
-  const eNodeSocketDatatype socket_type = AccessorT::get_socket_type(item);
+  const eNodeSocketDatatype socket_type = AccessorT::socket_type_from_item_type(
+      GeometryNodeAttributeType(value));
   bke::node_modify_socket_type_static(&ntree, node, input, socket_type, PROP_NONE);
   bke::node_modify_socket_type_static(&ntree, node, output, socket_type, PROP_NONE);
 }
@@ -1022,7 +1072,7 @@ static void rna_def_geo_capture_attribute_item(BlenderRNA *brna)
 
   rna_def_node_item_array_socket_item_common(srna, "CaptureAttributeItemsAccessor", false);
   PropertyRNA *prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_geometry_node_attribute_type_items);
+  RNA_def_property_enum_items(prop, rna_enum_geometry_nodes_attribute_type_items);
   RNA_def_property_enum_funcs(prop,
                               "rna_NodeGeometryCaptureAttributeItem_data_type_get",
                               "rna_NodeGeometryCaptureAttributeItem_data_type_set",

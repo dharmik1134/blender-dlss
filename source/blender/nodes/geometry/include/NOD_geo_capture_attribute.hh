@@ -55,13 +55,17 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
   static void blend_write_item(BlendWriter *writer, const ItemT &item);
   static void blend_read_data_item(BlendDataReader *reader, ItemT &item);
 
-  static eNodeSocketDatatype get_socket_type(const NodeGeometryAttributeCaptureItem &item)
+  static eNodeSocketDatatype socket_type_from_item_type(const GeometryNodeAttributeType type)
   {
-    if (item.data_type == GeometryNodeAttributeType::Dynamic) {
+    if (type == GeometryNodeAttributeType::Dynamic) {
       return SOCK_DYNAMIC;
     }
-    return bke::custom_data_type_to_socket_type(eCustomDataType(item.data_type))
-        .value_or(SOCK_FLOAT);
+    return bke::custom_data_type_to_socket_type(eCustomDataType(type)).value_or(SOCK_FLOAT);
+  }
+
+  static eNodeSocketDatatype get_socket_type(const NodeGeometryAttributeCaptureItem &item)
+  {
+    return socket_type_from_item_type(item.data_type);
   }
 
   static GeometryNodeAttributeType item_type_from_socket_type(

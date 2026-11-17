@@ -8,8 +8,6 @@
 
 #include <fmt/format.h>
 
-#include <algorithm>
-
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_multi_value_map.hh"
@@ -681,7 +679,7 @@ class NodeTreeMainUpdater {
     }
 
     if (ntree.type == NTREE_GEOMETRY) {
-      this->update_dynamic_socket_types(ntree);
+      node_dynamic_type_inferencing::update_inferred_types(ntree);
     }
 
     if (ELEM(ntree.type, NTREE_GEOMETRY, NTREE_COMPOSIT)) {
@@ -1076,166 +1074,6 @@ class NodeTreeMainUpdater {
     }
     BLI_assert_unreachable();
     return SOCK_DISPLAY_SHAPE_CIRCLE;
-  }
-
-  static bool is_known_socket_type(const eNodeSocketDatatype type)
-  {
-    return !ELEM(type, SOCK_DYNAMIC, SOCK_CUSTOM);
-  }
-
-  static const nodes::decl::Dynamic *get_dynamic_declaration(const bNodeSocket &socket)
-  {
-    return dynamic_cast<const nodes::decl::Dynamic *>(socket.runtime->declaration);
-  }
-
-  /** See #nodes::decl::Dynamic::supported_types. */
-  static bool dynamic_socket_supports_type(const bNodeSocket &socket,
-                                           const eNodeSocketDatatype type)
-  {
-    const nodes::decl::Dynamic *decl = get_dynamic_declaration(socket);
-    return !decl || decl->supports_type(type);
-  }
-
-  /** The known and supported type of the first used link connected to a dynamic input. */
-  static std::optional<eNodeSocketDatatype> get_linked_dynamic_type(const bNodeSocket &input)
-  {
-    for (const bNodeLink *link : input.directly_linked_links()) {
-      if (!link->is_used()) {
-        continue;
-      }
-      const eNodeSocketDatatype type = node_socket_display_type(*link->fromsock);
-      if (is_known_socket_type(type) && dynamic_socket_supports_type(input, type)) {
-        return type;
-      }
-    }
-    return std::nullopt;
-  }
-
-  /** See #nodes::decl::Dynamic::store_inferred_type. */
-  static bool stores_inferred_type(const bNodeSocket &socket)
-  {
-    const nodes::decl::Dynamic *decl = get_dynamic_declaration(socket);
-    return decl && decl->store_inferred_type;
-  }
-
-  static bool is_dynamic_socket(const bNodeSocket &socket)
-  {
-    return socket.type == SOCK_DYNAMIC || stores_inferred_type(socket);
-  }
-
-  static void set_dynamic_socket_type(bNodeTree &ntree,
-                                      bNode &node,
-                                      bNodeSocket &socket,
-                                      const eNodeSocketDatatype type)
-  {
-    socket.runtime->inferred_dynamic_type = type;
-    if (!stores_inferred_type(socket)) {
-      return;
-    }
-    if (!is_known_socket_type(type) || socket.type == type) {
-      return;
-    }
-    if (!node_tree_type_supports_socket_type_static(ntree.type, type)) {
-      return;
-    }
-    node_modify_socket_type_static(&ntree, &node, &socket, type, PROP_NONE);
-  }
-
-  /**
-   * The type shared by the given inputs and output: the first known type linked to the inputs, or
-   * otherwise the type of a socket that the output is linked to. Without links, sockets that store
-   * their type keep it, which also gives newly added sockets in the group the same type.
-   *
-   * \param linked_types: The known type linked to each dynamic input, or #SOCK_DYNAMIC.
-   */
-  static eNodeSocketDatatype get_shared_dynamic_type(const bNode &node,
-                                                     const Span<eNodeSocketDatatype> linked_types,
-                                                     const Span<int> input_indices,
-                                                     const bNodeSocket &output)
-  {
-    /* The type has to be supported by all sockets in the group. */
-    const auto is_valid = [&](const eNodeSocketDatatype type) {
-      if (!is_known_socket_type(type)) {
-        return false;
-      }
-      if (!dynamic_socket_supports_type(output, type)) {
-        return false;
-      }
-      return std::ranges::all_of(input_indices, [&](const int i) {
-        return dynamic_socket_supports_type(node.input_socket(i), type);
-      });
-    };
-    for (const int input_index : input_indices) {
-      if (is_valid(linked_types[input_index])) {
-        return linked_types[input_index];
-      }
-    }
-    for (const bNodeLink *link : output.directly_linked_links()) {
-      /* Dynamic sockets that store their type got it from this output, using them would make it
-       * impossible to change the type. */
-      if (link->is_used() && !is_dynamic_socket(*link->tosock) && is_valid(link->tosock->type)) {
-        return link->tosock->type;
-      }
-    }
-    if (stores_inferred_type(output) && is_valid(output.type)) {
-      return output.type;
-    }
-    for (const int input_index : input_indices) {
-      const bNodeSocket &input = node.input_socket(input_index);
-      if (stores_inferred_type(input) && is_valid(input.type)) {
-        return input.type;
-      }
-    }
-    return SOCK_DYNAMIC;
-  }
-
-  /**
-   * Propagate dynamic types statically from left to right. The inferred types are only used for
-   * the UI and for the default values of unlinked inputs, so declarations must not depend on them.
-   */
-  void update_dynamic_socket_types(bNodeTree &ntree)
-  {
-    ntree.ensure_topology_cache();
-    /* Changing socket types tags the topology cache dirty, but doesn't change the topology. */
-    bke::node_tree_runtime::AllowUsingOutdatedInfo allow_outdated_info{ntree};
-    for (bNode *node : ntree.toposort_left_to_right()) {
-      if (node->is_undefined()) {
-        continue;
-      }
-      const Span<bNodeSocket *> inputs = node->input_sockets();
-      Array<eNodeSocketDatatype> linked_types(inputs.size(), SOCK_DYNAMIC);
-      Vector<int> dynamic_inputs;
-      for (const int i : inputs.index_range()) {
-        if (is_dynamic_socket(*inputs[i])) {
-          dynamic_inputs.append(i);
-          linked_types[i] = get_linked_dynamic_type(*inputs[i]).value_or(SOCK_DYNAMIC);
-        }
-      }
-      /* Dynamic inputs that don't share their type with an output use their own link. The final
-       * types are only set at the end, to avoid changing stored socket types more than once. */
-      Array<eNodeSocketDatatype> input_types = linked_types;
-      const nodes::NodeDeclaration *declaration = node->declaration();
-      for (bNodeSocket *output : node->output_sockets()) {
-        if (!is_dynamic_socket(*output)) {
-          continue;
-        }
-        Span<int> shared_inputs = dynamic_inputs;
-        if (declaration && declaration->outputs.index_range().contains(output->index())) {
-          if (const std::optional<Vector<int>> &explicit_inputs =
-                  declaration->outputs[output->index()]->dynamic_type_shared_inputs)
-          {
-            shared_inputs = *explicit_inputs;
-          }
-        }
-        const eNodeSocketDatatype type = get_shared_dynamic_type(
-            *node, linked_types, shared_inputs, *output);
-        set_dynamic_socket_type(ntree, *node, *output, type);
-        input_types.as_mutable_span().fill_indices(shared_inputs, type);
-      }
-      for (const int i : dynamic_inputs) {
-        set_dynamic_socket_type(ntree, *node, *inputs[i], input_types[i]);
-      }
-    }
   }
 
   void update_socket_shapes(bNodeTree &ntree)
@@ -1777,43 +1615,6 @@ class NodeTreeMainUpdater {
     return nullptr;
   }
 
-  /** Check the link against the supported types of dynamic sockets it is connected to. */
-  static std::optional<std::string> get_dynamic_link_type_error(const bNodeTree &ntree,
-                                                                const bNodeLink &link)
-  {
-    const auto unsupported_error = [](const eNodeSocketDatatype type) {
-      const bNodeSocketType *typeinfo = node_socket_type_find_static(type);
-      return fmt::format("{}: {}",
-                         TIP_("Type is not supported by the socket"),
-                         typeinfo ? TIP_(typeinfo->label) : "");
-    };
-    const eNodeSocketDatatype from_type = node_socket_display_type(*link.fromsock);
-    const eNodeSocketDatatype to_type = node_socket_display_type(*link.tosock);
-    if (link.tosock->type == SOCK_DYNAMIC && is_known_socket_type(from_type)) {
-      /* Values are passed to dynamic inputs without conversion. */
-      if (!dynamic_socket_supports_type(*link.tosock, from_type)) {
-        return unsupported_error(from_type);
-      }
-    }
-    if (link.fromsock->type == SOCK_DYNAMIC && is_known_socket_type(to_type)) {
-      const nodes::decl::Dynamic *decl = get_dynamic_declaration(*link.fromsock);
-      if (decl && !decl->supported_types.is_empty()) {
-        /* Values from dynamic outputs can be converted implicitly. */
-        const bool is_convertible = std::any_of(decl->supported_types.begin(),
-                                                decl->supported_types.end(),
-                                                [&](const eNodeSocketDatatype type) {
-                                                  return !ntree.typeinfo->validate_link ||
-                                                         ntree.typeinfo->validate_link(type,
-                                                                                       to_type);
-                                                });
-        if (!is_convertible) {
-          return unsupported_error(to_type);
-        }
-      }
-    }
-    return std::nullopt;
-  }
-
   void update_link_validation(bNodeTree &ntree)
   {
     const bNodeTreeZones *fallback_zones = nullptr;
@@ -1877,7 +1678,9 @@ class NodeTreeMainUpdater {
           continue;
         }
       }
-      if (const std::optional<std::string> error = get_dynamic_link_type_error(ntree, link)) {
+      if (const std::optional<std::string> error =
+              node_dynamic_type_inferencing::get_link_type_error(ntree, link))
+      {
         link.flag &= ~NODE_LINK_VALID;
         ntree.runtime->link_errors.add(NodeLinkKey{link}, NodeLinkError{*error});
         continue;

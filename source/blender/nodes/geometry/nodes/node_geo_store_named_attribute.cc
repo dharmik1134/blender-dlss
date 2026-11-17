@@ -211,13 +211,19 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Geometry"_ustr, std::move(geometry_set));
 }
 
+static bool node_insert_link(bke::NodeInsertLinkParams &params)
+{
+  update_stored_dynamic_type_for_link(params.ntree, params.node, params.link);
+  return true;
+}
+
 static void node_rna(StructRNA *srna)
 {
   RNA_def_node_enum(srna,
                     "data_type",
                     "Data Type",
                     "Type of data stored in attribute",
-                    rna_enum_geometry_node_attribute_type_items,
+                    rna_enum_geometry_nodes_attribute_type_items,
                     EnumRNAAccessors(
                         [](PointerRNA *ptr, PropertyRNA * /*prop*/) -> int {
                           const bNode &node = *static_cast<const bNode *>(ptr->data);
@@ -228,11 +234,10 @@ static void node_rna(StructRNA *srna)
                           bNode &node = *static_cast<bNode *>(ptr->data);
                           const auto type = GeometryNodeAttributeType(value);
                           node_storage(node).data_type = type;
-                          /* The node tree update may change the socket type again based on links.
-                           */
                           set_stored_dynamic_type(
                               ntree,
                               node,
+                              *bke::node_find_socket(node, SOCK_IN, "Value"_ustr),
                               type == GeometryNodeAttributeType::Dynamic ?
                                   SOCK_DYNAMIC :
                                   *bke::custom_data_type_to_socket_type(eCustomDataType(type)));
@@ -266,6 +271,7 @@ static void node_register()
   ntype.initfunc = node_init;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
+  ntype.insert_link = node_insert_link;
   ntype.draw_buttons = node_layout;
   ntype.default_width = bke::NodeWidth::_160;
   bke::node_register_type(ntype);

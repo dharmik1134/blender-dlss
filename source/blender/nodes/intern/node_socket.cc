@@ -60,6 +60,7 @@
 #include "NOD_menu_value.hh"
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
+#include "NOD_socket_declarations.hh"
 
 #include "SEQ_iterator.hh"
 #include "SEQ_modifier.hh"
@@ -641,6 +642,114 @@ static void refresh_node_sockets_and_panels(Main *bmain,
   }
 }
 
+static bool stores_dynamic_type(const bNodeSocket &socket)
+{
+  const auto *decl = dynamic_cast<const decl::Dynamic *>(socket.runtime->declaration);
+  return decl && decl->store_inferred_type;
+}
+
+/**
+ * Sockets that store their dynamic type and that have to have the same type as the given socket,
+ * including the socket itself. Outputs share their type with the inputs from
+ * #SocketDeclaration::dynamic_type_shared_inputs, or with all inputs by default.
+ *
+ * This doesn't use the topology cache, because it's also used while the sockets are rebuilt.
+ */
+static VectorSet<bNodeSocket *> get_stored_dynamic_type_group(bNode &node, bNodeSocket &socket)
+{
+  Vector<bNodeSocket *> inputs;
+  Vector<bNodeSocket *> stored_inputs;
+  for (bNodeSocket &input : node.inputs) {
+    inputs.append(&input);
+    if (stores_dynamic_type(input)) {
+      stored_inputs.append(&input);
+    }
+  }
+  VectorSet<bNodeSocket *> group;
+  group.add(&socket);
+  for (bNodeSocket &output : node.outputs) {
+    if (!stores_dynamic_type(output)) {
+      continue;
+    }
+    Vector<bNodeSocket *> shared_inputs = stored_inputs;
+    if (const std::optional<Vector<int>> &explicit_inputs =
+            output.runtime->declaration->dynamic_type_shared_inputs)
+    {
+      shared_inputs.clear();
+      for (const int i : *explicit_inputs) {
+        if (stores_dynamic_type(*inputs[i])) {
+          shared_inputs.append(inputs[i]);
+        }
+      }
+    }
+    if (&output == &socket || shared_inputs.contains(&socket)) {
+      group.add(&output);
+      group.add_multiple(shared_inputs);
+    }
+  }
+  return group;
+}
+
+void set_stored_dynamic_type(bNodeTree &ntree,
+                             bNode &node,
+                             bNodeSocket &socket,
+                             const eNodeSocketDatatype type)
+{
+  for (bNodeSocket *group_socket : get_stored_dynamic_type_group(node, socket)) {
+    if (group_socket->type != type) {
+      bke::node_modify_socket_type_static(&ntree, &node, group_socket, type, PROP_NONE);
+      BKE_ntree_update_tag_socket_type(&ntree, group_socket);
+    }
+  }
+}
+
+void update_stored_dynamic_type_for_link(bNodeTree &ntree, bNode &node, const bNodeLink &link)
+{
+  const bool is_input = link.tonode == &node;
+  bNodeSocket &socket = is_input ? *link.tosock : *link.fromsock;
+  if (socket.type != SOCK_DYNAMIC) {
+    return;
+  }
+  const auto *decl = dynamic_cast<const decl::Dynamic *>(socket.runtime->declaration);
+  if (!decl || !decl->store_inferred_type) {
+    return;
+  }
+  const bNodeSocket &other_socket = is_input ? *link.fromsock : *link.tosock;
+  const eNodeSocketDatatype type = bke::node_socket_display_type(other_socket);
+  if (ELEM(type, SOCK_DYNAMIC, SOCK_CUSTOM) || !decl->supports_type(type)) {
+    return;
+  }
+  if (!bke::node_tree_type_supports_socket_type_static(ntree.type, type)) {
+    return;
+  }
+  set_stored_dynamic_type(ntree, node, socket, type);
+}
+
+/**
+ * Newly added sockets that store their dynamic type, like a new item in a switch node, get the
+ * type of the other sockets they share their type with.
+ */
+static void ensure_consistent_stored_dynamic_types(bNodeTree &ntree, bNode &node)
+{
+  const auto update_socket = [&](bNodeSocket &socket) {
+    if (socket.type != SOCK_DYNAMIC || !stores_dynamic_type(socket)) {
+      return;
+    }
+    for (const bNodeSocket *group_socket : get_stored_dynamic_type_group(node, socket)) {
+      if (group_socket->type != SOCK_DYNAMIC) {
+        set_stored_dynamic_type(ntree, node, socket, eNodeSocketDatatype(group_socket->type));
+        return;
+      }
+    }
+  };
+  for (bNodeSocket &socket : node.inputs) {
+    update_socket(socket);
+  }
+  for (bNodeSocket &socket : node.outputs) {
+    update_socket(socket);
+  }
+}
+
 static void refresh_node(
     Main *bmain, bNodeTree &ntree, bNode &node, nodes::NodeDeclaration &node_decl, bool do_id_user)
 {
@@ -649,6 +758,9 @@ static void refresh_node(
   }
   if (!node_decl.matches(node)) {
     refresh_node_sockets_and_panels(bmain, ntree, node, node_decl, do_id_user);
+    bke::node_socket_declarations_update(&node);
+    ensure_consistent_stored_dynamic_types(ntree, node);
+    return;
   }
   bke::node_socket_declarations_update(&node);
 }

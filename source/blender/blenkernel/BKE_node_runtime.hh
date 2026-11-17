@@ -501,6 +501,29 @@ namespace node_structure_type_inferencing {
 bool update_structure_type_interface(bNodeTree &tree);
 }
 
+namespace node_dynamic_type_inferencing {
+
+/** Update #bNodeSocketRuntime::inferred_dynamic_type for all #SOCK_DYNAMIC sockets. */
+void update_inferred_types(bNodeTree &tree);
+
+struct StoredTypeChange {
+  bNode *node;
+  bNodeSocket *socket;
+  eNodeSocketDatatype type;
+};
+
+/**
+ * Infer the types of the sockets that store their type (see
+ * #nodes::decl::Dynamic::store_inferred_type) in the node and all nodes downstream of it again,
+ * ignoring their current types. Only the sockets whose type would change are returned.
+ */
+Vector<StoredTypeChange> infer_stored_types_downstream(bNodeTree &tree, const bNode &node);
+
+/** Check the link against the supported types of dynamic sockets it is connected to. */
+std::optional<std::string> get_link_type_error(const bNodeTree &tree, const bNodeLink &link);
+
+}  // namespace node_dynamic_type_inferencing
+
 /**
  * The type the socket is displayed with. For #SOCK_DYNAMIC sockets this is
  * #bNodeSocketRuntime::inferred_dynamic_type.

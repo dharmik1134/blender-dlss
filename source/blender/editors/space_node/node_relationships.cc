@@ -47,6 +47,7 @@
 #include "NOD_geo_viewer.hh"
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
+#include "NOD_socket_declarations.hh"
 #include "NOD_socket_items.hh"
 
 #include "node_intern.hh" /* own include */
@@ -1311,6 +1312,51 @@ static void node_remove_existing_links_if_needed(bNodeLinkDrag &nldrag, bNodeTre
   }
 }
 
+/**
+ * Sockets that store their dynamic type only get a type automatically when they are linked for the
+ * first time. When they are linked to a socket with a different type later on, ask whether the
+ * types should be inferred again instead.
+ */
+static void ask_to_update_stored_dynamic_types(bContext &C,
+                                               bNodeTree &ntree,
+                                               const Set<const bNodeLink *> &new_links)
+{
+  if (ntree.type != NTREE_GEOMETRY || new_links.is_empty()) {
+    return;
+  }
+  ntree.ensure_topology_cache();
+  for (const bNodeLink *link : ntree.all_links()) {
+    if (!new_links.contains(link)) {
+      continue;
+    }
+    for (const bool is_input : {true, false}) {
+      const bNodeSocket &socket = is_input ? *link->tosock : *link->fromsock;
+      const auto *decl = dynamic_cast<const nodes::decl::Dynamic *>(socket.runtime->declaration);
+      if (!decl || !decl->store_inferred_type || socket.type == SOCK_DYNAMIC) {
+        continue;
+      }
+      const bNodeSocket &other_socket = is_input ? *link->fromsock : *link->tosock;
+      const eNodeSocketDatatype other_type = bke::node_socket_display_type(other_socket);
+      if (ELEM(other_type, SOCK_DYNAMIC, SOCK_CUSTOM, socket.type)) {
+        continue;
+      }
+      const bNode &node = socket.owner_node();
+      const Vector<bke::node_dynamic_type_inferencing::StoredTypeChange> changes =
+          bke::node_dynamic_type_inferencing::infer_stored_types_downstream(ntree, node);
+      if (!std::ranges::any_of(changes, [&](const auto &change) { return change.node == &node; }))
+      {
+        continue;
+      }
+      wmOperatorType *ot = WM_operatortype_find("NODE_OT_update_dynamic_socket_types", true);
+      PointerRNA ptr = WM_operator_properties_create_ptr(ot);
+      RNA_string_set(&ptr, "node_name", node.name);
+      WM_operator_name_call_ptr(&C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
+      WM_operator_properties_free(&ptr);
+      return;
+    }
+  }
+}
+
 static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
 {
   Main *bmain = CTX_data_main(&C);
@@ -1337,6 +1383,7 @@ static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
     }
   }
 
+  Set<const bNodeLink *> new_links;
   for (const bNodeLink &link : nldrag.links) {
     if (!link.tosock || !link.fromsock) {
       continue;
@@ -1362,6 +1409,7 @@ static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
 
     BLI_addtail(&ntree.links, new_link);
     BKE_ntree_update_tag_link_added(&ntree, new_link);
+    new_links.add(new_link);
   }
 
   BKE_main_ensure_invariants(*bmain, ntree.id);
@@ -1374,6 +1422,8 @@ static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
   clear_picking_highlight(&snode.edittree->links);
 
   snode.runtime->linkdrag.reset();
+
+  ask_to_update_stored_dynamic_types(C, ntree, new_links);
 }
 
 static void node_link_cancel(bContext *C, wmOperator *op)
@@ -1842,6 +1892,82 @@ void NODE_OT_link_make(wmOperatorType *ot)
 
   RNA_def_boolean(
       ot->srna, "replace", false, "Replace", "Replace socket connections with the new links");
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Update Dynamic Socket Types Operator
+ * \{ */
+
+static bNode *get_node_to_update_dynamic_types(bContext &C, wmOperator &op)
+{
+  bNodeTree &ntree = *CTX_wm_space_node(&C)->edittree;
+  char name[MAX_NAME];
+  RNA_string_get(op.ptr, "node_name", name);
+  if (name[0] == '\0') {
+    return bke::node_get_active(ntree);
+  }
+  return bke::node_find_node_by_name(ntree, name);
+}
+
+static wmOperatorStatus update_dynamic_socket_types_exec(bContext *C, wmOperator *op)
+{
+  Main &bmain = *CTX_data_main(C);
+  bNodeTree &ntree = *CTX_wm_space_node(C)->edittree;
+  const bNode *node = get_node_to_update_dynamic_types(*C, *op);
+  if (!node) {
+    return OPERATOR_CANCELLED;
+  }
+  const Vector<bke::node_dynamic_type_inferencing::StoredTypeChange> changes =
+      bke::node_dynamic_type_inferencing::infer_stored_types_downstream(ntree, *node);
+  if (changes.is_empty()) {
+    return OPERATOR_CANCELLED;
+  }
+  for (const bke::node_dynamic_type_inferencing::StoredTypeChange &change : changes) {
+    bke::node_modify_socket_type_static(
+        &ntree, change.node, change.socket, change.type, PROP_NONE);
+    BKE_ntree_update_tag_socket_type(&ntree, change.socket);
+  }
+  BKE_main_ensure_invariants(bmain, ntree.id);
+  return OPERATOR_FINISHED;
+}
+
+static wmOperatorStatus update_dynamic_socket_types_invoke(bContext *C,
+                                                           wmOperator *op,
+                                                           const wmEvent * /*event*/)
+{
+  return WM_operator_confirm_ex(C,
+                                op,
+                                IFACE_("Update socket types?"),
+                                IFACE_("Infer the types of this node and the nodes after it from "
+                                       "their links again"),
+                                IFACE_("Update"),
+                                ui::AlertIcon::None,
+                                false);
+}
+
+void NODE_OT_update_dynamic_socket_types(wmOperatorType *ot)
+{
+  ot->name = "Update Socket Types";
+  ot->description =
+      "Change the types of sockets that store their type to the types inferred from links, in "
+      "the node and all nodes after it";
+  ot->idname = "NODE_OT_update_dynamic_socket_types";
+
+  ot->invoke = update_dynamic_socket_types_invoke;
+  ot->exec = update_dynamic_socket_types_exec;
+  ot->poll = ED_operator_node_editable;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  PropertyRNA *prop = RNA_def_string(ot->srna,
+                                     "node_name",
+                                     nullptr,
+                                     MAX_NAME,
+                                     "Node Name",
+                                     "Name of the node to start from, the active node if empty");
+  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
 }
 
 /** \} */
@@ -2832,7 +2958,11 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
       bNodeLink &link_from = bke::node_add_link(
           ntree, *from_node, *from_socket, *node_to_insert, *best_input);
       bke::node_link_set_mute(ntree, link_from, old_link_muted);
+      nodes::update_stored_dynamic_type_for_link(ntree, *node_to_insert, link_from);
     }
+  }
+  if (best_output != nullptr) {
+    nodes::update_stored_dynamic_type_for_link(ntree, *node_to_insert, *old_link);
   }
 
   /* Set up insert offset data, it needs stuff from here. */

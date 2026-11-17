@@ -92,7 +92,10 @@ void LinkSearchOpParams::connect_available_socket_by_identifier(bNode &new_node,
 
 void LinkSearchOpParams::connect_socket(bNode &new_node, bNodeSocket &new_socket)
 {
-  bke::node_add_link(this->node_tree, new_node, new_socket, this->node, this->socket);
+  const bNodeLink &link = bke::node_add_link(
+      this->node_tree, new_node, new_socket, this->node, this->socket);
+  update_stored_dynamic_type_for_link(this->node_tree, new_node, link);
+  update_stored_dynamic_type_for_link(this->node_tree, this->node, link);
   if (new_socket.in_out == SOCK_OUT) {
     /* If the old socket already contained a value, then transfer it to a new one, from
      * which this value will get there. */

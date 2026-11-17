@@ -3408,9 +3408,9 @@ enum class GeometryNodeAttributeType : int8_t {
 
 struct NodeGeometryAttributeCaptureItem {
   /**
-   * The last type that was set explicitly. The actual type is stored on the item's sockets,
-   * because it is inferred from links. The captured attribute has the type of the value passed
-   * into the node. When writing files, this is set to the socket type for forward compatibility.
+   * Only used for forward compatibility. The type is stored on the item's sockets, and the
+   * captured attribute has the type of the value passed into the node. When writing files, this
+   * is set to the socket type.
    */
   GeometryNodeAttributeType data_type = GeometryNodeAttributeType::Dynamic;
   char _pad[3] = {};

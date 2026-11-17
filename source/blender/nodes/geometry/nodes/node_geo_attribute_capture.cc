@@ -237,8 +237,13 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  return socket_items::try_add_item_via_any_extend_socket<CaptureAttributeItemsAccessor>(
-      params.ntree, params.node, params.node, params.link);
+  if (!socket_items::try_add_item_via_any_extend_socket<CaptureAttributeItemsAccessor>(
+          params.ntree, params.node, params.node, params.link))
+  {
+    return false;
+  }
+  update_stored_dynamic_type_for_link(params.ntree, params.node, params.link);
+  return true;
 }
 
 static void node_free_storage(bNode *node)
