@@ -822,10 +822,8 @@ static Array<float3> calc_tri_automask_factors(const Depsgraph &depsgraph,
       },
       exec_mode::grain_size(512));
   /* Update #brush_test for triangles that have been compelety masked. */
-  tested_tris.foreach_index([&](const int64_t i, const int64_t pos) {
-    const float3 factors(
-        vert_factors[pos * 3], vert_factors[pos * 3 + 1], vert_factors[pos * 3 + 2]);
-    if (math::is_zero(factors)) {
+  tested_tris.foreach_index([&](const int64_t i) {
+    if (math::is_zero(tri_factors[i])) {
       brush_test[i].reset();
     }
   });
