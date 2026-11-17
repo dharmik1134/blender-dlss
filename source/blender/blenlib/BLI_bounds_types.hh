@@ -78,6 +78,9 @@ template<typename T> struct Bounds {
 
   /**
    * Returns true if the \a other bounds is inside or intersect this one.
+   * This matches the behavior of #BLI_rcti_isect/#BLI_rctf_isect
+   *
+   * \note Bounds which have a touching plane, edge, or corner are all considered intersecting.
    */
   bool intersects(const Bounds<T> &other) const;
   /**

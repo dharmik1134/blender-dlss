@@ -195,7 +195,8 @@ TEST(bounds, Intersects2D)
    * - Edge touching
    * - Point touching
    * - Not intersecting
-   * - 2D & 1D
+   * - Compare vs line
+   * - Compare vs point
    */
   Bounds<int2> bounds1(int2(-2, -2), int2(2, 2));
   Array<Bounds<int2>> test_bounds1 = {
@@ -205,8 +206,9 @@ TEST(bounds, Intersects2D)
       {int2(-4, -4), int2(-2, -2)},
       {int2(-4, -4), int2(-3, -3)},
       {int2(0, -4), int2(0, 4)},
+      {int2(0, 0), int2(0, 0)},
   };
-  Array<bool> expected1 = {true, true, true, true, false, true};
+  Array<bool> expected1 = {true, true, true, true, false, true, true};
 
   for (const int i : test_bounds1.index_range()) {
     EXPECT_EQ(bounds1.intersects(test_bounds1[i]), expected1[i]);
@@ -220,8 +222,59 @@ TEST(bounds, Intersects2D)
       {float2(-4.0f, -4.0f), float2(-2.0f, -2.0f)},
       {float2(-4.0f, -4.0f), float2(-3.0f, -3.0f)},
       {float2(0.0f, -4.0f), float2(0.0f, 4.0f)},
+      {float2(0.0f, 0.0f), float2(0.0f, 0.0f)},
   };
-  Array<bool> expected2 = {true, true, true, true, false, true};
+  Array<bool> expected2 = {true, true, true, true, false, true, true};
+
+  for (const int i : test_bounds2.index_range()) {
+    EXPECT_EQ(bounds2.intersects(test_bounds2[i]), expected2[i]);
+  }
+}
+
+TEST(bounds, Intersects3D)
+{
+  /* Test Cases:
+   * - Completely contained
+   * - Partially intersecting
+   * - Plane touching
+   * - Edge touching
+   * - Point touching
+   * - Not intersecting
+   * - Compare vs plane
+   * - Compare vs line
+   * - Compare vs point
+   */
+  Bounds<int3> bounds1(int3(-2, -2, -2), int3(2, 2, 2));
+  Array<Bounds<int3>> test_bounds1 = {
+      {int3(-1, -1, -1), int3(1, 1, 1)},
+      {int3(-3, -3, -3), int3(-1, -1, -1)},
+      {int3(-4, -2, -2), int3(-2, 2, 2)},
+      {int3(-4, -4, -2), int3(-2, -2, 2)},
+      {int3(-4, -4, -4), int3(-2, -2, -2)},
+      {int3(-4, -4, -4), int3(-3, -3, -3)},
+      {int3(0, -4, -4), int3(0, 4, 4)},
+      {int3(0, 0, -4), int3(0, 0, 4)},
+      {int3(0, 0, 0), int3(0, 0, 0)},
+  };
+  Array<bool> expected1 = {true, true, true, true, true, false, true, true, true};
+
+  for (const int i : test_bounds1.index_range()) {
+    EXPECT_EQ(bounds1.intersects(test_bounds1[i]), expected1[i]);
+  }
+
+  Bounds<float3> bounds2(float3(-2.0f, -2.0, -2.0), float3(2.0, 2.0, 2.0));
+  Array<Bounds<float3>> test_bounds2 = {
+      {float3(-1.0f, -1.0, -1.0), float3(1.0, 1.0, 1.0)},
+      {float3(-3.0f, -3.0, -3.0), float3(-1.0, -1.0, -1.0)},
+      {float3(-4.0f, -2.0, -2.0), float3(-2.0, 2.0, 2.0)},
+      {float3(-4.0f, -4.0, -2.0), float3(-2.0, -2.0, 2.0)},
+      {float3(-4.0f, -4.0, -4.0), float3(-2.0, -2.0, -2.0)},
+      {float3(-4.0f, -4.0, -4.0), float3(-3.0, -3.0, -3.0)},
+      {float3(0.0f, -4.0, -4.0), float3(0.0, 4.0, 4.0)},
+      {float3(0.0f, 0.0, -4.0), float3(0.0, 0.0, 4.0)},
+      {float3(0.0f, 0.0, 0.0), float3(0.0, 0.0, 0.0)},
+  };
+  Array<bool> expected2 = {true, true, true, true, true, false, true, true, true};
 
   for (const int i : test_bounds2.index_range()) {
     EXPECT_EQ(bounds2.intersects(test_bounds2[i]), expected2[i]);
