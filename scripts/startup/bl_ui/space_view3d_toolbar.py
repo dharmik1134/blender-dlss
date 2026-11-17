@@ -694,7 +694,7 @@ class VIEW3D_PT_mask(Panel):
             return
 
         layout = self.layout
-        draw_texture_paint_automasking_settings(layout, ipaint.mesh_automasking_settings, topbar=True)
+        draw_texture_paint_automasking_settings(layout, ipaint.mesh_automasking_settings)
 
 
 class VIEW3D_PT_stencil_projectpaint(Panel):

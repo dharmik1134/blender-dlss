@@ -1620,18 +1620,14 @@ def draw_mesh_automasking_settings(layout, settings, *, topbar=False, use_face_s
         col.prop(settings, "start_normal_falloff", text="Falloff")
 
 
-def draw_texture_paint_automasking_settings(layout, settings, *, topbar=False):
-    if topbar:
-        layout.label(text="Auto-Masking")
-        parent = layout.column(align=True)
-    else:
-        header, panel = layout.panel("auto_masking_panel", default_closed=True)
-        header.label(text="Auto-Masking")
+def draw_texture_paint_automasking_settings(layout, settings):
+    header, panel = layout.panel("auto_masking_panel", default_closed=True)
+    header.label(text="Auto-Masking")
 
-        if panel is None:
-            return
+    if panel is None:
+        return
 
-        parent = panel
+    parent = panel
 
     col = parent.column(align=True)
     col.prop(settings, "use_automasking_cavity", text="Cavity")
