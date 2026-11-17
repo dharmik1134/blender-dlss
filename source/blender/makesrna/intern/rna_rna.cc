@@ -1078,14 +1078,18 @@ static float rna_FloatProperty_step_get(PointerRNA *ptr)
 {
   PropertyRNA *prop = static_cast<PropertyRNA *>(ptr->data);
   prop = rna_ensure_property(prop);
-  return (reinterpret_cast<FloatPropertyRNA *>(prop))->step;
+  float softmin, softmax, step, precision;
+  RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
+  return step;
 }
 
 static int rna_FloatProperty_precision_get(PointerRNA *ptr)
 {
   PropertyRNA *prop = static_cast<PropertyRNA *>(ptr->data);
   prop = rna_ensure_property(prop);
-  return (reinterpret_cast<FloatPropertyRNA *>(prop))->precision;
+  float softmin, softmax, step, precision;
+  RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
+  return precision;
 }
 
 static void rna_StringProperty_default_get(PointerRNA *ptr, char *value)
