@@ -466,6 +466,32 @@ class PoseBoneChannelAPI : public AbstractChannelAPI {
   }
 };
 
+class ShapeKeyChannelAPI : public AbstractChannelAPI {
+  PointerRNA shape_key_ptr_;
+
+ public:
+  ShapeKeyChannelAPI(const PointerRNA &shape_key_ptr) : shape_key_ptr_(shape_key_ptr)
+  {
+    BLI_assert(shape_key_ptr.has_owner_id());
+    BLI_assert(shape_key_ptr.has_data());
+    BLI_assert(shape_key_ptr.type == RNA_ShapeKey);
+  }
+
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    const bool /* do_sync_to_secondary */) override
+  {
+    KeyBlock *shape_key = this->shape_key_ptr_.data_as<KeyBlock>();
+    flag_update(shape_key->flag, KeyBlockFlag::KEYBLOCK_SEL, is_selected);
+    WM_main_add_notifier(NC_ANIMATION | ND_ANIMCHAN | NA_SELECTED, nullptr);
+  }
+  bool is_selected() const override
+  {
+    const KeyBlock *shape_key = this->shape_key_ptr_.data_as<KeyBlock>();
+    return flag_is_set(shape_key->flag, KeyBlockFlag::KEYBLOCK_SEL);
+  }
+};
+
 void AbstractChannelAPI::set_active(const bContext & /*C*/, bool /*do_sync_to_secondary*/) {}
 
 std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &channel)
@@ -509,24 +535,7 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
     return std::make_unique<PoseBoneChannelAPI>(ptr);
   }
   if (ptr.type == RNA_ShapeKey) {
-    /* TODO */
-    // /* Get the object that holds the active shape key index, if any. */
-    // Object *object = nullptr;
-    // ID *id = channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
-    // if (GS(id->name) == ID_OB) {
-    //   object = id_cast<Object *>(id);
-    // }
-
-    // /* Get the index of the shape key this channel is for. */
-    // int shape_key_index = -1;
-    // const SentinelChannel *shape_key_channel = dynamic_cast<const SentinelChannel *>(&channel);
-    // BLI_assert(shape_key_channel != nullptr);
-    // if (shape_key_channel != nullptr) {
-    //   shape_key_index = shape_key_channel->get_shape_key_index();
-    // }
-
-    // return std::make_unique<SentinelChannelAPI>(ptr.data_as<KeyBlock>(), shape_key_index,
-    // object);
+    return std::make_unique<ShapeKeyChannelAPI>(ptr);
   }
 
   /* Keep last. Most generic channel API. */
