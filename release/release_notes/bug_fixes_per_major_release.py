@@ -164,12 +164,14 @@ import json
 import subprocess
 import argparse
 import urllib.error
+import urllib.parse
 import urllib.request
 import urllib.robotparser
 
 from time import time, sleep
 from typing import Any
 from pathlib import Path
+from datetime import datetime, timedelta
 
 
 # -----------------------------------------------------------------------------
@@ -183,11 +185,14 @@ FIXED_NEW_ISSUE = "FIXED NEW"
 NEEDS_MANUAL_SORTING = "MANUALLY SORT"
 FIXED_OLD_ISSUE = "FIXED OLD"
 FIXED_PR = "FIXED PR"
+FIXED_OPEN_ISSUE = "FIXED OPEN"
+FIXED_ISSUE_CLOSED_AT_WRONG_TIME = "FIXED ISSUE CLOSED AT WRONG TIME"
 REVERT = "REVERT"
 IGNORED = "IGNORED"
 
 SORTED_CLASSIFICATIONS = [FIXED_NEW_ISSUE, FIXED_OLD_ISSUE, IGNORED]
-VALID_CLASSIFICATIONS = [FIXED_NEW_ISSUE, NEEDS_MANUAL_SORTING, FIXED_OLD_ISSUE, FIXED_PR, REVERT, IGNORED]
+VALID_CLASSIFICATIONS = [FIXED_NEW_ISSUE, NEEDS_MANUAL_SORTING, FIXED_OLD_ISSUE,
+                         FIXED_PR, FIXED_OPEN_ISSUE, FIXED_ISSUE_CLOSED_AT_WRONG_TIME, REVERT, IGNORED]
 
 OLDER_VERION = "OLDER"
 NEWER_VERION = "NEWER"
@@ -275,6 +280,45 @@ def url_json_get(url: str) -> Any:
     return result
 
 
+def url_json_get_all_pages(url: str) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        if page == 1:
+            # XXX: In some cases, a bug prevents using the `page` and `limit` parameters if the page is 1
+            result_page = url_json_get(url)
+        else:
+            separator = '&' if urllib.parse.urlparse(url).query else '?'
+            result_page = url_json_get(f"{url}{separator}page={page}")
+
+        if not result_page:
+            break
+        assert isinstance(result_page, list)
+        result.extend(result_page)
+
+        if len(result_page) == 0:
+            break
+
+        page += 1
+
+    return result
+
+
+def gitea_json_issue_events_filter(report_id: str, event_type: str | None = None,) -> list[dict[str, Any]]:
+    issue_events_url = f"{BLENDER_API_URL}/repos/blender/blender/issues/{report_id}/timeline"
+
+    result = []
+    for event in url_json_get_all_pages(issue_events_url):
+        if not event:
+            continue
+        elif event_type and event["type"] == event_type:
+            pass
+
+        result.append(event)
+
+    return result
+
+
 # -----------------------------------------------------------------------------
 # Commit Info Class
 
@@ -282,6 +326,7 @@ class CommitInfo:
     __slots__ = (
         "hash",
         "commit_title",
+        "commit_time",
         "backport_list",
         "classification",
         "fixed_reports",
@@ -305,7 +350,19 @@ class CommitInfo:
     def set_defaults(self) -> None:
         self.is_revert = 'revert' in self.commit_title.lower()
 
-        self.fixed_reports = self.check_full_commit_message_for_fixed_reports()
+        # Format %cI%n%B means this:
+        # %cI = Commit date in ISO format
+        # %n = New line
+        # %B = body
+        command = ['git', 'show', '-s', '--format=%cI%n%B', self.hash]
+        commmit_info = subprocess.run(command, capture_output=True).stdout.decode('utf-8')
+        split_commit_info = commmit_info.splitlines()
+
+        commit_time = split_commit_info[0]
+        self.commit_time = datetime.fromisoformat(commit_time)
+
+        commit_body = "\n".join(split_commit_info[1:])
+        self.fixed_reports = self.get_fixed_reports_from_commit_message(commit_body)
 
         # Setup some "useful" empty defaults.
         self.backport_list: list[str] = []
@@ -317,14 +374,11 @@ class CommitInfo:
         self.needs_update = True
         self.has_been_overwritten = False
 
-    def check_full_commit_message_for_fixed_reports(self) -> list[str]:
-        command = ['git', 'show', '-s', '--format=%B', self.hash]
-        command_output = subprocess.run(command, capture_output=True).stdout.decode('utf-8')
-
+    def get_fixed_reports_from_commit_message(self, commit_message: str) -> list[str]:
         # Find every instance of `SPACE#NUMBER`. These are the report that the commit claims to fix.
         # We are looking for the `SPACE` part because otherwise commits that fix issues in other repositories,
         # E.g. Fix `blender/blender-manual#NUMBER`, will be picked out for processing.
-        match = re.findall(r'\s#+(\d+)', command_output)
+        match = re.findall(r'\s#+(\d+)', commit_message)
         if match:
             # Remove duplicates reports.
             return list(dict.fromkeys(match))
@@ -421,7 +475,10 @@ class CommitInfo:
                 self.override_report_info(FIXED_PR, self.commit_title, UNKNOWN)
             else:
                 classification = classify_based_on_report(
-                    report_information['body'],
+                    report_id=report_number,
+                    report_body=report_information['body'],
+                    report_is_closed=report_information['state'].lower() == "closed",
+                    commit_time=self.commit_time,
                     current_version=current_version,
                     previous_version=previous_version,
                 )
@@ -474,7 +531,9 @@ class CommitInfo:
             'module': self.module,
             'report_title': self.report_title,
             'classification': self.classification,
+            'commit_time': self.commit_time.isoformat()
         }
+        # TODO: Check to see if I need to write commit time to cache
 
     def read_from_cache(self, cache_data: dict[str, Any]) -> None:
         self.is_revert = cache_data['is_revert']
@@ -483,6 +542,7 @@ class CommitInfo:
         self.module = cache_data['module']
         self.report_title = cache_data['report_title']
         self.classification = cache_data['classification']
+        self.commit_time = datetime.fromisoformat(cache_data['commit_time'])
 
         self.needs_update = False
 
@@ -651,13 +711,29 @@ def compare_versions(comparing_version: str, reference_version: str) -> str:
 # ---
 
 def classify_based_on_report(
+        report_id: str,
         report_body: str,
-        *,
+        report_is_closed: bool,
+        commit_time: datetime,
         current_version: str,
         previous_version: str,
 ) -> str:
     if "skip_for_bug_fix_release_notes" in report_body.lower():
         return IGNORED
+
+    if not report_is_closed:
+        # The commit claims to have fixed a report that's still open.
+        # This likely means the report number was wrong, and the report was reopened by someone.
+        return FIXED_OPEN_ISSUE
+
+    close_events = gitea_json_issue_events_filter(report_id=report_id, event_type="close")
+    last_close_time = datetime.fromisoformat(close_events[-1]['created_at'])
+    if (max(commit_time, last_close_time) - min(commit_time, last_close_time)) > timedelta(minutes=1):
+        # If the bug report was closed more than 1 minute away from the commit time, then it could be that
+        # the wrong issue number was used in the commit message, referencing either a already closed report,
+        # or accidentally closing the wrong report, which was reopened and later closed by another commit.
+        return FIXED_ISSUE_CLOSED_AT_WRONG_TIME
+
     # Get a list of broken and working versions of Blender according to the report that was fixed.
     broken_versions, working_versions = version_extraction(report_body)
 
