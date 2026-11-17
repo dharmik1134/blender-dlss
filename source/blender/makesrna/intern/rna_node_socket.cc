@@ -1229,6 +1229,7 @@ static void rna_def_node_socket_interface_float(BlenderRNA *brna,
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_ui_text(prop, "Precision", "Number of decimal places to display");
   RNA_def_property_range(prop, 0, 6);
+  RNA_def_property_int_default(prop, 3);
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
   prop = RNA_def_property(srna, "step", PROP_FLOAT, PROP_NONE);
@@ -1236,6 +1237,7 @@ static void rna_def_node_socket_interface_float(BlenderRNA *brna,
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_range(prop, 0.000001f, 10000.0f);
   RNA_def_property_ui_text(prop, "Step", "Step size for incrementing/decrementing the value");
+  RNA_def_property_float_default(prop, 0.1f);
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
   RNA_def_struct_sdna_from(srna, "bNodeTreeInterfaceSocket", nullptr);
