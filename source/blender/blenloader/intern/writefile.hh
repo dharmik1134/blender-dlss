@@ -82,6 +82,11 @@ struct WriteData {
   /** A boolean for each struct to write. Indexed by #sdna_struct_id_get. */
   Array<bool> sdna_structs_to_write;
 
+  /* This bmain should only be used for getting pointers, for example to translate session_uid to
+   * an ID* for writing a pointer value to a blend file. Do not actually use ID pointers obtained
+   * this way for accessing actual data. */
+  Main *bmain;
+
   std::ostream *debug_dst = nullptr;
 
   struct {
