@@ -14,7 +14,6 @@ namespace nodes::node_shader_bsdf_open_pbr_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  /* TODO(OpenPBR): clarify the concept of glossy, dielectric, opaque and base in the manual. */
   const bNodeTree *ntree = b.tree_or_null();
   const bool is_gpu_internal = ntree && (ntree->flag & NTREE_IS_GPU_SHADER_INTERNAL);
 
@@ -27,9 +26,6 @@ static void node_declare(NodeDeclarationBuilder &b)
   /* --------------------------------------------------------------------
    * Base Component
    */
-  /* TODO(weizhen): I feel the panel folding should be the same as principled BSDF, that is, base
-   * is shown and all others are folded. Because base is not a component like others, but an
-   * overall control. */
   PanelDeclarationBuilder &base = b.add_panel("Base"_ustr).default_closed(false);
   base.description(
       "The bulk material structure, consisting of a mix of metal and dielectric components");

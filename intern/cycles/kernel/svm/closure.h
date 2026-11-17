@@ -291,7 +291,6 @@ ccl_device_inline float openpbr_specular_ior(const ccl_global SVMNodeOpenPBRBsdf
     const float tir_fixed_ratio = (coat_ior > specular_ior) ? (coat_ior / specular_ior) :
                                                               (specular_ior / coat_ior);
 
-    /* TODO(OpenPBR): we assume that the ambient ior is 1.0. */
     const float ambient_ior = 1.0f;
     /* OpenPBR Surface specification v1.1, Eq. (60) */
     specular_ior = mix(specular_ior / ambient_ior, tir_fixed_ratio, coat_weight);
