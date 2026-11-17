@@ -14,7 +14,7 @@
 #include "BKE_main.hh"
 #include "BKE_node_socket_value.hh"
 
-namespace blender::nodes {
+namespace blender::nodes::geo_export {
 
 class NodeDataExporter {
  public:
@@ -43,7 +43,7 @@ struct NodeExportCache {
   void reset();
 };
 
-struct ExportCache {
+struct ModifierCache {
   mutable Mutex mutex;
   /**
    * Set of nested node IDs (see #bNestedNodeRef) that is expected to be exported in the next
@@ -55,6 +55,7 @@ struct ExportCache {
   NodeExportCache *get_node_export_cache(const int id);
 
   void reset_cache(int id);
+  void reset();
 };
 
-}  // namespace blender::nodes
+}  // namespace blender::nodes::geo_export

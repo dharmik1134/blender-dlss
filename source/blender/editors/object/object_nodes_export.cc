@@ -86,7 +86,8 @@ enum class ExportFramesMode {
 static void request_exports_in_modifier_cache(ExportGeometryNodesJob &job)
 {
   for (NodeExportRequest &request : job.export_requests) {
-    request.nmd->runtime->cache->requested_exports.add(request.export_id);
+    nodes::geo_export::ModifierCache &cache = *request.nmd->runtime->export_cache;
+    cache.requested_exports.add(request.export_id);
     /* Using #DEG_id_tag_update would tag this as user-modified which is not the case here and has
      * the issue that it invalidates simulation caches. */
     DEG_id_tag_update_for_side_effect_request(
@@ -97,7 +98,8 @@ static void request_exports_in_modifier_cache(ExportGeometryNodesJob &job)
 static void clear_requested_exports_in_modifier_cache(ExportGeometryNodesJob &job)
 {
   for (NodeExportRequest &request : job.export_requests) {
-    request.nmd->runtime->cache->requested_exports.clear();
+    nodes::geo_export::ModifierCache &cache = *request.nmd->runtime->export_cache;
+    cache.requested_exports.clear();
   }
 }
 
@@ -159,15 +161,16 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
     for (NodeExportRequest &request : job.export_requests) {
       NodesModifierData &nmd = *request.nmd;
-      nodes::ExportCache &export_cache = *nmd.runtime->export_cache;
-      nodes::NodeExportCache *node_cache = export_cache.get_node_export_cache(request.export_id);
+      nodes::geo_export::ModifierCache &cache = *nmd.runtime->export_cache;
+      nodes::geo_export::NodeExportCache *node_cache = cache.get_node_export_cache(
+          request.export_id);
       if (node_cache == nullptr) {
         continue;
       }
       if (!node_cache->current_frame) {
         continue;
       }
-      const nodes::NodeExportCache::Frame &frame_cache = *node_cache->current_frame;
+      const nodes::geo_export::NodeExportCache::Frame &frame_cache = *node_cache->current_frame;
       if (frame_cache.frame != frame) {
         continue;
       }

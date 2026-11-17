@@ -64,8 +64,8 @@ struct NodesModifierRuntime {
    * used by the evaluated modifier.
    */
   std::shared_ptr<bke::bake::ModifierCache> cache;
-  /** Runtime data for export operator. */
-  std::shared_ptr<nodes::ExportCache> export_cache;
+  /** Temporary runtime data for export operator. */
+  std::shared_ptr<nodes::geo_export::ModifierCache> export_cache;
   /**
    * Cache the usage of the node group inputs and outputs to accelerate drawing the UI when no
    * properties change.

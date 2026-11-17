@@ -107,6 +107,7 @@ static void init_data(ModifierData *md)
   nmd->modifier.layout_panel_open_flag |= 1 << NODES_MODIFIER_PANEL_WARNINGS;
   nmd->runtime = MEM_new<NodesModifierRuntime>(__func__);
   nmd->runtime->cache = std::make_shared<bake::ModifierCache>();
+  nmd->runtime->export_cache = std::make_shared<nodes::geo_export::ModifierCache>();
 }
 
 static void find_dependencies_from_settings(const NodesModifierData &nmd,
@@ -772,16 +773,16 @@ static void find_side_effect_nodes_for_export(const NodesModifierData &nmd,
                                               const ModifierEvalContext &ctx,
                                               nodes::GeoNodesSideEffectNodes &r_side_effect_nodes)
 {
-  if (!nmd.runtime->cache) {
+  if (!nmd.runtime->export_cache) {
     return;
   }
   if (!DEG_is_active(ctx.depsgraph)) {
     /* Only the active depsgraph can bake. */
     return;
   }
-  bake::ModifierCache &modifier_cache = *nmd.runtime->cache;
+  nodes::geo_export::ModifierCache &export_cache = *nmd.runtime->export_cache;
   for (const bNestedNodeRef &ref : nmd.node_group->nested_node_refs_span()) {
-    if (!modifier_cache.requested_exports.contains(ref.id)) {
+    if (!export_cache.requested_exports.contains(ref.id)) {
       continue;
     }
     find_side_effect_nodes_for_nested_node(ctx, nmd, ref.id, r_side_effect_nodes);
@@ -1756,7 +1757,7 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
   const ModifierEvalContext &ctx_;
   Main *bmain_;
   SubFrame current_frame_;
-  nodes::ExportCache *export_cache_;
+  nodes::geo_export::ModifierCache *export_cache_;
   bool depsgraph_is_active_;
 
  public:
@@ -1795,25 +1796,27 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
  private:
   void init_export_behavior(const int id, nodes::ExportNodeBehavior &behavior) const
   {
-    nodes::NodeExportCache &node_cache = *export_cache_->export_cache_by_id.lookup_or_add_cb(
-        id, []() { return std::make_unique<nodes::NodeExportCache>(); });
+    using namespace nodes::geo_export;
+
+    NodeExportCache &node_cache = *export_cache_->export_cache_by_id.lookup_or_add_cb(
+        id, []() { return std::make_unique<NodeExportCache>(); });
     // const NodesModifierBake &bake = *nmd_.find_bake(id);
 
     if (depsgraph_is_active_) {
       if (export_cache_->requested_exports.contains(id)) {
         /* This node is exported during the current evaluation. */
-        auto &store_info = behavior.behavior.emplace<nodes::geo_export::Export>();
+        auto &store_info = behavior.behavior.emplace<Export>();
         store_info.store_fn = [export_cache = export_cache_,
                                node_cache = &node_cache,
                                current_frame = current_frame_](const StringRef path,
                                                                bke::SocketValueVariant data,
-                                                               nodes::NodeDataExporter *exporter) {
+                                                               NodeDataExporter *exporter) {
           std::lock_guard lock{export_cache->mutex};
-          auto frame_cache = std::make_unique<nodes::NodeExportCache::Frame>();
+          auto frame_cache = std::make_unique<NodeExportCache::Frame>();
           frame_cache->frame = current_frame;
           frame_cache->path = path;
           frame_cache->data = std::move(data);
-          frame_cache->exporter = std::unique_ptr<nodes::NodeDataExporter>(exporter);
+          frame_cache->exporter = std::unique_ptr<NodeDataExporter>(exporter);
           BLI_assert(frame_cache->exporter);
 
           node_cache->current_frame = std::move(frame_cache);
@@ -2148,6 +2151,7 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 
   nmd->runtime = MEM_new<NodesModifierRuntime>(__func__);
   nmd->runtime->cache = std::make_shared<bake::ModifierCache>();
+  nmd->runtime->export_cache = std::make_shared<nodes::geo_export::ModifierCache>();
 }
 
 static void copy_data(const ModifierData *md, ModifierData *target, const int flag)
@@ -2187,11 +2191,14 @@ static void copy_data(const ModifierData *md, ModifierData *target, const int fl
     tnmd->runtime->cache = nmd->runtime->cache;
     /* Keep bake path in the evaluated modifier. */
     tnmd->bake_directory = nmd->bake_directory ? BLI_strdup(nmd->bake_directory) : nullptr;
+    /* Share the export cache between the original and evaluated modifier. */
+    tnmd->runtime->export_cache = nmd->runtime->export_cache;
   }
   else {
     tnmd->runtime->cache = std::make_shared<bake::ModifierCache>();
     /* Clear the bake path when duplicating. */
     tnmd->bake_directory = nullptr;
+    tnmd->runtime->export_cache = std::make_shared<nodes::geo_export::ModifierCache>();
   }
 }
 

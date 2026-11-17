@@ -112,11 +112,6 @@ struct ModifierCache {
    * evaluation. This is filled and cleared by the bake operator.
    */
   Set<int> requested_bakes;
-  /**
-   * Set of nested node IDs (see #bNestedNodeRef) that is expected to be exported in the next
-   * evaluation. This is filled and cleared by the export operator.
-   */
-  Set<int> requested_exports;
   Map<int, std::unique_ptr<SimulationNodeCache>> simulation_cache_by_id;
   Map<int, std::unique_ptr<BakeNodeCache>> bake_cache_by_id;
 

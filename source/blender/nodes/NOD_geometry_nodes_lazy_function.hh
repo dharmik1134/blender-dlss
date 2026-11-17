@@ -125,7 +125,7 @@ namespace geo_export {
 struct Ignore {};
 
 struct Export {
-  using Exporter = nodes::NodeDataExporter;
+  using Exporter = nodes::geo_export::NodeDataExporter;
 
   /** This takes ownership of the \a exporter. */
   std::function<void(const StringRef path, bke::SocketValueVariant data, Exporter *exporter)>
