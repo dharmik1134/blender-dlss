@@ -478,6 +478,7 @@ class CommitInfo:
                     report_id=report_number,
                     report_body=report_information['body'],
                     report_is_closed=report_information['state'].lower() == "closed",
+                    report_was_overriden=self.has_been_overwritten,
                     commit_time=self.commit_time,
                     current_version=current_version,
                     previous_version=previous_version,
@@ -714,6 +715,7 @@ def classify_based_on_report(
         report_id: str,
         report_body: str,
         report_is_closed: bool,
+        report_was_overriden: bool,
         commit_time: datetime,
         current_version: str,
         previous_version: str,
@@ -721,18 +723,25 @@ def classify_based_on_report(
     if "skip_for_bug_fix_release_notes" in report_body.lower():
         return IGNORED
 
-    if not report_is_closed:
-        # The commit claims to have fixed a report that's still open.
-        # This likely means the report number was wrong, and the report was reopened by someone.
-        return FIXED_OPEN_ISSUE
+    if not report_was_overriden:
+        # Do not run these checks if the report has been overriden.
+        # It's possible a bug report triggers one of the criteria below, but is still valid.
+        # In that case, the report will be overriden by a Triager.
+        # For example, a report that was closed by a commit, then accidentally reopened and closed by a user
+        # would accidentally trigger the FIXED_ISSUE_CLOSED_AT_WRONG_TIME outcome.
 
-    close_events = gitea_json_issue_events_filter(report_id=report_id, event_type="close")
-    last_close_time = datetime.fromisoformat(close_events[-1]['created_at'])
-    if (max(commit_time, last_close_time) - min(commit_time, last_close_time)) > timedelta(minutes=1):
-        # If the bug report was closed more than 1 minute away from the commit time, then it could be that
-        # the wrong issue number was used in the commit message, referencing either a already closed report,
-        # or accidentally closing the wrong report, which was reopened and later closed by another commit.
-        return FIXED_ISSUE_CLOSED_AT_WRONG_TIME
+        if not report_is_closed:
+            # The commit claims to have fixed a report that's still open.
+            # This likely means the report number was wrong, and the report was reopened by someone.
+            return FIXED_OPEN_ISSUE
+
+        close_events = gitea_json_issue_events_filter(report_id=report_id, event_type="close")
+        last_close_time = datetime.fromisoformat(close_events[-1]['created_at'])
+        if (max(commit_time, last_close_time) - min(commit_time, last_close_time)) > timedelta(minutes=1):
+            # If the bug report was closed more than 1 minute away from the commit time, then it could be that
+            # the wrong issue number was used in the commit message, referencing either a already closed report,
+            # or accidentally closing the wrong report, which was reopened and later closed by another commit.
+            return FIXED_ISSUE_CLOSED_AT_WRONG_TIME
 
     # Get a list of broken and working versions of Blender according to the report that was fixed.
     broken_versions, working_versions = version_extraction(report_body)
