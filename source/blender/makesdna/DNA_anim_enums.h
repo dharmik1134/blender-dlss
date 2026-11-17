@@ -250,6 +250,9 @@ enum eDriverVar_Flags : short {
   DVAR_FLAG_INVALID_PY_KEYWORD = (1 << 7),
   /* name is zero-length */
   DVAR_FLAG_INVALID_EMPTY = (1 << 8),
+  /* Settings are collapsed in the driver editor UI. Stored inverted so that existing variables
+   * load expanded. */
+  DVAR_FLAG_UI_COLLAPSED = (1 << 9),
 };
 ENUM_OPERATORS(eDriverVar_Flags);
 

@@ -2165,6 +2165,18 @@ static void rna_def_drivervar(BlenderRNA *brna)
   RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", DVAR_FLAG_INVALID_NAME);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_ui_text(prop, "Is Name Valid", "Is this a valid name for a driver variable");
+
+  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "curval");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(
+      prop, "Value", "Value of the variable, as of the last time the driver was evaluated");
+
+  prop = RNA_def_property(srna, "show_expanded", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", DVAR_FLAG_UI_COLLAPSED);
+  RNA_def_property_ui_text(prop, "Expanded", "Show the variable's settings in the user interface");
+  RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, nullptr);
 }
 
 /* channeldriver.variables.* */
@@ -2261,6 +2273,12 @@ static void rna_def_channeldriver(BlenderRNA *brna)
       prop,
       "Simple Expression",
       "The scripted expression can be evaluated without using the full Python interpreter");
+
+  prop = RNA_def_property(srna, "value", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "curval");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(
+      prop, "Value", "Result of the driver, as of the last time it was evaluated");
 
   /* Functions */
   RNA_api_drivers(srna);
