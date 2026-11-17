@@ -556,7 +556,7 @@ bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
                                                             nullptr;
   if (this->brush && this->brush->image_brush_type != IMAGE_PAINT_BRUSH_TYPE_MASK &&
       (settings_->flag & IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0 && mask_image &&
-      canvas_image->source == IMA_SRC_TILED &&
+      canvas_image->source == IMA_SRC_TILED && mask_image->source != IMA_SRC_TILED &&
       canvas_image->tiles.count() > mask_image->tiles.count())
   {
     BKE_report(op->reports,

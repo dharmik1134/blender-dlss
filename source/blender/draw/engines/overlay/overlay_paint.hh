@@ -43,10 +43,32 @@ class Paints : Overlay {
   /* Black and white mask overlaid on top of mesh to preview painting influence. */
   PassSimple paint_mask_ps_ = {"paint_mask_ps_"};
 
+  Texture dummy_texture_tx_ = {"dummy_texture"};
+  Texture dummy_tile_array_tx_ = {"dummy_tile_array"};
+  Texture dummy_tile_data_tx_ = {"dummy_tile_data"};
+
   bool show_weight_ = false;
   bool show_wires_ = false;
   bool show_paint_mask_ = false;
   bool masked_transparency_support_ = false;
+
+  void create_dummy_textures_()
+  {
+    dummy_texture_tx_.ensure_2d(gpu::TextureFormat::UNORM_8_8_8_8,
+                                int2(1),
+                                GPU_TEXTURE_USAGE_SHADER_READ,
+                                float4(0.0f, 0.0f, 0.0f, 0.0f));
+    dummy_tile_array_tx_.ensure_2d_array(gpu::TextureFormat::UNORM_8_8_8_8,
+                                         int2(1),
+                                         1,
+                                         GPU_TEXTURE_USAGE_SHADER_READ,
+                                         float4(0.0f, 0.0f, 0.0f, 0.0f));
+    dummy_tile_data_tx_.ensure_1d_array(gpu::TextureFormat::UNORM_8_8_8_8,
+                                        1,
+                                        1,
+                                        GPU_TEXTURE_USAGE_SHADER_READ,
+                                        float4(0.0f, 0.0f, 0.0f, 0.0f));
+  }
 
  public:
   void begin_sync(Resources &res, const State &state) final
@@ -134,15 +156,18 @@ class Paints : Overlay {
 
     if (state.ctx_mode == CTX_MODE_PAINT_TEXTURE) {
       const ImagePaintSettings &paint_settings = state.scene->toolsettings->imapaint;
+      const bool use_experimental_paint = USER_EXPERIMENTAL_TEST(&U, use_3d_texture_paint);
       show_paint_mask_ = paint_settings.stencil &&
                          (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL);
 
       if (show_paint_mask_) {
+        ImageGPUTextures mask_textures = BKE_image_acquire_gpu_material_texture(
+            paint_settings.stencil, nullptr, use_experimental_paint, false);
+        create_dummy_textures_();
         const bool mask_premult = (paint_settings.stencil->alpha_mode == IMA_ALPHA_PREMUL);
         const bool mask_inverted = (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV);
-        gpu::Texture *mask_texture = BKE_image_acquire_gpu_texture(paint_settings.stencil,
-                                                                   nullptr);
-        DRW_manager_get()->hold_texture(mask_texture);
+        DRW_manager_get()->hold_texture(mask_textures.texture);
+        DRW_manager_get()->hold_texture(mask_textures.tile_mapping);
 
         auto &pass = paint_mask_ps_;
         pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_EQUAL | DRW_STATE_BLEND_ALPHA,
@@ -150,8 +175,17 @@ class Paints : Overlay {
         pass.shader_set(res.shaders->paint_texture.get());
         pass.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
         pass.bind_ubo(DRW_CLIPPING_UBO_SLOT, &res.clip_planes_buf);
-        pass.bind_texture("mask_image", mask_texture);
-        pass.push_constant("maskPremult", mask_premult);
+        pass.bind_texture("mask_image",
+                          mask_textures.need_tile_mapping ? dummy_texture_tx_ :
+                                                            mask_textures.texture);
+        pass.bind_texture("mask_tiles",
+                          mask_textures.need_tile_mapping ? mask_textures.texture :
+                                                            dummy_tile_array_tx_);
+        pass.bind_texture("mask_mapping",
+                          mask_textures.need_tile_mapping ? mask_textures.tile_mapping :
+                                                            dummy_tile_data_tx_);
+        pass.push_constant("is_image_tile", mask_textures.need_tile_mapping);
+        pass.push_constant("mask_premultiplied", mask_premult);
         pass.push_constant("mask_invert_stencil", mask_inverted);
         pass.push_constant("mask_color", float3(paint_settings.stencil_col));
         pass.push_constant("opacity", state.overlay.texture_paint_mode_opacity);
