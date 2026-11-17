@@ -2606,7 +2606,7 @@ static bNode *get_selected_node_for_insertion(bNodeTree &node_tree)
 static bool node_can_be_inserted_on_link(bNodeTree &tree, bNode &node, const bNodeLink &link)
 {
   const bNodeSocket *main_input = get_main_socket(tree, node, SOCK_IN);
-  const bNodeSocket *main_output = get_main_socket(tree, node, SOCK_IN);
+  const bNodeSocket *main_output = get_main_socket(tree, node, SOCK_OUT);
   if (ELEM(nullptr, main_input, main_output)) {
     return false;
   }
