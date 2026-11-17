@@ -1795,8 +1795,8 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
  private:
   void init_export_behavior(const int id, nodes::ExportNodeBehavior &behavior) const
   {
-    nodes::ExportNodeCache &node_cache = *export_cache_->export_cache_by_id.lookup_or_add_cb(
-        id, []() { return std::make_unique<nodes::ExportNodeCache>(); });
+    nodes::NodeExportCache &node_cache = *export_cache_->export_cache_by_id.lookup_or_add_cb(
+        id, []() { return std::make_unique<nodes::NodeExportCache>(); });
     // const NodesModifierBake &bake = *nmd_.find_bake(id);
 
     if (depsgraph_is_active_) {
@@ -1816,7 +1816,7 @@ class NodesModifierExportParams : public nodes::GeoNodesExportParams {
           frame_cache->exporter = std::unique_ptr<nodes::NodeDataExporter>(exporter);
           BLI_assert(frame_cache->exporter);
 
-          node_cache->export_cache.current_frame = std::move(frame_cache);
+          node_cache->current_frame = std::move(frame_cache);
         };
         return;
       }

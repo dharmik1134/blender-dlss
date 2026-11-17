@@ -118,35 +118,21 @@ std::unique_ptr<LazyFunction> get_export_inputs_usage_lazy_function(const bNode 
   return std::make_unique<LazyFunctionForExportInputsUsage>(node);
 }
 
-void ExportNodeCache::reset()
-{
-  std::destroy_at(this);
-  new (this) ExportNodeCache();
-}
-
 void NodeExportCache::reset()
 {
   std::destroy_at(this);
   new (this) NodeExportCache();
 }
 
-ExportNodeCache *ExportCache::get_export_node_cache(const int id)
-{
-  std::unique_ptr<ExportNodeCache> *ptr = this->export_cache_by_id.lookup_ptr(id);
-  return ptr ? (*ptr).get() : nullptr;
-}
-
 NodeExportCache *ExportCache::get_node_export_cache(const int id)
 {
-  if (ExportNodeCache *cache = this->get_export_node_cache(id)) {
-    return &cache->export_cache;
-  }
-  return nullptr;
+  std::unique_ptr<NodeExportCache> *ptr = this->export_cache_by_id.lookup_ptr(id);
+  return ptr ? (*ptr).get() : nullptr;
 }
 
 void ExportCache::reset_cache(const int id)
 {
-  if (ExportNodeCache *cache = this->get_export_node_cache(id)) {
+  if (NodeExportCache *cache = this->get_node_export_cache(id)) {
     cache->reset();
   }
 }

@@ -43,12 +43,6 @@ struct NodeExportCache {
   void reset();
 };
 
-struct ExportNodeCache {
-  NodeExportCache export_cache;
-
-  void reset();
-};
-
 struct ExportCache {
   mutable Mutex mutex;
   /**
@@ -56,9 +50,8 @@ struct ExportCache {
    * evaluation. This is filled and cleared by the export operator.
    */
   Set<int> requested_exports;
-  Map<int, std::unique_ptr<ExportNodeCache>> export_cache_by_id;
+  Map<int, std::unique_ptr<NodeExportCache>> export_cache_by_id;
 
-  ExportNodeCache *get_export_node_cache(const int id);
   NodeExportCache *get_node_export_cache(const int id);
 
   void reset_cache(int id);
