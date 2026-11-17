@@ -380,9 +380,9 @@ static bool compile_ex(shaderc::Compiler &compiler,
    * large shaders.
    */
   CLOG_DEBUG(&LOG,
-             "Size of %s source is %lld bytes",
+             "Size of %s source is %d bytes",
              full_name.c_str(),
-             int64_t(shader_module.combined_sources.size()));
+             int32_t(shader_module.combined_sources.size()));
   if (shader_module.combined_sources.size() > 128000) {
     do_optimize = false;
   }
