@@ -989,43 +989,71 @@ void POSE_OT_select_constrained_by_selection(wmOperatorType *ot)
 
 /* -------------------------------------- */
 
-static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperator *op)
 {
   bool found = false;
+  const bool extend = RNA_boolean_get(op->ptr, "extend");
 
-  CTX_DATA_BEGIN (C, bPoseChannel *, pchan, visible_pose_bones) {
-    if (pchan->flag & POSE_SELECTED) {
-      for (bConstraint &con : pchan->constraints) {
-        ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
-        if (BKE_constraint_targets_get(&con, &targets)) {
-          for (bConstraintTarget &ct : targets) {
-            Object *ob = ct.tar;
+  const Main *bmain = CTX_data_main(C);
+  const Scene *scene = CTX_data_scene(C);
+  ViewLayer *view_layer = CTX_data_view_layer(C);
 
-            /* Any armature that is also in pose mode should be selected. */
-            if ((ct.subtarget[0] != '\0') && (ob != nullptr) && (ob->type == OB_ARMATURE) &&
-                (ob->mode == OB_MODE_POSE))
-            {
-              bPoseChannel *pchanc = BKE_pose_channel_find_name(ob->pose, ct.subtarget);
-              if ((pchanc) && !(pchanc->bone_get(*ob)->flag & BONE_UNSELECTABLE)) {
-                animrig::bone_select(pchanc);
-                ED_pose_bone_select_tag_update(ob);
-                found = true;
-              }
-            }
-          }
+  Vector<Object *> objects = BKE_object_pose_array_get_unique(
+      *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-          BKE_constraint_targets_flush(&con, &targets, true);
-        }
-      }
+  Set<bPoseChannel *> selected_bones;
+  Set<bPoseChannel *> target_bones;
+
+  for (Object *pose_object : objects) {
+    Set<bPoseChannel *> selected_pose_bones = get_selected_pose_bones(*pose_object);
+    for (bPoseChannel *pchan : selected_pose_bones) {
+      selected_bones.add(pchan);
     }
   }
-  CTX_DATA_END;
+
+  for (bPoseChannel *pchan : selected_bones) {
+    for (bConstraint &con : pchan->constraints) {
+      ListBaseT<bConstraintTarget> targets = {nullptr, nullptr};
+
+      if (!BKE_constraint_targets_get(&con, &targets)) {
+        continue;
+      }
+
+      for (bConstraintTarget &ct : targets) {
+        Object *ob = ct.tar;
+
+        if ((ct.subtarget[0] != '\0') && (ob != nullptr) && (ob->type == OB_ARMATURE) &&
+            (ob->mode == OB_MODE_POSE))
+        {
+          bPoseChannel *target_pchan = BKE_pose_channel_find_name(ob->pose, ct.subtarget);
+          if (target_pchan &&
+              animrig::bone_is_selectable(id_cast<bArmature *>(ob->data), target_pchan))
+          {
+            target_bones.add(target_pchan);
+          }
+        }
+      }
+      BKE_constraint_targets_flush(&con, &targets, true);
+    }
+  }
+  if (!extend) {
+    for (Object *pose_object : objects) {
+      ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+    }
+  }
+
+  for (bPoseChannel *pchan : target_bones) {
+    animrig::bone_select(pchan);
+    found = true;
+  }
 
   if (!found) {
     return OPERATOR_CANCELLED;
   }
 
-  ED_outliner_select_sync_from_pose_bone_tag(C);
+  for (Object *pose_object : objects) {
+    ED_pose_bone_select_tag_update(pose_object);
+  }
 
   return OPERATOR_FINISHED;
 }
@@ -1043,6 +1071,12 @@ void POSE_OT_select_constraint_target(wmOperatorType *ot)
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  RNA_def_boolean(ot->srna,
+                  "extend",
+                  false,
+                  "Extend",
+                  "Extend selection instead of deselecting everything first");
 }
 
 /* -------------------------------------- */
@@ -1295,8 +1329,8 @@ static bool pose_select_same_color(bContext *C, const bool extend)
   bool changed_any_selection = false;
 
   /* Old approach that we may want to reinstate behind some option at some point. This will match
-   * against the colors of all selected bones, instead of just the active one. It also explains why
-   * there is a set of colors to begin with.
+   * against the colors of all selected bones, instead of just the active one. It also explains
+   * why there is a set of colors to begin with.
    *
    * CTX_DATA_BEGIN (C, bPoseChannel *, pchan, selected_pose_bones) {
    *   auto color = animrig::ANIM_bonecolor_posebone_get(pchan);
