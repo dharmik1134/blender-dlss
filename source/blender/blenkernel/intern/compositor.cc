@@ -262,12 +262,14 @@ void rename_effect(Scene &scene,
   }
 
   /* Fix all the animation data which may link to this. */
-  BKE_animdata_fix_paths(scene.id,
-                         "compositor_effects",
-                         RNA_path_name_to_infix(old_name.c_str()),
-                         RNA_path_name_to_infix(effect.name),
-                         true,
-                         *G_MAIN);
+  if (Main *bmain = scene.id.owner_bmain_for_write()) {
+    BKE_animdata_fix_paths(scene.id,
+                           "compositor_effects",
+                           RNA_path_name_to_infix(old_name.c_str()),
+                           RNA_path_name_to_infix(effect.name),
+                           true,
+                           *bmain);
+  }
 }
 
 SceneCompositorEffect &new_effect(Scene &scene, StringRef name)
@@ -391,7 +393,7 @@ const SceneCompositorEffect *get_effect_from_property(const PointerRNA &property
   const Scene *scene = id_cast<const Scene *>(property_ptr.owner_id);
   for (SceneCompositorEffect &effect : scene->compositor_effects) {
     bool found = false;
-    IDP_foreach_property(effect.system_properties, 0, [&](IDProperty *id_property) {
+    IDP_foreach_property(effect.system_properties, {}, [&](IDProperty *id_property) {
       if (id_property == property_ptr.data) {
         found = true;
       }
