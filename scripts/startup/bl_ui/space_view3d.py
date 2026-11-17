@@ -6392,7 +6392,8 @@ class VIEW3D_MT_mesh_paint_automasking_pie(Menu):
     @classmethod
     def poll(cls, context):
         mode = context.mode
-        return mode != 'PAINT_TEXTURE' or bpy.context.preferences.experimental.use_3d_texture_paint
+        return mode != 'PAINT_TEXTURE' or (
+            bpy.context.preferences.experimental.use_3d_texture_paint and context.space_data.type == 'VIEW_3D')
 
     def draw(self, context):
         layout = self.layout
