@@ -66,6 +66,8 @@
 #include "SEQ_relations.hh"
 #include "SEQ_sequencer.hh"
 
+#include "UI_interface_c.hh"
+
 #include "WM_types.hh"
 
 #include "DEG_depsgraph.hh"
@@ -1280,6 +1282,11 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
     RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    RNA_def_property_ui_range(prop,
+                              data->min,
+                              data->max,
+                              std::clamp(data->step / UI_PRECISION_FLOAT_SCALE, 0.00001f, 1000.0f),
+                              std::clamp(data->precision, 0, UI_PRECISION_FLOAT_MAX));
     make_common_value_and_attribute_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
@@ -1298,6 +1305,11 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
                          data->min,
                          data->max);
     RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    RNA_def_property_ui_range(prop,
+                              data->min,
+                              data->max,
+                              std::clamp(data->step / UI_PRECISION_FLOAT_SCALE, 0.00001f, 1000.0f),
+                              std::clamp(data->precision, 0, UI_PRECISION_FLOAT_MAX));
     set_common_sequencer_update_function(prop);
     make_common_type_prop(srna,
                           socket,
