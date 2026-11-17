@@ -18,12 +18,6 @@
 
 #include "MEM_guardedalloc.h"
 
-/* Don't generate OpenGL deprecation warning. This is a known thing, and is not something easily
- * solvable in a short term. */
-#ifdef __clang__
-#  pragma clang diagnostic ignored "-Wdeprecated-declarations"
-#endif
-
 #ifdef WITH_METAL_BACKEND
 #  include "GHOST_ContextMTL.hh"
 #endif
