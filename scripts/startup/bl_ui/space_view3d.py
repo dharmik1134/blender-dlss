@@ -6389,6 +6389,11 @@ class VIEW3D_MT_sculpt_mask_edit_pie(Menu):
 class VIEW3D_MT_mesh_paint_automasking_pie(Menu):
     bl_label = "Automasking"
 
+    @classmethod
+    def poll(cls, context):
+        mode = context.mode
+        return mode != 'PAINT_TEXTURE' or bpy.context.preferences.experimental.use_3d_texture_paint
+
     def draw(self, context):
         layout = self.layout
         pie = layout.menu_pie()
@@ -6398,19 +6403,21 @@ class VIEW3D_MT_mesh_paint_automasking_pie(Menu):
 
         settings = paint.mesh_automasking_settings
 
-        pie.prop(settings, "use_automasking_topology", text="Topology")
-        if mode == 'SCULPT':
-            pie.prop(settings, "use_automasking_face_sets", text="Face Sets")
-        else:
-            pie.separator()
-        pie.prop(settings, "use_automasking_boundary_edges", text="Mesh Boundary")
-        if mode == 'SCULPT':
-            pie.prop(settings, "use_automasking_boundary_face_sets", text="Face Sets Boundary")
-        else:
-            pie.separator()
+        if mode != 'PAINT_TEXTURE':
+            pie.prop(settings, "use_automasking_topology", text="Topology")
+            if mode == 'SCULPT':
+                pie.prop(settings, "use_automasking_face_sets", text="Face Sets")
+            else:
+                pie.separator()
+            pie.prop(settings, "use_automasking_boundary_edges", text="Mesh Boundary")
+            if mode == 'SCULPT':
+                pie.prop(settings, "use_automasking_boundary_face_sets", text="Face Sets Boundary")
+            else:
+                pie.separator()
         pie.prop(settings, "use_automasking_cavity", text="Cavity")
         pie.prop(settings, "use_automasking_cavity_inverted", text="Cavity (Inverted)")
-        pie.prop(settings, "use_automasking_start_normal", text="Area Normal")
+        if mode != 'PAINT_TEXTURE':
+            pie.prop(settings, "use_automasking_start_normal", text="Area Normal")
         pie.prop(settings, "use_automasking_view_normal", text="View Normal")
 
 
