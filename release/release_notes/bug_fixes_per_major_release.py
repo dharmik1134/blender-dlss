@@ -947,6 +947,16 @@ def print_release_notes(list_of_commits: list[CommitInfo]) -> None:
             "Commits that need a override in https://projects.blender.org/blender/blender/issues/137983 as they claim to fix a PR:",
             dict_of_sorted_commits[FIXED_PR]))
 
+    print_with_spacer(
+        gather_list_of_commits_to_print(
+            "Commits that need a override in https://projects.blender.org/blender/blender/issues/137983 as they claim to fix issues that have been reopened:",
+            dict_of_sorted_commits[FIXED_OPEN_ISSUE]))
+
+    print_with_spacer(
+        gather_list_of_commits_to_print(
+            "Commits that need a override in https://projects.blender.org/blender/blender/issues/137983 as they claim to fix reports that were closed at a different time than the commit:",
+            dict_of_sorted_commits[FIXED_ISSUE_CLOSED_AT_WRONG_TIME]))
+
     print_with_spacer(gather_list_of_commits_to_print("Ignored commits:", dict_of_sorted_commits[IGNORED]))
 
     # Currently disabled as this information isn't particularly useful.
