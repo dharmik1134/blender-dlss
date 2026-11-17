@@ -77,6 +77,8 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.use_custom_socket_order();
   b.allow_any_socket_order();
 
+  b.add_default_layout();
+
   b.add_input<decl::String>("Path"_ustr).subtype(PROP_FILEPATH).optional_label();
   b.add_input<decl::Geometry>("Geometry"_ustr).supported_type(GeometryComponent::Type::Mesh);
 
