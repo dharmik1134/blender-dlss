@@ -124,8 +124,6 @@ struct SearchData : NonCopyable, NonMovable {
  * bounds.
  */
 class PaintHashGrid : NonCopyable, NonMovable {
-  using CellId = int3;
-
   using Key = int;
   struct Value {
     Vector<PixelSource, 0> pixel_sources = {};
@@ -179,21 +177,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
   void insert(float3 position, PixelSource pixel_source)
   {
     const Key cell_key = to_key(to_cell_id(position));
-
-    Value *cell = nullptr;
-    {
-      CellMap::ConstAccessor const_accessor;
-      if (cells_.lookup(const_accessor, cell_key)) {
-        cell = const_accessor->second;
-      }
-      else {
-        CellMap::MutableAccessor accessor;
-        if (cells_.add(accessor, cell_key)) {
-          accessor->second = MEM_new<Value>(__func__);
-        }
-        cell = accessor->second;
-      }
-    }
+    Value *cell = get_or_create(cell_key);
 
     if (cell == nullptr) {
       BLI_assert(0);
@@ -203,6 +187,23 @@ class PaintHashGrid : NonCopyable, NonMovable {
     {
       std::scoped_lock cell_lock(cell->mutex);
       cell->pixel_sources.append(pixel_source);
+      cell->flags.dirty = true;
+    }
+  }
+
+  void insert(int3 cell_id, Span<PixelSource> pixel_source)
+  {
+    const Key cell_key = to_key(cell_id);
+    Value *cell = get_or_create(cell_key);
+
+    if (cell == nullptr) {
+      BLI_assert(0);
+      return;
+    }
+
+    {
+      std::scoped_lock cell_lock(cell->mutex);
+      cell->pixel_sources.extend(pixel_source);
       cell->flags.dirty = true;
     }
   }
@@ -224,17 +225,22 @@ class PaintHashGrid : NonCopyable, NonMovable {
     cell->flags.dirty = true;
   }
 
+  int3 to_cell_id(const float3 position) const
+  {
+    const float3 offset = position - bounds_.min;
+    return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
+  }
+
   std::pair<int3, int3> get_neighbor_min_max(const float3 position) const
   {
-    PRF_scope(ProfileCategory::Editor)
-        const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
+    const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
     const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
     return std::make_pair(cell_min, cell_max);
   }
 
   Array<std::optional<float4>, 8> get_neighbor_colors(std::pair<int3, int3> min_max) const
   {
-    PRF_scope(ProfileCategory::Editor) const int3 cell_min = min_max.first;
+    const int3 cell_min = min_max.first;
     const int3 cell_max = min_max.second;
 
     const int3 c_000 = cell_min;
@@ -279,21 +285,36 @@ class PaintHashGrid : NonCopyable, NonMovable {
                               const std::pair<int3, int3> min_max,
                               const Array<std::optional<float4>, 8> &neighbor_colors) const;
 
+  void print_stats();
+
  private:
-  CellId to_cell_id(const float3 position) const
+  Value *get_or_create(const Key cell_key)
   {
-    const float3 offset = position - bounds_.min;
-    return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
+    Value *cell = nullptr;
+    {
+      CellMap::ConstAccessor const_accessor;
+      if (cells_.lookup(const_accessor, cell_key)) {
+        cell = const_accessor->second;
+      }
+      else {
+        CellMap::MutableAccessor accessor;
+        if (cells_.add(accessor, cell_key)) {
+          accessor->second = MEM_new<Value>(__func__);
+        }
+        cell = accessor->second;
+      }
+    }
+    return cell;
   }
 
-  CellId to_cell_id(const Key cell_key) const
+  int3 to_cell_id(const Key cell_key) const
   {
     return int3(cell_key % num_cells_.x,
                 cell_key / num_cells_.x % num_cells_.y,
                 cell_key / num_cells_.x / num_cells_.y);
   }
 
-  Key to_key(const CellId cell_id) const
+  Key to_key(const int3 cell_id) const
   {
     return cell_id.x + cell_id.y * num_cells_.x + cell_id.z * num_cells_.x * num_cells_.y;
   }

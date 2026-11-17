@@ -1504,6 +1504,7 @@ static void build_grid_nodes(const ImageData &image_data,
   const IndexMask nodes_to_build = IndexMask::from_predicate(
       search_nodes, node_memory, [&](const int i) { return !pixel_nodes[i].flags.in_grid; });
   PixelData &pixel_data = data_get(pbvh);
+  PaintHashGrid &color_grid = *pixel_data.color_grid;
   nodes_to_build.foreach_index(
       [&](const int node_i) {
         Array<float3, 0> positions;
@@ -1527,12 +1528,34 @@ static void build_grid_nodes(const ImageData &image_data,
          */
         pixel_nodes[node_i].source_data = std::make_unique<PixelSourceData>(sources);
 
-        built_pixels.foreach_index(
-            [&](const int pixel_i) {
-              pixel_data.color_grid->insert(positions[pixel_i], sources[pixel_i]);
-            },
-            /* TODO: Evaluate whether this grain size can be increased or decreased */
-            exec_mode::grain_size(256));
+        {
+          PRF_scope_with_name("build_grid_nodes_insert_pixels", ProfileCategory::Editor);
+          Array<int> reverse_map(built_pixels.min_array_size());
+          index_mask::build_reverse_map(built_pixels, reverse_map.as_mutable_span());
+
+          VectorSet<int3> cell_ids;
+          Array<int> pixel_groups(built_pixels.size(), -1);
+          built_pixels.foreach_index([&](const int pixel_i, const int pos) {
+            const int3 cell_id = color_grid.to_cell_id(positions[pixel_i]);
+            const int cell_id_index = cell_ids.index_of_or_add(cell_id);
+
+            pixel_groups[pos] = cell_id_index;
+          });
+
+          Vector<Vector<PixelSource>> groups(cell_ids.size());
+          built_pixels.foreach_index([&](const int pixel_i, const int pos) {
+            if (pixel_groups[pos] != -1) {
+              groups[pixel_groups[pos]].append(sources[pixel_i]);
+            }
+          });
+
+          threading::parallel_for(groups.index_range(), 16, [&](const IndexRange range) {
+            for (const int i : range) {
+              color_grid.insert(cell_ids[i], groups[i]);
+            }
+          });
+        }
+
         pixel_nodes[node_i].flags.in_grid = true;
       },
       exec_mode::grain_size(1));
@@ -1580,23 +1603,23 @@ static void calc_average_color(ImageData &image_data,
           return;
         }
 
+        /* It is likely that many of the pixels within a tile share the same 8 nearest neighbor
+         * hash grid cells. To avoid continually requesting the same hash-grid data, first group
+         * the pixels by the neighbors they share before calculating the average color. */
         Array<int> reverse_map(pixels_to_fill.min_array_size());
         index_mask::build_reverse_map(pixels_to_fill, reverse_map.as_mutable_span());
 
-        Vector<std::pair<int3, int3>> cell_min_maxes;
+        VectorSet<std::pair<int3, int3>> cell_min_maxes;
         Array<int> pixel_groups(pixels_to_fill.size());
-        std::pair<int3, int3> previous = {int3(1), int3(-1)};
         pixels_to_fill.foreach_index([&](const int tile_pixel_i, const int pos) {
           const std::pair<int3, int3> cell_min_max = color_grid.get_neighbor_min_max(
               scratch_tile_positions[tile_pixel_i]);
-          if (previous != cell_min_max) {
-            cell_min_maxes.append(cell_min_max);
-            previous = cell_min_max;
-          }
-          pixel_groups[pos] = cell_min_maxes.size() - 1;
+          pixel_groups[pos] = cell_min_maxes.index_of_or_add(cell_min_max);
         });
 
         Vector<IndexMask> groups(cell_min_maxes.size());
+        /* TODO: `from_groups` could use a different api to avoid the reverse_map building in this
+         * method. */
         IndexMask::from_groups<int>(
             pixels_to_fill,
             tile_memory,

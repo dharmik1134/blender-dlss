@@ -16,6 +16,11 @@
 namespace blender::bke::pbvh::pixels {
 void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
 {
+  struct ColorAccum {
+    float4 color = float4(0.0f);
+    int count = 0;
+  };
+
   PRF_scope(ProfileCategory::Editor);
   Vector<Value *> dirty_cells;
   {
@@ -27,24 +32,28 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
   }
 
   threading::parallel_for(dirty_cells.index_range(), 1, [&](const IndexRange range) {
-    for (const int i : range) {
-      Value *cell = dirty_cells[i];
+    for (const int cell_i : range) {
+      Value *cell = dirty_cells[cell_i];
 
-      float4 accum(0.0f);
-      const int num = cell->pixel_sources.size();
-
-      if (num == 0) {
+      if (cell->pixel_sources.is_empty()) {
         cell->flags.dirty = false;
         return;
       }
 
-      /* TODO: Does this read need to be done in parallel? */
-      for (const PixelSource pixel_source : cell->pixel_sources) {
-        accum += fn(pixel_source);
-      }
+      const ColorAccum total = threading::parallel_reduce(
+          cell->pixel_sources.index_range(), 512, ColorAccum(), [&](const IndexRange source_range, const ColorAccum& init) {
+            ColorAccum result = init;
+            for (const int source_i : source_range) {
+              result.color += fn(cell->pixel_sources[source_i]);
+              result.count++;
+            }
+            return result;
+          }, [&](const ColorAccum& a, const ColorAccum& b) {
+            return ColorAccum{a.color + b.color, a.count + b.count};
+          });
 
       cell->flags.dirty = false;
-      cell->average_color = accum / float(num);
+      cell->average_color = total.color / float(total.count);
     }
   });
 }
