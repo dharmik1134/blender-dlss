@@ -37,7 +37,7 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
 
       if (cell->pixel_sources.is_empty()) {
         cell->flags.dirty = false;
-        return;
+        continue;
       }
 
       const ColorAccum total = threading::parallel_reduce(

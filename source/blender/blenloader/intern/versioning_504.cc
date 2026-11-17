@@ -108,9 +108,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
     for (Brush &brush : bmain->brushes) {
-      if (brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SOFTEN) {
-        brush.blur_radius_factor = 0.5f;
-      }
+      brush.blur_radius_factor = 0.5f;
     }
   }
 
