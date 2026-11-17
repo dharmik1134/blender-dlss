@@ -522,8 +522,14 @@ void NODE_OT_default_group_width_set(wmOperatorType *ot);
 
 void update_multi_input_indices_for_removed_links(bNode &node);
 bool all_links_muted(const bNodeSocket &socket);
-/** Get the "main" socket based on the node declaration or an heuristic. */
-bNodeSocket *get_main_socket(bNodeTree &ntree, bNode &node, eNodeSocketInOut in_out);
+/**
+ * Get the "main" socket based on the node declaration or a heuristic.
+ * When inserting a group, pass the other end of the link to prefer matching socket types.
+ */
+bNodeSocket *get_main_socket(bNodeTree &ntree,
+                             bNode &node,
+                             eNodeSocketInOut in_out,
+                             const bNodeSocket *link_socket = nullptr);
 
 void NODE_OT_link(wmOperatorType *ot);
 void NODE_OT_link_make(wmOperatorType *ot);

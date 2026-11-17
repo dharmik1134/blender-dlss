@@ -2605,6 +2605,11 @@ static bNode *get_selected_node_for_insertion(bNodeTree &node_tree)
 
 static bool node_can_be_inserted_on_link(bNodeTree &tree, bNode &node, const bNodeLink &link)
 {
+  if (node.is_group()) {
+    return get_main_socket(tree, node, SOCK_IN, link.fromsock) &&
+           get_main_socket(tree, node, SOCK_OUT, link.tosock);
+  }
+
   const bNodeSocket *main_input = get_main_socket(tree, node, SOCK_IN);
   const bNodeSocket *main_output = get_main_socket(tree, node, SOCK_IN);
   if (ELEM(nullptr, main_input, main_output)) {
@@ -2769,6 +2774,7 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
     return;
   }
 
+  const bool is_group = node_to_insert->is_group();
   bNodeSocket *best_input = nullptr;
   if (is_new_node) {
     for (bNodeSocket *socket : node_to_insert->input_sockets()) {
@@ -2779,7 +2785,8 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
     }
   }
   if (!best_input) {
-    best_input = get_main_socket(ntree, *node_to_insert, SOCK_IN);
+    best_input = get_main_socket(
+        ntree, *node_to_insert, SOCK_IN, is_group ? old_link->fromsock : nullptr);
   }
   bNodeSocket *best_output = nullptr;
   if (is_new_node) {
@@ -2791,11 +2798,12 @@ void node_insert_on_link_flags(Main &bmain, SpaceNode &snode, bool is_new_node)
     }
   }
   if (!best_output) {
-    best_output = get_main_socket(ntree, *node_to_insert, SOCK_OUT);
+    best_output = get_main_socket(
+        ntree, *node_to_insert, SOCK_OUT, is_group ? old_link->tosock : nullptr);
   }
 
   if (!node_to_insert->is_reroute()) {
-    /* Ignore main sockets when the types don't match. */
+    /* Check that the selected sockets can be linked to the old link's endpoints. */
     if (best_input != nullptr && ntree.typeinfo->validate_link != nullptr &&
         !ntree.typeinfo->validate_link(old_link->fromsock->type, best_input->type))
     {
@@ -2897,9 +2905,23 @@ static int get_main_socket_priority(const bNodeSocket *socket)
   return -1;
 }
 
-bNodeSocket *get_main_socket(bNodeTree &ntree, bNode &node, eNodeSocketInOut in_out)
+bNodeSocket *get_main_socket(bNodeTree &ntree,
+                             bNode &node,
+                             eNodeSocketInOut in_out,
+                             const bNodeSocket *link_socket)
 {
   ListBaseT<bNodeSocket> *sockets = (in_out == SOCK_IN) ? &node.inputs : &node.outputs;
+  const auto can_use_socket = [&](const bNodeSocket &socket) {
+    if (!socket.is_visible()) {
+      return false;
+    }
+    if (link_socket == nullptr || ntree.typeinfo->validate_link == nullptr) {
+      return true;
+    }
+    const eNodeSocketDatatype from_type = (in_out == SOCK_IN) ? link_socket->type : socket.type;
+    const eNodeSocketDatatype to_type = (in_out == SOCK_IN) ? socket.type : link_socket->type;
+    return ntree.typeinfo->validate_link(from_type, to_type);
+  };
 
   /* Try to get the main socket based on the socket declaration. */
   bke::node_declaration_ensure(ntree, node);
@@ -2912,31 +2934,29 @@ bNodeSocket *get_main_socket(bNodeTree &ntree, bNode &node, eNodeSocketInOut in_
         continue;
       }
       bNodeSocket *socket = static_cast<bNodeSocket *>(BLI_findlink(sockets, socket_decl->index));
-      if (socket && socket->is_visible()) {
+      if (socket && can_use_socket(*socket)) {
         return socket;
       }
     }
   }
 
-  /* Find priority range. */
-  int maxpriority = -1;
-  for (bNodeSocket &sock : *sockets) {
-    if (sock.flag & SOCK_UNAVAIL) {
+  /* Prefer a matching type before falling back to the usual main socket priorities. */
+  bNodeSocket *best_socket = nullptr;
+  int best_priority = -1;
+  for (bNodeSocket &socket : *sockets) {
+    if (!can_use_socket(socket)) {
       continue;
     }
-    maxpriority = max_ii(get_main_socket_priority(&sock), maxpriority);
-  }
-
-  /* Try all priorities, starting from 'highest'. */
-  for (int priority = maxpriority; priority >= 0; priority--) {
-    for (bNodeSocket &sock : *sockets) {
-      if (!!sock.is_visible() && priority == get_main_socket_priority(&sock)) {
-        return &sock;
-      }
+    if (link_socket && socket.type == link_socket->type) {
+      return &socket;
+    }
+    const int priority = get_main_socket_priority(&socket);
+    if (priority > best_priority) {
+      best_socket = &socket;
+      best_priority = priority;
     }
   }
-
-  return nullptr;
+  return best_socket;
 }
 
 static void expand_nodes_mask_in_direction(const Span<const bNode *> nodes,
