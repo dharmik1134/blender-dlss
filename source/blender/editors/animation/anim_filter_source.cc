@@ -944,11 +944,11 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
                ParsedRNAPathRef(rna_path_items),
                sort_priority});
 
-    // /* Sentinel data channel. */
-    // PointerRNA shape_key_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &shape_key);
-    // SentinelChannel *channel = arena.allocate_data_channel<SentinelChannel>(
-    //     ParsedRNAPathRef(rna_path_items));
-    // channel->tags().set(tags.snapshot());
+    /* Sentinel data channel. */
+    PointerRNA shape_key_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &shape_key);
+    SentinelChannel *channel = arena.allocate_data_channel<SentinelChannel>(
+        ParsedRNAPathRef(rna_path_items));
+    channel->tags().set(tags.snapshot());
 
     /* Pop shape key lookup key off the RNA path. */
     rna_path_items.pop_last();

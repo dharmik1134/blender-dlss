@@ -4495,13 +4495,14 @@ void group_channels(ChannelArena &arena)
     }
   }
 
+  gather_tags(*root);
+
   for (SummaryChannel *channel : arena.summary_channels) {
+    channel->scrub_sentinel_children();
     channel->sort_children();
   }
 
   root->finalize_after_grouping(arena.grouping_params.collapse_leaf_summaries);
-
-  gather_tags(*root);
 }
 
 static int foreach_expanded_recursive(AnimationChannel &channel,

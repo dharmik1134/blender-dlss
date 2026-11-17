@@ -752,6 +752,13 @@ class SummaryChannel final : public AnimationChannel {
   void finalize_after_grouping(bool collapse_leaf_summaries);
 
   /**
+   * Remove all sentinel channels from the children of this summary channel.
+   *
+   * WARNING: this rearranges the children (to be O(N))! This should be run *prior* to sorting!
+   */
+  void scrub_sentinel_children();
+
+  /**
    * Sort the children of this summary channel.
    */
   void sort_children();
