@@ -747,7 +747,9 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
         if (jacobian.has_value()) { /* Box filter */
           return cast_to<T>(sample_rect<math::Sampler::Box>(
               math::Sampler2D{
-                  buffer, size.x, size.y, sizeof(T) / sizeof(float), wrap_mode_x, wrap_mode_y},
+                  buffer, size.x, size.y, sizeof(T) / sizeof(float),
+                  sizeof(T), ptrdiff_t(size.x * sizeof(T)),
+                  wrap_mode_x, wrap_mode_y},
               texel_coordinates - 0.5f,
               math::fast_hypot(jacobian.value()) * float2(size)));
         }
@@ -767,7 +769,9 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
         if (jacobian.has_value()) {
           return cast_to<T>(sample_rect<math::Sampler::Bspline>(
               math::Sampler2D{
-                  buffer, size.x, size.y, sizeof(T) / sizeof(float), wrap_mode_x, wrap_mode_y},
+                  buffer, size.x, size.y, sizeof(T) / sizeof(float),
+                  sizeof(T), ptrdiff_t(size.x * sizeof(T)),
+                  wrap_mode_x, wrap_mode_y},
               texel_coordinates - 0.5f,
               math::fast_hypot(jacobian.value()) * float2(size)));
         }
