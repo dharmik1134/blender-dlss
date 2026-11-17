@@ -3896,6 +3896,7 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
   }
 
   int delta = RNA_int_get(op->ptr, "delta");
+  int stop = RNA_int_get(op->ptr, "stop");
 
   /* In order to jump from e.g. 1.5 to 1 the delta needs to be incremented by 1 since the sub-frame
    * is always zeroed. Otherwise it would jump to 0. */
@@ -3914,7 +3915,9 @@ static wmOperatorStatus frame_offset_exec(bContext *C, wmOperator *op)
   }
   scene->r.subframe = 0.0f;
 
-  stop_playback(C);
+  if (stop) {
+    stop_playback(C);
+  }
 
   ED_areas_do_frame_follow(C, false);
 
@@ -3941,6 +3944,7 @@ static void SCREEN_OT_frame_offset(wmOperatorType *ot)
 
   /* rna */
   RNA_def_int(ot->srna, "delta", 0, INT_MIN, INT_MAX, "Delta", "", INT_MIN, INT_MAX);
+  RNA_def_boolean(ot->srna, "stop", false, "Stop Playback", "");
 }
 
 /** \} */
@@ -3957,9 +3961,6 @@ static wmOperatorStatus frame_jump_exec(bContext *C, wmOperator *op)
   if (!scene) {
     return OPERATOR_CANCELLED;
   }
-
-  stop_playback(C);
-
   wmTimer *animtimer = CTX_wm_screen(C)->animtimer;
   const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
 
@@ -4062,8 +4063,6 @@ static wmOperatorStatus frame_jump_delta_exec(bContext *C, wmOperator *op)
     scene->r.cfra += frame_offset;
     scene->r.subframe -= subframe_offset;
   }
-
-  stop_playback(C);
 
   const bool wrap_timeline_navigation = scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION;
   if (wrap_timeline_navigation) {
@@ -4307,8 +4306,6 @@ static wmOperatorStatus keyframe_jump_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  stop_playback(C);
-
   ED_areas_do_frame_follow(C, true);
   ed::vse::sync_active_scene_and_time_with_scene_strip(*C);
 
@@ -4423,8 +4420,6 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   }
 
   scene->r.cfra = closest;
-
-  stop_playback(C);
 
   ED_areas_do_frame_follow(C, true);
 
