@@ -1819,11 +1819,9 @@ void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
 
 /* ===== SentinelChannel Channel ===== */
 
-SentinelChannel::SentinelChannel(const ParsedSourcePath source_rna_path,
-                                 const int sorting_priority)
+SentinelChannel::SentinelChannel(const ParsedSourcePath source_rna_path)
     : DataChannel("__SENTINEL__", DataChannelType::SENTINEL, source_rna_path)
 {
-  this->sorting_priority_ = sorting_priority;
 }
 
 void SentinelChannel::gather_channel_data()

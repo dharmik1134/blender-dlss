@@ -918,7 +918,7 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
      * `sorting_priority`, starting at -1 is fine since it's only the relative
      * values that matter. */
     shape_key_index++;
-    const int sort_priority = --shape_key_index;
+    const int sort_priority = -shape_key_index;
 
     if (&shape_key == key.refkey) {
       /* Skip the basis key. */
@@ -941,12 +941,13 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
     tags.push({ChannelTagType::SHAPE_KEY,
                shape_key.name,
                RNA_pointer_create_discrete(&key.id, RNA_ShapeKey, &shape_key),
-               ParsedRNAPathRef(rna_path_items)});
+               ParsedRNAPathRef(rna_path_items),
+               sort_priority});
 
     // /* Sentinel data channel. */
-    // PointerRNA shape_key_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey,
-    // &shape_key); SentinelChannel *channel = arena.allocate_data_channel<SentinelChannel>(
-    //     ParsedRNAPathRef(rna_path_items), sort_priority);
+    // PointerRNA shape_key_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &shape_key);
+    // SentinelChannel *channel = arena.allocate_data_channel<SentinelChannel>(
+    //     ParsedRNAPathRef(rna_path_items));
     // channel->tags().set(tags.snapshot());
 
     /* Pop shape key lookup key off the RNA path. */

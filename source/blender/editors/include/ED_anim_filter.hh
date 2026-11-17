@@ -924,7 +924,7 @@ class GreasePencilChannel : public DataChannel {
 
 class SentinelChannel : public DataChannel {
  public:
-  SentinelChannel(ParsedSourcePath source_rna_path, int sorting_priority);
+  SentinelChannel(ParsedSourcePath source_rna_path);
 
   void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
