@@ -886,16 +886,13 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
   /* Build a map of `shape_key -> shape_key_tags` for the collected channels so far. */
   Map<KeyBlock *, Vector<ChannelTag *>> shape_key_tag_map;
   for (DataChannel *channel : arena.data_channels) {
-    // ChannelTag *shape_key_tag = channel->tags().first_by_type(ChannelTagType::SHAPE_KEY);
-    // if (shape_key_tag == nullptr) {
-    //   continue;
-    // }
+    ChannelTag *shape_key_tag = channel->tags().first_by_type(ChannelTagType::SHAPE_KEY);
+    if (shape_key_tag == nullptr) {
+      continue;
+    }
 
-    // KeyBlock *shape_key = shape_key_tag->source_data().data_as<KeyBlock>();
-    // shape_key_tag_map.add_or_modify(
-    //     shape_key,
-    //     [](Vector<ChannelTag *> *vec) { *vec = {}; },
-    //     [&](Vector<ChannelTag *> *vec) { vec->append(shape_key_tag); });
+    KeyBlock *shape_key = shape_key_tag->source_data().data_as<KeyBlock>();
+    shape_key_tag_map.lookup_or_add_default(shape_key).append(shape_key_tag);
   }
 
   /* Create sentinel channels for any shape keys not covered by existing channels. */
