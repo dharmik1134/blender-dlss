@@ -15,12 +15,7 @@ namespace blender::nodes::node_geo_get_bone_names_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.use_custom_socket_order();
-  b.allow_any_socket_order();
-
   b.add_output<decl::String>("Names"_ustr).structure_type(StructureType::List);
-  b.add_output<decl::String>("Parent Names"_ustr).structure_type(StructureType::List);
-
   b.add_input<decl::Object>("Armature"_ustr)
       .optional_label()
       .description("Armature object to retrieve the bone information from");
@@ -41,15 +36,11 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   const bArmature &armature = *id_cast<const bArmature *>(object->data);
   Vector<std::string> names;
-  Vector<std::string> parent_names;
 
-  BKE_armature_foreach_bone(armature, [&](const int /*bone_index*/, const Bone &bone) {
-    names.append(bone.name);
-    parent_names.append(bone.parent ? bone.parent->name : "");
-  });
+  BKE_armature_foreach_bone(
+      armature, [&](const int /*bone_index*/, const Bone &bone) { names.append(bone.name); });
 
   params.set_output("Names"_ustr, GList::from_container(names));
-  params.set_output("Parent Names"_ustr, GList::from_container(parent_names));
 }
 
 static void node_register()
