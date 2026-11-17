@@ -64,12 +64,6 @@ static void node_declare(NodeDeclarationBuilder &b)
         .description(
             "Export MTL library. There must be a Principled-BSDF node for image textures to be "
             "exported to the MTL file");
-    p.add_input<decl::Bool>("Triangulated Mesh"_ustr)
-        .default_value(false)
-        .description(
-            "All ngons with four or more vertices will be triangulated. Meshes in the scene will "
-            "not be affected. Behaves like Triangulate Modifier with ngon-method: \"Beauty\", "
-            "quad-method: \"Shortest Diagonal\", min vertices: 4");
     p.add_input<decl::Menu>("Path Mode"_ustr)
         .static_items(obj_path_mode_items)
         .default_value(PATH_REFERENCE_AUTO)
@@ -174,7 +168,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
   int normals_index;
   int colors_index;
   int materials_index;
-  int triangulated_mesh_index;
   int path_mode_index;
   int pbr_extensions_index;
   int group_by_material_index;
@@ -195,7 +188,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     normals_index = add_input("Normals"_ustr, lf_graph_info);
     colors_index = add_input("Colors"_ustr, lf_graph_info);
     materials_index = add_input("Materials"_ustr, lf_graph_info);
-    triangulated_mesh_index = add_input("Triangulated Mesh"_ustr, lf_graph_info);
     path_mode_index = add_input("Path Mode"_ustr, lf_graph_info);
     pbr_extensions_index = add_input("PBR Extensions"_ustr, lf_graph_info);
     group_by_material_index = add_input("Group by Material"_ustr, lf_graph_info);
@@ -210,8 +202,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     const auto *normals = params.try_get_input_data_ptr_or_request<bool>(normals_index);
     const auto *colors = params.try_get_input_data_ptr_or_request<bool>(colors_index);
     const auto *materials = params.try_get_input_data_ptr_or_request<bool>(materials_index);
-    const auto *triangulated_mesh = params.try_get_input_data_ptr_or_request<bool>(
-        triangulated_mesh_index);
     const auto *path_mode = params.try_get_input_data_ptr_or_request<ePathReferenceMode>(
         path_mode_index);
     const auto *pbr_extensions = params.try_get_input_data_ptr_or_request<bool>(
@@ -229,7 +219,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
              normals,
              colors,
              materials,
-             triangulated_mesh,
              path_mode,
              pbr_extensions,
              group_by_material,
@@ -253,7 +242,7 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     obj_params.export_normals = *normals;
     obj_params.export_colors = *colors;
     obj_params.export_materials = *materials;
-    obj_params.export_triangulated_mesh = *triangulated_mesh;
+    obj_params.export_triangulated_mesh = false;
     obj_params.path_mode = *path_mode;
     obj_params.export_pbr_extensions = *pbr_extensions;
     /* Grouping options. */
