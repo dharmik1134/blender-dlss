@@ -29,6 +29,8 @@
 #include "RNA_path.hh"
 #include "RNA_types.hh"
 
+#include "ED_anim_api.hh"
+
 namespace blender {
 
 struct bContext;
@@ -54,8 +56,13 @@ enum class ChannelTagType {
   ACTION_SLOT,
   ACTION,
   BONE,
-  ID,
-
+  /**
+   * The ID animated by the channel that has this tag.
+   *
+   * For F-Curve and Driver channels, this is the ID that they animate. For Grease Pencil channels
+   * this also applies; by the nature of GP it is the GP datablock itself.
+   */
+  ANIMATED_ID,
   /* While this is technically an ID and is *not* embedded, it's only allowed
    * to be used by a single mesh to which it is forever tied. It's sort of
    * pseudo-embedded. Note also that this is the thing that *contains* the
@@ -282,6 +289,8 @@ enum class ChannelSettingValue : uint8_t {
 
 struct ChannelSettingState {
   ChannelSettingValue value = ChannelSettingValue::UNDEFINED;
+  /* Set to false if the setting has no effect. */
+  bool enabled = true;
 
   bool is_defined() const
   {
@@ -299,6 +308,10 @@ class ChannelSettings {
   void merge(const ChannelSettings &other);
   ChannelSettingState get_state(ChannelSettingKey key) const;
   void set_state(ChannelSettingKey key, bool value);
+  /**
+   * See `ChannelSettingState::enabled`.
+   */
+  void set_enabled(ChannelSettingKey key, bool value);
 };
 
 class ChannelTagSet {
@@ -366,14 +379,19 @@ class ChannelTagSet {
   const ChannelTagSet &const_this() const;
 };
 
-const ID *find_animated_id_from_tags(const ChannelTagSet &tags);
-
 /**
  * Identifier for an AnimationChannel.
  *
  * Data is copied into the identifier, because these identifiers are designed to out-live the
  * channels they identify. This copying should be fast, as it just consists of some numbers and a
  * bunch of UString instances.
+ *
+ * Note that these are not perfect identifiers, in that they cannot always distinguish between
+ * repeats of the same data. The owner_id of the parent channel is included in the identifier, as a
+ * discriminator for these kind of duplications. This helps to distinguish between the same Action
+ * nested under each data-block it animates. However, if those data-block share the same action
+ * slot, and thus show the same F-Curves, these will all get the same identifier. This is a
+ * limitation that would be great to solve one day.
  */
 class ChannelIdentifier {
  public:
@@ -561,13 +579,32 @@ class AnimationChannel {
   {
     return this->label_;
   }
+
   PointerRNA source() const
   {
     return this->source_;
   }
+  PointerRNA *source_ptr()
+  {
+    return &this->source_;
+  }
   bool source_is_id() const;
   ID_Type source_id_type() const;
   bool source_is_type(const StructRNA *rna_type) const;
+
+  /**
+   * Return the icon for the channel's animated property.
+   *
+   * This is made for #FCurveChannel and #DriverChannel to provide an icon, but is not specific to
+   * those classes. The function is named "animated property icon" to clearly distinguish it from
+   * "source type icon".
+   *
+   * \return 0 if no icon could be found, or this function was not implemented.
+   */
+  virtual int animated_property_icon() const
+  {
+    return 0;
+  }
 
   AnimationChannelFlags &flags()
   {
@@ -596,6 +633,15 @@ class AnimationChannel {
   }
 
   std::optional<ParsedRNAPathRef> source_rna_path() const
+  {
+    return this->source_rna_path_;
+  }
+  /**
+   * Returns the RNA path used to sort this channel
+   *
+   * By default the sorting is done based on the source RNA path, but some types sort by an aspect
+   * of their data (like #FCurveChannel using the F-Curve's data path, not its source path). */
+  virtual std::optional<ParsedSourcePath> sorting_rna_path() const
   {
     return this->source_rna_path_;
   }
@@ -697,15 +743,18 @@ class SummaryChannel final : public AnimationChannel {
    * This is named after the call site, rather than after its specific functionality, as it's
    * intentionally doing multiple things. This way, the recursion only has to happen once.
    *
-   * - Determine the default UI state. This depends on the children (collapse if all children are
-   *   DataChannels), and so can only be done after grouping is complete.
+   * - Determine the default UI state. This depends on the children, and so can only be done after
+   * grouping is complete.
    * - Push this channel's identifier to its children. This ensures that any channel identifiers
    *   built for these channels include a value that is unique at least some aspects of their
    *   parent channel.
    *
+   * \param collapse_leaf_summaries determines if summary channels containing only data channels
+   * are collapsed or expanded.
+   *
    * \see #ChannelIdentifier::parent_session_uid
    */
-  void finalize_after_grouping();
+  void finalize_after_grouping(bool collapse_leaf_summaries);
 
   /**
    * Sort the children of this summary channel.
@@ -800,38 +849,6 @@ class DataChannel : public AnimationChannel {
   template<typename T> T *get_source() const;
 };
 
-/**
- * Maps from FCurve to Scene time.
- * This assumes that the mapping is linear, no curve time remapping allowed.
- */
-struct TimeMapping {
-  float offset = 0;
-  float scale = 1.0;
-  /* Used for the NLA where the scale is not done at 0, but at the start of the action. */
-  float scale_offset = 0.0;
-
-  TimeMapping combine(float offset, float scale, float scale_offset) const
-  {
-    TimeMapping combined;
-    combined.offset = offset + this->offset;
-    combined.scale = scale * this->scale;
-    combined.scale_offset = scale_offset + this->scale_offset;
-    return combined;
-  }
-
-  float map(const float t) const
-  {
-    /* y = (x-a) * b + c */
-    return (t - this->scale_offset) * scale + offset;
-  }
-
-  float unmap(const float t) const
-  {
-    /* x = (y-c) / b + a */
-    return (t - this->offset) / this->scale + this->scale_offset;
-  }
-};
-
 class FCurveChannel : public DataChannel {
   /* Maps from FCurve to Scene time. Having a single mapping value per FCurve channel has
    * implications. When instancing strips, we'll need separate channels per strip even if the
@@ -844,6 +861,9 @@ class FCurveChannel : public DataChannel {
 
   /** Construct a label for the F-Curve, depending on its tags. */
   StringRefNull label() const override;
+  int animated_property_icon() const override;
+
+  std::optional<ParsedSourcePath> sorting_rna_path() const override;
 
   void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
@@ -873,6 +893,7 @@ class DriverChannel : public DataChannel {
   DriverChannel(const PointerRNA &driver_fcurve_ptr, const ParsedSourcePath source_rna_path);
 
   StringRefNull label() const override;
+  int animated_property_icon() const override;
 
   void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
@@ -970,6 +991,12 @@ struct GroupingParameters {
    */
   bool use_minimal_grouping = false;
 
+  /**
+   * If true, summaries with only data channels as children are collapsed by default. If false, all
+   * summaries are expanded.
+   */
+  bool collapse_leaf_summaries = false;
+
   bool operator==(const GroupingParameters &) const = default;
   bool operator!=(const GroupingParameters &) const = default;
 };
@@ -989,10 +1016,29 @@ bool do_sync_channel_selection_to_secondary(const CollectionFilters &filters);
 /**
  * Arena Allocator for animation channels.
  *
+ * WARNING: when adding fields to this struct, make sure the move constructor and assignment
+ * operator also take it into account, or their values will be lost.
  */
 class ChannelArena {
  private:
   LinearAllocator<> allocator_;
+
+  /**
+   * Channel identifier for the active channel.
+   *
+   * This is set by the channel tree view items (see #ChannelItem::on_activate()). When the
+   * ChannelArena is rebuilt, it is copied from the old to the new one (see
+   * #ed::action::get_summary_tree()).
+   */
+  std::optional<ChannelIdentifier> active_channel_ident_ = {};
+
+  /**
+   * Cached pointer to the active channel.
+   *
+   * Stored as std::optional so that the distinction between "uninitialized" (no value) and "does
+   * not exist" (nullptr as value) can be made.
+   */
+  std::optional<AnimationChannel *> active_channel_ = {};
 
  public:
   /* Data channels allocated by our linear allocator. */
@@ -1104,6 +1150,23 @@ class ChannelArena {
    * #filters, and #tag_order.
    */
   bool is_same_as(const ChannelArena &other) const;
+
+  std::optional<ChannelIdentifier> active_channel_identifier() const;
+  void active_channel_identifier_set(std::optional<ChannelIdentifier> channel_identifier);
+
+  /**
+   * Return the first AnimationChannel that matches the given identifier.
+   * \returns nullptr if none can be found.
+   */
+  AnimationChannel *channel_for_identifier(const ChannelIdentifier &identifier);
+
+  /**
+   * Return the first AnimationChannel that matches the active channel identifier.
+   * \returns nullptr if none can be found.
+   *
+   * \see #active_channel_identifier()
+   */
+  AnimationChannel *active_channel();
 };
 
 /**
@@ -1152,6 +1215,8 @@ struct ChannelTreeSettings {
    * as a small rectangle. */
   bool show_channel_group_color_rect = false;
   bool do_selection_syncing = false;
+  /* Draw property sliders for fcurve channels that resolve to a property. */
+  bool show_property_sliders = false;
 
   /* The shape key editor mode of the dope sheet is weird and specific, so
    * we just give it its own bool here. */
@@ -1208,42 +1273,34 @@ struct AnimfilterSpaceRuntime {
   int32_t last_used = 0;
   /* Runtime cache for channels in the channel box. */
   std::optional<ChannelArena> channel_arena;
+  std::optional<ChannelIdentifier> active_channel_ident = {};
   /**
    * Ensures there is an entry for this channel in the UI state map, returning that entry so it can
    * be updated. This also sets the entry's `last_used` field to #last_used.
    */
   AnimationChannelUIState &channel_state_for_update(const ChannelIdentifier &channel_key);
+
+  using build_tree_fn = FunctionRef<std::optional<ed::animfilter::ChannelArena>(
+      const bContext &C, const ed::animfilter::ChannelArena *cached_arena)>;
+  /**
+   * Get the ChannelArena for this space.
+   *
+   * \param build_summary_tree_fn callback function that is used to construct a new summary tree
+   * for the space. It gets a pointer to the cached ChannelArena (can be nullptr), in which case
+   * the callback is expected to do a hash comparison to see if it is necessary to replace the
+   * cached ChannelArena with a new one.
+   *
+   * \see #ed::action::build_summary_tree
+   * \see #ed::graph::build_summary_tree
+   */
+  ed::animfilter::ChannelArena &get_summary_tree(const bContext &C,
+                                                 build_tree_fn build_summary_tree_fn);
 };
 
 /**
  * Trims the ChannelUIStateMap to only the N most recent updated channels.
  */
 void channel_state_trim(ChannelUIStateMap &channel_states);
-
-/**
- * Convert the given `channel_states` to a listbase and write them into a blendfile.
- * \param channel_dna_states has to come from the shallow copy of a `BlendStructWriter`.
- */
-void write_channel_states(struct BlendWriter &writer,
-                          Array<SpaceChannelDNAState> &ui_state_array,
-                          Array<std::string> &rna_paths,
-                          const ChannelUIStateMap &channel_states,
-                          ListBaseT<SpaceChannelDNAState> &channel_dna_states);
-
-/**
- * Populate the given listbase from the reader.
- */
-void read_channel_states_data(struct BlendDataReader &reader,
-                              ListBaseT<SpaceChannelDNAState> &channel_dna_states);
-
-/**
- * Populate the `channel_states` with entries from the `channel_dna_states`.
- * `channel_dna_states` will be freed and turn into an empty list after this function.
- * As the name implies this has to be called in a `blend_read_after_liblink` callback.
- */
-void read_channel_states_after_liblink(struct BlendLibReader &reader,
-                                       ListBaseT<SpaceChannelDNAState> &channel_dna_states,
-                                       ChannelUIStateMap &channel_states);
 
 /**
  * Iterate all channels in depth-first order. This is the same order as the channels are listed

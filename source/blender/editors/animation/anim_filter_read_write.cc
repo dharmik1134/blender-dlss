@@ -4,11 +4,13 @@
 
 #include <sstream>
 
-#include "BLI_listbase.hh"
+#include "ED_anim_filter_read_write.hh"
 
-#include "BLO_read_write.hh"
+#include "BLI_listbase.hh"
+#include "BLI_resource_scope.hh"
 
 #include "BKE_lib_id.hh"
+#include "BKE_lib_query.hh"
 #include "BKE_main_idmap.hh"
 
 #include "ED_anim_filter.hh"
@@ -18,14 +20,6 @@
 static CLG_LogRef LOG = {"anim.animfilter_io"};
 
 namespace blender::ed::animfilter {
-
-AnimationChannelUIState &AnimfilterSpaceRuntime::channel_state_for_update(
-    const ChannelIdentifier &channel_key)
-{
-  AnimationChannelUIState &channel_state = this->channel_states.lookup_or_add_default(channel_key);
-  channel_state.last_used = this->last_used;
-  return channel_state;
-}
 
 void channel_state_trim(ChannelUIStateMap &channel_states)
 {
@@ -63,11 +57,60 @@ void channel_state_trim(ChannelUIStateMap &channel_states)
   }
 }
 
-void write_channel_states(BlendWriter &writer,
-                          Array<SpaceChannelDNAState> &ui_state_array,
-                          Array<std::string> &rna_paths,
-                          const ChannelUIStateMap &channel_states,
-                          ListBaseT<SpaceChannelDNAState> &channel_ui_states)
+/**
+ * Convert the ChannelIdentifier to a SpaceChannelDNAIdentifier, and write to a blend file.
+ *
+ * \returns true when ok, false when any of the identifier's session_uids could not be resolved to
+ * an ID*.
+ */
+static bool write_channel_identifier_data(BlendWriter &writer,
+                                          SpaceChannelDNAIdentifier &dna_ident,
+                                          std::optional<ChannelIdentifier> chan_ident,
+                                          std::string &resource_scope_storage)
+{
+  /* Make sure the DNA data is clean by default. */
+  dna_ident.channel_owner_id = nullptr;
+  dna_ident.channel_parent_id = nullptr;
+  dna_ident.source_rna_path = nullptr;
+
+  if (!chan_ident) {
+    return true;
+  }
+
+  IDNameLib_Map *id_map = writer.idmap();
+  ID *owner_id = BKE_main_idmap_lookup_uid(id_map, chan_ident->owner_session_uid);
+  if (!owner_id && chan_ident->owner_session_uid) {
+    /* Stale identifier, don't write this. */
+    return false;
+  }
+
+  ID *parent_id = BKE_main_idmap_lookup_uid(id_map, chan_ident->parent_session_uid);
+  if (!parent_id && chan_ident->parent_session_uid) {
+    /* Stale identifier, don't write this. */
+    return false;
+  }
+
+  dna_ident.channel_owner_id = owner_id;
+  dna_ident.channel_parent_id = parent_id;
+
+  if (!chan_ident->source_rna_path.items.is_empty()) {
+    resource_scope_storage = chan_ident->source_rna_path.to_string();
+    dna_ident.source_rna_path = resource_scope_storage.c_str();
+  }
+
+  writer.write_string(dna_ident.source_rna_path);
+  return true;
+}
+
+/**
+ * Convert the given `channel_states` to a listbase and write them into a blendfile.
+ * \param channel_dna_states has to come from the shallow copy of a `BlendStructWriter`.
+ */
+static void write_channel_states(BlendWriter &writer,
+                                 Array<SpaceChannelDNAState> &ui_state_array,
+                                 Array<std::string> &rna_paths,
+                                 const ChannelUIStateMap &channel_states,
+                                 ListBaseT<SpaceChannelDNAState> &channel_ui_states)
 {
   BLI_assert_msg(channel_ui_states.is_empty(),
                  "Previous writes should have cleaned up after themselves");
@@ -78,23 +121,12 @@ void write_channel_states(BlendWriter &writer,
   for (const auto key_value : channel_states.items()) {
     SpaceChannelDNAState *state = &ui_state_array[array_index];
 
-    ID *owner_id = BKE_main_idmap_lookup_uid(id_map, key_value.key.owner_session_uid);
-    ID *parent_id = BKE_main_idmap_lookup_uid(id_map, key_value.key.parent_session_uid);
-
-    if (!owner_id) {
-      /* Stale entry, skip it. */
-      continue;
-    }
-
     /* Store the UI state map key. */
-    state->channel_owner_id = owner_id;
-    state->channel_parent_id = parent_id;
-    if (!key_value.key.source_rna_path.items.is_empty()) {
-      rna_paths[array_index] = key_value.key.source_rna_path.to_string();
-      state->source_rna_path = rna_paths[array_index].c_str();
-    }
-    else {
-      state->source_rna_path = nullptr;
+    if (!write_channel_identifier_data(
+            writer, state->identifier, key_value.key, rna_paths[array_index]))
+    {
+      /* Session UID lookup failed, stale entry, skip it. */
+      continue;
     }
 
     /* Store the UI state map value. */
@@ -108,26 +140,94 @@ void write_channel_states(BlendWriter &writer,
   /* Write the structs in the listbase. */
   for (SpaceChannelDNAState &state : channel_ui_states) {
     writer.write_struct(&state);
-    if (state.source_rna_path) {
-      writer.write_string(state.source_rna_path);
-    }
   }
 }
 
-void read_channel_states_data(BlendDataReader &reader,
-                              ListBaseT<SpaceChannelDNAState> &channel_dna_states)
+void write_space_runtime_data(struct BlendWriter &writer,
+                              ResourceScope &scope,
+                              const AnimfilterSpaceRuntime &animfilter_runtime,
+                              ListBaseT<SpaceChannelDNAState> &channel_ui_states,
+                              SpaceChannelDNAIdentifier &active_channel_identifier)
+{
+  /* Allocate memory for the UI state info in DNA. This is using a ResourceScope to prevent pointer
+   * reuse (which would corrupt the blend file). */
+  const int64_t num_channel_states = animfilter_runtime.channel_states.size();
+  Array<SpaceChannelDNAState> &ui_state_array = scope.construct<Array<SpaceChannelDNAState>>(
+      num_channel_states);
+  /* Store RNA paths for the channel states + the active channel identifier. */
+  Array<std::string> &rna_paths = scope.construct<Array<std::string>>(num_channel_states + 1);
+
+  /* Convert the channel UI states to DNA. */
+  write_channel_states(
+      writer, ui_state_array, rna_paths, animfilter_runtime.channel_states, channel_ui_states);
+
+  /* Store the active channel identifier to DNA. */
+  if (animfilter_runtime.channel_arena) {
+    write_channel_identifier_data(writer,
+                                  active_channel_identifier,
+                                  animfilter_runtime.channel_arena->active_channel_identifier(),
+                                  rna_paths[rna_paths.size() - 1]);
+  }
+  else {
+    write_channel_identifier_data(
+        writer, active_channel_identifier, {}, rna_paths[rna_paths.size() - 1]);
+  }
+}
+
+static void read_channel_identifier_data(BlendDataReader &reader,
+                                         SpaceChannelDNAIdentifier &chan_ident)
+{
+  BLO_read_string(&reader, &chan_ident.source_rna_path);
+}
+
+static void read_channel_identifier_data_after_liblink(SpaceChannelDNAIdentifier &dna_ident,
+                                                       ChannelIdentifier &chan_ident)
+{
+  if (dna_ident.channel_owner_id) {
+    BLI_assert_msg(
+        !(dna_ident.channel_owner_id->flag & ID_FLAG_EMBEDDED_DATA),
+        "ed::animfilter::ChannelIdentifier can only work on real IDs, not embedded ones");
+    BKE_lib_libblock_session_uid_ensure(dna_ident.channel_owner_id);
+    chan_ident.owner_session_uid = dna_ident.channel_owner_id->session_uid;
+  }
+  if (dna_ident.channel_parent_id) {
+    if (dna_ident.channel_parent_id->flag & ID_FLAG_EMBEDDED_DATA) {
+      CLOG_WARN(
+          &LOG,
+          "ed::animfilter::ChannelIdentifier can only work on real IDs, not embedded ones (%s)",
+          dna_ident.channel_parent_id->name);
+    }
+    else {
+      BKE_lib_libblock_session_uid_ensure(dna_ident.channel_parent_id);
+      chan_ident.parent_session_uid = dna_ident.channel_parent_id->session_uid;
+    }
+  }
+
+  if (dna_ident.source_rna_path) {
+    chan_ident.source_rna_path =
+        ParsedSourcePath::from_string(dna_ident.source_rna_path).value_or(ParsedSourcePath());
+  }
+
+  /* Clean up the data so that there are no more dangling pointers.. */
+  dna_ident.channel_owner_id = nullptr;
+  dna_ident.channel_parent_id = nullptr;
+  MEM_SAFE_DELETE(dna_ident.source_rna_path);
+}
+
+static void read_channel_states_data(BlendDataReader &reader,
+                                     ListBaseT<SpaceChannelDNAState> &channel_dna_states)
 {
   /* Read the UI state. This has to be converted to runtime data with
    * #read_channel_states_after_liblink() below. */
   BLO_read_struct_list(&reader, SpaceChannelDNAState, &channel_dna_states);
   for (SpaceChannelDNAState &state : channel_dna_states) {
-    BLO_read_string(&reader, &state.source_rna_path);
+    read_channel_identifier_data(reader, state.identifier);
   }
 }
 
-void read_channel_states_after_liblink(BlendLibReader &reader,
-                                       ListBaseT<SpaceChannelDNAState> &channel_dna_states,
-                                       ChannelUIStateMap &channel_states)
+static void read_channel_states_after_liblink(BlendLibReader &reader,
+                                              ListBaseT<SpaceChannelDNAState> &channel_dna_states,
+                                              ChannelUIStateMap &channel_states)
 {
   if (BLI_listbase_is_empty(&channel_dna_states)) {
     return;
@@ -136,7 +236,9 @@ void read_channel_states_after_liblink(BlendLibReader &reader,
   if (G.fileflags & G_FILE_NO_UI) {
     /* The UI state should not be loaded, but still the UI state should be freed to avoid leaking
      * memory. */
-    /* TODO does this not have to call `MEM_SAFE_DELETE` on `state.source_rna_path`. */
+    for (SpaceChannelDNAState &state : channel_dna_states) {
+      MEM_SAFE_DELETE(state.identifier.source_rna_path);
+    }
     BLI_freelistN(&channel_dna_states);
     return;
   }
@@ -145,30 +247,7 @@ void read_channel_states_after_liblink(BlendLibReader &reader,
   for (SpaceChannelDNAState &state : channel_dna_states) {
     /* Create the UI state map key. */
     ChannelIdentifier chan_ident;
-    if (state.channel_owner_id) {
-      BLI_assert_msg(
-          !(state.channel_owner_id->flag & ID_FLAG_EMBEDDED_DATA),
-          "ed::animfilter::ChannelIdentifier can only work on real IDs, not embedded ones");
-      BKE_lib_libblock_session_uid_ensure(state.channel_owner_id);
-      chan_ident.owner_session_uid = state.channel_owner_id->session_uid;
-    }
-    if (state.channel_parent_id) {
-      if (state.channel_parent_id->flag & ID_FLAG_EMBEDDED_DATA) {
-        CLOG_WARN(
-            &LOG,
-            "ed::animfilter::ChannelIdentifier can only work on real IDs, not embedded ones (%s)",
-            state.channel_parent_id->name);
-      }
-      else {
-        BKE_lib_libblock_session_uid_ensure(state.channel_parent_id);
-        chan_ident.parent_session_uid = state.channel_parent_id->session_uid;
-      }
-    }
-
-    if (state.source_rna_path) {
-      chan_ident.source_rna_path =
-          ParsedSourcePath::from_string(state.source_rna_path).value_or(ParsedSourcePath());
-    }
+    read_channel_identifier_data_after_liblink(state.identifier, chan_ident);
 
     /* Create the UI state map value. */
     const AnimationChannelUIState ui_state{
@@ -191,9 +270,52 @@ void read_channel_states_after_liblink(BlendLibReader &reader,
     }
 
     /* Discard the RNA path, as BLI_freelistN() below won't do that. */
-    MEM_SAFE_DELETE(state.source_rna_path);
+    MEM_SAFE_DELETE(state.identifier.source_rna_path);
   }
   BLI_freelistN(&channel_dna_states);
+}
+
+void read_space_runtime_data(BlendDataReader &reader,
+                             ListBaseT<SpaceChannelDNAState> &channel_ui_states,
+                             SpaceChannelDNAIdentifier &active_channel_identifier)
+{
+  read_channel_states_data(reader, channel_ui_states);
+  read_channel_identifier_data(reader, active_channel_identifier);
+}
+
+void read_space_runtime_data_after_liblink(BlendLibReader &reader,
+                                           AnimfilterSpaceRuntime &animfilter_runtime,
+                                           ListBaseT<SpaceChannelDNAState> &channel_ui_states,
+                                           SpaceChannelDNAIdentifier &active_channel_identifier)
+{
+  read_channel_states_after_liblink(reader, channel_ui_states, animfilter_runtime.channel_states);
+
+  ChannelIdentifier active_channel_ident;
+  read_channel_identifier_data_after_liblink(active_channel_identifier, active_channel_ident);
+  if (active_channel_ident != ChannelIdentifier{}) {
+    animfilter_runtime.active_channel_ident = active_channel_ident;
+  }
+}
+
+void space_data_foreach_id(ListBaseT<SpaceChannelDNAState> &channel_ui_states,
+                           SpaceChannelDNAIdentifier &active_channel_identifier,
+                           LibraryForeachIDData *data)
+{
+  /* The ID* visited in this function are never set on runtime data, and are only here to
+   * facilitate reading & writing to blend files. See the other functions in
+   * ED_anim_filter_read_write.hh. */
+
+  for (const SpaceChannelDNAState &state : channel_ui_states) {
+    BKE_LIB_FOREACHID_PROCESS_ID(
+        data, state.identifier.channel_owner_id, IDWALK_CB_DIRECT_WEAK_LINK);
+    BKE_LIB_FOREACHID_PROCESS_ID(
+        data, state.identifier.channel_parent_id, IDWALK_CB_DIRECT_WEAK_LINK);
+  }
+
+  BKE_LIB_FOREACHID_PROCESS_ID(
+      data, active_channel_identifier.channel_owner_id, IDWALK_CB_DIRECT_WEAK_LINK);
+  BKE_LIB_FOREACHID_PROCESS_ID(
+      data, active_channel_identifier.channel_parent_id, IDWALK_CB_DIRECT_WEAK_LINK);
 }
 
 }  // namespace blender::ed::animfilter

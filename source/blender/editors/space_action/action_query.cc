@@ -57,7 +57,7 @@ static Span<ed::animfilter::ChannelTagType> tag_order_for_dope_sheet_mode(
 
   static const Array<ChannelTagType> default_tag_order = {
       ChannelTagType::ACTION,
-      ChannelTagType::ID,
+      ChannelTagType::ANIMATED_ID,
       ChannelTagType::GREASEPENCIL_GROUP,
       ChannelTagType::FCURVE_GROUP,
   };
@@ -67,7 +67,7 @@ static Span<ed::animfilter::ChannelTagType> tag_order_for_dope_sheet_mode(
     case SACTCONT_TIMELINE: {
       static const Array<ChannelTagType> tag_order = {
           ChannelTagType::ACTION,
-          ChannelTagType::ID,
+          ChannelTagType::ANIMATED_ID,
           ChannelTagType::GREASEPENCIL_GROUP,
           ChannelTagType::FCURVE_GROUP,
       };
@@ -85,7 +85,7 @@ static Span<ed::animfilter::ChannelTagType> tag_order_for_dope_sheet_mode(
 
     case SACTCONT_GPENCIL: {
       static const Array<ChannelTagType> tag_order = {
-          ChannelTagType::ID,
+          ChannelTagType::ANIMATED_ID,
           ChannelTagType::GREASEPENCIL_GROUP,
           ChannelTagType::ACTION,
           ChannelTagType::FCURVE_GROUP,
@@ -120,7 +120,7 @@ static std::optional<ed::animfilter::ChannelArena> build_summary_tree(
     return {};
   }
 
-  PRF_scope_with_name("ed::animfilter::get_summary_tree", ProfileCategory::Editor);
+  PRF_scope_with_name("ed::animfilter::build_summary_tree", ProfileCategory::Editor);
 
   ChannelArena arena;
   arena.filters = get_filters(saction->ads);
@@ -129,6 +129,7 @@ static std::optional<ed::animfilter::ChannelArena> build_summary_tree(
 
   arena.grouping_params.use_minimal_grouping = saction->ads.flag & ADS_FLAG_MINIMAL_GROUPING;
   arena.grouping_params.tag_order = tag_order_for_dope_sheet_mode(saction->mode);
+  arena.grouping_params.collapse_leaf_summaries = true;
   arena.compute_datachannel_hash();
 
   if (cached_arena && arena.is_same_as(*cached_arena)) {
@@ -139,7 +140,7 @@ static std::optional<ed::animfilter::ChannelArena> build_summary_tree(
   group_channels(arena);
 
   {
-    PRF_scope_with_name("ed::animfilter::get_summary_tree::ui_state", ProfileCategory::Editor);
+    PRF_scope_with_name("ed::action::build_summary_tree::ui_state", ProfileCategory::Editor);
 
     /* Record this "use" of the channel runtime, as this is the moment where new channels are first
      * seen and old channels no longer exist. */
@@ -154,37 +155,11 @@ static std::optional<ed::animfilter::ChannelArena> build_summary_tree(
   return arena;
 }
 
-/* Note: This cache is reset by #action_draw_pre in space_action.cc. */
 ed::animfilter::ChannelArena &get_summary_tree(const bContext &C)
 {
-  using namespace ed::animfilter;
-
   SpaceAction *saction = CTX_wm_space_action(&C);
-  BLI_assert(saction->runtime);
-  AnimfilterSpaceRuntime &runtime = saction->runtime->animfilter_runtime;
-
-  std::optional<ChannelArena> new_arena;
-  if (runtime.channel_arena.has_value()) {
-    const ChannelArena *cached_arena = &runtime.channel_arena.value();
-    new_arena = build_summary_tree(C, cached_arena);
-  }
-  else {
-    new_arena = build_summary_tree(C, nullptr);
-    BLI_assert_msg(new_arena.has_value(),
-                   "when there is no cached ChannelArena, a new one should always be built.");
-  }
-
-  if (new_arena) {
-    BLI_assert(new_arena->datachannel_hash != UniqueHash{});
-    /* The old arena didn't exist or was outdated, and we got a new one. */
-    runtime.channel_arena.emplace(std::move(*new_arena));
-  }
-  else {
-    /* The cached channels are still valid, but that doesn't mean the key data is fresh. */
-    runtime.channel_arena->mark_channels_dirty();
-  }
-
-  return *runtime.channel_arena;
+  ed::animfilter::AnimfilterSpaceRuntime &runtime = saction->runtime->animfilter_runtime;
+  return runtime.get_summary_tree(C, build_summary_tree);
 }
 
 }  // namespace blender::ed::action

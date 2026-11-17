@@ -8,12 +8,15 @@
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_library.hh"
+#include "BKE_screen.hh"
 
 #include "BLT_translation.hh"
 
 #include "DNA_ID.h"
 #include "DNA_action_types.h"
 #include "DNA_key_types.h"
+#include "DNA_listBase.h"
+#include "DNA_screen_types.h"
 #include "DNA_userdef_types.h"
 
 #include "RNA_access.hh"
@@ -37,6 +40,8 @@
 #include "ED_undo.hh"
 
 #include "WM_api.hh"
+
+#include "anim_filter_source_intern.hh"
 
 namespace blender::ed::animfilter {
 
@@ -167,6 +172,7 @@ class ChannelItem : public ui::AbstractTreeViewItem {
 
   void set_selected(const bContext &C, bool select) override;
   void on_activate(bContext &C) override;
+  std::optional<bool> should_be_active() const override;
 
  protected:
   bool matches(const AbstractViewItem &other) const override
@@ -204,6 +210,7 @@ class ChannelItem : public ui::AbstractTreeViewItem {
 };
 
 class ChannelTreeView : public ui::AbstractTreeView {
+  ChannelArena &arena_;
   SummaryChannel &root_;
   const ChannelTreeSettings tree_settings_;
 
@@ -212,8 +219,6 @@ class ChannelTreeView : public ui::AbstractTreeView {
     /* Create the tree item for the channel. */
     const ChannelIdentifier chan_ident = channel.identifier();
     ChannelItem &item = container.add_tree_item<ChannelItem>(channel);
-    /* TODO: maybe use the channelitem's UI state here already? */
-    item.uncollapse_by_default();
     item.select_on_click_set();
 
     /* Set the color based on the channel type. */
@@ -236,8 +241,8 @@ class ChannelTreeView : public ui::AbstractTreeView {
   }
 
  public:
-  ChannelTreeView(SummaryChannel &root, const ChannelTreeSettings &tree_settings)
-      : root_(root), tree_settings_(tree_settings)
+  ChannelTreeView(ChannelArena &arena, const ChannelTreeSettings &tree_settings)
+      : arena_(arena), root_(*arena.root()), tree_settings_(tree_settings)
   {
   }
 
@@ -269,9 +274,28 @@ class ChannelTreeView : public ui::AbstractTreeView {
   {
     return tree_settings_.show_channel_group_color_rect;
   }
+
   bool is_shape_key_editor() const
   {
     return tree_settings_.is_shape_key_editor;
+  }
+
+  bool show_property_sliders() const
+  {
+    return tree_settings_.show_property_sliders;
+  }
+
+  AnimationChannel *active_channel() const
+  {
+    return arena_.active_channel();
+  }
+  std::optional<ChannelIdentifier> active_channel_ident_get() const
+  {
+    return arena_.active_channel_identifier();
+  }
+  void active_channel_ident_set(std::optional<ChannelIdentifier> channel_identifier)
+  {
+    arena_.active_channel_identifier_set(channel_identifier);
   }
 };
 
@@ -293,11 +317,23 @@ void ChannelItem::set_selected(const bContext &C, const bool select)
 
 void ChannelItem::on_activate(bContext &C)
 {
-  AbstractTreeViewItem::on_activate(C);
-  /* This flushes the selection state to the data, which is then read in the constructor. */
-
-  const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
+  ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
+  tree_view.active_channel_ident_set(this->chan_ident_);
   this->channel_api_->set_active(C, tree_view.do_selection_syncing());
+
+  /* When the active channel changes, the new active channel may have different tags.
+   * Any data that is derived from those tags has to be refreshed. */
+  WM_event_add_notifier(&C, NC_ANIMATION, nullptr);
+}
+
+std::optional<bool> ChannelItem::should_be_active() const
+{
+  const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
+  /* Ideally, this would compare channel identifiers. Instead, it does a lookup and compares
+   * pointers, because the identifiers are not perfectly unique. However, the AbstractView code
+   * requires at most one item to be active. By doing a lookup and comparing pointers, "the active
+   * channel" is reduced to "the first channel that matches the active channel identifier". */
+  return &this->channel_ == tree_view.active_channel();
 }
 
 /* Returns the correct color given the FCurve::color_mode. */
@@ -394,7 +430,8 @@ static bool get_actiongroup_color(const bActionGroup *agrp, uchar4 &r_color)
   return true;
 }
 
-static int icon_for_channel_setting(const ChannelSettingKey key, const ChannelSettingValue value)
+static BIFIconID icon_for_channel_setting(const ChannelSettingKey key,
+                                          const ChannelSettingValue value)
 {
   switch (key) {
     case ChannelSettingKey::VISIBLE_ANIM_EDITOR:
@@ -440,10 +477,6 @@ void ChannelItem::build_row(ui::Layout &layout)
   const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
 
   /* TODO the layout creation code could move into the channel API. */
-  /* Having the visibility icon before the channel name is just how the legacy system behaved.
-   * Investigate if that is something to change. By putting it on the right side the icons could
-   * be aligned vertically. This would also make it consistent with Grease Pencil channels in the
-   * dope sheet where the hide icon is on the right. */
   if (channel_.type() == AnimationChannelType::DATA) {
     DataChannel &data_channel = static_cast<DataChannel &>(channel_);
 
@@ -454,7 +487,7 @@ void ChannelItem::build_row(ui::Layout &layout)
       switch (data_channel.source_type()) {
         case DataChannelType::FCURVE: {
           FCurve *fcurve = data_channel.get_source<FCurve>();
-          const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ID);
+          const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ANIMATED_ID);
           BLI_assert(id_tag != nullptr);
 
           PointerRNA id_ptr = id_tag->source_data();
@@ -522,6 +555,24 @@ void ChannelItem::build_row(ui::Layout &layout)
   }
 
   layout.label(channel_.label(), icon_from_rna_pointer(channel_.source()));
+  if (tree_view.show_property_sliders() && channel_.type() == AnimationChannelType::DATA) {
+    /* TODO: there's a lot of code duplication here with the code section
+     * immediately above (fetching channel data, etc.). */
+    DataChannel &data_channel = static_cast<DataChannel &>(channel_);
+    const ID *animated_id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
+    if (data_channel.source_type() == DataChannelType::FCURVE && animated_id != nullptr) {
+      FCurve *fcurve = data_channel.get_source<FCurve>();
+      PointerRNA id_ptr = RNA_id_pointer_create(const_cast<ID *>(animated_id));
+      PointerRNA ptr;
+      PropertyRNA *prop;
+      if (RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
+        ui::Block *block = layout.block();
+        block_emboss_set(block, ui::EmbossType::Emboss);
+        layout.prop(&ptr, prop, fcurve->array_index, 0, UI_ITEM_NONE, "", ICON_NONE, std::nullopt);
+        block_emboss_set(block, ui::EmbossType::None);
+      }
+    }
+  }
   const ChannelSettings &settings = channel_.channel_settings();
   for (const int setting_int : IndexRange(int(ChannelSettingKey::_MAX))) {
     const ChannelSettingKey key = ChannelSettingKey(setting_int);
@@ -532,9 +583,25 @@ void ChannelItem::build_row(ui::Layout &layout)
     if (!state.is_defined()) {
       continue;
     }
-    PointerRNA op_ptr = layout.op(
-        "ANIM_OT_channel_flush_flag", "", icon_for_channel_setting(key, state.value));
-    RNA_int_set(&op_ptr, "setting", setting_int);
+    ui::Button *but = ui::uiDefIconBut(layout.block(),
+                                       ui::ButtonType::ButToggle,
+                                       icon_for_channel_setting(key, state.value),
+                                       0,
+                                       0,
+                                       UI_UNIT_X,
+                                       this->get_tree_view().row_height(),
+                                       nullptr,
+                                       0,
+                                       0,
+                                       "");
+    button_flag_enable(but, ui::BUT_DRAG_LOCK_X | ui::BUT_UNDO);
+    if (!state.enabled) {
+      button_flag_enable(but, ui::BUT_INACTIVE);
+    }
+    /* Passing the int value as the void pointer. */
+    button_func_set(but, setting_button_pushed, reinterpret_cast<void *>(setting_int), nullptr);
+    button_func_pushed_state_set(
+        but, [state](const ui::Button &) { return state.value == ChannelSettingValue::ON; });
   }
 
   if (channel_.type() == AnimationChannelType::DATA) {
@@ -578,7 +645,7 @@ void ChannelItem::build_row(ui::Layout &layout)
 std::unique_ptr<ui::AbstractTreeView> build_channel_tree_view(
     ChannelArena &arena, const ChannelTreeSettings &tree_settings)
 {
-  return std::make_unique<ChannelTreeView>(*arena.root(), tree_settings);
+  return std::make_unique<ChannelTreeView>(arena, tree_settings);
 }
 
 void draw_channel_tree(const bContext &C, std::unique_ptr<ui::AbstractTreeView> channel_tree_view)

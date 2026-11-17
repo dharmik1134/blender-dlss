@@ -154,8 +154,8 @@ struct CodegenContext : NodeErrorHandler {
   struct CodegenExpressionParser
       : public PrattParser<CodegenExpressionParser, CodegenResult, ast::Node> {
     using Base = PrattParser<CodegenExpressionParser, CodegenResult, ast::Node>;
-    using ErrorType = Base::ErrorType;
-    using BindingPower = Base::BindingPower;
+    using Base::BindingPower;
+    using Base::ErrorType;
 
    private:
     CodegenContext &ctx;
@@ -567,7 +567,7 @@ struct CodegenContext : NodeErrorHandler {
         ctx.error(call, Diag::InvalidInlinedFunctionLocation);
       }
 
-      if (sym.is_virtual && sym.is_overridden()) {
+      if (sym.is_virtual && (sym.is_overridden() || sym.is_pure_virtual)) {
         ctx.error(call, Diag::InvalidVirtualFunctionCall, sym.original);
         return {"", *ctx.table.err_cls};
       }
@@ -596,7 +596,7 @@ struct CodegenContext : NodeErrorHandler {
             params_str += caller_class->get_path_to_base_class(*callee_class);
           }
         }
-        if (sym.arg_types.size() > 0) {
+        if (!sym.arg_types.empty()) {
           params_str += ", ";
         }
       }
@@ -904,6 +904,11 @@ struct CodegenContext : NodeErrorHandler {
       builder.ss << start.buf_->substr(start, end, true);
     };
 
+    /* A positional value doesn't name its constant, and would be dropped without an error. */
+    for (Initializer init : list.children_of_type<Initializer>()) {
+      error(init, Diag::ExpectedDesignatedInitializer);
+    }
+
     Token curr = list.front();
     for (DesignatedInitializer init : list.children_of_type<DesignatedInitializer>()) {
       Expr value = init.assign().child_first();
@@ -913,7 +918,9 @@ struct CodegenContext : NodeErrorHandler {
       }
 
       auto result = table.expr_type_analysis(scope, value.child_first()).unwrap(this);
-      if (!result.is_constexpr()) {
+      if (!result.is_constexpr() || result.array_dim != 0 || !result.value.is_scalar() ||
+          result.value.comp_type() == ConstexprValue::FLOAT)
+      {
         error(value, Diag::ExprNotIntegralConstant);
         continue;
       }
@@ -945,13 +952,13 @@ struct CodegenContext : NodeErrorHandler {
 
     if (is_graphic) {
       Expr vert_fn = params.child_first();
-      if (!vert_fn.is_valid() || vert_fn.child_count() != 1) {
+      IdQualified vert_id = LocalVar(vert_fn.child_first()).identifier();
+      if (!vert_fn.is_valid() || vert_fn.child_count() != 1 || !vert_id.is_valid()) {
         error(params, Diag::ExpectedVertexShaderEntryPoint);
         return;
       }
       /* Resolve vertex function. */
-      auto &fn =
-          scope.lookup_function(table, LocalVar(vert_fn.child_first()).identifier()).unwrap(this);
+      auto &fn = scope.lookup_function(table, vert_id).unwrap(this);
       if (fn.entry_point_type != SymbolFunction::EntryPointType::VERT) {
         error(vert_fn, Diag::ExpectedVertexShaderEntryPoint);
         return;
@@ -961,13 +968,13 @@ struct CodegenContext : NodeErrorHandler {
       match_if(',');
 
       Expr frag_fn = vert_fn.next();
-      if (!frag_fn.is_valid() || frag_fn.child_count() != 1) {
+      IdQualified frag_id = LocalVar(frag_fn.child_first()).identifier();
+      if (!frag_fn.is_valid() || frag_fn.child_count() != 1 || !frag_id.is_valid()) {
         error(frag_fn, Diag::ExpectedFragmentShaderEntryPoint);
         return;
       }
       /* Resolve fragment function. */
-      auto &fn2 =
-          scope.lookup_function(table, LocalVar(frag_fn.child_first()).identifier()).unwrap(this);
+      auto &fn2 = scope.lookup_function(table, frag_id).unwrap(this);
       if (fn2.entry_point_type != SymbolFunction::EntryPointType::FRAG) {
         error(frag_fn, Diag::ExpectedFragmentShaderEntryPoint);
         return;
@@ -980,13 +987,13 @@ struct CodegenContext : NodeErrorHandler {
     }
     else {
       Expr comp_fn = params.child_first();
-      if (!comp_fn.is_valid() || comp_fn.child_count() != 1) {
+      IdQualified comp_id = LocalVar(comp_fn.child_first()).identifier();
+      if (!comp_fn.is_valid() || comp_fn.child_count() != 1 || !comp_id.is_valid()) {
         error(comp_fn, Diag::ExpectedComputeShaderEntryPoint);
         return;
       }
       /* Resolve compute function. */
-      auto &fn =
-          scope.lookup_function(table, LocalVar(comp_fn.child_first()).identifier()).unwrap(this);
+      auto &fn = scope.lookup_function(table, comp_id).unwrap(this);
       if (fn.entry_point_type != SymbolFunction::EntryPointType::COMP) {
         error(comp_fn, Diag::ExpectedComputeShaderEntryPoint);
         return;
@@ -1407,6 +1414,15 @@ struct CodegenContext : NodeErrorHandler {
     }
   }
 
+  SymbolClass &lookup_class(IdQualified id, const SymbolScope &scope, int nested_id)
+  {
+    if (id.is_valid()) {
+      return scope.lookup_class(table, id).unwrap(this);
+    }
+    SymbolClass *cls = scope.lookup_class("a" + to_string(nested_id));
+    return cls ? *cls : *table.err_cls;
+  }
+
   void class_decl(ClassDecl decl,
                   SymbolScope &scope,
                   int nested_id = 0,
@@ -1418,16 +1434,7 @@ struct CodegenContext : NodeErrorHandler {
       return;
     }
 
-    SymbolClass *cls_ptr = inst_cls;
-    if (!cls_ptr) {
-      if (decl.identifier().is_valid()) {
-        cls_ptr = &scope.lookup_class(table, decl.identifier()).unwrap(this);
-      }
-      else {
-        cls_ptr = scope.lookup_class("a" + to_string(nested_id));
-      }
-    }
-    SymbolClass &cls = *cls_ptr;
+    SymbolClass &cls = inst_cls ? *inst_cls : lookup_class(decl.identifier(), scope, nested_id);
     if (cls.is_error) {
       error(decl, Diag::UnknownClassInstantiation);
       return;
@@ -1515,8 +1522,36 @@ struct CodegenContext : NodeErrorHandler {
       return;
     }
 
-    /* Member functions. */
+    if (cls.parent->as_class()) {
+      /* Do not emit member functions for nested classes, let the parent class do it. */
+      return;
+    }
 
+    /* Member functions. */
+    class_and_crtp_functions_prototypes(body, cls);
+    class_and_crtp_functions_decl(body, cls);
+  }
+
+  /* Call `fn` with the body and symbol of each class nested in `cls`, including anonymous ones. */
+  template<typename FnT>
+  void foreach_nested_class(LocalScope body, SymbolClass &cls, const FnT &fn)
+  {
+    int class_id = 0;
+    for (ClassDecl decl : body.children_of_type<ClassDecl>()) {
+      /* Enums count, the identifiers of anonymous classes are based on the declaration index. */
+      const int nested_id = class_id++;
+      if (decl.is_enum()) {
+        continue;
+      }
+      SymbolClass &nested = lookup_class(decl.identifier(), cls, nested_id);
+      if (!nested.is_error) {
+        fn(decl.body(), nested);
+      }
+    }
+  }
+
+  void class_and_crtp_functions_prototypes(LocalScope body, SymbolClass &cls)
+  {
     for (auto [id, base] : cls.base_classes) {
       if (base->is_crtp) {
         ClassDecl decl = base->template_data->decl.decl();
@@ -1525,7 +1560,10 @@ struct CodegenContext : NodeErrorHandler {
       }
     }
     class_functions_prototypes(body, cls);
+  }
 
+  void class_and_crtp_functions_decl(LocalScope body, SymbolClass &cls)
+  {
     for (auto [id, base] : cls.base_classes) {
       if (base->is_crtp) {
         ClassDecl decl = base->template_data->decl.decl();
@@ -1538,6 +1576,10 @@ struct CodegenContext : NodeErrorHandler {
 
   void class_functions_prototypes(LocalScope body, SymbolClass &cls)
   {
+    foreach_nested_class(body, cls, [&](LocalScope nested_body, SymbolClass &nested) {
+      class_and_crtp_functions_prototypes(nested_body, nested);
+    });
+
     if (!body.child_first(NodeType::FuncDecl).is_valid() &&
         !body.child_first(NodeType::FuncForwardDecl).is_valid())
     {
@@ -1560,6 +1602,10 @@ struct CodegenContext : NodeErrorHandler {
 
   void class_functions_decl(LocalScope body, SymbolClass &cls)
   {
+    foreach_nested_class(body, cls, [&](LocalScope nested_body, SymbolClass &nested) {
+      class_and_crtp_functions_decl(nested_body, nested);
+    });
+
     /* Emit function members. */
     for (FuncDecl decl : body.children_of_type<FuncDecl>()) {
       func_decl(decl, cls);
@@ -1921,12 +1967,18 @@ struct CodegenContext : NodeErrorHandler {
       if (member.array_dimensions > 0) {
         error(member.loc.tok, Diag::UnionArrayUnsupported);
       }
+      if (member_type.is_matrix()) {
+        error(member.loc.tok, Diag::UnionMatrixUnsupported);
+      }
       string to_var = "this_." +
                       union_data_access(member.offset, member_type.size, union_type.size);
       fn_body += "  " + to_var + " = " + member_to_float(member.type, "v") + ";\n";
     }
     else {
       for (const auto &var : member_type.get_all_members_flat().unwrap(this)) {
+        if (var.type->is_matrix()) {
+          error(member.loc.tok, Diag::UnionMatrixUnsupported);
+        }
         string to_var = "this_." +
                         union_data_access(var.absolute_offset, var.type->size, union_type.size);
         string access = "v." + var.path;
@@ -2148,6 +2200,20 @@ struct CodegenContext : NodeErrorHandler {
     if (!fn.is_inline) {
       return {nullptr, {}};
     }
+
+    /* A qualified call like `A::f()` is not virtual, and inlining emits the body of `A::f`. */
+    const bool is_qualified = call.identifier().has_namespace();
+    if (fn.is_virtual && ((fn.is_overridden() && !is_qualified) || fn.is_pure_virtual)) {
+      error(call, Diag::InvalidVirtualFunctionCall, fn.original);
+    }
+    else if (!fn.decl.is_valid()) {
+      error(call, Diag::InliningNoDefinition, fn.original);
+    }
+
+    /* There is no body to inline. Errors are only reported after code generation finished. */
+    if (!fn.decl.is_valid()) {
+      return {nullptr, {}};
+    }
     return {&fn, call};
   }
 
@@ -2177,8 +2243,20 @@ struct CodegenContext : NodeErrorHandler {
       builder.ss << fn->return_type->identifier << " " << ret_val << ";\n";
     }
 
+    /* IMPORTANT: We only emit the `do {} while(false)` if inlined function has a return statement
+     * otherwise it can increase compile time drastically (see #166511). */
+    bool has_return_stmt = false;
+    for ([[maybe_unused]] auto stmt : fn->decl.descendants_of_type<ReturnStmt>()) {
+      has_return_stmt = true;
+      break;
+    }
+
     /* Create local scope. */
-    builder.ss << "do {\n";
+
+    if (has_return_stmt) {
+      builder.ss << "do ";
+    }
+    builder.ss << "{\n";
     jump_to(fn->decl.front());
 
     /* Declare argument copies. */
@@ -2206,7 +2284,7 @@ struct CodegenContext : NodeErrorHandler {
         /* Change the mangled name of the argument. */
         var.identifier = id;
 
-        Expr init_expr = (param.is_valid()) ? param : fn->arg_defaults[arg_i];
+        Expr init_expr = param.is_valid() ? param : fn->arg_defaults[arg_i];
         builder.ss << fn->arg_types[arg_i]->identifier << " " << id;
         builder.ss << " = " << expr(init_expr, scope).str << "; ";
       }
@@ -2217,8 +2295,13 @@ struct CodegenContext : NodeErrorHandler {
 
     local_scope(fn->decl.body(), *fn);
 
-    /* Create argument assignments. */
-    builder.ss << "} while (false);\n";
+    /* Close the local scope. */
+    if (has_return_stmt) {
+      builder.ss << "} while (false);\n";
+    }
+    else {
+      builder.ss << "}\n";
+    }
 
     inlining_stack.pop_back();
 
@@ -2252,6 +2335,9 @@ struct CodegenContext : NodeErrorHandler {
       else if (id == "metal_max_total_threads_per_threadgroup") {
         create_info_decl += "MTL_MAX_TOTAL_THREADS_PER_THREADGROUP" +
                             string(attr.parameters().str()) + "\n";
+      }
+      else if (id == "no_fast_math") {
+        create_info_decl += "NO_FAST_MATH()\n";
       }
     }
 
@@ -2377,12 +2463,11 @@ struct CodegenContext : NodeErrorHandler {
     builder.curr = list.front();
     match_if('(');
 
-    FuncDecl decl = list.parent();
     /* Check the symbol and not the declaration, out-of-class definitions are not marked static. */
     if (fn.fn_type == SymbolFunction::MEMBER) {
       const SymbolClass *cls = fn.parent_class();
 
-      if (decl.is_const()) {
+      if (fn.is_const) {
         builder.ss << "const ";
       }
 
@@ -3007,7 +3092,7 @@ struct CodegenContext : NodeErrorHandler {
     IdQualified id = decl.identifier();
     ArrayDecl array = decl.array();
 
-    SymbolVariable *var = (id.is_valid()) ? &scope.lookup_variable(table, id) : nullptr;
+    SymbolVariable *var = id.is_valid() ? &scope.lookup_variable(table, id) : nullptr;
 
     if (var == nullptr || var->is_error) {
       error(id, Diag::UnknownVariable, string(id.str()));
@@ -3468,71 +3553,85 @@ struct CodegenContext : NodeErrorHandler {
       case ResourceType::COMPILATION_CONST:
       case ResourceType::PUSH_CONST:
       case ResourceType::SHARED:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_condition = parse_condition(cls, attr.condition),
-                .contains_pointer = var.is_ptr};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_condition = parse_condition(cls, attr.condition),
+            .contains_pointer = var.is_ptr,
+        };
       case ResourceType::SPECIALIZATION_CONST:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_value = string(attr.param1.str()),
-                .res_condition = parse_condition(cls, attr.condition)};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_value = string(attr.param1.str()),
+            .res_condition = parse_condition(cls, attr.condition),
+        };
       case ResourceType::ACCELERATION_STRUCTURE:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_slot = string(attr.param1.str()),
-                .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency)};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_slot = string(attr.param1.str()),
+            .res_condition = parse_condition(cls, attr.condition),
+            .res_frequency = parse_frequency(attr.frequency),
+        };
       case ResourceType::SAMPLER:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_slot = string(attr.param1.str()),
-                .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency)};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_slot = string(attr.param1.str()),
+            .res_condition = parse_condition(cls, attr.condition),
+            .res_frequency = parse_frequency(attr.frequency),
+        };
       case ResourceType::UNIFORM_BUF:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_slot = string(attr.param1.str()),
-                .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency),
-                .contains_pointer = var.is_ptr};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_slot = string(attr.param1.str()),
+            .res_condition = parse_condition(cls, attr.condition),
+            .res_frequency = parse_frequency(attr.frequency),
+            .contains_pointer = var.is_ptr,
+        };
       case ResourceType::STORAGE_BUF:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_slot = string(attr.param1.str()),
-                .res_qualifier = string(attr.param2.str()),
-                .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency),
-                .contains_pointer = var.is_ptr};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_slot = string(attr.param1.str()),
+            .res_qualifier = string(attr.param2.str()),
+            .res_condition = parse_condition(cls, attr.condition),
+            .res_frequency = parse_frequency(attr.frequency),
+            .contains_pointer = var.is_ptr,
+        };
       case ResourceType::IMAGE:
-        return {.line = 0,
-                .var_type = type,
-                .var_name = name,
-                .var_array = array_size_to_string(array, cls),
-                .res_type = string(attr.attr.identifier().str()),
-                .res_slot = string(attr.param1.str()),
-                .res_qualifier = string(attr.param2.str()),
-                .res_format = parse_image_format(cls, attr.param3),
-                .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency)};
+        return {
+            .line = 0,
+            .var_type = type,
+            .var_name = name,
+            .var_array = array_size_to_string(array, cls),
+            .res_type = string(attr.attr.identifier().str()),
+            .res_slot = string(attr.param1.str()),
+            .res_qualifier = string(attr.param2.str()),
+            .res_format = parse_image_format(cls, attr.param3),
+            .res_condition = parse_condition(cls, attr.condition),
+            .res_frequency = parse_frequency(attr.frequency),
+        };
         break;
       default:
         assert(0);

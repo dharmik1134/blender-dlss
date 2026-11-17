@@ -8,8 +8,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <functional>
 
 #include "MEM_guardedalloc.h"
@@ -76,6 +74,8 @@
 
 #include "BLT_translation.hh"
 
+#include "anim_filter_source_intern.hh"
+
 namespace blender {
 
 /* -------------------------------------------------------------------- */
@@ -100,11 +100,10 @@ static bool get_normalized_fcurve_bounds(FCurve *fcu,
 
   const short mapping_flag = ANIM_get_normalization_flags(space_link);
 
-  float offset;
-  const float unit_fac = ANIM_unit_mapping_get_factor(scene, id, fcu, mapping_flag, &offset);
+  const UnitMapping unit_mapping = ANIM_unit_mapping_get(scene, id, fcu, mapping_flag);
 
-  r_bounds->ymin = (r_bounds->ymin + offset) * unit_fac;
-  r_bounds->ymax = (r_bounds->ymax + offset) * unit_fac;
+  r_bounds->ymin = unit_mapping.map(r_bounds->ymin);
+  r_bounds->ymax = unit_mapping.map(r_bounds->ymax);
 
   const float min_height = 0.01f;
   const float height = BLI_rctf_size_y(r_bounds);
@@ -230,14 +229,53 @@ static bool point_less_than(const float frame, const ed::animfilter::KeyPoint &p
   return frame < p.frame;
 }
 
+static std::optional<rctf> get_fcurve_channel_bounds(ed::animfilter::FCurveChannel &channel,
+                                                     SpaceLink *space_link,
+                                                     Scene *scene,
+                                                     ID *id,
+                                                     std::optional<float2> range = {})
+{
+  FCurve *fcurve = channel.get_source<FCurve>();
+  float *range_ptr = nullptr;
+  if (range.has_value()) {
+    range_ptr = range.value();
+  }
+  rctf fcurve_bounds;
+  const bool found_bounds = get_normalized_fcurve_bounds(fcurve,
+                                                         space_link,
+                                                         scene,
+                                                         id,
+                                                         /* include_handles= */ false,
+                                                         range_ptr,
+                                                         &fcurve_bounds);
+  if (found_bounds) {
+    return fcurve_bounds;
+  }
+  return std::nullopt;
+}
+
 /**
  * Returns the 2D bounds of the given channel. The y axis is only set for FCurves.
+ * If the given channel is a SummaryChannel, all children of the summary channel are visited
+ * looking for FCurves.
  */
 static std::optional<rctf> get_channel_bounds(ed::animfilter::AnimationChannel &channel,
+                                              SpaceLink *space_link,
+                                              Scene *scene,
+                                              ID *id,
                                               std::optional<float2> range = {})
 {
-  rctf bounds;
   using namespace ed::animfilter;
+
+  if (channel.type() == AnimationChannelType::DATA) {
+    DataChannel &data_channel = static_cast<DataChannel &>(channel);
+    if (data_channel.source_type() == DataChannelType::FCURVE) {
+      return get_fcurve_channel_bounds(
+          static_cast<FCurveChannel &>(data_channel), space_link, scene, id, range);
+    }
+  }
+
+  rctf bounds;
   Span<KeyPoint> datapoints = channel.datapoints();
   if (datapoints.size() == 0) {
     return std::nullopt;
@@ -259,8 +297,20 @@ static std::optional<rctf> get_channel_bounds(ed::animfilter::AnimationChannel &
     }
   }
 
-  if (channel.type() == AnimationChannelType::DATA) {
-    /* TODO FCurves have a y axis that needs to be calculated. */
+  if (channel.type() == AnimationChannelType::SUMMARY) {
+    SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
+    foreach_channel(summary_channel, [&](AnimationChannel &child, const int /* row_index */) {
+      if (child.type() == AnimationChannelType::DATA) {
+        DataChannel &data_channel = static_cast<DataChannel &>(child);
+        if (data_channel.source_type() == DataChannelType::FCURVE) {
+          std::optional<rctf> fcurve_bounds = get_fcurve_channel_bounds(
+              static_cast<FCurveChannel &>(data_channel), space_link, scene, id, range);
+          if (fcurve_bounds.has_value()) {
+            BLI_rctf_union(&bounds, &fcurve_bounds.value());
+          }
+        }
+      }
+    });
   }
 
   return bounds;
@@ -2243,6 +2293,10 @@ static void rearrange_gpencil_channels(bAnimContext *ac, eRearrangeAnimChan_Mode
 
 static wmOperatorStatus animchannels_rearrange_exec(bContext *C, wmOperator *op)
 {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    /* Channel order cannot be controlled by the user anymore. */
+    return OPERATOR_CANCELLED;
+  }
   bAnimContext ac;
   eRearrangeAnimChan_Mode mode;
 
@@ -2483,6 +2537,11 @@ static wmOperatorStatus animchannels_group_exec(bContext *C, wmOperator *op)
 {
   bAnimContext ac;
   char name[MAX_NAME];
+
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    /* TODO */
+    return OPERATOR_CANCELLED;
+  }
 
   /* get editor data */
   if (ANIM_animdata_get_context(C, &ac) == 0) {
@@ -3089,6 +3148,10 @@ static void setflag_anim_channels(bAnimContext *ac,
 
 static wmOperatorStatus animchannels_setflag_exec(bContext *C, wmOperator *op)
 {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    /* Handled by buttons themselves. */
+    return OPERATOR_CANCELLED;
+  }
   bAnimContext ac;
   eAnimChannel_Settings setting;
   eAnimChannels_SetFlag mode;
@@ -3895,7 +3958,6 @@ static wmOperatorStatus animchannels_box_select_exec(bContext *C, wmOperator *op
   WM_operator_properties_border_to_rcti(op, &rect);
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* TODO In order for this to work correctly we need to tweak TreeView to only select on up. */
     using namespace ed::animfilter;
     std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
     if (!opt_arena) {
@@ -3921,7 +3983,10 @@ static wmOperatorStatus animchannels_box_select_exec(bContext *C, wmOperator *op
       BLI_assert_unreachable();
       return OPERATOR_CANCELLED;
     }
-    const bool show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+    bool show_summary = false;
+    if (CTX_wm_area(C)->spacetype == SPACE_ACTION) {
+      show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+    }
     foreach_expanded(*arena.root(), show_summary, [&](AnimationChannel &channel, int row_index) {
       const float row_top = first_channel - row_index * channel_step;
       if (v2d_y_start < row_top && v2d_y_end > row_top - channel_step) {
@@ -4155,8 +4220,7 @@ static void ANIM_OT_channels_rename(wmOperatorType *ot)
 
 /* Handle selection changes due to clicking on channels. Settings will get caught by UI code... */
 
-static int click_select_channel_scene(bAnimListElem *ale,
-                                      const short /* eEditKeyframes_Select or -1 */ selectmode)
+static int click_select_channel_scene(bAnimListElem *ale, const eEditKeyframes_Select selectmode)
 {
   Scene *sce = static_cast<Scene *>(ale->data);
   AnimData *adt = sce->adt;
@@ -4245,7 +4309,7 @@ static void animchannel_select_range(bAnimContext *ac, bAnimListElem *cursor_ele
 static int click_select_channel_object(bContext *C,
                                        bAnimContext *ac,
                                        bAnimListElem *ale,
-                                       const short /* eEditKeyframes_Select or -1 */ selectmode)
+                                       const eEditKeyframes_Select selectmode)
 {
   using namespace blender::ed;
   const Main *bmain = CTX_data_main(C);
@@ -4306,7 +4370,7 @@ static int click_select_channel_object(bContext *C,
 
 static int click_select_channel_dummy(bAnimContext *ac,
                                       bAnimListElem *ale,
-                                      const short /* eEditKeyframes_Select or -1 */ selectmode)
+                                      const eEditKeyframes_Select selectmode)
 {
   if (ale->adt == nullptr) {
     return 0;
@@ -4337,7 +4401,7 @@ static int click_select_channel_dummy(bAnimContext *ac,
 
 static int click_select_channel_group(bAnimContext *ac,
                                       bAnimListElem *ale,
-                                      const short /* eEditKeyframes_Select or -1 */ selectmode,
+                                      const eEditKeyframes_Select selectmode,
                                       const int filter)
 {
   bActionGroup *agrp = static_cast<bActionGroup *>(ale->data);
@@ -4378,7 +4442,7 @@ static int click_select_channel_group(bAnimContext *ac,
     ANIM_anim_channels_select_set(ac, ACHANNEL_SETFLAG_EXTEND_RANGE);
     animchannel_select_range(ac, ale);
   }
-  else if (selectmode == -1) {
+  else if (selectmode == SELECT_CHILDREN) {
     /* select all in group (and deselect everything else) */
     FCurve *fcu;
 
@@ -4438,7 +4502,7 @@ static int click_select_channel_group(bAnimContext *ac,
 
 static int click_select_channel_fcurve(bAnimContext *ac,
                                        bAnimListElem *ale,
-                                       const short /* eEditKeyframes_Select or -1 */ selectmode,
+                                       const eEditKeyframes_Select selectmode,
                                        const int filter)
 {
   FCurve *fcu = static_cast<FCurve *>(ale->data);
@@ -4473,7 +4537,7 @@ static int click_select_channel_fcurve(bAnimContext *ac,
 }
 static int click_select_channel_action_slot(bAnimContext *ac,
                                             bAnimListElem *ale,
-                                            short /* eEditKeyframes_Select or -1 */ selectmode)
+                                            eEditKeyframes_Select selectmode)
 {
   BLI_assert_msg(GS(ale->fcurve_owner_id->name) == ID_AC,
                  "fcurve_owner_id of an Action Slot should be an Action");
@@ -4500,6 +4564,7 @@ static int click_select_channel_action_slot(bAnimContext *ac,
       animchannel_select_range(ac, ale);
       break;
     case SELECT_INVERT:
+    case SELECT_CHILDREN:
       BLI_assert_unreachable();
       break;
   }
@@ -4510,7 +4575,7 @@ static int click_select_channel_action_slot(bAnimContext *ac,
 static int click_select_channel_shapekey(bContext *C,
                                          bAnimContext *ac,
                                          bAnimListElem *ale,
-                                         const short /* eEditKeyframes_Select or -1 */ selectmode)
+                                         const eEditKeyframes_Select selectmode)
 {
   KeyBlock *kb = static_cast<KeyBlock *>(ale->data);
   Key *key = reinterpret_cast<Key *>(ale->id);
@@ -4553,7 +4618,7 @@ static int click_select_channel_nlacontrols(bAnimListElem *ale)
 static int click_select_channel_gplayer(bContext *C,
                                         bAnimContext *ac,
                                         bAnimListElem *ale,
-                                        const short /* eEditKeyframes_Select or -1 */ selectmode,
+                                        const eEditKeyframes_Select selectmode,
                                         const int filter)
 {
   bGPdata *gpd = reinterpret_cast<bGPdata *>(ale->id);
@@ -4624,7 +4689,7 @@ static int click_select_channel_grease_pencil_layer_group(bContext *C, bAnimList
 static int click_select_channel_grease_pencil_layer(bContext *C,
                                                     bAnimContext *ac,
                                                     bAnimListElem *ale,
-                                                    const short selectmode,
+                                                    const eEditKeyframes_Select selectmode,
                                                     const int /*filter*/)
 {
   using namespace blender::bke::greasepencil;
@@ -4670,7 +4735,7 @@ static int click_select_channel_maskdatablock(bAnimListElem *ale)
 
 static int click_select_channel_masklayer(bAnimContext *ac,
                                           bAnimListElem *ale,
-                                          const short /* eEditKeyframes_Select or -1 */ selectmode)
+                                          const eEditKeyframes_Select selectmode)
 {
   MaskLayer *masklay = static_cast<MaskLayer *>(ale->data);
 
@@ -4691,7 +4756,7 @@ static int click_select_channel_masklayer(bAnimContext *ac,
 static int mouse_anim_channels(bContext *C,
                                bAnimContext *ac,
                                const int channel_index,
-                               short /* eEditKeyframes_Select or -1 */ selectmode)
+                               eEditKeyframes_Select selectmode)
 {
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   bAnimListElem *ale;
@@ -4721,10 +4786,9 @@ static int mouse_anim_channels(bContext *C,
     return 0;
   }
 
-  /* selectmode -1 is a special case for ActionGroups only,
+  /* SELECT_CHILDREN is a special case for ActionGroups only,
    * which selects all of the channels underneath it only. */
-  /* TODO: should this feature be extended to work with other channel types too? */
-  if ((selectmode == -1) && (ale->type != ANIMTYPE_GROUP)) {
+  if ((selectmode == SELECT_CHILDREN) && (ale->type != ANIMTYPE_GROUP)) {
     /* normal channels should not behave normally in this case */
     ANIM_animdata_freelist(&anim_data);
     return 0;
@@ -4840,7 +4904,7 @@ static wmOperatorStatus animchannels_mouseclick_invoke(bContext *C,
   View2D *v2d;
   int channel_index;
   int notifierFlags = 0;
-  short selectmode;
+  eEditKeyframes_Select selectmode;
   float x, y;
 
   /* get editor data */
@@ -4862,7 +4926,7 @@ static wmOperatorStatus animchannels_mouseclick_invoke(bContext *C,
   else if (RNA_boolean_get(op->ptr, "children_only")) {
     /* this is a bit of a special case for ActionGroups only...
      * should it be removed or extended to all instead? */
-    selectmode = -1;
+    selectmode = SELECT_CHILDREN;
   }
   else {
     selectmode = SELECT_REPLACE;
@@ -5037,7 +5101,8 @@ static wmOperatorStatus animchannels_channel_select_keys_invoke(bContext *C,
 
   channel_index = animchannels_channel_get(&ac, event->mval);
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* TODO this is already handled for the dope sheet. Where is this used? */
+    /* TODO This is never reached because the tree view eats the double click event even for
+     * channels that cannot be renamed. */
   }
   else {
     /* handle click */
@@ -5125,16 +5190,42 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
     if (!arena.root()) {
       return OPERATOR_CANCELLED;
     }
-    const bool show_summary = true;
+    bDopeSheet *dope_sheet = get_dopesheet_from_space(*C);
+    if (!dope_sheet) {
+      BLI_assert_unreachable();
+      return OPERATOR_CANCELLED;
+    }
+    bool show_summary = false;
+    if (CTX_wm_area(C)->spacetype == SPACE_ACTION) {
+      show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+    }
+    Set<AnimationChannel *> visited_channels;
     foreach_expanded(
         *arena.root(), show_summary, [&](AnimationChannel &channel, int /* row_index */) {
           if (!channel.is_selected()) {
             return;
           }
-          std::optional<rctf> channel_bounds = get_channel_bounds(channel);
+          if (!visited_channels.add(&channel)) {
+            /* Channel already visited by `get_channel_bounds`. */
+            return;
+          }
+          ScrArea *area = CTX_wm_area(C);
+          ChannelTag *id_tag = channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
+          ID *id = id_tag ? id_tag->source_data().owner_id : nullptr;
+          std::optional<rctf> channel_bounds = get_channel_bounds(
+              channel, area->spacedata.first(), CTX_data_scene(C), id);
           if (channel_bounds) {
             BLI_rctf_union(&bounds, &channel_bounds.value());
             valid_bounds = true;
+          }
+          if (channel.type() == AnimationChannelType::SUMMARY) {
+            /* `get_channel_bounds` visits all children of summaries and already returns their
+             * combined bounds. No need to visit them again. */
+            SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
+            foreach_channel(summary_channel,
+                            [&](AnimationChannel &child, const int /* row_index */) {
+                              visited_channels.add(&child);
+                            });
           }
         });
   }
@@ -5276,13 +5367,20 @@ static wmOperatorStatus graphkeys_channel_view_pick_invoke(bContext *C,
       BLI_assert_unreachable();
       return OPERATOR_CANCELLED;
     }
-    const bool show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+    bool show_summary = false;
+    if (CTX_wm_area(C)->spacetype == SPACE_ACTION) {
+      show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+    }
     AnimationChannel *channel_under_cursor = find_channel_at_y(
         arena, *region, event->mval[1], show_summary);
     if (!channel_under_cursor) {
       return OPERATOR_CANCELLED;
     }
-    std::optional<rctf> channel_bounds = get_channel_bounds(*channel_under_cursor, range);
+    ScrArea *area = CTX_wm_area(C);
+    ChannelTag *id_tag = channel_under_cursor->tags().first_by_type(ChannelTagType::ANIMATED_ID);
+    ID *id = id_tag ? id_tag->source_data().owner_id : nullptr;
+    std::optional<rctf> channel_bounds = get_channel_bounds(
+        *channel_under_cursor, area->spacedata.first(), CTX_data_scene(C), id, range);
     if (!channel_bounds) {
       return OPERATOR_CANCELLED;
     }
@@ -6083,40 +6181,44 @@ static void ANIM_OT_view_curve_in_graph_editor(wmOperatorType *ot)
                   "Hides all F-Curves other than the ones being framed");
 }
 
-static wmOperatorStatus channel_flush_flag_invoke(bContext *C,
-                                                  wmOperator *op,
-                                                  const wmEvent *event)
+/** \} */
+namespace ed::animfilter {
+
+void setting_button_pushed(bContext *C, void *setting_key, void * /*arg2*/)
 {
   using namespace ed::animfilter;
   std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
   if (!opt_arena) {
-    return OPERATOR_CANCELLED;
+    return;
   }
   ChannelArena &arena = opt_arena->get();
   if (!arena.root()) {
-    return OPERATOR_CANCELLED;
+    return;
   }
   ScrArea *area = CTX_wm_area(C);
   /* In the graph editor we don't get the correct region from `bContext`. */
-  ARegion *channels_region = nullptr;
-  for (ARegion &region : area->regionbase) {
-    if (region.regiontype == RGN_TYPE_CHANNELS) {
-      channels_region = &region;
-    }
-  }
+  ARegion *channels_region = BKE_area_find_region_type(area, RGN_TYPE_CHANNELS);
+  BLI_assert(channels_region);
   bDopeSheet *dope_sheet = get_dopesheet_from_space(*C);
   if (!dope_sheet) {
     BLI_assert_unreachable();
-    return OPERATOR_CANCELLED;
+    return;
   }
-  const bool show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+  bool show_summary = false;
+  if (area->spacetype == SPACE_ACTION) {
+    show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
+  }
+  const wmWindow *win = CTX_wm_window(C);
+  float2 cursor(win->runtime->eventstate->xy);
+  cursor -= float2(channels_region->winrct.xmin, channels_region->winrct.ymin);
   AnimationChannel *channel_under_cursor = find_channel_at_y(
-      arena, *channels_region, event->mval[1], show_summary);
+      arena, *channels_region, cursor.y, show_summary);
   if (!channel_under_cursor) {
-    return OPERATOR_CANCELLED;
+    return;
   }
 
-  const ChannelSettingKey key = ChannelSettingKey(RNA_int_get(op->ptr, "setting"));
+  /* A bit dirty but we just pass the enum value as the pointer. */
+  const ChannelSettingKey key = ChannelSettingKey(reinterpret_cast<intptr_t>(setting_key));
   const ChannelSettings &channel_settings = channel_under_cursor->channel_settings();
   const ChannelSettingState state = channel_settings.get_state(key);
   BLI_assert_msg(state.is_defined(), "Non existent states shouldn't be drawn for a channel");
@@ -6124,34 +6226,9 @@ static wmOperatorStatus channel_flush_flag_invoke(bContext *C,
   channel_under_cursor->set_setting(key, state.value != ChannelSettingValue::ON);
 
   WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
-
-  return OPERATOR_FINISHED;
 }
 
-static void ANIM_OT_channel_flush_flag(wmOperatorType *ot)
-{
-  ot->name = "Flush Flag";
-  ot->idname = "ANIM_OT_channel_flush_flag";
-  ot->description = "Flushes a setting from the summary channel under the cursor to its children.";
-
-  ot->invoke = channel_flush_flag_invoke;
-  ot->poll = channel_view_poll;
-
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-
-  /* This could be an enum for `ChannelSettingKey` but for now this works. */
-  RNA_def_int(ot->srna,
-              "setting",
-              0,
-              0,
-              int(ed::animfilter::ChannelSettingKey::_MAX) - 1,
-              "Setting",
-              "Controls which setting to modify for the channel under the cursor",
-              0,
-              int(ed::animfilter::ChannelSettingKey::_MAX) - 1);
-}
-
-/** \} */
+}  // namespace ed::animfilter
 
 /* -------------------------------------------------------------------- */
 /** \name Operator Registration
@@ -6161,7 +6238,6 @@ void ED_operatortypes_animchannels()
 {
   WM_operatortype_append(ANIM_OT_channels_select_all);
   WM_operatortype_append(ANIM_OT_channels_select_box);
-  WM_operatortype_append(ANIM_OT_channel_flush_flag);
 
   WM_operatortype_append(ANIM_OT_channel_pin);
   WM_operatortype_append(ANIM_OT_channels_click);

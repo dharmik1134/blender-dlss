@@ -33,6 +33,7 @@
 
 #include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
+#include "ED_anim_filter_read_write.hh"
 #include "ED_markers.hh"
 #include "ED_screen.hh"
 #include "ED_space_action.hh"
@@ -167,13 +168,6 @@ static void graph_init(wmWindowManager *wm, ScrArea *area)
     sipo->ads->source = win ? id_cast<ID *>(WM_window_get_active_scene(win)) : nullptr;
   }
 
-  if (sipo->next && sipo->next->spacetype == SPACE_ACTION) {
-    const SpaceAction *dope_sheet = reinterpret_cast<SpaceAction *>(sipo->next);
-    ed::animfilter::sync_dopesheet(dope_sheet->ads, *sipo->ads);
-    ed::animfilter::sync_runtime(dope_sheet->runtime->animfilter_runtime,
-                                 sipo->runtime->animfilter_runtime);
-  }
-
   /* force immediate init of any invalid F-Curve colors */
   /* XXX: but, don't do SIPO_TEMP_NEEDCHANSYNC (i.e. channel select state sync)
    * as this is run on each region resize; setting this here will cause selection
@@ -278,19 +272,23 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   /* draw data */
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    graph_draw_ghost_curves(*scene, sipo, region);
-    ChannelArena &channels = ed::graph::get_summary_tree(*C);
+    /* TODO reimplement. */
+    graph_draw_ghost_curves(*scene, sipo, region->v2d);
+    AnimfilterSpaceRuntime &runtime = sipo->runtime->animfilter_runtime;
+    BLI_assert_msg(runtime.channel_arena.has_value(),
+                   "graph_draw_pre should ensure there is a channel arena");
+    ChannelArena &channels = runtime.channel_arena.value();
     graph_draw_fcurves(channels.data_channels, *scene, region->v2d, *sipo);
   }
   else {
     bAnimContext ac;
     if (ANIM_animdata_get_context(C, &ac)) {
       /* draw ghost curves */
-      graph_draw_ghost_curves(*scene, sipo, region);
+      graph_draw_ghost_curves(*ac.scene, sipo, region->v2d);
 
       /* draw curves twice - unselected, then selected, so that the are fewer occlusion problems */
-      graph_draw_curves(&ac, sipo, region, 0);
-      graph_draw_curves(&ac, sipo, region, 1);
+      graph_draw_curves(&ac, sipo, region->v2d, 0);
+      graph_draw_curves(&ac, sipo, region->v2d, 1);
 
       /* XXX(ton): the slow way to set tot rect... but for nice sliders needed. */
       /* Excluding handles from the calculation to save performance. This cuts the time it takes
@@ -450,10 +448,15 @@ static void set_v2d_height(View2D *v2d, const size_t item_count)
   ui::view2d_curRect_clamp_y(v2d);
 }
 
-static void graph_draw_pre(const bContext * /* C */, ScrArea *area)
+static void graph_draw_pre(const bContext *C, ScrArea * /*area*/)
 {
-  SpaceGraph *space_graph = area->spacedata.first_as<SpaceGraph>();
-  space_graph->runtime->animfilter_runtime.channel_arena.reset();
+  if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    return;
+  }
+  /* Construct a summary tree and cache it on the space data. This way the region-specific draw
+   * functions can all just use the cached summary tree without having to check that it's fresh
+   * (which takes time). */
+  ed::graph::get_summary_tree(*C);
 }
 
 static void graph_on_show(ScrArea *area)
@@ -478,7 +481,11 @@ static void graph_channel_region_draw(const bContext *C, ARegion *region)
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    ChannelArena &channels = ed::graph::get_summary_tree(*C);
+    SpaceGraph *sgraph = CTX_wm_space_graph(C);
+    AnimfilterSpaceRuntime &runtime = sgraph->runtime->animfilter_runtime;
+    BLI_assert_msg(runtime.channel_arena.has_value(),
+                   "action_draw_pre should ensure there is a channel arena");
+    ChannelArena &channels = runtime.channel_arena.value();
     set_v2d_height(v2d, channels.num_channels());
     ui::view2d_view_ortho(v2d);
     ChannelTreeSettings settings(channels.filters);
@@ -487,9 +494,9 @@ static void graph_channel_region_draw(const bContext *C, ARegion *region)
     settings.show_channel_group_color_rect = U.animation_flag &
                                              USER_ANIM_SHOW_CHANNEL_GROUP_COLORS;
     settings.show_summary = false;
+    settings.show_property_sliders = sgraph->flag & SIPO_SLIDERS;
     std::unique_ptr<ui::AbstractTreeView> tree = build_channel_tree_view(channels, settings);
     draw_channel_tree(*C, std::move(tree));
-    SpaceGraph *sgraph = CTX_wm_space_graph(C);
     ED_time_scrub_channel_search_draw(C, region, sgraph->ads);
   }
   else {
@@ -894,9 +901,6 @@ static void graph_refresh(const bContext *C, ScrArea *area)
 {
   SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
 
-  /* If this function is called, the cached animation channels may refer to now-deleted data. */
-  sipo->runtime->animfilter_runtime.channel_arena.reset();
-
   /* updates to data needed depends on Graph Editor mode... */
   switch (sipo->mode) {
     case SIPO_MODE_ANIMATION: /* all animation */
@@ -973,12 +977,8 @@ static void graph_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
     sgraph->runtime->flag |= SIPO_RUNTIME_FLAG_NEED_CHAN_SYNC_COLOR;
   }
 
-  if (!BLI_listbase_is_empty(&sgraph->channel_ui_states)) {
-    for (const SpaceChannelDNAState &state : sgraph->channel_ui_states) {
-      BKE_LIB_FOREACHID_PROCESS_ID(data, state.channel_owner_id, IDWALK_CB_DIRECT_WEAK_LINK);
-      BKE_LIB_FOREACHID_PROCESS_ID(data, state.channel_parent_id, IDWALK_CB_DIRECT_WEAK_LINK);
-    }
-  }
+  ed::animfilter::space_data_foreach_id(
+      sgraph->channel_ui_states, sgraph->active_channel_identifier, data);
 }
 
 static int graph_space_subtype_get(ScrArea *area)
@@ -1023,23 +1023,25 @@ static void graph_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   sipo->runtime = MEM_new<SpaceGraph_Runtime>(__func__);
 
   BLO_read_struct(reader, bDopeSheet, &sipo->ads);
-  ed::animfilter::read_channel_states_data(*reader, sipo->channel_ui_states);
+  ed::animfilter::read_space_runtime_data(
+      *reader, sipo->channel_ui_states, sipo->active_channel_identifier);
 }
 
 static void graph_space_blend_read_after_liblink(BlendLibReader *reader,
                                                  ID * /*parent_id*/,
                                                  SpaceLink *sl)
 {
-  using namespace ed::animfilter;
   SpaceGraph *space_graph = reinterpret_cast<SpaceGraph *>(sl);
-  ed::animfilter::read_channel_states_after_liblink(
-      *reader,
-      space_graph->channel_ui_states,
-      space_graph->runtime->animfilter_runtime.channel_states);
+  ed::animfilter::read_space_runtime_data_after_liblink(*reader,
+                                                        space_graph->runtime->animfilter_runtime,
+                                                        space_graph->channel_ui_states,
+                                                        space_graph->active_channel_identifier);
 }
 
 static void graph_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
+  using namespace ed::animfilter;
+
   BlendWriter *writer = screen_writer.writer;
   SpaceGraph *space_graph = reinterpret_cast<SpaceGraph *>(sl);
 
@@ -1054,23 +1056,19 @@ static void graph_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLi
     return;
   }
 
-  ed::animfilter::channel_state_trim(space_graph->runtime->animfilter_runtime.channel_states);
-
-  /* Allocate memory for the UI state info in DNA. */
-  const int64_t num_channel_states =
-      space_graph->runtime->animfilter_runtime.channel_states.size();
-  ResourceScope &scope = screen_writer.scope;
-  Array<SpaceChannelDNAState> &ui_state_array = scope.construct<Array<SpaceChannelDNAState>>(
-      num_channel_states);
-  Array<std::string> &rna_paths = scope.construct<Array<std::string>>(num_channel_states);
+  AnimfilterSpaceRuntime &animfilter_runtime = space_graph->runtime->animfilter_runtime;
+  channel_state_trim(animfilter_runtime.channel_states);
 
   writer->write_struct_cast<SpaceGraph>(sl, [&](BlendStructWriter<SpaceGraph> &struct_writer) {
     SpaceGraph &for_writing = struct_writer.shallow_data;
-    ed::animfilter::write_channel_states(*writer,
-                                         ui_state_array,
-                                         rna_paths,
-                                         space_graph->runtime->animfilter_runtime.channel_states,
-                                         for_writing.channel_ui_states);
+
+    write_space_runtime_data(*writer,
+                             screen_writer.scope,
+                             animfilter_runtime,
+                             for_writing.channel_ui_states,
+                             for_writing.active_channel_identifier);
+
+    /* Prevent writing runtime data to the blend file. */
     for_writing.runtime = {};
   });
   if (space_graph->ads) {

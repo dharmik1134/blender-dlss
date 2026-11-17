@@ -2,6 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/**
+ * Animation Channel Collection/Sourcing code.
+ *
+ * WARNING: This code CANNOT call into any context function that's implemented with (eventually) a
+ * call to #ctx_data_get(). See anim_filter_fake_context.cc for further explanation.
+ */
+
 #include "anim_filter_source_intern.hh"
 
 #include "BLI_assert.hh"
@@ -10,6 +17,7 @@
 #include "BLI_string.hh"
 
 #include "DNA_ID.h"
+#include "DNA_ID_enums.h"
 #include "DNA_anim_types.h"
 #include "DNA_cachefile_types.h"
 #include "DNA_gpencil_legacy_types.h"
@@ -40,6 +48,7 @@
 #include "ANIM_armature.hh"
 #include "ANIM_rna.hh"
 
+#include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
 #include "ED_space_action.hh"
 #include "ED_space_graph.hh"
@@ -109,7 +118,7 @@ static PointerRNA pose_bone_for_fcurve(const FCurve &fcurve, const ChannelTagSta
   }
   /* Assuming here that we have an ID that this action is assigned to. We need the object to find
    * the pose bone. */
-  const ChannelTag *id_tag = tags.find_type(ChannelTagType::ID);
+  const ChannelTag *id_tag = tags.find_type(ChannelTagType::ANIMATED_ID);
   if (!id_tag || id_tag->source_data().type != RNA_Object) {
     return {};
   }
@@ -150,7 +159,7 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
       /* TODO: optimize this a bit for consecutive F-Curves in the same group. */
       PointerRNA group_pointer = RNA_pointer_create_with_parent(
           channelbag_ptr, RNA_ActionGroup, fcu->grp);
-      rna_path.append_member("groups");
+      rna_path.append_member("groups"_ustr);
       rna_path.append_lookup(fcu->grp->name);
       tags.push({ChannelTagType::FCURVE_GROUP,
                  fcu->grp->name,
@@ -160,7 +169,7 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
     }
 
     /* Append the FCurve to the RNA path. */
-    rna_path.append_member("fcurves");
+    rna_path.append_member("fcurves"_ustr);
     rna_path.append_lookup(fcurve_index);
 
     PointerRNA pose_bone_pointer = pose_bone_for_fcurve(*fcu, tags);
@@ -259,7 +268,7 @@ static void channels_for_action_slot(animrig::Action &action,
 
   PointerRNA slot_ptr = RNA_pointer_create_id_subdata(action.id, RNA_ActionSlot, &slot);
 
-  rna_path.append_member("slots");
+  rna_path.append_member("slots"_ustr);
   rna_path.append_lookup(slot.identifier);
   tags.push({ChannelTagType::ACTION_SLOT, slot.identifier + 2, slot_ptr, rna_path});
   rna_path.remove_last(2);
@@ -268,7 +277,7 @@ static void channels_for_action_slot(animrig::Action &action,
     Layer *layer = action.layer(layer_index);
 
     /* Append the layer to the RNA path. */
-    rna_path.append_member("layers");
+    rna_path.append_member("layers"_ustr);
     rna_path.append_lookup(layer->name);
 
     PointerRNA layer_ptr = RNA_pointer_create_id_subdata(action.id, RNA_ActionLayer, layer);
@@ -288,7 +297,7 @@ static void channels_for_action_slot(animrig::Action &action,
       const TimeMapping strip_mapping = mapping.combine(strip->frame_offset, 1.0, 0.0);
 
       /* Append the strip to the RNA path. */
-      rna_path.append_member("strips");
+      rna_path.append_member("strips"_ustr);
       rna_path.append_lookup(strip_index);
 
       Channelbag *channelbag = action_strip.channelbag(channelbag_index);
@@ -297,7 +306,7 @@ static void channels_for_action_slot(animrig::Action &action,
       tags.push({ChannelTagType::ACTION_STRIP, "strip_name_placeholder", strip_ptr, rna_path});
 
       /* Append the channelbag to the RNA path. */
-      rna_path.append_member("channelbags");
+      rna_path.append_member("channelbags"_ustr);
       rna_path.append_lookup(channelbag_index);
 
       PointerRNA channelbag_ptr = RNA_pointer_create_with_parent(
@@ -401,7 +410,7 @@ static void collect_channels_for_id(ID *animated_id,
     return;
   }
 
-  tags.push({ChannelTagType::ID, animated_id->name + 2, animated_id_ptr, embedded_property});
+  tags.push({ChannelTagType::ANIMATED_ID, animated_id->name + 2, animated_id_ptr, embedded_property});
 
   if (adt && !adt->drivers.is_empty()) {
     PointerRNA adt_ptr = RNA_pointer_create_with_parent(animated_id_ptr, RNA_AnimData, adt);
@@ -510,7 +519,7 @@ static void collect_channels_for_grease_pencil(GreasePencil &gp, ChannelArena &a
   assert_tag_count(tags);
 
   const PointerRNA gp_id_ptr = RNA_id_pointer_create(&gp.id);
-  tags.push({ChannelTagType::ID, gp.id.name + 2, gp_id_ptr, ParsedRNAPathRef()});
+  tags.push({ChannelTagType::ANIMATED_ID, gp.id.name + 2, gp_id_ptr, ParsedRNAPathRef()});
 
   Vector<rna_path::Item> layer_rna_path_items = {rna_path::Member{UString("layers")}};
   Vector<rna_path::Item> group_rna_path_items = {rna_path::Member{UString("layer_groups")}};
@@ -556,7 +565,39 @@ static void foreach_modifier_ID_callback(void *user_data,
   }
 }
 
-void collection_channels_for_object(Object &obj, ChannelSourcingContext &ctx)
+static void collect_channels_for_material(Material &mat, ChannelSourcingContext &ctx)
+{
+  if (ctx.arena.filters.id_type_blocklist.contains(ID_MA)) {
+    /* This has to be done here, instead of in the collect_channels_for_id() calls below, because
+     * the embedded node tree is presented in Blender's UI as "the material". Filtering out a
+     * material should also hide their node tree, even when node trees are not blocklisted. */
+    return;
+  }
+
+  collect_channels_for_id(&mat.id, ctx);
+
+  ParsedSourcePath path_to_embedded_id;
+  path_to_embedded_id.items.append(rna_path::Member{UString("nodetree")});
+  collect_channels_for_id(&mat.nodetree->id, ctx, &mat.id, path_to_embedded_id);
+}
+
+static void collect_channels_for_world(World &world, ChannelSourcingContext &ctx)
+{
+  if (ctx.arena.filters.id_type_blocklist.contains(ID_WO)) {
+    /* This has to be done here, instead of in the collect_channels_for_id() calls below, because
+     * the embedded node tree is presented in Blender's UI as "the world". Filtering out a
+     * world should also hide their node tree, even when node trees are not blocklisted. */
+    return;
+  }
+
+  collect_channels_for_id(&world.id, ctx);
+
+  ParsedSourcePath path_to_embedded_id;
+  path_to_embedded_id.items.append(rna_path::Member{UString("nodetree")});
+  collect_channels_for_id(&world.nodetree->id, ctx, &world.id, path_to_embedded_id);
+}
+
+void collect_channels_for_object(Object &obj, ChannelSourcingContext &ctx)
 {
   collect_channels_for_id(&obj.id, ctx);
   collect_channels_for_id(obj.data, ctx);
@@ -566,11 +607,7 @@ void collection_channels_for_object(Object &obj, ChannelSourcingContext &ctx)
     Material *mat = BKE_object_material_get(&obj, i + 1);
 
     if (mat) {
-      collect_channels_for_id(&mat->id, ctx);
-
-      ParsedSourcePath path_to_embedded_id;
-      path_to_embedded_id.items.append(rna_path::Member{UString("nodetree")});
-      collect_channels_for_id(&mat->nodetree->id, ctx, &mat->id, path_to_embedded_id);
+      collect_channels_for_material(*mat, ctx);
     }
   }
   if (obj.data) {
@@ -605,18 +642,12 @@ void collection_channels_for_object(Object &obj, ChannelSourcingContext &ctx)
 static void collect_channels_for_scene(Scene &scene, ChannelSourcingContext &ctx)
 {
   collect_channels_for_id(&scene.id, ctx);
-  collect_channels_for_id(id_cast<ID *>(scene.world), ctx);
+  if (scene.world) {
+    collect_channels_for_world(*scene.world, ctx);
+  }
 
   /* Include various node trees, unless they are on the blocklist. */
   if (ctx.arena.filters.id_type_blocklist.contains(ID_NT)) {
-    /* World node tree, which is an embedded ID. */
-    if (scene.world && scene.world->nodetree) {
-      ParsedSourcePath path_to_embedded_id;
-      path_to_embedded_id.items.append(rna_path::Member{UString("nodetree")});
-      collect_channels_for_id(
-          id_cast<ID *>(scene.world), ctx, &scene.world->id, path_to_embedded_id);
-    }
-
     /* Compositor effect node trees. */
     for (SceneCompositorEffect &effect : scene.compositor_effects) {
       collect_channels_for_id(id_cast<ID *>(effect.node_group), ctx);
@@ -692,7 +723,7 @@ static void collect_action_channels(Main &bmain,
     Layer *layer = action.layer(layer_index);
 
     /* Append the layer to the RNA path. */
-    rna_path.append_member("layers");
+    rna_path.append_member("layers"_ustr);
     rna_path.append_lookup(layer->name);
 
     PointerRNA layer_ptr = RNA_pointer_create_id_subdata(action.id, RNA_ActionLayer, layer);
@@ -708,7 +739,7 @@ static void collect_action_channels(Main &bmain,
       mapping.offset = strip->frame_offset;
 
       /* Append the strip to the RNA path. */
-      rna_path.append_member("strips");
+      rna_path.append_member("strips"_ustr);
       rna_path.append_lookup(strip_index);
 
       /* Add tag for the strip. */
@@ -754,14 +785,14 @@ static void collect_action_channels(Main &bmain,
           else {
             slot_user = slot_users[0];
           }
-          tags.push({ChannelTagType::ID,
+          tags.push({ChannelTagType::ANIMATED_ID,
                      slot_user->name + 2,
                      RNA_id_pointer_create(slot_user),
                      ParsedRNAPathRef()});
         }
 
         /* Append the channelbag to the RNA path (no tag for channelbags). */
-        rna_path.append_member("channelbags");
+        rna_path.append_member("channelbags"_ustr);
         rna_path.append_lookup(channelbag_index);
 
         PointerRNA channelbag_ptr = RNA_pointer_create_with_parent(
@@ -865,12 +896,12 @@ static void collect_object_shape_key_channels(Main &bmain,
 
   /* Object tag. */
   PointerRNA object_ptr = RNA_id_pointer_create(&object.id);
-  tags.push({ChannelTagType::ID, object.id.name + 2, object_ptr, ParsedRNAPathRef()});
+  tags.push({ChannelTagType::ANIMATED_ID, object.id.name + 2, object_ptr, ParsedRNAPathRef()});
 
   /* Object data tag. Typically this is a mesh, but other object types support shape keys too. */
   BLI_assert(object.data != nullptr);
   PointerRNA data_ptr = RNA_id_pointer_create(object.data);
-  tags.push({ChannelTagType::ID, object.data->name + 2, data_ptr, ParsedRNAPathRef()});
+  tags.push({ChannelTagType::ANIMATED_ID, object.data->name + 2, data_ptr, ParsedRNAPathRef()});
 
   /* Key tag. Note: "Key" is the ID that contains the actual shape keys,
    * it's not a shape key itself. Crazy naming. */
@@ -958,26 +989,25 @@ void collect_animation_channels(const bContext &C, ChannelArena &arena)
 
   /* Objects. */
   {
-    Vector<PointerRNA> objects;
+    Vector<Object *> objects;
     if (arena.filters.only_selected) {
-      CTX_data_selected_objects(&C, &objects);
+      objects = fake_ctx_selected_objects(C);
     }
     /* Show *all* objects. */
     else if (arena.filters.show_hidden) {
       /* We can check this after `only_selected` because selected objects have to be visible. */
       Main *bmain = CTX_data_main(&C);
       for (Object &obj : bmain->objects) {
-        objects.append(RNA_id_pointer_create(&obj.id));
+        objects.append(&obj);
       }
     }
     else {
       /* Show all visible. */
-      CTX_data_visible_objects(&C, &objects);
+      objects = fake_ctx_visible_objects(C);
     }
 
-    for (PointerRNA &obj_ptr : objects) {
-      Object *obj = static_cast<Object *>(obj_ptr.data);
-      collection_channels_for_object(*obj, ctx);
+    for (Object *object : objects) {
+      collect_channels_for_object(*object, ctx);
     }
   }
 

@@ -49,6 +49,7 @@
 
 #include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
+#include "ED_anim_filter_read_write.hh"
 #include "ED_markers.hh"
 #include "ED_screen.hh"
 #include "ED_space_action.hh"
@@ -216,26 +217,18 @@ static void action_draw_pre(const bContext *C, ScrArea * /*area*/)
   if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     return;
   }
-
-  /* Ignore the returned value, as it's cached on the space data anyway. */
+  /* Construct a summary tree and cache it on the space data. This way the region-specific draw
+   * functions can all just use the cached summary tree without having to check that it's fresh
+   * (which takes time). */
   ed::action::get_summary_tree(*C);
-
-  // SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
-  // saction->runtime->animfilter_runtime.channel_arena.reset();
 }
 
-static void action_draw_post(const bContext * /*C*/, ScrArea * /*area*/)
+static void action_on_show(ScrArea *area)
 {
   if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     return;
   }
 
-  // SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
-  // saction->runtime->animfilter_runtime.channel_arena.reset();w
-}
-
-static void action_on_show(ScrArea *area)
-{
   SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
   if (saction->next && saction->next->spacetype == SPACE_GRAPH) {
     SpaceGraph *graph_editor = reinterpret_cast<SpaceGraph *>(saction->next);
@@ -477,6 +470,7 @@ static void action_channel_region_draw(const bContext *C, ARegion *region)
 
     ChannelTreeSettings settings(channels.filters);
     settings.show_summary = saction->ads.filterflag & ADS_FILTER_SUMMARY;
+    settings.show_property_sliders = saction->flag & SACTION_SLIDERS;
     settings.setting_blocklist = {ChannelSettingKey::VISIBLE_ANIM_EDITOR};
     if (saction->mode == SACTCONT_SHAPEKEY) {
       settings.is_shape_key_editor = true;
@@ -991,9 +985,6 @@ static void action_refresh(const bContext *C, ScrArea *area)
 {
   SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
 
-  /* If this function is called, the cached animation channels may refer to now-deleted data. */
-  // saction->runtime->animfilter_runtime.channel_arena.reset();
-
   /* Update the state of the animchannels in response to changes from the data they represent
    * NOTE: the temp flag is used to indicate when this needs to be done,
    * and will be cleared once handled. */
@@ -1028,40 +1019,6 @@ static void action_id_remap(ScrArea * /*area*/,
 
   mappings.apply(reinterpret_cast<ID **>(&sact->ads.filter_grp), ID_REMAP_APPLY_DEFAULT);
   mappings.apply(&sact->ads.source, ID_REMAP_APPLY_DEFAULT);
-
-  if (sact->runtime->animfilter_runtime.channel_states.is_empty()) {
-    return;
-  }
-
-  // /* Remap the ID pointers in the UI state map. */
-  // printf("\033[95maction_id_remap: remapping %ld channel states\033[0m\n",
-  //        sact->runtime->channel_states.size());
-  // ChannelUIStateMap remapped_ui_state;
-  // for (const auto &ui_state_item : sact->runtime->channel_states.items()) {
-  //   /* Create a copy of the key, because map keys shouldn't be remapped. Instead, they should be
-  //    * removed & re-inserted. */
-  //   ChannelIdentifier new_ident = ui_state_item.key;
-  //   switch (mappings.apply(&new_ident.owner_id, ID_REMAP_APPLY_DEFAULT)) {
-  //     case IDRemapperApplyResult::ID_REMAP_RESULT_SOURCE_UNAVAILABLE:
-  //       /* No remapping for this owner_id, so keep the item as-is. */
-  //       printf("    kept %p\n", ui_state_item.key.owner_id);
-  //       remapped_ui_state.add_new(ui_state_item.key, ui_state_item.value);
-  //       break;
-  //     case IDRemapperApplyResult::ID_REMAP_RESULT_SOURCE_REMAPPED:
-  //       /* Owner ID got remapped, so add under the new key. */
-  //       printf("    remapped %p -> %p\n", ui_state_item.key.owner_id, new_ident.owner_id);
-  //       remapped_ui_state.add_new(new_ident, ui_state_item.value);
-  //       break;
-  //     case IDRemapperApplyResult::ID_REMAP_RESULT_SOURCE_NOT_MAPPABLE:
-  //     case IDRemapperApplyResult::ID_REMAP_RESULT_SOURCE_UNASSIGNED:
-  //       /* Don't add this to the new UI state map. */
-  //       printf("    dropped %p\n", ui_state_item.key.owner_id);
-  //       break;
-  //   }
-  // }
-  // sact->runtime->channel_states = std::move(remapped_ui_state);
-  // printf("\033[95maction_id_remap: done remapping, left with %ld channel states\033[0m\n",
-  //        sact->runtime->channel_states.size());
 }
 
 static void action_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
@@ -1080,12 +1037,8 @@ static void action_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
     sact->runtime->flag |= SACTION_RUNTIME_FLAG_NEED_CHAN_SYNC;
   }
 
-  if (!BLI_listbase_is_empty(&sact->channel_ui_states)) {
-    for (const SpaceChannelDNAState &state : sact->channel_ui_states) {
-      BKE_LIB_FOREACHID_PROCESS_ID(data, state.channel_owner_id, IDWALK_CB_DIRECT_WEAK_LINK);
-      BKE_LIB_FOREACHID_PROCESS_ID(data, state.channel_parent_id, IDWALK_CB_DIRECT_WEAK_LINK);
-    }
-  }
+  ed::animfilter::space_data_foreach_id(
+      sact->channel_ui_states, sact->active_channel_identifier, data);
 }
 
 static int action_space_subtype_get(ScrArea *area)
@@ -1141,22 +1094,25 @@ static void action_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   SpaceAction *saction = reinterpret_cast<SpaceAction *>(sl);
   saction->runtime = MEM_new<SpaceAction_Runtime>(__func__);
 
-  ed::animfilter::read_channel_states_data(*reader, saction->channel_ui_states);
+  ed::animfilter::read_space_runtime_data(
+      *reader, saction->channel_ui_states, saction->active_channel_identifier);
 }
 
 static void action_space_blend_read_after_liblink(BlendLibReader *reader,
                                                   ID * /*parent_id*/,
                                                   SpaceLink *sl)
 {
-  using namespace ed::animfilter;
   SpaceAction *saction = reinterpret_cast<SpaceAction *>(sl);
-
-  ed::animfilter::read_channel_states_after_liblink(
-      *reader, saction->channel_ui_states, saction->runtime->animfilter_runtime.channel_states);
+  ed::animfilter::read_space_runtime_data_after_liblink(*reader,
+                                                        saction->runtime->animfilter_runtime,
+                                                        saction->channel_ui_states,
+                                                        saction->active_channel_identifier);
 }
 
 static void action_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceLink *sl)
 {
+  using namespace ed::animfilter;
+
   BlendWriter *writer = screen_writer.writer;
   if (writer->is_undo()) {
     /* Undo steps don't need the conversion of the runtime UI state to DNA. The screen/space data
@@ -1169,23 +1125,17 @@ static void action_space_blend_write(ScreenBlendWriteData &screen_writer, SpaceL
   }
 
   const SpaceAction &space_action = *reinterpret_cast<SpaceAction *>(sl);
-  ed::animfilter::channel_state_trim(space_action.runtime->animfilter_runtime.channel_states);
-
-  /* Allocate memory for the UI state info in DNA. */
-  const int64_t num_channel_states =
-      space_action.runtime->animfilter_runtime.channel_states.size();
-  ResourceScope &scope = screen_writer.scope;
-  Array<SpaceChannelDNAState> &ui_state_array = scope.construct<Array<SpaceChannelDNAState>>(
-      num_channel_states);
-  Array<std::string> &rna_paths = scope.construct<Array<std::string>>(num_channel_states);
+  AnimfilterSpaceRuntime &animfilter_runtime = space_action.runtime->animfilter_runtime;
+  channel_state_trim(animfilter_runtime.channel_states);
 
   writer->write_struct_cast<SpaceAction>(sl, [&](BlendStructWriter<SpaceAction> &struct_writer) {
     SpaceAction &for_writing = struct_writer.shallow_data;
-    ed::animfilter::write_channel_states(*writer,
-                                         ui_state_array,
-                                         rna_paths,
-                                         space_action.runtime->animfilter_runtime.channel_states,
-                                         for_writing.channel_ui_states);
+
+    write_space_runtime_data(*writer,
+                             screen_writer.scope,
+                             animfilter_runtime,
+                             for_writing.channel_ui_states,
+                             for_writing.active_channel_identifier);
 
     /* Prevent writing runtime data to the blend file. */
     for_writing.runtime = {};
@@ -1210,7 +1160,6 @@ void ED_spacetype_action()
   st->listener = action_listener;
   st->refresh = action_refresh;
   st->draw_pre = action_draw_pre;
-  st->draw_post = action_draw_post;
   st->on_show = action_on_show;
   st->id_remap = action_id_remap;
   st->foreach_id = action_foreach_id;

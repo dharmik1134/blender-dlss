@@ -108,8 +108,8 @@ std::ostream &operator<<(std::ostream &stream, const ChannelTagType type)
     case ChannelTagType::BONE:
       stream << "BONE";
       break;
-    case ChannelTagType::ID:
-      stream << "ID";
+    case ChannelTagType::ANIMATED_ID:
+      stream << "ANIMATED_ID";
       break;
     case ChannelTagType::SHAPE_KEY:
       stream << "SHAPE_KEY";
@@ -193,61 +193,32 @@ class ObjectChannelAPI : public AbstractChannelAPI {
  public:
   ObjectChannelAPI(Object &object) : object_(object) {}
 
-  void set_selected(const bContext &C,
+  void set_selected(const bContext & /*C*/,
                     const bool is_selected,
-                    const bool do_sync_to_secondary) override
+                    bool /*do_sync_to_secondary*/) override
   {
     BLI_assert_msg(object_.adt, "animated object is expected to have an AnimData struct");
     flag_update(object_.adt->flag, ADT_UI_SELECTED, is_selected);
-
-    if (!do_sync_to_secondary) {
-      return;
-    }
-
-    ViewLayer *view_layer = CTX_data_view_layer(&C);
-    Base *base = this->find_base(C, view_layer);
-
-    object::base_select(base, is_selected ? object::BA_SELECT : object::BA_DESELECT);
-    flag_update(object_.flag, OB_SELECT, is_selected);
-
-    Scene *scene = CTX_data_scene(&C);
-    DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
-    WM_event_add_notifier(&C, NC_SCENE | ND_OB_SELECT, scene);
-    ED_outliner_select_sync_from_object_tag(const_cast<bContext *>(&C));
   }
 
   bool is_selected() const override
   {
+    BLI_assert_msg(object_.adt, "animated object is expected to have an AnimData struct");
     return flag_is_set(object_.adt->flag, ADT_UI_SELECTED);
-  }
-
-  void set_active(const bContext &C, bool do_sync_to_secondary) override
-  {
-    if (!do_sync_to_secondary) {
-      return;
-    }
-
-    ViewLayer *view_layer = CTX_data_view_layer(&C);
-    Base *base = this->find_base(C, view_layer);
-
-    view_layer->basact = base;
-  }
-
- private:
-  Base *find_base(const bContext &C, ViewLayer *view_layer) const
-  {
-    BKE_view_layer_synced_ensure(*CTX_data_main(&C), CTX_data_scene(&C), view_layer);
-    Base *base = BKE_view_layer_base_find(view_layer, &object_);
-    BLI_assert(base);
-    return base;
   }
 };
 
 class FCurveChannelAPI : public AbstractChannelAPI {
   FCurve &fcurve_;
+  /* Can be nullptr when the F-Curve doesn't come from a channelbag. In that case, there may be
+   * multiple F-Curves marked as 'active'. */
+  animrig::Channelbag *channelbag_;
 
  public:
-  FCurveChannelAPI(FCurve &fcurve) : fcurve_(fcurve) {}
+  FCurveChannelAPI(FCurve &fcurve, animrig::Channelbag *channelbag)
+      : fcurve_(fcurve), channelbag_(channelbag)
+  {
+  }
 
   void set_selected(const bContext & /*C*/,
                     const bool is_selected,
@@ -258,6 +229,29 @@ class FCurveChannelAPI : public AbstractChannelAPI {
   bool is_selected() const override
   {
     return flag_is_set(fcurve_.flag, FCURVE_SELECTED);
+  }
+
+  /**
+   * Legacy support for 'active F-Curve' support.
+   *
+   * New code should be using the active channel from the ChannelArena, and not the FCURVE_ACTIVE
+   * flag.
+   */
+  void set_active(const bContext & /*C*/, bool /*do_sync_to_secondary*/) override
+  {
+    if (!channelbag_) {
+      /* Without a channelbag, we can only set this F-Curve's flag. There may be more marked as
+       * active now. */
+      flag_update(fcurve_.flag, FCURVE_ACTIVE, true);
+      return;
+    }
+
+    for (FCurve *fcurve : channelbag_->fcurves()) {
+      const bool is_active = (fcurve == &fcurve_);
+      flag_update(fcurve->flag, FCURVE_ACTIVE, is_active);
+    }
+
+    BLI_assert_msg(fcurve_.flag & FCURVE_ACTIVE, "F-Curve was not found in its channelbag");
   }
 };
 
@@ -512,7 +506,10 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
     return std::make_unique<NoOpChannelAPI>();
   }
   if (ptr.type == RNA_FCurve) {
-    return std::make_unique<FCurveChannelAPI>(*ptr.data_as<FCurve>());
+    animrig::Channelbag *channelbag = channel.tags().data_of_first_tag<animrig::Channelbag>(
+        ChannelTagType::ACTION_CHANNELBAG);
+    BLI_assert(channelbag);
+    return std::make_unique<FCurveChannelAPI>(*ptr.data_as<FCurve>(), channelbag);
   }
   if (ptr.type == RNA_GreasePencilLayer) {
     return std::make_unique<GreasePencilChannelAPI>(*ptr.data_as<GreasePencilLayer>());
@@ -544,7 +541,7 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
   if (ptr.type == RNA_ShapeKey) {
     /* Get the object that holds the active shape key index, if any. */
     Object *object = nullptr;
-    ID *id = channel.tags().data_of_first_tag<ID>(ChannelTagType::ID);
+    ID *id = channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
     if (GS(id->name) == ID_OB) {
       object = id_cast<Object *>(id);
     }
@@ -812,6 +809,11 @@ void ChannelSettings::set_state(const ChannelSettingKey key, const bool value)
   this->states_[int(key)].value = value ? ChannelSettingValue::ON : ChannelSettingValue::OFF;
 }
 
+void ChannelSettings::set_enabled(const ChannelSettingKey key, const bool value)
+{
+  this->states_[int(key)].enabled = value;
+}
+
 ChannelTag::ChannelTag(const ChannelTagType type,
                        const StringRef label,
                        const PointerRNA &source_data,
@@ -911,7 +913,7 @@ ID_Type AnimationChannel::source_id_type() const
 
 bool AnimationChannel::source_is_type(const StructRNA *rna_type) const
 {
-  return this->source_.type == rna_type;
+  return this->source_.has_data() && this->source_.type == rna_type;
 }
 
 void AnimationChannel::source_set(PointerRNA &&source_ptr)
@@ -1123,11 +1125,35 @@ void SummaryChannel::gather_channel_settings()
   for (AnimationChannel *child : this->children_) {
     this->channel_settings_.merge(child->channel_settings());
   }
+  /* Special case for GP groups. They override the visibility setting. */
+  if (this->source_is_type(RNA_GreasePencilLayerGroup)) {
+    bke::greasepencil::LayerGroup &group =
+        this->source().data_as<GreasePencilLayerTreeGroup>()->wrap();
+    this->channel_settings_.set_state(
+        ChannelSettingKey::VISIBLE_V3D,
+        !(group.base.flag & GreasePencilLayerTreeNodeFlag::GP_LAYER_TREE_NODE_HIDE));
+    if (group.as_node().parent_group()) {
+      this->channel_settings_.set_enabled(ChannelSettingKey::VISIBLE_V3D,
+                                          group.as_node().parent_group()->is_visible());
+    }
+  }
 }
 
 void SummaryChannel::set_setting(const ChannelSettingKey setting, const bool value)
 {
   this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
+  if (setting == ChannelSettingKey::VISIBLE_V3D &&
+      this->source_is_type(RNA_GreasePencilLayerGroup))
+  {
+    /* Special case for GP groups. They should not flush their visibility setting to children but
+     * instead set their own flag. */
+    flag_update(this->source().data_as<GreasePencilLayerTreeGroup>()->base.flag,
+                GreasePencilLayerTreeNodeFlag::GP_LAYER_TREE_NODE_HIDE,
+                !value);
+    DEG_id_tag_update(this->source().owner_id, ID_RECALC_GEOMETRY);
+    WM_main_add_notifier(NC_GPENCIL | NA_EDITED, this->source().owner_id);
+    return;
+  }
   for (AnimationChannel *child : this->children_) {
     /* Just flush the call down to children. */
     child->set_setting(setting, value);
@@ -1242,10 +1268,19 @@ static bool animation_channel_compare_function(const AnimationChannel *channel_a
     }
   }
 
+  /* Sort by RNA path, if those are available. */
+  const std::optional<ParsedSourcePath> sorting_path_a = channel_a->sorting_rna_path();
+  const std::optional<ParsedSourcePath> sorting_path_b = channel_b->sorting_rna_path();
+  if (sorting_path_a && sorting_path_b) {
+    if (*sorting_path_a != *sorting_path_b) {
+      return *sorting_path_a < *sorting_path_b;
+    }
+  }
+
   return channel_a->label() < channel_b->label();
 }
 
-void SummaryChannel::finalize_after_grouping()
+void SummaryChannel::finalize_after_grouping(const bool collapse_leaf_summaries)
 {
   const ChannelIdentifier my_ident = this->identifier();
 
@@ -1258,12 +1293,10 @@ void SummaryChannel::finalize_after_grouping()
     }
 
     all_children_are_datachannel = false;
-    reinterpret_cast<SummaryChannel *>(child)->finalize_after_grouping();
+    reinterpret_cast<SummaryChannel *>(child)->finalize_after_grouping(collapse_leaf_summaries);
   }
 
-  /* TODO: this is good for the dope sheet, but the graph editor may need to see everything by
-   * default. */
-  this->is_default_collapsed_ = all_children_are_datachannel;
+  this->is_default_collapsed_ = all_children_are_datachannel && collapse_leaf_summaries;
 }
 
 void SummaryChannel::sort_children()
@@ -1342,7 +1375,7 @@ FCurveChannel::FCurveChannel(const PointerRNA &fcurve_ptr, const ParsedSourcePat
   /* This base priority ensures that when they appear under the same SummaryChannel, F-Curves are
    * sorted lower than Groups. This can happen when some but not all F-Curves are in groups. */
   FCurve &fcurve = *fcurve_ptr.data_as<FCurve>();
-  sorting_priority_ = -10000 - fcurve.array_index;
+  sorting_priority_ = -10000;
 
   const ParsedRNAPathRef rna_path = fcurve.rna_path_parsed();
   const std::optional<StringRefNull> last_member = last_rna_path_member(rna_path);
@@ -1359,9 +1392,6 @@ FCurveChannel::FCurveChannel(const PointerRNA &fcurve_ptr, const ParsedSourcePat
   }
   else if (last_member.value() == "scale") {
     sorting_priority_ += 100;
-  }
-  else {
-    sorting_priority_ = -fcurve.array_index;
   }
 }
 
@@ -1404,6 +1434,28 @@ static void change_fcurve_key_selection(FCurve &fcurve,
         break;
     }
   }
+}
+
+/**
+ * Return the icon of the animated property.
+ *
+ * The RNA path is resolved against the #ChannelTagType::ANIMATED_ID tag's data.
+ */
+static int animated_property_icon_from_id_tag(const ChannelTagSet &tags,
+                                              const ParsedRNAPathRef rna_path)
+{
+  const PointerRNA &animated_id_ptr =
+      tags.first_by_type(ChannelTagType::ANIMATED_ID)->source_data();
+
+  PointerRNA ptr;
+  PropertyRNA *prop;
+
+  if (!RNA_path_resolve_property(&animated_id_ptr, rna_path, &ptr, &prop)) {
+    /* Fall back to the icon of the ID itself. */
+    return RNA_struct_ui_icon(animated_id_ptr.type);
+  }
+
+  return RNA_struct_ui_icon(ptr.type);
 }
 
 /* ===== F-Curve Channel ===== */
@@ -1469,7 +1521,7 @@ void FCurveChannel::gather_channel_data()
   this->datapoints_.resize(fcurve->totvert);
   for (int i = 0; i < fcurve->totvert; i++) {
     BezTriple &key = fcurve->bezt[i];
-    KeyPoint p(key.vec[1][0]);
+    KeyPoint p(this->mapping_.map(key.vec[1][0]));
     p.is_selected = BEZT_ISSEL_ANY(&key);
     p.key_type = BEZKEYTYPE(&key);
     p.handle_type = handle_summary_from_key(key);
@@ -1544,12 +1596,13 @@ void FCurveChannel::set_setting(const ChannelSettingKey setting, const bool valu
 void FCurveChannel::change_datapoint_selection(const SelectionMode mode, const Bounds<float> range)
 {
   FCurve *fcurve = this->get_source<FCurve>();
-  change_fcurve_key_selection(*fcurve, mode, range);
+  change_fcurve_key_selection(
+      *fcurve, mode, {this->mapping_.unmap(range.min), this->mapping_.unmap(range.max)});
 }
 
 StringRefNull FCurveChannel::label() const
 {
-  const ID *animated_id = find_animated_id_from_tags(this->tags());
+  const ID *animated_id = this->tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
   if (!animated_id) {
     // TODO: getname_anim_fcurve_for_slot() can come to the rescue here.
     return this->label_;
@@ -1562,6 +1615,20 @@ StringRefNull FCurveChannel::label() const
   }
 
   return this->label_;
+}
+
+int FCurveChannel::animated_property_icon() const
+{
+  return animated_property_icon_from_id_tag(this->tags(),
+                                            this->get_source<FCurve>()->rna_path_parsed());
+}
+
+std::optional<ParsedSourcePath> FCurveChannel::sorting_rna_path() const
+{
+  FCurve *fcurve = this->get_source<FCurve>();
+  ParsedSourcePath rna_path = fcurve->rna_path_parsed();
+  rna_path.append_lookup(fcurve->array_index);
+  return rna_path;
 }
 
 /* ===== Driver Channel ===== */
@@ -1579,7 +1646,7 @@ DriverChannel::DriverChannel(const PointerRNA &driver_fcurve_ptr,
 
 StringRefNull DriverChannel::label() const
 {
-  const ID *animated_id = find_animated_id_from_tags(this->tags());
+  const ID *animated_id = this->tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
   if (!animated_id) {
     return this->label_;
   }
@@ -1591,6 +1658,12 @@ StringRefNull DriverChannel::label() const
   }
 
   return this->label_;
+}
+
+int DriverChannel::animated_property_icon() const
+{
+  return animated_property_icon_from_id_tag(this->tags(),
+                                            this->get_source<FCurve>()->rna_path_parsed());
 }
 
 void DriverChannel::set_setting(const ChannelSettingKey setting, const bool value)
@@ -1690,7 +1763,16 @@ void GreasePencilChannel::gather_channel_settings()
 {
   GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
   bke::greasepencil::Layer &layer = gp_layer->wrap();
-  this->channel_settings_.set_state(ChannelSettingKey::VISIBLE_V3D, layer.is_visible());
+  /* Checking the flag explicitly since we need to separate the self visibility from the hierarchy
+   * visibility. */
+  bke::greasepencil::TreeNode &tree_node = layer.as_node();
+  this->channel_settings_.set_state(ChannelSettingKey::VISIBLE_V3D,
+                                    !(tree_node.flag & GP_LAYER_TREE_NODE_HIDE));
+  if (tree_node.parent_group()) {
+    this->channel_settings_.set_enabled(ChannelSettingKey::VISIBLE_V3D,
+                                        tree_node.parent_group()->is_visible());
+  }
+
   this->channel_settings_.set_state(ChannelSettingKey::LOCKED, layer.is_locked());
 }
 
@@ -2004,15 +2086,6 @@ void ChannelTagSet::reset_bookkeeping()
 {
   used_for_grouping_.resize(tags_.size());
   used_for_grouping_.fill(false);
-}
-
-const ID *find_animated_id_from_tags(const ChannelTagSet &tags)
-{
-  const ChannelTag *id_tag = tags.first_by_type(ChannelTagType::ID);
-  if (!id_tag) {
-    return nullptr;
-  }
-  return id_tag->source_data().data_as<ID>();
 }
 
 }  // namespace blender::ed::animfilter
