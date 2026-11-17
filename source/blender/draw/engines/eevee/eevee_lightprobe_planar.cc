@@ -131,20 +131,22 @@ void PlanarProbeModule::set_view(const draw::View &main_view, int2 main_view_ext
     DRW_gsplat_ensure_radiance(*inst_.manager, res.view);
 
     RenderBuffers &rbufs = inst_.render_buffers;
-    const bool with_raycast = inst_.pipelines.has_raycast;
+    const bool with_raster_raycast = inst_.pipelines.has_raycast &&
+                                     !inst_.acceleration_structure.enabled();
 
-    res.prepass_fb.ensure(
-        GPU_ATTACHMENT_TEXTURE_LAYER(depth_tx_, resource_index),
-        with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) : GPU_ATTACHMENT_NONE,
-        with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) : GPU_ATTACHMENT_NONE,
-        GPU_ATTACHMENT_NONE /* motion vectors */);
+    res.prepass_fb.ensure(GPU_ATTACHMENT_TEXTURE_LAYER(depth_tx_, resource_index),
+                          with_raster_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) :
+                                                GPU_ATTACHMENT_NONE,
+                          with_raster_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) :
+                                                GPU_ATTACHMENT_NONE,
+                          GPU_ATTACHMENT_NONE /* motion vectors */);
     res.prepass_hide_from_raycast_fb.ensure(
         GPU_ATTACHMENT_TEXTURE_LAYER(depth_tx_, resource_index),
         GPU_ATTACHMENT_NONE,
         GPU_ATTACHMENT_NONE,
         GPU_ATTACHMENT_NONE);
 
-    if (with_raycast) {
+    if (with_raster_raycast) {
       rbufs.object_id_tx.clear(uint4(0));
       rbufs.prepass_normal_tx.clear(float4(0.0f));
     }

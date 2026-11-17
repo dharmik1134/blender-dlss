@@ -160,9 +160,12 @@ struct KernelGlobals {
 
   [[resource_table]] [[condition(use_aov_output)]] eevee::RenderPassOutput renderpass_out;
 
-  [[resource_table]] [[condition(use_raycast && !use_hw_raytracing)]]
+  /* Always bind raster raycast targets, even when using hardware raytracing, to avoid extra
+   * complexity on pipeline pass setup. When HWRT is enabled, these are just dummy 1x1 textures and
+   * are never used. */
+  [[resource_table]] [[condition(use_raycast)]]
   eevee::Raycast raycast;
-  [[resource_table]] [[condition(use_raycast && !use_hw_raytracing)]]
+  [[resource_table]] [[condition(use_raycast)]]
   draw::ViewCulling view_culling;
 
   [[resource_table]] [[condition(use_raycast && use_hw_raytracing)]]

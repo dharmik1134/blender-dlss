@@ -102,11 +102,12 @@ void ShadingView::render()
   combined_fb_.ensure(GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
                       GPU_ATTACHMENT_TEXTURE(rbufs.combined_tx));
 
-  const bool with_raycast = inst_.pipelines.has_raycast;
+  const bool with_raster_raycast = inst_.pipelines.has_raycast &&
+                                   !inst_.acceleration_structure.enabled();
   prepass_fb_.ensure(
       GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
-      with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) : GPU_ATTACHMENT_NONE,
-      with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) : GPU_ATTACHMENT_NONE,
+      with_raster_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) : GPU_ATTACHMENT_NONE,
+      with_raster_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) : GPU_ATTACHMENT_NONE,
       GPU_ATTACHMENT_TEXTURE(rbufs.vector_tx));
   prepass_hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
                                        GPU_ATTACHMENT_NONE,
@@ -131,7 +132,7 @@ void ShadingView::render()
   /* TODO: Clear using GPU_framebuffer. */
   float4 clear_velocity = float4(inst_.velocity.camera_has_motion() ? VELOCITY_INVALID : 0.0f);
   GPU_texture_clear(rbufs.vector_tx, GPU_DATA_FLOAT, &clear_velocity);
-  if (with_raycast) {
+  if (with_raster_raycast) {
     rbufs.object_id_tx.clear(uint4(0));
     rbufs.prepass_normal_tx.clear(float4(0.0f));
   }
@@ -398,12 +399,14 @@ void CaptureView::render_probes()
     RenderBuffers &rbufs = inst_.render_buffers;
     rbufs.acquire(extent);
 
-    const bool with_raycast = inst_.pipelines.has_raycast;
-    prepass_fb.ensure(
-        GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
-        with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) : GPU_ATTACHMENT_NONE,
-        with_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) : GPU_ATTACHMENT_NONE,
-        GPU_ATTACHMENT_NONE /* Motion vectors not supported. */);
+    const bool with_raster_raycast = inst_.pipelines.has_raycast &&
+                                     !inst_.acceleration_structure.enabled();
+    prepass_fb.ensure(GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
+                      with_raster_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.prepass_normal_tx) :
+                                            GPU_ATTACHMENT_NONE,
+                      with_raster_raycast ? GPU_ATTACHMENT_TEXTURE(rbufs.object_id_tx) :
+                                            GPU_ATTACHMENT_NONE,
+                      GPU_ATTACHMENT_NONE /* Motion vectors not supported. */);
     prepass_hide_from_raycast_fb.ensure(GPU_ATTACHMENT_TEXTURE(rbufs.depth_tx),
                                         GPU_ATTACHMENT_NONE,
                                         GPU_ATTACHMENT_NONE,

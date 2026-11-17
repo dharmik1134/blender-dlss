@@ -87,7 +87,7 @@ void RenderBuffers::acquire(int2 extent, gpu::TextureFormat raycast_depth_format
 
   /* TODO(fclem): Make vector pass allocation optional if no TAA or motion blur is needed. */
   vector_tx.acquire_2d(extent, vector_tx_format(), usage_attachment_read_write);
-  if (inst_.pipelines.has_raycast) {
+  if (inst_.pipelines.has_raycast && !inst_.acceleration_structure.enabled()) {
     raycast_depth_tx.acquire_2d(extent, raycast_depth_format, GPU_TEXTURE_USAGE_SHADER_READ);
     object_id_tx.acquire_2d(extent, object_id_format, usage_attachment_read);
     prepass_normal_tx.acquire_2d(extent, prepass_normal_format, usage_attachment_read);

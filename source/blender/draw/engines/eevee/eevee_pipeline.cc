@@ -250,8 +250,7 @@ void Prepass::init(DRWState extra_state,
                   inst_.film.depth.test_state | extra_state;
   supports_motion_vectors_ = supports_motion_vectors;
   /* When acceleration structures are enabled, raycasts are handled through ray queries. */
-  supports_raycast_visibility_ = supports_raycast_visibility &&
-                                 !inst_.acceleration_structure.enabled();
+  write_raycast_targets_ = supports_raycast_visibility && !inst_.acceleration_structure.enabled();
 
   auto pass_setup = [&](PassMain &pass) {
     pass.init();
@@ -287,14 +286,14 @@ void Prepass::init(DRWState extra_state,
           PassMain::Sub *&setup_sub =
               setup_subs_[hide_from_raycast][double_sided][moving][write_id];
           if ((hide_from_raycast && write_id) || (!supports_motion_vectors && moving) ||
-              (!supports_raycast_visibility && !hide_from_raycast))
+              (!write_raycast_targets_ && !hide_from_raycast))
           {
             /* Never needed.
              * Object IDs are only used for checking raycast self-hits.
              * If the pipeline doesn't support motion vectors, Prepass::add should always be called
              * with has_motion == false.
-             * If the pipeline doesn't support raycast visibility, Prepass::add should always be
-             * called with hide_from_raycast == true. */
+             * If the pipeline doesn't write to raycast targets, we always render to
+             * hide_from_raycast subpasses. */
             sub = nullptr;
             setup_sub = nullptr;
             continue;
@@ -317,10 +316,9 @@ PassMain::Sub *Prepass::add(blender::Material *blender_mat,
                             bool has_motion,
                             bool hide_from_raycast)
 {
-  hide_from_raycast = hide_from_raycast || !supports_raycast_visibility_;
+  hide_from_raycast = hide_from_raycast || !write_raycast_targets_;
   const bool double_sided = !(blender_mat->blend_flag & MA_BL_CULL_BACKFACE);
-  const bool has_raycast = GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST) &&
-                           supports_raycast_visibility_;
+  const bool has_raycast = GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST);
   const bool write_id = has_raycast && !hide_from_raycast;
 
   PassMain::Sub &sub = subs_[hide_from_raycast][double_sided][has_motion][write_id]->sub(
@@ -371,7 +369,7 @@ void Prepass::end_sync()
   }
 
   /* First HideFromRaycast Subpass. */
-  if (has_raycast && supports_raycast_visibility_) {
+  if (has_raycast && write_raycast_targets_) {
     setup_subs_[true][false][false][false]->texture_copy(&fb_depth_tx_,
                                                          &inst_.render_buffers.raycast_depth_tx);
   }

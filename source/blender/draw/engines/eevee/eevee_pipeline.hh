@@ -157,7 +157,7 @@ class Prepass {
 
   DRWState common_state_{};
   bool supports_motion_vectors_ = false;
-  bool supports_raycast_visibility_ = false;
+  bool write_raycast_targets_ = false;
 
   /* These are never read in practice,
    * only needed for GPU API correctness without extra shader variants. */
