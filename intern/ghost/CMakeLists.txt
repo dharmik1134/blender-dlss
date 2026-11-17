@@ -48,6 +48,7 @@ set(SRC
   intern/GHOST_EventKey.hh
   intern/GHOST_EventManager.hh
   intern/GHOST_EventString.hh
+  intern/GHOST_EventTouch.hh
   intern/GHOST_EventTrackpad.hh
   intern/GHOST_EventWheel.hh
   intern/GHOST_ModifierKeys.hh
@@ -70,6 +71,29 @@ set(LIB
   PRIVATE bf::imbuf
   PRIVATE bf::intern::clog
 )
+
+if(WITH_APPLE_CROSSPLATFORM)
+  add_definitions(-DWITH_APPLE_CROSSPLATFORM)
+  if(APPLE_TARGET_IOS)
+    list(APPEND SRC
+      GHOST_BackgroundTaskIOS.hh
+      GHOST_DocumentIOS.hh
+      intern/GHOST_BackgroundTaskIOS.mm
+      intern/GHOST_DocumentIOS.mm
+      intern/GHOST_PointerIOS.hh
+      intern/GHOST_PointerIOS.mm
+    )
+    set_source_files_properties(intern/GHOST_BackgroundTaskIOS.mm intern/GHOST_DocumentIOS.mm
+      intern/GHOST_PointerIOS.mm
+      PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
+    )
+    list(APPEND LIB "-framework BackgroundTasks" "-framework UniformTypeIdentifiers")
+  endif()
+endif()
+
+if(WITH_METAL_BACKEND)
+  add_definitions(-DWITH_METAL_BACKEND)
+endif()
 
 if(WITH_INPUT_IME)
   add_definitions(-DWITH_INPUT_IME)
@@ -160,23 +184,46 @@ elseif(WITH_GHOST_SDL)
     bf::dependencies::optional::sdl
   )
 elseif(APPLE AND NOT WITH_GHOST_X11)
-  list(APPEND SRC
-    intern/GHOST_GestureHandlerCocoa.mm
-    intern/GHOST_SystemCocoa.mm
-    intern/GHOST_WindowCocoa.mm
 
-    intern/GHOST_GestureHandlerCocoa.hh
-    intern/GHOST_SystemCocoa.hh
-    intern/GHOST_WindowCocoa.hh
-    intern/GHOST_WindowViewCocoa.hh
-  )
+  if(WITH_APPLE_CROSSPLATFORM)
+    message(STATUS "Configure Ghost for Apple Cross platform: iOS")
 
-  if(WITH_INPUT_NDOF)
+    if(APPLE_TARGET_IOS)
+      # GHOST modules for iPadOS.
+      list(APPEND SRC
+        intern/GHOST_KeymapIOS.hh
+        intern/GHOST_PencilIOS.hh
+        intern/GHOST_SystemIOS.hh
+        intern/GHOST_WindowIOS.hh
+
+        intern/GHOST_SystemIOS.mm
+        intern/GHOST_PencilIOS.mm
+        intern/GHOST_WindowIOS.mm
+
+        intern/GHOST_ContextIOS.mm
+        intern/GHOST_ContextIOS.hh
+      )
+    endif()
+  else()
+    # MacOS
     list(APPEND SRC
-      intern/GHOST_NDOFManagerCocoa.mm
+      intern/GHOST_GestureHandlerCocoa.mm
+      intern/GHOST_SystemCocoa.mm
+      intern/GHOST_WindowCocoa.mm
 
-      intern/GHOST_NDOFManagerCocoa.hh
+      intern/GHOST_GestureHandlerCocoa.hh
+      intern/GHOST_SystemCocoa.hh
+      intern/GHOST_WindowCocoa.hh
+      intern/GHOST_WindowViewCocoa.hh
     )
+
+    if(WITH_INPUT_NDOF)
+      list(APPEND SRC
+        intern/GHOST_NDOFManagerCocoa.mm
+
+        intern/GHOST_NDOFManagerCocoa.hh
+      )
+    endif()
   endif()
 
 elseif(WITH_GHOST_X11 OR WITH_GHOST_WAYLAND)
@@ -520,7 +567,7 @@ if(UNIX AND NOT APPLE)
   endif()
 endif()
 
-if(APPLE)
+if(APPLE AND NOT WITH_APPLE_CROSSPLATFORM)
   if(WITH_METAL_BACKEND)
     list(APPEND SRC
       intern/GHOST_ContextMTL.mm

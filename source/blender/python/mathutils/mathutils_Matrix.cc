@@ -2440,7 +2440,9 @@ static PyObject *Matrix_repr(MatrixObject *self)
       break;
     }
     default: {
+#ifndef WITH_APPLE_CROSSPLATFORM
       Py_FatalError("Matrix(): invalid row size!");
+#endif
       break;
     }
   }

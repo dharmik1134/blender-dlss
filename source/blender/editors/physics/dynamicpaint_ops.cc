@@ -10,6 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_memory_utils.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_time.hh"
@@ -289,6 +290,7 @@ void DPAINT_OT_output_toggle(wmOperatorType *ot)
 /***************************** Image Sequence Baking ******************************/
 
 struct DynamicPaintBakeJob {
+  wmJobWorkerStatus *worker_status;
   /* from wmJob */
   void *owner;
   bool *stop, *do_update;
@@ -358,6 +360,7 @@ static void dynamicPaint_bakeImageSequence(DynamicPaintBakeJob *job)
 
   frames = surface->end_frame - surface->start_frame + 1;
   if (frames <= 0) {
+    job->success = 0;
     STRNCPY_UTF8(canvas->error, N_("No frames to bake"));
     return;
   }
@@ -368,6 +371,10 @@ static void dynamicPaint_bakeImageSequence(DynamicPaintBakeJob *job)
   /* Set frame to start point (also initializes modifier data). */
   frame = surface->start_frame;
   orig_frame = input_scene->r.cfra;
+  BLI_SCOPED_DEFER([&]() {
+    input_scene->r.cfra = orig_frame;
+    ED_update_for_newframe(job->bmain, job->depsgraph);
+  });
   input_scene->r.cfra = frame;
   ED_update_for_newframe(job->bmain, job->depsgraph);
 
@@ -384,14 +391,14 @@ static void dynamicPaint_bakeImageSequence(DynamicPaintBakeJob *job)
     surface->current_frame = frame;
 
     /* If user requested stop, quit baking */
-    if (G.is_break) {
+    if (G.is_break || WM_job_should_stop(job->worker_status)) {
       job->success = 0;
       return;
     }
 
     /* Update progress bar */
     *(job->do_update) = true;
-    *(job->progress) = progress;
+    WM_job_progress_update(job->worker_status, progress);
 
     /* calculate a frame */
     input_scene->r.cfra = frame;
@@ -414,7 +421,10 @@ static void dynamicPaint_bakeImageSequence(DynamicPaintBakeJob *job)
         BLI_path_frame(filepath, frame, 4);
 
         /* save image */
-        dynamicPaint_outputSurfaceImage(surface, filepath, 0);
+        if (!dynamicPaint_outputSurfaceImage(surface, filepath, 0)) {
+          job->success = 0;
+          return;
+        }
       }
       /* secondary output */
       if (surface->flags & MOD_DPAINT_OUT2 && surface->type == MOD_DPAINT_SURFACE_T_PAINT) {
@@ -423,19 +433,20 @@ static void dynamicPaint_bakeImageSequence(DynamicPaintBakeJob *job)
         BLI_path_frame(filepath, frame, 4);
 
         /* save image */
-        dynamicPaint_outputSurfaceImage(surface, filepath, 1);
+        if (!dynamicPaint_outputSurfaceImage(surface, filepath, 1)) {
+          job->success = 0;
+          return;
+        }
       }
     }
   }
-
-  input_scene->r.cfra = orig_frame;
-  ED_update_for_newframe(job->bmain, job->depsgraph);
 }
 
 static void dpaint_bake_startjob(void *customdata, wmJobWorkerStatus *worker_status)
 {
   DynamicPaintBakeJob *job = static_cast<DynamicPaintBakeJob *>(customdata);
 
+  job->worker_status = worker_status;
   job->stop = &worker_status->stop;
   job->do_update = &worker_status->do_update;
   job->progress = &worker_status->progress;
@@ -453,7 +464,7 @@ static void dpaint_bake_startjob(void *customdata, wmJobWorkerStatus *worker_sta
   dynamicPaint_bakeImageSequence(job);
 
   worker_status->do_update = true;
-  worker_status->stop = false;
+  WM_job_result_set(worker_status, job->success && !WM_job_should_stop(worker_status));
 }
 
 /*
@@ -461,8 +472,11 @@ static void dpaint_bake_startjob(void *customdata, wmJobWorkerStatus *worker_sta
  */
 static wmOperatorStatus dynamicpaint_bake_exec(bContext *C, wmOperator *op)
 {
-  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Object *ob_ = ed::object::context_active_object(C);
+  /* Output paths and layer names do not trigger geometry evaluation when edited.
+   * Copy the latest settings before the worker captures its evaluated surface. */
+  DEG_id_tag_update(&ob_->id, ID_RECALC_SYNC_TO_EVAL);
+  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Object *object_eval = DEG_get_evaluated(depsgraph, ob_);
   Scene *scene_eval = DEG_get_evaluated_scene(depsgraph);
 
@@ -511,10 +525,31 @@ static wmOperatorStatus dynamicpaint_bake_exec(bContext *C, wmOperator *op)
 
   WM_locked_interface_set_with_flags(CTX_wm_manager(C), REGION_DRAW_LOCK_BAKING);
 
-  /* Bake Dynamic Paint */
+  /* Keep the operator modal until its worker returns. Reporting FINISHED here lets
+   * Python's post-operator dependency-graph update race the bake's frame evaluation. */
   WM_jobs_start(CTX_wm_manager(C), wm_job);
+  if (CTX_wm_window(C) == nullptr) {
+    /* No window (e.g. background mode): there is no event loop to drive a modal handler. */
+    return OPERATOR_FINISHED;
+  }
+  WM_event_add_modal_handler(C, op);
 
-  return OPERATOR_FINISHED;
+  return OPERATOR_RUNNING_MODAL;
+}
+
+static wmOperatorStatus dynamicpaint_bake_modal(bContext *C,
+                                                wmOperator * /*op*/,
+                                                const wmEvent * /*event*/)
+{
+  if (!WM_jobs_has_running(CTX_wm_manager(C), CTX_data_scene(C), WM_JOB_TYPE_DPAINT_BAKE)) {
+    return OPERATOR_FINISHED | OPERATOR_PASS_THROUGH;
+  }
+  return OPERATOR_PASS_THROUGH;
+}
+
+static void dynamicpaint_bake_cancel(bContext *C, wmOperator * /*op*/)
+{
+  WM_jobs_kill_type(CTX_wm_manager(C), CTX_data_scene(C), WM_JOB_TYPE_DPAINT_BAKE);
 }
 
 void DPAINT_OT_bake(wmOperatorType *ot)
@@ -526,6 +561,8 @@ void DPAINT_OT_bake(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = dynamicpaint_bake_exec;
+  ot->modal = dynamicpaint_bake_modal;
+  ot->cancel = dynamicpaint_bake_cancel;
   ot->poll = ED_operator_object_active_local_editable;
 }
 

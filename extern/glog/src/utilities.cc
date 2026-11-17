@@ -319,8 +319,9 @@ static void MyUserNameInitializer() {
     char buffer[1024] = {'\0'};
     uid_t uid = geteuid();
     int pwuid_res = getpwuid_r(uid, &pwd, buffer, sizeof(buffer), &result);
-    if (pwuid_res == 0) {
-      g_my_user_name = pwd.pw_name;
+    // A successful lookup can still have no matching entry (for example in an iOS sandbox).
+    if (pwuid_res == 0 && result != NULL && result->pw_name != NULL) {
+      g_my_user_name = result->pw_name;
     } else {
       snprintf(buffer, sizeof(buffer), "uid%d", uid);
       g_my_user_name = buffer;

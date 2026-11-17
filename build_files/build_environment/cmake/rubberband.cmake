@@ -15,6 +15,16 @@ $PKG_CONFIG_PATH"
   )
 endif()
 
+if(WITH_APPLE_CROSSPLATFORM)
+  if(NOT EXISTS "${MESON_APPLE_CONFIGURATION_FILE}")
+    message(FATAL_ERROR "rubberband requires cross=compilation config file at: '${MESON_APPLE_CONFIGURATION_FILE}'")
+  endif()
+
+  set(CROSS_COMPILE_COMMANDS --cross-file ${MESON_APPLE_CONFIGURATION_FILE})
+else()
+  set(CROSS_COMPILE_COMMANDS)
+endif()
+
 set(RUBBERBAND_EXTRA_OPTIONS
   -Dauto_features=disabled
   -Ddefault_library=static
@@ -41,6 +51,7 @@ ExternalProject_Add(external_rubberband
       --libdir lib
       ${MESON_BUILD_TYPE}
       ${RUBBERBAND_EXTRA_OPTIONS}
+      ${CROSS_COMPILE_COMMANDS}
       ${BUILD_DIR}/rubberband/src/external_rubberband-build
       ${BUILD_DIR}/rubberband/src/external_rubberband
 
@@ -49,12 +60,15 @@ ExternalProject_Add(external_rubberband
   INSTALL_DIR ${LIBDIR}/rubberband
 )
 
-add_dependencies(
-  external_rubberband
-  external_fftw
-  # Needed for `MESON`.
-  external_python_site_packages
-)
+# NOTE: For Apple-crossplatform builds, we will rely on host python being built for cross-compilation
+add_dependencies(external_rubberband external_fftw)
+if(NOT WITH_APPLE_CROSSPLATFORM)
+  add_dependencies(
+    external_rubberband
+    # Needed for `MESON`.
+    external_python_site_packages
+  )
+endif()
 
 if(WIN32)
   if(BUILD_MODE STREQUAL Release)

@@ -31,6 +31,25 @@ if(NOT APPLE)
   set(LLVM_TARGETS ${LLVM_TARGETS}$<SEMICOLON>NVPTX)
 endif()
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # Specify host machine Python and LLVM tools, to prevent local building.
+  message("Setting Crosscompilation tools dir for LLVM: ${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}")
+  set(LLVM_TOOL_COMPILE_ARGS
+    -DLLVM_USE_HOST_TOOLS=ON
+    -DLLVM_TOOLS_BINARY_DIR=${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/llvm/bin
+    -DLLVM_NATIVE_TOOL_DIR=${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/llvm/bin
+    -DLLVM_INCLUDE_RUNTIMES=ON
+    -DLLVM_ENABLE_BACKTRACES=Off
+    -DLLVM_OPTIMIZED_TABLEGEN=OFF
+    -DLLVM_TABLEGEN=${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/llvm/bin/llvm-tblgen
+    -DCLANG_TABLEGEN=${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/llvm/bin/clang-tblgen
+  )
+  set(PYTHON_ROOT_DIR ${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/python)
+  set(PYTHON_BINARY ${PYTHON_ROOT_DIR}/bin/python${PYTHON_SHORT_VERSION})
+else()
+  set(PYTHON_ROOT_DIR ${LIBDIR}/python/)
+endif()
+
 set(LLVM_EXTRA_ARGS
   -DLLVM_USE_CRT_RELEASE=MD
   -DLLVM_USE_CRT_DEBUG=MDd
@@ -43,15 +62,21 @@ set(LLVM_EXTRA_ARGS
   -DLLVM_ENABLE_ZSTD=OFF
   -DLLVM_ENABLE_ZLIB=OFF
   -DLLVM_ENABLE_PROJECTS=clang${LLVM_EXTRA_PROJECTS}
-  -DPython3_ROOT_DIR=${LIBDIR}/python/
+  -DPython3_ROOT_DIR=${PYTHON_ROOT_DIR}
   -DPython3_EXECUTABLE=${PYTHON_BINARY}
   ${LLVM_XML2_ARGS}
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  set(LLVM_PATCH_DIFF ${PATCH_DIR}/llvm_ios.diff)
+else()
+  set(LLVM_PATCH_DIFF ${PATCH_DIR}/llvm.diff)
+endif()
+
 set(LLVM_PATCH
   ${PATCH_CMD} -p 1 -d
     ${BUILD_DIR}/llvm/src/external_llvm <
-    ${PATCH_DIR}/llvm.diff
+    ${LLVM_PATCH_DIFF}
 )
 
 if(WIN32)
@@ -80,6 +105,7 @@ ExternalProject_Add(external_llvm
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/llvm
+    ${LLVM_TOOL_COMPILE_ARGS}
     ${DEFAULT_CMAKE_FLAGS}
     ${LLVM_EXTRA_ARGS}
 
@@ -134,7 +160,10 @@ if(UNIX)
   )
 endif()
 
-add_dependencies(
-  external_llvm
-  external_python
-)
+if(NOT WITH_APPLE_CROSSPLATFORM)
+  # If building for IOS, use host python.
+  add_dependencies(
+    external_llvm
+    external_python
+  )
+endif()

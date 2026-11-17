@@ -43,6 +43,10 @@
 #include "util/hash.h"
 #include "util/log.h"
 
+#ifdef WITH_GHOST_IOS_BACKGROUND
+#  include "GHOST_BackgroundTaskIOS.hh"
+#endif
+
 CCL_NAMESPACE_BEGIN
 
 static const char *cryptomatte_prefix = "Crypto";
@@ -1041,6 +1045,9 @@ SessionParams BlenderSync::get_session_params(blender::RenderEngine &b_engine,
                                               float pixelsize)
 {
   SessionParams params;
+#ifdef WITH_GHOST_IOS_BACKGROUND
+  params.platform_background_task = GHOST_BackgroundTaskIOS::currentToken();
+#endif
 
   /* Feature Set */
   blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);

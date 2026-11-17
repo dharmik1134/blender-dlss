@@ -1381,7 +1381,7 @@ void BKE_ocean_simulate_cache(OceanCache *och, int frame)
   och->ibufs_norm[f] = IMB_load_image_from_filepath(filepath, ImBufFlags::Zero);
 }
 
-void BKE_ocean_bake(Ocean *o,
+bool BKE_ocean_bake(Ocean *o,
                     OceanCache *och,
                     void (*update_cb)(void *, float progress, int *cancel),
                     void *update_cb_data)
@@ -1394,6 +1394,7 @@ void BKE_ocean_bake(Ocean *o,
 
   int f, i = 0, x, y, cancel = 0;
   float progress;
+  bool success = true;
 
   ImBuf *ibuf_foam, *ibuf_disp, *ibuf_normal, *ibuf_spray, *ibuf_spray_inverse;
   float *prev_foam;
@@ -1403,7 +1404,7 @@ void BKE_ocean_bake(Ocean *o,
   // RNG *rng;
 
   if (!o) {
-    return;
+    return false;
   }
 
   if (o->_do_jacobian) {
@@ -1505,23 +1506,27 @@ void BKE_ocean_bake(Ocean *o,
     /* write the images */
     cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_DISPLACE);
     if (false == BKE_imbuf_write(ibuf_disp, filepath, &imf)) {
+      success = false;
       printf("Cannot save Displacement File Output to %s\n", filepath);
     }
 
     if (o->_do_jacobian) {
       cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_FOAM);
       if (false == BKE_imbuf_write(ibuf_foam, filepath, &imf)) {
+        success = false;
         printf("Cannot save Foam File Output to %s\n", filepath);
       }
 
       if (o->_do_spray) {
         cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_SPRAY);
         if (false == BKE_imbuf_write(ibuf_spray, filepath, &imf)) {
+          success = false;
           printf("Cannot save Spray File Output to %s\n", filepath);
         }
 
         cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_SPRAY_INVERSE);
         if (false == BKE_imbuf_write(ibuf_spray_inverse, filepath, &imf)) {
+          success = false;
           printf("Cannot save Spray Inverse File Output to %s\n", filepath);
         }
       }
@@ -1530,6 +1535,7 @@ void BKE_ocean_bake(Ocean *o,
     if (o->_do_normals) {
       cache_filepath(filepath, och->bakepath, och->relbase, f, CACHE_TYPE_NORMAL);
       if (false == BKE_imbuf_write(ibuf_normal, filepath, &imf)) {
+        success = false;
         printf("Cannot save Normal File Output to %s\n", filepath);
       }
     }
@@ -1544,12 +1550,12 @@ void BKE_ocean_bake(Ocean *o,
 
     update_cb(update_cb_data, progress, &cancel);
 
-    if (cancel) {
+    if (cancel || !success) {
       if (prev_foam) {
         MEM_delete(prev_foam);
       }
       // BLI_rng_free(rng);
-      return;
+      return false;
     }
   }
 
@@ -1558,6 +1564,7 @@ void BKE_ocean_bake(Ocean *o,
     MEM_delete(prev_foam);
   }
   och->baked = 1;
+  return true;
 }
 
 #else /* WITH_OCEANSIM */
@@ -1661,13 +1668,14 @@ OceanCache *BKE_ocean_init_cache(const char * /*bakepath*/,
 
 void BKE_ocean_simulate_cache(OceanCache * /*och*/, int /*frame*/) {}
 
-void BKE_ocean_bake(Ocean * /*o*/,
+bool BKE_ocean_bake(Ocean * /*o*/,
                     OceanCache * /*och*/,
                     void (*update_cb)(void *, float progress, int *cancel),
                     void * /*update_cb_data*/)
 {
   /* unused */
   (void)update_cb;
+  return false;
 }
 
 bool BKE_ocean_init_from_modifier(Ocean * /*ocean*/,

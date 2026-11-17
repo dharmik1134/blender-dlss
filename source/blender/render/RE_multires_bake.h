@@ -21,8 +21,10 @@ struct Image;
 struct Mesh;
 struct MultiresBakeRender;
 struct MultiresModifierData;
+struct wmJobWorkerStatus;
 
 struct MultiresBakeRender {
+  wmJobWorkerStatus *worker_status = nullptr;
   /* Base mesh at the input of the multiresolution modifier and data of the modifier which is being
    * baked. */
   Mesh *base_mesh = nullptr;

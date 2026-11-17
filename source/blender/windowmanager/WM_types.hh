@@ -755,6 +755,14 @@ enum eWM_EventFlag {
    * even when the threshold has not been met.
    */
   WM_EVENT_FORCE_DRAG_THRESHOLD = (1 << 3),
+  /**
+   * Mouse-move on trackpad/touch screen where two fingers triggered the event.
+   */
+  WM_EVENT_MULTITOUCH_TWO_FINGERS = (1 << 4),
+  /**
+   * Mouse-move on trackpad/touch screen where three fingers triggered the event.
+   */
+  WM_EVENT_MULTITOUCH_THREE_FINGERS = (1 << 5),
 };
 ENUM_OPERATORS(eWM_EventFlag);
 
@@ -1074,6 +1082,9 @@ enum wmPopupPosition {
  *     controlling thread (i.e. wmJob management code) and the worker thread.
  */
 struct wmJobWorkerStatus {
+  /** Platform continued-processing task, owned until the worker has drained its outputs. */
+  uint64_t background_task;
+  bool background_success;
   /**
    * OUTPUT - Set to true by the worker to request update processing from the main thread (as part
    * of the wmJob 'event loop', see #wm_jobs_timer).

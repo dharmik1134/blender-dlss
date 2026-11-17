@@ -123,8 +123,13 @@
 
 #include "NOD_composite.hh"
 
+#include "GHOST_ISystem.hh"
 #include "GHOST_ISystemPaths.hh"
 #include "GHOST_IWindow.hh"
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
 
 #include "GPU_context.hh"
 
@@ -1061,24 +1066,44 @@ bool WM_file_read(bContext *C,
 
   WM_cursor_wait(true);
 
-  /* First try to append data from exotic file formats. */
-  /* It throws error box when file doesn't exist and returns -1. */
-  /* NOTE(ton): it should set some error message somewhere. */
-  const int retval = wm_read_exotic(filepath);
+  BlendFileReadParams params{};
+  params.is_startup = false;
+  /* A regular file must not replace preferences, including the auto-execution exclusion list. */
+  params.skip_flags = BLO_READ_SKIP_USERDEF;
+  BlendFileReadReport bf_reports{};
+  bf_reports.reports = reports;
+  bf_reports.duration.whole = BLI_time_now_seconds();
+  BlendFileData *bfd = nullptr;
+  int retval = BKE_READ_EXOTIC_FAIL_OPEN;
 
-  /* We didn't succeed, now try to read Blender file. */
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string access_error, coordinated_filepath;
+  /* Coordinate the header and data reads, then release the file before replacing windows or
+   * running load handlers. A handler may itself save a file; nested coordinated writes can
+   * deadlock or throw an NSFileCoordinator exception. */
+  GHOST_DocumentIOS::get().read(
+      filepath,
+      [&](const char *path) {
+        coordinated_filepath = path;
+        filepath = coordinated_filepath.c_str();
+        retval = wm_read_exotic(filepath);
+        if (retval == BKE_READ_EXOTIC_OK_BLEND) {
+          bfd = BKE_blendfile_read(filepath, &params, &bf_reports);
+        }
+        return bfd != nullptr;
+      },
+      access_error);
+  if (!access_error.empty()) {
+    BKE_report(reports, RPT_ERROR, access_error.c_str());
+  }
+#else
+  retval = wm_read_exotic(filepath);
   if (retval == BKE_READ_EXOTIC_OK_BLEND) {
-    BlendFileReadParams params{};
-    params.is_startup = false;
-    /* Loading preferences when the user intended to load a regular file is a security
-     * risk, because the excluded path list is also loaded. Further it's just confusing
-     * if a user loads a file and various preferences change. */
-    params.skip_flags = BLO_READ_SKIP_USERDEF;
+    bfd = BKE_blendfile_read(filepath, &params, &bf_reports);
+  }
+#endif
 
-    BlendFileReadReport bf_reports{};
-    bf_reports.reports = reports;
-    bf_reports.duration.whole = BLI_time_now_seconds();
-    BlendFileData *bfd = BKE_blendfile_read(filepath, &params, &bf_reports);
+  if (retval == BKE_READ_EXOTIC_OK_BLEND) {
     if (bfd != nullptr) {
       wm_file_read_pre(use_data, use_userdef);
 
@@ -2200,6 +2225,16 @@ static bool wm_file_write(bContext *C,
     return false;
   }
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (!GHOST_DocumentIOS::get().hasDirectoryAccess(filepath)) {
+    BKE_report(reports,
+               RPT_ERROR,
+               "Authorize the destination folder in the file browser before saving here, or "
+               "save in Documents and export a copy to Files");
+    return false;
+  }
+#endif
+
   /* Call pre-save callbacks before writing preview,
    * that way you can generate custom file thumbnail. */
 
@@ -2304,7 +2339,20 @@ static bool wm_file_write(bContext *C,
   blend_write_params.use_save_as_copy = use_save_as_copy;
   blend_write_params.thumb = thumb;
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string access_error;
+  const bool success = GHOST_DocumentIOS::get().write(
+      filepath,
+      [&](const char *coordinated_path) {
+        return BLO_write_file(bmain, coordinated_path, fileflags, &blend_write_params, reports);
+      },
+      access_error);
+  if (!access_error.empty()) {
+    BKE_report(reports, RPT_ERROR, access_error.c_str());
+  }
+#else
   const bool success = BLO_write_file(bmain, filepath, fileflags, &blend_write_params, reports);
+#endif
 
   if (success) {
     if (use_save_as_copy == false) {
@@ -4047,7 +4095,14 @@ static void save_set_filepath(bContext *C, wmOperator *op)
     const char *blendfile_path = BKE_main_blendfile_path(bmain);
     /* If not saved before, get the name of the most recently used `.blend` file. */
     if (blendfile_path[0] == '\0') {
+#ifdef WITH_APPLE_CROSSPLATFORM
+      /* New documents start in the app's writable Documents folder. A recent external file
+       * must not silently become the save destination for an unrelated new document. */
+      STRNCPY(filepath, BKE_appdir_folder_default_or_root());
+      BLI_path_slash_ensure(filepath);
+#else
       STRNCPY(filepath, wm_recent_filepath_get(bmain).c_str());
+#endif
     }
     else {
       STRNCPY(filepath, blendfile_path);

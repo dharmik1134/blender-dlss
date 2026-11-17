@@ -38,7 +38,63 @@
 #include "wm.hh"
 #include "wm_event_types.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_BackgroundTaskIOS.hh"
+#endif
+
 namespace blender {
+
+void WM_job_progress_update(wmJobWorkerStatus *status, float progress)
+{
+  if (status) {
+    status->progress = progress;
+    status->do_update = true;
+  }
+#ifdef WITH_APPLE_CROSSPLATFORM
+  GHOST_BackgroundTaskIOS::get().progress(
+      status ? status->background_task : GHOST_BackgroundTaskIOS::currentToken(), progress);
+#endif
+}
+
+bool WM_job_should_stop(const wmJobWorkerStatus *status)
+{
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (GHOST_BackgroundTaskIOS::get().shouldCancel(
+          status ? status->background_task : GHOST_BackgroundTaskIOS::currentToken()))
+  {
+    return true;
+  }
+#endif
+  return status && status->stop;
+}
+
+void WM_job_result_set(wmJobWorkerStatus *status, bool success)
+{
+  if (status) {
+    status->background_success = success;
+  }
+}
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+static bool job_supports_continued_processing(eWM_JobType type)
+{
+  switch (type) {
+    case WM_JOB_TYPE_RENDER:
+    case WM_JOB_TYPE_OBJECT_BAKE:
+    case WM_JOB_TYPE_OBJECT_BAKE_TEXTURE:
+    case WM_JOB_TYPE_LIGHT_BAKE:
+    case WM_JOB_TYPE_BAKE_GEOMETRY_NODES:
+    case WM_JOB_TYPE_CALCULATE_SIMULATION_NODES:
+    case WM_JOB_TYPE_POINTCACHE:
+    case WM_JOB_TYPE_OBJECT_SIM_FLUID:
+    case WM_JOB_TYPE_OBJECT_SIM_OCEAN:
+    case WM_JOB_TYPE_DPAINT_BAKE:
+      return true;
+    default:
+      return false;
+  }
+}
+#endif
 
 /*
  * Add new job
@@ -436,7 +492,16 @@ static void wm_jobs_reports_update(wmWindowManager *wm, wmJob *wm_job)
 static void task_pool_run(TaskPool *__restrict /*task_pool*/, void *job_v)
 {
   wmJob *wm_job = static_cast<wmJob *>(job_v);
+#ifdef WITH_APPLE_CROSSPLATFORM
+  GHOST_BackgroundTaskIOS::Scope scope(wm_job->worker_status.background_task);
+#endif
   wm_job->startjob(wm_job->run_customdata, &wm_job->worker_status);
+#ifdef WITH_APPLE_CROSSPLATFORM
+  GHOST_BackgroundTaskIOS::get().finish(
+      wm_job->worker_status.background_task,
+      wm_job->worker_status.background_success && !WM_job_should_stop(&wm_job->worker_status) &&
+          !BKE_reports_contain(wm_job->worker_status.reports, RPT_ERROR));
+#endif
   wm_job->ready = true;
 }
 
@@ -521,6 +586,17 @@ void WM_jobs_start(wmWindowManager *wm, wmJob *wm_job)
         wm_job->worker_status.stop = false;
         wm_job->ready = false;
         wm_job->worker_status.progress = 0.0;
+        wm_job->worker_status.background_success = true;
+#ifdef WITH_APPLE_CROSSPLATFORM
+        if (job_supports_continued_processing(wm_job->job_type)) {
+          std::string message;
+          wm_job->worker_status.background_task = GHOST_BackgroundTaskIOS::get().begin(
+              wm_job->name, true, message);
+          if (!message.empty()) {
+            BKE_report(wm_job->worker_status.reports, RPT_INFO, message.c_str());
+          }
+        }
+#endif
 
         // printf("job started: %s\n", wm_job->name);
 

@@ -164,6 +164,8 @@ void WM_exit_ex(bContext *C, bool do_python_exit, bool do_user_exit_actions);
 void WM_exit(bContext *C, int exit_code) ATTR_NORETURN;
 
 void WM_main(bContext *C) ATTR_NORETURN;
+void WM_main_loop_body(bContext *C);
+void WM_main_do_refresh(bContext *C);
 
 /**
  * Show the splash screen as needed on startup.
@@ -1992,6 +1994,10 @@ void wmOrtho2_pixelspace(float x, float y);
 void wmGetProjectionMatrix(float mat[4][4], const rcti *winrct);
 
 /* Threaded Jobs Manager. */
+/** Worker-side progress and cooperative cancellation, including platform task expiration. */
+void WM_job_progress_update(wmJobWorkerStatus *status, float progress);
+bool WM_job_should_stop(const wmJobWorkerStatus *status);
+void WM_job_result_set(wmJobWorkerStatus *status, bool success);
 enum eWM_JobFlag {
   WM_JOB_PRIORITY = (1 << 0),
   /**

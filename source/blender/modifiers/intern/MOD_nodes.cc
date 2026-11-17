@@ -6,6 +6,10 @@
  * \ingroup modifiers
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <cstring>
 #include <fmt/format.h>
 #include <sstream>
@@ -981,14 +985,23 @@ static void ensure_bake_loaded(bake::NodeBakeCache &bake_cache, bake::FrameCache
   if (!meta_path) {
     return;
   }
-  bake::DiskBlobReader blob_reader{*bake_cache.blobs_dir};
-  fstream meta_file{*meta_path};
-  std::optional<bake::BakeValues> bake_values = bake::deserialize_bake(
-      meta_file, blob_reader, *bake_cache.blob_sharing);
-  if (!bake_values.has_value()) {
-    return;
-  }
-  frame_cache.values = std::move(*bake_values);
+  const auto load_frame = [&](const char *path) {
+    bake::DiskBlobReader blob_reader{*bake_cache.blobs_dir};
+    fstream meta_file{path};
+    std::optional<bake::BakeValues> bake_values = bake::deserialize_bake(
+        meta_file, blob_reader, *bake_cache.blob_sharing);
+    if (!bake_values.has_value()) {
+      return false;
+    }
+    frame_cache.values = std::move(*bake_values);
+    return true;
+  };
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string error;
+  GHOST_DocumentIOS::get().read(meta_path->c_str(), load_frame, error);
+#else
+  load_frame(meta_path->c_str());
+#endif
 }
 
 static bool try_find_baked_data(const NodesModifierBake &bake,

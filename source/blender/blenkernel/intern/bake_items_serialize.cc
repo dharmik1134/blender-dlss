@@ -6,6 +6,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include "BKE_anonymous_attribute_id.hh"
 #include "BKE_attribute_legacy_convert.hh"
 #include "BKE_bake_attribute_field.hh"
@@ -132,6 +136,18 @@ DiskBlobReader::DiskBlobReader(std::string blobs_dir) : blobs_dir_(std::move(blo
   char blob_path[FILE_MAX];
   BLI_path_join(blob_path, blobs_dir_.c_str(), slice.name.c_str());
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string error;
+  return GHOST_DocumentIOS::get().read(
+      blob_path,
+      [&](const char *coordinated_path) {
+        fstream blob_file(coordinated_path, std::ios::in | std::ios::binary);
+        blob_file.seekg(slice.range.start());
+        blob_file.read(static_cast<char *>(r_data), slice.range.size());
+        return blob_file.gcount() == slice.range.size();
+      },
+      error);
+#else
   std::lock_guard lock{mutex_};
   std::unique_ptr<fstream> &blob_file = open_input_streams_.lookup_or_add_cb_as(blob_path, [&]() {
     return std::make_unique<fstream>(blob_path, std::ios::in | std::ios::binary);
@@ -142,6 +158,7 @@ DiskBlobReader::DiskBlobReader(std::string blobs_dir) : blobs_dir_(std::move(blo
     return false;
   }
   return true;
+#endif
 }
 
 DiskBlobWriter::DiskBlobWriter(std::string blob_dir, std::string base_name)

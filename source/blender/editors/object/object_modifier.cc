@@ -3158,6 +3158,7 @@ static bool ocean_bake_poll(bContext *C)
 }
 
 struct OceanBakeJob {
+  wmJobWorkerStatus *worker_status;
   /* from wmJob */
   Object *owner;
   bool *stop, *do_update;
@@ -3175,15 +3176,10 @@ static void oceanbake_free(void *customdata)
 }
 
 /* called by oceanbake, only to check job 'stop' value */
-static int oceanbake_breakjob(void * /*customdata*/)
+static int oceanbake_breakjob(void *customdata)
 {
-  // OceanBakeJob *ob = (OceanBakeJob *)customdata;
-  // return *(ob->stop);
-
-  /* this is not nice yet, need to make the jobs list template better
-   * for identifying/acting upon various different jobs */
-  /* but for now we'll reuse the render break... */
-  return (G.is_break);
+  const OceanBakeJob *job = static_cast<OceanBakeJob *>(customdata);
+  return G.is_break || WM_job_should_stop(job->worker_status);
 }
 
 /* called by oceanbake, wmJob sends notifier */
@@ -3196,22 +3192,25 @@ static void oceanbake_update(void *customdata, float progress, int *cancel)
   }
 
   *(oj->do_update) = true;
-  *(oj->progress) = progress;
+  WM_job_progress_update(oj->worker_status, progress);
 }
 
 static void oceanbake_startjob(void *customdata, wmJobWorkerStatus *worker_status)
 {
   OceanBakeJob *oj = static_cast<OceanBakeJob *>(customdata);
 
+  oj->worker_status = worker_status;
   oj->stop = &worker_status->stop;
   oj->do_update = &worker_status->do_update;
   oj->progress = &worker_status->progress;
 
   G.is_break = false; /* XXX shared with render - replace with job 'stop' switch */
 
-  BKE_ocean_bake(oj->ocean, oj->och, oceanbake_update, static_cast<void *>(oj));
+  const bool success = BKE_ocean_bake(
+      oj->ocean, oj->och, oceanbake_update, static_cast<void *>(oj));
 
   worker_status->do_update = true;
+  WM_job_result_set(worker_status, success && !G.is_break && !WM_job_should_stop(worker_status));
   worker_status->stop = false;
 }
 
@@ -3225,7 +3224,7 @@ static void oceanbake_endjob(void *customdata)
   }
 
   oj->omd->oceancache = oj->och;
-  oj->omd->cached = true;
+  oj->omd->cached = oj->och->baked;
 
   Object *ob = oj->owner;
   DEG_id_tag_update(&ob->id, ID_RECALC_SYNC_TO_EVAL);

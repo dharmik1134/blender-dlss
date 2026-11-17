@@ -5608,6 +5608,12 @@ static wmEventType wm_event_type_from_ghost_key(GHOST_TKey key)
     case GHOST_kKeyUnknown:
       return EVT_UNKNOWNKEY;
 
+#if (WITH_APPLE_CROSSPLATFORM)
+      /* IOS_FIXME - Event to get multi text edit events from iOS into Blender */
+    case GHOST_kKeyTextEdit:
+      return EVT_TEXTEDIT;
+#endif
+
 #if defined(__GNUC__) || defined(__clang__)
       /* Ensure all members of this enum are handled, otherwise generate a compiler warning.
        * Note that these members have been handled, these ranges are to satisfy the compiler. */
@@ -6220,6 +6226,13 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
         event.flag |= WM_EVENT_SCROLL_INVERT;
       }
 
+      /* Distinguish between single finger and multi-finger events for iOS.*/
+      if (pd->numFingers == 2) {
+        event.flag |= WM_EVENT_MULTITOUCH_TWO_FINGERS;
+      }
+      else if (pd->numFingers == 3) {
+        event.flag |= WM_EVENT_MULTITOUCH_THREE_FINGERS;
+      }
 #if !defined(WIN32) && !defined(__APPLE__)
       /* Ensure "auto" is used when supported. */
       char trackpad_scroll_direction = U.trackpad_scroll_direction;
@@ -6240,6 +6253,40 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
       wm_event_add_trackpad(win, &event, delta[0], delta[1]);
       break;
     }
+    /* Multi-touch. */
+    case GHOST_kEventTouch: {
+      const GHOST_TEventTouchData *td = static_cast<const GHOST_TEventTouchData *>(customdata);
+      switch (td->subtype) {
+        case GHOST_kTouchEventEdgeSwipeInLeft:
+          event.type = TOUCH_EDGE_SWIPE_IN_LEFT;
+          event.val = KM_PRESS;
+          wm_event_add_intern(win, &event);
+          break;
+        case GHOST_kTouchEventEdgeSwipeInRight:
+          event.type = TOUCH_EDGE_SWIPE_IN_RIGHT;
+          event.val = KM_PRESS;
+          wm_event_add_intern(win, &event);
+          break;
+        default:
+          break;
+      }
+      break;
+    }
+    case GHOST_kEventTwoFingerTap:
+      event.type = TOUCH_TWO_FINGER_TAP;
+      event.val = KM_PRESS;
+      wm_event_add_intern(win, &event);
+      break;
+    case GHOST_kEventThreeFingerTap:
+      event.type = TOUCH_THREE_FINGER_TAP;
+      event.val = KM_PRESS;
+      wm_event_add_intern(win, &event);
+      break;
+    case GHOST_kEventFourFingerTap:
+      event.type = TOUCH_FOUR_FINGER_TAP;
+      event.val = KM_PRESS;
+      wm_event_add_intern(win, &event);
+      break;
     /* Mouse button. */
     case GHOST_kEventButtonDown:
     case GHOST_kEventButtonUp: {
@@ -6432,6 +6479,28 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
           }
           break;
         }
+      }
+
+      /* Some platforms provide the complete state with each key event. In particular, releasing
+       * one Shift must not clear KM_SHIFT while the other Shift remains held. The event-time
+       * snapshot also preserves the correct state when several changes arrive in one batch. */
+      if (kd->modifier_keys >= 0) {
+        const auto held = [&](GHOST_TModifierKey left, GHOST_TModifierKey right) {
+          return (kd->modifier_keys & ((1 << left) | (1 << right))) != 0;
+        };
+        SET_FLAG_FROM_TEST(event.modifier,
+                           held(GHOST_kModifierKeyLeftShift, GHOST_kModifierKeyRightShift),
+                           KM_SHIFT);
+        SET_FLAG_FROM_TEST(event.modifier,
+                           held(GHOST_kModifierKeyLeftControl, GHOST_kModifierKeyRightControl),
+                           KM_CTRL);
+        SET_FLAG_FROM_TEST(
+            event.modifier, held(GHOST_kModifierKeyLeftAlt, GHOST_kModifierKeyRightAlt), KM_ALT);
+        SET_FLAG_FROM_TEST(
+            event.modifier, held(GHOST_kModifierKeyLeftOS, GHOST_kModifierKeyRightOS), KM_OSKEY);
+        SET_FLAG_FROM_TEST(event.modifier,
+                           held(GHOST_kModifierKeyLeftHyper, GHOST_kModifierKeyRightHyper),
+                           KM_HYPER);
       }
 
       /* It's important `event.modifier` has been initialized first. */

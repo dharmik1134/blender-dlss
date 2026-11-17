@@ -75,6 +75,11 @@ if(WITH_PYTHON)
   add_definitions(-DWITH_PYTHON)
 endif()
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND INC ../../../intern/ghost)
+  list(APPEND LIB bf_intern_ghost)
+endif()
+
 blender_add_lib(bf_asset_system "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::asset_system ALIAS bf_asset_system)
 

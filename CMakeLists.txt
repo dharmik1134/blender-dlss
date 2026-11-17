@@ -69,6 +69,29 @@ endif()
 # -----------------------------------------------------------------------------
 # Initialize Project
 
+# Select the Apple target before project() detects compilers and chooses an SDK.
+# Changing CMAKE_SYSTEM_NAME afterwards leaves a fresh iOS build configured as macOS.
+if(CMAKE_HOST_APPLE)
+  set(APPLE_TARGET_DEVICE ios CACHE STRING "Target Apple platform: macos, ios or ios-simulator")
+  set_property(CACHE APPLE_TARGET_DEVICE PROPERTY STRINGS macos ios ios-simulator)
+  mark_as_advanced(APPLE_TARGET_DEVICE)
+
+  if(APPLE_TARGET_DEVICE STREQUAL "ios" OR APPLE_TARGET_DEVICE STREQUAL "ios-simulator")
+    set(CMAKE_SYSTEM_NAME "iOS" CACHE INTERNAL "" FORCE)
+    if(APPLE_TARGET_DEVICE STREQUAL "ios-simulator")
+      set(CMAKE_OSX_SYSROOT "iphonesimulator" CACHE STRING "Apple SDK")
+    else()
+      set(CMAKE_OSX_SYSROOT "iphoneos" CACHE STRING "Apple SDK")
+    endif()
+    set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Target architecture")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "16.0" CACHE STRING "Minimum iOS version")
+  elseif(APPLE_TARGET_DEVICE STREQUAL "macos")
+    set(CMAKE_SYSTEM_NAME "Darwin" CACHE INTERNAL "" FORCE)
+  else()
+    message(FATAL_ERROR "Valid APPLE_TARGET_DEVICE values: macos, ios, ios-simulator")
+  endif()
+endif()
+
 project(Blender)
 
 enable_testing()
@@ -93,6 +116,27 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/release/datafiles/startup.blend)
     )
   endif()
   unset(startup_size)
+endif()
+
+
+# -----------------------------------------------------------------------------
+# Cross-platform build support for Apple platforms.
+if(APPLE)
+  if(APPLE_TARGET_DEVICE STREQUAL "ios" OR APPLE_TARGET_DEVICE STREQUAL "ios-simulator")
+    set(WITH_APPLE_CROSSPLATFORM ON CACHE BOOL "Build for iOS using a separate build directory" FORCE)
+  else()
+    set(WITH_APPLE_CROSSPLATFORM OFF CACHE BOOL "" FORCE)
+  endif()
+
+  if(WITH_APPLE_CROSSPLATFORM)
+    message(STATUS "Building for cross-compilation platform target: ${APPLE_TARGET_DEVICE}, CMAKE_SYSTEM_NAME:${CMAKE_SYSTEM_NAME}")
+    if (NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+       message(FATAL_ERROR "CMAKE_SYSTEM_NAME should be 'iOS' if WITH_APPLE_CROSSPLATFORM set. CMAKE_SYSTEM_NAME='${CMAKE_SYSTEM_NAME}'")
+    endif()
+    add_definitions(-DWITH_APPLE_CROSSPLATFORM)
+  else()
+    message(STATUS "Building for native platform target: ${APPLE_TARGET_DEVICE}, CMAKE_SYSTEM_NAME:${CMAKE_SYSTEM_NAME}")
+  endif()
 endif()
 
 
@@ -197,11 +241,19 @@ intended for use by file-managers to extract PNG images from `.blend` files."
     ON
   )
 elseif(APPLE)
-  option(WITH_BLENDER_THUMBNAILER "\
+  if (WITH_APPLE_CROSSPLATFORM)
+    option(WITH_BLENDER_THUMBNAILER "\
 Build \"blender-thumbnailer.appex\" extension for Finder/QuickLook thumbnail \
 support for blend files."
-    ON
-  )
+      OFF
+    )
+  else()
+     option(WITH_BLENDER_THUMBNAILER "\
+Build \"blender-thumbnailer.appex\" extension for Finder/ QuickLook thumbnail \
+support for blend files."
+       ON
+     )
+  endif()
 endif()
 
 option(WITH_INTERNATIONAL "Enable I18N (UI translation)" ON)
@@ -2681,6 +2733,12 @@ if(FIRST_RUN)
       info_cfg_option(WITH_CYCLES_HIP_BINARIES)
       info_cfg_option(WITH_CYCLES_DEVICE_HIPRT)
     endif()
+  endif()
+
+  if(APPLE)
+    info_cfg_text("Apple Platform Configuration Options:")
+    info_cfg_option(APPLE_TARGET_DEVICE)
+    info_cfg_option(WITH_APPLE_CROSSPLATFORM)
   endif()
 
   info_cfg_text("Tests:")

@@ -40,6 +40,12 @@ from . import (
 def main():
     import sys
 
+    if app.build_platform == b"iOS":
+        # The embedded static Python may identify as Darwin and has no standalone
+        # sys.executable. Resolve .fwork markers relative to Blender itself.
+        from _bpy_internal.ios_runtime import register_frameworks
+        register_frameworks(app.binary_path)
+
     # Possibly temp. addons path
     from os.path import join, dirname, exists
 

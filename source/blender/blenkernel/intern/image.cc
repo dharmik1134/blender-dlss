@@ -6,6 +6,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -2819,19 +2823,33 @@ bool BKE_imbuf_alpha_test(ImBuf *ibuf)
 
 bool BKE_imbuf_write(ImBuf *ibuf, const char *filepath, const ImageFormatData *imf)
 {
-  if (!BLI_file_ensure_parent_dir_exists(filepath)) {
-    CLOG_ERROR(&LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
-    return false;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto write_image = [&](const char *filepath) {
+#endif
+    if (!BLI_file_ensure_parent_dir_exists(filepath)) {
+      CLOG_ERROR(
+          &LOG, "Couldn't create directory for file %s: %s", filepath, std::strerror(errno));
+      return false;
+    }
+
+    BKE_image_format_to_imbuf(ibuf, imf);
+
+    const bool ok = IMB_save_image(ibuf, filepath, ImBufFlags::ByteData);
+    if (!ok && errno != 0) {
+      perror(filepath);
+    }
+
+    return ok;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  std::string error;
+  const bool ok = GHOST_DocumentIOS::get().write(filepath, write_image, error);
+  if (!ok && !error.empty()) {
+    CLOG_ERROR(&LOG, "Image write failed: %s", error.c_str());
   }
-
-  BKE_image_format_to_imbuf(ibuf, imf);
-
-  const bool ok = IMB_save_image(ibuf, filepath, ImBufFlags::ByteData);
-  if (!ok && errno != 0) {
-    perror(filepath);
-  }
-
   return ok;
+#endif
 }
 
 bool BKE_imbuf_write_as(ImBuf *ibuf,

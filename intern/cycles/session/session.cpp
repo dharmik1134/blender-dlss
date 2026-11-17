@@ -41,6 +41,9 @@ Session::Session(const SessionParams &params_, const SceneParams &scene_params)
   new_work_added_ = false;
 
   device = Device::create(params.device, stats, profiler, params_.headless);
+  device->foreach_device([&](Device *subdevice) {
+    subdevice->platform_background_task = params.platform_background_task;
+  });
 
   if (device->have_error()) {
     progress.set_error(device->error_message());
@@ -53,6 +56,9 @@ Session::Session(const SessionParams &params_, const SceneParams &scene_params)
   }
   else {
     denoise_device_ = Device::create(params.denoise_device, stats, profiler, params_.headless);
+    denoise_device_->foreach_device([&](Device *subdevice) {
+      subdevice->platform_background_task = params.platform_background_task;
+    });
 
     if (denoise_device_->have_error()) {
       progress.set_error(denoise_device_->error_message());

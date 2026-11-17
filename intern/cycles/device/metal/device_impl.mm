@@ -89,9 +89,11 @@ MetalDevice::MetalDevice(const DeviceInfo &info, Stats &stats, Profiler &profile
 
     /* Enable increased concurrent shader compiler limit.
      * This is also done by MTLContext::MTLContext, but only in GUI mode. */
+#  ifndef WITH_APPLE_CROSSPLATFORM
     if (@available(macOS 13.3, *)) {
       [mtlDevice setShouldMaximizeConcurrentCompilation:YES];
     }
+#  endif
 
     max_threads_per_threadgroup = 512;
 
@@ -170,7 +172,7 @@ MetalDevice::MetalDevice(const DeviceInfo &info, Stats &stats, Profiler &profile
     mtlGeneralCommandQueue = [mtlDevice newCommandQueue];
 
 #  if defined(MAC_OS_VERSION_15_0)
-    if (@available(macos 15.0, *)) {
+    if (@available(macos 15.0, ios 18.0, *)) {
       if (DebugFlags().metal.use_residency_sets_if_available) {
         /* Use a residency set to declare all rendering resources up front, avoiding
          * the overhead of per-encoder useResource calls on every dispatch. */
@@ -233,7 +235,7 @@ MetalDevice::~MetalDevice()
   flush_delayed_free_list();
 
 #  if defined(MAC_OS_VERSION_15_0)
-  if (@available(macos 15.0, *)) {
+  if (@available(macos 15.0, ios 18.0, *)) {
     if (mtlResidencySet) {
       [mtlResidencySet endResidency];
       [mtlResidencySet release];
@@ -252,7 +254,7 @@ MetalDevice::~MetalDevice()
 void MetalDevice::add_to_residency_set(id<MTLResource> allocation)
 {
 #  if defined(MAC_OS_VERSION_15_0)
-  if (@available(macos 15.0, *)) {
+  if (@available(macos 15.0, ios 18.0, *)) {
     if (allocation && mtlResidencySet) {
       std::lock_guard<std::mutex> residency_lock(mtlResidencySet_mutex);
       [mtlResidencySet addAllocation:allocation];
@@ -265,7 +267,7 @@ void MetalDevice::add_to_residency_set(id<MTLResource> allocation)
 void MetalDevice::remove_from_residency_set(id<MTLResource> allocation)
 {
 #  if defined(MAC_OS_VERSION_15_0)
-  if (@available(macos 15.0, *)) {
+  if (@available(macos 15.0, ios 18.0, *)) {
     if (allocation && mtlResidencySet) {
       std::lock_guard<std::mutex> residency_lock(mtlResidencySet_mutex);
       [mtlResidencySet removeAllocation:allocation];
@@ -303,7 +305,7 @@ void MetalDevice::metal_mem_free(id<MTLResource> allocation)
 void MetalDevice::prepare_residency()
 {
 #  if defined(MAC_OS_VERSION_15_0)
-  if (@available(macos 15.0, *)) {
+  if (@available(macos 15.0, ios 18.0, *)) {
     if (mtlResidencySet) {
       std::lock_guard<std::mutex> residency_lock(mtlResidencySet_mutex);
       if (mtlResidencySet_dirty) {
@@ -355,13 +357,17 @@ string MetalDevice::preprocess_source(MetalPipelineType pso_type,
       global_defines += "#define __METALRT_EXTENDED_LIMITS__\n";
     }
   }
-
-#  ifdef WITH_CYCLES_DEBUG
+#  ifndef WITH_APPLE_CROSSPLATFORM
+#    ifdef WITH_CYCLES_DEBUG
   global_defines += "#define WITH_CYCLES_DEBUG\n";
+#    endif
 #  endif
 
   global_defines += "#define __KERNEL_METAL_APPLE__\n";
-  if (@available(macos 14.0, *)) {
+#  if TARGET_OS_SIMULATOR
+  global_defines += "#define __KERNEL_METAL_SIMULATOR__\n";
+#  endif
+  if (@available(macos 14.0, ios 17.0, *)) {
     /* Use Program Scope Global Built-ins, when available. */
     global_defines += "#define __METAL_GLOBAL_BUILTINS__\n";
   }
@@ -559,13 +565,14 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
     MTLCompileOptions *options = [[MTLCompileOptions alloc] init];
 
     options.fastMathEnabled = YES;
+#  ifndef WITH_APPLE_CROSSPLATFORM
     options.languageVersion = MTLLanguageVersion3_0;
-#  if defined(MAC_OS_VERSION_14_0)
+#    if defined(MAC_OS_VERSION_14_0)
     if (@available(macos 14.0, *)) {
       options.languageVersion = MTLLanguageVersion3_1;
     }
-#  endif
-#  if defined(MAC_OS_VERSION_15_0)
+#    endif
+#    if defined(MAC_OS_VERSION_15_0)
     if (@available(macos 15.0, *)) {
       options.languageVersion = MTLLanguageVersion3_2;
       if (const char *loglevel = getenv("MTL_LOG_LEVEL")) {
@@ -573,6 +580,17 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
           options.enableLogging = true;
         }
       }
+    }
+#    endif
+#  else
+    if (@available(ios 16.0, *)) {
+      options.languageVersion = MTLLanguageVersion3_0;
+    }
+    if (@available(ios 17.0, *)) {
+      options.languageVersion = MTLLanguageVersion3_1;
+    }
+    if (@available(ios 18.0, *)) {
+      options.languageVersion = MTLLanguageVersion3_2;
     }
 #  endif
 
@@ -661,7 +679,14 @@ bool MetalDevice::max_working_set_exceeded(const size_t safety_margin) const
 {
   /* We're allowed to allocate beyond the safe working set size, but then if all resources are made
    * resident we will get command buffer failures at render time. */
+#  ifndef WITH_APPLE_CROSSPLATFORM
   size_t available = [mtlDevice recommendedMaxWorkingSetSize] - safety_margin;
+#  else
+  /* TEMP: iOS Working set in Bytes. Default to 6 GB.
+   * TODO: Do properly. */
+  size_t available = 6LL * 1024LL * 1024LL * 1024LL;
+  (void)safety_margin;
+#  endif
   return (stats.mem_used > available);
 }
 

@@ -34,6 +34,10 @@
 
 #include "filelist_readjob.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 namespace blender {
 
 /* helper, could probably go in BKE actually? */
@@ -241,13 +245,13 @@ static int filelist_add_userfonts(ListBaseT<FileListInternEntry> *entries)
 
 #endif
 
-static int filelist_readjob_list_dir(FileListReadJob *job_params,
-                                     const char *root,
-                                     ListBaseT<FileListInternEntry> *entries,
-                                     const char *filter_glob,
-                                     const bool do_lib,
-                                     const char *main_filepath,
-                                     const bool skip_currpar)
+static int filelist_readjob_list_dir_impl(FileListReadJob *job_params,
+                                          const char *root,
+                                          ListBaseT<FileListInternEntry> *entries,
+                                          const char *filter_glob,
+                                          const bool do_lib,
+                                          const char *main_filepath,
+                                          const bool skip_currpar)
 {
   direntry *files;
   int entries_num = 0;
@@ -344,6 +348,35 @@ static int filelist_readjob_list_dir(FileListReadJob *job_params,
     BLI_filelist_free(files, files_num);
   }
   return entries_num;
+}
+
+static int filelist_readjob_list_dir(FileListReadJob *job_params,
+                                     const char *root,
+                                     ListBaseT<FileListInternEntry> *entries,
+                                     const char *filter_glob,
+                                     const bool do_lib,
+                                     const char *main_filepath,
+                                     const bool skip_currpar)
+{
+#ifdef WITH_APPLE_CROSSPLATFORM
+  int count = 0;
+  std::string error;
+  GHOST_DocumentIOS::get().read(
+      root,
+      [&](const char *directory) {
+        count = filelist_readjob_list_dir_impl(
+            job_params, directory, entries, filter_glob, do_lib, main_filepath, skip_currpar);
+        return true;
+      },
+      error);
+  if (!error.empty()) {
+    BKE_report(&job_params->reports, RPT_ERROR, error.c_str());
+  }
+  return count;
+#else
+  return filelist_readjob_list_dir_impl(
+      job_params, root, entries, filter_glob, do_lib, main_filepath, skip_currpar);
+#endif
 }
 
 /**
@@ -522,11 +555,11 @@ static int filelist_readjob_list_lib_populate_from_index(FileListReadJob *job_pa
  * \return The number of entries found if the \a root path points to a valid library file.
  *         Otherwise returns no value (#std::nullopt).
  */
-static std::optional<int> filelist_readjob_list_lib(FileListReadJob *job_params,
-                                                    const char *root,
-                                                    ListBaseT<FileListInternEntry> *entries,
-                                                    const ListLibOptions options,
-                                                    FileIndexer *indexer_runtime)
+static std::optional<int> filelist_readjob_list_lib_impl(FileListReadJob *job_params,
+                                                         const char *root,
+                                                         ListBaseT<FileListInternEntry> *entries,
+                                                         const ListLibOptions options,
+                                                         FileIndexer *indexer_runtime)
 {
   BLI_assert(indexer_runtime);
 
@@ -640,6 +673,37 @@ static std::optional<int> filelist_readjob_list_lib(FileListReadJob *job_params,
   /* Return the number of items added to entries. */
   int added_entries_len = group_len + datablock_len + navigate_to_parent_len;
   return added_entries_len;
+}
+
+static std::optional<int> filelist_readjob_list_lib(FileListReadJob *job_params,
+                                                    const char *root,
+                                                    ListBaseT<FileListInternEntry> *entries,
+                                                    const ListLibOptions options,
+                                                    FileIndexer *indexer_runtime)
+{
+#ifdef WITH_APPLE_CROSSPLATFORM
+  char blend_path[FILE_MAX_LIBEXTRA], *group;
+  if (!BKE_blendfile_library_path_explode(root, blend_path, &group, nullptr)) {
+    return std::nullopt;
+  }
+  std::optional<int> count;
+  std::string error;
+  GHOST_DocumentIOS::get().read(
+      blend_path,
+      [&](const char *path) {
+        const std::string library_path = group ? std::string(path) + "/" + group : path;
+        count = filelist_readjob_list_lib_impl(
+            job_params, library_path.c_str(), entries, options, indexer_runtime);
+        return count.has_value();
+      },
+      error);
+  if (!error.empty()) {
+    BKE_report(&job_params->reports, RPT_ERROR, error.c_str());
+  }
+  return count;
+#else
+  return filelist_readjob_list_lib_impl(job_params, root, entries, options, indexer_runtime);
+#endif
 }
 
 static bool filelist_readjob_should_recurse_into_entry(const int max_recursion,

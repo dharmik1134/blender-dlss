@@ -53,6 +53,16 @@ if(WIN32)
   list(APPEND INC ../../intern/utfconv)
 endif()
 
+if(APPLE)
+  if(WITH_APPLE_CROSSPLATFORM)
+    # iOS App template.
+    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/ios/Blender.app)
+  else()
+    # MacOS App template.
+    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
+  endif()
+endif()
+
 if(WITH_LIBMV)
   list(APPEND INC ../../intern/libmv)
   add_definitions(-DWITH_LIBMV)
@@ -341,12 +351,35 @@ if(WITH_PYTHON_MODULE)
   endif()
 
 else()
-  add_executable(blender ${EXETYPE} ${SRC})
-  if(WITH_CPU_CHECK)
-    # blender_cpu_check *NEEDS* to be linked first, there can be no exceptions
-    # to this, this is to ensure this will be the first code to run once the
-    # blender binary has been loaded by the OS.
-    target_link_libraries(blender PRIVATE blender_cpu_check)
+
+  if(WITH_APPLE_CROSSPLATFORM)
+    # Add Storyboard - required for main window interface.
+    set(storyboards ${OSX_APP_SOURCEDIR}/Main.storyboard)
+
+    add_executable(blender ${EXETYPE} ${SRC} ${storyboards})
+
+    # Additional libraries required by static python extensions compiled directly in source.
+    # Otherwise will see Python linking issues during linking in Xcode about missing SSL etc.
+    # TODO: This doesn't feel like the right place for this,
+    #       libypthon should be built without needing sub dependencies during linking.
+    set(IOS_PYTHON_STATIC_LIBS
+      ${LIBDIR}/ssl/lib/libssl.a
+      ${LIBDIR}/ssl/lib/libcrypto.a
+      ${LIBDIR}/ffi/lib/libffi.a
+      ${LIBDIR}/sqlite/lib/libsqlite3.a
+      ${LIBDIR}/lzma/lib/liblzma.a
+      ${LIBDIR}/bzip2/lib/libbz2.a
+    )
+    list(APPEND LIB ${IOS_PYTHON_STATIC_LIBS})
+
+  else()
+    add_executable(blender ${EXETYPE} ${SRC})
+    if(WITH_CPU_CHECK)
+      # blender_cpu_check *NEEDS* to be linked first, there can be no exceptions
+      # to this, this is to ensure this will be the first code to run once the
+      # blender binary has been loaded by the OS.
+      target_link_libraries(blender PRIVATE blender_cpu_check)
+    endif()
   endif()
   if(WIN32)
     add_executable(blender-launcher WIN32
@@ -440,15 +473,24 @@ elseif(APPLE)
       set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
     endif()
   else()
-    set(TARGETDIR_VER "Blender.app/Contents/Resources/${BLENDER_VERSION}")
-    set(TARGETDIR_LIB "Blender.app/Contents/Resources/lib")
-    set(TARGETDIR_TEXT "Blender.app/Contents/Resources/text")
+    if(WITH_APPLE_CROSSPLATFORM)
+      # Resources folder needs flattening.
+      set(TARGETDIR_VER "./Blender.app/Assets/${BLENDER_VERSION}")
+      set(TARGETDIR_LIB "./Blender.app/Assets/lib")
+      set(TARGETDIR_TEXT "./Blender.app/Assets/text")
+    else()
+      set(TARGETDIR_VER "./Blender.app/Contents/Resources/${BLENDER_VERSION}")
+      set(TARGETDIR_LIB "./Blender.app/Contents/Resources/lib")
+      set(TARGETDIR_TEXT "./Blender.app/Contents/Resources/text")
+    endif()
   endif()
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
   # Skip re-linking on CPACK / install.
   set_target_properties(blender PROPERTIES BUILD_WITH_INSTALL_RPATH true)
-  if(WITH_BLENDER_THUMBNAILER)
-    set_target_properties(blender-thumbnailer PROPERTIES BUILD_WITH_INSTALL_RPATH true)
+  if (NOT WITH_APPLE_CROSSPLATFORM)
+    if(WITH_BLENDER_THUMBNAILER)
+      set_target_properties(blender-thumbnailer PROPERTIES BUILD_WITH_INSTALL_RPATH true)
+    endif()
   endif()
 endif()
 
@@ -526,42 +568,76 @@ if(WITH_PYTHON)
   endif()
 
   if(WITH_DRACO)
-    if(GLTF_BRIDGE_RPATH)
-      set_target_properties(bf_intern_draco_bridge PROPERTIES
-        BUILD_WITH_INSTALL_RPATH TRUE
-        INSTALL_RPATH "${GLTF_BRIDGE_RPATH}"
+    if(NOT WITH_APPLE_CROSSPLATFORM)
+      # The post-build install needs this library even when only Blender is built.
+      add_dependencies(blender bf_intern_draco_bridge)
+      if(GLTF_BRIDGE_RPATH)
+        set_target_properties(bf_intern_draco_bridge PROPERTIES
+          BUILD_WITH_INSTALL_RPATH TRUE
+          INSTALL_RPATH "${GLTF_BRIDGE_RPATH}"
+        )
+      endif()
+      install(
+        PROGRAMS $<TARGET_FILE:bf_intern_draco_bridge>
+        DESTINATION ${GLTF_BRIDGE_INSTALL_DIR}
       )
     endif()
-    install(
-      PROGRAMS $<TARGET_FILE:bf_intern_draco_bridge>
-      DESTINATION ${GLTF_BRIDGE_INSTALL_DIR}
-    )
   endif()
 
   if(WITH_MESHOPTIMIZER)
+    # This runtime library is installed with Blender but is not linked into it.
+    add_dependencies(blender bf_intern_meshopt_bridge)
     if(GLTF_BRIDGE_RPATH)
       set_target_properties(bf_intern_meshopt_bridge PROPERTIES
         BUILD_WITH_INSTALL_RPATH TRUE
         INSTALL_RPATH "${GLTF_BRIDGE_RPATH}"
       )
     endif()
-    install(
-      PROGRAMS $<TARGET_FILE:bf_intern_meshopt_bridge>
-      DESTINATION ${GLTF_BRIDGE_INSTALL_DIR}
-    )
+    if(WITH_APPLE_CROSSPLATFORM AND CMAKE_GENERATOR STREQUAL "Xcode")
+      # Archive replaces the build product with a relative symlink into UninstalledProducts.
+      # Copying that symlink into the app breaks its target. Resolve it at install time,
+      # after Xcode has created the archive product, and install the actual library instead.
+      install(CODE "
+        file(REAL_PATH \"$<TARGET_FILE:bf_intern_meshopt_bridge>\" _gltf_bridge_file)
+        if(NOT EXISTS \"\${_gltf_bridge_file}\")
+          message(FATAL_ERROR \"Missing glTF meshopt bridge: \${_gltf_bridge_file}\")
+        endif()
+        file(INSTALL
+          DESTINATION \"\${CMAKE_INSTALL_PREFIX}/${GLTF_BRIDGE_INSTALL_DIR}\"
+          TYPE PROGRAM
+          FILES \"\${_gltf_bridge_file}\"
+        )
+        unset(_gltf_bridge_file)
+      ")
+    else()
+      install(
+        PROGRAMS $<TARGET_FILE:bf_intern_meshopt_bridge>
+        DESTINATION ${GLTF_BRIDGE_INSTALL_DIR}
+      )
+    endif()
   endif()
 
   if(WITH_KTX)
+    add_dependencies(blender bf_intern_ktx_bridge)
     if(GLTF_BRIDGE_RPATH)
       set_target_properties(bf_intern_ktx_bridge PROPERTIES
         BUILD_WITH_INSTALL_RPATH TRUE
         INSTALL_RPATH "${GLTF_BRIDGE_RPATH}"
       )
     endif()
-    install(
-      PROGRAMS $<TARGET_FILE:bf_intern_ktx_bridge>
-      DESTINATION ${GLTF_BRIDGE_INSTALL_DIR}
-    )
+    if(WITH_APPLE_CROSSPLATFORM AND CMAKE_GENERATOR STREQUAL "Xcode")
+      install(CODE "
+        file(REAL_PATH \"$<TARGET_FILE:bf_intern_ktx_bridge>\" _gltf_ktx_bridge)
+        file(INSTALL DESTINATION \"\${CMAKE_INSTALL_PREFIX}/${GLTF_BRIDGE_INSTALL_DIR}\"
+          TYPE PROGRAM FILES \"\${_gltf_ktx_bridge}\")
+        unset(_gltf_ktx_bridge)
+      ")
+    else()
+      install(
+        PROGRAMS $<TARGET_FILE:bf_intern_ktx_bridge>
+        DESTINATION ${GLTF_BRIDGE_INSTALL_DIR}
+      )
+    endif()
   endif()
 
   unset(GLTF_BRIDGE_INSTALL_DIR)
@@ -817,6 +893,7 @@ function(install_dir from to)
     PATTERN "turtledemo" EXCLUDE                # ./turtledemo
     PATTERN "turtle.py" EXCLUDE                 # ./turtle.py
     PATTERN "wininst*.exe" EXCLUDE              # from distutils, avoid malware false positive
+    ${ARGN}
   )
 endfunction()
 
@@ -1812,8 +1889,6 @@ elseif(APPLE)
     set_target_properties(blender PROPERTIES OUTPUT_NAME Blender)
   endif()
 
-  set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
-
   # Setup `Info.plist`.
   execute_process(
     COMMAND date "+%Y-%m-%d"
@@ -1821,11 +1896,67 @@ elseif(APPLE)
     OUTPUT_STRIP_TRAILING_WHITESPACE
   )
 
-  set_target_properties(blender PROPERTIES
-    MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Contents/Info.plist
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
-    MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
-  )
+
+  if(WITH_APPLE_CROSSPLATFORM)
+    MESSAGE(STATUS "-- CONFIGURING IOS PLIST -- ")
+    # Regenerate Xcode's configured plist when the iOS template changes.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+      "${OSX_APP_SOURCEDIR}/Info.plist"
+    )
+    if(CMAKE_GENERATOR STREQUAL "Xcode")
+      # Let Xcode expand the identifier so edits in Signing & Capabilities also
+      # apply to the processed Info.plist.
+      set(_ios_bundle_identifier "$(PRODUCT_BUNDLE_IDENTIFIER)")
+      set(_ios_bundle_name "$(INFOPLIST_KEY_CFBundleDisplayName)")
+
+      # Keep the Icon Composer document in the resources phase so Xcode compiles it.
+      set(_ios_app_icon "${CMAKE_SOURCE_DIR}/AppIcon.icon")
+      target_sources(blender PRIVATE "${_ios_app_icon}")
+      set_source_files_properties("${_ios_app_icon}" PROPERTIES
+        MACOSX_PACKAGE_LOCATION Resources
+        XCODE_EXPLICIT_FILE_TYPE "folder.iconcomposer.icon"
+      )
+      source_group("Resources" FILES "${_ios_app_icon}")
+      set_target_properties(blender PROPERTIES
+        XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
+        XCODE_ATTRIBUTE_INFOPLIST_KEY_CFBundleDisplayName "Blender"
+        XCODE_ATTRIBUTE_INFOPLIST_KEY_LSApplicationCategoryType "public.app-category.utilities"
+      )
+      unset(_ios_app_icon)
+    else()
+      set(_ios_bundle_identifier "${CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER}")
+      set(_ios_bundle_name "Blender")
+    endif()
+    set_target_properties(blender PROPERTIES
+      MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Info.plist
+      MACOSX_BUNDLE_GUI_IDENTIFIER "${_ios_bundle_identifier}"
+      MACOSX_BUNDLE_BUNDLE_NAME "${_ios_bundle_name}"
+      MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
+      MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
+    )
+    unset(_ios_bundle_identifier)
+    unset(_ios_bundle_name)
+
+    # Keep storyboards in the bundle's resources without declaring standalone
+    # install(TARGETS) resources. Otherwise the runtime install step also copies
+    # Main.storyboard next to Blender.app, producing a generic Xcode archive.
+    set_source_files_properties(${storyboards} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+
+    # Xcode Archiving support (Testflight, App Store, etc...)
+    # This includes the Blender.app in the archive, and targets the local app dir (/Applications) as an install
+    # destination for archiving to pick-up the bundle.
+    set_target_properties(blender PROPERTIES
+      XCODE_ATTRIBUTE_SKIP_INSTALL "NO"
+      XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
+      XCODE_ATTRIBUTE_DEAD_CODE_STRIPPING "NO"
+    )
+
+  else()
+    set_target_properties(blender PROPERTIES
+      MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Contents/Info.plist
+      MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
+      MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
+    )
 
   # Xcode Archiving support for distributing the application (Testflight, App Store Connect, etc...)
   set_target_properties(blender PROPERTIES
@@ -1833,15 +1964,17 @@ elseif(APPLE)
     XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
   )
 
-  if(WITH_BLENDER_THUMBNAILER)
-    set(OSX_THUMBNAILER_SOURCEDIR ${OSX_APP_SOURCEDIR}/Contents/PlugIns/blender-thumbnailer.appex)
-    set_target_properties(blender-thumbnailer PROPERTIES
-      BUNDLE_EXTENSION appex
-      MACOSX_BUNDLE_INFO_PLIST ${OSX_THUMBNAILER_SOURCEDIR}/Contents/Info.plist
-      MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
-      MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
-    )
+    if(WITH_BLENDER_THUMBNAILER)
+      set(OSX_THUMBNAILER_SOURCEDIR ${OSX_APP_SOURCEDIR}/Contents/PlugIns/blender-thumbnailer.appex)
+      set_target_properties(blender-thumbnailer PROPERTIES
+        BUNDLE_EXTENSION appex
+        MACOSX_BUNDLE_INFO_PLIST ${OSX_THUMBNAILER_SOURCEDIR}/Contents/Info.plist
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
+        MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
+      )
+    endif()
   endif()
+
 
   # Gather the date in finder-style.
   execute_process(
@@ -1866,28 +1999,40 @@ elseif(APPLE)
     DESTINATION "."
   )
 
-  install(
-    FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
-    DESTINATION "Blender.app/Contents"
-  )
-
-  install_dir(
-    ${OSX_APP_SOURCEDIR}/Contents/Resources
-    "Blender.app/Contents"
-  )
-
-  if(WITH_BLENDER_THUMBNAILER)
+  if(WITH_APPLE_CROSSPLATFORM)
     install(
-      TARGETS blender-thumbnailer
-      DESTINATION "./Blender.app/Contents/PlugIns"
+      FILES ${OSX_APP_SOURCEDIR}/PkgInfo
+      DESTINATION "./Blender.app/"
     )
-  endif()
 
-  if(PLATFORM_BUNDLED_LIBRARIES AND TARGETDIR_LIB)
-    install(
-      FILES ${PLATFORM_BUNDLED_LIBRARIES}
-      DESTINATION ${TARGETDIR_LIB}
+    install_dir(
+      ${OSX_APP_SOURCEDIR}/Assets
+     "./Blender.app/"
     )
+    #IOS_FIXME: This makes no sense but need for now to prevent build breaks
+    if(WITH_BLENDER_THUMBNAILER)
+      install(
+        TARGETS blender-thumbnailer
+        DESTINATION "./Blender.app/"
+      )
+    endif()
+  else()
+    install(
+      FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
+      DESTINATION "Blender.app/Contents"
+    )
+
+    install_dir(
+      ${OSX_APP_SOURCEDIR}/Contents/Resources
+      "Blender.app/Contents"
+    )
+
+    if(WITH_BLENDER_THUMBNAILER)
+      install(
+        TARGETS blender-thumbnailer
+        DESTINATION "./Blender.app/Contents/PlugIns"
+      )
+    endif()
   endif()
 
   if(WITH_VULKAN_BACKEND)
@@ -1899,17 +2044,31 @@ elseif(APPLE)
 
   # Python.
   if(WITH_PYTHON AND NOT WITH_PYTHON_MODULE AND NOT WITH_PYTHON_FRAMEWORK)
+    set(_python_runtime_excludes)
+    if(WITH_APPLE_CROSSPLATFORM)
+      # Linker inputs are not runtime code and cannot be re-signed during IPA export.
+      set(_python_runtime_excludes
+        PATTERN "*.a" EXCLUDE
+        PATTERN "*.o" EXCLUDE
+        PATTERN "*.dSYM" EXCLUDE
+      )
+    endif()
     # Copy the python libraries into the install directory.
     install_dir(
       ${PYTHON_LIBPATH}/python${PYTHON_VERSION}
       ${TARGETDIR_VER}/python/lib
+      ${_python_runtime_excludes}
     )
+    unset(_python_runtime_excludes)
 
-    # Install Python executable.
-    install(
-      PROGRAMS ${PYTHON_EXECUTABLE}
-      DESTINATION ${TARGETDIR_VER}/python/bin
-    )
+    # Cross builds use a macOS host interpreter, which cannot run on iOS.
+    # The application embeds the target Python library instead.
+    if(NOT WITH_APPLE_CROSSPLATFORM)
+      install(
+        PROGRAMS ${PYTHON_EXECUTABLE}
+        DESTINATION ${TARGETDIR_VER}/python/bin
+      )
+    endif()
 
     # Needed for `distutils/pip`.
     # Get the last part of the include dir, will be `python{version}{abiflag}`.
@@ -1919,6 +2078,14 @@ elseif(APPLE)
       DESTINATION ${TARGETDIR_VER}/python/include/${_py_inc_suffix}
     )
     unset(_py_inc_suffix)
+  endif()
+
+  if(PLATFORM_BUNDLED_LIBRARIES AND TARGETDIR_LIB)
+    install(
+      FILES ${PLATFORM_BUNDLED_LIBRARIES}
+      DESTINATION ${TARGETDIR_LIB}
+    )
+
   endif()
 
   if(WITH_PYTHON_MODULE AND TARGETDIR_BPY)
@@ -1936,10 +2103,19 @@ elseif(APPLE)
       @ONLY
     )
     unset(PYTHON_EXECUTABLE_NAME_ONLY)
+    if(WITH_APPLE_CROSSPLATFORM)
+    # IOS_FIXME: Unlikely to be required for iOS as user can't run the script.
     install(
       PROGRAMS ${CMAKE_BINARY_DIR}/release/darwin/scripts/blender-system-info.sh
-      DESTINATION "Blender.app/Contents/Resources"
+      DESTINATION "Blender.app/"
     )
+    else()
+      install(
+        PROGRAMS ${CMAKE_BINARY_DIR}/release/darwin/scripts/blender-system-info.sh
+        DESTINATION "Blender.app/Contents/Resources"
+      )
+    endif()
+
   endif()
 
 endif()
@@ -1989,6 +2165,23 @@ endif()
 
 # -----------------------------------------------------------------------------
 # Generic Install, for all targets
+
+if(WITH_APPLE_CROSSPLATFORM AND WITH_OPENTIMELINEIO AND WITH_PYTHON_INSTALL)
+  # Direct dependency builds keep OTIO's Python bindings in its own prefix. A harvested
+  # dependency tree already places them in Python's site-packages.
+  if(EXISTS "${LIBDIR}/opentimelineio/python/opentimelineio")
+    install(DIRECTORY "${LIBDIR}/opentimelineio/python/opentimelineio"
+      DESTINATION ${TARGETDIR_SITE_PACKAGES}
+      PATTERN "__pycache__" EXCLUDE
+      PATTERN "*.pyc" EXCLUDE
+      PATTERN "*.a" EXCLUDE
+      PATTERN "*.o" EXCLUDE
+      PATTERN "*.dSYM" EXCLUDE
+    )
+  elseif(NOT EXISTS "${LIBDIR}/python/lib/python${PYTHON_VERSION}/site-packages/opentimelineio")
+    message(FATAL_ERROR "OpenTimelineIO is enabled but its iOS Python bindings are missing")
+  endif()
+endif()
 
 if(DEFINED TARGETDIR_TEXT)
 
@@ -2104,19 +2297,25 @@ if((DEFINED LIBDIR) AND TARGETDIR_LIB)
         ${USD_LIBRARY_DIR}/usd
         DESTINATION ${TARGETDIR_LIB}
       )
-      install(DIRECTORY ${LIBDIR}/usd/plugin/usd/ DESTINATION "blender.shared/usd")
+      if(NOT WITH_APPLE_CROSSPLATFORM OR WITH_HYDRA)
+        install(DIRECTORY ${LIBDIR}/usd/plugin/usd/ DESTINATION "blender.shared/usd")
+      endif()
     elseif(USD_PYTHON_SUPPORT)
       install(DIRECTORY
         ${USD_LIBRARY_DIR}/usd
         DESTINATION ${TARGETDIR_LIB}
       )
-      install(DIRECTORY ${LIBDIR}/usd/plugin/usd/ DESTINATION ${TARGETDIR_LIB}/usd)
+      if(NOT WITH_APPLE_CROSSPLATFORM OR WITH_HYDRA)
+        install(DIRECTORY ${LIBDIR}/usd/plugin/usd/ DESTINATION ${TARGETDIR_LIB}/usd)
+      endif()
     else()
       install(DIRECTORY
         ${USD_LIBRARY_DIR}/usd
         DESTINATION "${TARGETDIR_VER}/datafiles"
       )
-      install(DIRECTORY ${LIBDIR}/usd/plugin/usd/ DESTINATION "${TARGETDIR_VER}/datafiles/usd")
+      if(NOT WITH_APPLE_CROSSPLATFORM OR WITH_HYDRA)
+        install(DIRECTORY ${LIBDIR}/usd/plugin/usd/ DESTINATION "${TARGETDIR_VER}/datafiles/usd")
+      endif()
     endif()
   endif()
   if(WIN32)
@@ -2294,4 +2493,28 @@ endif()
 
 if(POSTINSTALL_SCRIPT)
   install(SCRIPT ${POSTINSTALL_SCRIPT})
+endif()
+
+if(APPLE_TARGET_DEVICE STREQUAL "ios")
+  set(_apple_runtime_symbol_roots "${LIBDIR}")
+  if(TARGET bf_intern_meshopt_bridge)
+    list(APPEND _apple_runtime_symbol_roots "$<TARGET_FILE_DIR:bf_intern_meshopt_bridge>")
+  endif()
+  if(TARGET bf_intern_ktx_bridge)
+    list(APPEND _apple_runtime_symbol_roots "$<TARGET_FILE_DIR:bf_intern_ktx_bridge>")
+  endif()
+  install(CODE "set(_apple_runtime_symbol_roots \"${_apple_runtime_symbol_roots}\")")
+  install(SCRIPT "${CMAKE_SOURCE_DIR}/build_files/cmake/platform/apple_codesign_runtime.cmake")
+  unset(_apple_runtime_symbol_roots)
+endif()
+
+if(WITH_APPLE_CROSSPLATFORM AND CMAKE_GENERATOR STREQUAL "Xcode")
+  # Xcode's Run action builds the app target without running INSTALL. Populate
+  # the bundle with runtime libraries, Python and resources before deployment.
+  add_custom_command(TARGET blender POST_BUILD
+    COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}"
+      --config "$<CONFIG>" --prefix "$<TARGET_BUNDLE_DIR:blender>/.."
+    COMMENT "Packaging Blender runtime for iOS"
+    VERBATIM
+  )
 endif()

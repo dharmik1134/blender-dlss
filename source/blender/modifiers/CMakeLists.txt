@@ -201,6 +201,11 @@ endif()
 
 # So we can have special tricks in modifier system.
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND INC ../../../intern/ghost)
+  list(APPEND LIB bf_intern_ghost)
+endif()
+
 blender_add_lib(bf_modifiers "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 # RNA_prototypes.hh

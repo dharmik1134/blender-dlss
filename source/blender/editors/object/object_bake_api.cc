@@ -80,6 +80,7 @@ namespace blender::ed::object {
 static void bake_set_props(wmOperator *op, Scene *scene);
 
 struct BakeAPIRender {
+  wmJobWorkerStatus *worker_status;
   /* Data to work on. */
   Main *main;
   Scene *scene;
@@ -137,6 +138,7 @@ static void bake_progress_update(void *bjv, float progress)
 {
   BakeAPIRender *bj = static_cast<BakeAPIRender *>(bjv);
 
+  WM_job_progress_update(bj->worker_status, progress);
   if (bj->progress && *bj->progress != progress) {
     *bj->progress = progress;
 
@@ -170,7 +172,7 @@ static wmOperatorStatus bake_modal(bContext *C, wmOperator * /*op*/, const wmEve
 static bool bake_has_been_canceled(const BakeAPIRender *bkr)
 {
   /* bkr can be null when called via bake_exec. */
-  return G.is_break || (bkr != nullptr && (bkr->stop && *(bkr->stop)));
+  return G.is_break || (bkr != nullptr && WM_job_should_stop(bkr->worker_status));
 }
 
 /**
@@ -1991,9 +1993,15 @@ static void bake_startjob(void *bkv, wmJobWorkerStatus *worker_status)
 {
   BakeAPIRender *bkr = static_cast<BakeAPIRender *>(bkv);
 
+  WM_job_result_set(worker_status, false);
+  if (WM_job_should_stop(worker_status)) {
+    return;
+  }
+
   /* setup new render */
   bkr->do_update = &worker_status->do_update;
   bkr->progress = &worker_status->progress;
+  bkr->worker_status = worker_status;
   bkr->stop = &worker_status->stop;
 
   RE_SetReports(bkr->render, bkr->reports);
@@ -2035,6 +2043,8 @@ static void bake_startjob(void *bkv, wmJobWorkerStatus *worker_status)
     }
   }
 
+  WM_job_result_set(worker_status,
+                    !bake_has_been_canceled(bkr) && !BKE_reports_contain(bkr->reports, RPT_ERROR));
   RE_SetReports(bkr->render, nullptr);
 }
 

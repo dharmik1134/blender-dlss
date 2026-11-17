@@ -105,6 +105,8 @@ void WM_event_print(const wmEvent *event)
           {"IS_REPEAT", WM_EVENT_IS_REPEAT},
           {"IS_CONSECUTIVE", WM_EVENT_IS_CONSECUTIVE},
           {"FORCE_DRAG_THRESHOLD", WM_EVENT_FORCE_DRAG_THRESHOLD},
+          {"MULTITOUCH_TWO_FINGERS", WM_EVENT_MULTITOUCH_TWO_FINGERS},
+          {"MULTITOUCH_THREE_FINGERS", WM_EVENT_MULTITOUCH_THREE_FINGERS},
       };
       event_ids_from_flag(flag_id, flag_data, ARRAY_SIZE(flag_data), event->flag);
     }

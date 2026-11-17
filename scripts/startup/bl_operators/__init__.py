@@ -37,6 +37,7 @@ _modules = [
     "screen_play_rendered_anim",
     "sequencer",
     "spreadsheet",
+    "touch",
     "userpref",
     "uvcalc_follow_active",
     "uvcalc_lightmap",
@@ -48,6 +49,11 @@ _modules = [
 ]
 
 import bpy
+
+import _bpy
+if hasattr(_bpy, "_ios"):
+    _modules.append("ios")
+del _bpy
 
 if bpy.app.build_options.freestyle:
     _modules.append("freestyle")

@@ -130,7 +130,7 @@ struct OceanCache *BKE_ocean_init_cache(const char *bakepath,
                                         int resolution);
 void BKE_ocean_simulate_cache(struct OceanCache *och, int frame);
 
-void BKE_ocean_bake(struct Ocean *o,
+bool BKE_ocean_bake(struct Ocean *o,
                     struct OceanCache *och,
                     void (*update_cb)(void *, float progress, int *cancel),
                     void *update_cb_data);

@@ -235,6 +235,11 @@ include_directories(SYSTEM ${INC_SYS})
 
 cycles_add_library(cycles_device "${LIB}" ${SRC})
 
+if(WITH_APPLE_CROSSPLATFORM AND WITH_BLENDER)
+  target_link_libraries(cycles_device PRIVATE bf_intern_ghost)
+  target_compile_definitions(cycles_device PRIVATE WITH_GHOST_IOS_BACKGROUND)
+endif()
+
 if(WITH_CYCLES_DEVICE_ONEAPI)
   # Need to have proper rebuilding in case of changes
   # in cycles_kernel_oneapi due external project behavior.

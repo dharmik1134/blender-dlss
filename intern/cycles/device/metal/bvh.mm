@@ -19,7 +19,20 @@
 #  include "device/metal/bvh.h"
 #  include "device/metal/util.h"
 
+#  ifdef WITH_GHOST_IOS_BACKGROUND
+#    include "GHOST_BackgroundTaskIOS.hh"
+#  endif
+
 CCL_NAMESPACE_BEGIN
+
+static bool can_submit_bvh_gpu_work(const Device *device)
+{
+#  ifdef WITH_GHOST_IOS_BACKGROUND
+  return GHOST_BackgroundTaskIOS::get().canSubmitGPU(device->platform_background_task);
+#  else
+  return true;
+#  endif
+}
 
 #  define BVH_status(...) \
     { \
@@ -53,12 +66,16 @@ struct BVHMetalBuildThrottler {
 
   BVHMetalBuildThrottler()
   {
+    /* Set a conservative limit, but which will still only throttle in extreme cases. */
+#  ifdef WITH_APPLE_CROSSPLATFORM
+    /* TEMP: lets assume 1GB for now. */
+    safe_wired_limit = 1LL * 1024LL * 1024LL * 1024LL;
+#  else
     /* The default device will always be the one that supports MetalRT if the machine supports it.
      */
     id<MTLDevice> mtlDevice = MTLCreateSystemDefaultDevice();
-
-    /* Set a conservative limit, but which will still only throttle in extreme cases. */
     safe_wired_limit = [mtlDevice recommendedMaxWorkingSetSize] / 4;
+#  endif
     bvh_throttle_printf("safe_wired_limit = %zu\n", safe_wired_limit);
   }
 
@@ -148,6 +165,10 @@ BVHMetal::BVHMetal(const BVHParams &params_,
 
 BVHMetal::~BVHMetal()
 {
+#  ifdef WITH_GHOST_IOS_BACKGROUND
+  /* Cancellation may bypass TLAS construction, which normally drains these callbacks. */
+  g_bvh_build_throttler.wait_for_all();
+#  endif
   set_accel_struct(nil);
   if (null_BLAS) {
     [null_BLAS release];
@@ -287,7 +308,7 @@ bool BVHMetal::build_BLAS_mesh(Progress &progress,
     accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                         MTLAccelerationStructureUsagePreferFastBuild);
   }
-  else if (@available(macos 26.0, *)) {
+  else if (@available(macos 26.0, ios 26.0, *)) {
     accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
   }
 
@@ -353,6 +374,12 @@ bool BVHMetal::build_BLAS_mesh(Progress &progress,
           /* Signal that we've finished doing GPU acceleration struct build. */
           g_bvh_build_throttler.release(wired_size);
         }];
+        if (!can_submit_bvh_gpu_work(this->device)) {
+          [accel release];
+          [accel_uncompressed release];
+          g_bvh_build_throttler.release(wired_size);
+          return;
+        }
         [accelCommands commit];
       });
     }
@@ -369,6 +396,16 @@ bool BVHMetal::build_BLAS_mesh(Progress &progress,
 
   /* Wait until it's safe to proceed with GPU acceleration struct build. */
   g_bvh_build_throttler.acquire(wired_size);
+  if (!can_submit_bvh_gpu_work(this->device)) {
+    [scratchBuf release];
+    [indexBuf release];
+    [posBuf release];
+    [sizeBuf release];
+    [accel_uncompressed release];
+    g_bvh_build_throttler.release(wired_size);
+    progress.set_cancel("iPadOS ended background GPU access");
+    return false;
+  }
   [accelCommands commit];
 
   return true;
@@ -381,7 +418,7 @@ bool BVHMetal::build_BLAS_hair(Progress &progress,
                                bool refit)
 {
 #  if defined(MAC_OS_VERSION_14_0)
-  if (@available(macos 14.0, *)) {
+  if (@available(macos 14.0, ios 17.0, *)) {
     /* Build BLAS for hair curves */
     Hair *hair = static_cast<Hair *>(geom);
     if (hair->num_curves() == 0) {
@@ -622,7 +659,7 @@ bool BVHMetal::build_BLAS_hair(Progress &progress,
       accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                           MTLAccelerationStructureUsagePreferFastBuild);
     }
-    else if (@available(macos 26.0, *)) {
+    else if (@available(macos 26.0, ios 26.0, *)) {
       accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
     }
 
@@ -690,6 +727,12 @@ bool BVHMetal::build_BLAS_hair(Progress &progress,
             /* Signal that we've finished doing GPU acceleration struct build. */
             g_bvh_build_throttler.release(wired_size);
           }];
+          if (!can_submit_bvh_gpu_work(this->device)) {
+            [accel release];
+            [accel_uncompressed release];
+            g_bvh_build_throttler.release(wired_size);
+            return;
+          }
           [accelCommands commit];
         });
       }
@@ -706,6 +749,17 @@ bool BVHMetal::build_BLAS_hair(Progress &progress,
 
     /* Wait until it's safe to proceed with GPU acceleration struct build. */
     g_bvh_build_throttler.acquire(wired_size);
+    if (!can_submit_bvh_gpu_work(this->device)) {
+      [scratchBuf release];
+      [cpBuffer release];
+      [radiusBuffer release];
+      [idxBuffer release];
+      [sizeBuf release];
+      [accel_uncompressed release];
+      g_bvh_build_throttler.release(wired_size);
+      progress.set_cancel("iPadOS ended background GPU access");
+      return false;
+    }
     [accelCommands commit];
 
     return true;
@@ -840,7 +894,7 @@ bool BVHMetal::build_BLAS_pointcloud(Progress &progress,
     accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                         MTLAccelerationStructureUsagePreferFastBuild);
   }
-  else if (@available(macos 26.0, *)) {
+  else if (@available(macos 26.0, ios 26.0, *)) {
     accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
   }
 
@@ -905,6 +959,12 @@ bool BVHMetal::build_BLAS_pointcloud(Progress &progress,
           /* Signal that we've finished doing GPU acceleration struct build. */
           g_bvh_build_throttler.release(wired_size);
         }];
+        if (!can_submit_bvh_gpu_work(this->device)) {
+          [accel release];
+          [accel_uncompressed release];
+          g_bvh_build_throttler.release(wired_size);
+          return;
+        }
         [accelCommands commit];
       });
     }
@@ -921,6 +981,15 @@ bool BVHMetal::build_BLAS_pointcloud(Progress &progress,
 
   /* Wait until it's safe to proceed with GPU acceleration struct build. */
   g_bvh_build_throttler.acquire(wired_size);
+  if (!can_submit_bvh_gpu_work(this->device)) {
+    [scratchBuf release];
+    [aabbBuf release];
+    [sizeBuf release];
+    [accel_uncompressed release];
+    g_bvh_build_throttler.release(wired_size);
+    progress.set_cancel("iPadOS ended background GPU access");
+    return false;
+  }
   [accelCommands commit];
   return true;
 }
@@ -1026,8 +1095,15 @@ bool BVHMetal::build_TLAS(Progress &progress,
                            scratchBuffer:scratchBuf
                      scratchBufferOffset:0];
     [accelEnc endEncoding];
-    [accelCommands commit];
-    [accelCommands waitUntilCompleted];
+    const bool submitted = can_submit_bvh_gpu_work(this->device);
+    if (submitted) {
+      [accelCommands commit];
+      [accelCommands waitUntilCompleted];
+    }
+    else {
+      [accel_struct release];
+      accel_struct = nil;
+    }
 
     /* free temp resources */
     [scratchBuf release];
@@ -1089,7 +1165,7 @@ bool BVHMetal::build_TLAS(Progress &progress,
   if (use_instance_motion && num_motion_transforms) {
 #  if defined(MAC_OS_VERSION_15_0)
     if (use_pcmi) {
-      if (@available(macos 15.0, *)) {
+      if (@available(macos 15.0, ios 18.0, *)) {
         motion_transforms_buf = [mtl_device
             newBufferWithLength:num_motion_transforms * sizeof(MTLComponentTransform)
                         options:MTLResourceStorageModeShared];
@@ -1125,6 +1201,12 @@ bool BVHMetal::build_TLAS(Progress &progress,
        * the descriptor. */
       if (!null_BLAS) {
         null_BLAS = make_null_BLAS(mtl_device, queue);
+        if (!null_BLAS) {
+          [motion_transforms_buf release];
+          [instanceBuf release];
+          progress.set_cancel("iPadOS ended background GPU access");
+          return false;
+        }
       }
       blas_array.push_back(null_BLAS);
     }
@@ -1292,7 +1374,7 @@ bool BVHMetal::build_TLAS(Progress &progress,
     accelDesc.motionTransformBuffer = motion_transforms_buf;
     accelDesc.motionTransformCount = num_motion_transforms;
 #  if defined(MAC_OS_VERSION_15_0)
-    if (@available(macos 15.0, *)) {
+    if (@available(macos 15.0, ios 18.0, *)) {
       accelDesc.motionTransformStride = 0;
       accelDesc.motionTransformType = use_pcmi ? MTLTransformTypeComponent :
                                                  MTLTransformTypePackedFloat4x3;
@@ -1307,7 +1389,7 @@ bool BVHMetal::build_TLAS(Progress &progress,
     accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                         MTLAccelerationStructureUsagePreferFastBuild);
   }
-  else if (@available(macos 26.0, *)) {
+  else if (@available(macos 26.0, ios 26.0, *)) {
     accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
   }
 
@@ -1334,14 +1416,23 @@ bool BVHMetal::build_TLAS(Progress &progress,
                      scratchBufferOffset:0];
   }
   [accelEnc endEncoding];
-  [accelCommands commit];
-  [accelCommands waitUntilCompleted];
+  const bool submitted = can_submit_bvh_gpu_work(this->device);
+  if (submitted) {
+    [accelCommands commit];
+    [accelCommands waitUntilCompleted];
+  }
 
   if (motion_transforms_buf) {
     [motion_transforms_buf release];
   }
   [instanceBuf release];
   [scratchBuf release];
+
+  if (!submitted) {
+    [accel release];
+    progress.set_cancel("iPadOS ended background GPU access");
+    return false;
+  }
 
   /* Cache top and bottom-level acceleration structs */
   set_accel_struct(accel);

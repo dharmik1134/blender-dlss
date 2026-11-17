@@ -579,6 +579,16 @@ struct ValueTransfer : public KernelTransferBase<AttributeT, GridValueT> {
 
   using KernelTransferBase<AttributeT, GridValueT>::KernelTransferBase;
 
+#  if OPENVDB_LIBRARY_MAJOR_VERSION_NUMBER < 13
+  /* OpenVDB 12 calls the transfer once per point instead of passing a point range. */
+  void rasterizePoint(const openvdb::Coord &ijk,
+                      const openvdb::Index point_index,
+                      const openvdb::CoordBBox &target_bounds)
+  {
+    this->rasterizePoints(ijk, point_index, point_index + 1, target_bounds);
+  }
+#  endif
+
   void rasterizePoints(const openvdb::Coord &ijk,
                        const openvdb::Index point_index_begin,
                        const openvdb::Index point_index_end,

@@ -2,11 +2,25 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # Use cross-compiled host ISPC
+  find_program(ISPC_EXECUTABLE_PATH
+    NAMES ispc
+    HINTS ${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/ispc/bin
+    NO_CMAKE_FIND_ROOT_PATH
+  )
+  if(NOT EXISTS ${ISPC_EXECUTABLE_PATH})
+    message(FATAL_ERROR "Could not find cross-compiled ISPC executable at: ${ISPC_EXECUTABLE_PATH}. Please ensure host dependencies are built before attempting to build for ios.")
+  endif()
+else()
+  set(ISPC_EXECUTABLE_PATH ${LIBDIR}/ispc/bin/ispc)
+endif()
+
 set(OIDN_EXTRA_ARGS
   -DCMAKE_BUILD_TYPE=Release
   -DOIDN_APPS=OFF
   -DTBB_ROOT=${LIBDIR}/tbb
-  -DISPC_EXECUTABLE=${LIBDIR}/ispc/bin/ispc
+  -DISPC_EXECUTABLE=${ISPC_EXECUTABLE_PATH}
   -DOIDN_FILTER_RTLIGHTMAP=OFF
   -DPython_EXECUTABLE=${PYTHON_BINARY}
 )
@@ -15,6 +29,11 @@ if(APPLE)
     ${OIDN_EXTRA_ARGS}
     -DOIDN_DEVICE_METAL=ON
   )
+  if(WITH_APPLE_CROSSPLATFORM)
+    list(APPEND OIDN_EXTRA_ARGS
+      -DOIDN_DEVICE_CPU=OFF
+    )
+  endif()
 else()
   set(OIDN_EXTRA_ARGS
     ${OIDN_EXTRA_ARGS}
@@ -86,6 +105,14 @@ set(OIDN_PATCH_COMMAND
   ${PATCH_DIR}/oidn.diff
 )
 
+if(APPLE_TARGET_DEVICE STREQUAL "ios-simulator")
+  list(APPEND OIDN_PATCH_COMMAND
+    COMMAND ${PATCH_CMD} -p 1 -N -d
+    ${BUILD_DIR}/openimagedenoise/src/external_openimagedenoise
+    -i ${PATCH_DIR}/oidn_ios_simulator.diff
+  )
+endif()
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Replace `attrib.memoryType` with `attrib.type`.
   # See: https://github.com/ROCm/HIP/pull/2164
@@ -116,9 +143,16 @@ unset(OIDN_PATCH_COMMAND)
 add_dependencies(
   external_openimagedenoise
   external_tbb
-  external_ispc
-  external_python
 )
+
+# Only require host python
+if(NOT WITH_APPLE_CROSSPLATFORM)
+  add_dependencies(
+    external_openimagedenoise
+    external_python
+    external_ispc
+  )
+endif()
 
 if(NOT (APPLE OR WIN32 OR BLENDER_PLATFORM_ARM))
   add_dependencies(

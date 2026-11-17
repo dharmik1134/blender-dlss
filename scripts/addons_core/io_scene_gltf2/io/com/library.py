@@ -22,6 +22,12 @@ def dll_path(lib_name, lib_display_name) -> Path | None:
         # Linux, BSD & other UNIX-like systems.
         library_name = 'lib{}.so'.format(lib_name)
 
+    import _bpy
+    if hasattr(_bpy, '_ios'):
+        from _bpy_internal.ios_runtime import resolve_library
+        if packaged := resolve_library(library_name):
+            return packaged
+
     if (system_libs := bpy.utils.resource_path('SYSTEM_LIBS')):
         # System installs place the library beside the add-on, under the system-libs path.
         base = os.path.join(system_libs, 'scripts', 'addons_core', 'io_scene_gltf2')

@@ -24,10 +24,13 @@
 #include "mtl_backend.hh"
 #include "mtl_common.hh"
 #include "mtl_context.hh"
+#include "mtl_compute_dispatch.hh"
 #include "mtl_debug.hh"
 #include "mtl_storage_buffer.hh"
 #include "mtl_texture.hh"
 #include "mtl_vertex_buffer.hh"
+
+#include <TargetConditionals.h>
 
 namespace blender::gpu {
 
@@ -175,9 +178,11 @@ void gpu::MTLTexture::bake_mip_swizzle_view()
     MTLPixelFormat texture_view_pixel_format = gpu_texture_format_to_metal(format_);
     if (texture_view_stencil_) {
       switch (texture_view_pixel_format) {
+#if MTL_BACKEND_SUPPORTS_D24_S8_SYMBOLS
         case MTLPixelFormatDepth24Unorm_Stencil8:
           texture_view_pixel_format = MTLPixelFormatX24_Stencil8;
           break;
+#endif
         case MTLPixelFormatDepth32Float_Stencil8:
           texture_view_pixel_format = MTLPixelFormatX32_Stencil8;
           break;
@@ -842,9 +847,9 @@ void gpu::MTLTexture::update_sub(int mip,
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder
-                      dispatchThreads:MTLSizeMake(extent[0], 1, 1) /* Width, Height, Layer */
-                threadsPerThreadgroup:MTLSizeMake(64, 1, 1)];
+            mtl_dispatch_threads(compute_encoder,
+                                 MTLSizeMake(extent[0], 1, 1) /* Width, Height, Layer */,
+                                 MTLSizeMake(64, 1, 1));
           }
           else if (type_ == GPU_TEXTURE_1D_ARRAY) {
             id<MTLComputePipelineState> pso = texture_update_1d_array_get_kernel(
@@ -858,9 +863,9 @@ void gpu::MTLTexture::update_sub(int mip,
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder
-                      dispatchThreads:MTLSizeMake(extent[0], extent[1], 1) /* Width, layers, nil */
-                threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+            mtl_dispatch_threads(compute_encoder,
+                                 MTLSizeMake(extent[0], extent[1], 1) /* Width, layers, nil */,
+                                 MTLSizeMake(8, 8, 1));
           }
         }
       } break;
@@ -918,10 +923,9 @@ void gpu::MTLTexture::update_sub(int mip,
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder
-                      dispatchThreads:MTLSizeMake(
-                                          extent[0], extent[1], 1) /* Width, Height, Layer */
-                threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+            mtl_dispatch_threads(compute_encoder,
+                                 MTLSizeMake(extent[0], extent[1], 1) /* Width, Height, Layer */,
+                                 MTLSizeMake(8, 8, 1));
           }
           else if (type_ == GPU_TEXTURE_2D_ARRAY) {
             id<MTLComputePipelineState> pso = texture_update_2d_array_get_kernel(
@@ -937,10 +941,10 @@ void gpu::MTLTexture::update_sub(int mip,
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder dispatchThreads:MTLSizeMake(extent[0],
-                                                         extent[1],
-                                                         extent[2]) /* Width, Height, Layer */
-                       threadsPerThreadgroup:MTLSizeMake(4, 4, 4)];
+            mtl_dispatch_threads(
+                compute_encoder,
+                MTLSizeMake(extent[0], extent[1], extent[2]) /* Width, Height, Layer */,
+                MTLSizeMake(4, 4, 4));
           }
         }
 
@@ -975,10 +979,10 @@ void gpu::MTLTexture::update_sub(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(staging_buffer, 0, 1);
           cs.bind_compute_texture(texture_handle, 0);
-          [compute_encoder
-                    dispatchThreads:MTLSizeMake(
-                                        extent[0], extent[1], extent[2]) /* Width, Height, Depth */
-              threadsPerThreadgroup:MTLSizeMake(4, 4, 4)];
+          mtl_dispatch_threads(
+              compute_encoder,
+              MTLSizeMake(extent[0], extent[1], extent[2]) /* Width, Height, Depth */,
+              MTLSizeMake(4, 4, 4));
         }
       } break;
 
@@ -1134,6 +1138,7 @@ void gpu::MTLTexture::update_sub(int mip,
       [staging_texture release];
     }
 
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
     /* Finalize Blit Encoder. */
     if (can_use_direct_blit) {
       /* Textures which use MTLStorageModeManaged need to have updated contents
@@ -1148,11 +1153,11 @@ void gpu::MTLTexture::update_sub(int mip,
        * synced back to CPU to avoid an automatic flush overwriting contents. */
       blit_encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
       if (texture_.storageMode == MTLStorageModeManaged) {
-
         [blit_encoder synchronizeResource:texture_];
       }
       [blit_encoder optimizeContentsForGPUAccess:texture_];
     }
+#endif
 
     /* Decrement texture reference counts. This ensures temporary texture views are released. */
     [texture_handle release];
@@ -1211,11 +1216,11 @@ void MTLTexture::update_sub(int offset[3],
                 destinationSlice:0
                 destinationLevel:0
                destinationOrigin:MTLOriginMake(offset[0], offset[1], 0)];
-
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
     if (texture_.storageMode == MTLStorageModeManaged) {
       [blit_encoder synchronizeResource:texture_];
     }
-    [blit_encoder optimizeContentsForGPUAccess:texture_];
+#endif
   }
   else {
     BLI_assert(false);
@@ -1702,8 +1707,9 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder dispatchThreads:MTLSizeMake(width, 1, 1) /* Width, Height, Layer */
-                     threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          mtl_dispatch_threads(compute_encoder,
+                               MTLSizeMake(width, 1, 1) /* Width, Height, Layer */,
+                               MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1752,8 +1758,9 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder dispatchThreads:MTLSizeMake(width, height, 1) /* Width, Height, Layer */
-                     threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          mtl_dispatch_threads(compute_encoder,
+                               MTLSizeMake(width, height, 1) /* Width, Height, Layer */,
+                               MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1795,8 +1802,9 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder dispatchThreads:MTLSizeMake(width, height, 1) /* Width, Height, Layer */
-                     threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          mtl_dispatch_threads(compute_encoder,
+                               MTLSizeMake(width, height, 1) /* Width, Height, Layer */,
+                               MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1845,9 +1853,9 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder
-                    dispatchThreads:MTLSizeMake(width, height, depth) /* Width, Height, Layer */
-              threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          mtl_dispatch_threads(compute_encoder,
+                               MTLSizeMake(width, height, depth) /* Width, Height, Layer */,
+                               MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1889,9 +1897,9 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder
-                    dispatchThreads:MTLSizeMake(width, height, depth) /* Width, Height, Layer */
-              threadsPerThreadgroup:MTLSizeMake(4, 4, 4)];
+          mtl_dispatch_threads(compute_encoder,
+                               MTLSizeMake(width, height, depth) /* Width, Height, Layer */,
+                               MTLSizeMake(4, 4, 4));
           copy_successful = true;
         }
       } break;
@@ -1944,6 +1952,7 @@ void gpu::MTLTexture::read_internal(int mip,
 
     if (copy_successful) {
 
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
       /* Use Blit encoder to synchronize results back to CPU. */
       if (dest_buf->get_resource_options() == MTLResourceStorageModeManaged) {
         id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
@@ -1952,6 +1961,7 @@ void gpu::MTLTexture::read_internal(int mip,
         }
         [enc synchronizeResource:destination_buffer];
       }
+#endif
 
       /* Ensure GPU copy commands have completed. */
       GPU_finish();
@@ -2374,8 +2384,13 @@ void gpu::MTLTexture::ensure_baked()
       size_t bytes_per_row = bytes_per_pixel * texture_descriptor_.width;
       size_t total_bytes = bytes_per_row * texture_descriptor_.height;
 
-      backing_buffer_ = MTLContext::get_global_memory_manager()->allocate(
-          total_bytes, (internal_gpu_image_usage_flags_ & GPU_TEXTURE_USAGE_HOST_READ));
+#if TARGET_OS_SIMULATOR
+      const bool cpu_visible = false;
+#else
+      const bool cpu_visible = internal_gpu_image_usage_flags_ & GPU_TEXTURE_USAGE_HOST_READ;
+#endif
+      backing_buffer_ = MTLContext::get_global_memory_manager()->allocate(total_bytes,
+                                                                          cpu_visible);
       BLI_assert(backing_buffer_ != nullptr);
 
       /* NOTE: Fallback buffer-backed texture always set to Texture2D. */
@@ -2556,9 +2571,13 @@ void *MTLPixelBuffer::map()
    * in-flight on the GPU. */
   MTLContext *ctx = MTLContext::get();
   BLI_assert(ctx);
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   MTLResourceOptions resource_options = ([ctx->device hasUnifiedMemory]) ?
                                             MTLResourceStorageModeShared :
                                             MTLResourceStorageModeManaged;
+#else
+  MTLResourceOptions resource_options = MTLResourceStorageModeShared;
+#endif
 
   if (buffer_ != nil) {
     id<MTLBuffer> new_buffer = [ctx->device newBufferWithBytes:[buffer_ contents]
@@ -2581,9 +2600,11 @@ void MTLPixelBuffer::unmap()
   }
 
   /* Ensure changes are synchronized. */
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   if (buffer_.resourceOptions & MTLResourceStorageModeManaged) {
     [buffer_ didModifyRange:NSMakeRange(0, size_)];
   }
+#endif
 }
 
 GPUPixelBufferNativeHandle MTLPixelBuffer::get_native_handle()

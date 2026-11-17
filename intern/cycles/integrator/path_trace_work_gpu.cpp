@@ -18,6 +18,11 @@
 #include "kernel/device/gpu/block_sizes.h"
 #include "kernel/types.h"
 
+#ifdef WITH_GHOST_IOS_BACKGROUND
+#  include "GHOST_BackgroundTaskIOS.hh"
+#  include <mutex>
+#endif
+
 CCL_NAMESPACE_BEGIN
 
 static size_t estimate_single_state_size(const uint64_t kernel_features,
@@ -116,6 +121,12 @@ PathTraceWorkGPU::PathTraceWorkGPU(Device *device,
 
 void PathTraceWorkGPU::alloc_integrator_soa()
 {
+#ifdef WITH_GHOST_IOS_BACKGROUND
+  /* Serialize budget measurement and allocation across concurrent render queues. The next
+   * queue observes memory committed by the previous one instead of spending the same headroom. */
+  static std::mutex allocation_mutex;
+  std::lock_guard allocation_lock(allocation_mutex);
+#endif
   /* IntegrateState allocated as structure of arrays. */
 
   /* Check if we already allocated memory for the required features.
@@ -123,8 +134,15 @@ void PathTraceWorkGPU::alloc_integrator_soa()
    * allocations, so we check for equality. */
   const int volume_stack_size = device_scene_->data.volume_stack_size;
   const uint64_t kernel_features = device_scene_->data.kernel_features;
+#ifdef WITH_GHOST_IOS_BACKGROUND
+  const uint64_t pressure_generation = GHOST_BackgroundTaskIOS::memoryPressureGeneration();
+  const bool memory_pressure = pressure_generation != memory_pressure_generation_;
+  memory_pressure_generation_ = pressure_generation;
+#else
+  const bool memory_pressure = false;
+#endif
   if (integrator_state_soa_kernel_features_ == kernel_features &&
-      integrator_state_soa_volume_stack_size_ == volume_stack_size)
+      integrator_state_soa_volume_stack_size_ == volume_stack_size && !memory_pressure)
   {
     return;
   }

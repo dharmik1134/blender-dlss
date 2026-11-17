@@ -28,6 +28,29 @@ set(OPENTIMELINEIO_EXTRA_ARGS
   -DCMAKE_CXX_STANDARD=17
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # The interpreter executes on the build host; the extension links to target Python.
+  string(REPLACE "." "" _otio_python_version "${PYTHON_SHORT_VERSION}")
+  if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+    set(_otio_python_platform iphonesimulator)
+  else()
+    set(_otio_python_platform iphoneos)
+  endif()
+  list(APPEND OPENTIMELINEIO_EXTRA_ARGS
+    -DPython_INCLUDE_DIR=${LIBDIR}/python/include/python${PYTHON_SHORT_VERSION}
+    -DPython_LIBRARY=${LIBDIR}/python/lib/libpython${PYTHON_SHORT_VERSION}.a
+    -DPYTHON_IS_DEBUG=OFF
+    -DPYTHON_MODULE_DEBUG_POSTFIX=
+    -DPYTHON_MODULE_EXTENSION=.cpython-${_otio_python_version}-${CMAKE_OSX_ARCHITECTURES}-${_otio_python_platform}.so
+  )
+  if(BUILD_MODE STREQUAL "Release")
+    # pybind11 strips Release modules after linking, destroying the debug map needed
+    # to package matching iOS framework dSYMs. Keep optimized code and its symbols.
+    list(APPEND OPENTIMELINEIO_EXTRA_ARGS -DCMAKE_BUILD_TYPE=RelWithDebInfo)
+  endif()
+  unset(_otio_python_version)
+  unset(_otio_python_platform)
+endif()
 ExternalProject_Add(external_opentimelineio
   URL file://${PACKAGE_DIR}/${OPENTIMELINEIO_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
@@ -45,7 +68,9 @@ ExternalProject_Add(external_opentimelineio
       -i ${PATCH_DIR}/opentimelineio.diff &&
     # shared support is broken and does not get CI'd upstream, small patch to fix all their issues
     ${PATCH_CMD} -p 1 -d ${BUILD_DIR}/opentimelineio/src/external_opentimelineio
-      -i ${PATCH_DIR}/opentimelineio_shared.diff
+      -i ${PATCH_DIR}/opentimelineio_shared.diff &&
+    ${PATCH_CMD} -p 1 -d ${BUILD_DIR}/opentimelineio/src/external_opentimelineio
+      -i ${PATCH_DIR}/opentimelineio_ios.diff
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/opentimelineio

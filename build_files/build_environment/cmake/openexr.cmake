@@ -33,6 +33,16 @@ set(OPENEXR_EXTRA_ARGS
   -DPython3_EXECUTABLE=${PYTHON_BINARY}
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # Run the host interpreter with development headers from the target Python.
+  list(APPEND OPENEXR_EXTRA_ARGS
+    -DPython3_INCLUDE_DIR=${LIBDIR}/python/include/python${PYTHON_SHORT_VERSION}
+    -DPython3_LIBRARY=${LIBDIR}/python/lib/libpython${PYTHON_SHORT_VERSION}.a
+    -DOPENEXR_BUILD_TOOLS=OFF
+    -DOPENEXR_BUILD_EXAMPLES=OFF
+  )
+endif()
+
 ExternalProject_Add(external_openexr
   URL file://${PACKAGE_DIR}/${OPENEXR_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}

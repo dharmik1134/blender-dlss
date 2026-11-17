@@ -6,6 +6,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
@@ -234,40 +238,60 @@ PackedFile *BKE_packedfile_new(ReportList *reports, const char *filepath_rel, co
   STRNCPY(filepath, filepath_rel);
   BLI_path_abs(filepath, basepath);
 
-  /* open the file
-   * and create a PackedFile structure */
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto pack_file = [&](const char *filepath) -> PackedFile * {
+#endif
+    /* open the file
+     * and create a PackedFile structure */
 
-  const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
-  if (file == -1) {
-    BKE_reportf(reports, RPT_ERROR, "Unable to pack file, source path '%s' not found", filepath);
-    return nullptr;
-  }
+    const int file = BLI_open(filepath, O_BINARY | O_RDONLY, 0);
+    if (file == -1) {
+      BKE_reportf(reports, RPT_ERROR, "Unable to pack file, source path '%s' not found", filepath);
+      return nullptr;
+    }
 
-  PackedFile *pf = nullptr;
-  const size_t file_size = BLI_file_descriptor_size(file);
-  if (file_size == size_t(-1)) {
-    BKE_reportf(reports, RPT_ERROR, "Unable to access the size of, source path '%s'", filepath);
-  }
-  else if (file_size > PACKED_FILE_MAX_SIZE) {
-    BKE_reportf(reports, RPT_ERROR, "Unable to pack files over 2gb, source path '%s'", filepath);
-  }
-  else {
-    /* #MEM_new_uninitialized complains about `MEM_new_uninitialized(0, "...")`,
-     * a single allocation is harmless and doesn't cause any complications. */
-    void *data = MEM_new_uninitialized(std::max(file_size, size_t(1)), "packFile");
-    if (BLI_read(file, data, file_size) == file_size) {
-      pf = BKE_packedfile_new_from_memory(data, file_size);
+    PackedFile *pf = nullptr;
+    const size_t file_size = BLI_file_descriptor_size(file);
+    if (file_size == size_t(-1)) {
+      BKE_reportf(reports, RPT_ERROR, "Unable to access the size of, source path '%s'", filepath);
+    }
+    else if (file_size > PACKED_FILE_MAX_SIZE) {
+      BKE_reportf(reports, RPT_ERROR, "Unable to pack files over 2gb, source path '%s'", filepath);
     }
     else {
-      MEM_delete_void(data);
+      /* #MEM_new_uninitialized complains about `MEM_new_uninitialized(0, "...")`,
+       * a single allocation is harmless and doesn't cause any complications. */
+      void *data = MEM_new_uninitialized(std::max(file_size, size_t(1)), "packFile");
+      if (BLI_read(file, data, file_size) == file_size) {
+        pf = BKE_packedfile_new_from_memory(data, file_size);
+      }
+      else {
+        MEM_delete_void(data);
+      }
     }
+
+    close(file);
+
+    // XXX waitcursor(0);
+
+    return pf;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  PackedFile *packed = nullptr;
+  std::string error;
+  if (!GHOST_DocumentIOS::get().read(
+          filepath,
+          [&](const char *path) {
+            packed = pack_file(path);
+            return packed != nullptr;
+          },
+          error) &&
+      !error.empty())
+  {
+    BKE_report(reports, RPT_ERROR, error.c_str());
   }
-
-  close(file);
-
-  // XXX waitcursor(0);
-
-  return pf;
+  return packed;
+#endif
 }
 
 void BKE_packedfile_pack_all(Main *bmain, ReportList *reports, bool verbose)

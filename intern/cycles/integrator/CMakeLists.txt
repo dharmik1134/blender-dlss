@@ -78,6 +78,11 @@ if(WITH_DLSS)
   )
 endif()
 
+if(WITH_APPLE_CROSSPLATFORM AND WITH_BLENDER)
+  list(APPEND INC ../../ghost)
+  add_definitions(-DWITH_GHOST_IOS_BACKGROUND)
+endif()
+
 include_directories(${INC})
 include_directories(SYSTEM ${INC_SYS})
 

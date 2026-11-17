@@ -6,6 +6,10 @@
  * \ingroup edobj
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <fmt/format.h>
 #include <sstream>
 
@@ -107,7 +111,7 @@ static void simulate_to_frame_startjob(void *customdata, wmJobWorkerStatus *work
     objects_to_calc.append(object);
   }
 
-  worker_status->progress = 0.0f;
+  WM_job_progress_update(worker_status, 0.0f);
   worker_status->do_update = true;
 
   const float frame_step_size = 1.0f;
@@ -118,7 +122,7 @@ static void simulate_to_frame_startjob(void *customdata, wmJobWorkerStatus *work
   for (float frame_f = job.start_frame; frame_f <= job.end_frame; frame_f += frame_step_size) {
     const SubFrame frame{frame_f};
 
-    if (G.is_break || worker_status->stop) {
+    if (G.is_break || WM_job_should_stop(worker_status)) {
       break;
     }
 
@@ -127,14 +131,15 @@ static void simulate_to_frame_startjob(void *customdata, wmJobWorkerStatus *work
 
     BKE_scene_graph_update_for_newframe(job.depsgraph);
 
-    worker_status->progress += progress_per_frame;
+    WM_job_progress_update(worker_status, worker_status->progress + progress_per_frame);
     worker_status->do_update = true;
   }
 
   job.scene->r.cfra = old_frame;
   DEG_time_tag_update(job.bmain);
+  WM_job_result_set(worker_status, !G.is_break && !WM_job_should_stop(worker_status));
 
-  worker_status->progress = 1.0f;
+  WM_job_progress_update(worker_status, 1.0f);
   worker_status->do_update = true;
 }
 
@@ -318,6 +323,7 @@ static void free_frames_written_to_disk(bake::ModifierCache &modifier_cache,
 static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *worker_status)
 {
   BakeGeometryNodesJob &job = *static_cast<BakeGeometryNodesJob *>(customdata);
+  WM_job_result_set(worker_status, false);
   G.is_rendering = true;
   G.is_break = false;
 
@@ -329,7 +335,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
     global_bake_end_frame = std::max(global_bake_end_frame, request.frame_end);
   }
 
-  worker_status->progress = 0.0f;
+  WM_job_progress_update(worker_status, 0.0f);
   worker_status->do_update = true;
 
   const int frames_to_bake = global_bake_end_frame - global_bake_start_frame + 1;
@@ -356,7 +362,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
   {
     const SubFrame frame{frame_f};
 
-    if (G.is_break || worker_status->stop) {
+    if (G.is_break || WM_job_should_stop(worker_status)) {
       break;
     }
 
@@ -392,30 +398,48 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
         char meta_path[FILE_MAX];
         BLI_path_join(
             meta_path, request.path->meta_dir.c_str(), (frame_file_name + ".json").c_str());
-        BLI_file_ensure_parent_dir_exists(meta_path);
-        bake::DiskBlobWriter blob_writer{request.path->blobs_dir, frame_file_name};
-        std::ostringstream meta_stream;
-        bake::serialize_bake(frame_cache.values, blob_writer, *request.blob_sharing, meta_stream);
-        const std::string meta_data = meta_stream.str();
-        if (!blob_writer.finish() || !write_meta_file(meta_path, meta_data)) {
-          blob_writer.remove_files();
-          /* The cache should only contain frames that are on disk. Free the frame outside of the
-           * lock because freeing volume grids is multi-threaded. */
+        int64_t frame_size = 0;
+        auto write_frame = [&](const char *) {
+          BLI_file_ensure_parent_dir_exists(meta_path);
+          bake::DiskBlobWriter blob_writer{request.path->blobs_dir, frame_file_name};
+          std::ostringstream meta_stream;
+          bake::serialize_bake(
+              frame_cache.values, blob_writer, *request.blob_sharing, meta_stream);
+          const std::string meta_data = meta_stream.str();
+          if (!blob_writer.finish() || !write_meta_file(meta_path, meta_data)) {
+            blob_writer.remove_files();
+            return false;
+          }
+          frame_size = blob_writer.written_size() + meta_data.size();
+          return true;
+        };
+#ifdef WITH_APPLE_CROSSPLATFORM
+        std::string access_error;
+        const std::string cache_dir = request.path->bake_dir.value_or(request.path->meta_dir);
+        const bool written = GHOST_DocumentIOS::get().writeDirectory(
+            cache_dir.c_str(), write_frame, access_error);
+#else
+        const bool written = write_frame(nullptr);
+#endif
+        if (!written) {
+          /* Keep only frames that reached disk, freeing outside the cache lock. */
           std::unique_ptr<bake::FrameCache> unwritten_frame;
           {
             std::lock_guard lock{modifier_cache.mutex};
             unwritten_frame = bake_cache->frames.pop_last();
           }
-          if (job.write_error_message.empty()) {
-            job.write_error_message = fmt::format(
-                fmt::runtime(TIP_("Stopped baking because frame {} could not be written to {}")),
-                frame.frame(),
-                request.path->bake_dir.value_or(request.path->meta_dir));
+          job.write_error_message = fmt::format(
+              fmt::runtime(TIP_("Stopped baking because frame {} could not be written to {}")),
+              frame.frame(),
+              request.path->bake_dir.value_or(request.path->meta_dir));
+#ifdef WITH_APPLE_CROSSPLATFORM
+          if (!access_error.empty()) {
+            job.write_error_message += ": " + access_error;
           }
+#endif
           continue;
         }
-        written_size += blob_writer.written_size();
-        written_size += meta_data.size();
+        written_size += frame_size;
         /* Keep the current frame in memory, it is the input of the next simulation step. */
         free_frames_written_to_disk(modifier_cache, *bake_cache, *request.path, meta_path, frame);
       }
@@ -449,7 +473,7 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
       break;
     }
 
-    worker_status->progress += progress_per_frame;
+    WM_job_progress_update(worker_status, worker_status->progress + progress_per_frame);
     worker_status->do_update = true;
   }
 
@@ -524,8 +548,11 @@ static void bake_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *wo
 
   job.scene->r.cfra = old_frame;
   DEG_time_tag_update(job.bmain);
+  WM_job_result_set(worker_status,
+                    job.error_message.empty() && job.write_error_message.empty() &&
+                        !WM_job_should_stop(worker_status));
 
-  worker_status->progress = 1.0f;
+  WM_job_progress_update(worker_status, 1.0f);
   worker_status->do_update = true;
 }
 
@@ -614,26 +641,56 @@ static void try_delete_bake(
   }
   const char *meta_dir = bake_path->meta_dir.c_str();
   if (BLI_exists(meta_dir)) {
+#ifdef WITH_APPLE_CROSSPLATFORM
+    std::string error;
+    const bool removed = GHOST_DocumentIOS::get().writeDirectory(
+        meta_dir, [&](const char *path) { return BLI_delete(path, true, true) == 0; }, error);
+    if (!removed) {
+#else
     if (BLI_delete(meta_dir, true, true)) {
+#endif
       BKE_reportf(reports, RPT_ERROR, "Failed to remove metadata directory %s", meta_dir);
     }
   }
   const char *blobs_dir = bake_path->blobs_dir.c_str();
   if (BLI_exists(blobs_dir)) {
+#ifdef WITH_APPLE_CROSSPLATFORM
+    std::string error;
+    const bool removed = GHOST_DocumentIOS::get().writeDirectory(
+        blobs_dir, [&](const char *path) { return BLI_delete(path, true, true) == 0; }, error);
+    if (!removed) {
+#else
     if (BLI_delete(blobs_dir, true, true)) {
+#endif
       BKE_reportf(reports, RPT_ERROR, "Failed to remove blobs directory %s", blobs_dir);
     }
   }
   if (bake_path->bake_dir.has_value()) {
     const char *zone_bake_dir = bake_path->bake_dir->c_str();
     /* Try to delete zone bake directory if it is empty. */
+#ifdef WITH_APPLE_CROSSPLATFORM
+    std::string error;
+    GHOST_DocumentIOS::get().writeDirectory(
+        zone_bake_dir,
+        [&](const char *path) { return BLI_delete(path, true, false) == 0; },
+        error);
+#else
     BLI_delete(zone_bake_dir, true, false);
+#endif
   }
   if (const std::optional<std::string> modifier_bake_dir = bake::get_modifier_bake_path(
           *bmain, object, nmd))
   {
     /* Try to delete modifier bake directory if it is empty. */
+#ifdef WITH_APPLE_CROSSPLATFORM
+    std::string error;
+    GHOST_DocumentIOS::get().writeDirectory(
+        modifier_bake_dir->c_str(),
+        [&](const char *path) { return BLI_delete(path, true, false) == 0; },
+        error);
+#else
     BLI_delete(modifier_bake_dir->c_str(), true, false);
+#endif
   }
 }
 
@@ -654,6 +711,18 @@ static wmOperatorStatus start_bake_job(bContext *C,
                                        const BakeRequestsMode mode)
 {
   Main *bmain = CTX_data_main(C);
+#ifdef WITH_APPLE_CROSSPLATFORM
+  /* Validate every destination before clearing any existing bake. */
+  for (const NodeBakeRequest &request : requests) {
+    if (request.path &&
+        (!GHOST_DocumentIOS::get().hasDirectoryAccess(request.path->meta_dir.c_str()) ||
+         !GHOST_DocumentIOS::get().hasDirectoryAccess(request.path->blobs_dir.c_str())))
+    {
+      BKE_report(op->reports, RPT_ERROR, "Authorize the cache folder before baking");
+      return OPERATOR_CANCELLED;
+    }
+  }
+#endif
   for (NodeBakeRequest &request : requests) {
     reset_old_bake_cache(request);
     if (NodesModifierBake *bake = request.nmd->find_bake(request.bake_id)) {

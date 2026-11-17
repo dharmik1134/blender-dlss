@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>org.blender.ghost-background-test</string>
+  <key>CFBundleExecutable</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+  <key>CFBundleName</key><string>Blender Background Test</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>UILaunchScreen</key><dict/>
+  <key>UIDeviceFamily</key><array><integer>2</integer></array>
+  <key>UIBackgroundModes</key><array><string>processing</string></array>
+  <key>UIApplicationSceneManifest</key>
+  <dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UISceneConfigurations</key><dict>
+      <key>UIWindowSceneSessionRoleApplication</key><array><dict>
+        <key>UISceneConfigurationName</key><string>Test</string>
+        <key>UISceneDelegateClassName</key><string>BackgroundTestSceneDelegate</string>
+      </dict></array>
+    </dict>
+  </dict>
+  <key>BGTaskSchedulerPermittedIdentifiers</key>
+  <array><string>org.blender.ghost-background-test.render.*</string></array>
+</dict>
+</plist>

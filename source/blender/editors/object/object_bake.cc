@@ -378,6 +378,10 @@ static void init_multiresbake_job(bContext *C, MultiresBakeJob *bkj)
 
 static void multiresbake_startjob(void *bkv, wmJobWorkerStatus *worker_status)
 {
+  WM_job_result_set(worker_status, false);
+  if (WM_job_should_stop(worker_status)) {
+    return;
+  }
   MultiresBakeJob *bkj = static_cast<MultiresBakeJob *>(bkv);
   int baked_objects = 0, tot_obj;
 
@@ -416,16 +420,22 @@ static void multiresbake_startjob(void *bkv, wmJobWorkerStatus *worker_status)
     bake.num_total_objects = tot_obj;
     bake.num_baked_objects = baked_objects;
 
+    bake.worker_status = worker_status;
     bake.stop = &worker_status->stop;
     bake.do_update = &worker_status->do_update;
     bake.progress = &worker_status->progress;
 
+    if (WM_job_should_stop(worker_status)) {
+      break;
+    }
     RE_multires_bake_images(bake);
 
     data.images = bake.images;
 
     baked_objects++;
   }
+  WM_job_result_set(worker_status,
+                    baked_objects == tot_obj && !G.is_break && !WM_job_should_stop(worker_status));
 }
 
 static void multiresbake_freejob(void *bkv)

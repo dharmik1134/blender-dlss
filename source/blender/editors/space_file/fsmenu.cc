@@ -29,6 +29,10 @@
 
 #include "UI_resources.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include "fsmenu.hh" /* include ourselves */
 
 namespace blender {
@@ -159,6 +163,12 @@ void ED_fsmenu_entry_set_icon(FSMenuEntry *fsentry, const int icon)
 
 static void fsmenu_entry_generate_name(FSMenuEntry *fsentry, MutableCStr name)
 {
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (const char *directory_name = GHOST_DocumentIOS::getSpecialDirectoryName(fsentry->path)) {
+    STRNCPY(name, directory_name);
+    return;
+  }
+#endif
   int offset = 0;
   int len = name.size();
 

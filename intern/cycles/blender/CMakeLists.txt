@@ -9,6 +9,11 @@ set(INC
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND INC ../../ghost)
+  add_definitions(-DWITH_GHOST_IOS_BACKGROUND)
+endif()
+
 set(INC_SYS
 )
 

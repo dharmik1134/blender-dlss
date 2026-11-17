@@ -29,6 +29,10 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 namespace blender {
 
 static CLG_LogRef LOG = {"project"};
@@ -506,31 +510,40 @@ bool BKE_blender_project_config_file_write(Main *bmain)
     CLOG_ERROR(&LOG, "Couldn't save project config, no active project.");
     return false;
   }
-  /* Create the directory for new projects. */
   const std::string config_dir = project->get_root_path() + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
-  if (!BLI_dir_create_recursive(config_dir.c_str())) {
-    CLOG_ERROR(&LOG, "Failed to create project config directory '%s'", config_dir.c_str());
+  const std::string toml_path = config_dir + SEP_STR + BLENDER_PROJECT_CONFIG_FILE;
+  const std::string content = toml::format(
+      toml::ordered_value(create_toml_from_blender_project(project)), bke::toml_version);
+  const auto write_config = [&](const char *) {
+    if (!BLI_dir_create_recursive(config_dir.c_str())) {
+      return false;
+    }
+    const std::string temporary = toml_path + ".tmp";
+    blender::fstream config_file(temporary, std::ios::out | std::ios::binary);
+    if (!config_file.is_open()) {
+      return false;
+    }
+    config_file << content;
+    config_file.close();
+    if (config_file.fail() || BLI_rename_overwrite(temporary.c_str(), toml_path.c_str()) != 0) {
+      BLI_delete(temporary.c_str(), false, false);
+      return false;
+    }
+    return true;
+  };
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string error;
+  const bool saved = GHOST_DocumentIOS::get().writeDirectory(
+      project->get_root_path().c_str(), write_config, error);
+  if (!saved) {
+    CLOG_ERROR(&LOG, "Could not save project config: %s", error.c_str());
     return false;
   }
-
-  std::string toml_path = config_dir + SEP_STR + BLENDER_PROJECT_CONFIG_FILE;
-
-  toml::ordered_table toml_config = create_toml_from_blender_project(project);
-
-  /* This blender::fstream is needed to properly handle utf-8 paths on Windows. */
-  blender::fstream config_file(toml_path, std::ios::out | std::ios::binary);
-  if (!config_file.is_open()) {
-    CLOG_ERROR(&LOG,
-               "Failed to open project config file '%s' for writing: %s",
-               toml_path.c_str(),
-               std::strerror(errno));
+#else
+  if (!write_config(nullptr)) {
     return false;
   }
-  config_file << toml::format(toml::ordered_value(toml_config), bke::toml_version);
-  config_file.close(); /* Flush to get all failures. */
-  if (config_file.fail()) {
-    return false;
-  }
+#endif
 
   project->is_dirty = false;
 
@@ -557,7 +570,22 @@ bool BKE_blender_project_init_from_root_path(Main *bmain, std::string project_ro
   }
 
   try {
+#ifdef WITH_APPLE_CROSSPLATFORM
+    std::string error;
+    if (!GHOST_DocumentIOS::get().read(
+            toml_path.c_str(),
+            [&](const char *path) {
+              bke::create_blender_project_from_toml(bmain, path, project_root_path);
+              return true;
+            },
+            error))
+    {
+      CLOG_ERROR(&LOG, "Could not read project config: %s", error.c_str());
+      return false;
+    }
+#else
     bke::create_blender_project_from_toml(bmain, toml_path, project_root_path);
+#endif
   }
   catch (const std::exception &e) {
     CLOG_ERROR(&LOG, "Failed loading project from toml: \n%s", e.what());

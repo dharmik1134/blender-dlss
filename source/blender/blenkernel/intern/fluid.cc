@@ -6,6 +6,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
@@ -326,67 +330,90 @@ void BKE_fluid_cache_free_all(FluidDomainSettings *fds, Object *ob)
 
 void BKE_fluid_cache_free(FluidDomainSettings *fds, Object *ob, int cache_map)
 {
-  char temp_dir[FILE_MAX];
-  eFluidDomain_CacheFlag flags = fds->cache_flag;
-  const char *relbase = BKE_modifier_path_relbase_from_global(ob);
+#  ifdef WITH_APPLE_CROSSPLATFORM
+  auto clear_cache = [&]() {
+#  endif
+    char temp_dir[FILE_MAX];
+    eFluidDomain_CacheFlag flags = fds->cache_flag;
+    const char *relbase = BKE_modifier_path_relbase_from_global(ob);
 
-  if (cache_map & FLUID_DOMAIN_OUTDATED_DATA) {
-    flags &= ~(FLUID_DOMAIN_BAKING_DATA | FLUID_DOMAIN_BAKED_DATA | FLUID_DOMAIN_OUTDATED_DATA);
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_CONFIG);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    if (cache_map & FLUID_DOMAIN_OUTDATED_DATA) {
+      flags &= ~(FLUID_DOMAIN_BAKING_DATA | FLUID_DOMAIN_BAKED_DATA | FLUID_DOMAIN_OUTDATED_DATA);
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_CONFIG);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_DATA);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_SCRIPT);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      fds->cache_frame_pause_data = 0;
     }
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_DATA);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    if (cache_map & FLUID_DOMAIN_OUTDATED_NOISE) {
+      flags &= ~(FLUID_DOMAIN_BAKING_NOISE | FLUID_DOMAIN_BAKED_NOISE |
+                 FLUID_DOMAIN_OUTDATED_NOISE);
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_NOISE);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      fds->cache_frame_pause_noise = 0;
     }
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_SCRIPT);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
+    if (cache_map & FLUID_DOMAIN_OUTDATED_MESH) {
+      flags &= ~(FLUID_DOMAIN_BAKING_MESH | FLUID_DOMAIN_BAKED_MESH | FLUID_DOMAIN_OUTDATED_MESH);
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_MESH);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      fds->cache_frame_pause_mesh = 0;
     }
-    fds->cache_frame_pause_data = 0;
+    if (cache_map & FLUID_DOMAIN_OUTDATED_PARTICLES) {
+      flags &= ~(FLUID_DOMAIN_BAKING_PARTICLES | FLUID_DOMAIN_BAKED_PARTICLES |
+                 FLUID_DOMAIN_OUTDATED_PARTICLES);
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_PARTICLES);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      fds->cache_frame_pause_particles = 0;
+    }
+    if (cache_map & FLUID_DOMAIN_OUTDATED_GUIDE) {
+      flags &= ~(FLUID_DOMAIN_BAKING_GUIDE | FLUID_DOMAIN_BAKED_GUIDE |
+                 FLUID_DOMAIN_OUTDATED_GUIDE);
+      BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_GUIDE);
+      BLI_path_abs(temp_dir, relbase);
+      if (BLI_exists(temp_dir)) {
+        BLI_delete(temp_dir, true, true);
+      }
+      fds->cache_frame_pause_guide = 0;
+    }
+    fds->cache_flag = flags;
+
+#  ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[FILE_MAX];
+  STRNCPY(cache_path, fds->cache_directory);
+  BLI_path_abs(cache_path, BKE_modifier_path_relbase_from_global(ob));
+  std::string error;
+  if (!GHOST_DocumentIOS::get().writeDirectory(
+          cache_path,
+          [&](const char *) {
+            clear_cache();
+            return true;
+          },
+          error))
+  {
+    STRNCPY(fds->error, error.c_str());
   }
-  if (cache_map & FLUID_DOMAIN_OUTDATED_NOISE) {
-    flags &= ~(FLUID_DOMAIN_BAKING_NOISE | FLUID_DOMAIN_BAKED_NOISE | FLUID_DOMAIN_OUTDATED_NOISE);
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_NOISE);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
-    }
-    fds->cache_frame_pause_noise = 0;
-  }
-  if (cache_map & FLUID_DOMAIN_OUTDATED_MESH) {
-    flags &= ~(FLUID_DOMAIN_BAKING_MESH | FLUID_DOMAIN_BAKED_MESH | FLUID_DOMAIN_OUTDATED_MESH);
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_MESH);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
-    }
-    fds->cache_frame_pause_mesh = 0;
-  }
-  if (cache_map & FLUID_DOMAIN_OUTDATED_PARTICLES) {
-    flags &= ~(FLUID_DOMAIN_BAKING_PARTICLES | FLUID_DOMAIN_BAKED_PARTICLES |
-               FLUID_DOMAIN_OUTDATED_PARTICLES);
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_PARTICLES);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
-    }
-    fds->cache_frame_pause_particles = 0;
-  }
-  if (cache_map & FLUID_DOMAIN_OUTDATED_GUIDE) {
-    flags &= ~(FLUID_DOMAIN_BAKING_GUIDE | FLUID_DOMAIN_BAKED_GUIDE | FLUID_DOMAIN_OUTDATED_GUIDE);
-    BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_GUIDE);
-    BLI_path_abs(temp_dir, relbase);
-    if (BLI_exists(temp_dir)) {
-      BLI_delete(temp_dir, true, true);
-    }
-    fds->cache_frame_pause_guide = 0;
-  }
-  fds->cache_flag = flags;
+#  endif
 }
 
 /* convert global position to domain cell space */
@@ -3594,421 +3621,447 @@ static void fluid_modifier_processDomain(FluidModifierData *fmd,
                                          Mesh *mesh,
                                          const int scene_framenr)
 {
-  FluidDomainSettings *fds = fmd->domain;
-  Object *guide_parent = nullptr;
-  Object **objs = nullptr;
-  uint numobj = 0;
-  FluidModifierData *fmd_parent = nullptr;
+#  ifdef WITH_APPLE_CROSSPLATFORM
+  auto process_frame = [&]() {
+#  endif
+    FluidDomainSettings *fds = fmd->domain;
+    Object *guide_parent = nullptr;
+    Object **objs = nullptr;
+    uint numobj = 0;
+    FluidModifierData *fmd_parent = nullptr;
 
-  bool is_startframe, has_advanced;
-  is_startframe = (scene_framenr == fds->cache_frame_start);
-  has_advanced = (scene_framenr == fmd->time + 1);
-  int mode = fds->cache_type;
+    bool is_startframe, has_advanced;
+    is_startframe = (scene_framenr == fds->cache_frame_start);
+    has_advanced = (scene_framenr == fmd->time + 1);
+    int mode = fds->cache_type;
 
-  /* Do not process modifier if current frame is out of cache range. */
-  bool escape = false;
-  switch (mode) {
-    case FLUID_DOMAIN_CACHE_ALL:
-    case FLUID_DOMAIN_CACHE_MODULAR:
-      if (fds->cache_frame_offset > 0) {
-        if (scene_framenr < fds->cache_frame_start ||
-            scene_framenr > fds->cache_frame_end + fds->cache_frame_offset)
-        {
+    /* Do not process modifier if current frame is out of cache range. */
+    bool escape = false;
+    switch (mode) {
+      case FLUID_DOMAIN_CACHE_ALL:
+      case FLUID_DOMAIN_CACHE_MODULAR:
+        if (fds->cache_frame_offset > 0) {
+          if (scene_framenr < fds->cache_frame_start ||
+              scene_framenr > fds->cache_frame_end + fds->cache_frame_offset)
+          {
+            escape = true;
+          }
+        }
+        else {
+          if (scene_framenr < fds->cache_frame_start + fds->cache_frame_offset ||
+              scene_framenr > fds->cache_frame_end)
+          {
+            escape = true;
+          }
+        }
+        break;
+      case FLUID_DOMAIN_CACHE_REPLAY:
+      default:
+        if (scene_framenr < fds->cache_frame_start || scene_framenr > fds->cache_frame_end) {
           escape = true;
         }
-      }
-      else {
-        if (scene_framenr < fds->cache_frame_start + fds->cache_frame_offset ||
-            scene_framenr > fds->cache_frame_end)
-        {
-          escape = true;
-        }
-      }
-      break;
-    case FLUID_DOMAIN_CACHE_REPLAY:
-    default:
-      if (scene_framenr < fds->cache_frame_start || scene_framenr > fds->cache_frame_end) {
-        escape = true;
-      }
-      break;
-  }
-  /* If modifier will not be processed, update/flush pointers from (old) fluid object once more. */
-  if (escape && fds->fluid) {
-    manta_update_pointers(fds->fluid, fmd, true);
-    return;
-  }
+        break;
+    }
+    /* If modifier will not be processed, update/flush pointers from (old) fluid object once more.
+     */
+    if (escape && fds->fluid) {
+      manta_update_pointers(fds->fluid, fmd, true);
+      return;
+    }
 
-  /* Reset fluid if no fluid present. Also resets active fields. */
-  if (!fds->fluid) {
-    fluid_modifier_reset_ex(fmd, false);
-  }
-
-  /* Ensure cache directory is not relative. */
-  const char *relbase = BKE_modifier_path_relbase_from_global(ob);
-  BLI_path_abs(fds->cache_directory, relbase);
-
-  /* If 'outdated', reset the cache here. */
-  if (is_startframe && mode == FLUID_DOMAIN_CACHE_REPLAY) {
-    PTCacheID pid;
-    BKE_ptcache_id_from_smoke(&pid, ob, fmd);
-    if (pid.cache->flag & PTCACHE_OUTDATED) {
-      BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
-      BKE_fluid_cache_free_all(fds, ob);
+    /* Reset fluid if no fluid present. Also resets active fields. */
+    if (!fds->fluid) {
       fluid_modifier_reset_ex(fmd, false);
     }
-  }
 
-  /* Ensure that all flags are up to date before doing any baking and/or cache reading. */
-  objs = BKE_collision_objects_create(
-      depsgraph, ob, fds->fluid_group, &numobj, eModifierType_Fluid);
-  update_flowsflags(fds, objs, numobj);
-  if (objs) {
-    MEM_delete(objs);
-  }
-  objs = BKE_collision_objects_create(
-      depsgraph, ob, fds->effector_group, &numobj, eModifierType_Fluid);
-  update_obstacleflags(fds, objs, numobj);
-  if (objs) {
-    MEM_delete(objs);
-  }
+    /* Ensure cache directory is not relative. */
+    const char *relbase = BKE_modifier_path_relbase_from_global(ob);
+    BLI_path_abs(fds->cache_directory, relbase);
 
-  /* Fluid domain init must not fail in order to continue modifier evaluation. */
-  if (!fds->fluid && !fluid_modifier_init(fmd, depsgraph, ob, scene, mesh)) {
-    CLOG_ERROR(&LOG, "Fluid initialization failed. Should not happen!");
-    return;
-  }
-  BLI_assert(fds->fluid);
-
-  /* Guiding parent res pointer needs initialization. */
-  guide_parent = fds->guide_parent;
-  if (guide_parent) {
-    fmd_parent = (FluidModifierData *)BKE_modifiers_findby_type(guide_parent, eModifierType_Fluid);
-    if (fmd_parent && fmd_parent->domain) {
-      copy_v3_v3_int(fds->guide_res, fmd_parent->domain->res);
+    /* If 'outdated', reset the cache here. */
+    if (is_startframe && mode == FLUID_DOMAIN_CACHE_REPLAY) {
+      PTCacheID pid;
+      BKE_ptcache_id_from_smoke(&pid, ob, fmd);
+      if (pid.cache->flag & PTCACHE_OUTDATED) {
+        BKE_ptcache_id_reset(scene, &pid, PTCACHE_RESET_OUTDATED);
+        BKE_fluid_cache_free_all(fds, ob);
+        fluid_modifier_reset_ex(fmd, false);
+      }
     }
-  }
 
-  /* Adaptive domain needs to know about current state, so save it here. */
-  int o_res[3], o_min[3], o_max[3], o_shift[3];
-  copy_v3_v3_int(o_res, fds->res);
-  copy_v3_v3_int(o_min, fds->res_min);
-  copy_v3_v3_int(o_max, fds->res_max);
-  copy_v3_v3_int(o_shift, fds->shift);
+    /* Ensure that all flags are up to date before doing any baking and/or cache reading. */
+    objs = BKE_collision_objects_create(
+        depsgraph, ob, fds->fluid_group, &numobj, eModifierType_Fluid);
+    update_flowsflags(fds, objs, numobj);
+    if (objs) {
+      MEM_delete(objs);
+    }
+    objs = BKE_collision_objects_create(
+        depsgraph, ob, fds->effector_group, &numobj, eModifierType_Fluid);
+    update_obstacleflags(fds, objs, numobj);
+    if (objs) {
+      MEM_delete(objs);
+    }
 
-  /* Ensure that time parameters are initialized correctly before every step. */
-  fds->frame_length = DT_DEFAULT * (25.0f / scene->frames_per_second()) * fds->time_scale;
-  fds->dt = fds->frame_length;
-  fds->time_per_frame = 0;
+    /* Fluid domain init must not fail in order to continue modifier evaluation. */
+    if (!fds->fluid && !fluid_modifier_init(fmd, depsgraph, ob, scene, mesh)) {
+      CLOG_ERROR(&LOG, "Fluid initialization failed. Should not happen!");
+      return;
+    }
+    BLI_assert(fds->fluid);
 
-  /* Ensure that gravity is copied over every frame (could be keyframed). */
-  update_final_gravity(fds, scene);
+    /* Guiding parent res pointer needs initialization. */
+    guide_parent = fds->guide_parent;
+    if (guide_parent) {
+      fmd_parent = (FluidModifierData *)BKE_modifiers_findby_type(guide_parent,
+                                                                  eModifierType_Fluid);
+      if (fmd_parent && fmd_parent->domain) {
+        copy_v3_v3_int(fds->guide_res, fmd_parent->domain->res);
+      }
+    }
 
-  int next_frame = scene_framenr + 1;
-  int prev_frame = scene_framenr - 1;
-  /* Ensure positive of previous frame. */
-  CLAMP_MIN(prev_frame, fds->cache_frame_start);
+    /* Adaptive domain needs to know about current state, so save it here. */
+    int o_res[3], o_min[3], o_max[3], o_shift[3];
+    copy_v3_v3_int(o_res, fds->res);
+    copy_v3_v3_int(o_min, fds->res_min);
+    copy_v3_v3_int(o_max, fds->res_max);
+    copy_v3_v3_int(o_shift, fds->shift);
 
-  int data_frame = scene_framenr, noise_frame = scene_framenr;
-  int mesh_frame = scene_framenr, particles_frame = scene_framenr, guide_frame = scene_framenr;
+    /* Ensure that time parameters are initialized correctly before every step. */
+    fds->frame_length = DT_DEFAULT * (25.0f / scene->frames_per_second()) * fds->time_scale;
+    fds->dt = fds->frame_length;
+    fds->time_per_frame = 0;
 
-  bool with_smoke, with_liquid;
-  with_smoke = fds->type == FLUID_DOMAIN_TYPE_GAS;
-  with_liquid = fds->type == FLUID_DOMAIN_TYPE_LIQUID;
+    /* Ensure that gravity is copied over every frame (could be keyframed). */
+    update_final_gravity(fds, scene);
 
-  bool drops, bubble, floater;
-  drops = fds->particle_type & FLUID_DOMAIN_PARTICLE_SPRAY;
-  bubble = fds->particle_type & FLUID_DOMAIN_PARTICLE_BUBBLE;
-  floater = fds->particle_type & FLUID_DOMAIN_PARTICLE_FOAM;
+    int next_frame = scene_framenr + 1;
+    int prev_frame = scene_framenr - 1;
+    /* Ensure positive of previous frame. */
+    CLAMP_MIN(prev_frame, fds->cache_frame_start);
 
-  bool with_resumable_cache = fds->flags & FLUID_DOMAIN_USE_RESUMABLE_CACHE;
-  bool with_script, with_noise, with_mesh, with_particles, with_guide;
-  with_script = fds->flags & FLUID_DOMAIN_EXPORT_MANTA_SCRIPT;
-  with_noise = fds->flags & FLUID_DOMAIN_USE_NOISE;
-  with_mesh = fds->flags & FLUID_DOMAIN_USE_MESH;
-  with_guide = fds->flags & FLUID_DOMAIN_USE_GUIDE;
-  with_particles = drops || bubble || floater;
+    int data_frame = scene_framenr, noise_frame = scene_framenr;
+    int mesh_frame = scene_framenr, particles_frame = scene_framenr, guide_frame = scene_framenr;
 
-  bool has_data, has_noise, has_mesh, has_particles, has_guide, has_config;
-  has_data = manta_has_data(fds->fluid, fmd, scene_framenr);
-  has_noise = manta_has_noise(fds->fluid, fmd, scene_framenr);
-  has_mesh = manta_has_mesh(fds->fluid, fmd, scene_framenr);
-  has_particles = manta_has_particles(fds->fluid, fmd, scene_framenr);
-  has_guide = manta_has_guiding(fds->fluid, fmd, scene_framenr, guide_parent);
-  has_config = manta_read_config(fds->fluid, fmd, scene_framenr);
+    bool with_smoke, with_liquid;
+    with_smoke = fds->type == FLUID_DOMAIN_TYPE_GAS;
+    with_liquid = fds->type == FLUID_DOMAIN_TYPE_LIQUID;
 
-  /* When reading data from cache (has_config == true) ensure that active fields are allocated.
-   * update_flowsflags() and update_obstacleflags() will not find flow sources hidden from renders.
-   * See also: #72192. */
-  if (has_config) {
-    ensure_flowsfields(fds);
-    ensure_obstaclefields(fds);
-  }
+    bool drops, bubble, floater;
+    drops = fds->particle_type & FLUID_DOMAIN_PARTICLE_SPRAY;
+    bubble = fds->particle_type & FLUID_DOMAIN_PARTICLE_BUBBLE;
+    floater = fds->particle_type & FLUID_DOMAIN_PARTICLE_FOAM;
 
-  bool baking_data, baking_noise, baking_mesh, baking_particles, baking_guide;
-  baking_data = fds->cache_flag & FLUID_DOMAIN_BAKING_DATA;
-  baking_noise = fds->cache_flag & FLUID_DOMAIN_BAKING_NOISE;
-  baking_mesh = fds->cache_flag & FLUID_DOMAIN_BAKING_MESH;
-  baking_particles = fds->cache_flag & FLUID_DOMAIN_BAKING_PARTICLES;
-  baking_guide = fds->cache_flag & FLUID_DOMAIN_BAKING_GUIDE;
+    bool with_resumable_cache = fds->flags & FLUID_DOMAIN_USE_RESUMABLE_CACHE;
+    bool with_script, with_noise, with_mesh, with_particles, with_guide;
+    with_script = fds->flags & FLUID_DOMAIN_EXPORT_MANTA_SCRIPT;
+    with_noise = fds->flags & FLUID_DOMAIN_USE_NOISE;
+    with_mesh = fds->flags & FLUID_DOMAIN_USE_MESH;
+    with_guide = fds->flags & FLUID_DOMAIN_USE_GUIDE;
+    with_particles = drops || bubble || floater;
 
-  bool resume_data, resume_noise, resume_mesh, resume_particles, resume_guide;
-  resume_data = (!is_startframe) && (fds->cache_frame_pause_data == scene_framenr);
-  resume_noise = (!is_startframe) && (fds->cache_frame_pause_noise == scene_framenr);
-  resume_mesh = (!is_startframe) && (fds->cache_frame_pause_mesh == scene_framenr);
-  resume_particles = (!is_startframe) && (fds->cache_frame_pause_particles == scene_framenr);
-  resume_guide = (!is_startframe) && (fds->cache_frame_pause_guide == scene_framenr);
+    bool has_data, has_noise, has_mesh, has_particles, has_guide, has_config;
+    has_data = manta_has_data(fds->fluid, fmd, scene_framenr);
+    has_noise = manta_has_noise(fds->fluid, fmd, scene_framenr);
+    has_mesh = manta_has_mesh(fds->fluid, fmd, scene_framenr);
+    has_particles = manta_has_particles(fds->fluid, fmd, scene_framenr);
+    has_guide = manta_has_guiding(fds->fluid, fmd, scene_framenr, guide_parent);
+    has_config = manta_read_config(fds->fluid, fmd, scene_framenr);
 
-  bool read_cache, bake_cache;
-  read_cache = false;
-  bake_cache = baking_data || baking_noise || baking_mesh || baking_particles || baking_guide;
+    /* When reading data from cache (has_config == true) ensure that active fields are allocated.
+     * update_flowsflags() and update_obstacleflags() will not find flow sources hidden from
+     * renders. See also: #72192. */
+    if (has_config) {
+      ensure_flowsfields(fds);
+      ensure_obstaclefields(fds);
+    }
 
-  bool next_data, next_noise, next_mesh, next_particles, next_guide;
-  next_data = manta_has_data(fds->fluid, fmd, next_frame);
-  next_noise = manta_has_noise(fds->fluid, fmd, next_frame);
-  next_mesh = manta_has_mesh(fds->fluid, fmd, next_frame);
-  next_particles = manta_has_particles(fds->fluid, fmd, next_frame);
-  next_guide = manta_has_guiding(fds->fluid, fmd, next_frame, guide_parent);
+    bool baking_data, baking_noise, baking_mesh, baking_particles, baking_guide;
+    baking_data = fds->cache_flag & FLUID_DOMAIN_BAKING_DATA;
+    baking_noise = fds->cache_flag & FLUID_DOMAIN_BAKING_NOISE;
+    baking_mesh = fds->cache_flag & FLUID_DOMAIN_BAKING_MESH;
+    baking_particles = fds->cache_flag & FLUID_DOMAIN_BAKING_PARTICLES;
+    baking_guide = fds->cache_flag & FLUID_DOMAIN_BAKING_GUIDE;
 
-  bool prev_data, prev_noise, prev_mesh, prev_particles, prev_guide;
-  prev_data = manta_has_data(fds->fluid, fmd, prev_frame);
-  prev_noise = manta_has_noise(fds->fluid, fmd, prev_frame);
-  prev_mesh = manta_has_mesh(fds->fluid, fmd, prev_frame);
-  prev_particles = manta_has_particles(fds->fluid, fmd, prev_frame);
-  prev_guide = manta_has_guiding(fds->fluid, fmd, prev_frame, guide_parent);
+    bool resume_data, resume_noise, resume_mesh, resume_particles, resume_guide;
+    resume_data = (!is_startframe) && (fds->cache_frame_pause_data == scene_framenr);
+    resume_noise = (!is_startframe) && (fds->cache_frame_pause_noise == scene_framenr);
+    resume_mesh = (!is_startframe) && (fds->cache_frame_pause_mesh == scene_framenr);
+    resume_particles = (!is_startframe) && (fds->cache_frame_pause_particles == scene_framenr);
+    resume_guide = (!is_startframe) && (fds->cache_frame_pause_guide == scene_framenr);
 
-  /* Unused for now. */
-  UNUSED_VARS(next_mesh, next_guide);
+    bool read_cache, bake_cache;
+    read_cache = false;
+    bake_cache = baking_data || baking_noise || baking_mesh || baking_particles || baking_guide;
 
-  bool with_gdomain;
-  with_gdomain = (fds->guide_source == FLUID_DOMAIN_GUIDE_SRC_DOMAIN);
+    bool next_data, next_noise, next_mesh, next_particles, next_guide;
+    next_data = manta_has_data(fds->fluid, fmd, next_frame);
+    next_noise = manta_has_noise(fds->fluid, fmd, next_frame);
+    next_mesh = manta_has_mesh(fds->fluid, fmd, next_frame);
+    next_particles = manta_has_particles(fds->fluid, fmd, next_frame);
+    next_guide = manta_has_guiding(fds->fluid, fmd, next_frame, guide_parent);
 
-  /* Cache mode specific settings. */
-  switch (mode) {
-    case FLUID_DOMAIN_CACHE_ALL:
-    case FLUID_DOMAIN_CACHE_MODULAR:
-      /* Just load the data that has already been baked */
-      if (!baking_data && !baking_noise && !baking_mesh && !baking_particles && !baking_guide) {
+    bool prev_data, prev_noise, prev_mesh, prev_particles, prev_guide;
+    prev_data = manta_has_data(fds->fluid, fmd, prev_frame);
+    prev_noise = manta_has_noise(fds->fluid, fmd, prev_frame);
+    prev_mesh = manta_has_mesh(fds->fluid, fmd, prev_frame);
+    prev_particles = manta_has_particles(fds->fluid, fmd, prev_frame);
+    prev_guide = manta_has_guiding(fds->fluid, fmd, prev_frame, guide_parent);
+
+    /* Unused for now. */
+    UNUSED_VARS(next_mesh, next_guide);
+
+    bool with_gdomain;
+    with_gdomain = (fds->guide_source == FLUID_DOMAIN_GUIDE_SRC_DOMAIN);
+
+    /* Cache mode specific settings. */
+    switch (mode) {
+      case FLUID_DOMAIN_CACHE_ALL:
+      case FLUID_DOMAIN_CACHE_MODULAR:
+        /* Just load the data that has already been baked */
+        if (!baking_data && !baking_noise && !baking_mesh && !baking_particles && !baking_guide) {
+          read_cache = true;
+          bake_cache = false;
+
+          /* Apply frame offset. */
+          data_frame -= fmd->domain->cache_frame_offset;
+          noise_frame -= fmd->domain->cache_frame_offset;
+          mesh_frame -= fmd->domain->cache_frame_offset;
+          particles_frame -= fmd->domain->cache_frame_offset;
+          break;
+        }
+
+        /* Set to previous frame if the bake was resumed
+         * ie don't read all of the already baked frames, just the one before bake resumes */
+        if (baking_data && resume_data) {
+          data_frame = prev_frame;
+        }
+        if (baking_noise && resume_noise) {
+          noise_frame = prev_frame;
+        }
+        if (baking_mesh && resume_mesh) {
+          mesh_frame = prev_frame;
+        }
+        if (baking_particles && resume_particles) {
+          particles_frame = prev_frame;
+        }
+        if (baking_guide && resume_guide) {
+          guide_frame = prev_frame;
+        }
+
+        /* Noise, mesh and particles can never be baked more than data. */
+        CLAMP_MAX(noise_frame, data_frame);
+        CLAMP_MAX(mesh_frame, data_frame);
+        CLAMP_MAX(particles_frame, data_frame);
+        CLAMP_MAX(guide_frame, fds->cache_frame_end);
+
+        /* Force to read cache as we're resuming the bake */
+        read_cache = true;
+        break;
+      case FLUID_DOMAIN_CACHE_REPLAY:
+      default:
+        baking_data = !has_data && (is_startframe || prev_data);
+        if (with_smoke && with_noise) {
+          baking_noise = !has_noise && (is_startframe || prev_noise);
+        }
+        if (with_liquid && with_mesh) {
+          baking_mesh = !has_mesh && (is_startframe || prev_mesh);
+        }
+        if (with_liquid && with_particles) {
+          baking_particles = !has_particles && (is_startframe || prev_particles);
+        }
+
+        /* Always trying to read the cache in replay mode. */
         read_cache = true;
         bake_cache = false;
-
-        /* Apply frame offset. */
-        data_frame -= fmd->domain->cache_frame_offset;
-        noise_frame -= fmd->domain->cache_frame_offset;
-        mesh_frame -= fmd->domain->cache_frame_offset;
-        particles_frame -= fmd->domain->cache_frame_offset;
         break;
-      }
+    }
 
-      /* Set to previous frame if the bake was resumed
-       * ie don't read all of the already baked frames, just the one before bake resumes */
-      if (baking_data && resume_data) {
-        data_frame = prev_frame;
-      }
-      if (baking_noise && resume_noise) {
-        noise_frame = prev_frame;
-      }
-      if (baking_mesh && resume_mesh) {
-        mesh_frame = prev_frame;
-      }
-      if (baking_particles && resume_particles) {
-        particles_frame = prev_frame;
-      }
-      if (baking_guide && resume_guide) {
-        guide_frame = prev_frame;
-      }
+    bool read_partial = false, read_all = false;
+    bool grid_display = fds->use_coba;
 
-      /* Noise, mesh and particles can never be baked more than data. */
-      CLAMP_MAX(noise_frame, data_frame);
-      CLAMP_MAX(mesh_frame, data_frame);
-      CLAMP_MAX(particles_frame, data_frame);
-      CLAMP_MAX(guide_frame, fds->cache_frame_end);
-
-      /* Force to read cache as we're resuming the bake */
-      read_cache = true;
-      break;
-    case FLUID_DOMAIN_CACHE_REPLAY:
-    default:
-      baking_data = !has_data && (is_startframe || prev_data);
-      if (with_smoke && with_noise) {
-        baking_noise = !has_noise && (is_startframe || prev_noise);
-      }
+    /* Try to read from cache and keep track of read success. */
+    if (read_cache) {
+      /* Read mesh cache. */
       if (with_liquid && with_mesh) {
-        baking_mesh = !has_mesh && (is_startframe || prev_mesh);
-      }
-      if (with_liquid && with_particles) {
-        baking_particles = !has_particles && (is_startframe || prev_particles);
-      }
+        if (mesh_frame != scene_framenr) {
+          has_config = manta_read_config(fds->fluid, fmd, mesh_frame);
+        }
 
-      /* Always trying to read the cache in replay mode. */
-      read_cache = true;
-      bake_cache = false;
-      break;
-  }
-
-  bool read_partial = false, read_all = false;
-  bool grid_display = fds->use_coba;
-
-  /* Try to read from cache and keep track of read success. */
-  if (read_cache) {
-    /* Read mesh cache. */
-    if (with_liquid && with_mesh) {
-      if (mesh_frame != scene_framenr) {
-        has_config = manta_read_config(fds->fluid, fmd, mesh_frame);
-      }
-
-      /* The liquid mesh cache is read before the regular data-cache allocation. Ensure the Manta
-       * instance matches the cached configuration here instead of reallocating all cache types. */
-      if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
-        BKE_fluid_reallocate_fluid(fds, fds->res, 1);
-      }
-
-      /* Only load the mesh at the resolution it was originally simulated at.
-       * The mesh files don't have a header, i.e. they don't store the grid resolution. */
-      if (!manta_needs_realloc(fds->fluid, fmd)) {
-        has_mesh = manta_read_mesh(fds->fluid, fmd, mesh_frame);
-      }
-    }
-
-    /* Read particles cache. */
-    if (with_liquid && with_particles) {
-      if (particles_frame != scene_framenr) {
-        has_config = manta_read_config(fds->fluid, fmd, particles_frame);
-      }
-
-      /* The liquid particle cache is also read before the regular data-cache allocation. */
-      if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
-        BKE_fluid_reallocate_fluid(fds, fds->res, 1);
-      }
-
-      read_partial = !baking_data && !baking_particles && next_particles;
-      read_all = !read_partial && with_resumable_cache;
-      has_particles = manta_read_particles(fds->fluid, fmd, particles_frame, read_all);
-    }
-
-    /* Read guide cache. */
-    if (with_guide) {
-      FluidModifierData *fmd2 = (with_gdomain) ? fmd_parent : fmd;
-      has_guide = manta_read_guiding(fds->fluid, fmd2, scene_framenr, with_gdomain);
-    }
-
-    /* Read noise and data cache */
-    if (with_smoke && with_noise) {
-      if (noise_frame != scene_framenr) {
-        has_config = manta_read_config(fds->fluid, fmd, noise_frame);
-      }
-
-      /* Only reallocate when just reading cache or when resuming during bake. */
-      if (has_data && has_config && manta_needs_realloc(fds->fluid, fmd)) {
-        BKE_fluid_reallocate_copy_fluid(
-            fds, o_res, fds->res, o_min, fds->res_min, o_max, o_shift, fds->shift);
-      }
-
-      read_partial = !baking_data && !baking_noise && next_noise;
-      read_all = !read_partial && with_resumable_cache;
-      has_noise = manta_read_noise(fds->fluid, fmd, noise_frame, read_all);
-
-      read_partial = !baking_data && !baking_noise && next_data && next_noise;
-      read_all = !read_partial && with_resumable_cache;
-      has_data = manta_read_data(fds->fluid, fmd, data_frame, read_all);
-    }
-    /* Read data cache only */
-    else {
-      if (data_frame != scene_framenr) {
-        has_config = manta_read_config(fds->fluid, fmd, data_frame);
-      }
-
-      if (with_smoke || with_liquid) {
-        /* Read config and realloc fluid object if needed. */
+        /* The liquid mesh cache is read before the regular data-cache allocation. Ensure the Manta
+         * instance matches the cached configuration here instead of reallocating all cache types.
+         */
         if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
           BKE_fluid_reallocate_fluid(fds, fds->res, 1);
         }
-      }
 
-      read_partial = !baking_data && !baking_particles && !baking_mesh && next_data &&
-                     !grid_display;
-      read_all = !read_partial && with_resumable_cache;
-      has_data = manta_read_data(fds->fluid, fmd, data_frame, read_all);
-    }
-  }
-
-  /* Cache mode specific settings */
-  switch (mode) {
-    case FLUID_DOMAIN_CACHE_ALL:
-    case FLUID_DOMAIN_CACHE_MODULAR:
-      if (!baking_data && !baking_noise && !baking_mesh && !baking_particles && !baking_guide) {
-        bake_cache = false;
-      }
-      break;
-    case FLUID_DOMAIN_CACHE_REPLAY:
-    default:
-      if (with_guide) {
-        baking_guide = !has_guide && (is_startframe || prev_guide);
-      }
-      baking_data = !has_data && (is_startframe || prev_data);
-      if (with_smoke && with_noise) {
-        baking_noise = !has_noise && (is_startframe || prev_noise);
-      }
-      if (with_liquid && with_mesh) {
-        baking_mesh = !has_mesh && (is_startframe || prev_mesh);
-      }
-      if (with_liquid && with_particles) {
-        baking_particles = !has_particles && (is_startframe || prev_particles);
-      }
-
-      /* Only bake if time advanced by one frame. */
-      if (is_startframe || has_advanced) {
-        bake_cache = baking_data || baking_noise || baking_mesh || baking_particles;
-      }
-      break;
-  }
-
-  /* Trigger bake calls individually */
-  if (bake_cache) {
-    /* Ensure fresh variables at every animation step */
-    manta_update_variables(fds->fluid, fmd);
-
-    /* Export mantaflow python script on first frame (once only) and for any bake type */
-    if (with_script && is_startframe) {
-      if (with_smoke) {
-        manta_smoke_export_script(fmd->domain->fluid, fmd);
-      }
-      if (with_liquid) {
-        manta_liquid_export_script(fmd->domain->fluid, fmd);
-      }
-    }
-
-    if (baking_guide && with_guide) {
-      manta_guiding(depsgraph, scene, ob, fmd, scene_framenr);
-    }
-    if (baking_data) {
-      /* Only save baked data if all of it completed successfully. */
-      if (manta_step(depsgraph, scene, ob, mesh, fmd, scene_framenr)) {
-        manta_write_config(fds->fluid, fmd, scene_framenr);
-        manta_write_data(fds->fluid, fmd, scene_framenr);
-      }
-    }
-    if (has_data || baking_data) {
-      if (baking_noise && with_smoke && with_noise) {
-        /* Ensure that no bake occurs if domain was minimized by adaptive domain. */
-        if (fds->total_cells > 1) {
-          manta_bake_noise(fds->fluid, fmd, scene_framenr);
+        /* Only load the mesh at the resolution it was originally simulated at.
+         * The mesh files don't have a header, i.e. they don't store the grid resolution. */
+        if (!manta_needs_realloc(fds->fluid, fmd)) {
+          has_mesh = manta_read_mesh(fds->fluid, fmd, mesh_frame);
         }
-        manta_write_noise(fds->fluid, fmd, scene_framenr);
       }
-      if (baking_mesh && with_liquid && with_mesh) {
-        manta_bake_mesh(fds->fluid, fmd, scene_framenr);
+
+      /* Read particles cache. */
+      if (with_liquid && with_particles) {
+        if (particles_frame != scene_framenr) {
+          has_config = manta_read_config(fds->fluid, fmd, particles_frame);
+        }
+
+        /* The liquid particle cache is also read before the regular data-cache allocation. */
+        if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
+          BKE_fluid_reallocate_fluid(fds, fds->res, 1);
+        }
+
+        read_partial = !baking_data && !baking_particles && next_particles;
+        read_all = !read_partial && with_resumable_cache;
+        has_particles = manta_read_particles(fds->fluid, fmd, particles_frame, read_all);
       }
-      if (baking_particles && with_liquid && with_particles) {
-        manta_bake_particles(fds->fluid, fmd, scene_framenr);
+
+      /* Read guide cache. */
+      if (with_guide) {
+        FluidModifierData *fmd2 = (with_gdomain) ? fmd_parent : fmd;
+        has_guide = manta_read_guiding(fds->fluid, fmd2, scene_framenr, with_gdomain);
+      }
+
+      /* Read noise and data cache */
+      if (with_smoke && with_noise) {
+        if (noise_frame != scene_framenr) {
+          has_config = manta_read_config(fds->fluid, fmd, noise_frame);
+        }
+
+        /* Only reallocate when just reading cache or when resuming during bake. */
+        if (has_data && has_config && manta_needs_realloc(fds->fluid, fmd)) {
+          BKE_fluid_reallocate_copy_fluid(
+              fds, o_res, fds->res, o_min, fds->res_min, o_max, o_shift, fds->shift);
+        }
+
+        read_partial = !baking_data && !baking_noise && next_noise;
+        read_all = !read_partial && with_resumable_cache;
+        has_noise = manta_read_noise(fds->fluid, fmd, noise_frame, read_all);
+
+        read_partial = !baking_data && !baking_noise && next_data && next_noise;
+        read_all = !read_partial && with_resumable_cache;
+        has_data = manta_read_data(fds->fluid, fmd, data_frame, read_all);
+      }
+      /* Read data cache only */
+      else {
+        if (data_frame != scene_framenr) {
+          has_config = manta_read_config(fds->fluid, fmd, data_frame);
+        }
+
+        if (with_smoke || with_liquid) {
+          /* Read config and realloc fluid object if needed. */
+          if (has_config && manta_needs_realloc(fds->fluid, fmd)) {
+            BKE_fluid_reallocate_fluid(fds, fds->res, 1);
+          }
+        }
+
+        read_partial = !baking_data && !baking_particles && !baking_mesh && next_data &&
+                       !grid_display;
+        read_all = !read_partial && with_resumable_cache;
+        has_data = manta_read_data(fds->fluid, fmd, data_frame, read_all);
       }
     }
+
+    /* Cache mode specific settings */
+    switch (mode) {
+      case FLUID_DOMAIN_CACHE_ALL:
+      case FLUID_DOMAIN_CACHE_MODULAR:
+        if (!baking_data && !baking_noise && !baking_mesh && !baking_particles && !baking_guide) {
+          bake_cache = false;
+        }
+        break;
+      case FLUID_DOMAIN_CACHE_REPLAY:
+      default:
+        if (with_guide) {
+          baking_guide = !has_guide && (is_startframe || prev_guide);
+        }
+        baking_data = !has_data && (is_startframe || prev_data);
+        if (with_smoke && with_noise) {
+          baking_noise = !has_noise && (is_startframe || prev_noise);
+        }
+        if (with_liquid && with_mesh) {
+          baking_mesh = !has_mesh && (is_startframe || prev_mesh);
+        }
+        if (with_liquid && with_particles) {
+          baking_particles = !has_particles && (is_startframe || prev_particles);
+        }
+
+        /* Only bake if time advanced by one frame. */
+        if (is_startframe || has_advanced) {
+          bake_cache = baking_data || baking_noise || baking_mesh || baking_particles;
+        }
+        break;
+    }
+
+    /* Trigger bake calls individually */
+    if (bake_cache) {
+      /* Ensure fresh variables at every animation step */
+      manta_update_variables(fds->fluid, fmd);
+
+      /* Export mantaflow python script on first frame (once only) and for any bake type */
+      if (with_script && is_startframe) {
+        if (with_smoke) {
+          manta_smoke_export_script(fmd->domain->fluid, fmd);
+        }
+        if (with_liquid) {
+          manta_liquid_export_script(fmd->domain->fluid, fmd);
+        }
+      }
+
+      if (baking_guide && with_guide) {
+        manta_guiding(depsgraph, scene, ob, fmd, scene_framenr);
+      }
+      if (baking_data) {
+        /* Only save baked data if all of it completed successfully. */
+        if (manta_step(depsgraph, scene, ob, mesh, fmd, scene_framenr)) {
+          manta_write_config(fds->fluid, fmd, scene_framenr);
+          manta_write_data(fds->fluid, fmd, scene_framenr);
+        }
+      }
+      if (has_data || baking_data) {
+        if (baking_noise && with_smoke && with_noise) {
+          /* Ensure that no bake occurs if domain was minimized by adaptive domain. */
+          if (fds->total_cells > 1) {
+            manta_bake_noise(fds->fluid, fmd, scene_framenr);
+          }
+          manta_write_noise(fds->fluid, fmd, scene_framenr);
+        }
+        if (baking_mesh && with_liquid && with_mesh) {
+          manta_bake_mesh(fds->fluid, fmd, scene_framenr);
+        }
+        if (baking_particles && with_liquid && with_particles) {
+          manta_bake_particles(fds->fluid, fmd, scene_framenr);
+        }
+      }
+    }
+
+    /* Ensure that fluid pointers are always up to date at the end of modifier processing. */
+    manta_update_pointers(fds->fluid, fmd, false);
+
+    fds->flags &= ~FLUID_DOMAIN_FILE_LOAD;
+    fmd->time = scene_framenr;
+
+#  ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  FluidDomainSettings *fds = fmd->domain;
+  /* Resolve into a local buffer: the stored (possibly relative) cache path must not change. */
+  char cache_path[FILE_MAX];
+  STRNCPY(cache_path, fds->cache_directory);
+  BLI_path_abs(cache_path, BKE_modifier_path_relbase_from_global(ob));
+  std::string error;
+  if (!GHOST_DocumentIOS::get().writeDirectory(
+          cache_path,
+          [&](const char *) {
+            process_frame();
+            return true;
+          },
+          error))
+  {
+    STRNCPY(fds->error, error.c_str());
   }
-
-  /* Ensure that fluid pointers are always up to date at the end of modifier processing. */
-  manta_update_pointers(fds->fluid, fmd, false);
-
-  fds->flags &= ~FLUID_DOMAIN_FILE_LOAD;
-  fmd->time = scene_framenr;
+#  endif
 }
 
 static void fluid_modifier_process(

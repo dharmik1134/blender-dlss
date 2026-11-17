@@ -769,6 +769,11 @@ endif()
 #    string(APPEND CMAKE_C_FLAGS " /WX")
 # endif()
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND INC ${CMAKE_SOURCE_DIR}/intern/ghost)
+  list(APPEND LIB bf_intern_ghost)
+endif()
+
 blender_add_lib(bf_blenkernel "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 add_library(bf::blenkernel ALIAS bf_blenkernel)
 

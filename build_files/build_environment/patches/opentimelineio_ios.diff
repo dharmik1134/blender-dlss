@@ -1,0 +1,15 @@
+--- a/src/py-opentimelineio/CMakeLists.txt
++++ b/src/py-opentimelineio/CMakeLists.txt
+@@ -1,5 +1,12 @@
+ #------------------------------------------------------------------------------
+ # py-opentimelineio/CMakeLists.txt
++
++# Keep Python module linking (symbols resolve from the embedding executable),
++# but emit MH_DYLIB so iOS can sign and load each extension as a framework.
++if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    string(REPLACE "-bundle" "-dynamiclib"
++        CMAKE_SHARED_MODULE_CREATE_CXX_FLAGS "${CMAKE_SHARED_MODULE_CREATE_CXX_FLAGS}")
++endif()
+ 
+ add_subdirectory(opentime-bindings)
+ add_subdirectory(opentimelineio-bindings)

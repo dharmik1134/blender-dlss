@@ -183,7 +183,11 @@ void kernel_gpu_## name::run(thread MetalKernelContext& context, \
 
 #define ccl_gpu_kernel_postfix
 #define ccl_gpu_kernel_call(x) context.x
-#define ccl_gpu_kernel_within_bounds(i,n) true
+#ifdef __KERNEL_METAL_SIMULATOR__
+#  define ccl_gpu_kernel_within_bounds(i,n) ((i) < (n))
+#else
+#  define ccl_gpu_kernel_within_bounds(i,n) true
+#endif
 
 /* define a function object where "func" is the lambda body, and additional parameters are used to specify captured state. */
 #define ccl_gpu_kernel_lambda(func, ...) \

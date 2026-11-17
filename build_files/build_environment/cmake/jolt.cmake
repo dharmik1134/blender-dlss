@@ -36,6 +36,13 @@ set(JOLT_EXTRA_ARGS
   -DUSE_FMADD=OFF
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND JOLT_EXTRA_ARGS
+    -DJPH_USE_VK=OFF
+    -DUSE_SSE4_1=OFF
+    -DUSE_SSE4_2=OFF
+  )
+endif()
 
 ExternalProject_Add(external_jolt
   URL file://${PACKAGE_DIR}/${JOLT_FILE}

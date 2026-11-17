@@ -6,6 +6,10 @@
  * \ingroup asset_system
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <iostream>
 
 #include "BLI_fileops.hh"
@@ -55,46 +59,64 @@ void AssetCatalogDefinitionFile::parse_catalog_file(
     const CatalogFilePath &catalog_definition_file_path,
     AssetCatalogParsedFn catalog_loaded_callback)
 {
-  fstream infile(catalog_definition_file_path, std::ios::in);
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto parse_file = [&](const CatalogFilePath &catalog_definition_file_path) {
+#endif
+    fstream infile(catalog_definition_file_path, std::ios::in);
 
-  if (!infile.is_open()) {
-    CLOG_ERROR(&LOG, "%s: unable to open file", catalog_definition_file_path.c_str());
-    return;
-  }
-  bool seen_version_number = false;
-  std::string line;
-  while (std::getline(infile, line)) {
-    const StringRef trimmed_line = StringRef(line).trim();
-    if (trimmed_line.is_empty() || trimmed_line[0] == '#') {
-      continue;
+    if (!infile.is_open()) {
+      CLOG_ERROR(&LOG, "%s: unable to open file", catalog_definition_file_path.c_str());
+      return;
     }
-
-    if (!seen_version_number) {
-      /* The very first non-ignored line should be the version declaration. */
-      const bool is_valid_version = this->parse_version_line(trimmed_line);
-      if (!is_valid_version) {
-        std::cerr << catalog_definition_file_path
-                  << ": first line should be version declaration; ignoring file." << std::endl;
-        break;
+    bool seen_version_number = false;
+    std::string line;
+    while (std::getline(infile, line)) {
+      const StringRef trimmed_line = StringRef(line).trim();
+      if (trimmed_line.is_empty() || trimmed_line[0] == '#') {
+        continue;
       }
-      seen_version_number = true;
-      continue;
+
+      if (!seen_version_number) {
+        /* The very first non-ignored line should be the version declaration. */
+        const bool is_valid_version = this->parse_version_line(trimmed_line);
+        if (!is_valid_version) {
+          std::cerr << catalog_definition_file_path
+                    << ": first line should be version declaration; ignoring file." << std::endl;
+          break;
+        }
+        seen_version_number = true;
+        continue;
+      }
+
+      std::unique_ptr<AssetCatalog> catalog = this->parse_catalog_line(trimmed_line);
+      if (!catalog) {
+        continue;
+      }
+
+      AssetCatalog *non_owning_ptr = catalog.get();
+      const bool keep_catalog = catalog_loaded_callback(std::move(catalog));
+      if (!keep_catalog) {
+        continue;
+      }
+
+      /* The AssetDefinitionFile should include this catalog when writing it back to disk. */
+      this->add_overwrite(non_owning_ptr);
     }
 
-    std::unique_ptr<AssetCatalog> catalog = this->parse_catalog_line(trimmed_line);
-    if (!catalog) {
-      continue;
-    }
-
-    AssetCatalog *non_owning_ptr = catalog.get();
-    const bool keep_catalog = catalog_loaded_callback(std::move(catalog));
-    if (!keep_catalog) {
-      continue;
-    }
-
-    /* The AssetDefinitionFile should include this catalog when writing it back to disk. */
-    this->add_overwrite(non_owning_ptr);
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  std::string error;
+  if (!GHOST_DocumentIOS::get().read(
+          catalog_definition_file_path.c_str(),
+          [&](const char *path) {
+            parse_file(path);
+            return true;
+          },
+          error))
+  {
+    CLOG_ERROR(&LOG, "Catalog read failed: %s", error.c_str());
   }
+#endif
 }
 
 bool AssetCatalogDefinitionFile::parse_version_line(const StringRef line)
@@ -166,25 +188,38 @@ bool AssetCatalogDefinitionFile::write_to_disk() const
 
 bool AssetCatalogDefinitionFile::write_to_disk(const CatalogFilePath &dest_file_path) const
 {
-  const CatalogFilePath writable_path = dest_file_path + ".writing";
-  const CatalogFilePath backup_path = dest_file_path + "~";
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto write_file = [&](const CatalogFilePath &dest_file_path) {
+#endif
+    const CatalogFilePath writable_path = dest_file_path + ".writing";
+    const CatalogFilePath backup_path = dest_file_path + "~";
 
-  if (!this->write_to_disk_unsafe(writable_path)) {
-    /* TODO: communicate what went wrong. */
-    return false;
-  }
-  if (BLI_exists(dest_file_path.c_str())) {
-    if (BLI_rename_overwrite(dest_file_path.c_str(), backup_path.c_str())) {
+    if (!this->write_to_disk_unsafe(writable_path)) {
       /* TODO: communicate what went wrong. */
       return false;
     }
-  }
-  if (BLI_rename_overwrite(writable_path.c_str(), dest_file_path.c_str())) {
-    /* TODO: communicate what went wrong. */
-    return false;
-  }
+    if (BLI_exists(dest_file_path.c_str())) {
+      if (BLI_rename_overwrite(dest_file_path.c_str(), backup_path.c_str())) {
+        /* TODO: communicate what went wrong. */
+        return false;
+      }
+    }
+    if (BLI_rename_overwrite(writable_path.c_str(), dest_file_path.c_str())) {
+      /* TODO: communicate what went wrong. */
+      return false;
+    }
 
-  return true;
+    return true;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  std::string error;
+  const bool saved = GHOST_DocumentIOS::get().write(dest_file_path.c_str(), write_file, error);
+  if (!saved && !error.empty()) {
+    CLOG_ERROR(&LOG, "Catalog write failed: %s", error.c_str());
+  }
+  return saved;
+#endif
 }
 
 bool AssetCatalogDefinitionFile::exists_on_disk() const

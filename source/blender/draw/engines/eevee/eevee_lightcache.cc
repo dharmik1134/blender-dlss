@@ -145,8 +145,15 @@ class LightBake {
   /**
    * Called from worker thread.
    */
-  void run(const bool *stop = nullptr, bool *do_update = nullptr, float *progress = nullptr)
+  void run(const bool *stop = nullptr,
+           bool *do_update = nullptr,
+           float *progress = nullptr,
+           wmJobWorkerStatus *worker_status = nullptr)
   {
+    WM_job_result_set(worker_status, false);
+    if (WM_job_should_stop(worker_status)) {
+      return;
+    }
     DEG_graph_relations_update(depsgraph_);
     DEG_evaluate_on_framechange(depsgraph_, frame_);
 
@@ -167,7 +174,10 @@ class LightBake {
           *eval_ob,
           [this]() { context_enable(); },
           [this]() { context_disable(); },
-          [&]() { return (G.is_break == true) || ((stop != nullptr) ? *stop : false); },
+          [&]() {
+            return WM_job_should_stop(worker_status) || (G.is_break == true) ||
+                   ((stop != nullptr) ? *stop : false);
+          },
           [&](LightProbeGridCacheFrame *cache_frame, float grid_progress) {
             {
               std::scoped_lock lock(result_mutex_);
@@ -184,6 +194,7 @@ class LightBake {
 
             if (progress) {
               *progress = (i + grid_progress) / original_probes_.size();
+              WM_job_progress_update(worker_status, *progress);
             }
           });
 
@@ -192,12 +203,16 @@ class LightBake {
         report_ = instance_->info_get();
       }
 
-      if ((G.is_break == true) || (stop != nullptr && *stop == true)) {
+      if (WM_job_should_stop(worker_status) || (G.is_break == true) ||
+          (stop != nullptr && *stop == true))
+      {
         break;
       }
     }
 
     delete_resources();
+    WM_job_result_set(worker_status,
+                      report_.empty() && !WM_job_should_stop(worker_status) && !G.is_break);
   }
 
  private:
@@ -359,7 +374,7 @@ void EEVEE_lightbake_update(void *job_data)
 void EEVEE_lightbake_job(void *job_data, wmJobWorkerStatus *worker_status)
 {
   static_cast<LightBake *>(job_data)->run(
-      &worker_status->stop, &worker_status->do_update, &worker_status->progress);
+      &worker_status->stop, &worker_status->do_update, &worker_status->progress, worker_status);
 }
 
 /** \} */

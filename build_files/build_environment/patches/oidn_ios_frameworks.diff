@@ -1,0 +1,32 @@
+--- a/core/module.cpp
++++ b/core/module.cpp
+@@ -3,6 +3,10 @@
+ 
+ #include "module.h"
+ #include "context.h"
++
++#if defined(__APPLE__)
++  #include <TargetConditionals.h>
++#endif
+ 
+ #if !defined(_WIN32)
+   #include <dlfcn.h>
+@@ -45,7 +49,17 @@
+   #endif
+   #endif
+ 
+-    const Path path = modulePathPrefix + Path(filename.begin(), filename.end());
++    Path path = modulePathPrefix + Path(filename.begin(), filename.end());
++#if defined(__APPLE__) && TARGET_OS_IPHONE
++    // iOS distribution puts each dynamic library in its own framework.
++    const size_t frameworkSuffix = modulePathPrefix.rfind(".framework/");
++    if (frameworkSuffix != Path::npos)
++    {
++      const size_t parent = modulePathPrefix.find_last_of(pathSeps, frameworkSuffix);
++      const std::string framework = "lib" OIDN_LIBRARY_NAME "_" + name;
++      path = modulePathPrefix.substr(0, parent + 1) + framework + ".framework/" + framework;
++    }
++#endif
+ 
+     // Load the module
+   #if defined(_WIN32)

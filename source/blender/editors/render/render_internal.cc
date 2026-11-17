@@ -66,6 +66,10 @@
 
 #include "render_intern.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_BackgroundTaskIOS.hh"
+#endif
+
 namespace blender {
 
 /* Render Callbacks */
@@ -95,6 +99,9 @@ struct RenderJob : public RenderJobBase {
   bool interface_locked;
   int frame_start;
   int frame_end;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  uint64_t ios_background_task = 0;
+#endif
 };
 
 /* ****************************** render invoking ***************** */
@@ -298,6 +305,11 @@ static void render_freejob(void *rjv)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  /* Also covers a job that was discarded before its worker started. */
+  GHOST_BackgroundTaskIOS::get().finish(rj->ios_background_task, false);
+#endif
+
   BKE_color_managed_view_settings_free(&rj->view_settings);
   MEM_delete(rj);
 }
@@ -448,6 +460,19 @@ static void render_progress_update(void *rjv, float progress)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  float overall_progress = progress;
+  /* Sequencer progress already covers the entire animation. Render-engine progress is per-frame.
+   */
+  if (rj->anim && !RE_seq_render_active(rj->scene, &rj->scene->r)) {
+    const int step = std::max(rj->scene->r.frame_step, 1);
+    const int frames = (rj->frame_end - rj->frame_start) / step + 1;
+    const int frame = (rj->scene->r.cfra - rj->frame_start) / step;
+    overall_progress = (float(frame) + progress) / float(frames);
+  }
+  GHOST_BackgroundTaskIOS::get().progress(rj->ios_background_task, overall_progress);
+#endif
+
   if (rj->progress && *rj->progress != progress) {
     *rj->progress = progress;
 
@@ -558,11 +583,22 @@ static void render_startjob(void *rjv, wmJobWorkerStatus *worker_status)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  rj->ios_background_task = worker_status->background_task;
+#endif
   rj->stop = &worker_status->stop;
   rj->do_update = &worker_status->do_update;
   rj->progress = &worker_status->progress;
 
   RE_SetReports(rj->re, rj->reports);
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (GHOST_BackgroundTaskIOS::get().shouldCancel(rj->ios_background_task)) {
+    WM_job_result_set(worker_status, false);
+    RE_SetReports(rj->re, nullptr);
+    return;
+  }
+#endif
 
   if (rj->anim) {
     RE_RenderAnim(rj->re,
@@ -585,6 +621,17 @@ static void render_startjob(void *rjv, wmJobWorkerStatus *worker_status)
                    rj->write_still);
   }
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  /* UIKit stops Blender's redraw loop in the background. Complete the system task here so it
+   * does not depend on render_endjob being dispatched by a foreground window-manager timer. */
+  const bool cancelled = GHOST_BackgroundTaskIOS::get().shouldCancel(rj->ios_background_task);
+  if (cancelled) {
+    BKE_report(rj->reports, RPT_WARNING, "iPadOS stopped background rendering");
+  }
+  WM_job_result_set(worker_status,
+                    !cancelled && !G.is_break && !worker_status->stop &&
+                        !BKE_reports_contain(rj->reports, RPT_ERROR));
+#endif
   RE_SetReports(rj->re, nullptr);
 }
 
@@ -692,6 +739,12 @@ static void render_endjob(void *rjv)
 static bool render_breakjob(void *rjv)
 {
   RenderJob *rj = static_cast<RenderJob *>(rjv);
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (GHOST_BackgroundTaskIOS::get().shouldCancel(rj->ios_background_task)) {
+    return true;
+  }
+#endif
 
   if (G.is_break) {
     return true;

@@ -6,6 +6,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include "MEM_guardedalloc.h"
 
 #include <algorithm>
@@ -3313,7 +3317,7 @@ static void dynamic_paint_output_surface_image_wetmap_cb(void *__restrict userda
   data->ibuf_float_data[pos + 3] = 1.0f;
 }
 
-void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
+bool dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
                                      const char *filepath,
                                      short output_layer)
 {
@@ -3326,21 +3330,20 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
 
   if (!sData->type_data) {
     setError(surface->canvas, N_("Image save failed: invalid surface"));
-    return;
+    return false;
   }
   STRNCPY(output_file, filepath);
   BKE_image_path_ext_from_imtype_ensure(output_file, format);
 
   /* Validate output file path */
   BLI_path_abs(output_file, BKE_main_blendfile_path_from_global());
-  BLI_file_ensure_parent_dir_exists(output_file);
 
   /* Init image buffer */
   ibuf = IMB_allocImBuf(
       surface->image_resolution, surface->image_resolution, ImBufFlags::FloatData);
   if (ibuf == nullptr) {
     setError(surface->canvas, N_("Image save failed: not enough free memory"));
-    return;
+    return false;
   }
 
   DynamicPaintOutputSurfaceImageData data{};
@@ -3432,8 +3435,21 @@ void dynamicPaint_outputSurfaceImage(DynamicPaintSurface *surface,
   }
 
   /* Save image */
-  IMB_save_image(ibuf, output_file, ImBufFlags::FloatData);
+  auto write_image = [&](const char *path) {
+    return BLI_file_ensure_parent_dir_exists(path) &&
+           IMB_save_image(ibuf, path, ImBufFlags::FloatData);
+  };
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string error;
+  const bool success = GHOST_DocumentIOS::get().write(output_file, write_image, error);
+#else
+  const bool success = write_image(output_file);
+#endif
+  if (!success) {
+    setError(surface->canvas, N_("Image save failed: check folder access and available space"));
+  }
   IMB_freeImBuf(ibuf);
+  return success;
 }
 
 /** \} */

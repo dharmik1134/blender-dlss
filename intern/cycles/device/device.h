@@ -328,6 +328,9 @@ class Device {
   virtual void mem_or_from_device(device_memory &mem);
 
   /* Sub-devices */
+  /* Captured by the host integration; asynchronous queues must not infer ownership from threads.
+   */
+  uint64_t platform_background_task = 0;
 
   /* Run given callback for every individual device which will be handling rendering.
    * For the single device the callback is called for the device itself. For the multi-device the

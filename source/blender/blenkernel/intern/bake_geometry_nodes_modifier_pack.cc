@@ -6,6 +6,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include "BKE_bake_geometry_nodes_modifier.hh"
 #include "BKE_bake_geometry_nodes_modifier_pack.hh"
 #include "BKE_library.hh"
@@ -93,21 +97,33 @@ bool unpack_bake_to_disk(const NodesModifierPackedBake &packed_bake,
   auto unpack_file = [&](const StringRefNull directory, const NodesModifierBakeFile &bake_file) {
     char file_path[FILE_MAX];
     BLI_path_join(file_path, directory.c_str(), bake_file.name);
-    if (!BLI_file_ensure_parent_dir_exists(file_path)) {
-      BKE_reportf(reports, RPT_ERROR, "Cannot ensure directory: %s", directory.c_str());
-      return false;
+#ifdef WITH_APPLE_CROSSPLATFORM
+    auto write_file = [&](const char *file_path) {
+#endif
+      if (!BLI_file_ensure_parent_dir_exists(file_path)) {
+        BKE_reportf(reports, RPT_ERROR, "Cannot ensure directory: %s", directory.c_str());
+        return false;
+      }
+      fstream fs(file_path, std::ios::out | std::ios::binary);
+      if (bake_file.packed_file) {
+        fs.write(static_cast<const char *>(bake_file.packed_file->data),
+                 bake_file.packed_file->size);
+      }
+      fs.close();
+      if (fs.fail()) {
+        BKE_reportf(reports, RPT_ERROR, "Cannot write file: %s", file_path);
+        return false;
+      }
+      return true;
+#ifdef WITH_APPLE_CROSSPLATFORM
+    };
+    std::string error;
+    const bool saved = GHOST_DocumentIOS::get().write(file_path, write_file, error);
+    if (!saved && !error.empty()) {
+      BKE_report(reports, RPT_ERROR, error.c_str());
     }
-    fstream fs(file_path, std::ios::out | std::ios::binary);
-    if (bake_file.packed_file) {
-      fs.write(static_cast<const char *>(bake_file.packed_file->data),
-               bake_file.packed_file->size);
-    }
-    fs.close();
-    if (fs.fail()) {
-      BKE_reportf(reports, RPT_ERROR, "Cannot write file: %s", file_path);
-      return false;
-    }
-    return true;
+    return saved;
+#endif
   };
 
   for (const NodesModifierBakeFile &bake_file :

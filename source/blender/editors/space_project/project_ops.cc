@@ -42,6 +42,10 @@
 #include "project_intern.hh"
 #include "wm_files.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 namespace blender {
 
 /* -------------------------------------------------------------------- */
@@ -281,10 +285,24 @@ static wmOperatorStatus project_new_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string access_error;
+  if (!GHOST_DocumentIOS::get().writeDirectory(
+          root_path.c_str(),
+          [](const char *path) { return BLI_dir_create_recursive(path); },
+          access_error))
+  {
+    BKE_reportf(
+        op->reports, RPT_ERROR, "Authorize the project folder in Files: %s", access_error.c_str());
+    return OPERATOR_CANCELLED;
+  }
+#else
   if (!BLI_dir_create_recursive(root_path.c_str())) {
     BKE_reportf(op->reports, RPT_ERROR, "Failed to create folder \"%s\"", root_path.c_str());
     return OPERATOR_CANCELLED;
   }
+
+#endif
 
   BKE_blender_project_config_autosave(bmain);
 

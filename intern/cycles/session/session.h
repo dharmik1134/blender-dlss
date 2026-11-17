@@ -44,6 +44,7 @@ class SessionParams {
 
   bool headless;
   bool background;
+  uint64_t platform_background_task = 0;
 
   int samples;
   bool use_sample_subset;
@@ -95,7 +96,8 @@ class SessionParams {
   {
     /* Modified means we have to recreate the session, any parameter changes
      * that can be handled by an existing Session are omitted. */
-    return !(device == params.device && headless == params.headless &&
+    return !(platform_background_task == params.platform_background_task &&
+             device == params.device && headless == params.headless &&
              background == params.background && pixel_size == params.pixel_size &&
              threads == params.threads && use_profiling == params.use_profiling &&
              use_auto_tile == params.use_auto_tile && tile_size == params.tile_size &&

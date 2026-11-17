@@ -341,6 +341,17 @@ enum GHOST_TEventType {
    * \note #GHOST_GetEventData returns #GHOST_TEventTrackpadData.
    */
   GHOST_kEventTrackpad,
+  /**
+   * Touch event.
+   *
+   * \note #GHOST_GetEventData returns #GHOST_TEventTouchData.
+   */
+  GHOST_kEventTouch,
+
+  /** Multi touch event. */
+  GHOST_kEventTwoFingerTap,
+  GHOST_kEventThreeFingerTap,
+  GHOST_kEventFourFingerTap,
 
 #ifdef WITH_INPUT_NDOF
   /**
@@ -598,6 +609,10 @@ enum GHOST_TKey {
   GHOST_kKeyF23,
   GHOST_kKeyF24,
 
+#if (WITH_APPLE_CROSSPLATFORM)
+  GHOST_kKeyTextEdit,
+#endif
+
   /* Multimedia keypad buttons. */
   GHOST_kKeyMediaPlay,
   GHOST_kKeyMediaStop,
@@ -686,6 +701,27 @@ struct GHOST_TEventTrackpadData {
   int32_t deltaY;
   /** The delta is inverted from the device due to system preferences. */
   char isDirectionInverted;
+  /** Number of fingers triggering trackpad or touch event. */
+  uint numFingers;
+};
+
+enum GHOST_TTouchEventSubTypes {
+  GHOST_kTouchEventUnknown = 0,
+  GHOST_kTouchEventEdgeSwipeInLeft,
+  GHOST_kTouchEventEdgeSwipeOutLeft,
+  GHOST_kTouchEventEdgeSwipeInRight,
+  GHOST_kTouchEventEdgeSwipeOutRight,
+};
+
+struct GHOST_TEventTouchData {
+  /** The event subtype */
+  GHOST_TTouchEventSubTypes subtype;
+  /** The x-location of the touch event */
+  int32_t x;
+  /** The y-location of the touch event */
+  int32_t y;
+  /** Number of fingers triggering touch or touch event. */
+  uint numFingers;
 };
 
 enum GHOST_TDragnDropTypes {
@@ -780,6 +816,11 @@ struct GHOST_TEventKeyData {
    * All back-ends must set this variable for correct behavior regarding repeatable keys.
    */
   char is_repeat;
+
+  /** Optional event-time modifier snapshot: bits indexed by #GHOST_TModifierKey.
+   * -1 leaves modifier tracking to the consumer. Capturing the state with the event avoids
+   * querying a newer hardware state when queued events are processed later. */
+  int16_t modifier_keys = -1;
 };
 
 enum GHOST_TUserSpecialDirTypes {
@@ -1446,4 +1487,46 @@ enum GHOST_NDOF_ButtonT {
   GHOST_NDOF_BUTTON_NP_F4 = 232,
 
   GHOST_NDOF_BUTTON_USER = 0x10000
+
 };
+
+#if (WITH_APPLE_CROSSPLATFORM)
+
+/** How to setup an onscreen keyboard */
+struct GHOST_KeyboardProperties {
+
+  /* Initial starting state of text box. */
+  enum text_field_state {
+    move_cursor_to_start,
+    move_cursor_to_end,
+    select_all_text,
+    select_text_range
+  };
+  text_field_state inital_text_state;
+  int text_select_range[2];
+
+  /* Type of keyboard to display. */
+  enum keyboard_type_desc {
+    ascii_keyboard_type,
+    decimal_numpad_keyboard_type,
+    numpad_keyboard_type
+  };
+  keyboard_type_desc keyboard_type;
+
+  /* Size is in points. */
+  float font_size;
+  /* Format is RGBA. */
+  float font_color[4];
+
+  /* On-screen location of text box. */
+  float text_box_origin[2];
+  float text_box_size[2];
+
+  /* Any tips to display next to keyboard input. */
+  const char *tip_text;
+
+  /* Initial string. */
+  const char *text_string;
+};
+
+#endif

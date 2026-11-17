@@ -24,10 +24,10 @@ struct HuangHairExtra {
   float R, TT, TRT;
 
   /* Local coordinate system. X is stored as `bsdf->N`. */
-  float3 Y, Z;
+  packed_float3 Y, Z;
 
   /* Incident direction in local coordinate system. */
-  float3 wi;
+  packed_float3 wi;
 
   /* Projected radius from the view direction. */
   float radius;
@@ -289,7 +289,7 @@ ccl_device int bsdf_hair_huang_setup(ccl_private ShaderData *sd,
     bsdf->extra->Z = safe_normalize(cross(bsdf->N, sd->dPdu));
   }
 
-  const float3 I = to_local(sd->wi, bsdf->N, bsdf->extra->Y, bsdf->extra->Z);
+  const float3 I = to_local<float3>(sd->wi, bsdf->N, bsdf->extra->Y, bsdf->extra->Z);
   bsdf->extra->wi = I;
   bsdf->extra->e2 = 1.0f - sqr(bsdf->aspect_ratio);
   bsdf->extra->radius = bsdf->extra->e2 == 0 ?
@@ -851,7 +851,7 @@ ccl_device Spectrum bsdf_hair_huang_eval(KernelGlobals kg,
 
   /* Transform `wi`/`wo` from global coordinate system to local. */
   const float3 local_I = bsdf->extra->wi;
-  const float3 local_O = to_local(wo, bsdf->N, bsdf->extra->Y, bsdf->extra->Z);
+  const float3 local_O = to_local<float3>(wo, bsdf->N, bsdf->extra->Y, bsdf->extra->Z);
 
   /* TODO: better estimation of the pdf */
   *pdf = 1.0f;

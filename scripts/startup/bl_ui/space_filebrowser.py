@@ -12,6 +12,11 @@ from bpy_extras import (
 
 from bpy.app.translations import contexts as i18n_contexts
 
+try:
+    from _bpy import _ios
+except ImportError:
+    _ios = None
+
 
 class FILEBROWSER_HT_header(Header):
     bl_space_type = 'FILE_BROWSER'
@@ -71,6 +76,14 @@ class FILEBROWSER_HT_header(Header):
             self.draw_asset_browser_buttons(context)
         else:
             FILEBROWSER_MT_editor_menus.draw_collapsible(context, layout)
+            if _ios is not None and space_data.params:
+                from bl_operators.ios import file_browser_mode
+                mode = file_browser_mode(context)
+                layout.operator(
+                    "file.ios_picker",
+                    text="Import File..." if mode == 'IMPORT' else "Authorize Folder...",
+                    icon='IMPORT' if mode == 'IMPORT' else 'FILE_FOLDER',
+                ).mode = 'IMPORT' if mode == 'IMPORT' else 'FOLDER'
             layout.separator_spacer()
 
         if not context.screen.show_statusbar:
@@ -277,6 +290,46 @@ class FILEBROWSER_MT_bookmarks_context_menu(Menu):
         layout.separator()
         layout.operator("file.bookmark_move", icon='TRIA_UP_BAR', text="Move to Top").direction = 'TOP'
         layout.operator("file.bookmark_move", icon='TRIA_DOWN_BAR', text="Move to Bottom").direction = 'BOTTOM'
+
+
+class FILEBROWSER_PT_ios_files(FileBrowserPanel, Panel):
+    bl_region_type = 'TOOLS'
+    bl_category = "Bookmarks"
+    bl_label = "iPad Files"
+
+    @classmethod
+    def poll(cls, context):
+        return (_ios is not None and FileBrowserPanel.poll(context) and
+                panel_poll_is_upper_region(context.region))
+
+    def draw(self, context):
+        layout = self.layout
+        from bl_operators.ios import file_browser_mode
+        mode = file_browser_mode(context)
+        column = layout.column(align=True)
+        column.operator(
+            "file.ios_picker",
+            text="Authorize Save Folder..." if mode == 'SAVE' else "Authorize Folder...",
+            icon='FILE_FOLDER',
+        ).mode = 'FOLDER'
+        if mode == 'IMPORT':
+            column.operator("file.ios_picker", text="Import File...", icon='IMPORT').mode = 'IMPORT'
+        if context.space_data.active_operator is None and mode == 'IMPORT':
+            column.operator("file.ios_picker", text="Export a Copy...", icon='EXPORT').mode = 'EXPORT'
+        layout.separator()
+        for item in _ios.bookmarks():
+            row = layout.row(align=True)
+            button = row.row(align=True)
+            button.enabled = item['available']
+            button.operator("file.ios_bookmark", text=item['name'], icon='FILE_FOLDER').identifier = item['id']
+            row.operator("file.ios_bookmark_forget", text="", icon='X').identifier = item['id']
+            if not item['available'] or item['error']:
+                layout.label(text="Reconnect or reselect in Files", icon='ERROR')
+            elif item['changed']:
+                layout.label(text="Changed outside Blender", icon='INFO')
+        layout.operator("file.ios_bookmark_refresh", icon='FILE_REFRESH')
+        if _ios.storage_error():
+            layout.label(text="Could not restore all permissions", icon='ERROR')
 
 
 class FILEBROWSER_PT_bookmarks_favorites(FileBrowserPanel, Panel):
@@ -1010,6 +1063,7 @@ class ASSETBROWSER_MT_context_menu(AssetBrowserMenu, Menu):
 
 
 classes = (
+    FILEBROWSER_PT_ios_files,
     FILEBROWSER_HT_header,
     FILEBROWSER_PT_display,
     FILEBROWSER_PT_filter,

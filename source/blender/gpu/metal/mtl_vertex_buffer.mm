@@ -12,6 +12,8 @@
 #include "mtl_storage_buffer.hh"
 #include "mtl_vertex_buffer.hh"
 
+#include <TargetConditionals.h>
+
 namespace blender::gpu {
 
 MTLVertBuf::MTLVertBuf() : VertBuf() {}
@@ -113,8 +115,14 @@ void MTLVertBuf::bind()
 
   /* Create MTLBuffer of requested size. */
   if (vbo_ == nullptr) {
-    vbo_ = MTLContext::get_global_memory_manager()->allocate(
-        required_size, (this->get_usage_type() != GPU_USAGE_DEVICE_ONLY));
+#if TARGET_OS_SIMULATOR
+    /* Metal Simulator requires private storage for buffer-backed texture views. A VBO can
+     * be bound as a texture after upload, so choose compatible storage from its first use. */
+    const bool cpu_visible = false;
+#else
+    const bool cpu_visible = this->get_usage_type() != GPU_USAGE_DEVICE_ONLY;
+#endif
+    vbo_ = MTLContext::get_global_memory_manager()->allocate(required_size, cpu_visible);
 #ifndef NDEBUG
     static std::atomic<int> global_counter = 0;
     int index = global_counter.fetch_add(1);
@@ -139,10 +147,26 @@ void MTLVertBuf::bind()
       /* Debug: Verify allocation is large enough. */
       BLI_assert(vbo_->get_size() >= required_size_raw);
 
-      /* Fetch mapped buffer host ptr and upload data. */
-      void *dst_data = vbo_->get_host_ptr();
-      memcpy((uint8_t *)dst_data, this->data_, required_size_raw);
-      vbo_->flush_range(0, required_size_raw);
+      if (vbo_->get_metal_buffer().storageMode == MTLStorageModePrivate) {
+        MTLContext *ctx = MTLContext::get();
+        MTLTemporaryBuffer staging =
+            ctx->get_scratch_buffer_manager().scratch_buffer_allocate_range_aligned(
+                required_size_raw, 256);
+        memcpy(staging.data, this->data_, required_size_raw);
+        id<MTLBlitCommandEncoder> encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
+        [encoder copyFromBuffer:staging.metal_buffer
+                   sourceOffset:staging.buffer_offset
+                       toBuffer:vbo_->get_metal_buffer()
+              destinationOffset:0
+                           size:required_size_raw];
+        this->flag_used();
+      }
+      else {
+        /* Fetch mapped buffer host ptr and upload data. */
+        void *dst_data = vbo_->get_host_ptr();
+        memcpy((uint8_t *)dst_data, this->data_, required_size_raw);
+        vbo_->flush_range(0, required_size_raw);
+      }
     }
 
     /* If static usage, free host-side data. */
@@ -179,11 +203,13 @@ void MTLVertBuf::bind()
           destinationOffset:0
                        size:min_ulul([copy_new_buffer length], [copy_prev_buffer length])];
 
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
       /* Flush newly copied data back to host-side buffer, if one exists.
        * Ensures data and cache coherency for managed MTLBuffers. */
       if (copy_new_buffer.storageMode == MTLStorageModeManaged) {
         [enc synchronizeResource:copy_new_buffer];
       }
+#endif
 
       /* For VBOs flagged as static, release host data as it will no longer be needed. */
       if (usage_ == GPU_USAGE_STATIC) {
@@ -223,10 +249,12 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
   MTLTemporaryBuffer scratch_allocation =
       ctx->get_scratch_buffer_manager().scratch_buffer_allocate_range_aligned(len, 256);
   memcpy(scratch_allocation.data, data, len);
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   if ([scratch_allocation.metal_buffer storageMode] == MTLStorageModeManaged) {
     [scratch_allocation.metal_buffer
         didModifyRange:NSMakeRange(scratch_allocation.buffer_offset, len)];
   }
+#endif
   id<MTLBuffer> data_buffer = scratch_allocation.metal_buffer;
   uint64_t data_buffer_offset = scratch_allocation.buffer_offset;
 
@@ -244,10 +272,12 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
       destinationOffset:start
                    size:len];
 
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   /* Flush modified buffer back to host buffer, if one exists. */
   if (dst_buffer.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buffer];
   }
+#endif
 }
 
 void MTLVertBuf::copy_sub(VertBuf &source_buf,
@@ -295,9 +325,11 @@ void MTLVertBuf::copy_sub(VertBuf &source_buf,
 
   /* Flush copied data back to the host-side buffer, if one exists.
    * Ensures data and cache coherency for managed MTLBuffers. */
+#ifndef WITH_APPLE_CROSSPLATFORM
   if (dst_buf.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buf];
   }
+#endif
 
   /* Flag as in-use, as contents are in use by the GPU. */
   this->flag_used();
@@ -353,14 +385,16 @@ void MTLVertBuf::read(void *data) const
 
   BLI_assert(vbo_ != nullptr);
 
-  if (usage_ != GPU_USAGE_DEVICE_ONLY) {
+  if (vbo_->get_metal_buffer().storageMode != MTLStorageModePrivate) {
 
     /* Ensure data is flushed for host caches. */
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
     id<MTLBuffer> source_buffer = vbo_->get_metal_buffer();
     if (source_buffer.storageMode == MTLStorageModeManaged) {
       id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
       [enc synchronizeResource:source_buffer];
     }
+#endif
 
     /* Ensure GPU has finished operating on commands which may modify data. */
     GPU_finish();
@@ -387,11 +421,13 @@ void MTLVertBuf::read(void *data) const
         destinationOffset:0
                      size:min_ulul([source_buffer length], [dest_buffer length])];
 
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
     /* Flush newly copied data back to host-side buffer, if one exists.
      * Ensures data and cache coherency for managed MTLBuffers. */
     if (dest_buffer.storageMode == MTLStorageModeManaged) {
       [enc synchronizeResource:dest_buffer];
     }
+#endif
 
     /* wait for GPU. */
     GPU_finish();

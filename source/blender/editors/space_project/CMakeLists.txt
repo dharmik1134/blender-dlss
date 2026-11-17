@@ -33,6 +33,11 @@ set(LIB
   PRIVATE bf::windowmanager
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND INC ${CMAKE_SOURCE_DIR}/intern/ghost)
+  list(APPEND LIB bf_intern_ghost)
+endif()
+
 blender_add_lib(bf_editor_space_project "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 # RNA_prototypes.hh dna_type_offsets.h

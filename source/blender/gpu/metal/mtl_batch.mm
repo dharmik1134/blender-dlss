@@ -8,6 +8,7 @@
  * Metal implementation of gpu::Batch.
  */
 
+#include "BLI_array.hh"
 #include "BLI_assert.hh"
 #include "BLI_span.hh"
 
@@ -26,6 +27,7 @@
 #include "mtl_storage_buffer.hh"
 #include "mtl_vertex_buffer.hh"
 
+#include <TargetConditionals.h>
 #include <string>
 
 namespace blender::gpu {
@@ -573,6 +575,14 @@ void MTLBatch::draw_advanced_indirect_internal(StorageBuf *indirect_buf,
 
   /* Setup RenderPipelineState for batch. */
   MTLContext *ctx = MTLContext::get();
+#if TARGET_OS_SIMULATOR
+  /* The simulator does not support indirect draw commands. Read the generated arguments
+   * before opening the render encoder, then issue equivalent direct draws below. */
+  MTLStorageBuf *argument_buffer = static_cast<MTLStorageBuf *>(indirect_buf);
+  Array<uint8_t> arguments(argument_buffer->get_size());
+  ctx->finish();
+  argument_buffer->read(arguments.data());
+#endif
   id<MTLRenderCommandEncoder> rec = this->bind();
   if (rec == nil) {
     CLOG_ERROR(&LOG, "Failed to open Render Command encoder for DRAW INDIRECT");
@@ -649,6 +659,40 @@ void MTLBatch::draw_advanced_indirect_internal(StorageBuf *indirect_buf,
   /* Issue one indirect draw per command. */
   for (int i = 0; i < count; i++) {
     intptr_t cmd_offset = offset + i * stride;
+#if TARGET_OS_SIMULATOR
+    const size_t command_size = mtl_elem ? sizeof(MTLDrawIndexedPrimitivesIndirectArguments) :
+                                           sizeof(MTLDrawPrimitivesIndirectArguments);
+    if (cmd_offset < 0 || size_t(cmd_offset) + command_size > arguments.size()) {
+      BLI_assert_msg(false, "Indirect draw arguments exceed their buffer");
+      break;
+    }
+    if (mtl_elem == nullptr) {
+      MTLDrawPrimitivesIndirectArguments command;
+      memcpy(&command, arguments.data() + cmd_offset, sizeof(command));
+      if (command.vertexCount != 0 && command.instanceCount != 0) {
+        [rec drawPrimitives:mtl_prim_type
+                vertexStart:command.vertexStart
+                vertexCount:command.vertexCount
+              instanceCount:command.instanceCount
+               baseInstance:command.baseInstance];
+      }
+    }
+    else {
+      MTLDrawIndexedPrimitivesIndirectArguments command;
+      memcpy(&command, arguments.data() + cmd_offset, sizeof(command));
+      if (command.indexCount != 0 && command.instanceCount != 0) {
+        const size_t index_size = index_type == MTLIndexTypeUInt16 ? 2 : 4;
+        [rec drawIndexedPrimitives:mtl_prim_type
+                        indexCount:command.indexCount
+                         indexType:index_type
+                       indexBuffer:index_buffer
+                 indexBufferOffset:size_t(command.indexStart) * index_size
+                     instanceCount:command.instanceCount
+                        baseVertex:command.baseVertex
+                      baseInstance:command.baseInstance];
+      }
+    }
+#else
     if (mtl_elem == nullptr) {
       [rec drawPrimitives:mtl_prim_type
                 indirectBuffer:mtl_indirect_buf
@@ -662,6 +706,7 @@ void MTLBatch::draw_advanced_indirect_internal(StorageBuf *indirect_buf,
                   indirectBuffer:mtl_indirect_buf
             indirectBufferOffset:cmd_offset];
     }
+#endif
   }
   ctx->main_command_buffer.register_draw_counters(count);
 

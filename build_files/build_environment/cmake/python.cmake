@@ -96,6 +96,34 @@ if(WIN32)
   )
 else()
   if(APPLE)
+
+    if(WITH_APPLE_CROSSPLATFORM)
+      # Building for non-local architecture.
+      set(CROSS_COMPILE_FLAGS "--host=aarch64-apple-darwin20.0.0")
+
+      # Disabling extra functionality!
+      set(CROSS_COMPILE_FUNC_CONFIGS
+        && export enable_ipv6=no &&
+        export ac_cv_file__dev_ptmx=no  &&
+        export ac_cv_file__dev_ptc=no &&
+        # system() calls unsupported on iOS.
+        export ac_cv_func_system=no &&
+        # TODO: Ensure paths are correct, pointing to build system tools.
+        export ac_cv_prog_READELF=""  &&
+        # Disable nis module
+        export py_cv_module_nis=n/a &&
+        # Disable posix shmem module
+        export py_cv_module__posixshmem=n/a &&
+        export ac_cv_func_pipe2=no &&
+        export ac_cv_func_dup3=no &&
+        export py_cv_module__curses=n/a &&
+        export py_cv_module__curses_panel=n/a
+      )
+    else()
+      set(CROSS_COMPILE_FLAGS "")
+      set(CROSS_COMPILE_FUNC_CONFIGS "")
+    endif()
+
     # Disable functions that can be in 10.13 sdk but aren't available on 10.9 target.
     #
     # Disable libintl (gettext library) as it might come from Homebrew, which makes
@@ -116,6 +144,7 @@ else()
       export ac_cv_func_timingsafe_bcmp=no &&
       export ac_cv_header_libintl_h=no &&
       export ac_cv_lib_intl_textdomain=no
+      ${CROSS_COMPILE_FUNC_CONFIGS}
     )
     if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "arm64")
       set(PYTHON_FUNC_CONFIGS ${PYTHON_FUNC_CONFIGS} && export PYTHON_DECIMAL_WITH_MACHINE=ansi64)
@@ -124,7 +153,23 @@ else()
   else()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
   endif()
-  set(PYTHON_BINARY ${LIBDIR}/python/bin/python${PYTHON_SHORT_VERSION})
+
+  if(WITH_APPLE_CROSSPLATFORM)
+    set(PYTHON_BINARY ${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/python/bin/python${PYTHON_SHORT_VERSION})
+    set(PYTHON_CONFIGURE_EXTRA_ARGS
+      ${PYTHON_CONFIGURE_EXTRA_ARGS}
+      --with-force-crosscompile=yes
+      --with-static-libpython=yes
+      --disable-shared
+      MODULE_BUILDTYPE=static
+      --disable-test-modules
+      --enable-test-modules=no
+      --with-ensurepip=no
+      --with-build-python=${PYTHON_BINARY}
+    )
+  else()
+    set(PYTHON_BINARY ${LIBDIR}/python/bin/python${PYTHON_SHORT_VERSION})
+  endif()
 
   set(PYTHON_CFLAGS "${PLATFORM_CFLAGS} ")
   # We need to add the zlib static lib path here as even if python itself links the static zlib correctly,
@@ -132,6 +177,7 @@ else()
   set(PYTHON_LDFLAGS "-L${LIBDIR}/zlib/lib ${PLATFORM_LDFLAGS} ")
 
   set(PYTHON_CONFIGURE_EXTRA_ARGS
+    ${PYTHON_CONFIGURE_EXTRA_ARGS}
     # Using pkg-config is supported for most libs besides bzip2, so make sure it is on.
     --with-pkg-config=yes
     --enable-loadable-sqlite-extensions
@@ -165,6 +211,12 @@ ${LIBDIR}/ssl/lib64/pkgconfig:${LIBDIR}/lzma/lib/pkgconfig:${LIBDIR}/zlib/share/
   )
 
   if(APPLE)
+    if(WITH_APPLE_CROSSPLATFORM)
+      set(PYTHON_PATCH ${PATCH_CMD} --verbose -p1 -d
+        ${BUILD_DIR}/python/src/external_python <
+        ${PATCH_DIR}/python_ios.diff
+      )
+    endif()
     # Prevent linking against Homebrew's libmpdec if it exists.
     set(PYTHON_CONFIGURE_EXTRA_ARGS
       ${PYTHON_CONFIGURE_EXTRA_ARGS}
@@ -200,11 +252,10 @@ ${LIBDIR}/ssl/lib64/pkgconfig:${LIBDIR}/lzma/lib/pkgconfig:${LIBDIR}/zlib/share/
     URL_HASH ${PYTHON_HASH_TYPE}=${PYTHON_HASH}
     PREFIX ${BUILD_DIR}/python
     PATCH_COMMAND ${PYTHON_PATCH}
-
     CONFIGURE_COMMAND ${PYTHON_CONFIGURE_ENV} &&
       ${PYTHON_CONFIGURE_EXTRA_ENV} &&
       cd ${BUILD_DIR}/python/src/external_python/ &&
-      ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/python ${PYTHON_CONFIGURE_EXTRA_ARGS}
+      ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/python ${PYTHON_CONFIGURE_EXTRA_ARGS} ${CROSS_COMPILE_FLAGS}
 
     BUILD_COMMAND ${PYTHON_CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/python/src/external_python/ &&
@@ -251,4 +302,14 @@ else()
   harvest(external_python python/bin python/bin "python${PYTHON_SHORT_VERSION}")
   harvest(external_python python/include python/include "*h")
   harvest(external_python python/lib python/lib "*")
+endif()
+
+if(WITH_APPLE_CROSSPLATFORM)
+  # Copy sysconfigdata to darwin_arm64
+  ExternalProject_Add_Step(external_python after_install
+    COMMAND ${CMAKE_COMMAND} -E copy
+    ${LIBDIR}/python/lib/python${PYTHON_SHORT_VERSION}/_sysconfigdata__darwin_arm64-${APPLE_SDK_CROSSPLATFORM_NAME_LOWER}.py
+    ${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/Release/python/lib/python${PYTHON_SHORT_VERSION}/_sysconfigdata__darwin_arm64-${APPLE_SDK_CROSSPLATFORM_NAME_LOWER}.py
+    DEPENDEES install
+  )
 endif()

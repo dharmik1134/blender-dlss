@@ -57,6 +57,11 @@ if(WITH_BULLET)
 endif()
 
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND INC ../../../../intern/ghost)
+  list(APPEND LIB bf_intern_ghost)
+endif()
+
 blender_add_lib(bf_editor_physics "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 # RNA_prototypes.hh

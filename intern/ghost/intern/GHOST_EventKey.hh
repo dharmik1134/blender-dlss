@@ -62,6 +62,11 @@ class GHOST_EventKey : public GHOST_Event {
     data_ = &key_event_data_;
   }
 
+  void setModifierState(uint16_t modifier_keys)
+  {
+    key_event_data_.modifier_keys = int16_t(modifier_keys);
+  }
+
  protected:
   /** The key event data. */
   GHOST_TEventKeyData key_event_data_;

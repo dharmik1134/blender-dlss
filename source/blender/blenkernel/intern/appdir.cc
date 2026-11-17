@@ -164,11 +164,33 @@ const char *BKE_appdir_folder_root()
 
 const char *BKE_appdir_folder_default_or_root()
 {
+#ifdef WITH_APPLE_CROSSPLATFORM
+  /* Keep storage alive for callers and start file browsing in writable Documents,
+   * rather than returning a pointer into a temporary bundled-resource path. */
+  static const std::string documents = []() {
+    const std::optional<std::string> path = GHOST_ISystemPaths::get()->getUserSpecialDir(
+        GHOST_kUserSpecialDirDocuments);
+    return path.value_or("");
+  }();
+  if (!documents.empty() && BLI_dir_create_recursive(documents.c_str())) {
+    return documents.c_str();
+  }
+#endif
+
   const char *path = BKE_appdir_folder_default();
   if (path == nullptr) {
     path = BKE_appdir_folder_root();
   }
   return path;
+}
+
+static const char *BKE_appdir_folder_home()
+{
+#ifdef WITH_APPLE_CROSSPLATFORM
+  return BKE_appdir_folder_default_or_root();
+#else
+  return BLI_dir_home();
+#endif
 }
 
 bool BKE_appdir_folder_documents(char *dir)
@@ -187,7 +209,7 @@ bool BKE_appdir_folder_documents(char *dir)
 
   /* Ghost couldn't give us a documents path, let's try if we can find it ourselves. */
 
-  const char *home_path = BLI_dir_home();
+  const char *home_path = BKE_appdir_folder_home();
   if (!home_path || !BLI_is_dir(home_path)) {
     return false;
   }
@@ -237,7 +259,7 @@ bool BKE_appdir_font_folder_default(MutableCStr dir)
     BLI_strncpy_wchar_as_utf8(test_dir, wpath);
   }
 #elif defined(__APPLE__)
-  if (const char *home_dir = BLI_dir_home()) {
+  if (const char *home_dir = BKE_appdir_folder_home()) {
     BLI_path_join(test_dir, home_dir, "Library/Fonts");
   }
 #else
@@ -382,7 +404,12 @@ static bool get_path_local_ex(MutableCStr targetpath,
    * we must move the blender_version dir with contents to Resources.
    * Add 4 + 9 for the temporary `/../` path & `Resources`. */
   char osx_resources[FILE_MAX + 4 + 9];
+#  if WITH_APPLE_CROSSPLATFORM
+  /* iPad resources are stored in the Assets folder. */
+  BLI_path_join(osx_resources, g_app.program_dirname, "Assets");
+#  else
   BLI_path_join(osx_resources, g_app.program_dirname, "..", "Resources");
+#  endif
   /* Remove the '/../' added above. */
   BLI_path_normalize_native(osx_resources);
   path_base = osx_resources;
@@ -689,6 +716,11 @@ bool BKE_appdir_folder_id_ex(const int folder_id, const char *subfolder, Mutable
       if (get_path_local(path, "scripts", subfolder)) {
         break;
       }
+#ifdef WITH_APPLE_CROSSPLATFORM
+      if (get_path_user(path, "scripts", subfolder)) {
+        break;
+      }
+#endif
       return false;
 
     case BLENDER_USER_EXTENSIONS:
@@ -722,6 +754,11 @@ bool BKE_appdir_folder_id_ex(const int folder_id, const char *subfolder, Mutable
       if (get_path_local(path, "python", subfolder)) {
         break;
       }
+#ifdef WITH_APPLE_CROSSPLATFORM
+      if (get_path_user(path, "python", subfolder)) {
+        break;
+      }
+#endif
       return false;
 
     default:

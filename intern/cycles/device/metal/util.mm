@@ -76,6 +76,7 @@ const vector<id<MTLDevice>> &MetalInfo::get_usable_devices()
   }
 
   metal_printf("Usable Metal devices:");
+#  ifndef WITH_APPLE_CROSSPLATFORM
   for (id<MTLDevice> device in MTLCopyAllDevices()) {
     string device_name = get_device_name(device);
     bool usable = false;
@@ -102,6 +103,11 @@ const vector<id<MTLDevice>> &MetalInfo::get_usable_devices()
       metal_printf("  (skipping \"%s\")", device_name.c_str());
     }
   }
+#  else
+  /* Single GPU device for iOS. */
+  id<MTLDevice> system_default_device = MTLCreateSystemDefaultDevice();
+  usable_devices.push_back(system_default_device);
+#  endif
   if (usable_devices.empty()) {
     metal_printf("   No usable Metal devices found");
   }

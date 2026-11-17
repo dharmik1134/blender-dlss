@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-set(OPENTIMELINEIO_EXTRA_ARGS
+set(KTX_EXTRA_ARGS
     -DKTX_FEATURE_TOOLS=OFF
     -DKTX_FEATURE_TESTS=OFF
     # Disable code with problematic license
@@ -14,6 +14,12 @@ set(OPENTIMELINEIO_EXTRA_ARGS
     -Dzstd_ROOT=${LIBDIR}/zstd
 )
 
+if(APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
+  list(APPEND KTX_EXTRA_ARGS
+    -DASTCENC_ISA_SSE41=OFF
+    -DASTCENC_ISA_NEON=ON
+  )
+endif()
 
 ExternalProject_Add(external_ktx
   URL file://${PACKAGE_DIR}/${KTX_FILE}
@@ -32,7 +38,7 @@ ExternalProject_Add(external_ktx
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/ktx
-    ${DEFAULT_CMAKE_FLAGS} ${OPENTIMELINEIO_EXTRA_ARGS}
+    ${DEFAULT_CMAKE_FLAGS} ${KTX_EXTRA_ARGS}
 
   INSTALL_DIR ${LIBDIR}/ktx
 )
@@ -50,6 +56,8 @@ if(WIN32)
 
     DEPENDEES install
   )
+elseif(WITH_APPLE_CROSSPLATFORM)
+  harvest(external_ktx ktx/lib ktx/lib "*")
 else()
   harvest(external_ktx ktx/include ktx/include "*.h")
   # CMake files first because harvest_rpath_lib edits them.

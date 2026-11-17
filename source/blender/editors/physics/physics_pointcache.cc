@@ -87,6 +87,7 @@ static bool ptcache_add_remove_poll(bContext *C)
 }
 
 struct PointCacheJob {
+  wmJobWorkerStatus *worker_status;
   wmWindowManager *wm;
   void *owner;
   bool *stop, *do_update;
@@ -110,7 +111,7 @@ static int ptcache_job_break(void *customdata)
     return 1;
   }
 
-  if (job->stop && *(job->stop)) {
+  if (WM_job_should_stop(job->worker_status)) {
     return 1;
   }
 
@@ -126,13 +127,14 @@ static void ptcache_job_update(void *customdata, float progress, int *cancel)
   }
 
   *(job->do_update) = true;
-  *(job->progress) = progress;
+  WM_job_progress_update(job->worker_status, progress);
 }
 
 static void ptcache_job_startjob(void *customdata, wmJobWorkerStatus *worker_status)
 {
   PointCacheJob *job = static_cast<PointCacheJob *>(customdata);
 
+  job->worker_status = worker_status;
   job->stop = &worker_status->stop;
   job->do_update = &worker_status->do_update;
   job->progress = &worker_status->progress;
@@ -147,6 +149,7 @@ static void ptcache_job_startjob(void *customdata, wmJobWorkerStatus *worker_sta
   BKE_ptcache_bake(job->baker);
 
   worker_status->do_update = true;
+  WM_job_result_set(worker_status, !G.is_break && !WM_job_should_stop(worker_status));
   worker_status->stop = false;
 }
 

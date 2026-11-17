@@ -147,6 +147,11 @@ set(LIB
   PRIVATE bf::dependencies::optional::sdl
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND SRC bpy_ios.cc bpy_ios.hh)
+  list(APPEND LIB PRIVATE bf_intern_ghost)
+endif()
+
 # Only to check if `buildinfo` is available.
 if(WITH_BUILDINFO)
   add_definitions(-DBUILD_DATE)

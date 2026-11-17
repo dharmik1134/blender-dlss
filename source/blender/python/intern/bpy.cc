@@ -50,6 +50,10 @@
 #include "bpy_utils_previews.hh"
 #include "bpy_utils_units.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "bpy_ios.hh"
+#endif
+
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 #include "../generic/python_utildefines.hh"
@@ -826,6 +830,10 @@ void BPy_init_modules(bContext *C)
   PyModule_AddObject(mod, "_utils_units", BPY_utils_units());
   PyModule_AddObject(mod, "_utils_previews", BPY_utils_previews_module());
   PyModule_AddObject(mod, "msgbus", BPY_msgbus_module());
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  PyModule_AddObject(mod, "_ios", BPY_ios_module());
+#endif
 
   PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, RNA_Context, C);
   bpy_context_module = reinterpret_cast<BPy_StructRNA *>(pyrna_struct_CreatePyObject(&ctx_ptr));

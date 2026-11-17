@@ -5,6 +5,13 @@
 set(SQLITE_CONFIGURE_ENV echo .)
 set(SQLITE_CONFIGURATION_ARGS "")
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # Building for non-local architecture.
+  set(CROSS_COMPILE_FLAGS "--host=arm")
+else()
+  set(CROSS_COMPILE_FLAGS)
+endif()
+
 if(WIN32)
   # Python will build this with its preferred build options.
   # We only need to unpack sqlite.
@@ -24,6 +31,12 @@ if(UNIX)
   if(NOT APPLE)
     set(SQLITE_LDFLAGS -Wl,--as-needed)
   endif()
+
+  if(WITH_APPLE_CROSSPLATFORM)
+    # Flags from configure environment.
+    set(SQLITE_LDFLAGS ${PLATFORM_LDFLAGS})
+  endif()
+
   set(SQLITE_CFLAGS "\
 -DSQLITE_SECURE_DELETE \
 -DSQLITE_ENABLE_COLUMN_METADATA \
@@ -43,6 +56,16 @@ if(UNIX)
 -DSQLITE_MAX_VARIABLE_NUMBER=250000 \
 -fPIC"
   )
+
+  if(WITH_APPLE_CROSSPLATFORM)
+    set(SQLITE_CFLAGS "${SQLITE_CFLAGS} ${PLATFORM_CFLAGS} -DSQLITE_NOHAVE_SYSTEM=1")
+    set(SQLITE_CONFIGURE_ENV
+      ${SQLITE_CONFIGURE_ENV} &&
+      export CC=clang &&
+      export CXX=clang++
+    )
+  endif()
+
   set(SQLITE_CONFIGURE_ENV
     ${SQLITE_CONFIGURE_ENV} &&
     export LDFLAGS=${SQLITE_LDFLAGS} &&
@@ -66,7 +89,7 @@ if(UNIX)
 
     CONFIGURE_COMMAND ${SQLITE_CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/sqlite/src/external_sqlite/ &&
-      ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/sqlite ${SQLITE_CONFIGURATION_ARGS}
+      ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/sqlite ${SQLITE_CONFIGURATION_ARGS} ${CROSS_COMPILE_FLAGS}
 
     BUILD_COMMAND ${CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/sqlite/src/external_sqlite/ &&
@@ -78,4 +101,9 @@ if(UNIX)
 
     INSTALL_DIR ${LIBDIR}/sqlite
   )
+endif()
+
+if(WITH_APPLE_CROSSPLATFORM)
+  # Required to provide libs for IOS_PYTHON_STATIC_LIBS
+  harvest_rpath_lib(external_sqlite sqlite/lib sqlite/lib "*.a")
 endif()

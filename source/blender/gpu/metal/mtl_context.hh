@@ -19,7 +19,11 @@
 
 #include "GHOST_Types.hh"
 #include "intern/GHOST_Context.hh"
-#include "intern/GHOST_ContextMTL.hh"
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "intern/GHOST_ContextIOS.hh"
+#else
+#  include "intern/GHOST_ContextMTL.hh"
+#endif
 #include "intern/GHOST_Window.hh"
 
 #include "mtl_backend.hh"
@@ -33,9 +37,7 @@
 #include "mtl_shader_interface.hh"
 #include "mtl_texture.hh"
 
-#include <Cocoa/Cocoa.h>
 #include <Metal/Metal.h>
-#include <QuartzCore/QuartzCore.h>
 #include <chrono>
 #include <mutex>
 
@@ -479,6 +481,7 @@ class MTLCommandBufferManager {
   /* Safe free list referenced by the active command buffer from its creation until it has
    * completed, so that buffers freed while it is encoded aren't reused before it is executed. */
   MTLSafeFreeList *active_safe_free_list_ = nullptr;
+  uint64_t active_background_task_ = 0;
 
   /* Active MTLCommandEncoders. */
   enum {
@@ -624,6 +627,7 @@ class MTLContext : public Context {
 
  public:
   /* Swap-chain and latency management. */
+  uint64_t background_task = 0;
   static std::atomic<int> max_drawables_in_flight;
   static std::atomic<int64_t> avg_drawable_latency_us;
   static int64_t frame_latency[MTL_FRAME_AVERAGE_COUNT];
@@ -652,7 +656,7 @@ class MTLContext : public Context {
 
  private:
   /* Parent Context. */
-  GHOST_ContextMTL *ghost_context_;
+  GHOST_ContextMetal *ghost_context_;
 
   /* Render Passes and Frame-buffers. */
   id<MTLTexture> default_fbo_mtltexture_ = nil;
@@ -666,11 +670,10 @@ class MTLContext : public Context {
   MTLContextComputeUtils compute_utils_;
 
   /* Texture Samplers. */
-  /* Cache of generated #MTLSamplerState objects based on permutations of the members of
-   * `GPUSamplerState`. */
+  /* Lazily generated #MTLSamplerState objects, indexed by the members of `GPUSamplerState`. */
   id<MTLSamplerState> sampler_state_cache_[GPU_SAMPLER_EXTEND_MODES_COUNT]
                                           [GPU_SAMPLER_EXTEND_MODES_COUNT]
-                                          [GPU_SAMPLER_FILTERING_TYPES_COUNT];
+                                          [GPU_SAMPLER_FILTERING_TYPES_COUNT] = {};
   id<MTLSamplerState> custom_sampler_state_cache_[GPU_SAMPLER_CUSTOM_TYPES_COUNT];
   id<MTLSamplerState> default_sampler_state_ = nil;
 

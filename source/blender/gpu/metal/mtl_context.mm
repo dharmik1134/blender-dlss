@@ -31,8 +31,14 @@
 #include "GPU_vertex_buffer.hh"
 #include "intern/gpu_matrix_private.hh"
 
+#include "BLI_array.hh"
 #include "BLI_time.hh"
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_BackgroundTaskIOS.hh"
+#endif
+
+#include <TargetConditionals.h>
 #include <fstream>
 #include <string>
 
@@ -97,7 +103,7 @@ void MTLContext::set_ghost_context(GHOST_IContext *ghostCtxHandle)
   mtl_front_left->remove_all_attachments();
   mtl_back_left->remove_all_attachments();
 
-  GHOST_ContextMTL *ghost_mtl_ctx = dynamic_cast<GHOST_ContextMTL *>(ghost_ctx);
+  GHOST_ContextMetal *ghost_mtl_ctx = dynamic_cast<GHOST_ContextMetal *>(ghost_ctx);
   if (ghost_mtl_ctx != nullptr) {
     default_fbo_mtltexture_ = ghost_mtl_ctx->metalOverlayTexture();
 
@@ -162,7 +168,7 @@ void MTLContext::set_ghost_context(GHOST_IContext *ghostCtxHandle)
   }
   else {
     MTL_LOG_DEBUG(
-        " Failed to bind GHOST context to MTLContext -- GHOST_ContextMTL is null "
+        " Failed to bind GHOST context to MTLContext -- GHOST_ContextMetal is null "
         "(GhostContext: %p, GhostContext_MTL: %p)",
         ghost_ctx,
         ghost_mtl_ctx);
@@ -208,7 +214,7 @@ MTLContext::MTLContext(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_contex
   default_fbo_gputexture_ = nullptr;
 
   ghost_window_ = ghost_window;
-  this->ghost_context_ = static_cast<GHOST_ContextMTL *>(ghost_context);
+  this->ghost_context_ = static_cast<GHOST_ContextMetal *>(ghost_context);
   /** Fetch Metal device/queue. */
   this->queue = (id<MTLCommandQueue>)this->ghost_context_->metalCommandQueue();
   this->device = (id<MTLDevice>)this->ghost_context_->metalDevice();
@@ -222,15 +228,18 @@ MTLContext::MTLContext(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_contex
   /* Enable increased concurrent shader compiler limit.
    * NOTE: Disable warning for missing method when building on older OS's, as compiled code will
    * still work correctly when run on a system with the API available. */
+#ifndef WITH_APPLE_CROSSPLATFORM
   if (@available(macOS 13.3, *)) {
     [this->device setShouldMaximizeConcurrentCompilation:YES];
   }
+#endif
 #pragma clang diagnostic pop
 
   /* Register present callback. */
   this->ghost_context_->metalRegisterPresentCallback(&present);
+#ifndef WITH_APPLE_CROSSPLATFORM
   this->ghost_context_->metalRegisterXrBlitCallback(&xr_blit);
-
+#endif
   /* Create FrameBuffer handles. */
   MTLFrameBuffer *mtl_front_left = new MTLFrameBuffer(this, "front_left");
   MTLFrameBuffer *mtl_back_left = new MTLFrameBuffer(this, "back_left");
@@ -406,6 +415,9 @@ void MTLContext::activate()
 
   is_active_ = true;
   thread_ = pthread_self();
+#ifdef WITH_APPLE_CROSSPLATFORM
+  background_task = GHOST_BackgroundTaskIOS::currentToken();
+#endif
 
   /* Re-apply ghost window/context for resizing */
   if (ghost_window_) {
@@ -559,12 +571,19 @@ id<MTLBuffer> MTLContext::get_null_buffer()
    * buffer. The null buffer needs to at least cover the size of these
    * UBOs to avoid any GPU memory issues. */
   static const int null_buffer_size = 20480;
-  null_buffer_ = [this->device newBufferWithLength:null_buffer_size
-                                           options:MTLResourceStorageModeManaged];
+
+  MTLResourceOptions options = MTLResourceStorageModeShared;
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
+  options = MTLResourceStorageModeManaged;
+#endif
+
+  null_buffer_ = [this->device newBufferWithLength:null_buffer_size options:options];
   [null_buffer_ retain];
   uint32_t *null_data = (uint32_t *)calloc(1, null_buffer_size);
   memcpy([null_buffer_ contents], null_data, null_buffer_size);
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   [null_buffer_ didModifyRange:NSMakeRange(0, null_buffer_size)];
+#endif
   free(null_data);
 
   BLI_assert(null_buffer_ != nil);
@@ -580,14 +599,19 @@ id<MTLBuffer> MTLContext::get_null_attribute_buffer()
   /* Allocate Null buffer if it has not yet been created.
    * Min buffer size is 256 bytes -- though we only need 64 bytes of data. */
   static const int null_buffer_size = 256;
-  null_attribute_buffer_ = [this->device newBufferWithLength:null_buffer_size
-                                                     options:MTLResourceStorageModeManaged];
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
+  MTLResourceOptions options = MTLResourceStorageModeManaged;
+#else
+  MTLResourceOptions options = MTLResourceStorageModeShared;
+#endif
+  null_attribute_buffer_ = [this->device newBufferWithLength:null_buffer_size options:options];
   BLI_assert(null_attribute_buffer_ != nil);
   [null_attribute_buffer_ retain];
   float data[4] = {0.0f, 0.0f, 0.0f, 1.0f};
   memcpy([null_attribute_buffer_ contents], data, sizeof(float) * 4);
+#if MTL_BACKEND_SUPPORTS_MANAGED_BUFFERS
   [null_attribute_buffer_ didModifyRange:NSMakeRange(0, null_buffer_size)];
-
+#endif
   return null_attribute_buffer_;
 }
 
@@ -1594,6 +1618,27 @@ void MTLContext::compute_dispatch(int groups_x_len, int groups_y_len, int groups
 
 void MTLContext::compute_dispatch_indirect(StorageBuf *indirect_buf)
 {
+#if TARGET_OS_SIMULATOR
+  /* Match indirect dispatch semantics using a synchronized read on the simulator. */
+  MTLStorageBuf *argument_buffer = static_cast<MTLStorageBuf *>(indirect_buf);
+  Array<uint8_t> arguments(argument_buffer->get_size());
+  if (arguments.size() < sizeof(MTLDispatchThreadgroupsIndirectArguments)) {
+    BLI_assert_msg(false, "Indirect dispatch arguments exceed their buffer");
+    return;
+  }
+  this->finish();
+  argument_buffer->read(arguments.data());
+  MTLDispatchThreadgroupsIndirectArguments command;
+  memcpy(&command, arguments.data(), sizeof(command));
+  if (command.threadgroupsPerGrid[0] != 0 && command.threadgroupsPerGrid[1] != 0 &&
+      command.threadgroupsPerGrid[2] != 0)
+  {
+    this->compute_dispatch(command.threadgroupsPerGrid[0],
+                           command.threadgroupsPerGrid[1],
+                           command.threadgroupsPerGrid[2]);
+  }
+  return;
+#endif
 #if MTL_DEBUG_SINGLE_DISPATCH_PER_ENCODER == 1
   GPU_flush();
 #endif
@@ -1804,19 +1849,6 @@ void MTLContext::texture_unbind_all(bool is_image)
   }
 }
 
-id<MTLSamplerState> MTLContext::get_sampler_from_state(MTLSamplerState sampler_state)
-{
-  /* Internal sampler states are signal values and do not correspond to actual samplers. */
-  BLI_assert(sampler_state.state.type != GPU_SAMPLER_STATE_TYPE_INTERNAL);
-
-  if (sampler_state.state.type == GPU_SAMPLER_STATE_TYPE_CUSTOM) {
-    return custom_sampler_state_cache_[sampler_state.state.custom_type];
-  }
-
-  return sampler_state_cache_[sampler_state.state.extend_yz][sampler_state.state.extend_x]
-                             [sampler_state.state.filtering];
-}
-
 /** A function that maps GPUSamplerExtendMode values to their Metal enum counterparts. */
 static inline MTLSamplerAddressMode to_mtl_type(GPUSamplerExtendMode wrap_mode)
 {
@@ -1828,57 +1860,66 @@ static inline MTLSamplerAddressMode to_mtl_type(GPUSamplerExtendMode wrap_mode)
     case GPU_SAMPLER_EXTEND_MODE_MIRRORED_REPEAT:
       return MTLSamplerAddressModeMirrorRepeat;
     case GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER:
+#if MTL_BACKEND_SUPPORTS_BORDER_COLOR
       return MTLSamplerAddressModeClampToBorderColor;
+#else
+      return MTLSamplerAddressModeClampToEdge;
+#endif
     default:
       BLI_assert_unreachable();
       return MTLSamplerAddressModeClampToEdge;
   }
 }
 
-void MTLContext::sampler_state_cache_init()
+id<MTLSamplerState> MTLContext::get_sampler_from_state(MTLSamplerState sampler_state)
 {
-  for (int extend_yz_i = 0; extend_yz_i < GPU_SAMPLER_EXTEND_MODES_COUNT; extend_yz_i++) {
-    const GPUSamplerExtendMode extend_yz = static_cast<GPUSamplerExtendMode>(extend_yz_i);
-    const MTLSamplerAddressMode extend_t = to_mtl_type(extend_yz);
+  /* Internal sampler states are signal values and do not correspond to actual samplers. */
+  BLI_assert(sampler_state.state.type != GPU_SAMPLER_STATE_TYPE_INTERNAL);
 
-    for (int extend_x_i = 0; extend_x_i < GPU_SAMPLER_EXTEND_MODES_COUNT; extend_x_i++) {
-      const GPUSamplerExtendMode extend_x = static_cast<GPUSamplerExtendMode>(extend_x_i);
-      const MTLSamplerAddressMode extend_s = to_mtl_type(extend_x);
-
-      for (int filtering_i = 0; filtering_i < GPU_SAMPLER_FILTERING_TYPES_COUNT; filtering_i++) {
-        const GPUSamplerFiltering filtering = GPUSamplerFiltering(filtering_i);
-
-        MTLSamplerDescriptor *descriptor = [[MTLSamplerDescriptor alloc] init];
-        descriptor.normalizedCoordinates = true;
-        descriptor.sAddressMode = extend_s;
-        descriptor.tAddressMode = extend_t;
-        descriptor.rAddressMode = extend_t;
-        descriptor.borderColor = MTLSamplerBorderColorTransparentBlack;
-        descriptor.minFilter = (filtering & GPU_SAMPLER_FILTERING_LINEAR) ?
-                                   MTLSamplerMinMagFilterLinear :
-                                   MTLSamplerMinMagFilterNearest;
-        descriptor.magFilter = (filtering & GPU_SAMPLER_FILTERING_LINEAR) ?
-                                   MTLSamplerMinMagFilterLinear :
-                                   MTLSamplerMinMagFilterNearest;
-        descriptor.mipFilter = (filtering & GPU_SAMPLER_FILTERING_MIPMAP) ?
-                                   MTLSamplerMipFilterLinear :
-                                   MTLSamplerMipFilterNotMipmapped;
-        descriptor.lodMinClamp = -1000;
-        descriptor.lodMaxClamp = 1000;
-        float aniso_filter = min_ff(float(GPU_anisotropic_samples_get(filtering)), 16.0f);
-        descriptor.maxAnisotropy = (filtering & GPU_SAMPLER_FILTERING_MIPMAP) ? aniso_filter : 1;
-        descriptor.compareFunction = MTLCompareFunctionAlways;
-        descriptor.supportArgumentBuffers = true;
-
-        id<MTLSamplerState> state = [this->device newSamplerStateWithDescriptor:descriptor];
-        sampler_state_cache_[extend_yz_i][extend_x_i][filtering_i] = state;
-
-        BLI_assert(state != nil);
-        [descriptor autorelease];
-      }
-    }
+  if (sampler_state.state.type == GPU_SAMPLER_STATE_TYPE_CUSTOM) {
+    return custom_sampler_state_cache_[sampler_state.state.custom_type];
   }
 
+  id<MTLSamplerState> &state =
+      sampler_state_cache_[sampler_state.state.extend_yz][sampler_state.state.extend_x]
+                          [sampler_state.state.filtering];
+  if (state != nil) {
+    return state;
+  }
+
+  /* Create only configurations that are actually used. Eagerly creating every permutation
+   * exceeds maxArgumentBufferSamplerCount on iOS before the first frame is drawn. */
+  const GPUSamplerFiltering filtering = sampler_state.state.filtering;
+  MTLSamplerDescriptor *descriptor = [[MTLSamplerDescriptor alloc] init];
+  descriptor.normalizedCoordinates = true;
+  descriptor.sAddressMode = to_mtl_type(sampler_state.state.extend_x);
+  descriptor.tAddressMode = to_mtl_type(sampler_state.state.extend_yz);
+  descriptor.rAddressMode = descriptor.tAddressMode;
+#if MTL_BACKEND_SUPPORTS_BORDER_COLOR
+  descriptor.borderColor = MTLSamplerBorderColorTransparentBlack;
+#endif
+  descriptor.minFilter = (filtering & GPU_SAMPLER_FILTERING_LINEAR) ?
+                             MTLSamplerMinMagFilterLinear :
+                             MTLSamplerMinMagFilterNearest;
+  descriptor.magFilter = descriptor.minFilter;
+  descriptor.mipFilter = (filtering & GPU_SAMPLER_FILTERING_MIPMAP) ?
+                             MTLSamplerMipFilterLinear :
+                             MTLSamplerMipFilterNotMipmapped;
+  descriptor.lodMinClamp = -1000;
+  descriptor.lodMaxClamp = 1000;
+  const float aniso_filter = min_ff(float(GPU_anisotropic_samples_get(filtering)), 16.0f);
+  descriptor.maxAnisotropy = (filtering & GPU_SAMPLER_FILTERING_MIPMAP) ? aniso_filter : 1;
+  descriptor.compareFunction = MTLCompareFunctionAlways;
+  descriptor.supportArgumentBuffers = true;
+
+  state = [this->device newSamplerStateWithDescriptor:descriptor];
+  [descriptor release];
+  BLI_assert(state != nil);
+  return state;
+}
+
+void MTLContext::sampler_state_cache_init()
+{
   /* Compare sampler for depth textures. */
   {
     MTLSamplerDescriptor *descriptor = [[MTLSamplerDescriptor alloc] init];
@@ -2040,6 +2081,11 @@ void present(MTLRenderPassDescriptor *blit_descriptor,
   /* Present is submitted in its own CMD Buffer to ensure drawable reference released as early as
    * possible. This command buffer is separate as it does not utilize the global state
    * for rendering as the main context does. */
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (!GHOST_BackgroundTaskIOS::get().canSubmitGPU(0)) {
+    return;
+  }
+#endif
   id<MTLCommandBuffer> cmdbuf = [ctx->queue commandBuffer];
   ctx->main_command_buffer.inc_active_command_buffer_count();
 

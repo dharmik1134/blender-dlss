@@ -84,33 +84,35 @@ if(WITH_GPU_SHADER_ASSERT)
   add_definitions(-DWITH_GPU_SHADER_ASSERT)
 endif()
 
-add_executable(shader_tool shader_tool.cc ${SRC})
-blender_target_include_dirs(shader_tool ${INC})
+if(NOT WITH_CROSSCOMPILED_TOOLS)
+  add_executable(shader_tool shader_tool.cc ${SRC})
+  blender_target_include_dirs(shader_tool ${INC})
 
-optimize_debug_target(shader_tool)
+  optimize_debug_target(shader_tool)
 
-if(WITH_GTESTS)
-  set(TEST_SRC
-    tests/expression_test.cc
-    tests/flow_control_test.cc
-    tests/function_test.cc
-    tests/grammar_test.cc
-    tests/metadata_test.cc
-    tests/namespace_test.cc
-    tests/parser_test.cc
-    tests/resource_table_test.cc
-    tests/shader_tool_testing.hh
-    tests/struct_test.cc
-    tests/syntax_test.cc
-    tests/templates_test.cc
-  )
+  if(WITH_GTESTS)
+    set(TEST_SRC
+      tests/expression_test.cc
+      tests/flow_control_test.cc
+      tests/function_test.cc
+      tests/grammar_test.cc
+      tests/metadata_test.cc
+      tests/namespace_test.cc
+      tests/parser_test.cc
+      tests/resource_table_test.cc
+      tests/shader_tool_testing.hh
+      tests/struct_test.cc
+      tests/syntax_test.cc
+      tests/templates_test.cc
+    )
 
-  blender_add_test_suite_executable(
-    shader_tool
-    "${TEST_SRC}"
-    "${INC}"
-    ""
-    ""
-    "${SRC}"
-  )
+    blender_add_test_suite_executable(
+      shader_tool
+      "${TEST_SRC}"
+      "${INC}"
+      ""
+      ""
+      "${SRC}"
+    )
+  endif()
 endif()

@@ -67,6 +67,10 @@ if(WITH_CYCLES)
   list(APPEND INC ../../../../intern/cycles/blender)
 endif()
 
+if(WITH_APPLE_CROSSPLATFORM)
+  list(APPEND LIB PRIVATE bf_intern_ghost)
+endif()
+
 blender_add_lib(bf_editor_render "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 # RNA_prototypes.hh

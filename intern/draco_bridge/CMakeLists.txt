@@ -17,7 +17,12 @@ set(LIB
 )
 
 # Equivalent `blender_add_lib`, unrolled and stripped down to be able to set the library type to `SHARED`.
-add_library(bf_intern_draco_bridge SHARED "${SRC}")
+if(WITH_APPLE_CROSSPLATFORM)
+  # Avoid nested dynamic library signing for iOS device builds.
+  add_library(bf_intern_draco_bridge STATIC "${SRC}")
+else()
+  add_library(bf_intern_draco_bridge SHARED "${SRC}")
+endif()
 blender_link_libraries(bf_intern_draco_bridge "${LIB}")
 blender_source_group(bf_intern_draco_bridge "${SRC}")
 

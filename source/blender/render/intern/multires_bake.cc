@@ -105,6 +105,8 @@
 
 #include "RE_texture_margin.h"
 
+#include "WM_api.hh"
+
 namespace blender {
 
 namespace render {
@@ -461,7 +463,7 @@ static bool multiresbake_test_break(const MultiresBakeRender &bake)
      * execution of a script. */
     return false;
   }
-  return *bake.stop || G.is_break;
+  return WM_job_should_stop(bake.worker_status) || *bake.stop || G.is_break;
 }
 
 static float2 get_tile_uv(Image &image, ImageTile &tile)
@@ -1017,6 +1019,7 @@ static void bake_single_image_to_base_mesh(MultiresBakeRender &bake,
         *bake.progress = (float(bake.num_baked_objects) +
                           float(num_baked_faces) / mesh_arrays.faces.size()) /
                          bake.num_total_objects;
+        WM_job_progress_update(bake.worker_status, *bake.progress);
       }
       BLI_spin_unlock(&spin_lock);
     }
@@ -1190,6 +1193,7 @@ static void bake_single_image_to_subdivided_mesh(MultiresBakeRender &bake,
         *bake.progress = (float(bake.num_baked_objects) +
                           float(num_baked_faces) / mesh_arrays.faces.size()) /
                          bake.num_total_objects;
+        WM_job_progress_update(bake.worker_status, *bake.progress);
       }
       BLI_spin_unlock(&spin_lock);
     }
@@ -1391,6 +1395,7 @@ static void bake_single_image_displacement(MultiresBakeRender &bake,
         *bake.progress = (float(bake.num_baked_objects) +
                           float(num_baked_faces) / mesh_arrays.faces.size()) /
                          bake.num_total_objects;
+        WM_job_progress_update(bake.worker_status, *bake.progress);
       }
       BLI_spin_unlock(&spin_lock);
     }

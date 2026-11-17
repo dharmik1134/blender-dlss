@@ -36,6 +36,12 @@ set(LIBHEIF_EXTRA_ARGS
   -DWITH_GDK_PIXBUF=OFF
 )
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # TIFF I/O here only supports libheif's command-line utilities. Blender uses
+  # OpenImageIO for TIFF; avoid this unused dependency in cross builds.
+  list(APPEND LIBHEIF_EXTRA_ARGS -DCMAKE_DISABLE_FIND_PACKAGE_TIFF=ON)
+endif()
+
 ExternalProject_Add(external_libheif
   URL file://${PACKAGE_DIR}/${LIBHEIF_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}

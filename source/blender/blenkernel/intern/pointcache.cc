@@ -7,6 +7,10 @@
  * \ingroup bke
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -1923,213 +1927,282 @@ static bool ptcache_file_points_read(PTCacheFile *pf, PTCacheMem *pm)
 
 static PTCacheMem *ptcache_disk_frame_to_mem(PTCacheID *pid, int cfra)
 {
-  PTCacheFile *pf = ptcache_file_open(pid, PTCACHE_FILE_READ, cfra);
-  PTCacheMem *pm = nullptr;
-  uint i, error = 0;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto access_cache = [&]() -> PTCacheMem * {
+#endif
+    PTCacheFile *pf = ptcache_file_open(pid, PTCACHE_FILE_READ, cfra);
+    PTCacheMem *pm = nullptr;
+    uint i, error = 0;
 
-  if (pf == nullptr) {
-    return nullptr;
-  }
+    if (pf == nullptr) {
+      return nullptr;
+    }
 
-  if (!ptcache_file_header_begin_read(pf)) {
-    error = 1;
-  }
-
-  if (!error && (pf->type != pid->type || !pid->read_header(pf))) {
-    error = 1;
-  }
-
-  if (!error) {
-    pm = MEM_new<PTCacheMem>("Pointcache mem");
-
-    pm->totpoint = pf->totpoint;
-    pm->data_types = pf->data_types;
-    pm->frame = pf->frame;
-
-    if (!ptcache_data_alloc(pm, false)) {
+    if (!ptcache_file_header_begin_read(pf)) {
       error = 1;
     }
-    else if (pf->flag & PTCACHE_TYPEFLAG_COMPRESS) {
-      for (i = 0; !error && i < BPHYS_TOT_DATA; i++) {
-        if (pf->data_types & (1 << i)) {
-          error = !ptcache_file_compressed_read(
-              pf, static_cast<uchar *>(pm->data[i]), pm->totpoint, ptcache_data_size[i]);
+
+    if (!error && (pf->type != pid->type || !pid->read_header(pf))) {
+      error = 1;
+    }
+
+    if (!error) {
+      pm = MEM_new<PTCacheMem>("Pointcache mem");
+
+      pm->totpoint = pf->totpoint;
+      pm->data_types = pf->data_types;
+      pm->frame = pf->frame;
+
+      if (!ptcache_data_alloc(pm, false)) {
+        error = 1;
+      }
+      else if (pf->flag & PTCACHE_TYPEFLAG_COMPRESS) {
+        for (i = 0; !error && i < BPHYS_TOT_DATA; i++) {
+          if (pf->data_types & (1 << i)) {
+            error = !ptcache_file_compressed_read(
+                pf, static_cast<uchar *>(pm->data[i]), pm->totpoint, ptcache_data_size[i]);
+          }
         }
       }
-    }
-    else {
-      error = !ptcache_file_points_read(pf, pm);
-    }
-  }
-
-  if (!error && pf->flag & PTCACHE_TYPEFLAG_EXTRADATA) {
-    uint extratype = 0;
-
-    while (!error && ptcache_file_read(pf, &extratype, 1, sizeof(uint))) {
-      if (!ELEM(extratype, BPHYS_EXTRA_FLUID_SPRINGS, BPHYS_EXTRA_CLOTH_ACCELERATION)) {
-        error = 1;
-        break;
-      }
-
-      const size_t item_size = ptcache_extra_datasize[extratype];
-
-      uint totdata;
-      /* Extra data is used with int counts, reject larger counts from corrupt files. */
-      if (!ptcache_file_read(pf, &totdata, 1, sizeof(uint)) || totdata > INT_MAX) {
-        error = 1;
-        break;
-      }
-
-      void *data = MEM_new_array_uninitialized(totdata, item_size, "Pointcache extradata->data");
-      if (data == nullptr) {
-        error = 1;
-        break;
-      }
-
-      PTCacheExtra *extra = MEM_new<PTCacheExtra>("Pointcache extradata");
-
-      extra->type = ePointCache_ExtraDataType(extratype);
-      extra->totdata = totdata;
-      extra->data = data;
-
-      if (pf->flag & PTCACHE_TYPEFLAG_COMPRESS) {
-        error = !ptcache_file_compressed_read(
-            pf, static_cast<uchar *>(extra->data), extra->totdata, item_size);
-      }
       else {
-        error = !ptcache_file_read(pf, extra->data, extra->totdata, item_size);
+        error = !ptcache_file_points_read(pf, pm);
       }
-
-      BLI_addtail(&pm->extradata, extra);
     }
+
+    if (!error && pf->flag & PTCACHE_TYPEFLAG_EXTRADATA) {
+      uint extratype = 0;
+
+      while (!error && ptcache_file_read(pf, &extratype, 1, sizeof(uint))) {
+        if (!ELEM(extratype, BPHYS_EXTRA_FLUID_SPRINGS, BPHYS_EXTRA_CLOTH_ACCELERATION)) {
+          error = 1;
+          break;
+        }
+
+        const size_t item_size = ptcache_extra_datasize[extratype];
+
+        uint totdata;
+        /* Extra data is used with int counts, reject larger counts from corrupt files. */
+        if (!ptcache_file_read(pf, &totdata, 1, sizeof(uint)) || totdata > INT_MAX) {
+          error = 1;
+          break;
+        }
+
+        void *data = MEM_new_array_uninitialized(totdata, item_size, "Pointcache extradata->data");
+        if (data == nullptr) {
+          error = 1;
+          break;
+        }
+
+        PTCacheExtra *extra = MEM_new<PTCacheExtra>("Pointcache extradata");
+
+        extra->type = ePointCache_ExtraDataType(extratype);
+        extra->totdata = totdata;
+        extra->data = data;
+
+        if (pf->flag & PTCACHE_TYPEFLAG_COMPRESS) {
+          error = !ptcache_file_compressed_read(
+              pf, static_cast<uchar *>(extra->data), extra->totdata, item_size);
+        }
+        else {
+          error = !ptcache_file_read(pf, extra->data, extra->totdata, item_size);
+        }
+
+        BLI_addtail(&pm->extradata, extra);
+      }
+    }
+
+    if (error && pm) {
+      ptcache_mem_clear(pm);
+      MEM_delete(pm);
+      pm = nullptr;
+    }
+
+    ptcache_file_close(pf);
+
+    if (error && G.debug & G_DEBUG) {
+      printf("Error reading from disk cache\n");
+    }
+
+    return pm;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[MAX_PTCACHE_FILE];
+  ptcache_filepath(pid, cache_path, cfra, true, true);
+  std::string error;
+  PTCacheMem *result = nullptr;
+  if (!GHOST_DocumentIOS::get().read(
+          cache_path,
+          [&](const char *) {
+            result = access_cache();
+            return result != nullptr;
+          },
+          error) &&
+      !error.empty())
+  {
+    CLOG_ERROR(&LOG, "Cache access failed: %s", error.c_str());
   }
-
-  if (error && pm) {
-    ptcache_mem_clear(pm);
-    MEM_delete(pm);
-    pm = nullptr;
-  }
-
-  ptcache_file_close(pf);
-
-  if (error && G.debug & G_DEBUG) {
-    printf("Error reading from disk cache\n");
-  }
-
-  return pm;
+  return result;
+#endif
 }
 static int ptcache_mem_frame_to_disk(PTCacheID *pid, PTCacheMem *pm)
 {
-  PTCacheFile *pf = nullptr;
-  bool ok = true;
-  uint i;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto access_cache = [&]() -> int {
+#endif
+    PTCacheFile *pf = nullptr;
+    bool ok = true;
+    uint i;
 
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, pm->frame);
+    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, pm->frame);
 
-  pf = ptcache_file_open(pid, PTCACHE_FILE_WRITE, pm->frame);
+    pf = ptcache_file_open(pid, PTCACHE_FILE_WRITE, pm->frame);
 
-  if (pf == nullptr) {
-    if (G.debug & G_DEBUG) {
-      printf("Error opening disk cache file for writing\n");
+    if (pf == nullptr) {
+      if (G.debug & G_DEBUG) {
+        printf("Error opening disk cache file for writing\n");
+      }
+      return 0;
     }
-    return 0;
-  }
 
-  pf->data_types = pm->data_types;
-  pf->totpoint = pm->totpoint;
-  pf->type = pid->type;
-  pf->flag = 0;
+    pf->data_types = pm->data_types;
+    pf->totpoint = pm->totpoint;
+    pf->type = pid->type;
+    pf->flag = 0;
 
-  if (pm->extradata.first()) {
-    pf->flag |= PTCACHE_TYPEFLAG_EXTRADATA;
-  }
+    if (pm->extradata.first()) {
+      pf->flag |= PTCACHE_TYPEFLAG_EXTRADATA;
+    }
 
-  pf->flag |= PTCACHE_TYPEFLAG_COMPRESS;
+    pf->flag |= PTCACHE_TYPEFLAG_COMPRESS;
 
-  if (!ptcache_file_header_begin_write(pf) || !pid->write_header(pf)) {
-    ok = false;
-  }
+    if (!ptcache_file_header_begin_write(pf) || !pid->write_header(pf)) {
+      ok = false;
+    }
 
-  if (ok) {
-    for (i = 0; i < BPHYS_TOT_DATA; i++) {
-      if (pm->data[i]) {
-        ok &= ptcache_file_compressed_write(pf, pm->data[i], pm->totpoint, ptcache_data_size[i]);
+    if (ok) {
+      for (i = 0; i < BPHYS_TOT_DATA; i++) {
+        if (pm->data[i]) {
+          ok &= ptcache_file_compressed_write(pf, pm->data[i], pm->totpoint, ptcache_data_size[i]);
+        }
       }
     }
-  }
 
-  if (ok && pm->extradata.first()) {
-    PTCacheExtra *extra = pm->extradata.first();
+    if (ok && pm->extradata.first()) {
+      PTCacheExtra *extra = pm->extradata.first();
 
-    for (; extra; extra = extra->next) {
-      if (extra->data == nullptr || extra->totdata == 0) {
-        continue;
+      for (; extra; extra = extra->next) {
+        if (extra->data == nullptr || extra->totdata == 0) {
+          continue;
+        }
+
+        const uint extratype = uint(extra->type);
+        ok &= ptcache_file_write(pf, &extratype, 1, sizeof(uint));
+        ok &= ptcache_file_write(pf, &extra->totdata, 1, sizeof(uint));
+
+        ok &= ptcache_file_compressed_write(
+            pf, extra->data, extra->totdata, ptcache_extra_datasize[extra->type]);
       }
-
-      const uint extratype = uint(extra->type);
-      ok &= ptcache_file_write(pf, &extratype, 1, sizeof(uint));
-      ok &= ptcache_file_write(pf, &extra->totdata, 1, sizeof(uint));
-
-      ok &= ptcache_file_compressed_write(
-          pf, extra->data, extra->totdata, ptcache_extra_datasize[extra->type]);
     }
+
+    ptcache_file_close(pf);
+
+    if (!ok && G.debug & G_DEBUG) {
+      CLOG_ERROR(&LOG, "Error writing to disk cache");
+    }
+
+    return ok;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[MAX_PTCACHE_FILE];
+  BKE_ptcache_path(pid, cache_path);
+  std::string error;
+  int result = 0;
+  if (!GHOST_DocumentIOS::get().writeDirectory(
+          cache_path,
+          [&](const char *) {
+            result = access_cache();
+            return result != 0;
+          },
+          error) &&
+      !error.empty())
+  {
+    CLOG_ERROR(&LOG, "Cache access failed: %s", error.c_str());
   }
-
-  ptcache_file_close(pf);
-
-  if (!ok && G.debug & G_DEBUG) {
-    CLOG_ERROR(&LOG, "Error writing to disk cache");
-  }
-
-  return ok;
+  return result;
+#endif
 }
 
 static int ptcache_read_stream(PTCacheID *pid, int cfra)
 {
-  PTCacheFile *pf = ptcache_file_open(pid, PTCACHE_FILE_READ, cfra);
-  int error = 0;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto access_cache = [&]() -> int {
+#endif
+    PTCacheFile *pf = ptcache_file_open(pid, PTCACHE_FILE_READ, cfra);
+    int error = 0;
 
-  if (pid->read_stream == nullptr) {
-    return 0;
-  }
-
-  if (pf == nullptr) {
-    if (G.debug & G_DEBUG) {
-      printf("Error opening disk cache file for reading\n");
+    if (pid->read_stream == nullptr) {
+      return 0;
     }
-    return 0;
-  }
 
-  if (!ptcache_file_header_begin_read(pf)) {
-    pid->error(pid->owner_id, pid->calldata, "Failed to read point cache file");
-    error = 1;
-  }
-  else if (pf->type != pid->type) {
-    pid->error(pid->owner_id, pid->calldata, "Point cache file has wrong type");
-    error = 1;
-  }
-  else if (!pid->read_header(pf)) {
-    pid->error(pid->owner_id, pid->calldata, "Failed to read point cache file header");
-    error = 1;
-  }
-  else if (pf->totpoint != pid->totpoint(pid->calldata, cfra)) {
-    pid->error(pid->owner_id, pid->calldata, "Number of points in cache does not match mesh");
-    error = 1;
-  }
+    if (pf == nullptr) {
+      if (G.debug & G_DEBUG) {
+        printf("Error opening disk cache file for reading\n");
+      }
+      return 0;
+    }
 
-  if (!error) {
-    ptcache_file_pointers_init(pf);
-
-    /* We have stream reading here. */
-    if (!pid->read_stream(pf, pid->calldata)) {
-      pid->error(pid->owner_id, pid->calldata, "Failed to read point cache file data");
+    if (!ptcache_file_header_begin_read(pf)) {
+      pid->error(pid->owner_id, pid->calldata, "Failed to read point cache file");
       error = 1;
     }
+    else if (pf->type != pid->type) {
+      pid->error(pid->owner_id, pid->calldata, "Point cache file has wrong type");
+      error = 1;
+    }
+    else if (!pid->read_header(pf)) {
+      pid->error(pid->owner_id, pid->calldata, "Failed to read point cache file header");
+      error = 1;
+    }
+    else if (pf->totpoint != pid->totpoint(pid->calldata, cfra)) {
+      pid->error(pid->owner_id, pid->calldata, "Number of points in cache does not match mesh");
+      error = 1;
+    }
+
+    if (!error) {
+      ptcache_file_pointers_init(pf);
+
+      /* We have stream reading here. */
+      if (!pid->read_stream(pf, pid->calldata)) {
+        pid->error(pid->owner_id, pid->calldata, "Failed to read point cache file data");
+        error = 1;
+      }
+    }
+
+    ptcache_file_close(pf);
+
+    return error == 0;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[MAX_PTCACHE_FILE];
+  ptcache_filepath(pid, cache_path, cfra, true, true);
+  std::string error;
+  int result = 0;
+  if (!GHOST_DocumentIOS::get().read(
+          cache_path,
+          [&](const char *) {
+            result = access_cache();
+            return result != 0;
+          },
+          error) &&
+      !error.empty())
+  {
+    CLOG_ERROR(&LOG, "Cache access failed: %s", error.c_str());
   }
-
-  ptcache_file_close(pf);
-
-  return error == 0;
+  return result;
+#endif
 }
 
 static int ptcache_read(PTCacheID *pid, int cfra)
@@ -2354,40 +2427,63 @@ int BKE_ptcache_read(PTCacheID *pid, float cfra, bool no_extrapolate_old)
 }
 static int ptcache_write_stream(PTCacheID *pid, int cfra, int totpoint)
 {
-  PTCacheFile *pf = nullptr;
-  int error = 0;
+#ifdef WITH_APPLE_CROSSPLATFORM
+  auto access_cache = [&]() -> int {
+#endif
+    PTCacheFile *pf = nullptr;
+    int error = 0;
 
-  BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, cfra);
+    BKE_ptcache_id_clear(pid, PTCACHE_CLEAR_FRAME, cfra);
 
-  pf = ptcache_file_open(pid, PTCACHE_FILE_WRITE, cfra);
+    pf = ptcache_file_open(pid, PTCACHE_FILE_WRITE, cfra);
 
-  if (pf == nullptr) {
-    if (G.debug & G_DEBUG) {
-      printf("Error opening disk cache file for writing\n");
+    if (pf == nullptr) {
+      if (G.debug & G_DEBUG) {
+        printf("Error opening disk cache file for writing\n");
+      }
+      return 0;
     }
-    return 0;
+
+    pf->data_types = pid->data_types;
+    pf->totpoint = totpoint;
+    pf->type = pid->type;
+    pf->flag = 0;
+
+    if (!error && (!ptcache_file_header_begin_write(pf) || !pid->write_header(pf))) {
+      error = 1;
+    }
+
+    if (!error && pid->write_stream) {
+      pid->write_stream(pf, pid->calldata);
+    }
+
+    ptcache_file_close(pf);
+
+    if (error && G.debug & G_DEBUG) {
+      printf("Error writing to disk cache\n");
+    }
+
+    return error == 0;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[MAX_PTCACHE_FILE];
+  BKE_ptcache_path(pid, cache_path);
+  std::string error;
+  int result = 0;
+  if (!GHOST_DocumentIOS::get().writeDirectory(
+          cache_path,
+          [&](const char *) {
+            result = access_cache();
+            return result != 0;
+          },
+          error) &&
+      !error.empty())
+  {
+    CLOG_ERROR(&LOG, "Cache access failed: %s", error.c_str());
   }
-
-  pf->data_types = pid->data_types;
-  pf->totpoint = totpoint;
-  pf->type = pid->type;
-  pf->flag = 0;
-
-  if (!error && (!ptcache_file_header_begin_write(pf) || !pid->write_header(pf))) {
-    error = 1;
-  }
-
-  if (!error && pid->write_stream) {
-    pid->write_stream(pf, pid->calldata);
-  }
-
-  ptcache_file_close(pf);
-
-  if (error && G.debug & G_DEBUG) {
-    printf("Error writing to disk cache\n");
-  }
-
-  return error == 0;
+  return result;
+#endif
 }
 
 static int ptcache_write(PTCacheID *pid, int cfra, int overwrite)
@@ -2575,154 +2671,183 @@ int BKE_ptcache_write(PTCacheID *pid, uint cfra)
 
 void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
 {
-  uint len; /* store the length of the string */
-  uint sta, end;
-
-  /* mode is same as fopen's modes */
-  DIR *dir;
-  dirent *de;
-  char path[MAX_PTCACHE_PATH];
-  char filepath[MAX_PTCACHE_FILE];
-  char path_full[MAX_PTCACHE_FILE];
-  char ext[MAX_PTCACHE_FILE];
-
-  if (!pid || !pid->cache || pid->cache->flag & PTCACHE_BAKED) {
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (!pid || !pid->cache) {
     return;
   }
+  auto access_cache = [&]() -> void {
+#endif
+    uint len; /* store the length of the string */
+    uint sta, end;
 
-  if (pid->cache->flag & PTCACHE_IGNORE_CLEAR) {
-    return;
-  }
+    /* mode is same as fopen's modes */
+    DIR *dir;
+    dirent *de;
+    char path[MAX_PTCACHE_PATH];
+    char filepath[MAX_PTCACHE_FILE];
+    char path_full[MAX_PTCACHE_FILE];
+    char ext[MAX_PTCACHE_FILE];
 
-  sta = pid->cache->startframe;
-  end = pid->cache->endframe;
+    if (!pid || !pid->cache || pid->cache->flag & PTCACHE_BAKED) {
+      return;
+    }
+
+    if (pid->cache->flag & PTCACHE_IGNORE_CLEAR) {
+      return;
+    }
+
+    sta = pid->cache->startframe;
+    end = pid->cache->endframe;
 
 #ifndef DURIAN_POINTCACHE_LIB_OK
-  /* don't allow clearing for linked objects */
-  if (pid->owner_id->lib) {
-    return;
-  }
+    /* don't allow clearing for linked objects */
+    if (pid->owner_id->lib) {
+      return;
+    }
 #endif
 
-  /* Clear all files in the temp dir with the prefix of the ID and the `.bphys` suffix. */
-  switch (mode) {
-    case PTCACHE_CLEAR_ALL:
-    case PTCACHE_CLEAR_BEFORE:
-    case PTCACHE_CLEAR_AFTER:
-      if (pid->cache->flag & PTCACHE_DISK_CACHE) {
-        BKE_ptcache_path(pid, path);
+    /* Clear all files in the temp dir with the prefix of the ID and the `.bphys` suffix. */
+    switch (mode) {
+      case PTCACHE_CLEAR_ALL:
+      case PTCACHE_CLEAR_BEFORE:
+      case PTCACHE_CLEAR_AFTER:
+        if (pid->cache->flag & PTCACHE_DISK_CACHE) {
+          BKE_ptcache_path(pid, path);
 
-        dir = opendir(path);
-        if (dir == nullptr) {
-          return;
-        }
+          dir = opendir(path);
+          if (dir == nullptr) {
+            return;
+          }
 
-        len = ptcache_filepath(pid, filepath, cfra, false, false); /* no path */
-        /* append underscore terminator to ensure we don't match similar names
-         * from objects whose names start with the same prefix
-         */
-        if (len < sizeof(filepath) - 2) {
-          BLI_strncpy(filepath + len, "_", sizeof(filepath) - 2 - len);
-          len += 1;
-        }
+          len = ptcache_filepath(pid, filepath, cfra, false, false); /* no path */
+          /* append underscore terminator to ensure we don't match similar names
+           * from objects whose names start with the same prefix
+           */
+          if (len < sizeof(filepath) - 2) {
+            BLI_strncpy(filepath + len, "_", sizeof(filepath) - 2 - len);
+            len += 1;
+          }
 
-        ptcache_filepath_ext_append(pid, ext, 0, false, 0);
+          ptcache_filepath_ext_append(pid, ext, 0, false, 0);
 
-        while ((de = readdir(dir)) != nullptr) {
-          if (strstr(de->d_name, ext)) {               /* Do we have the right extension? */
-            if (STREQLEN(filepath, de->d_name, len)) { /* Do we have the right prefix. */
-              if (mode == PTCACHE_CLEAR_ALL) {
-                pid->cache->last_exact = std::min(pid->cache->startframe, 0);
-                BLI_path_join(path_full, path, de->d_name);
-                BLI_delete(path_full, false, false);
-              }
-              else {
-                /* read the number of the file */
-                const int frame = ptcache_frame_from_filename(de->d_name, ext);
+          while ((de = readdir(dir)) != nullptr) {
+            if (strstr(de->d_name, ext)) {               /* Do we have the right extension? */
+              if (STREQLEN(filepath, de->d_name, len)) { /* Do we have the right prefix. */
+                if (mode == PTCACHE_CLEAR_ALL) {
+                  pid->cache->last_exact = std::min(pid->cache->startframe, 0);
+                  BLI_path_join(path_full, path, de->d_name);
+                  BLI_delete(path_full, false, false);
+                }
+                else {
+                  /* read the number of the file */
+                  const int frame = ptcache_frame_from_filename(de->d_name, ext);
 
-                if (frame != -1) {
-                  if ((mode == PTCACHE_CLEAR_BEFORE && frame < cfra) ||
-                      (mode == PTCACHE_CLEAR_AFTER && frame > cfra))
-                  {
-                    BLI_path_join(path_full, path, de->d_name);
-                    BLI_delete(path_full, false, false);
-                    if (pid->cache->cached_frames && frame >= sta && frame <= end) {
-                      pid->cache->cached_frames[frame - sta] = 0;
+                  if (frame != -1) {
+                    if ((mode == PTCACHE_CLEAR_BEFORE && frame < cfra) ||
+                        (mode == PTCACHE_CLEAR_AFTER && frame > cfra))
+                    {
+                      BLI_path_join(path_full, path, de->d_name);
+                      BLI_delete(path_full, false, false);
+                      if (pid->cache->cached_frames && frame >= sta && frame <= end) {
+                        pid->cache->cached_frames[frame - sta] = 0;
+                      }
                     }
                   }
                 }
               }
             }
           }
-        }
-        closedir(dir);
+          closedir(dir);
 
-        if (mode == PTCACHE_CLEAR_ALL && pid->cache->cached_frames) {
-          memset(pid->cache->cached_frames, 0, pid->cache->cached_frames_len);
-        }
-      }
-      else {
-        PTCacheMem *pm = pid->cache->mem_cache.first();
-        PTCacheMem *link = nullptr;
-
-        if (mode == PTCACHE_CLEAR_ALL) {
-          /* We want startframe if the cache starts before zero. */
-          pid->cache->last_exact = std::min(pid->cache->startframe, 0);
-          for (; pm; pm = pm->next) {
-            ptcache_mem_clear(pm);
-          }
-          pid->cache->mem_cache.free_no_destruct();
-
-          if (pid->cache->cached_frames) {
+          if (mode == PTCACHE_CLEAR_ALL && pid->cache->cached_frames) {
             memset(pid->cache->cached_frames, 0, pid->cache->cached_frames_len);
           }
         }
         else {
-          while (pm) {
-            if ((mode == PTCACHE_CLEAR_BEFORE && pm->frame < cfra) ||
-                (mode == PTCACHE_CLEAR_AFTER && pm->frame > cfra))
-            {
-              link = pm;
-              if (pid->cache->cached_frames && pm->frame >= sta && pm->frame <= end) {
-                pid->cache->cached_frames[pm->frame - sta] = 0;
-              }
+          PTCacheMem *pm = pid->cache->mem_cache.first();
+          PTCacheMem *link = nullptr;
+
+          if (mode == PTCACHE_CLEAR_ALL) {
+            /* We want startframe if the cache starts before zero. */
+            pid->cache->last_exact = std::min(pid->cache->startframe, 0);
+            for (; pm; pm = pm->next) {
               ptcache_mem_clear(pm);
-              pm = pm->next;
-              BLI_freelinkN(&pid->cache->mem_cache, link);
             }
-            else {
-              pm = pm->next;
+            pid->cache->mem_cache.free_no_destruct();
+
+            if (pid->cache->cached_frames) {
+              memset(pid->cache->cached_frames, 0, pid->cache->cached_frames_len);
+            }
+          }
+          else {
+            while (pm) {
+              if ((mode == PTCACHE_CLEAR_BEFORE && pm->frame < cfra) ||
+                  (mode == PTCACHE_CLEAR_AFTER && pm->frame > cfra))
+              {
+                link = pm;
+                if (pid->cache->cached_frames && pm->frame >= sta && pm->frame <= end) {
+                  pid->cache->cached_frames[pm->frame - sta] = 0;
+                }
+                ptcache_mem_clear(pm);
+                pm = pm->next;
+                BLI_freelinkN(&pid->cache->mem_cache, link);
+              }
+              else {
+                pm = pm->next;
+              }
             }
           }
         }
-      }
-      break;
+        break;
 
-    case PTCACHE_CLEAR_FRAME:
-      if (pid->cache->flag & PTCACHE_DISK_CACHE) {
-        if (BKE_ptcache_id_exist(pid, cfra)) {
-          ptcache_filepath(pid, filepath, cfra, true, true); /* no path */
-          BLI_delete(filepath, false, false);
-        }
-      }
-      else {
-        PTCacheMem *pm = pid->cache->mem_cache.first();
-
-        for (; pm; pm = pm->next) {
-          if (pm->frame == cfra) {
-            ptcache_mem_clear(pm);
-            BLI_freelinkN(&pid->cache->mem_cache, pm);
-            break;
+      case PTCACHE_CLEAR_FRAME:
+        if (pid->cache->flag & PTCACHE_DISK_CACHE) {
+          if (BKE_ptcache_id_exist(pid, cfra)) {
+            ptcache_filepath(pid, filepath, cfra, true, true); /* no path */
+            BLI_delete(filepath, false, false);
           }
         }
-      }
-      if (pid->cache->cached_frames && cfra >= sta && cfra <= end) {
-        pid->cache->cached_frames[cfra - sta] = 0;
-      }
-      break;
+        else {
+          PTCacheMem *pm = pid->cache->mem_cache.first();
+
+          for (; pm; pm = pm->next) {
+            if (pm->frame == cfra) {
+              ptcache_mem_clear(pm);
+              BLI_freelinkN(&pid->cache->mem_cache, pm);
+              break;
+            }
+          }
+        }
+        if (pid->cache->cached_frames && cfra >= sta && cfra <= end) {
+          pid->cache->cached_frames[cfra - sta] = 0;
+        }
+        break;
+    }
+
+    pid->cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[MAX_PTCACHE_FILE];
+  BKE_ptcache_path(pid, cache_path);
+  std::string error;
+  if (!(pid->cache->flag & PTCACHE_DISK_CACHE)) {
+    access_cache();
+    return;
+  }
+  if (!GHOST_DocumentIOS::get().writeDirectory(
+          cache_path,
+          [&](const char *) {
+            access_cache();
+            return true;
+          },
+          error) &&
+      !error.empty())
+  {
+    CLOG_ERROR(&LOG, "Cache access failed: %s", error.c_str());
   }
 
-  pid->cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
+#endif
 }
 
 bool BKE_ptcache_id_exist(PTCacheID *pid, int cfra)
@@ -3561,115 +3686,140 @@ void BKE_ptcache_disk_cache_rename(PTCacheID *pid, const char *name_src, const c
 
 void BKE_ptcache_load_external(PTCacheID *pid)
 {
-  /* TODO: */
-  PointCache *cache = pid->cache;
-  int len; /* store the length of the string */
-  int info = 0;
-  int start = MAXFRAME;
-  int end = -1;
-
-  /* mode is same as fopen's modes */
-  DIR *dir;
-  dirent *de;
-  char path[MAX_PTCACHE_PATH];
-  char filepath[MAX_PTCACHE_FILE];
-  char ext[MAX_PTCACHE_PATH];
-
-  if (!cache) {
+#ifdef WITH_APPLE_CROSSPLATFORM
+  if (!pid || !pid->cache) {
     return;
   }
+  auto access_cache = [&]() -> void {
+#endif
+    /* TODO: */
+    PointCache *cache = pid->cache;
+    int len; /* store the length of the string */
+    int info = 0;
+    int start = MAXFRAME;
+    int end = -1;
 
-  BKE_ptcache_path(pid, path);
+    /* mode is same as fopen's modes */
+    DIR *dir;
+    dirent *de;
+    char path[MAX_PTCACHE_PATH];
+    char filepath[MAX_PTCACHE_FILE];
+    char ext[MAX_PTCACHE_PATH];
 
-  len = ptcache_filepath(pid, filepath, 1, false, false); /* no path */
-
-  dir = opendir(path);
-  if (dir == nullptr) {
-    return;
-  }
-
-  const char *fext = ptcache_file_extension(pid);
-
-  if (cache->index >= 0) {
-    SNPRINTF(ext, "_%02d%s", cache->index, fext);
-  }
-  else {
-    STRNCPY(ext, fext);
-  }
-
-  while ((de = readdir(dir)) != nullptr) {
-    if (strstr(de->d_name, ext)) {               /* Do we have the right extension? */
-      if (STREQLEN(filepath, de->d_name, len)) { /* Do we have the right prefix. */
-        /* read the number of the file */
-        const int frame = ptcache_frame_from_filename(de->d_name, ext);
-
-        if (frame != -1) {
-          if (frame) {
-            start = std::min(start, frame);
-            end = std::max(end, frame);
-          }
-          else {
-            info = 1;
-          }
-        }
-      }
+    if (!cache) {
+      return;
     }
-  }
-  closedir(dir);
 
-  if (start != MAXFRAME) {
-    PTCacheFile *pf;
+    BKE_ptcache_path(pid, path);
 
-    cache->startframe = start;
-    cache->endframe = end;
-    cache->totpoint = 0;
+    len = ptcache_filepath(pid, filepath, 1, false, false); /* no path */
 
-    if (pid->type == PTCACHE_TYPE_SMOKE_DOMAIN) {
-      /* necessary info in every file */
+    dir = opendir(path);
+    if (dir == nullptr) {
+      return;
     }
-    /* read totpoint from info file (frame 0) */
-    else if (info) {
-      pf = ptcache_file_open(pid, PTCACHE_FILE_READ, 0);
 
-      if (pf) {
-        if (ptcache_file_header_begin_read(pf)) {
-          if (pf->type == pid->type && pid->read_header(pf)) {
-            cache->totpoint = pf->totpoint;
-            cache->flag |= PTCACHE_READ_INFO;
-          }
-          else {
-            cache->totpoint = 0;
-          }
-        }
-        ptcache_file_close(pf);
-      }
+    const char *fext = ptcache_file_extension(pid);
+
+    if (cache->index >= 0) {
+      SNPRINTF(ext, "_%02d%s", cache->index, fext);
     }
-    /* or from any old format cache file */
     else {
-      float old_data[14];
-      int elemsize = ptcache_old_elemsize(pid);
-      pf = ptcache_file_open(pid, PTCACHE_FILE_READ, cache->startframe);
+      STRNCPY(ext, fext);
+    }
 
-      if (pf) {
-        while (ptcache_file_read(pf, old_data, 1, elemsize)) {
-          cache->totpoint++;
+    while ((de = readdir(dir)) != nullptr) {
+      if (strstr(de->d_name, ext)) {               /* Do we have the right extension? */
+        if (STREQLEN(filepath, de->d_name, len)) { /* Do we have the right prefix. */
+          /* read the number of the file */
+          const int frame = ptcache_frame_from_filename(de->d_name, ext);
+
+          if (frame != -1) {
+            if (frame) {
+              start = std::min(start, frame);
+              end = std::max(end, frame);
+            }
+            else {
+              info = 1;
+            }
+          }
         }
-
-        ptcache_file_close(pf);
       }
     }
-    cache->flag |= (PTCACHE_BAKED | PTCACHE_DISK_CACHE | PTCACHE_SIMULATION_VALID);
-    cache->flag &= ~(PTCACHE_OUTDATED | PTCACHE_FRAMES_SKIPPED);
+    closedir(dir);
+
+    if (start != MAXFRAME) {
+      PTCacheFile *pf;
+
+      cache->startframe = start;
+      cache->endframe = end;
+      cache->totpoint = 0;
+
+      if (pid->type == PTCACHE_TYPE_SMOKE_DOMAIN) {
+        /* necessary info in every file */
+      }
+      /* read totpoint from info file (frame 0) */
+      else if (info) {
+        pf = ptcache_file_open(pid, PTCACHE_FILE_READ, 0);
+
+        if (pf) {
+          if (ptcache_file_header_begin_read(pf)) {
+            if (pf->type == pid->type && pid->read_header(pf)) {
+              cache->totpoint = pf->totpoint;
+              cache->flag |= PTCACHE_READ_INFO;
+            }
+            else {
+              cache->totpoint = 0;
+            }
+          }
+          ptcache_file_close(pf);
+        }
+      }
+      /* or from any old format cache file */
+      else {
+        float old_data[14];
+        int elemsize = ptcache_old_elemsize(pid);
+        pf = ptcache_file_open(pid, PTCACHE_FILE_READ, cache->startframe);
+
+        if (pf) {
+          while (ptcache_file_read(pf, old_data, 1, elemsize)) {
+            cache->totpoint++;
+          }
+
+          ptcache_file_close(pf);
+        }
+      }
+      cache->flag |= (PTCACHE_BAKED | PTCACHE_DISK_CACHE | PTCACHE_SIMULATION_VALID);
+      cache->flag &= ~(PTCACHE_OUTDATED | PTCACHE_FRAMES_SKIPPED);
+    }
+
+    /* make sure all new frames are loaded */
+    if (cache->cached_frames) {
+      MEM_delete(cache->cached_frames);
+      cache->cached_frames = nullptr;
+      cache->cached_frames_len = 0;
+    }
+
+    cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
+
+#ifdef WITH_APPLE_CROSSPLATFORM
+  };
+  char cache_path[MAX_PTCACHE_FILE];
+  BKE_ptcache_path(pid, cache_path);
+  std::string error;
+  if (!GHOST_DocumentIOS::get().read(
+          cache_path,
+          [&](const char *) {
+            access_cache();
+            return true;
+          },
+          error) &&
+      !error.empty())
+  {
+    CLOG_ERROR(&LOG, "Cache access failed: %s", error.c_str());
   }
 
-  /* make sure all new frames are loaded */
-  if (cache->cached_frames) {
-    MEM_delete(cache->cached_frames);
-    cache->cached_frames = nullptr;
-    cache->cached_frames_len = 0;
-  }
-
-  cache->flag |= PTCACHE_FLAG_INFO_DIRTY;
+#endif
 }
 
 void BKE_ptcache_update_info(PTCacheID *pid)

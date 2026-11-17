@@ -22,17 +22,136 @@ function(print_found_status
   endif()
 endfunction()
 
+# -------------------------------------------------------------------------------
+# Apple cross-platform device build config
+if(WITH_APPLE_CROSSPLATFORM)
+  # Disable modules with no planned/required support on iOS.
+  set(WITH_USD OFF CACHE BOOL "Disable until we fix issue with release build" FORCE)
+  set(NO_PLATFORM_SUPPORT_MSG "Auto disabled as APPLE_TARGET_DEVICE=ios")
+  set(WITH_VULKAN_BACKEND  OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
+  set(WITH_OPENGL_BACKEND  OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
+  set(WITH_SDL OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
+  set(WITH_INPUT_NDOF OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
+  set(WITH_PYTHON_MODULE OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
+  # Disable these modules for now
+  set(WITH_PYTHON_INSTALL_ZSTANDARD OFF CACHE BOOL "Disable until iOS build supports SSL" FORCE)
+  # Disable Audaspace as it had dependencies on CoreAudio components which do not exist on iOS
+  # (like AudioToolbox/CoreAudioClock.h)
+  set(WITH_AUDASPACE OFF CACHE BOOL "Auto disabled due to lack of specific CoreAudio support on iOS" FORCE)
+  # Temp: Disabled pending compilation of HgI/Hydra Storm for Metal on iOS.
+  #       (Set DPXR_ENABLE_METAL_SUPPORT=ON in usd.cmake for WITH_APPLE_CROSSPLATFORM platform)
+  set(WITH_HYDRA  OFF CACHE BOOL "Auto disabled due to lack of HgI/Hydra Storm for Metal on iOS" FORCE)
+  set(WITH_CYCLES_OSL OFF CACHE BOOL "Support for build time compilation of OSL Shaders not supported yet on iOS" FORCE)
+  set(WITH_XR_OPENXR OFF CACHE BOOL "Auto disabled due to lack of openxr support" FORCE)
+
+  # --- Cross compile host tools ----
+
+  # Enable cross-compiled tools (shader_tool, makesdna, makesrna etc.)
+  set(WITH_CROSSCOMPILED_TOOLS ON CACHE BOOL "" FORCE)
+
+  # Fetch Cmake arguments for host build process, ensuring these are consistent with what is
+  # locally disabled, but toggling APPLE_TARGET_DEVICE to macos.
+  get_cmake_property(CACHE_VARS CACHE_VARIABLES)
+  foreach(CACHE_VAR ${CACHE_VARS})
+    get_property(CACHE_VAR_TYPE CACHE ${CACHE_VAR} PROPERTY TYPE)
+    if(CACHE_VAR_TYPE STREQUAL "UNINITIALIZED")
+      set(CACHE_VAR_TYPE)
+    else()
+      if(CACHE_VAR_TYPE STREQUAL "BOOL")
+        # Remove IPAD arg
+        if(NOT CACHE_VAR STREQUAL "APPLE_TARGET_DEVICE" AND NOT CACHE_VAR STREQUAL "WITH_CROSSCOMPILED_TOOLS")
+          set(CMAKE_ARGS "${CMAKE_ARGS} -D${CACHE_VAR}=${${CACHE_VAR}}")
+        else()
+          # Disable iPad for tools compilation
+          set(CMAKE_ARGS "${CMAKE_ARGS} -D${CACHE_VAR}=OFF")
+        endif()
+      endif()
+    endif()
+  endforeach()
+
+  message(STATUS " \n---------------------------\n CROSS COMPILE TOOLS:\n\nDetect CMake configuration for host-tools-build (datatoc, datatoc_icon, makesdna, makesrna, msgformat, shader_tool) \n\nInheriting CMAKE_ARGS:\n${CMAKE_ARGS}\n")
+
+
+  # Keep host tools separate for each target build and allow matching native dependencies.
+  set(CROSSCOMPILE_HOST_LIBDIR "${CMAKE_SOURCE_DIR}/lib/macos_arm64" CACHE PATH
+    "Native macOS dependencies used to build iOS code generators")
+  set(CROSSCOMPILE_TOOLDIR "${CMAKE_BINARY_DIR}/host-tools" CACHE PATH
+    "Build directory for native iOS code generators")
+
+  # Run host build process to ensure host tools are up to date.
+  # NOTE: ENV command used to isolate environment, as running inside Xcode otherhwise causes Cflags to be inherited.
+  # Override the defines that are used for building Blender (make sure they come after CMAKE_ARGS)
+  set(CMAKE_TOOLS_ARGS "${CMAKE_ARGS} -DWITH_CROSSCOMPILED_TOOLS=ON -DAPPLE_TARGET_DEVICE=macos ${CROSSCOMPILE_C_FLAGS} ${CROSSCOMPILE_CXX_FLAGS}")
+  # Runtime import/physics libraries are not used by the native code generators.
+  set(CMAKE_TOOLS_ARGS "${CMAKE_TOOLS_ARGS} -DWITH_KTX=OFF -DWITH_JOLT=OFF -DWITH_OPENTIMELINEIO=OFF")
+  # IOS_FIXME - Add Cross-Compile defines to the C-Flags
+  # This is a bit of a fudge to make sure that the cross-compiled tools know that we're building
+  # in a cross-compile environment in order that all class and struct definitions match (specificially for RNA).
+  # Ideally we'd build the tools to the same build-type but DEBUG tools would slow the compile process down.
+  # That might still be a better option though. See "debug_size_" in BLI_vector.hh for an example of this.
+  set(CMAKE_TOOLS_ARGS "${CMAKE_TOOLS_ARGS} -DCMAKE_C_FLAGS=\"-DWITH_CROSSCOMPILED_TOOLS -DWITH_APPLE_CROSSPLATFORM\"")
+  set(CMAKE_TOOLS_ARGS "${CMAKE_TOOLS_ARGS} -DCMAKE_CXX_FLAGS=\"-DWITH_CROSSCOMPILED_TOOLS -DWITH_APPLE_CROSSPLATFORM\"")
+  set(CMAKE_TOOLS_ARGS "${CMAKE_TOOLS_ARGS} -DLIBDIR=\"${CROSSCOMPILE_HOST_LIBDIR}\"")
+  # Explicitly set paths for BLAS and LAPACK.
+  set(CMAKE_TOOLS_ARGS "${CMAKE_TOOLS_ARGS} -DBLA_VENDOR=Apple -DBLAS_Accelerate_LIBRARY=/System/Library/Frameworks/Accelerate.framework -DLAPACK_Accelerate_LIBRARY=/System/Library/Frameworks/Accelerate.framework")
+
+  get_filename_component(CMAKE_BIN_DIRECTORY "${CMAKE_COMMAND}" DIRECTORY)
+  add_custom_target(blender_cross_tools_compile
+    COMMENT "\n---------------------------\n Building Cross Compile Tools\n"
+    COMMAND env -i PATH="${CMAKE_BIN_DIRECTORY}:$ENV{PATH}" BUILD_CMAKE_ARGS=${CMAKE_TOOLS_ARGS} BUILD_DIR=${CROSSCOMPILE_TOOLDIR} make tools
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+  )
+
+  # Configure executable dependencies and paths for cross-compiled tools.
+  # NOTE: Local dependency creation e.g. makesdna should check WITH_CROSSCOMPILED_TOOLS before creating local target.
+  #       We instead run a full build to generate the targets in a host-side build on macOS.
+  add_executable(makesdna IMPORTED GLOBAL)
+  add_executable(makesrna IMPORTED GLOBAL)
+  add_executable(msgfmt IMPORTED GLOBAL)
+  add_executable(datatoc IMPORTED GLOBAL)
+  #add_executable(datatoc_icon IMPORTED GLOBAL)
+  add_executable(shader_tool IMPORTED GLOBAL)
+  add_dependencies(makesdna blender_cross_tools_compile)
+  add_dependencies(makesrna blender_cross_tools_compile)
+  add_dependencies(msgfmt blender_cross_tools_compile)
+  add_dependencies(datatoc blender_cross_tools_compile)
+  #add_dependencies(datatoc_icon blender_cross_tools_compile)
+  add_dependencies(shader_tool blender_cross_tools_compile)
+  message(STATUS "Host tools will be generated in: ${CROSSCOMPILE_TOOLDIR}")
+  set_property(TARGET makesdna PROPERTY IMPORTED_LOCATION "${CROSSCOMPILE_TOOLDIR}/bin/makesdna")
+  set_property(TARGET makesrna PROPERTY IMPORTED_LOCATION "${CROSSCOMPILE_TOOLDIR}/bin/makesrna")
+  set_property(TARGET msgfmt PROPERTY IMPORTED_LOCATION "${CROSSCOMPILE_TOOLDIR}/bin/msgfmt")
+  set_property(TARGET datatoc PROPERTY IMPORTED_LOCATION "${CROSSCOMPILE_TOOLDIR}/bin/datatoc")
+  #set_property(TARGET datatoc_icon PROPERTY IMPORTED_LOCATION "${CROSSCOMPILE_TOOLDIR}/bin/datatoc_icon")
+  set_property(TARGET shader_tool PROPERTY IMPORTED_LOCATION "${CROSSCOMPILE_TOOLDIR}/bin/shader_tool")
+  message(STATUS "makesdna: ${CROSSCOMPILE_TOOLDIR}/bin/makesdna")
+  message(STATUS "makesrna: ${CROSSCOMPILE_TOOLDIR}/bin/makesrna")
+  message(STATUS "msgfmt: ${CROSSCOMPILE_TOOLDIR}/bin/msgfmt")
+  message(STATUS "datatoc: ${CROSSCOMPILE_TOOLDIR}/bin/datatoc")
+  #message(STATUS "datatoc_icon: ${CROSSCOMPILE_TOOLDIR}/bin/datatoc_icon")
+  message(STATUS "shader_tool: ${CROSSCOMPILE_TOOLDIR}/bin/shader_tool")
+  message(STATUS "\n---------------------------\n")
+else()
+  # Disable cross-compiled tools (shader_tool, makesdna, makesrna etc.) if building on host.
+  set(WITH_CROSSCOMPILED_TOOLS OFF CACHE BOOL "" FORCE)
+endif()
+
 # ------------------------------------------------------------------------
 # Find system provided libraries.
 
 # Find system ZLIB
-set(ZLIB_ROOT /usr)
-find_package(ZLIB REQUIRED)
-find_package(BZip2 REQUIRED)
-list(APPEND ZLIB_LIBRARIES ${BZIP2_LIBRARIES})
+if(NOT WITH_APPLE_CROSSPLATFORM)
 
-if(WITH_OPENAL)
-  find_package(OpenAL REQUIRED)
+  # Ensure we only find the library associated with the macOS SDK.
+  set (CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+
+  set(ZLIB_ROOT /usr)
+  find_package(ZLIB REQUIRED)
+  find_package(BZip2 REQUIRED)
+  list(APPEND ZLIB_LIBRARIES ${BZIP2_LIBRARIES})
+
+  # Reset search mode.
+  set (CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
 endif()
 
 if(WITH_JACK)
@@ -48,40 +167,123 @@ if(WITH_JACK)
 endif()
 
 if(NOT DEFINED LIBDIR)
-  if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "x86_64")
-    set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_x64)
+  if(WITH_APPLE_CROSSPLATFORM)
+    set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/${APPLE_TARGET_DEVICE}_${CMAKE_OSX_ARCHITECTURES})
   else()
-    set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_${CMAKE_OSX_ARCHITECTURES})
+    if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "x86_64")
+      set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_x64)
+    else()
+      set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_${CMAKE_OSX_ARCHITECTURES})
+    endif()
+  endif()
+else()
+  if(FIRST_RUN)
+    message(STATUS "Using pre-compiled LIBDIR: ${LIBDIR}")
   endif()
 endif()
-if(NOT EXISTS "${LIBDIR}/.git")
-  message(FATAL_ERROR "Mac OSX requires pre-compiled libs at: '${LIBDIR}'")
+
+if(WITH_APPLE_CROSSPLATFORM)
+  # Check whether python lib exists as prebuilt IOS libs will not have their own repo.
+  if(NOT EXISTS "${LIBDIR}/python/")
+    message(FATAL_ERROR "IOS build requires pre-compiled libs at: '${LIBDIR}'")
+  endif()
+else()
+  if(NOT EXISTS "${LIBDIR}/python/")
+    message(FATAL_ERROR "Mac OSX requires pre-compiled libs at: '${LIBDIR}'")
+  endif()
 endif()
 if(FIRST_RUN)
   message(STATUS "Using pre-compiled LIBDIR: ${LIBDIR}")
 endif()
 
+message(STATUS "Searching pre-compiled LIBDIR: ${LIBDIR}")
+
 # Avoid searching for headers since this would otherwise override our lib
 # directory as well as PYTHON_ROOT_DIR.
 set(CMAKE_FIND_FRAMEWORK NEVER)
 
-# Optionally use system Python if PYTHON_ROOT_DIR is specified.
-if(WITH_PYTHON)
-  if(WITH_PYTHON_MODULE AND PYTHON_ROOT_DIR)
-    find_package(PythonLibsUnix REQUIRED)
+# Optionally use system Python if PYTHON_ROOT_DIR is specified.alisa
+if(NOT WITH_APPLE_CROSSPLATFORM)
+  if(WITH_PYTHON)
+    if(WITH_PYTHON_MODULE AND PYTHON_ROOT_DIR)
+      find_package(PythonLibsUnix REQUIRED)
+    endif()
+  else()
+    # Python executable is needed as part of the build-process,
+    # note that building without Python is quite unusual.
+    find_program(PYTHON_EXECUTABLE "python3")
   endif()
+
 else()
-  # Python executable is needed as part of the build-process,
-  # note that building without Python is quite unusual.
-  find_program(PYTHON_EXECUTABLE "python3")
+  # The target Python library and the host interpreter can have different versions.
+  # Keep the target at Blender's supported version unless explicitly overridden.
+  set(PYTHON_VERSION 3.13 CACHE STRING "Python Version (major and minor only)")
+  find_program(PYTHON_EXECUTABLE
+    NAMES python3.13 python3.11 python3
+    PATHS "${CROSSCOMPILE_HOST_LIBDIR}/python/bin"
+    NO_DEFAULT_PATH
+    NO_CMAKE_FIND_ROOT_PATH
+  )
+
+  set(PYTHON_INCLUDE_DIR "${LIBDIR}/python/include/python${PYTHON_VERSION}")
+  set(PYTHON_LIBPATH "${LIBDIR}/python/lib")
+
+  set(PYTHON_LIBRARIES
+    "${LIBDIR}/python/lib/libpython${PYTHON_VERSION}.a"
+  )
+
+  if(NOT EXISTS ${PYTHON_EXECUTABLE})
+    message(
+      FATAL_ERROR
+      "Missing: <${PYTHON_EXECUTABLE}>\n"
+      "MacOS version of Python must exist to build iOS version\n"
+	  "Try building MacOS version first: 'make update' or 'make deps'\n"
+    )
+  endif()
+
+  message(STATUS "HOST PYTHON EXECUTABLE: ${PYTHON_EXECUTABLE}")
 endif()
 
 # Prefer lib directory paths
 file(GLOB LIB_SUBDIRS ${LIBDIR}/*)
 set(CMAKE_PREFIX_PATH ${LIB_SUBDIRS})
 
+if(WITH_APPLE_CROSSPLATFORM)
+  # CMake's iOS toolchain searches only inside its target roots. Include the
+  # separately built target libraries so they are not re-rooted under the SDK.
+  list(APPEND CMAKE_FIND_ROOT_PATH "${LIBDIR}")
+  # Dependency overlays can contain symlinks to other target library directories.
+  # CMake resolves those links when deciding whether a path is inside a root.
+  foreach(_lib_subdir ${LIB_SUBDIRS})
+    if(IS_SYMLINK "${_lib_subdir}")
+      file(REAL_PATH "${_lib_subdir}" _lib_subdir_real)
+      list(APPEND CMAKE_FIND_ROOT_PATH "${_lib_subdir_real}")
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES CMAKE_FIND_ROOT_PATH)
+  unset(_lib_subdir)
+  unset(_lib_subdir_real)
+endif()
+
 # -------------------------------------------------------------------------
 # Find precompiled libraries, and avoid system or user-installed ones.
+
+if(POLICY CMP0144)
+  cmake_policy(SET CMP0144 NEW) # CMake 3.27+ Always uses upper-case <PACKAGENAME>_ROOT
+endif()
+
+# Find pre-compiled ZLIB for MacOS
+if(NOT WITH_APPLE_CROSSPLATFORM)
+  set(ZLIB_ROOT /usr)
+  find_package(ZLIB REQUIRED)
+  find_package(BZip2 REQUIRED)
+  list(APPEND ZLIB_LIBRARIES ${BZIP2_LIBRARIES})
+else()
+  set(ZLIB_ROOT ${LIBDIR}/zlib)
+  find_package(ZLIB REQUIRED)
+  # Why is this required for iOS? Get link errors otherwise
+  add_bundled_libraries(zlib/lib)
+endif()
 
 if(EXISTS ${LIBDIR})
   include("${CMAKE_CURRENT_LIST_DIR}/platform_old_libs_update.cmake")
@@ -94,8 +296,8 @@ endif()
 
 if(WITH_USD)
   find_package(USD REQUIRED)
+  add_bundled_libraries(usd/lib)
 endif()
-add_bundled_libraries(usd/lib)
 
 if(WITH_MATERIALX)
   find_package(MaterialX)
@@ -107,6 +309,10 @@ if(WITH_OPENSUBDIV)
   find_package(OpenSubdiv)
 endif()
 add_bundled_libraries(opensubdiv/lib)
+
+if(WITH_APPLE_CROSSPLATFORM)
+  set(OPENSUBDIV_INCLUDE_DIRS ${OPENSUBDIV_INCLUDE_DIR})
+endif()
 
 if(WITH_CODEC_SNDFILE)
   find_package(SndFile)
@@ -135,10 +341,12 @@ if(WITH_PYTHON)
 endif()
 
 if(WITH_FFTW3)
+  set(FFTW3_ROOT_DIR ${LIBDIR}/fftw3)
   find_package(Fftw3)
 endif()
 
 # FreeType compiled with Brotli compression for woff2.
+set(FREETYPE_ROOT_DIR ${LIBDIR}/freetype)
 find_package(Freetype REQUIRED)
 set(BROTLI_LIBRARIES
   ${LIBDIR}/brotli/lib/libbrotlicommon-static.a
@@ -158,13 +366,6 @@ find_package(OpenEXR REQUIRED)
 add_bundled_libraries(openexr/lib)
 add_bundled_libraries(imath/lib)
 
-string(APPEND PLATFORM_CFLAGS " -pipe -funsigned-char -fno-strict-aliasing -ffp-contract=off")
-set(PLATFORM_LINKFLAGS "\
--fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework AppKit -framework Cocoa \
--framework Carbon -framework AudioUnit -framework AudioToolbox -framework CoreAudio -framework Metal \
--framework QuartzCore"
-)
-
 if(WITH_CODEC_FFMPEG)
   set(FFMPEG_ROOT_DIR ${LIBDIR}/ffmpeg)
   set(FFMPEG_FIND_COMPONENTS
@@ -172,17 +373,20 @@ if(WITH_CODEC_FFMPEG)
     mp3lame ogg opus swresample swscale
     theora theoradec theoraenc vorbis vorbisenc
     vorbisfile vpx x264)
-  # Frameworks required by libavfilter, using legacy macOS CGL
-  string(APPEND PLATFORM_LINKFLAGS " -framework CoreImage -framework OpenGL")
-  string(APPEND PLATFORM_LINKFLAGS " -framework VideoToolbox -framework CoreMedia -framework CoreVideo")
-  if(EXISTS ${LIBDIR}/ffmpeg/lib/libaom.a)
-    list(APPEND FFMPEG_FIND_COMPONENTS aom)
-  endif()
-  if(EXISTS ${LIBDIR}/ffmpeg/lib/libx265.a)
-    list(APPEND FFMPEG_FIND_COMPONENTS x265)
-  endif()
-  if(EXISTS ${LIBDIR}/ffmpeg/lib/libxvidcore.a)
-    list(APPEND FFMPEG_FIND_COMPONENTS xvidcore)
+  # Harvested libraries live beside FFmpeg, while local dependency builds keep
+  # each codec in its own prefix. Static FFmpeg needs both codecs at final link.
+  foreach(_codec aom x265)
+    if(EXISTS "${LIBDIR}/ffmpeg/lib/lib${_codec}.a" OR
+       EXISTS "${LIBDIR}/${_codec}/lib/lib${_codec}.a")
+      list(APPEND FFMPEG_FIND_COMPONENTS ${_codec})
+    endif()
+  endforeach()
+  unset(_codec)
+  if(NOT WITH_APPLE_CROSSPLATFORM)
+    # NOTE: Issue with library discovery for iOS.
+    if(EXISTS ${LIBDIR}/ffmpeg/lib/libxvidcore.a)
+      list(APPEND FFMPEG_FIND_COMPONENTS xvidcore)
+    endif()
   endif()
   find_package(FFmpeg)
 endif()
@@ -202,29 +406,44 @@ if(SYSTEMSTUBS_LIBRARY)
   list(APPEND PLATFORM_LINKLIBS SystemStubs)
 endif()
 
-if(WITH_OPENIMAGEDENOISE)
-  if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "arm64")
-    # OpenImageDenoise uses BNNS from the Accelerate framework.
-    string(APPEND PLATFORM_LINKFLAGS " -framework Accelerate")
+string(APPEND PLATFORM_CFLAGS " -pipe -funsigned-char -fno-strict-aliasing -ffp-contract=off")
+
+if(WITH_APPLE_CROSSPLATFORM)
+  # Link different frameworks for iOS
+  set(PLATFORM_LINKFLAGS
+    "-fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework UIKit -framework AudioToolbox -framework CoreAudio -framework Metal -framework MetalKit -framework QuartzCore -framework ImageIO -framework GameController -framework CoreGraphics"
+  )
+else()
+  set(PLATFORM_LINKFLAGS
+    "-fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework AppKit -framework Cocoa -framework Carbon -framework AudioUnit -framework AudioToolbox -framework CoreAudio -framework Metal -framework QuartzCore"
+  )
+
+  if(WITH_OPENIMAGEDENOISE)
+    if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "arm64")
+      # OpenImageDenoise uses BNNS from the Accelerate framework.
+      string(APPEND PLATFORM_LINKFLAGS " -framework Accelerate")
+    endif()
   endif()
-endif()
 
-if(WITH_JACK)
-  string(APPEND PLATFORM_LINKFLAGS " -F/Library/Frameworks -weak_framework jackmp")
-endif()
+  if(WITH_JACK)
+    string(APPEND PLATFORM_LINKFLAGS " -F/Library/Frameworks -weak_framework jackmp")
+  endif()
 
-if(WITH_VULKAN_BACKEND)
-  find_package(ShaderC REQUIRED)
-  find_package(Vulkan REQUIRED)
-endif()
+  if(WITH_VULKAN_BACKEND)
+    find_package(ShaderC REQUIRED)
+    find_package(Vulkan REQUIRED)
+  endif()
 
-if(WITH_SDL)
-  find_package(SDL3 REQUIRED CONFIG)
+  if(WITH_SDL)
+    find_package(SDL3 REQUIRED CONFIG)
+  endif()
 endif()
 add_bundled_libraries(sdl/lib)
 
 set(EPOXY_ROOT_DIR ${LIBDIR}/epoxy)
-find_package(Epoxy REQUIRED)
+if(NOT WITH_APPLE_CROSSPLATFORM)
+  find_package(Epoxy REQUIRED)
+endif()
 
 set(PNG_ROOT ${LIBDIR}/png)
 find_package(PNG REQUIRED)
@@ -241,6 +460,11 @@ if(WITH_IMAGE_WEBP)
 endif()
 
 if(WITH_CODEC_FFMPEG)
+  string(APPEND PLATFORM_LINKFLAGS " -framework VideoToolbox -framework CoreMedia -framework CoreVideo")
+  if(NOT WITH_APPLE_CROSSPLATFORM)
+    # libavfilter uses legacy macOS CGL.
+    string(APPEND PLATFORM_LINKFLAGS " -framework CoreImage -framework OpenGL")
+  endif()
   string(APPEND PLATFORM_LINKFLAGS " -liconv") # ffmpeg needs it !
 endif()
 
@@ -256,7 +480,12 @@ add_bundled_libraries(opencolorio/lib)
 
 if(WITH_OPENVDB)
   find_package(OpenVDB)
-  find_library(BLOSC_LIBRARIES NAMES blosc HINTS ${LIBDIR}/openvdb/lib)
+  if(WITH_APPLE_CROSSPLATFORM)
+    # Use static library for iOS.
+    find_library(BLOSC_LIBRARIES NAMES libblosc.a HINTS ${LIBDIR}/openvdb/lib)
+  else()
+    find_library(BLOSC_LIBRARIES NAMES blosc HINTS ${LIBDIR}/openvdb/lib)
+  endif()
   if(BLOSC_LIBRARIES)
     list(APPEND OPENVDB_LIBRARIES ${BLOSC_LIBRARIES})
   else()
@@ -293,8 +522,8 @@ endif()
 
 if(WITH_CYCLES AND WITH_CYCLES_OSL)
   find_package(OSL 1.13.4 REQUIRED)
+  add_bundled_libraries(osl/lib)
 endif()
-add_bundled_libraries(osl/lib)
 # OSL dependency
 add_bundled_libraries(openjph/lib)
 
@@ -309,18 +538,34 @@ if(WITH_OPENIMAGEDENOISE)
 endif()
 
 if(WITH_TBB)
-  find_package(TBB 2021.13.0 REQUIRED)
+  find_package(TBB REQUIRED)
   if(TBB_FOUND)
     get_target_property(TBB_LIBRARIES TBB::tbb LOCATION)
     get_target_property(TBB_INCLUDE_DIRS TBB::tbb INTERFACE_INCLUDE_DIRECTORIES)
   endif()
   set_and_warn_library_found("TBB" TBB_FOUND WITH_TBB)
-endif()
+ endif()
 add_bundled_libraries(tbb/lib)
 
 if(WITH_POTRACE)
   find_package(Potrace REQUIRED)
 endif()
+
+# CMake FindOpenMP doesn't know about AppleClang before 3.12, so provide custom flags.
+if(WITH_OPENMP)
+  if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    # Use OpenMP from our precompiled libraries.
+    message(STATUS "Using ${LIBDIR}/openmp for OpenMP")
+    set(OPENMP_CUSTOM ON)
+    set(OPENMP_FOUND ON)
+    set(OpenMP_C_FLAGS "-Xclang -fopenmp -I'${LIBDIR}/openmp/include'")
+    set(OpenMP_CXX_FLAGS "-Xclang -fopenmp -I'${LIBDIR}/openmp/include'")
+    set(OpenMP_LIBRARY_DIR "${LIBDIR}/openmp/lib/")
+    set(OpenMP_LINKER_FLAGS "-L'${OpenMP_LIBRARY_DIR}' -lomp")
+    set(OpenMP_LIBRARY "${OpenMP_LIBRARY_DIR}/libomp.dylib")
+  endif()
+endif()
+add_bundled_libraries(openmp/lib)
 
 if(WITH_XR_OPENXR)
   find_package(XR_OpenXR_SDK REQUIRED)
@@ -337,6 +582,11 @@ endif()
 
 if(WITH_MANIFOLD)
   find_package(manifold REQUIRED)
+endif()
+
+if(WITH_OPENAL)
+  set(OpenAL_ROOT ${LIBDIR}/openal)
+  find_package(OpenAL REQUIRED)
 endif()
 
 if(WITH_RUBBERBAND)
@@ -376,7 +626,22 @@ endif()
 add_bundled_libraries(meshoptimizer/lib)
 
 if(WITH_KTX)
+  if(WITH_APPLE_CROSSPLATFORM)
+    # KTX builds as a static framework on iOS and exports its zstd link dependency.
+    if(NOT TARGET zstd::libzstd)
+      add_library(zstd::libzstd STATIC IMPORTED)
+      set_target_properties(zstd::libzstd PROPERTIES
+        IMPORTED_LOCATION "${ZSTD_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ZSTD_INCLUDE_DIR}")
+    endif()
+  endif()
   find_package(Ktx REQUIRED CONFIG)
+  if(WITH_APPLE_CROSSPLATFORM)
+    # The iOS package installs headers in the framework, while KTX's export still
+    # advertises the desktop include directory.
+    set_property(TARGET KTX::ktx PROPERTY INTERFACE_INCLUDE_DIRECTORIES
+      "${LIBDIR}/ktx/lib/ktx.framework/Headers")
+  endif()
 endif()
 add_bundled_libraries(ktx/lib)
 
@@ -408,6 +673,16 @@ set(EXETYPE MACOSX_BUNDLE)
 
 string(APPEND CMAKE_C_FLAGS_RELEASE " -mdynamic-no-pic")
 string(APPEND CMAKE_CXX_FLAGS_RELEASE " -mdynamic-no-pic")
+
+if(APPLE_TARGET_DEVICE STREQUAL "ios")
+  # Xcode's per-target debug setting is derived from CMake's compiler flags.
+  # Project-level Xcode attributes alone do not enable symbols in Release.
+  foreach(_configuration RELEASE MINSIZEREL)
+    string(APPEND CMAKE_C_FLAGS_${_configuration} " -g")
+    string(APPEND CMAKE_CXX_FLAGS_${_configuration} " -g")
+  endforeach()
+  unset(_configuration)
+endif()
 
 if(CMAKE_OSX_ARCHITECTURES MATCHES "x86_64")
   string(APPEND CMAKE_CXX_FLAGS_RELEASE " -msse -msse2 -msse3 -mssse3")
@@ -490,8 +765,8 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   # For the installed Python module and installed Blender executable, we set the
   # rpath to the location where install step will copy the shared libraries.
   set(CMAKE_SKIP_INSTALL_RPATH FALSE)
-  if(WITH_PYTHON_MODULE)
-    list(APPEND CMAKE_INSTALL_RPATH "@loader_path/lib")
+  if(WITH_PYTHON_MODULE OR WITH_APPLE_CROSSPLATFORM)
+    list(APPEND CMAKE_INSTALL_RPATH "@loader_path/Assets/lib")
   else()
     list(APPEND CMAKE_INSTALL_RPATH "@loader_path/../Resources/lib")
   endif()
@@ -506,10 +781,26 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   # Environment variables to run precompiled executables that needed libraries.
   list(JOIN PLATFORM_BUNDLED_LIBRARY_DIRS ":" _library_paths)
   # Intentionally double "$$" which expands into "$" when instantiated.
-  set(PLATFORM_ENV_BUILD "DYLD_LIBRARY_PATH=\"${_library_paths}:$$DYLD_LIBRARY_PATH\"")
-  set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Contents/Resources/lib/:$$DYLD_LIBRARY_PATH")
+  set(PLATFORM_ENV_BUILD "DYLD_LIBRARY_PATH=\"${_library_paths};$$DYLD_LIBRARY_PATH\"")
+  if(WITH_APPLE_CROSSPLATFORM)
+    set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Assets/lib/;$DYLD_LIBRARY_PATH")
+  else()
+    set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Contents/Resources/lib/;$$DYLD_LIBRARY_PATH")
+  endif()
   unset(_library_paths)
 endif()
 
 # Same as `CFBundleIdentifier` in Info.plist.
-set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.blenderfoundation.blender")
+if(WITH_APPLE_CROSSPLATFORM)
+  set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.blenderfoundation.blender"
+    CACHE STRING "Bundle identifier for the Apple application")
+  if(APPLE_TARGET_IOS)
+    set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
+    set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MACCATALYST NO)
+    set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD NO)
+
+    # Entitlements file reference
+    # `release/ios` is hardcoded since we want to use the same entitlements for both iOS-Simulator and normal iOS builds.
+    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/release/ios/entitlements.plist")
+  endif()
+endif()

@@ -6,6 +6,10 @@
  * \ingroup edphys
  */
 
+#ifdef WITH_APPLE_CROSSPLATFORM
+#  include "GHOST_DocumentIOS.hh"
+#endif
+
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
@@ -16,6 +20,7 @@
 #include "DNA_object_types.h"
 
 #include "BLI_fileops.hh"
+#include "BLI_memory_utils.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -62,6 +67,7 @@ namespace blender {
 #define FLUID_JOB_BAKE_PAUSE "FLUID_OT_pause_bake"
 
 struct FluidJob {
+  wmJobWorkerStatus *worker_status;
   /* from wmJob */
   void *owner;
   bool *stop, *do_update;
@@ -189,7 +195,20 @@ static bool fluid_validate_paths(FluidJob *job, ReportList *reports)
   is_relative = BLI_path_abs(temp_dir, relbase);
 
   /* Ensure whole path exists */
+#ifdef WITH_APPLE_CROSSPLATFORM
+  std::string access_error;
+  const bool dir_exists = GHOST_DocumentIOS::get().writeDirectory(
+      temp_dir, [](const char *path) { return BLI_dir_create_recursive(path); }, access_error);
+  if (!dir_exists) {
+    BKE_report(reports,
+               RPT_ERROR,
+               access_error.empty() ? "Could not create the cache directory" :
+                                      access_error.c_str());
+    return false;
+  }
+#else
   const bool dir_exists = BLI_dir_create_recursive(temp_dir);
+#endif
 
   /* We change path to some presumably valid default value, but do not allow bake process to
    * continue, this gives user chance to set manually another path. */
@@ -267,6 +286,7 @@ static void fluid_bake_sequence(FluidJob *job)
   frames = fds->cache_frame_end - fds->cache_frame_start + 1;
 
   if (frames <= 0) {
+    job->success = 0;
     STRNCPY_UTF8(fds->error, N_("No frames to bake"));
     return;
   }
@@ -285,6 +305,7 @@ static void fluid_bake_sequence(FluidJob *job)
 
   /* Save orig frame and update scene frame. */
   orig_frame = scene->r.cfra;
+  BLI_SCOPED_DEFER([&]() { scene->r.cfra = orig_frame; });
   scene->r.cfra = frame;
 
   /* Loop through selected frames. */
@@ -295,7 +316,7 @@ static void fluid_bake_sequence(FluidJob *job)
     (*pause_frame) = frame;
 
     /* If user requested stop, quit baking. */
-    if (G.is_break) {
+    if (G.is_break || WM_job_should_stop(job->worker_status) || fds->error[0] != '\0') {
       job->success = 0;
       return;
     }
@@ -305,7 +326,7 @@ static void fluid_bake_sequence(FluidJob *job)
       *(job->do_update) = true;
     }
     if (job->progress) {
-      *(job->progress) = progress;
+      WM_job_progress_update(job->worker_status, progress);
     }
 
     scene->r.cfra = frame;
@@ -314,14 +335,11 @@ static void fluid_bake_sequence(FluidJob *job)
     ED_update_for_newframe(job->bmain, job->depsgraph);
 
     /* If user requested stop, quit baking. */
-    if (G.is_break) {
+    if (G.is_break || WM_job_should_stop(job->worker_status) || fds->error[0] != '\0') {
       job->success = 0;
       return;
     }
   }
-
-  /* Restore frame position that we were on before bake. */
-  scene->r.cfra = orig_frame;
 }
 
 static void fluid_bake_endjob(void *customdata)
@@ -393,11 +411,27 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
   char temp_dir[FILE_MAX];
   const char *relbase = BKE_modifier_path_relbase_from_global(job->ob);
 
+  job->worker_status = worker_status;
   job->stop = &worker_status->stop;
   job->do_update = &worker_status->do_update;
   job->progress = &worker_status->progress;
   job->start = BLI_time_now_seconds();
   job->success = 1;
+  fds->error[0] = '\0';
+
+  auto create_directory = [&](const char *path) {
+#ifdef WITH_APPLE_CROSSPLATFORM
+    std::string error;
+    const bool success = GHOST_DocumentIOS::get().writeDirectory(
+        path, [](const char *directory) { return BLI_dir_create_recursive(directory); }, error);
+#else
+    const bool success = BLI_dir_create_recursive(path);
+#endif
+    if (!success) {
+      job->success = 0;
+      STRNCPY_UTF8(fds->error, N_("Could not create cache directory; check folder access"));
+    }
+  };
 
   G.is_break = false;
   G.is_rendering = true;
@@ -406,7 +440,7 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
   if (fluid_is_bake_noise(job) || fluid_is_bake_all(job)) {
     BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_NOISE);
     BLI_path_abs(temp_dir, relbase);
-    BLI_dir_create_recursive(temp_dir); /* Create 'noise' subdir if it does not exist already */
+    create_directory(temp_dir); /* Create 'noise' subdir if it does not exist already */
     fds->cache_flag &= ~(FLUID_DOMAIN_BAKED_NOISE | FLUID_DOMAIN_OUTDATED_NOISE);
     fds->cache_flag |= FLUID_DOMAIN_BAKING_NOISE;
     job->pause_frame = &fds->cache_frame_pause_noise;
@@ -414,7 +448,7 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
   if (fluid_is_bake_mesh(job) || fluid_is_bake_all(job)) {
     BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_MESH);
     BLI_path_abs(temp_dir, relbase);
-    BLI_dir_create_recursive(temp_dir); /* Create 'mesh' subdir if it does not exist already */
+    create_directory(temp_dir); /* Create 'mesh' subdir if it does not exist already */
     fds->cache_flag &= ~(FLUID_DOMAIN_BAKED_MESH | FLUID_DOMAIN_OUTDATED_MESH);
     fds->cache_flag |= FLUID_DOMAIN_BAKING_MESH;
     job->pause_frame = &fds->cache_frame_pause_mesh;
@@ -424,7 +458,7 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
     BLI_path_abs(temp_dir, relbase);
 
     /* Create 'particles' subdir if it does not exist already */
-    BLI_dir_create_recursive(temp_dir);
+    create_directory(temp_dir);
 
     fds->cache_flag &= ~(FLUID_DOMAIN_BAKED_PARTICLES | FLUID_DOMAIN_OUTDATED_PARTICLES);
     fds->cache_flag |= FLUID_DOMAIN_BAKING_PARTICLES;
@@ -433,7 +467,7 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
   if (fluid_is_bake_guiding(job) || fluid_is_bake_all(job)) {
     BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_GUIDE);
     BLI_path_abs(temp_dir, relbase);
-    BLI_dir_create_recursive(temp_dir); /* Create 'guiding' subdir if it does not exist already */
+    create_directory(temp_dir); /* Create 'guiding' subdir if it does not exist already */
     fds->cache_flag &= ~(FLUID_DOMAIN_BAKED_GUIDE | FLUID_DOMAIN_OUTDATED_GUIDE);
     fds->cache_flag |= FLUID_DOMAIN_BAKING_GUIDE;
     job->pause_frame = &fds->cache_frame_pause_guide;
@@ -441,11 +475,11 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
   if (fluid_is_bake_data(job) || fluid_is_bake_all(job)) {
     BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_CONFIG);
     BLI_path_abs(temp_dir, relbase);
-    BLI_dir_create_recursive(temp_dir); /* Create 'config' subdir if it does not exist already */
+    create_directory(temp_dir); /* Create 'config' subdir if it does not exist already */
 
     BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_DATA);
     BLI_path_abs(temp_dir, relbase);
-    BLI_dir_create_recursive(temp_dir); /* Create 'data' subdir if it does not exist already */
+    create_directory(temp_dir); /* Create 'data' subdir if it does not exist already */
     fds->cache_flag &= ~(FLUID_DOMAIN_BAKED_DATA | FLUID_DOMAIN_OUTDATED_DATA);
     fds->cache_flag |= FLUID_DOMAIN_BAKING_DATA;
     job->pause_frame = &fds->cache_frame_pause_data;
@@ -453,15 +487,18 @@ static void fluid_bake_startjob(void *customdata, wmJobWorkerStatus *worker_stat
     if (fds->flags & FLUID_DOMAIN_EXPORT_MANTA_SCRIPT) {
       BLI_path_join(temp_dir, fds->cache_directory, FLUID_DOMAIN_DIR_SCRIPT);
       BLI_path_abs(temp_dir, relbase);
-      BLI_dir_create_recursive(temp_dir); /* Create 'script' subdir if it does not exist already */
+      create_directory(temp_dir); /* Create 'script' subdir if it does not exist already */
     }
   }
   DEG_id_tag_update(&job->ob->id, ID_RECALC_GEOMETRY);
 
-  fluid_bake_sequence(job);
+  if (job->success) {
+    fluid_bake_sequence(job);
+  }
 
   worker_status->do_update = true;
-  worker_status->stop = false;
+  job->success = job->success && fds->error[0] == '\0';
+  WM_job_result_set(worker_status, job->success && !WM_job_should_stop(worker_status));
 }
 
 static void fluid_free_endjob(void *customdata)
@@ -506,11 +543,13 @@ static void fluid_free_startjob(void *customdata, wmJobWorkerStatus *worker_stat
   FluidJob *job = static_cast<FluidJob *>(customdata);
   FluidDomainSettings *fds = job->fmd->domain;
 
+  job->worker_status = worker_status;
   job->stop = &worker_status->stop;
   job->do_update = &worker_status->do_update;
   job->progress = &worker_status->progress;
   job->start = BLI_time_now_seconds();
   job->success = 1;
+  fds->error[0] = '\0';
 
   G.is_break = false;
   G.is_rendering = true;
@@ -544,7 +583,8 @@ static void fluid_free_startjob(void *customdata, wmJobWorkerStatus *worker_stat
 #endif
 
   worker_status->do_update = true;
-  worker_status->stop = false;
+  job->success = job->success && fds->error[0] == '\0';
+  WM_job_result_set(worker_status, job->success && !WM_job_should_stop(worker_status));
 
   /* Update scene so that viewport shows freed up scene */
   ED_update_for_newframe(job->bmain, job->depsgraph);

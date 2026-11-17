@@ -6,6 +6,7 @@
 
 #  include <algorithm>
 #  include <mutex>
+#  include <TargetConditionals.h>
 
 #  include "device/metal/queue.h"
 
@@ -16,6 +17,11 @@
 #  include "util/path.h"
 #  include "util/string.h"
 #  include "util/time.h"
+
+#  ifdef WITH_GHOST_IOS_BACKGROUND
+#    include "GHOST_BackgroundTaskIOS.hh"
+#    include <os/proc.h>
+#  endif
 
 CCL_NAMESPACE_BEGIN
 
@@ -268,6 +274,14 @@ ConcurrentStatesParams MetalDeviceQueue::concurrent_states_params() const
   ConcurrentStatesParams params;
   params.baseline = 4194304;
 
+#  ifdef WITH_APPLE_CROSSPLATFORM
+  /* Unified memory is shared with the scene and other jobs. Allow the upstream budget
+   * calculation to shrink, while retaining the established maximum until device profiling. */
+  params.min = 65536;
+  params.max = params.baseline;
+  return params;
+#  endif
+
   /* Increasing the state count doesn't notably benefit M1-family systems. */
   if (MetalInfo::get_apple_gpu_architecture(metal_device_->mtlDevice) == APPLE_M1) {
     params.min = params.baseline;
@@ -284,7 +298,14 @@ ConcurrentStatesParams MetalDeviceQueue::concurrent_states_params() const
 void MetalDeviceQueue::get_memory_info(size_t &total, size_t &free) const
 {
   total = [metal_device_->mtlDevice recommendedMaxWorkingSetSize];
+#  ifdef WITH_APPLE_CROSSPLATFORM
+  /* Both are process-wide, unlike Cycles' per-device allocation statistics. Never cache the
+   * advisory process limit; it may shrink while another app is using memory. */
+  const size_t allocated = [metal_device_->mtlDevice currentAllocatedSize];
+  free = std::min(size_t(os_proc_available_memory()), total - std::min(allocated, total));
+#  else
   free = total - std::min(stats_.mem_used, total);
+#  endif
 }
 
 int MetalDeviceQueue::num_sort_partitions(int max_num_paths, uint max_scene_shaders) const
@@ -549,10 +570,18 @@ bool MetalDeviceQueue::enqueue(DeviceKernel kernel,
       [mtlComputeCommandEncoder setThreadgroupMemoryLength:shared_mem_bytes atIndex:0];
     }
 
-    MTLSize size_threads_per_dispatch = MTLSizeMake(work_size, 1, 1);
     MTLSize size_threads_per_threadgroup = MTLSizeMake(num_threads_per_block, 1, 1);
+#  if TARGET_OS_SIMULATOR
+    /* GPU kernels already guard their work size, as required by the CUDA/HIP
+     * backends. The simulator requires complete, uniform threadgroups. */
+    [mtlComputeCommandEncoder
+            dispatchThreadgroups:MTLSizeMake(divide_up(work_size, num_threads_per_block), 1, 1)
+           threadsPerThreadgroup:size_threads_per_threadgroup];
+#  else
+    MTLSize size_threads_per_dispatch = MTLSizeMake(work_size, 1, 1);
     [mtlComputeCommandEncoder dispatchThreads:size_threads_per_dispatch
                         threadsPerThreadgroup:size_threads_per_threadgroup];
+#  endif
 
     metal_device_->prepare_residency();
 
@@ -652,6 +681,16 @@ bool MetalDeviceQueue::synchronize()
     close_blit_encoder();
 
     if (mtlCommandBuffer_) {
+#  ifdef WITH_GHOST_IOS_BACKGROUND
+      if (!GHOST_BackgroundTaskIOS::get().canSubmitGPU(metal_device_->platform_background_task)) {
+        [mtlCommandBuffer_ release];
+        mtlCommandBuffer_ = nil;
+        command_encoder_labels_.clear();
+        metal_device_->flush_delayed_free_list();
+        metal_device_->set_error("iPadOS ended background GPU access");
+        return false;
+      }
+#  endif
       scoped_timer timer;
 
       uint64_t shared_event_id_ = this->shared_event_id_++;

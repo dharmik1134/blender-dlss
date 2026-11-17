@@ -259,6 +259,21 @@ ccl_device_inline void triangle_dPdudv(KernelGlobals kg,
   *dPdv = (p2 - p0);
 }
 
+/* Packed float3 version */
+/* Ray differentials on triangle */
+
+ccl_device_inline void triangle_dPdudv(KernelGlobals kg,
+                                       const int object,
+                                       const int prim,
+                                       ccl_private packed_float3 *dPdu,
+                                       ccl_private packed_float3 *dPdv)
+{
+  float3 dPdu_unpacked, dPdv_unpacked;
+  triangle_dPdudv(kg, object, prim, &dPdu_unpacked, &dPdv_unpacked);
+  *dPdu = dPdu_unpacked;
+  *dPdv = dPdv_unpacked;
+}
+
 /* Partial derivative of f w.r.t. x, namely ∂f/∂x.
  * f is a function of barycentric coordinates u, v, given by
  *       f(u, v) = f1 * u + f2 * v + f0 * (1 - u - v),

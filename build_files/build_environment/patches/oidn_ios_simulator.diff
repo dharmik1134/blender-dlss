@@ -1,0 +1,15 @@
+--- a/cmake/oidn_platform.cmake
++++ b/cmake/oidn_platform.cmake
+@@ -163,7 +163,11 @@
+       set(CMAKE_OSX_DEPLOYMENT_TARGET 10.11)
+     endif()
+   else()
+-    set(OIDN_APPLE_SDK "iphoneos")
++    if(CMAKE_OSX_SYSROOT MATCHES "[iI][pP]hone[Ss]imulator")
++      set(OIDN_APPLE_SDK "iphonesimulator")
++    else()
++      set(OIDN_APPLE_SDK "iphoneos")
++    endif()
+     set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0)
+   endif()
+ 
