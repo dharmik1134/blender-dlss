@@ -604,6 +604,7 @@ void ShaderManager::device_update_pre(Device * /*device*/,
   if (bool(kintegrator->use_volumes) != has_volumes) {
     scene->tag_has_volume_modified();
     kintegrator->use_volumes = has_volumes;
+    scene->camera->need_flags_update = true;
   }
 }
 
