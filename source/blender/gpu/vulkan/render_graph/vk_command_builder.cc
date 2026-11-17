@@ -905,10 +905,7 @@ void VKCommandBuilder::add_image_read_barriers(VKRenderGraph &render_graph,
                              r_barrier);
       }
       /* Image tracker only tracks layout changes. Access flag synchronization is still needed
-       * to avoid WRITE->READ hazards between rendering scopes. See #158501.
-       *
-       * The scope's own attachment write is implicit, it is not part of the resource state. An
-       * in-scope read must still wait on it. */
+       * to avoid WRITE->READ hazards between rendering scopes. See #158501. */
       VkAccessFlags wait_access = resource_state.vk_access;
       VkPipelineStageFlags wait_stages = resource_state.vk_pipeline_stages;
       if (link.vk_image_aspect & VK_IMAGE_ASPECT_COLOR_BIT) {
@@ -1018,10 +1015,7 @@ void VKCommandBuilder::add_image_write_barriers(VKRenderGraph &render_graph,
                              r_barrier);
       }
       /* Image tracker only tracks layout changes. Access flag synchronization is still needed
-       * to avoid WRITE->READ hazards between rendering scopes. See #158501.
-       *
-       * The scope's own attachment write is implicit, it in the state so following nodes of the
-       * scope serialize against it. */
+       * to avoid WRITE->READ hazards between rendering scopes. See #158501. */
       if (link.vk_image_aspect & VK_IMAGE_ASPECT_COLOR_BIT) {
         resource_state.vk_access |= VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
       }
