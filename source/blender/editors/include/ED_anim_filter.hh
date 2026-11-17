@@ -63,12 +63,8 @@ enum class ChannelTagType {
    * this also applies; by the nature of GP it is the GP datablock itself.
    */
   ANIMATED_ID,
-  /* While this is technically an ID and is *not* embedded, it's only allowed
-   * to be used by a single mesh to which it is forever tied. It's sort of
-   * pseudo-embedded. Note also that this is the thing that *contains* the
-   * actual shape keys, it is not a shape key itself. */
+  /* A shape key (`KeyBlock`, *not* `Key`--the latter is an `ANIMATED_ID`). */
   SHAPE_KEY,
-
   GREASEPENCIL_GROUP,
   /* Tags that are not used for building the channel hierarchy, but rather to pass more metadata to
      animation channels. */
@@ -799,10 +795,18 @@ enum DataChannelFlags {
 enum class DataChannelType {
   FCURVE,
   GREASE_PENCIL,
-  SHAPE_KEY,
   /* Drivers are kept separate from FCurves because the relationship should really be that a
    * driver *has an* FCurve instead of *is an* FCurve. */
   DRIVER,
+  /* A "sentinel" data channel that represents having no animation data. Used for keeping
+   * tags around for summary channels--if needed--when there is no leaf animation data for
+   * a real data channel.
+   *
+   * NOTE: currently this data channel type has only been made to work in the narrow context
+   * of the shape key mode of the dope sheet editor, for keeping the shape key summary
+   * channels even when not animated. Using this elsewhere will likely require some
+   * additional work. */
+  SENTINEL,
 };
 
 /* Stream operators for debug printing to std::cout. */
@@ -919,24 +923,13 @@ class GreasePencilChannel : public DataChannel {
   void gather_channel_settings() override;
 };
 
-class ShapeKeyChannel : public DataChannel {
-  /* Index of the shape key in the actual shape key list (not the channel list). */
-  int shape_key_index_ = -1;
-
+class SentinelChannel : public DataChannel {
  public:
-  ShapeKeyChannel(const PointerRNA &key_block_ptr,
-                  int shape_key_index,
-                  ParsedSourcePath source_rna_path,
-                  int sorting_priority);
+  SentinelChannel(ParsedSourcePath source_rna_path, int sorting_priority);
 
   void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
-
-  int get_shape_key_index() const
-  {
-    return this->shape_key_index_;
-  }
 
  protected:
   void gather_channel_data() override;
@@ -971,8 +964,6 @@ struct CollectionFilters {
 
   bool text_matches_filter(StringRefNull text) const;
   bool is_data_channel_allowed(DataChannelType channel_type) const;
-
-  bool only_shape_key_value_fcurves = false;
 
   bool operator==(const CollectionFilters &) const = default;
   bool operator!=(const CollectionFilters &) const = default;

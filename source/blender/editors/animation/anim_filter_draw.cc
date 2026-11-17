@@ -480,45 +480,45 @@ void ChannelItem::build_row(ui::Layout &layout)
   if (channel_.type() == AnimationChannelType::DATA) {
     DataChannel &data_channel = static_cast<DataChannel &>(channel_);
 
-    /* We handle the shape key editor specially. A bit hacky, but the shape key editor is weird. */
-    if (tree_view.is_shape_key_editor()) {
-      PointerRNA key_block_ptr;
+    // /* We handle the shape key editor specially. A bit hacky, but the shape key editor is weird.
+    // */ if (tree_view.is_shape_key_editor()) {
+    //   PointerRNA key_block_ptr;
 
-      switch (data_channel.source_type()) {
-        case DataChannelType::FCURVE: {
-          FCurve *fcurve = data_channel.get_source<FCurve>();
-          const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ANIMATED_ID);
-          BLI_assert(id_tag != nullptr);
+    //   switch (data_channel.source_type()) {
+    //     case DataChannelType::FCURVE: {
+    //       FCurve *fcurve = data_channel.get_source<FCurve>();
+    //       const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ANIMATED_ID);
+    //       BLI_assert(id_tag != nullptr);
 
-          PointerRNA id_ptr = id_tag->source_data();
-          if (!RNA_path_resolve(&id_ptr, fcurve->rna_path_parsed(), &key_block_ptr, nullptr)) {
-            /* Didn't resolve. This shouldn't happen, because the shape key mode
-             * of the dopesheet always creates fcurve channels with Key IDs
-             * to resolve with. */
-            BLI_assert_unreachable();
-            return;
-          }
+    //       PointerRNA id_ptr = id_tag->source_data();
+    //       if (!RNA_path_resolve(&id_ptr, fcurve->rna_path_parsed(), &key_block_ptr, nullptr)) {
+    //         /* Didn't resolve. This shouldn't happen, because the shape key mode
+    //          * of the dopesheet always creates fcurve channels with Key IDs
+    //          * to resolve with. */
+    //         BLI_assert_unreachable();
+    //         return;
+    //       }
 
-          break;
-        }
+    //       break;
+    //     }
 
-        case DataChannelType::SHAPE_KEY: {
-          key_block_ptr = data_channel.source();
-          break;
-        }
+    //     case DataChannelType::SHAPE_KEY: {
+    //       key_block_ptr = data_channel.source();
+    //       break;
+    //     }
 
-        default:
-          /* Only fcurve and shape key data channels are in the shape key editor. */
-          BLI_assert_unreachable();
-          return;
-      }
+    //     default:
+    //       /* Only fcurve and shape key data channels are in the shape key editor. */
+    //       BLI_assert_unreachable();
+    //       return;
+    //   }
 
-      layout.prop(&key_block_ptr, "name", UI_ITEM_NONE, "", ICON_NONE);
-      layout.prop(&key_block_ptr, "value", UI_ITEM_NONE, "", ICON_NONE);
-      layout.prop(&key_block_ptr, "mute", UI_ITEM_NONE, "", ICON_NONE);
+    //   layout.prop(&key_block_ptr, "name", UI_ITEM_NONE, "", ICON_NONE);
+    //   layout.prop(&key_block_ptr, "value", UI_ITEM_NONE, "", ICON_NONE);
+    //   layout.prop(&key_block_ptr, "mute", UI_ITEM_NONE, "", ICON_NONE);
 
-      return;
-    }
+    //   return;
+    // }
 
     switch (data_channel.source_type()) {
       case DataChannelType::FCURVE: {
@@ -548,8 +548,11 @@ void ChannelItem::build_row(ui::Layout &layout)
       case DataChannelType::DRIVER:
       case DataChannelType::GREASE_PENCIL:
         break;
-      case DataChannelType::SHAPE_KEY:
-        /* TODO */
+      case DataChannelType::SENTINEL:
+        /* Sentinel channels should never be drawn, which is handled higher up the
+         * call chain. We should never get here.
+         * TODO: actually handle this higher up the call chain. */
+        BLI_assert_unreachable();
         break;
     }
   }
@@ -635,8 +638,11 @@ void ChannelItem::build_row(ui::Layout &layout)
       case DataChannelType::GREASE_PENCIL:
         break;
 
-      case DataChannelType::SHAPE_KEY:
-        /* TODO */
+      case DataChannelType::SENTINEL:
+        /* Sentinel channels should never be drawn, which is handled higher up the
+         * call chain. We should never get here.
+         * TODO: actually handle this higher up the call chain. */
+        BLI_assert_unreachable();
         break;
     }
   }

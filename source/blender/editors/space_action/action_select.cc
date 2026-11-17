@@ -398,8 +398,8 @@ static bool is_any_data_selected(ed::animfilter::DataChannel &channel)
       }
       break;
     }
-    case DataChannelType::SHAPE_KEY: {
-      /* TODO */
+    case DataChannelType::SENTINEL: {
+      /* Sentinel channels have no data. */
       break;
     }
   }

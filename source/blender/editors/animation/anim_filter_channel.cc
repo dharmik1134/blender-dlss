@@ -62,10 +62,11 @@ std::ostream &operator<<(std::ostream &stream, const DataChannelType type)
     case DataChannelType::GREASE_PENCIL:
       stream << "GREASE_PENCIL";
       break;
-    case DataChannelType::SHAPE_KEY:
-      stream << "SHAPE_KEY";
     case DataChannelType::DRIVER:
       stream << "DRIVER";
+      break;
+    case DataChannelType::SENTINEL:
+      stream << "SENTINEL";
       break;
   }
   return stream;
@@ -465,13 +466,13 @@ class PoseBoneChannelAPI : public AbstractChannelAPI {
   }
 };
 
-class ShapeKeyChannelAPI : public AbstractChannelAPI {
+class SentinelChannelAPI : public AbstractChannelAPI {
   KeyBlock *shape_key_;
   int shape_key_index_;
   Object *object_;
 
  public:
-  ShapeKeyChannelAPI(KeyBlock *shape_key_ptr, int shape_key_index, Object *object)
+  SentinelChannelAPI(KeyBlock *shape_key_ptr, int shape_key_index, Object *object)
       : shape_key_(shape_key_ptr), shape_key_index_(shape_key_index), object_(object)
   {
   }
@@ -539,22 +540,24 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
     return std::make_unique<PoseBoneChannelAPI>(ptr);
   }
   if (ptr.type == RNA_ShapeKey) {
-    /* Get the object that holds the active shape key index, if any. */
-    Object *object = nullptr;
-    ID *id = channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
-    if (GS(id->name) == ID_OB) {
-      object = id_cast<Object *>(id);
-    }
+    /* TODO */
+    // /* Get the object that holds the active shape key index, if any. */
+    // Object *object = nullptr;
+    // ID *id = channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
+    // if (GS(id->name) == ID_OB) {
+    //   object = id_cast<Object *>(id);
+    // }
 
-    /* Get the index of the shape key this channel is for. */
-    int shape_key_index = -1;
-    const ShapeKeyChannel *shape_key_channel = dynamic_cast<const ShapeKeyChannel *>(&channel);
-    BLI_assert(shape_key_channel != nullptr);
-    if (shape_key_channel != nullptr) {
-      shape_key_index = shape_key_channel->get_shape_key_index();
-    }
+    // /* Get the index of the shape key this channel is for. */
+    // int shape_key_index = -1;
+    // const SentinelChannel *shape_key_channel = dynamic_cast<const SentinelChannel *>(&channel);
+    // BLI_assert(shape_key_channel != nullptr);
+    // if (shape_key_channel != nullptr) {
+    //   shape_key_index = shape_key_channel->get_shape_key_index();
+    // }
 
-    return std::make_unique<ShapeKeyChannelAPI>(ptr.data_as<KeyBlock>(), shape_key_index, object);
+    // return std::make_unique<SentinelChannelAPI>(ptr.data_as<KeyBlock>(), shape_key_index,
+    // object);
   }
 
   /* Keep last. Most generic channel API. */
@@ -1341,12 +1344,6 @@ template<> GreasePencilLayer *DataChannel::get_source<GreasePencilLayer>() const
   return static_cast<GreasePencilLayer *>(this->source().data);
 }
 
-template<> KeyBlock *DataChannel::get_source<KeyBlock>() const
-{
-  BLI_assert(this->source_type_ == DataChannelType::SHAPE_KEY);
-  return static_cast<KeyBlock *>(this->source().data);
-}
-
 /* ===== F-Curve Channel ===== */
 static std::optional<StringRefNull> last_rna_path_member(const ParsedRNAPathRef path)
 {
@@ -1824,42 +1821,37 @@ void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
   }
 }
 
-/* ===== ShapeKeyChannel Channel ===== */
+/* ===== SentinelChannel Channel ===== */
 
-ShapeKeyChannel::ShapeKeyChannel(const PointerRNA &key_block_ptr,
-                                 const int shape_key_index,
-                                 const ParsedSourcePath source_rna_path,
+SentinelChannel::SentinelChannel(const ParsedSourcePath source_rna_path,
                                  const int sorting_priority)
-    : DataChannel(
-          key_block_ptr.data_as<KeyBlock>()->name, DataChannelType::SHAPE_KEY, source_rna_path)
+    : DataChannel("__SENTINEL__", DataChannelType::SENTINEL, source_rna_path)
 {
-  this->shape_key_index_ = shape_key_index;
-  this->source_set(key_block_ptr);
   this->sorting_priority_ = sorting_priority;
 }
 
-void ShapeKeyChannel::gather_channel_data()
+void SentinelChannel::gather_channel_data()
 {
-  PRF_scope_with_name("ed::animfilter::ShapeKeyChannel::gather_channeldata",
+  PRF_scope_with_name("ed::animfilter::SentinelChannel::gather_channeldata",
                       ProfileCategory::Editor);
 
-  /* TODO */
+  /* This is a sentinel, so no data. */
 }
 
-void ShapeKeyChannel::gather_channel_settings()
+void SentinelChannel::gather_channel_settings()
 {
-  /* TODO */
+  /* This is a sentinel, so channel settings aren't relevant. */
 }
 
-void ShapeKeyChannel::set_setting(ChannelSettingKey setting, bool value)
+void SentinelChannel::set_setting(ChannelSettingKey /* setting */, bool /* value */)
 {
-  /* TODO */
+  /* This is a sentinel, so channel settings aren't relevant. */
 }
 
-void ShapeKeyChannel::change_datapoint_selection(const SelectionMode mode,
-                                                 const Bounds<float> range)
+void SentinelChannel::change_datapoint_selection(const SelectionMode /* mode */,
+                                                 const Bounds<float> /* range */)
 {
-  /* TODO */
+  /* This is a sentinel, so no data. */
 }
 
 /* ===== ChannelTagStack ======= */
