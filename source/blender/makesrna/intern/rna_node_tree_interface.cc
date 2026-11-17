@@ -1005,7 +1005,7 @@ void rna_NodeTreeInterfaceSocketFloat_default_value_precision(PointerRNA *ptr,
 {
   bNodeTreeInterfaceSocket *socket = static_cast<bNodeTreeInterfaceSocket *>(ptr->data);
   bNodeSocketValueFloat *dval = static_cast<bNodeSocketValueFloat *>(socket->socket_data);
-  *step = dval->step * UI_PRECISION_FLOAT_SCALE;
+  *step = dval->step / UI_PRECISION_FLOAT_SCALE;
   *precision = dval->precision;
 }
 
