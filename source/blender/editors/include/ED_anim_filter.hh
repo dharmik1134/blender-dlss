@@ -141,6 +141,10 @@ class ChannelTag {
   {
     return this->priority_;
   }
+  int set_sort_priority(int priority)
+  {
+    return this->priority_ = priority;
+  }
 
   uint64_t hash() const
   {
@@ -612,11 +616,6 @@ class AnimationChannel {
   int sorting_priority() const
   {
     return this->sorting_priority_;
-  }
-
-  void set_sorting_priority(int priority)
-  {
-    this->sorting_priority_ = priority;
   }
 
   const ChannelTagSet &tags() const
