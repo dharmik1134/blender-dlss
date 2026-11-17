@@ -800,7 +800,7 @@ static Array<float3> calc_tri_automask_factors(const Depsgraph &depsgraph,
   const IndexMask tested_tris = IndexMask::from_predicate(
       tri_indices.index_range(), memory, [&](const int64_t i) { return brush_test[i]; });
 
-  node.verts() Array<int> verts(tested_tris.size() * 3);
+  Array<int> verts(tested_tris.size() * 3);
   tested_tris.foreach_index(
       [&](const int64_t i, const int64_t pos) {
         const int3 &tri = corner_tris[tri_indices[i]];
