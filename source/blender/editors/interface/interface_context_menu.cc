@@ -287,6 +287,19 @@ static Block *menu_change_shortcut(bContext *C, ARegion *region, void *arg)
   return block;
 }
 
+static void menu_reset_shortcut_to_default(bContext *C, Button *but)
+{
+  wmWindowManager *wm = CTX_wm_manager(C);
+  IDProperty *prop;
+  const char *idname = shortcut_get_operator_property(C, but, &prop);
+
+  wmKeyMap *km;
+  wmKeyMapItem *kmi = shortcut_find(C, but, idname, prop, EVT_TYPE_MASK_ALL, 0, &km);
+  U.runtime.is_dirty = true;
+  WM_keymap_item_restore_to_default(CTX_wm_manager(C), km, kmi);
+  but_shortcut_name_func(C, but, 0);
+}
+
 #ifdef USE_KEYMAP_ADD_HACK
 static int g_kmi_id_hack;
 #endif
@@ -1248,6 +1261,18 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
         button_func_set(but2, [but](bContext &C) {
           popup_block_invoke(&C, menu_change_shortcut, but, nullptr);
         });
+        Button *but3 = uiDefIconTextBut(
+            block,
+            ButtonType::But,
+            ICON_BLANK1,
+            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Restore default Shortcut"),
+            0,
+            0,
+            w,
+            UI_UNIT_Y,
+            nullptr,
+            "");
+        button_func_set(but3, [but](bContext &C) { menu_reset_shortcut_to_default(&C, but); });
       }
       else {
         Button *but2 = uiDefIconTextBut(block,
