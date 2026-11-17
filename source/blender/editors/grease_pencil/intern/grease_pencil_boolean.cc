@@ -574,7 +574,7 @@ static void find_intersections_with_bvh(const Span<float2> points,
   if (overlaps_data == nullptr) {
     return;
   }
-  MutableSpan<BVHTreeOverlap> overlaps(overlaps_data, overlaps_num);
+  const Span<BVHTreeOverlap> overlaps(overlaps_data, overlaps_num);
 
   for (const BVHTreeOverlap &overlap : overlaps) {
     const int point_i = overlap.indexA;
