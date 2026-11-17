@@ -1703,7 +1703,7 @@ void Cache::calc_cavity_factor(const Depsgraph &depsgraph,
       const Span<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
       node_mask.foreach_index(
           [&](const int i) {
-            const Span<int> verts = nodes[i].verts();
+            const Span<int> verts = nodes[i].all_verts();
             for (const int vert : verts) {
               calc_cavity_factor_mesh(depsgraph, *this, object, vert);
             }
