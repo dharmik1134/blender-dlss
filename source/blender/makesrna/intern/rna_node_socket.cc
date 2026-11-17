@@ -1235,7 +1235,7 @@ static void rna_def_node_socket_interface_float(BlenderRNA *brna,
   prop = RNA_def_property(srna, "step", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "step");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_range(prop, 0.000001f, 10.0f);
+  RNA_def_property_range(prop, UI_PRECISION_FLOAT_STEP_MIN, UI_PRECISION_FLOAT_STEP_MAX);
   RNA_def_property_ui_text(prop, "Step", "Step size for incrementing/decrementing the value");
   RNA_def_property_float_default(prop, 0.1f);
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");

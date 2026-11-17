@@ -57,6 +57,7 @@
 #include "RNA_prototypes.hh"
 #include "RNA_types.hh"
 
+#include "UI_interface_c.hh"
 #include "UI_resources.hh"
 
 #include "WM_api.hh"
@@ -1714,7 +1715,9 @@ void RNA_property_float_ui_range(PointerRNA *ptr,
     fprop->precision_fn(ptr, step, precision);
   }
 
-  *step = max_ff(*step, 0.000001f);
+  *step = std::clamp(*step,
+                     UI_PRECISION_FLOAT_STEP_MIN / UI_PRECISION_FLOAT_SCALE,
+                     UI_PRECISION_FLOAT_STEP_MAX / UI_PRECISION_FLOAT_SCALE);
   *precision = std::clamp(*precision, -1.0f, 6.0f);
 }
 

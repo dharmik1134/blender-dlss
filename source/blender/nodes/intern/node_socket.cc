@@ -1250,11 +1250,13 @@ static bke::bNodeSocketType *make_socket_type_closure()
 
 static void set_float_property_ui_range(PropertyRNA &prop, const bNodeSocketValueFloat &data)
 {
-  RNA_def_property_ui_range(&prop,
-                            data.min,
-                            data.max,
-                            std::clamp(data.step / UI_PRECISION_FLOAT_SCALE, 0.00001f, 1000.0f),
-                            std::clamp(data.precision, 0, UI_PRECISION_FLOAT_MAX));
+  RNA_def_property_ui_range(
+      &prop,
+      data.min,
+      data.max,
+      std::clamp(data.step, UI_PRECISION_FLOAT_STEP_MIN, UI_PRECISION_FLOAT_STEP_MAX) /
+          UI_PRECISION_FLOAT_SCALE,
+      std::clamp(data.precision, 0, UI_PRECISION_FLOAT_MAX));
 }
 
 static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
