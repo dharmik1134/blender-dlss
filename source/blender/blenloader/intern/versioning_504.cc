@@ -53,13 +53,13 @@ static void version_float_socket_precision(Main &bmain)
   FOREACH_NODETREE_BEGIN (&bmain, ntree, id) {
     for (bNode &node : ntree->nodes) {
       for (bNodeSocket &socket : node.inputs) {
-        if (socket.type == SOCK_FLOAT) {
+        if (socket.type == SOCK_FLOAT && socket.default_value) {
           version_float_socket_value_precision(
               *static_cast<bNodeSocketValueFloat *>(socket.default_value));
         }
       }
       for (bNodeSocket &socket : node.outputs) {
-        if (socket.type == SOCK_FLOAT) {
+        if (socket.type == SOCK_FLOAT && socket.default_value) {
           version_float_socket_value_precision(
               *static_cast<bNodeSocketValueFloat *>(socket.default_value));
         }
@@ -71,7 +71,7 @@ static void version_float_socket_precision(Main &bmain)
                 bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(&item))
         {
           const bke::bNodeSocketType *typeinfo = socket->socket_typeinfo();
-          if (typeinfo && typeinfo->type == SOCK_FLOAT) {
+          if (typeinfo && typeinfo->type == SOCK_FLOAT && socket->socket_data) {
             version_float_socket_value_precision(
                 *static_cast<bNodeSocketValueFloat *>(socket->socket_data));
           }
