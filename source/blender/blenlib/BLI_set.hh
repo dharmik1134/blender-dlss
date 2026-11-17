@@ -429,15 +429,7 @@ class Set {
    */
   void update_intersect(const Set<Key> &other)
   {
-    Vector<Key> keys_to_remove;
-    for (const Key &key : *this) {
-      if (!other.contains(key)) {
-        keys_to_remove.append(key);
-      }
-    }
-    for (const Key &key : keys_to_remove) {
-      this->remove(key);
-    }
+    this->remove_if([&](const Key &item) { return !other.contains(item); });
   }
 
   /**
