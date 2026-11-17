@@ -379,11 +379,11 @@ static bool compile_ex(shaderc::Compiler &compiler,
    * we are targetting for 5.4. For now we work around this issue by disabling optimizations for
    * large shaders.
    */
-  CLOG_DEBUG(&LOG,
-             "Size of %s source is %d bytes",
-             full_name.c_str(),
-             int32_t(shader_module.combined_sources.size()));
   if (shader_module.combined_sources.size() > 128000) {
+    CLOG_INFO(&LOG,
+              "Disabling shader optimization steps, source of %s source is %d bytes",
+              full_name.c_str(),
+              int32_t(shader_module.combined_sources.size()));
     do_optimize = false;
   }
   options.SetOptimizationLevel(do_optimize ? shaderc_optimization_level_performance :
