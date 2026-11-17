@@ -17,7 +17,7 @@
 #include "BKE_type_conversions.hh"
 
 #include "NOD_rna_define.hh"
-#include "NOD_socket_search_link.hh"
+#include "NOD_socket.hh"
 
 #include "GEO_foreach_geometry.hh"
 
@@ -34,7 +34,6 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.use_custom_socket_order();
   b.allow_any_socket_order();
   b.add_default_layout();
-  const bNode *node = b.node_or_null();
 
   b.add_input<decl::Geometry>("Geometry"_ustr)
       .description("Geometry to store a new attribute with the given name on");
@@ -44,12 +43,26 @@ static void node_declare(NodeDeclarationBuilder &b)
       .hide_value()
       .evaluated_geometry_field();
   b.add_input<decl::String>("Name"_ustr).is_attribute_name().optional_label();
+  b.add_input<decl::Dynamic>("Value"_ustr)
+      .store_inferred_type()
+      .supported_types(ATTRIBUTE_SOCKET_TYPES)
+      .evaluated_geometry_field();
+}
 
-  if (node != nullptr) {
-    const NodeGeometryStoreNamedAttribute &storage = node_storage(*node);
-    const eCustomDataType data_type = eCustomDataType(storage.data_type);
-    b.add_input(data_type, "Value"_ustr).evaluated_geometry_field();
+/**
+ * With a dynamic type, the value is stored with the type it has. Otherwise it is converted to the
+ * stored type.
+ */
+static std::optional<GField> get_field_to_store(GeoNodeExecParams &params,
+                                                const NodeGeometryStoreNamedAttribute &storage)
+{
+  SocketValueVariant value = params.extract_input<SocketValueVariant>("Value"_ustr);
+  if (storage.data_type == GeometryNodeAttributeType::Dynamic) {
+    return get_attribute_field_from_value(params, value);
   }
+  /* The values match #eCustomDataType for compatibility. */
+  const CPPType &type = *bke::custom_data_type_to_cpp_type(eCustomDataType(storage.data_type));
+  return extract_field_switch_value(value, type);
 }
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -63,29 +76,9 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
   NodeGeometryStoreNamedAttribute *data = MEM_new<NodeGeometryStoreNamedAttribute>(__func__);
-  data->data_type = CD_PROP_FLOAT;
+  data->data_type = GeometryNodeAttributeType::Dynamic;
   data->domain = int8_t(AttrDomain::Point);
   node->storage = data;
-}
-
-static void node_gather_link_searches(GatherLinkSearchOpParams &params)
-{
-  const NodeDeclaration &declaration = *params.node_type().static_declaration;
-  search_link_ops_for_declarations(params, declaration.inputs);
-  search_link_ops_for_declarations(params, declaration.outputs);
-
-  if (params.in_out() == SOCK_IN) {
-    const std::optional<eCustomDataType> type = bke::socket_type_to_custom_data_type(
-        params.other_socket().type);
-    if (type && *type != CD_PROP_STRING) {
-      /* The input and output sockets have the same name. */
-      params.add_item(IFACE_("Value"), [type](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeStoreNamedAttribute"_ustr);
-        node_storage(node).data_type = *type;
-        params.update_and_connect_available_socket(node, "Value"_ustr);
-      });
-    }
-  }
 }
 
 /* Need to tag the drawings because it's not handled by try_capture_field_on_geometry
@@ -138,22 +131,15 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.used_named_attribute(name, NamedAttributeUsage::Write);
 
   const NodeGeometryStoreNamedAttribute &storage = node_storage(params.node());
-  const eCustomDataType cd_type = eCustomDataType(storage.data_type);
-  const bke::AttrType data_type = *bke::custom_data_type_to_attr_type(cd_type);
+  const std::optional<GField> field = get_field_to_store(params, storage);
+  if (!field) {
+    params.set_output("Geometry"_ustr, std::move(geometry_set));
+    return;
+  }
+  const bke::AttrType data_type = bke::cpp_type_to_attribute_type(field->cpp_type());
   const AttrDomain domain = AttrDomain(storage.domain);
 
   const Field<bool> selection = params.extract_input<Field<bool>>("Selection"_ustr);
-
-  GField field = params.extract_input<GField>("Value"_ustr);
-  if (ELEM(data_type,
-           bke::AttrType::Float2,
-           bke::AttrType::Float4,
-           bke::AttrType::ColorByte,
-           bke::AttrType::Int8))
-  {
-    field = *bke::get_implicit_type_conversions().try_convert(
-        std::move(field), bke::attribute_type_to_cpp_type(data_type));
-  }
 
   std::atomic<bool> failure = false;
 
@@ -169,11 +155,11 @@ static void node_geo_exec(GeoNodeExecParams params)
         bke::InstancesFieldContext context(instances);
         fn::FieldEvaluator evaluator{context, instances.instances_num()};
         evaluator.set_selection(selection);
-        evaluator.add_with_destination(field, bke::instance_position_varray_for_write(instances));
+        evaluator.add_with_destination(*field, bke::instance_position_varray_for_write(instances));
         evaluator.evaluate();
       }
       else {
-        if (!bke::try_capture_field_on_geometry(component, name, domain, selection, field)) {
+        if (!bke::try_capture_field_on_geometry(component, name, domain, selection, *field)) {
           if (component.attribute_domain_size(domain) != 0) {
             failure.store(true);
           }
@@ -190,7 +176,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       {
         if (geometry_set.has(type)) {
           GeometryComponent &component = geometry_set.get_component_for_write(type);
-          if (bke::try_capture_field_on_geometry(component, name, domain, selection, field)) {
+          if (bke::try_capture_field_on_geometry(component, name, domain, selection, *field)) {
             if (component.type() == GeometryComponent::Type::Mesh) {
               Mesh &mesh = *geometry_set.get_mesh_for_write();
               bke::mesh_ensure_default_color_attribute_on_add(mesh, name, domain, data_type);
@@ -212,7 +198,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     const char *domain_name = nullptr;
     RNA_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &domain_name);
     const char *type_name = nullptr;
-    RNA_enum_name_from_value(rna_enum_attribute_type_items, cd_type, &type_name);
+    RNA_enum_name_from_value(rna_enum_attrtype_items, int(data_type), &type_name);
     const std::string message = fmt::format(
         fmt::runtime(
             RPT_("Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\"")),
@@ -227,19 +213,31 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
-      srna,
-      "data_type",
-      "Data Type",
-      "Type of data stored in attribute",
-      rna_enum_attribute_type_items,
-      NOD_storage_enum_accessors(data_type),
-      CD_PROP_FLOAT,
-      [](bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free) {
-        *r_free = true;
-        return enum_items_filter(rna_enum_attribute_type_items,
-                                 enums::generic_attribute_type_supported);
-      });
+  RNA_def_node_enum(srna,
+                    "data_type",
+                    "Data Type",
+                    "Type of data stored in attribute",
+                    rna_enum_geometry_node_attribute_type_items,
+                    EnumRNAAccessors(
+                        [](PointerRNA *ptr, PropertyRNA * /*prop*/) -> int {
+                          const bNode &node = *static_cast<const bNode *>(ptr->data);
+                          return int(node_storage(node).data_type);
+                        },
+                        [](PointerRNA *ptr, PropertyRNA * /*prop*/, const int value) {
+                          bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
+                          bNode &node = *static_cast<bNode *>(ptr->data);
+                          const auto type = GeometryNodeAttributeType(value);
+                          node_storage(node).data_type = type;
+                          /* The node tree update may change the socket type again based on links.
+                           */
+                          set_stored_dynamic_type(
+                              ntree,
+                              node,
+                              type == GeometryNodeAttributeType::Dynamic ?
+                                  SOCK_DYNAMIC :
+                                  *bke::custom_data_type_to_socket_type(eCustomDataType(type)));
+                        }),
+                    int(GeometryNodeAttributeType::Float));
 
   RNA_def_node_enum(srna,
                     "domain",
@@ -267,7 +265,6 @@ static void node_register()
                          node_copy_standard_storage);
   ntype.initfunc = node_init;
   ntype.declare = node_declare;
-  ntype.gather_link_search_ops = node_gather_link_searches;
   ntype.geometry_node_execute = node_geo_exec;
   ntype.draw_buttons = node_layout;
   ntype.default_width = bke::NodeWidth::_160;

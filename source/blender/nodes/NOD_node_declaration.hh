@@ -272,6 +272,9 @@ class SocketDeclaration : public ItemDeclaration {
    */
   virtual bool can_connect(const bNodeSocket &socket) const = 0;
 
+  /** See #optional_label. This may also depend on the current state of the socket. */
+  virtual bool label_is_optional(const bNodeSocket &socket) const;
+
   /**
    * Change the node such that the socket will become visible. The node type's update method
    * should be called afterwards.

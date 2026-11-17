@@ -26,6 +26,7 @@
 #include "BLT_translation.hh"
 
 #include "NOD_geometry_exec.hh"
+#include "NOD_geometry_nodes_lazy_function.hh"
 
 #include "node_geometry_util.hh"
 
@@ -163,6 +164,17 @@ void GeoNodeExecParams::check_output_geometry_set(const GeometrySet &geometry_se
 void GeoNodeExecParams::set_default_remaining_outputs()
 {
   set_default_remaining_node_outputs(params_, node_);
+}
+
+void GeoNodeExecParams::set_dynamic_anonymous_attribute_output(const UString output_identifier,
+                                                               const CPPType &type)
+{
+  const bNodeSocket &socket = *node_.output_by_identifier(output_identifier);
+  this->set_output(output_identifier,
+                   GField::from_input<AttributeFieldInput>(
+                       get_output_attribute_id_(socket.index()),
+                       type,
+                       make_anonymous_attribute_socket_inspection_string(socket)));
 }
 
 void GeoNodeExecParams::check_input_access(const UString identifier) const

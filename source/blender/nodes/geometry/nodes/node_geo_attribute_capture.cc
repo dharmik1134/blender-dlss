@@ -6,6 +6,7 @@
 #include "UI_resources.hh"
 
 #include "NOD_geo_capture_attribute.hh"
+#include "NOD_socket.hh"
 #include "NOD_socket_items_blend.hh"
 #include "NOD_socket_items_ops.hh"
 #include "NOD_socket_items_ui.hh"
@@ -16,6 +17,7 @@
 #include "BLO_read_write.hh"
 
 #include "BKE_library.hh"
+#include "BKE_node_runtime.hh"
 #include "BKE_screen.hh"
 
 #include "GEO_foreach_geometry.hh"
@@ -53,15 +55,20 @@ static void node_declare(NodeDeclarationBuilder &b)
          Span(storage.capture_items, storage.capture_items_num))
     {
       const UString name(item.name);
-      const eCustomDataType data_type = eCustomDataType(item.data_type);
       const UString input_identifier(
           CaptureAttributeItemsAccessor::input_socket_identifier_for_item(item));
       const UString output_identifier(
           CaptureAttributeItemsAccessor::output_socket_identifier_for_item(item));
-      b.add_input(data_type, name, input_identifier)
-          .evaluated_geometry_field()
-          .socket_name_ptr(&tree->id, *CaptureAttributeItemsAccessor::item_srna, &item, "name");
-      b.add_output(data_type, name, output_identifier)
+      auto &input = b.add_input<decl::Dynamic>(name, input_identifier)
+                        .store_inferred_type()
+                        .supported_types(ATTRIBUTE_SOCKET_TYPES)
+                        .evaluated_geometry_field()
+                        .socket_name_ptr(
+                            &tree->id, *CaptureAttributeItemsAccessor::item_srna, &item, "name");
+      b.add_output<decl::Dynamic>(name, output_identifier)
+          .store_inferred_type()
+          .supported_types(ATTRIBUTE_SOCKET_TYPES)
+          .shares_dynamic_type_with({input.index()})
           .anonymous_attribute_output()
           .align_with_previous();
     }
@@ -100,12 +107,6 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   {
     socket_items::ui::draw_items_list_with_operators<CaptureAttributeItemsAccessor>(
         C, panel, tree, node);
-    socket_items::ui::draw_active_item_props<CaptureAttributeItemsAccessor>(
-        tree, node, [&](PointerRNA *item_ptr) {
-          panel->use_property_split_set(true);
-          panel->use_property_decorate_set(false);
-          panel->prop(item_ptr, "data_type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-        });
   }
 }
 
@@ -163,16 +164,22 @@ static void node_geo_exec(GeoNodeExecParams params)
   for (const NodeGeometryAttributeCaptureItem &item :
        Span{storage.capture_items, storage.capture_items_num})
   {
-    const std::string input_identifier =
-        CaptureAttributeItemsAccessor::input_socket_identifier_for_item(item);
-    const std::string output_identifier =
-        CaptureAttributeItemsAccessor::output_socket_identifier_for_item(item);
+    const UString input_identifier(
+        CaptureAttributeItemsAccessor::input_socket_identifier_for_item(item));
+    const UString output_identifier(
+        CaptureAttributeItemsAccessor::output_socket_identifier_for_item(item));
     std::optional<std::string> attribute_id = params.get_output_anonymous_attribute_id_if_needed(
-        UString(output_identifier));
+        output_identifier);
     if (!attribute_id) {
       continue;
     }
-    fields.append(params.extract_input<GField>(UString(input_identifier)));
+    SocketValueVariant value = params.extract_input<SocketValueVariant>(input_identifier);
+    std::optional<GField> field = get_attribute_field_from_value(params, value);
+    if (!field) {
+      continue;
+    }
+    params.set_dynamic_anonymous_attribute_output(output_identifier, field->cpp_type());
+    fields.append(std::move(*field));
     out_attribute_names.add_new(std::move(*attribute_id));
   }
 
@@ -224,6 +231,8 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   params.set_output("Geometry"_ustr, geometry_set);
+  /* Items without a value to capture output an empty value. */
+  params.set_default_remaining_outputs();
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
@@ -250,7 +259,7 @@ static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const b
 
 static void node_gather_link_searches(GatherLinkSearchOpParams &params)
 {
-  const eNodeSocketDatatype type = params.other_socket().type;
+  const eNodeSocketDatatype type = bke::node_socket_display_type(params.other_socket());
   if (type == SOCK_GEOMETRY) {
     params.add_item(IFACE_("Geometry"), [](LinkSearchOpParams &params) {
       bNode &node = params.add_node("GeometryNodeCaptureAttribute"_ustr);

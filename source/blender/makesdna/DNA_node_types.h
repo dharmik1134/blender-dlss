@@ -3386,9 +3386,33 @@ struct NodeGeometryMeshToPoints {
   GeometryNodeMeshToPointsMode mode = GEO_NODE_MESH_TO_POINTS_VERTICES;
 };
 
+/**
+ * The data type of attribute nodes. The values match #eCustomDataType, which was used before.
+ * Not all nodes support all types.
+ */
+enum class GeometryNodeAttributeType : int8_t {
+  /** The type is inferred from links. */
+  Dynamic = -1,
+  Float = 10,
+  Int = 11,
+  ByteColor = 17,
+  Float4x4 = 20,
+  Float4 = 24,
+  Int8 = 45,
+  Color = 47,
+  Vector = 48,
+  Float2 = 49,
+  Bool = 50,
+  Quaternion = 52,
+};
+
 struct NodeGeometryAttributeCaptureItem {
-  /** #eCustomDataType. */
-  int8_t data_type = 0;
+  /**
+   * The last type that was set explicitly. The actual type is stored on the item's sockets,
+   * because it is inferred from links. The captured attribute has the type of the value passed
+   * into the node. When writing files, this is set to the socket type for forward compatibility.
+   */
+  GeometryNodeAttributeType data_type = GeometryNodeAttributeType::Dynamic;
   char _pad[3] = {};
   /**
    * If the identifier is zero, the item supports forward-compatibility with older versions of
@@ -3415,8 +3439,11 @@ struct NodeGeometryAttributeCapture {
 struct NodeGeometryStoreNamedAttribute {
   DNA_DEFINE_CXX_METHODS(NodeGeometryStoreNamedAttribute)
 
-  /** #eCustomDataType. */
-  int8_t data_type = 0;
+  /**
+   * The type of the stored attribute. The value is converted to it if necessary. If it is
+   * dynamic, the attribute has the type of the value that is passed into the node.
+   */
+  GeometryNodeAttributeType data_type = GeometryNodeAttributeType::Dynamic;
   /** #AttrDomain. */
   int8_t domain = 0;
 };

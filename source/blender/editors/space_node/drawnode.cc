@@ -1212,7 +1212,8 @@ static void std_node_socket_draw(
     layout->active_set(false);
   }
 
-  const bool optional_label = (socket_decl && socket_decl->optional_label) || label.is_empty();
+  const bool optional_label = (socket_decl && socket_decl->label_is_optional(*sock)) ||
+                              label.is_empty();
   const StringRef label_or_empty = optional_label ? "" : label;
 
   const bool has_gizmo = tree->runtime->gizmo_propagation ?

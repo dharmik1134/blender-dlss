@@ -282,17 +282,51 @@ static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_it
     bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free)
 {
   *r_free = true;
-  /* See #attribute_type_type_with_socket_fn. */
-  return itemf_function_check(rna_enum_attribute_type_items, [](const EnumPropertyItem *item) {
-    return ELEM(item->value,
-                CD_PROP_FLOAT,
-                CD_PROP_FLOAT3,
-                CD_PROP_COLOR,
-                CD_PROP_BOOL,
-                CD_PROP_INT32,
-                CD_PROP_QUATERNION,
-                CD_PROP_FLOAT4X4);
-  });
+  return itemf_function_check(rna_enum_geometry_node_attribute_type_items,
+                              [](const EnumPropertyItem *item) {
+                                return !ELEM(GeometryNodeAttributeType(item->value),
+                                             GeometryNodeAttributeType::Int8,
+                                             GeometryNodeAttributeType::Float2,
+                                             GeometryNodeAttributeType::Float4,
+                                             GeometryNodeAttributeType::ByteColor);
+                              });
+}
+
+/**
+ * The item's type is stored on its sockets, because it is inferred from links. The type in the
+ * item is only the last type that was set explicitly.
+ */
+static int rna_NodeGeometryCaptureAttributeItem_data_type_get(PointerRNA *ptr)
+{
+  using AccessorT = CaptureAttributeItemsAccessor;
+  bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
+  const auto &item = *static_cast<const NodeGeometryAttributeCaptureItem *>(ptr->data);
+  const bNode *node = nodes::socket_items::find_node_by_item<AccessorT>(ntree, item);
+  if (!node) {
+    return int(item.data_type);
+  }
+  const bNodeSocket &output = *node->output_by_identifier(
+      UString(AccessorT::output_socket_identifier_for_item(item)));
+  return int(AccessorT::item_type_from_socket_type(eNodeSocketDatatype(output.type)));
+}
+
+static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, const int value)
+{
+  using AccessorT = CaptureAttributeItemsAccessor;
+  bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
+  auto &item = *static_cast<NodeGeometryAttributeCaptureItem *>(ptr->data);
+  item.data_type = GeometryNodeAttributeType(value);
+  bNode *node = nodes::socket_items::find_node_by_item<AccessorT>(ntree, item);
+  if (!node) {
+    return;
+  }
+  bNodeSocket *input = node->input_by_identifier(
+      UString(AccessorT::input_socket_identifier_for_item(item)));
+  bNodeSocket *output = node->output_by_identifier(
+      UString(AccessorT::output_socket_identifier_for_item(item)));
+  const eNodeSocketDatatype socket_type = AccessorT::get_socket_type(item);
+  bke::node_modify_socket_type_static(&ntree, node, input, socket_type, PROP_NONE);
+  bke::node_modify_socket_type_static(&ntree, node, output, socket_type, PROP_NONE);
 }
 
 static NodeEnumItem *rna_NodeMenuSwitchItems_new(ID *id,
@@ -988,9 +1022,12 @@ static void rna_def_geo_capture_attribute_item(BlenderRNA *brna)
 
   rna_def_node_item_array_socket_item_common(srna, "CaptureAttributeItemsAccessor", false);
   PropertyRNA *prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attribute_type_items);
-  RNA_def_property_enum_funcs(
-      prop, nullptr, nullptr, "rna_NodeGeometryCaptureAttributeItem_data_type_itemf");
+  RNA_def_property_enum_items(prop, rna_enum_geometry_node_attribute_type_items);
+  RNA_def_property_enum_funcs(prop,
+                              "rna_NodeGeometryCaptureAttributeItem_data_type_get",
+                              "rna_NodeGeometryCaptureAttributeItem_data_type_set",
+                              "rna_NodeGeometryCaptureAttributeItem_data_type_itemf");
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
   RNA_def_property_ui_text(prop, "Data Type", "");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(

@@ -634,6 +634,11 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_all(
   return *this;
 }
 
+bool SocketDeclaration::label_is_optional(const bNodeSocket & /*socket*/) const
+{
+  return this->optional_label;
+}
+
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::optional_label(bool value)
 {
   decl_base_->optional_label = value;

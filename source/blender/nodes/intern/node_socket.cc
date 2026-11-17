@@ -681,6 +681,11 @@ bool socket_type_supports_grids(const eNodeSocketDatatype socket_type)
   return Span(GRID_SOCKET_TYPES).contains(socket_type);
 }
 
+bool socket_type_is_data_block(const eNodeSocketDatatype socket_type)
+{
+  return Span(DATA_BLOCK_TYPES).contains(socket_type);
+}
+
 }  // namespace nodes
 
 void node_verify_sockets(Main *bmain, bNodeTree *ntree, bNode *node, bool do_id_user)

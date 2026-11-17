@@ -10,6 +10,7 @@
 
 #include "NOD_bundle_type.hh"
 #include "NOD_geometry_nodes_closure_signature.hh"
+#include "NOD_socket.hh"
 #include "NOD_socket_declarations.hh"
 #include "NOD_socket_declarations_geometry.hh"
 
@@ -1114,6 +1115,17 @@ bool Dynamic::matches(const bNodeSocket &socket) const
     return false;
   }
   return true;
+}
+
+bool Dynamic::label_is_optional(const bNodeSocket &socket) const
+{
+  if (this->optional_label) {
+    return true;
+  }
+  if (!this->optional_label_for_data_blocks) {
+    return false;
+  }
+  return socket_type_is_data_block(bke::node_socket_display_type(socket));
 }
 
 bool Dynamic::can_connect(const bNodeSocket &socket) const

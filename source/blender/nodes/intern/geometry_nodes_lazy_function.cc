@@ -29,6 +29,7 @@
 #include "NOD_multi_function.hh"
 #include "NOD_node_declaration.hh"
 #include "NOD_shader_nodes_multi_function.hh"
+#include "NOD_socket_declarations.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_bit_group_vector.hh"
@@ -78,6 +79,20 @@ using bke::SocketValueVariant;
 using bke::node_tree_reference_lifetimes::ReferenceLifetimesInfo;
 using bke::node_tree_reference_lifetimes::ReferenceSetInfo;
 using bke::node_tree_reference_lifetimes::ReferenceSetType;
+
+/**
+ * The socket type that values passed through the socket are evaluated with. Dynamic sockets that
+ * store their inferred type only do that for the UI and for the default value of unlinked inputs,
+ * so their values keep the type they have at run-time.
+ */
+static const bke::bNodeSocketType &get_evaluation_typeinfo(const bNodeSocket &socket)
+{
+  const auto *decl = dynamic_cast<const decl::Dynamic *>(socket.runtime->declaration);
+  if (decl && decl->store_inferred_type) {
+    return *bke::node_socket_type_find_static(SOCK_DYNAMIC);
+  }
+  return *socket.typeinfo;
+}
 
 /**
  * Checks which sockets of the node are available and creates corresponding inputs/outputs on the
@@ -191,7 +206,7 @@ class LazyFunctionForGeometryNode : public LazyFunction {
     GeoNodesUserData *user_data = dynamic_cast<GeoNodesUserData *>(context.user_data);
     BLI_assert(user_data != nullptr);
 
-    bool used_non_attribute_output_exists = false;
+    bool node_has_to_execute = false;
     for (const int output_bsocket_index : node_.output_sockets().index_range()) {
       const bNodeSocket &output_bsocket = node_.output_socket(output_bsocket_index);
       const int lf_index =
@@ -207,16 +222,20 @@ class LazyFunctionForGeometryNode : public LazyFunction {
         if (params.output_was_set(lf_index)) {
           continue;
         }
-        this->output_anonymous_attribute_field(params, *user_data, lf_index, output_bsocket);
-      }
-      else {
-        if (output_usage == lf::ValueUsage::Used) {
-          used_non_attribute_output_exists = true;
+        if (const CPPType *type = get_evaluation_typeinfo(output_bsocket).base_cpp_type) {
+          this->output_anonymous_attribute_field(
+              params, *user_data, lf_index, output_bsocket, *type);
+          continue;
         }
+        /* The type of dynamic attribute outputs is only known when the node is executed, see
+         * #GeoNodeExecParams::set_dynamic_anonymous_attribute_output. */
+      }
+      if (output_usage == lf::ValueUsage::Used) {
+        node_has_to_execute = true;
       }
     }
 
-    if (!used_non_attribute_output_exists) {
+    if (!node_has_to_execute) {
       /* Only attribute outputs are used currently, no need to evaluate the full node and its
        * inputs. */
       return;
@@ -279,19 +298,15 @@ class LazyFunctionForGeometryNode : public LazyFunction {
   void output_anonymous_attribute_field(lf::Params &params,
                                         const GeoNodesUserData &user_data,
                                         const int lf_index,
-                                        const bNodeSocket &socket) const
+                                        const bNodeSocket &socket,
+                                        const CPPType &type) const
   {
     std::string attribute_name = this->anonymous_attribute_name_for_output(user_data,
                                                                            socket.index());
     std::string socket_inspection_name = make_anonymous_attribute_socket_inspection_string(socket);
-
-    void *r_value = params.get_output_data_ptr(lf_index);
-    SocketValueVariant::construct_in(
-        r_value,
-        GField::from_input<AttributeFieldInput>(std::move(attribute_name),
-                                                *socket.typeinfo->base_cpp_type,
-                                                std::move(socket_inspection_name)));
-    params.output_set(lf_index);
+    params.set_output(lf_index,
+                      SocketValueVariant::from(GField::from_input<AttributeFieldInput>(
+                          std::move(attribute_name), type, std::move(socket_inspection_name))));
   }
 
   std::string anonymous_attribute_name_for_output(const GeoNodesUserData &user_data,
@@ -397,7 +412,7 @@ void set_default_value_for_output_socket(lf::Params &params,
                                          const bNodeSocket &bsocket)
 {
   void *output_value = params.get_output_data_ptr(lf_index);
-  construct_socket_default_value(*bsocket.typeinfo, output_value);
+  construct_socket_default_value(get_evaluation_typeinfo(bsocket), output_value);
   params.output_set(lf_index);
 }
 
@@ -761,7 +776,9 @@ class LazyFunctionForMutedNode : public LazyFunction {
         continue;
       }
       if (std::optional<SocketValueVariant> converted_value = implicitly_convert_socket_value(
-              *input_bsocket->typeinfo, *input_value, *output_bsocket->typeinfo))
+              get_evaluation_typeinfo(*input_bsocket),
+              *input_value,
+              get_evaluation_typeinfo(*output_bsocket)))
       {
         params.set_output(lf_output_index, std::move(*converted_value));
         continue;
@@ -3900,7 +3917,7 @@ struct GeometryNodesLazyFunctionBuilder {
       return;
     }
 
-    const bke::bNodeSocketType &from_typeinfo = *from_bsocket.typeinfo;
+    const bke::bNodeSocketType &from_typeinfo = get_evaluation_typeinfo(from_bsocket);
 
     /* Group available target sockets by type so that they can be handled together. */
     const Vector<TypeWithLinks> types_with_links = this->group_link_targets_by_type(from_bsocket);
@@ -3949,7 +3966,7 @@ struct GeometryNodesLazyFunctionBuilder {
       const bNodeSocket &to_bsocket = *link->tosock;
       bool inserted = false;
       for (TypeWithLinks &types_with_links : types_with_links) {
-        if (types_with_links.typeinfo == to_bsocket.typeinfo) {
+        if (types_with_links.typeinfo == &get_evaluation_typeinfo(to_bsocket)) {
           types_with_links.links.append(link);
           inserted = true;
           break;
@@ -3958,7 +3975,7 @@ struct GeometryNodesLazyFunctionBuilder {
       if (inserted) {
         continue;
       }
-      types_with_links.append({to_bsocket.typeinfo, {link}});
+      types_with_links.append({&get_evaluation_typeinfo(to_bsocket), {link}});
     }
     return types_with_links;
   }

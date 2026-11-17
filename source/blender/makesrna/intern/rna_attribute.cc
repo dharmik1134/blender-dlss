@@ -14,6 +14,7 @@
 #include "rna_internal.hh"
 
 #include "DNA_customdata_types.h"
+#include "DNA_node_types.h"
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
@@ -48,6 +49,59 @@ const EnumPropertyItem rna_enum_attribute_type_items[] = {
      0,
      "Byte Color",
      "RGBA color with 8-bit positive integer values"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+/** The identifiers match #rna_enum_attribute_type_items, which attribute nodes used before. */
+const EnumPropertyItem rna_enum_geometry_node_attribute_type_items[] = {
+    {int(GeometryNodeAttributeType::Float), "FLOAT", 0, "Float", "Floating-point value"},
+    {int(GeometryNodeAttributeType::Int), "INT", 0, "Integer", "32-bit integer"},
+    {int(GeometryNodeAttributeType::Bool), "BOOLEAN", 0, "Boolean", "True or false"},
+    {int(GeometryNodeAttributeType::Vector),
+     "FLOAT_VECTOR",
+     0,
+     "Vector",
+     "3D vector with floating-point values"},
+    {int(GeometryNodeAttributeType::Color),
+     "FLOAT_COLOR",
+     0,
+     "Color",
+     "RGBA color with 32-bit floating-point values"},
+    {int(GeometryNodeAttributeType::Quaternion),
+     "QUATERNION",
+     0,
+     "Quaternion",
+     "Floating point quaternion rotation"},
+    {int(GeometryNodeAttributeType::Float4x4),
+     "FLOAT4X4",
+     0,
+     "4x4 Matrix",
+     "Floating point matrix"},
+    {int(GeometryNodeAttributeType::Int8),
+     "INT8",
+     0,
+     "8-Bit Integer",
+     "Smaller integer with a range from -128 to 127"},
+    {int(GeometryNodeAttributeType::Float2),
+     "FLOAT2",
+     0,
+     "2D Vector",
+     "2D vector with floating-point values"},
+    {int(GeometryNodeAttributeType::Float4),
+     "FLOAT4",
+     0,
+     "4D Vector",
+     "4D vector with floating-point values"},
+    {int(GeometryNodeAttributeType::ByteColor),
+     "BYTE_COLOR",
+     0,
+     "Byte Color",
+     "RGBA color with 8-bit positive integer values"},
+    {int(GeometryNodeAttributeType::Dynamic),
+     "DYNAMIC",
+     0,
+     "Dynamic",
+     "Infer the type from links"},
     {0, nullptr, 0, nullptr, nullptr},
 };
 

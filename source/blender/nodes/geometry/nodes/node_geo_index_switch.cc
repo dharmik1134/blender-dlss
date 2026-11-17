@@ -89,24 +89,20 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
   const NodeIndexSwitch &storage = node_storage(*node);
-  /* In geometry node trees, the value type is inferred from links by the node tree update and
-   * stored on the sockets, so that their default values can be edited. The output doesn't exist
-   * yet when the node is created. */
+  const eNodeSocketDatatype data_type = storage.data_type;
   const bool is_geometry = ntree->type == NTREE_GEOMETRY;
-  const bNodeSocket *output = node->outputs.first();
-  const eNodeSocketDatatype data_type = !is_geometry ? storage.data_type :
-                                        output       ? output->type :
-                                                       SOCK_DYNAMIC;
-  const bool supports_fields = is_geometry && (socket_type_supports_fields(data_type) ||
-                                               data_type == SOCK_DYNAMIC);
   const auto add_value_socket = [&](const eNodeSocketInOut in_out,
                                     const UString name,
                                     const UString identifier) -> BaseSocketDeclarationBuilder & {
+    /* Labels are ugly in combination with data-block pickers and are usually disabled. */
     if (is_geometry) {
-      return b.add_socket<decl::Dynamic>(name, identifier, in_out).store_inferred_type();
+      return b.add_socket<decl::Dynamic>(name, identifier, in_out)
+          .store_inferred_type()
+          .optional_label_for_data_blocks(in_out == SOCK_IN);
     }
-    return in_out == SOCK_IN ? b.add_input(data_type, name, identifier) :
-                               b.add_output(data_type, name, identifier);
+    auto &decl = in_out == SOCK_IN ? b.add_input(data_type, name, identifier) :
+                                     b.add_output(data_type, name, identifier);
+    return decl.optional_label(in_out == SOCK_IN && socket_type_is_data_block(data_type));
   };
 
   StructureType value_structure_type = StructureType::Dynamic;
@@ -124,7 +120,8 @@ static void node_declare(NodeDeclarationBuilder &b)
   const Span<IndexSwitchItem> items = storage.items_span();
   auto &index =
       b.add_input<decl::Int>("Index"_ustr).min(0).max(std::max<int>(0, items.size() - 1));
-  if (supports_fields) {
+  if (is_geometry) {
+    /* Whether the values can be switched by a field is only known when evaluating. */
     index.structure_type(index_structure_type);
   }
 
@@ -133,17 +130,6 @@ static void node_declare(NodeDeclarationBuilder &b)
     auto &input = add_value_socket(SOCK_IN, UString(std::to_string(i)), UString(identifier));
     input.custom_draw(
         [index = i](CustomSocketDrawParams &params) { draw_item_socket(params, index); });
-    /* Labels are ugly in combination with data-block pickers and are usually disabled. */
-    input.optional_label(ELEM(data_type,
-                              SOCK_OBJECT,
-                              SOCK_IMAGE,
-                              SOCK_COLLECTION,
-                              SOCK_MATERIAL,
-                              SOCK_FONT,
-                              SOCK_SCENE,
-                              SOCK_TEXT_ID,
-                              SOCK_MASK,
-                              SOCK_SOUND));
     input.structure_type(value_structure_type);
     if (ntree->type == NTREE_COMPOSIT) {
       input.compositor_realization_mode(CompositorInputRealizationMode::None);

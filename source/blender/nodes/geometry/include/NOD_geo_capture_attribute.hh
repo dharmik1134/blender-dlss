@@ -57,7 +57,21 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
 
   static eNodeSocketDatatype get_socket_type(const NodeGeometryAttributeCaptureItem &item)
   {
-    return *bke::custom_data_type_to_socket_type(eCustomDataType(item.data_type));
+    if (item.data_type == GeometryNodeAttributeType::Dynamic) {
+      return SOCK_DYNAMIC;
+    }
+    return bke::custom_data_type_to_socket_type(eCustomDataType(item.data_type))
+        .value_or(SOCK_FLOAT);
+  }
+
+  static GeometryNodeAttributeType item_type_from_socket_type(
+      const eNodeSocketDatatype socket_type)
+  {
+    if (socket_type == SOCK_DYNAMIC) {
+      return GeometryNodeAttributeType::Dynamic;
+    }
+    return GeometryNodeAttributeType(
+        bke::socket_type_to_custom_data_type(socket_type).value_or(CD_PROP_FLOAT));
   }
 
   static char **get_name(NodeGeometryAttributeCaptureItem &item)
@@ -67,6 +81,9 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
 
   static bool supports_socket_type(const eNodeSocketDatatype socket_type, const int /*ntree_type*/)
   {
+    if (socket_type == SOCK_DYNAMIC) {
+      return true;
+    }
     return bke::socket_type_to_custom_data_type(socket_type).has_value() &&
            socket_type != SOCK_STRING;
   }
@@ -77,7 +94,7 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
                                              const char *name)
   {
     auto *storage = static_cast<NodeGeometryAttributeCapture *>(node.storage);
-    item.data_type = *bke::socket_type_to_custom_data_type(socket_type);
+    item.data_type = item_type_from_socket_type(socket_type);
     item.identifier = storage->next_identifier++;
     socket_items::set_item_name_and_make_unique<CaptureAttributeItemsAccessor>(node, item, name);
   }

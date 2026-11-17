@@ -866,7 +866,7 @@ static void version_geometry_nodes_primitive_uv_maps(bNodeTree &ntree)
     storage.domain = int8_t(bke::AttrDomain::Corner);
     /* Intentionally use 3D instead of 2D vectors, because 2D vectors did not exist in older
      * releases and would make the file crash when trying to open it. */
-    storage.data_type = CD_PROP_FLOAT3;
+    storage.data_type = GeometryNodeAttributeType::Vector;
 
     bNodeSocket &store_attribute_geometry_input = version_node_add_socket(
         ntree, *store_attribute_node, SOCK_IN, "NodeSocketGeometry", "Geometry");

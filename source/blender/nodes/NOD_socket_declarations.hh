@@ -538,6 +538,13 @@ class Dynamic : public SocketDeclaration {
    */
   blender::Vector<eNodeSocketDatatype> supported_types;
 
+  /**
+   * The label is optional when the socket currently has a data-block type, because labels are
+   * ugly in combination with data-block pickers. Since the type is inferred, this can't be
+   * decided by the declaration itself.
+   */
+  bool optional_label_for_data_blocks = false;
+
   bool supports_type(const eNodeSocketDatatype type) const
   {
     return supported_types.is_empty() || supported_types.contains(type);
@@ -549,6 +556,7 @@ class Dynamic : public SocketDeclaration {
   bool matches(const bNodeSocket &socket) const override;
   bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
   bool can_connect(const bNodeSocket &socket) const override;
+  bool label_is_optional(const bNodeSocket &socket) const override;
 };
 
 class DynamicBuilder : public SocketDeclarationBuilder<Dynamic> {
@@ -556,6 +564,8 @@ class DynamicBuilder : public SocketDeclarationBuilder<Dynamic> {
   DynamicBuilder &store_inferred_type(bool value = true);
   /** See #Dynamic::supported_types. */
   DynamicBuilder &supported_types(Span<eNodeSocketDatatype> types);
+  /** See #Dynamic::optional_label_for_data_blocks. */
+  DynamicBuilder &optional_label_for_data_blocks(bool value = true);
 };
 
 class CustomTypeBuilder;
@@ -602,6 +612,12 @@ inline DynamicBuilder &DynamicBuilder::store_inferred_type(const bool value)
 inline DynamicBuilder &DynamicBuilder::supported_types(const Span<eNodeSocketDatatype> types)
 {
   decl_->supported_types = types;
+  return *this;
+}
+
+inline DynamicBuilder &DynamicBuilder::optional_label_for_data_blocks(const bool value)
+{
+  decl_->optional_label_for_data_blocks = value;
   return *this;
 }
 

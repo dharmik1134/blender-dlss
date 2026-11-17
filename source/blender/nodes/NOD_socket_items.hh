@@ -325,7 +325,7 @@ template<typename Accessor>
 
   ItemT *item = nullptr;
   if constexpr (Accessor::has_name && Accessor::has_type) {
-    const eNodeSocketDatatype src_socket_type = src_socket->type;
+    const eNodeSocketDatatype src_socket_type = bke::node_socket_display_type(*src_socket);
     const std::optional<eNodeSocketDatatype> added_socket_type = get_socket_item_type_to_add(
         src_socket_type, [&](const eNodeSocketDatatype type) {
           return Accessor::supports_socket_type(type, ntree.type);
@@ -340,7 +340,7 @@ template<typename Accessor>
     std::string name = blender::bke::node_socket_label(*src_socket);
 
     std::optional<int> dimensions = std::nullopt;
-    if (src_socket_type == SOCK_VECTOR && added_socket_type == SOCK_VECTOR) {
+    if (src_socket->type == SOCK_VECTOR && added_socket_type == SOCK_VECTOR) {
       dimensions = src_socket->default_value_typed<bNodeSocketValueVector>()->dimensions;
     }
 

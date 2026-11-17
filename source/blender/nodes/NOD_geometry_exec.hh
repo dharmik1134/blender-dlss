@@ -325,6 +325,13 @@ class GeoNodeExecParams {
   }
 
   /**
+   * Output a field that reads the anonymous attribute of the given output. Attribute outputs with
+   * a static type are set before the node is executed, but the type of dynamic attribute outputs
+   * is only known from the values passed into the node.
+   */
+  void set_dynamic_anonymous_attribute_output(UString output_identifier, const CPPType &type);
+
+  /**
    * Get information about which attributes should be propagated to the given output.
    */
   NodeAttributeFilter get_attribute_filter(const UString output_identifier) const

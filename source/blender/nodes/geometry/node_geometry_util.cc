@@ -168,6 +168,23 @@ GField extract_field_switch_value(SocketValueVariant &value, const CPPType &base
   return GField::from_constant(base_type, base_type.default_value());
 }
 
+std::optional<GField> get_attribute_field_from_value(GeoNodeExecParams &params,
+                                                     SocketValueVariant &value)
+{
+  const CPPType *type = value.base_type();
+  if (!type) {
+    return std::nullopt;
+  }
+  const std::optional<eNodeSocketDatatype> socket_type =
+      bke::geo_nodes_base_cpp_type_to_socket_type(*type);
+  if (!socket_type || !socket_type_supports_attributes(*socket_type)) {
+    params.error_message_add(NodeWarningType::Error,
+                             "Socket type cannot be stored as an attribute");
+    return std::nullopt;
+  }
+  return value.extract<GField>();
+}
+
 }  // namespace nodes
 
 bool geo_node_poll_default(const bke::bNodeType * /*ntype*/,

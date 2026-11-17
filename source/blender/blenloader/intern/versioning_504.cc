@@ -11,8 +11,10 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_node_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_string.hh"
 #include "BLI_sys_types.hh"
 
 #include "BKE_main.hh"
@@ -28,6 +30,107 @@
 namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
+
+/**
+ * Insert an implicit conversion node with the type of the given socket on the link, between the
+ * link and the socket. The link's implicit conversion then happens on the other side of the new
+ * node.
+ */
+static void insert_implicit_conversion_on_link(bNodeTree &tree,
+                                               bNodeLink &link,
+                                               const bNodeSocket &socket)
+{
+  bNode &conversion = version_node_add_empty(tree, "NodeImplicitConversion");
+  auto *storage = MEM_new<NodeImplicitConversion>(__func__);
+  STRNCPY(storage->type_idname, socket.idname);
+  conversion.storage = storage;
+  bNodeSocket &input = version_node_add_socket(tree, conversion, SOCK_IN, socket.idname, "Value");
+  bNodeSocket &output = version_node_add_socket(
+      tree, conversion, SOCK_OUT, socket.idname, "Value");
+  conversion.flag |= NODE_COLLAPSED;
+
+  bNode &from_node = *link.fromnode;
+  bNode &to_node = *link.tonode;
+  conversion.parent = socket.is_input() ? to_node.parent : from_node.parent;
+  conversion.location[0] = (from_node.location[0] + to_node.location[0]) / 2.0f;
+  conversion.location[1] = (from_node.location[1] + to_node.location[1]) / 2.0f;
+
+  bNodeSocket &to_socket = *link.tosock;
+  link.tonode = &conversion;
+  link.tosock = &input;
+  version_node_add_link(tree, conversion, output, to_node, to_socket);
+}
+
+/**
+ * The capture attribute node's item types are inferred from links now, and the attribute is
+ * captured with the type of the value passed into the node. Previously, the type was set
+ * explicitly, and links of other types were converted implicitly. To keep the same types, insert
+ * implicit conversion nodes where the linked type is different.
+ */
+static void version_capture_attribute_dynamic_types(bNodeTree &tree)
+{
+  const auto version_input = [&](bNodeSocket &input) {
+    Vector<bNodeLink *> links_to_version;
+    for (bNodeLink &link : tree.links) {
+      if (link.tosock == &input && !(link.flag & NODE_LINK_MUTED) &&
+          link.fromsock->type != input.type)
+      {
+        links_to_version.append(&link);
+      }
+    }
+    for (bNodeLink *link : links_to_version) {
+      insert_implicit_conversion_on_link(tree, *link, input);
+    }
+  };
+  /* When the input isn't linked, the type is inferred from the outputs. */
+  const auto version_output = [&](const bNodeSocket &input, bNodeSocket &output) {
+    for (bNodeLink &link : tree.links) {
+      if (link.tosock == &input && !(link.flag & NODE_LINK_MUTED)) {
+        return;
+      }
+    }
+    Vector<bNodeLink *> links_to_version;
+    for (bNodeLink &link : tree.links) {
+      if (link.fromsock == &output && !(link.flag & NODE_LINK_MUTED) &&
+          !ELEM(link.tosock->type, SOCK_DYNAMIC, SOCK_CUSTOM, output.type))
+      {
+        links_to_version.append(&link);
+      }
+    }
+    for (bNodeLink *link : links_to_version) {
+      insert_implicit_conversion_on_link(tree, *link, output);
+    }
+  };
+
+  /* Nodes are added while iterating. */
+  Vector<bNode *> nodes;
+  for (bNode &node : tree.nodes) {
+    nodes.append(&node);
+  }
+  for (bNode *node : nodes) {
+    if (STREQ(node->idname, "GeometryNodeCaptureAttribute")) {
+      if (!node->storage) {
+        continue;
+      }
+      const auto &storage = *static_cast<const NodeGeometryAttributeCapture *>(node->storage);
+      for (const NodeGeometryAttributeCaptureItem &item :
+           Span(storage.capture_items, storage.capture_items_num))
+      {
+        /* See #CaptureAttributeItemsAccessor. */
+        const std::string suffix = item.identifier == 0 ? "" :
+                                                          "_" + std::to_string(item.identifier);
+        bNodeSocket *input = bke::node_find_socket(*node, SOCK_IN, UString("Value" + suffix));
+        bNodeSocket *output = bke::node_find_socket(
+            *node, SOCK_OUT, UString("Attribute" + suffix));
+        if (!input || !output) {
+          continue;
+        }
+        version_input(*input);
+        version_output(*input, *output);
+      }
+    }
+  }
+}
 
 void do_versions_after_linking_504(FileData * /*fd*/, Main * /*bmain*/)
 {
@@ -103,6 +206,14 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     for (Scene &scene : bmain->scenes) {
       scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    for (bNodeTree &tree : bmain->nodetrees) {
+      if (tree.type == NTREE_GEOMETRY) {
+        version_capture_attribute_dynamic_types(tree);
+      }
     }
   }
 

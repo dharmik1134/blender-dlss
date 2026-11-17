@@ -1261,7 +1261,7 @@ void blo_do_versions_402(FileData *fd, Library * /*lib*/, Main *bmain)
         storage->capture_items = MEM_new_array<NodeGeometryAttributeCaptureItem>(
             storage->capture_items_num, __func__);
         NodeGeometryAttributeCaptureItem &item = storage->capture_items[0];
-        item.data_type = storage->data_type_legacy;
+        item.data_type = GeometryNodeAttributeType(storage->data_type_legacy);
         item.identifier = storage->next_identifier++;
         item.name = BLI_strdup("Value");
       }

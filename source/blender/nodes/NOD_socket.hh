@@ -48,9 +48,21 @@ constexpr std::array ATTRIBUTE_SOCKET_TYPES{
 
 constexpr std::array GRID_SOCKET_TYPES{SOCK_FLOAT, SOCK_VECTOR, SOCK_INT, SOCK_BOOLEAN};
 
+constexpr std::array DATA_BLOCK_TYPES{SOCK_OBJECT,
+                                      SOCK_IMAGE,
+                                      SOCK_COLLECTION,
+                                      SOCK_MATERIAL,
+                                      SOCK_FONT,
+                                      SOCK_SCENE,
+                                      SOCK_TEXT_ID,
+                                      SOCK_MASK,
+                                      SOCK_SOUND};
+
 bool socket_type_supports_fields(eNodeSocketDatatype socket_type);
 bool socket_type_supports_attributes(eNodeSocketDatatype socket_type);
 bool socket_type_supports_grids(eNodeSocketDatatype socket_type);
+/** Whether the socket draws a data-block picker. */
+bool socket_type_is_data_block(eNodeSocketDatatype socket_type);
 
 }  // namespace nodes
 }  // namespace blender

@@ -125,7 +125,7 @@ class SocketTooltipBuilder {
     if (socket_.type == SOCK_MENU) {
       return true;
     }
-    if (socket_.runtime->declaration && socket_.runtime->declaration->optional_label) {
+    if (socket_.runtime->declaration && socket_.runtime->declaration->label_is_optional(socket_)) {
       return true;
     }
     return false;

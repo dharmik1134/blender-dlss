@@ -97,5 +97,12 @@ bool may_be_switched_by_field(const SocketValueVariant &value);
  */
 GField extract_field_switch_value(SocketValueVariant &value, const CPPType &base_type);
 
+/**
+ * The value as a field to store as an attribute, with the type the value has. None is returned if
+ * the value is empty or its type can't be stored as an attribute.
+ */
+std::optional<GField> get_attribute_field_from_value(GeoNodeExecParams &params,
+                                                     SocketValueVariant &value);
+
 }  // namespace nodes
 }  // namespace blender

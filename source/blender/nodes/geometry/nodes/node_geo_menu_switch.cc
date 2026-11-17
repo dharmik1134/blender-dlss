@@ -53,22 +53,19 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
     return;
   }
   const NodeMenuSwitch &storage = node_storage(*node);
-  /* In geometry node trees, the value type is inferred from links by the node tree update and
-   * stored on the sockets, so that their default values can be edited. The output doesn't exist
-   * yet when the node is created. */
+  const eNodeSocketDatatype data_type = storage.data_type;
   const bool is_geometry = ntree->type == NTREE_GEOMETRY;
-  const bNodeSocket *output = node->outputs.first();
-  const eNodeSocketDatatype data_type = !is_geometry ? storage.data_type :
-                                        output       ? output->type :
-                                                       SOCK_DYNAMIC;
   const auto add_value_socket = [&](const eNodeSocketInOut in_out,
                                     const UString name,
                                     const UString identifier) -> BaseSocketDeclarationBuilder & {
     if (is_geometry) {
-      return b.add_socket<decl::Dynamic>(name, identifier, in_out).store_inferred_type();
+      return b.add_socket<decl::Dynamic>(name, identifier, in_out)
+          .store_inferred_type()
+          .optional_label_for_data_blocks(in_out == SOCK_IN);
     }
-    return in_out == SOCK_IN ? b.add_input(data_type, name, identifier) :
-                               b.add_output(data_type, name, identifier);
+    auto &decl = in_out == SOCK_IN ? b.add_input(data_type, name, identifier) :
+                                     b.add_output(data_type, name, identifier);
+    return decl.optional_label(in_out == SOCK_IN && socket_type_is_data_block(data_type));
   };
 
   StructureType value_structure_type = StructureType::Dynamic;
@@ -103,17 +100,6 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
                           &ntree->id, *MenuSwitchItemsAccessor::item_srna, &enum_item, "name")
                       .compositor_realization_mode(CompositorInputRealizationMode::None)
                       .description("Becomes the output value if it is chosen by the menu input");
-    /* Labels are ugly in combination with data-block pickers and are usually disabled. */
-    input.optional_label(ELEM(data_type,
-                              SOCK_OBJECT,
-                              SOCK_IMAGE,
-                              SOCK_COLLECTION,
-                              SOCK_MATERIAL,
-                              SOCK_FONT,
-                              SOCK_SCENE,
-                              SOCK_TEXT_ID,
-                              SOCK_MASK,
-                              SOCK_SOUND));
     input.structure_type(value_structure_type);
     b.add_output<decl::Bool>(name, identifier)
         .align_with_previous()
