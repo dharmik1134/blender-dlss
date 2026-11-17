@@ -632,7 +632,10 @@ void bmo_connect_vert_pair_exec(BMesh *bm, BMOperator *op)
     pc.states = BLI_heapsimple_new();
     pc.link_pool = BLI_mempool_create(sizeof(PathLink), 0, 512, BLI_MEMPOOL_NOP);
     /* Scale CONNECT_EPS_BASIS by pair extends to avoid precision issues, see #113111. */
-    pc.connect_eps = CONNECT_EPS_BASIS * std::max(1.0f, sqrtf(std::max(len_squared_v3(pc.v_pair[0]->co), len_squared_v3(pc.v_pair[1]->co)));
+    pc.connect_eps = CONNECT_EPS_BASIS *
+                     std::max(1.0f,
+                              sqrtf(std::max(len_squared_v3(pc.v_pair[0]->co),
+                                             len_squared_v3(pc.v_pair[1]->co))));
   }
 
   /* calculate matrix */
