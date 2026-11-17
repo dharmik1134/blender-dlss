@@ -2315,7 +2315,7 @@ void ED_area_update_region_sizes(wmWindowManager *wm, wmWindow *win, ScrArea *ar
     if (region.flag & RGN_FLAG_POLL_FAILED) {
       continue;
     }
-    region_evaluate_visibility(region, header_region);
+    region_evaluate_visibility(&region, header_region);
 
     /* region size may have changed, init does necessary adjustments */
     if (region.runtime->type->init) {
@@ -2430,7 +2430,7 @@ void ED_area_init(bContext *C, const wmWindow *win, ScrArea *area)
 
   /* region windows, default and own handlers */
   for (ARegion &region : area->regionbase) {
-    region_evaluate_visibility(region, header_region);
+    region_evaluate_visibility(&region, header_region);
 
     if (region.runtime->visible) {
       /* default region handlers */
