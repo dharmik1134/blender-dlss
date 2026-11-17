@@ -52,6 +52,7 @@ BLOCKLIST = [
     "light_path_is_diffuse_ray.blend",
     # Blocked due to platform-dependent noise differences (likely floating-point/fast-math differences).
     "raycast_bump.blend",
+    "raycast_bump_raster.blend",
     # Blocked due to platform-dependent uninitialized pixels.
     "image_mapping_udim.blend",
     # Redundant with hair_linear_close_up.
@@ -102,6 +103,8 @@ BLOCKLIST_METAL = [
     "environment_mirror_ball.blend",
     # Blocked due to difference in mipmap interpolation / anisotropic filtering (to be fixed).
     "image.blend",
+    # Hardware ray-tracing is not supported yet (the "_raster" variants are still tested).
+    r"raycast_(?!.*_raster).*\.blend",
 ]
 
 BLOCKLIST_VULKAN = [
@@ -110,6 +113,8 @@ BLOCKLIST_VULKAN = [
 ]
 
 BLOCKLIST_OPENGL = [
+    # Hardware ray-tracing is not supported (the "_raster" variants are still tested).
+    r"raycast_(?!.*_raster).*\.blend",
 ]
 
 BLOCKLIST_INTEL = [

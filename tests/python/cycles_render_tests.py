@@ -30,7 +30,8 @@ BLOCKLIST_ALL = [
     "shadow_resolution_scale.blend",
     "shader_to_rgb_transparent.blend",
     "subsurface_shader_to_rgb.blend",
-    "lightprobe_planar.blend"
+    "lightprobe_planar.blend",
+    "raycast_.*_raster.blend",
 ]
 
 # Blocklist for device + build configuration that does not support OSL at all.
