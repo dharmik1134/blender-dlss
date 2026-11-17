@@ -85,13 +85,6 @@ void draw_data_blocks(const bContext *C, ui::Layout &layout, PointerRNA &bake_rn
 const CPPType *get_field_switch_base_type(Span<const SocketValueVariant *> values);
 
 /**
- * True if the value is empty or can be switched by a field. When the condition of a switch-like
- * node is a field, the input that would be forwarded without field evaluation is evaluated first.
- * Only if this returns true for it, the other inputs have to be evaluated as well.
- */
-bool may_be_switched_by_field(const SocketValueVariant &value);
-
-/**
  * Extract the value as a field of the given type, converting it if necessary. Empty values and
  * values that can't be converted result in the type's default value.
  */

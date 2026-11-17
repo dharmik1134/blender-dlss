@@ -148,11 +148,6 @@ const CPPType *get_field_switch_base_type(const Span<const SocketValueVariant *>
   return base_type;
 }
 
-bool may_be_switched_by_field(const SocketValueVariant &value)
-{
-  return !value.base_type() || get_field_switch_base_type({&value}) != nullptr;
-}
-
 GField extract_field_switch_value(SocketValueVariant &value, const CPPType &base_type)
 {
   if (value.base_type()) {

@@ -334,38 +334,6 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
     }
 
     const int values_num = this->values_num();
-    if (values_num == 0) {
-      set_default_remaining_node_outputs(params, node_);
-      return;
-    }
-
-    /* First only evaluate the input that is forwarded if the values can't be switched by a field.
-     * The other inputs are only necessary if this one can be switched by a field. */
-    const int single_index = index_variant.copy_as<int>();
-    const bool single_index_is_valid = IndexRange(values_num).contains(single_index);
-    /* If the index is invalid, still check the first input to know if the others are needed. */
-    const int first_index = single_index_is_valid ? single_index : 0;
-    auto *first_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-        value_inputs_start + first_index);
-    if (first_value == nullptr) {
-      /* Try again when the value is available. */
-      return;
-    }
-    if (!may_be_switched_by_field(*first_value)) {
-      for (const int i : IndexRange(values_num)) {
-        if (i != first_index) {
-          params.set_input_unused(value_inputs_start + i);
-        }
-      }
-      if (single_index_is_valid) {
-        params.set_output(0, std::move(*first_value));
-      }
-      else {
-        set_default_remaining_node_outputs(params, node_);
-      }
-      return;
-    }
-
     Array<SocketValueVariant *, 8> input_values(values_num);
     for (const int i : IndexRange(values_num)) {
       input_values[i] = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
@@ -379,7 +347,9 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
       this->execute_field(index_variant.extract<Field<int>>(), input_values, *base_type, params);
       return;
     }
-    if (single_index_is_valid) {
+    /* Fall back to the value that is chosen by a single index. */
+    const int single_index = index_variant.extract<int>();
+    if (IndexRange(values_num).contains(single_index)) {
       params.set_output(0, std::move(*input_values[single_index]));
     }
     else {

@@ -185,45 +185,30 @@ class LazyFunctionForSwitchNode : public LazyFunction {
       return;
     }
 
-    /* First only evaluate the input that is forwarded if the values can't be switched by a field.
-     * The other input is only necessary if this one can be switched by a field. */
-    const bool single_condition = condition_variant.copy_as<bool>();
-    const int selected_input_index = single_condition ? true_input_index : false_input_index;
-    const int other_input_index = single_condition ? false_input_index : true_input_index;
-    auto *selected_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-        selected_input_index);
-    if (selected_value == nullptr) {
-      /* Try again when the value is available. */
+    /* Whether the values can be switched by a field depends on their types, which are only known
+     * at run-time, so both inputs are needed. */
+    auto *false_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
+        false_input_index);
+    auto *true_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
+        true_input_index);
+    if (ELEM(nullptr, false_value, true_value)) {
+      /* Try again when inputs are available. */
       return;
     }
-    if (!may_be_switched_by_field(*selected_value)) {
-      this->add_field_type_error(context);
-      params.set_input_unused(other_input_index);
-      params.set_output(0, std::move(*selected_value));
-      return;
-    }
-
-    auto *other_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-        other_input_index);
-    if (other_value == nullptr) {
-      /* Try again when the value is available. */
-      return;
-    }
-    SocketValueVariant &false_value = single_condition ? *other_value : *selected_value;
-    SocketValueVariant &true_value = single_condition ? *selected_value : *other_value;
-    if (!false_value.base_type() && !true_value.base_type()) {
+    if (!false_value->base_type() && !true_value->base_type()) {
       /* Both inputs are empty, which is possible with the dynamic socket type. */
       params.set_output(0, SocketValueVariant());
       return;
     }
-    if (const CPPType *base_type = get_field_switch_base_type({&false_value, &true_value})) {
+    if (const CPPType *base_type = get_field_switch_base_type({false_value, true_value})) {
       this->execute_field(
-          condition_variant.extract<Field<bool>>(), false_value, true_value, *base_type, params);
+          condition_variant.extract<Field<bool>>(), *false_value, *true_value, *base_type, params);
       return;
     }
-
+    /* Fall back to the value that is chosen by a single condition. */
     this->add_field_type_error(context);
-    params.set_output(0, std::move(*selected_value));
+    const bool single_condition = condition_variant.copy_as<bool>();
+    params.set_output(0, std::move(single_condition ? *true_value : *false_value));
   }
 
   void add_field_type_error(const lf::Context &context) const

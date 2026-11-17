@@ -336,47 +336,8 @@ class LazyFunctionForMenuSwitchNode : public LazyFunction {
       return;
     }
 
-    const int values_num = enum_def_.items_num;
-    if (values_num == 0) {
-      set_default_value_for_output_socket(params, 0, node_.output_socket(0));
-      return;
-    }
-
-    /* First only evaluate the input that is forwarded if the values can't be switched by a field.
-     * The other inputs are only necessary if this one can be switched by a field. */
-    const MenuValue single_condition = condition_variant.copy_as<MenuValue>();
-    std::optional<int> selected_item;
-    for (const int i : IndexRange(values_num)) {
-      if (enum_def_.items_array[i].identifier == single_condition.value) {
-        selected_item = i;
-        break;
-      }
-    }
-    /* If no item is selected, still check the first one to know if the other inputs are needed. */
-    const int first_item = selected_item.value_or(0);
-    auto *first_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(first_item +
-                                                                                     1);
-    if (first_value == nullptr) {
-      /* Try again when the value is available. */
-      return;
-    }
-    if (!may_be_switched_by_field(*first_value)) {
-      for (const int i : IndexRange(values_num)) {
-        if (i != first_item) {
-          params.set_input_unused(i + 1);
-        }
-      }
-      if (selected_item) {
-        params.set_output(0, std::move(*first_value));
-      }
-      else {
-        set_default_value_for_output_socket(params, 0, node_.output_socket(0));
-      }
-      return;
-    }
-
-    Array<SocketValueVariant *, 8> input_values(values_num);
-    for (const int i : IndexRange(values_num)) {
+    Array<SocketValueVariant *, 16> input_values(enum_def_.items_num);
+    for (const int64_t i : input_values.index_range()) {
       input_values[i] = params.try_get_input_data_ptr_or_request<SocketValueVariant>(i + 1);
     }
     if (input_values.as_span().contains(nullptr)) {
@@ -388,12 +349,22 @@ class LazyFunctionForMenuSwitchNode : public LazyFunction {
           condition_variant.extract<Field<MenuValue>>(), input_values, *base_type, params);
       return;
     }
-    if (selected_item) {
-      params.set_output(0, std::move(*input_values[*selected_item]));
+    if (const std::optional<int> item = this->find_item(condition_variant.copy_as<MenuValue>())) {
+      params.set_output(0, std::move(*input_values[*item]));
     }
     else {
       set_default_value_for_output_socket(params, 0, node_.output_socket(0));
     }
+  }
+
+  std::optional<int> find_item(const MenuValue condition) const
+  {
+    for (const int i : IndexRange(enum_def_.items_num)) {
+      if (enum_def_.items_array[i].identifier == condition.value) {
+        return i;
+      }
+    }
+    return std::nullopt;
   }
 
   void execute_single(const MenuValue condition, lf::Params &params) const
