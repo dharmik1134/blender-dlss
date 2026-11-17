@@ -2876,36 +2876,48 @@ class WM_OT_batch_rename(Operator):
 
     bl_options = {'UNDO'}
 
+    _data_type_items = (
+        ('OBJECT', "Objects", "", 'OBJECT_DATA', 0),
+        ('COLLECTION', "Collections", "", 'OUTLINER_COLLECTION', 1),
+        ('MATERIAL', "Materials", "", 'MATERIAL_DATA', 2),
+        None,
+        # Enum identifiers are compared with `object.type`.
+        # Follow order in "Add" menu.
+        ('MESH', "Meshes", "", 'MESH_DATA', 3),
+        ('CURVE', "Curves", "", 'CURVE_DATA', 4),
+        ('META', "Metaballs", "", 'META_DATA', 5),
+        ('VOLUME', "Volumes", "", 'VOLUME_DATA', 6),
+        ('GREASEPENCIL', "Grease Pencils", "", 'OUTLINER_DATA_GREASEPENCIL', 7),
+        ('ARMATURE', "Armatures", "", 'ARMATURE_DATA', 8),
+        ('LATTICE', "Lattices", "", 'LATTICE_DATA', 9),
+        ('LIGHT', "Lights", "", 'LIGHT_DATA', 10),
+        ('LIGHT_PROBE', "Light Probes", "", 'OUTLINER_DATA_LIGHTPROBE', 11),
+        ('CAMERA', "Cameras", "", 'CAMERA_DATA', 12),
+        ('SPEAKER', "Speakers", "", 'OUTLINER_DATA_SPEAKER', 13),
+        None,
+        ('BONE', "Bones", "", 'BONE_DATA', 14),
+        ('NODE', "Nodes", "", 'NODETREE', 15),
+        ('SEQUENCE_STRIP', "Sequence Strips", "", 'SEQ_STRIP', 16),
+        ('ACTION_CLIP', "Action Clips", "", 'ACTION', 17),
+        None,
+        ('SCENE', "Scenes", "", 'SCENE_DATA', 18),
+        ('MARKER', "Markers", "", 'TIME', 19),
+        ('BRUSH', "Brushes", "", 'BRUSH_DATA', 20),
+    )
+
+    def _data_type_items_cb(self, context):
+        cls = WM_OT_batch_rename
+        if context is None:
+            return cls._data_type_items
+        data_type_context = cls._data_from_context(context, None, False, check_context=True)
+        return tuple(
+            item for item in cls._data_type_items
+            if (item is None) or (item[0] not in {'BONE', 'NODE', 'SEQUENCE_STRIP'}) or (item[0] == data_type_context)
+        )
+
     data_type: EnumProperty(
         name="Type",
-        items=(
-            ('OBJECT', "Objects", "", 'OBJECT_DATA', 0),
-            ('COLLECTION', "Collections", "", 'OUTLINER_COLLECTION', 1),
-            ('MATERIAL', "Materials", "", 'MATERIAL_DATA', 2),
-            None,
-            # Enum identifiers are compared with `object.type`.
-            # Follow order in "Add" menu.
-            ('MESH', "Meshes", "", 'MESH_DATA', 3),
-            ('CURVE', "Curves", "", 'CURVE_DATA', 4),
-            ('META', "Metaballs", "", 'META_DATA', 5),
-            ('VOLUME', "Volumes", "", 'VOLUME_DATA', 6),
-            ('GREASEPENCIL', "Grease Pencils", "", 'OUTLINER_DATA_GREASEPENCIL', 7),
-            ('ARMATURE', "Armatures", "", 'ARMATURE_DATA', 8),
-            ('LATTICE', "Lattices", "", 'LATTICE_DATA', 9),
-            ('LIGHT', "Lights", "", 'LIGHT_DATA', 10),
-            ('LIGHT_PROBE', "Light Probes", "", 'OUTLINER_DATA_LIGHTPROBE', 11),
-            ('CAMERA', "Cameras", "", 'CAMERA_DATA', 12),
-            ('SPEAKER', "Speakers", "", 'OUTLINER_DATA_SPEAKER', 13),
-            None,
-            ('BONE', "Bones", "", 'BONE_DATA', 14),
-            ('NODE', "Nodes", "", 'NODETREE', 15),
-            ('SEQUENCE_STRIP', "Sequence Strips", "", 'SEQ_STRIP', 16),
-            ('ACTION_CLIP', "Action Clips", "", 'ACTION', 17),
-            None,
-            ('SCENE', "Scenes", "", 'SCENE_DATA', 18),
-            ('MARKER', "Markers", "", 'TIME', 19),
-            ('BRUSH', "Brushes", "", 'BRUSH_DATA', 20),
-        ),
+        items=_data_type_items_cb,
         translation_context=i18n_contexts.id_id,
         description="Type of data to rename",
     )
