@@ -11,11 +11,14 @@
 
 #include "BLI_listbase.hh"
 
+#include "BKE_animsys.hh"
+
 namespace blender {
 
 void TimeMarkers::shallow_copy_from(const TimeMarkers &src)
 {
   BLI_duplicatelist(&list, &src.list);
+  flags |= TIME_MARKERS_SHALLOW_COPY;
 }
 
 /** Used as a sorting function for markers. Sorts by frame number (ascending). */
@@ -40,19 +43,34 @@ void TimeMarkers::add(TimeMarker *marker)
   BLI_addtail(&list, marker);
 }
 
-bool TimeMarkers::remove(const int index)
+static bool remove_without_free(TimeMarkers *markers, TimeMarker *marker)
 {
-  TimeMarker *marker = static_cast<TimeMarker *>(BLI_findlink(&list, index));
-  if (!marker) {
-    return false;
-  }
-  BLI_remlink(&list, marker);
-  return true;
+  return BLI_remlink_safe(&markers->list, marker);
 }
 
 bool TimeMarkers::remove(TimeMarker *marker)
 {
-  return BLI_remlink_safe(&list, marker);
+  bool success = remove_without_free(this, marker);
+  if (flags & TIME_MARKERS_SHALLOW_COPY) {
+    MEM_delete(marker);
+  }
+  else {
+    BKE_time_marker_free(*marker, true);
+  }
+  return success;
+}
+
+void TimeMarkers::clear(const bool do_id_user)
+{
+  if (flags & TIME_MARKERS_SHALLOW_COPY) {
+    list.free_no_destruct();
+  }
+  else {
+    for (TimeMarker &marker : items_mutable()) {
+      BKE_time_marker_free(marker, do_id_user);
+    }
+    list.clear_no_delete();
+  }
 }
 
 TimeMarker *TimeMarkers::get_at_index(const int index)
@@ -124,6 +142,20 @@ TimeMarker *TimeMarkers::find_nearest(const float frame)
   }
 
   return nearest;
+}
+
+void TimeMarkers::move_to(TimeMarker *marker, TimeMarkers &destination)
+{
+  BLI_assert_msg((flags & TIME_MARKERS_SHALLOW_COPY) ==
+                     (destination.flags & TIME_MARKERS_SHALLOW_COPY),
+                 "TimeMarkers ownership must be equal between source and destination");
+  remove_without_free(this, marker);
+  destination.add(marker);
+}
+
+TimeMarkers::~TimeMarkers()
+{
+  clear(true);
 }
 
 }  // namespace blender

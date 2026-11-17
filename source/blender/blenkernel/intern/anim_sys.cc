@@ -4002,6 +4002,7 @@ void BKE_time_markers_copy(TimeMarkers &markers_dst,
                            const int flag)
 {
   markers_dst.shallow_copy_from(markers_src);
+  markers_dst.flags &= ~TIME_MARKERS_SHALLOW_COPY;
 
   for (TimeMarker &marker : markers_dst) {
     if (marker.prop != nullptr) {
@@ -4016,14 +4017,6 @@ void BKE_time_marker_free(TimeMarker &marker, const bool do_id_user)
     IDP_FreeProperty_ex(marker.prop, do_id_user);
   }
   MEM_delete(&marker);
-}
-
-void BKE_time_markers_free(TimeMarkers &markers, const bool do_id_user)
-{
-  for (TimeMarker &marker : markers.items_mutable()) {
-    BKE_time_marker_free(marker, do_id_user);
-  }
-  markers.clear_no_delete();
 }
 
 }  // namespace blender

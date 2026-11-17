@@ -234,7 +234,7 @@ static void action_free_data(ID *id)
 
   /* Free markers & preview. */
   action.markers_legacy.free_no_destruct();
-  BKE_time_markers_free(action.time_markers, false);
+  action.time_markers.clear(false);
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());

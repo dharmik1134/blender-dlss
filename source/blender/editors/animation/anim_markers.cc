@@ -1825,7 +1825,6 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
     if (marker.flag & TIME_MARKER_SELECTED) {
       camera_marker_deleted |= marker.camera != nullptr;
       markers->remove(&marker);
-      BKE_time_marker_free(marker, true);
       changed = true;
     }
   }

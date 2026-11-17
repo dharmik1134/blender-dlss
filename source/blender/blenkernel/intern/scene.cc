@@ -409,7 +409,7 @@ static void scene_free_data(ID *id)
   }
 
   scene->markers_legacy.free_no_destruct();
-  BKE_time_markers_free(scene->time_markers, do_id_user);
+  scene->time_markers.clear(do_id_user);
   scene->transform_spaces.free_no_destruct();
   scene->r.views.free_no_destruct();
 

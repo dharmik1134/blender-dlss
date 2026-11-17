@@ -31,26 +31,44 @@ typedef enum TimeMarkerFlag : unsigned int {
   TIME_MARKER_ELEVATED_TEMP = (1 << 1),
 } TimeMarkerFlag;
 
+typedef enum TimeMarkersFlag : unsigned int {
+  /** New TimeMarkers instances usually own their contained markers. However, a shallow copy does
+   * not own data behind pointers (such as system properties). This flag avoids over-zealous
+   * freeing of data for shallow copies. */
+  TIME_MARKERS_SHALLOW_COPY = (1 << 0),
+} TimeMarkersFlag;
+
 /**
  * A collection of TimeMarker.
  *
  * Iteration order over this list is not well defined (it roughly follows insertion order, but this
  * is not a guarantee). Use `sorted()` to return a copy of the list sorted by frame number.
+ *
+ * This struct owns the TimeMarker instances added to it. They are automatically freed when removed
+ * or the list goes out of scope. When creating a shallow copy (`shallow_copy_from`), the
+ * TimeMarker memory is duplicated and owned by the copy, but any data referenced inside of this
+ * data (such as system properties) is shared.
+ * Shallow copies only free the TimeMarker memory, but not the shared data behind the copy. As
+ * such, a shallow copy may not outlive its source list, and should always have a short and
+ * predictable lifetime.
  */
 struct TimeMarkers {
   /** List of markers. */
   ListBaseT<struct TimeMarker> list = {nullptr, nullptr};
 
+  int flags = 0;
+
+  char _pad[4] = {};
+
 #ifdef __cplusplus
   /**
    * Performs a shallow copy of the given TimeMarkers.
    *
-   * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
-   * list is duplicated. Note that this does NOT mean that the resulting list can be used in
-   * parallel to the original, since some references (such as system properties) end up being
-   * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
+   * Its main purpose is to allow creating a sorted or filtered copy of the list.
    *
-   * See BKE_time_markers_copy for a version that allows independent use.
+   * See the docs comment on the TimeMarkers struct for details on what is shared, owned, and
+   * freed. Use BKE_time_markers_copy for a version of this method that allows fully independent
+   * use between the two copies.
    */
   void shallow_copy_from(const TimeMarkers &src);
 
@@ -71,8 +89,8 @@ struct TimeMarkers {
   /**
    * Returns a shallow copy of this TimeMarkers, sorted by frame number (ascending).
    *
-   * Note that some references, such as system properties, are shared in this copy and can NOT be
-   * used independently of the source list.
+   * See the docs comment on the TimeMarkers struct for details on shallow copies, what is shared,
+   * owned and freed.
    */
   TimeMarkers sorted() const;
 
@@ -86,17 +104,12 @@ struct TimeMarkers {
     return list.is_empty();
   }
 
-  /** Forgets the data that was in this list, by setting the first and last pointers to null. */
-  void clear_no_delete()
-  {
-    list.clear_no_delete();
-  }
-
+  /** Adds the given marker to the list, passing ownership to this TimeMarkers instance. */
   void add(TimeMarker *marker);
-  /** Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
-  bool remove(int index);
-  /** Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
+  /** Removes a marker from the list and frees it. */
   bool remove(TimeMarker *marker);
+  /** Clears and frees the list of markers. */
+  void clear(bool do_id_user);
 
   /** \return the marker with the given index. */
   TimeMarker *get_at_index(int index);
@@ -139,12 +152,15 @@ struct TimeMarkers {
     return const_cast<TimeMarkers *>(this)->find_nearest(frame);
   }
 
-  /** Frees the memory allocated by the marker list. See BKE_time_markers_free. */
-  ~TimeMarkers()
-  {
-    list.free_no_destruct();
-  }
+  /** Removes the specified marker from this list, and adds it to the specified
+   * destination list. */
+  void move_to(TimeMarker *marker, TimeMarkers &destination);
 #endif  // __cplusplus
+
+#if defined(__cplusplus) && !defined(DNA_NO_EXTERNAL_CONSTRUCTORS)
+  /** Frees the memory allocated by the marker list. */
+  ~TimeMarkers();
+#endif
 };
 
 }  // namespace blender

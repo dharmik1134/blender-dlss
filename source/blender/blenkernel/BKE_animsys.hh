@@ -399,10 +399,8 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
 TimeMarker *BKE_time_marker_copy(const TimeMarker &marker_src, int flag);
 
 /**
- * Copy the given TimeMarkers.
- *
- * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
- * list is duplicated, as well as its system properties.
+ * Copy the given TimeMarkers instance, the contained list of markers, and the system properties of
+ * the markers.
  *
  * Note: this is meant to be called in the context of duplicating an ID.
  *
@@ -410,7 +408,10 @@ TimeMarker *BKE_time_marker_copy(const TimeMarker &marker_src, int flag);
  */
 void BKE_time_markers_copy(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag);
 
+/**
+ * Frees the given time marker. Note that once a marker is added to a TimeMarkers list, the list
+ * takes ownership of the marker.
+ */
 void BKE_time_marker_free(TimeMarker &marker, bool do_id_user);
-void BKE_time_markers_free(TimeMarkers &markers, bool do_id_user);
 
 }  // namespace blender
