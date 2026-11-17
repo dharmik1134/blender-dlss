@@ -1530,9 +1530,6 @@ static void build_grid_nodes(const ImageData &image_data,
 
         {
           PRF_scope_with_name("build_grid_nodes_insert_pixels", ProfileCategory::Editor);
-          Array<int> reverse_map(built_pixels.min_array_size());
-          index_mask::build_reverse_map(built_pixels, reverse_map.as_mutable_span());
-
           VectorSet<int3> cell_ids;
           Array<int> pixel_groups(built_pixels.size(), -1);
           built_pixels.foreach_index([&](const int pixel_i, const int pos) {
@@ -1544,12 +1541,11 @@ static void build_grid_nodes(const ImageData &image_data,
 
           Vector<Vector<PixelSource>> groups(cell_ids.size());
           built_pixels.foreach_index([&](const int pixel_i, const int pos) {
-            if (pixel_groups[pos] != -1) {
-              groups[pixel_groups[pos]].append(sources[pixel_i]);
-            }
+            BLI_assert(pixel_groups[pos] != -1);
+            groups[pixel_groups[pos]].append(sources[pixel_i]);
           });
 
-          threading::parallel_for(groups.index_range(), 16, [&](const IndexRange range) {
+          threading::parallel_for(groups.index_range(), 256, [&](const IndexRange range) {
             for (const int i : range) {
               color_grid.insert(cell_ids[i], groups[i]);
             }

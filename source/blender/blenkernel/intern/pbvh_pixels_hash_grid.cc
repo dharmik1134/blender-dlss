@@ -41,14 +41,18 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
       }
 
       const ColorAccum total = threading::parallel_reduce(
-          cell->pixel_sources.index_range(), 512, ColorAccum(), [&](const IndexRange source_range, const ColorAccum& init) {
+          cell->pixel_sources.index_range(),
+          512,
+          ColorAccum(),
+          [&](const IndexRange source_range, const ColorAccum &init) {
             ColorAccum result = init;
             for (const int source_i : source_range) {
               result.color += fn(cell->pixel_sources[source_i]);
               result.count++;
             }
             return result;
-          }, [&](const ColorAccum& a, const ColorAccum& b) {
+          },
+          [&](const ColorAccum &a, const ColorAccum &b) {
             return ColorAccum{a.color + b.color, a.count + b.count};
           });
 
