@@ -124,7 +124,7 @@ struct SearchData : NonCopyable, NonMovable {
  * bounds.
  */
 class PaintHashGrid : NonCopyable, NonMovable {
-  using Key = int;
+  using Key = int3;
   struct Value {
     Vector<PixelSource, 0> pixel_sources = {};
 
@@ -176,7 +176,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
   void insert(float3 position, PixelSource pixel_source)
   {
-    const Key cell_key = to_key(to_cell_id(position));
+    const Key cell_key = to_cell_id(position);
     Value *cell = get_or_create(cell_key);
 
     if (cell == nullptr) {
@@ -193,7 +193,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
   void insert(int3 cell_id, Span<PixelSource> pixel_source)
   {
-    const Key cell_key = to_key(cell_id);
+    const Key cell_key = cell_id;
     Value *cell = get_or_create(cell_key);
 
     if (cell == nullptr) {
@@ -210,7 +210,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
 
   void tag(const float3 position)
   {
-    const Key cell_key = to_key(to_cell_id(position));
+    const Key cell_key = to_cell_id(position);
     Value *cell = nullptr;
     {
       CellMap::ConstAccessor const_accessor;
@@ -264,14 +264,14 @@ class PaintHashGrid : NonCopyable, NonMovable {
       return std::optional<float4>();
     };
 
-    neighbor_colors[0] = cell_average_or_nullopt(to_key(c_000));
-    neighbor_colors[1] = cell_average_or_nullopt(to_key(c_001));
-    neighbor_colors[2] = cell_average_or_nullopt(to_key(c_010));
-    neighbor_colors[3] = cell_average_or_nullopt(to_key(c_011));
-    neighbor_colors[4] = cell_average_or_nullopt(to_key(c_100));
-    neighbor_colors[5] = cell_average_or_nullopt(to_key(c_101));
-    neighbor_colors[6] = cell_average_or_nullopt(to_key(c_110));
-    neighbor_colors[7] = cell_average_or_nullopt(to_key(c_111));
+    neighbor_colors[0] = cell_average_or_nullopt(c_000);
+    neighbor_colors[1] = cell_average_or_nullopt(c_001);
+    neighbor_colors[2] = cell_average_or_nullopt(c_010);
+    neighbor_colors[3] = cell_average_or_nullopt(c_011);
+    neighbor_colors[4] = cell_average_or_nullopt(c_100);
+    neighbor_colors[5] = cell_average_or_nullopt(c_101);
+    neighbor_colors[6] = cell_average_or_nullopt(c_110);
+    neighbor_colors[7] = cell_average_or_nullopt(c_111);
 
     return neighbor_colors;
   }
@@ -303,18 +303,6 @@ class PaintHashGrid : NonCopyable, NonMovable {
       }
     }
     return cell;
-  }
-
-  int3 to_cell_id(const Key cell_key) const
-  {
-    return int3(cell_key % num_cells_.x,
-                cell_key / num_cells_.x % num_cells_.y,
-                cell_key / num_cells_.x / num_cells_.y);
-  }
-
-  Key to_key(const int3 cell_id) const
-  {
-    return cell_id.x + cell_id.y * num_cells_.x + cell_id.z * num_cells_.x * num_cells_.y;
   }
 
   float3 calc_factors(const float3 position, std::pair<int3, int3> min_max) const;
