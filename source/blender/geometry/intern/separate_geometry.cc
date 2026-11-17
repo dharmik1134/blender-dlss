@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup geo
+ */
+
 #include "GEO_separate_geometry.hh"
 
 #include "BKE_curves.hh"
@@ -43,7 +47,7 @@ static std::optional<bke::CurvesGeometry> separate_curves_selection(
   if (domain == AttrDomain::Point) {
     return bke::curves_copy_point_selection(src_curves, selection, attribute_filter);
   }
-  else if (domain == AttrDomain::Curve) {
+  if (domain == AttrDomain::Curve) {
     return bke::curves_copy_curve_selection(src_curves, selection, attribute_filter);
   }
   BLI_assert_unreachable();
@@ -51,7 +55,7 @@ static std::optional<bke::CurvesGeometry> separate_curves_selection(
 }
 
 /** \return std::nullopt if the geometry should remain unchanged. */
-static std::optional<PointCloud *> separate_point_cloud_selection(
+static std::optional<PointCloud *> separate_pointcloud_selection(
     const PointCloud &src_pointcloud,
     const fn::Field<bool> &selection_field,
     const bke::AttributeFilter &attribute_filter)
@@ -68,7 +72,7 @@ static std::optional<PointCloud *> separate_point_cloud_selection(
     return nullptr;
   }
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(selection.size());
+  PointCloud *pointcloud = BKE_pointcloud_new_nomain(src_pointcloud.type, selection.size());
   bke::gather_attributes(src_pointcloud.attributes(),
                          AttrDomain::Point,
                          AttrDomain::Point,
@@ -141,14 +145,26 @@ static std::optional<GreasePencil *> separate_grease_pencil_layer_selection(
     return nullptr;
   }
 
+  const int dst_layers_num = selection.size();
+
   GreasePencil *dst_grease_pencil = BKE_grease_pencil_new_nomain();
-  BKE_grease_pencil_duplicate_drawing_array(&src_grease_pencil, dst_grease_pencil);
   BKE_grease_pencil_copy_parameters(src_grease_pencil, *dst_grease_pencil);
-  selection.foreach_index([&](const int index) {
-    const bke::greasepencil::Layer &src_layer = src_grease_pencil.layer(index);
-    dst_grease_pencil->duplicate_layer(src_layer);
+  dst_grease_pencil->add_layers_with_empty_drawings_for_eval(dst_layers_num);
+
+  selection.foreach_index([&](const int src_layer_i, const int dst_layer_i) {
+    const bke::greasepencil::Layer &src_layer = src_grease_pencil.layer(src_layer_i);
+    const bke::greasepencil::Drawing *src_drawing = src_grease_pencil.get_eval_drawing(src_layer);
+
+    bke::greasepencil::Layer &dst_layer = dst_grease_pencil->layer(dst_layer_i);
+    bke::greasepencil::Drawing &dst_drawing = *dst_grease_pencil->get_eval_drawing(dst_layer);
+
+    BKE_grease_pencil_copy_layer_parameters(src_layer, dst_layer);
+    dst_layer.set_name(src_layer.name());
+
+    if (src_drawing) {
+      dst_drawing = *src_drawing;
+    }
   });
-  dst_grease_pencil->remove_drawings_with_no_users();
 
   bke::gather_attributes(src_grease_pencil.attributes(),
                          AttrDomain::Layer,
@@ -170,7 +186,7 @@ void separate_geometry(bke::GeometrySet &geometry_set,
   bool some_valid_domain = false;
   if (const PointCloud *points = geometry_set.get_pointcloud()) {
     if (domain == AttrDomain::Point) {
-      std::optional<PointCloud *> dst_points = separate_point_cloud_selection(
+      std::optional<PointCloud *> dst_points = separate_pointcloud_selection(
           *points, selection, attribute_filter);
       if (dst_points) {
         geometry_set.replace_pointcloud(*dst_points);
@@ -183,27 +199,6 @@ void separate_geometry(bke::GeometrySet &geometry_set,
       std::optional<Mesh *> dst_mesh = separate_mesh_selection(
           *mesh, selection, domain, mode, attribute_filter);
       if (dst_mesh) {
-        if (*dst_mesh) {
-          const char *active_layer = CustomData_get_active_layer_name(&mesh->corner_data,
-                                                                      CD_PROP_FLOAT2);
-          if (active_layer != nullptr) {
-            int id = CustomData_get_named_layer(
-                &((*dst_mesh)->corner_data), CD_PROP_FLOAT2, active_layer);
-            if (id >= 0) {
-              CustomData_set_layer_active(&((*dst_mesh)->corner_data), CD_PROP_FLOAT2, id);
-            }
-          }
-
-          const char *render_layer = CustomData_get_render_layer_name(&mesh->corner_data,
-                                                                      CD_PROP_FLOAT2);
-          if (render_layer != nullptr) {
-            int id = CustomData_get_named_layer(
-                &((*dst_mesh)->corner_data), CD_PROP_FLOAT2, render_layer);
-            if (id >= 0) {
-              CustomData_set_layer_render(&((*dst_mesh)->corner_data), CD_PROP_FLOAT2, id);
-            }
-          }
-        }
         geometry_set.replace_mesh(*dst_mesh);
       }
       some_valid_domain = true;
@@ -216,7 +211,7 @@ void separate_geometry(bke::GeometrySet &geometry_set,
       std::optional<bke::CurvesGeometry> dst_curves = separate_curves_selection(
           src_curves, field_context, selection, domain, attribute_filter);
       if (dst_curves) {
-        if (dst_curves->points_num() == 0) {
+        if (dst_curves->is_empty()) {
           geometry_set.remove<bke::CurveComponent>();
         }
         else {

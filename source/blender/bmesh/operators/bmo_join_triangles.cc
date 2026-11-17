@@ -11,18 +11,23 @@
  * - convert triangles to any sided faces, not just quads.
  */
 
+#include <algorithm>
+
 #include "MEM_guardedalloc.h"
 
-#include "BLI_heap.h"
-#include "BLI_math_geom.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
+#include "BLI_heap.hh"
+#include "BLI_math_base_c.hh"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
 
 #include "BKE_customdata.hh"
 
 #include "bmesh.hh"
 
 #include "intern/bmesh_operators_private.hh" /* own include */
+
+namespace blender {
 
 /**
  *  Used to keep track of our math for the error values and ensure it's not getting out of control.
@@ -91,7 +96,7 @@ constexpr float maximum_improvement = 0.99f;
 /* -------------------------------------------------------------------- */
 /** \name Join Edges state
  * pass a struct to ensure we don't have to pass these four variables everywhere.
- \{ */
+ * \{ */
 
 struct JoinEdgesState {
   /** A priority queue of `BMEdge *` to be merged, in order of preference. */
@@ -162,7 +167,7 @@ struct JoinEdgesState {
  *
  * A quad that is concave has higher error.
  *
- * \param v1,v2,v3,v4: The four corner coordinates of the quad.
+ * \param v1, v2, v3, v4: The four corner coordinates of the quad.
  * \return The computed error associated with the quad.
  */
 static float quad_calc_error(const float v1[3],
@@ -265,6 +270,9 @@ static void bm_edge_to_quad_verts(const BMEdge *e, const BMVert *r_v_quad[4])
  * \{ */
 
 /** Cache custom-data delimiters. */
+
+namespace {
+
 struct DelimitData_CD {
   int cd_type;
   int cd_size;
@@ -287,6 +295,8 @@ struct DelimitData {
   DelimitData_CD cdata[4];
   int cdata_len;
 };
+
+}  // namespace
 
 /** Determines if the loop custom-data is contiguous. */
 static bool bm_edge_is_contiguous_loop_cd_all(const BMEdge *e, const DelimitData_CD *delimit_data)
@@ -364,6 +374,14 @@ static DelimitData bm_edge_delmimit_data_from_op(BMesh *bm, BMOperator *op)
   {
     delimit_data.cdata_len += 1;
   }
+  delimit_data.cdata[delimit_data.cdata_len].cd_offset = -1;
+  if (BMO_slot_bool_get(op->slots_in, "cmp_vcols") &&
+      bm_edge_delimit_cdata(
+          &bm->ldata, CD_PROP_COLOR, &delimit_data.cdata[delimit_data.cdata_len]))
+  {
+    delimit_data.cdata_len += 1;
+  }
+
   return delimit_data;
 }
 
@@ -454,7 +472,8 @@ struct JoinEdgesNeighborItem {
 };
 
 struct JoinEdgesNeighborInfo {
-  /** Logically there can only ever be 8 items in this array.
+  /**
+   * Logically there can only ever be 8 items in this array.
    *
    * Since a quad has no more than 4 neighbor triangles, and each neighbor triangle has no more
    * than two edges to consider, #reprioritize_face_neighbors can't possibly call this function
@@ -472,11 +491,9 @@ struct JoinEdgesNeighborInfo {
  * of a freshly merged quad might be seen as a neighbor of _both_ the quad edges it touches,
  * (depending on the triangulation), and might get double the improvement it deserves.
  *
- * \param merge_edges: the array to add the merge edges to
- * \param shared_loops: the array to add the shared loops to
- * \param count: the number of items currently in each array.
- * \param e: The new merge edge to add to the array, if it's not a duplicate.
- * \param l: The new shared loop to add to the array, if the edge isn't a duplicate
+ * \param neighbor_info: the collection of neighbor items to add to.
+ * \param e: The new merge edge to add, if it's not a duplicate.
+ * \param l: The new shared loop to add, if the edge isn't a duplicate.
  */
 static void add_without_duplicates(JoinEdgesNeighborInfo &neighbor_info, BMEdge *e, BMLoop *l)
 {
@@ -499,11 +516,9 @@ static void add_without_duplicates(JoinEdgesNeighborInfo &neighbor_info, BMEdge 
 }
 
 /**
- * Add the neighboring edges of a given loop to the `merge_edges` and `shared_loops` arrays.
+ * Add the neighboring edges of a given loop to the `neighbor_info` collection.
  *
- * \param merge_edges: the array of mergable edges to add to.
- * \param shared_loops: the array to shared loops to add to.
- * \param count: the number of items currently in each array.
+ * \param neighbor_info: the collection of neighbor items to add to.
  * \param l_in_quad: The loop to add the neighboring edges of, if they check out.
  */
 static void add_neighbors(JoinEdgesNeighborInfo &neighbor_info, BMLoop *l_in_quad)
@@ -585,7 +600,7 @@ static void rotate_to_plane(const JoinEdgesState &s,
 #endif
 
   for (int i = 0; i < 4; i++) {
-    if (quad_verts[i] == l_shared->v || quad_verts[i] == l_shared->next->v) {
+    if (ELEM(quad_verts[i], l_shared->v, l_shared->next->v)) {
       /* Two coordinates of the quad match the vector that defines the axis of rotation, so they
        * don't change. */
       copy_v3_v3(r_quad_coordinates[i], quad_verts[i]->co);
@@ -619,7 +634,7 @@ static void rotate_to_plane(const JoinEdgesState &s,
  * the four vertices of quad_a. Instead, They are four unit vectors, aligned
  * parallel to the respective edge loop of quad_a.
  * \param quad_b_verts: an array of four vertices, giving the four corners of `quad_b`.
- * \param l_shared: a loop known to be one of the the common manifold loops that is
+ * \param l_shared: a loop known to be one of the common manifold loops that is
  * shared between the two quads. This is used as a 'hinge' to flatten the two
  * quads into the same plane as much as possible.
  * \param plane_normal: The normal vector of quad_a.
@@ -669,7 +684,7 @@ static float compute_alignment(const JoinEdgesState &s,
   normalize_v3(quad_b_vecs[2]);
   normalize_v3(quad_b_vecs[3]);
 
-  /* Given that we're not certain of how the the first loop of the quad and the first loop
+  /* Given that we're not certain of how the first loop of the quad and the first loop
    * of the proposed merge quad relate to each other, there are four possible combinations
    * to check, to test that the neighbor face and the merged face have good alignment.
    *
@@ -680,7 +695,7 @@ static float compute_alignment(const JoinEdgesState &s,
    *
    * Instead, this code does the math twice, then it just flips each component by 180 degrees to
    * pick up the other two cases. Four extra angle tests aren't that much worse than optimal.
-   * Brute forcing the math and ending up with with clear and understandable code is better. */
+   * Brute forcing the math and ending up with clear and understandable code is better. */
 
   float error[4] = {0.0f};
   for (int i = 0; i < ARRAY_SIZE(error); i++) {
@@ -702,8 +717,7 @@ static float compute_alignment(const JoinEdgesState &s,
   }
 
   /* Pick the best option and average the four components. */
-  const float best_error = std::min(std::min(error[0], error[1]), std::min(error[2], error[3])) /
-                           4.0f;
+  const float best_error = std::min({error[0], error[1], error[2], error[3]}) / 4.0f;
 
   ASSERT_VALID_ERROR_METRIC(best_error);
 
@@ -713,9 +727,7 @@ static float compute_alignment(const JoinEdgesState &s,
   float alignment = 1.0f - (best_error / (M_PI / 4.0f));
 
   /* if alignment is *truly* awful, then do nothing. Don't make a join worse. */
-  if (alignment < 0.0f) {
-    alignment = 0.0f;
-  }
+  alignment = std::max(alignment, 0.0f);
 
   ASSERT_VALID_ERROR_METRIC(alignment);
 
@@ -732,7 +744,7 @@ static float compute_alignment(const JoinEdgesState &s,
  * even though there might be an alternate quad with lower numerical error.
  *
  * This algorithm reduces the error of a given edge based on three factors:
- * - The error of the neighboring quad. The the better the neighbor quad, the more the impact.
+ * - The error of the neighboring quad. The better the neighbor quad, the more the impact.
  * - The alignment of the proposed new quad the existing quad.
  *   Grids of rectangles or trapezoids improve well. Trapezoids and diamonds are left alone.
  * - topology_influence. The higher the operator parameter is set, the more the impact.
@@ -815,7 +827,7 @@ static void reprioritize_join(JoinEdgesState &s,
    * grids have an alignment of 100% Neither topology_influence nor alignment can be negative;
    * therefore the multiplier *never* makes error worse. once combined, 0 means no improvement, 1
    * means improve all the way to exactly match the quality of the contributing neighbor.
-   * topology_influece is allowed to exceed 1.0, which lets it cancel out some of the alignment
+   * topology_influence is allowed to exceed 1.0, which lets it cancel out some of the alignment
    * penalty. */
   float multiplier = s.topo_influnce * alignment;
 
@@ -834,9 +846,7 @@ static void reprioritize_join(JoinEdgesState &s,
    * the priority queue. Limiting improvement at 99% ensures those quads tend to retain their bad
    * sort, meaning they end up surrounded by quads that define a good grid,
    * then they merge last, which tends to produce better results. */
-  if (multiplier > maximum_improvement) {
-    multiplier = maximum_improvement;
-  }
+  multiplier = std::min(multiplier, maximum_improvement);
 
   ASSERT_VALID_ERROR_METRIC(multiplier);
 
@@ -864,25 +874,25 @@ static void reprioritize_join(JoinEdgesState &s,
  *
  * \param s: State information about the join_triangles process.
  * \param f: A quad.
- * \param f_error The current error of the face.
+ * \param f_error: The current error of the face.
  */
 static void reprioritize_face_neighbors(JoinEdgesState &s, BMFace *f, float f_error)
 {
   BLI_assert(f->len == 4);
 
-  /* Identify any mergable edges of any neighbor triangles that face us.
+  /* Identify any mergeable edges of any neighbor triangles that face us.
    * - Some of our four edges... might not be manifold.
    * - Some of our neighbor faces... might not be triangles.
-   * - Some of our neighbor triangles... might have other non-manifold (un-mergable) edges.
+   * - Some of our neighbor triangles... might have other non-manifold (unmergeable) edges.
    * - Some of our neighbor triangles' manifold edges... might have non-triangle neighbors.
-   * Therefore, there can be have up to eight mergable edges, although there are often fewer. */
+   * Therefore, there can be have up to eight mergeable edges, although there are often fewer. */
   JoinEdgesNeighborInfo neighbor_info = {};
 
   /* Get the four loops around the face. */
   BMLoop *l_quad[4];
   BM_face_as_array_loop_quad(f, l_quad);
 
-  /* Add the mergable neighbors for each of those loops. */
+  /* Add the mergeable neighbors for each of those loops. */
   for (int i = 0; i < ARRAY_SIZE(l_quad); i++) {
     add_neighbors(neighbor_info, l_quad[i]);
   }
@@ -933,7 +943,7 @@ static BMFace *bm_faces_join_pair_by_edge(BMesh *bm,
   BMLoop *l_a = e->l;
   BMLoop *l_b = e->l->radial_next;
 
-  /* If previous face merges have created quads, which now make this edge un-mergable,
+  /* If previous face merges have created quads, which now make this edge unmergeable,
    * then skip it and move on. This happens frequently and that's ok.
    * It's much easier and more efficient to just skip these edges when we encounter them,
    * than it is to try to search the heap for them and remove them preemptively. */
@@ -949,8 +959,22 @@ static BMFace *bm_faces_join_pair_by_edge(BMesh *bm,
   }
 #endif
 
+  /* NOTE(@ideasman42): there isn't a great option here.
+   * - Join triangles shouldn't replace faces that haven't been selected (may be hidden).
+   *   (with the principle of only manipulating out inputs).
+   * - The inputs could be deleted - but this is likely not what users want/expect.
+   *
+   * Seeing as there are often other combinations that can be joined,
+   * opt for rejecting the join entirely - allow other pairs to be joined instead.
+   *
+   * See #BM_faces_join note on `r_double`. The corners match #bm_edge_to_quad_verts winding. */
+  BMVert *v_quad[4] = {l_a->v, l_b->prev->v, l_a->next->v, l_a->prev->v};
+  if (BM_face_exists(v_quad, 4) != nullptr) [[unlikely]] {
+    return nullptr;
+  }
+
   /* Join the edge and identify the face. */
-  return BM_faces_join_pair(bm, l_a, l_b, true);
+  return BM_faces_join_pair(bm, l_a, l_b, true, nullptr);
 }
 
 /** Given a mesh, convert triangles to quads. */
@@ -964,14 +988,13 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
   DelimitData delimit_data = bm_edge_delmimit_data_from_op(bm, op);
 
   /* Initial setup of state. */
-  JoinEdgesState s = {0};
+  JoinEdgesState s = {nullptr};
   s.topo_influnce = BMO_slot_float_get(op->slots_in, "topology_influence");
   s.use_topo_influence = (s.topo_influnce != 0.0f);
   s.edge_queue = BLI_heap_new();
   s.select_tris_only = BMO_slot_bool_get(op->slots_in, "deselect_joined");
   if (s.use_topo_influence) {
-    s.edge_queue_nodes = static_cast<HeapNode **>(
-        MEM_malloc_arrayN(bm->totedge, sizeof(HeapNode *), __func__));
+    s.edge_queue_nodes = MEM_new_array_uninitialized<HeapNode *>(bm->totedge, __func__);
   }
 
 #ifdef USE_JOIN_TRIANGLE_INTERACTIVE_TESTING
@@ -1000,7 +1023,7 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
     BM_elem_index_set(e, i); /* set_inline */
 
     /* If the edge is manifold, has a tagged input triangle on both sides,
-     * and is *not* delimited, then it's a candidate to merge.*/
+     * and is *not* delimited, then it's a candidate to merge. */
     BMFace *f_a, *f_b;
     if (BM_edge_face_pair(e, &f_a, &f_b) && BMO_face_flag_test(bm, f_a, FACE_INPUT) &&
         BMO_face_flag_test(bm, f_b, FACE_INPUT) && !bm_edge_is_delimit(e, &delimit_data))
@@ -1024,7 +1047,7 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
     }
   }
 
-  /* Go through all the the faces of the input slot, this time to find quads.
+  /* Go through all the faces of the input slot, this time to find quads.
    * Improve the candidates around any preexisting quads in the mesh.
    *
    * NOTE: This unfortunately misses any quads which are not selected, but
@@ -1045,7 +1068,7 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
          * allow them to have an especially strong influence on the resulting mesh.
          * At a topology influence of 200%, they're considered to be *almost perfect* quads
          * regardless of their actual error. Either way, the multiplier is never completely
-         * allowed to reach reach zero. Instead, 1% of the original error is preserved...
+         * allowed to reach zero. Instead, 1% of the original error is preserved...
          * which is enough to maintain the relative priority sorting between existing quads. */
         f_error *= (2.0f - (s.topo_influnce * maximum_improvement));
 
@@ -1117,9 +1140,11 @@ void bmo_join_triangles_exec(BMesh *bm, BMOperator *op)
   /* Clean up. */
   BLI_heap_free(s.edge_queue, nullptr);
   if (s.use_topo_influence) {
-    MEM_freeN(s.edge_queue_nodes);
+    MEM_delete(s.edge_queue_nodes);
   }
 
   /* Return the selection results. */
   BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "faces.out", BM_FACE, FACE_OUT);
 }
+
+}  // namespace blender

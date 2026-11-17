@@ -32,24 +32,75 @@
 
 #include <optional>
 
-#include "BLI_compiler_attrs.h"
+#include "BLI_compiler_attrs.hh"
+#include "BLI_enum_flags.hh"
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_utildefines.h"
 #include "BLI_vector.hh"
 
 #include "DNA_ID.h"
+#include "DNA_listBase.h"
 #include "DNA_userdef_enums.h"
 
+namespace blender {
+
 struct BlendWriter;
+struct Depsgraph;
 struct GHash;
 struct ID;
+struct ID_Readfile_Data;
 struct Library;
-struct ListBase;
 struct Main;
 struct PointerRNA;
 struct PropertyRNA;
 struct bContext;
+
+namespace bke::id {
+
+/** Status used and counters created during id-remapping. */
+struct ID_Runtime_Remap {
+  /** Status during ID remapping. */
+  int status = 0;
+  /** During ID remapping the number of skipped use cases that refcount the data-block. */
+  int skipped_refcounted = 0;
+  /**
+   * During ID remapping the number of direct use cases that could be remapped
+   * (e.g. obdata when in edit mode).
+   */
+  int skipped_direct = 0;
+  /** During ID remapping, the number of indirect use cases that could not be remapped. */
+  int skipped_indirect = 0;
+};
+
+struct ID_Runtime {
+  /**
+   * The last modification time of the source .blend file where this ID was loaded from.
+   */
+  int64_t src_blend_modification_time;
+
+  ID_Runtime_Remap remap = {};
+  /**
+   * The depsgraph that owns this data block. This is only set on data-blocks which are
+   * copied-on-eval by the depsgraph. Additional data-blocks created during depsgraph evaluation
+   * are not owned by any specific depsgraph and thus this pointer is null for those.
+   */
+  Depsgraph *depsgraph = nullptr;
+
+  /**
+   * This data is only allocated & used during the readfile process. After that, the memory is
+   * freed and the pointer set to `nullptr`.
+   */
+  ID_Readfile_Data *readfile_data = nullptr;
+
+  /**
+   * #Main data-base containing this ID. Each ID can be in at most one #Main at the same time.
+   * - This is null for e.g. evaluated data.
+   * - For embedded data-blocks, this is kept in sync with the owner ID.
+   */
+  Main *owner_bmain = nullptr;
+};
+
+}  // namespace bke::id
 
 /**
  * Get allocation size of a given data-block type and optionally allocation `r_name`.
@@ -58,8 +109,11 @@ size_t BKE_libblock_get_alloc_info(short type, const char **r_name);
 /**
  * Allocates and returns memory of the right size for the specified block type,
  * initialized to zero.
+ *
+ * \note: Typically, caller also needs to immediately call #BKE_libblock_runtime_ensure on the
+ * allocated ID data.
  */
-void *BKE_libblock_alloc_notest(short type) ATTR_WARN_UNUSED_RESULT;
+ID *BKE_libblock_alloc_notest(short type) ATTR_MALLOC ATTR_WARN_UNUSED_RESULT;
 /**
  * Allocates and returns an ID block of the specified type, with the specified name
  * (adjusted as necessary to ensure uniqueness), and appended to the specified list.
@@ -89,6 +143,20 @@ void *BKE_libblock_alloc_in_lib(Main *bmain,
  * ID is assumed to be just calloc'ed.
  */
 void BKE_libblock_init_empty(ID *id) ATTR_NONNULL(1);
+
+/**
+ * Ensure that the given ID does have a valid runtime data.
+ *
+ * Low-level API, should not be needed in typical ID usages, where ID::runtime can always be
+ * assumed valid.
+ */
+void BKE_libblock_runtime_ensure(ID &id);
+
+/**
+ * Set the #Main currently containing this ID, or null if it is not in any Main. Must be called
+ * whenever an ID is added to, removed from, or moved between Mains.
+ */
+void BKE_libblock_owner_bmain_set(ID &id, Main *bmain, bool assert_contained = true);
 
 /**
  * Reset the runtime counters used by ID remapping.
@@ -129,6 +197,13 @@ void BKE_lib_libblock_session_uid_renew(ID *id);
  * \param name: can be NULL, in which case we get default name for this ID type.
  */
 void *BKE_id_new(Main *bmain, short type, const char *name);
+
+template<typename T> inline T *BKE_id_new(Main *bmain, const char *name)
+{
+  const ID_Type id_type = T::id_type;
+  return static_cast<T *>(BKE_id_new(bmain, id_type, name));
+}
+
 /**
  * Same as for #BKE_id_new, but allows creating a data-block for (within) a given owner library.
  *
@@ -140,6 +215,14 @@ void *BKE_id_new_in_lib(Main *bmain,
                         std::optional<Library *> owner_library,
                         short type,
                         const char *name);
+
+template<typename T>
+inline T *BKE_id_new_in_lib(Main *bmain, std::optional<Library *> owner_library, const char *name)
+{
+  const ID_Type id_type = T::id_type;
+  return static_cast<T *>(BKE_id_new_in_lib(bmain, owner_library, id_type, name));
+}
+
 /**
  * Generic helper to create a new temporary empty data-block of given type,
  * *outside* of any Main database.
@@ -148,35 +231,56 @@ void *BKE_id_new_in_lib(Main *bmain,
  */
 void *BKE_id_new_nomain(short type, const char *name);
 
+template<typename T> inline T *BKE_id_new_nomain(const char *name)
+{
+  const ID_Type id_type = T::id_type;
+  return static_cast<T *>(BKE_id_new_nomain(id_type, name));
+}
+
 /**
  * New ID creation/copying options.
  */
 enum {
   /* *** Generic options (should be handled by all ID types copying, ID creation, etc.). *** */
-  /** Create data-block outside of any main database -
-   * similar to 'localize' functions of materials etc. */
+  /**
+   * Create data-block outside of any main database -
+   * similar to 'localize' functions of materials etc.
+   */
   LIB_ID_CREATE_NO_MAIN = 1 << 0,
-  /** Do not affect user reference-count of data-blocks used by new one
+  /**
+   * Do not affect user reference-count of data-blocks used by new one
    * (which also gets zero user-count then).
-   * Implies LIB_ID_CREATE_NO_MAIN. */
+   * Implies LIB_ID_CREATE_NO_MAIN.
+   */
   LIB_ID_CREATE_NO_USER_REFCOUNT = 1 << 1,
-  /** Assume given 'newid' already points to allocated memory for whole data-block
+  /**
+   * Assume given `newid` already points to allocated memory for whole data-block
    * (ID + data) - USE WITH CAUTION!
-   * Implies LIB_ID_CREATE_NO_MAIN. */
+   * Implies LIB_ID_CREATE_NO_MAIN.
+   */
   LIB_ID_CREATE_NO_ALLOCATE = 1 << 2,
 
   /** Do not tag new ID for update in depsgraph. */
   LIB_ID_CREATE_NO_DEG_TAG = 1 << 8,
 
-  /** Very similar to #LIB_ID_CREATE_NO_MAIN, and should never be used with it (typically combined
+  /**
+   * Very similar to #LIB_ID_CREATE_NO_MAIN, and should never be used with it (typically combined
    * with #LIB_ID_CREATE_LOCALIZE or #LIB_ID_COPY_LOCALIZE in fact).
    * It ensures that IDs created with it will get the #ID_TAG_LOCALIZED tag, and uses some
-   * specific code in some copy cases (mostly for node trees). */
+   * specific code in some copy cases (mostly for node trees).
+   */
   LIB_ID_CREATE_LOCAL = 1 << 9,
 
-  /** Create for the depsgraph, when set #ID_TAG_COPIED_ON_EVAL must be set.
-   * Internally this is used to share some pointers instead of duplicating them. */
+  /**
+   * Create for the depsgraph, when set #ID_TAG_COPIED_ON_EVAL must be set.
+   * Internally this is used to share some pointers instead of duplicating them.
+   */
   LIB_ID_COPY_SET_COPIED_ON_WRITE = 1 << 10,
+
+  /**
+   * Set #ID.newid pointer of the given source ID with the address of its new copy.
+   */
+  LIB_ID_COPY_ID_NEW_SET = 1 << 11,
 
   /* *** Specific options to some ID types or usages. *** */
   /* *** May be ignored by unrelated ID copying functions. *** */
@@ -190,8 +294,10 @@ enum {
   LIB_ID_COPY_NO_ANIMDATA = 1 << 19,
   /** Do not copy id->override_library, used by ID data-block override routines. */
   LIB_ID_COPY_NO_LIB_OVERRIDE = 1 << 21,
-  /** When copying local sub-data (like constraints or modifiers), do not set their "library
-   * override local data" flag. */
+  /**
+   * When copying local sub-data (like constraints or modifiers), do not set their "library
+   * override local data" flag.
+   */
   LIB_ID_COPY_NO_LIB_OVERRIDE_LOCAL_DATA_FLAG = 1 << 22,
 
   /* *** XXX Hackish/not-so-nice specific behaviors needed for some corner cases. *** */
@@ -200,19 +306,27 @@ enum {
   LIB_ID_COPY_ACTIONS = 1 << 24,
   /** EXCEPTION! Deep-copy shape-keys used by copied obdata ID. */
   LIB_ID_COPY_SHAPEKEY = 1 << 26,
+  /**
+   * EXCEPTION! Deep-copy screen used by copied workspace ID.
+   * WARNING: Should always be used, except in `NO_MAIN` cases of copying.
+   */
+  LIB_ID_COPY_SCREEN = 1 << 27,
   /** EXCEPTION! Specific deep-copy of node trees used e.g. for rendering purposes. */
-  LIB_ID_COPY_NODETREE_LOCALIZE = 1 << 27,
+  LIB_ID_COPY_NODETREE_LOCALIZE = 1 << 28,
   /**
    * EXCEPTION! Specific handling of RB objects regarding collections differs depending whether we
    * duplicate scene/collections, or objects.
    */
-  LIB_ID_COPY_RIGID_BODY_NO_COLLECTION_HANDLING = 1 << 28,
+  LIB_ID_COPY_RIGID_BODY_NO_COLLECTION_HANDLING = 1 << 29,
   /* Copy asset metadata. */
-  LIB_ID_COPY_ASSET_METADATA = 1 << 29,
+  LIB_ID_COPY_ASSET_METADATA = 1 << 30,
 
   /* *** Helper 'defines' gathering most common flag sets. *** */
-  /** Shape-keys are not real ID's, more like local data to geometry IDs. */
-  LIB_ID_COPY_DEFAULT = LIB_ID_COPY_SHAPEKEY,
+  /**
+   * Shape-keys are not real ID's, more like local data to geometry IDs. Same for bScreens being
+   * local data of Workspaces.
+   */
+  LIB_ID_COPY_DEFAULT = LIB_ID_COPY_SHAPEKEY | LIB_ID_COPY_SCREEN,
 
   /** Create a local, outside of bmain, data-block to work on. */
   LIB_ID_CREATE_LOCALIZE = LIB_ID_CREATE_NO_MAIN | LIB_ID_CREATE_NO_USER_REFCOUNT |
@@ -231,12 +345,12 @@ void BKE_libblock_copy_ex(Main *bmain, const ID *id, ID **new_id_p, int orig_fla
  * not use any library (i.e. become a local ID). Use #std::nullopt for default behavior (i.e.
  * behavior of the #BKE_libblock_copy_ex function).
  * \param new_owner_id: When copying an embedded ID, the owner ID of the new copy. Should be
- * `nullptr` for regular ID copying, or in case the owner ID is not (yet) known.
+ * `nullopt` for regular ID copying, or in case the owner ID is not (yet) known.
  */
 void BKE_libblock_copy_in_lib(Main *bmain,
                               std::optional<Library *> owner_library,
                               const ID *id,
-                              const ID *new_owner_id,
+                              std::optional<const ID *> new_owner_id,
                               ID **new_id_p,
                               int orig_flag);
 
@@ -295,7 +409,8 @@ struct IDNewNameResult {
     UNCHANGED_COLLISION = 1,
     /** Successfully renamed, without any collision with another ID's name. */
     RENAMED_NO_COLLISION = 2,
-    /** Successfully renamed, requested new name was adjusted to avoid collision with another ID.
+    /**
+     * Successfully renamed, requested new name was adjusted to avoid collision with another ID.
      */
     RENAMED_COLLISION_ADJUSTED = 3,
     /**
@@ -305,7 +420,8 @@ struct IDNewNameResult {
     RENAMED_COLLISION_FORCED = 4,
   } action = Action::UNCHANGED;
 
-  /** The colliding ID, if any.
+  /**
+   * The colliding ID, if any.
    *
    * \warning Currently will be `nullptr` in #RENAMED_COLLISION_ADJUSTED case, for performance
    * reasons (avoid an ID lookup by name) when doing 'standard' #RenameExistingNever renames.
@@ -320,7 +436,7 @@ struct IDNewNameResult {
  */
 IDNewNameResult BKE_libblock_rename(Main &bmain,
                                     ID &id,
-                                    blender::StringRefNull name,
+                                    StringRefNull name,
                                     const IDNewNameMode mode = IDNewNameMode::RenameExistingNever);
 
 /**
@@ -331,19 +447,36 @@ IDNewNameResult BKE_libblock_rename(Main &bmain,
  */
 IDNewNameResult BKE_id_rename(Main &bmain,
                               ID &id,
-                              blender::StringRefNull name,
+                              StringRefNull name,
                               const IDNewNameMode mode = IDNewNameMode::RenameExistingNever);
 
+/**
+ * Find an ID in `bmain` by its type, name, and library ID.
+ *
+ * If `lib` is unset, the first ID matching the looked-up name is returned (local or linked). If
+ * `lib` is null, the ID is searched into local ones only.
+ */
 ID *BKE_libblock_find_name(Main *bmain,
                            short type,
                            const char *name,
                            const std::optional<Library *> lib = std::nullopt)
     ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 ID *BKE_libblock_find_session_uid(Main *bmain, short type, uint32_t session_uid);
+ID *BKE_libblock_find_session_uid(Main *bmain, uint32_t session_uid);
+/**
+ * Find an ID in `bmain` by its type, name, and library ID name.
+ *
+ * If `lib_name` is null or empty, the ID is searched into local ones only.
+ */
 ID *BKE_libblock_find_name_and_library(Main *bmain,
                                        short type,
                                        const char *name,
                                        const char *lib_name);
+/**
+ * Find an ID in `bmain` by its type, name, and absolute library file path.
+ *
+ * If `lib_filepath_abs` is null or empty, the ID is searched into local ones only.
+ */
 ID *BKE_libblock_find_name_and_library_filepath(Main *bmain,
                                                 short type,
                                                 const char *name,
@@ -354,18 +487,21 @@ ID *BKE_libblock_find_name_and_library_filepath(Main *bmain,
  * See also eDupli_ID_Flags for options controlling what kind of IDs to duplicate.
  */
 enum eLibIDDuplicateFlags {
-  /** This call to a duplicate function is part of another call for some parent ID.
+  /**
+   * This call to a duplicate function is part of another call for some parent ID.
    * Therefore, this sub-process should not clear `newid` pointers, nor handle remapping itself.
    * NOTE: In some cases (like Object one), the duplicate function may be called on the root ID
    * with this flag set, as remapping and/or other similar tasks need to be handled by the caller.
    */
   LIB_ID_DUPLICATE_IS_SUBPROCESS = 1 << 0,
-  /** This call is performed on a 'root' ID, and should therefore perform some decisions regarding
-   * sub-IDs (dependencies), check for linked vs. locale data, etc. */
+  /**
+   * This call is performed on a 'root' ID, and should therefore perform some decisions regarding
+   * sub-IDs (dependencies), check for linked vs. locale data, etc.
+   */
   LIB_ID_DUPLICATE_IS_ROOT_ID = 1 << 1,
 };
 
-ENUM_OPERATORS(eLibIDDuplicateFlags, LIB_ID_DUPLICATE_IS_ROOT_ID)
+ENUM_OPERATORS(eLibIDDuplicateFlags)
 
 /* `lib_remap.cc` (keep here since they're general functions) */
 /**
@@ -395,16 +531,38 @@ enum {
   LIB_ID_FREE_NO_NAMEMAP_REMOVE = 1 << 10,
 };
 
-void BKE_libblock_free_datablock(ID *id, int flag) ATTR_NONNULL();
-void BKE_libblock_free_data(ID *id, bool do_id_user) ATTR_NONNULL();
+/**
+ * Low-level ID freeing functions.
+ *
+ * \note These `BKE_libblock_free_` functions do NOT cover embedded IDs. Those are managed by the
+ * owning ID, and are typically allocated/freed from the IDType callbacks.
+ */
 
 /**
+ * Only free generic Python instance data (ID::py_instance).
+ *
  * In most cases #BKE_id_free_ex handles this, when lower level functions are called directly
  * this function will need to be called too, if Python has access to the data.
  *
  * ID data-blocks such as #Material.nodetree are not stored in #Main.
  */
 void BKE_libblock_free_data_py(ID *id);
+/**
+ * Only free generic runtime data (ID::runtime).
+ *
+ * In most cases #BKE_libblock_free_data handles this, but in rare cases (currently in readfile,
+ * when freeing linked ID placeholders), it is necessary.
+ */
+void BKE_libblock_free_runtime_data(ID *id);
+
+/** Free generic ID data, including the runtime and animation data, but not the python data. */
+void BKE_libblock_free_data(ID *id, bool do_id_user) ATTR_NONNULL();
+
+/**
+ * Free IDtype-specific data (does _not_ free generic ID data, use
+ * #BKE_libblock_free_data for that).
+ */
+void BKE_libblock_free_datablock(ID *id, int flag) ATTR_NONNULL();
 
 /**
  * Complete ID freeing, extended version for corner cases.
@@ -442,27 +600,50 @@ void BKE_id_free(Main *bmain, void *idv);
 void BKE_id_free_us(Main *bmain, void *idv) ATTR_NONNULL();
 
 /**
- * Properly delete a single ID from given \a bmain database.
+ * Helper struct to pass advanced control options to #BKE_id_delete and related APIs.
  */
-void BKE_id_delete(Main *bmain, void *idv) ATTR_NONNULL();
+struct BKEIDDeleteOptions {
+  /**
+   * Additional `ID_REMAP_` flags to pass to remapping code when ensuring that deleted IDs are not
+   * used by any other ID in given `bmain`. Typical example would be e.g.
+   * `ID_REMAP_FORCE_UI_POINTERS`, required when default UI-handling callbacks of remapping code
+   * won't be working (e.g. from readfile code).
+   */
+  int extra_remapping_flags = 0;
+
+  /**
+   * If `true`, do not validate and update liboverride hierarchy root pointers after deleting some
+   * IDs. Useful e.g. for ID deletion within liboverride resync process and the like.
+   */
+  bool prevent_liboverride_hierarchy_root_ensure = false;
+
+  /**
+   * Do not update invariants after deletion.
+   *
+   * This is required when deleting data in cases where there is no fully valid Main available
+   * (e.g. from readfile code).
+   */
+  bool prevent_invariants_update = false;
+};
+
 /**
- * Like BKE_id_delete, but with extra corner-case options.
+ * Properly delete a single ID from given \a bmain database.
  *
- * \param extra_remapping_flags: Additional `ID_REMAP_` flags to pass to remapping code when
- * ensuring that deleted IDs are not used by any other ID in given `bmain`. Typical example would
- * be e.g. `ID_REMAP_FORCE_UI_POINTERS`, required when default UI-handling callbacks of remapping
- * code won't be working (e.g. from readfile code).
+ * \param options: A set of more advanced options for when complex/unusual behaviors are necessary.
  */
-void BKE_id_delete_ex(Main *bmain, void *idv, const int extra_remapping_flags) ATTR_NONNULL(1, 2);
+void BKE_id_delete(Main *bmain, void *idv, const BKEIDDeleteOptions &options = {}) ATTR_NONNULL();
 /**
  * Properly delete all IDs tagged with \a ID_TAG_DOIT, in given \a bmain database.
  *
  * This is more efficient than calling #BKE_id_delete repetitively on a large set of IDs
  * (several times faster when deleting most of the IDs at once).
  *
+ * \param options: A set of more advanced options for when complex/unusual behaviors are necessary.
+ *
  * \return Number of deleted data-blocks.
  */
-size_t BKE_id_multi_tagged_delete(Main *bmain) ATTR_NONNULL();
+size_t BKE_id_multi_tagged_delete(Main *bmain, const BKEIDDeleteOptions &options = {})
+    ATTR_NONNULL();
 /**
  * Properly delete all IDs from \a ids_to_delete, from given \a bmain database.
  *
@@ -474,12 +655,27 @@ size_t BKE_id_multi_tagged_delete(Main *bmain) ATTR_NONNULL();
  * of IDs). They are all freed though, so these pointers are all invalid after calling this
  * function.
  *
+ * \param options: A set of more advanced options for when complex/unusual behaviors are necessary.
+ *
  * \return Number of deleted data-blocks.
  */
-size_t BKE_id_multi_delete(Main *bmain, blender::Set<ID *> &ids_to_delete);
+size_t BKE_id_multi_delete(Main *bmain,
+                           Set<ID *> &ids_to_delete,
+                           const BKEIDDeleteOptions &options = {});
 
 /**
  * Add a 'NO_MAIN' data-block to given main (also sets user-counts of its IDs if needed).
+ *
+ *
+ * \note For linked data, calling code is also responsible to ensure that the relevant library is
+ * in the Main.
+ *
+ * \note Also supports adding packed linked IDs, these should then use as their library `lib`
+ * pointer either:
+ *   - An already valid archive library in target Main.
+ *   - A valid regular library in target Main, in which case a suitable archive library will be
+ *     selected or created.
+ *   See e.g. #BKE_main_merge for an example of adding packed linked ID into a different Main.
  */
 void BKE_libblock_management_main_add(Main *bmain, void *idv);
 /** Remove a data-block from given main (set it to 'NO_MAIN' status). */
@@ -488,7 +684,26 @@ void BKE_libblock_management_main_remove(Main *bmain, void *idv);
 void BKE_libblock_management_usercounts_set(Main *bmain, void *idv);
 void BKE_libblock_management_usercounts_clear(Main *bmain, void *idv);
 
-void id_lib_extern(ID *id);
+/**
+ * Flag this linked ID as directly used by another ID in the current blend file.
+ *
+ * If the ID was marked as indirectly/weakly linked, those flags are cleared.
+ *
+ * This is a no-op when `id` is `nullptr` or not linked.
+ *
+ * \param enforce_fix: if true, unconditionally set the linked data as extern (even if it was
+ * already defined as such, or if it was in a broken state with e.g. no direct/indirect status
+ * defined).
+ *
+ * This status is rechecked for the whole Main data-base as a step of pre-blend-file writing
+ * (see #write_id_direct_linked_data_process_cb() and its usage in #write_file_handle).
+ * This ensures that no reference to indirectly used IDs are kept in the written blend-file.
+ */
+void id_lib_extern(ID *id, bool enforce_fix = false);
+/**
+ * Same as #id_lib_extern, but defines the ID as indirectly linked instead.
+ */
+void id_lib_indirect(ID *id, bool enforce_fix = false);
 void id_lib_indirect_weak_link(ID *id);
 /**
  * Ensure we have a real user
@@ -511,6 +726,22 @@ void id_us_min(ID *id);
 void id_fake_user_set(ID *id);
 void id_fake_user_clear(ID *id);
 void BKE_id_newptr_and_tag_clear(ID *id);
+
+namespace bke::id {
+
+/**
+ * Safely/sanely set the library of an ID.
+ *
+ * Currently, it mostly ensures that its embedded IDs, if any, are in sync.
+ *
+ * \note: It _does not_ handle shapekeys. Even though these behave almost as embedded data, they
+ * are still registered in the Main database, and the various ID maps, which makes changing their
+ * libraries having various potential side-effects. Caller is responsible to ensure that the
+ * relevant shapekeys libraries are properly updated.
+ */
+void id_lib_set(ID &id, Library *lib);
+
+}  // namespace bke::id
 
 /** Flags to control make local code behavior. */
 enum {
@@ -535,6 +766,9 @@ enum {
 
   /** Clear any liboverride data as part of making this linked data local. */
   LIB_ID_MAKELOCAL_LIBOVERRIDE_CLEAR = 1 << 17,
+
+  /** Do not make linked packed data local. */
+  LIB_ID_MAKELOCAL_LINKEDPACKED_KEEP = 1 << 18,
 };
 
 /**
@@ -605,12 +839,12 @@ ID *BKE_id_copy_ex(Main *bmain, const ID *id, ID **new_id_p, int flag);
  * not use any library (i.e. become a local ID). Use #std::nullopt for default behavior (i.e.
  * behavior of the #BKE_id_copy_ex function).
  * \param new_owner_id: When copying an embedded ID, the owner ID of the new copy. Should be
- * `nullptr` for regular ID copying, or in case the owner ID is not (yet) known.
+ * `nullopt` for regular ID copying, or in case the owner ID is not (yet) known.
  */
 struct ID *BKE_id_copy_in_lib(Main *bmain,
                               std::optional<Library *> owner_library,
                               const ID *id,
-                              const ID *new_owner_id,
+                              std::optional<const ID *> new_owner_id,
                               ID **new_id_p,
                               int flag);
 /**
@@ -675,7 +909,7 @@ void BKE_lib_id_swap_full(
  * \param id_sorting_hint: Ignored if NULL. Otherwise, used to check if we can insert \a id
  * immediately before or after that pointer. It must always be into given \a lb list.
  */
-void id_sort_by_name(ListBase *lb, ID *id, ID *id_sorting_hint);
+void id_sort_by_name(ListBaseT<ID> *lb, ID *id, ID *id_sorting_hint);
 /**
  * Expand ID usages of given id as 'extern' (and no more indirect) linked data.
  * Used by ID copy/make_local functions.
@@ -691,14 +925,14 @@ void BKE_lib_id_expand_local(Main *bmain, ID *id, int flags);
  *
  * \param newname: The new name of the given ID, if `nullptr` the current given ID name is used
  * instead. If the given ID has no name (or the given name is an empty string), the default
- * matching data name is used as fallback.
+ * matching data name is used as a fallback.
  * \param do_linked_data: if true, also ensure a unique name in case the given ID is linked
  * (otherwise, just ensure that it is properly sorted).
  *
  * \return How renaming went on, see #IDNewNameResult for details.
  */
 IDNewNameResult BKE_id_new_name_validate(Main &bmain,
-                                         ListBase &lb,
+                                         ListBaseT<ID> &lb,
                                          ID &id,
                                          const char *newname,
                                          IDNewNameMode mode,
@@ -721,7 +955,7 @@ void BKE_main_id_tag_idcode(Main *mainvar, short type, int tag, bool value);
 /**
  * Clear or set given tags for all ids in listbase (runtime tags).
  */
-void BKE_main_id_tag_listbase(ListBase *lb, int tag, bool value);
+void BKE_main_id_tag_listbase(ListBaseT<ID> *lb, int tag, bool value);
 /**
  * Clear or set given tags for all ids in bmain (runtime tags).
  */
@@ -730,7 +964,7 @@ void BKE_main_id_tag_all(Main *mainvar, int tag, bool value);
 /**
  * Clear or set given flags for all ids in listbase (persistent flags).
  */
-void BKE_main_id_flag_listbase(ListBase *lb, int flag, bool value);
+void BKE_main_id_flag_listbase(ListBaseT<ID> *lb, int flag, bool value);
 /**
  * Clear or set given flags for all ids in bmain (persistent flags).
  */
@@ -743,15 +977,26 @@ void BKE_main_id_newptr_and_tag_clear(Main *bmain);
 
 void BKE_main_id_refcount_recompute(Main *bmain, bool do_linked_only);
 
+/**
+ * Update the ID_TAG_INDIRECT flag for all non-local IDs.
+ *
+ * \param local_ids: Optionally, provide a list of IDs that are considered local. If not provided,
+ * all local IDs from the given main are used.
+ */
+void BKE_main_id_indirect_linked_update(Main &bmain,
+                                        std::optional<Span<ID *>> local_ids = std::nullopt);
+
 void BKE_main_lib_objects_recalc_all(Main *bmain);
 
 /**
  * Only for repairing files via versioning, avoid for general use.
  */
-void BKE_main_id_repair_duplicate_names_listbase(Main *bmain, ListBase *lb);
+void BKE_main_id_repair_duplicate_names_listbase(Main *bmain, ListBaseT<ID> *lb);
 
-#define MAX_ID_FULL_NAME (64 + 64 + 3 + 1)         /* 64 is MAX_ID_NAME - 2 */
-#define MAX_ID_FULL_NAME_UI (MAX_ID_FULL_NAME + 3) /* Adds 'keycode' two letters at beginning. */
+/** 256 is MAX_ID_NAME - 2 */
+#define MAX_ID_FULL_NAME (256 + 256 + 3 + 1)
+/** Adds 'key-code' two letters at beginning. */
+#define MAX_ID_FULL_NAME_UI (MAX_ID_FULL_NAME + 3)
 /**
  * Generate full name of the data-block (without ID code, but with library if any).
  *
@@ -799,7 +1044,7 @@ inline char *BKE_id_name(ID &id)
  *
  * \return A unique allocated string key for any ID in the whole Main database.
  */
-char *BKE_id_to_unique_string_key(const ID *id);
+[[nodiscard]] char *BKE_id_to_unique_string_key(const ID *id) ATTR_MALLOC;
 
 /**
  * Make linked data-blocks local.
@@ -825,11 +1070,6 @@ void BKE_id_tag_clear_atomic(ID *id, int tag);
 
 /** Check that given ID pointer actually is in given `bmain`. */
 bool BKE_id_is_in_main(Main *bmain, ID *id);
-/**
- * Check that given ID pointer actually is in G_MAIN.
- * Main intended use is for debug asserts in places we cannot easily get rid of #G_MAIN.
- */
-bool BKE_id_is_in_global_main(ID *id);
 
 bool BKE_id_can_be_asset(const ID *id);
 
@@ -862,11 +1102,11 @@ bool BKE_id_can_use_id(const ID &id_from, const ID &id_to);
 /**
  * Returns ordered list of data-blocks for display in the UI.
  */
-blender::Vector<ID *> BKE_id_ordered_list(const ListBase *lb);
+Vector<ID *> BKE_id_ordered_list(const ListBaseT<ID> *lb);
 /**
  * Reorder ID in the list, before or after the "relative" ID.
  */
-void BKE_id_reorder(const ListBase *lb, ID *id, ID *relative, bool after);
+void BKE_id_reorder(const ListBaseT<ID> *lb, ID *id, ID *relative, bool after);
 
 void BKE_id_blend_write(BlendWriter *writer, ID *id);
 
@@ -880,3 +1120,5 @@ void BKE_id_blend_write(BlendWriter *writer, ID *id);
  * \note Keep in sync with #ID_TYPE_SUPPORTS_PARAMS_WITHOUT_COW.
  */
 void BKE_id_eval_properties_copy(ID *id_cow, ID *id);
+
+}  // namespace blender

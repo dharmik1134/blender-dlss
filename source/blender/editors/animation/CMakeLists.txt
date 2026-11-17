@@ -3,14 +3,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 set(INC
+  ../asset
   ../include
-  ../../blenkernel
-  ../../blentranslation
-  ../../gpu
+  ../space_graph
+  ../../asset_system
   ../../makesrna
-  ../../sequencer
-  ../../windowmanager
-  ../../../../extern/fmtlib/include
   # RNA_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
@@ -19,8 +16,10 @@ set(INC_SYS
 )
 
 set(SRC
+  anim_asset_ops.cc
   anim_channels_defines.cc
   anim_channels_edit.cc
+  anim_convert.cc
   anim_deps.cc
   anim_draw.cc
   anim_filter.cc
@@ -37,18 +36,26 @@ set(SRC
   keyframing.cc
   keyingsets.cc
   time_scrub_ui.cc
+  transformable.cc
+  world_space_copy.cc
 
   anim_intern.hh
+  keyframes_general_intern.hh
 )
 
 set(LIB
-  bf_blenkernel
+  PRIVATE bf::blenkernel
   PRIVATE bf::animrig
   PRIVATE bf::blenlib
+  PRIVATE bf::blentranslation
   PRIVATE bf::depsgraph
   PRIVATE bf::dna
+  PRIVATE bf::gpu
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
+  PRIVATE bf::nodes
+  PRIVATE bf::sequencer
+  PRIVATE bf::windowmanager
 )
 
 if(WITH_PYTHON)
@@ -62,8 +69,11 @@ add_dependencies(bf_editor_animation bf_rna)
 
 if(WITH_GTESTS)
   set(TEST_SRC
+    anim_draw_test.cc
     anim_filter_test.cc
+    keyframes_general_test.cc
     keyframes_keylist_test.cc
+    transformable_test.cc
   )
   set(TEST_INC
   )

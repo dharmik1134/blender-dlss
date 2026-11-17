@@ -8,50 +8,28 @@
  * Operators for dealing with GP data-blocks and layers.
  */
 
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-#include "MEM_guardedalloc.h"
-
-#include "BLI_blenlib.h"
-#include "BLI_ghash.h"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
-#include "BLI_math_vector.h"
-#include "BLI_string_utils.hh"
-#include "BLI_utildefines.h"
+#include "BLI_listbase.hh"
+#include "BLI_utildefines.hh"
 
 #include "BLT_translation.hh"
 
-#include "DNA_anim_types.h"
-#include "DNA_brush_types.h"
 #include "DNA_gpencil_legacy_types.h"
-#include "DNA_material_types.h"
-#include "DNA_meshdata_types.h"
-#include "DNA_object_types.h"
-#include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
-#include "DNA_view3d_types.h"
 
 #include "BKE_anim_data.hh"
-#include "BKE_animsys.h"
+#include "BKE_animsys.hh"
+#include "BKE_annotations.h"
 #include "BKE_brush.hh"
 #include "BKE_context.hh"
-#include "BKE_deform.hh"
 #include "BKE_fcurve_driver.h"
-#include "BKE_gpencil_legacy.h"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
-#include "BKE_material.h"
+#include "BKE_material.hh"
 #include "BKE_paint.hh"
 #include "BKE_report.hh"
-
-#include "UI_interface.hh"
-#include "UI_resources.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -62,11 +40,14 @@
 
 #include "ED_gpencil_legacy.hh"
 #include "ED_object.hh"
+#include "ED_view3d.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
 #include "gpencil_intern.hh"
+
+namespace blender {
 
 /* ************************************************ */
 /* Datablock Operators */
@@ -80,9 +61,9 @@ static bool gpencil_data_add_poll(bContext *C)
 }
 
 /* add new datablock - wrapper around API */
-static int gpencil_data_add_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus gpencil_data_add_exec(bContext *C, wmOperator *op)
 {
-  PointerRNA gpd_owner = {nullptr};
+  PointerRNA gpd_owner = {};
   bGPdata **gpd_ptr = ED_annotation_data_get_pointers(C, &gpd_owner);
 
   if (gpd_ptr == nullptr) {
@@ -103,14 +84,14 @@ static int gpencil_data_add_exec(bContext *C, wmOperator *op)
 
   /* Add new datablock, with a single layer ready to use
    * (so users don't have to perform an extra step). */
-  bGPdata *gpd = BKE_gpencil_data_addnew(bmain, DATA_("Annotations"));
+  bGPdata *gpd = BKE_annotations_data_addnew(bmain, DATA_("Annotations"));
   *gpd_ptr = gpd;
 
   /* tag for annotations */
   gpd->flag |= GP_DATA_ANNOTATIONS;
 
   /* add new layer (i.e. a "note") */
-  BKE_gpencil_layer_addnew(*gpd_ptr, DATA_("Note"), true, false);
+  BKE_annotations_layer_addnew(*gpd_ptr, DATA_("Note"), true, false);
 
   /* notifiers */
   WM_event_add_notifier(C, NC_GPENCIL | ND_DATA | NA_EDITED, nullptr);
@@ -150,7 +131,7 @@ static bool gpencil_data_unlink_poll(bContext *C)
 }
 
 /* unlink datablock - wrapper around API */
-static int gpencil_data_unlink_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus gpencil_data_unlink_exec(bContext *C, wmOperator *op)
 {
   bGPdata **gpd_ptr = ED_annotation_data_get_pointers(C, nullptr);
 
@@ -189,54 +170,27 @@ void GPENCIL_OT_data_unlink(wmOperatorType *ot)
 /* ******************* Add New Layer ************************ */
 
 /* add new layer - wrapper around API */
-static int gpencil_layer_add_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus gpencil_layer_add_exec(bContext *C, wmOperator *op)
 {
-  const bool is_annotation = STREQ(op->idname, "GPENCIL_OT_layer_annotation_add");
-
-  PointerRNA gpd_owner = {nullptr};
+  PointerRNA gpd_owner = {};
   Main *bmain = CTX_data_main(C);
-  Scene *scene = CTX_data_scene(C);
   bGPdata *gpd = nullptr;
 
-  if (is_annotation) {
-    bGPdata **gpd_ptr = ED_annotation_data_get_pointers(C, &gpd_owner);
-    /* if there's no existing Grease-Pencil data there, add some */
-    if (gpd_ptr == nullptr) {
-      BKE_report(op->reports, RPT_ERROR, "Nowhere for Grease Pencil data to go");
-      return OPERATOR_CANCELLED;
-    }
-    /* Annotations */
-    if (*gpd_ptr == nullptr) {
-      *gpd_ptr = BKE_gpencil_data_addnew(bmain, DATA_("Annotations"));
-    }
-
-    /* mark as annotation */
-    (*gpd_ptr)->flag |= GP_DATA_ANNOTATIONS;
-    BKE_gpencil_layer_addnew(*gpd_ptr, DATA_("Note"), true, false);
-    gpd = *gpd_ptr;
+  bGPdata **gpd_ptr = ED_annotation_data_get_pointers(C, &gpd_owner);
+  /* if there's no existing Grease-Pencil data there, add some */
+  if (gpd_ptr == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "Nowhere for Grease Pencil data to go");
+    return OPERATOR_CANCELLED;
   }
-  else {
-    /* GP Object */
-    Object *ob = CTX_data_active_object(C);
-    if ((ob != nullptr) && (ob->type == OB_GPENCIL_LEGACY)) {
-      gpd = (bGPdata *)ob->data;
-      PropertyRNA *prop;
-      char name[128];
-      prop = RNA_struct_find_property(op->ptr, "new_layer_name");
-      if (RNA_property_is_set(op->ptr, prop)) {
-        RNA_property_string_get(op->ptr, prop, name);
-      }
-      else {
-        STRNCPY(name, "GP_Layer");
-      }
-      bGPDlayer *gpl = BKE_gpencil_layer_addnew(gpd, name, true, false);
-
-      /* Add a new frame to make it visible in Dopesheet. */
-      if (gpl != nullptr) {
-        gpl->actframe = BKE_gpencil_layer_frame_get(gpl, scene->r.cfra, GP_GETFRAME_ADD_NEW);
-      }
-    }
+  /* Annotations */
+  if (*gpd_ptr == nullptr) {
+    *gpd_ptr = BKE_annotations_data_addnew(bmain, DATA_("Annotations"));
   }
+
+  /* mark as annotation */
+  (*gpd_ptr)->flag |= GP_DATA_ANNOTATIONS;
+  BKE_annotations_layer_addnew(*gpd_ptr, DATA_("Note"), true, false);
+  gpd = *gpd_ptr;
 
   /* notifiers */
   if (gpd) {
@@ -268,13 +222,10 @@ void GPENCIL_OT_layer_annotation_add(wmOperatorType *ot)
 }
 /* ******************* Remove Active Layer ************************* */
 
-static int gpencil_layer_remove_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus gpencil_layer_remove_exec(bContext *C, wmOperator *op)
 {
-  const bool is_annotation = STREQ(op->idname, "GPENCIL_OT_layer_annotation_remove");
-
-  bGPdata *gpd = (!is_annotation) ? ED_gpencil_data_get_active(C) :
-                                    ED_annotation_data_get_active(C);
-  bGPDlayer *gpl = BKE_gpencil_layer_active_get(gpd);
+  bGPdata *gpd = ED_annotation_data_get_active(C);
+  bGPDlayer *gpl = BKE_annotations_layer_active_get(gpd);
 
   /* sanity checks */
   if (ELEM(nullptr, gpd, gpl)) {
@@ -291,32 +242,36 @@ static int gpencil_layer_remove_exec(bContext *C, wmOperator *op)
    * - if this is the only layer, this naturally becomes nullptr
    */
   if (gpl->prev) {
-    BKE_gpencil_layer_active_set(gpd, gpl->prev);
+    BKE_annotations_layer_active_set(gpd, gpl->prev);
   }
   else {
-    BKE_gpencil_layer_active_set(gpd, gpl->next);
+    BKE_annotations_layer_active_set(gpd, gpl->next);
   }
 
-  /* delete the layer now... */
-  BKE_gpencil_layer_delete(gpd, gpl);
+  if (gpl->flag & GP_LAYER_IS_RULER) {
+    ED_view3d_gizmo_ruler_remove_by_gpencil_layer(C, gpl);
+  }
 
-  /* Reorder masking. */
-  BKE_gpencil_layer_mask_sort_all(gpd);
-
-  /* notifiers */
-  DEG_id_tag_update(&gpd->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(C, NC_GPENCIL | ND_DATA | NA_EDITED, nullptr);
-  WM_event_add_notifier(C, NC_GPENCIL | ND_DATA | NA_SELECTED, nullptr);
+  /* Delete the layer now. */
+  BKE_annotations_layer_delete(gpd, gpl);
 
   /* Free Grease Pencil data block when last annotation layer is removed, see: #112683. */
-  if (is_annotation && gpd->layers.first == nullptr) {
-    BKE_gpencil_free_data(gpd, true);
-
+  if (gpd->layers.is_empty()) {
     bGPdata **gpd_ptr = ED_annotation_data_get_pointers(C, nullptr);
-    *gpd_ptr = nullptr;
+    if (gpd_ptr != nullptr) {
+      *gpd_ptr = nullptr;
+    }
 
     Main *bmain = CTX_data_main(C);
-    BKE_id_free_us(bmain, gpd);
+
+    /* Safely delete the ID block and unlink all references. */
+    BKE_id_delete(bmain, gpd);
+  }
+  else {
+    /* Notifiers only when gpd is still alive. */
+    DEG_id_tag_update(&gpd->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
+    WM_event_add_notifier(C, NC_GPENCIL | ND_DATA | NA_EDITED, nullptr);
+    WM_event_add_notifier(C, NC_GPENCIL | ND_DATA | NA_SELECTED, nullptr);
   }
 
   return OPERATOR_FINISHED;
@@ -325,7 +280,7 @@ static int gpencil_layer_remove_exec(bContext *C, wmOperator *op)
 static bool gpencil_active_layer_annotation_poll(bContext *C)
 {
   bGPdata *gpd = ED_annotation_data_get_active(C);
-  bGPDlayer *gpl = BKE_gpencil_layer_active_get(gpd);
+  bGPDlayer *gpl = BKE_annotations_layer_active_get(gpd);
 
   return (gpl != nullptr);
 }
@@ -350,13 +305,10 @@ enum {
   GP_LAYER_MOVE_DOWN = 1,
 };
 
-static int gpencil_layer_move_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus gpencil_layer_move_exec(bContext *C, wmOperator *op)
 {
-  const bool is_annotation = STREQ(op->idname, "GPENCIL_OT_layer_annotation_move");
-
-  bGPdata *gpd = (!is_annotation) ? ED_gpencil_data_get_active(C) :
-                                    ED_annotation_data_get_active(C);
-  bGPDlayer *gpl = BKE_gpencil_layer_active_get(gpd);
+  bGPdata *gpd = ED_annotation_data_get_active(C);
+  bGPDlayer *gpl = BKE_annotations_layer_active_get(gpd);
 
   const int direction = RNA_enum_get(op->ptr, "type") * -1;
 
@@ -367,9 +319,6 @@ static int gpencil_layer_move_exec(bContext *C, wmOperator *op)
 
   BLI_assert(ELEM(direction, -1, 0, 1)); /* we use value below */
   if (BLI_listbase_link_move(&gpd->layers, gpl, direction)) {
-    /* Reorder masking. */
-    BKE_gpencil_layer_mask_sort_all(gpd);
-
     DEG_id_tag_update(&gpd->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
     WM_event_add_notifier(C, NC_GPENCIL | ND_DATA | NA_EDITED, nullptr);
   }
@@ -390,7 +339,7 @@ void GPENCIL_OT_layer_annotation_move(wmOperatorType *ot)
   ot->idname = "GPENCIL_OT_layer_annotation_move";
   ot->description = "Move the active Annotation layer up/down in the list";
 
-  /* api callbacks */
+  /* API callbacks. */
   ot->exec = gpencil_layer_move_exec;
   ot->poll = gpencil_active_layer_annotation_poll;
 
@@ -399,3 +348,5 @@ void GPENCIL_OT_layer_annotation_move(wmOperatorType *ot)
 
   ot->prop = RNA_def_enum(ot->srna, "type", slot_move, 0, "Type", "");
 }
+
+}  // namespace blender

@@ -18,36 +18,37 @@
 #include "DNA_scene_types.h"
 
 #include "BKE_mesh.hh"
+#include "BKE_object.hh"
 
 #include "bmesh.hh"
 
 #include "GPU_vertex_buffer.hh"
-#include "GPU_vertex_format.hh"
 
 #include "draw_cache_extract.hh"
 
 struct DRWSubdivCache;
+
+namespace blender {
+
 struct BMVert;
 struct BMEdge;
-struct BMEditMesh;
+struct EditMesh;
 struct BMFace;
 struct BMLoop;
 
-namespace blender::draw {
-
-#define MIN_RANGE_LEN 1024
+namespace draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Mesh Render Data
  * \{ */
 
-enum eMRExtractType {
-  MR_EXTRACT_BMESH,
-  MR_EXTRACT_MESH,
+enum class MeshExtractType {
+  BMesh,
+  Mesh,
 };
 
 struct MeshRenderData {
-  eMRExtractType extract_type;
+  MeshExtractType extract_type;
 
   int verts_num;
   int edges_num;
@@ -63,18 +64,14 @@ struct MeshRenderData {
 
   bool use_hide;
   bool use_subsurf_fdots;
-  bool use_final_mesh;
   bool hide_unmapped_edges;
   bool use_simplify_normals;
 
-  /** Use for #MeshStatVis calculation which use world-space coords. */
-  float4x4 object_to_world;
-
   const ToolSettings *toolsettings;
   /** Edit Mesh */
-  BMEditMesh *edit_bmesh;
+  EditMesh *edit_mesh;
   BMesh *bm;
-  bke::EditMeshData *edit_data;
+  bke::MeshWrapperCacheData *bmesh_wrapper_data;
 
   /* For deformed edit-mesh data. */
   /* Use for #ME_WRAPPER_TYPE_BMESH. */
@@ -82,6 +79,9 @@ struct MeshRenderData {
   Span<float3> bm_vert_normals;
   Span<float3> bm_face_normals;
   Array<float3> bm_loop_normals;
+  int bm_free_normal_offset_vert = -1;
+  int bm_free_normal_offset_face = -1;
+  int bm_free_normal_offset_corner = -1;
 
   const int *orig_index_vert;
   const int *orig_index_edge;
@@ -117,41 +117,50 @@ struct MeshRenderData {
   VArraySpan<bool> select_poly;
   VArraySpan<bool> sharp_faces;
 
-  Span<int> loose_verts;
-  Span<int> loose_edges;
+  IndexMask loose_verts;
+  IndexMask loose_edges;
 
   const char *active_color_name;
   const char *default_color_name;
 };
 
-const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh);
-const CustomData &mesh_cd_vdata_get_from_mesh(const Mesh &mesh);
-const CustomData &mesh_cd_edata_get_from_mesh(const Mesh &mesh);
-const CustomData &mesh_cd_pdata_get_from_mesh(const Mesh &mesh);
-const CustomData &mesh_cd_ldata_get_from_mesh(const Mesh &mesh);
+inline const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh)
+{
+  if (mesh.runtime->edit_mesh != nullptr) {
+    if (const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(&object)) {
+      return *editmesh_eval_final;
+    }
+  }
+
+  return mesh;
+}
+
+/**
+ * Index of the original element an evaluated one came from, or -1 without an original.
+ * Without an original index layer there is no mapping: modifiers like Ocean and Remesh create
+ * new topology without original indices, but keep the edit mesh pointer.
+ */
+inline int orig_index_get(const int *orig_index, const int index)
+{
+  return orig_index ? orig_index[index] : ORIGINDEX_NONE;
+}
 
 BLI_INLINE BMFace *bm_original_face_get(const MeshRenderData &mr, int idx)
 {
-  return ((mr.orig_index_face != nullptr) && (mr.orig_index_face[idx] != ORIGINDEX_NONE) &&
-          mr.bm) ?
-             BM_face_at_index(mr.bm, mr.orig_index_face[idx]) :
-             nullptr;
+  const int orig = orig_index_get(mr.orig_index_face, idx);
+  return orig == ORIGINDEX_NONE ? nullptr : BM_face_at_index(mr.bm, orig);
 }
 
 BLI_INLINE BMEdge *bm_original_edge_get(const MeshRenderData &mr, int idx)
 {
-  return ((mr.orig_index_edge != nullptr) && (mr.orig_index_edge[idx] != ORIGINDEX_NONE) &&
-          mr.bm) ?
-             BM_edge_at_index(mr.bm, mr.orig_index_edge[idx]) :
-             nullptr;
+  const int orig = orig_index_get(mr.orig_index_edge, idx);
+  return orig == ORIGINDEX_NONE ? nullptr : BM_edge_at_index(mr.bm, orig);
 }
 
 BLI_INLINE BMVert *bm_original_vert_get(const MeshRenderData &mr, int idx)
 {
-  return ((mr.orig_index_vert != nullptr) && (mr.orig_index_vert[idx] != ORIGINDEX_NONE) &&
-          mr.bm) ?
-             BM_vert_at_index(mr.bm, mr.orig_index_vert[idx]) :
-             nullptr;
+  const int orig = orig_index_get(mr.orig_index_vert, idx);
+  return orig == ORIGINDEX_NONE ? nullptr : BM_vert_at_index(mr.bm, orig);
 }
 
 BLI_INLINE const float *bm_vert_co_get(const MeshRenderData &mr, const BMVert *eve)
@@ -164,6 +173,9 @@ BLI_INLINE const float *bm_vert_co_get(const MeshRenderData &mr, const BMVert *e
 
 BLI_INLINE const float *bm_vert_no_get(const MeshRenderData &mr, const BMVert *eve)
 {
+  if (mr.bm_free_normal_offset_vert != -1) {
+    return BM_ELEM_CD_GET_FLOAT_P(eve, mr.bm_free_normal_offset_vert);
+  }
   if (!mr.bm_vert_normals.is_empty()) {
     return mr.bm_vert_normals[BM_elem_index_get(eve)];
   }
@@ -172,6 +184,9 @@ BLI_INLINE const float *bm_vert_no_get(const MeshRenderData &mr, const BMVert *e
 
 BLI_INLINE const float *bm_face_no_get(const MeshRenderData &mr, const BMFace *efa)
 {
+  if (mr.bm_free_normal_offset_face != -1) {
+    return BM_ELEM_CD_GET_FLOAT_P(efa, mr.bm_free_normal_offset_face);
+  }
   if (!mr.bm_face_normals.is_empty()) {
     return mr.bm_face_normals[BM_elem_index_get(efa)];
   }
@@ -183,18 +198,17 @@ BLI_INLINE const float *bm_face_no_get(const MeshRenderData &mr, const BMFace *e
 /* `draw_cache_extract_mesh_render_data.cc` */
 
 /**
- * \param edit_mode_active: When true, use the modifiers from the edit-data,
+ * \param is_editmode: When true, use the modifiers from the edit-data,
  * otherwise don't use modifiers as they are not from this object.
  */
-std::unique_ptr<MeshRenderData> mesh_render_data_create(Object &object,
-                                                        Mesh &mesh,
-                                                        bool is_editmode,
-                                                        bool is_paint_mode,
-                                                        const float4x4 &object_to_world,
-                                                        bool do_final,
-                                                        bool do_uvedit,
-                                                        bool use_hide,
-                                                        const ToolSettings *ts);
+MeshRenderData mesh_render_data_create(Object &object,
+                                       Mesh &mesh,
+                                       bool is_editmode,
+                                       bool is_paint_mode,
+                                       bool do_final,
+                                       bool do_uvedit,
+                                       bool use_hide,
+                                       const ToolSettings *ts);
 void mesh_render_data_update_corner_normals(MeshRenderData &mr);
 void mesh_render_data_update_face_normals(MeshRenderData &mr);
 void mesh_render_data_update_loose_geom(MeshRenderData &mr, MeshBufferCache &cache);
@@ -214,200 +228,243 @@ struct EditLoopData {
 
 void mesh_render_data_face_flag(const MeshRenderData &mr,
                                 const BMFace *efa,
-                                BMUVOffsets offsets,
+                                const BMUVOffsets &offsets,
                                 EditLoopData &eattr);
 void mesh_render_data_loop_flag(const MeshRenderData &mr,
                                 const BMLoop *l,
-                                BMUVOffsets offsets,
+                                const BMUVOffsets &offsets,
                                 EditLoopData &eattr);
 void mesh_render_data_loop_edge_flag(const MeshRenderData &mr,
                                      const BMLoop *l,
-                                     BMUVOffsets offsets,
+                                     const BMUVOffsets &offsets,
                                      EditLoopData &eattr);
 
-template<typename GPUType> inline GPUType convert_normal(const float3 &src);
-
-template<> inline GPUPackedNormal convert_normal(const float3 &src)
+/* In the GPU vertex buffers, the value for each vertex is duplicated to each of its vertex
+ * corners. So the edges on the GPU connect face corners rather than vertices. */
+inline uint2 edge_from_corners(const IndexRange face, const int corner)
 {
-  return GPU_normal_convert_i10_v3(src);
+  const int corner_next = bke::mesh::face_corner_next(face, corner);
+  return uint2(corner, corner_next);
 }
-
-template<> inline short4 convert_normal(const float3 &src)
-{
-  short4 dst;
-  normal_float_to_short_v3(dst, src);
-  return dst;
-}
-
-template<typename GPUType> void convert_normals(Span<float3> src, MutableSpan<GPUType> dst);
 
 template<typename T>
 void extract_mesh_loose_edge_data(const Span<T> vert_data,
                                   const Span<int2> edges,
-                                  const Span<int> loose_edges,
+                                  const IndexMask &loose_edges,
                                   MutableSpan<T> gpu_data)
 {
-  threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-    for (const int i : range) {
-      const int2 edge = edges[loose_edges[i]];
-      gpu_data[i * 2 + 0] = vert_data[edge[0]];
-      gpu_data[i * 2 + 1] = vert_data[edge[1]];
-    }
-  });
+  loose_edges.foreach_index_optimized<int>(
+      [&](const int i, const int pos) {
+        const int2 edge = edges[i];
+        gpu_data[pos * 2 + 0] = vert_data[edge[0]];
+        gpu_data[pos * 2 + 1] = vert_data[edge[1]];
+      },
+      exec_mode::grain_size(4096));
 }
 
-void extract_positions(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
-                              const MeshRenderData &mr,
-                              gpu::VertBuf &vbo,
-                              gpu::VertBuf *orco_vbo);
+/* ---------------------------------------------------------------------- */
+/** \name Copy to Face Corners on the GPU
+ *
+ * Vertex, edge, and face data is copied to face corners on the GPU to reduce the size of data
+ * uploads. For example, on a typical quad mesh there are four times as many corners as faces and
+ * vertices. Topology data used for the copy (see #MeshBufferCache::corner_verts, etc.) is only
+ * uploaded once and is shared by all buffers.
+ *
+ * In each function, \a src has a value for every element of the source domain, and \a dst is a
+ * device-only buffer with the same format and a value for every face corner, optionally followed
+ * by values for loose geometry. These GPU tasks can only be submitted from the thread with the GPU
+ * context.
+ * \{ */
 
-void extract_face_dots_position(const MeshRenderData &mr, gpu::VertBuf &vbo);
+void gather_vert_to_corner_gpu(const MeshRenderData &mr,
+                               MeshBufferCache &cache,
+                               gpu::VertBuf &src,
+                               gpu::VertBuf &dst);
+void gather_edge_to_corner_gpu(const MeshRenderData &mr,
+                               MeshBufferCache &cache,
+                               gpu::VertBuf &src,
+                               gpu::VertBuf &dst);
+void scatter_face_to_corner_gpu(const MeshRenderData &mr,
+                                MeshBufferCache &cache,
+                                gpu::VertBuf &src,
+                                gpu::VertBuf &dst);
+
+/** Upload values for loose geometry after the face corner values in \a dst. */
+template<typename T>
+void loose_data_upload(const MeshRenderData &mr, const Span<T> loose_data, gpu::VertBuf &dst)
+{
+  if (loose_data.is_empty()) {
+    return;
+  }
+  BLI_assert(GPU_vertbuf_get_format(&dst)->stride == sizeof(T));
+  GPU_vertbuf_use(&dst);
+  GPU_vertbuf_update_sub(
+      &dst, mr.corners_num * sizeof(T), loose_data.size_in_bytes(), loose_data.data());
+}
+
+/** \} */
+
+/* ---------------------------------------------------------------------- */
+/** \name GPU side attribute compression
+ * \{ */
+
+void mesh_compress_normals(gpu::VertBuf &src, gpu::VertBuf &dst);
+
+/** \} */
+
+const GPUVertFormat &get_fdots_nor_format(bool use_hq);
+
+gpu::VertBufPtr extract_positions(const MeshRenderData &mr, MeshBufferCache &cache);
+gpu::VertBufPtr extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
+                                         const MeshRenderData &mr,
+                                         gpu::VertBufPtr *orco_vbo);
+
+gpu::VertBufPtr extract_face_dots_position(const MeshRenderData &mr);
 void extract_face_dots_subdiv(const DRWSubdivCache &subdiv_cache,
-                              gpu::VertBuf &fdots_pos,
-                              gpu::VertBuf *fdots_nor,
-                              gpu::IndexBuf &fdots);
+                              gpu::VertBufPtr &fdots_pos,
+                              gpu::VertBufPtr *fdots_nor,
+                              gpu::IndexBufPtr &fdots,
+                              bool use_hq);
 
-void extract_normals(const MeshRenderData &mr, bool use_hq, gpu::VertBuf &vbo);
-void extract_normals_subdiv(const MeshRenderData &mr,
-                            const DRWSubdivCache &subdiv_cache,
-                            gpu::VertBuf &pos_nor,
-                            gpu::VertBuf &lnor);
-void extract_vert_normals(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_face_dot_normals(const MeshRenderData &mr, const bool use_hq, gpu::VertBuf &vbo);
-void extract_edge_factor(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_edge_factor_subdiv(const DRWSubdivCache &subdiv_cache,
-                                const MeshRenderData &mr,
-                                gpu::VertBuf &pos_nor,
-                                gpu::VertBuf &vbo);
+void update_loose_normals(const MeshRenderData &mr,
+                          const DRWSubdivCache &subdiv_cache,
+                          gpu::VertBuf &lnor);
+gpu::VertBufPtr extract_normals(const MeshRenderData &mr, MeshBufferCache &cache, bool use_hq);
+gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
+                                       const DRWSubdivCache &subdiv_cache,
+                                       gpu::VertBuf &pos,
+                                       bool use_hq);
+gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &cache);
+gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
+                                            const DRWSubdivCache &subdiv_cache);
+gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, bool use_hq);
+gpu::VertBufPtr extract_edge_factor(const MeshRenderData &mr);
+gpu::VertBufPtr extract_edge_factor_subdiv(const DRWSubdivCache &subdiv_cache,
+                                           const MeshRenderData &mr,
+                                           gpu::VertBuf &pos);
 
-void extract_tris(const MeshRenderData &mr,
-                  const SortedFaceData &face_sorted,
-                  MeshBatchCache &cache,
-                  gpu::IndexBuf &ibo);
-void extract_tris_subdiv(const DRWSubdivCache &subdiv_cache,
-                         MeshBatchCache &cache,
-                         gpu::IndexBuf &ibo);
+gpu::IndexBufPtr extract_tris(const MeshRenderData &mr, const SortedFaceData &face_sorted);
+void create_material_subranges(const SortedFaceData &face_sorted,
+                               gpu::IndexBuf &tris_ibo,
+                               MutableSpan<gpu::IndexBufPtr> ibos);
+gpu::IndexBufPtr extract_tris_subdiv(const DRWSubdivCache &subdiv_cache, MeshBatchCache &cache);
 
 void extract_lines(const MeshRenderData &mr,
-                   gpu::IndexBuf *lines,
-                   gpu::IndexBuf *lines_loose,
+                   gpu::IndexBufPtr *lines,
+                   gpu::IndexBufPtr *lines_loose,
                    bool &no_loose_wire);
 void extract_lines_subdiv(const DRWSubdivCache &subdiv_cache,
                           const MeshRenderData &mr,
-                          gpu::IndexBuf *lines,
-                          gpu::IndexBuf *lines_loose,
+                          gpu::IndexBufPtr *lines,
+                          gpu::IndexBufPtr *lines_loose,
                           bool &no_loose_wire);
 
-void extract_points(const MeshRenderData &mr, gpu::IndexBuf &points);
-void extract_points_subdiv(const MeshRenderData &mr,
-                           const DRWSubdivCache &subdiv_cache,
-                           gpu::IndexBuf &points);
+gpu::IndexBufPtr extract_points(const MeshRenderData &mr);
+gpu::IndexBufPtr extract_points_subdiv(const MeshRenderData &mr,
+                                       const DRWSubdivCache &subdiv_cache);
 
-void extract_edit_data(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_edit_data_subdiv(const MeshRenderData &mr,
-                              const DRWSubdivCache &subdiv_cache,
-                              gpu::VertBuf &vbo);
+gpu::VertBufPtr extract_edit_data(const MeshRenderData &mr);
+gpu::VertBufPtr extract_edit_data_subdiv(const MeshRenderData &mr,
+                                         const DRWSubdivCache &subdiv_cache);
 
-void extract_tangents(const MeshRenderData &mr,
-                      const MeshBatchCache &cache,
-                      const bool use_hq,
-                      gpu::VertBuf &vbo);
-void extract_tangents_subdiv(const MeshRenderData &mr,
-                             const DRWSubdivCache &subdiv_cache,
-                             const MeshBatchCache &cache,
-                             gpu::VertBuf &vbo);
-
-void extract_vert_index(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_edge_index(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_face_index(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_face_dot_index(const MeshRenderData &mr, gpu::VertBuf &vbo);
-
-void extract_vert_index_subdiv(const DRWSubdivCache &subdiv_cache,
-                               const MeshRenderData &mr,
-                               gpu::VertBuf &vbo);
-void extract_edge_index_subdiv(const DRWSubdivCache &subdiv_cache,
-                               const MeshRenderData &mr,
-                               gpu::VertBuf &vbo);
-void extract_face_index_subdiv(const DRWSubdivCache &subdiv_cache,
-                               const MeshRenderData &mr,
-                               gpu::VertBuf &vbo);
-
-void extract_weights(const MeshRenderData &mr, const MeshBatchCache &cache, gpu::VertBuf &vbo);
-void extract_weights_subdiv(const MeshRenderData &mr,
-                            const DRWSubdivCache &subdiv_cache,
-                            const MeshBatchCache &cache,
-                            gpu::VertBuf &vbo);
-
-void extract_face_dots(const MeshRenderData &mr, gpu::IndexBuf &face_dots);
-
-void extract_face_dots_uv(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_face_dots_edituv_data(const MeshRenderData &mr, gpu::VertBuf &vbo);
-
-void extract_lines_paint_mask(const MeshRenderData &mr, gpu::IndexBuf &lines);
-void extract_lines_paint_mask_subdiv(const MeshRenderData &mr,
-                                     const DRWSubdivCache &subdiv_cache,
-                                     gpu::IndexBuf &lines);
-
-void extract_lines_adjacency(const MeshRenderData &mr, gpu::IndexBuf &ibo, bool &r_is_manifold);
-void extract_lines_adjacency_subdiv(const DRWSubdivCache &subdiv_cache,
-                                    gpu::IndexBuf &ibo,
-                                    bool &r_is_manifold);
-
-void extract_uv_maps(const MeshRenderData &mr, const MeshBatchCache &cache, gpu::VertBuf &vbo);
-void extract_uv_maps_subdiv(const DRWSubdivCache &subdiv_cache,
-                            const MeshBatchCache &cache,
-                            gpu::VertBuf &vbo);
-void extract_edituv_stretch_area(const MeshRenderData &mr,
-                                 gpu::VertBuf &vbo,
-                                 float &tot_area,
-                                 float &tot_uv_area);
-void extract_edituv_stretch_area_subdiv(const MeshRenderData &mr,
+gpu::VertBufPtr extract_tangents(const MeshRenderData &mr,
+                                 const MeshBatchCache &cache,
+                                 bool use_hq);
+gpu::VertBufPtr extract_tangents_subdiv(const MeshRenderData &mr,
                                         const DRWSubdivCache &subdiv_cache,
-                                        gpu::VertBuf &vbo,
-                                        float &tot_area,
-                                        float &tot_uv_area);
-void extract_edituv_stretch_angle(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_edituv_stretch_angle_subdiv(const MeshRenderData &mr,
+                                        const MeshBatchCache &cache);
+
+gpu::VertBufPtr extract_vert_index(const MeshRenderData &mr);
+gpu::VertBufPtr extract_edge_index(const MeshRenderData &mr);
+gpu::VertBufPtr extract_face_index(const MeshRenderData &mr);
+gpu::VertBufPtr extract_face_dot_index(const MeshRenderData &mr);
+
+gpu::VertBufPtr extract_vert_index_subdiv(const DRWSubdivCache &subdiv_cache,
+                                          const MeshRenderData &mr);
+gpu::VertBufPtr extract_edge_index_subdiv(const DRWSubdivCache &subdiv_cache,
+                                          const MeshRenderData &mr);
+gpu::VertBufPtr extract_face_index_subdiv(const DRWSubdivCache &subdiv_cache,
+                                          const MeshRenderData &mr);
+
+gpu::VertBufPtr extract_weights(const MeshRenderData &mr,
+                                const MeshBatchCache &batch_cache,
+                                MeshBufferCache &cache);
+gpu::VertBufPtr extract_weights_subdiv(const MeshRenderData &mr,
+                                       const DRWSubdivCache &subdiv_cache,
+                                       const MeshBatchCache &batch_cache,
+                                       MeshBufferCache &cache);
+
+gpu::IndexBufPtr extract_face_dots(const MeshRenderData &mr);
+
+gpu::VertBufPtr extract_face_dots_uv(const MeshRenderData &mr);
+gpu::VertBufPtr extract_face_dots_edituv_data(const MeshRenderData &mr);
+
+gpu::IndexBufPtr extract_lines_paint_mask(const MeshRenderData &mr);
+gpu::IndexBufPtr extract_lines_paint_mask_subdiv(const MeshRenderData &mr,
+                                                 const DRWSubdivCache &subdiv_cache);
+
+gpu::IndexBufPtr extract_lines_adjacency(const MeshRenderData &mr, bool &r_is_manifold);
+gpu::IndexBufPtr extract_lines_adjacency_subdiv(const DRWSubdivCache &subdiv_cache,
+                                                bool &r_is_manifold);
+
+gpu::VertBufPtr extract_uv_maps(const MeshRenderData &mr, const MeshBatchCache &cache);
+gpu::VertBufPtr extract_uv_maps_subdiv(const DRWSubdivCache &subdiv_cache,
+                                       const MeshBatchCache &cache);
+gpu::VertBufPtr extract_edituv_stretch_area(const MeshRenderData &mr,
+                                            float &tot_area,
+                                            float &tot_uv_area);
+gpu::VertBufPtr extract_edituv_stretch_area_subdiv(const MeshRenderData &mr,
+                                                   const DRWSubdivCache &subdiv_cache,
+                                                   float &tot_area,
+                                                   float &tot_uv_area);
+gpu::VertBufPtr extract_edituv_stretch_angle(const MeshRenderData &mr);
+gpu::VertBufPtr extract_edituv_stretch_angle_subdiv(const MeshRenderData &mr,
+                                                    const DRWSubdivCache &subdiv_cache,
+                                                    const MeshBatchCache &cache);
+gpu::VertBufPtr extract_edituv_data(const MeshRenderData &mr);
+gpu::VertBufPtr extract_edituv_data_subdiv(const MeshRenderData &mr,
+                                           const DRWSubdivCache &subdiv_cache);
+gpu::IndexBufPtr extract_edituv_tris(const MeshRenderData &mr, bool edit_uvs);
+gpu::IndexBufPtr extract_edituv_tris_subdiv(const MeshRenderData &mr,
+                                            const DRWSubdivCache &subdiv_cache);
+
+enum class UvExtractionMode : int8_t {
+  Edit,
+  Selection,
+  All,
+};
+
+gpu::IndexBufPtr extract_edituv_lines(const MeshRenderData &mr, UvExtractionMode mode);
+gpu::IndexBufPtr extract_edituv_lines_subdiv(const MeshRenderData &mr,
+                                             const DRWSubdivCache &subdiv_cache,
+                                             UvExtractionMode mode);
+gpu::IndexBufPtr extract_edituv_points(const MeshRenderData &mr);
+gpu::IndexBufPtr extract_edituv_points_subdiv(const MeshRenderData &mr,
+                                              const DRWSubdivCache &subdiv_cache);
+gpu::IndexBufPtr extract_edituv_face_dots(const MeshRenderData &mr);
+
+gpu::VertBufPtr extract_mesh_analysis(const MeshRenderData &mr, const float4x4 &object_to_world);
+
+gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr);
+
+gpu::VertBufPtr extract_sculpt_data(const MeshRenderData &mr);
+gpu::VertBufPtr extract_sculpt_data_subdiv(const MeshRenderData &mr,
+                                           const DRWSubdivCache &subdiv_cache);
+
+gpu::VertBufPtr extract_orco(const MeshRenderData &mr, MeshBufferCache &cache);
+
+gpu::VertBufPtr extract_attribute(const MeshRenderData &mr,
+                                  MeshBufferCache &cache,
+                                  StringRef name);
+gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
+                                         MeshBufferCache &cache,
                                          const DRWSubdivCache &subdiv_cache,
-                                         const MeshBatchCache &cache,
-                                         gpu::VertBuf &vbo);
-void extract_edituv_data(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_edituv_data_subdiv(const MeshRenderData &mr,
-                                const DRWSubdivCache &subdiv_cache,
-                                gpu::VertBuf &vbo);
-void extract_edituv_tris(const MeshRenderData &mr, gpu::IndexBuf &ibo);
-void extract_edituv_tris_subdiv(const MeshRenderData &mr,
-                                const DRWSubdivCache &subdiv_cache,
-                                gpu::IndexBuf &ibo);
-void extract_edituv_lines(const MeshRenderData &mr, gpu::IndexBuf &ibo);
-void extract_edituv_lines_subdiv(const MeshRenderData &mr,
-                                 const DRWSubdivCache &subdiv_cache,
-                                 gpu::IndexBuf &ibo);
-void extract_edituv_points(const MeshRenderData &mr, gpu::IndexBuf &ibo);
-void extract_edituv_points_subdiv(const MeshRenderData &mr,
-                                  const DRWSubdivCache &subdiv_cache,
-                                  gpu::IndexBuf &ibo);
-void extract_edituv_face_dots(const MeshRenderData &mr, gpu::IndexBuf &ibo);
+                                         StringRef name);
+gpu::VertBufPtr extract_attr_viewer(const MeshRenderData &mr, MeshBufferCache &cache);
 
-void extract_skin_roots(const MeshRenderData &mr, gpu::VertBuf &vbo);
+gpu::VertBufPtr extract_paint_overlay_flags(const MeshRenderData &mr);
+gpu::VertBufPtr extract_paint_overlay_flags_subdiv(const MeshRenderData &mr,
+                                                   const DRWSubdivCache &subdiv_cache);
 
-void extract_sculpt_data(const MeshRenderData &mr, gpu::VertBuf &vbo);
-void extract_sculpt_data_subdiv(const MeshRenderData &mr,
-                                const DRWSubdivCache &subdiv_cache,
-                                gpu::VertBuf &vbo);
-
-void extract_orco(const MeshRenderData &mr, gpu::VertBuf &vbo);
-
-void extract_mesh_analysis(const MeshRenderData &mr, gpu::VertBuf &vbo);
-
-void extract_attributes(const MeshRenderData &mr,
-                        const Span<DRW_AttributeRequest> requests,
-                        const Span<gpu::VertBuf *> vbos);
-void extract_attributes_subdiv(const MeshRenderData &mr,
-                               const DRWSubdivCache &subdiv_cache,
-                               const Span<DRW_AttributeRequest> requests,
-                               const Span<gpu::VertBuf *> vbos);
-void extract_attr_viewer(const MeshRenderData &mr, gpu::VertBuf &vbo);
-
-}  // namespace blender::draw
+}  // namespace draw
+}  // namespace blender

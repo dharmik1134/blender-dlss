@@ -9,7 +9,8 @@
 #ifdef WITH_IO_GREASE_PENCIL
 
 #  include "BLI_path_utils.hh"
-#  include "BLI_string.h"
+#  include "BLI_string.hh"
+#  include "BLI_string_utf8.hh"
 
 #  include "DNA_space_types.h"
 #  include "DNA_view3d_types.h"
@@ -27,6 +28,7 @@
 #  include "ED_fileselect.hh"
 
 #  include "UI_interface.hh"
+#  include "UI_interface_layout.hh"
 #  include "UI_resources.hh"
 
 #  include "WM_api.hh"
@@ -37,7 +39,9 @@
 
 #  include "grease_pencil_io.hh"
 
-namespace blender::ed::io {
+namespace blender {
+
+namespace ed::io {
 
 #  if defined(WITH_PUGIXML) || defined(WITH_HARU)
 
@@ -47,11 +51,19 @@ static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
 {
   using blender::io::grease_pencil::ExportParams;
   using SelectMode = ExportParams::SelectMode;
+  using FrameMode = ExportParams::FrameMode;
 
   static const EnumPropertyItem select_mode_items[] = {
       {int(SelectMode::Active), "ACTIVE", 0, "Active", "Include only the active object"},
       {int(SelectMode::Selected), "SELECTED", 0, "Selected", "Include selected objects"},
       {int(SelectMode::Visible), "VISIBLE", 0, "Visible", "Include all visible objects"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  static const EnumPropertyItem frame_mode_items[] = {
+      {int(FrameMode::Active), "ACTIVE", 0, "Active", "Include only active frame"},
+      {int(FrameMode::Selected), "SELECTED", 0, "Selected", "Include selected frames"},
+      {int(FrameMode::Scene), "SCENE", 0, "Scene", "Include all scene frames"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
@@ -62,6 +74,12 @@ static void grease_pencil_export_common_props_definition(wmOperatorType *ot)
                int(SelectMode::Active),
                "Object",
                "Which objects to include in the export");
+  ot->prop = RNA_def_enum(ot->srna,
+                          "frame_mode",
+                          frame_mode_items,
+                          int(FrameMode::Active),
+                          "Frames",
+                          "Which frames to include in the export");
   RNA_def_float(ot->srna,
                 "stroke_sample",
                 0.0f,
@@ -97,18 +115,18 @@ static bool get_invoke_region(bContext *C,
 
   ARegion *region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
   *r_region = region;
-  *r_view3d = static_cast<View3D *>(area->spacedata.first);
+  *r_view3d = area->spacedata.first_as<View3D>();
   *r_rv3d = static_cast<RegionView3D *>(region->regiondata);
   return true;
 }
 
-}  // namespace blender::ed::io
+}  // namespace ed::io
 
 /* -------------------------------------------------------------------- */
 /** \name SVG single frame import
  * \{ */
 
-namespace blender::ed::io {
+namespace ed::io {
 
 static bool grease_pencil_import_svg_check(bContext * /*C*/, wmOperator *op)
 {
@@ -116,7 +134,7 @@ static bool grease_pencil_import_svg_check(bContext * /*C*/, wmOperator *op)
   RNA_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".svg")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".svg");
+    BLI_path_extension_ensure(filepath, ".svg");
     RNA_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -124,7 +142,7 @@ static bool grease_pencil_import_svg_check(bContext * /*C*/, wmOperator *op)
   return false;
 }
 
-static int grease_pencil_import_svg_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus grease_pencil_import_svg_exec(bContext *C, wmOperator *op)
 {
   using blender::io::grease_pencil::ImportParams;
   using blender::io::grease_pencil::IOContext;
@@ -149,14 +167,14 @@ static int grease_pencil_import_svg_exec(bContext *C, wmOperator *op)
   const int resolution = RNA_int_get(op->ptr, "resolution");
   const float scale = RNA_float_get(op->ptr, "scale");
   const bool use_scene_unit = RNA_boolean_get(op->ptr, "use_scene_unit");
-  const bool recenter_bounds = true;
+  const bool recenter_bounds = RNA_boolean_get(op->ptr, "recenter_bounds");
 
   const IOContext io_context(*C, region, v3d, rv3d, op->reports);
   const ImportParams params = {scale, scene->r.cfra, resolution, use_scene_unit, recenter_bounds};
 
   /* Loop all selected files to import them. All SVG imported shared the same import
    * parameters, but they are created in separated grease pencil objects. */
-  const auto paths = blender::ed::io::paths_from_operator_properties(op->ptr);
+  const auto paths = ed::io::paths_from_operator_properties(op->ptr);
   for (const auto &path : paths) {
     /* Do Import. */
     WM_cursor_wait(true);
@@ -173,13 +191,14 @@ static int grease_pencil_import_svg_exec(bContext *C, wmOperator *op)
 
 static void grease_pencil_import_svg_draw(bContext * /*C*/, wmOperator *op)
 {
-  uiLayout *layout = op->layout;
-  uiLayoutSetPropSep(layout, true);
-  uiLayoutSetPropDecorate(layout, false);
-  uiLayout *box = uiLayoutBox(layout);
-  uiLayout *col = uiLayoutColumn(box, false);
-  uiItemR(col, op->ptr, "resolution", UI_ITEM_NONE, nullptr, ICON_NONE);
-  uiItemR(col, op->ptr, "scale", UI_ITEM_NONE, nullptr, ICON_NONE);
+  ui::Layout &layout = *op->layout;
+  layout.use_property_split_set(true);
+  layout.use_property_decorate_set(false);
+  ui::Layout &col = layout.box().column(false);
+  col.prop(op->ptr, "resolution", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(op->ptr, "scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(op->ptr, "use_scene_unit", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(op->ptr, "recenter_bounds", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
 static bool grease_pencil_import_svg_poll(bContext *C)
@@ -191,7 +210,7 @@ static bool grease_pencil_import_svg_poll(bContext *C)
   return true;
 }
 
-}  // namespace blender::ed::io
+}  // namespace ed::io
 
 void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
 {
@@ -199,11 +218,13 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
   ot->description = "Import SVG into Grease Pencil";
   ot->idname = "WM_OT_grease_pencil_import_svg";
 
-  ot->invoke = blender::ed::io::filesel_drop_import_invoke;
-  ot->exec = blender::ed::io::grease_pencil_import_svg_exec;
-  ot->poll = blender::ed::io::grease_pencil_import_svg_poll;
-  ot->ui = blender::ed::io::grease_pencil_import_svg_draw;
-  ot->check = blender::ed::io::grease_pencil_import_svg_check;
+  ot->invoke = ed::io::filesel_drop_import_invoke;
+  ot->exec = ed::io::grease_pencil_import_svg_exec;
+  ot->poll = ed::io::grease_pencil_import_svg_poll;
+  ot->ui = ed::io::grease_pencil_import_svg_draw;
+  ot->check = ed::io::grease_pencil_import_svg_check;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO | OPTYPE_PRESET;
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_OBJECT_IO,
@@ -239,6 +260,12 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
                   false,
                   "Scene Unit",
                   "Apply current scene's unit (as defined by unit scale) to imported data");
+
+  RNA_def_boolean(ot->srna,
+                  "recenter_bounds",
+                  true,
+                  "Center on Bounds",
+                  "Center the imported SVG on its bounding box");
 }
 
 /** \} */
@@ -249,7 +276,7 @@ void WM_OT_grease_pencil_import_svg(wmOperatorType *ot)
 
 #  ifdef WITH_PUGIXML
 
-namespace blender::ed::io {
+namespace ed::io {
 
 static bool grease_pencil_export_svg_check(bContext * /*C*/, wmOperator *op)
 {
@@ -257,7 +284,7 @@ static bool grease_pencil_export_svg_check(bContext * /*C*/, wmOperator *op)
   RNA_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".svg")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".svg");
+    BLI_path_extension_ensure(filepath, ".svg");
     RNA_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -265,7 +292,9 @@ static bool grease_pencil_export_svg_check(bContext * /*C*/, wmOperator *op)
   return false;
 }
 
-static int grease_pencil_export_svg_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus grease_pencil_export_svg_invoke(bContext *C,
+                                                        wmOperator *op,
+                                                        const wmEvent * /*event*/)
 {
   ED_fileselect_ensure_default_filepath(C, op, ".svg");
 
@@ -274,9 +303,10 @@ static int grease_pencil_export_svg_invoke(bContext *C, wmOperator *op, const wm
   return OPERATOR_RUNNING_MODAL;
 }
 
-static int grease_pencil_export_svg_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus grease_pencil_export_svg_exec(bContext *C, wmOperator *op)
 {
   using blender::io::grease_pencil::ExportParams;
+  using blender::io::grease_pencil::ExportStatus;
   using blender::io::grease_pencil::IOContext;
 
   Scene *scene = CTX_data_scene(C);
@@ -303,7 +333,8 @@ static int grease_pencil_export_svg_exec(bContext *C, wmOperator *op)
   const bool use_uniform_width = RNA_boolean_get(op->ptr, "use_uniform_width");
   const ExportParams::SelectMode select_mode = ExportParams::SelectMode(
       RNA_enum_get(op->ptr, "selected_object_type"));
-  const ExportParams::FrameMode frame_mode = ExportParams::FrameMode::Active;
+  const ExportParams::FrameMode frame_mode = ExportParams::FrameMode(
+      RNA_enum_get(op->ptr, "frame_mode"));
   const bool use_clip_camera = RNA_boolean_get(op->ptr, "use_clip_camera");
   const float stroke_sample = RNA_float_get(op->ptr, "stroke_sample");
 
@@ -318,41 +349,78 @@ static int grease_pencil_export_svg_exec(bContext *C, wmOperator *op)
                                stroke_sample};
 
   WM_cursor_wait(true);
-  const bool done = blender::io::grease_pencil::export_svg(io_context, params, *scene, filepath);
+  ExportStatus status = blender::io::grease_pencil::export_svg(
+      io_context, params, *scene, filepath);
   WM_cursor_wait(false);
 
-  if (!done) {
-    BKE_report(op->reports, RPT_WARNING, "Unable to export SVG");
+  switch (status) {
+    case ExportStatus::Ok:
+      break;
+    case ExportStatus::InvalidActiveObjectType:
+      BKE_report(op->reports, RPT_WARNING, "Active object is not a Grease Pencil object");
+      break;
+    case ExportStatus::NoFramesSelected:
+      BKE_report(op->reports, RPT_WARNING, "No frames selected in the Grease Pencil object");
+      break;
+    case ExportStatus::FileWriteError:
+      BKE_reportf(op->reports, RPT_WARNING, "Error during file write for \"%s\"", filepath);
+      break;
+    case ExportStatus::UnknownError:
+      BLI_assert_unreachable();
+      break;
   }
 
   return OPERATOR_FINISHED;
 }
 
+enum class GreasePencilExportFiletype {
+  SVG = 0,
+  PDF = 1,
+};
+
+/**
+ * Defines the layout of the exporter properties.
+ *
+ * \param ptr: RNA pointer to access the export operator's properties.
+ */
+static void ui_gpencil_export_settings(ui::Layout &layout,
+                                       PointerRNA *ptr,
+                                       GreasePencilExportFiletype file_type)
+{
+  layout.use_property_split_set(true);
+  layout.use_property_decorate_set(false);
+
+  ui::Layout *box = &layout.box();
+
+  ui::Layout *row = &box->row(false);
+  row->label(IFACE_("Scene Options"), ICON_NONE);
+
+  row = &box->row(false);
+  row->prop(ptr, "selected_object_type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+  box = &layout.box();
+  row = &box->row(false);
+  row->label(IFACE_("Export Options"), ICON_NONE);
+
+  ui::Layout &col = box->column(false);
+  ui::Layout *sub = &col.column(false);
+  sub->prop(ptr, "frame_mode", UI_ITEM_NONE, IFACE_("Frame"), ICON_NONE);
+
+  box->use_property_split_set(true);
+
+  sub = &col.column(true);
+  sub->prop(ptr, "stroke_sample", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  sub->prop(ptr, "use_fill", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  sub->prop(ptr, "use_uniform_width", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+  if (file_type == GreasePencilExportFiletype::SVG) {
+    col.prop(ptr, "use_clip_camera", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+}
+
 static void grease_pencil_export_svg_draw(bContext * /*C*/, wmOperator *op)
 {
-  uiLayout *layout = op->layout;
-  uiLayout *box, *row;
-
-  uiLayoutSetPropSep(layout, true);
-  uiLayoutSetPropDecorate(layout, false);
-
-  box = uiLayoutBox(layout);
-
-  row = uiLayoutRow(box, false);
-  uiItemL(row, IFACE_("Scene Options"), ICON_NONE);
-
-  row = uiLayoutRow(box, false);
-  uiItemR(row, op->ptr, "selected_object_type", UI_ITEM_NONE, nullptr, ICON_NONE);
-
-  box = uiLayoutBox(layout);
-  row = uiLayoutRow(box, false);
-  uiItemL(row, IFACE_("Export Options"), ICON_NONE);
-
-  uiLayout *col = uiLayoutColumn(box, false);
-  uiItemR(col, op->ptr, "stroke_sample", UI_ITEM_NONE, nullptr, ICON_NONE);
-  uiItemR(col, op->ptr, "use_fill", UI_ITEM_NONE, nullptr, ICON_NONE);
-  uiItemR(col, op->ptr, "use_uniform_width", UI_ITEM_NONE, nullptr, ICON_NONE);
-  uiItemR(col, op->ptr, "use_clip_camera", UI_ITEM_NONE, nullptr, ICON_NONE);
+  ui_gpencil_export_settings(*op->layout, op->ptr, GreasePencilExportFiletype::SVG);
 }
 
 static bool grease_pencil_export_svg_poll(bContext *C)
@@ -364,7 +432,7 @@ static bool grease_pencil_export_svg_poll(bContext *C)
   return true;
 }
 
-}  // namespace blender::ed::io
+}  // namespace ed::io
 
 void WM_OT_grease_pencil_export_svg(wmOperatorType *ot)
 {
@@ -372,11 +440,13 @@ void WM_OT_grease_pencil_export_svg(wmOperatorType *ot)
   ot->description = "Export Grease Pencil to SVG";
   ot->idname = "WM_OT_grease_pencil_export_svg";
 
-  ot->invoke = blender::ed::io::grease_pencil_export_svg_invoke;
-  ot->exec = blender::ed::io::grease_pencil_export_svg_exec;
-  ot->poll = blender::ed::io::grease_pencil_export_svg_poll;
-  ot->ui = blender::ed::io::grease_pencil_export_svg_draw;
-  ot->check = blender::ed::io::grease_pencil_export_svg_check;
+  ot->invoke = ed::io::grease_pencil_export_svg_invoke;
+  ot->exec = ed::io::grease_pencil_export_svg_exec;
+  ot->poll = ed::io::grease_pencil_export_svg_poll;
+  ot->ui = ed::io::grease_pencil_export_svg_draw;
+  ot->check = ed::io::grease_pencil_export_svg_check;
+
+  ot->flag = OPTYPE_PRESET;
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_OBJECT_IO,
@@ -386,7 +456,7 @@ void WM_OT_grease_pencil_export_svg(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
-  blender::ed::io::grease_pencil_export_common_props_definition(ot);
+  ed::io::grease_pencil_export_common_props_definition(ot);
 
   RNA_def_boolean(ot->srna,
                   "use_clip_camera",
@@ -405,7 +475,7 @@ void WM_OT_grease_pencil_export_svg(wmOperatorType *ot)
 
 #  ifdef WITH_HARU
 
-namespace blender::ed::io {
+namespace ed::io {
 
 static bool grease_pencil_export_pdf_check(bContext * /*C*/, wmOperator *op)
 {
@@ -414,7 +484,7 @@ static bool grease_pencil_export_pdf_check(bContext * /*C*/, wmOperator *op)
   RNA_string_get(op->ptr, "filepath", filepath);
 
   if (!BLI_path_extension_check(filepath, ".pdf")) {
-    BLI_path_extension_ensure(filepath, FILE_MAX, ".pdf");
+    BLI_path_extension_ensure(filepath, ".pdf");
     RNA_string_set(op->ptr, "filepath", filepath);
     return true;
   }
@@ -422,7 +492,9 @@ static bool grease_pencil_export_pdf_check(bContext * /*C*/, wmOperator *op)
   return false;
 }
 
-static int grease_pencil_export_pdf_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+static wmOperatorStatus grease_pencil_export_pdf_invoke(bContext *C,
+                                                        wmOperator *op,
+                                                        const wmEvent * /*event*/)
 {
   ED_fileselect_ensure_default_filepath(C, op, ".pdf");
 
@@ -431,7 +503,7 @@ static int grease_pencil_export_pdf_invoke(bContext *C, wmOperator *op, const wm
   return OPERATOR_RUNNING_MODAL;
 }
 
-static int grease_pencil_export_pdf_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus grease_pencil_export_pdf_exec(bContext *C, wmOperator *op)
 {
   using blender::io::grease_pencil::ExportParams;
   using blender::io::grease_pencil::IOContext;
@@ -486,40 +558,9 @@ static int grease_pencil_export_pdf_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static void ui_gpencil_export_pdf_settings(uiLayout *layout, PointerRNA *imfptr)
-{
-  uiLayout *box, *row, *col, *sub;
-
-  uiLayoutSetPropSep(layout, true);
-  uiLayoutSetPropDecorate(layout, false);
-
-  box = uiLayoutBox(layout);
-
-  row = uiLayoutRow(box, false);
-  uiItemL(row, IFACE_("Scene Options"), ICON_NONE);
-
-  row = uiLayoutRow(box, false);
-  uiItemR(row, imfptr, "selected_object_type", UI_ITEM_NONE, nullptr, ICON_NONE);
-
-  box = uiLayoutBox(layout);
-  row = uiLayoutRow(box, false);
-  uiItemL(row, IFACE_("Export Options"), ICON_NONE);
-
-  col = uiLayoutColumn(box, false);
-  sub = uiLayoutColumn(col, true);
-  uiItemR(sub, imfptr, "frame_mode", UI_ITEM_NONE, IFACE_("Frame"), ICON_NONE);
-
-  uiLayoutSetPropSep(box, true);
-
-  sub = uiLayoutColumn(col, true);
-  uiItemR(sub, imfptr, "stroke_sample", UI_ITEM_NONE, nullptr, ICON_NONE);
-  uiItemR(sub, imfptr, "use_fill", UI_ITEM_NONE, nullptr, ICON_NONE);
-  uiItemR(sub, imfptr, "use_uniform_width", UI_ITEM_NONE, nullptr, ICON_NONE);
-}
-
 static void grease_pencil_export_pdf_draw(bContext * /*C*/, wmOperator *op)
 {
-  ui_gpencil_export_pdf_settings(op->layout, op->ptr);
+  ui_gpencil_export_settings(*op->layout, op->ptr, GreasePencilExportFiletype::PDF);
 }
 
 static bool grease_pencil_export_pdf_poll(bContext *C)
@@ -531,7 +572,7 @@ static bool grease_pencil_export_pdf_poll(bContext *C)
   return true;
 }
 
-}  // namespace blender::ed::io
+}  // namespace ed::io
 
 void WM_OT_grease_pencil_export_pdf(wmOperatorType *ot)
 {
@@ -539,11 +580,13 @@ void WM_OT_grease_pencil_export_pdf(wmOperatorType *ot)
   ot->description = "Export Grease Pencil to PDF";
   ot->idname = "WM_OT_grease_pencil_export_pdf";
 
-  ot->invoke = blender::ed::io::grease_pencil_export_pdf_invoke;
-  ot->exec = blender::ed::io::grease_pencil_export_pdf_exec;
-  ot->poll = blender::ed::io::grease_pencil_export_pdf_poll;
-  ot->ui = blender::ed::io::grease_pencil_export_pdf_draw;
-  ot->check = blender::ed::io::grease_pencil_export_pdf_check;
+  ot->invoke = ed::io::grease_pencil_export_pdf_invoke;
+  ot->exec = ed::io::grease_pencil_export_pdf_exec;
+  ot->poll = ed::io::grease_pencil_export_pdf_poll;
+  ot->ui = ed::io::grease_pencil_export_pdf_draw;
+  ot->check = ed::io::grease_pencil_export_pdf_check;
+
+  ot->flag = OPTYPE_PRESET;
 
   WM_operator_properties_filesel(ot,
                                  FILE_TYPE_FOLDER | FILE_TYPE_OBJECT_IO,
@@ -555,43 +598,27 @@ void WM_OT_grease_pencil_export_pdf(wmOperatorType *ot)
 
   using blender::io::grease_pencil::ExportParams;
 
-  static const EnumPropertyItem frame_mode_items[] = {
-      {int(ExportParams::FrameMode::Active), "ACTIVE", 0, "Active", "Include only active frame"},
-      {int(ExportParams::FrameMode::Selected),
-       "SELECTED",
-       0,
-       "Selected",
-       "Include selected frames"},
-      {int(ExportParams::FrameMode::Scene), "SCENE", 0, "Scene", "Include all scene frames"},
-      {0, nullptr, 0, nullptr, nullptr},
-  };
-
-  blender::ed::io::grease_pencil_export_common_props_definition(ot);
-  ot->prop = RNA_def_enum(ot->srna,
-                          "frame_mode",
-                          frame_mode_items,
-                          int(ExportParams::FrameMode::Active),
-                          "Frames",
-                          "Which frames to include in the export");
+  ed::io::grease_pencil_export_common_props_definition(ot);
 }
 
 #  endif /* WITH_HARU */
 
 /** \} */
 
-namespace blender::ed::io {
+namespace ed::io {
 
 void grease_pencil_file_handler_add()
 {
-  auto fh = std::make_unique<blender::bke::FileHandlerType>();
-  STRNCPY(fh->idname, "IO_FH_grease_pencil_svg");
-  STRNCPY(fh->import_operator, "WM_OT_grease_pencil_import_svg");
-  STRNCPY(fh->label, "SVG as Grease Pencil");
-  STRNCPY(fh->file_extensions_str, ".svg");
+  auto fh = std::make_unique<bke::FileHandlerType>();
+  STRNCPY_UTF8(fh->idname, "IO_FH_grease_pencil_svg");
+  STRNCPY_UTF8(fh->import_operator, "WM_OT_grease_pencil_import_svg");
+  STRNCPY_UTF8(fh->label, "SVG as Grease Pencil");
+  STRNCPY_UTF8(fh->file_extensions_str, ".svg");
   fh->poll_drop = poll_file_object_drop;
   bke::file_handler_add(std::move(fh));
 }
 
-}  // namespace blender::ed::io
+}  // namespace ed::io
+}  // namespace blender
 
 #endif /* WITH_IO_GREASE_PENCIL */

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 4.3.0 Beta (b'28a8486e2b3f')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'023dcaed86e9')\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2024-04-29 13:23+0000\n"
+"PO-Revision-Date: 2025-07-23 15:29+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Abkhazian <https://translate.blender.org/projects/blender-ui/ui/ab/>\n"
 "Language: ab\n"
@@ -11,12 +11,52 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.0.1\n"
+"X-Generator: Weblate 5.12.1\n"
 "\"POT-Creation-Date: 2019-02-25 20:41:30"
 
 
 msgid "Select"
 msgstr "Алхра"
+
+
+msgctxt "ID"
+msgid "Armature"
+msgstr "Абаҩ"
+
+
+msgctxt "ID"
+msgid "Camera"
+msgstr "Акамера"
+
+
+msgctxt "ID"
+msgid "Image"
+msgstr "Асахьанҵа"
+
+
+msgctxt "ID"
+msgid "Lattice"
+msgstr "Аҭыџьеихац"
+
+
+msgctxt "ID"
+msgid "Library"
+msgstr "Ашәҟәыԥхьарҭа"
+
+
+msgctxt "ID"
+msgid "Light"
+msgstr "Алашара"
+
+
+msgctxt "ID"
+msgid "Metaball"
+msgstr "Метампыл"
+
+
+msgctxt "ID"
+msgid "Speaker"
+msgstr "Абжьы Ахыҵхырҭа"
 
 
 msgid "Add"
@@ -31,44 +71,8 @@ msgid "Empty"
 msgstr "Аҭацәы"
 
 
-msgctxt "ID"
-msgid "Armature"
-msgstr "Абаҩ"
-
-
-msgctxt "ID"
-msgid "Camera"
-msgstr "Акамера"
-
-
-msgctxt "ID"
-msgid "Image"
-msgstr "Асахьанҵа"
-
-
-msgctxt "ID"
-msgid "Lattice"
-msgstr "Аҭыџьеихац"
-
-
-msgctxt "ID"
-msgid "Library"
-msgstr "Ашәҟәыԥхьарҭа"
-
-
-msgctxt "ID"
-msgid "Light"
-msgstr "Алашара"
-
-
-msgctxt "ID"
-msgid "Metaball"
-msgstr "Метампыл"
-
-
-msgctxt "ID"
-msgid "Speaker"
-msgstr "Абжьы Ахыҵхырҭа"
+msgid "Texts"
+msgstr "Аҳәоуқәа"
 
 
 msgid "Edge"
@@ -83,10 +87,6 @@ msgid "Object"
 msgstr "Амаҭәар"
 
 
-msgid "Texts"
-msgstr "Аҳәоуқәа"
-
-
 msgid "Main Images"
 msgstr "Ихадоу Асахьақәа"
 
@@ -99,52 +99,12 @@ msgid "Main Meshes"
 msgstr "Ихадоу Аҿарԥагақәа"
 
 
-msgid "Armature"
-msgstr "Абаҩ"
-
-
-msgid "Camera"
-msgstr "Акамера"
-
-
-msgid "Curve"
-msgstr "Архәара"
+msgid "Mode"
+msgstr "А́иҿкаашьа"
 
 
 msgid "Image"
 msgstr "Асахьанҵа"
-
-
-msgid "Lattice"
-msgstr "Аҭыџьеихац"
-
-
-msgid "Library"
-msgstr "Ашәҟәыԥхьарҭа"
-
-
-msgid "Light"
-msgstr "Алашара"
-
-
-msgid "Mesh"
-msgstr "Аҿарҧага"
-
-
-msgid "Metaball"
-msgstr "Метампыл"
-
-
-msgid "Speaker"
-msgstr "Абжьы Ахыҵхырҭа"
-
-
-msgid "Text"
-msgstr "Аҳәоу"
-
-
-msgid "Mode"
-msgstr "А́иҿкаашьа"
 
 
 msgid "Rotation"
@@ -155,8 +115,16 @@ msgid "Scale"
 msgstr "Ашәага"
 
 
-msgid "Difference"
-msgstr "Аиԥшымра"
+msgid "Curve"
+msgstr "Архәара"
+
+
+msgid "Armature"
+msgstr "Абаҩ"
+
+
+msgid "Camera"
+msgstr "Акамера"
 
 
 msgid "Location"
@@ -191,6 +159,10 @@ msgid "Group"
 msgstr "Агәыԥ"
 
 
+msgid "Roughness"
+msgstr "Аџьаџьара"
+
+
 msgid "Cone"
 msgstr "Аконус"
 
@@ -207,8 +179,16 @@ msgid "Start"
 msgstr "Алагара"
 
 
+msgid "Text"
+msgstr "Аҳәоу"
+
+
 msgid "Window"
 msgstr "Аԥенџьыр"
+
+
+msgid "Library"
+msgstr "Ашәҟәыԥхьарҭа"
 
 
 msgid "Local"
@@ -233,16 +213,16 @@ msgid "Cube"
 msgstr "Акуб"
 
 
-msgid "Roughness"
-msgstr "Аџьаџьара"
-
-
 msgid "Specular"
 msgstr "Ацырцырра"
 
 
 msgid "Edit"
 msgstr "Аиҭакра"
+
+
+msgid "Mesh"
+msgstr "Аҿарҧага"
 
 
 msgid "Circle"
@@ -273,6 +253,10 @@ msgid "Texture Paint"
 msgstr "Атекстура Ашәра"
 
 
+msgid "Lattice"
+msgstr "Аҭыџьеихац"
+
+
 msgctxt "ID"
 msgid "Empty"
 msgstr "Аҭацәы"
@@ -282,12 +266,24 @@ msgid "3D Cursor"
 msgstr "3Д Ахырхага"
 
 
-msgid "Marker"
-msgstr "Ашьҭа"
+msgid "Difference"
+msgstr "Аиԥшымра"
+
+
+msgid "Metaball"
+msgstr "Метампыл"
+
+
+msgid "Light"
+msgstr "Алашара"
 
 
 msgid "Keying"
 msgstr " Аиҭаганҵа"
+
+
+msgid "Marker"
+msgstr "Ашьҭа"
 
 
 msgid "File"
@@ -296,6 +292,11 @@ msgstr "Ашәҟәы"
 
 msgid "Help"
 msgstr "Аилыркаа"
+
+
+msgctxt "Operator"
+msgid "Lattice"
+msgstr "Аҭыџьеихац"
 
 
 msgid "Intersect"
@@ -403,14 +404,18 @@ msgid "Circle"
 msgstr "Аицыгьежь"
 
 
-msgctxt "Sequence"
-msgid "Image"
-msgstr "Асахьанҵа"
-
-
 msgctxt "MovieClip"
 msgid "View"
 msgstr "Аԥшра"
+
+
+msgid "Speaker"
+msgstr "Абжьы Ахыҵхырҭа"
+
+
+msgctxt "Sequence"
+msgid "Image"
+msgstr "Асахьанҵа"
 
 
 msgctxt "WindowManager"
@@ -501,11 +506,6 @@ msgstr "Абжьы Ахыҵхырҭа"
 msgctxt "Operator"
 msgid "Armature"
 msgstr "Абаҩ"
-
-
-msgctxt "Operator"
-msgid "Lattice"
-msgstr "Аҭыџьеихац"
 
 
 msgctxt "Action"

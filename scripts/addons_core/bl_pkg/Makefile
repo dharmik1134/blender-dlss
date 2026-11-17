@@ -5,6 +5,50 @@
 # note: this isn't needed for building,
 # its just for some convenience targets.
 
+define HELP_TEXT
+Checkers:
+
+- check_mypy, watch_check_mypy
+  Runs the mypy checker, optionally watching files & re-running.
+
+- check_ruff, watch_check_ruff
+  Runs the ruff checker, optionally watching files & re-running.
+
+- check_pylint, watch_check_pylint
+  Runs the pylint checker, optionally watching files & re-running.
+
+- check_flake8, watch_check_flake8
+
+
+Tests:
+
+- test, watch_test
+  Runs all tests listed below.
+
+- test_cli
+  Test the command line program, "blender_ext.py" Blender is not used.
+
+- test_blender
+  Test blender (currently only some limited tests).
+
+- test_cli_blender
+  Runs tests that access & manipulate extensions via the command line.
+
+- test_blender_asset_auth
+  Runs tests for authenticating asset libraries provided by extensions.
+
+
+Environment Variables:
+
+- BLENDER_BIN
+  The command used to run Blender, defaults to "blender"
+
+- PYTHON_BIN
+  The command used to run PYthon, defaults to "python3"
+
+endef
+# HELP_TEXT (end)
+
 # Needed for when tests are run from another directory: `make -C ./scripts/addons_core`
 BASE_DIR := ${CURDIR}
 
@@ -19,9 +63,7 @@ PY_FILES_MYPY=$(filter-out \
 	./bl_extension_ui.py \
 	./bl_extension_utils.py \
 	./extensions_map_from_legacy_addons.py \
-	./wheel_manager.py \
 	./example_extension/__init__.py \
-	./example_extension/foo.py \
 	,$(PY_FILES))
 
 PY_FILES_MYPY_STANDALONE= \
@@ -36,10 +78,15 @@ PYTHON_BIN?=$(shell which python3)
 
 
 # -----------------------------------------------------------------------------
-# Checking Utilities
+# Help for build targets
 
-pep8: FORCE
-	@flake8 $(PY_FILES) --ignore=E501,E302,E123,E126,E128,E129,E124,E122,W504
+export HELP_TEXT
+help: FORCE
+	@echo "$$HELP_TEXT"
+
+
+# -----------------------------------------------------------------------------
+# Checking Utilities
 
 # `--no-namespace-packages` is needed otherwise `./cli/blender_ext.py` loads in parent modules
 # (the Blender add-on which imports `bpy`).
@@ -91,6 +138,8 @@ test: FORCE
 	@$(MAKE) -C "$(BASE_DIR)" test_cli;
 	@$(MAKE) -C "$(BASE_DIR)" test_blender;
 	@$(MAKE) -C "$(BASE_DIR)" test_cli_blender;
+	@$(MAKE) -C "$(BASE_DIR)" test_blender_asset_auth;
+	@$(MAKE) -C "$(BASE_DIR)" test_path_pattern_match;
 watch_test: FORCE
 	@cd "$(BASE_DIR)" && \
 	while true; do \
@@ -144,6 +193,19 @@ watch_test_cli_blender: FORCE
 	while true; do \
 		env BLENDER_BIN=$(BLENDER_BIN) \
 		    $(MAKE) test_cli_blender; \
+		inotifywait -q -e close_write $(EXTRA_WATCH_FILES) $(PY_FILES) ; \
+		tput clear; \
+	done
+
+test_blender_asset_auth: FORCE
+	@cd "$(BASE_DIR)" && \
+	    env BLENDER_BIN=$(BLENDER_BIN) \
+	    $(PYTHON_BIN) ./tests/test_blender_asset_auth.py
+watch_test_blender_asset_auth: FORCE
+	@cd "$(BASE_DIR)" && \
+	while true; do \
+		env BLENDER_BIN=$(BLENDER_BIN) \
+		    $(MAKE) test_blender_asset_auth; \
 		inotifywait -q -e close_write $(EXTRA_WATCH_FILES) $(PY_FILES) ; \
 		tput clear; \
 	done

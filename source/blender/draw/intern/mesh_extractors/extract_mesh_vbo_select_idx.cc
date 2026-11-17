@@ -13,15 +13,12 @@
 
 namespace blender::draw {
 
-static MutableSpan<int> init_vbo_data(gpu::VertBuf &vbo, const int size)
+static gpu::VertBufPtr create_vbo(const int size)
 {
-  static GPUVertFormat format = {0};
-  if (format.attr_len == 0) {
-    GPU_vertformat_attr_add(&format, "index", GPU_COMP_I32, 1, GPU_FETCH_INT);
-  }
-  GPU_vertbuf_init_with_format(vbo, format);
-  GPU_vertbuf_data_alloc(vbo, size);
-  return vbo.data<int>();
+  static GPUVertFormat format = GPU_vertformat_from_attribute("index", gpu::VertAttrType::SINT_32);
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
+  GPU_vertbuf_data_alloc(*vbo, size);
+  return vbo;
 }
 
 /* TODO: Use #glVertexID to get loop index and use the data structure on the CPU to retrieve the
@@ -44,18 +41,17 @@ static void extract_vert_index_mesh(const MeshRenderData &mr, MutableSpan<int> v
   else {
     array_utils::copy(mr.corner_verts, corners_data);
     const Span<int2> edges = mr.edges;
-    const Span<int> loose_edges = mr.loose_edges;
-    threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-      for (const int i : range) {
-        loose_edge_data[i * 2 + 0] = edges[loose_edges[i]][0];
-        loose_edge_data[i * 2 + 1] = edges[loose_edges[i]][1];
-      }
-    });
-    array_utils::copy(mr.loose_verts, loose_vert_data);
+    mr.loose_edges.foreach_index_optimized<int>(
+        [&](const int i, const int pos) {
+          loose_edge_data[pos * 2 + 0] = edges[i][0];
+          loose_edge_data[pos * 2 + 1] = edges[i][1];
+        },
+        exec_mode::grain_size(4096));
+    mr.loose_verts.to_indices(loose_vert_data);
   }
 }
 
-static void extract_vert_index_bm(const MeshRenderData &mr, MutableSpan<int> vbo_data)
+static void extract_vert_index_bmesh(const MeshRenderData &mr, MutableSpan<int> vbo_data)
 {
   MutableSpan corners_data = vbo_data.take_front(mr.corners_num);
   MutableSpan loose_edge_data = vbo_data.slice(mr.corners_num, mr.loose_edges.size() * 2);
@@ -74,27 +70,27 @@ static void extract_vert_index_bm(const MeshRenderData &mr, MutableSpan<int> vbo
     }
   });
 
-  const Span<int> loose_edges = mr.loose_edges;
-  threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-    for (const int i : range) {
-      const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), loose_edges[i]);
-      loose_edge_data[i * 2 + 0] = BM_elem_index_get(edge.v1);
-      loose_edge_data[i * 2 + 1] = BM_elem_index_get(edge.v2);
-    }
-  });
+  mr.loose_edges.foreach_index(
+      [&](const int i, const int pos) {
+        const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), i);
+        loose_edge_data[pos * 2 + 0] = BM_elem_index_get(edge.v1);
+        loose_edge_data[pos * 2 + 1] = BM_elem_index_get(edge.v2);
+      },
+      exec_mode::grain_size(4096));
 
-  array_utils::copy(mr.loose_verts, loose_vert_data);
+  mr.loose_verts.to_indices(loose_vert_data);
 }
 
-void extract_vert_index(const MeshRenderData &mr, gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_vert_index(const MeshRenderData &mr)
 {
-  MutableSpan<int> vbo_data = init_vbo_data(vbo, mr.corners_num + mr.loose_indices_num);
-  if (mr.extract_type == MR_EXTRACT_MESH) {
-    extract_vert_index_mesh(mr, vbo_data);
+  gpu::VertBufPtr vbo = create_vbo(mr.corners_num + mr.loose_indices_num);
+  if (mr.extract_type == MeshExtractType::Mesh) {
+    extract_vert_index_mesh(mr, vbo->data<int>());
   }
   else {
-    extract_vert_index_bm(mr, vbo_data);
+    extract_vert_index_bmesh(mr, vbo->data<int>());
   }
+  return vbo;
 }
 
 static void extract_edge_index_mesh(const MeshRenderData &mr, MutableSpan<int> vbo_data)
@@ -102,29 +98,28 @@ static void extract_edge_index_mesh(const MeshRenderData &mr, MutableSpan<int> v
   MutableSpan corners_data = vbo_data.take_front(mr.corners_num);
   MutableSpan loose_edge_data = vbo_data.slice(mr.corners_num, mr.loose_edges.size() * 2);
 
-  const Span<int> loose_edges = mr.loose_edges;
   if (mr.orig_index_edge) {
     const Span<int> orig_index_edge(mr.orig_index_edge, mr.edges_num);
     array_utils::gather(orig_index_edge, mr.corner_edges, corners_data);
-    threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-      for (const int i : range) {
-        loose_edge_data[i * 2 + 0] = orig_index_edge[loose_edges[i]];
-        loose_edge_data[i * 2 + 1] = orig_index_edge[loose_edges[i]];
-      }
-    });
+    mr.loose_edges.foreach_index_optimized<int>(
+        [&](const int i, const int pos) {
+          loose_edge_data[pos * 2 + 0] = orig_index_edge[i];
+          loose_edge_data[pos * 2 + 1] = orig_index_edge[i];
+        },
+        exec_mode::grain_size(4096));
   }
   else {
     array_utils::copy(mr.corner_edges, corners_data);
-    threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-      for (const int i : range) {
-        loose_edge_data[i * 2 + 0] = loose_edges[i];
-        loose_edge_data[i * 2 + 1] = loose_edges[i];
-      }
-    });
+    mr.loose_edges.foreach_index_optimized<int>(
+        [&](const int i, const int pos) {
+          loose_edge_data[pos * 2 + 0] = i;
+          loose_edge_data[pos * 2 + 1] = i;
+        },
+        exec_mode::grain_size(4096));
   }
 }
 
-static void extract_edge_index_bm(const MeshRenderData &mr, MutableSpan<int> vbo_data)
+static void extract_edge_index_bmesh(const MeshRenderData &mr, MutableSpan<int> vbo_data)
 {
   MutableSpan corners_data = vbo_data.take_front(mr.corners_num);
   MutableSpan loose_edge_data = vbo_data.slice(mr.corners_num, mr.loose_edges.size() * 2);
@@ -142,24 +137,24 @@ static void extract_edge_index_bm(const MeshRenderData &mr, MutableSpan<int> vbo
     }
   });
 
-  const Span<int> loose_edges = mr.loose_edges;
-  threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-    for (const int i : range) {
-      loose_edge_data[i * 2 + 0] = loose_edges[i];
-      loose_edge_data[i * 2 + 1] = loose_edges[i];
-    }
-  });
+  mr.loose_edges.foreach_index_optimized<int>(
+      [&](const int i, const int pos) {
+        loose_edge_data[pos * 2 + 0] = i;
+        loose_edge_data[pos * 2 + 1] = i;
+      },
+      exec_mode::grain_size(4096));
 }
 
-void extract_edge_index(const MeshRenderData &mr, gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_edge_index(const MeshRenderData &mr)
 {
-  MutableSpan<int> vbo_data = init_vbo_data(vbo, mr.corners_num + mr.loose_edges.size() * 2);
-  if (mr.extract_type == MR_EXTRACT_MESH) {
-    extract_edge_index_mesh(mr, vbo_data);
+  gpu::VertBufPtr vbo = create_vbo(mr.corners_num + mr.loose_edges.size() * 2);
+  if (mr.extract_type == MeshExtractType::Mesh) {
+    extract_edge_index_mesh(mr, vbo->data<int>());
   }
   else {
-    extract_edge_index_bm(mr, vbo_data);
+    extract_edge_index_bmesh(mr, vbo->data<int>());
   }
+  return vbo;
 }
 
 static void extract_face_index_mesh(const MeshRenderData &mr, MutableSpan<int> vbo_data)
@@ -178,7 +173,7 @@ static void extract_face_index_mesh(const MeshRenderData &mr, MutableSpan<int> v
   }
 }
 
-static void extract_face_index_bm(const MeshRenderData &mr, MutableSpan<int> vbo_data)
+static void extract_face_index_bmesh(const MeshRenderData &mr, MutableSpan<int> vbo_data)
 {
   const BMesh &bm = *mr.bm;
   threading::parallel_for(IndexRange(bm.totface), 2048, [&](const IndexRange range) {
@@ -190,142 +185,140 @@ static void extract_face_index_bm(const MeshRenderData &mr, MutableSpan<int> vbo
   });
 }
 
-void extract_face_index(const MeshRenderData &mr, gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_face_index(const MeshRenderData &mr)
 {
-  MutableSpan<int> vbo_data = init_vbo_data(vbo, mr.corners_num);
-  if (mr.extract_type == MR_EXTRACT_MESH) {
-    extract_face_index_mesh(mr, vbo_data);
+  gpu::VertBufPtr vbo = create_vbo(mr.corners_num);
+  if (mr.extract_type == MeshExtractType::Mesh) {
+    extract_face_index_mesh(mr, vbo->data<int>());
   }
   else {
-    extract_face_index_bm(mr, vbo_data);
+    extract_face_index_bmesh(mr, vbo->data<int>());
   }
+  return vbo;
 }
 
 static void extract_vert_idx_loose_geom_subdiv(const DRWSubdivCache &subdiv_cache,
                                                const MeshRenderData &mr,
-                                               gpu::VertBuf &vbo)
+                                               MutableSpan<int32_t> vbo_data)
 {
-  const Span<int> loose_verts = mr.loose_verts;
-  const Span<int> loose_edges = mr.loose_edges;
+  const IndexMask &loose_verts = mr.loose_verts;
+  const IndexMask &loose_edges = mr.loose_edges;
   if (loose_edges.is_empty() && loose_verts.is_empty()) {
     return;
   }
-
-  MutableSpan<int32_t> vbo_data = vbo.data<int32_t>();
 
   const Span<int2> coarse_edges = mr.edges;
   const int verts_per_edge = subdiv_verts_per_coarse_edge(subdiv_cache);
   MutableSpan<int32_t> edge_data = vbo_data.slice(subdiv_cache.num_subdiv_loops,
                                                   loose_edges.size() * verts_per_edge);
-  for (const int i : loose_edges.index_range()) {
-    const int2 edge = coarse_edges[loose_edges[i]];
-    MutableSpan data = edge_data.slice(i * verts_per_edge, verts_per_edge);
+  loose_edges.foreach_index([&](const int i, const int pos) {
+    const int2 edge = coarse_edges[i];
+    MutableSpan data = edge_data.slice(pos * verts_per_edge, verts_per_edge);
     data.first() = mr.orig_index_vert ? mr.orig_index_vert[edge[0]] : edge[0];
     data.last() = mr.orig_index_vert ? mr.orig_index_vert[edge[1]] : edge[1];
-  }
+  });
 
   MutableSpan<int32_t> loose_vert_data = vbo_data.take_back(loose_verts.size());
   if (mr.orig_index_vert) {
     array_utils::gather(Span(mr.orig_index_vert, mr.verts_num), loose_verts, loose_vert_data);
   }
   else {
-    array_utils::copy(loose_verts, loose_vert_data);
+    loose_verts.to_indices(loose_vert_data);
   }
 }
 
-void extract_vert_index_subdiv(const DRWSubdivCache &subdiv_cache,
-                               const MeshRenderData &mr,
-                               gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_vert_index_subdiv(const DRWSubdivCache &subdiv_cache,
+                                          const MeshRenderData &mr)
 {
+  const int loose_len = subdiv_loose_edges_num(mr, subdiv_cache) * 2 + mr.loose_verts.size();
   /* Each element points to an element in the `ibo.points`. */
-  draw_subdiv_init_origindex_buffer(vbo,
-                                    subdiv_cache.verts_orig_index->data<int32_t>().data(),
-                                    subdiv_cache.num_subdiv_loops,
-                                    subdiv_full_vbo_size(mr, subdiv_cache));
+  gpu::VertBufPtr vbo = draw_subdiv_init_origindex_buffer(
+      subdiv_cache.verts_orig_index->data<int32_t>().data(),
+      subdiv_cache.num_subdiv_loops,
+      loose_len);
   if (!mr.orig_index_vert) {
-    return;
+    return vbo;
   }
 
   /* Remap the vertex indices to those pointed by the origin indices layer. At this point, the
    * VBO data is a copy of #verts_orig_index which contains the coarse vertices indices, so
    * the memory can both be accessed for lookup and immediately overwritten. */
-  int32_t *vbo_data = vbo.data<int32_t>().data();
+  MutableSpan vbo_data = vbo->data<int32_t>();
   for (int i = 0; i < subdiv_cache.num_subdiv_loops; i++) {
     if (vbo_data[i] == -1) {
       continue;
     }
     vbo_data[i] = mr.orig_index_vert[vbo_data[i]];
   }
-  extract_vert_idx_loose_geom_subdiv(subdiv_cache, mr, vbo);
+  extract_vert_idx_loose_geom_subdiv(subdiv_cache, mr, vbo_data);
+  return vbo;
 }
 
 static void extract_edge_idx_loose_geom_subdiv(const DRWSubdivCache &subdiv_cache,
                                                const MeshRenderData &mr,
-                                               gpu::VertBuf &vbo)
+                                               MutableSpan<int32_t> vbo_data)
 {
-  const Span<int> loose_edges = mr.loose_edges;
+  const IndexMask &loose_edges = mr.loose_edges;
   if (loose_edges.is_empty()) {
     return;
   }
 
-  MutableSpan<int32_t> vbo_data = vbo.data<int32_t>();
-
   const int verts_per_edge = subdiv_verts_per_coarse_edge(subdiv_cache);
   MutableSpan data = vbo_data.slice(subdiv_cache.num_subdiv_loops,
                                     loose_edges.size() * verts_per_edge);
-  for (const int i : loose_edges.index_range()) {
-    const int edge = loose_edges[i];
+  loose_edges.foreach_index([&](const int edge, const int i) {
     const int index = mr.orig_index_edge ? mr.orig_index_edge[edge] : edge;
     data.slice(i * verts_per_edge, verts_per_edge).fill(index);
-  }
+  });
 }
 
-void extract_edge_index_subdiv(const DRWSubdivCache &subdiv_cache,
-                               const MeshRenderData &mr,
-                               gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_edge_index_subdiv(const DRWSubdivCache &subdiv_cache,
+                                          const MeshRenderData &mr)
 {
-  draw_subdiv_init_origindex_buffer(vbo,
-                                    subdiv_cache.edges_orig_index->data<int32_t>().data(),
-                                    subdiv_cache.num_subdiv_loops,
-                                    subdiv_loose_edges_num(mr, subdiv_cache) * 2);
-  extract_edge_idx_loose_geom_subdiv(subdiv_cache, mr, vbo);
+  gpu::VertBufPtr vbo = draw_subdiv_init_origindex_buffer(
+      subdiv_cache.edges_orig_index->data<int32_t>().data(),
+      subdiv_cache.num_subdiv_loops,
+      subdiv_loose_edges_num(mr, subdiv_cache) * 2);
+  extract_edge_idx_loose_geom_subdiv(subdiv_cache, mr, vbo->data<int32_t>());
+  return vbo;
 }
 
-void extract_face_index_subdiv(const DRWSubdivCache &subdiv_cache,
-                               const MeshRenderData &mr,
-                               gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_face_index_subdiv(const DRWSubdivCache &subdiv_cache,
+                                          const MeshRenderData &mr)
 {
-  draw_subdiv_init_origindex_buffer(
-      vbo, subdiv_cache.subdiv_loop_face_index, subdiv_cache.num_subdiv_loops, 0);
+  gpu::VertBufPtr vbo = draw_subdiv_init_origindex_buffer(
+      subdiv_cache.subdiv_loop_face_index, subdiv_cache.num_subdiv_loops, 0);
 
   if (!mr.orig_index_face) {
-    return;
+    return vbo;
   }
 
   /* Remap the face indices to those pointed by the origin indices layer. At this point, the
    * VBO data is a copy of #subdiv_loop_face_index which contains the coarse face indices, so
    * the memory can both be accessed for lookup and immediately overwritten. */
-  int32_t *vbo_data = vbo.data<int32_t>().data();
+  MutableSpan vbo_data = vbo->data<int32_t>();
   for (int i = 0; i < subdiv_cache.num_subdiv_loops; i++) {
     vbo_data[i] = mr.orig_index_face[vbo_data[i]];
   }
+  return vbo;
 }
 
-void extract_face_dot_index(const MeshRenderData &mr, gpu::VertBuf &vbo)
+gpu::VertBufPtr extract_face_dot_index(const MeshRenderData &mr)
 {
-  MutableSpan<int> vbo_data = init_vbo_data(vbo, mr.faces_num);
-  if (mr.extract_type == MR_EXTRACT_MESH) {
+  gpu::VertBufPtr vbo = create_vbo(mr.faces_num);
+  if (mr.extract_type == MeshExtractType::Mesh) {
     if (mr.orig_index_face) {
       const Span<int> orig_index_face(mr.orig_index_face, mr.faces_num);
-      array_utils::copy(orig_index_face, vbo_data);
+      array_utils::copy(orig_index_face, vbo->data<int>());
     }
     else {
-      array_utils::fill_index_range(vbo_data);
+      array_utils::fill_index_range(vbo->data<int>());
     }
   }
   else {
-    array_utils::fill_index_range(vbo_data);
+    array_utils::fill_index_range(vbo->data<int>());
   }
+  return vbo;
 }
 
 }  // namespace blender::draw

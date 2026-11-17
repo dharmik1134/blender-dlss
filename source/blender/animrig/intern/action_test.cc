@@ -7,6 +7,7 @@
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
 #include "BKE_fcurve.hh"
+#include "BKE_gtest_base.hh"
 #include "BKE_idtype.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
@@ -17,17 +18,30 @@
 
 #include "RNA_access.hh"
 
-#include "BLI_listbase.h"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
+
+#include "DEG_depsgraph_build.hh"
 
 #include <limits>
 
-#include "CLG_log.h"
 #include "testing/testing.h"
 
 namespace blender::animrig::tests {
-class ActionLayersTest : public testing::Test {
+
+class ActionTest : public bke::BlenderGTestBase {};
+
+TEST_F(ActionTest, low_level_initialisation)
+{
+  bAction *action = BKE_id_new_nomain<bAction>("NewAction");
+
+  EXPECT_NE(action->last_slot_handle, 0)
+      << "bAction::last_slot_handle should not be initialised to 0";
+
+  BKE_id_free(nullptr, action);
+}
+
+class ActionLayersTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
   Action *action;
@@ -35,24 +49,10 @@ class ActionLayersTest : public testing::Test {
   Object *suzanne;
   Object *bob;
 
-  static void SetUpTestSuite()
-  {
-    /* BKE_id_free() hits a code path that uses CLOG, which crashes if not initialized properly. */
-    CLG_init();
-
-    /* To make id_can_have_animdata() and friends work, the `id_types` array needs to be set up. */
-    BKE_idtype_init();
-  }
-
-  static void TearDownTestSuite()
-  {
-    CLG_exit();
-  }
-
   void SetUp() override
   {
     bmain = BKE_main_new();
-    action = static_cast<Action *>(BKE_id_new(bmain, ID_AC, "ACÄnimåtië"));
+    action = BKE_id_new<Action>(bmain, "ACÄnimåtië");
     cube = BKE_object_add_only_object(bmain, OB_EMPTY, "Küüübus");
     suzanne = BKE_object_add_only_object(bmain, OB_EMPTY, "OBSuzanne");
     bob = BKE_object_add_only_object(bmain, OB_EMPTY, "OBBob");
@@ -103,7 +103,7 @@ TEST_F(ActionLayersTest, remove_layer)
   layer2.strip_add(*action, Strip::Type::Keyframe);
 
   { /* Test removing a layer that is not owned. */
-    Action *other_anim = static_cast<Action *>(BKE_id_new(bmain, ID_AC, "ACOtherAnim"));
+    Action *other_anim = BKE_id_new<Action>(bmain, "ACOtherAnim");
     Layer &other_layer = other_anim->layer_add("Another Layer");
     EXPECT_FALSE(action->layer_remove(other_layer))
         << "Removing a layer not owned by the Action should be gracefully rejected";
@@ -275,19 +275,35 @@ TEST_F(ActionLayersTest, add_slot)
 {
   { /* Creating an 'unused' Slot should just be called 'Slot'. */
     Slot &slot = action->slot_add();
-    EXPECT_EQ(1, action->last_slot_handle);
-    EXPECT_EQ(1, slot.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 1, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 1, slot.handle);
 
-    EXPECT_STREQ("XXSlot", slot.name);
+    EXPECT_STREQ("XXSlot", slot.identifier);
     EXPECT_EQ(0, slot.idtype);
   }
 
   { /* Creating a Slot for a specific ID should name it after the ID. */
     Slot &slot = action->slot_add_for_id(cube->id);
-    EXPECT_EQ(2, action->last_slot_handle);
-    EXPECT_EQ(2, slot.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, slot.handle);
 
-    EXPECT_STREQ(cube->id.name, slot.name);
+    EXPECT_STREQ(cube->id.name, slot.identifier);
+    EXPECT_EQ(ID_OB, slot.idtype);
+  }
+
+  { /* Creating a Slot for a specific ID that already had a slot assigned before should name it
+     * after that previous slot. This should also ensure that the first two characters are actually
+     * correct for the ID type. */
+    AnimData *adt = BKE_animdata_ensure_id(&cube->id);
+    STRNCPY_UTF8(adt->last_slot_identifier, "$$Kübuš 😹");
+    Slot &slot = action->slot_add_for_id(cube->id);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 3, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 3, slot.handle);
+
+    EXPECT_STREQ("Kübuš 😹", slot.identifier + 2)
+        << "The last-assigned slot name should be reused";
+    EXPECT_STREQ("OBKübuš 😹", slot.identifier)
+        << "The ID type encoded in the slot identifier should be correct";
     EXPECT_EQ(ID_OB, slot.idtype);
   }
 }
@@ -315,20 +331,20 @@ TEST_F(ActionLayersTest, add_slot_multiple)
   EXPECT_TRUE(assign_action(action, suzanne->id));
   EXPECT_EQ(assign_action_slot(&slot_suzanne, suzanne->id), ActionSlotAssignmentResult::OK);
 
-  EXPECT_EQ(2, action->last_slot_handle);
-  EXPECT_EQ(1, slot_cube.handle);
-  EXPECT_EQ(2, slot_suzanne.handle);
+  EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, action->last_slot_handle);
+  EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 1, slot_cube.handle);
+  EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, slot_suzanne.handle);
 }
 
 TEST_F(ActionLayersTest, slot_remove)
 {
   { /* Canary test: removing a just-created slot on an otherwise empty Action should work. */
     Slot &slot = action->slot_add();
-    EXPECT_EQ(1, slot.handle);
-    EXPECT_EQ(1, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 1, slot.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 1, action->last_slot_handle);
 
     EXPECT_TRUE(action->slot_remove(slot));
-    EXPECT_EQ(1, action->last_slot_handle)
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 1, action->last_slot_handle)
         << "Removing a slot should not change the last-used slot handle.";
     EXPECT_EQ(0, action->slot_array_num);
   }
@@ -338,26 +354,26 @@ TEST_F(ActionLayersTest, slot_remove)
     EXPECT_FALSE(action->slot_remove(slot));
   }
 
-  { /* Removing a slot should remove its ChannelBag. */
+  { /* Removing a slot should remove its Channelbag. */
     Slot &slot = action->slot_add();
     const slot_handle_t slot_handle = slot.handle;
-    EXPECT_EQ(2, slot.handle);
-    EXPECT_EQ(2, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, slot.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, action->last_slot_handle);
 
-    /* Create an F-Curve in a ChannelBag for the slot. */
+    /* Create an F-Curve in a Channelbag for the slot. */
     action->layer_keystrip_ensure();
     StripKeyframeData &strip_data = action->layer(0)->strip(0)->data<StripKeyframeData>(*action);
-    ChannelBag &channelbag = strip_data.channelbag_for_slot_ensure(slot);
+    Channelbag &channelbag = strip_data.channelbag_for_slot_ensure(slot);
     channelbag.fcurve_create_unique(bmain, {"location", 1});
 
     /* Remove the slot. */
     EXPECT_TRUE(action->slot_remove(slot));
-    EXPECT_EQ(2, action->last_slot_handle)
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 2, action->last_slot_handle)
         << "Removing a slot should not change the last-used slot handle.";
     EXPECT_EQ(0, action->slot_array_num);
 
     /* Check that its channelbag is gone. */
-    ChannelBag *found_cbag = strip_data.channelbag_for_slot(slot_handle);
+    Channelbag *found_cbag = strip_data.channelbag_for_slot(slot_handle);
     EXPECT_EQ(found_cbag, nullptr);
   }
 
@@ -365,10 +381,10 @@ TEST_F(ActionLayersTest, slot_remove)
     Slot &slot1 = action->slot_add();
     Slot &slot2 = action->slot_add();
     Slot &slot3 = action->slot_add();
-    EXPECT_EQ(3, slot1.handle);
-    EXPECT_EQ(4, slot2.handle);
-    EXPECT_EQ(5, slot3.handle);
-    EXPECT_EQ(5, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 3, slot1.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 4, slot2.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 5, slot3.handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 5, action->last_slot_handle);
 
     /* For referencing the slot handle after the slot is removed. */
     const slot_handle_t slot2_handle = slot2.handle;
@@ -382,7 +398,7 @@ TEST_F(ActionLayersTest, slot_remove)
 
     /* Remove the slot. */
     EXPECT_TRUE(action->slot_remove(slot2));
-    EXPECT_EQ(5, action->last_slot_handle);
+    EXPECT_EQ(DNA_DEFAULT_ACTION_LAST_SLOT_HANDLE + 5, action->last_slot_handle);
 
     /* Check the correct slot + channel-bag are removed. */
     EXPECT_EQ(action->slot_for_handle(slot1.handle), &slot1);
@@ -420,18 +436,108 @@ TEST_F(ActionLayersTest, slot_remove)
   }
 }
 
+TEST_F(ActionLayersTest, slot_move_to_index)
+{
+  Slot &slot_a = action->slot_add_for_id_type(ID_ME);
+  Slot &slot_b = action->slot_add_for_id_type(ID_CA);
+  Slot &slot_cube = action->slot_add_for_id(cube->id);
+  Slot &slot_suzanne = action->slot_add_for_id(suzanne->id);
+
+  assign_action_and_slot(action, &slot_cube, cube->id);
+  assign_action_and_slot(action, &slot_suzanne, suzanne->id);
+
+  const slot_handle_t handle_a = slot_a.handle;
+  const slot_handle_t handle_b = slot_b.handle;
+  const slot_handle_t handle_cube = slot_cube.handle;
+  const slot_handle_t handle_suzanne = slot_suzanne.handle;
+
+  ASSERT_EQ(action->slot(0)->handle, handle_a);
+  ASSERT_EQ(action->slot(0)->idtype_string(), "ME");
+  ASSERT_EQ(action->slot(1)->handle, handle_b);
+  ASSERT_EQ(action->slot(1)->idtype_string(), "CA");
+  ASSERT_EQ(action->slot(2)->handle, handle_cube);
+  ASSERT_EQ(action->slot(2)->idtype_string(), "OB");
+  ASSERT_EQ(action->slot(2)->users(*bmain)[0], &cube->id);
+  ASSERT_EQ(action->slot(3)->handle, handle_suzanne);
+  ASSERT_EQ(action->slot(3)->idtype_string(), "OB");
+  ASSERT_EQ(action->slot(3)->users(*bmain)[0], &suzanne->id);
+
+  /* First "move" a slot to its own location, which should do nothing. */
+  action->slot_move_to_index(slot_b, 1);
+  EXPECT_EQ(action->slot(0)->handle, handle_a);
+  EXPECT_EQ(action->slot(0)->idtype_string(), "ME");
+  EXPECT_EQ(action->slot(1)->handle, handle_b);
+  EXPECT_EQ(action->slot(1)->idtype_string(), "CA");
+  EXPECT_EQ(action->slot(2)->handle, handle_cube);
+  EXPECT_EQ(action->slot(2)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(2)->users(*bmain)[0], &cube->id);
+  EXPECT_EQ(action->slot(3)->handle, handle_suzanne);
+  EXPECT_EQ(action->slot(3)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(3)->users(*bmain)[0], &suzanne->id);
+
+  /* Then move slots around in various ways. */
+
+  action->slot_move_to_index(slot_a, 2);
+  EXPECT_EQ(action->slot(0)->handle, handle_b);
+  EXPECT_EQ(action->slot(0)->idtype_string(), "CA");
+  EXPECT_EQ(action->slot(1)->handle, handle_cube);
+  EXPECT_EQ(action->slot(1)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(1)->users(*bmain)[0], &cube->id);
+  EXPECT_EQ(action->slot(2)->handle, handle_a);
+  EXPECT_EQ(action->slot(2)->idtype_string(), "ME");
+  EXPECT_EQ(action->slot(3)->handle, handle_suzanne);
+  EXPECT_EQ(action->slot(3)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(3)->users(*bmain)[0], &suzanne->id);
+
+  action->slot_move_to_index(slot_suzanne, 1);
+  EXPECT_EQ(action->slot(0)->handle, handle_b);
+  EXPECT_EQ(action->slot(0)->idtype_string(), "CA");
+  EXPECT_EQ(action->slot(1)->handle, handle_suzanne);
+  EXPECT_EQ(action->slot(1)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(1)->users(*bmain)[0], &suzanne->id);
+  EXPECT_EQ(action->slot(2)->handle, handle_cube);
+  EXPECT_EQ(action->slot(2)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(2)->users(*bmain)[0], &cube->id);
+  EXPECT_EQ(action->slot(3)->handle, handle_a);
+  EXPECT_EQ(action->slot(3)->idtype_string(), "ME");
+
+  action->slot_move_to_index(slot_cube, 3);
+  EXPECT_EQ(action->slot(0)->handle, handle_b);
+  EXPECT_EQ(action->slot(0)->idtype_string(), "CA");
+  EXPECT_EQ(action->slot(1)->handle, handle_suzanne);
+  EXPECT_EQ(action->slot(1)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(1)->users(*bmain)[0], &suzanne->id);
+  EXPECT_EQ(action->slot(2)->handle, handle_a);
+  EXPECT_EQ(action->slot(2)->idtype_string(), "ME");
+  EXPECT_EQ(action->slot(3)->handle, handle_cube);
+  EXPECT_EQ(action->slot(3)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(3)->users(*bmain)[0], &cube->id);
+
+  action->slot_move_to_index(slot_suzanne, 0);
+  EXPECT_EQ(action->slot(0)->handle, handle_suzanne);
+  EXPECT_EQ(action->slot(0)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(0)->users(*bmain)[0], &suzanne->id);
+  EXPECT_EQ(action->slot(1)->handle, handle_b);
+  EXPECT_EQ(action->slot(1)->idtype_string(), "CA");
+  EXPECT_EQ(action->slot(2)->handle, handle_a);
+  EXPECT_EQ(action->slot(2)->idtype_string(), "ME");
+  EXPECT_EQ(action->slot(3)->handle, handle_cube);
+  EXPECT_EQ(action->slot(3)->idtype_string(), "OB");
+  EXPECT_EQ(action->slot(3)->users(*bmain)[0], &cube->id);
+}
+
 TEST_F(ActionLayersTest, action_assign_id)
 {
   /* Assign to the only, 'virgin' Slot, should always work. */
   Slot &slot_cube = action->slot_add();
   ASSERT_NE(nullptr, slot_cube.runtime);
-  ASSERT_STREQ(slot_cube.name, "XXSlot");
+  ASSERT_STREQ(slot_cube.identifier, "XXSlot");
   ASSERT_EQ(assign_action_and_slot(action, &slot_cube, cube->id), ActionSlotAssignmentResult::OK);
 
   EXPECT_EQ(slot_cube.handle, cube->adt->slot_handle);
-  EXPECT_STREQ(slot_cube.name, "OBSlot");
-  EXPECT_STREQ(slot_cube.name, cube->adt->slot_name)
-      << "The slot name should be copied to the adt";
+  EXPECT_STREQ(slot_cube.identifier, "OBSlot");
+  EXPECT_STREQ(slot_cube.identifier, cube->adt->last_slot_identifier)
+      << "The slot identifier should be copied to the adt";
 
   EXPECT_TRUE(slot_cube.users(*bmain).contains(&cube->id))
       << "Expecting Cube to be registered as animated by its slot.";
@@ -439,15 +545,15 @@ TEST_F(ActionLayersTest, action_assign_id)
   /* Assign another ID to the same Slot. */
   ASSERT_EQ(assign_action_and_slot(action, &slot_cube, suzanne->id),
             ActionSlotAssignmentResult::OK);
-  EXPECT_STREQ(slot_cube.name, "OBSlot");
-  EXPECT_STREQ(slot_cube.name, cube->adt->slot_name)
-      << "The slot name should be copied to the adt";
+  EXPECT_STREQ(slot_cube.identifier, "OBSlot");
+  EXPECT_STREQ(slot_cube.identifier, cube->adt->last_slot_identifier)
+      << "The slot identifier should be copied to the adt";
 
   EXPECT_TRUE(slot_cube.users(*bmain).contains(&cube->id))
       << "Expecting Suzanne to be registered as animated by the Cube slot.";
 
   { /* Assign Cube to another action+slot without unassigning first. */
-    Action *another_anim = static_cast<Action *>(BKE_id_new(bmain, ID_AC, "ACOtherAnim"));
+    Action *another_anim = BKE_id_new<Action>(bmain, "ACOtherAnim");
     Slot &another_slot = another_anim->slot_add();
     ASSERT_EQ(assign_action_and_slot(another_anim, &another_slot, cube->id),
               ActionSlotAssignmentResult::OK);
@@ -492,8 +598,9 @@ TEST_F(ActionLayersTest, action_assign_id)
   ASSERT_EQ(assign_action_and_slot(action, &another_slot_cube, cube->id),
             ActionSlotAssignmentResult::OK);
   EXPECT_EQ(another_slot_cube.handle, cube->adt->slot_handle);
-  EXPECT_STREQ("OBSlot.002", another_slot_cube.name) << "The slot should be uniquely named";
-  EXPECT_STREQ("OBSlot.002", cube->adt->slot_name) << "The slot name should be copied to the adt";
+  EXPECT_STREQ("OBSlot.002", another_slot_cube.identifier) << "The slot should be uniquely named";
+  EXPECT_STREQ("OBSlot.002", cube->adt->last_slot_identifier)
+      << "The slot identifier should be copied to the adt";
   EXPECT_TRUE(another_slot_cube.users(*bmain).contains(&cube->id))
       << "Expecting Cube to be registered as animated by the 'another_slot_cube' slot.";
 
@@ -512,130 +619,174 @@ TEST_F(ActionLayersTest, rename_slot)
   Slot &slot_cube = action->slot_add();
   ASSERT_EQ(assign_action_and_slot(action, &slot_cube, cube->id), ActionSlotAssignmentResult::OK);
   EXPECT_EQ(slot_cube.handle, cube->adt->slot_handle);
-  EXPECT_STREQ("OBSlot", slot_cube.name);
-  EXPECT_STREQ(slot_cube.name, cube->adt->slot_name)
-      << "The slot name should be copied to the adt";
+  EXPECT_STREQ("OBSlot", slot_cube.identifier);
+  EXPECT_STREQ(slot_cube.identifier, cube->adt->last_slot_identifier)
+      << "The slot identifier should be copied to the adt";
 
-  action->slot_name_define(slot_cube, "New Slot Name");
-  EXPECT_STREQ("New Slot Name", slot_cube.name);
-  /* At this point the slot name will not have been copied to the cube
+  action->slot_identifier_define(slot_cube, "OBNew Slot Name");
+  EXPECT_STREQ("OBNew Slot Name", slot_cube.identifier);
+  /* At this point the slot identifier will not have been copied to the cube
    * AnimData. However, I don't want to test for that here, as it's not exactly
    * desirable behavior, but more of a side-effect of the current
    * implementation. */
 
-  action->slot_name_propagate(*bmain, slot_cube);
-  EXPECT_STREQ("New Slot Name", cube->adt->slot_name);
+  action->slot_identifier_propagate(*bmain, slot_cube);
+  EXPECT_STREQ("OBNew Slot Name", cube->adt->last_slot_identifier);
+
+  /* Rename via the display name, which should propagate to the ADT. */
+  action->slot_display_name_set(*bmain, slot_cube, "Slot's New Display Name");
+  EXPECT_STREQ("OBSlot's New Display Name", slot_cube.identifier);
+  EXPECT_STREQ("OBSlot's New Display Name", cube->adt->last_slot_identifier);
 
   /* Finally, do another rename, do NOT call the propagate function, then
    * unassign. This should still result in the correct slot name being stored
    * on the ADT. */
-  action->slot_name_define(slot_cube, "Even Newer Name");
+  action->slot_identifier_define(slot_cube, "OBEven Newer Name");
   EXPECT_TRUE(unassign_action(cube->id));
-  EXPECT_STREQ("Even Newer Name", cube->adt->slot_name);
+  EXPECT_STREQ("OBEven Newer Name", cube->adt->last_slot_identifier);
 }
 
-TEST_F(ActionLayersTest, slot_name_ensure_prefix)
+TEST_F(ActionLayersTest, slot_identifier_ensure_prefix)
 {
   class AccessibleSlot : public Slot {
    public:
-    void name_ensure_prefix()
+    void identifier_ensure_prefix()
     {
-      Slot::name_ensure_prefix();
+      Slot::identifier_ensure_prefix();
     }
   };
 
   Slot &raw_slot = action->slot_add();
   AccessibleSlot &slot = static_cast<AccessibleSlot &>(raw_slot);
-  ASSERT_STREQ("XXSlot", slot.name);
+  ASSERT_STREQ("XXSlot", slot.identifier);
   ASSERT_EQ(0, slot.idtype);
 
   /* Check defaults, idtype zeroed. */
-  slot.name_ensure_prefix();
-  EXPECT_STREQ("XXSlot", slot.name);
+  slot.identifier_ensure_prefix();
+  EXPECT_STREQ("XXSlot", slot.identifier);
 
-  /* idtype CA, default name.  */
+  /* idtype CA, default name. */
   slot.idtype = ID_CA;
-  slot.name_ensure_prefix();
-  EXPECT_STREQ("CASlot", slot.name);
+  slot.identifier_ensure_prefix();
+  EXPECT_STREQ("CASlot", slot.identifier);
 
   /* idtype ME, explicit name of other idtype. */
-  action->slot_name_define(slot, "CANewName");
+  action->slot_identifier_define(slot, "CANewName");
   slot.idtype = ID_ME;
-  slot.name_ensure_prefix();
-  EXPECT_STREQ("MENewName", slot.name);
+  slot.identifier_ensure_prefix();
+  EXPECT_STREQ("MENewName", slot.identifier);
 
   /* Zeroing out idtype. */
   slot.idtype = 0;
-  slot.name_ensure_prefix();
-  EXPECT_STREQ("XXNewName", slot.name);
+  slot.identifier_ensure_prefix();
+  EXPECT_STREQ("XXNewName", slot.identifier);
 }
 
-TEST_F(ActionLayersTest, slot_name_prefix)
+TEST_F(ActionLayersTest, slot_identifier_prefix)
 {
   Slot &slot = action->slot_add();
-  EXPECT_EQ("XX", slot.name_prefix_for_idtype());
+  EXPECT_EQ("XX", slot.idtype_string());
+  EXPECT_EQ("XX", slot.identifier_prefix());
 
   slot.idtype = ID_CA;
-  EXPECT_EQ("CA", slot.name_prefix_for_idtype());
+  EXPECT_EQ("CA", slot.idtype_string());
+  EXPECT_EQ("XX", slot.identifier_prefix());
+
+  slot.identifier_ensure_prefix();
+  EXPECT_EQ("CA", slot.idtype_string());
+  EXPECT_EQ("CA", slot.identifier_prefix());
 }
 
-TEST_F(ActionLayersTest, rename_slot_name_collision)
+TEST_F(ActionLayersTest, rename_slot_identifier_collision)
 {
   Slot &slot1 = action->slot_add();
   Slot &slot2 = action->slot_add();
 
-  action->slot_name_define(slot1, "New Slot Name");
-  action->slot_name_define(slot2, "New Slot Name");
-  EXPECT_STREQ("New Slot Name", slot1.name);
-  EXPECT_STREQ("New Slot Name.001", slot2.name);
+  action->slot_identifier_define(slot1, "New Slot Name");
+  action->slot_identifier_define(slot2, "New Slot Name");
+  EXPECT_STREQ("New Slot Name", slot1.identifier);
+  EXPECT_STREQ("New Slot Name.001", slot2.identifier);
 }
 
-TEST_F(ActionLayersTest, find_suitable_slot)
+TEST_F(ActionLayersTest, generic_slot_for_autoassign)
 {
   /* ===
    * Empty case, no slots exist yet and the ID doesn't even have an AnimData. */
-  EXPECT_EQ(nullptr, action->find_suitable_slot_for(cube->id));
+  EXPECT_EQ(nullptr, generic_slot_for_autoassign(cube->id, *this->action, ""));
 
   /* ===
    * Slot exists with the same name & type as the ID, but the ID doesn't have any AnimData yet.
    * These should nevertheless be matched up. */
   Slot &slot = action->slot_add();
   slot.handle = 327;
-  STRNCPY_UTF8(slot.name, "OBKüüübus");
+  STRNCPY_UTF8(slot.identifier, "OBKüüübus");
   slot.idtype = GS(cube->id.name);
-  EXPECT_EQ(&slot, action->find_suitable_slot_for(cube->id));
+  EXPECT_EQ(&slot, generic_slot_for_autoassign(cube->id, *this->action, ""));
 
   /* ===
    * Slot exists with the same name & type as the ID, and the ID has an AnimData with the same
-   * slot name, but a different slot_handle. Since the Action has not yet been
-   * assigned to this ID, the slot_handle should be ignored, and the slot name used for
+   * slot identifier, but a different slot_handle. Since the Action has not yet been
+   * assigned to this ID, the slot_handle should be ignored, and the slot identifier used for
    * matching. */
 
-  /* Create a slot with a handle that should be ignored.*/
+  /* Create a slot with a handle that should be ignored. */
   Slot &other_slot = action->slot_add();
   other_slot.handle = 47;
 
   AnimData *adt = BKE_animdata_ensure_id(&cube->id);
   adt->action = nullptr;
-  /* Configure adt to use the handle of one slot, and the name of the other. */
+  /* Configure adt to use the handle of one slot, and the identifier of the other. */
   adt->slot_handle = other_slot.handle;
-  STRNCPY_UTF8(adt->slot_name, slot.name);
-  EXPECT_EQ(&slot, action->find_suitable_slot_for(cube->id));
+  STRNCPY_UTF8(adt->last_slot_identifier, slot.identifier);
+  EXPECT_EQ(&slot,
+            generic_slot_for_autoassign(cube->id, *this->action, cube->adt->last_slot_identifier));
 
   /* ===
-   * Same situation as above (AnimData has name of one slot, but the handle of another),
-   * except that the Action has already been assigned. In this case the handle should take
-   * precedence. */
-  adt->action = action;
-  id_us_plus(&action->id);
-  EXPECT_EQ(&other_slot, action->find_suitable_slot_for(cube->id));
-
-  /* ===
-   * A slot exists, but doesn't match anything in the action data of the cube. This should fall
-   * back to using the ID name. */
+   * Assigned slot info exists, but doesn't match anything in the action data of the cube. This
+   * should fall back to using the ID name. */
   adt->slot_handle = 161;
-  STRNCPY_UTF8(adt->slot_name, "¿¿What's this??");
-  EXPECT_EQ(&slot, action->find_suitable_slot_for(cube->id));
+  STRNCPY_UTF8(adt->last_slot_identifier, "¿¿What's this??");
+  EXPECT_EQ(&slot,
+            generic_slot_for_autoassign(cube->id, *this->action, cube->adt->last_slot_identifier));
+}
+
+TEST_F(ActionLayersTest, generic_slot_for_autoassign_untyped_wildcarding)
+{
+  /* Test the untyped slot "wildcard" behavior, where OBSlot should be chosen when the last slot
+   * identifier was "XXSlot", and vice versa. */
+
+  /* ===
+   * Action has OBSlot, last-used slot is XXSlot. Should pick OBSlot. */
+  AnimData *adt = BKE_animdata_ensure_id(&cube->id);
+  STRNCPY_UTF8(adt->last_slot_identifier, "XXSlot");
+  Slot &ob_slot = action->slot_add_for_id_type(ID_OB);
+  action->slot_identifier_define(ob_slot, "OBSlot");
+
+  EXPECT_EQ(&ob_slot,
+            generic_slot_for_autoassign(cube->id, *this->action, adt->last_slot_identifier));
+
+  /* ===
+   * Action has OBSlot and XXSlot, last-used slot is XXSlot. Should pick OBSlot. */
+  Slot &xx_slot = action->slot_add();
+  action->slot_identifier_define(xx_slot, "XXSlot");
+  ASSERT_FALSE(xx_slot.has_idtype());
+  ASSERT_STREQ("XXSlot", xx_slot.identifier);
+  ASSERT_STREQ("XXSlot", adt->last_slot_identifier);
+  EXPECT_EQ(&ob_slot,
+            generic_slot_for_autoassign(cube->id, *this->action, adt->last_slot_identifier));
+
+  /* ===
+   * Action has OBSlot and XXSlot, last-used slot is OBSlot. Should pick OBSlot. */
+  STRNCPY_UTF8(adt->last_slot_identifier, "OBSlot");
+  EXPECT_EQ(&ob_slot,
+            generic_slot_for_autoassign(cube->id, *this->action, adt->last_slot_identifier));
+
+  /* ===
+   * Action has XXSlot, last-used slot is OBSlot. Should pick XXSlot. */
+  action->slot_remove(ob_slot);
+  ASSERT_STREQ("OBSlot", adt->last_slot_identifier);
+  EXPECT_EQ(&xx_slot,
+            generic_slot_for_autoassign(cube->id, *this->action, adt->last_slot_identifier));
 }
 
 TEST_F(ActionLayersTest, active_slot)
@@ -694,6 +845,65 @@ TEST_F(ActionLayersTest, active_slot)
   }
 }
 
+TEST_F(ActionLayersTest, assign_action_ensure_slot_for_keying)
+{
+  { /* Slotless Action, should create a typed slot. */
+    Action &action = action_add(*this->bmain, "ACEmpty");
+    EXPECT_EQ(action.id.us, 0);
+    Slot *chosen_slot = assign_action_ensure_slot_for_keying(action, cube->id);
+    EXPECT_EQ(action.id.us, 1);
+    ASSERT_NE(nullptr, chosen_slot);
+    EXPECT_EQ(ID_OB, chosen_slot->idtype);
+    EXPECT_STREQ("OBKüüübus", chosen_slot->identifier);
+  }
+
+  { /* Single slot with same name as ID, Action not yet assigned.
+     * Should assign the Action and the slot. */
+    Action &action = action_add(*this->bmain, "ACAction");
+    const Slot &slot_for_id = action.slot_add_for_id(cube->id);
+    Slot *chosen_slot = assign_action_ensure_slot_for_keying(action, cube->id);
+    ASSERT_NE(nullptr, chosen_slot);
+    EXPECT_EQ(&slot_for_id, chosen_slot) << "The expected slot should be chosen";
+    EXPECT_EQ(cube->adt->action, &action) << "The Action should be assigned";
+    EXPECT_EQ(cube->adt->slot_handle, chosen_slot->handle) << "The chosen slot should be assigned";
+  }
+
+  { /* Single slot with same name as ID, Action already assigned but not the slot.
+     * Should create new slot. */
+    Action &action = action_add(*this->bmain, "ACAction");
+    const Slot &slot_for_id = action.slot_add_for_id(cube->id);
+    ASSERT_EQ(ActionSlotAssignmentResult::OK, assign_action_and_slot(&action, nullptr, cube->id));
+
+    Slot *chosen_slot = assign_action_ensure_slot_for_keying(action, cube->id);
+    ASSERT_NE(nullptr, chosen_slot);
+    EXPECT_NE(&slot_for_id, chosen_slot) << "A new slot should be chosen";
+    EXPECT_STREQ("OBKüüübus.001", chosen_slot->identifier);
+    EXPECT_EQ(cube->adt->action, &action) << "The Action should be assigned";
+    EXPECT_EQ(cube->adt->slot_handle, chosen_slot->handle) << "The chosen slot should be assigned";
+  }
+
+  { /* Single untyped slot, Action already assigned but not the slot. Should assign the untyped
+     * slot. */
+    Action &action = action_add(*this->bmain, "ACAction");
+
+    /* Assign the Action before adding the untyped slot, otherwise the slot gets assigned & thus
+     * typed. */
+    ASSERT_EQ(ActionSlotAssignmentResult::OK, assign_action_and_slot(&action, nullptr, cube->id));
+
+    Slot &untyped_slot = action.slot_add();
+    action.slot_identifier_define(untyped_slot, "XXJust A Slot");
+
+    Slot *chosen_slot = assign_action_ensure_slot_for_keying(action, cube->id);
+
+    ASSERT_NE(nullptr, chosen_slot);
+    EXPECT_EQ(&untyped_slot, chosen_slot) << "The untyped slot should be chosen";
+    EXPECT_TRUE(untyped_slot.has_idtype()) << "Slot should have gotten an ID type";
+    EXPECT_STREQ("OBJust A Slot", untyped_slot.identifier);
+    EXPECT_EQ(cube->adt->action, &action) << "The Action should be assigned";
+    EXPECT_EQ(cube->adt->slot_handle, chosen_slot->handle) << "The chosen slot should be assigned";
+  }
+}
+
 TEST_F(ActionLayersTest, strip)
 {
   constexpr float inf = std::numeric_limits<float>::infinity();
@@ -749,7 +959,7 @@ TEST_F(ActionLayersTest, KeyframeStrip__keyframe_insert)
 
   /* Check the strip was created correctly, with the channels for the slot. */
   ASSERT_EQ(1, strip_data.channelbags().size());
-  ChannelBag *channels = strip_data.channelbag(0);
+  Channelbag *channels = strip_data.channelbag(0);
   EXPECT_EQ(slot.handle, channels->slot_handle);
 
   /* Insert a second key, should insert into the same FCurve as before. */
@@ -774,48 +984,6 @@ TEST_F(ActionLayersTest, KeyframeStrip__keyframe_insert)
   EXPECT_EQ(1, channels->fcurves()[1]->totvert);
 }
 
-TEST_F(ActionLayersTest, is_action_assignable_to)
-{
-  EXPECT_TRUE(is_action_assignable_to(nullptr, ID_OB))
-      << "nullptr Actions should be assignable to any type.";
-  EXPECT_TRUE(is_action_assignable_to(nullptr, ID_CA))
-      << "nullptr Actions should be assignable to any type.";
-
-  EXPECT_TRUE(is_action_assignable_to(action, ID_OB))
-      << "Empty Actions should be assignable to any type.";
-  EXPECT_TRUE(is_action_assignable_to(action, ID_CA))
-      << "Empty Actions should be assignable to any type.";
-
-  /* Make the Action a legacy one. */
-  FCurve fake_fcurve;
-  BLI_addtail(&action->curves, &fake_fcurve);
-  ASSERT_FALSE(action->is_empty());
-  ASSERT_TRUE(action->is_action_legacy());
-  ASSERT_EQ(0, action->idroot);
-
-  EXPECT_TRUE(is_action_assignable_to(action, ID_OB))
-      << "Legacy Actions with idroot=0 should be assignable to any type.";
-  EXPECT_TRUE(is_action_assignable_to(action, ID_CA))
-      << "Legacy Actions with idroot=0 should be assignable to any type.";
-
-  /* Set the legacy idroot. */
-  action->idroot = ID_CA;
-  EXPECT_FALSE(is_action_assignable_to(action, ID_OB))
-      << "Legacy Actions with idroot=ID_CA should NOT be assignable to ID_OB.";
-  EXPECT_TRUE(is_action_assignable_to(action, ID_CA))
-      << "Legacy Actions with idroot=CA should be assignable to ID_CA.";
-
-  /* Make the Action a layered one. */
-  BLI_poptail(&action->curves);
-  action->layer_add("layer");
-  ASSERT_EQ(0, action->idroot) << "Adding a layer should clear the idroot.";
-
-  EXPECT_TRUE(is_action_assignable_to(action, ID_OB))
-      << "Layered Actions should be assignable to any type.";
-  EXPECT_TRUE(is_action_assignable_to(action, ID_CA))
-      << "Layered Actions should be assignable to any type.";
-}
-
 TEST_F(ActionLayersTest, action_slot_get_id_for_keying__empty_action)
 {
   EXPECT_TRUE(assign_action(action, cube->id));
@@ -830,29 +998,9 @@ TEST_F(ActionLayersTest, action_slot_get_id_for_keying__empty_action)
   EXPECT_EQ(nullptr, action_slot_get_id_for_keying(*bmain, *action, 0, &suzanne->id));
 }
 
-TEST_F(ActionLayersTest, action_slot_get_id_for_keying__legacy_action)
-{
-  FCurve *fcurve = action_fcurve_ensure_legacy(bmain, action, nullptr, nullptr, {"location", 0});
-  EXPECT_FALSE(fcurve == nullptr);
-
-  EXPECT_TRUE(assign_action(action, cube->id));
-
-  /* Double-check that the action is considered legacy for the test. */
-  EXPECT_TRUE(action->is_action_legacy());
-
-  /* A `primary_id` that uses the action should get returned. Every other case
-   * should return nullptr. */
-  EXPECT_EQ(&cube->id, action_slot_get_id_for_keying(*bmain, *action, 0, &cube->id));
-  EXPECT_EQ(nullptr, action_slot_get_id_for_keying(*bmain, *action, 0, nullptr));
-  EXPECT_EQ(nullptr, action_slot_get_id_for_keying(*bmain, *action, 0, &suzanne->id));
-}
-
 TEST_F(ActionLayersTest, action_slot_get_id_for_keying__layered_action)
 {
   Slot &slot = action->slot_add();
-
-  /* Double-check that the action is considered layered for the test. */
-  EXPECT_TRUE(action->is_action_layered());
 
   /* A slot with no users should never return a user. */
   EXPECT_EQ(nullptr, action_slot_get_id_for_keying(*bmain, *action, slot.handle, nullptr));
@@ -874,109 +1022,9 @@ TEST_F(ActionLayersTest, action_slot_get_id_for_keying__layered_action)
   EXPECT_EQ(nullptr, action_slot_get_id_for_keying(*bmain, *action, slot.handle, &bob->id));
 }
 
-TEST_F(ActionLayersTest, conversion_to_layered)
-{
-  EXPECT_TRUE(action->is_empty());
-  FCurve *legacy_fcu_0 = action_fcurve_ensure_legacy(
-      bmain, action, "Test", nullptr, {"location", 0});
-  FCurve *legacy_fcu_1 = action_fcurve_ensure_legacy(
-      bmain, action, "Test", nullptr, {"location", 1});
-
-  KeyframeSettings settings;
-  settings.handle = HD_AUTO;
-  settings.interpolation = BEZT_IPO_BEZ;
-  settings.keyframe_type = BEZT_KEYTYPE_KEYFRAME;
-  insert_vert_fcurve(legacy_fcu_0, {0, 0}, settings, INSERTKEY_NOFLAGS);
-  insert_vert_fcurve(legacy_fcu_0, {1, 1}, settings, INSERTKEY_NOFLAGS);
-  add_fmodifier(&legacy_fcu_1->modifiers, FMODIFIER_TYPE_NOISE, legacy_fcu_1);
-
-  Action *converted = convert_to_layered_action(*bmain, *action);
-  ASSERT_TRUE(converted != action);
-  EXPECT_STREQ(converted->id.name, "ACACÄnimåtië_layered");
-  Strip *strip = converted->layer(0)->strip(0);
-  StripKeyframeData &strip_data = strip->data<StripKeyframeData>(*converted);
-  ChannelBag *bag = strip_data.channelbag(0);
-  ASSERT_EQ(bag->fcurve_array_num, 2);
-  ASSERT_EQ(bag->fcurve_array[0]->totvert, 2);
-
-  ASSERT_EQ(BLI_listbase_count(&action->groups), 1);
-  ASSERT_EQ(BLI_listbase_count(&converted->groups), 0);
-
-  ASSERT_EQ(bag->channel_groups().size(), 1);
-  bActionGroup *group = bag->channel_group(0);
-  ASSERT_EQ(group->fcurve_range_length, 2);
-  ASSERT_STREQ(group->name, "Test");
-
-  ASSERT_TRUE(bag->fcurve_array[0]->modifiers.first == nullptr);
-  ASSERT_TRUE(bag->fcurve_array[1]->modifiers.first != nullptr);
-
-  Action *long_name_action = static_cast<Action *>(BKE_id_new(
-      bmain, ID_AC, "name_for_an_action_that_is_exactly_64_chars_which_is_MAX_ID_NAME"));
-  action_fcurve_ensure_legacy(bmain, long_name_action, "Long", nullptr, {"location", 0});
-  converted = convert_to_layered_action(*bmain, *long_name_action);
-  /* AC gets added automatically by Blender, the long name is shortened to make space for
-   * "_layered". */
-  EXPECT_STREQ(converted->id.name,
-               "ACname_for_an_action_that_is_exactly_64_chars_which_is_MA_layered");
-}
-
-TEST_F(ActionLayersTest, conversion_to_layered_action_groups)
-{
-  EXPECT_TRUE(action->is_empty());
-  action_fcurve_ensure_legacy(bmain, action, "Test", nullptr, {"location", 0});
-  action_fcurve_ensure_legacy(bmain, action, "Test", nullptr, {"rotation_euler", 1});
-  action_fcurve_ensure_legacy(bmain, action, "Test_Two", nullptr, {"scale", 1});
-  action_fcurve_ensure_legacy(bmain, action, "Test_Three", nullptr, {"show_name", 1});
-  action_fcurve_ensure_legacy(bmain, action, "Test_Rename", nullptr, {"show_axis", 1});
-
-  bActionGroup *rename_group = static_cast<bActionGroup *>(BLI_findlink(&action->groups, 3));
-  ASSERT_NE(rename_group, nullptr);
-  ASSERT_STREQ(rename_group->name, "Test_Rename");
-  /* Forcing a duplicate name which was allowed by legacy actions. */
-  strcpy(rename_group->name, "Test");
-
-  Action *converted = convert_to_layered_action(*bmain, *action);
-  Strip *strip = converted->layer(0)->strip(0);
-  StripKeyframeData &strip_data = strip->data<StripKeyframeData>(*converted);
-  ChannelBag *bag = strip_data.channelbag(0);
-
-  ASSERT_EQ(BLI_listbase_count(&converted->groups), 0);
-  ASSERT_EQ(bag->channel_groups().size(), 4);
-
-  bActionGroup *test_group = bag->channel_group(0);
-  EXPECT_STREQ(test_group->name, "Test");
-  EXPECT_EQ(test_group->fcurve_range_length, 2);
-
-  bActionGroup *test_two_group = bag->channel_group(1);
-  EXPECT_STREQ(test_two_group->name, "Test_Two");
-  EXPECT_EQ(test_two_group->fcurve_range_length, 1);
-  EXPECT_STREQ(bag->fcurve_array[test_two_group->fcurve_range_start]->rna_path, "scale");
-
-  bActionGroup *test_three_group = bag->channel_group(2);
-  EXPECT_STREQ(test_three_group->name, "Test_Three");
-  EXPECT_EQ(test_three_group->fcurve_range_length, 1);
-  EXPECT_STREQ(bag->fcurve_array[test_three_group->fcurve_range_start]->rna_path, "show_name");
-
-  bActionGroup *test_rename_group = bag->channel_group(3);
-  EXPECT_STREQ(test_rename_group->name, "Test.001");
-  EXPECT_EQ(test_rename_group->fcurve_range_length, 1);
-  EXPECT_STREQ(bag->fcurve_array[test_rename_group->fcurve_range_start]->rna_path, "show_axis");
-
-  ASSERT_NE(converted, action);
-}
-
-TEST_F(ActionLayersTest, empty_to_layered)
-{
-  ASSERT_TRUE(action->is_empty());
-  Action *converted = convert_to_layered_action(*bmain, *action);
-  ASSERT_TRUE(converted != action);
-  ASSERT_TRUE(converted->is_action_layered());
-  ASSERT_FALSE(converted->is_action_legacy());
-}
-
 TEST_F(ActionLayersTest, action_move_slot)
 {
-  Action *action_2 = static_cast<Action *>(BKE_id_new(bmain, ID_AC, "Action 2"));
+  Action *action_2 = BKE_id_new<Action>(bmain, "Action 2");
   EXPECT_TRUE(action->is_empty());
 
   Slot &slot_cube = action->slot_add();
@@ -988,11 +1036,11 @@ TEST_F(ActionLayersTest, action_move_slot)
   PointerRNA cube_rna_pointer = RNA_id_pointer_create(&cube->id);
   PointerRNA suzanne_rna_pointer = RNA_id_pointer_create(&suzanne->id);
 
-  action_fcurve_ensure(bmain, action, "Test", &cube_rna_pointer, {"location", 0});
-  action_fcurve_ensure(bmain, action, "Test", &cube_rna_pointer, {"rotation_euler", 1});
+  action_fcurve_ensure_ex(bmain, action, &cube_rna_pointer, {"location", 0});
+  action_fcurve_ensure_ex(bmain, action, &cube_rna_pointer, {"rotation_euler", 1});
 
-  action_fcurve_ensure(bmain, action_2, "Test_2", &suzanne_rna_pointer, {"location", 0});
-  action_fcurve_ensure(bmain, action_2, "Test_2", &suzanne_rna_pointer, {"rotation_euler", 1});
+  action_fcurve_ensure_ex(bmain, action_2, &suzanne_rna_pointer, {"location", 0});
+  action_fcurve_ensure_ex(bmain, action_2, &suzanne_rna_pointer, {"rotation_euler", 1});
 
   ASSERT_EQ(action->layer_array_num, 1);
   ASSERT_EQ(action_2->layer_array_num, 1);
@@ -1009,8 +1057,8 @@ TEST_F(ActionLayersTest, action_move_slot)
   ASSERT_EQ(strip_data_1.channelbag_array_num, 1);
   ASSERT_EQ(strip_data_2.channelbag_array_num, 1);
 
-  ChannelBag *bag_1 = strip_data_1.channelbag(0);
-  ChannelBag *bag_2 = strip_data_2.channelbag(0);
+  Channelbag *bag_1 = strip_data_1.channelbag(0);
+  Channelbag *bag_2 = strip_data_2.channelbag(0);
 
   ASSERT_EQ(bag_1->fcurve_array_num, 2);
   ASSERT_EQ(bag_2->fcurve_array_num, 2);
@@ -1028,20 +1076,166 @@ TEST_F(ActionLayersTest, action_move_slot)
   ASSERT_EQ(action, suzanne->adt->action);
 }
 
+TEST_F(ActionLayersTest, action_move_slot_without_channelbag)
+{
+  Action *action_2 = BKE_id_new<Action>(bmain, "Action 2");
+  EXPECT_TRUE(action->is_empty());
+
+  Slot &slot_cube = action->slot_add();
+  Slot &slot_suzanne = action_2->slot_add();
+  EXPECT_EQ(assign_action_and_slot(action, &slot_cube, cube->id), ActionSlotAssignmentResult::OK);
+  EXPECT_EQ(assign_action_and_slot(action_2, &slot_suzanne, suzanne->id),
+            ActionSlotAssignmentResult::OK);
+
+  PointerRNA cube_rna_pointer = RNA_id_pointer_create(&cube->id);
+  PointerRNA suzanne_rna_pointer = RNA_id_pointer_create(&suzanne->id);
+
+  action_fcurve_ensure_ex(bmain, action, &cube_rna_pointer, {"location", 0});
+  action_fcurve_ensure_ex(bmain, action, &cube_rna_pointer, {"rotation_euler", 1});
+
+  /* Make sure action_2 has a keyframe strip, but without a channelbag. */
+  action_2->layer_add("Bagless").strip_add(*action_2, Strip::Type::Keyframe);
+
+  ASSERT_EQ(action->layer_array_num, 1);
+  ASSERT_EQ(action_2->layer_array_num, 1);
+
+  Layer *layer_1 = action->layer(0);
+  Layer *layer_2 = action_2->layer(0);
+
+  ASSERT_EQ(layer_1->strip_array_num, 1);
+  ASSERT_EQ(layer_2->strip_array_num, 1);
+
+  StripKeyframeData &strip_data_1 = layer_1->strip(0)->data<StripKeyframeData>(*action);
+  StripKeyframeData &strip_data_2 = layer_2->strip(0)->data<StripKeyframeData>(*action_2);
+
+  ASSERT_EQ(strip_data_1.channelbag_array_num, 1);
+  ASSERT_EQ(strip_data_2.channelbag_array_num, 0)
+      << "the keyframe strip of action_2 should NOT have a channelbag in this test";
+
+  Channelbag *bag_1 = strip_data_1.channelbag(0);
+  ASSERT_EQ(bag_1->fcurve_array_num, 2);
+
+  move_slot(*bmain, slot_suzanne, *action_2, *action);
+
+  ASSERT_EQ(strip_data_1.channelbag_array_num, 1);
+  ASSERT_EQ(strip_data_2.channelbag_array_num, 0);
+
+  ASSERT_EQ(action->slot_array_num, 2);
+  ASSERT_EQ(action_2->slot_array_num, 0);
+
+  /* Action should have been reassigned. */
+  ASSERT_EQ(action, cube->adt->action);
+  ASSERT_EQ(action, suzanne->adt->action);
+}
+
+TEST_F(ActionLayersTest, action_duplicate_slot)
+{
+  ASSERT_TRUE(action->is_empty());
+
+  Slot &slot_cube = action->slot_add();
+  ASSERT_EQ(assign_action_and_slot(action, &slot_cube, cube->id), ActionSlotAssignmentResult::OK);
+
+  PointerRNA cube_rna_pointer = RNA_id_pointer_create(&cube->id);
+
+  action_fcurve_ensure_ex(bmain, action, &cube_rna_pointer, {"location", 0});
+  action_fcurve_ensure_ex(bmain, action, &cube_rna_pointer, {"rotation_euler", 1});
+
+  ASSERT_EQ(action->layer_array_num, 1);
+  Layer *layer = action->layer(0);
+
+  ASSERT_EQ(layer->strip_array_num, 1);
+  StripKeyframeData &strip_data = layer->strip(0)->data<StripKeyframeData>(*action);
+
+  ASSERT_EQ(strip_data.channelbag_array_num, 1);
+  Channelbag *bag = strip_data.channelbag(0);
+  ASSERT_EQ(bag->fcurve_array_num, 2);
+
+  /* Duplicate the slot and check it for uniqueness within the Action. */
+  Slot &dupli_slot = duplicate_slot(*action, slot_cube);
+  EXPECT_NE(dupli_slot.identifier, slot_cube.identifier);
+  EXPECT_NE(dupli_slot.handle, slot_cube.handle);
+  ASSERT_EQ(action->slot_array_num, 2);
+  EXPECT_EQ(&dupli_slot, action->slot(1));
+
+  /* Check the channelbag has been duplicated correctly. */
+  ASSERT_EQ(strip_data.channelbag_array_num, 2);
+  Channelbag *dupli_bag = strip_data.channelbag(1);
+  EXPECT_EQ(dupli_bag->slot_handle, dupli_slot.handle);
+  EXPECT_EQ(dupli_bag->fcurve_array_num, 2);
+
+  /* Check the original channelbag is untouched. */
+  EXPECT_EQ(bag->slot_handle, slot_cube.handle);
+  EXPECT_EQ(bag->fcurve_array_num, 2);
+
+  /* The slot should NOT have been reassigned. */
+  EXPECT_EQ(action, cube->adt->action);
+  EXPECT_EQ(slot_cube.handle, cube->adt->slot_handle);
+}
+
+TEST_F(ActionLayersTest, action_duplicate_slot_without_channelbag)
+{
+  ASSERT_TRUE(action->is_empty());
+
+  Slot &slot_cube = action->slot_add();
+  ASSERT_EQ(assign_action_and_slot(action, &slot_cube, cube->id), ActionSlotAssignmentResult::OK);
+
+  /* Create a keyframe strip, but without any channelbags. */
+  action->layer_keystrip_ensure();
+
+  ASSERT_EQ(action->layer_array_num, 1);
+  Layer *layer = action->layer(0);
+
+  ASSERT_EQ(layer->strip_array_num, 1);
+  StripKeyframeData &strip_data = layer->strip(0)->data<StripKeyframeData>(*action);
+
+  ASSERT_EQ(strip_data.channelbag_array_num, 0);
+
+  /* Duplicate the slot and check it for uniqueness within the Action. */
+  Slot &dupli_slot = duplicate_slot(*action, slot_cube);
+  EXPECT_NE(dupli_slot.identifier, slot_cube.identifier);
+  EXPECT_NE(dupli_slot.handle, slot_cube.handle);
+  ASSERT_EQ(action->slot_array_num, 2);
+  EXPECT_EQ(&dupli_slot, action->slot(1));
+
+  /* Check there are still no channelbags. */
+  EXPECT_EQ(strip_data.channelbag_array_num, 0);
+
+  /* The slot should NOT have been reassigned. */
+  EXPECT_EQ(action, cube->adt->action);
+  EXPECT_EQ(slot_cube.handle, cube->adt->slot_handle);
+}
+
+TEST_F(ActionLayersTest, fcurves_for_action_slot)
+{
+  Slot &slot1 = action->slot_add();
+  Slot &slot2 = action->slot_add();
+
+  action->layer_keystrip_ensure();
+  StripKeyframeData &key_data = action->layer(0)->strip(0)->data<StripKeyframeData>(*action);
+
+  FCurve &fcurve1 = key_data.channelbag_for_slot_ensure(slot1).fcurve_ensure(bmain,
+                                                                             {"location", 1});
+  FCurve &fcurve2 = key_data.channelbag_for_slot_ensure(slot2).fcurve_ensure(bmain, {"scale", 2});
+
+  Vector<FCurve *> fcurve1_expect = {&fcurve1};
+  Vector<FCurve *> fcurve2_expect = {&fcurve2};
+  EXPECT_EQ(fcurve1_expect.as_span(), fcurves_for_action_slot(*action, slot1.handle));
+  EXPECT_EQ(fcurve2_expect.as_span(), fcurves_for_action_slot(*action, slot2.handle));
+}
+
 /*-----------------------------------------------------------*/
 
 /* Allocate fcu->bezt, and also return a unique_ptr to it for easily freeing the memory. */
 static void allocate_keyframes(FCurve &fcu, const size_t num_keyframes)
 {
-  fcu.bezt = MEM_cnew_array<BezTriple>(num_keyframes, __func__);
+  fcu.bezt = MEM_new_array_zeroed<BezTriple>(num_keyframes, __func__);
 }
 
 /* Append keyframe, assumes that fcu->bezt is allocated and has enough space. */
 static void add_keyframe(FCurve &fcu, float x, float y)
 {
   /* The insert_keyframe functions are in the editors, so we cannot link to those here. */
-  BezTriple the_keyframe;
-  memset(&the_keyframe, 0, sizeof(the_keyframe));
+  BezTriple the_keyframe = {};
 
   /* Copied from insert_vert_fcurve() in `keyframing.cc`. */
   the_keyframe.vec[0][0] = x - 1.0f;
@@ -1060,27 +1254,13 @@ static void add_fcurve_to_action(Action &action, FCurve &fcu)
   Slot &slot = action.slot_array_num > 0 ? *action.slot(0) : action.slot_add();
   action.layer_keystrip_ensure();
   StripKeyframeData &strip_data = action.layer(0)->strip(0)->data<StripKeyframeData>(action);
-  ChannelBag &cbag = strip_data.channelbag_for_slot_ensure(slot);
+  Channelbag &cbag = strip_data.channelbag_for_slot_ensure(slot);
   cbag.fcurve_append(fcu);
 }
 
-class ActionQueryTest : public testing::Test {
+class ActionQueryTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
-
-  static void SetUpTestSuite()
-  {
-    /* BKE_id_free() hits a code path that uses CLOG, which crashes if not initialized properly. */
-    CLG_init();
-
-    /* To make id_can_have_animdata() and friends work, the `id_types` array needs to be set up. */
-    BKE_idtype_init();
-  }
-
-  static void TearDownTestSuite()
-  {
-    CLG_exit();
-  }
 
   void SetUp() override
   {
@@ -1094,7 +1274,7 @@ class ActionQueryTest : public testing::Test {
 
   Action &action_new()
   {
-    return *static_cast<Action *>(BKE_id_new(bmain, ID_AC, "ACÄnimåtië"));
+    return *BKE_id_new<Action>(bmain, "ACÄnimåtië");
   }
 };
 
@@ -1108,7 +1288,7 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
 
   /* One curve with one key. */
   {
-    FCurve &fcu = *MEM_cnew<FCurve>(__func__);
+    FCurve &fcu = *BKE_fcurve_create();
     allocate_keyframes(fcu, 1);
     add_keyframe(fcu, 1.0f, 2.0f);
 
@@ -1122,8 +1302,8 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
 
   /* Two curves with one key each on different frames. */
   {
-    FCurve &fcu1 = *MEM_cnew<FCurve>(__func__);
-    FCurve &fcu2 = *MEM_cnew<FCurve>(__func__);
+    FCurve &fcu1 = *BKE_fcurve_create();
+    FCurve &fcu2 = *BKE_fcurve_create();
     allocate_keyframes(fcu1, 1);
     allocate_keyframes(fcu2, 1);
     add_keyframe(fcu1, 1.0f, 2.0f);
@@ -1140,7 +1320,7 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
 
   /* One curve with two keys. */
   {
-    FCurve &fcu = *MEM_cnew<FCurve>(__func__);
+    FCurve &fcu = *BKE_fcurve_create();
     allocate_keyframes(fcu, 2);
     add_keyframe(fcu, 1.0f, 2.0f);
     add_keyframe(fcu, 1.5f, 2.0f);
@@ -1156,48 +1336,163 @@ TEST_F(ActionQueryTest, BKE_action_frame_range_calc)
   /* TODO: action with fcurve modifiers. */
 }
 
+TEST_F(ActionQueryTest, action_has_single_frame)
+{
+  /* No FCurves. */
+  {
+    Action &action = action_new();
+    EXPECT_FALSE(action.has_single_frame())
+        << "Action without FCurves cannot have a single frame.";
+  }
+
+  /* One curve with one key. */
+  {
+    FCurve &fcu = *BKE_fcurve_create();
+    allocate_keyframes(fcu, 1);
+    add_keyframe(fcu, 1.0f, 2.0f);
+
+    Action &action = action_new();
+    add_fcurve_to_action(action, fcu);
+
+    EXPECT_TRUE(action.has_single_frame())
+        << "Action with one FCurve and one key should have single frame.";
+  }
+  return;
+
+  /* Two curves with one key each. */
+  {
+    FCurve &fcu1 = *BKE_fcurve_create();
+    FCurve &fcu2 = *BKE_fcurve_create();
+    allocate_keyframes(fcu1, 1);
+    allocate_keyframes(fcu2, 1);
+    add_keyframe(fcu1, 1.0f, 327.0f);
+    add_keyframe(fcu2, 1.0f, 47.0f); /* Same X-coordinate as the other one. */
+
+    Action &action = action_new();
+    add_fcurve_to_action(action, fcu1);
+    add_fcurve_to_action(action, fcu2);
+
+    EXPECT_TRUE(action.wrap().has_single_frame())
+        << "Two FCurves with keys on the same frame should have single frame.";
+
+    /* Modify the 2nd curve so it's keyed on a different frame. */
+    fcu2.bezt[0].vec[1][0] = 2.0f;
+    EXPECT_FALSE(action.has_single_frame())
+        << "Two FCurves with keys on different frames should have animation.";
+  }
+
+  /* One curve with two keys. */
+  {
+    FCurve &fcu = *BKE_fcurve_create();
+    allocate_keyframes(fcu, 2);
+    add_keyframe(fcu, 1.0f, 2.0f);
+    add_keyframe(fcu, 2.0f, 2.5f);
+
+    Action &action = action_new();
+    add_fcurve_to_action(action, fcu);
+
+    EXPECT_FALSE(action.has_single_frame())
+        << "Action with one FCurve and two keys must have animation.";
+  }
+}
+
 /*-----------------------------------------------------------*/
 
-class ChannelBagTest : public testing::Test {
+class ChannelbagTest : public bke::BlenderGTestBase {
  public:
-  ChannelBag *channel_bag;
-
-  static void SetUpTestSuite() {}
-
-  static void TearDownTestSuite() {}
+  Channelbag *channelbag;
 
   void SetUp() override
   {
-    channel_bag = new ChannelBag();
+    channelbag = new Channelbag();
   }
 
   void TearDown() override
   {
-    delete channel_bag;
+    delete channelbag;
   }
 };
 
-TEST_F(ChannelBagTest, fcurve_move)
+TEST_F(ChannelbagTest, fcurve_create_many)
 {
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, "group0"});
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, "group0"});
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, "group1"});
-  FCurve &fcu3 = channel_bag->fcurve_ensure(nullptr, {"fcu3", 0, std::nullopt, "group1"});
-  FCurve &fcu4 = channel_bag->fcurve_ensure(nullptr, {"fcu4", 0, std::nullopt, std::nullopt});
+  FCurve &existing1 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "group0"});
+  FCurve &existing2 = channelbag->fcurve_ensure(nullptr, {"fcu0", 1, {}, {}, "group0"});
+  FCurve &existing3 = channelbag->fcurve_ensure(nullptr, {"fcu1", 1, {}, {}, "group1"});
+  FCurve &existing4 = channelbag->fcurve_ensure(nullptr, {"fcu_", 0});
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  ASSERT_EQ(4, channelbag->fcurves().size());
 
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
+  FCurveDescriptor desc[] = {
+      /* New group. */
+      {"fcu2", 0, {}, {}, "group2"},
+      {"fcu2", 1, {}, {}, "group2"},
+      {"fcu2", 2, {}, {}, "group2"},
+      /* Existing groups. */
+      {"fcu3", 0, {}, {}, "group1"},
+      {"fcu4", 0, {}, {}, "group0"},
+      {"fcu5", 0, {}, {}, "group1"},
+      {"fcu6", 0, {}, {}, "group0"},
+      {"fcu7", 0, {}, {}, "group2"},
+      /* No group. */
+      {"fcu8", 0},
+      {"fcu8", 1},
+      /* Empty rna path, should return null. */
+      {"", 0, {}, {}, "irrelevant"},
+      /* Should return null since such curves already exist. */
+      {"fcu0", 1, {}, {}, "irrelevant"},
+      {"fcu5", 0, {}, {}, "also unused"},
+      {"fcu2", 0, {}, {}, "group2"},
+      {"fcu6", 0},
+  };
+  Vector<FCurve *> fcurves = channelbag->fcurve_create_many(nullptr, {desc, ARRAY_SIZE(desc)});
+  ASSERT_EQ(15, fcurves.size());
 
-  bActionGroup &group0 = *channel_bag->channel_group(0);
-  bActionGroup &group1 = *channel_bag->channel_group(1);
+  EXPECT_STREQ("group2", fcurves[0]->grp->name);
+  EXPECT_STREQ("group2", fcurves[1]->grp->name);
+  EXPECT_STREQ("group2", fcurves[2]->grp->name);
+  EXPECT_STREQ("group1", fcurves[3]->grp->name);
+  EXPECT_STREQ("group0", fcurves[4]->grp->name);
+  EXPECT_STREQ("group1", fcurves[5]->grp->name);
+  EXPECT_STREQ("group0", fcurves[6]->grp->name);
+  EXPECT_STREQ("group2", fcurves[7]->grp->name);
+  EXPECT_EQ(nullptr, fcurves[8]->grp);
+  EXPECT_EQ(nullptr, fcurves[9]->grp);
+  EXPECT_EQ(nullptr, fcurves[10]);
+  EXPECT_EQ(nullptr, fcurves[11]);
+  EXPECT_EQ(nullptr, fcurves[12]);
+  EXPECT_EQ(nullptr, fcurves[13]);
+  EXPECT_EQ(nullptr, fcurves[14]);
+
+  EXPECT_EQ(3, channelbag->channel_groups().size());
+  EXPECT_EQ(14, channelbag->fcurves().size());
+
+  EXPECT_STREQ("group0", existing1.grp->name);
+  EXPECT_STREQ("group0", existing2.grp->name);
+  EXPECT_STREQ("group1", existing3.grp->name);
+  EXPECT_EQ(nullptr, existing4.grp);
+}
+
+TEST_F(ChannelbagTest, fcurve_move_to_index)
+{
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "group0"});
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0, {}, {}, "group0"});
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0, {}, {}, "group1"});
+  FCurve &fcu3 = channelbag->fcurve_ensure(nullptr, {"fcu3", 0, {}, {}, "group1"});
+  FCurve &fcu4 = channelbag->fcurve_ensure(nullptr, {"fcu4", 0});
+
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+
+  bActionGroup &group0 = *channelbag->channel_group(0);
+  bActionGroup &group1 = *channelbag->channel_group(1);
 
   /* Moving an fcurve to where it already is should be fine. */
-  channel_bag->fcurve_move(fcu0, 0);
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  channelbag->fcurve_move_to_index(fcu0, 0);
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group1, fcu2.grp);
@@ -1205,16 +1500,16 @@ TEST_F(ChannelBagTest, fcurve_move)
   EXPECT_EQ(nullptr, fcu4.grp);
 
   /* Move to first. */
-  channel_bag->fcurve_move(fcu4, 0);
+  channelbag->fcurve_move_to_index(fcu4, 0);
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(2, group0.fcurve_range_length);
   EXPECT_EQ(2, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu4.grp);
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group1, fcu1.grp);
@@ -1222,16 +1517,16 @@ TEST_F(ChannelBagTest, fcurve_move)
   EXPECT_EQ(nullptr, fcu3.grp);
 
   /* Move to last. */
-  channel_bag->fcurve_move(fcu1, 4);
+  channelbag->fcurve_move_to_index(fcu1, 4);
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(2, group0.fcurve_range_length);
   EXPECT_EQ(2, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu4.grp);
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group1, fcu2.grp);
@@ -1239,16 +1534,16 @@ TEST_F(ChannelBagTest, fcurve_move)
   EXPECT_EQ(nullptr, fcu1.grp);
 
   /* Move to middle. */
-  channel_bag->fcurve_move(fcu4, 2);
+  channelbag->fcurve_move_to_index(fcu4, 2);
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(2, group0.fcurve_range_length);
   EXPECT_EQ(2, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group0, fcu2.grp);
   EXPECT_EQ(&group1, fcu4.grp);
@@ -1256,70 +1551,70 @@ TEST_F(ChannelBagTest, fcurve_move)
   EXPECT_EQ(nullptr, fcu1.grp);
 }
 
-TEST_F(ChannelBagTest, channel_group_create)
+TEST_F(ChannelbagTest, channel_group_create)
 {
-  ASSERT_TRUE(channel_bag->channel_groups().is_empty());
+  ASSERT_TRUE(channelbag->channel_groups().is_empty());
 
-  bActionGroup &group0 = channel_bag->channel_group_create("Foo");
-  ASSERT_EQ(channel_bag->channel_groups().size(), 1);
+  bActionGroup &group0 = channelbag->channel_group_create("Foo");
+  ASSERT_EQ(channelbag->channel_groups().size(), 1);
   EXPECT_EQ(StringRef{group0.name}, StringRef{"Foo"});
   EXPECT_EQ(group0.fcurve_range_start, 0);
   EXPECT_EQ(group0.fcurve_range_length, 0);
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
 
   /* Set for testing purposes. Does not reflect actual fcurves in this test. */
   group0.fcurve_range_length = 2;
 
-  bActionGroup &group1 = channel_bag->channel_group_create("Bar");
-  ASSERT_EQ(channel_bag->channel_groups().size(), 2);
+  bActionGroup &group1 = channelbag->channel_group_create("Bar");
+  ASSERT_EQ(channelbag->channel_groups().size(), 2);
   EXPECT_EQ(StringRef{group1.name}, StringRef{"Bar"});
   EXPECT_EQ(group1.fcurve_range_start, 2);
   EXPECT_EQ(group1.fcurve_range_length, 0);
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
 
   /* Set for testing purposes. Does not reflect actual fcurves in this test. */
   group1.fcurve_range_length = 1;
 
-  bActionGroup &group2 = channel_bag->channel_group_create("Yar");
-  ASSERT_EQ(channel_bag->channel_groups().size(), 3);
+  bActionGroup &group2 = channelbag->channel_group_create("Yar");
+  ASSERT_EQ(channelbag->channel_groups().size(), 3);
   EXPECT_EQ(StringRef{group2.name}, StringRef{"Yar"});
   EXPECT_EQ(group2.fcurve_range_start, 3);
   EXPECT_EQ(group2.fcurve_range_length, 0);
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
-  EXPECT_EQ(&group2, channel_bag->channel_group(2));
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
+  EXPECT_EQ(&group2, channelbag->channel_group(2));
 }
 
-TEST_F(ChannelBagTest, channel_group_remove)
+TEST_F(ChannelbagTest, channel_group_remove)
 {
-  bActionGroup &group0 = channel_bag->channel_group_create("Group0");
-  bActionGroup &group1 = channel_bag->channel_group_create("Group1");
-  bActionGroup &group2 = channel_bag->channel_group_create("Group2");
+  bActionGroup &group0 = channelbag->channel_group_create("Group0");
+  bActionGroup &group1 = channelbag->channel_group_create("Group1");
+  bActionGroup &group2 = channelbag->channel_group_create("Group2");
 
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, "Group0"});
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, "Group0"});
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, "Group2"});
-  FCurve &fcu3 = channel_bag->fcurve_ensure(nullptr, {"fcu3", 0, std::nullopt, "Group2"});
-  FCurve &fcu4 = channel_bag->fcurve_ensure(nullptr, {"fcu4", 0, std::nullopt, std::nullopt});
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "Group0"});
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0, {}, {}, "Group0"});
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0, {}, {}, "Group2"});
+  FCurve &fcu3 = channelbag->fcurve_ensure(nullptr, {"fcu3", 0, {}, {}, "Group2"});
+  FCurve &fcu4 = channelbag->fcurve_ensure(nullptr, {"fcu4", 0});
 
-  ASSERT_EQ(3, channel_bag->channel_groups().size());
-  ASSERT_EQ(5, channel_bag->fcurves().size());
+  ASSERT_EQ(3, channelbag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
 
   /* Attempt to remove a group that's not in the channel bag. Shouldn't do
    * anything. */
   bActionGroup bogus;
-  EXPECT_EQ(false, channel_bag->channel_group_remove(bogus));
-  ASSERT_EQ(3, channel_bag->channel_groups().size());
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
-  EXPECT_EQ(&group2, channel_bag->channel_group(2));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(false, channelbag->channel_group_remove(bogus));
+  ASSERT_EQ(3, channelbag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
+  EXPECT_EQ(&group2, channelbag->channel_group(2));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group2, fcu2.grp);
@@ -1327,16 +1622,16 @@ TEST_F(ChannelBagTest, channel_group_remove)
   EXPECT_EQ(nullptr, fcu4.grp);
 
   /* Removing an empty group shouldn't affect the fcurves at all. */
-  EXPECT_EQ(true, channel_bag->channel_group_remove(group1));
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group2, channel_bag->channel_group(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(true, channelbag->channel_group_remove(group1));
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group2, channelbag->channel_group(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group2, fcu2.grp);
@@ -1345,15 +1640,15 @@ TEST_F(ChannelBagTest, channel_group_remove)
 
   /* Removing a group that's not at the end of the group array should move its
    * fcurves to be just after the grouped fcurves. */
-  EXPECT_EQ(true, channel_bag->channel_group_remove(group0));
-  ASSERT_EQ(1, channel_bag->channel_groups().size());
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  EXPECT_EQ(&group2, channel_bag->channel_group(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(true, channelbag->channel_group_remove(group0));
+  ASSERT_EQ(1, channelbag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  EXPECT_EQ(&group2, channelbag->channel_group(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(nullptr, fcu0.grp);
   EXPECT_EQ(nullptr, fcu1.grp);
   EXPECT_EQ(&group2, fcu2.grp);
@@ -1362,14 +1657,14 @@ TEST_F(ChannelBagTest, channel_group_remove)
 
   /* Removing a group at the end of the group array shouldn't move its
    * fcurves. */
-  EXPECT_EQ(true, channel_bag->channel_group_remove(group2));
-  ASSERT_EQ(0, channel_bag->channel_groups().size());
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(true, channelbag->channel_group_remove(group2));
+  ASSERT_EQ(0, channelbag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  EXPECT_EQ(&fcu2, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(nullptr, fcu0.grp);
   EXPECT_EQ(nullptr, fcu1.grp);
   EXPECT_EQ(nullptr, fcu2.grp);
@@ -1377,63 +1672,63 @@ TEST_F(ChannelBagTest, channel_group_remove)
   EXPECT_EQ(nullptr, fcu4.grp);
 }
 
-TEST_F(ChannelBagTest, channel_group_find)
+TEST_F(ChannelbagTest, channel_group_find)
 {
-  bActionGroup &group0a = channel_bag->channel_group_create("Foo");
-  bActionGroup &group1a = channel_bag->channel_group_create("Bar");
-  bActionGroup &group2a = channel_bag->channel_group_create("Yar");
+  bActionGroup &group0a = channelbag->channel_group_create("Foo");
+  bActionGroup &group1a = channelbag->channel_group_create("Bar");
+  bActionGroup &group2a = channelbag->channel_group_create("Yar");
 
-  bActionGroup *group0b = channel_bag->channel_group_find("Foo");
-  bActionGroup *group1b = channel_bag->channel_group_find("Bar");
-  bActionGroup *group2b = channel_bag->channel_group_find("Yar");
+  bActionGroup *group0b = channelbag->channel_group_find("Foo");
+  bActionGroup *group1b = channelbag->channel_group_find("Bar");
+  bActionGroup *group2b = channelbag->channel_group_find("Yar");
 
   EXPECT_EQ(&group0a, group0b);
   EXPECT_EQ(&group1a, group1b);
   EXPECT_EQ(&group2a, group2b);
 
-  EXPECT_EQ(nullptr, channel_bag->channel_group_find("Wat"));
+  EXPECT_EQ(nullptr, channelbag->channel_group_find("Wat"));
 }
 
-TEST_F(ChannelBagTest, channel_group_ensure)
+TEST_F(ChannelbagTest, channel_group_ensure)
 {
-  bActionGroup &group0 = channel_bag->channel_group_create("Foo");
-  bActionGroup &group1 = channel_bag->channel_group_create("Bar");
-  EXPECT_EQ(channel_bag->channel_groups().size(), 2);
+  bActionGroup &group0 = channelbag->channel_group_create("Foo");
+  bActionGroup &group1 = channelbag->channel_group_create("Bar");
+  EXPECT_EQ(channelbag->channel_groups().size(), 2);
 
-  EXPECT_EQ(&group0, &channel_bag->channel_group_ensure("Foo"));
-  EXPECT_EQ(channel_bag->channel_groups().size(), 2);
+  EXPECT_EQ(&group0, &channelbag->channel_group_ensure("Foo"));
+  EXPECT_EQ(channelbag->channel_groups().size(), 2);
 
-  EXPECT_EQ(&group1, &channel_bag->channel_group_ensure("Bar"));
-  EXPECT_EQ(channel_bag->channel_groups().size(), 2);
+  EXPECT_EQ(&group1, &channelbag->channel_group_ensure("Bar"));
+  EXPECT_EQ(channelbag->channel_groups().size(), 2);
 
-  bActionGroup &group2 = channel_bag->channel_group_ensure("Yar");
-  ASSERT_EQ(channel_bag->channel_groups().size(), 3);
-  EXPECT_EQ(&group2, channel_bag->channel_group(2));
+  bActionGroup &group2 = channelbag->channel_group_ensure("Yar");
+  ASSERT_EQ(channelbag->channel_groups().size(), 3);
+  EXPECT_EQ(&group2, channelbag->channel_group(2));
 }
 
-TEST_F(ChannelBagTest, channel_group_fcurve_creation)
+TEST_F(ChannelbagTest, channel_group_fcurve_creation)
 {
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, std::nullopt});
-  EXPECT_EQ(1, channel_bag->fcurves().size());
-  EXPECT_TRUE(channel_bag->channel_groups().is_empty());
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0});
+  EXPECT_EQ(1, channelbag->fcurves().size());
+  EXPECT_TRUE(channelbag->channel_groups().is_empty());
 
   /* If an fcurve already exists, then ensuring it with a channel group in the
    * fcurve descriptor should NOT add it that group, nor should the group be
    * created if it doesn't already exist. */
-  channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, "group0"});
-  EXPECT_EQ(1, channel_bag->fcurves().size());
+  channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "group0"});
+  EXPECT_EQ(1, channelbag->fcurves().size());
   EXPECT_EQ(nullptr, fcu0.grp);
-  EXPECT_TRUE(channel_bag->channel_groups().is_empty());
+  EXPECT_TRUE(channelbag->channel_groups().is_empty());
 
   /* Creating a new fcurve with a channel group in the fcurve descriptor should
    * create the group and put the fcurve in it.  This also implies that the
    * fcurve will be added before any non-grouped fcurves in the array. */
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, "group0"});
-  ASSERT_EQ(2, channel_bag->fcurves().size());
-  ASSERT_EQ(1, channel_bag->channel_groups().size());
-  bActionGroup &group0 = *channel_bag->channel_group(0);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(1));
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0, {}, {}, "group0"});
+  ASSERT_EQ(2, channelbag->fcurves().size());
+  ASSERT_EQ(1, channelbag->channel_groups().size());
+  bActionGroup &group0 = *channelbag->channel_group(0);
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(1));
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(nullptr, fcu0.grp);
   EXPECT_EQ(0, group0.fcurve_range_start);
@@ -1443,14 +1738,14 @@ TEST_F(ChannelBagTest, channel_group_fcurve_creation)
    * should create the group and put the fcurve in it.  This also implies that
    * the fcurve will be added before non-grouped fcurves, but after other
    * grouped ones. */
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, "group1"});
-  ASSERT_EQ(3, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  bActionGroup &group1 = *channel_bag->channel_group(1);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(2));
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0, {}, {}, "group1"});
+  ASSERT_EQ(3, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  bActionGroup &group1 = *channelbag->channel_group(1);
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(2));
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(nullptr, fcu0.grp);
@@ -1461,15 +1756,15 @@ TEST_F(ChannelBagTest, channel_group_fcurve_creation)
 
   /* Creating a new fcurve with the first channel group again should put it at
    * the end of that group. */
-  FCurve &fcu3 = channel_bag->fcurve_ensure(nullptr, {"fcu3", 0, std::nullopt, "group0"});
-  ASSERT_EQ(4, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(3));
+  FCurve &fcu3 = channelbag->fcurve_ensure(nullptr, {"fcu3", 0, {}, {}, "group0"});
+  ASSERT_EQ(4, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(3));
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group0, fcu3.grp);
   EXPECT_EQ(&group1, fcu2.grp);
@@ -1481,16 +1776,16 @@ TEST_F(ChannelBagTest, channel_group_fcurve_creation)
 
   /* Finally, creating a new fcurve with the second channel group again should
    * also put it at the end of that group. */
-  FCurve &fcu4 = channel_bag->fcurve_ensure(nullptr, {"fcu4", 0, std::nullopt, "group1"});
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(4));
+  FCurve &fcu4 = channelbag->fcurve_ensure(nullptr, {"fcu4", 0, {}, {}, "group1"});
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group0, fcu3.grp);
   EXPECT_EQ(&group1, fcu2.grp);
@@ -1502,19 +1797,19 @@ TEST_F(ChannelBagTest, channel_group_fcurve_creation)
   EXPECT_EQ(2, group1.fcurve_range_length);
 }
 
-TEST_F(ChannelBagTest, channel_group_fcurve_removal)
+TEST_F(ChannelbagTest, channel_group_fcurve_removal)
 {
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, "group0"});
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, "group0"});
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, "group1"});
-  FCurve &fcu3 = channel_bag->fcurve_ensure(nullptr, {"fcu3", 0, std::nullopt, "group1"});
-  FCurve &fcu4 = channel_bag->fcurve_ensure(nullptr, {"fcu4", 0, std::nullopt, std::nullopt});
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "group0"});
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0, {}, {}, "group0"});
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0, {}, {}, "group1"});
+  FCurve &fcu3 = channelbag->fcurve_ensure(nullptr, {"fcu3", 0, {}, {}, "group1"});
+  FCurve &fcu4 = channelbag->fcurve_ensure(nullptr, {"fcu4", 0});
 
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
 
-  bActionGroup &group0 = *channel_bag->channel_group(0);
-  bActionGroup &group1 = *channel_bag->channel_group(1);
+  bActionGroup &group0 = *channelbag->channel_group(0);
+  bActionGroup &group1 = *channelbag->channel_group(1);
 
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(2, group0.fcurve_range_length);
@@ -1526,11 +1821,11 @@ TEST_F(ChannelBagTest, channel_group_fcurve_removal)
   EXPECT_EQ(&group1, fcu3.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
 
-  channel_bag->fcurve_remove(fcu3);
-  ASSERT_EQ(4, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
+  channelbag->fcurve_remove(fcu3);
+  ASSERT_EQ(4, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(2, group0.fcurve_range_length);
   EXPECT_EQ(2, group1.fcurve_range_start);
@@ -1540,11 +1835,11 @@ TEST_F(ChannelBagTest, channel_group_fcurve_removal)
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
 
-  channel_bag->fcurve_remove(fcu0);
-  ASSERT_EQ(3, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
+  channelbag->fcurve_remove(fcu0);
+  ASSERT_EQ(3, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
@@ -1553,100 +1848,100 @@ TEST_F(ChannelBagTest, channel_group_fcurve_removal)
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
 
-  channel_bag->fcurve_remove(fcu1);
-  ASSERT_EQ(2, channel_bag->fcurves().size());
-  ASSERT_EQ(1, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group1, channel_bag->channel_group(0));
+  channelbag->fcurve_remove(fcu1);
+  ASSERT_EQ(2, channelbag->fcurves().size());
+  ASSERT_EQ(1, channelbag->channel_groups().size());
+  EXPECT_EQ(&group1, channelbag->channel_group(0));
   EXPECT_EQ(0, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
 
-  channel_bag->fcurve_remove(fcu4);
-  ASSERT_EQ(1, channel_bag->fcurves().size());
-  ASSERT_EQ(1, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group1, channel_bag->channel_group(0));
+  channelbag->fcurve_remove(fcu4);
+  ASSERT_EQ(1, channelbag->fcurves().size());
+  ASSERT_EQ(1, channelbag->channel_groups().size());
+  EXPECT_EQ(&group1, channelbag->channel_group(0));
   EXPECT_EQ(0, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
   EXPECT_EQ(&group1, fcu2.grp);
 
-  channel_bag->fcurve_remove(fcu2);
-  ASSERT_EQ(0, channel_bag->fcurves().size());
-  ASSERT_EQ(0, channel_bag->channel_groups().size());
+  channelbag->fcurve_remove(fcu2);
+  ASSERT_EQ(0, channelbag->fcurves().size());
+  ASSERT_EQ(0, channelbag->channel_groups().size());
 }
 
-TEST_F(ChannelBagTest, channel_group_move)
+TEST_F(ChannelbagTest, channel_group_move_to_index)
 {
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, "group0"});
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, "group1"});
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, "group1"});
-  FCurve &fcu3 = channel_bag->fcurve_ensure(nullptr, {"fcu3", 0, std::nullopt, "group2"});
-  FCurve &fcu4 = channel_bag->fcurve_ensure(nullptr, {"fcu4", 0, std::nullopt, std::nullopt});
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "group0"});
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0, {}, {}, "group1"});
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0, {}, {}, "group1"});
+  FCurve &fcu3 = channelbag->fcurve_ensure(nullptr, {"fcu3", 0, {}, {}, "group2"});
+  FCurve &fcu4 = channelbag->fcurve_ensure(nullptr, {"fcu4", 0});
 
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  ASSERT_EQ(3, channel_bag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  ASSERT_EQ(3, channelbag->channel_groups().size());
 
-  bActionGroup &group0 = *channel_bag->channel_group(0);
-  bActionGroup &group1 = *channel_bag->channel_group(1);
-  bActionGroup &group2 = *channel_bag->channel_group(2);
+  bActionGroup &group0 = *channelbag->channel_group(0);
+  bActionGroup &group1 = *channelbag->channel_group(1);
+  bActionGroup &group2 = *channelbag->channel_group(2);
 
-  channel_bag->channel_group_move(group0, 2);
-  EXPECT_EQ(&group1, channel_bag->channel_group(0));
-  EXPECT_EQ(&group2, channel_bag->channel_group(1));
-  EXPECT_EQ(&group0, channel_bag->channel_group(2));
+  channelbag->channel_group_move_to_index(group0, 2);
+  EXPECT_EQ(&group1, channelbag->channel_group(0));
+  EXPECT_EQ(&group2, channelbag->channel_group(1));
+  EXPECT_EQ(&group0, channelbag->channel_group(2));
   EXPECT_EQ(0, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
   EXPECT_EQ(2, group2.fcurve_range_start);
   EXPECT_EQ(1, group2.fcurve_range_length);
   EXPECT_EQ(3, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(&group1, fcu1.grp);
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(&group2, fcu3.grp);
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
 
-  channel_bag->channel_group_move(group1, 1);
-  EXPECT_EQ(&group2, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
-  EXPECT_EQ(&group0, channel_bag->channel_group(2));
+  channelbag->channel_group_move_to_index(group1, 1);
+  EXPECT_EQ(&group2, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
+  EXPECT_EQ(&group0, channelbag->channel_group(2));
   EXPECT_EQ(0, group2.fcurve_range_start);
   EXPECT_EQ(1, group2.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
   EXPECT_EQ(3, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(&group2, fcu3.grp);
   EXPECT_EQ(&group1, fcu1.grp);
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
 
-  channel_bag->channel_group_move(group0, 0);
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group2, channel_bag->channel_group(1));
-  EXPECT_EQ(&group1, channel_bag->channel_group(2));
+  channelbag->channel_group_move_to_index(group0, 0);
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group2, channelbag->channel_group(1));
+  EXPECT_EQ(&group1, channelbag->channel_group(2));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group2.fcurve_range_start);
   EXPECT_EQ(1, group2.fcurve_range_length);
   EXPECT_EQ(2, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu0.grp);
   EXPECT_EQ(&group2, fcu3.grp);
   EXPECT_EQ(&group1, fcu1.grp);
@@ -1654,150 +1949,150 @@ TEST_F(ChannelBagTest, channel_group_move)
   EXPECT_EQ(nullptr, fcu4.grp);
 }
 
-TEST_F(ChannelBagTest, channel_group_move_fcurve_into)
+TEST_F(ChannelbagTest, channel_group_move_fcurve_into)
 {
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, std::nullopt});
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, std::nullopt});
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, std::nullopt});
-  bActionGroup &group0 = channel_bag->channel_group_create("group0");
-  bActionGroup &group1 = channel_bag->channel_group_create("group1");
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0});
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0});
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0});
+  bActionGroup &group0 = channelbag->channel_group_create("group0");
+  bActionGroup &group1 = channelbag->channel_group_create("group1");
 
-  ASSERT_EQ(3, channel_bag->fcurves().size());
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group0, channel_bag->channel_group(0));
-  EXPECT_EQ(&group1, channel_bag->channel_group(1));
+  ASSERT_EQ(3, channelbag->fcurves().size());
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
+  ASSERT_EQ(2, channelbag->channel_groups().size());
+  EXPECT_EQ(&group0, channelbag->channel_group(0));
+  EXPECT_EQ(&group1, channelbag->channel_group(1));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(0, group0.fcurve_range_length);
   EXPECT_EQ(0, group1.fcurve_range_start);
   EXPECT_EQ(0, group1.fcurve_range_length);
 
-  channel_bag->fcurve_assign_to_channel_group(fcu2, group1);
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(2));
+  channelbag->fcurve_assign_to_channel_group(fcu2, group1);
+  EXPECT_EQ(&fcu2, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(2));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(0, group0.fcurve_range_length);
   EXPECT_EQ(0, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
 
-  channel_bag->fcurve_assign_to_channel_group(fcu1, group0);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(2));
+  channelbag->fcurve_assign_to_channel_group(fcu1, group0);
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(2));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
 
-  channel_bag->fcurve_assign_to_channel_group(fcu0, group1);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(2));
+  channelbag->fcurve_assign_to_channel_group(fcu0, group1);
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(2));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
 
-  channel_bag->fcurve_assign_to_channel_group(fcu0, group0);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(2));
+  channelbag->fcurve_assign_to_channel_group(fcu0, group0);
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(2));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(2, group0.fcurve_range_length);
   EXPECT_EQ(2, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
 
-  channel_bag->fcurve_assign_to_channel_group(fcu1, group1);
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(2));
+  channelbag->fcurve_assign_to_channel_group(fcu1, group1);
+  EXPECT_EQ(&fcu0, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(2));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
 }
 
-TEST_F(ChannelBagTest, channel_group_fcurve_ungroup)
+TEST_F(ChannelbagTest, channel_group_fcurve_ungroup)
 {
-  FCurve &fcu0 = channel_bag->fcurve_ensure(nullptr, {"fcu0", 0, std::nullopt, "group0"});
-  FCurve &fcu1 = channel_bag->fcurve_ensure(nullptr, {"fcu1", 0, std::nullopt, "group0"});
-  FCurve &fcu2 = channel_bag->fcurve_ensure(nullptr, {"fcu2", 0, std::nullopt, "group1"});
-  FCurve &fcu3 = channel_bag->fcurve_ensure(nullptr, {"fcu3", 0, std::nullopt, "group1"});
-  FCurve &fcu4 = channel_bag->fcurve_ensure(nullptr, {"fcu4", 0, std::nullopt, std::nullopt});
+  FCurve &fcu0 = channelbag->fcurve_ensure(nullptr, {"fcu0", 0, {}, {}, "group0"});
+  FCurve &fcu1 = channelbag->fcurve_ensure(nullptr, {"fcu1", 0, {}, {}, "group0"});
+  FCurve &fcu2 = channelbag->fcurve_ensure(nullptr, {"fcu2", 0, {}, {}, "group1"});
+  FCurve &fcu3 = channelbag->fcurve_ensure(nullptr, {"fcu3", 0, {}, {}, "group1"});
+  FCurve &fcu4 = channelbag->fcurve_ensure(nullptr, {"fcu4", 0});
 
-  ASSERT_EQ(5, channel_bag->fcurves().size());
-  ASSERT_EQ(2, channel_bag->channel_groups().size());
+  ASSERT_EQ(5, channelbag->fcurves().size());
+  ASSERT_EQ(2, channelbag->channel_groups().size());
 
-  bActionGroup &group0 = *channel_bag->channel_group(0);
-  bActionGroup &group1 = *channel_bag->channel_group(1);
+  bActionGroup &group0 = *channelbag->channel_group(0);
+  bActionGroup &group1 = *channelbag->channel_group(1);
 
   /* Attempting to ungroup an fcurve that's not in the channel bag should fail. */
   FCurve bogus = {};
-  EXPECT_FALSE(channel_bag->fcurve_ungroup(bogus));
+  EXPECT_FALSE(channelbag->fcurve_ungroup(bogus));
 
   /* Attempting to ungroup an fcurve that's already ungrouped is fine. */
-  EXPECT_TRUE(channel_bag->fcurve_ungroup(fcu4));
+  EXPECT_TRUE(channelbag->fcurve_ungroup(fcu4));
 
   /* Ungroup each fcurve until all are ungrouped. */
 
-  EXPECT_TRUE(channel_bag->fcurve_ungroup(fcu0));
+  EXPECT_TRUE(channelbag->fcurve_ungroup(fcu0));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
   EXPECT_EQ(2, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(&group1, fcu3.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
   EXPECT_EQ(nullptr, fcu0.grp);
 
-  EXPECT_TRUE(channel_bag->fcurve_ungroup(fcu3));
+  EXPECT_TRUE(channelbag->fcurve_ungroup(fcu3));
   EXPECT_EQ(0, group0.fcurve_range_start);
   EXPECT_EQ(1, group0.fcurve_range_length);
   EXPECT_EQ(1, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(4));
   EXPECT_EQ(&group0, fcu1.grp);
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
   EXPECT_EQ(nullptr, fcu0.grp);
   EXPECT_EQ(nullptr, fcu3.grp);
 
-  EXPECT_TRUE(channel_bag->fcurve_ungroup(fcu1));
-  EXPECT_EQ(1, channel_bag->channel_groups().size());
-  EXPECT_EQ(&group1, channel_bag->channel_group(0));
+  EXPECT_TRUE(channelbag->fcurve_ungroup(fcu1));
+  EXPECT_EQ(1, channelbag->channel_groups().size());
+  EXPECT_EQ(&group1, channelbag->channel_group(0));
   EXPECT_EQ(0, group1.fcurve_range_start);
   EXPECT_EQ(1, group1.fcurve_range_length);
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(4));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu4, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(4));
   EXPECT_EQ(&group1, fcu2.grp);
   EXPECT_EQ(nullptr, fcu4.grp);
   EXPECT_EQ(nullptr, fcu0.grp);
   EXPECT_EQ(nullptr, fcu3.grp);
   EXPECT_EQ(nullptr, fcu1.grp);
 
-  EXPECT_TRUE(channel_bag->fcurve_ungroup(fcu2));
-  EXPECT_EQ(0, channel_bag->channel_groups().size());
-  EXPECT_EQ(&fcu4, channel_bag->fcurve(0));
-  EXPECT_EQ(&fcu0, channel_bag->fcurve(1));
-  EXPECT_EQ(&fcu3, channel_bag->fcurve(2));
-  EXPECT_EQ(&fcu1, channel_bag->fcurve(3));
-  EXPECT_EQ(&fcu2, channel_bag->fcurve(4));
+  EXPECT_TRUE(channelbag->fcurve_ungroup(fcu2));
+  EXPECT_EQ(0, channelbag->channel_groups().size());
+  EXPECT_EQ(&fcu4, channelbag->fcurve(0));
+  EXPECT_EQ(&fcu0, channelbag->fcurve(1));
+  EXPECT_EQ(&fcu3, channelbag->fcurve(2));
+  EXPECT_EQ(&fcu1, channelbag->fcurve(3));
+  EXPECT_EQ(&fcu2, channelbag->fcurve(4));
   EXPECT_EQ(nullptr, fcu4.grp);
   EXPECT_EQ(nullptr, fcu0.grp);
   EXPECT_EQ(nullptr, fcu3.grp);
@@ -1807,23 +2102,9 @@ TEST_F(ChannelBagTest, channel_group_fcurve_ungroup)
 
 /*-----------------------------------------------------------*/
 
-class ActionFCurveMoveTest : public testing::Test {
+class ActionFCurveMoveTest : public bke::BlenderGTestBase {
  public:
   Main *bmain;
-
-  static void SetUpTestSuite()
-  {
-    /* BKE_id_free() hits a code path that uses CLOG, which crashes if not initialized properly. */
-    CLG_init();
-
-    /* To make id_can_have_animdata() and friends work, the `id_types` array needs to be set up. */
-    BKE_idtype_init();
-  }
-
-  static void TearDownTestSuite()
-  {
-    CLG_exit();
-  }
 
   void SetUp() override
   {
@@ -1834,46 +2115,7 @@ class ActionFCurveMoveTest : public testing::Test {
   {
     BKE_main_free(bmain);
   }
-
-  static FCurve *fcurve_create(const StringRefNull rna_path, const int array_index)
-  {
-    FCurve *fcurve = BKE_fcurve_create();
-    fcurve->rna_path = BLI_strdupn(rna_path.c_str(), array_index);
-    return fcurve;
-  };
 };
-
-TEST_F(ActionFCurveMoveTest, test_fcurve_move_legacy)
-{
-  Action &action_src = action_add(*this->bmain, "SourceAction");
-  Action &action_dst = action_add(*this->bmain, "DestinationAction");
-
-  /* Add F-Curves to source Action. */
-  BLI_addtail(&action_src.curves, this->fcurve_create("source_prop", 0));
-  FCurve *fcurve_to_move = this->fcurve_create("source_prop", 2);
-  BLI_addtail(&action_src.curves, fcurve_to_move);
-
-  /* Add F-Curves to destination Action. */
-  BLI_addtail(&action_dst.curves, this->fcurve_create("dest_prop", 0));
-
-  ASSERT_TRUE(action_src.is_action_legacy());
-  ASSERT_TRUE(action_dst.is_action_legacy());
-
-  action_fcurve_move(action_dst, Slot::unassigned, action_src, *fcurve_to_move);
-
-  EXPECT_TRUE(action_src.is_action_legacy());
-  EXPECT_TRUE(action_dst.is_action_legacy());
-
-  EXPECT_EQ(-1, BLI_findindex(&action_src.curves, fcurve_to_move))
-      << "F-Curve should no longer exist in source Action";
-  EXPECT_EQ(1, BLI_findindex(&action_dst.curves, fcurve_to_move))
-      << "F-Curve should exist in destination Action";
-
-  EXPECT_EQ(1, BLI_listbase_count(&action_src.curves))
-      << "Source Action should still have the other F-Curve";
-  EXPECT_EQ(2, BLI_listbase_count(&action_dst.curves))
-      << "Destination Action should have its original and the moved F-Curve";
-}
 
 TEST_F(ActionFCurveMoveTest, test_fcurve_move_layered)
 {
@@ -1885,7 +2127,7 @@ TEST_F(ActionFCurveMoveTest, test_fcurve_move_layered)
   action_src.layer_keystrip_ensure();
   StripKeyframeData &strip_data_src = action_src.layer(0)->strip(0)->data<StripKeyframeData>(
       action_src);
-  ChannelBag &cbag_src = strip_data_src.channelbag_for_slot_ensure(slot_src);
+  Channelbag &cbag_src = strip_data_src.channelbag_for_slot_ensure(slot_src);
 
   cbag_src.fcurve_ensure(this->bmain, {"source_prop", 0});
   FCurve &fcurve_to_move = cbag_src.fcurve_ensure(this->bmain, {"source_prop", 2});
@@ -1897,22 +2139,16 @@ TEST_F(ActionFCurveMoveTest, test_fcurve_move_layered)
   action_dst.layer_keystrip_ensure();
   StripKeyframeData &strip_data_dst = action_dst.layer(0)->strip(0)->data<StripKeyframeData>(
       action_dst);
-  ChannelBag &cbag_dst = strip_data_dst.channelbag_for_slot_ensure(slot_dst);
+  Channelbag &cbag_dst = strip_data_dst.channelbag_for_slot_ensure(slot_dst);
 
   cbag_dst.fcurve_ensure(this->bmain, {"dest_prop", 0});
 
-  ASSERT_TRUE(action_src.is_action_layered());
-  ASSERT_TRUE(action_dst.is_action_layered());
-
   action_fcurve_move(action_dst, slot_dst.handle, action_src, fcurve_to_move);
 
-  EXPECT_TRUE(action_src.is_action_layered());
-  EXPECT_TRUE(action_dst.is_action_layered());
-
-  EXPECT_EQ(nullptr, cbag_src.fcurve_find({fcurve_to_move.rna_path, fcurve_to_move.array_index}))
+  EXPECT_EQ(nullptr, cbag_src.fcurve_find({fcurve_to_move.rna_path(), fcurve_to_move.array_index}))
       << "F-Curve should no longer exist in source Action";
   EXPECT_EQ(&fcurve_to_move,
-            cbag_dst.fcurve_find({fcurve_to_move.rna_path, fcurve_to_move.array_index}))
+            cbag_dst.fcurve_find({fcurve_to_move.rna_path(), fcurve_to_move.array_index}))
       << "F-Curve should exist in destination Action";
 
   EXPECT_EQ(1, cbag_src.fcurves().size()) << "Source Action should still have the other F-Curve";

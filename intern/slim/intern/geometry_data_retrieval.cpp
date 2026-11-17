@@ -8,16 +8,16 @@
 
 #include "geometry_data_retrieval.h"
 
-#include "slim.h"
-#include "slim_matrix_transfer.h"
 #include <Eigen/Dense>
 
-#include "BLI_assert.h"
-#include "area_compensation.h"
-#include "geometry_data_retrieval.h"
-#include "least_squares_relocator.h"
+#include "BLI_assert.hh"
 
-#include "BLI_assert.h"
+#include "slim.h"
+#include "slim_matrix_transfer.h"
+
+#include "area_compensation.h"
+#include "least_squares_relocator.h"
+#include "uv_initializer.h"
 
 using namespace Eigen;
 
@@ -110,7 +110,7 @@ bool GeometryData::has_valid_preinitialized_map() const
   return false;
 }
 
-/* If we use interactive parametrisation, we usually start form an existing, flip-free unwrapping.
+/* If we use interactive parameterization, we usually start form an existing, flip-free unwrapping.
  * Also, pinning of vertices has some issues with initialisation with convex border.
  * We therefore may want to skip initialization. however, to skip initialization we need a
  * preexisting valid starting map. */

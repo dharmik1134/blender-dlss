@@ -9,8 +9,8 @@
  * \brief Low-level operations for curves.
  */
 
+#include "BLI_array_utils.hh"
 #include "BLI_bounds_types.hh"
-#include "BLI_generic_virtual_array.hh"
 #include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_index_mask_fwd.hh"
 #include "BLI_math_matrix_types.hh"
@@ -23,21 +23,27 @@
 #include "BLI_virtual_array_fwd.hh"
 
 #include "BKE_attribute_math.hh"
+#include "BKE_attribute_storage.hh"
 #include "BKE_curves.h"
+
+namespace blender {
 
 struct BlendDataReader;
 struct BlendWriter;
 struct MDeformVert;
-namespace blender::bke {
+namespace bke {
+struct GeometrySet;
 class AttributeAccessor;
 class MutableAttributeAccessor;
 enum class AttrDomain : int8_t;
-}  // namespace blender::bke
-namespace blender::bke::bake {
+struct AttributeAccessorFunctions;
+}  // namespace bke
+namespace bke::bake {
 struct BakeMaterialsList;
 }
+class GVArray;
 
-namespace blender::bke {
+namespace bke {
 
 namespace curves::nurbs {
 
@@ -54,7 +60,7 @@ struct BasisCache {
   Vector<int> start_indices;
 
   /**
-   * The result of #check_valid_num_and_order, to avoid retrieving its inputs later on.
+   * The result of #check_valid_eval_params, to avoid retrieving its inputs later on.
    * If this is true, the data above will be invalid, and original data should be copied
    * to the evaluated result.
    */
@@ -70,6 +76,9 @@ class CurvesGeometryRuntime {
  public:
   /** Implicit sharing user count for #CurvesGeometry::curve_offsets. */
   const ImplicitSharingInfo *curve_offsets_sharing_info = nullptr;
+
+  /** Implicit sharing user count for #CurvesGeometry::custom_knots. */
+  const ImplicitSharingInfo *custom_knots_sharing_info = nullptr;
 
   /**
    * The cached number of curves with each type. Unlike other caches here, this is not computed
@@ -87,6 +96,8 @@ class CurvesGeometryRuntime {
   };
   mutable SharedCache<EvaluatedOffsets> evaluated_offsets_cache;
 
+  mutable SharedCache<bool> has_cyclic_curve_cache;
+
   mutable SharedCache<Vector<curves::nurbs::BasisCache>> nurbs_basis_cache;
 
   /**
@@ -101,6 +112,7 @@ class CurvesGeometryRuntime {
    * See #SharedCache comments.
    */
   mutable SharedCache<Bounds<float3>> bounds_cache;
+  mutable SharedCache<Bounds<float3>> bounds_with_radius_cache;
 
   /**
    * Cache of lengths along each evaluated curve for each evaluated point. If a curve is
@@ -114,6 +126,15 @@ class CurvesGeometryRuntime {
 
   /** Normal direction vectors for each evaluated point. */
   mutable SharedCache<Vector<float3>> evaluated_normal_cache;
+
+  /** The maximum of the "material_index" attribute. */
+  mutable SharedCache<std::optional<int>> max_material_index_cache;
+
+  /**
+   * Offsets of custom knots in #CurvesGeometry::custom_knots for each curve in #CurvesGeometry.
+   * For curves with no custom knots next offset value stays the same.
+   */
+  mutable SharedCache<Vector<int>> custom_knot_offsets_cache;
 
   /** Stores weak references to material data blocks. */
   std::unique_ptr<bake::BakeMaterialsList> bake_materials;
@@ -132,7 +153,7 @@ class CurvesGeometryRuntime {
  * directly from the struct rather than storing a pointer to avoid more complicated ownership
  * handling.
  */
-class CurvesGeometry : public ::CurvesGeometry {
+class CurvesGeometry : public blender::CurvesGeometry {
  public:
   CurvesGeometry();
   /**
@@ -158,6 +179,11 @@ class CurvesGeometry : public ::CurvesGeometry {
    * The number of curves in the data-block.
    */
   int curves_num() const;
+  /**
+   * Return true if there are no curves in the geometry.
+   */
+  bool is_empty() const;
+
   IndexRange points_range() const;
   IndexRange curves_range() const;
 
@@ -208,6 +234,9 @@ class CurvesGeometry : public ::CurvesGeometry {
   Span<float3> positions() const;
   MutableSpan<float3> positions_for_write();
 
+  VArray<float> radius() const;
+  MutableSpan<float> radius_for_write();
+
   /** Whether the curve loops around to connect to itself, on the curve domain. */
   VArray<bool> cyclic() const;
   /** Mutable access to curve cyclic values. Call #tag_topology_changed after changes. */
@@ -249,9 +278,9 @@ class CurvesGeometry : public ::CurvesGeometry {
    * values may be generated automatically based on the handle types. Call #tag_positions_changed
    * after changes.
    */
-  Span<float3> handle_positions_left() const;
+  std::optional<Span<float3>> handle_positions_left() const;
   MutableSpan<float3> handle_positions_left_for_write();
-  Span<float3> handle_positions_right() const;
+  std::optional<Span<float3>> handle_positions_right() const;
   MutableSpan<float3> handle_positions_right_for_write();
 
   /**
@@ -271,14 +300,46 @@ class CurvesGeometry : public ::CurvesGeometry {
   /**
    * The weight for each control point for NURBS curves. Call #tag_positions_changed after changes.
    */
-  Span<float> nurbs_weights() const;
+  std::optional<Span<float>> nurbs_weights() const;
   MutableSpan<float> nurbs_weights_for_write();
 
   /**
    * UV coordinate for each curve that encodes where the curve is attached to the surface mesh.
    */
-  Span<float2> surface_uv_coords() const;
+  std::optional<Span<float2>> surface_uv_coords() const;
   MutableSpan<float2> surface_uv_coords_for_write();
+
+  /**
+   * Custom knots for NURBS curves with knots mode #NURBS_KNOT_MODE_CUSTOM.
+   */
+  Span<float> nurbs_custom_knots() const;
+  MutableSpan<float> nurbs_custom_knots_for_write();
+
+  /**
+   * The offsets of every curve into arrays on #CurvesGeometry::nurbs_custom_knots.
+   * Curves with knot mode other than #NURBS_KNOT_MODE_CUSTOM will have zero sized #IndexRange.
+   */
+  OffsetIndices<int> nurbs_custom_knots_by_curve() const;
+
+  /**
+   * Builds mask of NURBS curves with knot mode #NURBS_KNOT_MODE_CUSTOM.
+   */
+  IndexMask nurbs_custom_knot_curves(IndexMaskMemory &memory) const;
+
+  bool nurbs_has_custom_knots() const;
+
+  /**
+   * Resizes custom knots array depending on topological data.
+   * Depends on curve offsets, knot modes, orders and cyclic data.
+   * Used to resize internal knots array before writing knots.
+   */
+  void nurbs_custom_knots_update_size();
+
+  /**
+   * Resizes custom knots array. Used when knots number is known in advance and knot values are set
+   * together with topological data.
+   */
+  void nurbs_custom_knots_resize(int knots_num);
 
   /**
    * Vertex group data, encoded as an array of indices and weights for every vertex.
@@ -290,9 +351,16 @@ class CurvesGeometry : public ::CurvesGeometry {
   /**
    * The largest and smallest position values of evaluated points.
    */
-  std::optional<Bounds<float3>> bounds_min_max() const;
+  std::optional<Bounds<float3>> bounds_min_max(bool use_radius = true) const;
 
   void count_memory(MemoryCounter &memory) const;
+
+  /**
+   * Get the largest material index used by the geometry or `nullopt` if there are none.
+   * The returned value is clamped between 0 and MAXMAT even if the stored material indices may be
+   * out of that range.
+   */
+  std::optional<int> material_index_max() const;
 
  private:
   /* --------------------------------------------------------------------
@@ -317,6 +385,8 @@ class CurvesGeometry : public ::CurvesGeometry {
    * evaluated offsets cache is current.
    */
   Span<int> bezier_evaluated_offsets_for_curve(int curve_index) const;
+
+  bool has_cyclic_curve() const;
 
   Span<float3> evaluated_positions() const;
   Span<float3> evaluated_tangents() const;
@@ -388,11 +458,21 @@ class CurvesGeometry : public ::CurvesGeometry {
    * this in #finish() calls.
    */
   void tag_radii_changed();
+  /** Call after changing the "material_index" attribute. */
+  void tag_material_index_changed();
 
   void translate(const float3 &translation);
   void transform(const float4x4 &matrix);
 
+  /**
+   * Calculate handle positions for `Auto`, `Vector` handle types.
+   */
   void calculate_bezier_auto_handles();
+  /**
+   * Calculate handle positions for `Align` handle types. Ensure that both handles position fall on
+   * the same line, both handle will be moved unless the handles are already aligned.
+   */
+  void calculate_bezier_aligned_handles();
 
   void remove_points(const IndexMask &points_to_delete, const AttributeFilter &attribute_filter);
   void remove_curves(const IndexMask &curves_to_delete, const AttributeFilter &attribute_filter);
@@ -430,20 +510,21 @@ class CurvesGeometry : public ::CurvesGeometry {
    * Helper struct for `CurvesGeometry::blend_write_*` functions.
    */
   struct BlendWriteData {
-    /* The point custom data layers to be written. */
-    Vector<CustomDataLayer, 16> point_layers;
-    /* The curve custom data layers to be written. */
-    Vector<CustomDataLayer, 16> curve_layers;
+    ResourceScope &scope;
+    Vector<CustomDataLayer, 16> &point_layers;
+    Vector<CustomDataLayer, 16> &curve_layers;
+    AttributeStorage::BlendWriteData attribute_data;
+    explicit BlendWriteData(BlendWriter *writer, ResourceScope &scope);
   };
   /**
    * This function needs to be called before `blend_write` and before the `CurvesGeometry` struct
-   * is written because it can mutate the `CustomData` struct.
+   * is written because it can mutate the `CustomData` and `AttributeStorage` structs.
    */
-  BlendWriteData blend_write_prepare();
+  void blend_write_prepare(BlendWriteData &write_data, bool use_5_0_compatibility);
   void blend_write(BlendWriter &writer, ID &id, const BlendWriteData &write_data);
 };
 
-static_assert(sizeof(blender::bke::CurvesGeometry) == sizeof(::CurvesGeometry));
+static_assert(sizeof(bke::CurvesGeometry) == sizeof(CurvesGeometry));
 
 /**
  * Used to propagate deformation data through modifier evaluation so that sculpt tools can work on
@@ -660,11 +741,17 @@ void calculate_auto_handles(bool cyclic,
                             MutableSpan<float3> positions_left,
                             MutableSpan<float3> positions_right);
 
+void calculate_single_aligned_handles(const IndexMask &selection,
+                                      Span<float3> positions,
+                                      Span<float3> align_with,
+                                      MutableSpan<float3> align_handles);
+
 void calculate_aligned_handles(const IndexMask &selection,
                                Span<float3> positions,
-                               Span<float3> align_by,
-                               MutableSpan<float3> align);
-
+                               Span<float3> handles_left,
+                               Span<float3> handles_right,
+                               MutableSpan<float3> align_handles_left,
+                               MutableSpan<float3> align_handles_right);
 /**
  * Change the handles of a single control point, aligning any aligned (#BEZIER_HANDLE_ALIGN)
  * handles on the other side of the control point.
@@ -778,7 +865,8 @@ namespace nurbs {
 /**
  * Checks the conditions that a NURBS curve needs to evaluate.
  */
-bool check_valid_num_and_order(int points_num, int8_t order, bool cyclic, KnotsMode knots_mode);
+bool check_valid_eval_params(
+    int points_num, int8_t order, bool cyclic, KnotsMode knots_mode, int resolution);
 
 /**
  * Calculate the standard evaluated size for a NURBS curve, using the standard that
@@ -788,8 +876,12 @@ bool check_valid_num_and_order(int points_num, int8_t order, bool cyclic, KnotsM
  * for predictability and so that cached basis weights of NURBS curves with these properties can be
  * shared.
  */
-int calculate_evaluated_num(
-    int points_num, int8_t order, bool cyclic, int resolution, KnotsMode knots_mode);
+int calculate_evaluated_num(int points_num,
+                            int8_t order,
+                            bool cyclic,
+                            int resolution,
+                            KnotsMode knots_mode,
+                            Span<float> knots);
 
 /**
  * Calculate the length of the knot vector for a NURBS curve with the given properties.
@@ -797,6 +889,24 @@ int calculate_evaluated_num(
  * last evaluated points that are also influenced by the first control points.
  */
 int knots_num(int points_num, int8_t order, bool cyclic);
+
+/**
+ * Calculate the total number of control points for a NURBS curve including virtual/repeated points
+ * for a cyclic/closed curve.
+ */
+int control_points_num(int points_num, int8_t order, bool cyclic);
+
+/**
+ * Depending on KnotsMode calculates knots or copies custom knots into given `MutableSpan`.
+ * Adds `order - 1` length tail for cyclic curves.
+ */
+void load_curve_knots(KnotsMode mode,
+                      int points_num,
+                      int8_t order,
+                      bool cyclic,
+                      IndexRange curve_knots,
+                      Span<float> custom_knots,
+                      MutableSpan<float> knots);
 
 /**
  * Calculate the knots for a curve given its properties, based on built-in standards defined by
@@ -810,6 +920,16 @@ void calculate_knots(
     int points_num, KnotsMode mode, int8_t order, bool cyclic, MutableSpan<float> knots);
 
 /**
+ * Compute the number of occurrences of each unique knot value (so knot multiplicity),
+ * forming a sequence for which: `sum(multiplicity) == knots.size()`.
+ *
+ * Example:
+ * Knots: [0, 0, 0, 0.1, 0.3, 0.4, 0.4, 0.4]
+ * Result: [3, 1, 1, 3]
+ */
+Vector<int> calculate_multiplicity_sequence(Span<float> knots);
+
+/**
  * Based on the knots, the order, and other properties of a NURBS curve, calculate a cache that can
  * be used to more simply interpolate attributes to the evaluated points later. The cache includes
  * two pieces of information for every evaluated point: the first control point that influences it,
@@ -818,7 +938,9 @@ void calculate_knots(
 void calculate_basis_cache(int points_num,
                            int evaluated_num,
                            int8_t order,
+                           int resolution,
                            bool cyclic,
+                           KnotsMode knots_mode,
                            Span<float> knots,
                            BasisCache &basis_cache);
 
@@ -856,6 +978,10 @@ Curves *curves_new_nomain_single(int points_num, CurveType type);
  */
 void curves_copy_parameters(const Curves &src, Curves &dst);
 
+void curves_store_surface_in_geometry_bundle(const Depsgraph &depsgraph,
+                                             const Curves &curves,
+                                             GeometrySet &geometry);
+
 CurvesGeometry curves_copy_point_selection(const CurvesGeometry &curves,
                                            const IndexMask &points_to_copy,
                                            const AttributeFilter &attribute_filter);
@@ -879,6 +1005,16 @@ inline int CurvesGeometry::points_num() const
 inline int CurvesGeometry::curves_num() const
 {
   return this->curve_num;
+}
+inline bool CurvesGeometry::nurbs_has_custom_knots() const
+{
+  return this->custom_knot_num != 0;
+}
+inline bool CurvesGeometry::is_empty() const
+{
+  /* Each curve must have at least one point. */
+  BLI_assert((this->curve_num == 0) == (this->point_num == 0));
+  return this->curve_num == 0;
 }
 inline IndexRange CurvesGeometry::points_range() const
 {
@@ -1011,6 +1147,29 @@ inline float3 calculate_vector_handle(const float3 &point, const float3 &next_po
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name NURBS Inline Methods
+ * \{ */
+
+namespace nurbs {
+
+inline int knots_num(const int points_num, const int8_t order, const bool cyclic)
+{
+  /* Cyclic: points_num + order * 2 - 1 */
+  return points_num + order + cyclic * (order - 1);
+}
+
+inline int control_points_num(const int points_num, const int8_t order, const bool cyclic)
+{
+  return points_num + cyclic * (order - 1);
+}
+
+}  // namespace nurbs
+
+/** \} */
+
+const AttributeAccessorFunctions &get_attribute_accessor_functions();
+
 }  // namespace curves
 
 struct CurvesSurfaceTransforms {
@@ -1026,13 +1185,15 @@ struct CurvesSurfaceTransforms {
   CurvesSurfaceTransforms(const Object &curves_ob, const Object *surface_ob);
 };
 
-}  // namespace blender::bke
+}  // namespace bke
 
-inline blender::bke::CurvesGeometry &CurvesGeometry::wrap()
+inline bke::CurvesGeometry &CurvesGeometry::wrap()
 {
-  return *reinterpret_cast<blender::bke::CurvesGeometry *>(this);
+  return *reinterpret_cast<bke::CurvesGeometry *>(this);
 }
-inline const blender::bke::CurvesGeometry &CurvesGeometry::wrap() const
+inline const bke::CurvesGeometry &CurvesGeometry::wrap() const
 {
-  return *reinterpret_cast<const blender::bke::CurvesGeometry *>(this);
+  return *reinterpret_cast<const bke::CurvesGeometry *>(this);
 }
+
+}  // namespace blender

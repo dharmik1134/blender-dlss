@@ -6,28 +6,28 @@
  * \ingroup sequencer
  */
 
-#include "BKE_main.hh"
-#include "BLI_fileops.h"
+#include "BLI_fileops.hh"
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
+#include "BLI_mutex.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
-#include "BLI_threads.h"
+#include "BLI_string.hh"
+
 #include "DNA_scene_types.h"
 #include "DNA_sequence_types.h"
 #include "DNA_sound_types.h"
+
+#include "BKE_library.hh"
+#include "BKE_main.hh"
+
+#include "SEQ_sequencer.hh"
 #include "SEQ_utils.hh"
 
 namespace blender::seq {
 
-static ThreadMutex presence_lock = BLI_MUTEX_INITIALIZER;
+static Mutex presence_lock;
 
-static const char *get_seq_base_path(const Sequence *seq)
-{
-  return seq->scene ? ID_BLEND_PATH_FROM_GLOBAL(&seq->scene->id) :
-                      BKE_main_blendfile_path_from_global();
-}
-
-static bool check_sound_media_missing(const bSound *sound, const Sequence *seq)
+static bool check_sound_media_missing(const bSound *sound)
 {
   if (sound == nullptr) {
     return false;
@@ -35,30 +35,29 @@ static bool check_sound_media_missing(const bSound *sound, const Sequence *seq)
 
   char filepath[FILE_MAX];
   STRNCPY(filepath, sound->filepath);
-  const char *basepath = get_seq_base_path(seq);
-  BLI_path_abs(filepath, basepath);
+  BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&sound->id));
   return !BLI_exists(filepath);
 }
 
-static bool check_media_missing(const Sequence *seq)
+static bool check_media_missing(const Scene *scene, const Strip *strip)
 {
-  if (seq == nullptr || seq->strip == nullptr) {
+  if (strip == nullptr || strip->data == nullptr) {
     return false;
   }
 
   /* Images or movies. */
-  if (ELEM((seq)->type, SEQ_TYPE_MOVIE, SEQ_TYPE_IMAGE)) {
-    const StripElem *elem = seq->strip->stripdata;
+  if (ELEM((strip)->type, STRIP_TYPE_MOVIE, STRIP_TYPE_IMAGE)) {
+    const StripElem *elem = strip->data->stripdata;
     if (elem != nullptr) {
       int paths_count = 1;
-      if (seq->type == SEQ_TYPE_IMAGE) {
+      if (strip->type == STRIP_TYPE_IMAGE) {
         /* Image strip has array of file names. */
-        paths_count = int(MEM_allocN_len(elem) / sizeof(*elem));
+        paths_count = strip->data->stripdata_num;
       }
       char filepath[FILE_MAX];
-      const char *basepath = get_seq_base_path(seq);
+      const char *basepath = ID_BLEND_PATH_FROM_GLOBAL(&scene->id);
       for (int i = 0; i < paths_count; i++, elem++) {
-        BLI_path_join(filepath, sizeof(filepath), seq->strip->dirpath, elem->filename);
+        BLI_path_join(filepath, strip->data->dirpath, elem->filename);
         BLI_path_abs(filepath, basepath);
         if (!BLI_exists(filepath)) {
           return true;
@@ -68,9 +67,9 @@ static bool check_media_missing(const Sequence *seq)
   }
 
   /* Recurse into meta strips. */
-  if (seq->type == SEQ_TYPE_META) {
-    LISTBASE_FOREACH (Sequence *, seqn, &seq->seqbase) {
-      if (check_media_missing(seqn)) {
+  if (strip->type == STRIP_TYPE_META) {
+    for (Strip &strip_n : strip->seqbase) {
+      if (check_media_missing(scene, &strip_n)) {
         return true;
       }
     }
@@ -87,20 +86,20 @@ struct MediaPresence {
 
 static MediaPresence *get_media_presence_cache(Scene *scene)
 {
-  MediaPresence **presence = &scene->ed->runtime.media_presence;
+  MediaPresence **presence = &scene->ed->runtime->media_presence;
   if (*presence == nullptr) {
     *presence = MEM_new<MediaPresence>(__func__);
   }
   return *presence;
 }
 
-bool media_presence_is_missing(Scene *scene, const Sequence *seq)
+bool media_presence_is_missing(Scene *scene, const Strip *strip)
 {
-  if (seq == nullptr || scene == nullptr || scene->ed == nullptr) {
+  if (strip == nullptr || scene == nullptr || scene->ed == nullptr) {
     return false;
   }
 
-  BLI_mutex_lock(&presence_lock);
+  std::scoped_lock lock(presence_lock);
 
   MediaPresence *presence = get_media_presence_cache(scene);
 
@@ -109,80 +108,78 @@ bool media_presence_is_missing(Scene *scene, const Sequence *seq)
   /* Strips that reference another data block that has path to media
    * (e.g. sound strips) need to key the presence cache on that data
    * block. Since it can be used by multiple strips. */
-  if (seq->type == SEQ_TYPE_SOUND_RAM) {
-    const bSound *sound = seq->sound;
+  if (strip->type == STRIP_TYPE_SOUND) {
+    const bSound *sound = strip->sound;
+    if (sound && sound->packedfile != nullptr) {
+      /* The sound file has been packed, don't look up the path. */
+      return false;
+    }
     const bool *val = presence->map_sound.lookup_ptr(sound);
     if (val != nullptr) {
       missing = *val;
     }
     else {
-      missing = check_sound_media_missing(sound, seq);
+      missing = check_sound_media_missing(sound);
       presence->map_sound.add_new(sound, missing);
     }
   }
   else {
     /* Regular strips that point to media directly. */
-    const bool *val = presence->map_seq.lookup_ptr(seq);
+    const bool *val = presence->map_seq.lookup_ptr(strip);
     if (val != nullptr) {
       missing = *val;
     }
     else {
-      missing = check_media_missing(seq);
-      presence->map_seq.add_new(seq, missing);
+      missing = check_media_missing(scene, strip);
+      presence->map_seq.add_new(strip, missing);
     }
   }
 
-  BLI_mutex_unlock(&presence_lock);
   return missing;
 }
 
-void media_presence_set_missing(Scene *scene, const Sequence *seq, bool missing)
+void media_presence_set_missing(Scene *scene, const Strip *strip, bool missing)
 {
-  if (seq == nullptr || scene == nullptr || scene->ed == nullptr) {
+  if (strip == nullptr || scene == nullptr || scene->ed == nullptr) {
     return;
   }
 
-  BLI_mutex_lock(&presence_lock);
+  std::scoped_lock lock(presence_lock);
 
   MediaPresence *presence = get_media_presence_cache(scene);
 
-  if (seq->type == SEQ_TYPE_SOUND_RAM) {
-    const bSound *sound = seq->sound;
+  if (strip->type == STRIP_TYPE_SOUND) {
+    const bSound *sound = strip->sound;
     presence->map_sound.add_overwrite(sound, missing);
   }
   else {
-    presence->map_seq.add_overwrite(seq, missing);
+    presence->map_seq.add_overwrite(strip, missing);
   }
-
-  BLI_mutex_unlock(&presence_lock);
 }
 
-void media_presence_invalidate_strip(Scene *scene, const Sequence *seq)
+void media_presence_invalidate_strip(Scene *scene, const Strip *strip)
 {
-  BLI_mutex_lock(&presence_lock);
-  if (scene != nullptr && scene->ed != nullptr && scene->ed->runtime.media_presence != nullptr) {
-    scene->ed->runtime.media_presence->map_seq.remove(seq);
+  std::scoped_lock lock(presence_lock);
+  if (scene != nullptr && scene->ed != nullptr && scene->ed->runtime->media_presence != nullptr) {
+    scene->ed->runtime->media_presence->map_seq.remove(strip);
   }
-  BLI_mutex_unlock(&presence_lock);
 }
 
 void media_presence_invalidate_sound(Scene *scene, const bSound *sound)
 {
-  BLI_mutex_lock(&presence_lock);
-  if (scene != nullptr && scene->ed != nullptr && scene->ed->runtime.media_presence != nullptr) {
-    scene->ed->runtime.media_presence->map_sound.remove(sound);
+  std::scoped_lock lock(presence_lock);
+  if (scene != nullptr && scene->ed != nullptr && scene->ed->runtime->media_presence != nullptr) {
+    scene->ed->runtime->media_presence->map_sound.remove(sound);
   }
-  BLI_mutex_unlock(&presence_lock);
 }
 
 void media_presence_free(Scene *scene)
 {
-  BLI_mutex_lock(&presence_lock);
-  if (scene != nullptr && scene->ed != nullptr && scene->ed->runtime.media_presence != nullptr) {
-    MEM_delete(scene->ed->runtime.media_presence);
-    scene->ed->runtime.media_presence = nullptr;
+  std::scoped_lock lock(presence_lock);
+  if (scene != nullptr && scene->ed != nullptr && scene->ed->runtime->media_presence != nullptr) {
+    MEM_delete(scene->ed->runtime->media_presence);
+    scene->ed->runtime->media_presence = nullptr;
   }
-  BLI_mutex_unlock(&presence_lock);
 }
 
 }  // namespace blender::seq

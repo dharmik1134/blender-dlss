@@ -19,9 +19,11 @@
 
 #include "BLF_api.hh"
 
-#include "BLI_listbase.h"
-#include "BLI_math_vector.hh"
-#include "BLI_rect.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_rect.hh"
+#include "BLI_time.hh"
 
 #include "BLT_translation.hh"
 
@@ -32,9 +34,11 @@
 
 #include "screen_intern.hh"
 
+namespace blender {
+
 #define CORNER_RESOLUTION 3
 
-static void do_vert_pair(blender::gpu::VertBuf *vbo, uint pos, uint *vidx, int corner, int i)
+static void do_vert_pair(gpu::VertBuf *vbo, uint pos, uint *vidx, int corner, int i)
 {
   float inter[2];
   inter[0] = cosf(corner * M_PI_2 + (i * M_PI_2 / (CORNER_RESOLUTION - 1.0f)));
@@ -51,43 +55,24 @@ static void do_vert_pair(blender::gpu::VertBuf *vbo, uint pos, uint *vidx, int c
     copy_v2_v2(inter, exter);
   }
 
-  /* Line width is 20% of the entire corner size. */
-  const float line_width = 0.2f; /* Keep in sync with shader */
-  mul_v2_fl(inter, 1.0f - line_width);
-  mul_v2_fl(exter, 1.0f + line_width);
-
-  switch (corner) {
-    case 0:
-      add_v2_v2(inter, blender::float2{-1.0f, -1.0f});
-      add_v2_v2(exter, blender::float2{-1.0f, -1.0f});
-      break;
-    case 1:
-      add_v2_v2(inter, blender::float2{1.0f, -1.0f});
-      add_v2_v2(exter, blender::float2{1.0f, -1.0f});
-      break;
-    case 2:
-      add_v2_v2(inter, blender::float2{1.0f, 1.0f});
-      add_v2_v2(exter, blender::float2{1.0f, 1.0f});
-      break;
-    case 3:
-      add_v2_v2(inter, blender::float2{-1.0f, 1.0f});
-      add_v2_v2(exter, blender::float2{-1.0f, 1.0f});
-      break;
-  }
+  /* Small offset to be able to tell inner and outer vertex apart inside the shader.
+   * Edge width is specified in the shader. */
+  mul_v2_fl(inter, 1.0f - 0.0001f);
+  mul_v2_fl(exter, 1.0f);
 
   GPU_vertbuf_attr_set(vbo, pos, (*vidx)++, inter);
   GPU_vertbuf_attr_set(vbo, pos, (*vidx)++, exter);
 }
 
-static blender::gpu::Batch *batch_screen_edges_get(int *corner_len)
+static gpu::Batch *batch_screen_edges_get(int *corner_len)
 {
-  static blender::gpu::Batch *screen_edges_batch = nullptr;
+  static gpu::Batch *screen_edges_batch = nullptr;
 
   if (screen_edges_batch == nullptr) {
     GPUVertFormat format = {0};
-    uint pos = GPU_vertformat_attr_add(&format, "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+    uint pos = GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
-    blender::gpu::VertBuf *vbo = GPU_vertbuf_create_with_format(format);
+    gpu::VertBuf *vbo = GPU_vertbuf_create_with_format(format);
     GPU_vertbuf_data_alloc(*vbo, CORNER_RESOLUTION * 2 * 4 + 2);
 
     uint vidx = 0;
@@ -111,49 +96,19 @@ static blender::gpu::Batch *batch_screen_edges_get(int *corner_len)
 
 #undef CORNER_RESOLUTION
 
-static void drawscredge_area_draw(
-    int sizex, int sizey, short x1, short y1, short x2, short y2, float edge_thickness)
-{
-  rctf rect;
-  BLI_rctf_init(&rect, float(x1), float(x2), float(y1), float(y2));
-
-  /* right border area */
-  if (x2 >= sizex - 1) {
-    rect.xmax += edge_thickness * 0.5f;
-  }
-
-  /* left border area */
-  if (x1 <= 0) { /* otherwise it draws the emboss of window over */
-    rect.xmin -= edge_thickness * 0.5f;
-  }
-
-  /* top border area */
-  if (y2 >= sizey - 1) {
-    rect.ymax += edge_thickness * 0.5f;
-  }
-
-  /* bottom border area */
-  if (y1 <= 0) {
-    rect.ymin -= edge_thickness * 0.5f;
-  }
-
-  blender::gpu::Batch *batch = batch_screen_edges_get(nullptr);
-  GPU_batch_program_set_builtin(batch, GPU_SHADER_2D_AREA_BORDERS);
-  GPU_batch_uniform_4fv(batch, "rect", (float *)&rect);
-  GPU_batch_draw(batch);
-}
-
 /**
  * \brief Screen edges drawing.
  */
-static void drawscredge_area(ScrArea *area, int sizex, int sizey, float edge_thickness)
+static void drawscredge_area(const ScrArea &area, float edge_thickness)
 {
-  short x1 = area->v1->vec.x;
-  short y1 = area->v1->vec.y;
-  short x2 = area->v3->vec.x;
-  short y2 = area->v3->vec.y;
+  rctf rect;
+  BLI_rctf_rcti_copy(&rect, &area.totrct);
+  BLI_rctf_pad(&rect, edge_thickness, edge_thickness);
 
-  drawscredge_area_draw(sizex, sizey, x1, y1, x2, y2, edge_thickness);
+  gpu::Batch *batch = batch_screen_edges_get(nullptr);
+  GPU_batch_program_set_builtin(batch, GPU_SHADER_2D_AREA_BORDERS);
+  GPU_batch_uniform_4fv(batch, "rect", (float *)&rect);
+  GPU_batch_draw(batch);
 }
 
 void ED_screen_draw_edges(wmWindow *win)
@@ -161,11 +116,12 @@ void ED_screen_draw_edges(wmWindow *win)
   bScreen *screen = WM_window_get_active_screen(win);
   screen->do_draw = false;
 
-  if (screen->state == SCREENFULL) {
+  if (screen->state != SCREENNORMAL) {
     return;
   }
 
-  if (screen->temp && BLI_listbase_is_single(&screen->areabase)) {
+  if (screen->areabase.is_single() && win->global_areas.areabase.first_ == nullptr) {
+    /* Do not show edges on windows without global areas and with only one editor. */
     return;
   }
 
@@ -179,37 +135,30 @@ void ED_screen_draw_edges(wmWindow *win)
   }
 
   if (!active_area) {
-    LISTBASE_FOREACH (ScrArea *, area, &screen->areabase) {
-      AZone *zone = ED_area_actionzone_find_xy(area, win->eventstate->xy);
+    for (ScrArea &area : screen->areabase) {
+      AZone *zone = ED_area_actionzone_find_xy(&area, win->runtime->eventstate->xy);
       /* Get area from action zone, if not scroll-bar. */
       if (zone && zone->type != AZONE_REGION_SCROLL) {
-        active_area = area;
+        active_area = &area;
         break;
       }
     }
   }
 
-  if (!active_area && G.moving & G_TRANSFORM_WM) {
-    active_area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, win->eventstate->xy);
-    /* We don't want an active area if at a border edge. */
-    if (active_area) {
-      rcti rect = active_area->totrct;
-      BLI_rcti_pad(&rect, -BORDERPADDING, -BORDERPADDING);
-      if (!BLI_rcti_isect_pt_v(&rect, win->eventstate->xy)) {
-        active_area = nullptr;
-      }
+  if (G.moving & G_TRANSFORM_WM) {
+    active_area = BKE_screen_find_area_xy(screen, SPACE_TYPE_ANY, win->runtime->eventstate->xy);
+    /* We don't want an active area when resizing, otherwise outline for active area flickers, see:
+     * #136314. */
+    if (active_area && !win->runtime->drawcalls.is_empty()) {
+      active_area = nullptr;
     }
   }
 
-  const blender::int2 win_size = WM_window_native_pixel_size(win);
-  float col[4], corner_scale, edge_thickness;
-  int verts_per_corner = 0;
-
   rcti scissor_rect;
   BLI_rcti_init_minmax(&scissor_rect);
-  LISTBASE_FOREACH (ScrArea *, area, &screen->areabase) {
-    BLI_rcti_do_minmax_v(&scissor_rect, blender::int2{area->v1->vec.x, area->v1->vec.y});
-    BLI_rcti_do_minmax_v(&scissor_rect, blender::int2{area->v3->vec.x, area->v3->vec.y});
+  for (ScrArea &area : screen->areabase) {
+    BLI_rcti_do_minmax_v(&scissor_rect, int2{area.v1->vec.x, area.v1->vec.y});
+    BLI_rcti_do_minmax_v(&scissor_rect, int2{area.v3->vec.x, area.v3->vec.y});
   }
 
   if (GPU_type_matches_ex(GPU_DEVICE_INTEL_UHD, GPU_OS_UNIX, GPU_DRIVER_ANY, GPU_BACKEND_OPENGL)) {
@@ -222,97 +171,148 @@ void ED_screen_draw_edges(wmWindow *win)
               scissor_rect.ymin,
               BLI_rcti_size_x(&scissor_rect) + 1,
               BLI_rcti_size_y(&scissor_rect) + 1);
+  GPU_scissor_test(true);
 
-  /* It seems that all areas gets smaller when pixelsize is > 1.
-   * So in order to avoid missing pixels we just disable de scissors. */
-  if (U.pixelsize <= 1.0f) {
-    GPU_scissor_test(true);
-  }
+  float col[4];
+  ui::theme::get_color_4fv(TH_EDITOR_BORDER, col);
 
-  UI_GetThemeColor4fv(TH_EDITOR_BORDER, col);
-  col[3] = 1.0f;
-  corner_scale = U.pixelsize * 8.0f;
-  edge_thickness = corner_scale * 0.21f;
+  const float edge_thickness = float(U.border_width) * UI_SCALE_FAC;
+
+  /* Entire width of the evaluated outline as far as the shader is concerned. */
+  const float shader_scale = edge_thickness + EDITORRADIUS;
+  const float corner_coverage[10] = {
+      0.144f, 0.25f, 0.334f, 0.40f, 0.455, 0.5, 0.538, 0.571, 0.6, 0.625f};
+  const float shader_width = corner_coverage[U.border_width - 1];
 
   GPU_blend(GPU_BLEND_ALPHA);
 
-  blender::gpu::Batch *batch = batch_screen_edges_get(&verts_per_corner);
+  int verts_per_corner = 0;
+  gpu::Batch *batch = batch_screen_edges_get(&verts_per_corner);
+
   GPU_batch_program_set_builtin(batch, GPU_SHADER_2D_AREA_BORDERS);
   GPU_batch_uniform_1i(batch, "cornerLen", verts_per_corner);
-  GPU_batch_uniform_1f(batch, "scale", corner_scale);
+  GPU_batch_uniform_1f(batch, "scale", shader_scale);
+  GPU_batch_uniform_1f(batch, "width", shader_width);
   GPU_batch_uniform_4fv(batch, "color", col);
 
-  LISTBASE_FOREACH (ScrArea *, area, &screen->areabase) {
-    drawscredge_area(area, win_size[0], win_size[1], edge_thickness);
+  for (ScrArea &area : screen->areabase) {
+    drawscredge_area(area, edge_thickness);
   }
 
   float outline1[4];
   float outline2[4];
-  UI_GetThemeColor4fv(TH_EDITOR_OUTLINE, outline1);
-  UI_GetThemeColor4fv(TH_EDITOR_OUTLINE_ACTIVE, outline2);
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
-  const float offset = UI_SCALE_FAC * 1.34f;
-
-  LISTBASE_FOREACH (ScrArea *, area, &screen->areabase) {
-    rctf rectf2 = {float(area->totrct.xmin) + offset - 1.0f,
-                   float(area->totrct.xmax) - offset + 1.5f,
-                   float(area->totrct.ymin) + offset - 1.0f,
-                   float(area->totrct.ymax) - offset + 1.0f};
-
-    UI_draw_roundbox_4fv_ex(&rectf2,
-                            nullptr,
-                            nullptr,
-                            1.0f,
-                            (area == active_area) ? outline2 : outline1,
-                            U.pixelsize,
-                            6.0f * U.pixelsize);
+  rctf bounds;
+  /* Outset by 1/2 pixel, regardless of UI scale or pixel size. #141550. */
+  const float padding = 0.5f;
+  ui::theme::get_color_4fv(TH_EDITOR_OUTLINE, outline1);
+  ui::theme::get_color_4fv(TH_EDITOR_OUTLINE_ACTIVE, outline2);
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+  for (ScrArea &area : screen->areabase) {
+    BLI_rctf_rcti_copy(&bounds, &area.totrct);
+    BLI_rctf_pad(&bounds, padding, padding);
+    ui::draw_roundbox_4fv_ex(&bounds,
+                             nullptr,
+                             nullptr,
+                             1.0f,
+                             (&area == active_area) ? outline2 : outline1,
+                             U.pixelsize,
+                             EDITORRADIUS);
   }
 
   GPU_blend(GPU_BLEND_NONE);
-
-  if (U.pixelsize <= 1.0f) {
-    GPU_scissor_test(false);
-  }
+  GPU_scissor_test(false);
 }
 
-void screen_draw_move_highlight(bScreen *screen, eScreenAxis dir_axis)
+void screen_draw_move_highlight(const wmWindow *win,
+                                bScreen *screen,
+                                eScreenAxis dir_axis,
+                                float anim_factor)
 {
   rctf rect = {SHRT_MAX, SHRT_MIN, SHRT_MAX, SHRT_MIN};
 
-  LISTBASE_FOREACH (const ScrEdge *, edge, &screen->edgebase) {
-    if (edge->v1->editflag && edge->v2->editflag) {
+  for (const ScrEdge &edge : screen->edgebase) {
+    if (edge.v1->editflag && edge.v2->editflag) {
       if (dir_axis == SCREEN_AXIS_H) {
-        rect.xmin = std::min({rect.xmin, float(edge->v1->vec.x), float(edge->v2->vec.x)});
-        rect.xmax = std::max({rect.xmax, float(edge->v1->vec.x), float(edge->v2->vec.x)});
-        rect.ymin = rect.ymax = float(edge->v1->vec.y);
+        rect.xmin = std::min({rect.xmin, float(edge.v1->vec.x), float(edge.v2->vec.x)});
+        rect.xmax = std::max({rect.xmax, float(edge.v1->vec.x), float(edge.v2->vec.x)});
+        rect.ymin = rect.ymax = float(edge.v1->vec.y);
       }
       else {
-        rect.ymin = std::min({rect.ymin, float(edge->v1->vec.y), float(edge->v2->vec.y)});
-        rect.ymax = std::max({rect.ymax, float(edge->v1->vec.y), float(edge->v2->vec.y)});
-        rect.xmin = rect.xmax = float(edge->v1->vec.x);
+        rect.ymin = std::min({rect.ymin, float(edge.v1->vec.y), float(edge.v2->vec.y)});
+        rect.ymax = std::max({rect.ymax, float(edge.v1->vec.y), float(edge.v2->vec.y)});
+        rect.xmin = rect.xmax = float(edge.v1->vec.x);
       }
     };
   }
 
+  rcti window_rect;
+  WM_window_screen_rect_calc(win, &window_rect);
+  const float offset = U.border_width * UI_SCALE_FAC;
+  const float width = std::min(2.0f * offset, 5.0f * UI_SCALE_FAC);
   if (dir_axis == SCREEN_AXIS_H) {
-    BLI_rctf_pad(&rect, 0.0f, 2.5f * U.pixelsize);
+    BLI_rctf_pad(&rect, -offset, width);
   }
   else {
-    BLI_rctf_pad(&rect, 2.5f * U.pixelsize, 0.0f);
+    BLI_rctf_pad(&rect, width, -offset);
   }
 
-  float inner[4] = {1.0f, 1.0f, 1.0f, 0.7f};
-  float outline[4] = {0.0f, 0.0f, 0.0f, 0.8f};
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
-  UI_draw_roundbox_4fv_ex(
-      &rect, inner, nullptr, 1.0f, outline, 2.0f * U.pixelsize, 2.5f * U.pixelsize);
+  float inner[4] = {1.0f, 1.0f, 1.0f, 0.4f * anim_factor};
+  float outline[4];
+  ui::theme::get_color_4fv(TH_EDITOR_BORDER, outline);
+  outline[3] *= anim_factor;
+
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+  ui::draw_roundbox_4fv_ex(
+      &rect, inner, nullptr, 1.0f, outline, width - U.pixelsize, 2.5f * UI_SCALE_FAC);
 }
 
-static void screen_draw_area_drag_tip(int x, int y, const ScrArea *source, const std::string &hint)
+void screen_draw_region_scale_highlight(ARegion *region)
+{
+  rctf rect;
+  BLI_rctf_rcti_copy(&rect, &region->winrct);
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+
+  switch (region->alignment) {
+    case RGN_ALIGN_RIGHT:
+      rect.xmax = rect.xmin - U.pixelsize;
+      rect.xmin = rect.xmax - (4.0f * U.pixelsize);
+      rect.ymax -= EDITORRADIUS;
+      rect.ymin += EDITORRADIUS;
+      break;
+    case RGN_ALIGN_LEFT:
+      rect.xmin = rect.xmax + U.pixelsize;
+      rect.xmax = rect.xmin + (4.0f * U.pixelsize);
+      rect.ymax -= EDITORRADIUS;
+      rect.ymin += EDITORRADIUS;
+      break;
+    case RGN_ALIGN_TOP:
+      rect.ymax = rect.ymin - U.pixelsize;
+      rect.ymin = rect.ymax - (4.0f * U.pixelsize);
+      rect.xmax -= EDITORRADIUS;
+      rect.xmin += EDITORRADIUS;
+      break;
+    case RGN_ALIGN_BOTTOM:
+      rect.ymin = rect.ymax + U.pixelsize;
+      rect.ymax = rect.ymin + (4.0f * U.pixelsize);
+      rect.xmax -= EDITORRADIUS;
+      rect.xmin += EDITORRADIUS;
+      break;
+    default:
+      return;
+  }
+
+  float inner[4] = {1.0f, 1.0f, 1.0f, 0.4f};
+  float outline[4] = {0.0f, 0.0f, 0.0f, 0.3f};
+  ui::draw_roundbox_4fv_ex(
+      &rect, inner, nullptr, 1.0f, outline, 1.0f * U.pixelsize, 2.5f * UI_SCALE_FAC);
+}
+
+static void screen_draw_area_drag_tip(
+    const wmWindow *win, int x, int y, const ScrArea *source, const std::string &hint)
 {
   const char *area_name = IFACE_(ED_area_name(source).c_str());
   const uiFontStyle *fstyle = UI_FSTYLE_TOOLTIP;
-  const bTheme *btheme = UI_GetTheme();
+  const bTheme *btheme = ui::theme::theme_get();
   const uiWidgetColors *wcol = &btheme->tui.wcol_tooltip;
   float col_fg[4], col_bg[4];
   rgba_uchar_to_float(col_fg, wcol->text);
@@ -325,39 +325,41 @@ static void screen_draw_area_drag_tip(int x, int y, const ScrArea *source, const
   const float icon_width = (scale * ICON_DEFAULT_WIDTH / 1.4f);
   const float icon_gap = scale * 3.0f;
   const float line_gap = scale * 5.0f;
-  const int lheight = BLF_height_max(fstyle->uifont_id);
+  const int line_height = BLF_height_max(fstyle->uifont_id);
   const int descent = BLF_descender(fstyle->uifont_id);
   const float line1_len = BLF_width(fstyle->uifont_id, hint.c_str(), hint.size());
   const float line2_len = BLF_width(fstyle->uifont_id, area_name, BLF_DRAW_STR_DUMMY_MAX);
   const float width = margin + std::max(line1_len, line2_len + icon_width + icon_gap) + margin;
-  const float height = margin + lheight + line_gap + lheight + margin;
+  const float height = margin + line_height + line_gap + line_height + margin;
 
   /* Position of this hint relative to the mouse position. */
-  const int left = x + int(5.0f * UI_SCALE_FAC);
-  const int top = y - int(7.0f * UI_SCALE_FAC);
+  const int left = std::min(x + int(5.0f * UI_SCALE_FAC),
+                            WM_window_native_pixel_x(win) - int(width));
+  const int top = std::max(y - int(7.0f * UI_SCALE_FAC), int(height));
 
   rctf rect;
   rect.xmin = left;
   rect.xmax = left + width;
   rect.ymax = top;
   rect.ymin = top - height;
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
-  UI_draw_roundbox_4fv(&rect, true, wcol->roundness * U.widget_unit, col_bg);
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+  ui::draw_roundbox_4fv(&rect, true, wcol->roundness * U.widget_unit, col_bg);
 
-  UI_icon_draw_ex(left + margin,
-                  top - height + margin + (1.0f * scale),
-                  ED_area_icon(source),
-                  1.4f / scale,
-                  1.0f,
-                  0.0f,
-                  wcol->text,
-                  true,
-                  UI_NO_ICON_OVERLAY_TEXT);
+  ui::icon_draw_ex(left + margin,
+                   top - height + margin + (1.0f * scale),
+                   ED_area_icon(source),
+                   1.4f / scale,
+                   1.0f,
+                   0.0f,
+                   wcol->text,
+                   true,
+                   UI_NO_ICON_OVERLAY_TEXT);
 
   BLF_size(fstyle->uifont_id, UI_DEFAULT_TOOLTIP_POINTS * scale);
   BLF_color4fv(fstyle->uifont_id, col_fg);
 
-  BLF_position(fstyle->uifont_id, left + margin, top - margin - lheight + (2.0f * scale), 0.0f);
+  BLF_position(
+      fstyle->uifont_id, left + margin, top - margin - line_height + (2.0f * scale), 0.0f);
   BLF_draw(fstyle->uifont_id, hint.c_str(), hint.size());
 
   BLF_position(fstyle->uifont_id,
@@ -367,21 +369,23 @@ static void screen_draw_area_drag_tip(int x, int y, const ScrArea *source, const
   BLF_draw(fstyle->uifont_id, area_name, BLF_DRAW_STR_DUMMY_MAX);
 }
 
-static void screen_draw_area_closed(int xmin, int xmax, int ymin, int ymax)
+static void screen_draw_area_closed(int xmin, int xmax, int ymin, int ymax, float anim_factor)
 {
   /* Darken the area. */
   rctf rect = {float(xmin), float(xmax), float(ymin), float(ymax)};
-  float darken[4] = {0.0f, 0.0f, 0.0f, 0.7f};
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
-  UI_draw_roundbox_4fv_ex(&rect, darken, nullptr, 1.0f, nullptr, U.pixelsize, 6 * U.pixelsize);
+  float darken[4] = {0.0f, 0.0f, 0.0f, 0.7f * anim_factor};
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+  ui::draw_roundbox_4fv_ex(&rect, darken, nullptr, 1.0f, nullptr, U.pixelsize, EDITORRADIUS);
 }
 
-void screen_draw_join_highlight(const wmWindow *win, ScrArea *sa1, ScrArea *sa2, eScreenDir dir)
+void screen_draw_join_highlight(
+    const wmWindow *win, ScrArea *sa1, ScrArea *sa2, eScreenDir dir, float anim_factor)
 {
   if (dir == SCREEN_DIR_NONE || !sa2) {
-    /* Darken source if docking. Done here because it might be a different window. */
+    /* Darken source if docking. Done here because it might be a different window.
+     * Do not animate this as we don't want to reset every time we change areas. */
     screen_draw_area_closed(
-        sa1->totrct.xmin, sa1->totrct.xmax, sa1->totrct.ymin, sa1->totrct.ymax);
+        sa1->totrct.xmin, sa1->totrct.xmax, sa1->totrct.ymin, sa1->totrct.ymax, 1.0f);
     return;
   }
 
@@ -405,57 +409,60 @@ void screen_draw_join_highlight(const wmWindow *win, ScrArea *sa1, ScrArea *sa2,
     if (vertical) {
       if (sa1->totrct.xmin < combined.xmin) {
         screen_draw_area_closed(
-            sa1->totrct.xmin, combined.xmin, sa1->totrct.ymin, sa1->totrct.ymax);
+            sa1->totrct.xmin, combined.xmin, sa1->totrct.ymin, sa1->totrct.ymax, anim_factor);
       }
       if (sa2->totrct.xmin < combined.xmin) {
         screen_draw_area_closed(
-            sa2->totrct.xmin, combined.xmin, sa2->totrct.ymin, sa2->totrct.ymax);
+            sa2->totrct.xmin, combined.xmin, sa2->totrct.ymin, sa2->totrct.ymax, anim_factor);
       }
       if (sa1->totrct.xmax > combined.xmax) {
         screen_draw_area_closed(
-            combined.xmax, sa1->totrct.xmax, sa1->totrct.ymin, sa1->totrct.ymax);
+            combined.xmax, sa1->totrct.xmax, sa1->totrct.ymin, sa1->totrct.ymax, anim_factor);
       }
       if (sa2->totrct.xmax > combined.xmax) {
         screen_draw_area_closed(
-            combined.xmax, sa2->totrct.xmax, sa2->totrct.ymin, sa2->totrct.ymax);
+            combined.xmax, sa2->totrct.xmax, sa2->totrct.ymin, sa2->totrct.ymax, anim_factor);
       }
     }
     else {
       if (sa1->totrct.ymin < combined.ymin) {
         screen_draw_area_closed(
-            sa1->totrct.xmin, sa1->totrct.xmax, sa1->totrct.ymin, combined.ymin);
+            sa1->totrct.xmin, sa1->totrct.xmax, sa1->totrct.ymin, combined.ymin, anim_factor);
       }
       if (sa2->totrct.ymin < combined.ymin) {
         screen_draw_area_closed(
-            sa2->totrct.xmin, sa2->totrct.xmax, sa2->totrct.ymin, combined.ymin);
+            sa2->totrct.xmin, sa2->totrct.xmax, sa2->totrct.ymin, combined.ymin, anim_factor);
       }
       if (sa1->totrct.ymax > combined.ymax) {
         screen_draw_area_closed(
-            sa1->totrct.xmin, sa1->totrct.xmax, combined.ymax, sa1->totrct.ymax);
+            sa1->totrct.xmin, sa1->totrct.xmax, combined.ymax, sa1->totrct.ymax, anim_factor);
       }
       if (sa2->totrct.ymax > combined.ymax) {
         screen_draw_area_closed(
-            sa2->totrct.xmin, sa2->totrct.xmax, combined.ymax, sa2->totrct.ymax);
+            sa2->totrct.xmin, sa2->totrct.xmax, combined.ymax, sa2->totrct.ymax, anim_factor);
       }
     }
   }
 
   /* Outline the combined area. */
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
-  float outline[4] = {1.0f, 1.0f, 1.0f, 0.4f};
-  float inner[4] = {1.0f, 1.0f, 1.0f, 0.10f};
-  UI_draw_roundbox_4fv_ex(&combined, inner, nullptr, 1.0f, outline, U.pixelsize, 6 * U.pixelsize);
+  draw_roundbox_corner_set(ui::CNR_ALL);
+  float outline[4] = {1.0f, 1.0f, 1.0f, 0.4f * anim_factor};
+  float inner[4] = {1.0f, 1.0f, 1.0f, 0.10f * anim_factor};
+  ui::draw_roundbox_4fv_ex(&combined, inner, nullptr, 1.0f, outline, U.pixelsize, EDITORRADIUS);
 
-  screen_draw_area_drag_tip(
-      win->eventstate->xy[0], win->eventstate->xy[1], sa1, IFACE_("Join Areas"));
+  screen_draw_area_drag_tip(win,
+                            win->runtime->eventstate->xy[0],
+                            win->runtime->eventstate->xy[1],
+                            sa1,
+                            IFACE_("Join Areas"));
 }
 
 static void rounded_corners(rctf rect, float color[4], int corners)
 {
   GPUVertFormat *format = immVertexFormat();
-  const uint pos = GPU_vertformat_attr_add(format, "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+  const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
-  const float rad = 7 * U.pixelsize;
+  const float rad = EDITORRADIUS;
 
   float vec[4][2] = {
       {0.195, 0.02},
@@ -470,7 +477,7 @@ static void rounded_corners(rctf rect, float color[4], int corners)
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformColor4fv(color);
 
-  if (corners & UI_CNR_TOP_LEFT) {
+  if (corners & ui::CNR_TOP_LEFT) {
     immBegin(GPU_PRIM_TRI_FAN, 7);
     immVertex2f(pos, rect.xmin - 1, rect.ymax);
     immVertex2f(pos, rect.xmin, rect.ymax - rad);
@@ -481,7 +488,7 @@ static void rounded_corners(rctf rect, float color[4], int corners)
     immEnd();
   }
 
-  if (corners & UI_CNR_TOP_RIGHT) {
+  if (corners & ui::CNR_TOP_RIGHT) {
     immBegin(GPU_PRIM_TRI_FAN, 7);
     immVertex2f(pos, rect.xmax + 1, rect.ymax);
     immVertex2f(pos, rect.xmax - rad, rect.ymax);
@@ -492,7 +499,7 @@ static void rounded_corners(rctf rect, float color[4], int corners)
     immEnd();
   }
 
-  if (corners & UI_CNR_BOTTOM_RIGHT) {
+  if (corners & ui::CNR_BOTTOM_RIGHT) {
     immBegin(GPU_PRIM_TRI_FAN, 7);
     immVertex2f(pos, rect.xmax + 1, rect.ymin);
     immVertex2f(pos, rect.xmax, rect.ymin + rad);
@@ -503,7 +510,7 @@ static void rounded_corners(rctf rect, float color[4], int corners)
     immEnd();
   }
 
-  if (corners & UI_CNR_BOTTOM_LEFT) {
+  if (corners & ui::CNR_BOTTOM_LEFT) {
     immBegin(GPU_PRIM_TRI_FAN, 7);
     immVertex2f(pos, rect.xmin - 1, rect.ymin);
     immVertex2f(pos, rect.xmin + rad, rect.ymin);
@@ -517,19 +524,26 @@ static void rounded_corners(rctf rect, float color[4], int corners)
   immUnbindProgram();
 }
 
-void screen_draw_dock_preview(
-    ScrArea *source, ScrArea *target, AreaDockTarget dock_target, float factor, int x, int y)
+void screen_draw_dock_preview(const wmWindow *win,
+                              ScrArea *source,
+                              ScrArea *target,
+                              AreaDockTarget dock_target,
+                              float factor,
+                              int x,
+                              int y,
+                              float anim_factor)
 {
   if (dock_target == AreaDockTarget::None) {
     return;
   }
 
-  float outline[4] = {1.0f, 1.0f, 1.0f, 0.4f};
-  float inner[4] = {1.0f, 1.0f, 1.0f, 0.1f};
+  float outline[4] = {1.0f, 1.0f, 1.0f, 0.4f * anim_factor};
+  float inner[4] = {1.0f, 1.0f, 1.0f, 0.1f * anim_factor};
   float border[4];
-  UI_GetThemeColor4fv(TH_EDITOR_BORDER, border);
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
-  float half_line_width = 2.0f * U.pixelsize;
+  ui::theme::get_color_4fv(TH_EDITOR_BORDER, border);
+  border[3] *= anim_factor;
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+  float half_line_width = float(U.border_width) * UI_SCALE_FAC;
 
   rctf dest;
   rctf remainder;
@@ -537,39 +551,39 @@ void screen_draw_dock_preview(
   BLI_rctf_rcti_copy(&remainder, &target->totrct);
 
   float split;
-  int corners = UI_CNR_NONE;
+  int corners = ui::CNR_NONE;
 
   if (dock_target == AreaDockTarget::Right) {
     split = std::min(dest.xmin + target->winx * (1.0f - factor),
                      dest.xmax - AREAMINX * UI_SCALE_FAC);
     dest.xmin = split + half_line_width;
     remainder.xmax = split - half_line_width;
-    corners = UI_CNR_TOP_LEFT | UI_CNR_BOTTOM_LEFT;
+    corners = ui::CNR_TOP_LEFT | ui::CNR_BOTTOM_LEFT;
   }
   else if (dock_target == AreaDockTarget::Left) {
     split = std::max(dest.xmax - target->winx * (1.0f - factor),
                      dest.xmin + AREAMINX * UI_SCALE_FAC);
     dest.xmax = split - half_line_width;
     remainder.xmin = split + half_line_width;
-    corners = UI_CNR_TOP_RIGHT | UI_CNR_BOTTOM_RIGHT;
+    corners = ui::CNR_TOP_RIGHT | ui::CNR_BOTTOM_RIGHT;
   }
   else if (dock_target == AreaDockTarget::Top) {
     split = std::min(dest.ymin + target->winy * (1.0f - factor),
                      dest.ymax - HEADERY * UI_SCALE_FAC);
     dest.ymin = split + half_line_width;
     remainder.ymax = split - half_line_width;
-    corners = UI_CNR_BOTTOM_RIGHT | UI_CNR_BOTTOM_LEFT;
+    corners = ui::CNR_BOTTOM_RIGHT | ui::CNR_BOTTOM_LEFT;
   }
   else if (dock_target == AreaDockTarget::Bottom) {
     split = std::max(dest.ymax - target->winy * (1.0f - factor),
                      dest.ymin + HEADERY * UI_SCALE_FAC);
     dest.ymax = split - half_line_width;
     remainder.ymin = split + half_line_width;
-    corners = UI_CNR_TOP_RIGHT | UI_CNR_TOP_LEFT;
+    corners = ui::CNR_TOP_RIGHT | ui::CNR_TOP_LEFT;
   }
 
   rounded_corners(dest, border, corners);
-  UI_draw_roundbox_4fv_ex(&dest, inner, nullptr, 1.0f, outline, U.pixelsize, 6 * U.pixelsize);
+  ui::draw_roundbox_4fv_ex(&dest, inner, nullptr, 1.0f, outline, U.pixelsize, EDITORRADIUS);
 
   if (dock_target != AreaDockTarget::Center) {
     /* Darken the split position itself. */
@@ -581,14 +595,15 @@ void screen_draw_dock_preview(
       dest.ymin = split - half_line_width;
       dest.ymax = split + half_line_width;
     }
-    UI_draw_roundbox_4fv(&dest, true, 0.0f, border);
+    ui::draw_roundbox_4fv(&dest, true, 0.0f, border);
   }
 
-  screen_draw_area_drag_tip(x,
+  screen_draw_area_drag_tip(win,
+                            x,
                             y,
                             source,
-                            dock_target == AreaDockTarget::Center ? IFACE_("Replace Area") :
-                                                                    IFACE_("Split Area"));
+                            dock_target == AreaDockTarget::Center ? IFACE_("Replace this area") :
+                                                                    IFACE_("Move area here"));
 }
 
 void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const float factor)
@@ -596,15 +611,15 @@ void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const 
   float outline[4] = {1.0f, 1.0f, 1.0f, 0.4f};
   float inner[4] = {1.0f, 1.0f, 1.0f, 0.10f};
   float border[4];
-  UI_GetThemeColor4fv(TH_EDITOR_BORDER, border);
-  UI_draw_roundbox_corner_set(UI_CNR_ALL);
+  ui::theme::get_color_4fv(TH_EDITOR_BORDER, border);
+  draw_roundbox_corner_set(ui::CNR_ALL);
 
   rctf rect;
   BLI_rctf_rcti_copy(&rect, &area->totrct);
 
   if (factor < 0.0001 || factor > 0.9999) {
     /* Highlight the entire area. */
-    UI_draw_roundbox_4fv_ex(&rect, inner, nullptr, 1.0f, outline, U.pixelsize, 7 * U.pixelsize);
+    ui::draw_roundbox_4fv_ex(&rect, inner, nullptr, 1.0f, outline, U.pixelsize, EDITORRADIUS);
     return;
   }
 
@@ -612,7 +627,7 @@ void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const 
   float y = (1 - factor) * rect.ymin + factor * rect.ymax;
   x = std::clamp(x, rect.xmin, rect.xmax);
   y = std::clamp(y, rect.ymin, rect.ymax);
-  float half_line_width = 2.0f * U.pixelsize;
+  float half_line_width = float(U.border_width) * UI_SCALE_FAC;
 
   /* Outlined rectangle to left/above split position. */
   rect.xmax = (dir_axis == SCREEN_AXIS_V) ? x - half_line_width : rect.xmax;
@@ -620,9 +635,9 @@ void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const 
 
   rounded_corners(rect,
                   border,
-                  (dir_axis == SCREEN_AXIS_H) ? UI_CNR_TOP_RIGHT | UI_CNR_TOP_LEFT :
-                                                UI_CNR_BOTTOM_RIGHT | UI_CNR_TOP_RIGHT);
-  UI_draw_roundbox_4fv_ex(&rect, inner, nullptr, 1.0f, outline, U.pixelsize, 7 * U.pixelsize);
+                  (dir_axis == SCREEN_AXIS_H) ? ui::CNR_TOP_RIGHT | ui::CNR_TOP_LEFT :
+                                                ui::CNR_BOTTOM_RIGHT | ui::CNR_TOP_RIGHT);
+  ui::draw_roundbox_4fv_ex(&rect, inner, nullptr, 1.0f, outline, U.pixelsize, EDITORRADIUS);
 
   /* Outlined rectangle to right/below split position. */
   if (dir_axis == SCREEN_AXIS_H) {
@@ -636,9 +651,9 @@ void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const 
 
   rounded_corners(rect,
                   border,
-                  (dir_axis == SCREEN_AXIS_H) ? UI_CNR_BOTTOM_RIGHT | UI_CNR_BOTTOM_LEFT :
-                                                UI_CNR_BOTTOM_LEFT | UI_CNR_TOP_LEFT);
-  UI_draw_roundbox_4fv_ex(&rect, inner, nullptr, 1.0f, outline, U.pixelsize, 7 * U.pixelsize);
+                  (dir_axis == SCREEN_AXIS_H) ? ui::CNR_BOTTOM_RIGHT | ui::CNR_BOTTOM_LEFT :
+                                                ui::CNR_BOTTOM_LEFT | ui::CNR_TOP_LEFT);
+  ui::draw_roundbox_4fv_ex(&rect, inner, nullptr, 1.0f, outline, U.pixelsize, EDITORRADIUS);
 
   /* Darken the split position itself. */
   if (dir_axis == SCREEN_AXIS_H) {
@@ -649,5 +664,91 @@ void screen_draw_split_preview(ScrArea *area, const eScreenAxis dir_axis, const 
     rect.xmin = x - half_line_width;
     rect.xmax = x + half_line_width;
   }
-  UI_draw_roundbox_4fv(&rect, true, 0.0f, border);
+  ui::draw_roundbox_4fv(&rect, true, 0.0f, border);
 }
+
+struct AreaAnimateHighlightData {
+  wmWindow *win;
+  bScreen *screen;
+  rctf rect;
+  float inner[4];
+  float outline[4];
+  double start_time;
+  double end_time;
+  void *draw_callback;
+};
+
+static void area_animate_highlight_cb(const wmWindow * /*win*/, void *userdata)
+{
+  const AreaAnimateHighlightData *data = static_cast<const AreaAnimateHighlightData *>(userdata);
+
+  double now = BLI_time_now_seconds();
+  if (now > data->end_time) {
+    WM_draw_cb_exit(data->win, data->draw_callback);
+    MEM_delete(const_cast<AreaAnimateHighlightData *>(data));
+    data = nullptr;
+    return;
+  }
+
+  const float factor = pow((now - data->start_time) / (data->end_time - data->start_time), 2);
+  const bool do_inner = data->inner[3] > 0.0f;
+  const bool do_outline = data->outline[3] > 0.0f;
+
+  float inner_color[4];
+  if (do_inner) {
+    inner_color[0] = data->inner[0];
+    inner_color[1] = data->inner[1];
+    inner_color[2] = data->inner[2];
+    inner_color[3] = (1.0f - factor) * data->inner[3];
+  }
+
+  float outline_color[4];
+  if (do_outline) {
+    outline_color[0] = data->outline[0];
+    outline_color[1] = data->outline[1];
+    outline_color[2] = data->outline[2];
+    outline_color[3] = (1.0f - factor) * data->outline[3];
+  }
+
+  ui::draw_roundbox_corner_set(ui::CNR_ALL);
+  ui::draw_roundbox_4fv_ex(&data->rect,
+                           do_inner ? inner_color : nullptr,
+                           nullptr,
+                           1.0f,
+                           do_outline ? outline_color : nullptr,
+                           U.pixelsize,
+                           EDITORRADIUS);
+
+  data->screen->do_refresh = true;
+}
+
+void screen_animate_area_highlight(wmWindow *win,
+                                   bScreen *screen,
+                                   const rcti *rect,
+                                   float inner[4],
+                                   float outline[4],
+                                   float seconds)
+{
+  /* Disabling for now, see #147487. This can cause memory leaks since the
+   * data is only freed when the animation completes, which might not happen
+   * during automated tests. Freeing wmWindow->runtime->drawcalls on window close might
+   * be enough, but will have to be investigated. */
+  return;
+
+  AreaAnimateHighlightData *data = MEM_new_zeroed<AreaAnimateHighlightData>(
+      "screen_animate_area_highlight");
+  data->win = win;
+  data->screen = screen;
+  BLI_rctf_rcti_copy(&data->rect, rect);
+  if (inner) {
+    copy_v4_v4(data->inner, inner);
+  }
+  if (outline) {
+    copy_v4_v4(data->outline, outline);
+  }
+  data->start_time = BLI_time_now_seconds();
+  data->end_time = data->start_time + seconds;
+  data->draw_callback = WM_draw_cb_activate(win, area_animate_highlight_cb, data);
+}
+
+}  // namespace blender

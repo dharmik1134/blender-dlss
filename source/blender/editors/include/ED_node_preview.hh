@@ -2,7 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup editors
+ */
+
 #pragma once
+
+#include "BLI_map.hh"
 
 #include "RE_pipeline.h"
 
@@ -10,17 +16,22 @@
 
 #include "DNA_material_types.h"
 
-struct bContext;
-struct bNodeTree;
+namespace blender {
+
 struct ImBuf;
+struct SpaceNode;
+struct bContext;
+struct bNode;
+struct bNodeTree;
+struct wmWindowManager;
 struct Render;
 
-namespace blender::ed::space_node {
+namespace ed::space_node {
 
 struct NestedTreePreviews {
   Render *previews_render = nullptr;
   /** Use this map to keep track of the latest #ImBuf used (after freeing the render-result). */
-  blender::Map<int32_t, ImBuf *> previews_map;
+  Map<int32_t, ImBuf *> previews_map;
   int preview_size;
   bool rendering = false;
   bool restart_needed = false;
@@ -54,4 +65,6 @@ void node_release_preview_ibuf(NestedTreePreviews &tree_previews);
  */
 NestedTreePreviews *get_nested_previews(const bContext &C, SpaceNode &snode);
 
-}  // namespace blender::ed::space_node
+}  // namespace ed::space_node
+
+}  // namespace blender

@@ -2,12 +2,17 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup geo
+ */
+
 #include "GEO_merge_layers.hh"
+
+#include "BLI_math_matrix.hh"
 
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
 #include "BKE_grease_pencil.hh"
-#include "BKE_lib_id.hh"
 
 #include "GEO_join_geometries.hh"
 
@@ -22,13 +27,13 @@ static bke::CurvesGeometry join_curves(const GreasePencil &src_grease_pencil,
   Vector<bke::GeometrySet> src_geometries(all_src_curves.size());
   for (const int src_curves_i : all_src_curves.index_range()) {
     bke::CurvesGeometry src_curves = *all_src_curves[src_curves_i];
-    if (src_curves.curves_num() == 0) {
+    if (src_curves.is_empty()) {
       continue;
     }
     const float4x4 &transform = transforms_to_apply[src_curves_i];
     src_curves.transform(transform);
     Curves *src_curves_id = bke::curves_new_nomain(std::move(src_curves));
-    src_curves_id->mat = static_cast<Material **>(MEM_dupallocN(src_grease_pencil.material_array));
+    src_curves_id->mat = MEM_dupalloc(src_grease_pencil.material_array);
     src_curves_id->totcol = src_grease_pencil.material_array_num;
     src_geometries[src_curves_i].replace_curves(src_curves_id);
   }
@@ -40,17 +45,15 @@ static bke::CurvesGeometry join_curves(const GreasePencil &src_grease_pencil,
 }
 
 GreasePencil *merge_layers(const GreasePencil &src_grease_pencil,
-                           const Span<Vector<int>> layers_to_merge,
+                           const GroupedSpan<int> layers_to_merge,
                            const bke::AttributeFilter &attribute_filter)
 {
   using namespace bke::greasepencil;
 
   GreasePencil *new_grease_pencil = BKE_grease_pencil_new_nomain();
 
+  BKE_grease_pencil_copy_parameters(src_grease_pencil, *new_grease_pencil);
   new_grease_pencil->runtime->eval_frame = src_grease_pencil.runtime->eval_frame;
-  new_grease_pencil->material_array = static_cast<Material **>(
-      MEM_dupallocN(src_grease_pencil.material_array));
-  new_grease_pencil->material_array_num = src_grease_pencil.material_array_num;
 
   const int new_layers_num = layers_to_merge.size();
   new_grease_pencil->add_layers_with_empty_drawings_for_eval(new_layers_num);
@@ -63,6 +66,7 @@ GreasePencil *merge_layers(const GreasePencil &src_grease_pencil,
     const int first_src_layer_i = src_layer_indices[0];
     const Layer &first_src_layer = src_grease_pencil.layer(first_src_layer_i);
     layer.set_name(first_src_layer.name());
+    layer.opacity = first_src_layer.opacity;
     Drawing *drawing = new_grease_pencil->get_eval_drawing(layer);
     BLI_assert(drawing != nullptr);
     curves_by_new_layer[new_layer_i] = &drawing->strokes_for_write();
@@ -112,39 +116,48 @@ GreasePencil *merge_layers(const GreasePencil &src_grease_pencil,
   const bke::AttributeAccessor src_attributes = src_grease_pencil.attributes();
   bke::MutableAttributeAccessor new_attributes = new_grease_pencil->attributes_for_write();
   src_attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
-    if (iter.data_type == CD_PROP_STRING) {
-      return;
-    }
     if (attribute_filter.allow_skip(iter.name)) {
       return;
     }
     bke::GAttributeReader src_attribute = iter.get();
-    bke::GSpanAttributeWriter new_attribute = new_attributes.lookup_or_add_for_write_only_span(
-        iter.name, bke::AttrDomain::Layer, iter.data_type);
-
-    const CPPType &type = new_attribute.span.type();
-
-    bke::attribute_math::convert_to_static_type(type, [&](auto type) {
-      using T = decltype(type);
-      const VArraySpan<T> src_span = src_attribute.varray.typed<T>();
-      MutableSpan<T> new_span = new_attribute.span.typed<T>();
-
-      bke::attribute_math::DefaultMixer<T> mixer(new_span);
-      for (const int new_layer_i : IndexRange(new_layers_num)) {
-        const Span<int> src_layer_indices = layers_to_merge[new_layer_i];
-        for (const int src_layer_i : src_layer_indices) {
-          const T &src_value = src_span[src_layer_i];
-          mixer.mix_in(new_layer_i, src_value);
-        }
-      }
-
-      mixer.finalize();
-    });
-
-    new_attribute.finish();
+    if (bke::GSpanAttributeWriter new_attribute = new_attributes.lookup_or_add_for_write_only_span(
+            iter.name, bke::AttrDomain::Layer, iter.data_type))
+    {
+      bke::attribute_math::mix_groups(
+          GVArraySpan(src_attribute.varray), layers_to_merge, new_attribute.span);
+      new_attribute.finish();
+    }
   });
 
   return new_grease_pencil;
+}
+
+GreasePencil *merge_layers_by_name(const GreasePencil &src_grease_pencil,
+                                   const VArray<bool> &selection,
+                                   const bke::AttributeFilter &attribute_filter)
+{
+  using namespace bke::greasepencil;
+  const int old_layers_num = src_grease_pencil.layers().size();
+
+  Array<int> layer_to_group(old_layers_num);
+  Map<StringRef, int> name_to_group_index;
+  int groups_num = 0;
+  for (const int i : IndexRange(old_layers_num)) {
+    if (selection[i]) {
+      const Layer &layer = src_grease_pencil.layer(i);
+      layer_to_group[i] = name_to_group_index.lookup_or_add_cb(layer.name(),
+                                                               [&]() { return groups_num++; });
+    }
+    else {
+      layer_to_group[i] = groups_num++;
+    }
+  }
+  Array<int> offset_data;
+  Array<int> index_data;
+  const GroupedSpan<int> src_groups = offset_indices::build_groups_from_indices(
+      layer_to_group, groups_num, offset_data, index_data);
+
+  return merge_layers(src_grease_pencil, src_groups, attribute_filter);
 }
 
 }  // namespace blender::geometry

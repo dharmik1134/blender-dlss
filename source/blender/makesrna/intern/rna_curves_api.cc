@@ -17,27 +17,29 @@
 #ifdef RNA_RUNTIME
 
 #  include "BKE_curves.hh"
+#  include "BKE_geometry_compare.hh"
 #  include "BKE_report.hh"
 
 #  include "BLI_index_mask.hh"
+#  include "BLI_set.hh"
 
 #  include "ED_curves.hh"
 
+#  include "DEG_depsgraph.hh"
+
+#  include "WM_api.hh"
+
 #  include "rna_curves_utils.hh"
+
+namespace blender {
 
 /* Common `CurvesGeometry` API functions. */
 
-using blender::IndexMask;
-using blender::IndexMaskMemory;
-using blender::IndexRange;
-using blender::Span;
-
-bool rna_CurvesGeometry_add_curves(blender::bke::CurvesGeometry &curves,
+bool rna_CurvesGeometry_add_curves(bke::CurvesGeometry &curves,
                                    ReportList *reports,
                                    const int *sizes_ptr,
                                    const int sizes_num)
 {
-  using namespace blender;
   if (std::any_of(sizes_ptr, sizes_ptr + sizes_num, [](const int size) { return size < 1; })) {
     BKE_report(reports, RPT_ERROR, "Curve sizes must be greater than zero");
     return false;
@@ -58,9 +60,9 @@ static std::optional<IndexMask> rna_indices_to_mask(const IndexRange universe,
     return IndexMask(universe);
   }
   const Span<int> indices(indices_ptr, indices_num);
-  if (std::any_of(indices.begin(), indices.end(), [&](const int index) {
-        return !universe.contains(index);
-      }))
+  if (std::any_of(indices.begin(),
+                  indices.end(),
+                  [&](const int index) { return !universe.contains(index); }))
   {
     BKE_report(&reports, RPT_ERROR, "Indices must be in range");
     return std::nullopt;
@@ -69,21 +71,19 @@ static std::optional<IndexMask> rna_indices_to_mask(const IndexRange universe,
     BKE_report(&reports, RPT_ERROR, "Indices must be sorted in ascending order");
     return std::nullopt;
   }
-  if (std::adjacent_find(indices.begin(), indices.end(), std::greater_equal<int>()) !=
-      indices.end())
+  if (std::adjacent_find(indices.begin(), indices.end(), std::greater_equal<>()) != indices.end())
   {
-    BKE_report(&reports, RPT_ERROR, "Indices can't have duplicates");
+    BKE_report(&reports, RPT_ERROR, "Indices cannot have duplicates");
     return std::nullopt;
   }
   return IndexMask::from_indices(indices, memory);
 }
 
-bool rna_CurvesGeometry_remove_curves(blender::bke::CurvesGeometry &curves,
+bool rna_CurvesGeometry_remove_curves(bke::CurvesGeometry &curves,
                                       ReportList *reports,
                                       const int *indices_ptr,
                                       const int indices_num)
 {
-  using namespace blender;
   IndexMaskMemory memory;
   const std::optional<IndexMask> curves_to_delete = rna_indices_to_mask(
       curves.curves_range(), indices_ptr, indices_num, *reports, memory);
@@ -94,14 +94,13 @@ bool rna_CurvesGeometry_remove_curves(blender::bke::CurvesGeometry &curves,
   return true;
 }
 
-bool rna_CurvesGeometry_resize_curves(blender::bke::CurvesGeometry &curves,
+bool rna_CurvesGeometry_resize_curves(bke::CurvesGeometry &curves,
                                       ReportList *reports,
                                       const int *sizes_ptr,
                                       const int sizes_num,
                                       const int *indices_ptr,
                                       const int indices_num)
 {
-  using namespace blender;
   const Span<int> new_sizes(sizes_ptr, sizes_num);
   if (std::any_of(new_sizes.begin(), new_sizes.end(), [](const int size) { return size < 1; })) {
     BKE_report(reports, RPT_ERROR, "Sizes must be greater than zero");
@@ -121,7 +120,33 @@ bool rna_CurvesGeometry_resize_curves(blender::bke::CurvesGeometry &curves,
   return true;
 }
 
-bool rna_CurvesGeometry_set_types(blender::bke::CurvesGeometry &curves,
+bool rna_CurvesGeometry_reorder_curves(bke::CurvesGeometry &curves,
+                                       ReportList *reports,
+                                       const int *reorder_indices_ptr,
+                                       const int reorder_indices_num)
+{
+  const Span<int> new_to_old_indices_map(reorder_indices_ptr, reorder_indices_num);
+  if (curves.curves_num() != reorder_indices_num) {
+    BKE_report(
+        reports, RPT_ERROR, "Length of reorder indices must be the same as the number of curves");
+    return false;
+  }
+  if (std::any_of(new_to_old_indices_map.begin(),
+                  new_to_old_indices_map.end(),
+                  [&](const int index) { return !curves.curves_range().contains(index); }))
+  {
+    BKE_report(reports, RPT_ERROR, "Reorder indices must be valid");
+    return false;
+  }
+  if (Set(new_to_old_indices_map).size() != reorder_indices_num) {
+    BKE_report(reports, RPT_ERROR, "Reorder indices must not have duplicates");
+    return false;
+  }
+  ed::curves::reorder_curves(curves, new_to_old_indices_map);
+  return true;
+}
+
+bool rna_CurvesGeometry_set_types(bke::CurvesGeometry &curves,
                                   ReportList *reports,
                                   const int type,
                                   const int *indices_ptr,
@@ -144,7 +169,6 @@ static void rna_Curves_add_curves(Curves *curves_id,
                                   const int *sizes,
                                   const int sizes_num)
 {
-  using namespace blender;
   bke::CurvesGeometry &curves = curves_id->geometry.wrap();
   if (!rna_CurvesGeometry_add_curves(curves, reports, sizes, sizes_num)) {
     return;
@@ -162,7 +186,6 @@ static void rna_Curves_remove_curves(Curves *curves_id,
                                      const int *indices_ptr,
                                      const int indices_num)
 {
-  using namespace blender;
   bke::CurvesGeometry &curves = curves_id->geometry.wrap();
   if (!rna_CurvesGeometry_remove_curves(curves, reports, indices_ptr, indices_num)) {
     return;
@@ -182,10 +205,28 @@ static void rna_Curves_resize_curves(Curves *curves_id,
                                      const int *indices_ptr,
                                      const int indices_num)
 {
-  using namespace blender;
   bke::CurvesGeometry &curves = curves_id->geometry.wrap();
   if (!rna_CurvesGeometry_resize_curves(
           curves, reports, sizes_ptr, sizes_num, indices_ptr, indices_num))
+  {
+    return;
+  }
+
+  /* Avoid updates for importers creating curves. */
+  if (curves_id->id.us > 0) {
+    DEG_id_tag_update(&curves_id->id, ID_RECALC_GEOMETRY);
+    WM_main_add_notifier(NC_GEOM | ND_DATA, curves_id);
+  }
+}
+
+static void rna_Curves_reorder_curves(Curves *curves_id,
+                                      ReportList *reports,
+                                      const int *reorder_indices_ptr,
+                                      const int reorder_indices_num)
+{
+  bke::CurvesGeometry &curves = curves_id->geometry.wrap();
+  if (!rna_CurvesGeometry_reorder_curves(
+          curves, reports, reorder_indices_ptr, reorder_indices_num))
   {
     return;
   }
@@ -203,7 +244,6 @@ static void rna_Curves_set_types(Curves *curves_id,
                                  const int *indices_ptr,
                                  const int indices_num)
 {
-  using namespace blender;
   bke::CurvesGeometry &curves = curves_id->geometry.wrap();
   if (!rna_CurvesGeometry_set_types(curves, reports, type, indices_ptr, indices_num)) {
     return;
@@ -215,7 +255,25 @@ static void rna_Curves_set_types(Curves *curves_id,
   }
 }
 
+static const char *rna_Curves_unit_test_compare(Curves *curves1, Curves *curves2, float threshold)
+{
+  using namespace bke::compare_geometry;
+
+  const std::optional<GeoMismatch> mismatch = compare_curves(
+      curves1->geometry.wrap(), curves2->geometry.wrap(), threshold);
+
+  if (!mismatch) {
+    return "Same";
+  }
+
+  return mismatch_to_string(mismatch.value());
+}
+
+}  // namespace blender
+
 #else
+
+namespace blender {
 
 void RNA_api_curves(StructRNA *srna)
 {
@@ -283,6 +341,21 @@ void RNA_api_curves(StructRNA *srna)
                            10000);
   RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
 
+  func = RNA_def_function(srna, "reorder_curves", "rna_Curves_reorder_curves");
+  RNA_def_function_ui_description(func, "Reorder the curves by the new indices.");
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  parm = RNA_def_int_array(func,
+                           "new_indices",
+                           1,
+                           nullptr,
+                           0,
+                           INT_MAX,
+                           "New indices",
+                           "The new index for each of the curves",
+                           0,
+                           10000);
+  RNA_def_parameter_flags(parm, PROP_DYNAMIC, PARM_REQUIRED);
+
   func = RNA_def_function(srna, "set_types", "rna_Curves_set_types");
   RNA_def_function_ui_description(func,
                                   "Set the curve type. If indices are provided, set only the "
@@ -300,6 +373,24 @@ void RNA_api_curves(StructRNA *srna)
                            0,
                            INT_MAX);
   RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
+
+  func = RNA_def_function(srna, "unit_test_compare", "rna_Curves_unit_test_compare");
+  RNA_def_pointer(func, "curves", "Curves", "", "Curves to compare to");
+  RNA_def_float_factor(func,
+                       "threshold",
+                       FLT_EPSILON * 60,
+                       0.0f,
+                       FLT_MAX,
+                       "Threshold",
+                       "Comparison tolerance threshold",
+                       0.0f,
+                       FLT_MAX);
+  /* return value */
+  parm = RNA_def_string(
+      func, "result", "nothing", 64, "Return value", "String description of result of comparison");
+  RNA_def_function_return(func, parm);
 }
+
+}  // namespace blender
 
 #endif

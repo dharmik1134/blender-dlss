@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 4.3.0 Beta (b'28a8486e2b3f')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'023dcaed86e9')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-10-29 10:02+0000\n"
-"PO-Revision-Date: 2024-04-29 13:46+0000\n"
+"POT-Creation-Date: 2026-11-16 11:03+0000\n"
+"PO-Revision-Date: 2025-09-08 15:59+0000\n"
 "Last-Translator: william sélifet <williamselifet@live.be>\n"
 "Language-Team: Esperanto <https://translate.blender.org/projects/blender-ui/ui/eo/>\n"
 "Language: eo\n"
@@ -12,15 +12,23 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.0.1"
+"X-Generator: Weblate 5.12.1"
 
 
 msgid "Name"
 msgstr "Nomo"
 
 
+msgid "F-Curves"
+msgstr "F-Kurbecoj"
+
+
 msgid "Select"
 msgstr "Elektu"
+
+
+msgid "Intersection only"
+msgstr "Interago"
 
 
 msgid "Add"
@@ -33,6 +41,10 @@ msgstr "Kaŝdosiero"
 
 msgid "Deflectors"
 msgstr "Deflekta"
+
+
+msgid "B-Bone"
+msgstr "B-osto"
 
 
 msgid "Angular"
@@ -49,14 +61,6 @@ msgstr "Redoni"
 
 msgid "Window"
 msgstr "Fenestro"
-
-
-msgid "F-Curves"
-msgstr "F-Kurbecoj"
-
-
-msgid "B-Bone"
-msgstr "B-osto"
 
 
 msgid "Attribute"

@@ -9,46 +9,60 @@
  */
 
 #include "BLI_vector_set.hh"
+#include "DNA_listBase.h"
 
-struct Sequence;
-struct ListBase;
+namespace blender {
 
-void SEQ_connections_duplicate(ListBase *connections_dst, ListBase *connections_src);
+struct Strip;
+struct StripConnection;
+
+namespace seq {
+
+void connections_duplicate(ListBaseT<StripConnection> *connections_dst,
+                           ListBaseT<StripConnection> *connections_src);
 
 /**
- * Disconnect the strip(s) from any connections with other strips. This function also
+ * Completely disconnect the strip(s) from any connections with other strips. This function also
  * frees the allocated memory as necessary. Returns false if any of the strips were not already
  * connected.
  */
-bool SEQ_disconnect(Sequence *seq);
-bool SEQ_disconnect(blender::VectorSet<Sequence *> &seq_list);
+bool disconnect(Strip *strip);
+bool disconnect(VectorSet<Strip *> &strip_list);
 
 /**
- * Ensure that the strip has only bidirectional connections (expected behavior).
+ * Ensure that the \a strip has only bidirectional connections (expected behavior).
  */
-void SEQ_cut_one_way_connections(Sequence *seq);
+void cut_one_way_connections(Strip *strip);
+/**
+ * Only remove the connections from strips inside \a strip_list to outside the list.
+ * Strips within \a strip_list keep their connections if they existed before.
+ */
+void cut_outside_connections(const VectorSet<Strip *> &strip_list);
 
 /**
  * Connect strips so that they may be selected together. Any connections the
  * strips already have will be severed before reconnection.
  */
-void SEQ_connect(Sequence *seq1, Sequence *seq2);
-void SEQ_connect(blender::VectorSet<Sequence *> &seq_list);
+void connect(Strip *strip1, Strip *strip2);
+void connect(VectorSet<Strip *> &strip_list);
 
 /**
- * Returns a list of strips that the `seq` is connected to.
- * NOTE: This does not include `seq` itself.
- * This list is empty if `seq` is not connected.
+ * Returns a list of strips that the \a strip is connected to.
+ * NOTE: This does not include \a strip itself.
+ * This list is empty if \a strip is not connected.
  */
-blender::VectorSet<Sequence *> SEQ_get_connected_strips(const Sequence *seq);
+VectorSet<Strip *> connected_strips_get(const Strip *strip);
 
 /**
- * Check whether a strip has any connections.
+ * Check whether \a strip has any connections.
  */
-bool SEQ_is_strip_connected(const Sequence *seq);
+bool is_strip_connected(const Strip *strip);
 
 /**
- * Check whether the list of strips are a single connection "group", that is, they are all
+ * Check whether the \a strip_list are a single connection "group", that is, they are all
  * connected to each other and there are no outside connections.
  */
-bool SEQ_are_strips_connected_together(blender::VectorSet<Sequence *> &seq_list);
+bool are_strips_connected_together(VectorSet<Strip *> &strip_list);
+
+}  // namespace seq
+}  // namespace blender

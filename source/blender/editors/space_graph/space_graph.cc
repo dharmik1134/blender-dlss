@@ -12,12 +12,17 @@
 #include "DNA_anim_types.h"
 #include "DNA_collection_types.h"
 #include "DNA_scene_types.h"
+#include "DNA_space_types.h"
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_blenlib.h"
-#include "BLI_math_color.h"
-#include "BLI_utildefines.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
+
+#include "BLF_api.hh"
 
 #include "BKE_context.hh"
 #include "BKE_fcurve.hh"
@@ -50,6 +55,8 @@
 
 #include "graph_intern.hh" /* own include */
 
+namespace blender {
+
 /* ******************** default callbacks for ipo space ***************** */
 
 static SpaceLink *graph_create(const ScrArea * /*area*/, const Scene *scene)
@@ -58,26 +65,34 @@ static SpaceLink *graph_create(const ScrArea * /*area*/, const Scene *scene)
   SpaceGraph *sipo;
 
   /* Graph Editor - general stuff */
-  sipo = static_cast<SpaceGraph *>(MEM_callocN(sizeof(SpaceGraph), "init graphedit"));
+  sipo = MEM_new<SpaceGraph>("init graphedit");
   sipo->spacetype = SPACE_GRAPH;
 
   /* allocate DopeSheet data for Graph Editor */
-  sipo->ads = static_cast<bDopeSheet *>(MEM_callocN(sizeof(bDopeSheet), "GraphEdit DopeSheet"));
-  sipo->ads->source = (ID *)scene;
+  sipo->ads = MEM_new<bDopeSheet>("GraphEdit DopeSheet");
+  sipo->ads->source = id_cast<ID *>(const_cast<Scene *>(scene));
 
   /* settings for making it easier by default to just see what you're interested in tweaking */
   sipo->ads->filterflag |= ADS_FILTER_ONLYSEL;
   sipo->flag |= SIPO_SHOW_MARKERS;
 
   /* header */
-  region = static_cast<ARegion *>(MEM_callocN(sizeof(ARegion), "header for graphedit"));
+  region = BKE_area_region_new();
 
   BLI_addtail(&sipo->regionbase, region);
   region->regiontype = RGN_TYPE_HEADER;
   region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
+  /* footer */
+  region = BKE_area_region_new();
+
+  BLI_addtail(&sipo->regionbase, region);
+  region->regiontype = RGN_TYPE_FOOTER;
+  region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_TOP : RGN_ALIGN_BOTTOM;
+  region->flag = RGN_FLAG_HIDDEN;
+
   /* channels */
-  region = static_cast<ARegion *>(MEM_callocN(sizeof(ARegion), "channels region for graphedit"));
+  region = BKE_area_region_new();
 
   BLI_addtail(&sipo->regionbase, region);
   region->regiontype = RGN_TYPE_CHANNELS;
@@ -86,14 +101,14 @@ static SpaceLink *graph_create(const ScrArea * /*area*/, const Scene *scene)
   region->v2d.scroll = (V2D_SCROLL_RIGHT | V2D_SCROLL_BOTTOM);
 
   /* ui buttons */
-  region = static_cast<ARegion *>(MEM_callocN(sizeof(ARegion), "buttons region for graphedit"));
+  region = BKE_area_region_new();
 
   BLI_addtail(&sipo->regionbase, region);
   region->regiontype = RGN_TYPE_UI;
   region->alignment = RGN_ALIGN_RIGHT;
 
   /* main region */
-  region = static_cast<ARegion *>(MEM_callocN(sizeof(ARegion), "main region for graphedit"));
+  region = BKE_area_region_new();
 
   BLI_addtail(&sipo->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
@@ -114,22 +129,22 @@ static SpaceLink *graph_create(const ScrArea * /*area*/, const Scene *scene)
   region->v2d.scroll = (V2D_SCROLL_BOTTOM | V2D_SCROLL_HORIZONTAL_HANDLES);
   region->v2d.scroll |= (V2D_SCROLL_RIGHT | V2D_SCROLL_VERTICAL_HANDLES);
 
-  region->v2d.keeptot = 0;
+  region->v2d.keeptot = eView2D_KeepTot{};
 
-  return (SpaceLink *)sipo;
+  return reinterpret_cast<SpaceLink *>(sipo);
 }
 
 /* Doesn't free the space-link itself. */
 static void graph_free(SpaceLink *sl)
 {
-  SpaceGraph *si = (SpaceGraph *)sl;
+  SpaceGraph *si = reinterpret_cast<SpaceGraph *>(sl);
 
   if (si->ads) {
     BLI_freelistN(&si->ads->chanbase);
-    MEM_freeN(si->ads);
+    MEM_delete(si->ads);
   }
 
-  if (si->runtime.ghost_curves.first) {
+  if (si->runtime.ghost_curves.first_) {
     BKE_fcurves_free(&si->runtime.ghost_curves);
   }
 }
@@ -137,13 +152,13 @@ static void graph_free(SpaceLink *sl)
 /* spacetype; init callback */
 static void graph_init(wmWindowManager *wm, ScrArea *area)
 {
-  SpaceGraph *sipo = (SpaceGraph *)area->spacedata.first;
+  SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
 
-  /* init dopesheet data if non-existent (i.e. for old files) */
+  /* Init dope-sheet if non-existent (i.e. for old files). */
   if (sipo->ads == nullptr) {
     wmWindow *win = WM_window_find_by_area(wm, area);
-    sipo->ads = static_cast<bDopeSheet *>(MEM_callocN(sizeof(bDopeSheet), "GraphEdit DopeSheet"));
-    sipo->ads->source = win ? (ID *)WM_window_get_active_scene(win) : nullptr;
+    sipo->ads = MEM_new<bDopeSheet>("GraphEdit DopeSheet");
+    sipo->ads->source = win ? id_cast<ID *>(WM_window_get_active_scene(win)) : nullptr;
   }
 
   /* force immediate init of any invalid F-Curve colors */
@@ -156,15 +171,16 @@ static void graph_init(wmWindowManager *wm, ScrArea *area)
 
 static SpaceLink *graph_duplicate(SpaceLink *sl)
 {
-  SpaceGraph *sipon = static_cast<SpaceGraph *>(MEM_dupallocN(sl));
+  SpaceGraph *sipon = MEM_dupalloc(reinterpret_cast<SpaceGraph *>(sl));
 
-  memset(&sipon->runtime, 0x0, sizeof(sipon->runtime));
+  sipon->runtime = SpaceGraph_Runtime{};
 
   /* clear or remove stuff from old */
-  BLI_duplicatelist(&sipon->runtime.ghost_curves, &((SpaceGraph *)sl)->runtime.ghost_curves);
-  sipon->ads = static_cast<bDopeSheet *>(MEM_dupallocN(sipon->ads));
+  BLI_duplicatelist(&sipon->runtime.ghost_curves,
+                    &(reinterpret_cast<SpaceGraph *>(sl))->runtime.ghost_curves);
+  sipon->ads = MEM_dupalloc(sipon->ads);
 
-  return (SpaceLink *)sipon;
+  return reinterpret_cast<SpaceLink *>(sipon);
 }
 
 /* add handlers, stuff you only do once or on area/region changes */
@@ -172,13 +188,16 @@ static void graph_main_region_init(wmWindowManager *wm, ARegion *region)
 {
   wmKeyMap *keymap;
 
-  UI_view2d_region_reinit(&region->v2d, V2D_COMMONVIEW_CUSTOM, region->winx, region->winy);
+  view2d_region_reinit(&region->v2d, ui::V2D_COMMONVIEW_CUSTOM, region->winx, region->winy);
 
   /* own keymap */
-  keymap = WM_keymap_ensure(wm->defaultconf, "Graph Editor", SPACE_GRAPH, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler_v2d_mask(&region->handlers, keymap);
-  keymap = WM_keymap_ensure(wm->defaultconf, "Graph Editor Generic", SPACE_GRAPH, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler(&region->handlers, keymap);
+  keymap = WM_keymap_ensure(
+      wm->runtime->defaultconf, "Graph Editor", SPACE_GRAPH, RGN_TYPE_WINDOW);
+  WM_event_add_keymap_handler_poll(
+      &region->runtime->handlers, keymap, WM_event_handler_region_v2d_mask_no_marker_poll);
+  keymap = WM_keymap_ensure(
+      wm->runtime->defaultconf, "Graph Editor Generic", SPACE_GRAPH, RGN_TYPE_WINDOW);
+  WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
 }
 
 /* Draw a darker area above 1 and below -1. */
@@ -187,7 +206,7 @@ static void draw_normalization_borders(Scene *scene, View2D *v2d)
   GPU_blend(GPU_BLEND_ALPHA);
 
   GPUVertFormat *format = immVertexFormat();
-  const uint pos = GPU_vertformat_attr_add(format, "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+  const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformThemeColorShadeAlpha(TH_BACK, -25, -180);
@@ -211,20 +230,32 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   bAnimContext ac;
   View2D *v2d = &region->v2d;
 
+  const int min_height = UI_ANIM_MINY;
+
   /* clear and setup matrix */
-  UI_ThemeClearColor(TH_BACK);
+  ui::theme::frame_buffer_clear(TH_BACK);
 
-  UI_view2d_view_ortho(v2d);
+  ui::view2d_view_ortho(v2d);
 
+  /* In driver mode, both X and Y axes are in the same units as the driven property, and so the
+   * grid size should be independent of the scene's frame rate. */
+  constexpr int driver_step = 10;
   /* grid */
-  bool display_seconds = (sipo->mode == SIPO_MODE_ANIMATION) && (sipo->flag & SIPO_DRAWTIME);
-  UI_view2d_draw_lines_x__frames_or_seconds(v2d, scene, display_seconds);
-  UI_view2d_draw_lines_y__values(v2d);
+  const bool display_seconds = (sipo->mode == SIPO_MODE_ANIMATION) && (sipo->flag & SIPO_DRAWTIME);
+  if (region->winy > min_height) {
+    if (sipo->mode == SIPO_MODE_DRIVERS) {
+      ui::view2d_draw_lines_x(v2d, scene, false, true, true, driver_step);
+    }
+    else {
+      ui::view2d_draw_lines_x_frames(v2d, scene, display_seconds, true, true);
+    }
+    ui::view2d_draw_lines_y(v2d, true, 10);
+  }
 
   ED_region_draw_cb_draw(C, region, REGION_DRAW_PRE_VIEW);
 
   /* start and end frame (in F-Curve mode only) */
-  if (sipo->mode != SIPO_MODE_DRIVERS) {
+  if (sipo->mode != SIPO_MODE_DRIVERS && region->winy > min_height) {
     ANIM_draw_framerange(scene, v2d);
   }
 
@@ -235,15 +266,15 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   /* draw data */
   if (ANIM_animdata_get_context(C, &ac)) {
     /* draw ghost curves */
-    graph_draw_ghost_curves(&ac, sipo, region);
+    graph_draw_ghost_curves(&ac, sipo, region->v2d);
 
     /* draw curves twice - unselected, then selected, so that the are fewer occlusion problems */
-    graph_draw_curves(&ac, sipo, region, 0);
-    graph_draw_curves(&ac, sipo, region, 1);
+    graph_draw_curves(&ac, sipo, region->v2d, 0);
+    graph_draw_curves(&ac, sipo, region->v2d, 1);
 
     /* XXX(ton): the slow way to set tot rect... but for nice sliders needed. */
     /* Excluding handles from the calculation to save performance. This cuts the time it takes for
-     * this function to run in half which is a major performance bottleneck on heavy scenes.  */
+     * this function to run in half which is a major performance bottleneck on heavy scenes. */
     get_graph_keyframe_extents(
         &ac, &v2d->tot.xmin, &v2d->tot.xmax, &v2d->tot.ymin, &v2d->tot.ymax, false, false);
     /* extra offset so that these items are visible */
@@ -252,7 +283,7 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
   }
 
   if ((sipo->flag & SIPO_NODRAWCURSOR) == 0) {
-    uint pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+    uint pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
 
     immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
@@ -295,34 +326,47 @@ static void graph_main_region_draw(const bContext *C, ARegion *region)
 
   /* markers */
   if (sipo->mode != SIPO_MODE_DRIVERS) {
-    UI_view2d_view_orthoSpecial(region, v2d, true);
+    ui::view2d_view_orthoSpecial(region, v2d, true);
     int marker_draw_flag = DRAW_MARKERS_MARGIN;
-    if (sipo->flag & SIPO_SHOW_MARKERS) {
+    if (ED_markers_region_visible(CTX_wm_area(C), region)) {
       ED_markers_draw(C, marker_draw_flag);
     }
   }
 
   /* preview range */
   if (sipo->mode != SIPO_MODE_DRIVERS) {
-    UI_view2d_view_ortho(v2d);
-    ANIM_draw_previewrange(C, v2d, 0);
+    ui::view2d_view_ortho(v2d);
+    ANIM_draw_previewrange(scene, v2d, 0);
   }
 
   /* callback */
-  UI_view2d_view_ortho(v2d);
+  ui::view2d_view_ortho(v2d);
   ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_VIEW);
 
   /* reset view matrix */
-  UI_view2d_view_restore(C);
+  ui::view2d_view_restore(C);
+
+  if (sipo->local_view_bit) {
+    const float margin = 25 * UI_SCALE_FAC;
+    const float x = margin;
+    const float y = region->winy - UI_TIME_SCRUB_MARGIN_Y - margin;
+    const std::string name = "Local View";
+    BLF_draw_default(x, y, 0.0f, name.c_str(), name.length());
+  }
 
   /* time-scrubbing */
-  ED_time_scrub_draw(region, scene, display_seconds, false);
+  int base = round_db_to_int(scene->frames_per_second());
+  if (sipo->mode == SIPO_MODE_DRIVERS) {
+    base = driver_step;
+  }
+  ED_time_scrub_draw(region, scene, display_seconds, false, base);
 }
 
 static void graph_main_region_draw_overlay(const bContext *C, ARegion *region)
 {
   /* draw entirely, view changes should be handled here */
   const SpaceGraph *sipo = CTX_wm_space_graph(C);
+  const bool minimized = (region->winy < UI_ANIM_MINY);
 
   const Scene *scene = CTX_data_scene(C);
   View2D *v2d = &region->v2d;
@@ -330,22 +374,26 @@ static void graph_main_region_draw_overlay(const bContext *C, ARegion *region)
   /* Driver Editor's X axis is not time. */
   if (sipo->mode != SIPO_MODE_DRIVERS) {
     /* scrubbing region */
-    ED_time_scrub_draw_current_frame(region, scene, sipo->flag & SIPO_DRAWTIME);
+    ED_time_scrub_draw_current_frame(region, scene, sipo->flag & SIPO_DRAWTIME, !minimized);
   }
 
-  if (region->winy > HEADERY * UI_SCALE_FAC) {
+  if (!minimized) {
     /* scrollers */
     const rcti scroller_mask = ED_time_scrub_clamp_scroller_mask(v2d->mask);
     /* FIXME: args for scrollers depend on the type of data being shown. */
-    UI_view2d_scrollers_draw(v2d, &scroller_mask);
+    region->v2d.scroll |= V2D_SCROLL_BOTTOM;
+    ui::view2d_scrollers_draw(v2d, &scroller_mask);
 
     /* scale numbers */
     {
       rcti rect;
       BLI_rcti_init(
           &rect, 0, 15 * UI_SCALE_FAC, 15 * UI_SCALE_FAC, region->winy - UI_TIME_SCRUB_MARGIN_Y);
-      UI_view2d_draw_scale_y__values(region, v2d, &rect, TH_SCROLL_TEXT);
+      ui::view2d_draw_scale_y(region, v2d, &rect, TH_SCROLL_TEXT, 10);
     }
+  }
+  else {
+    region->v2d.scroll &= ~V2D_SCROLL_BOTTOM;
   }
 }
 
@@ -362,20 +410,22 @@ static void graph_channel_region_init(wmWindowManager *wm, ARegion *region)
   region->v2d.scroll |= V2D_SCROLL_HORIZONTAL_HIDE;
   region->v2d.scroll |= V2D_SCROLL_VERTICAL_HIDE;
 
-  UI_view2d_region_reinit(&region->v2d, V2D_COMMONVIEW_LIST, region->winx, region->winy);
+  view2d_region_reinit(&region->v2d, ui::V2D_COMMONVIEW_LIST, region->winx, region->winy);
 
   /* own keymap */
-  keymap = WM_keymap_ensure(wm->defaultconf, "Animation Channels", SPACE_EMPTY, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler_v2d_mask(&region->handlers, keymap);
-  keymap = WM_keymap_ensure(wm->defaultconf, "Graph Editor Generic", SPACE_GRAPH, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler(&region->handlers, keymap);
+  keymap = WM_keymap_ensure(
+      wm->runtime->defaultconf, "Animation Channels", SPACE_EMPTY, RGN_TYPE_WINDOW);
+  WM_event_add_keymap_handler_v2d_mask(&region->runtime->handlers, keymap);
+  keymap = WM_keymap_ensure(
+      wm->runtime->defaultconf, "Graph Editor Generic", SPACE_GRAPH, RGN_TYPE_WINDOW);
+  WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
 }
 
 static void set_v2d_height(View2D *v2d, const size_t item_count)
 {
   const int height = ANIM_UI_get_channels_total_height(v2d, item_count);
   v2d->tot.ymin = -height;
-  UI_view2d_curRect_clamp_y(v2d);
+  ui::view2d_curRect_clamp_y(v2d);
 }
 
 static void graph_channel_region_draw(const bContext *C, ARegion *region)
@@ -387,27 +437,27 @@ static void graph_channel_region_draw(const bContext *C, ARegion *region)
   View2D *v2d = &region->v2d;
 
   /* clear and setup matrix */
-  UI_ThemeClearColor(TH_BACK);
+  ui::theme::frame_buffer_clear(TH_BACK);
 
-  ListBase anim_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
                                     ANIMFILTER_LIST_CHANNELS | ANIMFILTER_FCURVESONLY);
   const size_t item_count = ANIM_animdata_filter(
       &ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
   set_v2d_height(v2d, item_count);
-  UI_view2d_view_ortho(v2d);
+  ui::view2d_view_ortho(v2d);
 
   /* draw channels */
-  graph_draw_channel_names((bContext *)C, &ac, region, anim_data);
+  graph_draw_channel_names(const_cast<bContext *>(C), &ac, region, anim_data);
 
   /* channel filter next to scrubbing area */
   ED_time_scrub_channel_search_draw(C, region, ac.ads);
 
   /* reset view matrix */
-  UI_view2d_view_restore(C);
+  ui::view2d_view_restore(C);
 
   /* scrollers */
-  UI_view2d_scrollers_draw(v2d, nullptr);
+  ui::view2d_scrollers_draw(v2d, nullptr);
 
   ANIM_animdata_freelist(&anim_data);
 }
@@ -430,8 +480,9 @@ static void graph_buttons_region_init(wmWindowManager *wm, ARegion *region)
 
   ED_region_panels_init(wm, region);
 
-  keymap = WM_keymap_ensure(wm->defaultconf, "Graph Editor Generic", SPACE_GRAPH, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler_v2d_mask(&region->handlers, keymap);
+  keymap = WM_keymap_ensure(
+      wm->runtime->defaultconf, "Graph Editor Generic", SPACE_GRAPH, RGN_TYPE_WINDOW);
+  WM_event_add_keymap_handler_v2d_mask(&region->runtime->handlers, keymap);
 }
 
 static void graph_buttons_region_draw(const bContext *C, ARegion *region)
@@ -533,29 +584,29 @@ static void graph_region_message_subscribe(const wmRegionMessageSubscribeParams 
     }
   }
 
-  /* All dopesheet filter settings, etc. affect the drawing of this editor,
+  /* All dope-sheet filter settings, etc. affect the drawing of this editor,
    * also same applies for all animation-related data-types that may appear here,
    * so just whitelist the entire structs for updates
    */
   {
-    wmMsgParams_RNA msg_key_params = {{nullptr}};
+    wmMsgParams_RNA msg_key_params = {{}};
     StructRNA *type_array[] = {
-        &RNA_DopeSheet, /* dopesheet filters */
+        RNA_DopeSheet, /* dope-sheet filters */
 
-        &RNA_ActionGroup, /* channel groups */
-        &RNA_FCurve,      /* F-Curve */
-        &RNA_Keyframe,
-        &RNA_FCurveSample,
+        RNA_ActionGroup, /* channel groups */
+        RNA_FCurve,      /* F-Curve */
+        RNA_Keyframe,
+        RNA_FCurveSample,
 
-        &RNA_FModifier, /* F-Modifiers (XXX: Why can't we just do all subclasses too?) */
-        &RNA_FModifierCycles,
-        &RNA_FModifierEnvelope,
-        &RNA_FModifierEnvelopeControlPoint,
-        &RNA_FModifierFunctionGenerator,
-        &RNA_FModifierGenerator,
-        &RNA_FModifierLimits,
-        &RNA_FModifierNoise,
-        &RNA_FModifierStepped,
+        RNA_FModifier, /* F-Modifiers (XXX: Why can't we just do all subclasses too?) */
+        RNA_FModifierCycles,
+        RNA_FModifierEnvelope,
+        RNA_FModifierEnvelopeControlPoint,
+        RNA_FModifierFunctionGenerator,
+        RNA_FModifierGenerator,
+        RNA_FModifierLimits,
+        RNA_FModifierNoise,
+        RNA_FModifierStepped,
     };
 
     for (int i = 0; i < ARRAY_SIZE(type_array); i++) {
@@ -571,7 +622,7 @@ static void graph_listener(const wmSpaceTypeListenerParams *params)
 {
   ScrArea *area = params->area;
   const wmNotifier *wmn = params->notifier;
-  SpaceGraph *sipo = (SpaceGraph *)area->spacedata.first;
+  SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
 
   /* context changes */
   switch (wmn->category) {
@@ -646,12 +697,35 @@ static void graph_listener(const wmSpaceTypeListenerParams *params)
   }
 }
 
+/* Exit local view when no fcurve channel exists. */
+static void local_view_exit_if_unused(const bContext *C, SpaceGraph *sipo)
+{
+  if (!sipo->local_view_bit) {
+    return;
+  }
+
+  bAnimContext ac;
+  if (!ANIM_animdata_get_context(C, &ac)) {
+    return;
+  }
+
+  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+  const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
+                                    ANIMFILTER_LIST_CHANNELS | ANIMFILTER_FCURVESONLY);
+  const size_t item_count = ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
+  if (item_count == 0) {
+    sipo->local_view_bit = 0;
+  }
+
+  ANIM_animdata_freelist(&anim_data);
+}
+
 /* Update F-Curve colors */
 static void graph_refresh_fcurve_colors(const bContext *C)
 {
   bAnimContext ac;
 
-  ListBase anim_data = {nullptr, nullptr};
+  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   bAnimListElem *ale;
   size_t items;
   int filter;
@@ -661,7 +735,7 @@ static void graph_refresh_fcurve_colors(const bContext *C)
     return;
   }
 
-  UI_SetTheme(SPACE_GRAPH, RGN_TYPE_WINDOW);
+  ui::theme::theme_set(SPACE_GRAPH, RGN_TYPE_WINDOW);
 
   /* build list of F-Curves which will be visible as channels in channel-region
    * - we don't include ANIMFILTER_CURVEVISIBLE filter, as that will result in a
@@ -672,10 +746,10 @@ static void graph_refresh_fcurve_colors(const bContext *C)
       &ac, &anim_data, eAnimFilter_Flags(filter), ac.data, eAnimCont_Types(ac.datatype));
 
   /* loop over F-Curves, assigning colors */
-  for (ale = static_cast<bAnimListElem *>(anim_data.first), i = 0; ale; ale = ale->next, i++) {
+  for (ale = anim_data.first(), i = 0; ale; ale = ale->next, i++) {
     BLI_assert_msg(ELEM(ale->type, ANIMTYPE_FCURVE, ANIMTYPE_NLACURVE),
                    "Expecting only FCurves when using the ANIMFILTER_FCURVESONLY filter");
-    FCurve *fcu = (FCurve *)ale->data;
+    FCurve *fcu = static_cast<FCurve *>(ale->data);
 
     /* set color of curve here */
     switch (fcu->color_mode) {
@@ -695,13 +769,13 @@ static void graph_refresh_fcurve_colors(const bContext *C)
 
         switch (fcu->array_index) {
           case 0:
-            UI_GetThemeColor3fv(TH_AXIS_X, col);
+            ui::theme::get_color_3fv(TH_AXIS_X, col);
             break;
           case 1:
-            UI_GetThemeColor3fv(TH_AXIS_Y, col);
+            ui::theme::get_color_3fv(TH_AXIS_Y, col);
             break;
           case 2:
-            UI_GetThemeColor3fv(TH_AXIS_Z, col);
+            ui::theme::get_color_3fv(TH_AXIS_Z, col);
             break;
           default:
             /* 'unknown' color - bluish so as to not conflict with handles */
@@ -718,33 +792,17 @@ static void graph_refresh_fcurve_colors(const bContext *C)
 
         switch (fcu->array_index) {
           case 1:
-            UI_GetThemeColor3fv(TH_AXIS_X, col);
+            ui::theme::get_color_3fv(TH_AXIS_X, col);
             break;
           case 2:
-            UI_GetThemeColor3fv(TH_AXIS_Y, col);
+            ui::theme::get_color_3fv(TH_AXIS_Y, col);
             break;
           case 3:
-            UI_GetThemeColor3fv(TH_AXIS_Z, col);
+            ui::theme::get_color_3fv(TH_AXIS_Z, col);
             break;
 
           case 0: {
-            /* Special Case: "W" channel should be yellowish, so blend X and Y channel colors... */
-            float c1[3], c2[3];
-            float h1[3], h2[3];
-            float hresult[3];
-
-            /* - get colors (rgb) */
-            UI_GetThemeColor3fv(TH_AXIS_X, c1);
-            UI_GetThemeColor3fv(TH_AXIS_Y, c2);
-
-            /* - perform blending in HSV space (to keep brightness similar) */
-            rgb_to_hsv_v(c1, h1);
-            rgb_to_hsv_v(c2, h2);
-
-            interp_v3_v3v3(hresult, h1, h2, 0.5f);
-
-            /* - convert back to RGB for display */
-            hsv_to_rgb_v(hresult, col);
+            ui::theme::get_color_3fv(TH_AXIS_W, col);
             break;
           }
 
@@ -774,7 +832,7 @@ static void graph_refresh_fcurve_colors(const bContext *C)
 
 static void graph_refresh(const bContext *C, ScrArea *area)
 {
-  SpaceGraph *sipo = (SpaceGraph *)area->spacedata.first;
+  SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
 
   /* updates to data needed depends on Graph Editor mode... */
   switch (sipo->mode) {
@@ -815,19 +873,21 @@ static void graph_refresh(const bContext *C, ScrArea *area)
 
   /* init/adjust F-Curve colors */
   graph_refresh_fcurve_colors(C);
+  /* Exit local view if no F-Curve channels there. */
+  local_view_exit_if_unused(C, sipo);
 }
 
 static void graph_id_remap(ScrArea * /*area*/,
                            SpaceLink *slink,
-                           const blender::bke::id::IDRemapper &mappings)
+                           const bke::id::IDRemapper &mappings)
 {
-  SpaceGraph *sgraph = (SpaceGraph *)slink;
+  SpaceGraph *sgraph = reinterpret_cast<SpaceGraph *>(slink);
   if (!sgraph->ads) {
     return;
   }
 
   mappings.apply(reinterpret_cast<ID **>(&sgraph->ads->filter_grp), ID_REMAP_APPLY_DEFAULT);
-  mappings.apply(reinterpret_cast<ID **>(&sgraph->ads->source), ID_REMAP_APPLY_DEFAULT);
+  mappings.apply((&sgraph->ads->source), ID_REMAP_APPLY_DEFAULT);
 }
 
 static void graph_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
@@ -853,14 +913,14 @@ static void graph_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
 
 static int graph_space_subtype_get(ScrArea *area)
 {
-  SpaceGraph *sgraph = static_cast<SpaceGraph *>(area->spacedata.first);
+  SpaceGraph *sgraph = area->spacedata.first_as<SpaceGraph>();
   return sgraph->mode;
 }
 
 static void graph_space_subtype_set(ScrArea *area, int value)
 {
-  SpaceGraph *sgraph = static_cast<SpaceGraph *>(area->spacedata.first);
-  sgraph->mode = value;
+  SpaceGraph *sgraph = area->spacedata.first_as<SpaceGraph>();
+  sgraph->mode = eGraphEdit_Mode(value);
 }
 
 static void graph_space_subtype_item_extend(bContext * /*C*/,
@@ -870,9 +930,9 @@ static void graph_space_subtype_item_extend(bContext * /*C*/,
   RNA_enum_items_add(item, totitem, rna_enum_space_graph_mode_items);
 }
 
-static blender::StringRefNull graph_space_name_get(const ScrArea *area)
+static StringRefNull graph_space_name_get(const ScrArea *area)
 {
-  SpaceGraph *sgraph = static_cast<SpaceGraph *>(area->spacedata.first);
+  SpaceGraph *sgraph = area->spacedata.first_as<SpaceGraph>();
   const int index = RNA_enum_from_value(rna_enum_space_graph_mode_items, sgraph->mode);
   const EnumPropertyItem item = rna_enum_space_graph_mode_items[index];
   return item.name;
@@ -880,7 +940,7 @@ static blender::StringRefNull graph_space_name_get(const ScrArea *area)
 
 static int graph_space_icon_get(const ScrArea *area)
 {
-  SpaceGraph *sgraph = static_cast<SpaceGraph *>(area->spacedata.first);
+  SpaceGraph *sgraph = area->spacedata.first_as<SpaceGraph>();
   const int index = RNA_enum_from_value(rna_enum_space_graph_mode_items, sgraph->mode);
   const EnumPropertyItem item = rna_enum_space_graph_mode_items[index];
   return item.icon;
@@ -888,27 +948,28 @@ static int graph_space_icon_get(const ScrArea *area)
 
 static void graph_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
 {
-  SpaceGraph *sipo = (SpaceGraph *)sl;
+  SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(sl);
 
   BLO_read_struct(reader, bDopeSheet, &sipo->ads);
-  memset(&sipo->runtime, 0x0, sizeof(sipo->runtime));
+  sipo->runtime = SpaceGraph_Runtime{};
 }
 
 static void graph_space_blend_write(BlendWriter *writer, SpaceLink *sl)
 {
-  SpaceGraph *sipo = (SpaceGraph *)sl;
-  ListBase tmpGhosts = sipo->runtime.ghost_curves;
-
-  /* temporarily disable ghost curves when saving */
-  BLI_listbase_clear(&sipo->runtime.ghost_curves);
-
-  BLO_write_struct(writer, SpaceGraph, sl);
+  SpaceGraph *sipo = reinterpret_cast<SpaceGraph *>(sl);
+  writer->write_struct_cast<SpaceGraph>(sl, [](BlendStructWriter<SpaceGraph> &struct_writer) {
+    struct_writer.shallow_data.runtime = {};
+  });
   if (sipo->ads) {
-    BLO_write_struct(writer, bDopeSheet, sipo->ads);
+    writer->write_struct(sipo->ads);
   }
+}
 
-  /* Re-enable ghost curves. */
-  sipo->runtime.ghost_curves = tmpGhosts;
+static bool action_region_poll_hide_in_driver_mode(const RegionPollParams *params)
+{
+  BLI_assert(params->area->spacetype == SPACE_GRAPH);
+  const SpaceGraph *sipo = params->area->spacedata.first_as<SpaceGraph>();
+  return sipo->mode != SIPO_MODE_DRIVERS;
 }
 
 void ED_spacetype_ipo()
@@ -917,7 +978,8 @@ void ED_spacetype_ipo()
   ARegionType *art;
 
   st->spaceid = SPACE_GRAPH;
-  STRNCPY(st->name, "Graph");
+  STRNCPY_UTF8(st->name, "Graph");
+  st->struct_size = sizeof(SpaceGraph);
 
   st->create = graph_create;
   st->free = graph_free;
@@ -939,7 +1001,7 @@ void ED_spacetype_ipo()
   st->blend_write = graph_space_blend_write;
 
   /* regions: main window */
-  art = static_cast<ARegionType *>(MEM_callocN(sizeof(ARegionType), "spacetype graphedit region"));
+  art = MEM_new_zeroed<ARegionType>("spacetype graphedit region");
   art->regionid = RGN_TYPE_WINDOW;
   art->init = graph_main_region_init;
   art->draw = graph_main_region_draw;
@@ -951,7 +1013,7 @@ void ED_spacetype_ipo()
   BLI_addhead(&st->regiontypes, art);
 
   /* regions: header */
-  art = static_cast<ARegionType *>(MEM_callocN(sizeof(ARegionType), "spacetype graphedit region"));
+  art = MEM_new_zeroed<ARegionType>("spacetype graphedit region");
   art->regionid = RGN_TYPE_HEADER;
   art->prefsizey = HEADERY;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_KEYMAP_FRAMES | ED_KEYMAP_HEADER;
@@ -961,8 +1023,19 @@ void ED_spacetype_ipo()
 
   BLI_addhead(&st->regiontypes, art);
 
+  /* regions: footer */
+  art = MEM_new_zeroed<ARegionType>("spacetype graphedit region");
+  art->regionid = RGN_TYPE_FOOTER;
+  art->prefsizey = HEADERY;
+  art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_KEYMAP_FOOTER | ED_KEYMAP_FRAMES;
+  art->init = graph_header_region_init;
+  art->draw = graph_header_region_draw;
+  art->poll = action_region_poll_hide_in_driver_mode;
+
+  BLI_addhead(&st->regiontypes, art);
+
   /* regions: channels */
-  art = static_cast<ARegionType *>(MEM_callocN(sizeof(ARegionType), "spacetype graphedit region"));
+  art = MEM_new_zeroed<ARegionType>("spacetype graphedit region");
   art->regionid = RGN_TYPE_CHANNELS;
   /* 200 is the 'standard', but due to scrollers, we want a bit more to fit the lock icons in */
   art->prefsizex = 200 + V2D_SCROLL_WIDTH;
@@ -975,8 +1048,9 @@ void ED_spacetype_ipo()
   BLI_addhead(&st->regiontypes, art);
 
   /* regions: UI buttons */
-  art = static_cast<ARegionType *>(MEM_callocN(sizeof(ARegionType), "spacetype graphedit region"));
+  art = MEM_new_zeroed<ARegionType>("spacetype graphedit region");
   art->regionid = RGN_TYPE_UI;
+  art->flag = ARegionTypeFlag::UsePanelCategoriesSearch;
   art->prefsizex = UI_SIDEBAR_PANEL_WIDTH;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_FRAMES;
   art->listener = graph_region_listener;
@@ -987,8 +1061,10 @@ void ED_spacetype_ipo()
 
   graph_buttons_register(art);
 
-  art = ED_area_type_hud(st->spaceid);
+  art = ui::ED_area_type_hud(st->spaceid);
   BLI_addhead(&st->regiontypes, art);
 
   BKE_spacetype_register(std::move(st));
 }
+
+}  // namespace blender

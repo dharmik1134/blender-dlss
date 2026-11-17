@@ -2,9 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bli
+ */
+
 #include <fmt/format.h>
+#include <fmt/ranges.h>
 #include <iostream>
-#include <mutex>
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
@@ -17,14 +21,15 @@
 #include "BLI_index_mask_expression.hh"
 #include "BLI_index_ranges_builder.hh"
 #include "BLI_math_base.hh"
-#include "BLI_math_bits.h"
+#include "BLI_rand.hh"
 #include "BLI_set.hh"
 #include "BLI_sort.hh"
 #include "BLI_task.hh"
-#include "BLI_threads.h"
+#include "BLI_threads.hh"
+#include "BLI_vector_set.hh"
 #include "BLI_virtual_array.hh"
 
-#include "BLI_strict_flags.h" /* Keep last. */
+#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blender::index_mask {
 
@@ -35,8 +40,8 @@ template<typename T> void build_reverse_map(const IndexMask &mask, MutableSpan<T
   r_map.fill(-1);
 #endif
   BLI_assert(r_map.size() >= mask.min_array_size());
-  mask.foreach_index_optimized<T>(GrainSize(4096),
-                                  [&](const T src, const T dst) { r_map[src] = dst; });
+  mask.foreach_index_optimized<T>([&](const T src, const T dst) { r_map[src] = dst; },
+                                  exec_mode::grain_size(4096));
 }
 
 template void build_reverse_map<int>(const IndexMask &mask, MutableSpan<int> r_map);
@@ -178,7 +183,7 @@ IndexMask IndexMask::slice_content(const int64_t start, const int64_t size) cons
 
 IndexMask IndexMask::slice_and_shift(const IndexRange range,
                                      const int64_t offset,
-                                     IndexMaskMemory &memory) const
+                                     LinearAllocator<> &memory) const
 {
   return this->slice_and_shift(range.start(), range.size(), offset, memory);
 }
@@ -186,7 +191,7 @@ IndexMask IndexMask::slice_and_shift(const IndexRange range,
 IndexMask IndexMask::slice_and_shift(const int64_t start,
                                      const int64_t size,
                                      const int64_t offset,
-                                     IndexMaskMemory &memory) const
+                                     LinearAllocator<> &memory) const
 {
   if (size == 0) {
     return {};
@@ -197,7 +202,7 @@ IndexMask IndexMask::slice_and_shift(const int64_t start,
   return this->slice(start, size).shift(offset, memory);
 }
 
-IndexMask IndexMask::shift(const int64_t offset, IndexMaskMemory &memory) const
+IndexMask IndexMask::shift(const int64_t offset, LinearAllocator<> &memory) const
 {
   if (indices_num_ == 0) {
     return {};
@@ -219,7 +224,7 @@ IndexMask IndexMask::shift(const int64_t offset, IndexMaskMemory &memory) const
 }
 
 int64_t consolidate_index_mask_segments(MutableSpan<IndexMaskSegment> segments,
-                                        IndexMaskMemory & /*memory*/)
+                                        LinearAllocator<> & /*memory*/)
 {
   if (segments.is_empty()) {
     return 0;
@@ -280,7 +285,8 @@ int64_t consolidate_index_mask_segments(MutableSpan<IndexMaskSegment> segments,
   return new_segments_num;
 }
 
-IndexMask IndexMask::from_segments(const Span<IndexMaskSegment> segments, IndexMaskMemory &memory)
+IndexMask IndexMask::from_segments(const Span<IndexMaskSegment> segments,
+                                   LinearAllocator<> &memory)
 {
   if (segments.is_empty()) {
     return {};
@@ -354,7 +360,7 @@ static void segments_from_indices(const Span<T> indices,
           segment_indices.size());
       while (!segment_indices.is_empty()) {
         const int64_t offset = segment_indices[0];
-        const int64_t next_segment_size = binary_search::find_predicate_begin(
+        const int64_t next_segment_size = binary_search::first_if(
             segment_indices.take_front(max_segment_size),
             [&](const T value) { return value - offset >= max_segment_size; });
         for (const int64_t i : IndexRange(next_segment_size)) {
@@ -398,7 +404,7 @@ struct ParallelSegmentsCollector {
   }
 };
 
-IndexMask IndexMask::complement(const IndexMask &universe, IndexMaskMemory &memory) const
+IndexMask IndexMask::complement(const IndexMask &universe, LinearAllocator<> &memory) const
 {
   ExprBuilder builder;
   const Expr &expr = builder.subtract(&universe, {this});
@@ -406,7 +412,7 @@ IndexMask IndexMask::complement(const IndexMask &universe, IndexMaskMemory &memo
 }
 
 template<typename T>
-IndexMask IndexMask::from_indices(const Span<T> indices, IndexMaskMemory &memory)
+IndexMask IndexMask::from_indices(const Span<T> indices, LinearAllocator<> &memory)
 {
   if (indices.is_empty()) {
     return {};
@@ -443,7 +449,7 @@ IndexMask IndexMask::from_indices(const Span<T> indices, IndexMaskMemory &memory
   return IndexMask::from_segments(segments, memory);
 }
 
-IndexMask IndexMask::from_bits(const BitSpan bits, IndexMaskMemory &memory)
+IndexMask IndexMask::from_bits(const BitSpan bits, LinearAllocator<> &memory)
 {
   return IndexMask::from_bits(bits.index_range(), bits, memory);
 }
@@ -478,19 +484,83 @@ static int64_t from_bits_batch_predicate(const IndexMaskSegment universe_segment
 
 IndexMask IndexMask::from_bits(const IndexMask &universe,
                                const BitSpan bits,
-                               IndexMaskMemory &memory)
+                               LinearAllocator<> &memory)
 {
   BLI_assert(bits.size() >= universe.min_array_size());
   /* Use #from_batch_predicate because we can process many bits at once. */
   return IndexMask::from_batch_predicate(
       universe,
-      GrainSize(max_segment_size),
       memory,
       [&](const IndexMaskSegment universe_segment, IndexRangesBuilder<int16_t> &builder) {
         const IndexRange slice = IndexRange::from_begin_end_inclusive(universe_segment[0],
                                                                       universe_segment.last());
         return from_bits_batch_predicate(universe_segment, builder, bits.slice(slice));
-      });
+      },
+      exec_mode::grain_size(max_segment_size));
+}
+
+void index_ranges_to_mask_segments(const IndexRangesBuilder<int16_t> &builder,
+                                   const int64_t offset,
+                                   LinearAllocator<> &allocator,
+                                   Vector<IndexMaskSegment, 16> &r_segments)
+{
+  if (builder.is_empty()) {
+    return;
+  }
+  const Span<int16_t> static_indices = get_static_indices_array();
+
+  /* This threshold trades off the number of segments and the number of ranges. In some cases,
+   * masks with fewer segments can be build more efficiently, but when iterating over a mask it may
+   * be beneficial to have more ranges if that means that there are more ranges which can be
+   * processed more efficiently. This could be exposed to the caller in the future. */
+  constexpr int64_t threshold = 64;
+  auto use_static_indices = [&](const IndexRange range) {
+    return range.size() > threshold || builder.size() == 1;
+  };
+
+  /* Indices of shorter ranges are copied into a single new array. */
+  int64_t copied_indices_num = 0;
+  for (const int64_t i : builder.index_range()) {
+    const IndexRange range = builder[i];
+    if (!use_static_indices(range)) {
+      copied_indices_num += range.size();
+    }
+  }
+  MutableSpan<int16_t> copied_indices = allocator.allocate_array<int16_t>(copied_indices_num);
+
+  int64_t next_range_to_process = 0;
+  int64_t skipped_indices_num = 0;
+
+  /* Builds an index mask segment from a bunch of smaller ranges (which could be individual
+   * indices). */
+  auto consolidate_skipped_ranges = [&](int64_t end_range_i) {
+    if (skipped_indices_num == 0) {
+      return;
+    }
+    MutableSpan<int16_t> indices = copied_indices.take_front(skipped_indices_num);
+    copied_indices = copied_indices.drop_front(skipped_indices_num);
+    int64_t counter = 0;
+    for (const int64_t i : IndexRange::from_begin_end(next_range_to_process, end_range_i)) {
+      const IndexRange range = builder[i];
+      array_utils::fill_index_range(indices.slice(counter, range.size()), int16_t(range.first()));
+      counter += range.size();
+    }
+    r_segments.append(IndexMaskSegment{offset, indices});
+  };
+
+  for (const int64_t i : builder.index_range()) {
+    const IndexRange range = builder[i];
+    if (use_static_indices(range)) {
+      consolidate_skipped_ranges(i);
+      r_segments.append(IndexMaskSegment{offset, static_indices.slice(range)});
+      next_range_to_process = i + 1;
+      skipped_indices_num = 0;
+    }
+    else {
+      skipped_indices_num += range.size();
+    }
+  }
+  consolidate_skipped_ranges(builder.size());
 }
 
 static void segments_from_batch_predicate(
@@ -503,63 +573,26 @@ static void segments_from_batch_predicate(
   IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer;
   IndexRangesBuilder<int16_t> builder{builder_buffer};
   const int64_t segment_shift = batch_predicate(universe_segment, builder);
-  if (builder.is_empty()) {
-    return;
-  }
-  const Span<int16_t> static_indices = get_static_indices_array();
-
-  /* This threshold trades off the number of segments and the number of ranges. In some cases,
-   * masks with fewer segments can be build more efficiently, but when iterating over a mask it may
-   * be beneficial to have more ranges if that means that there are more ranges which can be
-   * processed more efficiently. This could be exposed to the caller in the future. */
-  constexpr int64_t threshold = 64;
-  int64_t next_range_to_process = 0;
-  int64_t skipped_indices_num = 0;
-
-  /* Builds an index mask segment from a bunch of smaller ranges (which could be individual
-   * indices). */
-  auto consolidate_skipped_ranges = [&](int64_t end_range_i) {
-    if (skipped_indices_num == 0) {
-      return;
-    }
-    MutableSpan<int16_t> indices = allocator.allocate_array<int16_t>(skipped_indices_num);
-    int64_t counter = 0;
-    for (const int64_t i : IndexRange::from_begin_end(next_range_to_process, end_range_i)) {
-      const IndexRange range = builder[i];
-      array_utils::fill_index_range(indices.slice(counter, range.size()), int16_t(range.first()));
-      counter += range.size();
-    }
-    r_segments.append(IndexMaskSegment{segment_shift, indices});
-  };
-
-  for (const int64_t i : builder.index_range()) {
-    const IndexRange range = builder[i];
-    if (range.size() > threshold || builder.size() == 1) {
-      consolidate_skipped_ranges(i);
-      r_segments.append(IndexMaskSegment{segment_shift, static_indices.slice(range)});
-      next_range_to_process = i + 1;
-      skipped_indices_num = 0;
-    }
-    else {
-      skipped_indices_num += range.size();
-    }
-  }
-  consolidate_skipped_ranges(builder.size());
+  index_ranges_to_mask_segments(builder, segment_shift, allocator, r_segments);
 }
 
 IndexMask IndexMask::from_batch_predicate(
     const IndexMask &universe,
-    GrainSize grain_size,
-    IndexMaskMemory &memory,
+    LinearAllocator<> &memory,
     const FunctionRef<int64_t(const IndexMaskSegment &universe_segment,
-                              IndexRangesBuilder<int16_t> &builder)> batch_predicate)
+                              IndexRangesBuilder<int16_t> &builder)> batch_predicate,
+    const exec_mode::Mode mode)
 {
   if (universe.is_empty()) {
     return {};
   }
 
   Vector<IndexMaskSegment, 16> segments;
-  if (universe.size() <= grain_size.value) {
+  constexpr int fallback_grain_size = 4096;
+  /* Avoid ParallelSegmentsCollector overhead when universe is small relative to task size. */
+  if (!mode.is_parallel ||
+      universe.size() <= mode.grain_size_override.value_or(fallback_grain_size))
+  {
     for (const int64_t segment_i : IndexRange(universe.segments_num())) {
       const IndexMaskSegment universe_segment = universe.segment(segment_i);
       segments_from_batch_predicate(universe_segment, memory, batch_predicate, segments);
@@ -567,35 +600,46 @@ IndexMask IndexMask::from_batch_predicate(
   }
   else {
     ParallelSegmentsCollector segments_collector;
-    universe.foreach_segment(grain_size, [&](const IndexMaskSegment universe_segment) {
-      ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
-      segments_from_batch_predicate(
-          universe_segment, data.allocator, batch_predicate, data.segments);
-    });
+    universe.foreach_segment(
+        [&](const IndexMaskSegment universe_segment) {
+          ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
+          segments_from_batch_predicate(
+              universe_segment, data.allocator, batch_predicate, data.segments);
+        },
+        exec_mode::grain_size(mode.grain_size(fallback_grain_size)));
     segments_collector.reduce(memory, segments);
   }
 
   return IndexMask::from_segments(segments, memory);
 }
 
-IndexMask IndexMask::from_bools(Span<bool> bools, IndexMaskMemory &memory)
+IndexMask IndexMask::from_bools(Span<bool> bools, LinearAllocator<> &memory)
 {
   return IndexMask::from_bools(bools.index_range(), bools, memory);
 }
 
-IndexMask IndexMask::from_bools(const VArray<bool> &bools, IndexMaskMemory &memory)
+IndexMask IndexMask::from_bools(const VArray<bool> &bools, LinearAllocator<> &memory)
 {
   return IndexMask::from_bools(bools.index_range(), bools, memory);
+}
+
+IndexMask IndexMask::from_bools_inverse(const Span<bool> bools, LinearAllocator<> &memory)
+{
+  return IndexMask::from_bools_inverse(bools.index_range(), bools, memory);
+}
+
+IndexMask IndexMask::from_bools_inverse(const VArray<bool> &bools, LinearAllocator<> &memory)
+{
+  return IndexMask::from_bools_inverse(bools.index_range(), bools, memory);
 }
 
 IndexMask IndexMask::from_bools(const IndexMask &universe,
                                 Span<bool> bools,
-                                IndexMaskMemory &memory)
+                                LinearAllocator<> &memory)
 {
   BLI_assert(bools.size() >= universe.min_array_size());
   return IndexMask::from_batch_predicate(
       universe,
-      GrainSize(max_segment_size),
       memory,
       [&](const IndexMaskSegment universe_segment,
           IndexRangesBuilder<int16_t> &builder) -> int64_t {
@@ -612,14 +656,13 @@ IndexMask IndexMask::from_bools(const IndexMask &universe,
           return 0;
         }
         return from_bits_batch_predicate(universe_segment, builder, bits);
-      });
-  BitVector bits(bools);
-  return IndexMask::from_bits(universe, bits, memory);
+      },
+      exec_mode::grain_size(max_segment_size));
 }
 
 IndexMask IndexMask::from_bools_inverse(const IndexMask &universe,
                                         Span<bool> bools,
-                                        IndexMaskMemory &memory)
+                                        LinearAllocator<> &memory)
 {
   BitVector bits(bools);
   bits::invert(bits);
@@ -628,7 +671,7 @@ IndexMask IndexMask::from_bools_inverse(const IndexMask &universe,
 
 IndexMask IndexMask::from_bools(const IndexMask &universe,
                                 const VArray<bool> &bools,
-                                IndexMaskMemory &memory)
+                                LinearAllocator<> &memory)
 {
   const CommonVArrayInfo info = bools.common_info();
   if (info.type == CommonVArrayInfo::Type::Single) {
@@ -639,21 +682,98 @@ IndexMask IndexMask::from_bools(const IndexMask &universe,
     return IndexMask::from_bools(universe, span, memory);
   }
   return IndexMask::from_predicate(
-      universe, GrainSize(512), memory, [&](const int64_t index) { return bools[index]; });
+      universe,
+      memory,
+      [&](const int64_t index) { return bools[index]; },
+      exec_mode::grain_size(4096));
+}
+
+IndexMask IndexMask::from_bools_inverse(const IndexMask &universe,
+                                        const VArray<bool> &bools,
+                                        LinearAllocator<> &memory)
+{
+  const CommonVArrayInfo info = bools.common_info();
+  if (info.type == CommonVArrayInfo::Type::Single) {
+    return *static_cast<const bool *>(info.data) ? IndexMask() : universe;
+  }
+  if (info.type == CommonVArrayInfo::Type::Span) {
+    const Span<bool> span(static_cast<const bool *>(info.data), bools.size());
+    return IndexMask::from_bools_inverse(universe, span, memory);
+  }
+  return IndexMask::from_predicate(
+      universe,
+      memory,
+      [&](const int64_t index) { return !bools[index]; },
+      exec_mode::grain_size(4096));
+}
+
+template<typename T>
+IndexMask IndexMask::from_ranges(OffsetIndices<T> offsets,
+                                 const IndexMask &mask,
+                                 LinearAllocator<> &memory)
+{
+  Vector<IndexMaskSegment, 16> segments;
+  mask.foreach_range([&](const IndexRange mask_range) {
+    const IndexRange range = offsets[mask_range];
+    index_range_to_mask_segments(range, segments);
+  });
+  return IndexMask::from_segments(segments, memory);
+}
+
+template<typename T>
+IndexMask IndexMask::from_grouped_indices(const GroupedSpan<T> indices,
+                                          const IndexMask &mask,
+                                          LinearAllocator<> &memory)
+{
+  Vector<IndexMaskSegment, 16> segments;
+  constexpr int64_t min_grain_size = 4096;
+  constexpr int64_t max_grain_size = max_segment_size;
+  if (mask.size() <= min_grain_size) {
+    mask.foreach_index(
+        [&](const int64_t i) { segments_from_indices(indices[i], memory, segments); });
+  }
+  else {
+    const int64_t threads_num = BLI_system_thread_count();
+    /* Can be faster with a larger grain size, but only when there are enough indices. */
+    const int grain_size = int(
+        std::clamp(mask.size() / (threads_num * 4), min_grain_size, max_grain_size));
+
+    ParallelSegmentsCollector segments_collector;
+    mask.foreach_index(
+        [&](const int64_t i) {
+          ParallelSegmentsCollector::LocalData &local_data =
+              segments_collector.data_by_thread.local();
+          segments_from_indices(indices[i], local_data.allocator, local_data.segments);
+        },
+        exec_mode::grain_size(grain_size));
+    segments_collector.reduce(memory, segments);
+  }
+  const int64_t consolidated_segments_num = consolidate_index_mask_segments(segments, memory);
+  segments.resize(consolidated_segments_num);
+  return IndexMask::from_segments(segments, memory);
 }
 
 IndexMask IndexMask::from_union(const IndexMask &mask_a,
                                 const IndexMask &mask_b,
-                                IndexMaskMemory &memory)
+                                LinearAllocator<> &memory)
+{
+  return IndexMask::from_union({mask_a, mask_b}, memory);
+}
+
+IndexMask IndexMask::from_union(const Span<IndexMask> masks, LinearAllocator<> &memory)
 {
   ExprBuilder builder;
-  const Expr &expr = builder.merge({&mask_a, &mask_b});
+  Vector<ExprBuilder::Term> terms;
+  for (const IndexMask &mask : masks) {
+    terms.append(&mask);
+  }
+  const Expr &expr = builder.merge(terms);
   return evaluate_expression(expr, memory);
 }
 
 IndexMask IndexMask::from_difference(const IndexMask &mask_a,
                                      const IndexMask &mask_b,
-                                     IndexMaskMemory &memory)
+                                     LinearAllocator<> &memory)
 {
   ExprBuilder builder;
   const Expr &expr = builder.subtract({&mask_a}, {&mask_b});
@@ -662,7 +782,7 @@ IndexMask IndexMask::from_difference(const IndexMask &mask_a,
 
 IndexMask IndexMask::from_intersection(const IndexMask &mask_a,
                                        const IndexMask &mask_b,
-                                       IndexMaskMemory &memory)
+                                       LinearAllocator<> &memory)
 {
   ExprBuilder builder;
   const Expr &expr = builder.intersect({&mask_a, &mask_b});
@@ -670,7 +790,7 @@ IndexMask IndexMask::from_intersection(const IndexMask &mask_a,
 }
 
 IndexMask IndexMask::from_initializers(const Span<Initializer> initializers,
-                                       IndexMaskMemory &memory)
+                                       LinearAllocator<> &memory)
 {
   Set<int64_t> values;
   for (const Initializer &item : initializers) {
@@ -695,7 +815,7 @@ IndexMask IndexMask::from_initializers(const Span<Initializer> initializers,
   }
   Vector<int64_t> values_vec;
   values_vec.extend(values.begin(), values.end());
-  std::sort(values_vec.begin(), values_vec.end());
+  std::ranges::sort(values_vec);
   return IndexMask::from_indices(values_vec.as_span(), memory);
 }
 
@@ -703,9 +823,10 @@ template<typename T> void IndexMask::to_indices(MutableSpan<T> r_indices) const
 {
   BLI_assert(this->size() == r_indices.size());
   this->foreach_index_optimized<int64_t>(
-      GrainSize(1024), [r_indices = r_indices.data()](const int64_t i, const int64_t pos) {
+      [r_indices = r_indices.data()](const int64_t i, const int64_t pos) {
         r_indices[pos] = T(i);
-      });
+      },
+      exec_mode::grain_size(4096));
 }
 
 void IndexMask::set_bits(MutableBitSpan r_bits, const int64_t offset) const
@@ -718,11 +839,22 @@ void IndexMask::set_bits(MutableBitSpan r_bits, const int64_t offset) const
       r_bits.slice(shifted_range).set_all();
     }
     else {
+      /* Accumulate bits of each integer in a register to avoid read-modify-write operations. */
       const IndexMaskSegment indices = segment;
-      const IndexMaskSegment shifted_indices = indices.shift(offset);
+      const IndexMaskSegment shifted_indices = indices.shift(offset + r_bits.bit_range().start());
+      bits::BitInt *data = r_bits.data();
+      int64_t int_i = shifted_indices[0] >> bits::BitToIntIndexShift;
+      bits::BitInt value = 0;
       for (const int64_t i : shifted_indices) {
-        r_bits[i].set();
+        const int64_t new_int_i = i >> bits::BitToIntIndexShift;
+        if (new_int_i != int_i) {
+          data[int_i] |= value;
+          int_i = new_int_i;
+          value = 0;
+        }
+        value |= bits::mask_single_bit(i & int64_t(bits::BitIndexMask));
       }
+      data[int_i] |= value;
     }
   });
 }
@@ -738,8 +870,7 @@ void IndexMask::to_bools(MutableSpan<bool> r_bools) const
 {
   BLI_assert(r_bools.size() >= this->min_array_size());
   r_bools.fill(false);
-  this->foreach_index_optimized<int64_t>(GrainSize(2048),
-                                         [&](const int64_t i) { r_bools[i] = true; });
+  index_mask::masked_fill(r_bools, true, *this);
 }
 
 Vector<IndexRange> IndexMask::to_ranges() const
@@ -793,16 +924,20 @@ static void segments_from_predicate_filter(
 
 IndexMask from_predicate_impl(
     const IndexMask &universe,
-    const GrainSize grain_size,
-    IndexMaskMemory &memory,
-    const FunctionRef<int64_t(IndexMaskSegment indices, int16_t *r_true_indices)> filter_indices)
+    LinearAllocator<> &memory,
+    const FunctionRef<int64_t(IndexMaskSegment indices, int16_t *r_true_indices)> filter_indices,
+    const exec_mode::Mode mode)
 {
   if (universe.is_empty()) {
     return {};
   }
 
   Vector<IndexMaskSegment, 16> segments;
-  if (universe.size() <= grain_size.value) {
+  constexpr int fallback_grain_size = 4096;
+  /* Avoid ParallelSegmentsCollector overhead when universe is small relative to task size. */
+  if (!mode.is_parallel ||
+      universe.size() <= mode.grain_size_override.value_or(fallback_grain_size))
+  {
     for (const int64_t segment_i : IndexRange(universe.segments_num())) {
       const IndexMaskSegment universe_segment = universe.segment(segment_i);
       segments_from_predicate_filter(universe_segment, memory, filter_indices, segments);
@@ -810,11 +945,13 @@ IndexMask from_predicate_impl(
   }
   else {
     ParallelSegmentsCollector segments_collector;
-    universe.foreach_segment(grain_size, [&](const IndexMaskSegment universe_segment) {
-      ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
-      segments_from_predicate_filter(
-          universe_segment, data.allocator, filter_indices, data.segments);
-    });
+    universe.foreach_segment(
+        [&](const IndexMaskSegment universe_segment) {
+          ParallelSegmentsCollector::LocalData &data = segments_collector.data_by_thread.local();
+          segments_from_predicate_filter(
+              universe_segment, data.allocator, filter_indices, data.segments);
+        },
+        exec_mode::grain_size(mode.grain_size(fallback_grain_size)));
     segments_collector.reduce(memory, segments);
   }
 
@@ -836,7 +973,7 @@ std::optional<RawMaskIterator> IndexMask::find(const int64_t query_index) const
 
 std::optional<RawMaskIterator> IndexMask::find_larger_equal(const int64_t query_index) const
 {
-  const int64_t segment_i = binary_search::find_predicate_begin(
+  const int64_t segment_i = binary_search::first_if(
       IndexRange(segments_num_),
       [&](const int64_t seg_i) { return this->segment(seg_i).last() >= query_index; });
   if (segment_i == segments_num_) {
@@ -853,7 +990,7 @@ std::optional<RawMaskIterator> IndexMask::find_larger_equal(const int64_t query_
   }
   /* The query index is somewhere within this segment. */
   const int64_t local_index = query_index - segment.offset();
-  const int64_t index_in_segment = binary_search::find_predicate_begin(
+  const int64_t index_in_segment = binary_search::first_if(
       segment.base_span(), [&](const int16_t i) { return i >= local_index; });
   const int64_t actual_index_in_segment = index_in_segment + segment_begin_index;
   BLI_assert(actual_index_in_segment < max_segment_size);
@@ -915,7 +1052,7 @@ static Array<int16_t> build_every_nth_index_array(const int64_t n)
  */
 static Span<int16_t> get_every_nth_index(const int64_t n,
                                          const int64_t repetitions,
-                                         IndexMaskMemory &memory)
+                                         LinearAllocator<> &memory)
 {
   BLI_assert(n >= 2);
   BLI_assert(n * repetitions <= max_segment_size);
@@ -949,7 +1086,7 @@ IndexMask IndexMask::from_repeating(const IndexMask &mask_to_repeat,
                                     const int64_t repetitions,
                                     const int64_t stride,
                                     const int64_t initial_offset,
-                                    IndexMaskMemory &memory)
+                                    LinearAllocator<> &memory)
 {
   if (mask_to_repeat.is_empty()) {
     return {};
@@ -1023,7 +1160,7 @@ IndexMask IndexMask::from_repeating(const IndexMask &mask_to_repeat,
 IndexMask IndexMask::from_every_nth(const int64_t n,
                                     const int64_t indices_num,
                                     const int64_t initial_offset,
-                                    IndexMaskMemory &memory)
+                                    LinearAllocator<> &memory)
 {
   BLI_assert(n >= 1);
   return IndexMask::from_repeating(IndexRange(1), indices_num, n, initial_offset, memory);
@@ -1138,46 +1275,93 @@ bool operator==(const IndexMask &a, const IndexMask &b)
 
 Vector<IndexMask, 4> IndexMask::from_group_ids(const IndexMask &universe,
                                                const VArray<int> &group_ids,
-                                               IndexMaskMemory &memory,
-                                               VectorSet<int> &r_index_by_group_id)
+                                               LinearAllocator<> &memory)
 {
   BLI_assert(group_ids.size() >= universe.min_array_size());
-  Vector<IndexMask, 4> result_masks;
-  if (const std::optional<int> single_group_id = group_ids.get_if_single()) {
+  if (universe.is_empty()) {
+    return {};
+  }
+  if (group_ids.is_single()) {
     /* Optimize for the case when all group ids are the same. */
-    const int64_t group_index = r_index_by_group_id.index_of_or_add(*single_group_id);
-    const int64_t groups_num = r_index_by_group_id.size();
-    result_masks.resize(groups_num);
-    result_masks[group_index] = universe;
-    return result_masks;
+    return {universe};
   }
 
   const VArraySpan<int> group_ids_span{group_ids};
-  universe.foreach_index([&](const int64_t i) { r_index_by_group_id.add(group_ids_span[i]); });
-  const int64_t groups_num = r_index_by_group_id.size();
-  result_masks.resize(groups_num);
-  IndexMask::from_groups<int>(
-      universe,
-      memory,
-      [&](const int64_t i) {
-        const int group_id = group_ids_span[i];
-        return r_index_by_group_id.index_of(group_id);
+  Array<int> group_indices(universe.size());
+  const int groups_num = array_utils::group_ids_to_indices(
+      group_ids_span, universe, group_indices);
+
+  Array<int> offset_data;
+  Array<int> index_data;
+  const GroupedSpan<int> indices_by_group = offset_indices::build_groups_from_indices(
+      group_indices, groups_num, offset_data, index_data, universe);
+
+  /* Create the masks in parallel, with a separate allocator for each thread. */
+  Vector<IndexMask, 4> result_masks(groups_num);
+  threading::EnumerableThreadSpecific<LinearAllocator<>> allocators;
+  threading::parallel_for(
+      result_masks.index_range(),
+      256,
+      [&](const IndexRange range) {
+        LinearAllocator<> &allocator = allocators.local();
+        for (const int64_t group : range) {
+          result_masks[group] = IndexMask::from_indices(indices_by_group[group], allocator);
+        }
       },
-      result_masks);
+      threading::accumulated_task_sizes(
+          [&](const IndexRange range) { return indices_by_group.offsets[range].size(); }));
+  for (LinearAllocator<> &allocator : allocators) {
+    memory.transfer_ownership_from(allocator);
+  }
   return result_masks;
 }
 
 Vector<IndexMask, 4> IndexMask::from_group_ids(const VArray<int> &group_ids,
-                                               IndexMaskMemory &memory,
-                                               VectorSet<int> &r_index_by_group_id)
+                                               LinearAllocator<> &memory)
 {
-  return IndexMask::from_group_ids(
-      IndexMask(group_ids.size()), group_ids, memory, r_index_by_group_id);
+  return IndexMask::from_group_ids(IndexMask(group_ids.size()), group_ids, memory);
 }
 
-template IndexMask IndexMask::from_indices(Span<int32_t>, IndexMaskMemory &);
-template IndexMask IndexMask::from_indices(Span<int64_t>, IndexMaskMemory &);
+template IndexMask IndexMask::from_indices(Span<int32_t>, LinearAllocator<> &);
+template IndexMask IndexMask::from_indices(Span<int64_t>, LinearAllocator<> &);
 template void IndexMask::to_indices(MutableSpan<int32_t>) const;
 template void IndexMask::to_indices(MutableSpan<int64_t>) const;
+template IndexMask IndexMask::from_ranges(OffsetIndices<int32_t>,
+                                          const IndexMask &,
+                                          LinearAllocator<> &);
+template IndexMask IndexMask::from_ranges(OffsetIndices<int64_t>,
+                                          const IndexMask &,
+                                          LinearAllocator<> &);
+template IndexMask IndexMask::from_grouped_indices(GroupedSpan<int32_t>,
+                                                   const IndexMask &,
+                                                   LinearAllocator<> &);
+template IndexMask IndexMask::from_grouped_indices(GroupedSpan<int64_t>,
+                                                   const IndexMask &,
+                                                   LinearAllocator<> &);
+
+IndexMask random_mask(const IndexMask &mask,
+                      const int64_t universe_size,
+                      const uint32_t random_seed,
+                      const float probability,
+                      LinearAllocator<> &memory)
+{
+  RandomNumberGenerator rng{random_seed};
+  const auto next_bool_random_value = [&]() { return rng.get_float() <= probability; };
+
+  Array<bool> random(universe_size, false);
+  mask.foreach_index_optimized<int64_t>(
+      [&](const int64_t i) { random[i] = next_bool_random_value(); });
+
+  return IndexMask::from_bools(IndexRange(universe_size), random, memory);
+}
+
+IndexMask random_mask(const int64_t universe_size,
+                      const uint32_t random_seed,
+                      const float probability,
+                      LinearAllocator<> &memory)
+{
+  const IndexRange selection(universe_size);
+  return random_mask(selection, universe_size, random_seed, probability, memory);
+}
 
 }  // namespace blender::index_mask

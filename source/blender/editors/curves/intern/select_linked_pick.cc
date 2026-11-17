@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup edcurves
+ */
+
 #include "BKE_context.hh"
 #include "BKE_curves.hh"
 #include "BKE_layer.hh"
@@ -21,7 +25,7 @@ namespace blender::ed::curves {
 
 struct ClosestCurveDataBlock {
   Curves *curves_id = nullptr;
-  FindClosestData elem = {};
+  FindClosestData elem;
 };
 static ClosestCurveDataBlock find_closest_curve(const Depsgraph &depsgraph,
                                                 const ViewContext &vc,
@@ -36,7 +40,7 @@ static ClosestCurveDataBlock find_closest_curve(const Depsgraph &depsgraph,
         ClosestCurveDataBlock new_closest = init;
         for (Base *base : bases.slice(range)) {
           Object &curves_ob = *base->object;
-          Curves &curves_id = *static_cast<Curves *>(curves_ob.data);
+          Curves &curves_id = *id_cast<Curves *>(curves_ob.data);
           bke::crazyspace::GeometryDeformation deformation =
               bke::crazyspace::get_evaluated_curves_deformation(depsgraph, curves_ob);
           const bke::CurvesGeometry &curves = curves_id.geometry.wrap();
@@ -74,7 +78,7 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(&C);
   const ViewContext vc = ED_view3d_viewcontext_init(&C, depsgraph);
   const Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
-      vc.scene, vc.view_layer, vc.v3d);
+      *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
 
   const ClosestCurveDataBlock closest = find_closest_curve(*depsgraph, vc, bases, mval);
   if (!closest.curves_id) {
@@ -95,7 +99,7 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
   }
   else if (selection_domain == bke::AttrDomain::Curve) {
     bke::GSpanAttributeWriter selection = ensure_selection_attribute(
-        closest_curves, bke::AttrDomain::Curve, CD_PROP_BOOL);
+        closest_curves, bke::AttrDomain::Curve, bke::AttrType::Bool);
     apply_selection_operation_at_index(selection.span, closest.elem.index, params.sel_op);
     selection.finish();
   }
@@ -108,7 +112,9 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
   return true;
 }
 
-static int select_linked_pick_invoke(bContext *C, wmOperator *op, const wmEvent *event)
+static wmOperatorStatus select_linked_pick_invoke(bContext *C,
+                                                  wmOperator *op,
+                                                  const wmEvent *event)
 {
   SelectPick_Params params{};
   params.sel_op = RNA_boolean_get(op->ptr, "deselect") ? SEL_OP_SUB : SEL_OP_ADD;

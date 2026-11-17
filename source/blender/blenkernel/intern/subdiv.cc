@@ -6,12 +6,12 @@
  * \ingroup bke
  */
 
+#include "BKE_attribute_math.hh"
+#include "BKE_mesh.hh"
 #include "BKE_subdiv.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_modifier_types.h"
-
-#include "BLI_utildefines.h"
 
 #include "BKE_subdiv_modifier.hh"
 
@@ -23,7 +23,7 @@
 #include "opensubdiv_converter_capi.hh"
 #ifdef WITH_OPENSUBDIV
 #  include "opensubdiv_evaluator.hh"
-#  include "opensubdiv_topology_refiner_capi.hh"
+#  include "opensubdiv_topology_refiner.hh"
 #endif
 
 namespace blender::bke::subdiv {
@@ -106,9 +106,9 @@ Subdiv *new_from_converter(const Settings *settings, OpenSubdiv_Converter *conve
   OpenSubdiv_TopologyRefinerSettings topology_refiner_settings;
   topology_refiner_settings.level = settings->level;
   topology_refiner_settings.is_adaptive = settings->is_adaptive;
-  blender::opensubdiv::TopologyRefinerImpl *osd_topology_refiner = nullptr;
-  if (converter->getNumVertices(converter) != 0) {
-    osd_topology_refiner = blender::opensubdiv::TopologyRefinerImpl::createFromConverter(
+  opensubdiv::TopologyRefinerImpl *osd_topology_refiner = nullptr;
+  if (converter->verts_num != 0) {
+    osd_topology_refiner = opensubdiv::TopologyRefinerImpl::createFromConverter(
         converter, topology_refiner_settings);
   }
   else {
@@ -116,7 +116,7 @@ Subdiv *new_from_converter(const Settings *settings, OpenSubdiv_Converter *conve
      * The thing here is: OpenSubdiv can only deal with faces, but our
      * side of subdiv also deals with loose vertices and edges. */
   }
-  Subdiv *subdiv = MEM_cnew<Subdiv>(__func__);
+  Subdiv *subdiv = MEM_new<Subdiv>(__func__);
   subdiv->settings = *settings;
   subdiv->topology_refiner = osd_topology_refiner;
   subdiv->evaluator = nullptr;
@@ -203,10 +203,7 @@ void free(Subdiv *subdiv)
   }
   delete subdiv->topology_refiner;
   displacement_detach(subdiv);
-  if (subdiv->cache_.face_ptex_offset != nullptr) {
-    MEM_freeN(subdiv->cache_.face_ptex_offset);
-  }
-  MEM_freeN(subdiv);
+  MEM_delete(subdiv);
 #else
   UNUSED_VARS(subdiv);
 #endif
@@ -216,19 +213,18 @@ void free(Subdiv *subdiv)
  * Topology helpers.
  */
 
-int *face_ptex_offset_get(Subdiv *subdiv)
+Span<int> face_ptex_offset_get(Subdiv *subdiv)
 {
 #ifdef WITH_OPENSUBDIV
-  if (subdiv->cache_.face_ptex_offset != nullptr) {
+  if (!subdiv->cache_.face_ptex_offset.is_empty()) {
     return subdiv->cache_.face_ptex_offset;
   }
-  const blender::opensubdiv::TopologyRefinerImpl *topology_refiner = subdiv->topology_refiner;
+  const opensubdiv::TopologyRefinerImpl *topology_refiner = subdiv->topology_refiner;
   if (topology_refiner == nullptr) {
-    return nullptr;
+    return Span<int>();
   }
   const int num_coarse_faces = topology_refiner->base_level().GetNumFaces();
-  subdiv->cache_.face_ptex_offset = static_cast<int *>(
-      MEM_malloc_arrayN(num_coarse_faces + 1, sizeof(int), __func__));
+  subdiv->cache_.face_ptex_offset.reinitialize(num_coarse_faces + 1);
   int ptex_offset = 0;
   for (int face_index = 0; face_index < num_coarse_faces; face_index++) {
     const int face_size = topology_refiner->base_level().GetFaceVertices(face_index).size();
@@ -240,7 +236,7 @@ int *face_ptex_offset_get(Subdiv *subdiv)
   return subdiv->cache_.face_ptex_offset;
 #else
   UNUSED_VARS(subdiv);
-  return nullptr;
+  return Span<int>();
 #endif
 }
 

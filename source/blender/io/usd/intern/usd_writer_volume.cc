@@ -6,26 +6,22 @@
 #include "usd_hierarchy_iterator.hh"
 #include "usd_utils.hh"
 
-#include <pxr/base/gf/vec3f.h>
 #include <pxr/base/tf/pathUtils.h>
-#include <pxr/base/vt/array.h>
 #include <pxr/base/vt/value.h>
 #include <pxr/usd/usdVol/openVDBAsset.h>
 #include <pxr/usd/usdVol/volume.h>
 
 #include "DNA_scene_types.h"
 #include "DNA_volume_types.h"
-#include "DNA_windowmanager_types.h"
 
 #include "BKE_report.hh"
 #include "BKE_volume.hh"
 
-#include "BLI_fileops.h"
+#include "BLI_fileops.hh"
 #include "BLI_index_range.hh"
-#include "BLI_math_base.h"
-#include "BLI_math_vector_types.hh"
+#include "BLI_math_base_c.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -34,7 +30,7 @@ namespace blender::io::usd {
 static bool has_varying_modifiers(const Object *ob)
 {
   /* These modifiers may vary the Volume either over time or by deformation/transformation. */
-  ModifierData *md = static_cast<ModifierData *>(ob->modifiers.first);
+  ModifierData *md = ob->modifiers.first();
   while (md) {
     if (ELEM(md->type,
              eModifierType_Nodes,
@@ -53,13 +49,13 @@ USDVolumeWriter::USDVolumeWriter(const USDExporterContext &ctx) : USDAbstractWri
 
 bool USDVolumeWriter::check_is_animated(const HierarchyContext &context) const
 {
-  const Volume *volume = static_cast<Volume *>(context.object->data);
+  const Volume *volume = id_cast<Volume *>(context.object->data);
   return volume->is_sequence || has_varying_modifiers(context.object);
 }
 
 void USDVolumeWriter::do_write(HierarchyContext &context)
 {
-  Volume *volume = static_cast<Volume *>(context.object->data);
+  Volume *volume = id_cast<Volume *>(context.object->data);
   if (!BKE_volume_load(volume, usd_export_context_.bmain)) {
     return;
   }
@@ -91,7 +87,7 @@ void USDVolumeWriter::do_write(HierarchyContext &context)
     }
   }
 
-  const pxr::UsdTimeCode timecode = get_export_time_code();
+  const pxr::UsdTimeCode time = get_export_time_code();
   const pxr::SdfPath &volume_path = usd_export_context_.usd_path;
   pxr::UsdStageRefPtr stage = usd_export_context_.stage;
   pxr::UsdVolVolume usd_volume = pxr::UsdVolVolume::Define(stage, volume_path);
@@ -115,23 +111,13 @@ void USDVolumeWriter::do_write(HierarchyContext &context)
       attr_file.Set(asset_path, pxr::UsdTimeCode::Default());
     }
 
-    usd_value_writer_.SetAttribute(attr_field, grid_name_token, timecode);
-    usd_value_writer_.SetAttribute(attr_file, asset_path, timecode);
+    usd_value_writer_.SetAttribute(attr_field, grid_name_token, time);
+    usd_value_writer_.SetAttribute(attr_file, asset_path, time);
 
     usd_volume.CreateFieldRelationship(pxr::TfToken(grid_id), grid_path);
   }
 
-  if (const std::optional<Bounds<float3>> bounds = BKE_volume_min_max(volume)) {
-    pxr::VtArray<pxr::GfVec3f> volume_extent = {pxr::GfVec3f(&bounds->min.x),
-                                                pxr::GfVec3f(&bounds->max.x)};
-
-    pxr::UsdAttribute attr_extent = usd_volume.CreateExtentAttr(pxr::VtValue(), true);
-    if (!attr_extent.HasValue()) {
-      attr_extent.Set(volume_extent, pxr::UsdTimeCode::Default());
-    }
-
-    usd_value_writer_.SetAttribute(attr_extent, volume_extent, timecode);
-  }
+  this->author_extent(usd_volume, BKE_volume_min_max(volume), time);
 
   BKE_volume_unload(volume);
 }
@@ -144,7 +130,7 @@ std::optional<std::string> USDVolumeWriter::resolve_vdb_file(const Volume *volum
   const bool needs_vdb_save = volume->filepath[0] == '\0' || has_modifiers;
   if (needs_vdb_save) {
     /* Entering this section means that the Volume object contains OpenVDB data that is not
-     * obtained soley from external `.vdb` files but is generated or modified inside of Blender.
+     * obtained solely from external `.vdb` files but is generated or modified inside of Blender.
      * Write this data as a new `.vdb` files. */
 
     vdb_file_path = construct_vdb_file_path(volume);
@@ -174,11 +160,7 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_file_path(const Volume
 
   char usd_directory_path[FILE_MAX];
   char usd_file_name[FILE_MAXFILE];
-  BLI_path_split_dir_file(usd_file_path.c_str(),
-                          usd_directory_path,
-                          sizeof(usd_directory_path),
-                          usd_file_name,
-                          sizeof(usd_file_name));
+  BLI_path_split_dir_file(usd_file_path.c_str(), usd_directory_path, usd_file_name);
 
   if (usd_directory_path[0] == '\0' || usd_file_name[0] == '\0') {
     return std::nullopt;
@@ -188,7 +170,7 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_file_path(const Volume
 
   char vdb_directory_path[FILE_MAX];
   STRNCPY(vdb_directory_path, usd_directory_path);
-  BLI_strncat(vdb_directory_path, vdb_directory_name, sizeof(vdb_directory_path));
+  BLI_strncat(vdb_directory_path, vdb_directory_name);
   BLI_dir_create_recursive(vdb_directory_path);
 
   const Scene *scene = DEG_get_input_scene(usd_export_context_.depsgraph);
@@ -196,15 +178,15 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_file_path(const Volume
 
   char vdb_file_name[FILE_MAXFILE];
   STRNCPY(vdb_file_name, volume->id.name + 2);
-  const pxr::UsdTimeCode timecode = get_export_time_code();
-  if (!timecode.IsDefault()) {
-    const int frame = int(timecode.GetValue());
-    BLI_path_frame(vdb_file_name, sizeof(vdb_file_name), frame, max_frame_digits);
+  const pxr::UsdTimeCode time = get_export_time_code();
+  if (!time.IsDefault()) {
+    const int frame = int(time.GetValue());
+    BLI_path_frame(vdb_file_name, frame, max_frame_digits);
   }
-  BLI_strncat(vdb_file_name, ".vdb", sizeof(vdb_file_name));
+  BLI_strncat(vdb_file_name, ".vdb");
 
   char vdb_file_path[FILE_MAX];
-  BLI_path_join(vdb_file_path, sizeof(vdb_file_path), vdb_directory_path, vdb_file_name);
+  BLI_path_join(vdb_file_path, vdb_directory_path, vdb_file_name);
 
   return vdb_file_path;
 }
@@ -225,8 +207,8 @@ std::optional<std::string> USDVolumeWriter::construct_vdb_relative_file_path(
   }
 
   /* Following code was written with an assumption that Blender's relative paths start with
-   * // characters as well as have OS dependent slashes. Inside of USD files those relative
-   * paths should start with either ./ or ../ characters and have always forward slashes (/)
+   * `//` characters as well as have OS dependent slashes. Inside of USD files those relative
+   * paths should start with either `./` or `../` characters and have always forward slashes (`/`)
    * separating directories. This is the convention used in USD documentation (and it seems
    * to be used in other DCC packages as well). */
   std::string relative_path_processed = pxr::TfNormPath(relative_path + 2);

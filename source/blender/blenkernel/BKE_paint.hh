@@ -10,18 +10,29 @@
 
 #include <variant>
 
+#include "BKE_paint_types.hh"
+
 #include "BLI_array.hh"
 #include "BLI_bit_vector.hh"
+#include "BLI_enum_flags.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
+#include "BLI_ordered_edge.hh"
+#include "BLI_set.hh"
 #include "BLI_shared_cache.hh"
+#include "BLI_string_ref.hh"
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
+
+#include "BKE_paint_types.hh"
 
 #include "DNA_brush_enums.h"
 #include "DNA_meshdata_types.h"
 #include "DNA_object_enums.h"
+#include "DNA_scene_types.h"
+
+namespace blender {
 
 struct AssetWeakReference;
 struct BMFace;
@@ -31,10 +42,10 @@ struct BMesh;
 struct BlendDataReader;
 struct BlendWriter;
 struct Brush;
+struct BrushColorJitterSettings;
 struct CurveMapping;
 struct Depsgraph;
 struct EnumPropertyItem;
-namespace blender {
 namespace bke {
 enum class AttrDomain : int8_t;
 namespace pbvh {
@@ -50,7 +61,6 @@ struct Cache;
 }
 struct StrokeCache;
 }  // namespace ed::sculpt_paint
-}  // namespace blender
 struct GHash;
 struct GridPaintMask;
 struct Image;
@@ -64,6 +74,7 @@ struct MultiresModifierData;
 struct Object;
 struct Paint;
 struct PaintCurve;
+enum class PaintMode : int8_t;
 struct PaintModeSettings;
 struct Palette;
 struct PaletteColor;
@@ -79,54 +90,8 @@ struct View3D;
 struct ViewLayer;
 struct bContext;
 struct bToolRef;
-struct tPaletteColorHSV;
-
-extern const uchar PAINT_CURSOR_SCULPT[3];
-extern const uchar PAINT_CURSOR_VERTEX_PAINT[3];
-extern const uchar PAINT_CURSOR_WEIGHT_PAINT[3];
-extern const uchar PAINT_CURSOR_TEXTURE_PAINT[3];
-extern const uchar PAINT_CURSOR_SCULPT_CURVES[3];
-extern const uchar PAINT_CURSOR_PAINT_GREASE_PENCIL[3];
-extern const uchar PAINT_CURSOR_SCULPT_GREASE_PENCIL[3];
-
-enum class PaintMode : int8_t {
-  Sculpt = 0,
-  /** Vertex color. */
-  Vertex = 1,
-  Weight = 2,
-  /** 3D view (projection painting). */
-  Texture3D = 3,
-  /** Image space (2D painting). */
-  Texture2D = 4,
-  GPencil = 6,
-  /* Grease Pencil Vertex Paint */
-  VertexGPencil = 7,
-  SculptGPencil = 8,
-  WeightGPencil = 9,
-  /** Curves. */
-  SculptCurves = 10,
-  /** Grease Pencil. */
-  SculptGreasePencil = 11,
-
-  /** Keep last. */
-  Invalid = 12,
-};
 
 /* overlay invalidation */
-enum ePaintOverlayControlFlags {
-  PAINT_OVERLAY_INVALID_TEXTURE_PRIMARY = 1,
-  PAINT_OVERLAY_INVALID_TEXTURE_SECONDARY = (1 << 2),
-  PAINT_OVERLAY_INVALID_CURVE = (1 << 3),
-  PAINT_OVERLAY_OVERRIDE_CURSOR = (1 << 4),
-  PAINT_OVERLAY_OVERRIDE_PRIMARY = (1 << 5),
-  PAINT_OVERLAY_OVERRIDE_SECONDARY = (1 << 6),
-};
-ENUM_OPERATORS(ePaintOverlayControlFlags, PAINT_OVERLAY_OVERRIDE_SECONDARY);
-
-#define PAINT_OVERRIDE_MASK \
-  (PAINT_OVERLAY_OVERRIDE_SECONDARY | PAINT_OVERLAY_OVERRIDE_PRIMARY | \
-   PAINT_OVERLAY_OVERRIDE_CURSOR)
-
 /**
  * Defines 8 areas resulting of splitting the object space by the XYZ axis planes. This is used to
  * flip or mirror transform values depending on where the vertex is and where the transform
@@ -139,33 +104,33 @@ enum ePaintSymmetryAreas {
   PAINT_SYMM_AREA_Y = (1 << 1),
   PAINT_SYMM_AREA_Z = (1 << 2),
 };
-ENUM_OPERATORS(ePaintSymmetryAreas, PAINT_SYMM_AREA_Z);
+ENUM_OPERATORS(ePaintSymmetryAreas);
 
 #define PAINT_SYMM_AREAS 8
 
-void BKE_paint_invalidate_overlay_tex(Scene *scene, ViewLayer *view_layer, const Tex *tex);
-void BKE_paint_invalidate_cursor_overlay(Scene *scene, ViewLayer *view_layer, CurveMapping *curve);
-void BKE_paint_invalidate_overlay_all();
-ePaintOverlayControlFlags BKE_paint_get_overlay_flags();
-void BKE_paint_reset_overlay_invalid(ePaintOverlayControlFlags flag);
-void BKE_paint_set_overlay_override(enum eOverlayFlags flag);
+namespace bke::paint {
+void invalidate_overlay_tex(Scene &scene, const Tex *tex);
+void invalidate_cursor_overlay(Scene &scene, CurveMapping *curve);
+void invalidate_overlay_all(Scene &scene);
+void invalidate_overlay_all(Paint &paint);
+eOverlayControlFlags get_overlay_flags(const Paint &paint);
+void reset_overlay_flag(Paint &paint, eOverlayControlFlags flag);
+void set_overlay_brush_override(Paint &paint, eOverlayFlags flag);
+void cursor_reinitialize_textures(Paint &paint);
+}  // namespace bke::paint
 
 /* Palettes. */
 
 Palette *BKE_palette_add(Main *bmain, const char *name);
 PaletteColor *BKE_palette_color_add(Palette *palette);
-bool BKE_palette_is_empty(const Palette *palette);
 /**
  * Remove color from palette. Must be certain color is inside the palette!
  */
 void BKE_palette_color_remove(Palette *palette, PaletteColor *color);
 void BKE_palette_clear(Palette *palette);
 
-void BKE_palette_sort_hsv(tPaletteColorHSV *color_array, int totcol);
-void BKE_palette_sort_svh(tPaletteColorHSV *color_array, int totcol);
-void BKE_palette_sort_vhs(tPaletteColorHSV *color_array, int totcol);
-void BKE_palette_sort_luminance(tPaletteColorHSV *color_array, int totcol);
-bool BKE_palette_from_hash(Main *bmain, GHash *color_table, const char *name, bool linear);
+void BKE_palette_color_set(PaletteColor *color, const float rgb[3]);
+void BKE_palette_color_sync_legacy(PaletteColor *color);
 
 /* Paint curves. */
 
@@ -178,8 +143,7 @@ bool BKE_paint_ensure(ToolSettings *ts, Paint **r_paint);
 /**
  * \param ensure_brushes: Call #BKE_paint_brushes_ensure().
  */
-void BKE_paint_init(
-    Main *bmain, Scene *sce, PaintMode mode, const uchar col[3], bool ensure_brushes = true);
+void BKE_paint_init(Main *bmain, Scene *sce, PaintMode mode, bool ensure_brushes = true);
 void BKE_paint_free(Paint *paint);
 /**
  * Called when copying scene settings, so even if 'src' and 'tar' are the same still do a
@@ -188,18 +152,22 @@ void BKE_paint_free(Paint *paint);
  */
 void BKE_paint_copy(const Paint *src, Paint *dst, int flag);
 
+/**
+ * Iterate over all paint settings in a scene.
+ */
+void BKE_paint_settings_foreach_mode(ToolSettings *ts, FunctionRef<void(Paint &paint)> fn);
+
 void BKE_paint_cavity_curve_preset(Paint *paint, int preset);
+
+void BKE_paint_mesh_automasking_settings_ensure(Paint &paint);
 
 eObjectMode BKE_paint_object_mode_from_paintmode(PaintMode mode);
 bool BKE_paint_ensure_from_paintmode(Scene *sce, PaintMode mode);
 Paint *BKE_paint_get_active_from_paintmode(Scene *sce, PaintMode mode);
 const EnumPropertyItem *BKE_paint_get_tool_enum_from_paintmode(PaintMode mode);
-uint BKE_paint_get_brush_type_offset_from_paintmode(PaintMode mode);
-std::optional<int> BKE_paint_get_brush_type_from_obmode(const Brush *brush,
-                                                        const eObjectMode ob_mode);
-std::optional<int> BKE_paint_get_brush_type_from_paintmode(const Brush *brush,
-                                                           const PaintMode mode);
-Paint *BKE_paint_get_active(Scene *sce, ViewLayer *view_layer);
+std::optional<int> BKE_paint_get_brush_type_from_obmode(const Brush *brush, eObjectMode ob_mode);
+std::optional<int> BKE_paint_get_brush_type_from_paintmode(const Brush *brush, PaintMode mode);
+Paint *BKE_paint_get_active(const Main &bmain, Scene *sce, ViewLayer *view_layer);
 Paint *BKE_paint_get_active_from_context(const bContext *C);
 PaintMode BKE_paintmode_get_active_from_context(const bContext *C);
 PaintMode BKE_paintmode_get_from_tool(const bToolRef *tref);
@@ -208,13 +176,15 @@ PaintMode BKE_paintmode_get_from_tool(const bToolRef *tref);
 
 Brush *BKE_paint_brush(Paint *paint);
 const Brush *BKE_paint_brush_for_read(const Paint *paint);
-Brush *BKE_paint_brush_from_essentials(Main *bmain, eObjectMode obmode, const char *name);
+Brush *BKE_paint_brush_from_essentials(Main *bmain,
+                                       bke::paint::AssetCategory asset_category,
+                                       const char *name);
 
 /**
  * Check if brush \a brush may be set/activated for \a paint. Passing null for \a brush will return
  * true.
  */
-bool BKE_paint_brush_poll(const Paint *paint, const Brush *brush);
+bool BKE_paint_can_use_brush(const Paint *paint, const Brush *brush);
 
 /**
  * Activates \a brush for painting, and updates #Paint.brush_asset_reference so the brush can be
@@ -233,15 +203,22 @@ bool BKE_paint_brush_set(Paint *paint, Brush *brush);
 /**
  * Version of #BKE_paint_brush_set() that takes an asset reference instead of a brush, importing
  * the brush if necessary.
+ *
+ * \return False if unable to set the brush to the provided asset reference. True otherwise.
  */
 bool BKE_paint_brush_set(Main *bmain,
                          Paint *paint,
-                         const AssetWeakReference *brush_asset_reference);
+                         const AssetWeakReference &brush_asset_reference);
 bool BKE_paint_brush_set_default(Main *bmain, Paint *paint);
 bool BKE_paint_brush_set_essentials(Main *bmain, Paint *paint, const char *name);
+void BKE_paint_previous_asset_reference_set(Paint *paint,
+                                            AssetWeakReference &&asset_weak_reference);
+void BKE_paint_previous_asset_reference_clear(Paint *paint);
+void BKE_paint_foreach_asset_weak_reference(Paint &paint,
+                                            FunctionRef<void(AssetWeakReference &weak_ref)> fn);
 
 std::optional<AssetWeakReference> BKE_paint_brush_type_default_reference(
-    eObjectMode ob_mode, std::optional<int> brush_type);
+    bke::paint::AssetCategory asset_category, std::optional<int> brush_type);
 void BKE_paint_brushes_set_default_references(ToolSettings *ts);
 /**
  * Make sure the active brush asset is available as active brush, importing it if necessary. If
@@ -255,16 +232,6 @@ void BKE_paint_brushes_set_default_references(ToolSettings *ts);
  */
 void BKE_paint_brushes_ensure(Main *bmain, Paint *paint);
 void BKE_paint_brushes_validate(Main *bmain, Paint *paint);
-
-/* Secondary eraser brush. */
-
-Brush *BKE_paint_eraser_brush(Paint *paint);
-const Brush *BKE_paint_eraser_brush_for_read(const Paint *paint);
-
-bool BKE_paint_eraser_brush_set(Paint *paint, Brush *brush);
-Brush *BKE_paint_eraser_brush_from_essentials(Main *bmain, eObjectMode ob_mode, const char *name);
-bool BKE_paint_eraser_brush_set_default(Main *bmain, Paint *paint);
-bool BKE_paint_eraser_brush_set_essentials(Main *bmain, Paint *paint, const char *name);
 
 /* Paint palette. */
 
@@ -300,54 +267,75 @@ bool BKE_paint_always_hide_test(const Object *ob);
 /**
  * Returns whether any of the corners of the grid face whose inner corner is at (x, y) are hidden.
  */
-bool paint_is_grid_face_hidden(blender::BoundedBitSpan grid_hidden, int gridsize, int x, int y);
+bool BKE_paint_is_grid_face_hidden(BoundedBitSpan grid_hidden, int gridsize, int x, int y);
 /**
  * Return true if all vertices in the face are visible, false otherwise.
  */
-bool paint_is_bmesh_face_hidden(const BMFace *f);
+bool BKE_paint_is_bmesh_face_hidden(const BMFace *f);
 
 /* Paint masks. */
 
-float paint_grid_paint_mask(const GridPaintMask *gpm, uint level, uint x, uint y);
+float BKE_paint_grid_paint_mask(const GridPaintMask *gpm, uint level, uint x, uint y);
 
 void BKE_paint_face_set_overlay_color_get(int face_set, int seed, uchar r_color[4]);
 
 /* Stroke related. */
 
-bool paint_calculate_rake_rotation(UnifiedPaintSettings &ups,
-                                   const Brush &brush,
-                                   const float mouse_pos[2],
-                                   PaintMode paint_mode,
-                                   bool stroke_has_started);
-void paint_update_brush_rake_rotation(UnifiedPaintSettings &ups,
-                                      const Brush &brush,
-                                      float rotation);
+namespace bke::paint {
+bool supports_scene_size(PaintMode paint_mode, const Brush &brush);
+bool supports_symmetry_tiling(PaintMode paint_mode, const Brush &brush);
+}  // namespace bke::paint
 
-void BKE_paint_stroke_get_average(const Scene *scene, const Object *ob, float stroke[3]);
+/* Random values are generated on each new stroke so each stroke
+ * gets a different starting point in the perlin noise. */
+float3 BKE_paint_seed_hsv_jitter();
+
+bool BKE_paint_calculate_rake_rotation(Paint &paint,
+                                       const Brush &brush,
+                                       const float mouse_pos[2],
+                                       PaintMode paint_mode,
+                                       bool in_stroke,
+                                       bool is_first_dab);
+void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation);
+
+namespace bke::paint {
+float3 stroke_get_average(const Paint *paint, const Object *ob);
+void paint_stroke_reset_location(Paint &paint);
+void stroke_track_location(Paint &paint, float3 location);
+void stroke_set_location(Paint &paint, float3 location);
+}  // namespace bke::paint
+
+float3 BKE_paint_randomize_color(const BrushColorJitterSettings &color_jitter,
+                                 const float3 &initial_hsv_jitter,
+                                 const float distance,
+                                 const float pressure,
+                                 const float3 &color);
 
 /* .blend I/O */
 
 void BKE_paint_blend_write(BlendWriter *writer, Paint *paint);
 void BKE_paint_blend_read_data(BlendDataReader *reader, const Scene *scene, Paint *paint);
 
-#define SCULPT_FACE_SET_NONE 0
-
 /* Data used for displaying extra visuals while using the Pose brush */
 struct SculptPoseIKChainPreview {
-  blender::Array<blender::float3> initial_orig_coords;
-  blender::Array<blender::float3> initial_head_coords;
+  Array<float3> initial_orig_coords;
+  Array<float3> initial_head_coords;
 };
 
-struct SculptVertexInfo {
-  /* Indexed by base mesh vertex index, stores if that vertex is a boundary. */
-  blender::BitVector<> boundary;
+struct SculptBoundaryInfoCache {
+  /* Indexed by base mesh vertex index.
+   *
+   * TODO: Evaluate whether a BitVector or a Set works better for memory footprint and lookup. */
+  BitVector<> verts;
+
+  Set<OrderedEdge> edges;
 };
 
 /* Data used for displaying extra visuals while using the Boundary brush. */
 struct SculptBoundaryPreview {
-  blender::Vector<std::pair<blender::float3, blender::float3>> edges;
-  blender::float3 pivot_position;
-  blender::float3 initial_vert_position;
+  Vector<std::pair<float3, float3>> edges;
+  float3 pivot_position;
+  float3 initial_vert_position;
 };
 
 struct SculptFakeNeighbors {
@@ -355,7 +343,7 @@ struct SculptFakeNeighbors {
   float current_max_distance;
 
   /* Indexed by vertex, stores the vertex index of its fake neighbor if available. */
-  blender::Array<int> fake_neighbor_index;
+  Array<int> fake_neighbor_index;
 };
 
 struct SculptTopologyIslandCache {
@@ -363,62 +351,64 @@ struct SculptTopologyIslandCache {
    * An ID for the island containing each geometry vertex. Will be empty if there is only a single
    * island.
    */
-  blender::Array<uint8_t> vert_island_ids;
+  Array<uint8_t> vert_island_ids;
 };
 
 using ActiveVert = std::variant<std::monostate, int, BMVert *>;
 
-struct SculptSession : blender::NonCopyable, blender::NonMovable {
-  /* Mesh data (not copied) can come either directly from a Mesh, or from a MultiresDM */
-  struct { /* Special handling for multires meshes */
-    bool active = false;
-    MultiresModifierData *modifier = nullptr;
-    int level = 0;
-  } multires = {};
+/* Helper return struct for associated data. */
+struct PersistentMultiresData {
+  Span<float3> positions;
+  Span<float3> normals;
+  MutableSpan<float> displacements;
+};
 
+struct SculptSession : NonCopyable, NonMovable {
+  /* The current active shapekey for the mesh. Only non-null for Type::Mesh */
   KeyBlock *shapekey_active = nullptr;
 
   /* Edges to adjacent faces. */
-  blender::Array<int> edge_to_face_offsets;
-  blender::Array<int> edge_to_face_indices;
-  blender::GroupedSpan<int> edge_to_face_map;
+  Array<int> edge_to_face_offsets;
+  Array<int> edge_to_face_indices;
+  GroupedSpan<int> edge_to_face_map;
 
   /* Vertices to adjacent edges. */
-  blender::Array<int> vert_to_edge_offsets;
-  blender::Array<int> vert_to_edge_indices;
-  blender::GroupedSpan<int> vert_to_edge_map;
+  Array<int> vert_to_edge_offsets;
+  Array<int> vert_to_edge_indices;
+  GroupedSpan<int> vert_to_edge_map;
 
   /* BMesh for dynamic topology sculpting */
   BMesh *bm = nullptr;
   /* Undo/redo log for dynamic topology sculpting */
   BMLog *bm_log = nullptr;
 
+  MultiresModifierData *multires_modifier = nullptr;
   /* Limit surface/grids. */
   SubdivCCG *subdiv_ccg = nullptr;
 
   /* BVH tree acceleration structure */
-  std::unique_ptr<blender::bke::pbvh::Tree> pbvh;
+  std::unique_ptr<bke::pbvh::Tree> pbvh;
 
   /* Object is deformed with some modifiers. */
   bool deform_modifiers_active = false;
   /* Coords of deformed mesh but without stroke displacement. */
-  blender::Array<blender::float3, 0> deform_cos;
+  Array<float3, 0> deform_cos;
   /* Crazy-space deformation matrices. */
-  blender::Array<blender::float3x3, 0> deform_imats;
+  Array<float3x3, 0> deform_imats;
 
   /**
    * Normals corresponding to the #deform_cos evaluated/deform positions. Stored as a #SharedCache
    * for consistency with mesh caches in #MeshRuntime::vert_normals_cache.
    */
-  blender::SharedCache<blender::Vector<blender::float3>> vert_normals_deform;
-  blender::SharedCache<blender::Vector<blender::float3>> face_normals_deform;
+  SharedCache<Vector<float3>> vert_normals_deform;
+  SharedCache<Vector<float3>> face_normals_deform;
 
   /* Pool for texture evaluations. */
   ImagePool *tex_pool = nullptr;
 
-  blender::ed::sculpt_paint::StrokeCache *cache = nullptr;
-  blender::ed::sculpt_paint::filter::Cache *filter_cache = nullptr;
-  blender::ed::sculpt_paint::expand::Cache *expand_cache = nullptr;
+  ed::sculpt_paint::StrokeCache *cache = nullptr;
+  ed::sculpt_paint::filter::Cache *filter_cache = nullptr;
+  ed::sculpt_paint::expand::Cache *expand_cache = nullptr;
 
   /* Cursor data and active vertex for tools */
   std::optional<int> active_face_index;
@@ -429,17 +419,17 @@ struct SculptSession : blender::NonCopyable, blender::NonMovable {
    */
   bool draw_faded_cursor = false;
   float cursor_radius = 0.0f;
-  blender::float3 cursor_location;
-  blender::float3 cursor_normal;
-  blender::float3 cursor_sampled_normal;
-  blender::float3 cursor_view_normal;
+  float3 cursor_location;
+  float3 cursor_normal;
+  std::optional<float3> cursor_sampled_normal;
+  float3 cursor_view_normal;
 
   /* TODO(jbakker): Replace rv3d and v3d with ViewContext */
   RegionView3D *rv3d = nullptr;
   View3D *v3d = nullptr;
 
   /* Dynamic mesh preview */
-  blender::Array<int> preview_verts;
+  Array<int> preview_verts;
 
   /* Pose Brush Preview */
   std::unique_ptr<SculptPoseIKChainPreview> pose_ik_chain_preview;
@@ -447,46 +437,48 @@ struct SculptSession : blender::NonCopyable, blender::NonMovable {
   /* Boundary Brush Preview */
   std::unique_ptr<SculptBoundaryPreview> boundary_preview;
 
-  SculptVertexInfo vertex_info = {};
+  /* "Persistent" positions and normals for multires. (For mesh the
+   * ".sculpt_persistent_co" attribute is used, etc.). */
+  struct {
+    Array<float3> sculpt_persistent_co;
+    Array<float3> sculpt_persistent_no;
+    Array<float> sculpt_persistent_disp;
+
+    /* The stored state for the SubdivCCG at the time of attribute population, used to roughly
+     * determine if the topology when accessed at a current point in time is equivalent to when
+     * it was originally stored. */
+    int grids_num = -1;
+    int grid_size = -1;
+  } persistent;
+
+  /* Contains information used by tools and brushes that require different logic based on boundary
+   * elements. Typically used for anything which needs to consider neighbor values.
+   *
+   * Not used for Dyntopo */
+  std::unique_ptr<SculptBoundaryInfoCache> boundary_info_cache;
   SculptFakeNeighbors fake_neighbors = {};
 
   /* Transform operator */
-  blender::float3 pivot_pos = {};
-  blender::float4 pivot_rot = {};
-  blender::float3 pivot_scale = {};
+  float3 pivot_pos = {};
+  /* TODO: Switch this and other `pivot_rot` to C++, so this can be `Quaternion::identity` */
+  float4 pivot_rot = float4(1.0f, 0.0f, 0.0f, 0.0f);
+  float3 pivot_scale = {};
 
-  blender::float3 init_pivot_pos = {};
-  blender::float4 init_pivot_rot = {};
-  blender::float3 init_pivot_scale = {};
+  float3 init_pivot_pos = {};
+  float4 init_pivot_rot = float4(1.0f, 0.0f, 0.0f, 0.0f);
+  float3 init_pivot_scale = {};
 
-  blender::float3 prev_pivot_pos = {};
-  blender::float4 prev_pivot_rot = {};
-  blender::float3 prev_pivot_scale = {};
+  float3 prev_pivot_pos = {};
+  float4 prev_pivot_rot = float4(1.0f, 0.0f, 0.0f, 0.0f);
+  float3 prev_pivot_scale = {};
 
-  struct {
-    struct {
-      /* Keep track of how much each vertex has been painted (non-airbrush only). */
-      float *alpha_weight;
-
-      /* Needed to continuously re-apply over the same weights (BRUSH_ACCUMULATE disabled).
-       * Lazy initialize as needed (flag is set to 1 to tag it as uninitialized). */
-      blender::Array<MDeformVert> dvert_prev;
-    } wpaint;
-
-    /* TODO: identify sculpt-only fields */
-    // struct { ... } sculpt;
-  } mode = {};
-  eObjectMode mode_type;
-
-  /* This flag prevents bke::pbvh::Tree from being freed when creating the vp_handle for
-   * texture paint. */
-  bool building_vp_handle = false;
+  eObjectMode mode_type = OB_MODE_OBJECT;
 
   /**
    * ID data is older than sculpt-mode data.
    * Set #Main.is_memfile_undo_flush_needed when enabling.
    */
-  char needs_flush_to_id = false;
+  bool needs_flush_to_id = false;
 
   /**
    * Some tools follows the shading chosen by the last used tool canvas.
@@ -499,8 +491,8 @@ struct SculptSession : blender::NonCopyable, blender::NonMovable {
   /**
    * Last used painting canvas key.
    */
-  char *last_paint_canvas_key = nullptr;
-  blender::float3 last_normal;
+  std::optional<std::string> last_paint_canvas_key = {};
+  float3 last_normal;
 
   std::unique_ptr<SculptTopologyIslandCache> topology_island_cache;
 
@@ -545,18 +537,38 @@ struct SculptSession : blender::NonCopyable, blender::NonMovable {
    *
    * \returns float3 at negative infinity if there is no currently active vertex
    */
-  blender::float3 active_vert_position(const Depsgraph &depsgraph, const Object &object) const;
+  float3 active_vert_position(const Depsgraph &depsgraph, const Object &object) const;
 
   void set_active_vert(ActiveVert vert);
-  void clear_active_vert(bool persist_last_active);
+  void clear_active_elements(bool persist_last_active);
+
+  /**
+   * Retrieves the current persistent multires data.
+   *
+   * Potentially used for the layer and cloth brushes.
+   *
+   * \returns an empty optional if the current data cannot be used
+   */
+  std::optional<PersistentMultiresData> persistent_multires_data();
 };
 
 void BKE_sculptsession_free(Object *ob);
 void BKE_sculptsession_free_deformMats(SculptSession *ss);
-void BKE_sculptsession_free_vwpaint_data(SculptSession *ss);
 void BKE_sculptsession_free_pbvh(Object &object);
-void BKE_sculptsession_bm_to_me(Object *ob, bool reorder);
-void BKE_sculptsession_bm_to_me_for_render(Object *object);
+void BKE_sculptsession_bm_to_me(Object *ob);
+
+/**
+ * \warning Expects a fully evaluated depsgraph.
+ */
+void BKE_sculptsession_update_for_edit(Depsgraph *depsgraph, Object *ob_orig, bool is_paint_tool);
+void BKE_sculptsession_update_before_eval(Object *ob_eval);
+void BKE_sculptsession_update_after_eval(Depsgraph *depsgraph, Object *ob_eval);
+
+/**
+ * Test if bke::pbvh::Tree can be used directly for drawing, which is faster than
+ * drawing the mesh and all updates that come with it.
+ */
+bool BKE_sculptsession_use_pbvh_draw(const Object *ob, const RegionView3D *rv3d);
 
 /**
  * Create new color layer on object if it doesn't have one and if experimental feature set has
@@ -565,17 +577,12 @@ void BKE_sculptsession_bm_to_me_for_render(Object *object);
 void BKE_sculpt_color_layer_create_if_needed(Object *object);
 
 /**
- * \warning Expects a fully evaluated depsgraph.
- */
-void BKE_sculpt_update_object_for_edit(Depsgraph *depsgraph, Object *ob_orig, bool is_paint_tool);
-void BKE_sculpt_update_object_before_eval(Object *ob_eval);
-void BKE_sculpt_update_object_after_eval(Depsgraph *depsgraph, Object *ob_eval);
-
-/**
  * Sculpt mode handles multi-res differently from regular meshes, but only if
  * it's the last modifier on the stack and it is not on the first level.
  */
 MultiresModifierData *BKE_sculpt_multires_active(const Scene *scene, Object *ob);
+int BKE_sculpt_get_grid_num_verts(const Object &object);
+int BKE_sculpt_get_grid_num_faces(const Object &object);
 
 /**
  * Ensures a mask layer exists. If depsgraph and bmain are non-null,
@@ -583,23 +590,16 @@ MultiresModifierData *BKE_sculpt_multires_active(const Scene *scene, Object *ob)
  * then the scene depsgraph will be evaluated to update the runtime
  * subdivision data.
  *
- * \note always call *before* #BKE_sculpt_update_object_for_edit.
+ * \note always call *before* #BKE_sculptsession_update_for_edit.
  */
 void BKE_sculpt_mask_layers_ensure(Depsgraph *depsgraph,
                                    Main *bmain,
                                    Object *ob,
                                    MultiresModifierData *mmd);
-void BKE_sculpt_toolsettings_data_ensure(Main *bmain, Scene *scene);
 
 void BKE_sculpt_sync_face_visibility_to_grids(const Mesh &mesh, SubdivCCG &subdiv_ccg);
 
-/**
- * Test if blender::bke::pbvh::Tree can be used directly for drawing, which is faster than
- * drawing the mesh and all updates that come with it.
- */
-bool BKE_sculptsession_use_pbvh_draw(const Object *ob, const RegionView3D *rv3d);
-
-namespace blender::bke::object {
+namespace bke::object {
 
 pbvh::Tree &pbvh_ensure(Depsgraph &depsgraph, Object &object);
 
@@ -612,21 +612,26 @@ pbvh::Tree &pbvh_ensure(Depsgraph &depsgraph, Object &object);
 pbvh::Tree *pbvh_get(Object &object);
 const pbvh::Tree *pbvh_get(const Object &object);
 
-}  // namespace blender::bke::object
+}  // namespace bke::object
 bool BKE_object_sculpt_use_dyntopo(const Object *object);
 
 /* paint_canvas.cc */
+
+using CanvasImageUser = std::variant<ImageUser, ImageUser *>;
+using CanvasImageData = std::pair<Image *, CanvasImageUser>;
 
 /**
  * Create a key that can be used to compare with previous ones to identify changes.
  * The resulting 'string' is owned by the caller.
  */
-char *BKE_paint_canvas_key_get(PaintModeSettings *settings, Object *ob);
+std::string BKE_paint_canvas_key_get(ImagePaintSettings &settings, Object *ob);
 
-bool BKE_paint_canvas_image_get(PaintModeSettings *settings,
-                                Object *ob,
-                                Image **r_image,
-                                ImageUser **r_image_user);
-int BKE_paint_canvas_uvmap_layer_index_get(const PaintModeSettings *settings, Object *ob);
-void BKE_sculpt_check_cavity_curves(Sculpt *sd);
+std::optional<CanvasImageData> BKE_paint_canvas_image_get(const ImagePaintSettings &settings,
+                                                          Object &object);
+std::optional<StringRef> BKE_paint_canvas_uvmap_name_get(const ImagePaintSettings &settings,
+                                                         Object *ob);
 CurveMapping *BKE_sculpt_default_cavity_curve();
+CurveMapping *BKE_paint_default_curve();
+CurveMapping *BKE_paint_default_curve_inverted();
+
+}  // namespace blender

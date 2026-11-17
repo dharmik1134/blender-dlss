@@ -1,18 +1,18 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 4.3.0 Beta (b'28a8486e2b3f')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'023dcaed86e9')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-10-29 10:02+0000\n"
-"PO-Revision-Date: 2024-03-23 04:06+0000\n"
-"Last-Translator: Alexandru Buhnici <in@alexm.ro>\n"
+"POT-Creation-Date: 2026-11-16 11:03+0000\n"
+"PO-Revision-Date: 2026-11-02 21:33+0000\n"
+"Last-Translator: Dominic Iastrebschi <domjotebit@gmail.com>\n"
 "Language-Team: Romanian <https://translate.blender.org/projects/blender-ui/ui/ro/>\n"
 "Language: ro\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2;\n"
-"X-Generator: Weblate 5.0.1"
+"X-Generator: Weblate 2026.6.1"
 
 
 msgid "Shader AOV"
@@ -20,11 +20,11 @@ msgstr "Shader AOV"
 
 
 msgid "Valid"
-msgstr "Valid"
+msgstr "Valabil"
 
 
 msgid "Is the name of the AOV conflicting"
-msgstr "Este numele VIA-urilor în conflict"
+msgstr "Numele AOV este în conflict"
 
 
 msgid "Name"
@@ -59,20 +59,56 @@ msgid "Collection of AOVs"
 msgstr "Colecție de AOV-uri"
 
 
-msgid "Action F-Curves"
-msgstr "F-Curbe de Acțiune"
+msgid "Animation Channel Bag"
+msgstr "Canal de animație"
 
 
-msgid "Collection of action F-Curves"
-msgstr "Colecție de F-Curbe de acțiune"
+msgid "Collection of animation channels, typically associated with an action slot"
+msgstr "Colecție de canale de animație, de obicei asociate cu un slot de acțiune"
+
+
+msgid "F-Curves"
+msgstr "Curbe F"
+
+
+msgid "The individual F-Curves that animate the slot"
+msgstr "Curbele F individuale care animează slotul"
+
+
+msgid "F-Curve Groups"
+msgstr "Grupuri de curbele F"
+
+
+msgid "Groupings of F-Curves for display purposes, in e.g. the dopesheet and graph editor"
+msgstr "Grupări de curbe F în scopuri de afișare, de exemplu în dopesheet și în editorul de grafice"
+
+
+msgid "Slot"
+msgstr "Slot"
+
+
+msgid "The Slot that the Channelbag's animation data is for"
+msgstr "Slotul pentru care sunt destinate datele de animație ale Channelbag-ului"
+
+
+msgid "Collection of F-Curves for a specific action slot, on a specific strip"
+msgstr "Colecție de curbe F pentru un slot de acțiune specific, pe o bandă specifică"
+
+
+msgid "Collection of f-curve groups"
+msgstr "Colecție de grupuri de curbe F"
+
+
+msgid "For each action slot, a list of animation channels that are meant for that slot"
+msgstr "Pentru fiecare slot de acțiune, o listă a canalelor de animație care sunt destinate slotului respectiv"
 
 
 msgid "Action Group"
-msgstr "Grup de Acțiune"
+msgstr "Grup de acțiune"
 
 
 msgid "Groups of F-Curves"
-msgstr "Grup de F-Curbe"
+msgstr "Grup de curbe F"
 
 
 msgid "Channels"
@@ -80,11 +116,11 @@ msgstr "Canale"
 
 
 msgid "F-Curves in this group"
-msgstr "F-Curbe în acest grup"
+msgstr "Curbe F în acest grup"
 
 
 msgid "Color Set"
-msgstr "Setare Culoare"
+msgstr "Set de culori"
 
 
 msgid "Custom color set to use"
@@ -92,7 +128,7 @@ msgstr "Set de culori personalizat de folosit"
 
 
 msgid "Default Colors"
-msgstr "Culori Implicite"
+msgstr "Culori implicite"
 
 
 msgid "01 - Theme Color Set"
@@ -224,7 +260,7 @@ msgstr "Grupul de acțiune este extins cu excepția în editorului de grafice"
 
 
 msgid "Expanded in Graph Editor"
-msgstr "Extins în Editorul de Grafice"
+msgstr "Extins în editorul de grafice"
 
 
 msgid "Action group is expanded in graph editor"
@@ -235,36 +271,150 @@ msgid "Pin in Graph Editor"
 msgstr "Fixare în Editorul de Grafice"
 
 
-msgid "Action Groups"
-msgstr "Grupuri de acțiune"
+msgid "Strips"
+msgstr "Benzi"
 
 
-msgid "Collection of action groups"
-msgstr "Colecție de grupuri de acțiune"
+msgid "The list of strips that are on this animation layer"
+msgstr "Lista benzilor care se află pe acest strat de animație"
+
+
+msgid "Action Layers"
+msgstr "Straturi de acțiune"
+
+
+msgid "Collection of animation layers"
+msgstr "Colecție de straturi de animație"
 
 
 msgid "Action Pose Markers"
-msgstr "Marcatori de poziție de acțiune"
+msgstr "Marcatoare de poziție de acțiune"
 
 
 msgid "Collection of timeline markers"
-msgstr "Colecție de marcatori cronologici"
+msgstr "Colecție de marcatoare cronologici"
 
 
 msgid "Active Pose Marker"
-msgstr "Marcator Poziție Activ"
+msgstr "Marcator de poziție activ"
 
 
 msgid "Active pose marker for this action"
-msgstr "Marcator Poziție Activ pentru această acțiune"
+msgstr "Marcator de poziție activ pentru această acțiune"
 
 
 msgid "Active Pose Marker Index"
-msgstr "Indexul Marcatorului De Poziție Activ"
+msgstr "Indexul marcatorului de poziție activ"
 
 
 msgid "Index of active pose marker"
 msgstr "Indexul marcatorului de poziție activ"
+
+
+msgid "Action slot"
+msgstr "Acțiuni"
+
+
+msgid "Identifier for a set of channels in this Action, that can be used by a data-block to specify what it gets animated by"
+msgstr "Identificator pentru un set de canale din această acțiune, care poate fi utilizat de un bloc de date pentru a specifica elementul care îi generează animația"
+
+
+msgid "Active"
+msgstr "Activ"
+
+
+msgctxt "ID"
+msgid "Action"
+msgstr "Acțiune"
+
+
+msgctxt "ID"
+msgid "Camera"
+msgstr "Cameră"
+
+
+msgctxt "ID"
+msgid "Grease Pencil"
+msgstr "Creion cerat"
+
+
+msgctxt "ID"
+msgid "Grease Pencil v3"
+msgstr "Creion cerat v3"
+
+
+msgctxt "ID"
+msgid "Image"
+msgstr "Imagine"
+
+
+msgctxt "ID"
+msgid "Light"
+msgstr "Lumină"
+
+
+msgctxt "ID"
+msgid "Line Style"
+msgstr "Stilul liniei"
+
+
+msgctxt "ID"
+msgid "Material"
+msgstr "Material"
+
+
+msgctxt "ID"
+msgid "Object"
+msgstr "Obiect"
+
+
+msgctxt "ID"
+msgid "Scene"
+msgstr "Scenă"
+
+
+msgctxt "ID"
+msgid "Speaker"
+msgstr "Difuzor"
+
+
+msgctxt "ID"
+msgid "Text"
+msgstr "Text"
+
+
+msgctxt "ID"
+msgid "Texture"
+msgstr "Textură"
+
+
+msgctxt "ID"
+msgid "Volume"
+msgstr "Volum"
+
+
+msgctxt "ID"
+msgid "Window Manager"
+msgstr "Manager de ferestre"
+
+
+msgctxt "ID"
+msgid "Workspace"
+msgstr "Spațiu de lucru"
+
+
+msgctxt "ID"
+msgid "World"
+msgstr "Lume"
+
+
+msgctxt "ID"
+msgid "Unspecified"
+msgstr "Nespecificat"
+
+
+msgid "Keyframe"
+msgstr "Cadru-cheie"
 
 
 msgid "Add-on"
@@ -361,14 +511,6 @@ msgstr "Distribuire memorie pe dispozitive"
 
 msgid "Make more room for large scenes to fit by distributing memory across interconnected devices (e.g. via NVLink) rather than duplicating it"
 msgstr "Faceți mai mult spațiu pentru a se potrivi scene mari distribuind memoria pe dispozitive interconectate (de ex. Prin NVLink), mai degrabă decât duplicând"
-
-
-msgid "HIP RT (Experimental)"
-msgstr "HIP RT (Experimental)"
-
-
-msgid "HIP RT enables AMD hardware ray tracing on RDNA2 and above, with shader fallback on older cards. This feature is experimental and some scenes may render incorrectly"
-msgstr "HIP RT permite ray tracing pe hardware AMD cu RDNA2 și versiunile superioare și cu shader fallback pe plăcile mai vechi. Această caracteristică este experimentală și este posibil ca unele scene să fie randate incorect"
 
 
 msgid "Embree on GPU"
@@ -719,6 +861,18 @@ msgid "Display Paths of poses within specified range"
 msgstr "Afișare Căi de poziții în intervalul specificat"
 
 
+msgid "Hide"
+msgstr "Ascundere"
+
+
+msgid "Frames"
+msgstr "Cadre"
+
+
+msgid "Info"
+msgstr "Informații"
+
+
 msgid "Any Type"
 msgstr "Orice Tip"
 
@@ -803,12 +957,8 @@ msgid "Video Sequencer"
 msgstr "Sequencer video"
 
 
-msgid "Video editing tools"
-msgstr "Unelte de editare video"
-
-
 msgid "Movie Clip Editor"
-msgstr "Editor Clip Video"
+msgstr "Editor de clipuri video"
 
 
 msgid "Motion tracking tools"
@@ -816,7 +966,7 @@ msgstr "Unelte pentru Urmărirea mișcării"
 
 
 msgid "Dope Sheet"
-msgstr "Dope sheet"
+msgstr "Foaia de expoziție"
 
 
 msgid "Adjust timing of keyframes"
@@ -824,7 +974,7 @@ msgstr "Reglați sincronizarea cadrelor cheie"
 
 
 msgid "Graph Editor"
-msgstr "Editor Grafice"
+msgstr "Editor de diagrame"
 
 
 msgid "Edit drivers and keyframe interpolation"
@@ -840,7 +990,7 @@ msgstr "Combinare și Acțiunile stratului"
 
 
 msgid "Text Editor"
-msgstr "Editor Text"
+msgstr "Editor de text"
 
 
 msgid "Edit scripts and in-file documentation"
@@ -855,16 +1005,12 @@ msgid "Interactive programmatic console for advanced editing and script developm
 msgstr "Consolă programatică interactivă pentru editare avansată și dezvoltare de scripturi"
 
 
-msgid "Info"
-msgstr "Info"
-
-
 msgid "Log of operations, warnings and error messages"
 msgstr "Jurnal de operații, avertismente și mesaje de eroare"
 
 
 msgid "Top Bar"
-msgstr "Bara de Sus"
+msgstr "Bara de sus"
 
 
 msgid "Global bar at the top of the screen for global per-window settings"
@@ -872,7 +1018,7 @@ msgstr "Bară globală în partea de sus a ecranului pentru setări globale per-
 
 
 msgid "Status Bar"
-msgstr "Bara de Stare"
+msgstr "Bara de stare"
 
 
 msgid "Global bar at the bottom of the screen for general status information"
@@ -991,63 +1137,100 @@ msgid "Armatures active edit bone"
 msgstr "Osul activ de editare a Armăturii"
 
 
-msgctxt "ID"
-msgid "Action"
-msgstr "Acțiune"
-
-
-msgctxt "ID"
-msgid "Grease Pencil"
-msgstr "Creion de Grăsime"
-
-
-msgctxt "ID"
-msgid "Image"
-msgstr "Imagine"
-
-
-msgctxt "ID"
-msgid "Light"
-msgstr "Lumină"
-
-
-msgctxt "ID"
-msgid "Material"
-msgstr "Material"
-
-
-msgctxt "ID"
-msgid "Object"
-msgstr "Obiect"
-
-
-msgctxt "ID"
-msgid "Scene"
-msgstr "Scenă"
-
-
-msgctxt "ID"
-msgid "Texture"
-msgstr "Textură"
-
-
-msgctxt "ID"
-msgid "Window Manager"
-msgstr "Manager Ferestre"
-
-
-msgctxt "ID"
-msgid "Workspace"
-msgstr "Spațiu de lucru"
-
-
-msgctxt "ID"
-msgid "World"
-msgstr "Lume"
+msgid "Link"
+msgstr "Legătură"
 
 
 msgid "Options"
 msgstr "Opțiuni"
+
+
+msgid "Actions"
+msgstr "Acțiuni"
+
+
+msgid "Armatures"
+msgstr "Armături"
+
+
+msgid "Brushes"
+msgstr "Perii"
+
+
+msgid "Cache Files"
+msgstr "Fișiere Cache"
+
+
+msgid "Cameras"
+msgstr "Camere"
+
+
+msgid "Curves"
+msgstr "Curbe"
+
+
+msgid "Grease Pencil"
+msgstr "Creion de Grăsime"
+
+
+msgid "Collections"
+msgstr "Colecții"
+
+
+msgid "Images"
+msgstr "Imagini"
+
+
+msgid "Lattices"
+msgstr "Latici"
+
+
+msgid "Lights"
+msgstr "Lumini"
+
+
+msgid "Masks"
+msgstr "Măști"
+
+
+msgid "Materials"
+msgstr "Materiale"
+
+
+msgid "Meshes"
+msgstr "Plase"
+
+
+msgid "Metaballs"
+msgstr "Metaballs"
+
+
+msgid "Movie Clips"
+msgstr "Clipuri de film"
+
+
+msgid "Objects"
+msgstr "Obiecte"
+
+
+msgid "Paint Curves"
+msgstr "Pictați Curbele"
+
+
+msgid "Palettes"
+msgstr "Palete"
+
+
+msgid "Point Clouds"
+msgstr "Nori de Puncte"
+
+
+msgid "Scenes"
+msgstr "Scene"
+
+
+msgid "Textures"
+msgstr "Texturi"
 
 
 msgid "Geometry attribute"
@@ -1074,16 +1257,16 @@ msgid "Vector"
 msgstr "Vector"
 
 
-msgid "Byte Color"
-msgstr "Culoare Byte"
-
-
 msgid "String"
 msgstr "Șir"
 
 
 msgid "Text string"
 msgstr "Șir de text"
+
+
+msgid "Byte Color"
+msgstr "Culoare Byte"
 
 
 msgid "Domain"
@@ -1098,16 +1281,8 @@ msgid "Point"
 msgstr "Punct"
 
 
-msgid "Attribute on point"
-msgstr "Atribut pe punct"
-
-
 msgid "Edge"
 msgstr "Margine"
-
-
-msgid "Attribute on mesh edge"
-msgstr "Atributul pe marginea mesh-ului"
 
 
 msgid "Name of the Attribute"
@@ -1168,6 +1343,14 @@ msgstr "Obiectul Colivie"
 
 msgid "Object to use as cage instead of calculating the cage from the active object with cage extrusion"
 msgstr "Obiectul care va fi folosit ca o colivie în loc de calcularea cuștii din obiectul activ cu extrudarea coliviei"
+
+
+msgid "Object"
+msgstr "Obiect"
+
+
+msgid "Tangent"
+msgstr "Tangenta"
 
 
 msgid "File Path"
@@ -1242,16 +1425,8 @@ msgid "Choose normal space for baking"
 msgstr "Alegeți spațiul normal pentru copt"
 
 
-msgid "Object"
-msgstr "Obiect"
-
-
 msgid "Bake the normals in object space"
 msgstr "Coaceți normalele în spațiul obiectelor"
-
-
-msgid "Tangent"
-msgstr "Tangenta"
 
 
 msgid "Bake the normals in tangent space"
@@ -1422,10 +1597,6 @@ msgid "Handle 2 Type"
 msgstr "Tipul Handle 2"
 
 
-msgid "Hide"
-msgstr "Ascundere"
-
-
 msgid "Visibility status"
 msgstr "Starea vizibilității"
 
@@ -1482,56 +1653,28 @@ msgid "Main data structure representing a .blend file and all its data-blocks"
 msgstr "Structura principală de date reprezentând un fișier .blend și toate blocurile sale de date"
 
 
-msgid "Actions"
-msgstr "Acțiuni"
-
-
 msgid "Action data-blocks"
 msgstr "Acțiunile blocurilor de date"
-
-
-msgid "Armatures"
-msgstr "Armături"
 
 
 msgid "Armature data-blocks"
 msgstr "Blocuri de date ale armăturilor"
 
 
-msgid "Brushes"
-msgstr "Perii"
-
-
 msgid "Brush data-blocks"
 msgstr "Blocurile de date ale periilor"
-
-
-msgid "Cache Files"
-msgstr "Fișiere Cache"
 
 
 msgid "Cache Files data-blocks"
 msgstr "Blocurile de date Fișierelor cache"
 
 
-msgid "Cameras"
-msgstr "Camere"
-
-
 msgid "Camera data-blocks"
 msgstr "Blocurile de date ale camerelor"
 
 
-msgid "Collections"
-msgstr "Colecții"
-
-
 msgid "Collection data-blocks"
 msgstr "Blocurile de date ale colecțiilor"
-
-
-msgid "Curves"
-msgstr "Curbe"
 
 
 msgid "Curve data-blocks"
@@ -1554,16 +1697,8 @@ msgid "Vector font data-blocks"
 msgstr "Blocurile de date ale fontului vector"
 
 
-msgid "Grease Pencil"
-msgstr "Creion de Grăsime"
-
-
 msgid "Grease Pencil data-blocks"
 msgstr "Blocurile de date ale Creionului de Grăsime"
-
-
-msgid "Images"
-msgstr "Imagini"
 
 
 msgid "Image data-blocks"
@@ -1586,10 +1721,6 @@ msgid "Has the current session been saved to disk as a .blend file"
 msgstr "A fost sesiunea curentă salvată pe disk ca un fișier .blend"
 
 
-msgid "Lattices"
-msgstr "Latici"
-
-
 msgid "Lattice data-blocks"
 msgstr "Blocuri de date ale laticii"
 
@@ -1600,10 +1731,6 @@ msgstr "Biblioteci"
 
 msgid "Library data-blocks"
 msgstr "Blocurile de date ale bibliotecilor"
-
-
-msgid "Lights"
-msgstr "Lumini"
 
 
 msgid "Light data-blocks"
@@ -1618,40 +1745,20 @@ msgid "Line Style data-blocks"
 msgstr "Blocurile de date ale Stilurilor de Linii"
 
 
-msgid "Masks"
-msgstr "Măști"
-
-
 msgid "Masks data-blocks"
 msgstr "Blocurile de date ale măștilor"
-
-
-msgid "Materials"
-msgstr "Materiale"
 
 
 msgid "Material data-blocks"
 msgstr "Blocurile de date ale materialelor"
 
 
-msgid "Meshes"
-msgstr "Plase"
-
-
 msgid "Mesh data-blocks"
 msgstr "Blocurile de date ale plaselor"
 
 
-msgid "Metaballs"
-msgstr "Metaballs"
-
-
 msgid "Metaball data-blocks"
 msgstr "Blocurile de date ale metaball-ului"
-
-
-msgid "Movie Clips"
-msgstr "Clipuri de film"
 
 
 msgid "Movie Clip data-blocks"
@@ -1666,24 +1773,12 @@ msgid "Node group data-blocks"
 msgstr "Blocurile de date ale nodurilor"
 
 
-msgid "Objects"
-msgstr "Obiecte"
-
-
 msgid "Object data-blocks"
 msgstr "Blocurile de date ale obiectelor"
 
 
-msgid "Paint Curves"
-msgstr "Pictați Curbele"
-
-
 msgid "Paint Curves data-blocks"
 msgstr "Blocurile de date ale Picturii Curbelor"
-
-
-msgid "Palettes"
-msgstr "Palete"
 
 
 msgid "Palette data-blocks"
@@ -1698,16 +1793,8 @@ msgid "Particle data-blocks"
 msgstr "Blocurile de date ale particulelor"
 
 
-msgid "Point Clouds"
-msgstr "Nori de Puncte"
-
-
 msgid "Point cloud data-blocks"
 msgstr "Blocurile de date ale norilor de puncte"
-
-
-msgid "Scenes"
-msgstr "Scene"
 
 
 msgid "Scene data-blocks"
@@ -1730,48 +1817,28 @@ msgid "Shape Key data-blocks"
 msgstr "Blocurile de date ale Cheilor de Formă"
 
 
-msgid "Textures"
-msgstr "Texturi"
+msgid "Blender"
+msgstr "Blender"
 
 
-msgid "Curve"
-msgstr "Curbă"
+msgid "Path"
+msgstr "Cale"
 
 
-msgid "Image"
-msgstr "Imagine"
-
-
-msgid "Light"
-msgstr "Lumină"
-
-
-msgid "Material"
-msgstr "Material"
-
-
-msgid "Scene"
-msgstr "Scenă"
-
-
-msgid "Texture"
-msgstr "Textură"
-
-
-msgid "Window Manager"
-msgstr "Manager Ferestre"
-
-
-msgid "Workspace"
-msgstr "Spațiu de lucru"
-
-
-msgid "World"
-msgstr "Lume"
+msgid "Deflectors"
+msgstr "Deflectoare"
 
 
 msgid "Distance"
 msgstr "Distanță"
+
+
+msgid "B-Bone"
+msgstr "Os-B"
+
+
+msgid "Envelope"
+msgstr "Plic"
 
 
 msgid "Deform"
@@ -1792,8 +1859,8 @@ msgid "Mode"
 msgstr "Mod"
 
 
-msgid "Radius"
-msgstr "Rază"
+msgid "Material"
+msgstr "Material"
 
 
 msgid "Hue"
@@ -1824,6 +1891,10 @@ msgid "Collection of object paths"
 msgstr "Colecție de căi ale obiectelor"
 
 
+msgid "Image"
+msgstr "Imagine"
+
+
 msgid "Offset"
 msgstr "Decalaj"
 
@@ -1846,6 +1917,14 @@ msgstr "Stânga"
 
 msgid "Right"
 msgstr "Dreapta"
+
+
+msgid "Angular"
+msgstr "Unghiular"
+
+
+msgid "Curve"
+msgstr "Curbă"
 
 
 msgid "Gamma"
@@ -1872,16 +1951,12 @@ msgid "Alpha"
 msgstr "Alpha"
 
 
+msgid "Camera"
+msgstr "Cameră"
+
+
 msgid "Bone"
 msgstr "Os"
-
-
-msgid "Python Constraint"
-msgstr "Restricție Python"
-
-
-msgid "Script"
-msgstr "Script"
 
 
 msgid "Auto Handle"
@@ -1900,12 +1975,20 @@ msgid "View"
 msgstr "Vedere"
 
 
+msgid "Radius"
+msgstr "Rază"
+
+
 msgid "Viewport"
 msgstr "Fereastra de Vizualizare"
 
 
 msgid "Render"
 msgstr "Render"
+
+
+msgid "Scene"
+msgstr "Scenă"
 
 
 msgid "Shading"
@@ -1918,6 +2001,10 @@ msgstr "Transformare"
 
 msgid "Shrink"
 msgstr "Micșorează"
+
+
+msgid "Texture"
+msgstr "Textură"
 
 
 msgid "Vertex"
@@ -1949,10 +2036,6 @@ msgid "Operator"
 msgstr "Operator"
 
 
-msgid "Link"
-msgstr "Legătură"
-
-
 msgid "End"
 msgstr "Sfârșit"
 
@@ -1963,10 +2046,6 @@ msgstr "Început"
 
 msgid "Delete"
 msgstr "Ștergere"
-
-
-msgid "Frames"
-msgstr "Cadre"
 
 
 msgid "Window"
@@ -1993,10 +2072,6 @@ msgid "Blue"
 msgstr "Albastru"
 
 
-msgid "Envelope"
-msgstr "Plic"
-
-
 msgid "Local"
 msgstr "Local"
 
@@ -2005,17 +2080,8 @@ msgid "Global"
 msgstr "Global"
 
 
-msgctxt "Curves"
-msgid "Curve Preset"
-msgstr "Preset Curbă"
-
-
 msgid "Blur"
 msgstr "Estompare"
-
-
-msgid "Space"
-msgstr "Spațiu"
 
 
 msgid "Sequence"
@@ -2024,10 +2090,6 @@ msgstr "Secvența"
 
 msgid "Up"
 msgstr "Sus"
-
-
-msgid "Path"
-msgstr "Cale"
 
 
 msgid "Min"
@@ -2043,6 +2105,10 @@ msgid "Light"
 msgstr "Lumină"
 
 
+msgid "Normalize"
+msgstr "Normalizare"
+
+
 msgid "Cube"
 msgstr "Cub"
 
@@ -2051,12 +2117,28 @@ msgid "Corner"
 msgstr "Colț"
 
 
+msgid "Attribute"
+msgstr "Atribut"
+
+
+msgid "Script"
+msgstr "Script"
+
+
 msgid "Edit"
 msgstr "Editare"
 
 
+msgid "Sculpt"
+msgstr "Sculptare"
+
+
 msgid "Tool"
-msgstr "Unealtă"
+msgstr "Instrument"
+
+
+msgid "Line Art"
+msgstr "Artă liniară"
 
 
 msgid "Object Mode"
@@ -2091,8 +2173,20 @@ msgid "Gain"
 msgstr "Creștere"
 
 
+msgid "Window Manager"
+msgstr "Manager Ferestre"
+
+
+msgid "Workspace"
+msgstr "Spațiu de lucru"
+
+
 msgid "Animation"
 msgstr "Animație"
+
+
+msgid "Simulation"
+msgstr "Simulare"
 
 
 msgid "Color Management"
@@ -2117,6 +2211,14 @@ msgid "Sampling"
 msgstr "Eșantionare"
 
 
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Light"
+msgstr "Lumină"
+
+
 msgid "Add Image"
 msgstr "Adăugare Imagine"
 
@@ -2129,20 +2231,20 @@ msgid "Convert"
 msgstr "Convertire"
 
 
+msgid "Layout"
+msgstr "Aspect"
+
+
+msgid "Tracking"
+msgstr "Urmărire"
+
+
 msgid "Marker"
 msgstr "Marcator"
 
 
-msgid "UV"
-msgstr "UV"
-
-
 msgid "Unwrap"
 msgstr "Desfacere"
-
-
-msgid "Layout"
-msgstr "Aspect"
 
 
 msgid "Add Modifier"
@@ -2157,11 +2259,6 @@ msgid "Physics"
 msgstr "Fizică"
 
 
-msgctxt "Operator"
-msgid "Scene"
-msgstr "Scenă"
-
-
 msgid "System"
 msgstr "Sistem"
 
@@ -2174,8 +2271,16 @@ msgid "Polygon"
 msgstr "Poligon"
 
 
+msgid "Array"
+msgstr "Matrice"
+
+
 msgid "New"
 msgstr "Nou"
+
+
+msgid "Space"
+msgstr "Spațiu"
 
 
 msgid "Overwrite"
@@ -2186,28 +2291,20 @@ msgid "Copy"
 msgstr "Copiere"
 
 
-msgid "Normalize"
-msgstr "Normalizare"
+msgid "World"
+msgstr "Lume"
 
 
-msgid "Aspect Correction"
-msgstr "Corecție Aspect"
-
-
-msgid "Lift"
-msgstr "Ridicare"
-
-
-msgid "Composite"
-msgstr "Compozit"
-
-
-msgid "Combined"
-msgstr "Combinat"
+msgid "Starting"
+msgstr "Pornire"
 
 
 msgid "Rotate"
 msgstr "Rotație"
+
+
+msgid "Both"
+msgstr "Ambele"
 
 
 msgid "Ambient Occlusion"
@@ -2245,16 +2342,6 @@ msgstr "Șterge Keyframe-urile"
 msgctxt "Operator"
 msgid "Insert Keyframes"
 msgstr "Inserează Keyframe-uri"
-
-
-msgctxt "Operator"
-msgid "Next Layer"
-msgstr "Stratul Următor"
-
-
-msgctxt "Operator"
-msgid "Previous Layer"
-msgstr "Startul Anterior"
 
 
 msgctxt "Operator"
@@ -2314,16 +2401,6 @@ msgid "(undocumented operator)"
 msgstr "(operator nedocumentat)"
 
 
-msgctxt "Curve"
-msgid "Mode"
-msgstr "Mod"
-
-
-msgctxt "Curve"
-msgid "Max"
-msgstr "Max"
-
-
 msgctxt "Operator"
 msgid "Add Marker"
 msgstr "Adăugare Marker"
@@ -2358,6 +2435,10 @@ msgid "Delete"
 msgstr "Ștergere"
 
 
+msgid "Handles"
+msgstr "Mânere"
+
+
 msgid "Lamp"
 msgstr "Lampă"
 
@@ -2366,21 +2447,8 @@ msgid "Custom Properties"
 msgstr "Proprietăți Personalizate"
 
 
-msgctxt "Operator"
-msgid "Cancel File Load"
-msgstr "Anulați Încărcarea Fișierului"
-
-
 msgid "Open"
 msgstr "Deschidere"
-
-
-msgid "Remove"
-msgstr "Eliminare"
-
-
-msgid "Both"
-msgstr "Ambele"
 
 
 msgctxt "Operator"
@@ -2404,6 +2472,10 @@ msgstr "Adăugare Obiect"
 
 msgid "The maximum ray distance for matching points between the active and selected objects. If zero, there is no limit"
 msgstr "Distanța razei maxime pentru punctele potrivite între obiectele active și selectate. Dacă este zero, nu există limită"
+
+
+msgid "Combined"
+msgstr "Combinat"
 
 
 msgid "Object Data"
@@ -2447,9 +2519,23 @@ msgid "Weight Paint"
 msgstr "Pictare Greutate"
 
 
+msgid "Parents"
+msgstr "Părinți"
+
+
 msgctxt "Operator"
 msgid "Render"
 msgstr "Render"
+
+
+msgctxt "Curve"
+msgid "Mode"
+msgstr "Mod"
+
+
+msgctxt "Curve"
+msgid "Max"
+msgstr "Max"
 
 
 msgctxt "Scene"
@@ -2483,11 +2569,6 @@ msgstr "Înmulțire"
 
 
 msgctxt "Sequence"
-msgid "Transform"
-msgstr "Transformare"
-
-
-msgctxt "Sequence"
 msgid "Color"
 msgstr "Culoare"
 
@@ -2500,6 +2581,10 @@ msgstr "Copiere"
 msgctxt "Operator"
 msgid "Paste"
 msgstr "Lipire"
+
+
+msgid "Movie"
+msgstr "Film"
 
 
 msgid "File format"
@@ -2570,6 +2655,10 @@ msgid "Rotate View"
 msgstr "Rotiți Vederea"
 
 
+msgid "Remove"
+msgstr "Eliminare"
+
+
 msgctxt "Operator"
 msgid "Link"
 msgstr "Legătură"
@@ -2583,10 +2672,6 @@ msgstr "Deschidere"
 msgctxt "Operator"
 msgid "New Window"
 msgstr "Fereastră Nouă"
-
-
-msgid "UV Sculpting"
-msgstr "Sculptare UV"
 
 
 msgid "Motion Tracking"
@@ -2660,10 +2745,6 @@ msgid "New Window"
 msgstr "Fereastră Nouă"
 
 
-msgid "Password"
-msgstr "Parolă"
-
-
 msgid "Viewport Samples"
 msgstr "Eșantioane în fereastra de vizualizare"
 
@@ -2672,12 +2753,29 @@ msgid "Use Viewport Denoising"
 msgstr "Folosiți Denoising în Fereastra de Vizualizare"
 
 
+msgid "Antialiasing"
+msgstr "Antidedublare"
+
+
 msgid "Trace Precision"
 msgstr "Precizia Urmei"
 
 
 msgid "Viewport Denoising"
 msgstr "Denoising în Fereastra de Vizualizare"
+
+
+msgctxt "MovieClip"
+msgid "View"
+msgstr "Vedere"
+
+
+msgid "Active Tool and Workspace settings"
+msgstr "Unealta Activă și Setările Spațiului de Lucru"
+
+
+msgid "Render Properties"
+msgstr "Propretățile de Render"
 
 
 msgctxt "Sequence"
@@ -2695,17 +2793,8 @@ msgid "Movie"
 msgstr "Film"
 
 
-msgctxt "MovieClip"
-msgid "View"
-msgstr "Vedere"
-
-
-msgid "Active Tool and Workspace settings"
-msgstr "Unealta Activă și Setările Spațiului de Lucru"
-
-
-msgid "Render Properties"
-msgstr "Propretățile de Render"
+msgid "Lift"
+msgstr "Ridicare"
 
 
 msgid "Summary"
@@ -2717,8 +2806,16 @@ msgid "Nearest Marker"
 msgstr "Cel mai apropriat Marker"
 
 
+msgid "UV Sculpting"
+msgstr "Sculptare UV"
+
+
 msgid "Error Message"
 msgstr "Mesaj de Eroare"
+
+
+msgid "Cancel"
+msgstr "Anulare"
 
 
 msgctxt "WindowManager"
@@ -2729,11 +2826,6 @@ msgstr "Fereastră"
 msgctxt "WindowManager"
 msgid "Object Mode"
 msgstr "Mod Obiect"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate"
-msgstr "Unealtă Generică: Adnotare"
 
 
 msgctxt "WindowManager"
@@ -2771,21 +2863,17 @@ msgid "In"
 msgstr "Intrare"
 
 
+msgctxt "WindowManager"
+msgid "Generic Tool: Annotate"
+msgstr "Unealtă Generică: Adnotare"
+
+
 msgid "Description:"
 msgstr "Descriere:"
 
 
 msgid "File:"
 msgstr "Fișier:"
-
-
-msgctxt "Operator"
-msgid "Apply"
-msgstr "Aplicare"
-
-
-msgid "Tracking"
-msgstr "Urmărire"
 
 
 msgctxt "WindowManager"
@@ -2810,6 +2898,10 @@ msgstr "Adăugare Imagine"
 
 msgid "Not Set"
 msgstr "Nu setat"
+
+
+msgid "Auto Normalize"
+msgstr "Auto Normalizare"
 
 
 msgid "Draw:"
@@ -2838,11 +2930,6 @@ msgstr "Eliminați Cusătura"
 msgctxt "Operator"
 msgid "Online Manual"
 msgstr "Manual Online"
-
-
-msgctxt "Operator"
-msgid "Movie"
-msgstr "Film"
 
 
 msgctxt "Operator"
@@ -3036,21 +3123,13 @@ msgid "Locations"
 msgstr "Locații"
 
 
-msgid "Parents"
-msgstr "Părinți"
-
-
-msgid "Auto Normalize"
-msgstr "Auto Normalizare"
-
-
 msgid "Multi-Paint"
 msgstr "Multi-Pictură"
 
 
 msgctxt "Operator"
-msgid "Quick Edit"
-msgstr "Editare Rapidă"
+msgid "Apply"
+msgstr "Aplicare"
 
 
 msgctxt "Operator"
@@ -3100,11 +3179,6 @@ msgstr "Niciun cadru activ de șters"
 
 msgid "Nothing selected"
 msgstr "Nimic selectat"
-
-
-msgctxt "Operator"
-msgid "Change Shortcut"
-msgstr "Schimbă Scurtătura"
 
 
 msgctxt "Operator"
@@ -3203,16 +3277,12 @@ msgid "OK"
 msgstr "OK"
 
 
-msgid "Cancel"
-msgstr "Anulare"
+msgid "Delete the active position"
+msgstr "Șterge poziția activă"
 
 
-msgid "Movie"
-msgstr "Film"
-
-
-msgid "No Properties"
-msgstr "Fără proprietăți"
+msgid "Choose active color stop"
+msgstr "Alege stopul de culoare activ"
 
 
 msgid "Reset View"
@@ -3231,26 +3301,6 @@ msgid "Reset Curve"
 msgstr "Resetează Curba"
 
 
-msgid "Anim Player"
-msgstr "Anim Player"
-
-
-msgid "Display number of users of this data (click to make a single-user copy)"
-msgstr "Afișează numărul de utilizatori ai acestor date (faceți click pentru a face o copie pentru un singur utilizator)"
-
-
-msgid "Reset operator defaults"
-msgstr "Resetează valorile implicite ale operatorilor"
-
-
-msgid "Delete the active position"
-msgstr "Șterge poziția activă"
-
-
-msgid "Choose active color stop"
-msgstr "Alege stopul de culoare activ"
-
-
 msgid "Zoom in"
 msgstr "Mărire"
 
@@ -3259,24 +3309,12 @@ msgid "Zoom out"
 msgstr "Micșorare"
 
 
-msgid "Clipping Options"
-msgstr "Opțiuni de tăiere"
-
-
 msgid "Delete points"
 msgstr "Șterge punctele"
 
 
-msgid "Reset Black/White point and curves"
-msgstr "Resetează punctele și curbele Negru/Alb"
-
-
-msgid "Stop this job"
-msgstr "Oprește această treabă"
-
-
-msgid "Stop animation playback"
-msgstr "Oprește playback-ul animației"
+msgid "Display number of users of this data (click to make a single-user copy)"
+msgstr "Afișează numărul de utilizatori ai acestor date (faceți click pentru a face o copie pentru un singur utilizator)"
 
 
 msgid "Browse Scene to be linked"
@@ -3484,6 +3522,26 @@ msgid "New"
 msgstr "Nou"
 
 
+msgid "No Properties"
+msgstr "Fără proprietăți"
+
+
+msgid "Reset operator defaults"
+msgstr "Resetează valorile implicite ale operatorilor"
+
+
+msgid "Anim Player"
+msgstr "Anim Player"
+
+
+msgid "Stop this job"
+msgstr "Oprește această treabă"
+
+
+msgid "Stop animation playback"
+msgstr "Oprește playback-ul animației"
+
+
 msgctxt "Mesh"
 msgid "Cube"
 msgstr "Cub"
@@ -3597,6 +3655,10 @@ msgid "No F-Modifiers to paste"
 msgstr "Niciun F-Modificator de lipit"
 
 
+msgid "Composite"
+msgstr "Compozit"
+
+
 msgid "Select Slot"
 msgstr "Selectare Slot"
 
@@ -3607,10 +3669,6 @@ msgstr "Selectare Strat"
 
 msgid "Select Pass"
 msgstr "Selectare Pass"
-
-
-msgid "Can't Load Image"
-msgstr "Nu s-a putut încărca imaginea"
 
 
 msgid " RGBA float"
@@ -3665,20 +3723,8 @@ msgid "Mask not found"
 msgstr "Masca nu a fost găsită"
 
 
-msgid "Please select all related strips"
-msgstr "Te rog selectează toate benzile aferente"
-
-
-msgid "No valid inputs to swap"
-msgstr "Nu există intrări valide de schimbat"
-
-
 msgid "Please select two strips"
 msgstr "Te rog selectează două benzi"
-
-
-msgid "New effect needs more input strips"
-msgstr "Efectul nou are nevoie de mai multe benzi de intrare"
 
 
 msgid "See '%s' in the text editor"
@@ -3729,16 +3775,16 @@ msgid "Mean Crease:"
 msgstr "Cută medie:"
 
 
-msgid "Mean Weight:"
-msgstr "Greutate Medie:"
-
-
 msgid "Mean Radius:"
 msgstr "Rază Medie:"
 
 
 msgid "Mean Tilt:"
 msgstr "Aplecare Medie:"
+
+
+msgid "Mean Weight:"
+msgstr "Greutate Medie:"
 
 
 msgid "4L"
@@ -3778,10 +3824,6 @@ msgid "Modify"
 msgstr "Modificare"
 
 
-msgid "Color Space:"
-msgstr "Spațiu Culoare:"
-
-
 msgid "Master"
 msgstr "Maestru"
 
@@ -3796,30 +3838,6 @@ msgstr "Tonuri Mijlocii"
 
 msgid "Bokeh Type:"
 msgstr "Tip Bokeh:"
-
-
-msgid "Center:"
-msgstr "Centru:"
-
-
-msgid "Path:"
-msgstr "Cale:"
-
-
-msgid "Base Path:"
-msgstr "Cale de Bază:"
-
-
-msgid "Add Input"
-msgstr "Adăugare Intrare"
-
-
-msgid "Layer:"
-msgstr "Strat:"
-
-
-msgid "Format:"
-msgstr "Format:"
 
 
 msgid "Blender File View"
@@ -3847,38 +3865,26 @@ msgid "Toggle System Console"
 msgstr "Comutați Consola de sistem"
 
 
-msgid "Finnish (Suomi)"
-msgstr "Finlandeză (Suomi)"
+msgid "Trims or scales hair curves to a certain length"
+msgstr "Tunde sau uniformizează lungimea părului până la o anumită lungime"
 
 
-msgid "Catalan (Català)"
-msgstr "Catalan (Català)"
+msgid "Target length for the operation"
+msgstr "Lungimea țintă pentru operație"
 
 
-msgid "Polish (Polski)"
-msgstr "Poloneză (Polski)"
+msgid "Multiply the original length by a factor"
+msgstr "Înmulțiți lungimea inițială cu un factor"
 
 
-msgid "Romanian (Român)"
-msgstr "Română"
+msgid "Mask to blend overall effect"
+msgstr "Mască pentru umestecarea efectului general"
 
 
-msgid "Bulgarian (Български)"
-msgstr "Bulgară (Български)"
+msgid "Trim hair curves randomly up to a certain amount"
+msgstr "Tunde curbele de păr în mod aleatoriu până la o anumită lungime"
 
 
-msgid "Greek (Ελληνικά)"
-msgstr "Greacă (Ελληνικά)"
-
-
-msgid "Nepali (नेपाली)"
-msgstr "Nepali (नेपाली)"
-
-
-msgid "Complete"
-msgstr "Complet"
-
-
-msgid "Starting"
-msgstr "Pornire"
+msgid "Replace Length"
+msgstr "Înlocuiește lungimea"
 

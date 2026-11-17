@@ -77,6 +77,9 @@ VERBOSE = os.environ.get("VERBOSE", "0") != "0"
 sys.path.append(os.path.join(BASE_DIR, "modules"))
 from http_server_context import HTTPServerContext  # noqa: E402
 
+import python_wheel_generate  # noqa: E402
+
+
 STATUS_NON_ERROR = {'STATUS', 'PROGRESS'}
 
 
@@ -103,9 +106,14 @@ def remote_url_params_strip(url: str) -> str:
 
 
 def path_to_url(path: str) -> str:
+    import sys
     from urllib.parse import urljoin
     from urllib.request import pathname2url
-    return urljoin('file:', pathname2url(path))
+    # Python 3.14+: pathname2url returns '///path' (RFC 8089), use 'file://' base.
+    file_prefix = "file://" if sys.version_info >= (3, 14) else "file:"
+    result = urljoin(file_prefix, pathname2url(path))
+    assert result.startswith('file:///')
+    return result
 
 
 def rmdir_contents(directory: str) -> None:
@@ -131,6 +139,12 @@ def manifest_dict_from_archive(filepath: str) -> dict[str, Any]:
 # Generate Repository
 #
 
+class WheelModuleParams(NamedTuple):
+    module_name: str
+    module_version: str
+
+    filename: str | None = None
+
 
 def files_create_in_dir(basedir: str, files: FileTree) -> None:
     if not os.path.isdir(basedir):
@@ -153,6 +167,8 @@ def my_create_package(
         metadata: dict[str, Any],
         files: FileTree,
         build_args_extra: tuple[str, ...],
+        wheel_params: Sequence[WheelModuleParams] = (),
+        expected_returncode: int = 0,
 ) -> Sequence[JSON_OutputElem]:
     """
     Create a package using the command line interface.
@@ -164,6 +180,30 @@ def my_create_package(
     metadata_copy = metadata.copy()
 
     with tempfile.TemporaryDirectory() as temp_dir_pkg:
+
+        wheel_filenames = []
+        if wheel_params:
+            for w in wheel_params:
+                wheel_filename, wheel_filedata = python_wheel_generate.generate_from_source(
+                    module_name=w.module_name,
+                    version=w.module_version,
+                    source=(
+                        "__version__ = {!r}\n"
+                        "print(\"The wheel has been found\")\n"
+                    ).format(w.module_version),
+                )
+                if w.filename is not None:
+                    wheel_filename = w.filename
+
+                wheel_dir = os.path.join(temp_dir_pkg, "wheels")
+                os.makedirs(wheel_dir, exist_ok=True)
+
+                wheel_path = os.path.join(wheel_dir, wheel_filename)
+                with open(wheel_path, "wb") as fh:
+                    fh.write(wheel_filedata)
+
+                wheel_filenames.append(wheel_filename)
+
         temp_dir_pkg_manifest_toml = os.path.join(temp_dir_pkg, PKG_MANIFEST_FILENAME_TOML)
         with open(temp_dir_pkg_manifest_toml, "wb") as fh:
             # NOTE: escaping is not supported, this is primitive TOML writing for tests.
@@ -184,24 +224,54 @@ def my_create_package(
             if (value := metadata_copy.pop("platforms", None)) is not None:
                 data_list.append("""platforms = [{:s}]\n""".format(", ".join("\"{:s}\"".format(v) for v in value)))
 
+            has_wheels = False
+            wheels_all = []
             if (value := metadata_copy.pop("wheels", None)) is not None:
-                data_list.append("""wheels = [{:s}]\n""".format(", ".join("\"{:s}\"".format(v) for v in value)))
+                wheels_all.extend(value)
+                has_wheels = True
+            if wheel_filenames:
+                wheels_all.extend(["./wheels/" + wheel_filename for wheel_filename in wheel_filenames])
+                has_wheels = True
+
+            if has_wheels:
+                data_list.append("""wheels = [{:s}]\n""".format(", ".join("\"{:s}\"".format(v) for v in wheels_all)))
+            del has_wheels, wheels_all
+
+            if (value := metadata_copy.pop("build", None)) is not None:
+                value_copy = value.copy()
+
+                data_list.append(
+                    """\n"""
+                    """[build]\n"""
+                )
+
+                if (value := value_copy.pop("paths", None)) is not None:
+                    data_list.append("""paths = [{:s}]\n""".format(", ".join("\"{:s}\"".format(v) for v in value)))
+
+                if value_copy:
+                    raise Exception("Unexpected metadata [build]: {!r}".format(value_copy))
+                del value_copy
 
             fh.write("".join(data_list).encode('utf-8'))
 
         if metadata_copy:
-            raise Exception("Unexpected mata-data: {!r}".format(metadata_copy))
+            raise Exception("Unexpected metadata: {!r}".format(metadata_copy))
 
         files_create_in_dir(temp_dir_pkg, files)
 
         output_json = command_output_from_json_0(
             [
                 "build",
-                "--source-dir", temp_dir_pkg,
+                "--source-dir", ".",
                 "--output-filepath", outfile,
                 *build_args_extra,
             ],
             exclude_types={"PROGRESS"},
+            expected_returncode=expected_returncode,
+            # NOTE: using the CWD makes error message output more predictable
+            # in this case it means `temp_dir_pkg` isn't part of the output
+            # which is important as the value is not known to the caller.
+            cwd=temp_dir_pkg,
         )
 
         output_json_error = command_output_filter_exclude(
@@ -209,14 +279,15 @@ def my_create_package(
             exclude_types=STATUS_NON_ERROR,
         )
 
-        if output_json_error:
-            raise Exception("Creating a package produced some error output: {!r}".format(output_json_error))
+        if expected_returncode == 0:
+            if output_json_error:
+                raise Exception("Creating a package produced some error output: {!r}".format(output_json_error))
 
         return output_json
 
 
 class PkgTemplate(NamedTuple):
-    """Data need to create a package for testing."""
+    """Data needed to create a package for testing."""
     idname: str
     name: str
     version: str
@@ -285,6 +356,7 @@ def command_output_from_json_0(
         *,
         exclude_types: set[str] | None = None,
         expected_returncode: int = 0,
+        cwd: str | None = None,
 ) -> Sequence[JSON_OutputElem]:
     result = []
 
@@ -292,6 +364,7 @@ def command_output_from_json_0(
         [*CMD, *args, "--output-type=JSON_0"],
         stdout=subprocess.PIPE,
         check=expected_returncode == 0,
+        cwd=cwd,
     )
     if proc.returncode != expected_returncode:
         raise subprocess.CalledProcessError(proc.returncode, proc.args, output=proc.stdout, stderr=proc.stderr)
@@ -313,6 +386,17 @@ class TestCLI(unittest.TestCase):
 
     def test_version(self) -> None:
         self.assertEqual(command_output(["--version"]), "0.1\n")
+
+    def test_progress(self) -> None:
+        self.assertEqual(
+            command_output(["dummy-progress", "--time-delay=0.0", "--steps-limit=4"]),
+            'PROGRESS: Demo, BYTE, 0, 4\n'
+            'PROGRESS: Demo, BYTE, 1, 4\n'
+            'PROGRESS: Demo, BYTE, 2, 4\n'
+            'PROGRESS: Demo, BYTE, 3, 4\n'
+            'PROGRESS: Demo, BYTE, 4, 4\n'
+            'DONE: \n',
+        )
 
 
 class TestCLI_Build(unittest.TestCase):
@@ -344,13 +428,22 @@ class TestCLI_Build(unittest.TestCase):
         wheels = [
             # Must be included in all packages.
             "my_portable_package-3.0.1-py3-none-any.whl",
+
             # Each package must include only one.
-            "my_platform_package-10.3.0-cp311-cp311-macosx_11_0_arm64.whl",
-            "my_platform_package-10.3.0-cp311-cp311-macosx_11_0_x86_64.whl",
-            "my_platform_package-10.3.0-cp311-cp311-manylinux_2_28_aarch64.whl",
-            "my_platform_package-10.3.0-cp311-cp311-manylinux_2_28_x86_64.whl",
-            "my_platform_package-10.3.0-cp311-cp311-win_amd64.whl",
-            "my_platform_package-10.3.0-cp311-cp311-win_arm64.whl",
+            # Include two versions (B may be a "universal" package) for platforms that support it.
+            "my_platform_package_A-10.3.0-cp311-cp311-macosx_11_0_arm64.whl",
+            "my_platform_package_A-10.3.0-cp311-cp311-macosx_11_0_x86_64.whl",
+            "my_platform_package_B-10.3.0-cp311-cp311-macosx_11_0_universal2.whl",
+
+            "my_platform_package_A-10.3.0-cp311-cp311-manylinux_2_28_aarch64.whl",
+            "my_platform_package_B-10.3.0-cp311-cp311-manylinux_2_28_aarch64.whl",
+            "my_platform_package_A-10.3.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+            "my_platform_package_B-10.3.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+
+            "my_platform_package_A-10.3.0-cp311-cp311-win_amd64.whl",
+            "my_platform_package_B-10.3.0-cp311-cp311-win_amd64.whl",
+            "my_platform_package_A-10.3.0-cp311-cp311-win_arm64.whl",
+            "my_platform_package_B-10.3.0-cp311-cp311-win_arm64.whl",
         ]
 
         pkg_idname = "my_test"
@@ -407,8 +500,8 @@ class TestCLI_Build(unittest.TestCase):
             filename = "{:s}-{:s}{:s}".format(pkg_idname, platform.replace("-", "_"), PKG_EXT)
             value = packages_dict.get(filename)
             assert isinstance(value, list)
-            # A check here that gives a better error would be nice, for now, check there are always 4 files.
-            self.assertEqual(len(value), 4)
+            # A check here that gives a better error would be nice, for now, check there are always 5 files.
+            self.assertEqual(len(value), 5)
 
             manifest_dict = manifest_dict_from_archive(os.path.join(self.dirpath, filename))
 
@@ -422,6 +515,235 @@ class TestCLI_Build(unittest.TestCase):
             build_generated_platforms_value = build_generated_value.get("platforms")
             assert build_generated_platforms_value is not None
             self.assertEqual(build_generated_platforms_value, [platform])
+
+    def _test_build_path_literal_impl(
+            self,
+            build_paths: list[str],
+            *,
+            wheel_params: Sequence[WheelModuleParams] = (),
+            expected_returncode: int = 0,
+    ) -> tuple[str, Sequence[JSON_OutputElem]]:
+        pkg_idname = "my_test_paths"
+        output_json = my_create_package(
+            self.dirpath,
+            pkg_idname + PKG_EXT,
+            metadata={
+                "schema_version": "1.0.0",
+                "id": "multi_platform_test",
+                "name": "Multi Platform Test",
+                "tagline": """This package has a tagline""",
+                "version": "1.0.0",
+                "type": "add-on",
+                "tags": ["UV", "Modeling"],
+                "blender_version_min": "0.0.0",
+                "maintainer": "Some Developer",
+                "license": ["SPDX:GPL-2.0-or-later"],
+                # The main difference with other tests.
+                "build": {
+                    "paths": build_paths,
+                },
+            },
+            files={
+                "__init__.py": b"# This is a script\n",
+            },
+            build_args_extra=(
+                # Include `add: {...}` so the file list can be scanned.
+                "--verbose",
+            ),
+            wheel_params=wheel_params,
+            expected_returncode=expected_returncode,
+        )
+
+        output_path = os.path.join(TEMP_DIR_LOCAL, pkg_idname + ".zip")
+        return output_path, output_json
+
+    def test_build_path_literal_success(self) -> None:
+        output_path, output_json = self._test_build_path_literal_impl(
+            build_paths=["__init__.py"],
+            expected_returncode=0,
+
+        )
+
+        output_size = os.path.getsize(output_path)
+        self.assertEqual(
+            output_json, [
+                ("STATUS", "building: my_test_paths.zip"),
+                ("STATUS", "add: blender_manifest.toml"),
+                ("STATUS", "add: __init__.py"),
+                ("STATUS", "complete"),
+                ("STATUS", "created: \"{:s}\", {:d}".format(output_path, output_size)),
+            ]
+        )
+
+    def test_build_path_literal_with_wheel_success(self) -> None:
+        output_path, output_json = self._test_build_path_literal_impl(
+            build_paths=["__init__.py"],
+            wheel_params=[
+                WheelModuleParams(module_name="my_wheel", module_version="2.3"),
+            ],
+            expected_returncode=0,
+
+        )
+
+        output_size = os.path.getsize(output_path)
+        self.assertEqual(
+            output_json, [
+                ("STATUS", "building: my_test_paths.zip"),
+                ("STATUS", "add: blender_manifest.toml"),
+                ("STATUS", "add: __init__.py"),
+                ('STATUS', 'add: wheels/my_wheel-2.3-py3-none-any.whl'),
+                ("STATUS", "complete"),
+                ("STATUS", "created: \"{:s}\", {:d}".format(output_path, output_size)),
+            ]
+        )
+
+    def test_build_path_literal_error_duplicate(self) -> None:
+        _output_path, output_json = self._test_build_path_literal_impl(
+            build_paths=[
+                "__init__.py",
+                "__init__.py",
+            ],
+            expected_returncode=1,
+
+        )
+
+        self.assertEqual(
+            output_json, [
+                ("FATAL_ERROR", (
+                    "Error parsing TOML \"{:s}\" Expected \"paths\" to contain unique paths, "
+                    "duplicate found: \"__init__.py\""
+                ).format(os.path.join(".", PKG_MANIFEST_FILENAME_TOML)))
+            ]
+        )
+
+    def test_build_path_literal_error_non_relative(self) -> None:
+        path_abs = "/test" if os.sep == "/" else "C:\\"
+        _output_path, output_json = self._test_build_path_literal_impl(
+            build_paths=[
+                "__init__.py",
+                path_abs,
+            ],
+            expected_returncode=1,
+
+        )
+
+        self.assertEqual(
+            output_json, [
+                ("FATAL_ERROR", (
+                    "Error parsing TOML \"{:s}\" Expected \"paths\" to be relative, "
+                    "found: \"{:s}\""
+                ).format(os.path.join(".", PKG_MANIFEST_FILENAME_TOML), path_abs))
+            ]
+        )
+
+    def test_build_path_literal_error_missing_file(self) -> None:
+        _output_path, output_json = self._test_build_path_literal_impl(
+            build_paths=[
+                "__init__.py",
+                "MISSING_FILE",
+            ],
+            expected_returncode=1,
+
+        )
+
+        self.assertEqual(
+            output_json, [
+                ("STATUS", "building: my_test_paths.zip"),
+                ("STATUS", "add: blender_manifest.toml"),
+                ("STATUS", "add: __init__.py"),
+                ("FATAL_ERROR", "Error adding to archive, file not found: \"MISSING_FILE\""),
+            ]
+        )
+
+    def test_build_path_literal_error_has_manifest(self) -> None:
+        _output_path, output_json = self._test_build_path_literal_impl(
+            build_paths=[
+                "__init__.py",
+                PKG_MANIFEST_FILENAME_TOML,
+            ],
+            expected_returncode=1,
+
+        )
+
+        self.assertEqual(
+            output_json, [
+                (
+                    "FATAL_ERROR",
+                    (
+                        "Error parsing TOML \"{:s}\" Expected \"paths\" not to "
+                        "contain the manifest, found: \"blender_manifest.toml\""
+                    ).format(os.path.join(".", PKG_MANIFEST_FILENAME_TOML)),
+                ),
+            ]
+        )
+
+    def _test_build_valid_tags_impl(
+            self,
+            valid_tags_filepath: str,
+            valid_tags: dict[str, list[str]],
+            *,
+            expected_returncode: int = 0,
+    ) -> Sequence[JSON_OutputElem]:
+        with open(valid_tags_filepath, "w", encoding="utf-8") as fh:
+            json.dump(valid_tags, fh)
+
+        pkg_idname = "my_test_valid_tags"
+        return my_create_package(
+            self.dirpath,
+            pkg_idname + PKG_EXT,
+            metadata={
+                "schema_version": "1.0.0",
+                "id": pkg_idname,
+                "name": "Valid Tags Test",
+                "tagline": """This package has a tagline""",
+                "version": "1.0.0",
+                "type": "add-on",
+                "tags": ["UV", "Modeling"],
+                "blender_version_min": "0.0.0",
+                "maintainer": "Some Developer",
+                "license": ["SPDX:GPL-2.0-or-later"],
+            },
+            files={
+                "__init__.py": b"# This is a script\n",
+            },
+            build_args_extra=(
+                "--valid-tags", valid_tags_filepath,
+            ),
+            expected_returncode=expected_returncode,
+        )
+
+    def test_build_valid_tags_only_manifest_type(self) -> None:
+        # Tags for other extension types are not required.
+        output_json = self._test_build_valid_tags_impl(
+            os.path.join(self.dirpath, "valid_tags.json"),
+            {"add-on": ["UV", "Modeling"]},
+        )
+
+        output_path = os.path.join(self.dirpath, "my_test_valid_tags" + PKG_EXT)
+        output_size = os.path.getsize(output_path)
+        self.assertEqual(
+            output_json, [
+                ("STATUS", "building: my_test_valid_tags.zip"),
+                ("STATUS", "complete"),
+                ("STATUS", "created: \"{:s}\", {:d}".format(output_path, output_size)),
+            ]
+        )
+
+    def test_build_valid_tags_error_missing_manifest_type(self) -> None:
+        valid_tags_filepath = os.path.join(self.dirpath, "valid_tags.json")
+        output_json = self._test_build_valid_tags_impl(
+            valid_tags_filepath,
+            {"asset-library": ["Material"], "theme": ["Dark"]},
+            expected_returncode=1,
+        )
+        self.assertEqual(
+            output_json, [
+                ("FATAL_ERROR", (
+                    "Error in TAGS \"{:s}\" loading tags: "
+                    "missing key \"add-on\", required by the manifest type"
+                ).format(valid_tags_filepath)),
+            ]
+        )
 
 
 class TestCLI_WithRepo(unittest.TestCase):
@@ -477,6 +799,104 @@ class TestCLI_WithRepo(unittest.TestCase):
     def test_server_generate(self) -> None:
         output = command_output(["server-generate", "--repo-dir", self.dirpath])
         self.assertEqual(output, "found 3 packages.\n")
+
+    def test_client_repo_info(self) -> None:
+        # TODO: only run once.
+        self.test_server_generate()
+
+        output = command_output(["repo-info", "--remote-url", self.dirpath_url])
+        self.assertEqual(
+            output, (
+                "version: v1\n"
+                "blocklist: 0\n"
+                "packages: 3\n"
+                "  add-on: 3\n"
+                "assetlib_auth_method: PER_LIBRARY\n"
+            )
+        )
+
+    def test_client_repo_info_split_platforms(self) -> None:
+        platforms = ["linux-x64", "macos-arm64", "windows-x64"]
+        with tempfile.TemporaryDirectory(dir=TEMP_DIR_LOCAL) as temp_dir_repo:
+            my_create_package(
+                temp_dir_repo,
+                "my_split_package" + PKG_EXT,
+                metadata={
+                    "schema_version": "1.0.0",
+                    "id": "my_split_package",
+                    "name": "My Split Package",
+                    "tagline": """This package has a tagline""",
+                    "version": "1.0.0",
+                    "type": "add-on",
+                    "tags": ["UV"],
+                    "blender_version_min": "0.0.0",
+                    "maintainer": "Some Developer",
+                    "license": ["SPDX:GPL-2.0-or-later"],
+                    "platforms": platforms,
+                },
+                files={"__init__.py": b"# This is a script\n"},
+                build_args_extra=("--split-platforms",),
+            )
+
+            output = command_output(["server-generate", "--repo-dir", temp_dir_repo])
+            self.assertEqual(output, "found {:d} packages.\n".format(len(platforms)))
+
+            # One entry per platform, all sharing a single ID.
+            output = command_output(["repo-info", "--remote-url", path_to_url(temp_dir_repo)])
+            self.assertEqual(
+                output, (
+                    "version: v1\n"
+                    "blocklist: 0\n"
+                    "packages: 1\n"
+                    "  add-on: 1\n"
+                    "assetlib_auth_method: PER_LIBRARY\n"
+                )
+            )
+
+    def test_server_generate_assetlib_auth_method_from_repository(self) -> None:
+        output = command_output([
+            "server-generate",
+            "--repo-dir", self.dirpath,
+            "--assetlib-auth-method", "FROM_REPOSITORY",
+        ])
+        self.assertEqual(output, "found 3 packages.\n")
+
+        output = command_output(["repo-info", "--remote-url", self.dirpath_url])
+        self.assertEqual(
+            output, (
+                "version: v1\n"
+                "blocklist: 0\n"
+                "packages: 3\n"
+                "  add-on: 3\n"
+                "assetlib_auth_method: FROM_REPOSITORY\n"
+            )
+        )
+
+    def test_server_generate_assetlib_auth_method_invalid(self) -> None:
+        # TODO: only run once.
+        self.test_server_generate()
+        output_before = command_output(["repo-info", "--remote-url", self.dirpath_url])
+
+        proc = subprocess.run(
+            [*CMD, "server-generate", "--repo-dir", self.dirpath, "--assetlib-auth-method", "OTHER"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.stdout.decode("utf-8"), "")
+        # The usage text precedes the error, only compare the error itself.
+        stderr = proc.stderr.decode("utf-8")
+        if IS_WIN32:
+            stderr = stderr.replace("\r\n", "\n")
+        self.assertEqual(
+            stderr.rstrip("\n").rpartition("\n")[2],
+            "blender_ext server-generate: error: argument --assetlib-auth-method: "
+            "invalid choice: 'OTHER' (choose from 'PER_LIBRARY', 'FROM_REPOSITORY')",
+        )
+
+        # The listing must be left as-is.
+        self.assertEqual(command_output(["repo-info", "--remote-url", self.dirpath_url]), output_before)
 
     def test_client_list(self) -> None:
         # TODO: only run once.

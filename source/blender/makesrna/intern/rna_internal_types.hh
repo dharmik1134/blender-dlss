@@ -11,17 +11,22 @@
 #include <optional>
 #include <string>
 
+#include "BLI_map.hh"
+#include "BLI_ustring.hh"
+#include "BLI_vector_set.hh"
+
 #include "DNA_listBase.h"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 #include "RNA_types.hh"
 
+namespace blender {
+
 struct BlenderRNA;
 struct CollectionPropertyIterator;
 struct ContainerRNA;
 struct FunctionRNA;
-struct GHash;
 struct IDOverrideLibrary;
 struct IDOverrideLibraryPropertyOperation;
 struct IDProperty;
@@ -32,6 +37,35 @@ struct ReportList;
 struct Scene;
 struct StructRNA;
 struct bContext;
+
+/** Internal Property flags WARNING! 16bits only! */
+enum PropertyFlagIntern : int16_t {
+  PROP_INTERN_BUILTIN = (1 << 0),
+  PROP_INTERN_RUNTIME = (1 << 1),
+  PROP_INTERN_RAW_ACCESS = (1 << 2),
+  PROP_INTERN_RAW_ARRAY = (1 << 3),
+  PROP_INTERN_FREE_POINTERS = (1 << 4),
+  /**
+   * Negative mirror of #PROP_PTR_NO_OWNERSHIP,
+   * used to prevent automatically setting that one in `makesrna` when pointer is an ID.
+   */
+  PROP_INTERN_PTR_OWNERSHIP_FORCED = (1 << 5),
+  /**
+   * Indicates that #PROP_ID_REFCOUNT has been explicitly set (using `RNA_def_property_flag`) or
+   * cleared (using `RNA_def_property_clear_flag`) by property definition code, and should
+   * therefore not be automatically defined based on #STRUCT_ID_REFCOUNT of the property type (in
+   * #rna_auto_types or #RNA_def_property_struct_runtime).
+   */
+  PROP_INTERN_PTR_ID_REFCOUNT_FORCED = (1 << 6),
+  /**
+   * Set on the RNA definition meta-types own properties (properties of `Struct`, `Property` and
+   * their sub-types).
+   *
+   * See also #StructFlag::STRUCT_RNA_DEFINITION for details.
+   */
+  PROP_INTERN_RNA_DEFINITION = (1 << 7),
+};
+ENUM_OPERATORS(PropertyFlagIntern)
 
 /* Function Callbacks */
 
@@ -51,9 +85,11 @@ using ContextUpdateFunc = void (*)(bContext *C, PointerRNA *ptr);
 
 using EditableFunc = int (*)(const PointerRNA *ptr, const char **r_info);
 using ItemEditableFunc = int (*)(const PointerRNA *ptr, int index);
-using IDPropertiesFunc = IDProperty **(*)(PointerRNA *ptr);
-using StructRefineFunc = StructRNA *(*)(PointerRNA *ptr);
-using StructPathFunc = std::optional<std::string> (*)(const PointerRNA *ptr);
+using IDPropertiesFunc = IDProperty **(*)(PointerRNA * ptr);
+using StructRefineFunc = StructRNA *(*)(PointerRNA * ptr);
+using PropUINameFunc = const char *(*)(const PointerRNA *ptr,
+                                       const PropertyRNA *prop,
+                                       bool do_translate);
 
 using PropArrayLengthGetFunc = int (*)(const PointerRNA *ptr, int length[RNA_MAX_ARRAY_DIMENSION]);
 using PropBooleanGetFunc = bool (*)(PointerRNA *ptr);
@@ -76,12 +112,12 @@ using PropStringLengthFunc = int (*)(PointerRNA *ptr);
 using PropStringSetFunc = void (*)(PointerRNA *ptr, const char *value);
 using PropEnumGetFunc = int (*)(PointerRNA *ptr);
 using PropEnumSetFunc = void (*)(PointerRNA *ptr, int value);
-using PropEnumItemFunc = const EnumPropertyItem *(*)(bContext *C,
+using PropEnumItemFunc = const EnumPropertyItem *(*)(bContext * C,
                                                      PointerRNA *ptr,
                                                      PropertyRNA *prop,
                                                      bool *r_free);
 using PropPointerGetFunc = PointerRNA (*)(PointerRNA *ptr);
-using PropPointerTypeFunc = StructRNA *(*)(PointerRNA *ptr);
+using PropPointerTypeFunc = StructRNA *(*)(PointerRNA * ptr);
 using PropPointerSetFunc = void (*)(PointerRNA *ptr, const PointerRNA value, ReportList *reports);
 using PropPointerPollFunc = bool (*)(PointerRNA *ptr, const PointerRNA value);
 using PropPointerPollFuncPy = bool (*)(PointerRNA *ptr,
@@ -100,7 +136,11 @@ using PropCollectionAssignIntFunc = bool (*)(PointerRNA *ptr,
                                              int key,
                                              const PointerRNA *assign_ptr);
 
-/* extended versions with PropertyRNA argument */
+/* Extended versions with #PropertyRNA argument. */
+/* NOTE: All extended get/set callbacks will always get a 'real' PropertyRNA `prop` pointer, never
+ * an 'IDProperty as PropertyRNA' one (i.e. when called, the given `prop` is the RNA result of a
+ * call to `rna_property_rna_or_id_get` or one of its wrappers). */
+
 using PropBooleanGetFuncEx = bool (*)(PointerRNA *ptr, PropertyRNA *prop);
 using PropBooleanSetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, bool value);
 using PropBooleanArrayGetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, bool *values);
@@ -117,17 +157,40 @@ using PropFloatArrayGetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, flo
 using PropFloatArraySetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, const float *values);
 using PropFloatRangeFuncEx = void (*)(
     PointerRNA *ptr, PropertyRNA *prop, float *min, float *max, float *softmin, float *softmax);
-using PropStringGetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, char *value);
+using PropStringGetFuncEx = std::string (*)(PointerRNA *ptr, PropertyRNA *prop);
 using PropStringLengthFuncEx = int (*)(PointerRNA *ptr, PropertyRNA *prop);
-using PropStringSetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, const char *value);
+using PropStringSetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, const std::string &value);
 using PropEnumGetFuncEx = int (*)(PointerRNA *ptr, PropertyRNA *prop);
 using PropEnumSetFuncEx = void (*)(PointerRNA *ptr, PropertyRNA *prop, int value);
+
+/* Transform step (applied after getting, or before setting the value). Currently only used by
+ * `bpy`, more details in the documentation of #BPyPropStore. */
+/* NOTE: All transform get/set callbacks will always get a 'real' PropertyRNA `prop` pointer, never
+ * an 'IDProperty as PropertyRNA' one (i.e. when called, the given `prop` is the RNA result of a
+ * call to `rna_property_rna_or_id_get` or one of its wrappers). */
+
+using PropBooleanGetTransformFunc = BooleanPropertyGetTransformFunc;
+using PropBooleanSetTransformFunc = BooleanPropertySetTransformFunc;
+using PropBooleanArrayGetTransformFunc = BooleanArrayPropertyGetTransformFunc;
+using PropBooleanArraySetTransformFunc = BooleanArrayPropertySetTransformFunc;
+using PropIntGetTransformFunc = IntPropertyGetTransformFunc;
+using PropIntSetTransformFunc = IntPropertySetTransformFunc;
+using PropIntArrayGetTransformFunc = IntArrayPropertyGetTransformFunc;
+using PropIntArraySetTransformFunc = IntArrayPropertySetTransformFunc;
+using PropFloatGetTransformFunc = FloatPropertyGetTransformFunc;
+using PropFloatSetTransformFunc = FloatPropertySetTransformFunc;
+using PropFloatArrayGetTransformFunc = FloatArrayPropertyGetTransformFunc;
+using PropFloatArraySetTransformFunc = FloatArrayPropertySetTransformFunc;
+using PropStringGetTransformFunc = StringPropertyGetTransformFunc;
+using PropStringSetTransformFunc = StringPropertySetTransformFunc;
+using PropEnumGetTransformFunc = EnumPropertyGetTransformFunc;
+using PropEnumSetTransformFunc = EnumPropertySetTransformFunc;
 
 /* Handling override operations, and also comparison. */
 
 /** Structure storing all needed data to process all three kinds of RNA properties. */
 struct PropertyRNAOrID {
-  PointerRNA ptr;
+  PointerRNA *ptr;
 
   /**
    * The PropertyRNA passed as parameter, used to generate that structure's content:
@@ -152,7 +215,7 @@ struct PropertyRNAOrID {
    */
   IDProperty *idprop;
   /** The name of the property. */
-  const char *identifier;
+  UString identifier;
 
   /**
    * Whether this property is a 'pure' IDProperty or not.
@@ -195,12 +258,14 @@ struct PropertyRNAOrID {
 struct RNAPropertyOverrideDiffContext {
   /** General diffing parameters. */
 
-  /* Using #PropertyRNAOrID for properties info here allows to cover all three cases ('real' RNA
-   * properties, 'runtime' RNA properties created from python and stored in IDPropertoies, and
-   * 'pure' IDProperties).
+  /**
+   * Using #PropertyRNAOrID for properties info here allows to cover all three cases
+   * (*real* RNA properties, *runtime* RNA properties created from Python and stored in
+   * ID-properties, and *pure* ID-properties).
    *
    * This is necessary, because we cannot perform 'set/unset' checks on resolved properties
-   * (unset IDProperties would merely be nullptr then). */
+   * (unset ID-properties would merely be nullptr then).
+   */
   PropertyRNAOrID *prop_a = nullptr;
   PropertyRNAOrID *prop_b = nullptr;
 
@@ -214,12 +279,16 @@ struct RNAPropertyOverrideDiffContext {
 
   /** Results. */
 
-  /** `0` is matching, `-1` if `prop_a < prop_b`, `1` if `prop_a > prop_b`. Note that for
+  /**
+   * `0` is matching, `-1` if `prop_a < prop_b`, `1` if `prop_a > prop_b`. Note that for
    * unquantifiable properties (e.g. pointers or collections), return value should be interpreted
-   * as a boolean (false == matching, true == not matching). */
+   * as a boolean (false == matching, true == not matching).
+   */
   int comparison = 0;
-  /** Additional flags reporting potential actions taken by the function (e.g. resetting forbidden
-   * overrides to their reference value). */
+  /**
+   * Additional flags reporting potential actions taken by the function (e.g. resetting forbidden
+   * overrides to their reference value).
+   */
   eRNAOverrideMatchResult report_flag = eRNAOverrideMatchResult(0);
 };
 using RNAPropOverrideDiff = void (*)(Main *bmain, RNAPropertyOverrideDiffContext &rnadiff_ctx);
@@ -261,9 +330,9 @@ struct RNAPropertyOverrideApplyContext {
   bool do_insert = false;
 
   /** Main RNA data and property pointers. */
-  PointerRNA ptr_dst = {0};
-  PointerRNA ptr_src = {0};
-  PointerRNA ptr_storage = {0};
+  PointerRNA ptr_dst = {};
+  PointerRNA ptr_src = {};
+  PointerRNA ptr_storage = {};
   PropertyRNA *prop_dst = nullptr;
   PropertyRNA *prop_src = nullptr;
   PropertyRNA *prop_storage = nullptr;
@@ -274,134 +343,163 @@ struct RNAPropertyOverrideApplyContext {
   int len_storage = 0;
 
   /** Items, for RNA collections. */
-  PointerRNA ptr_item_dst = {0};
-  PointerRNA ptr_item_src = {0};
-  PointerRNA ptr_item_storage = {0};
+  PointerRNA ptr_item_dst = {};
+  PointerRNA ptr_item_src = {};
+  PointerRNA ptr_item_storage = {};
 
   /** LibOverride data. */
   IDOverrideLibrary *liboverride = nullptr;
   IDOverrideLibraryProperty *liboverride_property = nullptr;
   IDOverrideLibraryPropertyOperation *liboverride_operation = nullptr;
+  /**
+   * Previous liboverride property & operation. Only set when applying a generic 'REPLACE'
+   * operation to revert changes in the liboverride to the reference data, null otherwise.
+   */
+  IDOverrideLibraryProperty *liboverride_removed_property = nullptr;
+  IDOverrideLibraryPropertyOperation *liboverride_removed_operation = nullptr;
 
   /* TODO: Add more refined/descriptive result report? */
 };
 using RNAPropOverrideApply = bool (*)(Main *bmain, RNAPropertyOverrideApplyContext &rnaapply_ctx);
 
-/* Container - generic abstracted container of RNA properties */
-struct ContainerRNA {
-  void *next, *prev;
+struct PropertyRNAIdentifierGetter {
+  UString operator()(const PropertyRNA *prop) const;
+};
 
-  struct GHash *prophash;
-  ListBase properties;
+/** Container - generic abstracted container of RNA properties */
+struct ContainerRNA {
+  CustomIDVectorSet<PropertyRNA *, PropertyRNAIdentifierGetter> *prop_lookup_set;
+  ListBaseT<PropertyRNA> properties;
 };
 
 struct FunctionRNA {
-  /* structs are containers of properties */
-  ContainerRNA cont;
+  /** Structs are containers of properties. */
+  ContainerRNA cont = {};
+  /** Unique identifier, keep after `cont`. */
+  UString identifier;
 
-  /* unique identifier, keep after 'cont' */
-  const char *identifier;
-  /* various options */
-  int flag;
+  /** Various options */
+  FunctionFlag flag = {};
 
-  /* single line description, displayed in the tooltip for example */
-  const char *description;
+  /** Single line description, displayed in the tool-tip for example. */
+  const char *description = nullptr;
 
-  /* callback to execute the function */
-  CallFunc call;
+  /** Callback to execute the function. */
+  CallFunc call = {};
 
-  /* parameter for the return value
-   * NOTE: this is only the C return value, rna functions can have multiple return values. */
-  PropertyRNA *c_ret;
+  /**
+   * Parameter for the return value.
+   *
+   * \note this is only the C return value, rna functions can have multiple return values.
+   */
+  PropertyRNA *c_ret = nullptr;
 };
 
 struct PropertyRNA {
   PropertyRNA *next, *prev;
 
-  /* magic bytes to distinguish with IDProperty */
+  /** Magic bytes to distinguish with #IDProperty. */
   int magic;
 
-  /* unique identifier */
-  const char *identifier;
-  /* various options */
-  int flag;
-  /* various override options */
-  int flag_override;
-  /* Function parameters flags. */
-  short flag_parameter;
-  /* Internal ("private") flags. */
-  short flag_internal;
-  /* The subset of StructRNA.prop_tag_defines values that applies to this property. */
+  /** Unique identifier. */
+  UString identifier;
+  /** Various options. */
+  PropertyFlag flag;
+  /** Various override options. */
+  PropertyOverrideFlag flag_override;
+  /** Function parameters flags. */
+  ParameterFlag flag_parameter;
+  /** Internal ("private") flags. */
+  PropertyFlagIntern flag_internal;
+  /** The subset of #StructRNA::prop_tag_defines values that applies to this property. */
   short tags;
 
-  /* user readable name */
+  /**
+   * Indicates which set of purpose-specific path template variables this
+   * property supports.
+   *
+   * Note that the property must also be marked as supporting path templates
+   * (`PROP_PATH_SUPPORTS_TEMPLATES` in `flag`) for this to have any effect.
+   */
+  PropertyPathTemplateType path_template_type;
+
+  /** User readable name. */
   const char *name;
-  /* single line description, displayed in the tooltip for example */
+  /** Single line description, displayed in the tool-tip for example. */
   const char *description;
-  /* icon ID */
+  /** Icon ID. */
   int icon;
-  /* context for translation */
+  /** Context for translation. */
   const char *translation_context;
 
-  /* property type as it appears to the outside */
+  /** Optional deprecation information. */
+  const DeprecatedRNA *deprecated;
+
+  /** Property type as it appears to the outside. */
   PropertyType type;
-  /* subtype, 'interpretation' of the property */
+  /** Subtype, 'interpretation' of the property. */
   PropertySubType subtype;
-  /* if non-NULL, overrides arraylength. Must not return 0? */
+  /** If non-NULL, overrides arraylength. Must not return 0? */
   PropArrayLengthGetFunc getlength;
-  /* dimension of array */
+  /** Dimension of array. */
   unsigned int arraydimension;
-  /* Array lengths for all dimensions (when `arraydimension > 0`). */
+  /** Array lengths for all dimensions (when `arraydimension > 0`). */
   unsigned int arraylength[RNA_MAX_ARRAY_DIMENSION];
   unsigned int totarraylength;
 
-  /* callback for updates on change */
+  /** Callback for updates on change. */
   UpdateFunc update;
   int noteflag;
 
-  /* Callback for testing if editable. Its r_info parameter can be used to
-   * return info on editable state that might be shown to user. E.g. tooltips
-   * of disabled buttons can show reason why button is disabled using this. */
+  /**
+   * Callback for testing if editable. Its r_info parameter can be used to
+   * return info on editable state that might be shown to user. E.g. tool-tips
+   * of disabled buttons can show reason why button is disabled using this.
+   */
   EditableFunc editable;
-  /* callback for testing if array-item editable (if applicable) */
+  /** Callback for testing if array-item editable (if applicable). */
   ItemEditableFunc itemeditable;
 
-  /* Override handling callbacks (diff is also used for comparison). */
+  /** Optional function to dynamically override the user-readable #name. */
+  PropUINameFunc ui_name_func;
+
+  /** Optional function to dynamically override the user-readable #description. */
+  PropUINameFunc ui_description_func;
+
+  /** Override handling callbacks (diff is also used for comparison). */
   RNAPropOverrideDiff override_diff;
   RNAPropOverrideStore override_store;
   RNAPropOverrideApply override_apply;
 
-  /* raw access */
+  /* Raw access. */
+
   int rawoffset;
   RawPropertyType rawtype;
 
-  /* This is used for accessing props/functions of this property
+  /**
+   * Attributes attached directly to this collection.
+   *
+   * This is used for accessing props/functions of this property
    * any property can have this but should only be used for collections and arrays
-   * since python will convert int/bool/pointer's */
-  StructRNA *srna; /* attributes attached directly to this collection */
+   * since python will convert int/bool/pointer's.
+   */
+  StructRNA *srna;
 
-  /* python handle to hold all callbacks
-   * (in a pointer array at the moment, may later be a tuple) */
+  /**
+   * Python handle to hold all callbacks
+   * (in a pointer array at the moment, may later be a tuple).
+   */
   void *py_data;
 };
 
-/* internal flags WARNING! 16bits only! */
-enum PropertyFlagIntern {
-  PROP_INTERN_BUILTIN = (1 << 0),
-  PROP_INTERN_RUNTIME = (1 << 1),
-  PROP_INTERN_RAW_ACCESS = (1 << 2),
-  PROP_INTERN_RAW_ARRAY = (1 << 3),
-  PROP_INTERN_FREE_POINTERS = (1 << 4),
-  /* Negative mirror of PROP_PTR_NO_OWNERSHIP, used to prevent automatically setting that one in
-   * makesrna when pointer is an ID... */
-  PROP_INTERN_PTR_OWNERSHIP_FORCED = (1 << 5),
-};
+inline UString PropertyRNAIdentifierGetter::operator()(const PropertyRNA *prop) const
+{
+  return prop->identifier;
+}
 
-/* Property Types */
+/* Property Types. */
 
-struct BoolPropertyRNA {
-  PropertyRNA property;
-
+struct BoolPropertyRNA : public PropertyRNA {
   PropBooleanGetFunc get;
   PropBooleanSetFunc set;
   PropBooleanArrayGetFunc getarray;
@@ -412,15 +510,18 @@ struct BoolPropertyRNA {
   PropBooleanArrayGetFuncEx getarray_ex;
   PropBooleanArraySetFuncEx setarray_ex;
 
+  PropBooleanGetTransformFunc get_transform;
+  PropBooleanSetTransformFunc set_transform;
+  PropBooleanArrayGetTransformFunc getarray_transform;
+  PropBooleanArraySetTransformFunc setarray_transform;
+
   PropBooleanGetFuncEx get_default;
   PropBooleanArrayGetFuncEx get_default_array;
   bool defaultvalue;
   const bool *defaultarray;
 };
 
-struct IntPropertyRNA {
-  PropertyRNA property;
-
+struct IntPropertyRNA : public PropertyRNA {
   PropIntGetFunc get;
   PropIntSetFunc set;
   PropIntArrayGetFunc getarray;
@@ -433,6 +534,11 @@ struct IntPropertyRNA {
   PropIntArraySetFuncEx setarray_ex;
   PropIntRangeFuncEx range_ex;
 
+  PropIntGetTransformFunc get_transform;
+  PropIntSetTransformFunc set_transform;
+  PropIntArrayGetTransformFunc getarray_transform;
+  PropIntArraySetTransformFunc setarray_transform;
+
   PropertyScaleType ui_scale_type;
   int softmin, softmax;
   int hardmin, hardmax;
@@ -444,9 +550,7 @@ struct IntPropertyRNA {
   const int *defaultarray;
 };
 
-struct FloatPropertyRNA {
-  PropertyRNA property;
-
+struct FloatPropertyRNA : public PropertyRNA {
   PropFloatGetFunc get;
   PropFloatSetFunc set;
   PropFloatArrayGetFunc getarray;
@@ -458,6 +562,11 @@ struct FloatPropertyRNA {
   PropFloatArrayGetFuncEx getarray_ex;
   PropFloatArraySetFuncEx setarray_ex;
   PropFloatRangeFuncEx range_ex;
+
+  PropFloatGetTransformFunc get_transform;
+  PropFloatSetTransformFunc set_transform;
+  PropFloatArrayGetTransformFunc getarray_transform;
+  PropFloatArraySetTransformFunc setarray_transform;
 
   PropertyScaleType ui_scale_type;
   float softmin, softmax;
@@ -472,16 +581,21 @@ struct FloatPropertyRNA {
   const float *defaultarray;
 };
 
-struct StringPropertyRNA {
-  PropertyRNA property;
-
+struct StringPropertyRNA : public PropertyRNA {
   PropStringGetFunc get;
   PropStringLengthFunc length;
   PropStringSetFunc set;
 
   PropStringGetFuncEx get_ex;
+  /* This callback only returns the 'storage' length (i.e. length of string returned by `get_ex`),
+   * _not_ the final length (potentially modified by the `get_transform` callback). */
   PropStringLengthFuncEx length_ex;
   PropStringSetFuncEx set_ex;
+
+  PropStringGetTransformFunc get_transform;
+  PropStringSetTransformFunc set_transform;
+
+  PropStringGetFuncEx get_default;
 
   /**
    * Optional callback to list candidates for a string.
@@ -492,20 +606,30 @@ struct StringPropertyRNA {
   StringPropertySearchFunc search;
   eStringPropertySearchFlag search_flag;
 
-  int maxlength; /* includes string terminator! */
+  /**
+   * Used for strings which are #PROP_FILEPATH to have a default filter when opening a file
+   * browser.
+   */
+  StringPropertyPathFilterFunc path_filter;
+
+  /** Maximum length including the string terminator! */
+  int maxlength;
 
   const char *defaultvalue;
 };
 
-struct EnumPropertyRNA {
-  PropertyRNA property;
-
+struct EnumPropertyRNA : public PropertyRNA {
   PropEnumGetFunc get;
   PropEnumSetFunc set;
   PropEnumItemFunc item_fn;
 
   PropEnumGetFuncEx get_ex;
   PropEnumSetFuncEx set_ex;
+
+  PropEnumGetTransformFunc get_transform;
+  PropEnumSetTransformFunc set_transform;
+
+  PropEnumGetFuncEx get_default;
 
   const EnumPropertyItem *item;
   int totitem;
@@ -514,21 +638,20 @@ struct EnumPropertyRNA {
   const char *native_enum_type;
 };
 
-struct PointerPropertyRNA {
-  PropertyRNA property;
-
+struct PointerPropertyRNA : public PropertyRNA {
   PropPointerGetFunc get;
   PropPointerSetFunc set;
   PropPointerTypeFunc type_fn;
   /** unlike operators, 'set' can still run if poll fails, used for filtering display. */
   PropPointerPollFunc poll;
 
-  StructRNA *type;
+  /** Default ID data-block UID, only for properties registered at runtime. */
+  uint32_t id_default_session_uid;
+
+  StructRNA *pointer_type;
 };
 
-struct CollectionPropertyRNA {
-  PropertyRNA property;
-
+struct CollectionPropertyRNA : public PropertyRNA {
   PropCollectionBeginFunc begin;
   PropCollectionNextFunc next;
   PropCollectionEndFunc end; /* optional */
@@ -538,61 +661,72 @@ struct CollectionPropertyRNA {
   PropCollectionLookupStringFunc lookupstring; /* optional */
   PropCollectionAssignIntFunc assignint;       /* optional */
 
-  StructRNA *item_type; /* the type of this item */
+  /** The type of this item. */
+  StructRNA *item_type;
 };
 
-/* changes to this struct require updating rna_generate_struct in makesrna.cc */
+/**
+ * \note Changes to this struct require updating `rna_generate_struct` in `makesrna.cc`.
+ */
 struct StructRNA {
-  /* structs are containers of properties */
-  ContainerRNA cont;
+  /** Structs are containers of properties. */
+  ContainerRNA cont = {};
+  /** Unique identifier, keep after `cont`. */
+  UString identifier;
 
-  /* unique identifier, keep after 'cont' */
-  const char *identifier;
+  /**
+   * Python type, this is a sub-type of #pyrna_struct_Type
+   * but used so each struct can have its own type which is useful for subclassing RNA.
+   *
+   * Owns a reference so the value isn't freed by Python.
+   */
+  void *py_type = nullptr;
+  void *blender_type = nullptr;
 
-  /** Python type, this is a subtype of #pyrna_struct_Type
-   * but used so each struct can have its own type which is useful for subclassing RNA. */
-  void *py_type;
-  void *blender_type;
+  /** Various options. */
+  StructFlag flag = {};
+  /**
+   * Each StructRNA type can define its own tags which properties can set
+   * (PropertyRNA.tags) for changed behavior based on struct-type.
+   */
+  const EnumPropertyItem *prop_tag_defines = nullptr;
 
-  /* various options */
-  int flag;
-  /* Each StructRNA type can define its own tags which properties can set
-   * (PropertyRNA.tags) for changed behavior based on struct-type. */
-  const EnumPropertyItem *prop_tag_defines;
+  /** User readable name. */
+  const char *name = nullptr;
+  /** Single line description, displayed in the tool-tip for example. */
+  const char *description = nullptr;
+  /** Context for translation. */
+  const char *translation_context = nullptr;
+  /** Icon ID. */
+  int icon = 0;
 
-  /* user readable name */
-  const char *name;
-  /* single line description, displayed in the tooltip for example */
-  const char *description;
-  /* context for translation */
-  const char *translation_context;
-  /* icon ID */
-  int icon;
+  /** Property that defines the name. */
+  PropertyRNA *nameproperty = nullptr;
 
-  /* property that defines the name */
-  PropertyRNA *nameproperty;
-
-  /* property to iterate over properties */
-  PropertyRNA *iteratorproperty;
+  /** Property to iterate over properties. */
+  PropertyRNA *iteratorproperty = nullptr;
 
   /** Struct this is derived from. */
-  StructRNA *base;
+  StructRNA *base = nullptr;
 
-  /* only use for nested structs, where both the parent and child access
+  /**
+   * Only use for nested structs, where both the parent and child access
    * the same C Struct but nesting is used for grouping properties.
    * The parent property is used so we know NULL checks are not needed,
-   * and that this struct will never exist without its parent */
-  StructRNA *nested;
+   * and that this struct will never exist without its parent.
+   */
+  StructRNA *nested = nullptr;
 
-  /* function to give the more specific type */
-  StructRefineFunc refine;
+  /** Function to give the more specific type. */
+  StructRefineFunc refine = nullptr;
 
-  /* function to find path to this struct in an ID */
-  StructPathFunc path;
+  /** Function to find path to this struct in an ID. */
+  StructPathFunc path = nullptr;
 
-  /* function to register/unregister subclasses */
-  StructRegisterFunc reg;
-  StructUnregisterFunc unreg;
+  /** Function to register/unregister sub-classes. */
+  StructRegisterFunc reg = nullptr;
+  /** Function to unregister sub-classes. */
+  StructUnregisterFunc unreg = nullptr;
   /**
    * Optionally support reusing Python instances for this type.
    *
@@ -604,26 +738,62 @@ struct StructRNA {
    * the Python instance when the data has been removed, see: #BPY_DECREF_RNA_INVALIDATE
    * so accessing the variables from Python raises an exception instead of crashing.
    */
-  StructInstanceFunc instance;
+  StructInstanceFunc instance = nullptr;
 
-  /** Return the location of the struct's pointer to the root group IDProperty. */
-  IDPropertiesFunc idproperties;
+  /** Return the location of the struct's pointer to the user-defined root group IDProperty. */
+  IDPropertiesFunc idproperties = nullptr;
 
-  /* functions of this struct */
-  ListBase functions;
+  /** Return the location of the struct's pointer to the system-defined root group IDProperty. */
+  IDPropertiesFunc system_idproperties = nullptr;
+
+  /** Functions of this struct. */
+  Vector<std::unique_ptr<FunctionRNA>> functions;
 };
 
-/* Blender RNA
+/**
+ * Blender RNA
  *
- * Root RNA data structure that lists all struct types. */
-
+ * Root RNA data structure that lists all struct types.
+ */
 struct BlenderRNA {
-  ListBase structs;
-  /* A map of structs: {StructRNA.identifier -> StructRNA}
-   * These are ensured to have unique names (with STRUCT_PUBLIC_NAMESPACE enabled). */
-  GHash *structs_map;
-  /* Needed because types with an empty identifier aren't included in 'structs_map'. */
-  unsigned int structs_len;
+  Vector<std::unique_ptr<StructRNA>> structs;
+  /**
+   * A map of structs: `{StructRNA.identifier -> StructRNA}`
+   * These are ensured to have unique names (with #STRUCT_PUBLIC_NAMESPACE enabled).
+   */
+  Map<UString, StructRNA *> structs_map;
+
+  /**
+   * This RNA container is created at runtime and is not the main static RNA. This is currently
+   * needed because we the main RNA static RNA container is cleared via #RNA_exit() rather than
+   * relying on static initialization order (and therefore the destructor), and we need some way to
+   * signal this.
+   */
+  bool runtime;
 };
 
-#define CONTAINER_RNA_ID(cont) (*(const char **)(((ContainerRNA *)(cont)) + 1))
+#define CONTAINER_RNA_ID(cont) (((const UString *)(((ContainerRNA *)(cont)) + 1))->c_str())
+
+/* Check compatibility of DNA types with RNA types. */
+inline bool is_dnatype_float_compat(const StringRef dnatype)
+{
+  return ELEM(dnatype, "float", "double");
+}
+inline bool is_dnatype_int_compat(const StringRef dnatype)
+{
+  return ELEM(dnatype, "int", "short", "char", "uchar", "ushort", "int8_t");
+}
+inline bool is_dnatype_boolean_compat(const StringRef dnatype)
+{
+  return is_dnatype_int_compat(dnatype) || ELEM(dnatype, "int64_t", "uint64_t");
+}
+inline bool is_dnatype_boolean_bitshift_fullrange_compat(const StringRef dnatype)
+{
+  /* Several types cannot use all their bytes to store a bit-set (bit-shift operations on negative
+   * numbers are "arithmetic", i.e. preserve the sign, i.e. are not "pure" binary shifting).
+   *
+   * Currently, all signed types and `uint64_t` cannot use their left-most bit (i.e. sign bit). */
+  return ELEM(dnatype, "char", "uchar", "ushort", "uint", "uint8_t", "uint16_t", "uint32_t");
+}
+
+}  // namespace blender

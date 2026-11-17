@@ -27,7 +27,7 @@ import zipfile
 
 from typing import (
     Any,
-    Generator,
+    Iterator,
     IO,
     NamedTuple,
 )
@@ -70,6 +70,37 @@ PKG_MANIFEST_FILENAME_TOML = "blender_manifest.toml"
 REPO_LOCAL_PRIVATE_DIR = ".blender_ext"
 
 URL_KNOWN_PREFIX = ("http://", "https://", "file://")
+
+# Extension types supported by this version of Blender.
+# Unknown types are skipped, allowing repositories to contain future extension types.
+PKG_MANIFEST_TYPE_SUPPORTED = {"add-on", "asset-library", "theme"}
+
+# Authentication methods accepted in the `[asset_library.auth]` sub-table.
+PKG_MANIFEST_ASSET_LIBRARY_AUTH_METHODS = {"TOKEN"}
+
+# Keys accepted in the `[permissions]` table for each extension type.
+# Only add-ons run their own code, asset libraries may include assets which run scripts (drivers for example).
+PKG_MANIFEST_PERMISSIONS_BY_TYPE = {
+    "add-on": {"files", "network", "clipboard", "camera", "microphone"},
+    "asset-library": {"scripts"},
+    "theme": set(),
+}
+
+
+def pkg_manifest_skip_for_future_compat(item: dict[str, Any]) -> bool:
+    """
+    Return True if this item should be skipped for forward compatibility.
+
+    This allows repositories to contain extensions for future Blender versions
+    without causing errors in older versions.
+    Items with unknown types are silently skipped rather than treated as invalid.
+    """
+    # NOTE: this currently checks the type but it is intended for any future changes
+    # we don't want to hard fail on.
+    if (value := item.get("type")) is not None:
+        return value not in PKG_MANIFEST_TYPE_SUPPORTED
+    return False
+
 
 MESSAGE_TYPES = {
     # Status report about what is being done.
@@ -141,43 +172,6 @@ ${body}
 </body>
 </html>
 '''
-
-
-# -----------------------------------------------------------------------------
-# Workarounds
-
-def _worlaround_win32_ssl_cert_failure() -> None:
-    # Applies workaround by `pukkandan` on GITHUB at run-time:
-    # See: https://github.com/python/cpython/pull/91740
-    import ssl
-
-    class SSLContext_DUMMY(ssl.SSLContext):
-        def _load_windows_store_certs(self, storename: str, purpose: ssl.Purpose) -> bytearray:
-            # WIN32 only.
-            enum_certificates = getattr(ssl, "enum_certificates", None)
-            assert callable(enum_certificates)
-            certs = bytearray()
-            try:
-                for cert, encoding, trust in enum_certificates(storename):
-                    try:
-                        self.load_verify_locations(cadata=cert)
-                    except ssl.SSLError:
-                        # warnings.warn("Bad certificate in Windows certificate store")
-                        pass
-                    else:
-                        # CA certs are never PKCS#7 encoded
-                        if encoding == "x509_asn":
-                            if trust is True or purpose.oid in trust:
-                                certs.extend(cert)
-            except PermissionError:
-                # warnings.warn("unable to enumerate Windows certificate store")
-                pass
-            # NOTE(@ideasman42): Python never uses this return value internally.
-            # Keep it for consistency.
-            return certs
-
-    # pylint: disable-next=protected-access
-    ssl.SSLContext._load_windows_store_certs = SSLContext_DUMMY._load_windows_store_certs  # type: ignore
 
 
 # -----------------------------------------------------------------------------
@@ -331,6 +325,7 @@ class CleanupPathsContext:
 class PkgRepoData(NamedTuple):
     version: str
     blocklist: list[dict[str, Any]]
+    assetlib_auth_method: str
     data: list[dict[str, Any]]
 
 
@@ -415,6 +410,8 @@ class PkgManifest(NamedTuple):
     tags: list[str] | None = None
     platforms: list[str] | None = None
     wheels: list[str] | None = None
+    # Sub-table required when `type == "asset-library"`.
+    asset_library: dict[str, Any] | None = None
 
 
 class PkgManifest_Archive(NamedTuple):
@@ -439,7 +436,11 @@ class PkgServerRepoConfig(NamedTuple):
 def path_to_url(path: str) -> str:
     from urllib.parse import urljoin
     from urllib.request import pathname2url
-    return urljoin("file:", pathname2url(path))
+    # Python 3.14+: pathname2url returns '///path' (RFC 8089), use 'file://' base.
+    file_prefix = "file://" if sys.version_info >= (3, 14) else "file:"
+    result = urljoin(file_prefix, pathname2url(path))
+    assert result.startswith('file:///')
+    return result
 
 
 def path_from_url(path: str) -> str:
@@ -465,7 +466,7 @@ def path_from_url(path: str) -> str:
     return result
 
 
-def random_acii_lines(*, seed: int | str, width: int) -> Generator[str, None, None]:
+def random_acii_lines(*, seed: int | str, width: int) -> Iterator[str]:
     """
     Generate random ASCII text [A-Za-z0-9].
     Intended not to compress well, it's possible to simulate downloading a large package.
@@ -522,7 +523,7 @@ def scandir_recursive_impl(
         path: str,
         *,
         filter_fn: Callable[[str, bool], bool],
-) -> Generator[tuple[str, str], None, None]:
+) -> Iterator[tuple[str, str]]:
     """Recursively yield DirEntry objects for given directory."""
     for entry in os.scandir(path):
         if entry.is_symlink():
@@ -548,7 +549,7 @@ def scandir_recursive_impl(
 def scandir_recursive(
         path: str,
         filter_fn: Callable[[str, bool], bool],
-) -> Generator[tuple[str, str], None, None]:
+) -> Iterator[tuple[str, str]]:
     yield from scandir_recursive_impl(path, path, filter_fn=filter_fn)
 
 
@@ -573,13 +574,7 @@ def rmtree_with_fallback_or_error(
     # so use it's callback that raises a link error and remove the link in that case.
     errors = []
 
-    # *DEPRECATED* 2024/07/01 Remove when 3.11 is dropped.
-    if sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=lambda *args: errors.append(args))
-    else:
-        # Ignore as the deprecated logic is only used for older Python versions.
-        # pylint: disable-next=deprecated-argument
-        shutil.rmtree(path, onerror=lambda *args: errors.append((args[0], args[1], args[2][1])))
+    shutil.rmtree(path, onexc=lambda *args: errors.append(args))
 
     # Happy path (for practically all cases).
     if not errors:
@@ -646,7 +641,7 @@ def rmtree_with_fallback_or_error_pseudo_atomic(
         path_test = path_base
         test_count = 0
         # Unlikely this exists.
-        while os.path.exists(path_test):
+        while os.path.lexists(path_test):
             path_test = "{:s}{:d}".format(path_base, test_count)
             test_count += 1
             # Very unlikely, something is likely incorrect in the setup, avoid hanging.
@@ -690,18 +685,29 @@ def rmtree_with_fallback_or_error_pseudo_atomic(
 def build_paths_expand_iter(
         path: str,
         path_list: Sequence[str],
-) -> Generator[tuple[str, str], None, None]:
+) -> Iterator[tuple[str, str]]:
     """
     Expand paths from a path list which always uses "/" slashes.
     """
     path_swap = os.sep != "/"
     path_strip = path.rstrip(os.sep)
     for filepath in path_list:
+        # This is needed so it's possible to compare relative paths against string literals.
+        # So it's possible to know if a path list includes a path or not.
+        #
+        # Simple path normalization:
+        # - Remove redundant slashes.
+        # - Strip all `./`.
+        while "//" in filepath:
+            filepath = filepath.replace("//", "/")
+        while filepath.startswith("./"):
+            filepath = filepath[2:]
+
         if path_swap:
             filepath = filepath.replace("/", "\\")
 
         # Avoid `os.path.join(path, filepath)` because `path` is ignored `filepath` is an absolute path.
-        # In the contest of declaring build paths we *never* want to reference an absolute directory
+        # In the context of declaring build paths we *never* want to reference an absolute directory
         # such as `C:\path` or `/tmp/path`.
         yield (
             "{:s}{:s}{:s}".format(path_strip, os.sep, filepath.lstrip(os.sep)),
@@ -960,9 +966,9 @@ def pkg_server_repo_config_from_toml_and_validate(
         if not isinstance(item, dict):
             return "blocklist contains non dictionary item, found ({:s})".format(str(type(item)))
         if not isinstance(value := item.get("id"), str):
-            return "blocklist items must have have a string typed \"id\" entry, found {:s}".format(str(type(value)))
+            return "blocklist items must have a string typed \"id\" entry, found {:s}".format(str(type(value)))
         if not isinstance(value := item.get("reason"), str):
-            return "blocklist items must have have a string typed \"reason\" entry, found {:s}".format(str(type(value)))
+            return "blocklist items must have a string typed \"reason\" entry, found {:s}".format(str(type(value)))
 
     return PkgServerRepoConfig(
         schema_version=field_schema_version,
@@ -1081,7 +1087,7 @@ def zipfile_make_root_directory(
         filename = member.filename
         if not filename.startswith(root_dir):
             continue
-        # Ensure the path is not _ony_ the directory (can happen for some ZIP files).
+        # Ensure the path is not _only_ the directory (can happen for some ZIP files).
         if not (filename := filename[len(root_dir):]):
             continue
 
@@ -1115,7 +1121,7 @@ class PathPatternMatch:
     #   to delimit on `/` which is necessary for `gitignore` style matching.
     #   So `/` are replaced with newlines, then REGEX multi-line logic is used
     #   to delimit the separators.
-    # - This is used for building packages, so it doesn't have to to especially fast,
+    # - This is used for building packages, so it doesn't have to be especially fast,
     #   although it shouldn't cause noticeable delays at build time.
     # - The test is located in: `../cli/test_path_pattern_match.py`
 
@@ -1148,6 +1154,10 @@ class PathPatternMatch:
     @staticmethod
     def _pattern_match_as_regex_single(pattern: str) -> str:
         from fnmatch import translate
+
+        # `fnmatch.translate` appends an end-of-string anchor: `\Z` on Python 3.13 and earlier,
+        # `\z` on 3.14+. Both are equivalent.
+        translate_end_anchor = "\\z" if sys.version_info >= (3, 14) else "\\Z"
 
         # Special case: `!` literal prefix, needed to avoid this being handled as negation.
         if pattern.startswith("\\!"):
@@ -1219,7 +1229,7 @@ class PathPatternMatch:
             #
             # - Always adds an "end-of-string" match which isn't desired here.
             #
-            elem_regex = translate(pattern_split[i]).removesuffix("\\Z")
+            elem_regex = translate(pattern_split[i]).removesuffix(translate_end_anchor)
             # Don't match newlines.
             if elem_regex.startswith("(?s:"):
                 elem_regex = "(?:" + elem_regex[4:]
@@ -1250,7 +1260,7 @@ class PathPatternMatch:
             pattern = "\\A" + pattern
 
         if only_directory:
-            # Ensure this only ever matches a directly.
+            # Ensure this only ever matches a directory.
             pattern = pattern + "[\\n/]"
         else:
             # Ensure this isn't part of a longer string.
@@ -1290,6 +1300,26 @@ class PathPatternMatch:
 # -----------------------------------------------------------------------------
 # URL Downloading
 
+
+# NOTE:
+# - Using return arguments isn't ideal but is better than including
+#   a static value in the iterator.
+# - Other data could be added here as needed (response headers if the caller needs them).
+class DataRetrieveInfo:
+    """
+    When accessing a file from a URL or from the file-system,
+    this is a "return" argument so the caller can know the size of the chunks it's iterating over,
+    or -1 when the size is not known.
+    """
+    __slots__ = (
+        "size_hint",
+    )
+    size_hint: int
+
+    def __init__(self) -> None:
+        self.size_hint = -1
+
+
 # Originally based on `urllib.request.urlretrieve`.
 def url_retrieve_to_data_iter(
         url: str,
@@ -1298,21 +1328,16 @@ def url_retrieve_to_data_iter(
         headers: dict[str, str],
         chunk_size: int,
         timeout_in_seconds: float,
-) -> Generator[tuple[bytes, int, Any], None, None]:
+        retrieve_info: DataRetrieveInfo,
+) -> Iterator[bytes]:
     """
-    Retrieve a URL into a temporary location on disk.
+    Iterate over byte data downloaded from a URL
+    limited to ``chunk_size``.
 
-    Requires a URL argument. If a filename is passed, it is used as
-    the temporary file location. The reporthook argument should be
-    a callable that accepts a block number, a read size, and the
-    total file size of the URL target. The data argument should be
-    valid URL encoded data.
-
-    If a filename is passed and the URL points to a local resource,
-    the result is a copy from local file to new file.
-
-    Returns a tuple containing the path to the newly created
-    data file as well as the resulting HTTPMessage object.
+    - The ``retrieve_info.size_hint``
+      will be set once the iterator starts and can be used for progress display.
+    - The iterator will start with an empty block, so the size can be known
+      before time is spent downloading data.
     """
     from urllib.error import ContentTooShortError
     from urllib.request import urlopen
@@ -1334,7 +1359,10 @@ def url_retrieve_to_data_iter(
         if "content-length" in response_headers:
             size = int(response_headers["Content-Length"])
 
-        yield (b'', size, response_headers)
+        retrieve_info.size_hint = size
+
+        # Yield an empty block so progress display may start.
+        yield b""
 
         if timeout_in_seconds <= 0.0:
             while True:
@@ -1342,22 +1370,23 @@ def url_retrieve_to_data_iter(
                 if not block:
                     break
                 read += len(block)
-                yield (block, size, response_headers)
+                yield block
         else:
             while True:
                 block = read_with_timeout(fp, chunk_size, timeout_in_seconds=timeout_in_seconds)
                 if not block:
                     break
                 read += len(block)
-                yield (block, size, response_headers)
+                yield block
 
     if size >= 0 and read < size:
         raise ContentTooShortError(
-            "retrieval incomplete: got only %i out of %i bytes" % (read, size),
+            "retrieval incomplete: got only {:d} out of {:d} bytes".format(read, size),
             response_headers,
         )
 
 
+# See `url_retrieve_to_data_iter` docstring.
 def url_retrieve_to_filepath_iter(
         url: str,
         filepath: str,
@@ -1366,69 +1395,77 @@ def url_retrieve_to_filepath_iter(
         data: Any | None = None,
         chunk_size: int,
         timeout_in_seconds: float,
-) -> Generator[tuple[int, int, Any], None, None]:
+        retrieve_info: DataRetrieveInfo,
+) -> Iterator[int]:
     # Handle temporary file setup.
     with open(filepath, 'wb') as fh_output:
-        for block, size, response_headers in url_retrieve_to_data_iter(
+        for block in url_retrieve_to_data_iter(
                 url,
                 headers=headers,
                 data=data,
                 chunk_size=chunk_size,
                 timeout_in_seconds=timeout_in_seconds,
+                retrieve_info=retrieve_info,
         ):
             fh_output.write(block)
-            yield (len(block), size, response_headers)
+            yield len(block)
 
 
+# See `url_retrieve_to_data_iter` docstring.
 def filepath_retrieve_to_filepath_iter(
         filepath_src: str,
         filepath: str,
         *,
         chunk_size: int,
         timeout_in_seconds: float,
-) -> Generator[tuple[int, int], None, None]:
+        retrieve_info: DataRetrieveInfo,
+) -> Iterator[int]:
     # TODO: `timeout_in_seconds`.
     # Handle temporary file setup.
     _ = timeout_in_seconds
     with open(filepath_src, 'rb') as fh_input:
-        size = os.fstat(fh_input.fileno()).st_size
+        retrieve_info.size_hint = os.fstat(fh_input.fileno()).st_size
+        yield 0
         with open(filepath, 'wb') as fh_output:
             while (block := fh_input.read(chunk_size)):
                 fh_output.write(block)
-                yield (len(block), size)
+                yield len(block)
 
 
 def url_retrieve_to_data_iter_or_filesystem(
         url: str,
         headers: dict[str, str],
+        *,
         chunk_size: int,
         timeout_in_seconds: float,
-) -> Generator[bytes, None, None]:
+        retrieve_info: DataRetrieveInfo,
+) -> Iterator[bytes]:
     if url_is_filesystem(url):
         with open(path_from_url(url), "rb") as fh_source:
+            retrieve_info.size_hint = os.fstat(fh_source.fileno()).st_size
+            yield b""
             while (block := fh_source.read(chunk_size)):
                 yield block
     else:
-        for (
-                block,
-                _size,
-                _response_headers,
-        ) in url_retrieve_to_data_iter(
+        yield from url_retrieve_to_data_iter(
             url,
             headers=headers,
             chunk_size=chunk_size,
             timeout_in_seconds=timeout_in_seconds,
-        ):
-            yield block
+            retrieve_info=retrieve_info,
+        )
 
 
+# See `url_retrieve_to_data_iter` docstring.
 def url_retrieve_to_filepath_iter_or_filesystem(
         url: str,
         filepath: str,
+        *,
         headers: dict[str, str],
         chunk_size: int,
         timeout_in_seconds: float,
-) -> Generator[tuple[int, int], None, None]:
+        retrieve_info: DataRetrieveInfo,
+) -> Iterator[int]:
     """
     Callers should catch: ``(Exception, KeyboardInterrupt)`` and convert them to message using:
     ``url_retrieve_exception_as_message``.
@@ -1439,16 +1476,17 @@ def url_retrieve_to_filepath_iter_or_filesystem(
             filepath,
             chunk_size=chunk_size,
             timeout_in_seconds=timeout_in_seconds,
+            retrieve_info=retrieve_info,
         )
     else:
-        for (read, size, _response_headers) in url_retrieve_to_filepath_iter(
+        yield from url_retrieve_to_filepath_iter(
             url,
             filepath,
             headers=headers,
             chunk_size=chunk_size,
             timeout_in_seconds=timeout_in_seconds,
-        ):
-            yield (read, size)
+            retrieve_info=retrieve_info,
+        )
 
 
 def url_retrieve_exception_is_connectivity(
@@ -1492,7 +1530,7 @@ def url_retrieve_exception_as_message(
 
 def pkg_idname_is_valid_or_error(pkg_idname: str) -> str | None:
     if not pkg_idname.isidentifier():
-        return "Not a valid identifier"
+        return "Not a valid Python identifier"
     if "__" in pkg_idname:
         return "Only single separators are supported"
     if pkg_idname.startswith("_"):
@@ -1517,7 +1555,7 @@ def pkg_manifest_validate_terse_description_or_error(value: str) -> str | None:
     elif value[-1] in {")", "]", "}"}:
         pass  # Allow closing brackets (sometimes used to mention formats).
     else:
-        return "alpha-numeric suffix expected, the string must not end with punctuation"
+        return "alphanumeric suffix expected, the string must not end with punctuation"
     return None
 
 
@@ -1527,6 +1565,7 @@ def pkg_manifest_validate_terse_description_or_error(value: str) -> str | None:
 
 def pkg_manifest_tags_load_valid_map_from_python(
         valid_tags_filepath: str,
+        manifest_type: str | None = None,
 ) -> str | dict[str, set[str]]:
     try:
         data = execfile(valid_tags_filepath)
@@ -1534,8 +1573,17 @@ def pkg_manifest_tags_load_valid_map_from_python(
         return "Python evaluation error ({:s})".format(str(ex))
 
     result = {}
-    for key, key_extension_type in (("addons", "add-on"), ("themes", "theme")):
+    for key, key_extension_type in (
+            ("addons", "add-on"),
+            ("asset_libraries", "asset-library"),
+            ("themes", "theme"),
+    ):
+        # Other keys are ignored when a type is passed in.
+        if manifest_type is not None and key_extension_type != manifest_type:
+            continue
         if (value := data.get(key)) is None:
+            if manifest_type is not None:
+                return "missing key \"{:s}\", required by the manifest type".format(key)
             return "missing key \"{:s}\"".format(key)
         if not isinstance(value, set):
             return "key \"{:s}\" must be a set, not a {:s}".format(key, str(type(value)))
@@ -1545,11 +1593,16 @@ def pkg_manifest_tags_load_valid_map_from_python(
 
         result[key_extension_type] = value
 
+    # Every key was skipped, only possible when the type isn't known.
+    if not result:
+        return "unknown extension type {!r}".format(manifest_type)
+
     return result
 
 
 def pkg_manifest_tags_load_valid_map_from_json(
         valid_tags_filepath: str,
+        manifest_type: str | None = None,
 ) -> str | dict[str, set[str]]:
     try:
         with open(valid_tags_filepath, "rb") as fh:
@@ -1561,8 +1614,13 @@ def pkg_manifest_tags_load_valid_map_from_json(
         return "JSON must contain a dict not a {:s}".format(str(type(data)))
 
     result = {}
-    for key in ("add-on", "theme"):
+    for key in ("add-on", "asset-library", "theme"):
+        # Other keys are ignored when a type is passed in.
+        if manifest_type is not None and key != manifest_type:
+            continue
         if (value := data.get(key)) is None:
+            if manifest_type is not None:
+                return "missing key \"{:s}\", required by the manifest type".format(key)
             return "missing key \"{:s}\"".format(key)
         if not isinstance(value, list):
             return "key \"{:s}\" must be a list, not a {:s}".format(key, str(type(value)))
@@ -1572,30 +1630,63 @@ def pkg_manifest_tags_load_valid_map_from_json(
 
         result[key] = set(value)
 
+    # Every key was skipped, only possible when the type isn't known.
+    if not result:
+        return "unknown extension type {!r}".format(manifest_type)
+
     return result
 
 
-def pkg_manifest_tags_load_valid_map(
+def pkg_manifest_tags_load_valid_with_manifest_type(
         valid_tags_filepath: str,
-) -> str | dict[str, set[str]]:
+        manifest_type: str,
+) -> str | set[str]:
     # Allow Python data (Blender stores this internally).
     if valid_tags_filepath.endswith(".py"):
-        return pkg_manifest_tags_load_valid_map_from_python(valid_tags_filepath)
-    return pkg_manifest_tags_load_valid_map_from_json(valid_tags_filepath)
+        valid_tags_data = pkg_manifest_tags_load_valid_map_from_python(valid_tags_filepath, manifest_type)
+    else:
+        valid_tags_data = pkg_manifest_tags_load_valid_map_from_json(valid_tags_filepath, manifest_type)
+    if isinstance(valid_tags_data, str):
+        return valid_tags_data
+    return valid_tags_data[manifest_type]
 
 
 def pkg_manifest_tags_valid_or_error(
-        valid_tags_data: dict[str, Any],
-        manifest_type: str,
+        valid_tags: set[str],
         manifest_tags: list[str],
 ) -> str | None:
-    valid_tags = valid_tags_data[manifest_type]
     for tag in manifest_tags:
         if tag not in valid_tags:
             return (
                 "found invalid tag \"{:s}\" not found in:\n"
                 "({:s})"
             ).format(tag, ", ".join(sorted(valid_tags)))
+    return None
+
+
+# -----------------------------------------------------------------------------
+# Manifest Validation (Permissions)
+
+
+def pkg_manifest_permissions_valid_or_error(
+        manifest_type: str,
+        manifest_permissions: dict[str, str],
+) -> str | None:
+    assert PKG_MANIFEST_PERMISSIONS_BY_TYPE.keys() == PKG_MANIFEST_TYPE_SUPPORTED
+
+    valid_permissions = PKG_MANIFEST_PERMISSIONS_BY_TYPE[manifest_type]
+    if not valid_permissions:
+        if manifest_permissions:
+            return "no permissions are supported for type = \"{:s}\"".format(manifest_type)
+        return None
+
+    for permission in manifest_permissions:
+        if permission not in valid_permissions:
+            return "key \"{:s}\" must be one of ({:s}) for type = \"{:s}\"".format(
+                permission,
+                ", ".join(sorted(valid_permissions)),
+                manifest_type,
+            )
     return None
 
 
@@ -1609,7 +1700,7 @@ def pkg_manifest_tags_valid_or_error(
 # - When building packages.
 # - When validating packages from the command line.
 #
-# However manifests from severs that don't adhere to strict rules are not prevented from loading.
+# However manifests from servers that don't adhere to strict rules are not prevented from loading.
 
 # pylint: disable-next=useless-return
 def pkg_manifest_validate_field_nop(
@@ -1707,9 +1798,9 @@ def pkg_manifest_validate_field_idname(value: str, strict: bool) -> str | None:
 def pkg_manifest_validate_field_type(value: str, strict: bool) -> str | None:
     _ = strict
     # NOTE: add "keymap" in the future.
-    value_expected = {"add-on", "theme"}
+    value_expected = PKG_MANIFEST_TYPE_SUPPORTED
     if value not in value_expected:
-        return "Expected to be one of [{:s}], found {!r}".format(", ".join(value_expected), value)
+        return "Expected to be one of [{:s}], found {!r}".format(", ".join(sorted(value_expected)), value)
     return None
 
 
@@ -1749,6 +1840,65 @@ def pkg_manifest_validate_field_tagline(value: str, strict: bool) -> str | None:
     return None
 
 
+def pkg_manifest_validate_field_remote_url(value: Any, strict: bool) -> str | None:
+    if not isinstance(value, str):
+        return "must be a string, not a {:s}".format(type(value).__name__)
+    if not value:
+        return "must be a non-empty string"
+    if not value.startswith(("http://", "https://")):
+        return "expected URL to start with \"http://\" or \"https://\", found {!r}".format(value)
+    _ = strict
+    return None
+
+
+def pkg_manifest_validate_field_asset_library_auth(value: Any, strict: bool) -> str | None:
+    if not isinstance(value, dict):
+        return "must be a table, not a {:s}".format(type(value).__name__)
+
+    # Report every problem at once, so a manifest doesn't need repeat fix & re-validate cycles.
+    errors = []
+
+    required = value.get("required")
+    if required is None:
+        errors.append("missing \"required\"")
+    elif not isinstance(required, bool):
+        errors.append("\"required\" must be a boolean, not a {:s}".format(type(required).__name__))
+
+    auth_method = value.get("auth_method")
+    if auth_method is None:
+        errors.append("missing \"auth_method\"")
+    elif not isinstance(auth_method, str):
+        errors.append("\"auth_method\" must be a string, not a {:s}".format(type(auth_method).__name__))
+    elif strict and (auth_method not in PKG_MANIFEST_ASSET_LIBRARY_AUTH_METHODS):
+        # NOTE: only check the method when building, an extension built by a newer version of
+        # Blender may use a method this version doesn't know of, which must not prevent installing it.
+        errors.append("\"auth_method\" must be one of ({:s}), found {!r}".format(
+            ", ".join(sorted(PKG_MANIFEST_ASSET_LIBRARY_AUTH_METHODS)),
+            auth_method,
+        ))
+
+    if errors:
+        return ", ".join(errors)
+    return None
+
+
+def pkg_manifest_validate_field_asset_library(value: dict[str, Any], strict: bool) -> str | None:
+    # The `[asset_library]` sub-table. Schema presence (required-for-type) is enforced by
+    # `subcmd_author.build`; here we validate shape whenever the field is set.
+
+    if (remote_url := value.get("remote_url")) is None:
+        return "missing \"remote_url\""
+    if (err := pkg_manifest_validate_field_remote_url(remote_url, strict)) is not None:
+        return "\"remote_url\": {:s}".format(err)
+
+    # The `[asset_library.auth]` sub-table is optional, when absent authentication is unsupported.
+    if (auth := value.get("auth")) is not None:
+        if (err := pkg_manifest_validate_field_asset_library_auth(auth, strict)) is not None:
+            return "\"auth\": {:s}".format(err)
+
+    return None
+
+
 def pkg_manifest_validate_field_copyright(
         value: list[str],
         strict: bool,
@@ -1770,7 +1920,7 @@ def pkg_manifest_validate_field_copyright(
             if not year_valid:
                 return "at index {:d} must be a number or two numbers separated by \"-\"".format(i)
             if not name.strip():
-                return "at index {:d} name may not be empty".format(i)
+                return "at index {:d} copyright name must be non-empty".format(i)
         return None
     else:
         return pkg_manifest_validate_field_any_list_of_non_empty_strings(value, strict)
@@ -1785,15 +1935,6 @@ def pkg_manifest_validate_field_permissions(
         ),
         strict: bool,
 ) -> str | None:
-
-    keys_valid = {
-        "files",
-        "network",
-        "clipboard",
-        "camera",
-        "microphone",
-    }
-
     if strict:
         # A list may be passed in when not-strict.
         if not isinstance(value, dict):
@@ -1803,8 +1944,6 @@ def pkg_manifest_validate_field_permissions(
             # Validate the key.
             if not isinstance(item_key, str):
                 return "key \"{:s}\" must be a string not a {:s}".format(str(item_key), str(type(item_key)))
-            if item_key not in keys_valid:
-                return "value of \"{:s}\" must be a value in {!r}".format(item_key, tuple(keys_valid))
 
             # Validate the value.
             if not isinstance(item_value, str):
@@ -1824,7 +1963,7 @@ def pkg_manifest_validate_field_permissions(
             # Historic beta convention, keep for compatibility.
             for i, item in enumerate(value):
                 if not isinstance(item, str):
-                    return "Expected item at index {:d} to be an int not a {:s}".format(i, str(type(item)))
+                    return "Expected item at index {:d} to be a string not a {:s}".format(i, str(type(item)))
         else:
             # The caller doesn't allow this.
             assert False, "internal error, disallowed type"
@@ -1838,34 +1977,34 @@ def pkg_manifest_validate_field_build_path_list(value: list[Any], strict: bool) 
 
     for item in value:
         if not isinstance(item, str):
-            return "Expected \"paths\" to be a list of strings, found {:s}".format(str(type(item)))
+            return "Expected \"paths\" to be a list of strings, found \"{:s}\"".format(str(type(item)))
         if not item:
             return "Expected \"paths\" items to be a non-empty string"
         if "\\" in item:
-            return "Expected \"paths\" items to use \"/\" slashes, found: {:s}".format(item)
+            return "Expected \"paths\" items to use \"/\" slashes, found: \"{:s}\"".format(item)
         if "\n" in item:
-            return "Expected \"paths\" items to contain single lines, found: {:s}".format(item)
+            return "Expected \"paths\" items to contain single lines, found: \"{:s}\"".format(item)
         # TODO: properly handle WIN32 absolute paths.
         if item.startswith("/"):
-            return "Expected \"paths\" to be relative, found: {:s}".format(item)
+            return "Expected \"paths\" to be relative, found: \"{:s}\"".format(item)
 
         # Disallow references to `../../path` as this wont map into a the archive properly.
         # Further it may provide a security problem.
         item_native = os.path.normpath(item if os.sep == "/" else item.replace("/", "\\"))
         if item_native.startswith(".." + os.sep):
-            return "Expected \"paths\" items to reference paths within a directory, found: {:s}".format(item)
+            return "Expected \"paths\" items to reference paths within a directory, found: \"{:s}\"".format(item)
 
         # Disallow duplicate names (when lower-case) to avoid collisions on case insensitive file-systems.
         item_native_lower = item_native.lower()
         len_prev = len(value_duplicate_check)
         value_duplicate_check.add(item_native_lower)
         if len_prev == len(value_duplicate_check):
-            return "Expected \"paths\" to contain unique paths, duplicate found: {:s}".format(item)
+            return "Expected \"paths\" to contain unique paths, duplicate found: \"{:s}\"".format(item)
 
         # Having to support this optionally ends up being reasonably complicated.
         # Simply throw an error if it's included, so it can be added at build time.
         if item_native == PKG_MANIFEST_FILENAME_TOML:
-            return "Expected \"paths\" not to contain the manifest, found: {:s}".format(item)
+            return "Expected \"paths\" not to contain the manifest, found: \"{:s}\"".format(item)
 
         # NOTE: other checks could be added here, (exclude control characters for example).
         # Such cases are quite unlikely so supporting them isn't so important.
@@ -1882,14 +2021,14 @@ def pkg_manifest_validate_field_wheels(
 
     for wheel in value:
         if "\"" in wheel:
-            return "wheel paths most not contain quotes, found {!r}".format(wheel)
+            return "wheel paths must not contain quotes, found {!r}".format(wheel)
         if "\\" in wheel:
             return "wheel paths must use forward slashes, found {!r}".format(wheel)
 
         if (error := pkg_manifest_validate_field_any_non_empty_string_stripped_no_control_chars(
                 wheel, True,
         )) is not None:
-            return "wheel paths detected: {:s}, found {!r}".format(error, wheel)
+            return "wheel path error: {:s}, found {!r}".format(error, wheel)
 
         wheel_filename = os.path.basename(wheel)
         if not wheel_filename.lower().endswith(".whl"):
@@ -1965,6 +2104,7 @@ pkg_manifest_known_keys_and_types: tuple[
     ("tags", list, pkg_manifest_validate_field_any_non_empty_list_of_non_empty_strings),
     ("platforms", list, pkg_manifest_validate_field_any_non_empty_list_of_non_empty_strings),
     ("wheels", list, pkg_manifest_validate_field_wheels),
+    ("asset_library", dict, pkg_manifest_validate_field_asset_library),
 )
 
 # Keep in sync with `PkgManifest_Archive`.
@@ -2050,6 +2190,11 @@ def pkg_manifest_is_valid_or_error_impl(
         assert all_errors
         return error_list
 
+    # The accepted permissions depend on the type.
+    if strict and isinstance(permissions := data.get("permissions"), dict):
+        if (error_msg := pkg_manifest_permissions_valid_or_error(data["type"], permissions)) is not None:
+            return ["key \"permissions\" invalid: {:s}".format(error_msg)]
+
     return None
 
 
@@ -2133,7 +2278,7 @@ def platform_from_this_system() -> str:
     )
 
 
-def blender_platform_from_wheel_platform(wheel_platform: str) -> str:
+def blender_platforms_from_wheel_platform(wheel_platform: str) -> list[str]:
     """
     Convert a wheel to a Blender compatible platform: e.g.
     - ``linux_x86_64``              -> ``linux-x64``.
@@ -2142,13 +2287,14 @@ def blender_platform_from_wheel_platform(wheel_platform: str) -> str:
     - ``win_amd64``                 -> ``windows-x64``.
     - ``macosx_11_0_arm64``         -> ``macos-arm64``.
     - ``manylinux2014_x86_64``      -> ``linux-x64``.
+    - ``macosx_10_9_universal2``    -> ``macos-x64``, ``macos-arm64``.
     """
 
     i = wheel_platform.find("_")
     if i == -1:
         # WARNING: this should never or almost never happen.
         # Return the result as we don't have a better alternative.
-        return wheel_platform
+        return [wheel_platform]
 
     head = wheel_platform[:i]
     tail = wheel_platform[i + 1:]
@@ -2175,15 +2321,21 @@ def blender_platform_from_wheel_platform(wheel_platform: str) -> str:
         # (only `x86_64` at the moment).
         tail = tail.rpartition("_")[2]
 
-    return "{:s}-{:s}".format(head, tail)
+    if (head == "macos") and (tail == "universal2"):
+        tails = ["x64", "arm64"]
+    else:
+        tails = [tail]
+
+    return ["{:s}-{:s}".format(head, tail) for tail in tails]
 
 
 def blender_platform_compatible_with_wheel_platform(platform: str, wheel_platform: str) -> bool:
     assert platform
     if wheel_platform == "any":
         return True
-    platform_blender = blender_platform_from_wheel_platform(wheel_platform)
-    return platform == platform_blender
+    platforms_blender = blender_platforms_from_wheel_platform(wheel_platform)
+
+    return platform in platforms_blender
 
 
 def blender_platform_compatible_with_wheel_platform_from_filepath(platform: str, wheel_filepath: str) -> bool:
@@ -2202,11 +2354,9 @@ def python_versions_from_wheel_python_tag(python_tag: str) -> set[tuple[int] | t
     """
     Return Python versions from a wheels ``python_tag``.
     """
-    # Index backwards to skip the optional build tag.
     # The version may be:
     # `cp312` for CPython 3.12
     # `py2.py3` for both Python 2 & 3.
-    versions_string = python_tag.split(".")
 
     # Based on the documentation as of 2024 and wheels used by existing extensions,
     # these are the only valid prefix values.
@@ -2214,12 +2364,10 @@ def python_versions_from_wheel_python_tag(python_tag: str) -> set[tuple[int] | t
 
     versions: set[tuple[int] | tuple[int, int]] = set()
 
-    for version_string in versions_string:
-        m = RE_PYTHON_WHEEL_VERSION_TAG.match(version_string)
+    for tag in python_tag.split("."):
+        m = RE_PYTHON_WHEEL_VERSION_TAG.match(tag)
         if m is None:
-            return "wheel filename version could not be extracted from: \"{:s}\"".format(
-                version_string,
-            )
+            return "wheel filename version could not be extracted from: \"{:s}\"".format(tag)
 
         version_prefix = m.group(1).lower()
         version_number = m.group(2)
@@ -2234,8 +2382,8 @@ def python_versions_from_wheel_python_tag(python_tag: str) -> set[tuple[int] | t
             versions.add(version)
         else:
             return (
-                "wheel filename version prefix failed to be extracted "
-                "found \"{:s}\" int \"{:s}\", expected a value in ({:s})"
+                "wheel filename version prefix not recognized, "
+                "found \"{:s}\" in \"{:s}\", expected a value in ({:s})"
             ).format(
                 version_prefix,
                 python_tag,
@@ -2245,9 +2393,28 @@ def python_versions_from_wheel_python_tag(python_tag: str) -> set[tuple[int] | t
     return versions
 
 
+def python_versions_from_wheel_abi_tag(
+        abi_tag: str,
+        *,
+        stable_only: bool,
+) -> set[tuple[int] | tuple[int, int]] | str:
+    versions: set[tuple[int] | tuple[int, int]] = set()
+
+    # Not yet needed, add as needed.
+    if stable_only:
+        for tag in abi_tag.split("."):
+            if tag.startswith("abi") and tag[3:].isdigit():
+                versions.add((int(tag[3:]),))
+    else:
+        # Not a problem to support this, currently it's not needed.
+        raise NotImplementedError
+
+    return versions
+
+
 def python_versions_from_wheel(wheel_filename: str) -> set[tuple[int] | tuple[int, int]] | str:
     """
-    Extract a set of Python versions from a list of wheels or return an error string.
+    Extract a set of Python versions from a wheel or return an error string.
     """
     wheel_filename_split = wheel_filename.split("-")
 
@@ -2255,7 +2422,25 @@ def python_versions_from_wheel(wheel_filename: str) -> set[tuple[int] | tuple[in
     if not (5 <= len(wheel_filename_split) <= 6):
         return "wheel filename must follow the spec \"{:s}\", found {!r}".format(WHEEL_FILENAME_SPEC, wheel_filename)
 
-    return python_versions_from_wheel_python_tag(wheel_filename_split[-3])
+    python_tag = wheel_filename_split[-3]
+    abi_tag = wheel_filename_split[-2]
+
+    # NOTE(@ideasman42): when the ABI is set, simply return the major version,
+    # This is needed because older version of CPython (3.6) for example are compatible with newer versions of CPython,
+    # but returning the old version causes it not to register as being compatible.
+    # So return the ABI version to allow any version of CPython 3.x.
+    #
+    # There is a logical problem here: which is that a future wheel from CPython *should* be detected
+    # as incompatible but wont be. To properly support this, extensions repository data would need to store
+    # either store a separate ABI version or a `>=` version. In practice this isn't as bad as it sounds
+    # because those packages typically won't support old versions of Blender known to use older Python versions,
+    # although it will incorrectly exclude old versions of Blender which were built against newer versions of
+    # CPython than the version used by official builds.
+    python_versions_from_abi = python_versions_from_wheel_abi_tag(abi_tag, stable_only=True)
+    if python_versions_from_abi:
+        return python_versions_from_abi
+
+    return python_versions_from_wheel_python_tag(python_tag)
 
 
 def python_versions_from_wheels(wheel_files: Sequence[str]) -> set[tuple[int] | tuple[int, int]] | str:
@@ -2329,7 +2514,7 @@ def build_paths_filter_by_platform(
         build_paths: list[tuple[str, str]],
         wheel_range: tuple[int, int],
         platforms: tuple[str, ...],
-) -> Generator[tuple[list[tuple[str, str]], str], None, None]:
+) -> Iterator[tuple[list[tuple[str, str]], str]]:
     if not platforms:
         yield (build_paths, "")
         return
@@ -2367,10 +2552,32 @@ def repository_filter_skip(
         skip_message_fn: Callable[[str], None] | None,
         error_fn: Callable[[Exception], None],
 ) -> bool:
+    """
+    This function takes an ``item`` which represents un-validated extension meta-data.
+    Return True when the extension should be excluded.
+
+    The meta-data is a subset of the ``blender_manifest.toml`` which is extracted
+    into the ``index.json`` hosted by a remote server.
+
+    Filtering will exclude extensions when:
+
+    - They're incompatible with Blender, Python or the platform defined by the ``filter_*`` arguments.
+      ``skip_message_fn`` callback will run with the cause of the incompatibility.
+    - The meta-data is malformed, it doesn't confirm to ``blender_manifest.toml`` data-types.
+      ``error_fn`` callback will run with the cause of the error.
+
+    This is used so Blender's extensions listing only shows compatible extensions as well as
+    reporting errors if the user attempts to install an extension which isn't compatible with their system.
+    """
+
+    # Skip unknown extension types (allows repositories to contain future extension types).
+    if pkg_manifest_skip_for_future_compat(item):
+        return True
+
     if (platforms := item.get("platforms")) is not None:
         if not isinstance(platforms, list):
             # Possibly noisy, but this should *not* be happening on a regular basis.
-            error_fn(TypeError("platforms is not a list, found a: {:s}".format(str(type(platforms)))))
+            error_fn(TypeError("platforms is not a list, found: {:s}".format(str(type(platforms)))))
         elif platforms and (filter_platform not in platforms):
             if skip_message_fn is not None:
                 skip_message_fn("This platform ({:s}) isn't one of ({:s})".format(
@@ -2383,7 +2590,7 @@ def repository_filter_skip(
         if (python_versions := item.get("python_versions")) is not None:
             if not isinstance(python_versions, list):
                 # Possibly noisy, but this should *not* be happening on a regular basis.
-                error_fn(TypeError("python_versions is not a list, found a: {:s}".format(str(type(python_versions)))))
+                error_fn(TypeError("python_versions is not a list, found: {:s}".format(str(type(python_versions)))))
             elif python_versions:
                 ok = True
                 python_versions_as_set: set[str] = set()
@@ -2494,7 +2701,7 @@ def python_version_parse_or_error(version: str) -> tuple[int, int, int] | str:
 
 def blender_version_parse_any_or_error(version: Any) -> tuple[int, int, int] | str:
     if not isinstance(version, str):
-        return "blender version should be a string, found a: {:s}".format(str(type(version)))
+        return "blender version should be a string, found: {:s}".format(str(type(version)))
 
     result = blender_version_parse_or_error(version)
     assert isinstance(result, (tuple, str))
@@ -2508,7 +2715,7 @@ def url_request_headers_create(*, accept_json: bool, user_agent: str, access_tok
         headers["Accept"] = "application/json"
 
     if user_agent:
-        # Typically: `Blender/4.2.0 (Linux x84_64; cycle=alpha)`.
+        # Typically: `Blender/4.2.0 (Linux x86_64; cycle=alpha)`.
         headers["User-Agent"] = user_agent
 
     if access_token:
@@ -2560,6 +2767,10 @@ def repo_json_is_valid_or_error(filepath: str) -> str | None:
             return "Expected key at index {:d} to be an identifier, \"{:s}\" failed: {:s}".format(
                 i, pkg_idname, error_msg,
             )
+
+        # Skip unknown extension types (allows repositories to contain future extension types).
+        if pkg_manifest_skip_for_future_compat(item):
+            continue
 
         if (error_msg := pkg_manifest_is_valid_or_error(item, from_repo=True, strict=False)) is not None:
             return "Error at index {:d}: {:s}".format(i, error_msg)
@@ -2738,7 +2949,7 @@ def pkg_manifest_detect_duplicates(
             del python_versions_full
 
     # This can be expanded with additional values as needed.
-    # We could in principle have ABI flags (debug/release) for e.g.
+    # We could in principle have ABI flags (debug/release) for example
     PkgCfgKey = tuple[
         # Platform.
         str,
@@ -2822,7 +3033,7 @@ def toml_from_filepath_or_error(filepath: str) -> dict[str, Any] | str:
 
 def repo_local_private_dir(*, local_dir: str) -> str:
     """
-    Ensure the repos hidden directory exists.
+    Ensure the repositories hidden directory exists.
     """
     return os.path.join(local_dir, REPO_LOCAL_PRIVATE_DIR)
 
@@ -2833,7 +3044,7 @@ def repo_local_private_dir_ensure(
         error_fn: Callable[[Exception], None],
 ) -> str | None:
     """
-    Ensure the repos hidden directory exists.
+    Ensure the repositories hidden directory exists.
     """
     local_private_dir = repo_local_private_dir(local_dir=local_dir)
     if not os.path.isdir(local_private_dir):
@@ -2925,8 +3136,9 @@ def repo_sync_from_remote(
             return False
 
         try:
+            retrieve_info = DataRetrieveInfo()
             read_total = 0
-            for (read, size) in url_retrieve_to_filepath_iter_or_filesystem(
+            for read in url_retrieve_to_filepath_iter_or_filesystem(
                     remote_json_url,
                     local_json_path_temp,
                     headers=url_request_headers_create(
@@ -2936,14 +3148,16 @@ def repo_sync_from_remote(
                     ),
                     chunk_size=CHUNK_SIZE_DEFAULT,
                     timeout_in_seconds=timeout_in_seconds,
+                    retrieve_info=retrieve_info,
             ):
-                request_exit |= msglog.progress("Downloading...", read_total, size, 'BYTE')
+                request_exit |= msglog.progress("Downloading...", read_total, retrieve_info.size_hint, 'BYTE')
                 if request_exit:
                     break
                 read_total += read
             del read_total
+            del retrieve_info
         except (Exception, KeyboardInterrupt) as ex:
-            msg = url_retrieve_exception_as_message(ex, prefix="sync", url=remote_url)
+            msg = url_retrieve_exception_as_message(ex, prefix="sync", url=remote_json_url)
             if demote_connection_errors_to_status and url_retrieve_exception_is_connectivity(ex):
                 msglog.status(msg)
             else:
@@ -3007,6 +3221,10 @@ def pkg_repo_data_from_json_or_error(json_data: dict[str, Any]) -> PkgRepoData |
         if not isinstance(item, dict):
             return "expected \"blocklist\" contain dictionary items"
 
+    # An unknown method is intentionally not an error, newer servers may use methods this client doesn't know of.
+    if not isinstance((assetlib_auth_method := json_data.get("assetlib_auth_method", "PER_LIBRARY")), str):
+        return "expected \"assetlib_auth_method\" to be a string"
+
     if not isinstance((data := json_data.get("data", [])), list):
         return "expected \"data\" to be a list"
     for item in data:
@@ -3016,6 +3234,7 @@ def pkg_repo_data_from_json_or_error(json_data: dict[str, Any]) -> PkgRepoData |
     result_new = PkgRepoData(
         version=version,
         blocklist=blocklist,
+        assetlib_auth_method=assetlib_auth_method,
         data=data,
     )
     return result_new
@@ -3025,6 +3244,94 @@ def repo_pkginfo_from_local_or_none(*, local_dir: str) -> PkgRepoData | str:
     if isinstance((result := repo_pkginfo_from_local_as_dict_or_error(local_dir=local_dir)), str):
         return result
     return pkg_repo_data_from_json_or_error(result)
+
+
+def repo_pkginfo_from_remote_url_or_none(
+        msglog: MessageLogger,
+        *,
+        remote_url: str,
+        online_user_agent: str,
+        access_token: str,
+        timeout_in_seconds: float,
+        demote_connection_errors_to_status: bool,
+        error_prefix: str,
+) -> PkgRepoData | None:
+    """
+    Download the repository listing, reporting any error via ``msglog``.
+    """
+    # Validate arguments.
+    if (error := remote_url_validate_or_error(remote_url)) is not None:
+        msglog.fatal_error(error)
+        return None
+
+    remote_json_url = remote_url_get(remote_url)
+
+    try:
+        result = io.BytesIO()
+        for block in url_retrieve_to_data_iter_or_filesystem(
+                remote_json_url,
+                headers=url_request_headers_create(
+                    accept_json=True,
+                    user_agent=online_user_agent,
+                    access_token=access_token,
+                ),
+                chunk_size=CHUNK_SIZE_DEFAULT,
+                timeout_in_seconds=timeout_in_seconds,
+                retrieve_info=DataRetrieveInfo(),  # Unused.
+        ):
+            result.write(block)
+
+    except (Exception, KeyboardInterrupt) as ex:
+        msg = url_retrieve_exception_as_message(ex, prefix=error_prefix, url=remote_json_url)
+        if demote_connection_errors_to_status and url_retrieve_exception_is_connectivity(ex):
+            msglog.status(msg)
+        else:
+            msglog.fatal_error(msg)
+        return None
+
+    result_bytes = result.getvalue()
+    del result
+
+    try:
+        result_dict = json.loads(result_bytes)
+    except Exception as ex:
+        msglog.fatal_error("error loading JSON {:s}".format(str(ex)))
+        return None
+
+    if isinstance((repo_gen_dict := pkg_repo_data_from_json_or_error(result_dict)), str):
+        msglog.fatal_error("unexpected contents in JSON {:s}".format(repo_gen_dict))
+        return None
+
+    return repo_gen_dict
+
+
+def pkg_repo_data_as_info_lines(repo_gen_dict: PkgRepoData) -> list[str]:
+    """
+    High level repository information, one line per value.
+    """
+    # A package split by platform has an entry for each platform, count unique ID's.
+    pkg_type_from_id: dict[str, str] = {}
+    for elem in repo_gen_dict.data:
+        # Skip unknown types, as accessing the listing does.
+        if pkg_manifest_skip_for_future_compat(elem):
+            continue
+        pkg_type_from_id.setdefault(elem.get("id", ""), elem.get("type", ""))
+
+    # Only count the types in use, so types added in the future are included.
+    pkg_type_count: dict[str, int] = {}
+    for pkg_type in pkg_type_from_id.values():
+        pkg_type_count[pkg_type] = pkg_type_count.get(pkg_type, 0) + 1
+
+    lines = [
+        "version: {:s}".format(repo_gen_dict.version),
+        "blocklist: {:d}".format(len(repo_gen_dict.blocklist)),
+        "packages: {:d}".format(len(pkg_type_from_id)),
+    ]
+    for pkg_type, pkg_type_len in sorted(pkg_type_count.items()):
+        lines.append("  {:s}: {:d}".format(pkg_type, pkg_type_len))
+    lines.append("assetlib_auth_method: {:s}".format(repo_gen_dict.assetlib_auth_method))
+
+    return lines
 
 
 def url_has_known_prefix(path: str) -> bool:
@@ -3120,9 +3427,10 @@ def generic_arg_package_valid_tags(subparse: argparse.ArgumentParser) -> None:
             "\n"
             "If you wish to reference custom tags a ``.json`` file can be used.\n"
             "The contents must be a dictionary of lists where the ``key`` matches the extension type.\n"
+            "Only the key matching the manifest type is required.\n"
             "\n"
             "For example:\n"
-            "   ``{\"add-ons\": [\"Example\", \"Another\"], \"theme\": [\"Other\", \"Tags\"]}``\n"
+            "   ``{\"add-on\": [\"Example\", \"Another\"], \"asset-library\": [\"Wildlife\"], \"theme\": [\"Other\", \"Tags\"]}``\n"
             "\n"
             "To disable validating tags, pass in an empty path ``--valid-tags=\"\"``."
         ),
@@ -3150,10 +3458,27 @@ def generic_arg_server_generate_repo_config(subparse: argparse.ArgumentParser) -
             "   id = \"my_example_package\"\n"
             "   reason = \"Explanation for why this extension was blocked\"\n"
             "   [[blocklist]]\n"
-            "   id = \"other_extenison\"\n"
+            "   id = \"other_extension\"\n"
             "   reason = \"Another reason for why this is blocked\"\n"
             "\n"
         ),
+    )
+
+
+def generic_arg_server_generate_assetlib_auth_method(subparse: argparse.ArgumentParser) -> None:
+    subparse.add_argument(
+        "--assetlib-auth-method",
+        dest="assetlib_auth_method",
+        type=str,
+        choices=('PER_LIBRARY', 'FROM_REPOSITORY'),
+        default='PER_LIBRARY',
+        help=(
+            "How asset libraries provided by this repository's extensions authenticate:\n"
+            "\n"
+            "- PER_LIBRARY: Each asset library uses its own access token (default).\n"
+            "- FROM_REPOSITORY: Asset libraries use the access token of this repository.\n"
+        ),
+        required=False,
     )
 
 
@@ -3340,7 +3665,7 @@ def generic_arg_package_source_dir(subparse: argparse.ArgumentParser) -> None:
         help=(
             "The package source directory containing a ``{:s}`` manifest.\n"
             "\n"
-            "Default's to the current directory."
+            "Defaults to the current directory."
         ).format(PKG_MANIFEST_FILENAME_TOML),
     )
 
@@ -3354,7 +3679,7 @@ def generic_arg_package_output_dir(subparse: argparse.ArgumentParser) -> None:
         help=(
             "The package output directory.\n"
             "\n"
-            "Default's to the current directory."
+            "Defaults to the current directory."
         ),
     )
 
@@ -3657,6 +3982,7 @@ class subcmd_server:
             *,
             repo_dir: str,
             repo_config_filepath: str,
+            assetlib_auth_method: str,
             html: bool,
             html_template: str,
     ) -> bool:
@@ -3701,6 +4027,7 @@ class subcmd_server:
         repo_gen_dict = {
             "version": "v1",
             "blocklist": [] if repo_config is None else repo_config.blocklist,
+            "assetlib_auth_method": assetlib_auth_method,
             "data": repo_data,
         }
 
@@ -3735,6 +4062,9 @@ class subcmd_server:
 
             # Don't include these in the server listing.
             wheels: list[str] = manifest_dict.pop("wheels", [])
+            # `[asset_library]` is intentionally never exposed in `index.json`: the
+            # full manifest table is only available after the archive is downloaded.
+            manifest_dict.pop("asset_library", None)
 
             # Extract the `python_versions` from wheels.
             python_versions_final: list[tuple[int] | tuple[int, int]] = []
@@ -3829,49 +4159,16 @@ class subcmd_client:
             demote_connection_errors_to_status: bool,
     ) -> bool:
 
-        # Validate arguments.
-        if (error := remote_url_validate_or_error(remote_url)) is not None:
-            msglog.fatal_error(error)
+        if (repo_gen_dict := repo_pkginfo_from_remote_url_or_none(
+                msglog,
+                remote_url=remote_url,
+                online_user_agent=online_user_agent,
+                access_token=access_token,
+                timeout_in_seconds=timeout_in_seconds,
+                demote_connection_errors_to_status=demote_connection_errors_to_status,
+                error_prefix="list",
+        )) is None:
             return False
-
-        remote_json_url = remote_url_get(remote_url)
-
-        # TODO: validate JSON content.
-        try:
-            result = io.BytesIO()
-            for block in url_retrieve_to_data_iter_or_filesystem(
-                    remote_json_url,
-                    headers=url_request_headers_create(
-                        accept_json=True,
-                        user_agent=online_user_agent,
-                        access_token=access_token,
-                    ),
-                    chunk_size=CHUNK_SIZE_DEFAULT,
-                    timeout_in_seconds=timeout_in_seconds,
-            ):
-                result.write(block)
-
-        except (Exception, KeyboardInterrupt) as ex:
-            msg = url_retrieve_exception_as_message(ex, prefix="list", url=remote_url)
-            if demote_connection_errors_to_status and url_retrieve_exception_is_connectivity(ex):
-                msglog.status(msg)
-            else:
-                msglog.fatal_error(msg)
-            return False
-
-        result_bytes = result.getvalue()
-        del result
-
-        try:
-            result_dict = json.loads(result_bytes)
-        except Exception as ex:
-            msglog.fatal_error("error loading JSON {:s}".format(str(ex)))
-            return False
-
-        if isinstance((repo_gen_dict := pkg_repo_data_from_json_or_error(result_dict)), str):
-            msglog.fatal_error("unexpected contants in JSON {:s}".format(repo_gen_dict))
-            return False
-        del result_dict
 
         items: list[dict[str, Any]] = repo_gen_dict.data
         items.sort(key=lambda elem: elem.get("id", ""))
@@ -3881,6 +4178,36 @@ class subcmd_client:
             request_exit |= msglog.status(
                 "{:s}({:s}): {:s}".format(elem.get("id"), elem.get("version"), elem.get("name")),
             )
+            if request_exit:
+                return False
+
+        return True
+
+    @staticmethod
+    def repo_info(
+            msglog: MessageLogger,
+            *,
+            remote_url: str,
+            online_user_agent: str,
+            access_token: str,
+            timeout_in_seconds: float,
+            demote_connection_errors_to_status: bool,
+    ) -> bool:
+
+        if (repo_gen_dict := repo_pkginfo_from_remote_url_or_none(
+                msglog,
+                remote_url=remote_url,
+                online_user_agent=online_user_agent,
+                access_token=access_token,
+                timeout_in_seconds=timeout_in_seconds,
+                demote_connection_errors_to_status=demote_connection_errors_to_status,
+                error_prefix="repo-info",
+        )) is None:
+            return False
+
+        request_exit = False
+        for line in pkg_repo_data_as_info_lines(repo_gen_dict):
+            request_exit |= msglog.status(line)
             if request_exit:
                 return False
 
@@ -3950,7 +4277,7 @@ class subcmd_client:
 
                 manifest = pkg_manifest_from_zipfile_and_validate(zip_fh, archive_subdir, strict=False)
                 if isinstance(manifest, str):
-                    msglog.error("Failed to load manifest from: {:s}".format(manifest))
+                    msglog.error("Failed to load manifest: {:s} from {:s}".format(manifest, filepath_archive))
                     return False
 
                 if manifest_compare is not None:
@@ -3999,7 +4326,7 @@ class subcmd_client:
                 filepath_local_pkg_temp = filepath_local_pkg + "@"
 
                 # It's unlikely this exist, nevertheless if it does - it must be removed.
-                if os.path.exists(filepath_local_pkg_temp):
+                if os.path.lexists(filepath_local_pkg_temp):
                     if (error := rmtree_with_fallback_or_error(filepath_local_pkg_temp)) is not None:
                         msglog.error(
                             "Failed to remove temporary directory for \"{:s}\": {:s}".format(manifest.id, error),
@@ -4020,17 +4347,44 @@ class subcmd_client:
                     return False
 
             is_reinstall = False
-            if os.path.isdir(filepath_local_pkg):
+            # Even though this is expected to be a directory,
+            # check for any file since the existence of a file should not break installation.
+            # Besides users manually creating files, this could occur from broken symbolic-links
+            # or an incorrectly repaired corrupt file-system.
+            if os.path.lexists(filepath_local_pkg):
                 if (error := rmtree_with_fallback_or_error_pseudo_atomic(
                         filepath_local_pkg,
                         temp_prefix_and_suffix=temp_prefix_and_suffix,
                 )) is not None:
-                    msglog.error("Failed to remove existing directory for \"{:s}\": {:s}".format(manifest.id, error))
-                    return False
+                    if os.path.lexists(filepath_local_pkg):
+                        msglog.error("Failed to remove or relocate existing directory for \"{:s}\": {:s}".format(
+                            manifest.id,
+                            error,
+                        ))
+                        return False
+
+                    msglog.status("Relocated directory that could not be removed \"{:s}\": {:s}".format(
+                        manifest.id,
+                        error,
+                    ))
 
                 is_reinstall = True
 
-            os.rename(filepath_local_pkg_temp, filepath_local_pkg)
+            # While renaming should never fail, it's always possible file-system operations fail.
+            # Unlike other actions, failure here causes the extension to be uninstalled.
+            #
+            # There is little that can be done about this, being able to create a temporary
+            # directory and move it into the destination is required for installation.
+            # When that fails - the best that can be done is to communicate the failure, see: #130211.
+            try:
+                os.rename(filepath_local_pkg_temp, filepath_local_pkg)
+            except Exception as ex:
+                msglog.error("Failed to rename directory for \"{:s}\": {:s}".format(
+                    manifest.id,
+                    str(ex),
+                ))
+                return False
+
             directories_to_clean.remove(filepath_local_pkg_temp)
 
         if is_reinstall:
@@ -4272,6 +4626,7 @@ class subcmd_client:
                                     ),
                                     chunk_size=CHUNK_SIZE_DEFAULT,
                                     timeout_in_seconds=timeout_in_seconds,
+                                    retrieve_info=DataRetrieveInfo(),  # Unused.
                             ):
                                 request_exit |= msglog.progress(
                                     "Downloading \"{:s}\"".format(pkg_idname),
@@ -4291,7 +4646,7 @@ class subcmd_client:
                         # Unlike querying information which might reasonably be skipped.
                         msglog.fatal_error(
                             url_retrieve_exception_as_message(
-                                ex, prefix="install", url=remote_url))
+                                ex, prefix="install", url=filepath_remote_archive))
                         return False
 
                     if request_exit:
@@ -4494,6 +4849,24 @@ class subcmd_author:
                 )
                 return False
 
+        # The framework validates the `[asset_library]` shape, the requirement that it's
+        # present for asset libraries and absent for other types is checked here.
+        if manifest.type == "asset-library":
+            if manifest.asset_library is None:
+                msglog.fatal_error(
+                    "Error in TOML \"{:s}\" [asset_library] table is required for type = \"asset-library\"".format(
+                        pkg_manifest_filepath,
+                    ),
+                )
+                return False
+        elif manifest.asset_library is not None:
+            msglog.fatal_error(
+                "Error in TOML \"{:s}\" [asset_library] requires type = \"asset-library\" (found {!r})".format(
+                    pkg_manifest_filepath, manifest.type,
+                ),
+            )
+            return False
+
         # Always include wheels & manifest.
         build_paths_extra = (
             # Inclusion of the manifest is implicit.
@@ -4502,11 +4875,14 @@ class subcmd_author:
             *(manifest.wheels or ()),
         )
         build_paths_wheel_range = 1, 1 + len(manifest.wheels or ())
+        # Exclude when checking file listing because the extra paths are mixed with user defined paths,
+        # and including the manifest raises an error.
+        build_paths_extra_skip_index = 1
 
         if manifest_build_data is not None:
             manifest_build_test = PkgManifest_Build.from_dict_all_errors(
                 manifest_build_data,
-                extra_paths=build_paths_extra,
+                extra_paths=build_paths_extra[build_paths_extra_skip_index:],
             )
             if isinstance(manifest_build_test, list):
                 for error_msg in manifest_build_test:
@@ -4520,12 +4896,25 @@ class subcmd_author:
             # Make default build options if none are provided.
             manifest_build = PkgManifest_Build(
                 paths=None,
+                # Limit exclusions to:
+                # - Python cache since extensions are written in Python.
+                # - Dot-files since this is standard *enough*.
+                # - ZIP archives to exclude packages that have been build.
+                # - BLEND file backups since this is for Blender extensions,
+                #   it makes sense to skip them.
+                #
+                # Further, it's not the purpose of this exclusion list to support all known file-system lint,
+                # as it changes over time and *could* result in false positives.
+                #
+                # Extension authors are expected to declare exclude patterns based on their development environment.
                 paths_exclude_pattern=[
                     "__pycache__/",
                     # Hidden dot-files.
                     ".*",
                     # Any packages built in-source.
                     "/*.zip",
+                    # Backup `.blend` files.
+                    "*.blend[1-9]",
                 ],
             )
 
@@ -4539,7 +4928,13 @@ class subcmd_author:
 
         # Manifest & wheels.
         if build_paths_extra:
-            build_paths.extend(build_paths_expand_iter(pkg_source_dir, build_paths_extra))
+            build_paths.extend(build_paths_expand_iter(
+                pkg_source_dir,
+                # When "paths" is set, paths after `build_paths_extra_skip_index` have been added,
+                # see: `PkgManifest_Build.from_dict_all_errors`.
+                build_paths_extra if manifest_build.paths is None else
+                build_paths_extra[:build_paths_extra_skip_index],
+            ))
 
         if manifest_build.paths is not None:
             build_paths.extend(build_paths_expand_iter(pkg_source_dir, manifest_build.paths))
@@ -4602,6 +4997,20 @@ class subcmd_author:
             except Exception as ex:
                 msglog.fatal_error("Error building path list \"{:s}\"".format(str(ex)))
                 return False
+
+        if manifest.type == "add-on":
+            # We could have a more generic way to find expected files,
+            # for now perform specific checks.
+            is_valid_python_package = False
+            for _, filepath_rel in build_paths:
+                # Other Python module suffixes besides `.py` can be used.
+                if filepath_rel.startswith("__init__."):
+                    is_valid_python_package = True
+                    break
+            if not is_valid_python_package:
+                msglog.fatal_error("Not a Python package: missing \"__init__.*\" file, typically \"__init__.py\"")
+                return False
+            del is_valid_python_package
 
         request_exit = False
 
@@ -4697,6 +5106,9 @@ class subcmd_author:
                                 zip_fh.writestr(filepath_rel, zip_data_override, compress_type=compress_type)
                             else:
                                 zip_fh.write(filepath_abs, filepath_rel, compress_type=compress_type)
+                        except FileNotFoundError:
+                            msglog.fatal_error("Error adding to archive, file not found: \"{:s}\"".format(filepath_rel))
+                            return False
                         except Exception as ex:
                             msglog.fatal_error("Error adding to archive \"{:s}\"".format(str(ex)))
                             return False
@@ -4721,18 +5133,19 @@ class subcmd_author:
             *,
             manifest: PkgManifest,
             # NOTE: This path is only for inclusion in the error message,
-            # the path may not exist on the file-system (it may refer to a path inside an archive for e.g.).
+            # the path may not exist on the file-system (it may refer to a path inside an archive for example).
             pkg_manifest_filepath: str,
             valid_tags_filepath: str,
     ) -> bool:
         assert valid_tags_filepath
         if manifest.tags is not None:
-            if isinstance(valid_tags_data := pkg_manifest_tags_load_valid_map(valid_tags_filepath), str):
+            valid_tags = pkg_manifest_tags_load_valid_with_manifest_type(valid_tags_filepath, manifest.type)
+            if isinstance(valid_tags, str):
                 msglog.fatal_error(
-                    "Error in TAGS \"{:s}\" loading tags: {:s}".format(valid_tags_filepath, valid_tags_data),
+                    "Error in TAGS \"{:s}\" loading tags: {:s}".format(valid_tags_filepath, valid_tags),
                 )
                 return False
-            if (error := pkg_manifest_tags_valid_or_error(valid_tags_data, manifest.type, manifest.tags)) is not None:
+            if (error := pkg_manifest_tags_valid_or_error(valid_tags, manifest.tags)) is not None:
                 msglog.fatal_error((
                     "Error in TOML \"{:s}\" loading tags: {:s}\n"
                     "Either correct the tag or disable validation using an empty tags argument --valid-tags=\"\", "
@@ -4841,7 +5254,7 @@ class subcmd_author:
                     return False
 
             # NOTE: this is arguably *not* manifest validation, the check could be refactored out.
-            # Currently we always want to check both and it's useful to do that while the informatio
+            # Currently we always want to check both and it's useful to do that while the information is loaded.
             expected_files = []
             if manifest.type == "add-on":
                 if archive_subdir:
@@ -4984,6 +5397,7 @@ def unregister():
             MessageLogger(msg_fn_no_done),
             repo_dir=repo_dir,
             repo_config_filepath="",
+            assetlib_auth_method='PER_LIBRARY',
             html=True,
             html_template="",
         ):
@@ -4999,18 +5413,22 @@ def unregister():
             *,
             time_duration: float,
             time_delay: float,
+            steps_limit: int,
     ) -> bool:
         import time
         request_exit = False
         time_start = time.time() if (time_duration > 0.0) else 0.0
         size_beg = 0
-        size_end = 100
+        size_end = steps_limit
         while time_duration == 0.0 or (time.time() - time_start < time_duration):
             request_exit |= msglog.progress("Demo", size_beg, size_end, 'BYTE')
             if request_exit:
                 break
             size_beg += 1
             if size_beg > size_end:
+                # Limit by the number of steps.
+                if time_duration == 0.0:
+                    break
                 size_beg = 0
             time.sleep(time_delay)
         if request_exit:
@@ -5041,6 +5459,7 @@ def argparse_create_server_generate(
 
     generic_arg_repo_dir(subparse)
     generic_arg_server_generate_repo_config(subparse)
+    generic_arg_server_generate_assetlib_auth_method(subparse)
     generic_arg_server_generate_html(subparse)
     generic_arg_server_generate_html_template(subparse)
     if args_internal:
@@ -5051,6 +5470,7 @@ def argparse_create_server_generate(
             msglog_from_args(args),
             repo_dir=args.repo_dir,
             repo_config_filepath=args.repo_config,
+            assetlib_auth_method=args.assetlib_auth_method,
             html=args.html,
             html_template=args.html_template,
         ),
@@ -5079,6 +5499,34 @@ def argparse_create_client_list(subparsers: "argparse._SubParsersAction[argparse
 
     subparse.set_defaults(
         func=lambda args: subcmd_client.list_packages(
+            msglog_from_args(args),
+            remote_url=args.remote_url,
+            online_user_agent=args.online_user_agent,
+            access_token=args.access_token,
+            timeout_in_seconds=args.timeout,
+            demote_connection_errors_to_status=args.demote_connection_errors_to_status,
+        ),
+    )
+
+
+def argparse_create_client_repo_info(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    subparse = subparsers.add_parser(
+        "repo-info",
+        help="Show repository information.",
+        description="Show high level information about a repository.",
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+
+    generic_arg_remote_url(subparse)
+    generic_arg_online_user_agent(subparse)
+    generic_arg_access_token(subparse)
+
+    generic_arg_output_type(subparse)
+    generic_arg_timeout(subparse)
+    generic_arg_demote_connection_failure_to_status(subparse)
+
+    subparse.set_defaults(
+        func=lambda args: subcmd_client.repo_info(
             msglog_from_args(args),
             remote_url=args.remote_url,
             online_user_agent=args.online_user_agent,
@@ -5318,15 +5766,15 @@ def argparse_create_dummy_repo(subparsers: "argparse._SubParsersAction[argparse.
         ),
     )
 
+
 # -----------------------------------------------------------------------------
 # Dummy Output
-
 
 def argparse_create_dummy_progress(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     subparse = subparsers.add_parser(
         "dummy-progress",
         help="Dummy progress output.",
-        description="Demo output.",
+        description="Demo output, included for testing.",
         formatter_class=argparse.RawTextHelpFormatter,
     )
 
@@ -5349,6 +5797,16 @@ def argparse_create_dummy_progress(subparsers: "argparse._SubParsersAction[argpa
         default=0.05,
     )
 
+    subparse.add_argument(
+        "--steps-limit",
+        dest="steps_limit",
+        type=int,
+        help=(
+            "The number of steps to report"
+        ),
+        default=100,
+    )
+
     generic_arg_output_type(subparse)
 
     subparse.set_defaults(
@@ -5356,9 +5814,13 @@ def argparse_create_dummy_progress(subparsers: "argparse._SubParsersAction[argpa
             msglog_from_args(args),
             time_duration=args.time_duration,
             time_delay=args.time_delay,
+            steps_limit=max(1, args.steps_limit),
         ),
     )
 
+
+# -----------------------------------------------------------------------------
+# Top Level Argument Parser
 
 def argparse_create(
         args_internal: bool = True,
@@ -5383,6 +5845,7 @@ def argparse_create(
     if args_internal:
         # Queries.
         argparse_create_client_list(subparsers)
+        argparse_create_client_repo_info(subparsers)
 
         # Manipulating Actions.
         argparse_create_client_sync(subparsers)
@@ -5473,6 +5936,9 @@ def main(
 
     # Run early to prevent a `KeyboardInterrupt` exception.
     signal.signal(signal.SIGINT, signal_handler_sigint)
+    if sys.platform == "win32":
+        # WIN32 needs to check for break as sending SIGINT isn't supported from the caller, see #131947.
+        signal.signal(signal.SIGBREAK, signal_handler_sigint)
 
     # Needed on WIN32 which doesn't default to `utf-8`.
     for fh in (sys.stdout, sys.stderr):
@@ -5487,9 +5953,6 @@ def main(
     if "--version" in sys.argv:
         sys.stdout.write("{:s}\n".format(VERSION))
         return 0
-
-    if (sys.platform == "win32") and (sys.version_info < (3, 12, 6)):
-        _worlaround_win32_ssl_cert_failure()
 
     parser = argparse_create(
         args_internal=args_internal,

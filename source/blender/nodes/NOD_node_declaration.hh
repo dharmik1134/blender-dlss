@@ -2,166 +2,171 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup nodes
+ */
+
 #pragma once
 
 #include <cstdint>
 #include <functional>
 #include <type_traits>
+#include <variant>
 
+#include "BLI_array.hh"
+#include "BLI_map.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_utildefines.h"
+#include "BLI_ustring.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BLT_translation.hh"
+#include "BLT_translation.hh" /* IWYU pragma: export */
 
 #include "DNA_node_types.h"
 
 #include "RNA_types.hh"
 
+#include "NOD_socket_usage_inference_fwd.hh"
+
+namespace blender {
+
 struct bContext;
 struct bNode;
-struct uiLayout;
 
-namespace blender::nodes {
+namespace ui {
+struct Layout;
+}  // namespace ui
+
+namespace nodes {
 
 class NodeDeclarationBuilder;
+class PanelDeclaration;
 
-enum class InputSocketFieldType {
-  /** The input is required to be a single value. */
+/**
+ * An enum that maps to the #compositor::InputRealizationMode.
+ */
+enum class CompositorInputRealizationMode : int8_t {
   None,
-  /** The input can be a field. */
-  IsSupported,
-  /** The input can be a field and is a field implicitly if nothing is connected. */
-  Implicit,
+  Transforms,
+  OperationDomain,
 };
 
-enum class OutputSocketFieldType {
-  /** The output is always a single value. */
-  None,
-  /** The output is always a field, independent of the inputs. */
-  FieldSource,
-  /** If any input is a field, this output will be a field as well. */
-  DependentField,
-  /** If any of a subset of inputs is a field, this out will be a field as well.
-   * The subset is defined by the vector of indices. */
-  PartiallyDependent,
+struct StructureTypeInterface {
+  struct OutputDependency {
+    StructureType type;
+    Array<int> linked_inputs;
+
+    friend bool operator==(const OutputDependency &a, const OutputDependency &b) = default;
+  };
+
+  Array<StructureType> inputs;
+  Array<OutputDependency> outputs;
+
+  friend bool operator==(const StructureTypeInterface &a,
+                         const StructureTypeInterface &b) = default;
 };
 
-/**
- * A bit-field that maps to the #realtime_compositor::InputRealizationOptions.
- */
-enum class CompositorInputRealizationOptions : uint8_t {
-  None = 0,
-  RealizeOnOperationDomain = (1 << 0),
-};
-ENUM_OPERATORS(CompositorInputRealizationOptions,
-               CompositorInputRealizationOptions::RealizeOnOperationDomain)
-
-/**
- * Contains information about how a node output's field state depends on inputs of the same node.
- */
-class OutputFieldDependency {
- private:
-  OutputSocketFieldType type_ = OutputSocketFieldType::None;
-  Vector<int> linked_input_indices_;
-
- public:
-  static OutputFieldDependency ForFieldSource();
-  static OutputFieldDependency ForDataSource();
-  static OutputFieldDependency ForDependentField();
-  static OutputFieldDependency ForPartiallyDependentField(Vector<int> indices);
-
-  OutputSocketFieldType field_type() const;
-  Span<int> linked_input_indices() const;
-
-  BLI_STRUCT_EQUALITY_OPERATORS_2(OutputFieldDependency, type_, linked_input_indices_)
-};
-
-/**
- * Information about how a node interacts with fields.
- */
-struct FieldInferencingInterface {
-  Vector<InputSocketFieldType> inputs;
-  Vector<OutputFieldDependency> outputs;
-
-  BLI_STRUCT_EQUALITY_OPERATORS_2(FieldInferencingInterface, inputs, outputs)
-};
-
-namespace anonymous_attribute_lifetime {
+namespace reference_lifetimes {
 
 /**
  * Attributes can be propagated from an input geometry to an output geometry.
  */
-struct PropagateRelation {
-  int from_geometry_input;
-  int to_geometry_output;
+struct DataPropagation {
+  int from_input;
+  int to_output;
 
-  BLI_STRUCT_EQUALITY_OPERATORS_2(PropagateRelation, from_geometry_input, to_geometry_output)
+  friend bool operator==(const DataPropagation &a, const DataPropagation &b) = default;
 };
 
 /**
  * References to attributes can be propagated from an input field to an output field.
  */
-struct ReferenceRelation {
-  int from_field_input;
-  int to_field_output;
+struct ReferencePropagation {
+  int from_input;
+  int to_output;
 
-  BLI_STRUCT_EQUALITY_OPERATORS_2(ReferenceRelation, from_field_input, to_field_output)
+  friend bool operator==(const ReferencePropagation &a, const ReferencePropagation &b) = default;
 };
 
 /**
  * An input field is evaluated on an input geometry.
  */
-struct EvalRelation {
-  int field_input;
-  int geometry_input;
+struct UseRelation {
+  int reference_input;
+  int data_input;
 
-  BLI_STRUCT_EQUALITY_OPERATORS_2(EvalRelation, field_input, geometry_input)
+  friend bool operator==(const UseRelation &a, const UseRelation &b) = default;
 };
 
 /**
  * An output field is available on an output geometry.
  */
 struct AvailableRelation {
-  int field_output;
-  int geometry_output;
+  int reference_output;
+  int data_output;
 
-  BLI_STRUCT_EQUALITY_OPERATORS_2(AvailableRelation, field_output, geometry_output)
+  friend bool operator==(const AvailableRelation &a, const AvailableRelation &b) = default;
 };
 
 struct RelationsInNode {
-  Vector<PropagateRelation> propagate_relations;
-  Vector<ReferenceRelation> reference_relations;
-  Vector<EvalRelation> eval_relations;
+  Vector<DataPropagation> data_propagations;
+  Vector<ReferencePropagation> reference_propagations;
+  Vector<UseRelation> use_relations;
   Vector<AvailableRelation> available_relations;
   Vector<int> available_on_none;
 
-  BLI_STRUCT_EQUALITY_OPERATORS_5(RelationsInNode,
-                                  propagate_relations,
-                                  reference_relations,
-                                  eval_relations,
-                                  available_relations,
-                                  available_on_none)
+  friend bool operator==(const RelationsInNode &a, const RelationsInNode &b) = default;
 };
 
 std::ostream &operator<<(std::ostream &stream, const RelationsInNode &relations);
 
-}  // namespace anonymous_attribute_lifetime
-namespace aal = anonymous_attribute_lifetime;
+}  // namespace reference_lifetimes
 
-using ImplicitInputValueFn = std::function<void(const bNode &node, void *r_value)>;
+/* Common alias for this namespace. */
+namespace rl = reference_lifetimes;
 
-/* Socket or panel declaration. */
+/** Socket or panel declaration. */
 class ItemDeclaration {
  public:
+  const PanelDeclaration *parent = nullptr;
+
   virtual ~ItemDeclaration() = default;
 };
 
 using ItemDeclarationPtr = std::unique_ptr<ItemDeclaration>;
 
 struct SocketNameRNA {
-  PointerRNA owner = PointerRNA_NULL;
+  PointerRNA owner = {};
   std::string property_name;
+};
+
+struct CustomSocketDrawParams {
+  const bContext &C;
+  ui::Layout &layout;
+  bNodeTree &tree;
+  bNode &node;
+  bNodeSocket &socket;
+  PointerRNA node_ptr;
+  PointerRNA socket_ptr;
+  StringRefNull label;
+  const Map<const bNode *, const bNode *> *menu_switch_source_by_index_switch = nullptr;
+
+  void draw_standard(ui::Layout &layout,
+                     std::optional<StringRefNull> label_override = std::nullopt);
+};
+
+using CustomSocketDrawFn = std::function<void(CustomSocketDrawParams &params)>;
+using CustomSocketLabelFn = std::function<StringRefNull(const bNode &node)>;
+using SocketUsageInferenceFn =
+    std::function<std::optional<bool>(const socket_usage_inference::SocketUsageParams &params)>;
+
+struct OutputStructureTypeDependency {
+  struct None {};
+  struct All {};
+  struct Partial {
+    Array<int, 2> linked_inputs;
+  };
+  std::variant<None, All, Partial> variant = None();
 };
 
 /**
@@ -169,17 +174,23 @@ struct SocketNameRNA {
  */
 class SocketDeclaration : public ItemDeclaration {
  public:
-  std::string name;
-  std::string short_label;
-  std::string identifier;
+  UString name;
+  UString short_label;
+  UString identifier;
   std::string description;
-  std::string translation_context;
-  /** Defined by whether the socket is part of the node's input or
-   * output socket declaration list. Included here for convenience. */
+  std::optional<std::string> translation_context;
+  /**
+   * Defined by whether the socket is part of the node's input or
+   * output socket declaration list. Included here for convenience.
+   */
   eNodeSocketInOut in_out;
   /** Socket type that corresponds to this socket declaration. */
   eNodeSocketDatatype socket_type;
-  bool hide_label = false;
+  /**
+   * Indicates that the meaning of the socket values is clear even if the label is not shown. This
+   * can result in cleaner UIs in some cases. The drawing code will still draw the label sometimes.
+   */
+  bool optional_label = false;
   bool hide_value = false;
   bool compact = false;
   bool is_multi_input = false;
@@ -189,44 +200,61 @@ class SocketDeclaration : public ItemDeclaration {
   bool is_default_link_socket = false;
   /** Puts this socket on the same line as the previous one in the UI. */
   bool align_with_previous_socket = false;
+  /** This socket is used as a toggle for the parent panel. */
+  bool is_panel_toggle = false;
+  bool is_layer_name = false;
+  bool is_volume_grid_name = false;
+  bool is_anonymous_attribute_output = false;
 
   /** Index in the list of inputs or outputs of the node. */
   int index = -1;
 
-  InputSocketFieldType input_field_type = InputSocketFieldType::None;
-  OutputFieldDependency output_field_dependency;
+  OutputStructureTypeDependency structure_type_output_dependency;
+
+  StructureType structure_type = StructureType::Single;
 
  private:
-  CompositorInputRealizationOptions compositor_realization_options_ =
-      CompositorInputRealizationOptions::RealizeOnOperationDomain;
+  CompositorInputRealizationMode compositor_realization_mode_ =
+      CompositorInputRealizationMode::OperationDomain;
 
-  /** The priority of the input for determining the domain of the node. See
-   * realtime_compositor::InputDescriptor for more information. */
-  int compositor_domain_priority_ = 0;
-
-  /** This input expects a single value and can't operate on non-single values. See
-   * realtime_compositor::InputDescriptor for more information. */
-  bool compositor_expects_single_value_ = false;
+  /**
+   * The priority of the input for determining the domain of the node. If negative, then the
+   * domain priority is not set and the index of the input is assumed to be the priority instead.
+   * See compositor::InputDescriptor for more information.
+   */
+  int compositor_domain_priority_ = -1;
 
   /** Utility method to make the socket available if there is a straightforward way to do so. */
   std::function<void(bNode &)> make_available_fn_;
 
  public:
-  /** Some input sockets can have non-trivial values in the case when they are unlinked. This
-   * callback computes the default input of a values in geometry nodes when nothing is linked. */
-  std::unique_ptr<ImplicitInputValueFn> implicit_input_fn;
+  /** Some input sockets can have non-trivial values in the case when they are unlinked. */
+  NodeDefaultInputType default_input_type = NodeDefaultInputType::NODE_DEFAULT_INPUT_VALUE;
   /**
    * Property that stores the name of the socket so that it can be modified directly from the
    * node without going to the side-bar.
    */
   std::unique_ptr<SocketNameRNA> socket_name_rna;
+  /**
+   * Draw function that overrides how the socket is drawn for a specific node.
+   */
+  std::unique_ptr<CustomSocketDrawFn> custom_draw_fn;
+  /**
+   * Custom label function so a socket can display a different text depending on what it does.
+   */
+  std::unique_ptr<CustomSocketLabelFn> label_fn;
+  /**
+   * Determines whether this socket is used based on other input values and based on which outputs
+   * are used.
+   */
+  std::unique_ptr<SocketUsageInferenceFn> usage_inference_fn;
 
   friend NodeDeclarationBuilder;
+  friend class FlatBundleTypeBuilder;
   friend class BaseSocketDeclarationBuilder;
   template<typename SocketDecl> friend class SocketDeclarationBuilder;
 
- public:
-  virtual ~SocketDeclaration() = default;
+  ~SocketDeclaration() override = default;
 
   virtual bNodeSocket &build(bNodeTree &ntree, bNode &node) const = 0;
   virtual bool matches(const bNodeSocket &socket) const = 0;
@@ -245,9 +273,8 @@ class SocketDeclaration : public ItemDeclaration {
    */
   void make_available(bNode &node) const;
 
-  const CompositorInputRealizationOptions &compositor_realization_options() const;
+  const CompositorInputRealizationMode &compositor_realization_mode() const;
   int compositor_domain_priority() const;
-  bool compositor_expects_single_value() const;
 
  protected:
   void set_common_flags(bNodeSocket &socket) const;
@@ -260,19 +287,25 @@ class PanelDeclarationBuilder;
 
 class BaseSocketDeclarationBuilder {
  protected:
-  bool reference_pass_all_ = false;
-  bool field_on_all_ = false;
-  bool propagate_from_all_ = false;
   NodeDeclarationBuilder *node_decl_builder_ = nullptr;
   SocketDeclaration *decl_base_ = nullptr;
 
+  /* Variables which are used to add additional data to the declaration after all sockets have been
+   * added. */
+  bool propagate_all_input_references_ = false;
+  bool propagate_all_input_data_ = false;
+  bool propagate_all_input_data_from_geometry_ = false;
+  bool input_reference_used_on_all_data_ = false;
+  bool output_reference_available_on_all_data_ = false;
+
   friend class NodeDeclarationBuilder;
   friend class DeclarationListBuilder;
+  friend class FlatBundleTypeBuilder;
 
  public:
   virtual ~BaseSocketDeclarationBuilder() = default;
 
-  BaseSocketDeclarationBuilder &hide_label(bool value = true);
+  BaseSocketDeclarationBuilder &optional_label(bool value = true);
 
   BaseSocketDeclarationBuilder &hide_value(bool value = true);
 
@@ -280,11 +313,12 @@ class BaseSocketDeclarationBuilder {
 
   BaseSocketDeclarationBuilder &compact(bool value = true);
 
-  BaseSocketDeclarationBuilder &short_label(std::string value = "");
+  BaseSocketDeclarationBuilder &short_label(UString value);
 
   BaseSocketDeclarationBuilder &description(std::string value = "");
 
-  BaseSocketDeclarationBuilder &translation_context(std::string value = BLT_I18NCONTEXT_DEFAULT);
+  BaseSocketDeclarationBuilder &translation_context(
+      std::optional<std::string> value = std::nullopt);
 
   BaseSocketDeclarationBuilder &no_muted_links(bool value = true);
 
@@ -298,73 +332,52 @@ class BaseSocketDeclarationBuilder {
 
   BaseSocketDeclarationBuilder &is_default_link_socket(bool value = true);
 
-  /** The input socket allows passing in a field. */
-  BaseSocketDeclarationBuilder &supports_field();
+  BaseSocketDeclarationBuilder &default_input_type(NodeDefaultInputType value);
 
   /**
-   * For inputs this means that the input field is evaluated on all geometry inputs. For outputs
-   * it means that this contains an anonymous attribute reference that is available on all geometry
-   * outputs. This sockets value does not have to be output manually in the node. It's done
-   * automatically by #LazyFunctionForGeometryNode. This allows outputting this field even if the
-   * geometry output does not have to be computed.
+   * Declares that this input is or contains a field that is evaluated on some geometry in this
+   * node.
    */
-  BaseSocketDeclarationBuilder &field_on_all();
-
-  /** The output is always a field, regardless of any inputs. */
-  BaseSocketDeclarationBuilder &field_source();
-
-  /** The input supports a field and is a field by default when nothing is connected. */
-  BaseSocketDeclarationBuilder &implicit_field(ImplicitInputValueFn fn);
-
-  /** The input is an implicit field that is evaluated on all geometry inputs. */
-  BaseSocketDeclarationBuilder &implicit_field_on_all(ImplicitInputValueFn fn);
-
-  /** The input is evaluated on a subset of the geometry inputs. */
-  BaseSocketDeclarationBuilder &implicit_field_on(ImplicitInputValueFn fn,
-                                                  Span<int> input_indices);
-
-  /** For inputs that are evaluated or available on a subset of the geometry sockets. */
-  BaseSocketDeclarationBuilder &field_on(Span<int> indices);
-
-  /** The output is a field if any of the inputs are a field. */
-  BaseSocketDeclarationBuilder &dependent_field();
-
-  /** The output is a field if any of the inputs with indices in the given list is a field. */
-  BaseSocketDeclarationBuilder &dependent_field(Vector<int> input_dependencies);
+  BaseSocketDeclarationBuilder &evaluated_geometry_field();
+  BaseSocketDeclarationBuilder &evaluated_geometry_field(Span<int> geometry_input_indices);
+  /**
+   * Declares that this socket outputs an attribute field referencing an anonymous attribute that
+   * exists on an output geometry of the node.
+   */
+  BaseSocketDeclarationBuilder &anonymous_attribute_output();
+  BaseSocketDeclarationBuilder &anonymous_attribute_output(Span<int> geometry_output_indices);
 
   /**
-   * For outputs that combine all input fields into a new field. The output is a field even if none
-   * of the inputs is a field.
+   * The output might reference data (anonymous attributes) on other outputs that does not exist on
+   * the inputs already. Use the more specific #anonymous_attribute_output() if applicable.
    */
-  BaseSocketDeclarationBuilder &field_source_reference_all();
+  BaseSocketDeclarationBuilder &references_other_outputs();
+  BaseSocketDeclarationBuilder &references_other_outputs(Span<int> output_indices);
+
+  /** The output has a dynamic structure type which is automatically inferred from inputs. */
+  BaseSocketDeclarationBuilder &inferred_structure_type();
+  BaseSocketDeclarationBuilder &inferred_structure_type(Span<int> input_indices);
+
+  /** The node passes references to data (anonymous attributes) from inputs to this output. */
+  BaseSocketDeclarationBuilder &propagate_references();
+  BaseSocketDeclarationBuilder &propagate_references(Span<int> input_indices);
 
   /**
-   * For outputs that combine a subset of input fields into a new field.
+   * The node passes data and references from inputs this output. Since data like a geometry can
+   * also indirectly contain fields, those are simply implied here.
    */
-  BaseSocketDeclarationBuilder &reference_pass(Span<int> input_indices);
-
-  /**
-   * For outputs that combine all input fields into a new field.
-   */
-  BaseSocketDeclarationBuilder &reference_pass_all();
-
-  /** Attributes from the all geometry inputs can be propagated. */
   BaseSocketDeclarationBuilder &propagate_all();
+  BaseSocketDeclarationBuilder &propagate_all(Span<int> input_indices);
+  /** Filters the set of inputs that is propagated from to only geometry sockets. */
+  BaseSocketDeclarationBuilder &propagate_all_geometry();
 
-  BaseSocketDeclarationBuilder &compositor_realization_options(
-      CompositorInputRealizationOptions value);
+  BaseSocketDeclarationBuilder &compositor_realization_mode(CompositorInputRealizationMode value);
 
   /**
-   * The priority of the input for determining the domain of the node. See
-   * realtime_compositor::InputDescriptor for more information.
+   * The priority of the input for determining the domain of the node. Needs to be positive. See
+   * compositor::InputDescriptor for more information.
    */
   BaseSocketDeclarationBuilder &compositor_domain_priority(int priority);
-
-  /**
-   * This input expects a single value and can't operate on non-single values. See
-   * realtime_compositor::InputDescriptor for more information.
-   */
-  BaseSocketDeclarationBuilder &compositor_expects_single_value(bool value = true);
 
   /**
    * Pass a function that sets properties on the node required to make the corresponding socket
@@ -373,6 +386,53 @@ class BaseSocketDeclarationBuilder {
    * The node type's update function is called afterwards.
    */
   BaseSocketDeclarationBuilder &make_available(std::function<void(bNode &)> fn);
+
+  /**
+   * Provide a fully custom draw function for the socket that overrides any default behavior.
+   */
+  BaseSocketDeclarationBuilder &custom_draw(CustomSocketDrawFn fn);
+
+  /**
+   * Provide a function that determines whether this socket is used based on other input values and
+   * based on which outputs are used.
+   */
+  BaseSocketDeclarationBuilder &usage_inference(SocketUsageInferenceFn fn);
+
+  /**
+   * Provide a function that determines the UI label of this socket.
+   */
+  BaseSocketDeclarationBuilder &label_fn(CustomSocketLabelFn fn);
+
+  /**
+   * Utility method for the case when the node has a single menu input and this socket is only used
+   * when the menu input has a specific value.
+   */
+  BaseSocketDeclarationBuilder &usage_by_single_menu(const int menu_value);
+
+  /**
+   * Utility method for the case when this socket is only used when the menu input of the given
+   * identifier has a specific value.
+   */
+  BaseSocketDeclarationBuilder &usage_by_menu(const UString menu_input_identifier,
+                                              const int menu_value);
+
+  /**
+   * Utility method for the case when this socket is only used when the menu input of the given
+   * identifier has one of the specifies values.
+   */
+  BaseSocketDeclarationBuilder &usage_by_menu(const UString menu_input_identifier,
+                                              const Array<int> menu_values);
+
+  /**
+   * Utility method for the case when this socket is only used when the given boolean input matches
+   * the specified value.
+   */
+  BaseSocketDeclarationBuilder &usage_by_bool(UString bool_input_identifier, bool value);
+
+  /**
+   * The socket is only used if the parent panel toggle is checked.
+   */
+  BaseSocketDeclarationBuilder &usage_by_panel_toggle();
 
   /**
    * Puts this socket on the same row as the previous socket. This only works when one of them is
@@ -389,12 +449,23 @@ class BaseSocketDeclarationBuilder {
                                                 const StructRNA *srna,
                                                 const void *data,
                                                 StringRef property_name);
+  /**
+   * Use the socket as a toggle in its panel.
+   */
+  BaseSocketDeclarationBuilder &panel_toggle(bool value = true);
+
+  BaseSocketDeclarationBuilder &structure_type(StructureType structure_type);
+
+  BaseSocketDeclarationBuilder &is_layer_name(bool value = true);
+  BaseSocketDeclarationBuilder &is_volume_grid_name(bool value = true);
 
   /** Index in the list of inputs or outputs. */
   int index() const;
 
   bool is_input() const;
   bool is_output() const;
+
+  virtual BaseSocketDeclarationBuilder &try_copy_ui_data(const SocketDeclaration &other_decl);
 };
 
 /**
@@ -411,11 +482,12 @@ class SocketDeclarationBuilder : public BaseSocketDeclarationBuilder {
 
   friend class NodeDeclarationBuilder;
   friend class DeclarationListBuilder;
+  friend class FlatBundleTypeBuilder;
 };
 
 using SocketDeclarationPtr = std::unique_ptr<SocketDeclaration>;
 
-using DrawNodeLayoutFn = void(uiLayout *, bContext *, PointerRNA *);
+using DrawNodeLayoutFn = void(ui::Layout &, bContext *, PointerRNA *);
 
 class SeparatorDeclaration : public ItemDeclaration {};
 
@@ -435,9 +507,9 @@ class LayoutDeclaration : public ItemDeclaration {
 class PanelDeclaration : public ItemDeclaration {
  public:
   int identifier;
-  std::string name;
+  UString name;
   std::string description;
-  std::string translation_context;
+  std::optional<std::string> translation_context;
   bool default_collapsed = false;
   Vector<ItemDeclaration *> items;
   /** Index in the list of panels on the node. */
@@ -449,13 +521,16 @@ class PanelDeclaration : public ItemDeclaration {
   friend class PanelDeclarationBuilder;
 
  public:
-  virtual ~PanelDeclaration() = default;
+  ~PanelDeclaration() override = default;
 
   void build(bNodePanelState &panel) const;
   bool matches(const bNodePanelState &panel) const;
   void update_or_build(const bNodePanelState &old_panel, bNodePanelState &new_panel) const;
 
   int depth() const;
+
+  /** Get the declaration for a child item that should be drawn as part of the panel header. */
+  const SocketDeclaration *panel_input_decl() const;
 };
 
 /**
@@ -475,33 +550,33 @@ class DeclarationListBuilder {
   }
 
   template<typename DeclType>
-  typename DeclType::Builder &add_socket(StringRef name,
-                                         StringRef identifier,
+  typename DeclType::Builder &add_socket(UString name,
+                                         UString identifier,
                                          eNodeSocketInOut in_out);
 
   template<typename DeclType>
-  typename DeclType::Builder &add_input(StringRef name, StringRef identifier = "");
+  typename DeclType::Builder &add_input(UString name, UString identifier = ""_ustr);
   template<typename DeclType>
-  typename DeclType::Builder &add_output(StringRef name, StringRef identifier = "");
+  typename DeclType::Builder &add_output(UString name, UString identifier = ""_ustr);
 
   BaseSocketDeclarationBuilder &add_input(eNodeSocketDatatype socket_type,
-                                          StringRef name,
-                                          StringRef identifier = "");
+                                          UString name,
+                                          UString identifier = ""_ustr);
   BaseSocketDeclarationBuilder &add_input(eCustomDataType data_type,
-                                          StringRef name,
-                                          StringRef identifier = "");
+                                          UString name,
+                                          UString identifier = ""_ustr);
   BaseSocketDeclarationBuilder &add_output(eNodeSocketDatatype socket_type,
-                                           StringRef name,
-                                           StringRef identifier = "");
+                                           UString name,
+                                           UString identifier = ""_ustr);
   BaseSocketDeclarationBuilder &add_output(eCustomDataType data_type,
-                                           StringRef name,
-                                           StringRef identifier = "");
+                                           UString name,
+                                           UString identifier = ""_ustr);
 
-  PanelDeclarationBuilder &add_panel(StringRef name, int identifier = -1);
+  PanelDeclarationBuilder &add_panel(UString name, int identifier = -1);
 
   void add_separator();
   void add_default_layout();
-  void add_layout(std::function<void(uiLayout *, bContext *, PointerRNA *)> draw);
+  void add_layout(std::function<void(ui::Layout &, bContext *, PointerRNA *)> draw);
 };
 
 class PanelDeclarationBuilder : public DeclarationListBuilder {
@@ -519,6 +594,7 @@ class PanelDeclarationBuilder : public DeclarationListBuilder {
   }
 
   Self &description(std::string value = "");
+  Self &translation_context(std::optional<std::string> value = std::nullopt);
   Self &default_closed(bool closed);
 };
 
@@ -526,27 +602,33 @@ using PanelDeclarationPtr = std::unique_ptr<PanelDeclaration>;
 
 class NodeDeclaration {
  public:
-  /* Contains all items including recursive children.*/
+  /** Contains all items including recursive children. */
   Vector<ItemDeclarationPtr> all_items;
-  /* Contains only the items in the root. */
+  /** Contains only the items in the root. */
   Vector<ItemDeclaration *> root_items;
-  /* All input and output socket declarations. */
+  /** All input and output socket declarations. */
   Vector<SocketDeclaration *> inputs;
   Vector<SocketDeclaration *> outputs;
   Vector<PanelDeclaration *> panels;
-  std::unique_ptr<aal::RelationsInNode> anonymous_attribute_relations_;
+  std::unique_ptr<rl::RelationsInNode> reference_lifetime_relations_;
 
-  /** Leave the sockets in place, even if they don't match the declaration. Used for dynamic
+  /**
+   * Leave the sockets in place, even if they don't match the declaration. Used for dynamic
    * declarations when the information used to build the declaration is missing, but might become
-   * available again in the future. */
+   * available again in the future.
+   */
   bool skip_updating_sockets = false;
 
-  /** Use order of socket declarations for socket order instead of conventional
-   * outputs | buttons | inputs order. Panels are only supported when using custom socket order. */
+  /**
+   * Use order of socket declarations for socket order instead of conventional
+   * outputs | buttons | inputs order. Panels are only supported when using custom socket order.
+   */
   bool use_custom_socket_order = false;
 
-  /** Usually output sockets come before input sockets currently. Only some specific nodes are
-   * exempt from that rule for now. */
+  /**
+   * Usually output sockets come before input sockets currently. Only some specific nodes are
+   * exempt from that rule for now.
+   */
   bool allow_any_socket_order = false;
 
   /**
@@ -562,9 +644,9 @@ class NodeDeclaration {
   bool matches(const bNode &node) const;
   Span<SocketDeclaration *> sockets(eNodeSocketInOut in_out) const;
 
-  const aal::RelationsInNode *anonymous_attribute_relations() const
+  const rl::RelationsInNode *reference_lifetime_relations() const
   {
-    return anonymous_attribute_relations_.get();
+    return reference_lifetime_relations_.get();
   }
 
   MEM_CXX_CLASS_ALLOC_FUNCS("NodeDeclaration")
@@ -572,8 +654,7 @@ class NodeDeclaration {
 
 class NodeDeclarationBuilder : public DeclarationListBuilder {
  private:
-  /* Unused in release builds, but used for BLI_assert() in debug builds. */
-  [[maybe_unused]] const bke::bNodeType &typeinfo_;
+  const bke::bNodeType &typeinfo_;
   NodeDeclaration &declaration_;
   const bNodeTree *ntree_ = nullptr;
   const bNode *node_ = nullptr;
@@ -583,7 +664,6 @@ class NodeDeclarationBuilder : public DeclarationListBuilder {
   Vector<std::unique_ptr<PanelDeclarationBuilder>> panel_builders_;
   bool is_function_node_ = false;
 
- private:
   friend DeclarationListBuilder;
 
  public:
@@ -618,12 +698,12 @@ class NodeDeclarationBuilder : public DeclarationListBuilder {
   void use_custom_socket_order(bool enable = true);
   void allow_any_socket_order(bool enable = true);
 
-  aal::RelationsInNode &get_anonymous_attribute_relations()
+  rl::RelationsInNode &get_reference_lifetime_relations()
   {
-    if (!declaration_.anonymous_attribute_relations_) {
-      declaration_.anonymous_attribute_relations_ = std::make_unique<aal::RelationsInNode>();
+    if (!declaration_.reference_lifetime_relations_) {
+      declaration_.reference_lifetime_relations_ = std::make_unique<rl::RelationsInNode>();
     }
-    return *declaration_.anonymous_attribute_relations_;
+    return *declaration_.reference_lifetime_relations_;
   }
 
   NodeDeclaration &declaration()
@@ -635,13 +715,13 @@ class NodeDeclarationBuilder : public DeclarationListBuilder {
   void build_remaining_anonymous_attribute_relations();
 };
 
-namespace implicit_field_inputs {
-void position(const bNode &node, void *r_value);
-void normal(const bNode &node, void *r_value);
-void index(const bNode &node, void *r_value);
-void id_or_index(const bNode &node, void *r_value);
-void instance_transform(const bNode &node, void *r_value);
-}  // namespace implicit_field_inputs
+using ImplicitInputValueFn = std::function<void(const bNode &node, void *r_value)>;
+std::optional<ImplicitInputValueFn> get_implicit_input_value_fn(NodeDefaultInputType type);
+bool socket_type_supports_default_input_type(const bke::bNodeSocketType &socket_type,
+                                             NodeDefaultInputType input_type);
+bool node_tree_type_supports_default_input_type(eNodeTree_Type node_tree_type,
+                                                NodeDefaultInputType input_type);
+bool default_input_type_is_field(NodeDefaultInputType input_type);
 
 void build_node_declaration(const bke::bNodeType &typeinfo,
                             NodeDeclaration &r_declaration,
@@ -656,22 +736,22 @@ std::unique_ptr<SocketDeclaration> make_declaration_for_socket_type(
  * \{ */
 
 template<typename DeclType>
-inline typename DeclType::Builder &DeclarationListBuilder::add_input(StringRef name,
-                                                                     StringRef identifier)
+inline typename DeclType::Builder &DeclarationListBuilder::add_input(UString name,
+                                                                     UString identifier)
 {
   return this->add_socket<DeclType>(name, identifier, SOCK_IN);
 }
 
 template<typename DeclType>
-inline typename DeclType::Builder &DeclarationListBuilder::add_output(StringRef name,
-                                                                      StringRef identifier)
+inline typename DeclType::Builder &DeclarationListBuilder::add_output(UString name,
+                                                                      UString identifier)
 {
   return this->add_socket<DeclType>(name, identifier, SOCK_OUT);
 }
 
 template<typename DeclType>
-inline typename DeclType::Builder &DeclarationListBuilder::add_socket(StringRef name,
-                                                                      StringRef identifier,
+inline typename DeclType::Builder &DeclarationListBuilder::add_socket(UString name,
+                                                                      UString identifier,
                                                                       eNodeSocketInOut in_out)
 {
   static_assert(std::is_base_of_v<SocketDeclaration, DeclType>);
@@ -688,6 +768,7 @@ inline typename DeclType::Builder &DeclarationListBuilder::add_socket(StringRef 
   this->node_decl_builder.declaration_.all_items.append(std::move(socket_decl_ptr));
   this->items.append(&socket_decl);
 
+  socket_decl.parent = this->parent_panel_decl;
   socket_decl_builder.node_decl_builder_ = &this->node_decl_builder;
 
   socket_decl_builder.decl_ = &socket_decl;
@@ -698,11 +779,10 @@ inline typename DeclType::Builder &DeclarationListBuilder::add_socket(StringRef 
   socket_decl.socket_type = DeclType::static_socket_type;
 
   if (this->node_decl_builder.is_function_node_) {
-    if (in_out == SOCK_IN) {
-      socket_decl_builder.supports_field();
-    }
-    else {
-      socket_decl_builder.dependent_field();
+    socket_decl.structure_type = StructureType::Dynamic;
+    if (in_out == SOCK_OUT) {
+      socket_decl_builder.propagate_references();
+      socket_decl_builder.inferred_structure_type();
     }
   }
 
@@ -742,4 +822,5 @@ inline bool BaseSocketDeclarationBuilder::is_output() const
 
 /** \} */
 
-}  // namespace blender::nodes
+}  // namespace nodes
+}  // namespace blender

@@ -15,22 +15,27 @@
 #include <memory>
 #include <string>
 
-#include "BLI_function_ref.hh"
-#include "BLI_math_vector_types.hh"
+#include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
 #include "UI_abstract_view.hh"
-#include "UI_resources.hh"
+
+namespace blender {
 
 struct bContext;
-struct uiBlock;
-struct uiLayout;
 
-namespace blender::ui {
+namespace ui {
 
 class AbstractTreeView;
 class AbstractTreeViewItem;
 class TreeViewItemDropTarget;
+struct Layout;
+
+enum class TreeViewSortOrder : uint8_t {
+  None = 0,
+  InvertRoot = 1,
+  InvertNested = 2,
+};
 
 /* ---------------------------------------------------------------------- */
 /** \name Tree-View Item Container
@@ -60,13 +65,17 @@ class TreeViewItemContainer {
   /** Pointer back to the owning item. */
   AbstractTreeViewItem *parent_ = nullptr;
 
+  /**
+   * Can be set to true to indicate that all of the children items do not have children themselves.
+   * In this case, no space is reserved for the chevron.
+   */
+  bool is_flat_ = false;
+
  public:
   enum class IterOptions {
     None = 0,
     SkipCollapsed = 1 << 0,
     SkipFiltered = 1 << 1,
-
-    /* Keep ENUM_OPERATORS() below updated! */
   };
   using ItemIterFn = FunctionRef<void(AbstractTreeViewItem &)>;
 
@@ -90,13 +99,26 @@ class TreeViewItemContainer {
    */
   AbstractTreeViewItem &add_tree_item(std::unique_ptr<AbstractTreeViewItem> item);
 
+  /**
+   * Whether the items in this container should be considered as sortable.
+   *
+   * Returning `false` will prevent sorting the immediate children of the container. it will not
+   * prevent sorting the content of these children, if they are themselves sortable.
+   */
+  virtual bool is_content_sortable() const
+  {
+    return true;
+  }
+
  protected:
   void foreach_item_recursive(ItemIterFn iter_fn, IterOptions options = IterOptions::None) const;
   void foreach_parent(ItemIterFn iter_fn) const;
+  void sort_alpha();
+  /* Sort tree item list in reverse order. */
+  void foreach_sort_invert(TreeViewSortOrder order);
 };
 
-ENUM_OPERATORS(TreeViewItemContainer::IterOptions,
-               TreeViewItemContainer::IterOptions::SkipCollapsed);
+ENUM_OPERATORS(TreeViewItemContainer::IterOptions);
 
 /**
  * The container class is the base for both the tree-view and the items. This alias gives it a
@@ -113,10 +135,39 @@ using TreeViewOrItem = TreeViewItemContainer;
 
 class AbstractTreeView : public AbstractView, public TreeViewItemContainer {
   /* Shared pointer so the pointer can be kept persistent over redraws. The grip button gets a
-   * pointer to modify the value on resizing, and it uses it to identify the button over redraws.*/
+   * pointer to modify the value on resizing, and it uses it to identify the button over redraws.
+   */
   /* TODO support region zoom. */
   std::shared_ptr<int> custom_height_ = nullptr;
+  /** Scroll offset in items, also see #uiViewState.scroll_offset. Clamped before creating the
+   * button layout. */
   std::shared_ptr<int> scroll_value_ = nullptr;
+  /**
+   * The total number of items in the tree during the last redraw.
+   */
+  int last_tot_items_ = 0;
+  bool scroll_active_into_view_on_draw_ = false;
+  /**
+   * Collapse/expand state of filter panel.
+   */
+  std::shared_ptr<char> show_display_options_ = std::make_shared<char>(0);
+  /**
+   * When true, show elements that doesn't match with the search string.
+   */
+  std::shared_ptr<char> invert_search_filter_ = std::make_shared<char>(0);
+  /* `char[UI_MAX_NAME_STR]` wrapped in shared pointer, to keep a stable pointer over
+   * reconstruction that can be passed to buttons. */
+  std::shared_ptr<char[]> search_string_{new char[256 /*UI_MAX_NAME_STR*/]{}};
+
+  /**
+   * When true, sort elements alphabetically.
+   */
+  std::shared_ptr<char> sort_alpha_ = std::make_shared<char>(0);
+  /**
+   * Invert sort order.
+   */
+  std::shared_ptr<TreeViewSortOrder> invert_sort_type_ = std::make_shared<TreeViewSortOrder>(
+      TreeViewSortOrder::None);
 
   friend class AbstractTreeViewItem;
   friend class TreeViewBuilder;
@@ -126,25 +177,33 @@ class AbstractTreeView : public AbstractView, public TreeViewItemContainer {
  public:
   /* virtual */ ~AbstractTreeView() override = default;
 
-  void draw_overlays(const ARegion &region, const uiBlock &block) const override;
+  void draw_overlays(const ARegion &region, const Block &block) const override;
 
   void foreach_item(ItemIterFn iter_fn, IterOptions options = IterOptions::None) const;
+  void foreach_root_item(ItemIterFn iter_fn) const;
 
+  bool is_fully_visible() const override;
   void scroll(ViewScrollDirection direction) override;
-
-  /**
-   * \param xy: The mouse coordinates in window space.
-   */
-  AbstractTreeViewItem *find_hovered(const ARegion &region, const int2 &xy);
 
   /** Visual feature: Define a number of item rows the view will show by default. If there
    * are fewer items, empty dummy items will be added. These contribute to the view bounds, so the
    * drop target of the view includes them, but they are not interactive (e.g. no mouse-hover
-   * highlight). */
+   * highlight).
+   *
+   * \note Value should be greater than #MIN_ROWS. This is to prevent resizing below certain
+   * height. */
   void set_default_rows(int default_rows);
+  TreeViewSortOrder invert_sort_type_get() const;
+  /**
+   * Scroll the view so the active item is visible.
+   */
+  void scroll_active_into_view(bContext *C, bool scroll_active_to_center = false) override;
 
  protected:
   virtual void build_tree() = 0;
+
+  std::optional<uiViewState> persistent_state() const override;
+  void persistent_state_apply(const uiViewState &state) override;
 
  private:
   void foreach_view_item(FunctionRef<void(AbstractViewItem &)> iter_fn) const final;
@@ -157,14 +216,21 @@ class AbstractTreeView : public AbstractView, public TreeViewItemContainer {
 
   bool supports_scrolling() const override;
 
-  void draw_hierarchy_lines(const ARegion &region, const uiBlock &block) const;
-  void get_hierarchy_lines(const ARegion &region,
-                           const TreeViewOrItem &parent,
+  void draw_hierarchy_lines(const ARegion &region, const Block &block) const;
+  void get_hierarchy_lines(const TreeViewOrItem &parent,
                            const float aspect,
                            Vector<std::pair<int2, int2>> &lines,
                            int &visible_item_index) const;
 
   int count_visible_descendants(const AbstractTreeViewItem &parent) const;
+  void sort_inverted();
+  AbstractViewItem *find_active_or_visible_item() const override;
+  AbstractViewItem *navigate_left(AbstractViewItem *from) override;
+  AbstractViewItem *navigate_right(AbstractViewItem *from) override;
+  AbstractViewItem *navigate_up(AbstractViewItem *from) override;
+  AbstractViewItem *navigate_down(AbstractViewItem *from) override;
+
+  void page_scroll(bContext *C, PageScrollDirection direction) override;
 };
 
 /** \} */
@@ -194,9 +260,10 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   std::string label_;
 
  public:
+  AbstractTreeViewItem();
   /* virtual */ ~AbstractTreeViewItem() override = default;
 
-  virtual void build_row(uiLayout &row) = 0;
+  virtual void build_row(Layout &row) = 0;
 
   /* virtual */ std::optional<std::string> debug_name() const override;
 
@@ -227,6 +294,19 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
    */
   virtual bool set_collapsed(bool collapsed);
   /**
+   * Called when the view changes an item's state from expanded to collapsed, or vice versa. Will
+   * only be called if the state change is triggered through the view, not through external
+   * changes. E.g. a click on an item calls it, a change in the value returned by
+   * #should_be_collapsed() to reflect an external state change does not.
+   */
+  virtual void on_collapse_change(bContext &C, bool is_collapsed);
+  /**
+   * If the result is not empty, it controls whether the item should be collapsed or not, usually
+   * depending on the data that the view represents.
+   */
+  virtual std::optional<bool> should_be_collapsed() const;
+
+  /**
    * Make this item be uncollapsed on first draw (may later be overridden by
    * #should_be_collapsed()). Must only be done during tree building.
    *
@@ -242,19 +322,12 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   bool is_collapsible() const;
 
   int count_parents() const;
+  AbstractTreeViewItem *get_parent();
+  /* Return first child view item. */
+  AbstractTreeViewItem *get_child();
 
-  /**
-   * Called when the view changes an item's state from expanded to collapsed, or vice versa. Will
-   * only be called if the state change is triggered through the view, not through external
-   * changes. E.g. a click on an item calls it, a change in the value returned by
-   * #should_be_collapsed() to reflect an external state change does not.
-   */
-  virtual void on_collapse_change(bContext &C, bool is_collapsed);
-  /**
-   * If the result is not empty, it controls whether the item should be collapsed or not, usually
-   * depending on the data that the view represents.
-   */
-  virtual std::optional<bool> should_be_collapsed() const;
+  void on_filter() override;
+  StringRefNull label() const;
 
  protected:
   /** See AbstractViewItem::get_rename_string(). */
@@ -273,7 +346,7 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
    */
   void toggle_collapsed_from_view(bContext &C);
 
-  void change_state_delayed() override;
+  void change_state_delayed(const bContext &C) override;
 
   /** See #AbstractViewItem::matches(). */
   /* virtual */ bool matches(const AbstractViewItem &other) const override;
@@ -281,6 +354,7 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   /** See #AbstractViewItem::update_from_old(). */
   /* virtual */ void update_from_old(const AbstractViewItem &old) override;
 
+  bool should_be_filtered_visible(StringRefNull filter_string) const override;
   /**
    * Compare this item to \a other to check if they represent the same data.
    * Used to recognize an item from a previous redraw, to be able to keep its state (e.g.
@@ -293,17 +367,9 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
    */
   virtual bool matches_single(const AbstractTreeViewItem &other) const;
 
-  /**
-   * Can be called from the #AbstractTreeViewItem::build_row() implementation, but not earlier. The
-   * hovered state can't be queried reliably otherwise.
-   * Note that this does a linear lookup in the old block, so isn't too great performance-wise.
-   */
-  bool is_hovered() const;
-
   void ensure_parents_uncollapsed();
 
  private:
-  static void tree_row_click_fn(bContext *, void *, void *);
   static void collapse_chevron_click_fn(bContext *, void *but_arg1, void *);
 
   /**
@@ -312,11 +378,11 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
    */
   bool set_state_active() final;
 
-  void add_treerow_button(uiBlock &block);
+  void add_treerow_button(Block &block);
   int indent_width() const;
-  void add_indent(uiLayout &row) const;
-  void add_collapse_chevron(uiBlock &block) const;
-  void add_rename_button(uiLayout &row);
+  void add_indent(Layout &row) const;
+  void add_collapse_chevron(Block &block) const;
+  void add_rename_button(Layout &row);
 
   bool has_active_child() const;
 };
@@ -340,8 +406,8 @@ class BasicTreeViewItem : public AbstractTreeViewItem {
 
   explicit BasicTreeViewItem(StringRef label, BIFIconID icon = ICON_NONE);
 
-  void build_row(uiLayout &row) override;
-  void add_label(uiLayout &layout, StringRefNull label_override = "");
+  void build_row(Layout &row) override;
+  void add_label(Layout &layout, StringRefNull label_override = "");
   void set_on_activate_fn(ActivateFn fn);
   /**
    * Set a custom callback to check if this item should be active.
@@ -358,8 +424,6 @@ class BasicTreeViewItem : public AbstractTreeViewItem {
   IsActiveFn is_active_fn_;
 
  private:
-  static void tree_row_click_fn(bContext *C, void *arg1, void *arg2);
-
   std::optional<bool> should_be_active() const override;
   void on_activate(bContext &C) override;
 };
@@ -404,9 +468,9 @@ class TreeViewItemDropTarget : public DropTargetInterface {
 
 class TreeViewBuilder {
  public:
-  static void build_tree_view(AbstractTreeView &tree_view,
-                              uiLayout &layout,
-                              std::optional<StringRef> search_string = {},
+  static void build_tree_view(const bContext &C,
+                              AbstractTreeView &tree_view,
+                              Layout &layout,
                               bool add_box = true);
 
  private:
@@ -420,7 +484,7 @@ class TreeViewBuilder {
 template<class ItemT, typename... Args>
 inline ItemT &TreeViewItemContainer::add_tree_item(Args &&...args)
 {
-  static_assert(std::is_base_of<AbstractTreeViewItem, ItemT>::value,
+  static_assert(std::is_base_of_v<AbstractTreeViewItem, ItemT>,
                 "Type must derive from and implement the AbstractTreeViewItem interface");
 
   return dynamic_cast<ItemT &>(
@@ -429,9 +493,10 @@ inline ItemT &TreeViewItemContainer::add_tree_item(Args &&...args)
 
 template<class ViewType> ViewType &TreeViewItemDropTarget::get_view() const
 {
-  static_assert(std::is_base_of<AbstractTreeView, ViewType>::value,
+  static_assert(std::is_base_of_v<AbstractTreeView, ViewType>,
                 "Type must derive from and implement the ui::AbstractTreeView interface");
   return dynamic_cast<ViewType &>(view_item_.get_tree_view());
 }
 
-}  // namespace blender::ui
+}  // namespace ui
+}  // namespace blender

@@ -6,148 +6,157 @@
  * \ingroup sequencer
  */
 
-#include "BLI_blenlib.h"
+#include "BLI_listbase.hh"
 
 #include "DNA_sequence_types.h"
 
 #include "SEQ_connect.hh"
-#include "SEQ_time.hh"
 
-static void seq_connections_free(Sequence *seq)
-{
-  if (seq == nullptr) {
-    return;
-  }
-  ListBase *connections = &seq->connections;
-  LISTBASE_FOREACH_MUTABLE (SeqConnection *, con, connections) {
-    MEM_delete(con);
-  }
-  BLI_listbase_clear(connections);
-}
+namespace blender::seq {
 
-void SEQ_connections_duplicate(ListBase *connections_dst, ListBase *connections_src)
+void connections_duplicate(ListBaseT<StripConnection> *connections_dst,
+                           ListBaseT<StripConnection> *connections_src)
 {
-  LISTBASE_FOREACH (SeqConnection *, con, connections_src) {
-    SeqConnection *con_duplicate = MEM_cnew<SeqConnection>(__func__, *con);
+  for (StripConnection &con : *connections_src) {
+    StripConnection *con_duplicate = MEM_new<StripConnection>(__func__, con);
     BLI_addtail(connections_dst, con_duplicate);
   }
 }
 
-bool SEQ_disconnect(Sequence *seq)
+static void connection_remove(Strip *strip, StripConnection &con_strip)
 {
-  if (seq == nullptr || BLI_listbase_is_empty(&seq->connections)) {
-    return false;
-  }
-  /* Remove `SeqConnections` from other strips' `connections` list that point to `seq`. */
-  LISTBASE_FOREACH (SeqConnection *, con_seq, &seq->connections) {
-    Sequence *other = con_seq->seq_ref;
-    LISTBASE_FOREACH_MUTABLE (SeqConnection *, con_other, &other->connections) {
-      if (con_other->seq_ref == seq) {
-        BLI_remlink(&other->connections, con_other);
-        MEM_delete(con_other);
-      }
+  Strip *other = con_strip.strip_ref;
+  /* Remove the `StripConnection` from the `other` `connections` list that points to `strip`. */
+  for (StripConnection &con_other : other->connections.items_mutable()) {
+    if (con_other.strip_ref == strip) {
+      BLI_remlink(&other->connections, &con_other);
+      MEM_delete(&con_other);
     }
   }
-  /* Now clear `connections` for `seq` itself.*/
-  seq_connections_free(seq);
+  /* Now clear `connections` for `strip` itself. */
+  BLI_remlink(&strip->connections, &con_strip);
+  MEM_delete(&con_strip);
+}
+
+bool disconnect(Strip *strip)
+{
+  if (strip == nullptr || strip->connections.is_empty()) {
+    return false;
+  }
+  for (StripConnection &con_strip : strip->connections.items_mutable()) {
+    connection_remove(strip, con_strip);
+  }
 
   return true;
 }
 
-bool SEQ_disconnect(blender::VectorSet<Sequence *> &seq_list)
+bool disconnect(VectorSet<Strip *> &strip_list)
 {
   bool changed = false;
-  for (Sequence *seq : seq_list) {
-    changed |= SEQ_disconnect(seq);
+  for (Strip *strip : strip_list) {
+    changed |= disconnect(strip);
   }
 
   return changed;
 }
 
-void SEQ_cut_one_way_connections(Sequence *seq)
+void cut_one_way_connections(Strip *strip)
 {
-  if (seq == nullptr) {
+  if (strip == nullptr) {
     return;
   }
-  LISTBASE_FOREACH_MUTABLE (SeqConnection *, con_seq, &seq->connections) {
-    Sequence *other = con_seq->seq_ref;
+  for (StripConnection &con_strip : strip->connections.items_mutable()) {
+    Strip *other = con_strip.strip_ref;
     bool is_one_way = true;
-    LISTBASE_FOREACH (SeqConnection *, con_other, &other->connections) {
-      if (con_other->seq_ref == seq) {
-        /* The `other` sequence has a bidirectional connection with `seq`. */
+    for (StripConnection &con_other : other->connections) {
+      if (con_other.strip_ref == strip) {
+        /* The `other` sequence has a bidirectional connection with `strip`. */
         is_one_way = false;
         break;
       }
     }
     if (is_one_way) {
-      BLI_remlink(&seq->connections, con_seq);
-      MEM_delete(con_seq);
+      BLI_remlink(&strip->connections, &con_strip);
+      MEM_delete(&con_strip);
     }
   }
 }
 
-void SEQ_connect(Sequence *seq1, Sequence *seq2)
+void cut_outside_connections(const VectorSet<Strip *> &strip_list)
 {
-  if (seq1 == nullptr || seq2 == nullptr) {
+  for (Strip *strip : strip_list) {
+    for (StripConnection &con_strip : strip->connections.items_mutable()) {
+      if (!strip_list.contains(con_strip.strip_ref)) {
+        connection_remove(strip, con_strip);
+      }
+    }
+  }
+}
+
+void connect(Strip *strip1, Strip *strip2)
+{
+  if (strip1 == nullptr || strip2 == nullptr) {
     return;
   }
-  blender::VectorSet<Sequence *> seq_list;
-  seq_list.add(seq1);
-  seq_list.add(seq2);
+  VectorSet<Strip *> strip_list;
+  strip_list.add(strip1);
+  strip_list.add(strip2);
 
-  SEQ_connect(seq_list);
+  connect(strip_list);
 }
 
-void SEQ_connect(blender::VectorSet<Sequence *> &seq_list)
+void connect(VectorSet<Strip *> &strip_list)
 {
-  seq_list.remove_if([&](Sequence *seq) { return seq == nullptr; });
+  strip_list.remove_if([&](Strip *strip) { return strip == nullptr; });
 
-  for (Sequence *seq1 : seq_list) {
-    SEQ_disconnect(seq1);
-    for (Sequence *seq2 : seq_list) {
-      if (seq1 == seq2) {
+  for (Strip *strip1 : strip_list) {
+    disconnect(strip1);
+    for (Strip *strip2 : strip_list) {
+      if (strip1 == strip2) {
         continue;
       }
-      SeqConnection *con = MEM_cnew<SeqConnection>("seqconnection");
-      con->seq_ref = seq2;
-      BLI_addtail(&seq1->connections, con);
+      StripConnection *con = MEM_new<StripConnection>("stripconnection");
+      con->strip_ref = strip2;
+      BLI_addtail(&strip1->connections, con);
     }
   }
 }
 
-blender::VectorSet<Sequence *> SEQ_get_connected_strips(const Sequence *seq)
+VectorSet<Strip *> connected_strips_get(const Strip *strip)
 {
-  blender::VectorSet<Sequence *> connections;
-  if (seq != nullptr) {
-    LISTBASE_FOREACH (SeqConnection *, con, &seq->connections) {
-      connections.add(con->seq_ref);
+  VectorSet<Strip *> connections;
+  if (strip != nullptr) {
+    for (StripConnection &con : strip->connections) {
+      connections.add(con.strip_ref);
     }
   }
   return connections;
 }
 
-bool SEQ_is_strip_connected(const Sequence *seq)
+bool is_strip_connected(const Strip *strip)
 {
-  if (seq == nullptr) {
+  if (strip == nullptr) {
     return false;
   }
-  return !BLI_listbase_is_empty(&seq->connections);
+  return !strip->connections.is_empty();
 }
 
-bool SEQ_are_strips_connected_together(blender::VectorSet<Sequence *> &seq_list)
+bool are_strips_connected_together(VectorSet<Strip *> &strip_list)
 {
-  const int expected_connection_num = seq_list.size() - 1;
-  for (Sequence *seq1 : seq_list) {
-    blender::VectorSet<Sequence *> connections = SEQ_get_connected_strips(seq1);
+  const int expected_connection_num = strip_list.size() - 1;
+  for (Strip *strip1 : strip_list) {
+    VectorSet<Strip *> connections = connected_strips_get(strip1);
     int found_connection_num = connections.size();
     if (found_connection_num != expected_connection_num) {
       return false;
     }
-    for (Sequence *seq2 : connections) {
-      if (!seq_list.contains(seq2)) {
+    for (Strip *strip2 : connections) {
+      if (!strip_list.contains(strip2)) {
         return false;
       }
     }
   }
   return true;
 }
+
+}  // namespace blender::seq

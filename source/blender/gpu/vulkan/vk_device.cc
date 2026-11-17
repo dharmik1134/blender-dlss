@@ -6,7 +6,11 @@
  * \ingroup gpu
  */
 
+#include <fmt/format.h>
+#include <fmt/ranges.h>
 #include <sstream>
+
+#include "CLG_log.h"
 
 #include "vk_backend.hh"
 #include "vk_context.hh"
@@ -16,15 +20,81 @@
 #include "vk_texture.hh"
 #include "vk_vertex_buffer.hh"
 
+#include "gpu_shader_dependency_private.hh"
+
 #include "GPU_capabilities.hh"
+#include "gpu_capabilities_private.hh"
 
 #include "BLI_math_matrix_types.hh"
 
-#include "GHOST_C-api.h"
+namespace blender {
 
-extern "C" char datatoc_glsl_shader_defines_glsl[];
+static CLG_LogRef LOG = {"gpu.vulkan"};
 
-namespace blender::gpu {
+namespace gpu {
+
+void VKExtensions::log() const
+{
+  CLOG_DEBUG(&LOG,
+             "Device features\n"
+             " - [%c] fragment shader barycentric\n"
+             " - [%c] wide lines\n"
+             " - [%c] multi draw indirect\n"
+             " - [%c] shader clip distance\n"
+             "Device extensions\n"
+             " - [%c] dynamic rendering local read\n"
+             " - [%c] dynamic rendering unused attachments\n"
+             " - [%c] extended dynamic state\n"
+             " - [%c] external memory\n"
+             " - [%c] graphics pipeline library\n"
+             " - [%c] host image copy\n"
+             " - [%c] line rasterization\n"
+             " - [%c] maintenance4\n"
+             " - [%c] memory priority\n"
+             " - [%c] pageable device local memory\n"
+             " - [%c] provoking vertex\n"
+             " - [%c] shader stencil export\n"
+             " - [%c] shader output viewport index and layer\n"
+             " - [%c] spirv 1.4\n"
+             " - [%c] ray queries\n"
+             " - [%c] vertex input dynamic state\n"
+             " - [%c] vertex pipeline stores and atomics",
+             fragment_shader_barycentric ? 'X' : ' ',
+             wide_lines ? 'X' : ' ',
+             multi_draw_indirect ? 'X' : ' ',
+             shader_clip_distance ? 'X' : ' ',
+             dynamic_rendering_local_read ? 'X' : ' ',
+             dynamic_rendering_unused_attachments ? 'X' : ' ',
+             extended_dynamic_state ? 'X' : ' ',
+             external_memory ? 'X' : ' ',
+             graphics_pipeline_library ? 'X' : ' ',
+             host_image_copy ? 'X' : ' ',
+             line_rasterization ? 'X' : ' ',
+             maintenance4 ? 'X' : ' ',
+             memory_priority ? 'X' : ' ',
+             pageable_device_local_memory ? 'X' : ' ',
+             provoking_vertex ? 'X' : ' ',
+             GPU_stencil_export_support() ? 'X' : ' ',
+             shader_viewport_index_layer ? 'X' : ' ',
+             spirv_1_4 ? 'X' : ' ',
+             GPU_ray_query_support() ? 'X' : ' ',
+             vertex_input_dynamic_state ? 'X' : ' ',
+             GPU_vertex_pipeline_stores_and_atomics_support() ? 'X' : ' ');
+}
+
+void VKWorkarounds::log() const
+{
+  CLOG_DEBUG(&LOG,
+             "Activated workarounds\n"
+             " - [%c] Not 16/32 bit aligned image formats\n"
+             " - [%c] Static viewport & scissor state\n"
+             " - [%c] No texture pool\n"
+             " - [%c] Missing sRGB clear conversions",
+             not_aligned_pixel_formats ? 'X' : ' ',
+             static_viewport_scissor ? 'X' : ' ',
+             GCaps.texture_pool_workaround ? 'X' : ' ',
+             missing_srgb_clear_conversion ? 'X' : ' ');
+}
 
 void VKDevice::reinit()
 {
@@ -38,22 +108,32 @@ void VKDevice::deinit()
     return;
   }
 
+  deinit_submission_thread();
+
   dummy_buffer.free();
   samplers_.free();
+  GPU_SHADER_FREE_SAFE(vk_backbuffer_blit_sh_);
 
+  /* Destroy resources that reached a zero ref count but were never consumed by a submission,
+   * as no further submissions will drain them. */
   {
-    while (!thread_data_.is_empty()) {
-      VKThreadData *thread_data = thread_data_.pop_last();
-      thread_data->deinit(*this);
-      delete thread_data;
-    }
-    thread_data_.clear();
+    Vector<render_graph::VKResourceStateTracker::DiscardableResource> discardable =
+        resources.pop_discardable_resources();
+    orphaned_data.discard_resources(discardable, UINT64_MAX);
   }
+  orphaned_data_render.deinit(*this);
+  orphaned_data.deinit(*this);
+  descriptor_pools.deinit(*this);
   pipelines.write_to_disk();
-  pipelines.free_data();
+  pipelines.free_data(*this);
   descriptor_set_layouts_.deinit();
-  vmaDestroyAllocator(mem_allocator_);
+  vma_pools.deinit(*this);
   mem_allocator_ = VK_NULL_HANDLE;
+
+  while (!render_graphs_.is_empty()) {
+    render_graph::VKRenderGraph *render_graph = render_graphs_.pop_last();
+    MEM_delete<render_graph::VKRenderGraph>(render_graph);
+  }
 
   debugging_tools_.deinit(vk_instance_);
 
@@ -63,36 +143,36 @@ void VKDevice::deinit()
   vk_queue_family_ = 0;
   vk_queue_ = VK_NULL_HANDLE;
   vk_physical_device_properties_ = {};
-  glsl_patch_.clear();
+  glsl_vert_patch_.clear();
+  glsl_frag_patch_.clear();
+  glsl_geom_patch_.clear();
+  glsl_comp_patch_.clear();
+  is_initialized_ = false;
 }
 
-bool VKDevice::is_initialized() const
-{
-  return vk_device_ != VK_NULL_HANDLE;
-}
-
-void VKDevice::init(void *ghost_context)
+void VKDevice::init(GHOST_IContext *ghost_context)
 {
   BLI_assert(!is_initialized());
-  void *queue_mutex = nullptr;
-  GHOST_GetVulkanHandles((GHOST_ContextHandle)ghost_context,
-                         &vk_instance_,
-                         &vk_physical_device_,
-                         &vk_device_,
-                         &vk_queue_family_,
-                         &vk_queue_,
-                         &queue_mutex);
-  queue_mutex_ = static_cast<std::mutex *>(queue_mutex);
+  GHOST_VulkanHandles handles = {};
+  ghost_context->getVulkanHandles(handles);
+  vk_instance_ = handles.instance;
+  vk_physical_device_ = handles.physical_device;
+  vk_device_ = handles.device;
+  vk_queue_family_ = handles.graphic_queue_family;
+  vk_queue_ = handles.queue;
+  mem_allocator_ = handles.vma_allocator;
+  queue_mutex_ = static_cast<std::mutex *>(handles.queue_mutex);
 
+  volkLoadDeviceTable(&functions, vk_device_);
+
+  init_physical_device_extensions();
   init_physical_device_properties();
   init_physical_device_memory_properties();
   init_physical_device_features();
-  init_physical_device_extensions();
   VKBackend::platform_init(*this);
   VKBackend::capabilities_init(*this);
-  init_functions();
   init_debug_callbacks();
-  init_memory_allocator();
+  vma_pools.init(*this);
   pipelines.init();
   pipelines.read_from_disk();
 
@@ -100,24 +180,12 @@ void VKDevice::init(void *ghost_context)
   init_dummy_buffer();
 
   debug::object_label(vk_handle(), "LogicalDevice");
-  debug::object_label(queue_get(), "GenericQueue");
-  init_glsl_patch();
-}
+  debug::object_label(vk_queue_, "GenericQueue");
 
-void VKDevice::init_functions()
-{
-#define LOAD_FUNCTION(name) (PFN_##name) vkGetInstanceProcAddr(vk_instance_, STRINGIFY(name))
-  /* VK_KHR_dynamic_rendering */
-  functions.vkCmdBeginRendering = LOAD_FUNCTION(vkCmdBeginRenderingKHR);
-  functions.vkCmdEndRendering = LOAD_FUNCTION(vkCmdEndRenderingKHR);
+  orphaned_data.timeline_ = 0;
 
-  /* VK_EXT_debug_utils */
-  functions.vkCmdBeginDebugUtilsLabel = LOAD_FUNCTION(vkCmdBeginDebugUtilsLabelEXT);
-  functions.vkCmdEndDebugUtilsLabel = LOAD_FUNCTION(vkCmdEndDebugUtilsLabelEXT);
-  functions.vkSetDebugUtilsObjectName = LOAD_FUNCTION(vkSetDebugUtilsObjectNameEXT);
-  functions.vkCreateDebugUtilsMessenger = LOAD_FUNCTION(vkCreateDebugUtilsMessengerEXT);
-  functions.vkDestroyDebugUtilsMessenger = LOAD_FUNCTION(vkDestroyDebugUtilsMessengerEXT);
-#undef LOAD_FUNCTION
+  init_submission_thread();
+  is_initialized_ = true;
 }
 
 void VKDevice::init_debug_callbacks()
@@ -133,7 +201,26 @@ void VKDevice::init_physical_device_properties()
   vk_physical_device_properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
   vk_physical_device_driver_properties_.sType =
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+  vk_physical_device_id_properties_.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES;
   vk_physical_device_properties.pNext = &vk_physical_device_driver_properties_;
+  vk_physical_device_driver_properties_.pNext = &vk_physical_device_id_properties_;
+
+  if (supports_extension(VK_KHR_MAINTENANCE_4_EXTENSION_NAME)) {
+    vk_physical_device_maintenance4_properties_.pNext = vk_physical_device_properties.pNext;
+    vk_physical_device_properties.pNext = &vk_physical_device_maintenance4_properties_;
+  }
+
+  if (supports_extension(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME)) {
+    vk_physical_device_graphics_pipeline_library_properties_.pNext =
+        vk_physical_device_properties.pNext;
+    vk_physical_device_properties.pNext =
+        &vk_physical_device_graphics_pipeline_library_properties_;
+  }
+  if (supports_extension(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)) {
+    vk_physical_device_acceleration_structure_properties_.pNext =
+        vk_physical_device_properties.pNext;
+    vk_physical_device_properties.pNext = &vk_physical_device_acceleration_structure_properties_;
+  }
 
   vkGetPhysicalDeviceProperties2(vk_physical_device_, &vk_physical_device_properties);
   vk_physical_device_properties_ = vk_physical_device_properties.properties;
@@ -151,13 +238,7 @@ void VKDevice::init_physical_device_features()
 
   VkPhysicalDeviceFeatures2 features = {};
   features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-  vk_physical_device_vulkan_11_features_.sType =
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
-  vk_physical_device_vulkan_12_features_.sType =
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-
-  features.pNext = &vk_physical_device_vulkan_11_features_;
-  vk_physical_device_vulkan_11_features_.pNext = &vk_physical_device_vulkan_12_features_;
+  features.pNext = &vk_physical_device_acceleration_structure_features_;
 
   vkGetPhysicalDeviceFeatures2(vk_physical_device_, &features);
   vk_physical_device_features_ = features.features;
@@ -182,69 +263,94 @@ bool VKDevice::supports_extension(const char *extension_name) const
   return false;
 }
 
-void VKDevice::init_memory_allocator()
-{
-  VmaAllocatorCreateInfo info = {};
-  info.vulkanApiVersion = VK_API_VERSION_1_2;
-  info.physicalDevice = vk_physical_device_;
-  info.device = vk_device_;
-  info.instance = vk_instance_;
-  vmaCreateAllocator(&info, &mem_allocator_);
-}
-
 void VKDevice::init_dummy_buffer()
 {
   dummy_buffer.create(sizeof(float4x4),
-                      GPU_USAGE_DEVICE_ONLY,
-                      VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-  debug::object_label(dummy_buffer.vk_handle(), "DummyBuffer");
+                      VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                      VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
+                      VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+                      1.0f,
+                      false,
+                      "DummyBuffer");
   /* Default dummy buffer. Set the 4th element to 1 to fix missing orcos. */
   float data[16] = {
       0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
   dummy_buffer.update_immediately(static_cast<void *>(data));
 }
 
-void VKDevice::init_glsl_patch()
+uint32_t VKDevice::glsl_patch_version_get(bool use_ray_query) const
+{
+  const bool requires_460 = use_ray_query;
+  return requires_460 ? 460u : 450u;
+}
+
+shader::GeneratedSource VKDevice::extensions_define(StringRefNull stage_define,
+                                                    bool use_ray_query) const
 {
   std::stringstream ss;
 
-  ss << "#version 450\n";
-  if (GPU_shader_draw_parameters_support()) {
-    ss << "#extension GL_ARB_shader_draw_parameters : enable\n";
-    ss << "#define GPU_ARB_shader_draw_parameters\n";
-    ss << "#define gpu_BaseInstance (gl_BaseInstanceARB)\n";
-  }
+  ss << "#version " << glsl_patch_version_get(use_ray_query) << "\n";
+  ss << "#define GPU_ARB_clip_control\n";
+  ss << "#define GPU_ARB_derivative_control\n";
 
   ss << "#define gl_VertexID gl_VertexIndex\n";
+  /* usage of gpu_BaseInstance is deprecated to support more Android devices. Prefer to use
+   * gpu_InstanceIndex. */
+  ss << "#define gpu_BaseInstance (0)\n";
   ss << "#define gpu_InstanceIndex (gl_InstanceIndex)\n";
-  ss << "#define gl_InstanceID (gpu_InstanceIndex - gpu_BaseInstance)\n";
+  ss << "#define gl_InstanceID (gpu_InstanceIndex)\n";
 
   ss << "#extension GL_ARB_shader_viewport_layer_array: enable\n";
   if (GPU_stencil_export_support()) {
     ss << "#extension GL_ARB_shader_stencil_export: enable\n";
     ss << "#define GPU_ARB_shader_stencil_export 1\n";
   }
-  if (!workarounds_.shader_output_layer) {
-    ss << "#define gpu_Layer gl_Layer\n";
-  }
-  if (!workarounds_.shader_output_viewport_index) {
-    ss << "#define gpu_ViewportIndex gl_ViewportIndex\n";
-  }
-  if (!workarounds_.fragment_shader_barycentric) {
+  if (extensions_.fragment_shader_barycentric) {
     ss << "#extension GL_EXT_fragment_shader_barycentric : require\n";
     ss << "#define gpu_BaryCoord gl_BaryCoordEXT\n";
     ss << "#define gpu_BaryCoordNoPersp gl_BaryCoordNoPerspEXT\n";
   }
+  if (use_ray_query) {
+    ss << "#extension GL_EXT_ray_query : enable\n";
+    ss << "#define GPU_EXT_RAY_QUERY\n";
+  }
+  if (!extensions_.provoking_vertex) {
+    ss << "#define GPU_PROVOKING_VERTEX_LAST\n";
+  }
+  ss << stage_define;
 
-  /* GLSL Backend Lib. */
-  ss << datatoc_glsl_shader_defines_glsl;
-  glsl_patch_ = ss.str();
+  return shader::GeneratedSource{"gpu_shader_glsl_extension.glsl", {}, ss.str()};
 }
 
-const char *VKDevice::glsl_patch_get() const
+std::string VKDevice::glsl_vertex_patch_get(bool use_ray_query) const
 {
-  BLI_assert(!glsl_patch_.empty());
-  return glsl_patch_.c_str();
+  shader::GeneratedSourceList sources{
+      extensions_define("#define GPU_VERTEX_SHADER\n", use_ray_query)};
+  return fmt::to_string(fmt::join(
+      gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
+}
+
+std::string VKDevice::glsl_geometry_patch_get() const
+{
+  shader::GeneratedSourceList sources{extensions_define("#define GPU_GEOMETRY_SHADER\n", false)};
+  return fmt::to_string(fmt::join(
+      gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
+}
+
+std::string VKDevice::glsl_fragment_patch_get(bool use_ray_query) const
+{
+  shader::GeneratedSourceList sources{
+      extensions_define("#define GPU_FRAGMENT_SHADER\n", use_ray_query)};
+  return fmt::to_string(fmt::join(
+      gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
+}
+
+std::string VKDevice::glsl_compute_patch_get(bool use_ray_query) const
+{
+  shader::GeneratedSourceList sources{
+      extensions_define("#define GPU_COMPUTE_SHADER\n", use_ray_query)};
+  return fmt::to_string(fmt::join(
+      gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
 }
 
 /* -------------------------------------------------------------------- */
@@ -257,7 +363,7 @@ constexpr int32_t PCI_ID_AMD = 0x1002;
 constexpr int32_t PCI_ID_ATI = 0x1022;
 constexpr int32_t PCI_ID_APPLE = 0x106b;
 
-eGPUDeviceType VKDevice::device_type() const
+GPUDeviceType VKDevice::device_type() const
 {
   switch (vk_physical_device_driver_properties_.driverID) {
     case VK_DRIVER_ID_AMD_PROPRIETARY:
@@ -289,17 +395,19 @@ eGPUDeviceType VKDevice::device_type() const
   return GPU_DEVICE_UNKNOWN;
 }
 
-eGPUDriverType VKDevice::driver_type() const
+GPUDriverType VKDevice::driver_type() const
 {
   switch (vk_physical_device_driver_properties_.driverID) {
     case VK_DRIVER_ID_AMD_PROPRIETARY:
     case VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS:
     case VK_DRIVER_ID_NVIDIA_PROPRIETARY:
     case VK_DRIVER_ID_QUALCOMM_PROPRIETARY:
+    /* NOTE: Marking AMDVLK as an official driver to make distinction between Mesa and AMD open
+     * source. AMDVLK is being replaced by Mesa in the official driver stack. */
+    case VK_DRIVER_ID_AMD_OPEN_SOURCE:
       return GPU_DRIVER_OFFICIAL;
 
     case VK_DRIVER_ID_MOLTENVK:
-    case VK_DRIVER_ID_AMD_OPEN_SOURCE:
     case VK_DRIVER_ID_MESA_RADV:
     case VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA:
     case VK_DRIVER_ID_MESA_NVK:
@@ -351,59 +459,8 @@ std::string VKDevice::driver_version() const
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name VKThreadData
- * \{ */
-
-VKThreadData::VKThreadData(VKDevice &device, pthread_t thread_id) : thread_id(thread_id)
-{
-  for (VKResourcePool &resource_pool : resource_pools) {
-    resource_pool.init(device);
-  }
-}
-
-void VKThreadData::deinit(VKDevice &device)
-{
-  for (VKResourcePool &resource_pool : resource_pools) {
-    resource_pool.deinit(device);
-  }
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Resource management
  * \{ */
-
-VKThreadData &VKDevice::current_thread_data()
-{
-  std::scoped_lock mutex(resources.mutex);
-  pthread_t current_thread_id = pthread_self();
-
-  for (VKThreadData *thread_data : thread_data_) {
-    if (pthread_equal(thread_data->thread_id, current_thread_id)) {
-      return *thread_data;
-    }
-  }
-
-  VKThreadData *thread_data = new VKThreadData(*this, current_thread_id);
-  thread_data_.append(thread_data);
-  return *thread_data;
-}
-
-VKDiscardPool &VKDevice::discard_pool_for_current_thread()
-{
-  std::scoped_lock mutex(resources.mutex);
-  pthread_t current_thread_id = pthread_self();
-  if (BLI_thread_is_main()) {
-    for (VKThreadData *thread_data : thread_data_) {
-      if (pthread_equal(thread_data->thread_id, current_thread_id)) {
-        return thread_data->resource_pool_get().discard_pool;
-      }
-    }
-  }
-
-  return orphaned_data;
-}
 
 void VKDevice::context_register(VKContext &context)
 {
@@ -412,6 +469,20 @@ void VKDevice::context_register(VKContext &context)
 
 void VKDevice::context_unregister(VKContext &context)
 {
+  if (context.render_graph_.has_value()) {
+    render_graph::VKRenderGraph &render_graph = context.render_graph();
+    context.render_graph_.reset();
+    BLI_assert_msg(render_graph.is_empty(),
+                   "Unregistering a context that still has an unsubmitted render graph.");
+    render_graph.reset();
+    BLI_thread_queue_push(
+        unused_render_graphs_, &render_graph, BLI_THREAD_QUEUE_WORK_PRIORITY_NORMAL);
+  }
+  {
+    std::scoped_lock lock(orphaned_data.mutex_get());
+    orphaned_data.move_data(context.discard_pool, timeline_value_ + 1);
+  }
+
   contexts_.remove(contexts_.first_index_of(std::reference_wrapper(context)));
 }
 Span<std::reference_wrapper<VKContext>> VKDevice::contexts_get() const
@@ -450,64 +521,39 @@ void VKDevice::memory_statistics_get(int *r_total_mem_kb, int *r_free_mem_kb) co
 /** \name Debugging/statistics
  * \{ */
 
-void VKDevice::debug_print(std::ostream &os, const VKDiscardPool &discard_pool)
-{
-  if (discard_pool.images_.is_empty() && discard_pool.buffers_.is_empty() &&
-      discard_pool.image_views_.is_empty() && discard_pool.shader_modules_.is_empty() &&
-      discard_pool.pipeline_layouts_.is_empty())
-  {
-    return;
-  }
-  os << "  Discardable resources: ";
-  if (!discard_pool.images_.is_empty()) {
-    os << "VkImage=" << discard_pool.images_.size() << " ";
-  }
-  if (!discard_pool.image_views_.is_empty()) {
-    os << "VkImageView=" << discard_pool.image_views_.size() << " ";
-  }
-  if (!discard_pool.buffers_.is_empty()) {
-    os << "VkBuffer=" << discard_pool.buffers_.size() << " ";
-  }
-  if (!discard_pool.shader_modules_.is_empty()) {
-    os << "VkShaderModule=" << discard_pool.shader_modules_.size() << " ";
-  }
-  if (!discard_pool.pipeline_layouts_.is_empty()) {
-    os << "VkPipelineLayout=" << discard_pool.pipeline_layouts_.size();
-  }
-  os << "\n";
-}
-
-void VKDevice::debug_print()
+void VKDevice::debug_print() const
 {
   BLI_assert_msg(BLI_thread_is_main(),
                  "VKDevice::debug_print can only be called from the main thread.");
 
+  resources.debug_print();
   std::ostream &os = std::cout;
-
   os << "Pipelines\n";
-  os << " Graphics: " << pipelines.graphic_pipelines_.size() << "\n";
-  os << " Compute: " << pipelines.compute_pipelines_.size() << "\n";
+  os << " Graphics: " << pipelines.graphics_.size() << "\n";
+  os << " Compute: " << pipelines.compute_.size() << "\n";
+  os << " VertexInLib: " << pipelines.vertex_input_libs_.size() << "\n";
+  os << " ShaderLib: " << pipelines.shaders_libs_.size() << "\n";
+  os << " FragmentOutLib: " << pipelines.fragment_output_libs_.size() << "\n";
   os << "Descriptor sets\n";
   os << " VkDescriptorSetLayouts: " << descriptor_set_layouts_.size() << "\n";
-  for (const VKThreadData *thread_data : thread_data_) {
-    /* NOTE: Assumption that this is always called form the main thread. This could be solved by
-     * keeping track of the main thread inside the thread data.*/
-    const bool is_main = pthread_equal(thread_data->thread_id, pthread_self());
-    os << "ThreadData" << (is_main ? " (main-thread)" : "") << ")\n";
-    os << " Rendering_depth: " << thread_data->rendering_depth << "\n";
-    for (int resource_pool_index : IndexRange(thread_data->resource_pools.size())) {
-      const VKResourcePool &resource_pool = thread_data->resource_pools[resource_pool_index];
-      const bool is_active = thread_data->resource_pool_index == resource_pool_index;
-      os << " Resource Pool (index=" << resource_pool_index << (is_active ? " active" : "")
-         << ")\n";
-      debug_print(os, resource_pool.discard_pool);
-    }
-  }
-  os << "Orphaned data\n";
-  debug_print(os, orphaned_data);
+  os << "Discard pool\n";
+  os << orphaned_data << "\n";
+  os << "Discard pool (render)\n";
+  os << orphaned_data_render << "\n";
   os << "\n";
+
+  for (const std::reference_wrapper<VKContext> &context : contexts_) {
+    os << " VKContext \n";
+    os << context.get().discard_pool << "\n";
+  }
+
+  int total_mem_kb;
+  int free_mem_kb;
+  memory_statistics_get(&total_mem_kb, &free_mem_kb);
+  os << "\nMemory: total=" << total_mem_kb << ", free=" << free_mem_kb << "\n";
 }
 
 /** \} */
 
-}  // namespace blender::gpu
+}  // namespace gpu
+}  // namespace blender

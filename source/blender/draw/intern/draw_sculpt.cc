@@ -8,14 +8,27 @@
 
 #include "draw_sculpt.hh"
 
+#include "DNA_mesh_types.h"
+#include "DNA_scene_types.h"
 #include "draw_attributes.hh"
+#include "draw_context_private.hh"
+#include "draw_view.hh"
 
 #include "BKE_attribute.hh"
+#include "BKE_attribute_legacy_convert.hh"
 #include "BKE_customdata.hh"
-#include "BKE_mesh_types.hh"
+#include "BKE_material.hh"
+#include "BKE_object.hh"
+#include "BKE_object_types.hh"
 #include "BKE_paint.hh"
+#include "BKE_view3d_runtime.hh"
+
+#include "BLI_math_matrix.hh"
+
+#include "bmesh_class.hh"
 
 #include "DRW_pbvh.hh"
+#include "DRW_render.hh"
 
 namespace blender::draw {
 
@@ -41,16 +54,17 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
                                                  const Span<pbvh::AttributeRequest> attrs)
 {
   /* pbvh::Tree should always exist for non-empty meshes, created by depsgraph eval. */
-  bke::pbvh::Tree *pbvh = ob->sculpt ? const_cast<bke::pbvh::Tree *>(bke::object::pbvh_get(*ob)) :
-                                       nullptr;
+  bke::pbvh::Tree *pbvh = ob->runtime->sculpt_session ?
+                              const_cast<bke::pbvh::Tree *>(bke::object::pbvh_get(*ob)) :
+                              nullptr;
   if (!pbvh) {
     return {};
   }
 
   /* TODO(Miguel Pozo): Don't use global context. */
-  const DRWContextState *drwctx = DRW_context_state_get();
+  const DRWContext *drwctx = DRW_context_get();
   RegionView3D *rv3d = drwctx->rv3d;
-  const bool navigating = rv3d && (rv3d->rflag & RV3D_NAVIGATING);
+  const bool navigating = rv3d && (rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING);
 
   Paint *paint = nullptr;
   if (drwctx->evil_C != nullptr) {
@@ -59,7 +73,7 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
 
   /* TODO: take into account partial redraw for clipping planes. */
   /* Frustum planes to show only visible pbvh::Tree nodes. */
-  std::array<float4, 6> draw_frustum_planes = DRW_view_frustum_planes_get(DRW_view_default_get());
+  std::array<float4, 6> draw_frustum_planes = View::default_get().frustum_planes_get();
   /* Transform clipping planes to object space. Transforming a plane with a
    * 4x4 matrix is done by multiplying with the transpose inverse.
    * The inverse cancels out here since we transform by inverse(obmat). */
@@ -76,7 +90,7 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
 
   /* Update draw buffers only for visible nodes while painting.
    * But do update them otherwise so navigating stays smooth. */
-  bool update_only_visible = rv3d && !(rv3d->rflag & RV3D_PAINTING);
+  bool update_only_visible = rv3d && !(rv3d->runtime->tags & bke::RV3D_TAG_PAINTING);
   if (paint && (paint->flags & PAINT_SCULPT_DELAY_UPDATES)) {
     update_only_visible = true;
   }
@@ -92,10 +106,13 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
                bke::pbvh::node_frustum_contain_aabb(node, draw_frustum_planes);
       });
 
+  /* In the future we expect that update_only_visible nodes will be removed to support GPU driven
+   * pipelines better. Only visible nodes is an CPU based optimization but does not provide the GPU
+   * with the actual data it needs. */
   const IndexMask nodes_to_update = update_only_visible ? visible_nodes :
                                                           bke::pbvh::all_leaf_nodes(*pbvh, memory);
 
-  Span<gpu::Batch *> batches;
+  Span<Batch *> batches;
   if (use_wire) {
     batches = draw_data.ensure_lines_batches(*ob, {{}, fast_mode}, nodes_to_update);
   }
@@ -105,12 +122,22 @@ static Vector<SculptBatch> sculpt_batches_get_ex(const Object *ob,
 
   const Span<int> material_indices = draw_data.ensure_material_indices(*ob);
 
-  Vector<SculptBatch> result_batches(visible_nodes.size());
+  const int max_material = std::max(0, BKE_object_material_count_eval(ob) - 1);
+  Vector<SculptBatch> result_batches;
+  result_batches.reserve(visible_nodes.size());
   visible_nodes.foreach_index([&](const int i, const int pos) {
-    result_batches[pos] = {};
-    result_batches[pos].batch = batches[i];
-    result_batches[pos].material_slot = material_indices.is_empty() ? 0 : material_indices[i];
-    result_batches[pos].debug_index = pos;
+    /* Skip nodes without any visible geometry, for example when all faces are hidden but some
+     * vertices are not. */
+    if (batches[i] == nullptr || batches[i]->gpu_batch()->elem_() == nullptr) {
+      return;
+    }
+    SculptBatch batch = {};
+    batch.batch = batches[i];
+    batch.material_slot = material_indices.is_empty() ?
+                              0 :
+                              std::clamp(material_indices[i], 0, max_material);
+    batch.debug_index = pos;
+    result_batches.append(batch);
   });
 
   return result_batches;
@@ -130,21 +157,16 @@ Vector<SculptBatch> sculpt_batches_get(const Object *ob, SculptBatchFeature feat
   }
 
   const Mesh *mesh = BKE_object_get_original_mesh(ob);
-  const bke::AttributeAccessor attributes = mesh->attributes();
-
   if (features & SCULPT_BATCH_VERTEX_COLOR) {
     if (const char *name = mesh->active_color_attribute) {
-      if (const std::optional<bke::AttributeMetaData> meta_data = attributes.lookup_meta_data(
-              name))
-      {
-        attrs.append(pbvh::GenericRequest{name, meta_data->data_type, meta_data->domain});
-      }
+      attrs.append(pbvh::GenericRequest(name));
     }
   }
 
   if (features & SCULPT_BATCH_UV) {
-    if (const char *name = CustomData_get_active_layer_name(&mesh->corner_data, CD_PROP_FLOAT2)) {
-      attrs.append(pbvh::GenericRequest{name, CD_PROP_FLOAT2, bke::AttrDomain::Corner});
+    const StringRef uv_name = mesh->active_uv_map_name();
+    if (!uv_name.is_empty()) {
+      attrs.append(pbvh::GenericRequest(uv_name));
     }
   }
 
@@ -155,31 +177,23 @@ Vector<SculptBatch> sculpt_batches_per_material_get(const Object *ob,
                                                     Span<const GPUMaterial *> materials)
 {
   BLI_assert(ob->type == OB_MESH);
-  const Mesh *mesh = static_cast<const Mesh *>(ob->data);
+  const Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
 
-  DRW_Attributes draw_attrs;
+  VectorSet<std::string> draw_attrs;
   DRW_MeshCDMask cd_needed;
-  DRW_mesh_get_attributes(*ob, *mesh, materials.data(), materials.size(), &draw_attrs, &cd_needed);
+  DRW_mesh_get_attributes(*ob, mesh, materials, &draw_attrs, &cd_needed);
 
   Vector<pbvh::AttributeRequest, 16> attrs;
 
   attrs.append(pbvh::CustomRequest::Position);
   attrs.append(pbvh::CustomRequest::Normal);
 
-  for (int i = 0; i < draw_attrs.num_requests; i++) {
-    const DRW_AttributeRequest &req = draw_attrs.requests[i];
-    attrs.append(pbvh::GenericRequest{req.attribute_name, req.cd_type, req.domain});
+  for (const StringRef name : draw_attrs) {
+    attrs.append(pbvh::GenericRequest(name));
   }
 
-  /* UV maps are not in attribute requests. */
-  for (uint i = 0; i < 32; i++) {
-    if (cd_needed.uv & (1 << i)) {
-      int layer_i = CustomData_get_layer_index_n(&mesh->corner_data, CD_PROP_FLOAT2, i);
-      CustomDataLayer *layer = layer_i != -1 ? mesh->corner_data.layers + layer_i : nullptr;
-      if (layer) {
-        attrs.append(pbvh::GenericRequest{layer->name, CD_PROP_FLOAT2, bke::AttrDomain::Corner});
-      }
-    }
+  for (const StringRef name : cd_needed.uv) {
+    attrs.append(pbvh::GenericRequest(name));
   }
 
   return sculpt_batches_get_ex(ob, false, attrs);
