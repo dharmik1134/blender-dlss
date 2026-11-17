@@ -27,6 +27,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
+#include "BLI_vector_set.hh"
 #ifdef DEBUG_PIXEL_NODES
 #  include "BLI_hash_c.hh"
 #endif
@@ -800,24 +801,24 @@ static Array<float3> calc_tri_automask_factors(const Depsgraph &depsgraph,
   const IndexMask tested_tris = IndexMask::from_predicate(
       tri_indices.index_range(), memory, [&](const int64_t i) { return brush_test[i]; });
 
-  Array<int> verts(tested_tris.size() * 3);
-  tested_tris.foreach_index(
-      [&](const int64_t i, const int64_t pos) {
-        const int3 &tri = corner_tris[tri_indices[i]];
-        for (const int j : IndexRange(3)) {
-          verts[pos * 3 + j] = corner_verts[tri[j]];
-        }
-      },
-      exec_mode::grain_size(512));
+  VectorSet<int> verts;
+  Array<int3> tri_vert_indices(tested_tris.size());
+  tested_tris.foreach_index([&](const int64_t i, const int64_t pos) {
+    const int3 &tri = corner_tris[tri_indices[i]];
+    for (const int j : IndexRange(3)) {
+      tri_vert_indices[pos][j] = verts.index_of_or_add(corner_verts[tri[j]]);
+    }
+  });
 
   Array<float> vert_factors(verts.size(), 1.0f);
-  auto_mask::calc_vert_factors(depsgraph, object, automasking, node, verts, vert_factors);
+  auto_mask::calc_vert_factors(
+      depsgraph, object, automasking, node, verts.as_span(), vert_factors);
 
   Array<float3> tri_factors(tri_indices.size(), float3(0.0f));
   tested_tris.foreach_index(
       [&](const int64_t i, const int64_t pos) {
-        const float3 factors(
-            vert_factors[pos * 3], vert_factors[pos * 3 + 1], vert_factors[pos * 3 + 2]);
+        const int3 tri = tri_vert_indices[pos];
+        const float3 factors(vert_factors[tri[0]], vert_factors[tri[1]], vert_factors[tri[2]]);
         tri_factors[i] = factors;
       },
       exec_mode::grain_size(512));
