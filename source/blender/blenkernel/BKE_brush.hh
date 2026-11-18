@@ -12,7 +12,6 @@
 
 #include <optional>
 
-#include "BKE_paint_types.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 
@@ -29,7 +28,6 @@ struct ImBuf;
 struct ImagePool;
 struct Main;
 struct MTex;
-struct MTexSlot;
 struct Paint;
 struct Scene;
 struct UnifiedPaintSettings;
@@ -141,14 +139,14 @@ float BKE_brush_curve_strength(const Brush *br, float p, float len);
  */
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
-                              const MTexSlot *mtex_slot,
+                              const MTex *mtex,
                               const float3 &point,
                               float4 &rgba,
                               int thread,
                               ImagePool *pool);
 float BKE_brush_sample_masktex(const Paint *paint,
                                const Brush *br,
-                               const MTexSlot *mtex_slot,
+                               const MTex *mtex,
                                const float2 &point,
                                int thread,
                                ImagePool *pool);
@@ -159,9 +157,7 @@ float BKE_brush_sample_masktex(const Paint *paint,
  * This is preferred above using mtex/mask_mtex attributes directly as due to legacy these
  * attributes got switched in vertex paint.
  */
-const MTex *BKE_brush_mask_texture_get(const Brush *brush,
-                                       const bke::PaintRuntime *runtime,
-                                       PaintMode paint_mode);
+const MTex *BKE_brush_mask_texture_get(const Brush *brush, PaintMode paint_mode);
 
 /**
  * Get the color texture for this given object mode.
@@ -169,33 +165,7 @@ const MTex *BKE_brush_mask_texture_get(const Brush *brush,
  * This is preferred above using mtex/mask_mtex attributes directly as due to legacy these
  * attributes got switched in vertex paint.
  */
-const MTex *BKE_brush_color_texture_get(const Brush *brush,
-                                        const bke::PaintRuntime *runtime,
-                                        PaintMode paint_mode);
-
-enum class MTexRole { Color, Mask };
-
-struct MTexSlot {
-  const MTex *mtex = nullptr;
-  /* tex_mouse or mask_tex_mouse */
-  const float2 *tex_mouse = nullptr;
-  /* TODO: Should be removed after #164649 lands. */
-  /* brush_rotation or brush_rotation_sec */
-  const float *rotation = nullptr;
-  /* stencil_pos or mask_stencil_pos */
-  const float (*stencil_pos)[2] = nullptr;
-  /* stencil_dimension or mask_stencil_dimension */
-  const float (*stencil_dimension)[2] = nullptr;
-};
-
-struct MTexAccessor {
-  MTexSlot color;
-  MTexSlot mask;
-};
-
-MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush,
-                                            const bke::PaintRuntime *runtime,
-                                            PaintMode paint_mode);
+const MTex *BKE_brush_color_texture_get(const Brush *brush, PaintMode paint_mode);
 
 /**
  * Radial control.

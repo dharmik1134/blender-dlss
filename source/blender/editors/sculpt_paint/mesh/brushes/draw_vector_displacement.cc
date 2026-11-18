@@ -81,9 +81,7 @@ static void calc_brush_texture_colors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == r_colors.size());
 
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      brush, ss.cache->paint->runtime, paint_mode);
-  const MTexSlot &color_slot = texture_accessor.color;
+  const MTex *mtex = BKE_brush_color_texture_get(&brush, paint_mode);
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
 
   for (const int i : verts.index_range()) {
@@ -91,7 +89,7 @@ static void calc_brush_texture_colors(const PaintMode paint_mode,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(
-        ss, brush, color_slot, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+        ss, brush, mtex, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
 
     r_colors[i] = float3(texture_rgba);
   }
@@ -106,17 +104,14 @@ static void calc_brush_texture_colors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == r_colors.size());
 
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      brush, ss.cache->paint->runtime, paint_mode);
-  const MTexSlot &color_slot = texture_accessor.color;
+  const MTex *mtex = BKE_brush_color_texture_get(&brush, paint_mode);
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
 
   for (const int i : positions.index_range()) {
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        ss, brush, color_slot, positions[i], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss, brush, mtex, positions[i], thread_id, &texture_value, texture_rgba);
     r_colors[i] = float3(texture_rgba);
   }
 }

@@ -966,61 +966,42 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
   BKE_brush_tag_unsaved_changes(b);
 }
 
-const MTex *BKE_brush_mask_texture_get(const Brush *brush,
-                                       const bke::PaintRuntime *runtime,
-                                       const PaintMode paint_mode)
+const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, runtime, paint_mode);
-  return accessor.mask.mtex;
-}
-
-const MTex *BKE_brush_color_texture_get(const Brush *brush,
-                                        const bke::PaintRuntime *runtime,
-                                        const PaintMode paint_mode)
-{
-  MTexAccessor accessor = BKE_brush_texture_accessor_get(*brush, runtime, paint_mode);
-  return accessor.color.mtex;
-}
-
-static MTexSlot brush_texture_slot_get(const Brush &brush,
-                                       const bke::PaintRuntime *runtime,
-                                       const MTex *mtex,
-                                       const bool is_primary)
-{
-  return {mtex,
-          is_primary ? &runtime->tex_mouse : &runtime->mask_tex_mouse,
-          is_primary ? &runtime->brush_rotation : &runtime->brush_rotation_sec,
-          is_primary ? &brush.stencil_pos : &brush.mask_stencil_pos,
-          is_primary ? &brush.stencil_dimension : &brush.mask_stencil_dimension};
-}
-
-MTexAccessor BKE_brush_texture_accessor_get(const Brush &brush,
-                                            const bke::PaintRuntime *runtime,
-                                            PaintMode mode)
-{
-  switch (mode) {
-    case PaintMode::Vertex:
-      return {{brush_texture_slot_get(brush, runtime, &brush.mask_mtex, false)},
-              {brush_texture_slot_get(brush, runtime, &brush.mtex, true)}};
-    default:
-      return {{brush_texture_slot_get(brush, runtime, &brush.mtex, true)},
-              {brush_texture_slot_get(brush, runtime, &brush.mask_mtex, false)}};
+  if (paint_mode == PaintMode::Vertex) {
+    return &brush->mtex;
   }
+  return &brush->mask_mtex;
+}
+
+const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode paint_mode)
+{
+  if (paint_mode == PaintMode::Vertex) {
+    return &brush->mask_mtex;
+  }
+  return &brush->mtex;
 }
 
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
-                              const MTexSlot *mtex_slot,
+                              const MTex *mtex,
                               const float3 &point,
                               float4 &rgba,
                               const int thread,
                               ImagePool *pool)
 {
   const bke::PaintRuntime *paint_runtime = paint->runtime;
+  /* Force sampler to use correct states. */
+  const bool is_mask = mtex == &br->mask_mtex;
+  const float2 &tex_mouse = is_mask ? paint_runtime->mask_tex_mouse : paint_runtime->tex_mouse;
+  const float rotation_offset = is_mask ? paint_runtime->brush_rotation_sec :
+                                          paint_runtime->brush_rotation;
+  const float (*stencil_pos)[2] = is_mask ? &br->mask_stencil_pos : &br->stencil_pos;
+  const float (*stencil_dimension)[2] = is_mask ? &br->mask_stencil_dimension :
+                                                  &br->stencil_dimension;
+
   float intensity = 1.0;
   bool hasrgb = false;
-
-  const MTex *mtex = mtex_slot->mtex;
 
   if (mtex == nullptr || mtex->tex == nullptr) {
     intensity = 1;
@@ -1035,8 +1016,8 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     const float2 point_2d = point.xy();
     float x, y;
 
-    x = point_2d[0] - (*mtex_slot->stencil_pos)[0];
-    y = point_2d[1] - (*mtex_slot->stencil_pos)[1];
+    x = point_2d[0] - (*stencil_pos)[0];
+    y = point_2d[1] - (*stencil_pos)[1];
 
     if (rotation > 0.001f || rotation < -0.001f) {
       const float angle = atan2f(y, x) + rotation;
@@ -1046,14 +1027,12 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
       y = flen * sinf(angle);
     }
 
-    if (fabsf(x) > (*mtex_slot->stencil_dimension)[0] ||
-        fabsf(y) > (*mtex_slot->stencil_dimension)[1])
-    {
+    if (fabsf(x) > (*stencil_dimension)[0] || fabsf(y) > (*stencil_dimension)[1]) {
       zero_v4(rgba);
       return 0.0f;
     }
-    x /= (*mtex_slot->stencil_dimension)[0];
-    y /= (*mtex_slot->stencil_dimension)[1];
+    x /= (*stencil_dimension)[0];
+    y /= (*stencil_dimension)[1];
 
     float3 co(x, y, 0.0f);
     hasrgb = RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, rgba);
@@ -1067,10 +1046,10 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
       /* keep coordinates relative to mouse */
 
-      rotation -= *mtex_slot->rotation;
+      rotation -= rotation_offset;
 
-      x = point_2d[0] - mtex_slot->tex_mouse->x;
-      y = point_2d[1] - mtex_slot->tex_mouse->y;
+      x = point_2d[0] - tex_mouse.x;
+      y = point_2d[1] - tex_mouse.y;
 
       /* use pressure adjusted size for fixed mode */
       invradius = 1.0f / paint_runtime->pixel_radius;
@@ -1085,10 +1064,10 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
       y = point_2d[1];
     }
     else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= *mtex_slot->rotation;
+      rotation -= rotation_offset;
       /* these contain a random coordinate */
-      x = point_2d[0] - mtex_slot->tex_mouse->x;
-      y = point_2d[1] - mtex_slot->tex_mouse->y;
+      x = point_2d[0] - tex_mouse.x;
+      y = point_2d[1] - tex_mouse.y;
 
       invradius = 1.0f / paint_runtime->pixel_radius;
     }
@@ -1130,13 +1109,20 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
 
 float BKE_brush_sample_masktex(const Paint *paint,
                                const Brush *br,
-                               const MTexSlot *mtex_slot,
+                               const MTex *mtex,
                                const float2 &point,
                                const int thread,
                                ImagePool *pool)
 {
   const bke::PaintRuntime *paint_runtime = paint->runtime;
-  const MTex *mtex = mtex_slot->mtex;
+  const bool is_mask = mtex == &br->mask_mtex;
+  const float2 &tex_mouse = is_mask ? paint_runtime->mask_tex_mouse : paint_runtime->tex_mouse;
+  const float rotation_offset = is_mask ? paint_runtime->brush_rotation_sec :
+                                          paint_runtime->brush_rotation;
+  const float (*stencil_pos)[2] = is_mask ? &br->mask_stencil_pos : &br->stencil_pos;
+  const float (*stencil_dimension)[2] = is_mask ? &br->mask_stencil_dimension :
+                                                  &br->stencil_dimension;
+
   float intensity;
   float4 dummy_rgba;
 
@@ -1149,8 +1135,8 @@ float BKE_brush_sample_masktex(const Paint *paint,
     float x, y;
     float co[3];
 
-    x = point_2d[0] - (*mtex_slot->stencil_pos)[0];
-    y = point_2d[1] - (*mtex_slot->stencil_pos)[1];
+    x = point_2d[0] - (*stencil_pos)[0];
+    y = point_2d[1] - (*stencil_pos)[1];
 
     if (rotation > 0.001f || rotation < -0.001f) {
       const float angle = atan2f(y, x) + rotation;
@@ -1160,14 +1146,12 @@ float BKE_brush_sample_masktex(const Paint *paint,
       y = flen * sinf(angle);
     }
 
-    if (fabsf(x) > (*mtex_slot->stencil_dimension)[0] ||
-        fabsf(y) > (*mtex_slot->stencil_dimension)[1])
-    {
+    if (fabsf(x) > (*stencil_dimension)[0] || fabsf(y) > (*stencil_dimension)[1]) {
       zero_v4(dummy_rgba);
       return 0.0f;
     }
-    x /= (*mtex_slot->stencil_dimension)[0];
-    y /= (*mtex_slot->stencil_dimension)[1];
+    x /= (*stencil_dimension)[0];
+    y /= (*stencil_dimension)[1];
 
     co[0] = x;
     co[1] = y;
@@ -1185,10 +1169,10 @@ float BKE_brush_sample_masktex(const Paint *paint,
     if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
       /* keep coordinates relative to mouse */
 
-      rotation -= *mtex_slot->rotation;
+      rotation -= rotation_offset;
 
-      x = point_2d[0] - mtex_slot->tex_mouse->x;
-      y = point_2d[1] - mtex_slot->tex_mouse->y;
+      x = point_2d[0] - tex_mouse.x;
+      y = point_2d[1] - tex_mouse.y;
 
       /* use pressure adjusted size for fixed mode */
       invradius = 1.0f / paint_runtime->pixel_radius;
@@ -1203,10 +1187,10 @@ float BKE_brush_sample_masktex(const Paint *paint,
       y = point_2d[1];
     }
     else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= *mtex_slot->rotation;
+      rotation -= rotation_offset;
       /* these contain a random coordinate */
-      x = point_2d[0] - mtex_slot->tex_mouse->x;
-      y = point_2d[1] - mtex_slot->tex_mouse->y;
+      x = point_2d[0] - tex_mouse.x;
+      y = point_2d[1] - tex_mouse.y;
 
       invradius = 1.0f / paint_runtime->pixel_radius;
     }

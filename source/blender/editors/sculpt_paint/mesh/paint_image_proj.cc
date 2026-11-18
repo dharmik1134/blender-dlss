@@ -5445,8 +5445,8 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
   LinkNode *node;
   ProjPixel *projPixel;
   Brush *brush = ps->brush;
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      *brush, ps->paint->runtime, PaintMode::Texture3D);
+  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture3D);
+  const MTex *color_mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture3D);
 
   int last_index = -1;
   ProjPaintImage *last_projIma = nullptr;
@@ -5686,19 +5686,15 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Mask texture. */
             if (ps->is_maskbrush) {
-              float texmask = BKE_brush_sample_masktex(ps->paint,
-                                                       ps->brush,
-                                                       &texture_accessor.mask,
-                                                       projPixel->projCoSS,
-                                                       thread_index,
-                                                       pool);
+              float texmask = BKE_brush_sample_masktex(
+                  ps->paint, ps->brush, mask_mtex, projPixel->projCoSS, thread_index, pool);
               CLAMP(texmask, 0.0f, 1.0f);
               custom_mask *= texmask;
             }
 
             /* Color texture (alpha used as mask). */
             if (ps->is_texbrush) {
-              const MTex *mtex = texture_accessor.color.mtex;
+              const MTex *mtex = color_mtex;
               float3 samplecos;
               float4 texrgba;
 
@@ -5714,13 +5710,8 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
               /* NOTE: for clone and smear,
                * we only use the alpha, could be a special function */
-              BKE_brush_sample_tex_3d(ps->paint,
-                                      brush,
-                                      &texture_accessor.color,
-                                      samplecos,
-                                      texrgba,
-                                      thread_index,
-                                      pool);
+              BKE_brush_sample_tex_3d(
+                  ps->paint, brush, mtex, samplecos, texrgba, thread_index, pool);
 
               copy_v3_v3(texrgb, texrgba);
               custom_mask *= texrgba[3];

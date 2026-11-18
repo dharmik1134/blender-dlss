@@ -967,8 +967,7 @@ static bool brush_uses_topology_rake(const SculptSession &ss, const Brush &brush
  */
 static int sculpt_brush_needs_normal(const SculptSession &ss, const Brush &brush)
 {
-  const MTex *mask_tex = BKE_brush_mask_texture_get(
-      &brush, ss.cache->paint->runtime, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
   return ((bke::brush::supports_normal_weight(brush) &&
            (bke::brush::normal_weight_get(brush, ss.cache->toggle_settings.invert) > 0.0f)) ||
           ELEM(brush.sculpt_brush_type,
@@ -2250,14 +2249,13 @@ static float brush_strength(const Sculpt &sd, const StrokeCache &cache)
 
 void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
-                         const MTexSlot &mtex_slot,
+                         const MTex *mtex,
                          const float brush_point[3],
                          const int thread_id,
                          float *r_value,
                          float4 &r_rgba)
 {
   const StrokeCache &cache = *ss.cache;
-  const MTex *mtex = mtex_slot.mtex;
 
   if (mtex == nullptr || mtex->tex == nullptr) {
     *r_value = 1.0f;
@@ -2270,8 +2268,7 @@ void apply_brush_texture(const SculptSession &ss,
 
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
-    *r_value = BKE_brush_sample_tex_3d(
-        cache.paint, &brush, &mtex_slot, point, r_rgba, 0, ss.tex_pool);
+    *r_value = BKE_brush_sample_tex_3d(cache.paint, &brush, mtex, point, r_rgba, 0, ss.tex_pool);
   }
   else {
     /* If the active area is being applied for symmetry, flip it
@@ -2310,7 +2307,7 @@ void apply_brush_texture(const SculptSession &ss,
           cache.vc->region, symm_point, cache.projection_mat);
       const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
       *r_value = BKE_brush_sample_tex_3d(
-          cache.paint, &brush, &mtex_slot, point_3d, r_rgba, 0, ss.tex_pool);
+          cache.paint, &brush, mtex, point_3d, r_rgba, 0, ss.tex_pool);
     }
   }
 }
@@ -2737,16 +2734,14 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
 
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-    const MTexAccessor accessor = BKE_brush_texture_accessor_get(
-        *brush, sd.paint.runtime, PaintMode::Sculpt);
-    const MTexSlot &mask_slot = accessor.mask;
+    const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
     const float3 tip_normal = eBrushFalloffShape(brush->falloff_shape) ==
                                       PAINT_FALLOFF_SHAPE_SPHERE ?
                                   cache->sculpt_normal_symm :
                                   cache->view_normal_symm;
     /* TODO: Rotation needs to be corrected after #164649 lands. */
     const float3 motion_normal = calc_motion_normal_from_angle(
-        *cache->vc, cache->location_symm, mask_slot.mtex->rot + *mask_slot.rotation);
+        *cache->vc, cache->location_symm, mask_tex->rot + sd.paint.runtime->brush_rotation_sec);
     float4x4 unused;
     calc_brush_local_mat(tip_normal,
                          motion_normal,
@@ -3621,7 +3616,7 @@ static void sculpt_fix_noise_tear(const Sculpt &sd, Object &ob)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, sd.paint.runtime, PaintMode::Sculpt);
+  const MTex *mtex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
 
   if (ss.multires_modifier && mtex->tex && mtex->tex->type == TEX_NOISE) {
     multires_stitch_grids(&ob);
@@ -4757,7 +4752,7 @@ std::optional<float3> SculptPaintStroke::get_location(const float2 mouse, bool f
 static void brush_init_tex(const Sculpt &sd, SculptSession &ss)
 {
   const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, sd.paint.runtime, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
 
   /* Init mtex nodes. */
   if (mask_tex->tex && mask_tex->tex->nodetree) {
@@ -5550,7 +5545,7 @@ void SculptPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &strok
 static void brush_exit_tex(Sculpt &sd)
 {
   Brush *brush = BKE_paint_brush(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, sd.paint.runtime, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
 
   if (mask_tex->tex && mask_tex->tex->nodetree) {
     ntreeTexEndExecTree(mask_tex->tex->nodetree->runtime->execdata);
@@ -7509,10 +7504,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == factors.size());
 
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      brush, ss.cache->paint->runtime, paint_mode);
-  const MTexSlot &mask_slot = texture_accessor.mask;
-  if (mask_slot.mtex == nullptr || mask_slot.mtex->tex == nullptr) {
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  if (mask_tex->tex == nullptr) {
     return;
   }
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
@@ -7525,7 +7518,7 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(
-        ss, brush, mask_slot, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+        ss, brush, mask_tex, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
 
     factors[i] *= texture_value;
   }
@@ -7540,10 +7533,8 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == factors.size());
 
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      brush, ss.cache->paint->runtime, paint_mode);
-  const MTexSlot &mask_slot = texture_accessor.mask;
-  if (mask_slot.mtex == nullptr || mask_slot.mtex->tex == nullptr) {
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  if (mask_tex->tex == nullptr) {
     return;
   }
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
@@ -7556,7 +7547,7 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(
-        ss, brush, mask_slot, positions[i], thread_id, &texture_value, texture_rgba);
+        ss, brush, mask_tex, positions[i], thread_id, &texture_value, texture_rgba);
 
     factors[i] *= texture_value;
   }

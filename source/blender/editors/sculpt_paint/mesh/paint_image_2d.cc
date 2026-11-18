@@ -234,8 +234,7 @@ static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter, const int size
   rctf mask_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
 
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      *brush, painter->paint->runtime, PaintMode::Texture2D);
+  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
 
   float texco[3];
   ushort *mask, *m;
@@ -248,8 +247,7 @@ static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter, const int size
     for (x = 0; x < size; x++, m++) {
       float res;
       brush_imbuf_tex_co(&mask_mapping, x, y, texco);
-      res = BKE_brush_sample_masktex(
-          painter->paint, brush, &texture_accessor.mask, texco, thread, pool);
+      res = BKE_brush_sample_masktex(painter->paint, brush, mask_mtex, texco, thread, pool);
       *m = ushort(65535.0f * res);
     }
   }
@@ -273,8 +271,7 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
   BrushPainterCache *cache = &tile->cache;
   rctf tex_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      *brush, painter->paint->runtime, PaintMode::Texture2D);
+  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
   ushort res;
 
   bool use_texture_old = (tex_mask_old != nullptr);
@@ -297,7 +294,7 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
       if (!use_texture_old) {
         brush_imbuf_tex_co(&tex_mapping, x, y, texco);
         const float mask_value = BKE_brush_sample_masktex(
-            painter->paint, brush, &texture_accessor.mask, texco, thread, pool);
+            painter->paint, brush, mask_mtex, texco, thread, pool);
         res = ushort(65535.0f * mask_value);
       }
 
@@ -408,8 +405,7 @@ static ImBuf *brush_painter_imbuf_new(
 
   const bool is_float = cache->is_float;
   const bool is_texbrush = cache->is_texbrush;
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      *brush, paint->runtime, PaintMode::Texture2D);
+  const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture2D);
 
   int x, y, thread = 0;
   float brush_rgb[3];
@@ -447,8 +443,7 @@ static ImBuf *brush_painter_imbuf_new(
 
       if (is_texbrush) {
         brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-        BKE_brush_sample_tex_3d(
-            painter->paint, brush, &texture_accessor.color, texco, rgba, thread, pool);
+        BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, rgba, thread, pool);
         if (cache->is_srgb) {
           IMB_colormanagement_scene_linear_to_srgb_v3(rgba, rgba);
         }
@@ -503,8 +498,7 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
   const bool is_float = cache->is_float;
   const bool is_texbrush = cache->is_texbrush;
   const bool use_texture_old = (oldtexibuf != nullptr);
-  const MTexAccessor texture_accessor = BKE_brush_texture_accessor_get(
-      *brush, paint->runtime, PaintMode::Texture2D);
+  const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture2D);
 
   int x, y, thread = 0;
   float brush_rgb[3];
@@ -546,8 +540,7 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
       if (!use_texture_old) {
         if (is_texbrush) {
           brush_imbuf_tex_co(&tex_mapping, x, y, texco);
-          BKE_brush_sample_tex_3d(
-              painter->paint, brush, &texture_accessor.color, texco, rgba, thread, pool);
+          BKE_brush_sample_tex_3d(painter->paint, brush, mtex, texco, rgba, thread, pool);
           if (cache->is_srgb) {
             IMB_colormanagement_scene_linear_to_srgb_v3(rgba, rgba);
           }

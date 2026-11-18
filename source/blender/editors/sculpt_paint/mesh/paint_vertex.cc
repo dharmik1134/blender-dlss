@@ -533,15 +533,14 @@ static Color vpaint_blend_stroke(const VPaint &vp,
 
 static void paint_and_tex_color_alpha_intern(const VPaint &vp,
                                              const ViewContext *vc,
-                                             const MTexSlot &mask_slot,
                                              const float3 &co,
                                              float4 &r_rgba)
 {
   const Brush *brush = BKE_paint_brush_for_read(&vp.paint);
-  const MTex *mtex = mask_slot.mtex;
+  const MTex *mtex = BKE_brush_mask_texture_get(brush, PaintMode::Vertex);
   BLI_assert(mtex->tex != nullptr);
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
-    BKE_brush_sample_tex_3d(&vp.paint, brush, &mask_slot, co, r_rgba, 0, nullptr);
+    BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co, r_rgba, 0, nullptr);
   }
   else {
     float co_ss[2]; /* screenspace */
@@ -550,7 +549,7 @@ static void paint_and_tex_color_alpha_intern(const VPaint &vp,
         V3D_PROJ_RET_OK)
     {
       const float co_ss_3d[3] = {co_ss[0], co_ss[1], 0.0f}; /* we need a 3rd empty value */
-      BKE_brush_sample_tex_3d(&vp.paint, brush, &mask_slot, co_ss_3d, r_rgba, 0, nullptr);
+      BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co_ss_3d, r_rgba, 0, nullptr);
     }
     else {
       zero_v4(r_rgba);
@@ -707,7 +706,6 @@ struct VPaintData : public PaintModeData {
   ColorPaint4f paintcol;
 
   bool is_texbrush;
-  MTexAccessor texture_accessor;
 
   /* Special storage for smear brush, avoid feedback loop - update each step. */
   struct {
@@ -739,8 +737,6 @@ static std::unique_ptr<VPaintData> vpaint_init_vpaint(wmOperator *op,
       vp, (BrushStrokeMode(RNA_enum_get(op->ptr, "mode")) == BrushStrokeMode::Invert));
 
   vpd->is_texbrush = !(brush.vertex_brush_type == VPAINT_BRUSH_TYPE_BLUR) && brush.mtex.tex;
-  vpd->texture_accessor = BKE_brush_texture_accessor_get(
-      brush, vp.paint.runtime, PaintMode::Vertex);
 
   if (brush.vertex_brush_type == VPAINT_BRUSH_TYPE_SMEAR) {
     const GVArray attribute = *mesh.attributes().lookup(mesh.active_color_attribute, domain);
@@ -1470,7 +1466,7 @@ static float paint_and_tex_color_alpha(const VPaint &vp,
                                        Color *r_color)
 {
   float4 rgba;
-  paint_and_tex_color_alpha_intern(vp, &vpd.vc, vpd.texture_accessor.mask, v_co, rgba);
+  paint_and_tex_color_alpha_intern(vp, &vpd.vc, v_co, rgba);
 
   ColorPaint4f rgba_br = toFloat(vpd.paintcol);
   mul_v3_v3(rgba_br, rgba);
