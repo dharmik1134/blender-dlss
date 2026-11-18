@@ -1209,7 +1209,9 @@ void draw_dopesheet_key_area(SummaryChannel &root,
                              const KeyDrawSettings &key_draw_settings);
 
 /* The row_index is the depth first number of the row accounting for child channels. */
-using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
+using ForEachChannelIndexCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
+
+using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel)>;
 
 /**
  * Iterate all expanded channels and their children.
@@ -1219,7 +1221,9 @@ using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel, int r
  *
  * \returns the amount of rows visited
  */
-int foreach_expanded(AnimationChannel &root, bool visit_root, ForEachChannelCallback callback);
+int foreach_expanded(AnimationChannel &root,
+                     bool visit_root,
+                     ForEachChannelIndexCallback callback);
 
 struct AnimfilterSpaceRuntime {
   /* Store the UI states of channels so it is remembered across recreations of
@@ -1258,11 +1262,31 @@ struct AnimfilterSpaceRuntime {
  */
 void channel_state_trim(ChannelUIStateMap &channel_states);
 
+enum ChannelVisitRule : uint8_t {
+  /* The parent of the channel has to be expanded. */
+  VISIBLE = 1 << 0,
+  /* The channel has to be selected. */
+  SELECTED = 1 << 1,
+  /* If set, the iteration will not visit children of a channel on which the callback is called.
+     This is useful for operations that already flush to children. */
+  IGNORE_CHILDREN_OF_VISITED = 1 << 2,
+};
+ENUM_OPERATORS(ChannelVisitRule);
+
+/**
+ * Iterate the child channels of `root` in depth-first order.
+ *
+ * \param visit_rule determines if the callback is called on a channel or not.
+ */
+void foreach_channel(AnimationChannel &root,
+                     ChannelVisitRule visit_rule,
+                     ForEachChannelCallback callback);
+
 /**
  * Iterate all channels in depth-first order. This is the same order as the channels are listed
  * (top to bottom) in the dope sheet channel list (assuming they're all expanded).
  */
-void foreach_channel(SummaryChannel &root, ForEachChannelCallback callback);
+void foreach_channel(SummaryChannel &root, ForEachChannelIndexCallback callback);
 
 /**
  * Container for either a reference or an owned copy a ChannelArena.

@@ -3207,35 +3207,82 @@ static void setflag_anim_channels(bAnimContext *ac,
 /** \name Set/Toggle Channel Flags Operators
  * \{ */
 
+static std::optional<ed::animfilter::ChannelSettingKey> convert_to_new_setting_key(
+    const eAnimChannel_Settings setting)
+{
+  using namespace ed::animfilter;
+  switch (setting) {
+    case ACHANNEL_SETTING_PROTECT:
+      return ChannelSettingKey::LOCKED;
+    case ACHANNEL_SETTING_MUTE:
+      return ChannelSettingKey::EVALUATE;
+    case ACHANNEL_SETTING_VISIBLE:
+      return ChannelSettingKey::VISIBLE_ANIM_EDITOR;
+  }
+  return std::nullopt;
+}
+
+static void set_setting_anim_channels(ed::animfilter::ChannelArena &arena,
+                                      eAnimChannels_SetFlag mode,
+                                      const ed::animfilter::ChannelSettingKey key)
+{
+  using namespace ed::animfilter;
+  /* Don't visit children of visited channels since they will already be modified
+   * by `set_setting.  */
+  const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
+                                      ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
+  if (mode == ACHANNEL_SETFLAG_TOGGLE) {
+    mode = ACHANNEL_SETFLAG_CLEAR;
+    foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+      if (channel.channel_settings().get_state(key).value == ChannelSettingValue::OFF) {
+        mode = ACHANNEL_SETFLAG_ADD;
+      }
+    });
+  }
+
+  foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+    if (mode == ACHANNEL_SETFLAG_INVERT) {
+      channel.set_setting(
+          key, channel.channel_settings().get_state(key).value == ChannelSettingValue::OFF);
+      return;
+    }
+    /* This ignores ACHANNEL_SETFLAG_EXTEND_RANGE on purpose since it has no meaning here. */
+    channel.set_setting(key, mode == ACHANNEL_SETFLAG_ADD);
+  });
+}
+
 static wmOperatorStatus animchannels_setflag_exec(bContext *C, wmOperator *op)
 {
+  eAnimChannels_SetFlag mode = eAnimChannels_SetFlag(RNA_enum_get(op->ptr, "mode"));
+  const eAnimChannel_Settings setting = eAnimChannel_Settings(RNA_enum_get(op->ptr, "type"));
+
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* Handled by buttons themselves. */
-    return OPERATOR_CANCELLED;
+    using namespace ed::animfilter;
+    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
+    if (!opt_arena) {
+      return OPERATOR_CANCELLED;
+    }
+    ChannelArena &arena = opt_arena->get();
+    std::optional<ChannelSettingKey> key = convert_to_new_setting_key(setting);
+    if (!key) {
+      return OPERATOR_CANCELLED;
+    }
+    set_setting_anim_channels(arena, mode, *key);
   }
-  bAnimContext ac;
-  eAnimChannel_Settings setting;
-  eAnimChannels_SetFlag mode;
-  bool flush = true;
+  else {
+    bAnimContext ac;
+    /* get editor data */
+    if (ANIM_animdata_get_context(C, &ac) == 0) {
+      return OPERATOR_CANCELLED;
+    }
+    bool flush = true;
+    /* check if setting is flushable */
+    if (setting == ACHANNEL_SETTING_EXPAND) {
+      flush = false;
+    }
 
-  /* get editor data */
-  if (ANIM_animdata_get_context(C, &ac) == 0) {
-    return OPERATOR_CANCELLED;
+    setflag_anim_channels(&ac, setting, mode, true, flush);
   }
-
-  /* mode (eAnimChannels_SetFlag), setting (eAnimChannel_Settings) */
-  mode = eAnimChannels_SetFlag(RNA_enum_get(op->ptr, "mode"));
-  setting = eAnimChannel_Settings(RNA_enum_get(op->ptr, "type"));
-
-  /* check if setting is flushable */
-  if (setting == ACHANNEL_SETTING_EXPAND) {
-    flush = false;
-  }
-
-  /* modify setting
-   * - only selected channels are affected
-   */
-  setflag_anim_channels(&ac, setting, mode, true, flush);
 
   /* send notifier that things have changed */
   WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);

@@ -4506,7 +4506,7 @@ void group_channels(ChannelArena &arena)
 
 static int foreach_expanded_recursive(AnimationChannel &channel,
                                       int row_index,
-                                      ForEachChannelCallback callback)
+                                      ForEachChannelIndexCallback callback)
 {
   callback(channel, row_index);
   row_index++;
@@ -4526,7 +4526,7 @@ static int foreach_expanded_recursive(AnimationChannel &channel,
 
 int foreach_expanded(AnimationChannel &root,
                      const bool visit_root,
-                     const ForEachChannelCallback callback)
+                     const ForEachChannelIndexCallback callback)
 {
   if (visit_root) {
     return foreach_expanded_recursive(root, 0, callback);
@@ -4547,7 +4547,7 @@ int foreach_expanded(AnimationChannel &root,
 
 static int foreach_channel_recursive(AnimationChannel &channel,
                                      int row_index,
-                                     const ForEachChannelCallback callback)
+                                     const ForEachChannelIndexCallback callback)
 {
   callback(channel, row_index);
   row_index++;
@@ -4562,9 +4562,42 @@ static int foreach_channel_recursive(AnimationChannel &channel,
   return row_index;
 }
 
-void foreach_channel(SummaryChannel &root, const ForEachChannelCallback callback)
+void foreach_channel(SummaryChannel &root, const ForEachChannelIndexCallback callback)
 {
   foreach_channel_recursive(root, 0, callback);
+}
+
+void foreach_channel(AnimationChannel &channel,
+                     const ChannelVisitRule visit_rule,
+                     const ForEachChannelCallback callback)
+{
+  bool execute_callback = true;
+  bool visit_children = channel.type() == AnimationChannelType::SUMMARY;
+
+  if (visit_rule & ChannelVisitRule::SELECTED) {
+    execute_callback &= channel.is_selected();
+  }
+
+  if (execute_callback) {
+    callback(channel);
+    if (visit_rule & ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED) {
+      visit_children = false;
+    }
+  }
+
+  if (!visit_children) {
+    return;
+  }
+
+  BLI_assert(channel.type() == AnimationChannelType::SUMMARY);
+  SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
+  if ((visit_rule & ChannelVisitRule::VISIBLE) && summary_channel.is_collapsed()) {
+    /* Child channels are not visible. */
+    return;
+  }
+  for (AnimationChannel *child : summary_channel.children()) {
+    foreach_channel(*child, visit_rule, callback);
+  }
 }
 
 void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to)
