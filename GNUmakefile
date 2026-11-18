@@ -44,6 +44,8 @@ Cross-Compilation Targets
    All targets below apply to both regular `all` Blender builds and `deps` dependency builds.
 
    * android:       Build for Android via cross-compilation.
+   * ios:           Build for iOS via cross-compilation.
+   * ios-simulator: Build for iOS simulator via cross-compilation.
 
    The target architecture may be selected by combining it with one of the architecture goals below.
 
@@ -55,6 +57,8 @@ Project Files
 
    * project_qtcreator:     QtCreator Project Files.
    * project_eclipse:       Eclipse CDT4 Project Files.
+   * project_ios:           iOS Xcode Project Files.
+   * project_ios-simulator: iOS-simulator Xcode Project Files.
 
 Package Targets
 
@@ -244,21 +248,10 @@ ifneq "$(findstring android, $(MAKECMDGOALS))" ""
 	endif
 endif
 
-# iOS cross-compilation
+# iOS and iOS-simulator cross-compilation.
 ifneq "$(findstring ios, $(MAKECMDGOALS))" ""
 	TARGET_OS:=iOS
-	TARGET_OS_NCASE:=ios
-	TARGET_CPU:=arm64
-
-	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
-									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE) \
-									-DIOS=ON
-endif
-
-# iOS-simulator cross-compilation
-ifneq "$(findstring ios-simulator, $(MAKECMDGOALS))" ""
-	TARGET_OS:=iOS
-	TARGET_OS_NCASE:=ios-simulator
+	TARGET_OS_NCASE:=$(if $(findstring ios-simulator, $(MAKECMDGOALS)),ios-simulator,ios)
 	TARGET_CPU:=arm64
 
 	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
@@ -675,11 +668,8 @@ project_qtcreator: .FORCE
 project_eclipse: .FORCE
 	$(CMAKE_COMMAND) -G"Eclipse CDT4 - Unix Makefiles" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)"
 
-project_ios: .FORCE
-	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios -DIOS=ON
-
-project_ios-simulator: .FORCE
-	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios-simulator -DIOS=ON
+project_ios project_ios-simulator: .FORCE
+	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" $(CMAKE_CROSSCOMPILE_CONFIG_ARGS)
 
 # -----------------------------------------------------------------------------
 # Static Checking
