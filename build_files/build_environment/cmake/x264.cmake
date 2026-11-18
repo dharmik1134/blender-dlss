@@ -70,10 +70,13 @@ if(WIN32)
     )
   endif()
 else()
-  add_dependencies(
-    external_x264
-    external_nasm
-  )
+  # NASM is a host build tool, not built while cross-compiling.
+  if(NOT CMAKE_CROSSCOMPILING)
+    add_dependencies(
+      external_x264
+      external_nasm
+    )
+  endif()
 
   harvest(external_x264 x264/lib ffmpeg/lib "*.a")
 endif()

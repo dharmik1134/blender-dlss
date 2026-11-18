@@ -314,9 +314,15 @@ endif()
 if(UNIX)
   add_dependencies(
     external_ffmpeg
-    external_nasm
     external_openjpeg
   )
+  # NASM is a host build tool, not built while cross-compiling.
+  if(NOT CMAKE_CROSSCOMPILING)
+    add_dependencies(
+      external_ffmpeg
+      external_nasm
+    )
+  endif()
 endif()
 
 if(WIN32)
