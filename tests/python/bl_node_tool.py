@@ -95,6 +95,9 @@ class TestNodeTool(unittest.TestCase):
         group_output = tree.nodes.new("NodeGroupOutput")
         store_default = tree.nodes.new("GeometryNodeStoreNamedAttribute")
         store_no_default = tree.nodes.new("GeometryNodeStoreNamedAttribute")
+        # The value inputs are unlinked, so the type has to be set for anything to be stored.
+        store_default.data_type = 'FLOAT'
+        store_no_default.data_type = 'FLOAT'
 
         tree.links.new(group_input.outputs["Geometry"], store_default.inputs["Geometry"])
         tree.links.new(store_default.outputs["Geometry"], store_no_default.inputs["Geometry"])
