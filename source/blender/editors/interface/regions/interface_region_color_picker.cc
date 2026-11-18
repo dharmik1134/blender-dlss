@@ -661,7 +661,8 @@ static void block_colorpicker(const bContext * /*C*/,
   PropertyRNA *prop = from_but->rnaprop;
 
   Layout &layout = *block->curlayout;
-  layout.row(true);
+  Layout &color_picker_split = layout.split(0.5, false);
+  color_picker_split.absolute(false);
 
   RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
   RNA_property_float_range(ptr, prop, &hardmin, &hardmax);
@@ -696,10 +697,17 @@ static void block_colorpicker(const bContext * /*C*/,
       break;
   }
 
-  /* mode */
-  layout.column(true);
+  Layout &left_column = [&]() -> Layout & {
+    Layout &row = color_picker_split.row(true);
+    row.separator(2.0f);
+    return row.column(false);
+  }();
 
-  if (!block->is_color_gamma_picker) {
+  /* mode */
+  if (block->is_color_gamma_picker) {
+    left_column.separator(0.5f);
+  }
+  else {
     auto colorspace_tip_func = [](bContext & /*C*/, TooltipData &tip, Button *but, void *space) {
       tooltip_text_field_add(tip, but->tip, {}, TIP_STYLE_HEADER, TIP_LC_NORMAL, false);
       tooltip_text_field_add(tip,
@@ -710,7 +718,7 @@ static void block_colorpicker(const bContext * /*C*/,
                              false);
     };
 
-    layout.row(true);
+    left_column.row(true);
 
     bt = uiDefButV(block,
                    ButtonType::Row,
@@ -754,9 +762,10 @@ static void block_colorpicker(const bContext * /*C*/,
         nullptr);
 
     bt->custom_data = cpicker;
+    left_column.separator();
   }
 
-  layout.row(true);
+  left_column.row(true);
 
   bt = uiDefButV(block,
                  ButtonType::Row,
@@ -791,7 +800,8 @@ static void block_colorpicker(const bContext * /*C*/,
   button_func_set(bt, colorpicker_update_type_space_cb, bt, from_but);
   bt->custom_data = cpicker;
 
-  layout.column(true);
+  left_column.separator();
+  left_column.column(true);
 
   /* NOTE: don't disable BUT_UNDO for RGBA values, since these don't add undo steps. */
 
@@ -974,7 +984,8 @@ static void block_colorpicker(const bContext * /*C*/,
   const int eyedropper_offset = show_picker ? UI_UNIT_X * 1.25f : 0;
   const int text_width = picker_width - label_width - eyedropper_offset;
 
-  layout.row(true);
+  left_column.separator();
+  left_column.row(true);
 
   uiDefBut(block,
            ButtonType::Label,
@@ -1128,8 +1139,16 @@ Block *block_func_COLOR(bContext *C, PopupBlockHandle *handle, void *arg_but)
 
   block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
 
-  Layout &layout = block_layout(
-      block, LayoutDirection::Vertical, LayoutType::Panel, 0, 0, 240, 0, 0, style_get_dpi());
+  Layout &layout = block_layout(block,
+                                LayoutDirection::Vertical,
+                                LayoutType::Panel,
+                                0,
+                                0,
+                                PICKER_TOTAL_W * 2 + UI_UNIT_X,
+                                0,
+                                0,
+                                style_get_dpi());
+
   if (button_is_color_gamma(but)) {
     block->is_color_gamma_picker = true;
   }
