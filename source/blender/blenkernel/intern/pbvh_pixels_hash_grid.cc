@@ -62,20 +62,18 @@ void PaintHashGrid::update(FunctionRef<float4(PixelSource)> fn)
   });
 }
 
-static inline std::optional<float4> lerp(const std::optional<float4> &v0,
-                                         const std::optional<float4> &v1,
-                                         const float t)
+static inline float4 lerp(const float4 &v0, const float4 &v1, const float t)
 {
-  if (!v0.has_value() && !v1.has_value()) [[unlikely]] {
-    return std::nullopt;
+  if (v0 == float4(-1.0f) && v1 == float4(-1.0f)) [[unlikely]] {
+    return float4(-1.0f);
   }
-  if (!v0.has_value()) [[unlikely]] {
+  if (v0 == float4(-1.0f)) {
     return v1;
   }
-  if (!v1.has_value()) [[unlikely]] {
+  if (v1 == float4(-1.0f)) {
     return v0;
   }
-  return v0.value() * (1.0f - t) + v1.value() * t;
+  return math::interpolate(v0, v1, t);
 }
 
 float3 PaintHashGrid::calc_factors(const float3 position, std::pair<int3, int3> min_max) const
@@ -111,42 +109,35 @@ float4 PaintHashGrid::interpolate_color_at(const float3 position) const
   const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
   const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
 
-  Array<std::optional<float4>, 8> neighbor_colors = get_neighbor_colors(
-      std::make_pair(cell_min, cell_max));
+  Array<float4, 8> neighbor_colors = get_neighbor_colors(std::make_pair(cell_min, cell_max));
   return interpolate_color_at(position, std::make_pair(cell_min, cell_max), neighbor_colors);
 }
 
-float4 PaintHashGrid::interpolate_color_at(
-    const float3 position,
-    const std::pair<int3, int3> min_max,
-    const Array<std::optional<float4>, 8> &neighbor_colors) const
+float4 PaintHashGrid::interpolate_color_at(const float3 position,
+                                           const std::pair<int3, int3> min_max,
+                                           const Array<float4, 8> &neighbor_colors) const
 {
   PRF_scope(ProfileCategory::Editor);
   const int3 cell_min = min_max.first;
   const int3 cell_max = min_max.second;
   const float3 factors = calc_factors(position, std::make_pair(cell_min, cell_max));
 
-  const std::optional<float4> v_000 = neighbor_colors[0];
-  const std::optional<float4> v_001 = neighbor_colors[1];
-  const std::optional<float4> v_00 = lerp(v_000, v_001, factors.x);
+  const float4 v_00 = lerp(neighbor_colors[0], neighbor_colors[1], factors.x);
 
-  const std::optional<float4> v_010 = neighbor_colors[2];
-  const std::optional<float4> v_011 = neighbor_colors[3];
-  const std::optional<float4> v_01 = lerp(v_010, v_011, factors.x);
-  const std::optional<float4> v_0 = lerp(v_00, v_01, factors.y);
+  const float4 v_01 = lerp(neighbor_colors[2], neighbor_colors[3], factors.x);
+  const float4 v_0 = lerp(v_00, v_01, factors.y);
 
-  const std::optional<float4> v_100 = neighbor_colors[4];
-  const std::optional<float4> v_101 = neighbor_colors[5];
-  const std::optional<float4> v_10 = lerp(v_100, v_101, factors.x);
+  const float4 v_10 = lerp(neighbor_colors[4], neighbor_colors[5], factors.x);
 
-  const std::optional<float4> v_110 = neighbor_colors[6];
-  const std::optional<float4> v_111 = neighbor_colors[7];
-  const std::optional<float4> v_11 = lerp(v_110, v_111, factors.x);
-  const std::optional<float4> v_1 = lerp(v_10, v_11, factors.y);
+  const float4 v_11 = lerp(neighbor_colors[6], neighbor_colors[7], factors.x);
+  const float4 v_1 = lerp(v_10, v_11, factors.y);
 
-  const std::optional<float4> v = lerp(v_0, v_1, factors.z);
+  const float4 v = lerp(v_0, v_1, factors.z);
 
-  /* TODO: We should find a way to warn here if we somehow don't even have a NN to fallback to */
-  return v.value_or(float4(0.0f));
+  if (v == float4(-1.0f)) {
+    BLI_assert(0);
+    return float4(0.0f);
+  }
+  return v;
 }
 }  // namespace blender::bke::pbvh::pixels

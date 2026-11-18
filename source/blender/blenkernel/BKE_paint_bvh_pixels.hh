@@ -137,7 +137,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
     } flags;
 
     /** Cached color of the above indices */
-    std::optional<float4> average_color = std::nullopt;
+    float4 average_color = float4(-1.0f);
   };
   using CellMap = ConcurrentMap<Key, Value *>;
 
@@ -238,7 +238,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
     return std::make_pair(cell_min, cell_max);
   }
 
-  Array<std::optional<float4>, 8> get_neighbor_colors(std::pair<int3, int3> min_max) const
+  Array<float4, 8> get_neighbor_colors(std::pair<int3, int3> min_max) const
   {
     const int3 cell_min = min_max.first;
     const int3 cell_max = min_max.second;
@@ -255,23 +255,23 @@ class PaintHashGrid : NonCopyable, NonMovable {
     const int3 c_110(cell_min.x, cell_max.y, cell_max.z);
     const int3 c_111 = cell_max;
 
-    Array<std::optional<float4>, 8> neighbor_colors(8);
-    auto cell_average_or_nullopt = [&](const Key &key) {
+    Array<float4, 8> neighbor_colors(8);
+    auto cell_average_or_default = [&](const Key &key) {
       CellMap::ConstAccessor neighbor_accessor;
       if (cells_.lookup(neighbor_accessor, key)) {
         return neighbor_accessor->second->average_color;
       }
-      return std::optional<float4>();
+      return float4(-1.0f);
     };
 
-    neighbor_colors[0] = cell_average_or_nullopt(c_000);
-    neighbor_colors[1] = cell_average_or_nullopt(c_001);
-    neighbor_colors[2] = cell_average_or_nullopt(c_010);
-    neighbor_colors[3] = cell_average_or_nullopt(c_011);
-    neighbor_colors[4] = cell_average_or_nullopt(c_100);
-    neighbor_colors[5] = cell_average_or_nullopt(c_101);
-    neighbor_colors[6] = cell_average_or_nullopt(c_110);
-    neighbor_colors[7] = cell_average_or_nullopt(c_111);
+    neighbor_colors[0] = cell_average_or_default(c_000);
+    neighbor_colors[1] = cell_average_or_default(c_001);
+    neighbor_colors[2] = cell_average_or_default(c_010);
+    neighbor_colors[3] = cell_average_or_default(c_011);
+    neighbor_colors[4] = cell_average_or_default(c_100);
+    neighbor_colors[5] = cell_average_or_default(c_101);
+    neighbor_colors[6] = cell_average_or_default(c_110);
+    neighbor_colors[7] = cell_average_or_default(c_111);
 
     return neighbor_colors;
   }
@@ -283,7 +283,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
   float4 interpolate_color_at(const float3 position) const;
   float4 interpolate_color_at(const float3 position,
                               const std::pair<int3, int3> min_max,
-                              const Array<std::optional<float4>, 8> &neighbor_colors) const;
+                              const Array<float4, 8> &neighbor_colors) const;
 
  private:
   Value *get_or_create(const Key cell_key)
