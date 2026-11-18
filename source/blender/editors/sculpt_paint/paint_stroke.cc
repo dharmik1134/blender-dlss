@@ -335,9 +335,7 @@ bool PaintStroke::update(bContext *C,
 
     paint_runtime.anchored_size = paint_runtime.pixel_radius = sqrtf(dx * dx + dy * dy);
 
-    paint_runtime.brush_texture_rotation = atan2f(dy, dx) + float(0.5f * M_PI);
-    paint_runtime.brush_texture_rotation_sec = atan2f(dy, dx) + float(0.5f * M_PI);
-    paint_runtime.brush_tip_rotation = atan2f(dy, dx) + float(0.5f * M_PI);
+    paint_runtime.brush_rotation = atan2f(dy, dx) + float(0.5f * M_PI);
 
     if (brush.flag & BRUSH_EDGE_TO_EDGE) {
       halfway[0] = dx * 0.5f + initial_mouse_[0];
@@ -403,9 +401,7 @@ bool PaintStroke::update(bContext *C,
   if (do_random_tip) {
     const float random_rotation = -brush.random_angle / 2.0f +
                                   brush.random_angle * rng_->get_float();
-    paint_runtime.brush_tip_rotation += random_rotation;
-    paint_runtime.brush_texture_rotation += random_rotation;
-    paint_runtime.brush_texture_rotation_sec += random_rotation;
+    paint_runtime.brush_rotation += random_rotation;
   }
 
   if (!location_sampled) {
@@ -978,9 +974,7 @@ void PaintStroke::done(bContext *C, const bool is_cancel)
   /* reset rotation here to avoid doing so in cursor display */
   if (this->brush) {
     if (!(this->brush->brush_tip_flags & BRUSH_TIP_RAKE)) {
-      paint_runtime->brush_tip_rotation = 0.0f;
-      paint_runtime->brush_texture_rotation = 0.0f;
-      paint_runtime->brush_texture_rotation_sec = 0.0f;
+      paint_runtime->brush_rotation = 0.0f;
     }
   }
 

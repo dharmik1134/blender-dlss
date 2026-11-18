@@ -1037,7 +1037,7 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
       /* keep coordinates relative to mouse */
 
-      rotation -= paint_runtime->brush_texture_rotation;
+      rotation -= paint_runtime->brush_rotation;
 
       x = point_2d[0] - paint_runtime->tex_mouse[0];
       y = point_2d[1] - paint_runtime->tex_mouse[1];
@@ -1055,7 +1055,7 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
       y = point_2d[1];
     }
     else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= paint_runtime->brush_texture_rotation;
+      rotation -= paint_runtime->brush_rotation;
       /* these contain a random coordinate */
       x = point_2d[0] - paint_runtime->tex_mouse[0];
       y = point_2d[1] - paint_runtime->tex_mouse[1];
@@ -1149,7 +1149,7 @@ float BKE_brush_sample_masktex(
     if (mtex->brush_map_mode == MTEX_MAP_MODE_VIEW) {
       /* keep coordinates relative to mouse */
 
-      rotation -= paint_runtime->brush_texture_rotation_sec;
+      rotation -= paint_runtime->brush_rotation;
 
       x = point_2d[0] - paint_runtime->mask_tex_mouse[0];
       y = point_2d[1] - paint_runtime->mask_tex_mouse[1];
@@ -1167,7 +1167,7 @@ float BKE_brush_sample_masktex(
       y = point_2d[1];
     }
     else if (mtex->brush_map_mode == MTEX_MAP_MODE_RANDOM) {
-      rotation -= paint_runtime->brush_texture_rotation_sec;
+      rotation -= paint_runtime->brush_rotation;
       /* these contain a random coordinate */
       x = point_2d[0] - paint_runtime->mask_tex_mouse[0];
       y = point_2d[1] - paint_runtime->mask_tex_mouse[1];
@@ -2130,12 +2130,12 @@ bool supports_tilt(const Brush &brush)
 }
 float tip_rotation_get(const Paint &paint, const Brush &brush)
 {
-  return supports_rake(brush) ? paint.runtime->brush_tip_rotation : 0.0f;
+  return supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
 }
 
 float texture_rotation_get(const Paint &paint)
 {
-  return paint.runtime->brush_texture_rotation;
+  return paint.runtime->brush_rotation;
 }
 }  // namespace bke::brush
 

@@ -500,8 +500,7 @@ static bool paint_draw_tex_overlay(Paint *paint,
 
       /* Brush rotation. */
       GPU_matrix_translate_2fv(center);
-      GPU_matrix_rotate_2d(RAD2DEGF(primary ? paint_runtime->brush_texture_rotation :
-                                              paint_runtime->brush_texture_rotation_sec));
+      GPU_matrix_rotate_2d(RAD2DEGF(paint_runtime->brush_rotation));
       GPU_matrix_translate_2f(-center[0], -center[1]);
 
       /* Scale based on tablet pressure. */

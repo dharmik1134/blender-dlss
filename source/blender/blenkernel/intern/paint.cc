@@ -2002,9 +2002,7 @@ static bool tip_rake_rotation_active(const Brush &brush)
 void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.brush_tip_rotation = tip_rake_rotation_active(brush) ? rotation : 0.0f;
-  paint_runtime.brush_texture_rotation = paint_runtime.brush_tip_rotation;
-  paint_runtime.brush_texture_rotation_sec = paint_runtime.brush_tip_rotation;
+  paint_runtime.brush_rotation = tip_rake_rotation_active(brush) ? rotation : 0.0f;
 }
 
 static bool paint_rake_rotation_active(const Brush &brush)
@@ -2044,9 +2042,7 @@ bool BKE_paint_calculate_rake_rotation(
     }
   }
   else {
-    paint_runtime.brush_texture_rotation = 0.0f;
-    paint_runtime.brush_texture_rotation_sec = 0.0f;
-    paint_runtime.brush_tip_rotation = 0.0f;
+    paint_runtime.brush_rotation = 0.0f;
     ok = true;
   }
   return ok;

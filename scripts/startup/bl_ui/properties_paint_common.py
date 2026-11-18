@@ -2159,7 +2159,7 @@ def brush_basic_grease_pencil_vertex_settings(layout, context, brush, *, compact
 
 def supports_rake_controls(mode, brush):
     return (mode in {'PAINT_VERTEX', 'PAINT_TEXTURE', 'PAINT_2D'} or
-            (mode == 'SCULPT' and brush.sculpt_capabilities.supports_rake))
+            (mode == 'SCULPT' and brush.sculpt_capabilities.has_rake))
 
 
 def brush_rake_settings(layout, brush):

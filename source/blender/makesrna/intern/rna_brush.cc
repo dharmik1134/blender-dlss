@@ -516,7 +516,7 @@ static bool rna_BrushCapabilitiesSculpt_has_normal_weight_get(PointerRNA *ptr)
   return bke::brush::supports_normal_weight(*br);
 }
 
-static bool rna_BrushCapabilitiesSculpt_supports_rake_get(PointerRNA *ptr)
+static bool rna_BrushCapabilitiesSculpt_has_rake_get(PointerRNA *ptr)
 {
   const Brush *br = static_cast<const Brush *>(ptr->data);
   return bke::brush::supports_rake(*br);
@@ -1272,7 +1272,7 @@ static void rna_def_sculpt_capabilities(BlenderRNA *brna)
   SCULPT_BRUSH_CAPABILITY(has_plane_height, "Has Plane Height");
   SCULPT_BRUSH_CAPABILITY(has_jitter, "Has Jitter");
   SCULPT_BRUSH_CAPABILITY(has_normal_weight, "Has Crease/Pinch Factor");
-  SCULPT_BRUSH_CAPABILITY(supports_rake, "Supports Rake");
+  SCULPT_BRUSH_CAPABILITY(has_rake, "Has Rake");
   SCULPT_BRUSH_CAPABILITY(has_rake_factor, "Has Rake Factor");
   SCULPT_BRUSH_CAPABILITY(has_persistence, "Has Persistence");
   SCULPT_BRUSH_CAPABILITY(has_pinch_factor, "Has Pinch Factor");
