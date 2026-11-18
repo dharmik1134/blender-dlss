@@ -517,17 +517,15 @@ def _template_items_gizmo_tweak_variants(params, value):
     return items
 
 
-def _template_items_gizmo_tweak_value(params):
+def _template_items_gizmo_tweak_value():
     return [
-        *_template_items_gizmo_tweak_variants(params, 'PRESS'),
         ("gizmogroup.gizmo_tweak",
          {"type": 'LEFTMOUSE', "value": 'PRESS', **any_except("alt")}, None),
     ]
 
 
-def _template_items_gizmo_tweak_value_click_drag(params):
+def _template_items_gizmo_tweak_value_click_drag():
     return [
-        *_template_items_gizmo_tweak_variants(params, 'CLICK_DRAG'),
         ("gizmogroup.gizmo_tweak",
          {"type": 'LEFTMOUSE', "value": 'CLICK', **any_except("alt")}, None),
         ("gizmogroup.gizmo_tweak",
@@ -535,11 +533,9 @@ def _template_items_gizmo_tweak_value_click_drag(params):
     ]
 
 
-def _template_items_gizmo_tweak_value_drag(params):
+def _template_items_gizmo_tweak_value_drag():
     return [
-        *_template_items_gizmo_tweak_variants(params, 'CLICK_DRAG'),
-        ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt")}, None),
+        ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt")}, None),
     ]
 
 
@@ -7003,31 +6999,31 @@ def km_sequencer_slip_modal_map(_params):
 # Fallback for gizmos that don't have custom a custom key-map.
 
 
-def km_generic_gizmo(params):
+def km_generic_gizmo(_params):
     keymap = (
         "Generic Gizmo",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value(params)},
+        {"items": _template_items_gizmo_tweak_value()},
     )
 
     return keymap
 
 
-def km_generic_gizmo_drag(params):
+def km_generic_gizmo_drag(_params):
     keymap = (
         "Generic Gizmo Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_drag(params)},
+        {"items": _template_items_gizmo_tweak_value_drag()},
     )
 
     return keymap
 
 
-def km_generic_gizmo_click_drag(params):
+def km_generic_gizmo_click_drag(_params):
     keymap = (
         "Generic Gizmo Click Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_click_drag(params)},
+        {"items": _template_items_gizmo_tweak_value_click_drag()},
     )
 
     return keymap
@@ -7037,22 +7033,23 @@ def km_generic_gizmo_maybe_drag(params):
     keymap = (
         "Generic Gizmo Maybe Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items":
-         _template_items_gizmo_tweak_value_drag(params)
-         if params.use_gizmo_drag else
-         _template_items_gizmo_tweak_value(params)
-         },
+        {"items": [
+            # Only this key-map runs operator variants, it's used by the transform gizmos.
+            *_template_items_gizmo_tweak_variants(params, 'CLICK_DRAG' if params.use_gizmo_drag else 'PRESS'),
+            *(_template_items_gizmo_tweak_value_drag() if params.use_gizmo_drag else
+              _template_items_gizmo_tweak_value()),
+        ]},
     )
 
     return keymap
 
 
-def km_generic_gizmo_select(params):
+def km_generic_gizmo_select(_params):
     keymap = (
         "Generic Gizmo Select",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
         # TODO, currently in C code.
-        {"items": _template_items_gizmo_tweak_value(params)},
+        {"items": _template_items_gizmo_tweak_value()},
     )
 
     return keymap

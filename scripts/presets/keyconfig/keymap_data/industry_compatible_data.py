@@ -104,7 +104,8 @@ def _template_items_animation():
     ]
 
 
-def _template_items_gizmo_tweak_value_drag(params):
+def _template_items_gizmo_tweak_variants(params):
+    # Items that run an operator variant of the gizmo, these must come before the default item.
     items = []
     if params.use_mouse_emulate_3_button:
         # Alt-LMB is used for MMB emulation, so Shift-Alt-LMB is handled as Shift-MMB.
@@ -120,12 +121,17 @@ def _template_items_gizmo_tweak_value_drag(params):
             ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True, "alt": True},
              {"properties": [("variant", 'DUPLICATE_LINKED')]}),
         )
-    items.extend([
+    items.append(
         ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True},
          {"properties": [("variant", 'DUPLICATE')]}),
-        ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG'}, None),
-    ])
+    )
     return items
+
+
+def _template_items_gizmo_tweak_value_drag():
+    return [
+        ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG'}, None),
+    ]
 
 
 # Tool System Templates
@@ -3796,11 +3802,11 @@ def km_3d_view_tool_interactive_add(params):
 # Fallback for gizmos that don't have custom a custom key-map.
 
 
-def km_generic_gizmo_drag(params):
+def km_generic_gizmo_drag(_params):
     keymap = (
         "Generic Gizmo Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_drag(params)},
+        {"items": _template_items_gizmo_tweak_value_drag()},
     )
 
     return keymap
@@ -3810,9 +3816,11 @@ def km_generic_gizmo_maybe_drag(params):
     keymap = (
         "Generic Gizmo Maybe Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items":
-         _template_items_gizmo_tweak_value_drag(params)
-         },
+        {"items": [
+            # Only this key-map runs operator variants, it's used by the transform gizmos.
+            *_template_items_gizmo_tweak_variants(params),
+            *_template_items_gizmo_tweak_value_drag(),
+        ]},
     )
 
     return keymap
@@ -3973,8 +3981,6 @@ def generate_keymaps(params=None):
         blender_default_mod.Params(
             # Needed so the fallback key-map items are populated.
             use_fallback_tool=True,
-            # Needed so the gizmo key-maps which aren't defined here match those that are.
-            use_mouse_emulate_3_button=(params.use_mouse_emulate_3_button if params else False),
         ),
     )
 
