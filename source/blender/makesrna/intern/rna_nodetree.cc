@@ -5186,9 +5186,6 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("NodeInternal", "NodeSeparateBundle", def_separate_bundle);
   define("NodeInternal", "NodeStoreBundleItem");
 
-  define("GeometryNode", "GeometryNodeGridAdvectSDF");
-  define("GeometryNode", "GeometryNodeSDFGridToDensity");
-  define("GeometryNode", "GeometryNodeSetGridStaggered");
   /* Node group types are currently defined for each tree type individually. */
 
   /* clang-format on */
