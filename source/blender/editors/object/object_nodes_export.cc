@@ -175,8 +175,12 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
         continue;
       }
 
+      if (frame_cache.path.size() >= FILE_MAX) {
+        job.error_message = "File path too long";
+        continue;
+      }
       char absolute_filepath[FILE_MAX];
-      StringRef(frame_cache.path).copy_bytes_truncated(absolute_filepath);
+      StringRef(frame_cache.path).copy_unsafe(absolute_filepath);
       BLI_path_abs(absolute_filepath, relbase);
 
       BLI_assert(frame_cache.exporter);

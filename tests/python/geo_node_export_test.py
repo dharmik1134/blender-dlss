@@ -113,6 +113,9 @@ class GeoNodeExportTest(unittest.TestCase):
         # with expected_filepath.open() as f:
         #     self.assertEqual(f.read(), text)
 
+
+    #### Text export.
+
     def test_text_empty_path(self):
         with self.assertRaises(RuntimeError) as cm:
             self.run_export_test("empty_path.text")
@@ -145,6 +148,14 @@ class GeoNodeExportTest(unittest.TestCase):
         files = self.add_temp_files(f"//test_{frame}.txt" for frame in range(5, 16))
         for f in files:
             self.validate_text_file(f, "hello")
+
+    def test_text_path_too_long(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_export_test("path_too_long.text")
+        self.assertEqual(cm.exception.args[0], "Error: File path too long\n")
+
+
+    #### OBJ export.
 
     def test_obj_empty_path(self):
         with self.assertRaises(RuntimeError) as cm:
