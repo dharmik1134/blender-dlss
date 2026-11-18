@@ -10,6 +10,7 @@
 #include <variant>
 
 #include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_node_tree_update.hh"
@@ -23,6 +24,7 @@
 #include "BLI_string_utf8.hh"
 
 #include "NOD_geo_closure.hh"
+#include "NOD_geometry_nodes_closure_signature.hh"
 #include "NOD_menu_value.hh"
 #include "NOD_multi_function.hh"
 #include "NOD_node_declaration.hh"
@@ -107,11 +109,16 @@ struct ClosureZoneValue {
 };
 
 struct ColorRampClosureValue {
-  ColorBand *color_ramp = nullptr;
+  const ColorBand *color_ramp = nullptr;
+};
+
+struct CurveMappingClosureValue {
+  const CurveMapping *curve_mapping = nullptr;
+  ClosureSocketValueType type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
 };
 
 struct ClosureValue {
-  std::variant<ClosureZoneValue, ColorRampClosureValue> value;
+  std::variant<ClosureZoneValue, ColorRampClosureValue, CurveMappingClosureValue> value;
 };
 
 struct MultiInputValue {
@@ -206,16 +213,21 @@ struct SocketValue {
         case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
           return std::nullopt;
         }
+        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE:
+        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE:
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+          if (!closure_socket_value.curve_mapping) {
+            return std::nullopt;
+          }
+          return ClosureValue{
+              CurveMappingClosureValue{closure_socket_value.curve_mapping,
+                                       ClosureSocketValueType(closure_socket_value.type)}};
+        }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
           if (!closure_socket_value.color_ramp) {
             return std::nullopt;
           }
           return ClosureValue{ColorRampClosureValue{closure_socket_value.color_ramp}};
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE:
-        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE:
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
-          return std::nullopt;
         }
       }
     }
@@ -327,10 +339,12 @@ class ShaderNodesInliner {
   Vector<PendingError> pending_errors_;
 
   /**
-   * Temporary node trees that contain a closure zone which wraps a color ramp node. They are
-   * cached per color ramp so that multiple evaluations of the same ramp share a zone.
+   * Built-in closures for curve mappings and color ramps are implemented by temporarily building
+   * a fake closure that contains the corresponding node. This allows using the already existing
+   * code to constant-fold the closure or to flatten it.
    */
   Map<const ColorBand *, const bke::bNodeTreeZone *> color_ramp_closure_zones_;
+  Map<const CurveMapping *, const bke::bNodeTreeZone *> curve_mapping_closure_zones_;
 
  public:
   ShaderNodesInliner(const bNodeTree &src_tree,
@@ -1101,6 +1115,12 @@ class ShaderNodesInliner {
             this->handle_output_socket__evaluate_closure__closure_zone(
                 socket, ClosureZoneValue{&zone, nullptr});
           }
+          else if constexpr (std::is_same_v<T, CurveMappingClosureValue>) {
+            const bke::bNodeTreeZone &zone = this->get_curve_mapping_closure_zone(
+                *closure.curve_mapping, closure.type);
+            this->handle_output_socket__evaluate_closure__closure_zone(
+                socket, ClosureZoneValue{&zone, nullptr});
+          }
           else {
             BLI_assert_unreachable_static_t(T);
           }
@@ -1157,10 +1177,16 @@ class ShaderNodesInliner {
       bNode &input_node = *bke::node_add_node(nullptr, tree, "NodeClosureInput"_ustr);
       bNode &output_node = *bke::node_add_node(nullptr, tree, "NodeClosureOutput"_ustr);
       static_cast<NodeClosureInput *>(input_node.storage)->output_node_id = output_node.identifier;
-      socket_items::add_item_with_socket_type_and_name<ClosureInputItemsAccessor>(
-          tree, output_node, SOCK_FLOAT, "Value");
-      socket_items::add_item_with_socket_type_and_name<ClosureOutputItemsAccessor>(
-          tree, output_node, SOCK_RGBA, "Value");
+      const ClosureSignature &signature = *ClosureSignature::from_builtin(
+          CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP);
+      for (const ClosureSignature::Item &item : signature.inputs) {
+        socket_items::add_item_with_socket_type_and_name<ClosureInputItemsAccessor>(
+            tree, output_node, item.type->type, item.key.c_str());
+      }
+      for (const ClosureSignature::Item &item : signature.outputs) {
+        socket_items::add_item_with_socket_type_and_name<ClosureOutputItemsAccessor>(
+            tree, output_node, item.type->type, item.key.c_str());
+      }
       update_node_declaration_and_sockets(tree, output_node);
       update_node_declaration_and_sockets(tree, input_node);
 
@@ -1171,6 +1197,68 @@ class ShaderNodesInliner {
           tree, input_node, *input_node.outputs.first(), ramp_node, *ramp_node.inputs.first());
       bke::node_add_link(
           tree, ramp_node, *ramp_node.outputs.first(), output_node, *output_node.inputs.first());
+
+      BKE_ntree_update_without_main(tree);
+
+      const bke::bNodeTreeZones &zones = *tree.zones();
+      return zones.get_zone_by_node(output_node.identifier);
+    });
+  }
+
+  const bke::bNodeTreeZone &get_curve_mapping_closure_zone(const CurveMapping &curve_mapping,
+                                                           const ClosureSocketValueType type)
+  {
+    return *curve_mapping_closure_zones_.lookup_or_add_cb(&curve_mapping, [&]() {
+      UString curve_node_idname;
+      switch (type) {
+        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+          curve_node_idname = "ShaderNodeFloatCurve"_ustr;
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+          curve_node_idname = "ShaderNodeVectorCurve"_ustr;
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+          curve_node_idname = "ShaderNodeRGBCurve"_ustr;
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_NONE:
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+          BLI_assert_unreachable();
+          return static_cast<const bke::bNodeTreeZone *>(nullptr);
+        }
+      }
+
+      bNodeTree &tree = *bke::node_tree_add_tree(nullptr, "Curve Closure", "ShaderNodeTree");
+      scope_.add_destruct_call([&tree]() { BKE_id_free(nullptr, &tree.id); });
+
+      bNode &input_node = *bke::node_add_node(nullptr, tree, "NodeClosureInput"_ustr);
+      bNode &output_node = *bke::node_add_node(nullptr, tree, "NodeClosureOutput"_ustr);
+      static_cast<NodeClosureInput *>(input_node.storage)->output_node_id = output_node.identifier;
+      const ClosureSignature &signature = *ClosureSignature::from_builtin(type);
+      for (const ClosureSignature::Item &item : signature.inputs) {
+        socket_items::add_item_with_socket_type_and_name<ClosureInputItemsAccessor>(
+            tree, output_node, item.type->type, item.key.c_str());
+      }
+      for (const ClosureSignature::Item &item : signature.outputs) {
+        socket_items::add_item_with_socket_type_and_name<ClosureOutputItemsAccessor>(
+            tree, output_node, item.type->type, item.key.c_str());
+      }
+      update_node_declaration_and_sockets(tree, output_node);
+      update_node_declaration_and_sockets(tree, input_node);
+
+      bNode &curve_node = *bke::node_add_node(nullptr, tree, curve_node_idname);
+      CurveMapping &node_curve_mapping = *static_cast<CurveMapping *>(curve_node.storage);
+      BKE_curvemapping_free_data(&node_curve_mapping);
+      BKE_curvemapping_copy_data(&node_curve_mapping, &curve_mapping);
+
+      /* The "Factor" input is left at its default value, so only link up the second input. */
+      bNodeSocket &curve_value_input = *curve_node.inputs.first()->next;
+      bke::node_add_link(
+          tree, input_node, *input_node.outputs.first(), curve_node, curve_value_input);
+      bke::node_add_link(
+          tree, curve_node, *curve_node.outputs.first(), output_node, *output_node.inputs.first());
 
       BKE_ntree_update_without_main(tree);
 
