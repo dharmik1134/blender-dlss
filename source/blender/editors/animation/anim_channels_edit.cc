@@ -5541,12 +5541,12 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
 
   Scene *scene = CTX_data_scene(C);
 
-  int2 frame_range;
+  int2 scene_range;
   if (scene->r.flag & SCER_PRV_RANGE) {
-    frame_range = {scene->r.psfra, scene->r.pefra};
+    scene_range = {scene->r.psfra, scene->r.pefra};
   }
   else {
-    frame_range = {scene->r.sfra, scene->r.efra};
+    scene_range = {scene->r.sfra, scene->r.efra};
   }
 
   /* The range property will default to the scene or preview range, but only if it hasn't been set
@@ -5554,14 +5554,14 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
   int2 rna_range;
   RNA_int_get_array(op->ptr, "range", rna_range);
   if (rna_range[0] == 0 && rna_range[1] == 0) {
-    RNA_int_set_array(op->ptr, "range", frame_range);
+    RNA_int_set_array(op->ptr, "range", scene_range);
   }
 
   if (!RNA_boolean_get(op->ptr, "use_scene_range")) {
-    frame_range = rna_range;
+    scene_range = rna_range;
   }
 
-  frame_range[1] = std::max(frame_range[1], frame_range[0]);
+  scene_range[1] = std::max(scene_range[1], scene_range[0]);
 
   const bool remove_outside_range = RNA_boolean_get(op->ptr, "remove_outside_range");
   const BakeCurveRemove remove_existing = remove_outside_range ? BakeCurveRemove::ALL :
@@ -5571,7 +5571,29 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
   const bool bake_modifiers = RNA_boolean_get(op->ptr, "bake_modifiers");
   const float step = RNA_float_get(op->ptr, "step");
 
-  {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
+    if (!opt_arena) {
+      return OPERATOR_CANCELLED;
+    }
+    ChannelArena &arena = opt_arena->get();
+    for (DataChannel *data_channel : arena.data_channels) {
+      if (data_channel->source_type() != DataChannelType::FCURVE) {
+        continue;
+      }
+      if (!data_channel->is_selected()) {
+        continue;
+      }
+      FCurveChannel *fcurve_channel = static_cast<FCurveChannel *>(data_channel);
+      FCurve *fcurve = data_channel->get_source<FCurve>();
+      TimeMapping fcurve_to_scene_time = fcurve_channel->get_time_mapping();
+      int2 fcurve_range(fcurve_to_scene_time.unmap(scene_range[0]),
+                        fcurve_to_scene_time.unmap(scene_range[1]));
+      bake_fcurve(fcurve, fcurve_range, step, bake_modifiers, remove_existing, interpolation_type);
+    }
+  }
+  else {
     ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
     const int filter = (ANIMFILTER_SEL | ANIMFILTER_NODUPLIS | ANIMFILTER_DATA_VISIBLE |
                         ANIMFILTER_LIST_VISIBLE | ANIMFILTER_FCURVESONLY);
@@ -5585,8 +5607,8 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
     for (bAnimListElem &ale : anim_data) {
       FCurve *fcu = static_cast<FCurve *>(ale.data);
       int2 nla_mapped_range = {
-          int(ANIM_nla_tweakedit_remap(&ale, frame_range[0], NLATIME_CONVERT_UNMAP)),
-          int(ANIM_nla_tweakedit_remap(&ale, frame_range[1], NLATIME_CONVERT_UNMAP)),
+          int(ANIM_nla_tweakedit_remap(&ale, scene_range[0], NLATIME_CONVERT_UNMAP)),
+          int(ANIM_nla_tweakedit_remap(&ale, scene_range[1], NLATIME_CONVERT_UNMAP)),
       };
       bake_fcurve(
           fcu, nla_mapped_range, step, bake_modifiers, remove_existing, interpolation_type);
