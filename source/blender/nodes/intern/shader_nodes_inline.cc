@@ -103,6 +103,10 @@ struct ClosureZoneValue {
   const ComputeContext *closure_creation_context = nullptr;
 };
 
+struct ClosureValue {
+  std::variant<ClosureZoneValue> value;
+};
+
 struct MultiInputValue {
   Vector<SocketValue, 0> values;
 };
@@ -118,7 +122,7 @@ struct SocketValue {
                LinkedSocketValue,
                InputSocketValue,
                PrimitiveSocketValue,
-               ClosureZoneValue,
+               ClosureValue,
                BundleSocketValuePtr,
                MultiInputValue>
       value;
@@ -1012,7 +1016,7 @@ class ShaderNodesInliner {
       return;
     }
     /* Just store a reference to the closure. */
-    this->store_socket_value(socket, {ClosureZoneValue{zone, socket.context}});
+    this->store_socket_value(socket, {ClosureValue{ClosureZoneValue{zone, socket.context}}});
   }
 
   void handle_output_socket__evaluate_closure(const SocketInContext &socket)
@@ -1026,8 +1030,16 @@ class ShaderNodesInliner {
       this->schedule_socket(closure_input_socket);
       return;
     }
+    const ClosureValue *closure_value = std::get_if<ClosureValue>(&closure_input_value->value);
+    if (!closure_value) {
+      /* If the closure is null, the node behaves as if it is muted. */
+      if (!this->handle_output_socket__internal_links(socket)) {
+        this->store_socket_value_fallback(socket);
+      }
+      return;
+    }
     const ClosureZoneValue *closure_zone_value = std::get_if<ClosureZoneValue>(
-        &closure_input_value->value);
+        &closure_value->value);
     if (!closure_zone_value) {
       /* If the closure is null, the node behaves as if it is muted. */
       if (!this->handle_output_socket__internal_links(socket)) {
@@ -2316,7 +2328,7 @@ class ShaderNodesInliner {
       BLI_assert_unreachable();
       return;
     }
-    if (std::get_if<ClosureZoneValue>(&value.value)) {
+    if (std::get_if<ClosureValue>(&value.value)) {
       /* This type can't be assigned to a socket. One has to evaluate a closure. */
       BLI_assert_unreachable();
       return;
