@@ -58,6 +58,7 @@
 #include "BKE_material.hh"
 #include "BKE_mesh_legacy_convert.hh"
 #include "BKE_object.hh"
+#include "BKE_particle.h"
 #include "BKE_report.hh"
 #include "BKE_rigidbody.h"
 #include "BKE_scene.hh"
@@ -551,7 +552,7 @@ static void loose_data_instantiate_object_base_instance_init(Main *bmain,
   /* Not common, but might happen when e.g. pasting data which _links_ from the _current local
    * blendfile_, in case e.g. this would add an empty instantiating the active locale collection.
    *
-   * See also TODO TODO
+   * See also eBLOLibLinkFlags::BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES.
    */
   if (!base) {
     return;
@@ -1526,6 +1527,66 @@ static void blendfile_append_define_actions(BlendfileLinkAppendContext &lapp_con
   }
 }
 
+void blendfile_append_cleanup_linked_to_local_id_usages(BlendfileLinkAppendContext &lapp_context,
+                                                        ReportList *reports)
+{
+  Main *bmain = lapp_context.params->bmain;
+
+  /* Using remapping code, as it will take care automatically of most additional processing (ID
+   * refcounting, collections updates...). Only remaining process to do here is to turn linked
+   * objects with null obdata into empties. */
+
+  VectorSet<ID *> users_to_remap;
+  id::IDRemapper remapper;
+
+  for (ID &id : MainAllIDsIterator(*bmain)) {
+    BKE_library_foreach_ID_link(
+        bmain,
+        &id,
+        [&users_to_remap, &remapper, &reports](LibraryIDLinkCallbackData *cb_data) -> int {
+          if (*cb_data->id_pointer && !ID_IS_LINKED(*cb_data->id_pointer) &&
+              ID_IS_LINKED(cb_data->owner_id))
+          {
+            BKE_reportf(reports,
+                        RPT_WARNING,
+                        "ID '%s' from library '%s' usage of the local ID '%s' has been cleared",
+                        BKE_id_name(*cb_data->owner_id),
+                        cb_data->owner_id->lib->runtime->filepath_abs,
+                        BKE_id_name(**cb_data->id_pointer));
+            users_to_remap.add_as(cb_data->owner_id);
+            remapper.add(*cb_data->id_pointer, nullptr);
+          }
+          return IDWALK_RET_NOP;
+        },
+        nullptr,
+        IDWALK_NOP);
+  }
+
+  BKE_libblock_relink_multiple(bmain,
+                               users_to_remap.as_span(),
+                               ID_REMAP_TYPE_REMAP,
+                               remapper,
+                               ID_REMAP_STORE_NEVER_NULL_USAGE | ID_REMAP_FORCE_NEVER_NULL_USAGE);
+
+  for (ID *id : remapper.never_null_users()) {
+    switch (GS(id->name)) {
+      case ID_OB: {
+        Object *ob = id_cast<Object *>(id);
+        if (!ob->data) {
+          ob->type = OB_EMPTY;
+        }
+        for (ParticleSystem &psys : ob->particlesystem.items_mutable()) {
+          object_remove_particle_system(bmain, nullptr, ob, &psys);
+        }
+        break;
+      }
+      default:
+        CLOG_ERROR(&LOG, "Unexpected 'never null' usage remapped to nullptr in '%s'", id->name);
+        BLI_assert(0);
+    }
+  }
+}
+
 void BKE_blendfile_append(BlendfileLinkAppendContext *lapp_context, ReportList *reports)
 {
   BLI_assert(lapp_context->process_stage == BlendfileLinkAppendContext::ProcessStage::Linking);
@@ -1684,32 +1745,12 @@ void BKE_blendfile_append(BlendfileLinkAppendContext *lapp_context, ReportList *
 
   BKE_main_id_newptr_and_tag_clear(bmain);
 
-  /* in case not all data was made local, and linked IDs are allowed to reference local data,
+  /* In case not all data was made local, and linked IDs are allowed to reference local data,
    * ensure no linked data remain doing so at this stage. */
   if ((lapp_context->params->flag & BLO_LIBLINK_APPEND_RECURSIVE) == 0 &&
       (lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES) != 0)
   {
-    for (ID &id : MainAllIDsIterator(*bmain)) {
-      BKE_library_foreach_ID_link(
-          bmain,
-          &id,
-          [&reports](LibraryIDLinkCallbackData *cb_data) -> int {
-            if (*cb_data->id_pointer && !ID_IS_LINKED(*cb_data->id_pointer) &&
-                ID_IS_LINKED(cb_data->owner_id))
-            {
-              BKE_reportf(reports,
-                          RPT_WARNING,
-                          "ID '%s' from library '%s' usage of the local ID '%s' has been cleared",
-                          BKE_id_name(*cb_data->owner_id),
-                          cb_data->owner_id->lib->runtime->filepath_abs,
-                          BKE_id_name(**cb_data->id_pointer));
-              *cb_data->id_pointer = nullptr;
-            }
-            return IDWALK_RET_NOP;
-          },
-          nullptr,
-          IDWALK_NOP);
-    }
+    blendfile_append_cleanup_linked_to_local_id_usages(*lapp_context, reports);
   }
 
   BlendFileReadReport bf_reports{};

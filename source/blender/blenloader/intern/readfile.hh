@@ -221,7 +221,8 @@ struct FileData {
    * \warning Use with caution! This can produce fully invalid data for a regular global Main
    * data-base!
    *
-   * \note Typically used for specific situation, e.g. the `` flag from linking code, to allow
+   * \note Typically used for specific situation, e.g. the
+   * eBLOLibLinkFlags::BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES flag from linking code, to allow
    * copy-pasting data with (linked) dependencies into the current open blendfile.
    */
   bool allow_linked_to_local_references = false;
