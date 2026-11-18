@@ -12,6 +12,7 @@
 #include "BKE_colorband.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_node_tree_update.hh"
 #include "BKE_node_tree_zones.hh"
 #include "BKE_type_conversions.hh"
 
@@ -1166,15 +1167,13 @@ class ShaderNodesInliner {
       bNode &ramp_node = *bke::node_add_node(nullptr, tree, "ShaderNodeValToRGB"_ustr);
       BKE_colorband_copy_data(static_cast<ColorBand *>(ramp_node.storage), &color_ramp);
 
-      bNodeLink &link1 = bke::node_add_link(
+      bke::node_add_link(
           tree, input_node, *input_node.outputs.first(), ramp_node, *ramp_node.inputs.first());
-      bNodeLink &link2 = bke::node_add_link(
+      bke::node_add_link(
           tree, ramp_node, *ramp_node.outputs.first(), output_node, *output_node.inputs.first());
 
-      link1.flag |= NODE_LINK_VALID;
-      link2.flag |= NODE_LINK_VALID;
+      BKE_ntree_update_without_main(tree);
 
-      tree.ensure_topology_cache();
       const bke::bNodeTreeZones &zones = *tree.zones();
       return zones.get_zone_by_node(output_node.identifier);
     });
