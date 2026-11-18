@@ -697,6 +697,12 @@ static void spreadsheet_dataset_region_listener(const wmRegionListenerParams *pa
     case NC_TEXTURE:
       ED_region_tag_redraw(region);
       break;
+    case NC_ID: {
+      if (wmn->action == NA_RENAME) {
+        ED_region_tag_redraw(region);
+      }
+      break;
+    }
   }
 
   spreadsheet_header_region_listener(params);
@@ -787,6 +793,7 @@ void register_spacetype()
 
   st->spaceid = SPACE_SPREADSHEET;
   STRNCPY_UTF8(st->name, "Spreadsheet");
+  st->struct_size = sizeof(SpaceSpreadsheet);
 
   st->create = spreadsheet_create;
   st->free = spreadsheet_free;

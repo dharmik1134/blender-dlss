@@ -2685,7 +2685,7 @@ class WM_OT_toolbar_prompt(Operator):
             properties = item.properties
             idname = item.idname
             if idname == "wm.tool_set_by_id":
-                tool_idname = properties["name"]
+                tool_idname = properties.name
                 name = tool_map_id_to_label[tool_idname]
                 name = name.replace("Annotate ", "")
             else:
@@ -2716,7 +2716,7 @@ class WM_OT_toolbar_prompt(Operator):
             idname = item.idname
             properties = item.properties
             if idname == "wm.tool_set_by_id":
-                tool_idname = properties["name"]
+                tool_idname = properties.name
                 bpy.ops.wm.tool_set_by_id(name=tool_idname)
 
             context.workspace.status_text_set(None)
@@ -3541,6 +3541,7 @@ class WM_MT_splash_quick_setup(Menu):
 
 class WM_MT_splash_project(Menu):
     bl_label = "Project"
+    bl_translation_context = i18n_contexts.editor_preferences
 
     def draw(self, context):
         layout = self.layout
