@@ -231,7 +231,7 @@ const bTheme U_theme_default = {
       .item = RGBA(0xffffff8f),
       .text = RGBA(0xddddddff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
+      .roundness = 0.5f,
     },
     .wcol_tooltip = {
       .outline = RGBA(0x242424ff),

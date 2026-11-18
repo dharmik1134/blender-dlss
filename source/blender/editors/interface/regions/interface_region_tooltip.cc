@@ -164,7 +164,7 @@ static void color_blend_f3_f3(float dest[3], const float source[3], const float 
   }
 }
 
-static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
+static void tooltip_region_draw_cb(const bContext *C, ARegion *region)
 {
   TooltipData *data = static_cast<TooltipData *>(region->regiondata);
   const float pad_x = data->lineh * TIP_PADDING_X;
@@ -185,6 +185,9 @@ static void tooltip_region_draw_cb(const bContext * /*C*/, ARegion *region)
   float background_color[3];
 
   wmOrtho2_region_pixelspace(region);
+
+  /* Stash the window size for the size-relative corner radius and padding. */
+  menu_ref_size_set(WM_window_native_pixel_size(CTX_wm_window(C)));
 
   /* Draw background. */
   draw_tooltip_background(style_get(), nullptr, &bbox);

@@ -3019,6 +3019,26 @@ static void widget_draw_node_link_socket(const uiWidgetColors *wcol,
   }
 }
 
+/* Window size (px) of the popup being laid out or drawn. Popup draw functions have no window
+ * access, so it is stashed here by #menu_ref_size_set(). Single UI thread, so a global is safe. */
+static float2 g_menu_ref_size = float2(0.0f);
+
+void menu_ref_size_set(const int2 win_size) {
+  g_menu_ref_size = float2(win_size);
+}
+
+/* Short axis of a popup as a fraction of the matching window axis dimension (0 if size unknown). */
+static float menu_axis_ratio(const int sx, const int sy)
+{
+  const float dim = (sx <= sy) ? g_menu_ref_size.x : g_menu_ref_size.y;
+  return dim > 0.0f ? std::clamp(float(min_ii(sx, sy)) / dim, 0.0f, 1.0f) : 0.0f;
+}
+
+float menu_axis_ratio_get(const int sx, const int sy)
+{
+  return menu_axis_ratio(sx, sy);
+}
+
 /* draws text and icons for buttons */
 static void widget_draw_text_icon(const uiFontStyle *fstyle,
                                   const uiWidgetColors *wcol,
@@ -3420,17 +3440,15 @@ static float widget_radius_from_rcti(const rcti *rect, const uiWidgetColors *wco
 }
 
 /* Panel/node-style corner radius: scales with roundness squared, never above half the short side. */
-// float relative_corner_radius(const float roundness, const float short_side)
-// {
-//   return min_ff(roundness * short_side / 3.0f, 0.5f * short_side);
-// }
-// TODO(Tri): Not good enough...
-float relative_corner_radius(const float roundness, const float short_side)
+float relative_corner_radius(const float roundness,
+                             const float short_side,
+                             const float axis_ratio)
 {
-  /* 170px at a 512px short side, growing as short_side^0.85 (~300px at 990). */
-  const float factor = 170.0f * powf(max_ff(short_side, 1.0f) / 512.0f, 0.85f);
-  fprintf(stderr, "short_side=%f, factor=%f, roundness=%f\n", short_side, factor, roundness);
-  return min_ff(roundness * factor, 0.5f * short_side);
+    // const float factor = 1.0f - 0.6f * clamp(axis_ratio, 0.0f, 1.0f);
+    /* Smoothstep. */
+    const float t = axis_ratio * axis_ratio * (3.0f - 2.0f * axis_ratio);  // smoothstep(0,1,x)
+    const float factor = 1.0f - 0.6f * t;
+    return min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
 }
 
 /* Menu backgrounds scale the corner radius with the popup size, so big menus (splash screen,
@@ -3442,17 +3460,24 @@ static float menu_back_radius(const rcti *rect, const uiWidgetColors *wcol, cons
   if (!wcol->blur) {
     return base;
   }
-  const float short_side = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)));
-  return max_ff(base, relative_corner_radius(wcol->roundness, short_side));
+
+  const int sx = BLI_rcti_size_x(rect), sy = BLI_rcti_size_y(rect);
+  const float short_side = float(min_ii(sx, sy));
+
+  /* Which window dimension the short side maps to. */
+  const float axis_ratio = menu_axis_ratio(sx, sy);
+
+  return max_ff(base, relative_corner_radius(wcol->roundness, short_side, axis_ratio));
 }
 
 /* Padding to keep the first/last menu item clear of the rounded corners. Zero without blur. */
-float menu_back_padding(const float short_side, const uiWidgetColors *wcol, const float factor)
+float menu_back_padding(const float short_side, const uiWidgetColors *wcol,
+                        const float factor, const float axis_ratio)
 {
   if (!wcol->blur) {
     return 0.0f;
   }
-  const float radius = relative_corner_radius(wcol->roundness, short_side);
+  const float radius = relative_corner_radius(wcol->roundness, short_side, axis_ratio);
   return min_ff(0.2f * radius, factor * short_side);
 }
 

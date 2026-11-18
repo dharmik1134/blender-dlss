@@ -465,8 +465,12 @@ static void create_title_button(Layout &layout, const char *title, int icon)
     uiDefIconTextBut(block, ButtonType::Label, icon, titlestr, 0, 0, 200, UI_UNIT_Y, nullptr, "");
   }
   else {
-    Button *but = uiDefBut(
-        block, ButtonType::Label, title, 0, 0, 200, UI_UNIT_Y, nullptr, 0.0, 0.0, "");
+    const bool pad = theme::theme_get()->tui.wcol_menu_back.blur;
+    if (pad) {
+      SNPRINTF_UTF8(titlestr, "  %s", title); /* Two spaces of label padding. */
+    }
+    Button *but = uiDefBut(block, ButtonType::Label, pad ? titlestr : title,
+                           0, 0, 200, UI_UNIT_Y, nullptr, 0.0, 0.0, "");
     but->drawflag = BUT_TEXT_LEFT;
   }
 

@@ -84,7 +84,7 @@ static void wm_block_splash_add_label(ui::Block *block, const char *label, int x
 }
 
 #ifndef WITH_HEADLESS
-static void wm_block_splash_image_roundcorners_add(ImBuf *ibuf)
+static void wm_block_splash_image_roundcorners_add(ImBuf *ibuf, float axis_ratio)
 {
   uchar *rct = ibuf->byte_data_for_write();
   if (!rct) {
@@ -95,7 +95,7 @@ static void wm_block_splash_image_roundcorners_add(ImBuf *ibuf)
   const float roundness = btheme->tui.wcol_menu_back.roundness * UI_SCALE_FAC;
 
   const uiWidgetColors &wcol = btheme->tui.wcol_menu_back;
-  const int size = wcol.blur ? int(ui::relative_corner_radius(wcol.roundness, float(ibuf->x))) :
+  const int size = wcol.blur ? int(ui::relative_corner_radius(wcol.roundness, float(ibuf->x), axis_ratio)) :
                                int(wcol.roundness * UI_SCALE_FAC * 20);
 
   if (size < ibuf->x && size < ibuf->y) {
@@ -240,7 +240,7 @@ ImBuf *WM_project_splash_image_load(const StringRefNull filepath,
   return ibuf;
 }
 
-static ImBuf *wm_block_splash_image(const Main *bmain, int width, int *r_height)
+static ImBuf *wm_block_splash_image(const Main *bmain, int width, int *r_height, const wmWindow *window)
 {
   ImBuf *ibuf = nullptr;
   int height = 0;
@@ -277,7 +277,10 @@ static ImBuf *wm_block_splash_image(const Main *bmain, int width, int *r_height)
       IMB_scale(ibuf, width, height, IMBScaleFilter::Box, false);
     }
 
-    wm_block_splash_image_roundcorners_add(ibuf);
+    const int win_x = WM_window_native_pixel_x(window);
+    const float axis_ratio = float(ibuf->x) / float(max_ii(win_x, 1));
+
+    wm_block_splash_image_roundcorners_add(ibuf, axis_ratio);
     IMB_premultiply_alpha(ibuf);
   }
 

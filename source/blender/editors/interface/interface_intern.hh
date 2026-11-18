@@ -1362,12 +1362,18 @@ void draw_but_TRACKPREVIEW(ARegion *region,
                            const uiWidgetColors *wcol,
                            const rcti *recti);
 
+/** Remember the window size (px) so menu radius and padding can be derived from how large a popup is relative to the window. Call before drawing or laying out a popup. */
+void menu_ref_size_set(const int2 win_size);
+
+float menu_axis_ratio_get(int sx, int sy);
+
 /** Padding (px) to keep the first and last menu item clear of the rounded corners,
  * derived from the corner radius. Zero when backdrop blur is off. */
-float menu_back_padding(const float short_side, const uiWidgetColors *wcol, const float factor = 0.04f);
+float menu_back_padding(const float short_side, const uiWidgetColors *wcol,
+                        const float factor = 0.04f, const float axis_ratio = 0.0f);
 /** Corner radius (px) relative to the element's short side, for the given theme roundness. It
  * grows sub-linearly, so big popups don't get huge corners. */
-float relative_corner_radius(const float roundness, const float short_side);
+float relative_corner_radius(const float roundness, const float short_side, const float axis_ratio);
 
 /* `interface_undo.cc` */
 

@@ -572,9 +572,10 @@ void block_bounds_calc(Block *block)
 
     const bool has_title = top && top->type == ButtonType::Label;
 
-    const float pad = menu_back_padding(min_ff(BLI_rctf_size_x(&block->rect),
-                                              BLI_rctf_size_y(&block->rect)),
-                                        &theme::theme_get()->tui.wcol_menu_back);
+    const float short_side = min_ff(BLI_rctf_size_x(&block->rect), BLI_rctf_size_y(&block->rect));
+
+    const float pad = menu_back_padding(short_side, &theme::theme_get()->tui.wcol_menu_back,
+                                        menu_axis_ratio_get(int(width), int(height)));
 
     /* Bottom: all menus. */
     block->rect.ymin -= pad;
@@ -2257,6 +2258,9 @@ void block_end_ex(const bContext *C,
 
   block_update_from_old(C, block);
 
+  /* Stash the window size for the size-relative corner radius and padding. */
+  menu_ref_size_set(WM_window_native_pixel_size(window));
+
   /* inherit flags from 'old' buttons that was drawn here previous, based
    * on matching buttons, we need this to make button event handling non
    * blocking, while still allowing buttons to be remade each redraw as it
@@ -2421,6 +2425,9 @@ void block_draw(const bContext *C, Block *block)
   if (!block->endblock) {
     block_end(C, block);
   }
+
+  /* Stash the window size for the size-relative corner radius. */
+  menu_ref_size_set(WM_window_native_pixel_size(CTX_wm_window(C)));
 
   /* we set this only once */
   GPU_blend(GPU_BLEND_ALPHA);
