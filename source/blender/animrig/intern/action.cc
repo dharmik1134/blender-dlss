@@ -385,7 +385,7 @@ static void slot_identifier_ensure_unique(Action &action, Slot &slot)
     return false;
   };
 
-  BLI_uniquename_cb(check_name_is_used, "", '.', slot.identifier, sizeof(slot.identifier));
+  BLI_uniquename_cb(check_name_is_used, "", '.', slot.identifier);
 }
 
 void Action::slot_display_name_set(Main &bmain, Slot &slot, StringRefNull new_display_name)
@@ -530,7 +530,7 @@ Slot &Action::slot_add_for_id_type(const ID_Type idtype)
 Slot &Action::slot_add_for_id(const ID &animated_id)
 {
   Slot &slot = this->slot_add();
-  slot.idtype = GS(animated_id.name);
+  slot.idtype = animated_id.id_type();
 
   /* Determine the identifier for this slot, prioritizing transparent
    * auto-selection when toggling between Actions. That's why the last-used slot
@@ -717,7 +717,7 @@ void Action::slot_setup_for_id(Slot &slot, const ID &animated_id)
     return;
   }
 
-  slot.idtype = GS(animated_id.name);
+  slot.idtype = animated_id.id_type();
   this->slot_identifier_ensure_prefix(slot);
 }
 
@@ -831,8 +831,8 @@ static float2 get_frame_range_of_fcurves(Span<const FCurve *> fcurves,
     /* if include_modifiers is enabled, need to consider modifiers too
      * - only really care about the last modifier
      */
-    if ((include_modifiers) && (fcu->modifiers.last)) {
-      FModifier *fcm = static_cast<FModifier *>(fcu->modifiers.last);
+    if ((include_modifiers) && (fcu->modifiers.last())) {
+      FModifier *fcm = fcu->modifiers.last();
 
       /* only use the maximum sensible limits of the modifiers if they are more extreme */
       switch (fcm->type) {
@@ -1010,7 +1010,7 @@ bool Slot::is_suitable_for(const ID &animated_id) const
   }
 
   /* Check that the ID type is compatible with this slot. */
-  const int animated_idtype = GS(animated_id.name);
+  const int animated_idtype = animated_id.id_type();
   return this->idtype == animated_idtype;
 }
 
@@ -2625,8 +2625,9 @@ bool fcurve_matches_collection_path(const FCurve &fcurve,
     return false;
   }
   /* Skipping names longer than `quoted_name_size` is OK since we're after an exact match. */
-  if (!BLI_str_quoted_substr(
-          rna_path.c_str(), collection_rna_path.c_str(), quoted_name, quoted_name_size))
+  if (!BLI_str_quoted_substr(rna_path.c_str(),
+                             collection_rna_path.c_str(),
+                             MutableCStr(quoted_name, quoted_name_size)))
   {
     return false;
   }

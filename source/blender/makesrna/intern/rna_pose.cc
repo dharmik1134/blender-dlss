@@ -283,13 +283,16 @@ static void rna_PoseChannel_name_set(PointerRNA *ptr, const char *value)
   bPoseChannel *pchan = static_cast<bPoseChannel *>(ptr->data);
   char oldname[sizeof(pchan->name)], newname[sizeof(pchan->name)];
 
+  Main *bmain = ob->id.owner_bmain_for_write();
+  if (!bmain) {
+    return;
+  }
+
   /* need to be on the stack */
   STRNCPY_UTF8(newname, value);
   STRNCPY(oldname, pchan->name); /* Allow non UTF8 encoding for the old name. */
 
-  BLI_assert(BKE_id_is_in_global_main(&ob->id));
-  BLI_assert(BKE_id_is_in_global_main(ob->data));
-  ED_armature_bone_rename(G_MAIN, id_cast<bArmature *>(ob->data), oldname, newname);
+  ED_armature_bone_rename(bmain, id_cast<bArmature *>(ob->data), oldname, newname);
 }
 
 /* See rna_Bone_update_renamed() */
@@ -396,13 +399,11 @@ static void rna_PoseChannel_active_constraint_set(PointerRNA *ptr,
   BKE_constraints_active_set(&pchan->constraints, static_cast<bConstraint *>(value.data));
 }
 
-static bConstraint *rna_PoseChannel_constraints_new(ID *id,
-                                                    bPoseChannel *pchan,
-                                                    Main *main,
-                                                    int type)
+static bConstraint *rna_PoseChannel_constraints_new(
+    ID *id, bPoseChannel *pchan, Main *main, int type, const char *name)
 {
   Object *ob = id_cast<Object *>(id);
-  bConstraint *new_con = BKE_constraint_add_for_pose(ob, pchan, nullptr, eBConstraint_Types(type));
+  bConstraint *new_con = BKE_constraint_add_for_pose(ob, pchan, name, eBConstraint_Types(type));
 
   ed::object::constraint_dependency_tag_update(main, ob, new_con);
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_ADDED, id);
@@ -517,7 +518,9 @@ bool rna_PoseChannel_constraints_override_apply(Main *bmain,
   BKE_constraint_unique_name(con_dst, &pchan_dst->constraints);
 
   //  printf("%s: We inserted a constraint...\n", __func__);
-  RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  if (bmain) {
+    RNA_property_update_main(bmain, nullptr, ptr_dst, prop_dst);
+  }
   return true;
 }
 
@@ -806,11 +809,18 @@ static void rna_def_pose_channel_constraints(BlenderRNA *brna, PropertyRNA *cpro
                         FUNC_USE_MAIN | FUNC_USE_SELF_ID); /* ID and Main needed for refresh */
   /* return type */
   parm = RNA_def_pointer(func, "constraint", "Constraint", "", "New constraint");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
   /* constraint to add */
   parm = RNA_def_enum(
       func, "type", rna_enum_constraint_type_items, 1, "", "Constraint type to add");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  RNA_def_string(func,
+                 "name",
+                 nullptr,
+                 0,
+                 "",
+                 "Name of the new constraint. If empty, the name of the constraint type is used");
 
   func = RNA_def_function(srna, "remove", "rna_PoseChannel_constraints_remove");
   RNA_def_function_ui_description(func, "Remove a constraint from this object");
@@ -843,6 +853,7 @@ static void rna_def_pose_channel_constraints(BlenderRNA *brna, PropertyRNA *cpro
   RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
   /* return type */
   parm = RNA_def_pointer(func, "new_constraint", "Constraint", "", "New constraint");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 }
 
@@ -1122,6 +1133,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   prop = RNA_def_property(srna, "ik_min_x", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "limitmin[0]");
   RNA_def_property_range(prop, -M_PI, 0.0f);
+  RNA_def_property_float_default(prop, -M_PI);
   RNA_def_property_ui_text(prop, "IK X Minimum", "Minimum angles for IK Limit");
   RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
   RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
@@ -1129,6 +1141,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   prop = RNA_def_property(srna, "ik_max_x", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "limitmax[0]");
   RNA_def_property_range(prop, 0.0f, M_PI);
+  RNA_def_property_float_default(prop, M_PI);
   RNA_def_property_ui_text(prop, "IK X Maximum", "Maximum angles for IK Limit");
   RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
   RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
@@ -1136,6 +1149,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   prop = RNA_def_property(srna, "ik_min_y", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "limitmin[1]");
   RNA_def_property_range(prop, -M_PI, 0.0f);
+  RNA_def_property_float_default(prop, -M_PI);
   RNA_def_property_ui_text(prop, "IK Y Minimum", "Minimum angles for IK Limit");
   RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
   RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
@@ -1143,6 +1157,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   prop = RNA_def_property(srna, "ik_max_y", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "limitmax[1]");
   RNA_def_property_range(prop, 0.0f, M_PI);
+  RNA_def_property_float_default(prop, M_PI);
   RNA_def_property_ui_text(prop, "IK Y Maximum", "Maximum angles for IK Limit");
   RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
   RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
@@ -1150,6 +1165,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   prop = RNA_def_property(srna, "ik_min_z", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "limitmin[2]");
   RNA_def_property_range(prop, -M_PI, 0.0f);
+  RNA_def_property_float_default(prop, -M_PI);
   RNA_def_property_ui_text(prop, "IK Z Minimum", "Minimum angles for IK Limit");
   RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
   RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");
@@ -1157,6 +1173,7 @@ static void rna_def_pose_channel(BlenderRNA *brna)
   prop = RNA_def_property(srna, "ik_max_z", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "limitmax[2]");
   RNA_def_property_range(prop, 0.0f, M_PI);
+  RNA_def_property_float_default(prop, M_PI);
   RNA_def_property_ui_text(prop, "IK Z Maximum", "Maximum angles for IK Limit");
   RNA_def_property_editable_func(prop, "rna_PoseChannel_proxy_editable");
   RNA_def_property_update(prop, NC_OBJECT | ND_POSE, "rna_Pose_IK_update");

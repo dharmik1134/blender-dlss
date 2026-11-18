@@ -87,7 +87,7 @@ bool id_can_have_animdata(const ID *id)
     return false;
   }
 
-  return id_type_can_have_animdata(GS(id->name));
+  return id_type_can_have_animdata(id->id_type());
 }
 
 AnimData *BKE_animdata_from_id(const ID *id)
@@ -352,7 +352,7 @@ bool BKE_animdata_copy_id(Main *bmain, ID *id_to, ID *id_from, const int flag)
 {
   AnimData *adt;
 
-  if ((id_to && id_from) && (GS(id_to->name) != GS(id_from->name))) {
+  if ((id_to && id_from) && (id_to->id_type() != id_from->id_type())) {
     return false;
   }
 
@@ -479,7 +479,7 @@ void BKE_animdata_merge_copy(
   STRNCPY_UTF8(dst->tmp_last_slot_identifier, src->tmp_last_slot_identifier);
 
   /* duplicate NLA data */
-  if (src->nla_tracks.first) {
+  if (src->nla_tracks.first()) {
     ListBaseT<NlaTrack> tracks = {nullptr, nullptr};
 
     BKE_nla_tracks_copy(bmain, &tracks, &src->nla_tracks, 0);
@@ -487,7 +487,7 @@ void BKE_animdata_merge_copy(
   }
 
   /* duplicate drivers (F-Curves) */
-  if (src->drivers.first) {
+  if (src->drivers.first()) {
     ListBaseT<FCurve> drivers = {nullptr, nullptr};
 
     BKE_fcurves_copy(&drivers, &src->drivers);
@@ -671,7 +671,7 @@ void BKE_animdata_copy_by_basepath(Main &bmain,
   }
 
   /* Copy drivers in the animation data. */
-  if (src_adt->drivers.first) {
+  if (src_adt->drivers.first()) {
     for (const AnimationBasePathChange &basepath_change : basepaths) {
       if (animdata_copy_drivers_by_basepath(
               *src_adt, *dst_adt, basepath_change.src_basepath, basepath_change.dst_basepath))
@@ -961,14 +961,14 @@ static bool driver_target_path_fix(ID &owner_id,
       }
     }
 
-    if (GS(owner_id.name) == ID_OB && target->pchan_name[0] && prefix.find("bones")) {
+    if (owner_id.id_type() == ID_OB && target->pchan_name[0] && prefix.find("bones")) {
       /* If the target is a bone we can assume that the infix will be surrounded with square
        * brackets and escaped. */
       BLI_assert(old_infix.size() >= 4);
       const std::string old_bone_name = infix_to_name(old_infix);
       if (old_bone_name == StringRef(target->pchan_name)) {
         const std::string new_bone_name = infix_to_name(new_infix);
-        BLI_strncpy(target->pchan_name, new_bone_name.data(), MAXBONENAME);
+        STRNCPY(target->pchan_name, new_bone_name.data());
         is_changed = true;
       }
     }
@@ -1064,7 +1064,7 @@ static bool fcurves_path_remove_from_listbase(const char *prefix, ListBaseT<FCur
   }
 
   /* we need to check every curve... */
-  for (fcu = static_cast<FCurve *>(curves->first); fcu; fcu = fcn) {
+  for (fcu = curves->first(); fcu; fcu = fcn) {
     fcn = fcu->next;
     const StringRefNull rna_path = fcu->rna_path();
     if (rna_path.startswith(prefix)) {
