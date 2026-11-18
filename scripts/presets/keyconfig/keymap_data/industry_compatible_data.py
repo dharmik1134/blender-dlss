@@ -3973,6 +3973,8 @@ def generate_keymaps(params=None):
         blender_default_mod.Params(
             # Needed so the fallback key-map items are populated.
             use_fallback_tool=True,
+            # Needed so the gizmo key-maps which aren't defined here match those that are.
+            use_mouse_emulate_3_button=(params.use_mouse_emulate_3_button if params else False),
         ),
     )
 
