@@ -558,7 +558,7 @@ inline eNodeSocketDatatype node_socket_display_type(const bNodeSocket &socket)
   if (socket.type == SOCK_DYNAMIC) {
     return socket.runtime->inferred_dynamic_type;
   }
-  return eNodeSocketDatatype(socket.type);
+  return socket.type;
 }
 
 }  // namespace bke

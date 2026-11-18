@@ -294,12 +294,6 @@ static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*
   return &node.input_socket(1);
 }
 
-static bool node_insert_link(bke::NodeInsertLinkParams &params)
-{
-  update_stored_dynamic_type_for_link(params.ntree, params.node, params.link);
-  return true;
-}
-
 static void node_rna(StructRNA *srna)
 {
   RNA_def_node_enum(srna,
@@ -338,7 +332,6 @@ static void register_node()
   bke::node_type_storage(
       ntype, "NodeSwitch", node_free_standard_storage, node_copy_standard_storage);
   ntype.gather_link_search_ops = node_gather_link_searches;
-  ntype.insert_link = node_insert_link;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.ignore_inferred_input_socket_visibility = true;
   ntype.internally_linked_input = node_internally_linked_input;

@@ -56,9 +56,9 @@ bool node_insert_link_default(bke::NodeInsertLinkParams &params);
 namespace nodes {
 
 /**
- * Like #NOD_storage_enum_accessors, but in geometry node trees the type is stored on the sockets.
- * The first output is expected to store its type and to share it with all other sockets that store
- * their type. The storage is only used in other tree types.
+ * Like #NOD_storage_enum_accessors, but for dynamic sockets in Geometry Nodes, the type is stored
+ * on the sockets. The first output is expected to store its type and to share it with all other
+ * sockets that store their type..
  */
 #define NOD_stored_dynamic_type_enum_accessors(member) \
   EnumRNAAccessors( \

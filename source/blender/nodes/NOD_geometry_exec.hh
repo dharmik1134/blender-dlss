@@ -325,9 +325,9 @@ class GeoNodeExecParams {
   }
 
   /**
-   * Output a field that reads the anonymous attribute of the given output. Attribute outputs with
-   * a static type are set before the node is executed, but the type of dynamic attribute outputs
-   * is only known from the values passed into the node.
+   * Non-dynamic anonymous attribute outputs are created automatically by the Geometry Nodes
+   * evaluator itself. However, dynamic anonymous attribute outputs must be created by actually
+   * evaluating the node because it's only then that their type is known for sure.
    */
   void set_dynamic_anonymous_attribute_output(UString output_identifier, const CPPType &type);
 

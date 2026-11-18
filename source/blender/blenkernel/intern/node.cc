@@ -1298,7 +1298,7 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
       const eCustomDataType type =
           socket ? socket_type_to_custom_data_type(socket->type).value_or(CD_PROP_FLOAT) :
                    CD_PROP_FLOAT;
-      item.data_type = GeometryNodeAttributeType(type);
+      item.data_type = type;
       if (item.identifier == 0) {
         /* The sockets of this item have the same identifiers that have been used by older
          * Blender versions before the node supported capturing multiple attributes. */

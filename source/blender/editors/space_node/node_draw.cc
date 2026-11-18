@@ -169,8 +169,8 @@ struct TreeDrawContext {
   Map<int32_t, VectorSet<nodes::NodeWarning>> shader_node_errors;
 
   /**
-   * The #bNodeSocketRuntime::stored_type_update_group whose popup is hovered by the mouse, or -1.
-   * The links affected by the update are highlighted while it's hovered.
+   * The #bNodeSocketRuntime::stored_type_update_group whose popup is hovered, or -1.
+   * Links affected by the update operator are highlighted while it's hovered.
    */
   int hovered_stored_type_update_group = -1;
 
@@ -2870,6 +2870,7 @@ static void node_header_custom_tooltip(const bNodeTree &ntree, const bNode &node
       });
 }
 
+/* The location of the "update types" button. */
 static rctf stored_type_update_popup_rect(const bNodeSocket &socket)
 {
   const float2 location = socket.runtime->location;
@@ -2890,6 +2891,7 @@ static rctf stored_type_update_popup_rect(const bNodeSocket &socket)
   return rect;
 }
 
+/* The location of the X button to dismiss the "udpate types" button. */
 static rctf stored_type_update_popup_dismiss_rect(const rctf &popup_rect)
 {
   const float size = 0.75f * NODE_DY;

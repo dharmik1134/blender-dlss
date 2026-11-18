@@ -1071,7 +1071,7 @@ void std_node_socket_color_fn(bContext * /*C*/,
 {
   copy_v4_v4(r_color, std_node_socket_colors[socket_type]);
 };
-/* Dynamic sockets use the type inferred from links, if it's known. */
+/* Dynamic sockets use the color inferred from links, if it's known statically. */
 static void node_socket_dynamic_color_fn(bContext * /*C*/,
                                          PointerRNA *ptr,
                                          PointerRNA * /*node_ptr*/,

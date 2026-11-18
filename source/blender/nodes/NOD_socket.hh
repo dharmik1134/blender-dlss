@@ -34,9 +34,8 @@ namespace nodes {
 void update_node_declaration_and_sockets(bNodeTree &ntree, bNode &node, Main *bmain = nullptr);
 
 /**
- * Change the type of a socket that stores its dynamic type (see
- * #decl::Dynamic::store_inferred_type), and of all other sockets in the node that share their
- * type with it.
+ * Change the type of a socket (and other sockets sharing the type) that stores its dynamic type
+ * (see #decl::Dynamic::store_inferred_type).
  */
 void set_stored_dynamic_type(bNodeTree &ntree,
                              bNode &node,
@@ -44,13 +43,18 @@ void set_stored_dynamic_type(bNodeTree &ntree,
                              eNodeSocketDatatype type);
 
 /**
- * Sockets that store their dynamic type start out with the dynamic type. When they are linked to a
- * socket with a known type for the first time, they get that type. Afterwards, their type only
- * changes when it's set explicitly.
+ * Set a type for dynamic sockets with a stored type (#decl::Dynamic::store_inferred_type).
  *
  * \param node: The node on either side of the link whose socket may change its type.
  */
 void update_stored_dynamic_type_for_link(bNodeTree &ntree, bNode &node, const bNodeLink &link);
+
+/**
+ * Make both nodes of a new link handle it via #bke::bNodeType::insert_link.
+ *
+ * \return False if the link should not be added.
+ */
+bool handle_link_insertion(bNodeTree &ntree, bNodeLink &link, bContext *C = nullptr);
 
 constexpr std::array FIELD_SOCKET_TYPES{SOCK_FLOAT,
                                         SOCK_VECTOR,
@@ -80,7 +84,6 @@ constexpr std::array DATA_BLOCK_TYPES{SOCK_OBJECT,
 bool socket_type_supports_fields(eNodeSocketDatatype socket_type);
 bool socket_type_supports_attributes(eNodeSocketDatatype socket_type);
 bool socket_type_supports_grids(eNodeSocketDatatype socket_type);
-/** Whether the socket draws a data-block picker. */
 bool socket_type_is_data_block(eNodeSocketDatatype socket_type);
 
 }  // namespace nodes

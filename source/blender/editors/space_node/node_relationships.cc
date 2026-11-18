@@ -296,21 +296,10 @@ static bool snode_autoconnect_input(bContext &C,
 
   bNodeLink &link = bke::node_add_link(*ntree, *node_fr, *sock_fr, *node_to, *sock_to);
 
-  if (link.fromnode->typeinfo->insert_link) {
-    bke::NodeInsertLinkParams params{*ntree, *link.fromnode, link, &C};
-    if (!link.fromnode->typeinfo->insert_link(params)) {
-      bke::node_remove_link(ntree, link);
-      return false;
-    }
+  if (!nodes::handle_link_insertion(*ntree, link, &C)) {
+    bke::node_remove_link(ntree, link);
+    return false;
   }
-  if (link.tonode->typeinfo->insert_link) {
-    bke::NodeInsertLinkParams params{*ntree, *link.tonode, link, &C};
-    if (!link.tonode->typeinfo->insert_link(params)) {
-      bke::node_remove_link(ntree, link);
-      return false;
-    }
-  }
-
   return true;
 }
 
@@ -1345,19 +1334,9 @@ static void add_dragged_links_to_tree(bContext &C, bNodeLinkDrag &nldrag)
     /* Before actually adding the link let nodes perform special link insertion handling. */
 
     bNodeLink *new_link = MEM_new<bNodeLink>(__func__, link);
-    if (link.fromnode->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{ntree, *link.fromnode, *new_link, &C};
-      if (!link.fromnode->typeinfo->insert_link(params)) {
-        MEM_delete(new_link);
-        continue;
-      }
-    }
-    if (link.tonode->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{ntree, *link.tonode, *new_link, &C};
-      if (!link.tonode->typeinfo->insert_link(params)) {
-        MEM_delete(new_link);
-        continue;
-      }
+    if (!nodes::handle_link_insertion(ntree, *new_link, &C)) {
+      MEM_delete(new_link);
+      continue;
     }
 
     BLI_addtail(&ntree.links, new_link);
@@ -1432,19 +1411,9 @@ static void node_link_cancel(bContext *C, wmOperator *op)
       }
     }
 
-    if (link_restored.fromnode->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{ntree, *link_restored.fromnode, link_restored, C};
-      if (!link_restored.fromnode->typeinfo->insert_link(params)) {
-        bke::node_remove_link(&ntree, link_restored);
-        continue;
-      }
-    }
-    if (link_restored.tonode->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{ntree, *link_restored.tonode, link_restored, C};
-      if (!link_restored.tonode->typeinfo->insert_link(params)) {
-        bke::node_remove_link(&ntree, link_restored);
-        continue;
-      }
+    if (!nodes::handle_link_insertion(ntree, link_restored, C)) {
+      bke::node_remove_link(&ntree, link_restored);
+      continue;
     }
   }
 

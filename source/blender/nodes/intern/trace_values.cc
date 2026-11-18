@@ -750,7 +750,6 @@ std::optional<NodeInContext> find_origin_index_menu_switch(
         if (!node->is_type("GeometryNodeMenuSwitch"_ustr)) {
           return false;
         }
-        /* Check the socket instead of the storage, which isn't used in geometry node trees. */
         if (node->output_socket(0).type != SOCK_INT) {
           return false;
         }

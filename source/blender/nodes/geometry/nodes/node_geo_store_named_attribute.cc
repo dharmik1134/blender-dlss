@@ -49,10 +49,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .evaluated_geometry_field();
 }
 
-/**
- * With a dynamic type, the value is stored with the type it has. Otherwise it is converted to the
- * stored type.
- */
 static std::optional<GField> get_field_to_store(GeoNodeExecParams &params,
                                                 const NodeGeometryStoreNamedAttribute &storage)
 {
@@ -211,12 +207,6 @@ static void node_geo_exec(GeoNodeExecParams params)
   params.set_output("Geometry"_ustr, std::move(geometry_set));
 }
 
-static bool node_insert_link(bke::NodeInsertLinkParams &params)
-{
-  update_stored_dynamic_type_for_link(params.ntree, params.node, params.link);
-  return true;
-}
-
 static void node_rna(StructRNA *srna)
 {
   RNA_def_node_enum(srna,
@@ -271,7 +261,6 @@ static void node_register()
   ntype.initfunc = node_init;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.insert_link = node_insert_link;
   ntype.draw_buttons = node_layout;
   ntype.default_width = bke::NodeWidth::_160;
   bke::node_register_type(ntype);

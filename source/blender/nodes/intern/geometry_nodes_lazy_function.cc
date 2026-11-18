@@ -656,10 +656,7 @@ class LazyFunctionForImplicitConversion : public LazyFunction {
   }
 };
 
-/**
- * Converts a value coming from a dynamic socket to a static type. Since the type of the value is
- * only known at run-time, the conversion is decided for every value.
- */
+/** Converts a value coming from a dynamic socket to a static type. */
 class LazyFunctionForDynamicConversion : public LazyFunction {
  private:
   const bke::bNodeSocketType &dst_type_;

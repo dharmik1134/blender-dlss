@@ -590,13 +590,8 @@ static void node_operators()
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)
 {
-  if (!socket_items::try_add_item_via_any_extend_socket<MenuSwitchItemsAccessor>(
-          params.ntree, params.node, params.node, params.link))
-  {
-    return false;
-  }
-  update_stored_dynamic_type_for_link(params.ntree, params.node, params.link);
-  return true;
+  return socket_items::try_add_item_via_any_extend_socket<MenuSwitchItemsAccessor>(
+      params.ntree, params.node, params.node, params.link);
 }
 
 static void node_blend_write(const bNodeTree & /*ntree*/, const bNode &node, BlendWriter &writer)

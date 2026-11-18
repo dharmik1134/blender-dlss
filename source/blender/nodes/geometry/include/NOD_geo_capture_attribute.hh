@@ -55,27 +55,10 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
   static void blend_write_item(BlendWriter *writer, const ItemT &item);
   static void blend_read_data_item(BlendDataReader *reader, ItemT &item);
 
-  static eNodeSocketDatatype socket_type_from_item_type(const GeometryNodeAttributeType type)
+  static eNodeSocketDatatype get_socket_type(const NodeGeometryAttributeCaptureItem & /*item*/)
   {
-    if (type == GeometryNodeAttributeType::Dynamic) {
-      return SOCK_DYNAMIC;
-    }
-    return bke::custom_data_type_to_socket_type(eCustomDataType(type)).value_or(SOCK_FLOAT);
-  }
-
-  static eNodeSocketDatatype get_socket_type(const NodeGeometryAttributeCaptureItem &item)
-  {
-    return socket_type_from_item_type(item.data_type);
-  }
-
-  static GeometryNodeAttributeType item_type_from_socket_type(
-      const eNodeSocketDatatype socket_type)
-  {
-    if (socket_type == SOCK_DYNAMIC) {
-      return GeometryNodeAttributeType::Dynamic;
-    }
-    return GeometryNodeAttributeType(
-        bke::socket_type_to_custom_data_type(socket_type).value_or(CD_PROP_FLOAT));
+    /** The type is stored on sockets, see #NodeGeometryAttributeCaptureItem::data_type. */
+    return SOCK_DYNAMIC;
   }
 
   static char **get_name(NodeGeometryAttributeCaptureItem &item)
@@ -94,11 +77,10 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
 
   static void init_with_socket_type_and_name(bNode &node,
                                              NodeGeometryAttributeCaptureItem &item,
-                                             const eNodeSocketDatatype socket_type,
+                                             const eNodeSocketDatatype /*socket_type*/,
                                              const char *name)
   {
     auto *storage = static_cast<NodeGeometryAttributeCapture *>(node.storage);
-    item.data_type = item_type_from_socket_type(socket_type);
     item.identifier = storage->next_identifier++;
     socket_items::set_item_name_and_make_unique<CaptureAttributeItemsAccessor>(node, item, name);
   }

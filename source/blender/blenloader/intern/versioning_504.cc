@@ -31,11 +31,6 @@ namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
-/**
- * Insert an implicit conversion node with the type of the given socket on the link, between the
- * link and the socket. The link's implicit conversion then happens on the other side of the new
- * node.
- */
 static void insert_implicit_conversion_on_link(bNodeTree &tree,
                                                bNodeLink &link,
                                                const bNodeSocket &socket)
@@ -61,12 +56,6 @@ static void insert_implicit_conversion_on_link(bNodeTree &tree,
   version_node_add_link(tree, conversion, output, to_node, to_socket);
 }
 
-/**
- * The capture attribute node's item types are inferred from links now, and the attribute is
- * captured with the type of the value passed into the node. Previously, the type was set
- * explicitly, and links of other types were converted implicitly. To keep the same types, insert
- * implicit conversion nodes where the linked type is different.
- */
 static void version_capture_attribute_dynamic_types(bNodeTree &tree)
 {
   const auto version_input = [&](bNodeSocket &input) {

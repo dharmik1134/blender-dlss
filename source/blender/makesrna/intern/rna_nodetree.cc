@@ -414,6 +414,7 @@ const EnumPropertyItem prop_shader_output_target_items[] = {
 #  include "NOD_geometry.hh"
 #  include "NOD_geometry_nodes_lazy_function.hh"
 #  include "NOD_shader.h"
+#  include "NOD_socket.hh"
 #  include "NOD_texture.h"
 
 namespace blender {
@@ -1178,17 +1179,8 @@ static bNodeLink *rna_NodeTree_link_new(bNodeTree *ntree,
     new_link.tonode = tonode;
     new_link.tosock = tosock;
 
-    if (fromnode->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{*ntree, *fromnode, new_link};
-      if (!fromnode->typeinfo->insert_link(params)) {
-        return nullptr;
-      }
-    }
-    if (tonode->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{*ntree, *tonode, new_link};
-      if (!tonode->typeinfo->insert_link(params)) {
-        return nullptr;
-      }
+    if (!nodes::handle_link_insertion(*ntree, new_link)) {
+      return nullptr;
     }
 
     fromsock = new_link.fromsock;

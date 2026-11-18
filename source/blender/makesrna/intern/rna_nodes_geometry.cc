@@ -353,11 +353,15 @@ static int rna_NodeGeometryCaptureAttributeItem_data_type_get(PointerRNA *ptr)
   const auto &item = *static_cast<const NodeGeometryAttributeCaptureItem *>(ptr->data);
   const bNode *node = nodes::socket_items::find_node_by_item<AccessorT>(ntree, item);
   if (!node) {
-    return int(item.data_type);
+    return int(GeometryNodeAttributeType::Dynamic);
   }
   const bNodeSocket &output = *node->output_by_identifier(
       UString(AccessorT::output_socket_identifier_for_item(item)));
-  return int(AccessorT::item_type_from_socket_type(eNodeSocketDatatype(output.type)));
+  if (output.type == SOCK_DYNAMIC) {
+    return int(GeometryNodeAttributeType::Dynamic);
+  }
+  return int(bke::socket_type_to_custom_data_type(eNodeSocketDatatype(output.type))
+                 .value_or(CD_PROP_FLOAT));
 }
 
 static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, const int value)
@@ -373,8 +377,10 @@ static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, 
       UString(AccessorT::input_socket_identifier_for_item(item)));
   bNodeSocket *output = node->output_by_identifier(
       UString(AccessorT::output_socket_identifier_for_item(item)));
-  const eNodeSocketDatatype socket_type = AccessorT::socket_type_from_item_type(
-      GeometryNodeAttributeType(value));
+  const eNodeSocketDatatype socket_type =
+      GeometryNodeAttributeType(value) == GeometryNodeAttributeType::Dynamic ?
+          SOCK_DYNAMIC :
+          bke::custom_data_type_to_socket_type(eCustomDataType(value)).value_or(SOCK_FLOAT);
   bke::node_modify_socket_type_static(&ntree, node, input, socket_type, PROP_NONE);
   bke::node_modify_socket_type_static(&ntree, node, output, socket_type, PROP_NONE);
 }

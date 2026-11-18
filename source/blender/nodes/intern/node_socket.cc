@@ -648,13 +648,6 @@ static bool stores_dynamic_type(const bNodeSocket &socket)
   return decl && decl->store_inferred_type;
 }
 
-/**
- * Sockets that store their dynamic type and that have to have the same type as the given socket,
- * including the socket itself. Outputs share their type with the inputs from
- * #SocketDeclaration::dynamic_type_shared_inputs, or with all inputs by default.
- *
- * This doesn't use the topology cache, because it's also used while the sockets are rebuilt.
- */
 static VectorSet<bNodeSocket *> get_stored_dynamic_type_group(bNode &node, bNodeSocket &socket)
 {
   Vector<bNodeSocket *> inputs;
@@ -725,10 +718,23 @@ void update_stored_dynamic_type_for_link(bNodeTree &ntree, bNode &node, const bN
   set_stored_dynamic_type(ntree, node, socket, type);
 }
 
-/**
- * Newly added sockets that store their dynamic type, like a new item in a switch node, get the
- * type of the other sockets they share their type with.
- */
+bool handle_link_insertion(bNodeTree &ntree, bNodeLink &link, bContext *C)
+{
+  bNode &from_node = *link.fromnode;
+  bNode &to_node = *link.tonode;
+  for (bNode *node : {&from_node, &to_node}) {
+    if (node->typeinfo->insert_link) {
+      bke::NodeInsertLinkParams params{ntree, *node, link, C};
+      if (!node->typeinfo->insert_link(params)) {
+        return false;
+      }
+    }
+  }
+  update_stored_dynamic_type_for_link(ntree, from_node, link);
+  update_stored_dynamic_type_for_link(ntree, to_node, link);
+  return true;
+}
+
 static void ensure_consistent_stored_dynamic_types(bNodeTree &ntree, bNode &node)
 {
   const auto update_socket = [&](bNodeSocket &socket) {
