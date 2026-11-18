@@ -719,6 +719,46 @@ struct VecBase : public vec_struct_base<T, Size, std::is_trivial_v<T>> {
     return !(a == b);
   }
 
+  friend bool operator<(const VecBase &a, const VecBase &b)
+  {
+    for (int i = 0; i < Size; i++) {
+      if (a[i] >= b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  friend bool operator<=(const VecBase &a, const VecBase &b)
+  {
+    for (int i = 0; i < Size; i++) {
+      if (a[i] > b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  friend bool operator>(const VecBase &a, const VecBase &b)
+  {
+    for (int i = 0; i < Size; i++) {
+      if (a[i] <= b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  friend bool operator>=(const VecBase &a, const VecBase &b)
+  {
+    for (int i = 0; i < Size; i++) {
+      if (a[i] < b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /** Misc. */
 
   constexpr uint64_t hash() const
