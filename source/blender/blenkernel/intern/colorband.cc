@@ -319,7 +319,7 @@ ColorBand *BKE_colorband_copy_or_null(const ColorBand *coba)
   return MEM_new<ColorBand>(__func__, *coba);
 }
 
-void BKE_colorband_copy(ColorBand *dst, const ColorBand *src)
+void BKE_colorband_copy_data(ColorBand *dst, const ColorBand *src)
 {
   static_assert(std::is_trivially_copyable_v<ColorBand>);
   *dst = *src;
