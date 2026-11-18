@@ -736,7 +736,7 @@ static int sort_points_curvature(const void *in_a, const void *in_b)
     return -1;
   }
   else if (a->point_curvature == b->point_curvature) {
-    return a->point_index < b-> point_index ? -1 : 1;
+    return a->point_index < b->point_index ? -1 : 1;
   }
   return 1;
 }
