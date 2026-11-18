@@ -2798,22 +2798,6 @@ void OBJECT_OT_make_override_library(wmOperatorType *ot)
 /* ------------------------------------------------------------------- */
 /** \name Reset Library Override Operator
  * \{ */
-
-static bool reset_clear_override_library_poll(bContext *C)
-{
-  Base *base_act = CTX_data_active_base(C);
-  /* If the active object is not selected, do nothing (operators rely on selection too, they will
-   * misbehave if the active object is not also selected, see e.g. #120701). */
-  if ((base_act == nullptr) || ((base_act->flag & BASE_SELECTED) == 0)) {
-    return false;
-  }
-
-  /* Object must be local and an override. */
-  Object *obact = base_act->object;
-  return (ED_operator_objectmode(C) && obact != nullptr && !ID_IS_LINKED(obact) &&
-          ID_IS_OVERRIDE_LIBRARY(obact));
-}
-
 static wmOperatorStatus reset_override_library_exec(bContext *C, wmOperator * /*op*/)
 {
   Main *bmain = CTX_data_main(C);
@@ -2842,7 +2826,8 @@ void OBJECT_OT_reset_override_library(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = reset_override_library_exec;
-  ot->poll = reset_clear_override_library_poll;
+  /* No poll iterating selected objects, but still grey out in menus, see
+   * _has_selected_object_override(). */
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -2919,7 +2904,8 @@ void OBJECT_OT_clear_override_library(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = clear_override_library_exec;
-  ot->poll = reset_clear_override_library_poll;
+  /* No poll iterating selected objects, but still grey out in menus, see
+   * _has_selected_object_override(). */
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
