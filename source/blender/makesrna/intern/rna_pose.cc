@@ -431,8 +431,16 @@ static void rna_PoseChannel_constraints_remove_constraints(ID *id,
                                                            const int indices_num)
 {
   Object *ob = id_cast<Object *>(id);
+  ListBaseT<bConstraint> *constraints = &pchan->constraints;
 
-  ed::object::constraint_remove(bmain, ob, &pchan->constraints, reports, indices_ptr, indices_num);
+  if (!indices_ptr || indices_num == 0) {
+    ed::object::constraint_remove_all(bmain, ob, constraints);
+    return;
+  }
+
+  Span<int> indices(indices_ptr, indices_num);
+
+  ed::object::constraint_remove(bmain, ob, constraints, reports, indices);
 }
 
 static void rna_PoseChannel_constraints_move(
@@ -832,7 +840,7 @@ static void rna_def_pose_channel_constraints(BlenderRNA *brna, PropertyRNA *cpro
                            "Indices",
                            "The indices of the constraints to remove",
                            0,
-                           10000);
+                           INT_MAX);
   RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
 
   func = RNA_def_function(srna, "move", "rna_PoseChannel_constraints_move");

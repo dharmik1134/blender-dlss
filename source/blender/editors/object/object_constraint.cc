@@ -1407,7 +1407,7 @@ void constraint_copy_for_pose(Main *bmain, Object *ob_dst, bPoseChannel *pchan, 
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_ADDED, ob_dst);
 }
 
-void constraint_remove_all(Main *bmain, Object *ob, ListBaseT<struct bConstraint> *constraints)
+void constraint_remove_all(Main *bmain, Object *ob, ListBaseT<bConstraint> *constraints)
 {
   bool is_any_ik = false;
 
@@ -1417,6 +1417,7 @@ void constraint_remove_all(Main *bmain, Object *ob, ListBaseT<struct bConstraint
   }
 
   if (is_any_ik) {
+    // This is only relevant when handling bone constraints.
     BIK_clear_data(ob->pose);
   }
 
@@ -1428,18 +1429,11 @@ void constraint_remove_all(Main *bmain, Object *ob, ListBaseT<struct bConstraint
 
 void constraint_remove(Main *bmain,
                        Object *ob,
-                       ListBaseT<struct bConstraint> *constraints,
+                       ListBaseT<bConstraint> *constraints,
                        ReportList *reports,
-                       const int *indices_ptr,
-                       const int indices_num)
+                       Span<int> indices)
 {
   bool is_any_ik = false;
-  if (!indices_ptr || indices_num == 0) {
-    constraint_remove_all(bmain, ob, constraints);
-    return;
-  }
-
-  Span<int> indices(indices_ptr, indices_num);
 
   blender::Vector<int> sorted(indices);
   std::sort(sorted.begin(), sorted.end());
@@ -1476,7 +1470,6 @@ void constraint_remove(Main *bmain,
   }
 
   constraint_update(bmain, ob);
-  constraint_active_set(ob, nullptr);
   DEG_relations_tag_update(bmain);
 
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_REMOVED, ob);

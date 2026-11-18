@@ -1629,8 +1629,16 @@ static void rna_Object_constraints_remove_constraints(Object *object,
                                                       const int *indices_ptr,
                                                       const int indices_num)
 {
-  ed::object::constraint_remove(
-      bmain, object, &object->constraints, reports, indices_ptr, indices_num);
+  ListBaseT<bConstraint> *constraints = &object->constraints;
+
+  if (!indices_ptr || indices_num == 0) {
+    ed::object::constraint_remove_all(bmain, object, constraints);
+    return;
+  }
+
+  Span<int> indices(indices_ptr, indices_num);
+
+  ed::object::constraint_remove(bmain, object, constraints, reports, indices);
 }
 
 static void rna_Object_constraints_clear(Object *object, Main *bmain)
@@ -2511,7 +2519,7 @@ static void rna_def_object_constraints(BlenderRNA *brna, PropertyRNA *cprop)
                            "Indices",
                            "The indices of the constraints to remove",
                            0,
-                           10000);
+                           INT_MAX);
   RNA_def_parameter_flags(parm, PROP_DYNAMIC, ParameterFlag(0));
 
   func = RNA_def_function(srna, "clear", "rna_Object_constraints_clear");
