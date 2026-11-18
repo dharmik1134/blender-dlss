@@ -1121,6 +1121,13 @@ Block *block_func_COLOR(bContext *C, PopupBlockHandle *handle, void *arg_but)
 
   block = block_begin(C, handle->region, __func__, EmbossType::Emboss);
 
+  /* The #BLOCK_QUICK_SETUP flag prevents the button text from being left-aligned,
+   * as it is for all menus due to the #BLOCK_LOOP flag, see in #ui_def_but. */
+  block->flag = BLOCK_LOOP | BLOCK_KEEP_OPEN | BLOCK_OUT_1 | BLOCK_MOVEMOUSE_QUIT |
+                BLOCK_QUICK_SETUP;
+
+  block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
+
   Layout &layout = block_layout(
       block, LayoutDirection::Vertical, LayoutType::Panel, 0, 0, 240, 0, 0, style_get_dpi());
   if (button_is_color_gamma(but)) {
@@ -1143,8 +1150,6 @@ Block *block_func_COLOR(bContext *C, PopupBlockHandle *handle, void *arg_but)
     }
   }
 
-  block->flag = BLOCK_LOOP | BLOCK_KEEP_OPEN | BLOCK_OUT_1 | BLOCK_MOVEMOUSE_QUIT;
-  block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
   block_bounds_set_normal(block, 0.5 * UI_UNIT_X);
 
   block->block_event_func = colorpicker_wheel_cb;
