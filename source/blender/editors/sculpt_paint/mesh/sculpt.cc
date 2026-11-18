@@ -2272,7 +2272,8 @@ void apply_brush_texture(const PaintMode paint_mode,
 
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
-    *r_value = BKE_brush_sample_tex_3d(cache.paint, &brush, mtex, point, r_rgba, thread_id, ss.tex_pool);
+    *r_value = BKE_brush_sample_tex_3d(
+        cache.paint, &brush, mtex, point, r_rgba, thread_id, ss.tex_pool);
   }
   else {
     /* If the active area is being applied for symmetry, flip it
