@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include <atomic>
+
 #include "integrator/path_trace_work_cpu.h"
 
 #include "device/cpu/kernel.h"
@@ -281,7 +283,7 @@ int PathTraceWorkCPU::adaptive_sampling_converge_filter_count_active(const float
         }
       }
 
-      atomic_fetch_and_add_uint32(&num_active_pixels, num_row_pixels_active);
+      std::atomic_ref(num_active_pixels).fetch_add(num_row_pixels_active);
 
       if (!row_converged) {
         kernels_.adaptive_sampling_filter_x(

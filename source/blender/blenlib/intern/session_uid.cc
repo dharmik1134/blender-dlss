@@ -6,9 +6,9 @@
  * \ingroup bli
  */
 
-#include "BLI_session_uid.hh"
+#include <atomic>
 
-#include "atomic_ops.h"
+#include "BLI_session_uid.hh"
 
 namespace blender {
 
@@ -19,7 +19,7 @@ static SessionUID global_session_uid = detail::SESSION_UID_NONE;
 SessionUID BLI_session_uid_generate()
 {
   SessionUID result;
-  result.uid_ = atomic_add_and_fetch_uint64(&global_session_uid.uid_, 1);
+  result.uid_ = ++std::atomic_ref(global_session_uid.uid_);
   if (!result.is_generated()) {
     /* Happens when the UID overflows.
      *
@@ -27,7 +27,7 @@ SessionUID BLI_session_uid_generate()
      * which will overflow the counter once again between the previous call and this one.
      *
      * NOTE: It is possible to have collisions after such overflow. */
-    result.uid_ = atomic_add_and_fetch_uint64(&global_session_uid.uid_, 1);
+    result.uid_ = ++std::atomic_ref(global_session_uid.uid_);
   }
   return result;
 }

@@ -7,6 +7,7 @@
  */
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstdio> /* For `printf`. */
 #include <cstdlib>
@@ -35,8 +36,6 @@
 #ifdef WITH_TBB
 #  include <tbb/spin_mutex.h>
 #endif
-
-#include "atomic_ops.h"
 
 namespace blender {
 
@@ -142,7 +141,7 @@ void BLI_threadpool_init(ListBaseT<ThreadSlot> *threadbase, void *(*do_thread)(v
     }
   }
 
-  atomic_fetch_and_add_u(&thread_levels, 1);
+  std::atomic_ref(thread_levels).fetch_add(1);
 }
 
 int BLI_available_threads(ListBaseT<ThreadSlot> *threadbase)
