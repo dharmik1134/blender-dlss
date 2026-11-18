@@ -2966,6 +2966,22 @@ void node_register_alias(bNodeType &nt, const UString alias)
   get_node_type_alias_map().add_new(alias, nt.idname);
 }
 
+static Vector<UString> &get_node_types_with_nested_id_vector()
+{
+  static Vector<UString> node_types;
+  return node_types;
+};
+
+Span<UString> all_node_types_with_nested_id()
+{
+  return get_node_types_with_nested_id_vector();
+}
+
+void register_node_type_with_nested_id(const bNodeType &node_type)
+{
+  get_node_types_with_nested_id_vector().append(node_type.idname);
+}
+
 Span<bNodeSocketType *> node_socket_types_get()
 {
   return get_socket_type_map().as_span();

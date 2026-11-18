@@ -56,6 +56,8 @@ static void node_register()
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
   bke::node_register_type(ntype);
+
+  bke::register_node_type_with_nested_id(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 

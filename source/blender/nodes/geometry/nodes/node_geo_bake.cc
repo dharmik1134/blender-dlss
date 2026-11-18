@@ -504,6 +504,8 @@ static void node_register()
   ntype.blend_data_read_storage_content = node_blend_read;
   bke::node_type_storage(ntype, "NodeGeometryBake", node_free_storage, node_copy_storage);
   bke::node_register_type(ntype);
+
+  bke::register_node_type_with_nested_id(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 

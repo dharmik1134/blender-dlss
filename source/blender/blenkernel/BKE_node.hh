@@ -1337,6 +1337,10 @@ Span<int> all_zone_input_node_types();
 Span<int> all_zone_output_node_types();
 const bNodeZoneType *zone_type_by_node_type(const int node_type);
 
+/** List of node types for which a bNestedNodeRef is generated. */
+Span<UString> all_node_types_with_nested_id();
+void register_node_type_with_nested_id(const bNodeType &node_type);
+
 inline bool bNodeType::is_type(const UString query_idname) const
 {
   /* Ensure that the given idname exists to check for typos. */

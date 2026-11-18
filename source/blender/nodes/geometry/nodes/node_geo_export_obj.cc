@@ -124,6 +124,8 @@ static void node_register()
   ntype.draw_buttons = node_layout;
   ntype.default_width = bke::NodeWidth::_220;
   bke::node_register_type(ntype);
+
+  bke::register_node_type_with_nested_id(ntype);
 }
 NOD_REGISTER_NODE(node_register)
 
