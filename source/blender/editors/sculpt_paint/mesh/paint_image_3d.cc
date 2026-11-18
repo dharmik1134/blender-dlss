@@ -1639,8 +1639,7 @@ static void calc_average_color(ImageData &image_data,
         threading::parallel_for(groups.index_range(), 64, [&](const IndexRange range) {
           for (const int group_i : range) {
             const std::pair<int3, int3> cell_min_max = cell_min_maxes[group_i];
-            const Array<float4, 8> neighbor_colors = color_grid.get_neighbor_colors(
-                cell_min_max);
+            const Array<float4, 8> neighbor_colors = color_grid.get_neighbor_colors(cell_min_max);
             groups[group_i].foreach_index(
                 [&](const int tile_pixel_i) {
                   const float3 sample_position = scratch_tile_positions[tile_pixel_i];
