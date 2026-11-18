@@ -13,15 +13,20 @@
 
 #include "ufbx.h"
 
+namespace blender {
+
 struct ID;
 struct Object;
 struct Key;
 struct Material;
 struct bPoseChannel;
 
-namespace blender::io::fbx {
+namespace io::fbx {
 
 const char *get_fbx_name(const ufbx_string &name, const char *def = "Untitled");
+
+ufbx_matrix camera_light_transform_to_matrix(const ufbx_transform &transform,
+                                             const ufbx_node &node);
 
 struct FbxElementMapping {
   Set<Object *> imported_objects;
@@ -100,4 +105,5 @@ inline double adjf(double f)
 void print_matrix(const ufbx_matrix &m);
 #endif
 
-}  // namespace blender::io::fbx
+}  // namespace io::fbx
+}  // namespace blender

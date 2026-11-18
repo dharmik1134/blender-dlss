@@ -8,7 +8,7 @@
 
 #include "BKE_global.hh"
 
-#include "BLI_string.h"
+#include "BLI_string.hh"
 
 #include "gpu_backend.hh"
 #include "gpu_context_private.hh"
@@ -101,7 +101,14 @@ void MTLUniformBuf::bind(int slot)
     return;
   }
 
-  BLI_assert(slot < MTL_MAX_BUFFER_BINDINGS);
+  if (slot >= MTL_MAX_UBO) {
+    MTL_LOG_ERROR("Failed to bind UBO %p. Uniform buffer slot %d exceeds the maximum of %d.",
+                  this,
+                  slot,
+                  MTL_MAX_UBO);
+    BLI_assert(false);
+    return;
+  }
 
   /* Bind current UBO to active context. */
   MTLContext *ctx = MTLContext::get();
@@ -117,7 +124,7 @@ void MTLUniformBuf::bind(int slot)
   /* Check if we have any deferred data to upload. */
   if (data_ != nullptr) {
     this->update(data_);
-    MEM_SAFE_FREE(data_);
+    MEM_SAFE_DELETE_VOID(data_);
   }
 
   /* Ensure there is at least an empty dummy buffer. */
@@ -139,7 +146,7 @@ void MTLUniformBuf::bind_as_ssbo(int slot)
     /* Check if we have any deferred data to upload. */
     if (data_ != nullptr) {
       this->update(data_);
-      MEM_SAFE_FREE(data_);
+      MEM_SAFE_DELETE_VOID(data_);
     }
     else {
       this->clear_to_zero();

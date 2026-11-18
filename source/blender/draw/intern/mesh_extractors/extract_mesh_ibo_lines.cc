@@ -31,9 +31,8 @@ static IndexMask calc_mesh_edge_visibility(const MeshRenderData &mr,
   }
   if (mr.hide_unmapped_edges && mr.orig_index_edge != nullptr) {
     const int *orig_index = mr.orig_index_edge;
-    visible = IndexMask::from_predicate(visible, GrainSize(4096), memory, [&](const int64_t i) {
-      return orig_index[i] != ORIGINDEX_NONE;
-    });
+    static_assert(ORIGINDEX_NONE == -1);
+    visible = array_utils::indices_non_negative(visible, Span(orig_index, mr.edges_num), memory);
   }
   return visible;
 }
@@ -52,25 +51,30 @@ static void fill_loose_lines_ibo(const MeshRenderData &mr,
       array_utils::fill_index_range(data.cast<uint>(), loose_start);
     }
     else {
-      visible.foreach_index_optimized<int>(GrainSize(4096), [&](const int i, const int pos) {
-        data[pos] = loose_start + uint2(i * 2 + 0, i * 2 + 1);
-      });
+      visible.foreach_index_optimized<int>(
+          [&](const int i, const int pos) {
+            data[pos] = loose_start + uint2(i * 2 + 0, i * 2 + 1);
+          },
+          exec_mode::grain_size(4096));
     }
   });
 }
 
 static IndexMask calc_visible_loose_edge_indices(const MeshRenderData &mr, IndexMaskMemory &memory)
 {
-  const Span<int> loose_edges = mr.loose_edges;
+  /* Since we're building a mask of the full loose edge data arrays (i.e. rather than a mask
+   * of the mesh's edges) we need random access to the IndexMask indices. */
+  Array<int, 64> loose_edges(mr.loose_edges.size());
+  mr.loose_edges.to_indices(loose_edges.as_mutable_span());
   IndexMask visible(loose_edges.size());
   if (!mr.hide_edge.is_empty()) {
     const Span<bool> hide_edge = mr.hide_edge;
     visible = IndexMask::from_predicate(
-        visible, GrainSize(4096), memory, [&](const int i) { return !hide_edge[loose_edges[i]]; });
+        visible, memory, [&](const int i) { return !hide_edge[loose_edges[i]]; });
   }
   if (mr.hide_unmapped_edges && mr.orig_index_edge != nullptr) {
     const int *orig_index = mr.orig_index_edge;
-    visible = IndexMask::from_predicate(visible, GrainSize(4096), memory, [&](const int64_t i) {
+    visible = IndexMask::from_predicate(visible, memory, [&](const int64_t i) {
       return orig_index[loose_edges[i]] != ORIGINDEX_NONE;
     });
   }
@@ -97,8 +101,7 @@ static void extract_lines_mesh(const MeshRenderData &mr,
     return;
   }
 
-  const IndexMask all_loose_edges = IndexMask::from_indices(mr.loose_edges, memory);
-  const IndexMask non_loose_edges = all_loose_edges.complement(IndexRange(mr.edges_num), memory);
+  const IndexMask non_loose_edges = mr.loose_edges.complement(IndexRange(mr.edges_num), memory);
   const IndexMask visible_non_loose_edges = calc_mesh_edge_visibility(mr, non_loose_edges, memory);
 
   GPUIndexBufBuilder builder;
@@ -168,17 +171,18 @@ static void extract_lines_mesh(const MeshRenderData &mr,
   }
 }
 
-static void extract_lines_bm(const MeshRenderData &mr,
-                             gpu::IndexBufPtr *lines,
-                             gpu::IndexBufPtr *lines_loose,
-                             bool &no_loose_wire)
+static void extract_lines_bmesh(const MeshRenderData &mr,
+                                gpu::IndexBufPtr *lines,
+                                gpu::IndexBufPtr *lines_loose,
+                                bool &no_loose_wire)
 {
   const BMesh &bm = *mr.bm;
-  const Span<int> loose_edges = mr.loose_edges;
+  Array<int, 64> loose_edges(mr.loose_edges.size());
+  mr.loose_edges.to_indices(loose_edges.as_mutable_span());
 
   IndexMaskMemory memory;
   const IndexMask visible_loose_edges = IndexMask::from_predicate(
-      loose_edges.index_range(), GrainSize(2048), memory, [&](const int i) {
+      loose_edges.index_range(), memory, [&](const int i) {
         const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), loose_edges[i]);
         return !BM_elem_flag_test_bool(&edge, BM_ELEM_HIDDEN);
       });
@@ -195,10 +199,9 @@ static void extract_lines_bm(const MeshRenderData &mr,
     return;
   }
 
-  const IndexMask all_loose_edges = IndexMask::from_indices(mr.loose_edges, memory);
-  const IndexMask non_loose_edges = all_loose_edges.complement(IndexRange(bm.totedge), memory);
+  const IndexMask non_loose_edges = mr.loose_edges.complement(IndexRange(bm.totedge), memory);
   const IndexMask visible_non_loose_edges = IndexMask::from_predicate(
-      non_loose_edges, GrainSize(2048), memory, [&](const int i) {
+      non_loose_edges, memory, [&](const int i) {
         const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), i);
         return !BM_elem_flag_test_bool(&edge, BM_ELEM_HIDDEN);
       });
@@ -212,10 +215,12 @@ static void extract_lines_bm(const MeshRenderData &mr,
 
   /* Make use of BMesh's edge to loop topology knowledge to iterate over edges instead of
    * iterating over faces and defining edges implicitly as done in the #Mesh extraction. */
-  visible_non_loose_edges.foreach_index(GrainSize(4096), [&](const int i, const int pos) {
-    const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), i);
-    data[pos] = uint2(BM_elem_index_get(edge.l), BM_elem_index_get(edge.l->next));
-  });
+  visible_non_loose_edges.foreach_index(
+      [&](const int i, const int pos) {
+        const BMEdge &edge = *BM_edge_at_index(&const_cast<BMesh &>(bm), i);
+        data[pos] = uint2(BM_elem_index_get(edge.l), BM_elem_index_get(edge.l->next));
+      },
+      exec_mode::grain_size(4096));
 
   fill_loose_lines_ibo(mr, visible_loose_edges, data.take_back(visible_loose_edges.size()));
 
@@ -235,7 +240,52 @@ void extract_lines(const MeshRenderData &mr,
     extract_lines_mesh(mr, lines, lines_loose, no_loose_wire);
   }
   else {
-    extract_lines_bm(mr, lines, lines_loose, no_loose_wire);
+    extract_lines_bmesh(mr, lines, lines_loose, no_loose_wire);
+  }
+}
+
+static void fill_loose_edge_hide_flags_subdiv_bmesh(const MeshRenderData &mr,
+                                                    const Span<int> loose_edges,
+                                                    const int edges_per_edge,
+                                                    MutableSpan<uint> flags_data)
+{
+  BMesh *bm = mr.bm;
+  for (const int i : loose_edges.index_range()) {
+    const BMEdge *bm_edge = BM_edge_at_index(bm, loose_edges[i]);
+    const bool value = BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN);
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
+  }
+}
+
+/** Visibility from the original #BMesh edges, where edges without an original are hidden. */
+static void fill_loose_edge_hide_flags_subdiv_mapped_bmesh(const MeshRenderData &mr,
+                                                           const Span<int> loose_edges,
+                                                           const int edges_per_edge,
+                                                           MutableSpan<uint> flags_data)
+{
+  for (const int i : loose_edges.index_range()) {
+    const BMEdge *bm_edge = bm_original_edge_get(mr, loose_edges[i]);
+    const int value = (bm_edge) ? BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN) : true;
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
+  }
+}
+
+static void fill_loose_edge_hide_flags_subdiv_mesh(const MeshRenderData &mr,
+                                                   const Span<int> loose_edges,
+                                                   const int edges_per_edge,
+                                                   MutableSpan<uint> flags_data)
+{
+  const Span<bool> hide_edge = mr.hide_edge;
+  if (hide_edge.is_empty()) {
+    flags_data.fill(0);
+    return;
+  }
+  const int *orig_index_edge = (mr.hide_unmapped_edges) ? mr.orig_index_edge : nullptr;
+  for (const int i : loose_edges.index_range()) {
+    const bool value = (orig_index_edge && orig_index_edge[loose_edges[i]] == ORIGINDEX_NONE) ?
+                           false :
+                           hide_edge[loose_edges[i]];
+    flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
   }
 }
 
@@ -244,7 +294,8 @@ static void extract_lines_loose_geom_subdiv(const DRWSubdivCache &subdiv_cache,
                                             const int edge_loose_offset,
                                             gpu::IndexBuf *ibo)
 {
-  const Span<int> loose_edges = mr.loose_edges;
+  Array<int, 64> loose_edges(mr.loose_edges.size());
+  mr.loose_edges.to_indices(loose_edges.as_mutable_span());
   if (loose_edges.is_empty()) {
     return;
   }
@@ -262,55 +313,14 @@ static void extract_lines_loose_geom_subdiv(const DRWSubdivCache &subdiv_cache,
 
   MutableSpan<uint> flags_data = flags->data<uint>();
 
-  switch (mr.extract_type) {
-    case MeshExtractType::Mesh: {
-      const int *orig_index_edge = (mr.hide_unmapped_edges) ? mr.orig_index_edge : nullptr;
-      if (orig_index_edge == nullptr) {
-        const Span<bool> hide_edge = mr.hide_edge;
-        if (!hide_edge.is_empty()) {
-          for (const int i : loose_edges.index_range()) {
-            const bool value = hide_edge[loose_edges[i]];
-            flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-          }
-        }
-        else {
-          flags_data.fill(0);
-        }
-      }
-      else {
-        if (mr.bm) {
-          for (const int i : loose_edges.index_range()) {
-            const BMEdge *bm_edge = bm_original_edge_get(mr, loose_edges[i]);
-            const int value = (bm_edge) ? BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN) : true;
-            flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-          }
-        }
-        else {
-          const Span<bool> hide_edge = mr.hide_edge;
-          if (!hide_edge.is_empty()) {
-            for (const int i : loose_edges.index_range()) {
-              const bool value = (orig_index_edge[loose_edges[i]] == ORIGINDEX_NONE) ?
-                                     false :
-                                     hide_edge[loose_edges[i]];
-              flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-            }
-          }
-          else {
-            flags_data.fill(0);
-          }
-        }
-      }
-      break;
-    }
-    case MeshExtractType::BMesh: {
-      BMesh *bm = mr.bm;
-      for (const int i : loose_edges.index_range()) {
-        const BMEdge *bm_edge = BM_edge_at_index(bm, loose_edges[i]);
-        const bool value = BM_elem_flag_test_bool(bm_edge, BM_ELEM_HIDDEN);
-        flags_data.slice(i * edges_per_edge, edges_per_edge).fill(value);
-      }
-      break;
-    }
+  if (mr.extract_type == MeshExtractType::BMesh) {
+    fill_loose_edge_hide_flags_subdiv_bmesh(mr, loose_edges, edges_per_edge, flags_data);
+  }
+  else if (mr.bm && mr.hide_unmapped_edges && mr.orig_index_edge) {
+    fill_loose_edge_hide_flags_subdiv_mapped_bmesh(mr, loose_edges, edges_per_edge, flags_data);
+  }
+  else {
+    fill_loose_edge_hide_flags_subdiv_mesh(mr, loose_edges, edges_per_edge, flags_data);
   }
 
   draw_subdiv_build_lines_loose_buffer(

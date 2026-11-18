@@ -10,31 +10,29 @@
 
 #include "DNA_ID.h"
 
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
+#include "BLI_enum_flags.hh"
+
+namespace blender {
 
 struct AnimData;
 struct Object;
-#ifdef __cplusplus
-namespace blender::gpu {
+namespace gpu {
 class Texture;
-}  // namespace blender::gpu
-using GPUTexture = blender::gpu::Texture;
-#else
-struct GPUTexture;
-#endif
+}  // namespace gpu
 
-/* Bump the version number for lightcache data structure changes. */
+/** Bump the version number for light-cache data structure changes. */
 #define LIGHTCACHE_STATIC_VERSION 2
 
 /* Probe->type */
-enum {
+enum eLightProbeType : char {
   LIGHTPROBE_TYPE_SPHERE = 0,
   LIGHTPROBE_TYPE_PLANE = 1,
   LIGHTPROBE_TYPE_VOLUME = 2,
 };
 
 /* Probe->flag */
-enum {
+enum eLightProbe_Flag : char {
   LIGHTPROBE_FLAG_CUSTOM_PARALLAX = (1 << 0),
   LIGHTPROBE_FLAG_SHOW_INFLUENCE = (1 << 1),
   LIGHTPROBE_FLAG_SHOW_PARALLAX = (1 << 2),
@@ -43,16 +41,18 @@ enum {
   LIGHTPROBE_FLAG_INVERT_GROUP = (1 << 5),
   LIGHTPROBE_DS_EXPAND = (1 << 6),
 };
+ENUM_OPERATORS(eLightProbe_Flag)
 
 /* Probe->grid_flag */
-enum {
+enum eLightProbe_GridFlag : char {
   LIGHTPROBE_GRID_CAPTURE_WORLD = (1 << 0),
   LIGHTPROBE_GRID_CAPTURE_INDIRECT = (1 << 1),
   LIGHTPROBE_GRID_CAPTURE_EMISSION = (1 << 2),
 };
+ENUM_OPERATORS(eLightProbe_GridFlag)
 
 /* Probe->display */
-enum {
+enum eLightProbeDisplay : char {
   LIGHTPROBE_DISP_WIRE = 0,
   LIGHTPROBE_DISP_SHADED = 1,
   LIGHTPROBE_DISP_DIFFUSE = 2,
@@ -60,18 +60,18 @@ enum {
 };
 
 /* Probe->parallax && Probe->attenuation_type. */
-enum {
-  LIGHTPROBE_SHAPE_ELIPSOID = 0,
+enum eLightProbeShape : char {
+  LIGHTPROBE_SHAPE_ELLIPSOID = 0,
   LIGHTPROBE_SHAPE_BOX = 1,
 };
 
 /* LightCache->type */
-enum {
+enum eLightCacheType : int {
   LIGHTCACHE_TYPE_STATIC = 0,
 };
 
 /* LightCache->flag */
-enum {
+enum eLightCache_Flag : int {
   LIGHTCACHE_BAKED = (1 << 0),
   LIGHTCACHE_BAKING = (1 << 1),
   LIGHTCACHE_CUBE_READY = (1 << 2),
@@ -86,16 +86,18 @@ enum {
   /** The data present in the cache is valid but unusable on this GPU. */
   LIGHTCACHE_NOT_USABLE = (1 << 9),
 };
+ENUM_OPERATORS(eLightCache_Flag)
 
 /* EEVEE_LightCacheTexture->data_type */
-enum {
+enum eLightCacheTexture_DataType : char {
   LIGHTCACHETEX_BYTE = (1 << 0),
   LIGHTCACHETEX_FLOAT = (1 << 1),
   LIGHTCACHETEX_UINT = (1 << 2),
 };
+ENUM_OPERATORS(eLightCacheTexture_DataType)
 
 /** #LightProbeGridCacheFrame.data_layout (int) */
-enum {
+enum eLightProbeGridCacheLayout : int {
   /** Simple uniform grid. Raw output from GPU. Used during the baking process. */
   LIGHTPROBE_CACHE_UNIFORM_GRID = 0,
   /** Fills the space with different level of resolution. More efficient storage. */
@@ -103,7 +105,7 @@ enum {
 };
 
 /** #LightProbeObjectCache.type (int) */
-enum {
+enum eLightProbeObjectCacheType : int {
   /** Light cache was just created and is not yet baked. Keep as 0 for default value. */
   LIGHTPROBE_CACHE_TYPE_NONE = 0,
   /** Light cache is baked for one specific frame and capture all indirect lighting. */
@@ -121,15 +123,16 @@ struct LightProbe {
   struct AnimData *adt = nullptr;
 
   /** For realtime probe objects. */
-  char type = 0;
+  eLightProbeType type = LIGHTPROBE_TYPE_SPHERE;
   /** General purpose flags for probes. */
-  char flag = LIGHTPROBE_FLAG_SHOW_INFLUENCE;
+  eLightProbe_Flag flag = LIGHTPROBE_FLAG_SHOW_INFLUENCE;
   /** Attenuation type. */
-  char attenuation_type = 0;
+  eLightProbeShape attenuation_type = LIGHTPROBE_SHAPE_ELLIPSOID;
   /** Parallax type. */
-  char parallax_type = 0;
+  eLightProbeShape parallax_type = LIGHTPROBE_SHAPE_ELLIPSOID;
   /** Grid specific flags. */
-  char grid_flag = LIGHTPROBE_GRID_CAPTURE_INDIRECT | LIGHTPROBE_GRID_CAPTURE_EMISSION;
+  eLightProbe_GridFlag grid_flag = LIGHTPROBE_GRID_CAPTURE_INDIRECT |
+                                   LIGHTPROBE_GRID_CAPTURE_EMISSION;
   char _pad0[3] = {};
 
   /** Influence Radius. */
@@ -217,21 +220,21 @@ BLI_STATIC_ASSERT_ALIGN(LightGridCache, 16)
 /* ------ Eevee Lightcache ------- */
 
 struct LightCacheTexture {
-  GPUTexture *tex = nullptr;
-  /** Copy of GPU data to create GPUTextures on file read. */
+  gpu::Texture *tex = nullptr;
+  /** Copy of GPU data to create gpu::Textures on file read. */
   char *data = nullptr;
   int tex_size[3] = {};
-  char data_type = 0;
+  eLightCacheTexture_DataType data_type = {};
   char components = 0;
   char _pad[2] = {};
 };
 
 struct LightCache {
-  int flag = 0;
+  eLightCache_Flag flag = {};
   /** Version number to know if the cache data is compatible with this version of blender. */
   int version = 0;
   /** Type of data this cache contains. */
-  int type = 0;
+  eLightCacheType type = LIGHTCACHE_TYPE_STATIC;
   /* only a single cache for now */
   /** Number of probes to use for rendering. */
   int cube_len = 0, grid_len = 0;
@@ -246,7 +249,7 @@ struct LightCache {
   LightCacheTexture grid_tx;
   /** Contains data for mipmap level 0. */
   LightCacheTexture cube_tx;
-  /** Does not contains valid blender::gpu::Texture, only data. */
+  /** Does not contains valid gpu::Texture, only data. */
   LightCacheTexture *cube_mips = nullptr;
   /* All light-probes data contained in the cache. */
   LightProbeCache *cube_data = nullptr;
@@ -328,7 +331,7 @@ struct LightProbeGridCacheFrame {
   /** Number of samples in the highest level of detail. */
   int size[3] = {};
   /** Spatial layout type of the data stored inside the data arrays. */
-  int data_layout = 0;
+  eLightProbeGridCacheLayout data_layout = LIGHTPROBE_CACHE_UNIFORM_GRID;
 
   /** Sparse or adaptive layout only: number of blocks inside data arrays. */
   int block_len = 0;
@@ -358,7 +361,7 @@ struct LightProbeGridCacheFrame {
  */
 struct LightProbeObjectCache {
   /** Allow correct versioning / different types of data for the same layout. */
-  int cache_type = 0;
+  eLightProbeObjectCacheType cache_type = LIGHTPROBE_CACHE_TYPE_NONE;
   /** True if this cache references the original object's cache. */
   char shared = 0;
   /** True if the cache has been tagged for automatic baking. */
@@ -370,3 +373,5 @@ struct LightProbeObjectCache {
 };
 
 /** \} */
+
+}  // namespace blender
