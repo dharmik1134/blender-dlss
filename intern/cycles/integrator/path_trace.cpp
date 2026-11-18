@@ -520,13 +520,13 @@ void PathTrace::adaptive_sample(RenderWork &render_work)
 
     const double start_time = time_dt();
 
-    uint num_active_pixels = 0;
+    std::atomic<uint> num_active_pixels = 0;
     parallel_for_each(path_trace_works_, [&](unique_ptr<PathTraceWork> &path_trace_work) {
       const uint num_active_pixels_in_work =
           path_trace_work->adaptive_sampling_converge_filter_count_active(
               render_work.adaptive_sampling.threshold, render_work.adaptive_sampling.reset);
       if (num_active_pixels_in_work) {
-        std::atomic_ref(num_active_pixels).fetch_add(num_active_pixels_in_work);
+        num_active_pixels += num_active_pixels_in_work;
       }
     });
 

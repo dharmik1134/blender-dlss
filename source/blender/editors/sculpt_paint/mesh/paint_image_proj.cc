@@ -413,7 +413,7 @@ struct ProjPaintState {
   int bucketMin[2];
   int bucketMax[2];
   /** must lock threads while accessing these. */
-  int context_bucket_index;
+  std::atomic<int> context_bucket_index;
 
   CurveMapping *cavity_curve;
   BlurKernel *blurkernel;
@@ -5044,8 +5044,8 @@ static bool project_bucket_iter_next(ProjPaintState *ps,
 
   const int max_bucket_idx = ps->bucketMax[0] + (ps->bucketMax[1] - 1) * ps->buckets_x;
 
-  for (int bidx = std::atomic_ref(ps->context_bucket_index).fetch_add(1); bidx < max_bucket_idx;
-       bidx = std::atomic_ref(ps->context_bucket_index).fetch_add(1))
+  for (int bidx = ps->context_bucket_index++; bidx < max_bucket_idx;
+       bidx = ps->context_bucket_index++)
   {
     const int bucket_y = bidx / ps->buckets_x;
     const int bucket_x = bidx - (bucket_y * ps->buckets_x);

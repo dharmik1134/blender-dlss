@@ -225,7 +225,7 @@ void BlenderSession::reset_session(blender::Main &b_data, blender::Depsgraph &b_
   /* peak memory usage should show current render peak, not peak for all renders
    * made by this render session
    */
-  session->stats.mem_peak = session->stats.mem_used;
+  session->stats.mem_peak = session->stats.mem_used.load();
 
   if (is_new_session) {
     /* Sync object should be re-created for new scene. */

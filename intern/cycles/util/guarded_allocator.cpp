@@ -7,7 +7,7 @@
 
 CCL_NAMESPACE_BEGIN
 
-static Stats global_stats(Stats::static_init);
+static Stats global_stats;
 
 /* Internal API. */
 
