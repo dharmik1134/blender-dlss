@@ -734,6 +734,10 @@ static void draw_fcurve_curve(const FCurve *fcu,
     float fcu_start = 0;
     float fcu_end = 0;
     BKE_fcurve_calc_range(fcu, &fcu_start, &fcu_end, false);
+    if (fcu_start > draw_range.end || fcu_end < draw_range.start) {
+      /* FCurve completely outside the drawing range. */
+      return;
+    }
     /* Clamp to graph editor rendering bounds. */
     draw_range.start = max_ff(draw_range.start, fcu_start);
     draw_range.end = min_ff(draw_range.end, fcu_end);
