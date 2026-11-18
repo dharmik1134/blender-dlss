@@ -9,6 +9,8 @@
 #define DNA_DEPRECATED_ALLOW
 
 #include "DNA_ID.h"
+#include "DNA_brush_types.h"
+#include "DNA_mesh_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
@@ -37,6 +39,50 @@ void do_versions_after_linking_504(FileData * /*fd*/, Main * /*bmain*/)
    */
 }
 
+static void version_float_socket_value_precision(bNodeSocketValueFloat &value)
+{
+  /* Zero is an invalid value. This makes the versioning idempotent. */
+  if (value.step == 0.0f) {
+    value.step = 0.1f;
+    value.precision = 3;
+  }
+}
+
+static void version_float_socket_precision(Main &bmain)
+{
+  FOREACH_NODETREE_BEGIN (&bmain, ntree, id) {
+    for (bNode &node : ntree->nodes) {
+      for (bNodeSocket &socket : node.inputs) {
+        if (socket.type == SOCK_FLOAT && socket.default_value) {
+          version_float_socket_value_precision(
+              *static_cast<bNodeSocketValueFloat *>(socket.default_value));
+        }
+      }
+      for (bNodeSocket &socket : node.outputs) {
+        if (socket.type == SOCK_FLOAT && socket.default_value) {
+          version_float_socket_value_precision(
+              *static_cast<bNodeSocketValueFloat *>(socket.default_value));
+        }
+      }
+    }
+    ntree->tree_interface.foreach_item([&](bNodeTreeInterfaceItem &item) {
+      if (item.item_type == NodeTreeInterfaceItemType::Socket) {
+        if (bNodeTreeInterfaceSocket *socket =
+                bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(&item))
+        {
+          const bke::bNodeSocketType *typeinfo = socket->socket_typeinfo();
+          if (typeinfo && typeinfo->type == SOCK_FLOAT && socket->socket_data) {
+            version_float_socket_value_precision(
+                *static_cast<bNodeSocketValueFloat *>(socket->socket_data));
+          }
+        }
+      }
+      return true;
+    });
+  }
+  FOREACH_NODETREE_END;
+}
+
 void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 {
   /* Disable "Set Background Value" input to keep old behavior of Deactivate Voxels node. */
@@ -55,6 +101,57 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         }
       }
     }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 2)) {
+    for (Mesh &mesh : bmain->meshes) {
+      if (mesh.radial_symmetry[0] > 1 || mesh.radial_symmetry[1] > 1 ||
+          mesh.radial_symmetry[2] > 1)
+      {
+        mesh.symmetry |= ME_SYMMETRY_RADIAL;
+      }
+    }
+  }
+
+  /* Tip roundness was added to many brush types in 5.4. Some brushes of these types
+   * saved before this change stored a meaningless tip_roundness.*/
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 3)) {
+    for (Brush &brush : bmain->brushes) {
+      if (!(brush.ob_mode & OB_MODE_SCULPT)) {
+        continue;
+      }
+      if (ELEM(brush.sculpt_brush_type,
+               SCULPT_BRUSH_TYPE_BLOB,
+               SCULPT_BRUSH_TYPE_CLAY,
+               SCULPT_BRUSH_TYPE_CREASE,
+               SCULPT_BRUSH_TYPE_DRAW,
+               SCULPT_BRUSH_TYPE_DRAW_SHARP,
+               SCULPT_BRUSH_TYPE_GRAB,
+               SCULPT_BRUSH_TYPE_INFLATE,
+               SCULPT_BRUSH_TYPE_LAYER,
+               SCULPT_BRUSH_TYPE_NUDGE,
+               SCULPT_BRUSH_TYPE_PINCH,
+               SCULPT_BRUSH_TYPE_PLANE,
+               SCULPT_BRUSH_TYPE_SCENE_PROJECT,
+               SCULPT_BRUSH_TYPE_SLIDE_RELAX,
+               SCULPT_BRUSH_TYPE_SMOOTH,
+               SCULPT_BRUSH_TYPE_THUMB))
+      {
+        brush.tip_roundness = 1.0f;
+        brush.tip_scale_x = 1.0f;
+      }
+    }
+  }
+
+  /* Default initialize proxy options.*/
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    for (Scene &scene : bmain->scenes) {
+      scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    version_float_socket_precision(*bmain);
   }
 
   /**

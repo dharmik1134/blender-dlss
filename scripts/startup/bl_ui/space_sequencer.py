@@ -770,8 +770,7 @@ class SEQUENCER_MT_add_clip(Menu):
         layout = self.layout
         layout.operator_context = 'INVOKE_REGION_WIN'
 
-        for clip in bpy.data.movieclips:
-            layout.operator("sequencer.movieclip_strip_add", text=clip.name, translate=False).clip = clip.name
+        layout.operator_enum("sequencer.movieclip_strip_add", "clip")
 
 
 class SEQUENCER_MT_add_mask(Menu):
@@ -781,8 +780,7 @@ class SEQUENCER_MT_add_mask(Menu):
         layout = self.layout
         layout.operator_context = 'INVOKE_REGION_WIN'
 
-        for mask in bpy.data.masks:
-            layout.operator("sequencer.mask_strip_add", text=mask.name, translate=False).mask = mask.name
+        layout.operator_enum("sequencer.mask_strip_add", "mask")
 
 
 class SEQUENCER_MT_add_transitions(Menu):
@@ -1205,14 +1203,14 @@ class SEQUENCER_MT_strip(Menu):
                     layout.separator()
                     layout.operator("sequencer.rendersize")
                     layout.operator("sequencer.images_separate")
-                elif strip_type != 'SOUND':
-                    layout.separator()
-                    layout.operator("sequencer.rendersize")
                 elif strip_type == 'META':
                     layout.separator()
                     layout.operator("sequencer.meta_make")
                     layout.operator("sequencer.meta_separate")
                     layout.operator("sequencer.meta_toggle", text="Toggle Meta")
+                elif strip_type != 'SOUND':
+                    layout.separator()
+                    layout.operator("sequencer.rendersize")
                 if strip_type != 'META':
                     layout.separator()
                     layout.operator("sequencer.meta_make")
@@ -1388,14 +1386,14 @@ class SEQUENCER_MT_context_menu(Menu):
             }:
                 layout.separator()
                 layout.menu("SEQUENCER_MT_strip_effect")
-            elif strip_type != 'SOUND':
-                layout.separator()
-                layout.operator("sequencer.rendersize")
             elif strip_type == 'IMAGE':
                 layout.separator()
                 layout.operator("sequencer.rendersize")
                 if has_selection:
                     layout.operator("sequencer.images_separate")
+            elif strip_type != 'SOUND':
+                layout.separator()
+                layout.operator("sequencer.rendersize")
 
         if has_selection:
             layout.separator()
@@ -1497,7 +1495,7 @@ class SEQUENCER_MT_view_pie(Menu):
         pie = layout.menu_pie()
         pie.operator("sequencer.view_all")
         pie.operator("sequencer.view_selected", text="Frame Selected", icon='ZOOM_SELECTED')
-        pie.separator()
+        pie.operator("sequencer.view_frame")
         if context.sequencer_scene.use_preview_range:
             pie.operator("anim.scene_range_frame", text="Frame Preview Range")
         else:
@@ -1569,13 +1567,14 @@ class SEQUENCER_MT_modifier_add(Menu):
         else:
             self.operator_modifier_add(layout, 'BRIGHT_CONTRAST')
             self.operator_modifier_add(layout, 'COLOR_BALANCE')
-            self.operator_modifier_add(layout, 'COMPOSITOR')
             self.operator_modifier_add(layout, 'CURVES')
             self.operator_modifier_add(layout, 'HUE_CORRECT')
             self.operator_modifier_add(layout, 'MASK')
             self.operator_modifier_add(layout, 'TONEMAP')
             self.operator_modifier_add(layout, 'WHITE_BALANCE')
             layout.menu_contents("SEQUENCER_MT_modifier_add_root_catalogs")
+            layout.separator()
+            self.operator_modifier_add(layout, 'COMPOSITOR')
 
 
 class SequencerButtonsPanel:
@@ -1962,11 +1961,9 @@ class SEQUENCER_PT_view_composition_guides(SequencerButtonsPanel_Output, Panel):
         is_preview = st.view_type in {'PREVIEW', 'SEQUENCER_PREVIEW'}
         return is_preview and (st.display_mode == 'IMAGE') and context.sequencer_scene
 
-    def draw_header(self, context):
-        pass
-
     def draw(self, context):
         overlay_settings = context.space_data.preview_overlay
+        self.layout.active = overlay_settings.show_composition_guides
         DATA_PT_camera_display_composition_guides.draw_panel(self.layout, overlay_settings)
 
 
@@ -2054,7 +2051,7 @@ class SEQUENCER_PT_edit_mode(Panel):
 
         col.prop(sequencer_tool_settings, "ripple_insert")
 
-        col = layout.column(heading="Delete")
+        col = layout.column(heading="Remove")
         col.use_property_split = True
 
         col.prop(sequencer_tool_settings, "ripple_clear_ranges")

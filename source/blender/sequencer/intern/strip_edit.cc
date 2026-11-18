@@ -76,8 +76,8 @@ bool edit_strip_swap(Scene *scene, Strip *strip_a, Strip *strip_b, const char **
 
   /* swap back names so animation fcurves don't get swapped */
   STRNCPY(name, strip_a->name + 2);
-  BLI_strncpy(strip_a->name + 2, strip_b->name + 2, sizeof(strip_b->name) - 2);
-  BLI_strncpy(strip_b->name + 2, name, sizeof(strip_b->name) - 2);
+  STRNCPY(MutableCStr(strip_a->name).drop_front(2), strip_b->name + 2);
+  STRNCPY(MutableCStr(strip_b->name).drop_front(2), name);
 
   /* swap back opacity, and overlay mode */
   std::swap(strip_a->blend_mode, strip_b->blend_mode);
@@ -99,7 +99,8 @@ bool edit_strip_swap(Scene *scene, Strip *strip_a, Strip *strip_b, const char **
   return true;
 }
 
-static void strip_update_muting_recursive(ListBaseT<SeqTimelineChannel> *channels,
+static void strip_update_muting_recursive(const Scene *scene,
+                                          ListBaseT<SeqTimelineChannel> *channels,
                                           ListBaseT<Strip> *seqbasep,
                                           Strip *strip_meta,
                                           const bool mute)
@@ -116,27 +117,29 @@ static void strip_update_muting_recursive(ListBaseT<SeqTimelineChannel> *channel
         strip_mute = false;
       }
 
-      strip_update_muting_recursive(&strip.channels, &strip.seqbase, strip_meta, strip_mute);
+      strip_update_muting_recursive(
+          scene, &strip.channels, &strip.seqbase, strip_meta, strip_mute);
     }
     else if (ELEM(strip.type, STRIP_TYPE_SOUND, STRIP_TYPE_SCENE)) {
       if (strip.runtime->scene_sound) {
-        BKE_sound_mute_scene_sound(strip.runtime->scene_sound, strip_mute);
+        BKE_sound_mute_scene_sound(scene, strip.runtime->scene_sound, strip_mute);
       }
     }
   }
 }
 
-void edit_update_muting(Editing *ed)
+void edit_update_muting(const Scene *scene)
 {
+  Editing *ed = scene->ed;
   if (ed) {
     /* mute all sounds up to current metastack list */
     MetaStack *ms = ed->metastack.last();
 
     if (ms) {
-      strip_update_muting_recursive(&ed->channels, &ed->seqbase, ms->parent_strip, true);
+      strip_update_muting_recursive(scene, &ed->channels, &ed->seqbase, ms->parent_strip, true);
     }
     else {
-      strip_update_muting_recursive(&ed->channels, &ed->seqbase, nullptr, false);
+      strip_update_muting_recursive(scene, &ed->channels, &ed->seqbase, nullptr, false);
     }
   }
 }
@@ -192,9 +195,17 @@ bool edit_move_strip_to_seqbase(Scene *scene,
                                 Strip *strip,
                                 ListBaseT<Strip> *dst_seqbase)
 {
+  Strip *old_meta = lookup_meta_by_strip(scene->ed, strip);
+  if (old_meta != nullptr) {
+    relations_invalidate_cache_raw(scene, old_meta);
+  }
+
   /* Move to meta. */
   BLI_remlink(seqbase, strip);
   BLI_addtail(dst_seqbase, strip);
+  strip_lookup_invalidate(scene->ed);
+
+  /* Invalidate the strip, as well as its new parent meta strip (after being moved above). */
   relations_invalidate_cache(scene, strip);
 
   /* Update meta. */
@@ -423,43 +434,45 @@ static bool seq_edit_split_operation_permitted_check(const Scene *scene,
   return true;
 }
 
-Strip *edit_strip_split(Main *bmain,
-                        Scene *scene,
-                        ListBaseT<Strip> *seqbase,
-                        Strip *strip,
-                        const int timeline_frame,
-                        const eSplitMethod method,
-                        const bool ignore_connections,
-                        const char **r_error)
+Vector<Strip *> edit_strips_split(Main *bmain,
+                                  Scene *scene,
+                                  ListBaseT<Strip> *seqbase,
+                                  const Span<Strip *> strips_to_split,
+                                  const int timeline_frame,
+                                  const eSplitMethod method,
+                                  const StripRelation include,
+                                  const char **r_error)
 {
-  if (!edit_frame_splits_strip(scene, strip, timeline_frame)) {
-    return nullptr;
-  }
-
   /* Whole strip effect chain must be duplicated in order to preserve relationships. */
   VectorSet<Strip *> strips;
-  strips.add(strip);
-  const StripRelation include = ignore_connections ? StripRelation::EffectChain :
-                                                     StripRelation::ConnectedEffectChain;
-  expand_strips(editing_get(scene), strips, include);
-
-  if (!seq_edit_split_operation_permitted_check(scene, strips, timeline_frame, r_error)) {
-    return nullptr;
+  for (Strip *strip : strips_to_split) {
+    if (strips.contains(strip) || !edit_frame_splits_strip(scene, strip, timeline_frame)) {
+      continue;
+    }
+    VectorSet<Strip *> chain;
+    chain.add(strip);
+    expand_strips(editing_get(scene), chain, include);
+    if (seq_edit_split_operation_permitted_check(scene, chain, timeline_frame, r_error)) {
+      strips.add_multiple(chain.as_span());
+    }
+  }
+  if (strips.is_empty()) {
+    return {};
   }
 
   /* Store `F-Curves`, so original ones aren't renamed. */
   AnimationBackup animation_backup{};
   animation_backup_original(scene, &animation_backup);
 
+  /* This group of strips can keep its connections since they're all split at the same frame,
+   * producing copies that match one another. Any outside strips that reference in must be cut. */
+  cut_outside_connections(strips);
+
   ListBaseT<Strip> left_strips = {nullptr, nullptr};
   for (Strip *strip_iter : strips) {
     /* Move strips in collection from seqbase to new ListBase. */
     BLI_remlink(seqbase, strip_iter);
     BLI_addtail(&left_strips, strip_iter);
-
-    if (ignore_connections) {
-      disconnect(strip_iter);
-    }
 
     /* Duplicate curves from backup, so they can be renamed along with split strips. */
     animation_duplicate_backup_to_scene(scene, strip_iter, &animation_backup);
@@ -472,7 +485,7 @@ Strip *edit_strip_split(Main *bmain,
 
   Strip *left_strip = left_strips.first();
   Strip *right_strip = right_strips.first();
-  Strip *return_strip = nullptr;
+  Vector<Strip *> return_strips;
 
   /* Move strips from detached `ListBase`, otherwise they can't be flagged for removal. */
   BLI_movelisttolist(seqbase, &left_strips);
@@ -493,9 +506,8 @@ Strip *edit_strip_split(Main *bmain,
     else if (right_strip->right_handle(scene) <= timeline_frame) {
       edit_flag_for_removal(scene, right_strip);
     }
-    else if (return_strip == nullptr) {
-      /* Store return value - pointer to strip that will not be removed. */
-      return_strip = right_strip;
+    else {
+      return_strips.append(right_strip);
     }
 
     seq_edit_split_handle_strip_offsets(
@@ -507,7 +519,23 @@ Strip *edit_strip_split(Main *bmain,
   edit_remove_flagged_strips(scene, seqbase);
   animation_restore_original(scene, &animation_backup);
 
-  return return_strip;
+  return return_strips;
+}
+
+Strip *edit_strip_split(Main *bmain,
+                        Scene *scene,
+                        ListBaseT<Strip> *seqbase,
+                        Strip *strip,
+                        const int timeline_frame,
+                        const eSplitMethod method,
+                        const bool ignore_connections,
+                        const char **r_error)
+{
+  const StripRelation include = ignore_connections ? StripRelation::EffectChain :
+                                                     StripRelation::ConnectedEffectChain;
+  const Vector<Strip *> right_strips = edit_strips_split(
+      bmain, scene, seqbase, {strip}, timeline_frame, method, include, r_error);
+  return right_strips.is_empty() ? nullptr : right_strips.first();
 }
 
 bool edit_remove_gaps(Scene *scene,

@@ -2808,9 +2808,8 @@ bool PrincipledBsdfNode::has_surface_transparent()
       return true;
     }
 
-    const float transmission_roughness = bsdf_thin_glass_transmission_roughness(sqr(roughness),
-                                                                                ior);
-    return roughness_is_almost_specular(transmission_roughness, transmission_roughness);
+    const float transmission_alpha = bsdf_thin_glass_transmission_alpha(sqr(roughness), ior);
+    return alpha_is_almost_specular(transmission_alpha, transmission_alpha);
   }
 
   return false;
@@ -3616,7 +3615,7 @@ PrincipledVolumeNode::PrincipledVolumeNode() : VolumeNode(get_node_type())
 
 void PrincipledVolumeNode::attributes(Shader *shader, AttributeRequestSet *attributes)
 {
-  if (shader->has_volume) {
+  if (shader->has_volume_connected) {
 
     if (input("Density")->link || density > 0.0f) {
       attributes->add_name_or_standard(density_attribute);
@@ -4117,7 +4116,7 @@ void TextureCoordinateNode::attributes(Shader *shader, AttributeRequestSet *attr
     }
   }
 
-  if (shader->has_volume) {
+  if (shader->has_volume_connected) {
     if (!from_dupli) {
       if (!output("Generated")->links.empty()) {
         attributes->add(ATTR_STD_GENERATED_TRANSFORM);
@@ -5158,7 +5157,7 @@ VolumeInfoNode::VolumeInfoNode() : ShaderNode(get_node_type()) {}
  */
 void VolumeInfoNode::attributes(Shader *shader, AttributeRequestSet *attributes)
 {
-  if (shader->has_volume) {
+  if (shader->has_volume_connected) {
     if (!output("Color")->links.empty()) {
       attributes->add(ATTR_STD_VOLUME_COLOR);
     }
@@ -6271,7 +6270,7 @@ void AttributeNode::attributes(Shader *shader, AttributeRequestSet *attributes)
     attributes->add_name_or_standard(attribute);
   }
 
-  if (shader->has_volume) {
+  if (shader->has_volume_connected) {
     attributes->add(ATTR_STD_GENERATED_TRANSFORM);
   }
 
