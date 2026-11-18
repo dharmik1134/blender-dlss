@@ -215,13 +215,22 @@ static bool palette_from_hash(Main *bmain, const Set<uint> &color_table, const c
 
 static wmOperatorStatus palette_new_exec(bContext *C, wmOperator * /*op*/)
 {
-  Paint *paint = BKE_paint_get_active_from_context(C);
   Main *bmain = CTX_data_main(C);
   Palette *palette;
 
   palette = BKE_palette_add(bmain, "Palette");
 
-  BKE_paint_palette_set(paint, palette);
+  const PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    wmWindowManager *wm = CTX_wm_manager(C);
+    wm->global_color_palette = palette;
+  }
+  else {
+    Paint *paint = BKE_paint_get_active_from_context(C);
+    BKE_paint_palette_set(paint, palette);
+  }
 
   return OPERATOR_FINISHED;
 }
@@ -242,11 +251,20 @@ void PALETTE_OT_new(wmOperatorType *ot)
 
 static bool palette_poll(bContext *C)
 {
-  Paint *paint = BKE_paint_get_active_from_context(C);
+  Palette *palette = nullptr;
 
-  if (paint && paint->palette != nullptr && ID_IS_EDITABLE(paint->palette) &&
-      !ID_IS_OVERRIDE_LIBRARY(paint->palette))
-  {
+  const PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    wmWindowManager *wm = CTX_wm_manager(C);
+    palette = wm->global_color_palette;
+  }
+  else {
+    palette = BKE_paint_get_active_from_context(C)->palette;
+  }
+
+  if (palette != nullptr && ID_IS_EDITABLE(palette) && !ID_IS_OVERRIDE_LIBRARY(palette)) {
     return true;
   }
 
@@ -255,30 +273,49 @@ static bool palette_poll(bContext *C)
 
 static wmOperatorStatus palette_color_add_exec(bContext *C, wmOperator * /*op*/)
 {
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  PaintMode mode = BKE_paintmode_get_active_from_context(C);
-  Palette *palette = paint->palette;
-  PaletteColor *color;
+  PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    wmWindowManager *wm = CTX_wm_manager(C);
+    Palette *palette = wm->global_color_palette;
+    PaletteColor *color = BKE_palette_color_add(palette);
+    palette->active_color = palette->colors.count() - 1;
+    float color_value[3];
+    RNA_property_float_get_array_at_most(
+        &context_color_ptr,
+        RNA_struct_find_property(&context_color_ptr, context_color_prop_name.value().c_str()),
+        color_value,
+        3);
+    std::copy_n(color_value, 3, color->color);
+    color->value = 10.0f;
+  }
+  else {
+    Paint *paint = BKE_paint_get_active_from_context(C);
+    PaintMode mode = BKE_paintmode_get_active_from_context(C);
+    Palette *palette = paint->palette;
+    PaletteColor *color;
 
-  color = BKE_palette_color_add(palette);
-  palette->active_color = palette->colors.count() - 1;
+    color = BKE_palette_color_add(palette);
+    palette->active_color = palette->colors.count() - 1;
 
-  const Brush *brush = BKE_paint_brush_for_read(paint);
-  if (brush) {
-    if (ELEM(mode,
-             PaintMode::Texture3D,
-             PaintMode::Texture2D,
-             PaintMode::Vertex,
-             PaintMode::Sculpt,
-             PaintMode::GPencil,
-             PaintMode::VertexGPencil))
-    {
-      copy_v3_v3(color->color, BKE_brush_color_get(paint, brush));
-      color->value = 0.0;
-    }
-    else if (mode == PaintMode::Weight) {
-      zero_v3(color->color);
-      color->value = brush->weight;
+    const Brush *brush = BKE_paint_brush_for_read(paint);
+    if (brush) {
+      if (ELEM(mode,
+               PaintMode::Texture3D,
+               PaintMode::Texture2D,
+               PaintMode::Vertex,
+               PaintMode::Sculpt,
+               PaintMode::GPencil,
+               PaintMode::VertexGPencil))
+      {
+        copy_v3_v3(color->color, BKE_brush_color_get(paint, brush));
+        color->value = 0.0;
+      }
+      else if (mode == PaintMode::Weight) {
+        zero_v3(color->color);
+        color->value = brush->weight;
+      }
     }
   }
 
@@ -301,8 +338,19 @@ void PALETTE_OT_color_add(wmOperatorType *ot)
 
 static wmOperatorStatus palette_color_delete_exec(bContext *C, wmOperator * /*op*/)
 {
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  Palette *palette = paint->palette;
+  Palette *palette = nullptr;
+  PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    palette = CTX_wm_manager(C)->global_color_palette;
+  }
+  else {
+    Paint *paint = BKE_paint_get_active_from_context(C);
+    palette = paint->palette;
+  }
+
   PaletteColor *color = static_cast<PaletteColor *>(
       BLI_findlink(&palette->colors, palette->active_color));
 
@@ -411,8 +459,18 @@ static wmOperatorStatus palette_sort_exec(bContext *C, wmOperator *op)
 {
   const int type = RNA_enum_get(op->ptr, "type");
 
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  Palette *palette = paint->palette;
+  Palette *palette = nullptr;
+  PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    palette = CTX_wm_manager(C)->global_color_palette;
+  }
+  else {
+    Paint *paint = BKE_paint_get_active_from_context(C);
+    palette = paint->palette;
+  }
 
   if (palette == nullptr) {
     return OPERATOR_CANCELLED;
@@ -505,8 +563,18 @@ void PALETTE_OT_sort(wmOperatorType *ot)
 /* Move colors in palette. */
 static wmOperatorStatus palette_color_move_exec(bContext *C, wmOperator *op)
 {
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  Palette *palette = paint->palette;
+  Palette *palette = nullptr;
+  PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    palette = CTX_wm_manager(C)->global_color_palette;
+  }
+  else {
+    Paint *paint = BKE_paint_get_active_from_context(C);
+    palette = paint->palette;
+  }
   PaletteColor *palcolor = static_cast<PaletteColor *>(
       BLI_findlink(&palette->colors, palette->active_color));
 
@@ -552,8 +620,17 @@ void PALETTE_OT_color_move(wmOperatorType *ot)
 static wmOperatorStatus palette_join_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
-  Paint *paint = BKE_paint_get_active_from_context(C);
-  Palette *palette = paint->palette;
+  Palette *palette = nullptr;
+  PointerRNA context_color_ptr = CTX_data_pointer_get(C, "color_picker_prop_owner");
+  std::optional<StringRefNull> context_color_prop_name = CTX_data_string_get(
+      C, "color_picker_prop_name");
+  if (context_color_ptr && context_color_prop_name.has_value()) {
+    palette = CTX_wm_manager(C)->global_color_palette;
+  }
+  else {
+    Paint *paint = BKE_paint_get_active_from_context(C);
+    palette = paint->palette;
+  }
   Palette *palette_join = nullptr;
   bool done = false;
 

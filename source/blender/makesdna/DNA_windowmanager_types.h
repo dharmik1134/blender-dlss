@@ -36,6 +36,8 @@ struct Layout;
 
 /* Defined here: */
 
+struct Palette;
+
 struct wmNotifier;
 struct wmWindow;
 struct wmWindowManager;
@@ -145,6 +147,8 @@ struct wmWindowManager {
   // #ifdef WITH_XR_OPENXR
   wmXrData xr;
   // #endif
+
+  Palette *global_color_palette = nullptr;
 
   bke::WindowManagerRuntime *runtime = nullptr;
 };

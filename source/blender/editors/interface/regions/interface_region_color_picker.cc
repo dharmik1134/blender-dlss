@@ -15,6 +15,9 @@
 #include "MEM_guardedalloc.h"
 
 #include "DNA_userdef_types.h"
+#include "DNA_windowmanager_types.h"
+
+#include "ED_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
@@ -22,12 +25,15 @@
 #include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
+#include "BKE_screen.hh"
 
 #include "UI_interface_c.hh"
+#include "UI_interface_layout.hh"
 #include "WM_api.hh"
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_prototypes.hh"
 
 #include "BLT_translation.hh"
 
@@ -453,41 +459,6 @@ static void popup_close_cb(bContext * /*C*/, void *bt1, void * /*arg*/)
   }
 }
 
-static void colorpicker_hide_reveal(Block *block)
-{
-  const ePickerType type = ePickerType(g_color_picker_type);
-  const ePickerSpace space = (block->is_color_gamma_picker) ? (type == PICKER_TYPE_RGB) ?
-                                                              PICKER_SPACE_LINEAR :
-                                                              PICKER_SPACE_PERCEPTUAL :
-                                                              ePickerSpace(g_color_picker_space);
-
-  /* tag buttons */
-  for (Button &bt : block->buttons()) {
-    if ((bt.func == colorpicker_rgba_update_cb) && (bt.type == ButtonType::NumSlider) &&
-        (bt.rnaindex != 3))
-    {
-      /* RGB sliders (color circle and alpha are always shown) */
-      SET_FLAG_FROM_TEST(
-          bt.flag, !(type == PICKER_TYPE_RGB && space == PICKER_SPACE_LINEAR), UI_HIDDEN);
-    }
-    else if (bt.func == colorpicker_rgb_perceptual_slider_update_cb) {
-      /* HSV sliders */
-      SET_FLAG_FROM_TEST(
-          bt.flag, !(type == PICKER_TYPE_RGB && space == PICKER_SPACE_PERCEPTUAL), UI_HIDDEN);
-    }
-    else if (bt.func == colorpicker_hsv_perceptual_slider_update_cb) {
-      /* HSV sliders */
-      SET_FLAG_FROM_TEST(
-          bt.flag, !(type == PICKER_TYPE_HSV && space == PICKER_SPACE_PERCEPTUAL), UI_HIDDEN);
-    }
-    else if (bt.func == colorpicker_hsv_linear_slider_update_cb) {
-      /* HSV sliders */
-      SET_FLAG_FROM_TEST(
-          bt.flag, !(type == PICKER_TYPE_HSV && space == PICKER_SPACE_LINEAR), UI_HIDDEN);
-    }
-  }
-}
-
 static void colorpicker_update_type_space_cb(bContext * /*C*/, void *picker_bt1, void *prop_bt1)
 {
   Button *picker_but = static_cast<Button *>(picker_bt1);
@@ -504,8 +475,6 @@ static void colorpicker_update_type_space_cb(bContext * /*C*/, void *picker_bt1,
   RNA_property_float_get_array_at_most(
       &ptr, prop, rgba_scene_linear, ARRAY_SIZE(rgba_scene_linear));
   update_color_picker_buts_rgba(block, cpicker, false, rgba_scene_linear);
-
-  colorpicker_hide_reveal(picker_but->block);
 }
 
 #define PICKER_TOTAL_W (180.0f * UI_SCALE_FAC)
@@ -676,13 +645,23 @@ static void block_colorpicker(const bContext * /*C*/,
 {
   /* ePickerType */
   Button *bt;
-  int picker_width;
+  int picker_width = PICKER_TOTAL_W;
   float softmin, softmax, hardmin, hardmax, step, precision;
-  ColorPicker *cpicker = block_colorpicker_create(block);
+  ColorPicker *cpicker = [&]() {
+    if (block->oldblock) {
+      std::swap(block->color_pickers, block->oldblock->color_pickers);
+      return block->color_pickers.list.last();
+    }
+    else {
+      return block_colorpicker_create(block);
+    }
+  }();
+
   PointerRNA *ptr = &from_but->rnapoin;
   PropertyRNA *prop = from_but->rnaprop;
 
-  picker_width = PICKER_TOTAL_W;
+  Layout &layout = *block->curlayout;
+  layout.row(false);
 
   RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
   RNA_property_float_range(ptr, prop, &hardmin, &hardmax);
@@ -718,7 +697,7 @@ static void block_colorpicker(const bContext * /*C*/,
   }
 
   /* mode */
-  int yco = -0.5f * UI_UNIT_Y;
+  layout.column(true);
 
   if (!block->is_color_gamma_picker) {
     auto colorspace_tip_func = [](bContext & /*C*/, TooltipData &tip, Button *but, void *space) {
@@ -731,13 +710,13 @@ static void block_colorpicker(const bContext * /*C*/,
                              false);
     };
 
-    block_align_begin(block);
+    layout.row(true);
 
     bt = uiDefButV(block,
                    ButtonType::Row,
                    IFACE_("Linear"),
                    0,
-                   yco -= UI_UNIT_Y,
+                   0,
                    picker_width * 0.5,
                    UI_UNIT_Y,
                    &g_color_picker_space,
@@ -758,7 +737,7 @@ static void block_colorpicker(const bContext * /*C*/,
                    ButtonType::Row,
                    IFACE_("Perceptual"),
                    picker_width * 0.5,
-                   yco,
+                   0,
                    picker_width * 0.5,
                    UI_UNIT_Y,
                    &g_color_picker_space,
@@ -775,19 +754,15 @@ static void block_colorpicker(const bContext * /*C*/,
         nullptr);
 
     bt->custom_data = cpicker;
-
-    block_align_end(block);
-
-    yco -= 0.5f * UI_UNIT_X;
   }
 
-  block_align_begin(block);
+  layout.row(true);
 
   bt = uiDefButV(block,
                  ButtonType::Row,
                  IFACE_("RGB"),
                  0,
-                 yco -= UI_UNIT_Y,
+                 0,
                  picker_width * 0.5,
                  UI_UNIT_Y,
                  &g_color_picker_type,
@@ -803,7 +778,7 @@ static void block_colorpicker(const bContext * /*C*/,
                  ButtonType::Row,
                  (U.color_picker_type == USER_CP_CIRCLE_HSL) ? IFACE_("HSL") : IFACE_("HSV"),
                  picker_width * 0.5,
-                 yco,
+                 0,
                  picker_width * 0.5,
                  UI_UNIT_Y,
                  &g_color_picker_type,
@@ -816,49 +791,59 @@ static void block_colorpicker(const bContext * /*C*/,
   button_func_set(bt, colorpicker_update_type_space_cb, bt, from_but);
   bt->custom_data = cpicker;
 
-  block_align_end(block);
-
-  const int slider_yco = yco - 1.1f * UI_UNIT_Y;
+  layout.column(true);
 
   /* NOTE: don't disable BUT_UNDO for RGBA values, since these don't add undo steps. */
 
-  /* RGB values */
-  block_align_begin(block);
-  const auto add_rgb_perceptual_slider =
-      [&](const char *str, const char *tip, const int index, const int y) {
-        bt = uiDefButR_prop(block,
-                            ButtonType::NumSlider,
-                            str,
-                            0,
-                            y,
-                            picker_width,
-                            UI_UNIT_Y,
-                            ptr,
-                            prop,
-                            index,
-                            0.0,
-                            0.0,
-                            tip);
-        button_number_slider_step_size_set(bt, 10);
-        button_number_slider_precision_set(bt, 3);
-        button_func_set(bt, colorpicker_rgba_update_cb, bt, bt);
-        bt->custom_data = cpicker;
-      };
+  const ePickerType type = ePickerType(g_color_picker_type);
+  const ePickerSpace space = (block->is_color_gamma_picker) ? (type == PICKER_TYPE_RGB) ?
+                                                              PICKER_SPACE_LINEAR :
+                                                              PICKER_SPACE_PERCEPTUAL :
+                                                              ePickerSpace(g_color_picker_space);
 
-  yco = slider_yco;
-  add_rgb_perceptual_slider(IFACE_("Red:"), TIP_("Red"), 0, yco);
-  add_rgb_perceptual_slider(IFACE_("Green:"), TIP_("Green"), 1, yco -= UI_UNIT_Y);
-  add_rgb_perceptual_slider(IFACE_("Blue:"), TIP_("Blue"), 2, yco -= UI_UNIT_Y);
+  /* RGB values */
+  const auto add_rgb_perceptual_slider = [&](const char *str, const char *tip, const int index) {
+    if (index != 3 && !(type == PICKER_TYPE_RGB && space == PICKER_SPACE_LINEAR)) {
+      return;
+    }
+    bt = uiDefButR_prop(block,
+                        ButtonType::NumSlider,
+                        str,
+                        0,
+                        0,
+                        picker_width,
+                        UI_UNIT_Y,
+                        ptr,
+                        prop,
+                        index,
+                        0.0,
+                        0.0,
+                        tip);
+    button_number_slider_step_size_set(bt, 10);
+    button_number_slider_precision_set(bt, 3);
+    button_func_set(bt, colorpicker_rgba_update_cb, bt, bt);
+    bt->custom_data = cpicker;
+  };
+
+  add_rgb_perceptual_slider(IFACE_("Red:"), TIP_("Red"), 0);
+  add_rgb_perceptual_slider(IFACE_("Green:"), TIP_("Green"), 1);
+  add_rgb_perceptual_slider(IFACE_("Blue:"), TIP_("Blue"), 2);
 
   /* HSV values */
   const auto add_hsv_perceptual_slider =
-      [&](const char *str, const char *tip, const int index, const int y, const bool linear) {
+      [&](const char *str, const char *tip, const int index, const bool linear) {
+        if (!linear && !(type == PICKER_TYPE_HSV && space == PICKER_SPACE_PERCEPTUAL)) {
+          return;
+        }
+        if (linear && !(type == PICKER_TYPE_HSV && space == PICKER_SPACE_LINEAR)) {
+          return;
+        }
         float *hsv_values = linear ? cpicker->hsv_linear_slider : cpicker->hsv_perceptual_slider;
         bt = uiDefButV(block,
                        ButtonType::NumSlider,
                        str,
                        0,
-                       y,
+                       0,
                        picker_width,
                        UI_UNIT_Y,
                        hsv_values + index,
@@ -879,25 +864,17 @@ static void block_colorpicker(const bContext * /*C*/,
         bt->custom_data = cpicker;
       };
 
-  yco = slider_yco;
-  add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, yco, !block->is_color_gamma_picker);
-  add_hsv_perceptual_slider(IFACE_("Saturation:"),
-                            TIP_("Saturation"),
-                            1,
-                            yco -= UI_UNIT_Y,
-                            !block->is_color_gamma_picker);
+  add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, !block->is_color_gamma_picker);
+  add_hsv_perceptual_slider(
+      IFACE_("Saturation:"), TIP_("Saturation"), 1, !block->is_color_gamma_picker);
   if (U.color_picker_type == USER_CP_CIRCLE_HSL) {
-    add_hsv_perceptual_slider(IFACE_("Lightness:"),
-                              TIP_("Lightness"),
-                              2,
-                              yco -= UI_UNIT_Y,
-                              !block->is_color_gamma_picker);
+    add_hsv_perceptual_slider(
+        IFACE_("Lightness:"), TIP_("Lightness"), 2, !block->is_color_gamma_picker);
   }
   else {
     add_hsv_perceptual_slider(CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value:"),
                               CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value"),
                               2,
-                              yco -= UI_UNIT_Y,
                               !block->is_color_gamma_picker);
   }
 
@@ -906,48 +883,46 @@ static void block_colorpicker(const bContext * /*C*/,
    * but need to use button_func_set for updating other fake buttons */
 
   if (!block->is_color_gamma_picker) {
-    yco = slider_yco;
 
     /* Display RGB values */
-    const auto add_rgb_perceptual_slider =
-        [&](const char *str, const char *tip, const int index, const int y) {
-          bt = uiDefButV(block,
-                         ButtonType::NumSlider,
-                         str,
-                         0,
-                         y,
-                         picker_width,
-                         UI_UNIT_Y,
-                         cpicker->rgb_perceptual_slider + index,
-                         hardmin,
-                         hardmax,
-                         tip);
-          button_number_slider_step_size_set(bt, 10);
-          button_number_slider_precision_set(bt, 3);
-          bt->softmin = softmin;
-          bt->softmax = softmax;
-          button_flag_disable(bt, BUT_UNDO);
-          button_func_set(bt, colorpicker_rgb_perceptual_slider_update_cb, bt, from_but);
-          bt->custom_data = cpicker;
-        };
+    const auto add_rgb_perceptual_slider = [&](const char *str, const char *tip, const int index) {
+      if (!(type == PICKER_TYPE_RGB && space == PICKER_SPACE_PERCEPTUAL)) {
+        return;
+      }
+      bt = uiDefButV(block,
+                     ButtonType::NumSlider,
+                     str,
+                     0,
+                     0,
+                     picker_width,
+                     UI_UNIT_Y,
+                     cpicker->rgb_perceptual_slider + index,
+                     hardmin,
+                     hardmax,
+                     tip);
+      button_number_slider_step_size_set(bt, 10);
+      button_number_slider_precision_set(bt, 3);
+      bt->softmin = softmin;
+      bt->softmax = softmax;
+      button_flag_disable(bt, BUT_UNDO);
+      button_func_set(bt, colorpicker_rgb_perceptual_slider_update_cb, bt, from_but);
+      bt->custom_data = cpicker;
+    };
 
-    add_rgb_perceptual_slider(IFACE_("Red:"), TIP_("Red"), 0, yco);
-    add_rgb_perceptual_slider(IFACE_("Green:"), TIP_("Green"), 1, yco -= UI_UNIT_Y);
-    add_rgb_perceptual_slider(IFACE_("Blue:"), TIP_("Blue"), 2, yco -= UI_UNIT_Y);
+    add_rgb_perceptual_slider(IFACE_("Red:"), TIP_("Red"), 0);
+    add_rgb_perceptual_slider(IFACE_("Green:"), TIP_("Green"), 1);
+    add_rgb_perceptual_slider(IFACE_("Blue:"), TIP_("Blue"), 2);
 
-    yco = slider_yco;
-    add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, yco, false);
-    add_hsv_perceptual_slider(
-        IFACE_("Saturation:"), TIP_("Saturation"), 1, yco -= UI_UNIT_Y, false);
+    add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, false);
+    add_hsv_perceptual_slider(IFACE_("Saturation:"), TIP_("Saturation"), 1, false);
     if (U.color_picker_type == USER_CP_CIRCLE_HSL) {
-      add_hsv_perceptual_slider(
-          IFACE_("Lightness:"), TIP_("Lightness"), 2, yco -= UI_UNIT_Y, false);
+      add_hsv_perceptual_slider(IFACE_("Lightness:"), TIP_("Lightness"), 2, false);
     }
     else {
       add_hsv_perceptual_slider(CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value:"),
                                 CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value"),
                                 2,
-                                yco -= UI_UNIT_Y,
+
                                 false);
     }
   }
@@ -957,7 +932,7 @@ static void block_colorpicker(const bContext * /*C*/,
                         ButtonType::NumSlider,
                         IFACE_("Alpha:"),
                         0,
-                        yco -= UI_UNIT_Y,
+                        0,
                         picker_width,
                         UI_UNIT_Y,
                         ptr,
@@ -974,8 +949,6 @@ static void block_colorpicker(const bContext * /*C*/,
   else {
     rgba_scene_linear[3] = 1.0f;
   }
-
-  block_align_end(block);
 
   /* Hex color is in sRGB space. */
   float rgba_hex[4];
@@ -997,17 +970,17 @@ static void block_colorpicker(const bContext * /*C*/,
     SNPRINTF_UTF8(cpicker->hexcol, "#%02X%02X%02X", UNPACK3_EX((uint), rgba_hex_uchar, ));
   }
 
-  yco -= UI_UNIT_Y * 1.5f;
-
   const int label_width = picker_width * 0.15f;
   const int eyedropper_offset = show_picker ? UI_UNIT_X * 1.25f : 0;
   const int text_width = picker_width - label_width - eyedropper_offset;
+
+  layout.row(true);
 
   uiDefBut(block,
            ButtonType::Label,
            IFACE_("Hex"),
            0,
-           yco,
+           0,
            label_width,
            UI_UNIT_Y,
            nullptr,
@@ -1019,7 +992,7 @@ static void block_colorpicker(const bContext * /*C*/,
                 ButtonType::Text,
                 "",
                 label_width,
-                yco,
+                0,
                 text_width,
                 UI_UNIT_Y,
                 cpicker->hexcol,
@@ -1061,17 +1034,15 @@ static void block_colorpicker(const bContext * /*C*/,
                        wm::OpCallContext::InvokeDefault,
                        ICON_EYEDROPPER,
                        picker_width - UI_UNIT_X,
-                       yco,
+                       0,
                        UI_UNIT_X,
                        UI_UNIT_Y,
                        std::nullopt);
     button_flag_disable(bt, BUT_UNDO);
     button_drawflag_disable(bt, BUT_ICON_LEFT);
-    button_func_set(bt, popup_close_cb, bt, nullptr);
+    button_func_set(bt, popup_close_cb, bt, from_but);
     bt->custom_data = cpicker;
   }
-
-  colorpicker_hide_reveal(block);
 }
 
 static int colorpicker_wheel_cb(const bContext * /*C*/, Block *block, const wmEvent *event)
@@ -1134,6 +1105,8 @@ static int colorpicker_wheel_cb(const bContext * /*C*/, Block *block, const wmEv
           popup->menuretval = RETURN_UPDATE;
         }
 
+        ED_region_tag_refresh_ui(popup->region);
+
         return 1;
       }
     }
@@ -1148,13 +1121,27 @@ Block *block_func_COLOR(bContext *C, PopupBlockHandle *handle, void *arg_but)
 
   block = block_begin(C, handle->region, __func__, EmbossType::Emboss);
 
+  Layout &layout = block_layout(
+      block, LayoutDirection::Vertical, LayoutType::Panel, 0, 0, 240, 0, 0, style_get_dpi());
   if (button_is_color_gamma(but)) {
     block->is_color_gamma_picker = true;
   }
 
   copy_v3_v3(handle->retvec, but->editvec);
+  layout.context_ptr_set("color_picker_prop_owner", &but->rnapoin);
+  layout.context_string_set("color_picker_prop_name", RNA_property_identifier(but->rnaprop));
 
   block_colorpicker(C, block, but, handle->retvec, true);
+  {
+    Layout &col = layout.column(false);
+    wmWindowManager *wm = CTX_wm_manager(C);
+    PointerRNA wm_ptr = RNA_pointer_create_discrete(nullptr, RNA_WindowManager, wm);
+
+    template_id(&col, C, &wm_ptr, "global_color_palette", "palette.new", nullptr, nullptr);
+    if (wm->global_color_palette) {
+      template_palette(&layout.column(true), &wm_ptr, "global_color_palette");
+    }
+  }
 
   block->flag = BLOCK_LOOP | BLOCK_KEEP_OPEN | BLOCK_OUT_1 | BLOCK_MOVEMOUSE_QUIT;
   block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
