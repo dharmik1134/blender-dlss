@@ -492,12 +492,18 @@ class ShapeKeyChannelAPI : public AbstractChannelAPI {
   }
   void set_active(const bContext &C, bool /* do_sync_to_secondary */) override
   {
+    /* The active shape key index is stored on the object for some crazy reason,
+     * so we have to find the right object.
+     *
+     * For now, we just check the active object, and if it's not a match we bail.
+     * In practice this is fine, because changing the active shape key is only
+     * meaningful when working on the active object anyway. */
     Object *active_object = CTX_data_active_object(&C);
     if (active_object == nullptr) {
       return;
     }
 
-    /* Double-check that the active object uses this shape key. */
+    /* Double-check that the active object uses the `Key` that has this shape key. */
     Key *key = BKE_key_from_object(active_object);
     if (key == nullptr || &key->id != this->shape_key_ptr_.owner_id) {
       return;
@@ -1830,37 +1836,6 @@ void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
     }
     layer.tag_frames_map_changed();
   }
-}
-
-/* ===== SentinelChannel Channel ===== */
-
-SentinelChannel::SentinelChannel(const ParsedSourcePath source_rna_path)
-    : DataChannel("__SENTINEL__", DataChannelType::SENTINEL, source_rna_path)
-{
-}
-
-void SentinelChannel::gather_channel_data()
-{
-  PRF_scope_with_name("ed::animfilter::SentinelChannel::gather_channeldata",
-                      ProfileCategory::Editor);
-
-  /* This is a sentinel, so no data. */
-}
-
-void SentinelChannel::gather_channel_settings()
-{
-  /* This is a sentinel, so channel settings aren't relevant. */
-}
-
-void SentinelChannel::set_setting(ChannelSettingKey /* setting */, bool /* value */)
-{
-  /* This is a sentinel, so channel settings aren't relevant. */
-}
-
-void SentinelChannel::change_datapoint_selection(const SelectionMode /* mode */,
-                                                 const Bounds<float> /* range */)
-{
-  /* This is a sentinel, so no data. */
 }
 
 /* ===== ChannelTagStack ======= */

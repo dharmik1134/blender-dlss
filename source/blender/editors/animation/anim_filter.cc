@@ -4495,6 +4495,8 @@ void group_channels(ChannelArena &arena)
     }
   }
 
+  /* Note: we gather tags *prior* to scrubbing sentinel channels, so the
+   * sentinel's tags get properly propagated to their parents. */
   gather_tags(*root);
 
   for (SummaryChannel *channel : arena.summary_channels) {

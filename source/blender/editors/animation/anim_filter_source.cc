@@ -128,23 +128,29 @@ static PointerRNA pose_bone_for_fcurve(const FCurve &fcurve, const ChannelTagSta
   return pose_bone_pointer;
 }
 
-/* Find the KeyBlock that this FCurve references. If it does not reference a KeyBlock, nullptr
- * is returned. The `tags` have to contain a tag of type ANIMATED_ID that is a Key. */
+/**
+ * Find the KeyBlock that this FCurve references.
+ *
+ * If it does not reference a KeyBlock, a null (dataless) RNA pointer is returned.
+ *
+ * `tags` must contain a tag of type ANIMATED_ID that is a Key, for resolving
+ * the fcurve data path to an actual KeyBlock.
+ */
 static PointerRNA shape_key_for_fcurve(const FCurve &fcurve, const ChannelTagStack &tags)
 {
-  assert_tag_count(tags);
-
   std::optional<UString> shape_key_name = animrig::shape_key_name_from_rna_path(
       fcurve.rna_path_parsed());
   if (!shape_key_name) {
+    /* Not an fcurve for a shape key property. */
     return {};
   }
-  /* Assuming here that we have an ID that this action is assigned to. We need the Key to find the
-   * KeyBlock. */
+
   const ChannelTag *id_tag = tags.find_type(ChannelTagType::ANIMATED_ID);
   if (!id_tag || id_tag->source_data().type != RNA_Key) {
+    /* No animated `Key` ID to resolve the fcurve datapath to. */
     return {};
   }
+
   Key *key = id_tag->source_data().data_as<Key>();
   KeyBlock *shape_key = nullptr;
   for (KeyBlock &key_block : key->block) {
@@ -153,9 +159,14 @@ static PointerRNA shape_key_for_fcurve(const FCurve &fcurve, const ChannelTagSta
       break;
     }
   }
-  BLI_assert(shape_key != nullptr);
-  PointerRNA shape_key_pointer = RNA_pointer_create_discrete(&key->id, RNA_ShapeKey, shape_key);
-  return shape_key_pointer;
+
+  if (shape_key == nullptr) {
+    /* No matching shape key in the `Key` ID. */
+    return {};
+  }
+
+  return RNA_pointer_create_discrete(&key->id, RNA_ShapeKey, shape_key);
+  ;
 }
 
 /**
@@ -868,18 +879,22 @@ void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
 }
 
 /**
- * Collect all the shape key channels from the given key datablock.
+ * Collect all shape key channels, including unanimated ones, from the given key datablock.
  *
- * TODO: document.
+ * This is only intended to be used for the shape key mode of the dope sheet editor. Simply
+ * collecting animated shape key channels is already handled normally by
+ * `collect_channels_for_id()`.
  *
- * \param parent_id: the ID that owns the shape key data.  Needed because the shape key data is an
- * embedded ID, so we need to include the parent.
+ * Summary channels for any unanimated shape keys are created via sentinal data channels.
+ *
+ * \see `collect_channels_for_id()`
  */
 static void collect_shape_key_channels(ChannelArena &arena, Key &key)
 {
   using namespace animrig;
   PRF_scope_with_name("ed::animfilter::collect_shape_key_channels", ProfileCategory::Editor);
 
+  /* Get the animated channels. */
   ChannelSourcingContext ctx(arena);
   collect_channels_for_id(&key.id, ctx);
 
@@ -890,33 +905,31 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
     if (shape_key_tag == nullptr) {
       continue;
     }
-
     KeyBlock *shape_key = shape_key_tag->source_data().data_as<KeyBlock>();
     shape_key_tag_map.lookup_or_add_default(shape_key).append(shape_key_tag);
   }
 
-  /* Create sentinel channels for any shape keys not covered by existing channels. */
+  Vector<rna_path::Item> rna_path_items;
   ChannelTagStack tags;
   assert_tag_count(tags);
 
-  /* Key tag. Note: "Key" is the ID that contains the actual shape keys,
-   * it's not a shape key itself. Crazy naming. */
+  /* Push the `Key` tag. */
   PointerRNA key_ptr = RNA_id_pointer_create(&key.id);
   tags.push({ChannelTagType::ANIMATED_ID, key.id.name + 2, key_ptr, ParsedRNAPathRef()});
 
-  /* Shape key list.
+  /* Loop over the shape keys in the `Key` and:
    *
-   * Loop over the actual shape keys within the list, skipping the basis. */
+   * - For shape keys that already have channels, set the sorting priority of the shape
+   *   key tags to match the order of the shape keys in `Key`.
+   * - For shape keys without channels, create sentinel channels for them, also with
+   *   appropriate tag sorting priority. */
   int shape_key_index = 0;
-  Vector<rna_path::Item> rna_path_items;
   rna_path_items.append(rna_path::Member{UString("key_blocks")});
   for (KeyBlock &shape_key : key.block) {
     /* Increment at the top so we don't have to worry about the early continues.
      *
-     * Note that, weirdly, this is actually correct for `shape_key_index`.  The
-     * basis (first) key is actually index 1, not 0, for some reason. And for
-     * `sorting_priority`, starting at -1 is fine since it's only the relative
-     * values that matter. */
+     * Weirdly, the basis (first) key is index 1, not 0, for some reason. So this
+     * is actually correct. */
     shape_key_index++;
     const int sort_priority = -shape_key_index;
 
@@ -925,8 +938,7 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
       continue;
     }
 
-    /* If tags for the shape key already exists, assign it the
-     * right sorting priority so that the channels are ordered properly. */
+    /* If tags for the shape key already exists, assign it the right sorting priority. */
     if (const Vector<ChannelTag *> *vec = shape_key_tag_map.lookup_ptr(&shape_key)) {
       for (ChannelTag *tag : *vec) {
         tag->set_sort_priority(sort_priority);
@@ -934,10 +946,10 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
       continue;
     }
 
-    const UString shapekey_name = UString(shape_key.name);
-    rna_path_items.append(rna_path::LookupKey{shapekey_name});
+    /* Push shape key lookup key. */
+    rna_path_items.append(rna_path::LookupKey{UString(shape_key.name)});
 
-    /* Shape key tag. */
+    /* Push shape key tag. */
     tags.push({ChannelTagType::SHAPE_KEY,
                shape_key.name,
                RNA_pointer_create_discrete(&key.id, RNA_ShapeKey, &shape_key),
@@ -950,7 +962,7 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
         ParsedRNAPathRef(rna_path_items));
     channel->tags().set(tags.snapshot());
 
-    /* Pop shape key lookup key off the RNA path. */
+    /* Pop shape key lookup key. */
     rna_path_items.pop_last();
 
     /* Pop the shape key tag. */
@@ -958,7 +970,7 @@ static void collect_shape_key_channels(ChannelArena &arena, Key &key)
   }
   rna_path_items.pop_last();
 
-  /* Pop the Key tag. */
+  /* Pop the `Key` tag. */
   tags.pop();
   BLI_assert(tags.is_empty());
   BLI_assert(rna_path_items.is_empty());
@@ -972,15 +984,11 @@ void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
     return;
   }
 
-  /* Note: only relative shape keys are relevant to the animation editors. */
+  /* Note: only relative shape keys are shown in the shape key mode of the dope sheet editor. */
   Key *active_object_key = BKE_key_from_object(active_object);
   if (!active_object_key || active_object_key->type != ShapekeyContainerType::KEY_RELATIVE) {
     return;
   }
-
-  /* If we found shape keys, it shouldn't be possible for
-   * the object to have no data. */
-  BLI_assert(active_object->data != nullptr);
 
   collect_shape_key_channels(arena, *active_object_key);
 }

@@ -63,7 +63,7 @@ enum class ChannelTagType {
    * this also applies; by the nature of GP it is the GP datablock itself.
    */
   ANIMATED_ID,
-  /* A shape key (`KeyBlock`, *not* `Key`--the latter is an `ANIMATED_ID`). */
+  /* An individual shape key (`KeyBlock`). */
   SHAPE_KEY,
   GREASEPENCIL_GROUP,
   /* Tags that are not used for building the channel hierarchy, but rather to pass more metadata to
@@ -754,7 +754,8 @@ class SummaryChannel final : public AnimationChannel {
   /**
    * Remove all sentinel channels from the children of this summary channel.
    *
-   * WARNING: this rearranges the children (to be O(N))! This should be run *prior* to sorting!
+   * WARNING: in order to be O(N), this rearranges the children while removing!
+   * This should be run *prior* to channel sorting!
    */
   void scrub_sentinel_children();
 
@@ -804,14 +805,10 @@ enum class DataChannelType {
   /* Drivers are kept separate from FCurves because the relationship should really be that a
    * driver *has an* FCurve instead of *is an* FCurve. */
   DRIVER,
-  /* A "sentinel" data channel that represents having no animation data. Used for keeping
-   * tags around for summary channels--if needed--when there is no leaf animation data for
-   * a real data channel.
-   *
-   * NOTE: currently this data channel type has only been made to work in the narrow context
-   * of the shape key mode of the dope sheet editor, for keeping the shape key summary
-   * channels even when not animated. Using this elsewhere will likely require some
-   * additional work. */
+  /* A "sentinel" data channel that doesn't actually represent anything itself, and is
+   * ultimatedly omitted from the user-facing channel list. Used for keeping tags
+   * around for summary channels when there is no leaf animation data for a real data
+   * channel. */
   SENTINEL,
 };
 
@@ -931,15 +928,30 @@ class GreasePencilChannel : public DataChannel {
 
 class SentinelChannel : public DataChannel {
  public:
-  SentinelChannel(ParsedSourcePath source_rna_path);
+  SentinelChannel(ParsedSourcePath source_rna_path)
+      : DataChannel("__SENTINEL__", DataChannelType::SENTINEL, source_rna_path)
+  {
+  }
 
-  void set_setting(ChannelSettingKey setting, bool value) override;
-  void change_datapoint_selection(SelectionMode mode,
-                                  Bounds<float> range = {-INFINITY, INFINITY}) override;
+  void set_setting(ChannelSettingKey /* setting */, bool /* value */) override
+  {
+    /* Settings aren't relevant to sentinel channels. */
+  }
+  void change_datapoint_selection(SelectionMode /* mode */,
+                                  Bounds<float> /* range */ = {-INFINITY, INFINITY}) override
+  {
+    /* Sentinel channels have no data. */
+  }
 
  protected:
-  void gather_channel_data() override;
-  void gather_channel_settings() override;
+  void gather_channel_data() override
+  {
+    /* Sentinel channels have no data. */
+  }
+  void gather_channel_settings() override
+  {
+    /* Settings aren't relevant to sentinel channels. */
+  }
 };
 
 /**
@@ -1175,7 +1187,11 @@ class ChannelArena {
 void collect_action_editor_channels(const bContext &C, ChannelArena &arena);
 
 /**
- * TODO: document. */
+ * Collect all channels for the Shape Key mode of the Dope Sheet.
+ *
+ * Ensures that all shape keys have channels even when unanimated, which is unique
+ * to Shape Key mode.
+ */
 void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena);
 
 /**

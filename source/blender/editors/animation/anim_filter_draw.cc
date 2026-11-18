@@ -549,9 +549,8 @@ void ChannelItem::build_row(ui::Layout &layout)
       case DataChannelType::GREASE_PENCIL:
         break;
       case DataChannelType::SENTINEL:
-        /* Sentinel channels should never be drawn, which is handled higher up the
-         * call chain. We should never get here.
-         * TODO: actually handle this higher up the call chain. */
+        /* Sentinel channels are (or should be) already scrubbed from the
+         * channel list, so we should never get here. */
         BLI_assert_unreachable();
         break;
     }
@@ -639,9 +638,8 @@ void ChannelItem::build_row(ui::Layout &layout)
         break;
 
       case DataChannelType::SENTINEL:
-        /* Sentinel channels should never be drawn, which is handled higher up the
-         * call chain. We should never get here.
-         * TODO: actually handle this higher up the call chain. */
+        /* Sentinel channels are (or should be) already scrubbed from the
+         * channel list, so we should never get here. */
         BLI_assert_unreachable();
         break;
     }
