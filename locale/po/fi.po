@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.0.0 Alpha (b'61dd8a1435fb')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'023dcaed86e9')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-01 09:40+0000\n"
-"PO-Revision-Date: 2025-07-23 15:32+0000\n"
+"POT-Creation-Date: 2026-11-16 11:03+0000\n"
+"PO-Revision-Date: 2026-04-06 09:16+0000\n"
 "Last-Translator: Leevi Oksanen <laavi.oksanen@gmail.com>\n"
 "Language-Team: Finnish <https://translate.blender.org/projects/blender-ui/ui/fi/>\n"
 "Language: fi\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.12.1"
+"X-Generator: Weblate 5.16.2"
 
 
 msgid "Shader AOV"
@@ -61,10 +61,6 @@ msgstr "AOV-kokoelam"
 
 msgid "F-Curves"
 msgstr "F-Käyrät"
-
-
-msgid "Action F-Curves"
-msgstr "Toiminta F-käyrät"
 
 
 msgid "Action Group"
@@ -233,14 +229,6 @@ msgstr "Toimintaryhmä on laajennettu graafieditorissa"
 
 msgid "Pin in Graph Editor"
 msgstr "Kiinnitä graafieditorissa"
-
-
-msgid "Action Groups"
-msgstr "Toimintaryhmät"
-
-
-msgid "Collection of action groups"
-msgstr "Toimintaryhmäkokoelma"
 
 
 msgid "Action Pose Markers"
@@ -822,10 +810,6 @@ msgid "Video Sequencer"
 msgstr "Videosekvensseri"
 
 
-msgid "Video editing tools"
-msgstr "Videoeditointityökalut"
-
-
 msgid "Movie Clip Editor"
 msgstr "Elokuvakohtauseditori"
 
@@ -918,8 +902,28 @@ msgid "Armature's active bone"
 msgstr "Luurangon aktiivinen luu"
 
 
-msgid "Catalog Path"
-msgstr "Katalogipolku"
+msgid "Is Editable"
+msgstr "On muokattava"
+
+
+msgid "All Libraries"
+msgstr "Kaikki kirjastot"
+
+
+msgid "Current File"
+msgstr "Nykyinen tiedosto"
+
+
+msgid "Essentials"
+msgstr "Välttämättömät"
+
+
+msgid "Custom"
+msgstr "Mukautettu"
+
+
+msgid "User Library"
+msgstr "Käyttäjäkirjasto"
 
 
 msgid "Collection of user asset libraries"
@@ -932,6 +936,10 @@ msgstr "Omistaja"
 
 msgid "Description"
 msgstr "Kuvaus"
+
+
+msgid "Default Import Method"
+msgstr "Oletustuontitapa"
 
 
 msgid "Tags"
@@ -951,28 +959,268 @@ msgid "Data-block Type"
 msgstr "Data-palikkatyyppi"
 
 
-msgid "All Libraries"
-msgstr "Kaikki kirjastot"
-
-
-msgid "Current File"
-msgstr "Nykyinen tiedosto"
-
-
-msgid "Essentials"
-msgstr "Välttämättömät"
-
-
-msgid "Custom"
-msgstr "Mukautettu"
-
-
 msgid "ID Name"
 msgstr "ID-nimi"
 
 
 msgid "Options"
 msgstr "Asetukset"
+
+
+msgid "Actions"
+msgstr "Toiminnot"
+
+
+msgid "Show Action data-blocks"
+msgstr "Näytä toiminnon data-palikat"
+
+
+msgid "Armatures"
+msgstr "Luurangot"
+
+
+msgid "Show Armature data-blocks"
+msgstr "Näytä luurangon data-palikat"
+
+
+msgid "Brushes"
+msgstr "Siveltimet"
+
+
+msgid "Show Brushes data-blocks"
+msgstr "Näytä siveltimien data-palikat"
+
+
+msgid "Cache Files"
+msgstr "Välimuistitiedostot"
+
+
+msgid "Show Cache File data-blocks"
+msgstr "Näytä välimuistitiedoston data-palikat"
+
+
+msgid "Cameras"
+msgstr "Kamerat"
+
+
+msgid "Show Camera data-blocks"
+msgstr "Näytä kameran data-palikat"
+
+
+msgid "Curves"
+msgstr "Käyrät"
+
+
+msgid "Show Curve data-blocks"
+msgstr "Näytä käyrän data-palikat"
+
+
+msgid "Hair Curves"
+msgstr "Hiuskäyrät"
+
+
+msgid "Show/hide Curves data-blocks"
+msgstr "Näytä/piilota käyrien data-palikat"
+
+
+msgid "Fonts"
+msgstr "Fontit"
+
+
+msgid "Show Font data-blocks"
+msgstr "Näytä fontin data-palikat"
+
+
+msgid "Grease Pencil"
+msgstr "Öljykynä"
+
+
+msgid "Collections"
+msgstr "Kokoelmat"
+
+
+msgid "Show Collection data-blocks"
+msgstr "Näytä kokoelman data-palikat"
+
+
+msgid "Images"
+msgstr "Kuvat"
+
+
+msgid "Show Image data-blocks"
+msgstr "Näytä kuvan data-palikat"
+
+
+msgid "Lattices"
+msgstr "Säleiköt"
+
+
+msgid "Show Lattice data-blocks"
+msgstr "Näytä säleikön data-palikat"
+
+
+msgid "Lights"
+msgstr "Valot"
+
+
+msgid "Show Light data-blocks"
+msgstr "Näytä valon data-palikat"
+
+
+msgid "Light Probes"
+msgstr "Valoluotaimet"
+
+
+msgid "Show Light Probe data-blocks"
+msgstr "Näytä valoluotaimen data-palikat"
+
+
+msgid "Masks"
+msgstr "Maskit"
+
+
+msgid "Show Mask data-blocks"
+msgstr "Näytä maskin data-palikat"
+
+
+msgid "Materials"
+msgstr "Materiaalit"
+
+
+msgid "Show Material data-blocks"
+msgstr "Näytä materiaalin data-palikat"
+
+
+msgid "Meshes"
+msgstr "Muodot"
+
+
+msgid "Show Mesh data-blocks"
+msgstr "Näytä muodon data-palikat"
+
+
+msgid "Metaballs"
+msgstr "Metapallot"
+
+
+msgid "Show Metaball data-blocks"
+msgstr "Näytä metapallon data-palikat"
+
+
+msgid "Movie Clips"
+msgstr "Elokuvaklipit"
+
+
+msgid "Show Movie Clip data-blocks"
+msgstr "Näytä elokuvaklipin data-palikat"
+
+
+msgid "Node Trees"
+msgstr "Noodipuut"
+
+
+msgid "Show Node Tree data-blocks"
+msgstr "Näytä noodipuun data-palikat"
+
+
+msgid "Objects"
+msgstr "Objektit"
+
+
+msgid "Show Object data-blocks"
+msgstr "Näytä objektin data-palikat"
+
+
+msgid "Paint Curves"
+msgstr "Maalikäyrät"
+
+
+msgid "Palettes"
+msgstr "Paletit"
+
+
+msgid "Show Palette data-blocks"
+msgstr "Näytä paletin data-palikat"
+
+
+msgid "Particles Settings"
+msgstr "Partikkeliasetukset"
+
+
+msgid "Show Particle Settings data-blocks"
+msgstr "Näytä partikkeliasetuksien data-palikat"
+
+
+msgid "Point Clouds"
+msgstr "Pistepilvet"
+
+
+msgid "Show/hide Point Cloud data-blocks"
+msgstr "Näytä/piilosta pistepilven data-palikat"
+
+
+msgid "Scenes"
+msgstr "Kohtaukset"
+
+
+msgid "Show Scene data-blocks"
+msgstr "Näytä kohtauksen data-palikat"
+
+
+msgid "Sounds"
+msgstr "Äänet"
+
+
+msgid "Show Sound data-blocks"
+msgstr "Näytä äänen data-palikat"
+
+
+msgid "Speakers"
+msgstr "Kaijuttimet"
+
+
+msgid "Show Speaker data-blocks"
+msgstr "Näytä kauittimen data-palikat"
+
+
+msgid "Texts"
+msgstr "Tekstit"
+
+
+msgid "Show Text data-blocks"
+msgstr "Näytä tekstin data-palikat"
+
+
+msgid "Textures"
+msgstr "Tekstuurit"
+
+
+msgid "Show Texture data-blocks"
+msgstr "Näytä tekstuurin data-palikat"
+
+
+msgid "Volumes"
+msgstr "Volyymit"
+
+
+msgid "Show/hide Volume data-blocks"
+msgstr "Näytä/piilota volyymin data-palikat"
+
+
+msgid "Workspaces"
+msgstr "Työtilat"
+
+
+msgid "Show workspace data-blocks"
+msgstr "Näytä työtilan data-palikat"
+
+
+msgid "Worlds"
+msgstr "Maailmat"
+
+
+msgid "Show World data-blocks"
+msgstr "Näytä maailman data-palikat"
 
 
 msgid "Show Names"
@@ -1007,6 +1255,14 @@ msgid "32-bit integer"
 msgstr "32 bittinen kokonaisluku"
 
 
+msgid "Boolean"
+msgstr "Totuusarvo"
+
+
+msgid "True or false"
+msgstr "Tosi tai epätosi"
+
+
 msgid "Vector"
 msgstr "Vektori"
 
@@ -1017,54 +1273,6 @@ msgstr "3D-vektori liukulukuarvoilla"
 
 msgid "RGBA color with 32-bit floating-point values"
 msgstr "RGBA-väri 32-bittisillä liukulukuarvoilla"
-
-
-msgid "Byte Color"
-msgstr "Bittiväri"
-
-
-msgid "RGBA color with 8-bit positive integer values"
-msgstr "RGBA-väri 8-bittisillä positiivisilla kokonaislukuarvoilla"
-
-
-msgid "String"
-msgstr "Merkkijojono"
-
-
-msgid "Text string"
-msgstr "Tekstijono"
-
-
-msgid "Boolean"
-msgstr "Totuusarvo"
-
-
-msgid "True or false"
-msgstr "Tosi tai epätosi"
-
-
-msgid "2D Vector"
-msgstr "2D-vektori"
-
-
-msgid "2D vector with floating-point values"
-msgstr "2D-vektori liukulukuarvoilla"
-
-
-msgid "8-Bit Integer"
-msgstr "8 bittinen kokonaisluku"
-
-
-msgid "Smaller integer with a range from -128 to 127"
-msgstr "Pienempi kokonaisluku välillä -128 ja 127"
-
-
-msgid "2D Integer Vector"
-msgstr "2D-kokonaislukuvektori"
-
-
-msgid "32-bit signed integer vector"
-msgstr "32-bittinen etumerkillinen kokonaislukuvektori"
 
 
 msgid "Quaternion"
@@ -1083,6 +1291,46 @@ msgid "Floating point matrix"
 msgstr "Liukulukumatriisi"
 
 
+msgid "String"
+msgstr "Merkkijojono"
+
+
+msgid "Text string"
+msgstr "Tekstijono"
+
+
+msgid "8-Bit Integer"
+msgstr "8 bittinen kokonaisluku"
+
+
+msgid "Smaller integer with a range from -128 to 127"
+msgstr "Pienempi kokonaisluku välillä -128 ja 127"
+
+
+msgid "2D Integer Vector"
+msgstr "2D-kokonaislukuvektori"
+
+
+msgid "32-bit signed integer vector"
+msgstr "32-bittinen etumerkillinen kokonaislukuvektori"
+
+
+msgid "2D Vector"
+msgstr "2D-vektori"
+
+
+msgid "2D vector with floating-point values"
+msgstr "2D-vektori liukulukuarvoilla"
+
+
+msgid "Byte Color"
+msgstr "Bittiväri"
+
+
+msgid "RGBA color with 8-bit positive integer values"
+msgstr "RGBA-väri 8-bittisillä positiivisilla kokonaislukuarvoilla"
+
+
 msgid "Domain"
 msgstr "Määrittelyalue"
 
@@ -1095,56 +1343,28 @@ msgid "Point"
 msgstr "Piste"
 
 
-msgid "Attribute on point"
-msgstr "Attribuutti pisteessä"
-
-
 msgid "Edge"
 msgstr "Reuna"
-
-
-msgid "Attribute on mesh edge"
-msgstr "Attribuutti muodon reunalla"
 
 
 msgid "Face"
 msgstr "Tahko"
 
 
-msgid "Attribute on mesh faces"
-msgstr "Attribuutti muodon tahkolla"
-
-
 msgid "Face Corner"
 msgstr "Tahkon kulma"
-
-
-msgid "Attribute on mesh face corner"
-msgstr "Attribuutti muodon tahkon kulmalla"
 
 
 msgid "Spline"
 msgstr "Splini"
 
 
-msgid "Attribute on spline"
-msgstr "Attribuutti splinillä"
-
-
 msgid "Instance"
 msgstr "Instanssi"
 
 
-msgid "Attribute on instance"
-msgstr "Attribuutti instanssissa"
-
-
 msgid "Layer"
 msgstr "Taso"
-
-
-msgid "Attribute on Grease Pencil layer"
-msgstr "Attribuutti öljykynätasolla"
 
 
 msgid "Is Internal"
@@ -1431,6 +1651,10 @@ msgid "Clear"
 msgstr "Siivoa"
 
 
+msgid "Emission"
+msgstr "Säteily"
+
+
 msgid "Selected to Active"
 msgstr "Valittu aktiiviseen"
 
@@ -1535,10 +1759,6 @@ msgid "Weight"
 msgstr "Paino"
 
 
-msgid "Actions"
-msgstr "Toiminnot"
-
-
 msgid "Action data-blocks"
 msgstr "Toiminnan data-palikat"
 
@@ -1547,48 +1767,28 @@ msgid "Annotation"
 msgstr "Huomiointi"
 
 
-msgid "Armatures"
-msgstr "Luurangot"
-
-
 msgid "Armature data-blocks"
 msgstr "Luurangon data-palikat"
-
-
-msgid "Brushes"
-msgstr "Siveltimet"
 
 
 msgid "Brush data-blocks"
 msgstr "Siveltimen data-palikat"
 
 
-msgid "Cache Files"
-msgstr "Välimuistitiedostot"
-
-
 msgid "Cache Files data-blocks"
 msgstr "Välimuistin data-palikat"
-
-
-msgid "Cameras"
-msgstr "Kamerat"
 
 
 msgid "Camera data-blocks"
 msgstr "Kameran data-palikat"
 
 
-msgid "Collections"
-msgstr "Kokoelmat"
-
-
 msgid "Collection data-blocks"
 msgstr "Kokoelman data-palikat"
 
 
-msgid "Curves"
-msgstr "Käyrät"
+msgid "Color Space"
+msgstr "Väriavaruus"
 
 
 msgid "Curve data-blocks"
@@ -1611,24 +1811,12 @@ msgid "Vector font data-blocks"
 msgstr "Vektorifontin data-palikat"
 
 
-msgid "Grease Pencil"
-msgstr "Öljykynä"
-
-
 msgid "Grease Pencil data-blocks"
 msgstr "Öljykynän data-palikat"
 
 
-msgid "Hair Curves"
-msgstr "Hiuskäyrät"
-
-
 msgid "Hair curve data-blocks"
 msgstr "Hiuskäyrien data-palikat"
-
-
-msgid "Images"
-msgstr "Kuvat"
 
 
 msgid "Image data-blocks"
@@ -1651,10 +1839,6 @@ msgid "Has the current session been saved to disk as a .blend file"
 msgstr "Nykyinen sessio tallennettu levylle .blend-tiedostona"
 
 
-msgid "Lattices"
-msgstr "Säleiköt"
-
-
 msgid "Lattice data-blocks"
 msgstr "Säleikon data-palikat"
 
@@ -1667,16 +1851,8 @@ msgid "Library data-blocks"
 msgstr "Kirjaston data-palikat"
 
 
-msgid "Light Probes"
-msgstr "Valoluotaimet"
-
-
 msgid "Light Probe data-blocks"
 msgstr "Valoluotaimen data-palikat"
-
-
-msgid "Lights"
-msgstr "Valot"
 
 
 msgid "Light data-blocks"
@@ -1691,40 +1867,20 @@ msgid "Line Style data-blocks"
 msgstr "Viivatyylin data-palikat"
 
 
-msgid "Masks"
-msgstr "Maskit"
-
-
 msgid "Masks data-blocks"
 msgstr "Maskin data-palikat"
-
-
-msgid "Materials"
-msgstr "Materiaalit"
 
 
 msgid "Material data-blocks"
 msgstr "Materiaalin data-palikat"
 
 
-msgid "Meshes"
-msgstr "Muodot"
-
-
 msgid "Mesh data-blocks"
 msgstr "Muodon data-palikat"
 
 
-msgid "Metaballs"
-msgstr "Metapallot"
-
-
 msgid "Metaball data-blocks"
 msgstr "Metapallon data-palikat"
-
-
-msgid "Movie Clips"
-msgstr "Elokuvaklipit"
 
 
 msgid "Movie Clip data-blocks"
@@ -1739,24 +1895,12 @@ msgid "Node group data-blocks"
 msgstr "Noodiryhmän data-palikat"
 
 
-msgid "Objects"
-msgstr "Objektit"
-
-
 msgid "Object data-blocks"
 msgstr "Objektin data-palikat"
 
 
-msgid "Paint Curves"
-msgstr "Maalikäyrät"
-
-
 msgid "Paint Curves data-blocks"
 msgstr "Maalikäyrien data-palikat"
-
-
-msgid "Palettes"
-msgstr "Paletit"
 
 
 msgid "Palette data-blocks"
@@ -1771,16 +1915,8 @@ msgid "Particle data-blocks"
 msgstr "Partikkelin data-palikat"
 
 
-msgid "Point Clouds"
-msgstr "Pistepilvet"
-
-
 msgid "Point cloud data-blocks"
 msgstr "Pistepilven data-palikat"
-
-
-msgid "Scenes"
-msgstr "Kohtaukset"
 
 
 msgid "Scene data-blocks"
@@ -1803,32 +1939,16 @@ msgid "Shape Key data-blocks"
 msgstr "Muotoavaimen data-palikat"
 
 
-msgid "Sounds"
-msgstr "Äänet"
-
-
 msgid "Sound data-blocks"
 msgstr "Äänen data-palikat"
-
-
-msgid "Speakers"
-msgstr "Kaijuttimet"
 
 
 msgid "Speaker data-blocks"
 msgstr "Kaiuttimen data-palikat"
 
 
-msgid "Texts"
-msgstr "Tekstit"
-
-
 msgid "Text data-blocks"
 msgstr "Tekstin data-palikat"
-
-
-msgid "Textures"
-msgstr "Tekstuurit"
 
 
 msgid "Texture data-blocks"
@@ -1851,10 +1971,6 @@ msgid "File format version the .blend file was saved with"
 msgstr "Tiedostomuodon versio, jolla .blend-tiedosto on tallennettu"
 
 
-msgid "Volumes"
-msgstr "Volyymit"
-
-
 msgid "Volume data-blocks"
 msgstr "Volyymin data-palikat"
 
@@ -1867,16 +1983,8 @@ msgid "Window manager data-blocks"
 msgstr "Ikkunamanagerin data-palikat"
 
 
-msgid "Workspaces"
-msgstr "Työtilat"
-
-
 msgid "Workspace data-blocks"
 msgstr "Työtilan data-palikat"
-
-
-msgid "Worlds"
-msgstr "Maailmat"
 
 
 msgid "World data-blocks"
@@ -2217,6 +2325,14 @@ msgstr "Lähdekirjastot"
 
 msgid "Source Library"
 msgstr "Lähdekirjasto"
+
+
+msgid "Blender"
+msgstr "Blender"
+
+
+msgid "Path"
+msgstr "Polku"
 
 
 msgid "Boid Rule"
@@ -2563,14 +2679,6 @@ msgid "Parent"
 msgstr "Isäntä"
 
 
-msgid "Select Head"
-msgstr "Valitse pää"
-
-
-msgid "Select Tail"
-msgstr "Valitse häntä"
-
-
 msgid "Tail"
 msgstr "Häntä"
 
@@ -2603,16 +2711,8 @@ msgid "Index"
 msgstr "Indeksi"
 
 
-msgid "Is Editable"
-msgstr "On muokattava"
-
-
 msgid "Visible"
 msgstr "Näkyvä"
-
-
-msgid "UI Row"
-msgstr "UI-rivi"
 
 
 msgid "Active Collection"
@@ -2777,6 +2877,10 @@ msgid "Flat"
 msgstr "Tasainen"
 
 
+msgid "Threshold"
+msgstr "Kynnysarvo"
+
+
 msgid "Random Curve"
 msgstr "Satunnainen käyrä"
 
@@ -2896,8 +3000,8 @@ msgid "Number of simplify steps (large values reduce fill accuracy)"
 msgstr "Yksinkertaistusaskelien määrä (suuret arvot vähentävät täytön tarkkuutta)"
 
 
-msgid "Threshold"
-msgstr "Kynnysarvo"
+msgid "Pixel"
+msgstr "Pikseli"
 
 
 msgid "Input Samples"
@@ -3053,36 +3157,8 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Tekijä, jota käytetään sekoittamaan kärkiväriä lopullisen värin saamiseksi"
 
 
-msgid "Mode Type"
-msgstr "Tilatyyppi"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "Määritteen miten kärkiväri vaikuttaa viivoihin"
-
-
-msgid "Stroke"
-msgstr "Piirto"
-
-
-msgid "Vertex Color affects to Stroke only"
-msgstr "Kärkiväri vaikuttaa ainoastaan viivaan"
-
-
-msgid "Fill"
-msgstr "Täytä"
-
-
-msgid "Vertex Color affects to Fill only"
-msgstr "Kärkiväri vaikuttaa ainoastaan täyttöön"
-
-
-msgid "Stroke & Fill"
-msgstr "Piirrä & täytä"
-
-
-msgid "Vertex Color affects to Stroke and Fill"
-msgstr "Kärkiväri vaikuttaa viivaan ja täyttöön"
 
 
 msgid "Byte Color Attribute Value"
@@ -3493,16 +3569,12 @@ msgid "Invalid Input"
 msgstr "Virheellinen syöte"
 
 
+msgid "sRGB"
+msgstr "sRGB"
+
+
 msgid "Is Data"
 msgstr "On data"
-
-
-msgid "Non-Color"
-msgstr "Väritön"
-
-
-msgid "Color Space"
-msgstr "Väriavaruus"
 
 
 msgid "Color space that the sequencer operates in"
@@ -3523,18 +3595,6 @@ msgstr "Gamma"
 
 msgid "Use Curves"
 msgstr "Käytä käyriä"
-
-
-msgid "Mix"
-msgstr "Sekoita"
-
-
-msgid "Screen"
-msgstr "Näyttö"
-
-
-msgid "Divide"
-msgstr "Jaa"
 
 
 msgid "Brightness"
@@ -4020,6 +4080,14 @@ msgstr "Syvyysobjekti"
 
 msgid "3D Position"
 msgstr "3D-sijainti"
+
+
+msgid "Attribute Name"
+msgstr "Ominaisuuden nimi"
+
+
+msgid "Sample Index"
+msgstr "Kerää indeksi"
 
 
 msgid "Kinematic Constraint"
@@ -5197,10 +5265,6 @@ msgid "QuickTime"
 msgstr "QuickTime"
 
 
-msgid "HDR"
-msgstr "HDR"
-
-
 msgid "F-Modifier"
 msgstr "F-muunnin"
 
@@ -5250,6 +5314,10 @@ msgstr "sin(x) / x"
 
 msgid "Roughness"
 msgstr "Karheus"
+
+
+msgid "Sigma"
+msgstr "Sigma"
 
 
 msgid "Step Size"
@@ -5361,142 +5429,6 @@ msgstr "Tuulen tekijä"
 
 msgid "Z Direction"
 msgstr "Z-suunta"
-
-
-msgid "Show Armature data-blocks"
-msgstr "Näytä luurangon data-palikat"
-
-
-msgid "Show Cache File data-blocks"
-msgstr "Näytä välimuistitiedoston data-palikat"
-
-
-msgid "Show Camera data-blocks"
-msgstr "Näytä kameran data-palikat"
-
-
-msgid "Show Curve data-blocks"
-msgstr "Näytä käyrän data-palikat"
-
-
-msgid "Show/hide Curves data-blocks"
-msgstr "Näytä/piilota käyrien data-palikat"
-
-
-msgid "Fonts"
-msgstr "Fontit"
-
-
-msgid "Show Font data-blocks"
-msgstr "Näytä fontin data-palikat"
-
-
-msgid "Show Image data-blocks"
-msgstr "Näytä kuvan data-palikat"
-
-
-msgid "Show Lattice data-blocks"
-msgstr "Näytä säleikön data-palikat"
-
-
-msgid "Show Light data-blocks"
-msgstr "Näytä valon data-palikat"
-
-
-msgid "Show Light Probe data-blocks"
-msgstr "Näytä valoluotaimen data-palikat"
-
-
-msgid "Show Mask data-blocks"
-msgstr "Näytä maskin data-palikat"
-
-
-msgid "Show Mesh data-blocks"
-msgstr "Näytä muodon data-palikat"
-
-
-msgid "Show Metaball data-blocks"
-msgstr "Näytä metapallon data-palikat"
-
-
-msgid "Show Movie Clip data-blocks"
-msgstr "Näytä elokuvaklipin data-palikat"
-
-
-msgid "Show Palette data-blocks"
-msgstr "Näytä paletin data-palikat"
-
-
-msgid "Particles Settings"
-msgstr "Partikkeliasetukset"
-
-
-msgid "Show Particle Settings data-blocks"
-msgstr "Näytä partikkeliasetuksien data-palikat"
-
-
-msgid "Show/hide Point Cloud data-blocks"
-msgstr "Näytä/piilosta pistepilven data-palikat"
-
-
-msgid "Show Sound data-blocks"
-msgstr "Näytä äänen data-palikat"
-
-
-msgid "Show Speaker data-blocks"
-msgstr "Näytä kauittimen data-palikat"
-
-
-msgid "Show Text data-blocks"
-msgstr "Näytä tekstin data-palikat"
-
-
-msgid "Show Texture data-blocks"
-msgstr "Näytä tekstuurin data-palikat"
-
-
-msgid "Show/hide Volume data-blocks"
-msgstr "Näytä/piilota volyymin data-palikat"
-
-
-msgid "Show workspace data-blocks"
-msgstr "Näytä työtilan data-palikat"
-
-
-msgid "Show Action data-blocks"
-msgstr "Näytä toiminnon data-palikat"
-
-
-msgid "Show Brushes data-blocks"
-msgstr "Näytä siveltimien data-palikat"
-
-
-msgid "Show Collection data-blocks"
-msgstr "Näytä kokoelman data-palikat"
-
-
-msgid "Show Material data-blocks"
-msgstr "Näytä materiaalin data-palikat"
-
-
-msgid "Node Trees"
-msgstr "Noodipuut"
-
-
-msgid "Show Node Tree data-blocks"
-msgstr "Näytä noodipuun data-palikat"
-
-
-msgid "Show Object data-blocks"
-msgstr "Näytä objektin data-palikat"
-
-
-msgid "Show Scene data-blocks"
-msgstr "Näytä kohtauksen data-palikat"
-
-
-msgid "Show World data-blocks"
-msgstr "Näytä maailman data-palikat"
 
 
 msgid "Save"
@@ -5786,6 +5718,22 @@ msgid "Collection"
 msgstr "Kokoelma"
 
 
+msgid "Font"
+msgstr "Fontti"
+
+
+msgid "Text"
+msgstr "Teksti"
+
+
+msgid "Mask"
+msgstr "Maski"
+
+
+msgid "Sound"
+msgstr "Ääni"
+
+
 msgid "Logical OR"
 msgstr "Looginen TAI"
 
@@ -5864,6 +5812,10 @@ msgstr "Toista"
 
 msgid "Use Masks"
 msgstr "Käytä maskeja"
+
+
+msgid "Divide"
+msgstr "Jaa"
 
 
 msgid "Active Grease Pencil layer"
@@ -5945,86 +5897,6 @@ msgid "Theme"
 msgstr "Teema"
 
 
-msgid "THEME01"
-msgstr "TEEMA01"
-
-
-msgid "THEME02"
-msgstr "TEEMA02"
-
-
-msgid "THEME03"
-msgstr "TEEMA03"
-
-
-msgid "THEME04"
-msgstr "TEEMA04"
-
-
-msgid "THEME05"
-msgstr "TEEMA05"
-
-
-msgid "THEME06"
-msgstr "TEEMA06"
-
-
-msgid "THEME07"
-msgstr "TEEMA07"
-
-
-msgid "THEME08"
-msgstr "TEEMA08"
-
-
-msgid "THEME09"
-msgstr "TEEMA09"
-
-
-msgid "THEME10"
-msgstr "TEEMA10"
-
-
-msgid "THEME11"
-msgstr "TEEMA11"
-
-
-msgid "THEME12"
-msgstr "TEEMA12"
-
-
-msgid "THEME13"
-msgstr "TEEMA13"
-
-
-msgid "THEME14"
-msgstr "TEEMA14"
-
-
-msgid "THEME15"
-msgstr "TEEMA15"
-
-
-msgid "THEME16"
-msgstr "TEEMA16"
-
-
-msgid "THEME17"
-msgstr "TEEMA17"
-
-
-msgid "THEME18"
-msgstr "TEEMA18"
-
-
-msgid "THEME19"
-msgstr "TEEMA19"
-
-
-msgid "THEME20"
-msgstr "TEEMA20"
-
-
 msgid "Blur Mode"
 msgstr "Sumennustila"
 
@@ -6076,10 +5948,6 @@ msgstr "Poista"
 msgctxt "Curves"
 msgid "Slide"
 msgstr "Sivu"
-
-
-msgid "Direction"
-msgstr "Suunta"
 
 
 msgctxt "Brush"
@@ -6274,16 +6142,8 @@ msgid "Resolution V"
 msgstr "V-Resoluutio"
 
 
-msgid "Path"
-msgstr "Polku"
-
-
 msgid "Follow"
 msgstr "Seuraa"
-
-
-msgid "Font"
-msgstr "Fontti"
 
 
 msgid "X Offset"
@@ -6846,10 +6706,6 @@ msgid "Particle Settings"
 msgstr "Partikkeliasetukset"
 
 
-msgid "Pixel"
-msgstr "Pikseli"
-
-
 msgid "Global X"
 msgstr "Globaali X"
 
@@ -6986,14 +6842,6 @@ msgid "Start/End"
 msgstr "Alku/Loppu"
 
 
-msgid "Mirror Bone"
-msgstr "Peilaa luu"
-
-
-msgid "Mirror Object"
-msgstr "Peilaa objekti"
-
-
 msgid "3D Cursor"
 msgstr "3D-kursori"
 
@@ -7057,10 +6905,6 @@ msgstr "Noodieditorit"
 
 msgid "Sequencer Editors"
 msgstr "Sekvenssieditorit"
-
-
-msgid "Sound"
-msgstr "Ääni"
 
 
 msgid "Memory"
@@ -7260,16 +7104,28 @@ msgid "Workspace"
 msgstr "Työtila"
 
 
+msgid "Direction"
+msgstr "Suunta"
+
+
+msgid "Mix"
+msgstr "Sekoita"
+
+
+msgid "Screen"
+msgstr "Näyttö"
+
+
 msgid "ID Type"
 msgstr "ID-tyyppi"
 
 
-msgid "Mask"
-msgstr "Maski"
+msgid "Write"
+msgstr "Kirjoita"
 
 
-msgid "UV Mapping"
-msgstr "UV-kartoittaminen"
+msgid "Import"
+msgstr "Tuo"
 
 
 msgid "Select More/Less"
@@ -7280,12 +7136,32 @@ msgid "Select Similar"
 msgstr "Valitse samankaltainen"
 
 
+msgid "Utilities"
+msgstr "Työkalut"
+
+
 msgid "Select All by Trait"
 msgstr "Valitse kaikki piirteen mukaan"
 
 
 msgid "Select Loops"
 msgstr "Valitse silmukat"
+
+
+msgid "Math"
+msgstr "Matematiikka"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Lue"
+
+
+msgid "Stroke"
+msgstr "Piirto"
 
 
 msgid "Metaball"
@@ -7312,6 +7188,10 @@ msgid "Show/Hide"
 msgstr "Näytä/Piilota"
 
 
+msgid "Linked"
+msgstr "Linkitetyt"
+
+
 msgid "Hooks"
 msgstr "Koukut"
 
@@ -7328,8 +7208,12 @@ msgid "Mesh Select Mode"
 msgstr "Muodon valintatila"
 
 
-msgid "Text"
-msgstr "Teksti"
+msgid "Instances"
+msgstr "Instanssit"
+
+
+msgid "UV Mapping"
+msgstr "UV-kartoittaminen"
 
 
 msgid "Basic"
@@ -7338,10 +7222,6 @@ msgstr "Tavallinen"
 
 msgid "Console"
 msgstr "Konsoli"
-
-
-msgid "Languages..."
-msgstr "Kielet..."
 
 
 msgid "Add Attribute"
@@ -7364,41 +7244,13 @@ msgid "Move to Layer"
 msgstr "Siirrä tasolle"
 
 
-msgid "UV"
-msgstr "UV"
-
-
 msgctxt "WindowManager"
 msgid "Area"
 msgstr "Alue"
 
 
-msgid "Utilities"
-msgstr "Työkalut"
-
-
-msgid "Math"
-msgstr "Matematiikka"
-
-
-msgid "Import"
-msgstr "Tuo"
-
-
 msgid "Node"
 msgstr "Noodi"
-
-
-msgid "Read"
-msgstr "Lue"
-
-
-msgid "Write"
-msgstr "Kirjoita"
-
-
-msgid "Instances"
-msgstr "Instanssit"
 
 
 msgid "Add Modifier"
@@ -7409,9 +7261,8 @@ msgid "Generate"
 msgstr "Luo"
 
 
-msgctxt "Operator"
-msgid "Scene"
-msgstr "Kohtaus"
+msgid "Save & Load"
+msgstr "Tallenna & lataa"
 
 
 msgid "Change"
@@ -7430,10 +7281,6 @@ msgid "Python"
 msgstr "Python"
 
 
-msgid "Blender"
-msgstr "Blender"
-
-
 msgid "File"
 msgstr "Tiedosto"
 
@@ -7446,13 +7293,14 @@ msgid "Help"
 msgstr "Auta"
 
 
-msgid "Save & Load"
-msgstr "Tallenna & lataa"
-
-
 msgctxt "Operator"
 msgid "Parent"
 msgstr "Isäntä"
+
+
+msgctxt "Operator"
+msgid "Lattice"
+msgstr "Säleikkö"
 
 
 msgid "Sharp"
@@ -7627,8 +7475,20 @@ msgid "Protect"
 msgstr "Suojaa"
 
 
+msgid "Stroke & Fill"
+msgstr "Piirrä & täytä"
+
+
+msgid "Fill"
+msgstr "Täytä"
+
+
 msgid "Read Data"
 msgstr "Lue dataa"
+
+
+msgid "Mirror Object"
+msgstr "Peilaa objekti"
 
 
 msgid "Mirror U"
@@ -7736,6 +7596,10 @@ msgid "Material Offset"
 msgstr "Materiaalisiirros"
 
 
+msgid "Pixel Size"
+msgstr "Pikselin koko"
+
+
 msgid "Surface Modifier"
 msgstr "Pintamuunnin"
 
@@ -7754,10 +7618,6 @@ msgstr "V-akseli"
 
 msgid "UV Center"
 msgstr "UV-keskus"
-
-
-msgid "Use Channel"
-msgstr "Käytä kanavaa"
 
 
 msgid "Wave Modifier"
@@ -7888,10 +7748,6 @@ msgid "Refine Focal Length"
 msgstr "Puhdista polttoväli"
 
 
-msgid "Fastest"
-msgstr "Nopein"
-
-
 msgid "Use Blue Channel"
 msgstr "Käytä sinistä kanavaa"
 
@@ -7916,10 +7772,6 @@ msgid "Starting"
 msgstr "Käynnistää"
 
 
-msgid "Sound Clip"
-msgstr "Ääniklippi"
-
-
 msgid "Show Options"
 msgstr "Näytä vaihtoehdot"
 
@@ -7936,28 +7788,12 @@ msgid "Custom Group"
 msgstr "Mukautettu ryhmä"
 
 
-msgid "Algorithm"
-msgstr "Algoritmi"
-
-
 msgid "Color Balance"
 msgstr "Väritasapaino"
 
 
-msgid "Limit by red"
-msgstr "Rajoita punaisen mukaan"
-
-
-msgid "Limit by green"
-msgstr "Rajoita vihreän mukaan"
-
-
-msgid "Limit by blue"
-msgstr "Rajoita sinisen mukaan"
-
-
-msgid "Simple limit algorithm"
-msgstr "Yksinkertainen rajoitusalgoritmi"
+msgid "Combine Color"
+msgstr "Yhdistä väri"
 
 
 msgid "ITU 601"
@@ -7970,10 +7806,6 @@ msgstr "ITU 709"
 
 msgid "JPEG"
 msgstr "JPEG"
-
-
-msgid "Combine Color"
-msgstr "Yhdistä väri"
 
 
 msgid "Use Object layer"
@@ -8014,10 +7846,6 @@ msgstr "3 sivua"
 
 msgid "Z-Scale"
 msgstr "Z-skaala"
-
-
-msgid "Keep In"
-msgstr "Pidä sisällä"
 
 
 msgid "File Output"
@@ -8255,16 +8083,16 @@ msgid "Blur Attribute"
 msgstr "Sumennusattribuutti"
 
 
+msgid "Original"
+msgstr "Alkuperäinen"
+
+
 msgid "Capture Attribute"
 msgstr "Sieppaa attribuutti"
 
 
 msgid "Collection Info"
 msgstr "Kokoelmainfo"
-
-
-msgid "Original"
-msgstr "Alkuperäinen"
 
 
 msgid "Corners of Face"
@@ -8547,10 +8375,6 @@ msgid "Sample Grid Index"
 msgstr "Kerää ruudukon indeksi"
 
 
-msgid "Sample Index"
-msgstr "Kerää indeksi"
-
-
 msgid "Sample Nearest"
 msgstr "Kerää lähin"
 
@@ -8699,18 +8523,49 @@ msgid "Store Named Grid"
 msgstr "Säilytä nimetty ruudukko"
 
 
+msgctxt "Volume"
+msgid "Data Type"
+msgstr "Datatyyppi"
+
+
+msgctxt "Volume"
+msgid "Boolean"
+msgstr "Totuusarvo"
+
+
+msgctxt "Volume"
+msgid "Float"
+msgstr "Liukuluku"
+
+
+msgctxt "Volume"
+msgid "Integer"
+msgstr "Kokonaisluku"
+
+
 msgid "64-bit integer"
 msgstr "64-bittinen kokonaisluku"
+
+
+msgctxt "Volume"
+msgid "Mask"
+msgstr "Maski"
 
 
 msgid "3D float vector"
 msgstr "3D-liukulukuvektori"
 
 
+msgctxt "Volume"
+msgid "Integer Vector"
+msgstr "Kokonaislukuvektori"
+
+
 msgid "3D integer vector"
 msgstr "3D-vektori, joka on kokonaisluku"
 
 
+msgctxt "Volume"
 msgid "Unknown"
 msgstr "Tuntematon"
 
@@ -8816,10 +8671,6 @@ msgid "Only Local"
 msgstr "Vain lokaali"
 
 
-msgid "Attribute Name"
-msgstr "Ominaisuuden nimi"
-
-
 msgid "Attribute Type"
 msgstr "Ominaisuuden tyyppi"
 
@@ -8870,10 +8721,6 @@ msgstr "Minimi maksmimi"
 
 msgid "Combine XYZ"
 msgstr "Yhdistä XYZ"
-
-
-msgid "Emission"
-msgstr "Säteily"
 
 
 msgid "Light Path"
@@ -9262,16 +9109,8 @@ msgid "Height from sea level"
 msgstr "Korkeus merenpinnasta"
 
 
-msgid "Dust"
-msgstr "Pöly"
-
-
 msgid "Sky Type"
 msgstr "Taivastyyppi"
-
-
-msgid "Strength of sun"
-msgstr "Auringon voimakkuus"
 
 
 msgid "Sun Rotation"
@@ -9467,10 +9306,6 @@ msgid "Hide Value"
 msgstr "Piilota arvo"
 
 
-msgid "Linked"
-msgstr "Linkitetyt"
-
-
 msgid "True if the socket is connected"
 msgstr "Tosi, jos pistoke on yhdistetty"
 
@@ -9495,12 +9330,12 @@ msgid "Boolean Node Socket"
 msgstr "Totuusarvo"
 
 
-msgid "Default Value"
-msgstr "Oletusarvo"
-
-
 msgid "Default Attribute"
 msgstr "Oletusominaisuus"
+
+
+msgid "Default Value"
+msgstr "Oletusarvo"
 
 
 msgid "Layer Selection"
@@ -9541,6 +9376,14 @@ msgid "Only Channel"
 msgstr "Vain kanava"
 
 
+msgid "Axes"
+msgstr "Akselit"
+
+
+msgid "Search"
+msgstr "Etsi"
+
+
 msgid "Point 1"
 msgstr "Piste 1"
 
@@ -9568,10 +9411,6 @@ msgstr "Mitätön"
 
 msgid "All Actions"
 msgstr "Kaikki toiminnot"
-
-
-msgid "sRGB"
-msgstr "sRGB"
 
 
 msgid "Normals Only"
@@ -9604,10 +9443,6 @@ msgstr "Vie kamerat"
 
 msgid "Lighting Mode"
 msgstr "Valotustila"
-
-
-msgid "No export"
-msgstr "Ei vientiä"
 
 
 msgid "General"
@@ -9821,14 +9656,6 @@ msgid "The current text box"
 msgstr "Nykyinen tekstilaatikko"
 
 
-msgid "3D Cursor Position"
-msgstr "3D-kursosin sijainti"
-
-
-msgid "3D Cursor Rotation"
-msgstr "3D-kursosirin kierto"
-
-
 msgid "Arrow"
 msgstr "Nuoli"
 
@@ -9860,10 +9687,6 @@ msgstr "Kahvan pituus"
 
 msgid "Side"
 msgstr "Sivu"
-
-
-msgid "Sigma"
-msgstr "Sigma"
 
 
 msgid "The start frame"
@@ -10114,8 +9937,21 @@ msgid "Save Sequence"
 msgstr "Tallenna sekvenssi"
 
 
+msgctxt "Mesh"
+msgid "Angle"
+msgstr "Kulma"
+
+
 msgid "Expand"
 msgstr "Laajenna"
+
+
+msgid "Input Node"
+msgstr "Syötenoodi"
+
+
+msgid "Output Node"
+msgstr "Tulostenoodi"
 
 
 msgid "Max Speed"
@@ -10128,6 +9964,10 @@ msgstr "BMP"
 
 msgid "DPX"
 msgstr "DPX"
+
+
+msgid "HDR"
+msgstr "HDR"
 
 
 msgid "TIFF"
@@ -10177,6 +10017,10 @@ msgid "Column"
 msgstr "Sarake"
 
 
+msgid "Order"
+msgstr "Järjestys"
+
+
 msgid "Remove"
 msgstr "Poista"
 
@@ -10193,8 +10037,12 @@ msgid "Motion Blur"
 msgstr "Liike-epäterävyys"
 
 
-msgid "Pixel Size"
-msgstr "Pikselin koko"
+msgid "Font Style"
+msgstr "Fontin Tyyli"
+
+
+msgid "Render Time"
+msgstr "Renderöintiaika"
 
 
 msgid "Show Missing Media"
@@ -10394,10 +10242,6 @@ msgid "Cursor Y-Value"
 msgstr "Kursorin Y-arvo"
 
 
-msgid "Edit drivers"
-msgstr "Muokkaa ajureitea"
-
-
 msgid "Individual Centers"
 msgstr "Yksittäiset keskukset"
 
@@ -10438,24 +10282,8 @@ msgid "Display image with RGB colors"
 msgstr "Näytä kuva RGB-kanavilla"
 
 
-msgid "View the image"
-msgstr "Katso kuvaa"
-
-
 msgid "UV Editor"
 msgstr "UV-editori"
-
-
-msgid "UV edit in mesh editmode"
-msgstr "UV-muokkaus muodon muokkaustilassa"
-
-
-msgid "2D image painting mode"
-msgstr "2D-kuvan maalaustila"
-
-
-msgid "Mask editing"
-msgstr "Maskin muokkaus"
 
 
 msgid "Pivot around the 3D cursor"
@@ -10512,16 +10340,6 @@ msgstr "Kursorin sijainti"
 
 msgid "Edit Tree"
 msgstr "Muokkaa puuta"
-
-
-msgctxt "ID"
-msgid "Modifier"
-msgstr "Muunnin"
-
-
-msgctxt "ID"
-msgid "Tool"
-msgstr "Työkalu"
 
 
 msgctxt "ID"
@@ -10666,8 +10484,9 @@ msgid "Show curves, lattices, light probes, fonts, ..."
 msgstr "Näytä käyrät, säleiköt, valoluotaimet, fontit, ..."
 
 
-msgid "Scene Properties"
-msgstr "Kohtauksen ominaisuudet"
+msgctxt "ID"
+msgid "Tool"
+msgstr "Työkalu"
 
 
 msgctxt "ID"
@@ -10686,6 +10505,10 @@ msgstr "Tuloste"
 
 msgid "Output Properties"
 msgstr "Tulosteen ominaisuudet"
+
+
+msgid "Scene Properties"
+msgstr "Kohtauksen ominaisuudet"
 
 
 msgid "World Properties"
@@ -11008,11 +10831,6 @@ msgid "Dynamic Grid Size"
 msgstr "Dynaaminen Ruudukon Koko"
 
 
-msgctxt "Mesh"
-msgid "Angle"
-msgstr "Kulma"
-
-
 msgid "Dynamic grid"
 msgstr "Dynaaminen ruudukko"
 
@@ -11122,6 +10940,31 @@ msgid "Pan"
 msgstr "Panoroi"
 
 
+msgctxt "Sequence"
+msgid "Brightness/Contrast"
+msgstr "Kirkkaus/Kontrasti"
+
+
+msgctxt "Sequence"
+msgid "Color Balance"
+msgstr "Väritasapaino"
+
+
+msgctxt "Sequence"
+msgid "Curves"
+msgstr "Käyrät"
+
+
+msgctxt "Sequence"
+msgid "Hue Correct"
+msgstr "Sävykorjaus"
+
+
+msgctxt "Sequence"
+msgid "White Balance"
+msgstr "Valkotasapaino"
+
+
 msgid "Move along X axis"
 msgstr "Liiku X-akselin mukaisesti"
 
@@ -11182,26 +11025,6 @@ msgid "Text Box"
 msgstr "Tekstilaatikko"
 
 
-msgid "Textbox Height"
-msgstr "Tekstilaatikon Korkeus"
-
-
-msgid "Textbox Width"
-msgstr "Tekstilaatikon Leveys"
-
-
-msgid "Textbox X Offset"
-msgstr "Tekstilaatikon X-Siirros"
-
-
-msgid "Textbox Y Offset"
-msgstr "Tekstilaatikon Y-Siirros"
-
-
-msgid "Output Node"
-msgstr "Tulostenoodi"
-
-
 msgid "Random Angle"
 msgstr "Satunnainen Kulma"
 
@@ -11232,34 +11055,6 @@ msgstr "Objekti"
 
 msgid "Summary"
 msgstr "Yhteenveto"
-
-
-msgid "Selected File"
-msgstr "Valittu Tiedosto"
-
-
-msgid "Font Style"
-msgstr "Fontin Tyyli"
-
-
-msgid "Shadow Size"
-msgstr "Varjon Koko"
-
-
-msgid "Shadow Alpha"
-msgstr "Varjon Alfa"
-
-
-msgid "Shadow X Offset"
-msgstr "Varjon X-Siirros"
-
-
-msgid "Shadow Y Offset"
-msgstr "Varjon Y-Siirros"
-
-
-msgid "Shadow Brightness"
-msgstr "Varjon Kirkkaus"
 
 
 msgid "Background Type"
@@ -11318,10 +11113,6 @@ msgid "Group Socket Node"
 msgstr "Ryhmäpistonoodi"
 
 
-msgid "Input Node"
-msgstr "Syötenoodi"
-
-
 msgid "Node Selected"
 msgstr "Noodi valittu"
 
@@ -11358,24 +11149,12 @@ msgid "Gizmo B"
 msgstr "B-Gizmo"
 
 
-msgid "Edge Bevel"
-msgstr "Reunan Viiste"
-
-
-msgid "Edge Seam"
-msgstr "Reunan Sauma"
-
-
 msgid "Edge Selection"
 msgstr "Reunan Valinta"
 
 
 msgid "Object Selected"
 msgstr "Objekti Valittu"
-
-
-msgid "Vertex Bevel"
-msgstr "Kärkiviiste"
 
 
 msgid "Inner"
@@ -11392,6 +11171,10 @@ msgstr "Ääriviiva Valittu"
 
 msgid "Animated"
 msgstr "Animoitu"
+
+
+msgid "Mirror Bone"
+msgstr "Peilaa luu"
 
 
 msgid "Select Mode"
@@ -11503,10 +11286,6 @@ msgstr "Erota Yksiköt"
 
 msgid "Display units in pairs (e.g. 1m 0cm)"
 msgstr "Näytä yksiköt pareina (esim. 1 m 0 cm)"
-
-
-msgid "Default Import Method"
-msgstr "Oletustuontitapa"
 
 
 msgctxt "File browser"
@@ -11725,46 +11504,6 @@ msgid "Node ID"
 msgstr "Noodi ID"
 
 
-msgctxt "Volume"
-msgid "Data Type"
-msgstr "Datatyyppi"
-
-
-msgctxt "Volume"
-msgid "Boolean"
-msgstr "Totuusarvo"
-
-
-msgctxt "Volume"
-msgid "Float"
-msgstr "Liukuluku"
-
-
-msgctxt "Volume"
-msgid "Integer"
-msgstr "Kokonaisluku"
-
-
-msgctxt "Volume"
-msgid "Mask"
-msgstr "Maski"
-
-
-msgctxt "Volume"
-msgid "Float Vector"
-msgstr "Liukulukuvektori"
-
-
-msgctxt "Volume"
-msgid "Integer Vector"
-msgstr "Kokonaislukuvektori"
-
-
-msgctxt "Volume"
-msgid "Unknown"
-msgstr "Tuntematon"
-
-
 msgid "Is Loaded"
 msgstr "On ladattu"
 
@@ -11830,12 +11569,12 @@ msgid "Show Selection"
 msgstr "Näytä valinta"
 
 
+msgid "Cancel"
+msgstr "Peruuta"
+
+
 msgid "Select Mouse"
 msgstr "Valitse hiiri"
-
-
-msgid "Search"
-msgstr "Etsi"
 
 
 msgid "Navigate"
@@ -11965,6 +11704,11 @@ msgstr "Skaala"
 msgctxt "WindowManager"
 msgid "Invert"
 msgstr "Käännä"
+
+
+msgctxt "WindowManager"
+msgid "Snap"
+msgstr "Napsauta"
 
 
 msgctxt "WindowManager"
@@ -12150,11 +11894,6 @@ msgstr "Poista valinta"
 
 
 msgctxt "WindowManager"
-msgid "Snap"
-msgstr "Napsauta"
-
-
-msgctxt "WindowManager"
 msgid "Rotate Normals"
 msgstr "Kierrä Normaalit"
 
@@ -12163,12 +11902,12 @@ msgid "{:s}: {:s}"
 msgstr "{:s}: {:s}"
 
 
+msgid "Close"
+msgstr "Sulje"
+
+
 msgid "Name: {:s}"
 msgstr "Nimi: {:s}"
-
-
-msgid "Size: {:s}"
-msgstr "Koko: {:s}"
 
 
 msgid "URL: {:s}"
@@ -12177,6 +11916,10 @@ msgstr "URL: {:s}"
 
 msgid "Path: {:s}"
 msgstr "Polku: {:s}"
+
+
+msgid "Size: {:s}"
+msgstr "Koko: {:s}"
 
 
 msgid "Age: {:s}"
@@ -12263,22 +12006,21 @@ msgid "Downloading..."
 msgstr "Ladataan..."
 
 
-msgctxt "Operator"
-msgid "Mirrored"
-msgstr "Peilattu"
-
-
-msgid "The Scene needs a camera"
-msgstr "Kohtaus tarvitsee kameran"
+msgid "Object Index"
+msgstr "Objekti-indeksi"
 
 
 msgctxt "Operator"
-msgid "Paste and Bake"
-msgstr "Liitä ja Paista"
+msgid "Clear"
+msgstr "Siivoa"
 
 
 msgid "Viewports"
 msgstr "Näkymät"
+
+
+msgid "Motion"
+msgstr "Liike"
 
 
 msgid "Clear Image"
@@ -12289,14 +12031,6 @@ msgid "Limit to"
 msgstr "Rajoita"
 
 
-msgid "No folder selected"
-msgstr "Ei valittuja kansioita"
-
-
-msgid "No files selected"
-msgstr "Ei valittuja tiedostoja"
-
-
 msgid "No file chosen"
 msgstr "Tiedostoa ei valittu"
 
@@ -12305,12 +12039,35 @@ msgid "{} does not exist"
 msgstr "{} ei ole olemassa"
 
 
+msgid "No folder selected"
+msgstr "Ei valittuja kansioita"
+
+
+msgid "No files selected"
+msgstr "Ei valittuja tiedostoja"
+
+
 msgid "Deleted {} nodes"
 msgstr "Poistettu {} noodia"
 
 
 msgid "Deleted 1 node"
 msgstr "1 noodi poistettu"
+
+
+msgctxt "UI_Events_KeyMaps"
+msgid "Shift"
+msgstr "Shift"
+
+
+msgctxt "UI_Events_KeyMaps"
+msgid "Alt"
+msgstr "Alt"
+
+
+msgctxt "UI_Events_KeyMaps"
+msgid "Ctrl"
+msgstr "Ctrl"
 
 
 msgid "No active node."
@@ -12490,6 +12247,14 @@ msgid "Torus"
 msgstr "Torus"
 
 
+msgid "No objects selected"
+msgstr "Yhtäkään objektia ei ole valittu"
+
+
+msgid "The Scene needs a camera"
+msgstr "Kohtaus tarvitsee kameran"
+
+
 msgid "No active camera in the scene"
 msgstr "Kohtauksessa ei ole aktiivista kameraa"
 
@@ -12511,13 +12276,22 @@ msgstr "Kameraa ei löydetty"
 
 
 msgctxt "Operator"
-msgid "Donate"
-msgstr "Lahjoita"
+msgid "Close"
+msgstr "Sulje"
 
 
 msgctxt "Operator"
 msgid "What's New"
 msgstr "Mitä Uutta"
+
+
+msgctxt "Operator"
+msgid "Donate"
+msgstr "Lahjoita"
+
+
+msgid "Trusted Source [Untrusted Path]"
+msgstr "Luotettava lähde [epäluotettava polku]"
 
 
 msgctxt "Operator"
@@ -12579,11 +12353,6 @@ msgstr "Manuaali"
 
 
 msgctxt "Operator"
-msgid "Tutorials"
-msgstr "Tutoriaalit"
-
-
-msgctxt "Operator"
 msgid "Support"
 msgstr "Tuki"
 
@@ -12602,8 +12371,8 @@ msgid "Rotation"
 msgstr "Kierto"
 
 
-msgid "Mix Vector"
-msgstr "Sekoita Vektori"
+msgid "Unknown"
+msgstr "Tuntematon"
 
 
 msgid "After"
@@ -12614,8 +12383,9 @@ msgid "Before"
 msgstr "Ennen"
 
 
-msgid "Order"
-msgstr "Järjestys"
+msgctxt "Operator"
+msgid "Search..."
+msgstr "Etsi..."
 
 
 msgctxt "Constraint"
@@ -12641,10 +12411,6 @@ msgstr "Navan Siirros"
 
 msgid "Shapes"
 msgstr "Muodot"
-
-
-msgid "Axes"
-msgstr "Akselit"
 
 
 msgid "Triangle A"
@@ -12698,11 +12464,6 @@ msgstr "Ei lisättäviä tasoja"
 msgctxt "Operator"
 msgid "Flip"
 msgstr "Käännä"
-
-
-msgctxt "Operator"
-msgid "Search..."
-msgstr "Etsi..."
 
 
 msgid "Detail"
@@ -12781,11 +12542,6 @@ msgid "Spline:"
 msgstr "Splini:"
 
 
-msgctxt "Operator"
-msgid "Clear"
-msgstr "Siivoa"
-
-
 msgid "Animation:"
 msgstr "Animaatio:"
 
@@ -12821,10 +12577,6 @@ msgid "Material Mask"
 msgstr "Materiaalimaski"
 
 
-msgid "Flip Colors"
-msgstr "Käännä Värit"
-
-
 msgid "All Edges"
 msgstr "Kaikki Reunat"
 
@@ -12841,10 +12593,6 @@ msgstr "Uusi"
 
 msgid "Date"
 msgstr "Päivämäärä"
-
-
-msgid "Render Time"
-msgstr "Renderöintiaika"
 
 
 msgid "Edge to Edge"
@@ -13063,6 +12811,10 @@ msgid "Set Floor"
 msgstr "Aseta lattia"
 
 
+msgid "Aspect Ratio"
+msgstr "Kuvasuhde"
+
+
 msgctxt "Operator"
 msgid "Floor"
 msgstr "Lattia"
@@ -13095,11 +12847,6 @@ msgstr "Näytä Raiteet"
 
 msgid "Snap To"
 msgstr "Napsauta"
-
-
-msgctxt "Operator"
-msgid "Move..."
-msgstr "Siirry...."
 
 
 msgctxt "Operator"
@@ -13154,11 +12901,6 @@ msgid "Go to Parent"
 msgstr "Siirry isäntään"
 
 
-msgctxt "Operator"
-msgid "New Folder"
-msgstr "Uusi kansio"
-
-
 msgid ".blend Files"
 msgstr ".blend tiedostot"
 
@@ -13185,6 +12927,11 @@ msgstr "Äänitiedostot"
 
 msgid "Text Files"
 msgstr "Tekstitiedostot"
+
+
+msgctxt "Operator"
+msgid "New Folder"
+msgstr "Uusi kansio"
 
 
 msgid "Simple Name"
@@ -13264,14 +13011,6 @@ msgid "Face"
 msgstr "Tahko"
 
 
-msgid "Image*"
-msgstr "Kuva*"
-
-
-msgid "Aspect Ratio"
-msgstr "Kuvasuhde"
-
-
 msgctxt "Operator"
 msgid "Replace..."
 msgstr "Korvaa..."
@@ -13331,13 +13070,13 @@ msgid "Empties"
 msgstr "Tyhjät"
 
 
+msgctxt "Operator"
+msgid "Text"
+msgstr "Teksti"
+
+
 msgid "Raw"
 msgstr "Raaka"
-
-
-msgctxt "Operator"
-msgid "Mask..."
-msgstr "Maski..."
 
 
 msgctxt "Operator"
@@ -13345,9 +13084,8 @@ msgid "Color"
 msgstr "Väri"
 
 
-msgctxt "Operator"
-msgid "Text"
-msgstr "Teksti"
+msgid "Workbench"
+msgstr "Työtila"
 
 
 msgid "Add Transition"
@@ -13387,6 +13125,11 @@ msgstr "Uusi"
 
 
 msgctxt "Operator"
+msgid "Save Copy..."
+msgstr "Tallenna kopio..."
+
+
+msgctxt "Operator"
 msgid "Quit"
 msgstr "Poistu"
 
@@ -13421,9 +13164,8 @@ msgid "Preferences..."
 msgstr "Mieltymykset..."
 
 
-msgctxt "Operator"
-msgid "Save Copy..."
-msgstr "Tallenna kopio..."
+msgid "More..."
+msgstr "Lisää..."
 
 
 msgid "Auto-Keyframing"
@@ -13484,6 +13226,11 @@ msgstr "Kamera"
 msgctxt "Operator"
 msgid "Roots"
 msgstr "Juuret"
+
+
+msgctxt "Operator"
+msgid "Edge Loops"
+msgstr "Reunasilmukat"
 
 
 msgctxt "Operator"
@@ -13616,11 +13363,6 @@ msgstr "Vahva"
 
 
 msgctxt "Operator"
-msgid "Edge Loops"
-msgstr "Reunasilmukat"
-
-
-msgctxt "Operator"
 msgid "Bones"
 msgstr "Luut"
 
@@ -13632,21 +13374,6 @@ msgstr "Järjestä"
 
 msgid "Local Camera"
 msgstr "Lokaalikamera"
-
-
-msgctxt "Operator"
-msgid "Lattice"
-msgstr "Säleikkö"
-
-
-msgctxt "Operator"
-msgid "Reference"
-msgstr "Referenssi"
-
-
-msgctxt "Operator"
-msgid "Background"
-msgstr "Tausta"
 
 
 msgctxt "Operator"
@@ -13722,11 +13449,6 @@ msgid "Hide Inactive Layers"
 msgstr "Piilota epäaktiiviset tasot"
 
 
-msgctxt "Operator"
-msgid "Close"
-msgstr "Sulje"
-
-
 msgid "To 3D Cursor"
 msgstr "3D-kursoriin"
 
@@ -13735,16 +13457,22 @@ msgid "Scaling"
 msgstr "Skaalaus"
 
 
+msgctxt "Operator"
+msgid "Mirrored"
+msgstr "Peilattu"
+
+
+msgctxt "Operator"
+msgid "Paste and Bake"
+msgstr "Liitä ja Paista"
+
+
 msgid "Locations"
 msgstr "Sijainnit"
 
 
 msgid "No Textures"
 msgstr "Ei tekstuureja"
-
-
-msgid "User Library"
-msgstr "Käyttäjäkirjasto"
 
 
 msgid "Saved \"%s\""
@@ -13768,8 +13496,17 @@ msgid "True Normal"
 msgstr "Todellinen normaali"
 
 
+msgctxt "Key"
+msgid "Key"
+msgstr "Avain"
+
+
 msgid "AOV"
 msgstr "AOV"
+
+
+msgid "Mesh has no UV data"
+msgstr "Muodolla ei ole UV-dataa"
 
 
 msgid "Invalid Input Error"
@@ -13792,10 +13529,6 @@ msgid "VFX"
 msgstr "VFX"
 
 
-msgid "Workbench"
-msgstr "Työtila"
-
-
 msgid "Create"
 msgstr "Luo"
 
@@ -13814,10 +13547,6 @@ msgstr "Poista muunnin"
 
 msgid "Separated bones"
 msgstr "Erotetut luut"
-
-
-msgid "Cancel"
-msgstr "Peruuta"
 
 
 msgid "No pose to copy"
@@ -13850,22 +13579,8 @@ msgid "Eyes"
 msgstr "Silmät"
 
 
-msgid "Pupils"
-msgstr "Pupillit"
-
-
 msgid "Nothing selected"
 msgstr "Mitään ei ole valittu"
-
-
-msgctxt "Operator"
-msgid "Change Shortcut"
-msgstr "Vaihda pikakomento"
-
-
-msgctxt "Operator"
-msgid "Assign Shortcut"
-msgstr "Määritä pikakomento"
 
 
 msgctxt "Operator"
@@ -14004,10 +13719,6 @@ msgid "Lightness:"
 msgstr "Valoisuus:"
 
 
-msgid "Value:"
-msgstr "Arvo:"
-
-
 msgid "Alpha:"
 msgstr "Alfa:"
 
@@ -14076,14 +13787,6 @@ msgstr "Nollaa näkymä"
 
 msgid "Reset Curve"
 msgstr "Nollaa käyrä"
-
-
-msgid "H"
-msgstr "H"
-
-
-msgid "S"
-msgstr "S"
 
 
 msgid "Zoom in"
@@ -14232,14 +13935,6 @@ msgid "No Properties"
 msgstr "Ei ominaisuuksia"
 
 
-msgid "More..."
-msgstr "Lisää..."
-
-
-msgid "File Not Found"
-msgstr "Tiedostoa ei löydy"
-
-
 msgid "Today"
 msgstr "Tänään"
 
@@ -14317,8 +14012,8 @@ msgid "Seams"
 msgstr "Saumat"
 
 
-msgid "Close"
-msgstr "Sulje"
+msgid "No edges selected"
+msgstr "Ei valittuja reunoja"
 
 
 msgid "No face selected"
@@ -14335,10 +14030,6 @@ msgstr "Ei valittua kärkeä"
 
 msgid "No selected vertex"
 msgstr "Ei valittuja kärkiä"
-
-
-msgid "No edges selected"
-msgstr "Ei valittuja reunoja"
 
 
 msgid "No faces filled"
@@ -14427,22 +14118,6 @@ msgid "Suzanne"
 msgstr "Suzanne"
 
 
-msgid "To Active Bone"
-msgstr "Aktiiviseen luuhun"
-
-
-msgid "To Active Object"
-msgstr "Aktiiviseen objektiin"
-
-
-msgid "To New Empty Object"
-msgstr "Uuteen tyhjään objektiin"
-
-
-msgid "Without Targets"
-msgstr "Ilman kohteita"
-
-
 msgid "Path is already animated"
 msgstr "Polku on jo animoitu"
 
@@ -14453,10 +14128,6 @@ msgstr "Yhtäkään kokoelmaa ei ole valittu"
 
 msgid "Unexpected error, collection not found"
 msgstr "Yllättävä virhe, kokoelmaa ei löydy"
-
-
-msgid "No objects selected"
-msgstr "Yhtäkään objektia ei ole valittu"
 
 
 msgid "Could not find hook modifier"
@@ -14655,10 +14326,6 @@ msgid "Trace"
 msgstr "Jäljitä"
 
 
-msgid "PaintCurve"
-msgstr "Maalikäyrä"
-
-
 msgid " UVs,"
 msgstr " UV:t,"
 
@@ -14675,24 +14342,8 @@ msgid "No active camera set"
 msgstr "Ei aktiivista kamerasarjaa"
 
 
-msgid "Warning!"
-msgstr "Varoitus!"
-
-
-msgid "Attribute Data Detected"
-msgstr "Attribuutti-data havaittu"
-
-
-msgid "vertex data"
-msgstr "kärkitieto"
-
-
-msgid "edge data"
-msgstr "reunatieto"
-
-
-msgid "face data"
-msgstr "tahkotieto"
+msgid "PaintCurve"
+msgstr "Maalikäyrä"
 
 
 msgid "Active F-Curve"
@@ -14783,14 +14434,6 @@ msgid "File path"
 msgstr "Tiedostopolku"
 
 
-msgid "seconds"
-msgstr "sekunnit"
-
-
-msgid "bytes"
-msgstr "tavut"
-
-
 msgid "Create new directory?"
 msgstr "Luo uusi luettelo?"
 
@@ -14855,10 +14498,6 @@ msgid "OneDrive"
 msgstr "OneDrive"
 
 
-msgid "Movies"
-msgstr "Elokuvat"
-
-
 msgid "Cursor X"
 msgstr "X-kursori"
 
@@ -14873,6 +14512,10 @@ msgstr "Avainkehys"
 
 msgid "Driver Value:"
 msgstr "Ajuriarvo:"
+
+
+msgid "Value:"
+msgstr "Arvo:"
 
 
 msgid "Driver:"
@@ -14933,6 +14576,10 @@ msgstr "Skaalaa kuva uuteen kokoon"
 
 msgid "No packed file"
 msgstr "Ei pakattua tiedostoa"
+
+
+msgid "No data to paste"
+msgstr "Ei dataa liitettäväksi"
 
 
 msgid "No Items"
@@ -14999,10 +14646,6 @@ msgid "Add node to input"
 msgstr "Lisää noodi syötteeseen"
 
 
-msgid "Unsupported Menu Socket"
-msgstr "Menupistoketta ei tueta"
-
-
 msgid "Copy to bone"
 msgstr "Kopio luuhun"
 
@@ -15055,10 +14698,6 @@ msgid "No active item to rename"
 msgstr "Ei aktiivista esinettä uudelleen nimettäväksi"
 
 
-msgid "No data to paste"
-msgstr "Ei dataa liitettäväksi"
-
-
 msgid "Missing library"
 msgstr "Kirjasto puuttuu"
 
@@ -15083,10 +14722,6 @@ msgid "(Layer)"
 msgstr "(Taso)"
 
 
-msgid "Class"
-msgstr "Luokka"
-
-
 msgid "Fog Volume"
 msgstr "Sumuvolyymi"
 
@@ -15095,8 +14730,16 @@ msgid "Level Set"
 msgstr "Tasosarja"
 
 
+msgid "Class"
+msgstr "Luokka"
+
+
 msgid "(Geometry)"
 msgstr "(Geometria)"
+
+
+msgid "bytes"
+msgstr "tavut"
 
 
 msgid "Data Set"
@@ -15143,6 +14786,10 @@ msgid "W:"
 msgstr "W:"
 
 
+msgid "Dimensions:"
+msgstr "Ulottuvuudet:"
+
+
 msgid "Vertex Data:"
 msgstr "Kärkitieto:"
 
@@ -15173,10 +14820,6 @@ msgstr "Säde:"
 
 msgid "Tilt:"
 msgstr "Kallistus:"
-
-
-msgid "Dimensions:"
-msgstr "Ulottuvuudet:"
 
 
 msgid "4L"
@@ -15272,10 +14915,6 @@ msgid "Pack Islands"
 msgstr "Pakkaa UV-saaret"
 
 
-msgid "Error writing frame"
-msgstr "Virhe kirjoittaessa kehystä"
-
-
 msgid "No valid formats found"
 msgstr "Päteviä formaatteja ei löytynyt"
 
@@ -15320,11 +14959,6 @@ msgid "Image not packed"
 msgstr "Kuvaa ei ole pakattu"
 
 
-msgctxt "Key"
-msgid "Key"
-msgstr "Avain"
-
-
 msgid "Modify"
 msgstr "Muuta"
 
@@ -15364,10 +14998,6 @@ msgstr "Muotoavainta ei löydy"
 
 msgid "Could not remove ShapeKey"
 msgstr "Muotoavainta ei kyetty poistamaan"
-
-
-msgid "Mesh has no UV data"
-msgstr "Muodolla ei ole UV-dataa"
 
 
 msgid "Scripting"
@@ -15527,21 +15157,6 @@ msgid "Enter"
 msgstr "Enter"
 
 
-msgctxt "UI_Events_KeyMaps"
-msgid "Alt"
-msgstr "Alt"
-
-
-msgctxt "UI_Events_KeyMaps"
-msgid "Shift"
-msgstr "Shift"
-
-
-msgctxt "UI_Events_KeyMaps"
-msgid "Ctrl"
-msgstr "Ctrl"
-
-
 msgid "Offset U"
 msgstr "U-siirros"
 
@@ -15682,10 +15297,6 @@ msgid "UVWarp"
 msgstr "UV-vääristymä"
 
 
-msgid "Motion"
-msgstr "Liike"
-
-
 msgid "Along Normals"
 msgstr "Normaalien mukaan"
 
@@ -15698,28 +15309,28 @@ msgid "Start Position"
 msgstr "Aloitussijainti"
 
 
-msgid "Fac"
-msgstr "Tekijä"
+msgid "Add Item"
+msgstr "Lisää esine"
 
 
-msgid "Bounding box"
-msgstr "Rajaava laatikko"
+msgid "The size of the image"
+msgstr "Kuvan koko"
 
 
-msgid "Color Space:"
-msgstr "Väriavaruus:"
-
-
-msgid "Key Channel:"
-msgstr "Avainkanava:"
-
-
-msgid "Limiting Channel:"
-msgstr "Rajoittava kanava:"
+msgid "An image of the given size and constant color"
+msgstr "Annetun kokoinen ja vakiovärinen kuva"
 
 
 msgid "Key Color"
 msgstr "Avainväri"
+
+
+msgid "Cb"
+msgstr "Cb"
+
+
+msgid "Cr"
+msgstr "Cr"
 
 
 msgid "Upper Left"
@@ -15758,28 +15369,20 @@ msgid "Image 2"
 msgstr "Kuva 2"
 
 
-msgid "Inner Edge:"
-msgstr "Sisäreuna:"
+msgid "Outer Mask"
+msgstr "Ulkomaski"
 
 
 msgid "Inner Mask"
 msgstr "Sisämarki"
 
 
-msgid "Outer Mask"
-msgstr "Ulkomaski"
+msgid "Fac"
+msgstr "Tekijä"
 
 
 msgid "Offset Y"
 msgstr "Y-siirros"
-
-
-msgid "Cb"
-msgstr "Cb"
-
-
-msgid "Cr"
-msgstr "Cr"
 
 
 msgid "Column 1 Row 1"
@@ -15883,6 +15486,10 @@ msgstr "Tuntematon"
 
 msgid "Invertible"
 msgstr "Käännettävä"
+
+
+msgid "S"
+msgstr "S"
 
 
 msgid "Rotate By"
@@ -16155,6 +15762,10 @@ msgid "Top"
 msgstr "Huippu"
 
 
+msgid "Inverted"
+msgstr "Käännetty"
+
+
 msgid "Main Geometry"
 msgstr "Päägeometria"
 
@@ -16169,6 +15780,18 @@ msgstr "Puuttuva geometria"
 
 msgid "Element"
 msgstr "Elementti"
+
+
+msgid "Delta Time"
+msgstr "Delta-aika"
+
+
+msgid "Grid 1"
+msgstr "Ruudukko 1"
+
+
+msgid "Grid 2"
+msgstr "Ruudukko 2"
 
 
 msgid "Texture coordinates from 0 to 1"
@@ -16193,10 +15816,6 @@ msgstr "Omistaa naapurin"
 
 msgid "Index of nearest element"
 msgstr "Lähimmän elementin indeksi"
-
-
-msgid "Add Item"
-msgstr "Lisää esine"
 
 
 msgid "The camera used for rendering the scene"
@@ -16320,12 +15939,12 @@ msgid "The height of the cylinder"
 msgstr "Sylinterin korkeus"
 
 
-msgid "Start Location"
-msgstr "Aloitussijainti"
-
-
 msgid "End Location"
 msgstr "Lopetussijainti"
+
+
+msgid "Start Location"
+msgstr "Aloitussijainti"
 
 
 msgid "Corner Index"
@@ -16416,24 +16035,8 @@ msgid "Scale Mode"
 msgstr "Skaalaustila"
 
 
-msgid "Grid 1"
-msgstr "Ruudukko 1"
-
-
-msgid "Grid 2"
-msgstr "Ruudukko 2"
-
-
-msgid "Inverted"
-msgstr "Käännetty"
-
-
 msgid "Skip"
 msgstr "Ohita"
-
-
-msgid "Delta Time"
-msgstr "Delta-aika"
 
 
 msgid "Strings"
@@ -16454,10 +16057,6 @@ msgstr "Käyräinstanssit"
 
 msgid "Remainder"
 msgstr "Jakojäännös"
-
-
-msgid "Warnings ({})"
-msgstr "Varoitukset ({})"
 
 
 msgid "Bake Path"
@@ -16488,12 +16087,12 @@ msgid "BSDF"
 msgstr "BSDF"
 
 
-msgid "IOR"
-msgstr "IOR"
-
-
 msgid "Anisotropy"
 msgstr "Anisotropia"
+
+
+msgid "IOR"
+msgstr "IOR"
 
 
 msgid "RoughnessU"
@@ -16625,10 +16224,6 @@ msgid "Dot"
 msgstr "Piste"
 
 
-msgid "Object Index"
-msgstr "Objekti-indeksi"
-
-
 msgid "Color Fac"
 msgstr "Väritekijä"
 
@@ -16737,6 +16332,10 @@ msgid "iScale"
 msgstr "iSkaala"
 
 
+msgid "H"
+msgstr "H"
+
+
 msgid ""
 "%s: %.*s\n"
 "Location: %s:%d"
@@ -16770,31 +16369,6 @@ msgstr "Kaikki renderöintitasot on poistettu käytöstä"
 
 
 msgctxt "Sequence"
-msgid "Color Balance"
-msgstr "Väritasapaino"
-
-
-msgctxt "Sequence"
-msgid "Curves"
-msgstr "Käyrät"
-
-
-msgctxt "Sequence"
-msgid "Hue Correct"
-msgstr "Sävykorjaus"
-
-
-msgctxt "Sequence"
-msgid "Brightness/Contrast"
-msgstr "Kirkkaus/Kontrasti"
-
-
-msgctxt "Sequence"
-msgid "White Balance"
-msgstr "Valkotasapaino"
-
-
-msgctxt "Sequence"
 msgid "Tonemap"
 msgstr "Sävykartta"
 
@@ -16806,10 +16380,6 @@ msgstr "Audio"
 
 msgid "Colorize"
 msgstr "Väritä"
-
-
-msgid "Blur X"
-msgstr "Sumenna X"
 
 
 msgid "Rim"
@@ -16840,10 +16410,6 @@ msgid "Load"
 msgstr "Lataa"
 
 
-msgid "Trusted Source [Untrusted Path]"
-msgstr "Luotettava lähde [epäluotettava polku]"
-
-
 msgid "Any unsaved changes will be lost."
 msgstr "Kaikki tallentamattomat muutokset menetetään."
 
@@ -16868,8 +16434,8 @@ msgid "Don't Save"
 msgstr "Älä tallenna"
 
 
-msgid "Enable scripts"
-msgstr "Salli koodit"
+msgid "File Not Found"
+msgstr "Tiedostoa ei löydy"
 
 
 msgid "unable to open the file"
@@ -17342,10 +16908,6 @@ msgstr "Videoeditointi"
 
 msgid "Blender Extensions"
 msgstr "Blender-laajennukset"
-
-
-msgid "Copy Global Transform"
-msgstr "Kopio globaali muunnos"
 
 
 msgid "Cycles Render Engine"

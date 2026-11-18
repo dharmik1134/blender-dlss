@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #include <iostream>
 
 #include "BKE_node.hh"
@@ -11,7 +15,6 @@
 #include "BLI_bit_group_vector.hh"
 #include "BLI_bit_span_ops.hh"
 #include "BLI_set.hh"
-#include "BLI_struct_equality_utils.hh"
 
 namespace blender::bke {
 
@@ -31,7 +34,8 @@ static void update_zone_depths(bNodeTreeZone &zone)
 static Vector<std::unique_ptr<bNodeTreeZone>> find_zone_nodes(
     const bNodeTree &tree,
     bNodeTreeZones &owner,
-    Map<const bNode *, bNodeTreeZone *> &r_zone_by_inout_node)
+    Map<const bNode *, bNodeTreeZone *> &r_zone_by_inout_node,
+    bool &r_has_incomplete_zones)
 {
   const Span<const bNodeZoneType *> zone_types = all_zone_types();
 
@@ -46,7 +50,7 @@ static Vector<std::unique_ptr<bNodeTreeZone>> find_zone_nodes(
     zone->index = zones.size();
     zone->output_node_id = node->identifier;
     r_zone_by_inout_node.add(node, zone.get());
-    zones.append_and_get_index(std::move(zone));
+    zones.append(std::move(zone));
   }
   for (const bNodeZoneType *zone_type : zone_types) {
     for (const bNode *input_node : tree.nodes_by_type(zone_type->input_idname)) {
@@ -58,6 +62,16 @@ static Vector<std::unique_ptr<bNodeTreeZone>> find_zone_nodes(
       }
     }
   }
+  /* Avoid incomplete zones, all zones must have a valid input and output node. */
+  for (const std::unique_ptr<bNodeTreeZone> &zone : zones) {
+    if (!zone->input_node_id || !zone->output_node_id) {
+      r_zone_by_inout_node.clear();
+      r_has_incomplete_zones = true;
+      return {};
+    }
+  }
+
+  r_has_incomplete_zones = false;
   return zones;
 }
 
@@ -70,7 +84,7 @@ struct ZoneRelation {
     return get_default_hash(this->parent, this->child);
   }
 
-  BLI_STRUCT_EQUALITY_OPERATORS_2(ZoneRelation, parent, child)
+  friend bool operator==(const ZoneRelation &a, const ZoneRelation &b) = default;
 };
 
 static std::optional<Vector<ZoneRelation>> get_direct_zone_relations(
@@ -121,7 +135,7 @@ static std::optional<Vector<ZoneRelation>> get_direct_zone_relations(
       }
     }
   }
-  std::sort(transitive_relations.begin(), transitive_relations.end(), std::greater<>());
+  std::ranges::sort(transitive_relations, std::greater<>());
 
   Vector<ZoneRelation> zone_relations = all_zone_relations.as_span();
   for (const int i : transitive_relations) {
@@ -228,7 +242,12 @@ static std::unique_ptr<bNodeTreeZones> discover_tree_zones(const bNodeTree &tree
 
   const Span<const bNode *> all_nodes = tree.all_nodes();
   Map<const bNode *, bNodeTreeZone *> zone_by_inout_node;
-  tree_zones->zones_ptrs = find_zone_nodes(tree, *tree_zones, zone_by_inout_node);
+  bool has_incomplete_zones = false;
+  tree_zones->zones_ptrs = find_zone_nodes(
+      tree, *tree_zones, zone_by_inout_node, has_incomplete_zones);
+  if (has_incomplete_zones) {
+    return {};
+  }
   for (const std::unique_ptr<bNodeTreeZone> &zone : tree_zones->zones_ptrs) {
     tree_zones->zones.append(zone.get());
   }
@@ -334,10 +353,17 @@ static std::unique_ptr<bNodeTreeZones> discover_tree_zones(const bNodeTree &tree
     return {};
   }
 
-  for (const bNode *node : tree.nodes_by_type("NodeGroupOutput")) {
-    if (tree_zones->zone_by_node_id.contains(node->identifier)) {
-      /* Group output nodes must not be in a zone. */
-      return {};
+  for (const UString output_idname : {"NodeGroupOutput"_ustr,
+                                      "ShaderNodeOutputMaterial"_ustr,
+                                      "ShaderNodeOutputLight"_ustr,
+                                      "ShaderNodeOutputWorld"_ustr,
+                                      "ShaderNodeOutputAOV"_ustr})
+  {
+    for (const bNode *node : tree.nodes_by_type(output_idname)) {
+      if (tree_zones->zone_by_node_id.contains(node->identifier)) {
+        /* Output nodes must not be in a zone. */
+        return {};
+      }
     }
   }
 
@@ -475,6 +501,7 @@ Vector<const bNodeTreeZone *> bNodeTreeZones::get_zones_to_enter_from_root(
 const bNode *bNodeZoneType::get_corresponding_input(const bNodeTree &tree,
                                                     const bNode &output_bnode) const
 {
+  tree.ensure_topology_cache();
   for (const bNode *node : tree.nodes_by_type(this->input_idname)) {
     if (this->get_corresponding_output_id(*node) == output_bnode.identifier) {
       return node;

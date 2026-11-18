@@ -9,19 +9,28 @@
 #pragma once
 
 #include "DNA_material_types.h"
+#include "DNA_pointcloud_types.h"
 
 #include "DRW_render.hh"
 
+#include "BLI_enum_flags.hh"
 #include "BLI_map.hh"
 #include "BLI_vector.hh"
+
 #include "GPU_material.hh"
 
+#include "draw_pass.hh"
+
+#include "eevee_material_shared.hh"
+#include "eevee_shader.hh"
 #include "eevee_sync.hh"
+
+namespace blender {
 
 struct bNodeSocketValueFloat;
 struct bNodeSocketValueRGBA;
 
-namespace blender::eevee {
+namespace eevee {
 
 class Instance;
 
@@ -29,34 +38,6 @@ class Instance;
 /** \name MaterialKey
  *
  * \{ */
-
-enum eMaterialPipeline {
-  MAT_PIPE_DEFERRED = 0,
-  MAT_PIPE_FORWARD,
-  /* These all map to the depth shader. */
-  MAT_PIPE_PREPASS_DEFERRED,
-  MAT_PIPE_PREPASS_DEFERRED_VELOCITY,
-  MAT_PIPE_PREPASS_OVERLAP,
-  MAT_PIPE_PREPASS_FORWARD,
-  MAT_PIPE_PREPASS_FORWARD_VELOCITY,
-  MAT_PIPE_PREPASS_PLANAR,
-
-  MAT_PIPE_VOLUME_MATERIAL,
-  MAT_PIPE_VOLUME_OCCUPANCY,
-  MAT_PIPE_SHADOW,
-  MAT_PIPE_CAPTURE,
-};
-
-enum eMaterialGeometry {
-  /* These maps directly to object types. */
-  MAT_GEOM_MESH = 0,
-  MAT_GEOM_POINTCLOUD,
-  MAT_GEOM_CURVES,
-  MAT_GEOM_VOLUME,
-
-  /* These maps to special shader. */
-  MAT_GEOM_WORLD,
-};
 
 static inline bool geometry_type_has_surface(eMaterialGeometry geometry_type)
 {
@@ -143,7 +124,24 @@ static inline uint64_t shader_uuid_from_material_type(
   return uuid;
 }
 
-ENUM_OPERATORS(eClosureBits, CLOSURE_AMBIENT_OCCLUSION)
+enum eClosureBits : uint32_t {
+  CLOSURE_NONE = 0u,
+  CLOSURE_DIFFUSE = (1u << 0u),
+  CLOSURE_SSS = (1u << 1u),
+  CLOSURE_REFLECTION = (1u << 2u),
+  CLOSURE_REFRACTION = (1u << 3u),
+  CLOSURE_TRANSLUCENT = (1u << 4u),
+  CLOSURE_TRANSPARENCY = (1u << 8u),
+  CLOSURE_EMISSION = (1u << 9u),
+  CLOSURE_HOLDOUT = (1u << 10u),
+  CLOSURE_VOLUME = (1u << 11u),
+  CLOSURE_AMBIENT_OCCLUSION = (1u << 12u),
+  CLOSURE_SHADER_TO_RGBA = (1u << 13u),
+  CLOSURE_CLEARCOAT = (1u << 14u),
+
+  CLOSURE_TRANSMISSION = CLOSURE_SSS | CLOSURE_REFRACTION | CLOSURE_TRANSLUCENT,
+};
+ENUM_OPERATORS(eClosureBits)
 
 static inline eClosureBits shader_closure_bits_from_flag(const GPUMaterial *gpumat)
 {
@@ -184,6 +182,45 @@ static inline eClosureBits shader_closure_bits_from_flag(const GPUMaterial *gpum
   return closure_bits;
 }
 
+/* Count the number of closure bins required for the given combination of closure types. */
+static inline int to_gbuffer_bin_count(const eClosureBits closure_bits)
+{
+  int closure_data_slots = 0;
+  if (closure_bits & CLOSURE_DIFFUSE) {
+    if ((closure_bits & CLOSURE_TRANSLUCENT) && !(closure_bits & CLOSURE_CLEARCOAT)) {
+      /* Special case to allow translucent with diffuse without noise.
+       * Revert back to noise if clear coat is present. */
+      closure_data_slots |= (1 << 2);
+    }
+    else {
+      closure_data_slots |= (1 << 0);
+    }
+  }
+  if (closure_bits & CLOSURE_SSS) {
+    closure_data_slots |= (1 << 0);
+  }
+  if (closure_bits & CLOSURE_REFRACTION) {
+    closure_data_slots |= (1 << 0);
+  }
+  if (closure_bits & CLOSURE_TRANSLUCENT) {
+    closure_data_slots |= (1 << 0);
+  }
+  if (closure_bits & CLOSURE_REFLECTION) {
+    closure_data_slots |= (1 << 1);
+  }
+  if (closure_bits & CLOSURE_CLEARCOAT) {
+    closure_data_slots |= (1 << 2);
+  }
+  return count_bits_i(closure_data_slots);
+};
+
+static inline eMaterialGeometry to_pointcloud_material_geometry(const Object *ob)
+{
+  BLI_assert(ob->type == OB_POINTCLOUD);
+  PointCloud &pointcloud = DRW_object_get_data_for_drawing<PointCloud>(*ob);
+  return pointcloud.type == PointCloudType::GSplat ? MAT_GEOM_GSPLAT : MAT_GEOM_POINTCLOUD;
+}
+
 static inline eMaterialGeometry to_material_geometry(const Object *ob)
 {
   switch (ob->type) {
@@ -192,7 +229,8 @@ static inline eMaterialGeometry to_material_geometry(const Object *ob)
     case OB_VOLUME:
       return MAT_GEOM_VOLUME;
     case OB_POINTCLOUD:
-      return MAT_GEOM_POINTCLOUD;
+      /* Special case: GSplats have their own shader under the same object type for now. */
+      return to_pointcloud_material_geometry(ob);
     default:
       return MAT_GEOM_MESH;
   }
@@ -203,10 +241,10 @@ static inline eMaterialGeometry to_material_geometry(const Object *ob)
  * This is above the shader binning.
  */
 struct MaterialKey {
-  ::Material *mat;
+  blender::Material *mat;
   uint64_t options;
 
-  MaterialKey(::Material *mat_,
+  MaterialKey(blender::Material *mat_,
               eMaterialGeometry geometry,
               eMaterialPipeline pipeline,
               short visibility_flags)
@@ -221,6 +259,7 @@ struct MaterialKey {
     options = (options << 1) | (visibility_flags & OB_HIDE_SHADOW ? 0 : 1);
     options = (options << 1) | (visibility_flags & OB_HIDE_PROBE_CUBEMAP ? 0 : 1);
     options = (options << 1) | (visibility_flags & OB_HIDE_PROBE_PLANAR ? 0 : 1);
+    options = (options << 1) | (visibility_flags & OB_HIDE_RAYCAST ? 0 : 1);
   }
 
   uint64_t hash() const
@@ -251,12 +290,16 @@ struct ShaderKey {
   gpu::Shader *shader;
   uint64_t options;
 
-  ShaderKey(GPUMaterial *gpumat, ::Material *blender_mat, eMaterialProbe probe_capture)
+  ShaderKey(GPUMaterial *gpumat,
+            blender::Material *blender_mat,
+            eMaterialProbe probe_capture,
+            bool hide_from_raycast)
   {
     shader = GPU_material_get_shader(gpumat);
     options = uint64_t(shader_closure_bits_from_flag(gpumat));
     options = (options << 8) | blender_mat->blend_flag;
     options = (options << 2) | uint64_t(probe_capture);
+    options = (options << 1) | (hide_from_raycast ? 1 : 0);
   }
 
   uint64_t hash() const
@@ -273,40 +316,13 @@ struct ShaderKey {
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Default Material Node-Tree
- *
- * In order to support materials without nodetree we reuse and configure a standalone nodetree that
- * we pass for shader generation. The GPUMaterial is still stored inside the Material even if
- * it does not use the same nodetree.
- *
- * \{ */
-
-class DefaultSurfaceNodeTree {
- private:
-  bNodeTree *ntree_;
-  bNodeSocketValueRGBA *color_socket_;
-  bNodeSocketValueFloat *metallic_socket_;
-  bNodeSocketValueFloat *roughness_socket_;
-  bNodeSocketValueFloat *specular_socket_;
-
- public:
-  DefaultSurfaceNodeTree();
-  ~DefaultSurfaceNodeTree();
-
-  /** Configure a default node-tree with the given material. */
-  bNodeTree *nodetree_get(::Material *ma);
-};
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Material
  *
  * \{ */
 
 struct MaterialPass {
-  GPUMaterial *gpumat;
-  PassMain::Sub *sub_pass;
+  GPUMaterial *gpumat = nullptr;
+  PassMain::Sub *sub_pass = nullptr;
 };
 
 struct Material {
@@ -317,12 +333,16 @@ struct Material {
   MaterialPass shadow;
   MaterialPass shading;
   MaterialPass prepass;
-  MaterialPass overlap_masking;
   MaterialPass capture;
   MaterialPass lightprobe_sphere_prepass;
   MaterialPass lightprobe_sphere_shading;
   MaterialPass planar_probe_prepass;
   MaterialPass planar_probe_shading;
+  /* These pipelines need a sub-pass per object/instance, so the returned sub_pass for these are
+   * always null and the sub-pass creation is handled directly by the SyncModule.
+   * Note that this also applies to the shading MaterialPass in the case of alpha-blended
+   * materials. */
+  MaterialPass overlap_masking;
   MaterialPass volume_occupancy;
   MaterialPass volume_material;
 };
@@ -334,16 +354,20 @@ struct MaterialArray {
 
 class MaterialModule {
  public:
-  ::Material *diffuse_mat;
-  ::Material *metallic_mat;
-  ::Material *default_surface;
-  ::Material *default_volume;
+  blender::Material *diffuse_mat;
+  blender::Material *metallic_mat;
+  blender::Material *default_surface;
+  blender::Material *default_volume;
 
-  ::Material *material_override = nullptr;
+  blender::Material *material_override = nullptr;
 
   int64_t queued_shaders_count = 0;
   int64_t queued_textures_count = 0;
   int64_t queued_optimize_shaders_count = 0;
+
+  bool material_time_changed = true;
+  float material_frame = 0;
+  float material_time = 0;
 
  private:
   Instance &inst_;
@@ -353,31 +377,29 @@ class MaterialModule {
 
   MaterialArray material_array_;
 
-  DefaultSurfaceNodeTree default_surface_ntree_;
-
-  ::Material *error_mat_;
+  blender::Material *error_mat_;
 
   uint64_t gpu_pass_last_update_ = 0;
   uint64_t gpu_pass_next_update_ = 0;
-
-  Vector<GPUMaterialTexture *> texture_loading_queue_;
 
  public:
   MaterialModule(Instance &inst);
   ~MaterialModule();
 
   void begin_sync();
-  void end_sync();
 
   /**
    * Returned Material references are valid until the next call to this function or material_get().
    */
-  MaterialArray &material_array_get(Object *ob, bool has_motion);
+  MaterialArray &material_array_get(const ObjectHandle &ob_handle, bool has_motion);
   /**
    * Returned Material references are valid until the next call to this function or
    * material_array_get().
    */
-  Material &material_get(Object *ob, bool has_motion, int mat_nr, eMaterialGeometry geometry_type);
+  Material material_get(const ObjectHandle &ob_handle,
+                        bool has_motion,
+                        int mat_nr,
+                        eMaterialGeometry geometry_type);
 
   /* Request default materials and return DEFAULT_MATERIALS if they are compiled. */
   ShaderGroups default_materials_load_async()
@@ -390,25 +412,23 @@ class MaterialModule {
   }
 
  private:
-  Material &material_sync(Object *ob,
-                          ::Material *blender_mat,
+  Material &material_sync(const ObjectHandle &ob_handle,
+                          blender::Material *blender_mat,
                           eMaterialGeometry geometry_type,
                           bool has_motion);
 
   /** Return correct material or empty default material if slot is empty. */
-  ::Material *material_from_slot(Object *ob, int slot);
+  blender::Material *material_from_slot(Object *ob, int slot);
   MaterialPass material_pass_get(Object *ob,
-                                 ::Material *blender_mat,
+                                 blender::Material *blender_mat,
                                  eMaterialPipeline pipeline_type,
                                  eMaterialGeometry geometry_type,
                                  eMaterialProbe probe_capture = MAT_PROBE_NONE);
-
-  /* Push unloaded texture used by this material to the texture loading queue. */
-  void queue_texture_loading(GPUMaterial *material);
 
   ShaderGroups default_materials_load(bool block_until_ready = false);
 };
 
 /** \} */
 
-}  // namespace blender::eevee
+}  // namespace eevee
+}  // namespace blender

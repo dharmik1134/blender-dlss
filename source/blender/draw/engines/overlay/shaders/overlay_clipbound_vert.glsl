@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/overlay_background_info.hh"
+#include "infos/overlay_background_infos.hh"
 
 VERTEX_SHADER_CREATE_INFO(overlay_clipbound)
 
@@ -10,7 +10,7 @@ VERTEX_SHADER_CREATE_INFO(overlay_clipbound)
 
 void main()
 {
-  float3 world_pos = boundbox[gl_VertexID];
+  float3 world_pos = boundbox[gl_VertexID].xyz;
   gl_Position = drw_point_world_to_homogenous(world_pos);
 
   /* Result in a position at 1.0 (far plane). Small epsilon to avoid precision issue.

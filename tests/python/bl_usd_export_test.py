@@ -5,11 +5,10 @@
 import math
 import os
 import pathlib
-import pprint
 import sys
 import tempfile
 import unittest
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdMtlx, UsdShade, UsdSkel, UsdUtils, UsdVol
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdMtlx, UsdShade, UsdSkel, UsdUI, UsdUtils, UsdVol, UsdValidation
 
 import bpy
 
@@ -53,33 +52,24 @@ class AbstractUSDTest(unittest.TestCase):
         self.assertEqual({'FINISHED'}, res, f"Unable to export to {export_path}")
 
         # Validate resulting file
-        checker = UsdUtils.ComplianceChecker(
-            arkit=False,
-            skipARKitRootLayerCheck=False,
-            rootPackageOnly=False,
-            skipVariants=False,
-            verbose=False,
-        )
-        checker.CheckCompliance(export_path)
 
-        failed_checks = {}
+        # Any validators to exclude. E.g. "usdUtilsValidators:MissingReferenceValidator"
+        to_skip = []
 
-        # The ComplianceChecker does not know how to resolve <UDIM> tags, so
-        # it will flag "textures/test_grid_<UDIM>.png" as a missing reference.
-        # That reference is in fact OK, so we skip the rule for this test.
-        to_skip = ("MissingReferenceChecker",)
-        for rule in checker._rules:
-            name = rule.__class__.__name__
-            if name in to_skip:
-                continue
+        validation_reg = UsdValidation.ValidationRegistry()
+        metadata = [m for m in validation_reg.GetAllValidatorMetadata() if m.name not in to_skip]
+        metadata = sorted(metadata, key=lambda m: m.name)
 
-            issues = rule.GetFailedChecks() + rule.GetWarnings() + rule.GetErrors()
-            if not issues:
-                continue
+        stage = Usd.Stage.Open(export_path)
 
-            failed_checks[name] = issues
+        validation_ctx = UsdValidation.ValidationContext(metadata=metadata)
+        failures = validation_ctx.Validate(stage)
+        failure_msgs = []
+        for failure in failures:
+            failure_msgs.append(f"{failure.GetIdentifier()} : {failure.GetMessage()}")
 
-        self.assertFalse(failed_checks, pprint.pformat(failed_checks))
+        stage = None
+        self.assertEqual(len(failure_msgs), 0, failure_msgs)
 
 
 class USDExportTest(AbstractUSDTest):
@@ -95,6 +85,13 @@ class USDExportTest(AbstractUSDTest):
         self.assertAlmostEqual(first[0], second[0], places)
         self.assertAlmostEqual(first[1], second[1], places)
         self.assertAlmostEqual(first[2], second[2], places)
+
+    # Utility function to force frame evaluation (ensures simulation zone data is baked etc.)
+    @staticmethod
+    def ensure_simulation_frame_range(frame_start, frame_end):
+        for frame in range(frame_start, frame_end + 1):
+            bpy.context.scene.frame_set(frame)
+        bpy.context.scene.frame_set(frame_start)
 
     def test_export_extents(self):
         """Test that exported scenes contain have a properly authored extent attribute on each boundable prim"""
@@ -276,12 +273,11 @@ class USDExportTest(AbstractUSDTest):
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_multi.blend"))
 
         # Ensure the simulation zone data is baked for all relevant frames...
-        for frame in range(1, 5):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(1)
+        self.ensure_simulation_frame_range(1, 4)
 
         export_path = self.tempdir / "usd_materials_multi.usda"
-        self.export_and_validate(filepath=str(export_path), export_animation=True, evaluation_mode="RENDER")
+        self.export_and_validate(
+            filepath=str(export_path), export_animation=True, incremental_frames=1, evaluation_mode="RENDER")
 
         stage = Usd.Stage.Open(str(export_path))
 
@@ -302,7 +298,7 @@ class USDExportTest(AbstractUSDTest):
         #  - Frame 2: 2 faces and 2 materials [mat2, mat3]
         #  - Frame 3: 4 faces and 3 materials [mat2, mat3, mat2, mat1]
         #  - Frame 4: 4 faces and 2 materials [mat2, mat3, mat2, mat3]
-        dynamic_mesh_prim = UsdGeom.Mesh(stage.GetPrimAtPath("/root/dynamic_mesh/dynamic_mesh"))
+        dynamic_mesh_prim = UsdGeom.Mesh(stage.GetPrimAtPath("/root/dynamic_mesh/Mesh"))
         geom_subsets = UsdGeom.Subset.GetGeomSubsets(dynamic_mesh_prim)
         self.assertEqual(len(geom_subsets), 0)
 
@@ -414,6 +410,47 @@ class USDExportTest(AbstractUSDTest):
             filepath=export_file, export_materials=True, convert_world_material=False, export_textures_mode='KEEP')
         check_image_paths(Usd.Stage.Open(export_file))
 
+    def test_export_material_opacity(self):
+        """Validate correct export of opacity/transmission setups for the UsdPreviewSurface"""
+
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_transmission.blend"))
+        export_path = self.tempdir / "usd_materials_transmission.usda"
+        self.export_and_validate(filepath=str(export_path), export_materials=True)
+
+        stage = Usd.Stage.Open(str(export_path))
+
+        # Verify "constant" opacity
+        shader_surface = UsdShade.Shader(stage.GetPrimAtPath("/root/_materials/MAT_transmission01/Principled_BSDF"))
+        self.assertEqual(shader_surface.GetIdAttr().Get(), "UsdPreviewSurface")
+        input_opacity = shader_surface.GetInput('opacity')
+        self.assertEqual(input_opacity.HasConnectedSource(), False, "Opacity input should not be connected")
+        self.assertAlmostEqual(input_opacity.Get(), 0.0, 3)
+
+        shader_surface = UsdShade.Shader(stage.GetPrimAtPath("/root/_materials/MAT_transmission02/Principled_BSDF"))
+        self.assertEqual(shader_surface.GetIdAttr().Get(), "UsdPreviewSurface")
+        input_opacity = shader_surface.GetInput('opacity')
+        self.assertEqual(input_opacity.HasConnectedSource(), False, "Opacity input should not be connected")
+        self.assertAlmostEqual(input_opacity.Get(), 0.158, 3)
+
+        # Validate simple opacity networks
+        def validate_opacity(mat_name, expected_scale, expected_bias):
+            shader_surface = UsdShade.Shader(stage.GetPrimAtPath(f"/root/_materials/{mat_name}/Principled_BSDF"))
+            shader_image = UsdShade.Shader(stage.GetPrimAtPath(f"/root/_materials/{mat_name}/Image_Texture"))
+            self.assertEqual(shader_surface.GetIdAttr().Get(), "UsdPreviewSurface")
+            self.assertEqual(shader_image.GetIdAttr().Get(), "UsdUVTexture")
+            input_opacity = shader_surface.GetInput('opacity')
+            input_scale = shader_image.GetInput('scale')
+            input_bias = shader_image.GetInput('bias')
+            self.assertEqual(input_opacity.HasConnectedSource(), True, "Opacity input should be connected")
+            self.assertEqual(self.round_vector(input_scale.Get()), expected_scale)
+            self.assertEqual(self.round_vector(input_bias.Get()), expected_bias)
+
+        # Validate a few texture usage networks
+        validate_opacity("MAT_transmission03", [-1, 1, 1, 1], [1, 0, 0, 0])
+        validate_opacity("MAT_transmission04", [-1, 0, 0, 1], [1, 0, 0, 0])
+        validate_opacity("MAT_transmission05", [1, -1, 1, 1], [0, 1, 0, 0])
+        validate_opacity("MAT_transmission06", [1, 1, -1, 1], [0, 0, 1, 0])
+
     def test_export_material_displacement(self):
         """Validate correct export of Displacement information for the UsdPreviewSurface"""
 
@@ -480,12 +517,46 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(shader_attr2.GetIdAttr().Get(), "UsdPrimvarReader_vector")
 
         self.assertEqual(shader_attr.GetInput("varname").Get(), "displayColor")
-        self.assertEqual(shader_attr1.GetInput("varname").Get(), "f_float")
+        self.assertEqual(shader_attr1.GetInput("varname").Get(), "ns:f_float")
         self.assertEqual(shader_attr2.GetInput("varname").Get(), "f_vec")
 
         self.assertEqual(shader_attr.GetOutput("result").GetTypeName().type.typeName, "GfVec3f")
         self.assertEqual(shader_attr1.GetOutput("result").GetTypeName().type.typeName, "float")
         self.assertEqual(shader_attr2.GetOutput("result").GetTypeName().type.typeName, "GfVec3f")
+
+    def test_export_material_world(self):
+        """Validate world material (dome light) export."""
+
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_materials_world.blend"))
+
+        # Export each World separately
+        bpy.context.scene.world = bpy.data.worlds["WorldDefault"]
+        export_default = self.tempdir / "usd_materials_world-default.usda"
+        self.export_and_validate(filepath=str(export_default), convert_world_material=True, evaluation_mode="RENDER")
+
+        bpy.context.scene.world = bpy.data.worlds["WorldSimple"]
+        export_simple = self.tempdir / "usd_materials_world-simple.usda"
+        self.export_and_validate(filepath=str(export_simple), convert_world_material=True, evaluation_mode="RENDER")
+
+        bpy.context.scene.world = bpy.data.worlds["WorldMapping"]
+        export_mapping = self.tempdir / "usd_materials_world-mapping.usda"
+        self.export_and_validate(filepath=str(export_mapping), convert_world_material=True, evaluation_mode="RENDER")
+
+        # Validate relevant information
+        stage = Usd.Stage.Open(str(export_default))
+        dome_prim = UsdLux.DomeLight(stage.GetPrimAtPath("/root/env_light"))
+        self.assertEqual(round(dome_prim.GetIntensityAttr().Get(), 4), 0.2)
+        self.assertEqual(dome_prim.GetTextureFileAttr().Get().authoredPath, "./textures/color_0C0C0C.exr")
+
+        stage = Usd.Stage.Open(str(export_simple))
+        dome_prim = UsdLux.DomeLight(stage.GetPrimAtPath("/root/env_light"))
+        self.assertEqual(self.round_vector(dome_prim.GetRotateXYZOp().Get()), [90, 0, 90])
+        self.assertEqual(dome_prim.GetTextureFileAttr().Get().authoredPath, "./textures/test_single.png")
+
+        stage = Usd.Stage.Open(str(export_mapping))
+        dome_prim = UsdLux.DomeLight(stage.GetPrimAtPath("/root/env_light"))
+        self.assertEqual(self.round_vector(dome_prim.GetRotateXYZOp().Get()), [67.754, -1.033, 61.9707])
+        self.assertEqual(dome_prim.GetTextureFileAttr().Get().authoredPath, "./textures/test_single.png")
 
     def test_export_metaballs(self):
         """Validate correct export of Metaball objects. These are written out as Meshes."""
@@ -515,9 +586,7 @@ class USDExportTest(AbstractUSDTest):
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_particle_hair.blend"))
 
         # Ensure the hair dynamics are baked for all relevant frames...
-        for frame in range(1, 11):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(1)
+        self.ensure_simulation_frame_range(1, 10)
 
         export_path = self.tempdir / "usd_particle_hair.usda"
         self.export_and_validate(
@@ -536,7 +605,7 @@ class USDExportTest(AbstractUSDTest):
         hair_curves = UsdGeom.BasisCurves(hair_prim)
         hair_samples = hair_curves.GetPointsAttr().GetTimeSamples()
         self.assertEqual(hair_curves.GetTypeAttr().Get(), "cubic")
-        self.assertEqual(hair_curves.GetBasisAttr().Get(), "bspline")
+        self.assertEqual(hair_curves.GetBasisAttr().Get(), "catmullRom")
         self.assertEqual(len(hair_samples), 10)
 
     def check_primvar(self, prim, pv_name, pv_typeName, pv_interp, elements_len):
@@ -570,7 +639,7 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "p_vec2", "VtArray<GfVec2f>", "vertex", 4)
         self.check_primvar(prim, "p_vec3", "VtArray<GfVec3f>", "vertex", 4)
         self.check_primvar(prim, "p_quat", "VtArray<GfQuatf>", "vertex", 4)
-        self.check_primvar_missing(prim, "p_mat4x4")
+        self.check_primvar(prim, "p_mat4x4", "VtArray<GfMatrix4d>", "vertex", 4)
 
         self.check_primvar_missing(prim, "e_bool")
         self.check_primvar_missing(prim, "e_int8")
@@ -593,7 +662,7 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "f_vec2", "VtArray<GfVec2f>", "uniform", 1)
         self.check_primvar(prim, "f_vec3", "VtArray<GfVec3f>", "uniform", 1)
         self.check_primvar(prim, "f_quat", "VtArray<GfQuatf>", "uniform", 1)
-        self.check_primvar_missing(prim, "f_mat4x4")
+        self.check_primvar(prim, "f_mat4x4", "VtArray<GfMatrix4d>", "uniform", 1)
 
         self.check_primvar(prim, "fc_bool", "VtArray<bool>", "faceVarying", 4)
         self.check_primvar(prim, "fc_int8", "VtArray<unsigned char>", "faceVarying", 4)
@@ -604,7 +673,15 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "fc_vec2", "VtArray<GfVec2f>", "faceVarying", 4)
         self.check_primvar(prim, "fc_vec3", "VtArray<GfVec3f>", "faceVarying", 4)
         self.check_primvar(prim, "fc_quat", "VtArray<GfQuatf>", "faceVarying", 4)
-        self.check_primvar_missing(prim, "fc_mat4x4")
+        self.check_primvar(prim, "fc_mat4x4", "VtArray<GfMatrix4d>", "faceVarying", 4)
+
+        # Matrix attributes need additional validation to check row-major vs. col-major differences.
+        # Pick a representative matrix to check.
+        pv = UsdGeom.PrimvarsAPI(prim).GetPrimvar("p_mat4x4")
+        usd_mat = pv.Get()[3]
+        usd_values = [usd_mat[i][j] for i in range(0, 4) for j in range(0, 4)]
+        expected = [0.4, 0.8, 1.2, 1.6] * 4
+        self.assertEqual(self.round_vector(usd_values), expected)
 
         prim = stage.GetPrimAtPath("/root/Curve_base/Curves/Curves")
 
@@ -617,7 +694,7 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "p_vec2", "VtArray<GfVec2f>", "vertex", 24)
         self.check_primvar(prim, "p_vec3", "VtArray<GfVec3f>", "vertex", 24)
         self.check_primvar(prim, "p_quat", "VtArray<GfQuatf>", "vertex", 24)
-        self.check_primvar_missing(prim, "p_mat4x4")
+        self.check_primvar(prim, "p_mat4x4", "VtArray<GfMatrix4d>", "vertex", 24)
 
         self.check_primvar(prim, "sp_bool", "VtArray<bool>", "uniform", 2)
         self.check_primvar(prim, "sp_int8", "VtArray<unsigned char>", "uniform", 2)
@@ -628,7 +705,7 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "sp_vec2", "VtArray<GfVec2f>", "uniform", 2)
         self.check_primvar(prim, "sp_vec3", "VtArray<GfVec3f>", "uniform", 2)
         self.check_primvar(prim, "sp_quat", "VtArray<GfQuatf>", "uniform", 2)
-        self.check_primvar_missing(prim, "sp_mat4x4")
+        self.check_primvar(prim, "sp_mat4x4", "VtArray<GfMatrix4d>", "uniform", 2)
 
         prim = stage.GetPrimAtPath("/root/Curve_bezier_base/Curves_bezier/Curves")
 
@@ -641,7 +718,7 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "p_vec2", "VtArray<GfVec2f>", "varying", 10)
         self.check_primvar(prim, "p_vec3", "VtArray<GfVec3f>", "varying", 10)
         self.check_primvar(prim, "p_quat", "VtArray<GfQuatf>", "varying", 10)
-        self.check_primvar_missing(prim, "p_mat4x4")
+        self.check_primvar(prim, "p_mat4x4", "VtArray<GfMatrix4d>", "varying", 10)
 
         self.check_primvar(prim, "sp_bool", "VtArray<bool>", "uniform", 3)
         self.check_primvar(prim, "sp_int8", "VtArray<unsigned char>", "uniform", 3)
@@ -652,17 +729,16 @@ class USDExportTest(AbstractUSDTest):
         self.check_primvar(prim, "sp_vec2", "VtArray<GfVec2f>", "uniform", 3)
         self.check_primvar(prim, "sp_vec3", "VtArray<GfVec3f>", "uniform", 3)
         self.check_primvar(prim, "sp_quat", "VtArray<GfQuatf>", "uniform", 3)
-        self.check_primvar_missing(prim, "sp_mat4x4")
+        self.check_primvar(prim, "sp_mat4x4", "VtArray<GfMatrix4d>", "uniform", 3)
 
     def test_export_attributes_varying(self):
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_attribute_varying_test.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
-        for frame in range(1, 16):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(1)
+        self.ensure_simulation_frame_range(1, 15)
 
         export_path = self.tempdir / "usd_attribute_varying_test.usda"
-        self.export_and_validate(filepath=str(export_path), export_animation=True, evaluation_mode="RENDER")
+        self.export_and_validate(
+            filepath=str(export_path), export_animation=True, incremental_frames=2, evaluation_mode="RENDER")
 
         stage = Usd.Stage.Open(str(export_path))
         sparse_frames = [4.0, 5.0, 8.0, 9.0, 12.0, 13.0]
@@ -877,6 +953,33 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(len(indices2), 15)
         self.assertNotEqual(indices1, indices2)
 
+    def test_export_point_ids(self):
+        """Validate we can export animated PointCloud IDs"""
+
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_point_ids.blend"))
+        # Ensure the simulation zone data is baked for all relevant frames...
+        self.ensure_simulation_frame_range(1, 6)
+
+        export_path = self.tempdir / "usd_point_ids.usda"
+        self.export_and_validate(filepath=str(export_path), export_animation=True, evaluation_mode="RENDER")
+
+        stage = Usd.Stage.Open(str(export_path))
+
+        #
+        # Validate PointCloud data
+        #
+        points1 = UsdGeom.Points(stage.GetPrimAtPath("/root/pointcloud1/PointCloud"))
+
+        # IDs
+        attr_ids = points1.GetIdsAttr()
+        self.assertEqual(attr_ids.GetTimeSamples(), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+        self.assertEqual(attr_ids.Get(1), [3])
+        self.assertEqual(attr_ids.Get(2), [6])
+        self.assertEqual(attr_ids.Get(3), [6, 9])
+        self.assertEqual(attr_ids.Get(4), [9, 12])
+        self.assertEqual(attr_ids.Get(5), [12, 15])
+        self.assertEqual(attr_ids.Get(6), [12, 15, 18])
+
     def test_export_curves(self):
         """Test exporting Curve types"""
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_curves_test.blend"))
@@ -946,6 +1049,31 @@ class USDExportTest(AbstractUSDTest):
         weights = self.round_vector([1, math.sqrt(2) / 2] * 5)
         check_nurbs_curve(curve, True, [3], [10], weights, 13, [[-2, -2, -1], [2, 2, 1]])
 
+    def test_export_curves_empty(self):
+        """Test exporting Curves that are empty"""
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_curves_empty.blend"))
+        # Ensure the simulation zone data is baked for all relevant frames...
+        self.ensure_simulation_frame_range(1, 4)
+
+        export_path = self.tempdir / "usd_curves_empty.usda"
+        self.export_and_validate(filepath=str(export_path), export_animation=True, evaluation_mode="RENDER")
+
+        stage = Usd.Stage.Open(str(export_path))
+
+        def check_attribute_lengths(curve, frame, vert_counts, point_counts, width_counts):
+            self.assertEqual(len(curve.GetCurveVertexCountsAttr().Get(frame)), vert_counts)
+            self.assertEqual(len(curve.GetPointsAttr().Get(frame)), point_counts)
+            self.assertEqual(len(curve.GetWidthsAttr().Get(frame)), width_counts)
+
+        curve = UsdGeom.BasisCurves(stage.GetPrimAtPath("/root/BézierCurve/BézierCurve"))
+        check_attribute_lengths(curve, 1, 0, 0, 0)
+
+        curve = UsdGeom.BasisCurves(stage.GetPrimAtPath("/root/Curves/Curves"))
+        check_attribute_lengths(curve, 1, 42, 336, 336)
+        check_attribute_lengths(curve, 2, 2, 16, 16)
+        check_attribute_lengths(curve, 3, 0, 0, 0)
+        check_attribute_lengths(curve, 4, 1, 2, 2)
+
     def test_export_animation(self):
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
         export_path = self.tempdir / "usd_anim_test.usda"
@@ -1004,6 +1132,62 @@ class USDExportTest(AbstractUSDTest):
         anim = UsdSkel.Animation(prim_skel.GetAnimationSource())
         weight_samples = anim.GetBlendShapeWeightsAttr().GetTimeSamples()
         self.assertEqual(weight_samples, [1.0, 2.0, 3.0, 4.0, 5.0])
+
+    def test_export_animation_missing_geo(self):
+        """Test that animated geometry export handles frames containing no data."""
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_missing_geo.blend"))
+
+        # Ensure the simulation zone data is baked for all relevant frames...
+        self.ensure_simulation_frame_range(1, 9)
+
+        export_path = self.tempdir / "usd_anim_missing_geo.usda"
+        self.export_and_validate(
+            filepath=str(export_path), convert_world_material=False, export_animation=True, evaluation_mode="RENDER")
+
+        stage = Usd.Stage.Open(str(export_path))
+        stats = UsdUtils.ComputeUsdStageStats(stage)
+        self.assertEqual(stats["primary"]["primCountsByType"], {'BasisCurves': 1, 'Mesh': 1, 'Xform': 3})
+
+        mesh_prim = UsdGeom.Mesh(stage.GetPrimAtPath("/root/Plane/Plane"))
+        curve_prim = UsdGeom.BasisCurves(stage.GetPrimAtPath("/root/Curves/Curves"))
+
+        # Frames 1-3 and 7-9 contain no data. Frames 4-6 contain data. The USD writer should encode
+        # this sequence with data for frames 3, 4, 6, and 7.
+        expected_time_samples = [3.0, 4.0, 6.0, 7.0]
+
+        # Validate mesh data
+        self.assertEqual(mesh_prim.GetPointsAttr().GetTimeSamples(), expected_time_samples)
+        self.assertEqual(mesh_prim.GetFaceVertexCountsAttr().GetTimeSamples(), expected_time_samples)
+        self.assertEqual(mesh_prim.GetFaceVertexIndicesAttr().GetTimeSamples(), expected_time_samples)
+        self.assertEqual(mesh_prim.GetNormalsAttr().GetTimeSamples(), expected_time_samples)
+
+        self.assertEqual(
+            [len(mesh_prim.GetPointsAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 4, 4, 4, 0, 0, 0])
+        self.assertEqual(
+            [len(mesh_prim.GetFaceVertexCountsAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 1, 1, 1, 0, 0, 0])
+        self.assertEqual(
+            [len(mesh_prim.GetFaceVertexIndicesAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 4, 4, 4, 0, 0, 0])
+        self.assertEqual(
+            [len(mesh_prim.GetNormalsAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 4, 4, 4, 0, 0, 0])
+
+        # Validate curve data
+        self.assertEqual(curve_prim.GetPointsAttr().GetTimeSamples(), expected_time_samples)
+        self.assertEqual(curve_prim.GetCurveVertexCountsAttr().GetTimeSamples(), expected_time_samples)
+        self.assertEqual(curve_prim.GetWidthsAttr().GetTimeSamples(), expected_time_samples)
+
+        self.assertEqual(
+            [len(curve_prim.GetPointsAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 3, 3, 3, 0, 0, 0])
+        self.assertEqual(
+            [len(curve_prim.GetCurveVertexCountsAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 1, 1, 1, 0, 0, 0])
+        self.assertEqual(
+            [len(curve_prim.GetWidthsAttr().Get(frame)) for frame in range(1, 10)],
+            [0, 0, 0, 3, 3, 3, 0, 0, 0])
 
     def test_export_text(self):
         """Test various forms of Text/Font export."""
@@ -1070,9 +1254,7 @@ class USDExportTest(AbstractUSDTest):
 
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_volumes.blend"))
         # Ensure the simulation zone data is baked for all relevant frames...
-        for frame in range(4, 15):
-            bpy.context.scene.frame_set(frame)
-        bpy.context.scene.frame_set(4)
+        self.ensure_simulation_frame_range(4, 14)
 
         export_path = self.tempdir / "usd_volumes.usda"
         self.export_and_validate(filepath=str(export_path), export_animation=True, evaluation_mode="RENDER")
@@ -1251,13 +1433,89 @@ class USDExportTest(AbstractUSDTest):
         shader_id = shader.GetIdAttr().Get()
         self.assertEqual(shader_id, "ND_open_pbr_surface_surfaceshader", "Shader is not an OpenPBR Surface")
 
+    def test_get_prim_map_export_xform_not_merged_animated(self):
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_anim_test.blend"))
+        bpy.data.scenes["Scene"].frame_end = 2
+        bpy.utils.register_class(GetPrimMapUsdExportHook)
+        bpy.ops.wm.usd_export(
+            filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False, export_animation=True
+        )
+        prim_map = GetPrimMapUsdExportHook.prim_map
+        bpy.utils.unregister_class(GetPrimMapUsdExportHook)
+
+        expected_prim_map = {
+            Sdf.Path('/root/cube_anim_xform/cube_anim_child'): [bpy.data.objects['cube_anim_child']],
+            Sdf.Path('/root/Armature/column_anim_armature/column_anim_armature'): [bpy.data.meshes['column_anim_armature']],
+            Sdf.Path('/root/_materials/Material'): [bpy.data.materials['Material']],
+            Sdf.Path('/root/Armature2/side_b'): [bpy.data.objects['side_b']],
+            Sdf.Path('/root/Armature2/side_b/side_b'): [bpy.data.meshes['side_b']],
+            Sdf.Path('/root/cube_anim_keys'): [bpy.data.objects['cube_anim_keys']],
+            Sdf.Path('/root/Armature2/side_a'): [bpy.data.objects['side_a']],
+            Sdf.Path('/root/cube_anim_xform/cube_anim_child/cube_anim_child_mesh'): [bpy.data.meshes['cube_anim_child_mesh']],
+            Sdf.Path('/root/Armature'): [bpy.data.objects['Armature']],
+            Sdf.Path('/root/cube_anim_xform/cube_anim_xform_mesh'): [bpy.data.meshes['cube_anim_xform_mesh']],
+            Sdf.Path('/root/Armature2'): [bpy.data.objects['Armature2']],
+            Sdf.Path('/root/Armature/column_anim_armature'): [bpy.data.objects['column_anim_armature']],
+            Sdf.Path('/root/cube_anim_keys/cube_anim_keys'): [bpy.data.meshes['cube_anim_keys']],
+            Sdf.Path('/root/cube_anim_xform'): [bpy.data.objects['cube_anim_xform']],
+            Sdf.Path('/root/Armature2/side_a/side_a'): [bpy.data.meshes['side_a']],
+        }
+
+        self.assertDictEqual(prim_map, expected_prim_map)
+
+    def test_get_prim_map_export_xform_not_merged(self):
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
+        bpy.utils.register_class(GetPrimMapUsdExportHook)
+        bpy.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=False)
+        prim_map = GetPrimMapUsdExportHook.prim_map
+        bpy.utils.unregister_class(GetPrimMapUsdExportHook)
+
+        expected_prim_map = {
+            Sdf.Path('/root/_materials/Material'): [bpy.data.materials['Material']],
+            Sdf.Path('/root/Camera'): [bpy.data.objects['Camera']],
+            Sdf.Path('/root/Camera/Camera'): [bpy.data.cameras['Camera']],
+            Sdf.Path('/root/Light'): [bpy.data.objects['Light']],
+            Sdf.Path('/root/Light/Light'): [bpy.data.lights['Light']],
+            Sdf.Path('/root/scene'): [bpy.data.objects['scene']],
+            Sdf.Path('/root/scene/BigCube'): [bpy.data.objects['BigCube']],
+            Sdf.Path('/root/scene/BigCube/BigCubeMesh'): [bpy.data.meshes['BigCubeMesh']],
+            Sdf.Path('/root/scene/LittleCube'): [bpy.data.objects['LittleCube']],
+            Sdf.Path('/root/scene/LittleCube/LittleCubeMesh'): [bpy.data.meshes['LittleCubeMesh']],
+            Sdf.Path('/root/scene/Volume'): [bpy.data.objects['Volume']],
+        }
+
+        self.assertDictEqual(prim_map, expected_prim_map)
+
+    def test_get_prim_map_export_xform_merged(self):
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_extent_test.blend"))
+        bpy.utils.register_class(GetPrimMapUsdExportHook)
+        bpy.ops.wm.usd_export(filepath=str(self.tempdir / "test_prim_map_export.usda"), merge_parent_xform=True)
+        prim_map = GetPrimMapUsdExportHook.prim_map
+        bpy.utils.unregister_class(GetPrimMapUsdExportHook)
+
+        expected_prim_map = {
+            Sdf.Path('/root/_materials/Material'): [bpy.data.materials['Material']],
+            Sdf.Path('/root/Camera'): [bpy.data.objects['Camera'], bpy.data.cameras['Camera']],
+            Sdf.Path('/root/Light'): [bpy.data.objects['Light'], bpy.data.lights['Light']],
+            Sdf.Path('/root/scene'): [bpy.data.objects['scene']],
+            Sdf.Path('/root/scene/BigCube'): [bpy.data.objects['BigCube'], bpy.data.meshes['BigCubeMesh']],
+            Sdf.Path('/root/scene/LittleCube'): [bpy.data.objects['LittleCube'], bpy.data.meshes['LittleCubeMesh']],
+            Sdf.Path('/root/scene/Volume'): [bpy.data.objects['Volume']],
+        }
+
+        self.assertDictEqual(prim_map, expected_prim_map)
+
     def test_hooks(self):
         """Validate USD Hook integration for both import and export"""
 
         # Create a simple scene with 1 object and 1 material
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
         material = bpy.data.materials.new(name="test_material")
-        material.use_nodes = True
+        node_tree = material.node_tree
+        node_tree.nodes.clear()
+        bsdf = node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+        output = node_tree.nodes.new("ShaderNodeOutputMaterial")
+        node_tree.links.new(bsdf.outputs["BSDF"], output.inputs["Surface"])
         bpy.ops.mesh.primitive_plane_add()
         bpy.data.objects[0].data.materials.append(material)
 
@@ -1451,15 +1709,18 @@ class USDExportTest(AbstractUSDTest):
 
         # Check one final unit conversion using no /root xform at all (it's a different code path)
         bpy.ops.mesh.primitive_cube_add()
+        ob = bpy.data.objects[0]
+        ob.location = (.1, .2, .3)
 
         export_path = self.tempdir / f"usd_export_units_test_non_root.usda"
         self.export_and_validate(filepath=str(export_path), convert_scene_units="CENTIMETERS", root_prim_path="")
         stage = Usd.Stage.Open(str(export_path))
         xf = UsdGeom.Xformable(stage.GetPrimAtPath("/Cube"))
         self.assertEqual(self.round_vector(xf.GetScaleOp().Get()), [100, 100, 100])
+        self.assertEqual(self.round_vector(xf.GetTranslateOp().Get()), [10, 20, 30])
 
     def test_export_native_instancing_true(self):
-        """Test exporting instanced objects to native (scne graph) instances."""
+        """Test exporting instanced objects to native (scene graph) instances."""
         bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "nested_instancing_test.blend"))
 
         export_path = self.tempdir / "usd_export_nested_instancing_true.usda"
@@ -1497,7 +1758,7 @@ class USDExportTest(AbstractUSDTest):
         assert prim
         assert prim.IsInstance()
 
-        # Ensure all the prototype paths are under the pototypes root.
+        # Ensure all the prototype paths are under the prototypes root.
         for prim in stage.Traverse():
             if prim.IsInstance():
                 arcs = Usd.PrimCompositionQuery.GetDirectReferences(prim).GetCompositionArcs()
@@ -1523,6 +1784,48 @@ class USDExportTest(AbstractUSDTest):
         self.assertEqual(stats['prototypeCount'], 0, "Unexpected number of prototypes")
         self.assertEqual(stats['primary']['primCountsByType']['Mesh'], 2, "Unexpected number of primary meshes")
         self.assertEqual(stats['primary']['primCountsByType']['Points'], 4, "Unexpected number of primary point clouds")
+
+    def test_instancing_nonmesh(self):
+        """Test that certain non-mesh object types are properly instanced correctly."""
+
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_instancing_nonmesh.blend"))
+
+        export_path = self.tempdir / "usd_instancing_nonmesh.usda"
+        self.export_and_validate(
+            filepath=str(export_path),
+            use_instancing=True
+        )
+
+        stage = Usd.Stage.Open(str(export_path))
+
+        # Note: This test purposely uses Text, Metaball, and NURBS surface objects which are non
+        # meshes but are currently converted to mesh on export.
+        stats = UsdUtils.ComputeUsdStageStats(stage)
+        self.assertEqual(stats['totalInstanceCount'], 6, "Unexpected number of instances")
+        self.assertEqual(stats['prototypeCount'], 4, "Unexpected number of prototypes")
+        self.assertEqual(stats['primary']['primCountsByType']['Mesh'], 4, "Unexpected number of primary meshes")
+        self.assertEqual(
+            stats['primary']['primCountsByType']['PointInstancer'], 1, "Unexpected number of primary point clouds")
+        self.assertEqual(stats['prototypes']['primCountsByType']['Mesh'], 4, "Unexpected number of prototype meshes")
+
+        # Ensure the prims are marked as instances
+        prim_list = [
+            ("/root/Text", True),
+            ("/root/SurfPatch", True),
+            ("/root/Mball", False),  # Metaballs are not instanced in Blender at the moment
+        ]
+        for prim_path, expected in prim_list:
+            prim = stage.GetPrimAtPath(prim_path)
+            self.assertEqual(prim.IsInstance(), expected, f"Unexpected result for {prim_path}")
+
+        # Ensure all the prototype paths are under the prototypes root.
+        protos_root_path = Sdf.Path("/root/prototypes")
+        for prim in stage.Traverse():
+            if prim.IsInstance():
+                arcs = Usd.PrimCompositionQuery.GetDirectReferences(prim).GetCompositionArcs()
+                for arc in arcs:
+                    target_path = arc.GetTargetPrimPath()
+                    self.assertTrue(target_path.HasPrefix(protos_root_path))
 
     def test_texture_export_hook(self):
         """Exporting textures from on_material_export USD hook."""
@@ -1742,8 +2045,8 @@ class USDExportTest(AbstractUSDTest):
              'total_instances': 16,
              'total_prototypes': 1,
              'extent': {
-                 "/root/Plane/Mesh": [Gf.Vec3f(-1.0999999, -1.0999999, -0.1),
-                                      Gf.Vec3f(1.1, 1.1, 0.1)]}},
+                 "/root/Plane/Plane": [Gf.Vec3f(-1.0999999, -1.0999999, -0.1),
+                                       Gf.Vec3f(1.1, 1.1, 0.1)]}},
             # collection reference from single point instancer
             {'input_file': str(self.testdir / "usd_point_instancer_collection_ref.blend"),
              'output_file': self.tempdir / "usd_export_point_instancer_collection_ref.usda",
@@ -1752,8 +2055,8 @@ class USDExportTest(AbstractUSDTest):
              'total_instances': 32,
              'total_prototypes': 2,
              'extent': {
-                 "/root/Plane/Mesh": [Gf.Vec3f(-1.1758227, -1.1, -0.1),
-                                      Gf.Vec3f(1.1, 1.1526861, 0.14081651)]}},
+                 "/root/Plane/Plane": [Gf.Vec3f(-1.1758227, -1.1, -0.1),
+                                       Gf.Vec3f(1.1, 1.1526861, 0.14081651)]}},
             # collection references in nested point instancer
             {'input_file': str(self.testdir / "usd_point_instancer_nested.blend"),
              'output_file': self.tempdir / "usd_export_point_instancer_nested.usda",
@@ -1840,6 +2143,208 @@ class USDExportTest(AbstractUSDTest):
         with zipfile.ZipFile(export_path, 'r') as zfile:
             file_list = zfile.namelist()
             self.assertIn('textures/color_0C0C0C.exr', file_list)
+
+    def test_export_indexed_uvs(self):
+        """Test that UV maps are exported with proper indexing."""
+
+        # Create a simple cube
+        bpy.ops.mesh.primitive_cube_add()
+        cube = bpy.context.active_object
+        cube.name = "Cube"
+
+        # Export the mesh
+        export_path = self.tempdir / "uv_indexed_test.usda"
+        self.export_and_validate(
+            filepath=str(export_path),
+            export_uvmaps=True,
+            rename_uvmaps=True,
+            evaluation_mode="RENDER",
+        )
+
+        # Load and validate the exported USD
+        stage = Usd.Stage.Open(str(export_path))
+        mesh_prim = stage.GetPrimAtPath("/root/Cube/Cube")
+
+        primvars_api = UsdGeom.PrimvarsAPI(mesh_prim)
+        uv_primvar = primvars_api.GetPrimvar("st")
+        self.assertTrue(uv_primvar.IsIndexed(), "UV primvar should be indexed")
+        self.assertEqual(uv_primvar.GetInterpolation(), UsdGeom.Tokens.faceVarying,
+                         "UV interpolation should be faceVarying")
+
+        uv_values = uv_primvar.Get()
+        uv_indices = uv_primvar.GetIndices()
+        self.assertIsNotNone(uv_indices, "UV primvar should have indices")
+        self.assertEqual(len(uv_indices), 24, "Should have 24 UV indices (one per face vertex)")
+        self.assertLess(len(uv_values), 24,
+                        f"Unique UV count ({len(uv_values)}) should be less than face vertex count (24)")
+
+    def test_export_accessibility(self):
+        """Validate that writing UsdUIAccessibilityAPI metadata exports correctly."""
+
+        def verify_accessibility_api(prim, namespace, label, description, priority=None):
+            self.assertTrue(prim.IsValid())
+            self.assertTrue(prim.HasAPI(UsdUI.AccessibilityAPI))
+            accessibility_api = UsdUI.AccessibilityAPI(prim, namespace)
+            label_attr = accessibility_api.GetLabelAttr()
+            self.assertTrue(label_attr.HasAuthoredValue())
+            self.assertEqual(label_attr.Get(), label)
+
+            description_attr = accessibility_api.GetDescriptionAttr()
+            self.assertTrue(description_attr.HasAuthoredValue())
+            self.assertEqual(description_attr.Get(), description)
+
+            if priority is not None:
+                priority_attr = accessibility_api.GetPriorityAttr()
+                self.assertTrue(priority_attr.HasAuthoredValue())
+                self.assertEqual(priority_attr.Get(), priority)
+
+        # Create a few objects to export.
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+        bpy.ops.mesh.primitive_uv_sphere_add()
+        sphere = bpy.context.active_object
+        sphere.name = "Sphere"
+        sphere_label = "a sphere"
+        sphere_description = "a primitive uv sphere"
+        sphere["accessibility:default:label"] = sphere_label
+        sphere["accessibility:default:description"] = sphere_description
+        sphere["accessibility:default:priority"] = UsdUI.Tokens.high
+
+        # Apply a second set of accessibility data.
+        sphere_color_label = "blue"
+        sphere_color_description = "a cool slightly greenish blue"
+        sphere["accessibility:color:label"] = sphere_color_label
+        sphere["accessibility:color:description"] = sphere_color_description
+
+        export_path = self.tempdir / "accessibility_basic.usda"
+        root_label = "Accessibility Test"
+        root_description = "This is an accessibility test from Python!"
+        self.export_and_validate(
+            filepath=str(export_path),
+            export_custom_properties=True,
+            accessibility_label=root_label,
+            accessibility_description=root_description,
+            selected_objects_only=True,
+        )
+
+        stage = Usd.Stage.Open(str(export_path))
+        root_prim = stage.GetPrimAtPath("/root")
+        sphere_prim = stage.GetPrimAtPath(f"/root/{sphere.name}")
+
+        # Check the accessibility metadata on the root prim (set via the export args).
+        verify_accessibility_api(root_prim, UsdUI.Tokens.default_, root_label, root_description)
+
+        # Check the accessibility metadata exported from custom properties.
+        verify_accessibility_api(
+            sphere_prim, UsdUI.Tokens.default_, sphere_label, sphere_description, UsdUI.Tokens.high)
+        verify_accessibility_api(
+            sphere_prim, "color", sphere_color_label, sphere_color_description)
+
+        # Test another export, but this time do not have the root prim. Verify
+        # that the export settings take precedence over custom properties.
+        export_path = self.tempdir / "accessibility_basic_no_root.usda"
+        self.export_and_validate(
+            filepath=str(export_path),
+            export_custom_properties=True,
+            accessibility_label=root_label,
+            accessibility_description=root_description,
+            root_prim_path="",
+            selected_objects_only=True,
+        )
+
+        stage = Usd.Stage.Open(str(export_path))
+        root_prim = stage.GetPrimAtPath(f"/{sphere.name}")
+
+        # Check that the accessibility information is pulled from the export args.
+        verify_accessibility_api(root_prim, UsdUI.Tokens.default_, root_label, root_description)
+
+    def test_export_colorspace(self):
+        """Validate that exported USD files have ColorSpaceAPI applied to the
+        relevant prims with scene linear interop ID."""
+
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "empty.blend"))
+
+        # Add a light with a specific color.
+        bpy.ops.object.light_add(type='POINT')
+        light_obj = bpy.context.active_object
+        light_obj.data.color = (0.5, 0.3, 0.1)
+
+        # Add a mesh with a color attribute and a material.
+        bpy.ops.mesh.primitive_plane_add()
+        mesh_obj = bpy.context.active_object
+        mesh_obj.data.color_attributes.new(name="Col", type='FLOAT_COLOR', domain='POINT')
+        mat = bpy.data.materials.new(name="Mat")
+        mat.use_nodes = True
+        mesh_obj.data.materials.append(mat)
+
+        export_path = self.tempdir / "colorspace_export.usda"
+        self.export_and_validate(
+            filepath=str(export_path),
+            evaluation_mode="RENDER",
+        )
+
+        expected = bpy.data.colorspace.working_space_interop_id
+
+        def check_colorspace(prim, label):
+            self.assertTrue(prim.IsValid(), f"{label} prim should exist")
+            self.assertTrue(prim.HasAPI(Usd.ColorSpaceAPI),
+                            f"{label} prim should have ColorSpaceAPI applied")
+            cs_name = Usd.ColorSpaceAPI(prim).GetColorSpaceNameAttr().Get()
+            self.assertEqual(cs_name, expected,
+                             f"{label} colorspace '{cs_name}' should match working space "
+                             f"interop ID '{expected}'")
+
+        stage = Usd.Stage.Open(str(export_path))
+        light_name = light_obj.name
+        mesh_name = mesh_obj.name
+        check_colorspace(stage.GetPrimAtPath(f"/root/{light_name}/{light_name}"), "Light")
+        check_colorspace(stage.GetPrimAtPath(f"/root/_materials/{mat.name}"), "Material")
+        check_colorspace(stage.GetPrimAtPath(f"/root/{mesh_name}/{mesh_name}"), "Mesh")
+
+    def test_export_mesh_normals(self):
+        """Test that each exported USD normal interpolation and number matches
+        Blender mesh normal domain"""
+        bpy.ops.wm.open_mainfile(filepath=str(self.testdir / "usd_mesh_normals.blend"))
+        export_path = self.tempdir / "usd_mesh_normals.usda"
+
+        self.export_and_validate(
+            filepath=str(export_path),
+            evaluation_mode="RENDER",
+        )
+
+        stage = Usd.Stage.Open(str(export_path))
+
+        # validate face normals (uniform)
+        faceMesh = UsdGeom.Mesh(stage.GetPrimAtPath("/root/shade_flat/shade_flat"))
+        self.assertEqual(
+            len(faceMesh.GetNormalsAttr().Get()),
+            len(faceMesh.GetFaceVertexCountsAttr().Get()),
+            "Number of normals should equal number of faces")
+        self.assertEqual(
+            faceMesh.GetNormalsInterpolation(),
+            UsdGeom.Tokens.uniform,
+            "Normals should be uniform interpolated")
+
+        # validate corner normals (face-varying)
+        cornerMesh = UsdGeom.Mesh(stage.GetPrimAtPath("/root/shade_auto22/shade_auto22"))
+        self.assertEqual(
+            len(cornerMesh.GetNormalsAttr().Get()),
+            len(cornerMesh.GetFaceVertexIndicesAttr().Get()),
+            "Number of normals should equal number of indices")
+        self.assertEqual(
+            cornerMesh.GetNormalsInterpolation(),
+            UsdGeom.Tokens.faceVarying,
+            "Normals should be faceVarying interpolated")
+
+        # validate point normals (vertex)
+        pointMesh = UsdGeom.Mesh(stage.GetPrimAtPath("/root/shade_smooth/shade_smooth"))
+        self.assertEqual(
+            len(pointMesh.GetNormalsAttr().Get()),
+            len(pointMesh.GetPointsAttr().Get()),
+            "Number of normals should equal number of points")
+        self.assertEqual(
+            pointMesh.GetNormalsInterpolation(),
+            UsdGeom.Tokens.vertex,
+            "Normals should be vertex interpolated")
 
 
 class USDHookBase:
@@ -1935,7 +2440,7 @@ class ExportTextureUSDHook(bpy.types.USDHook):
     def on_material_export(export_context, bl_material, usd_material):
         """
         If a texture image node exists in the given material's
-        node tree, call exprt_texture() on the image and cache
+        node tree, call export_texture() on the image and cache
         the returned path.
         """
         tex_image_node = None
@@ -1953,6 +2458,17 @@ class ExportTextureUSDHook(bpy.types.USDHook):
                                                .pathString] = tex_path
 
         return True
+
+
+class GetPrimMapUsdExportHook(bpy.types.USDHook):
+    bl_idname = "get_prim_map_usd_export_hook"
+    bl_label = "Get Prim Map Usd Export Hook"
+
+    prim_map = None
+
+    @staticmethod
+    def on_export(context):
+        GetPrimMapUsdExportHook.prim_map = context.get_prim_map()
 
 
 def main():

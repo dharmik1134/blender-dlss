@@ -6,26 +6,51 @@
  * \ingroup GHOST
  */
 
-#include "GHOST_ContextVK.hh"
+#include <vulkan/vulkan_core.h>
 
+#define VOLK_NAMESPACE
+#define VOLK_NO_DEVICE_PROTOTYPES
+#define VK_NO_PROTOTYPES
 #ifdef _WIN32
-#  include <vulkan/vulkan_win32.h>
-#else /* X11/WAYLAND. */
+#  define VK_USE_PLATFORM_WIN32_KHR
+#elif defined(__APPLE__)
+#  define VK_USE_PLATFORM_METAL_EXT
+#else
 #  ifdef WITH_GHOST_X11
-#    include <vulkan/vulkan_xlib.h>
+#    define VK_USE_PLATFORM_XLIB_KHR
 #  endif
 #  ifdef WITH_GHOST_WAYLAND
-#    include <vulkan/vulkan_wayland.h>
+#    define VK_USE_PLATFORM_WAYLAND_KHR
 #  endif
 #endif
+#include "volk.h"
+
+#ifdef WITH_GHOST_SDL
+#  include <SDL3/SDL_vulkan.h>
+#endif
+
+#include "GHOST_ContextVK.hh"
+#include "GHOST_Types.hh"
 
 #include "vulkan/vk_ghost_api.hh"
 
+#if !defined(_WIN32) or defined(_M_ARM64)
+/* Silence compilation warning on non-windows x64 systems. */
+#  define VMA_EXTERNAL_MEMORY_WIN32 0
+#endif
+#include "vk_mem_alloc.h"
+
 #include "CLG_log.h"
 
+#include "BLI_string_ref.hh"
+#include "BLI_vector.hh"
+
+#include <algorithm>
 #include <array>
 #include <cassert>
+#include <cinttypes>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <mutex>
@@ -39,56 +64,6 @@ using namespace std;
 
 static CLG_LogRef LOG = {"ghost.context"};
 
-static const char *vulkan_error_as_string(VkResult result)
-{
-#define FORMAT_ERROR(X) \
-  case X: { \
-    return "" #X; \
-  }
-
-  switch (result) {
-    FORMAT_ERROR(VK_NOT_READY);
-    FORMAT_ERROR(VK_TIMEOUT);
-    FORMAT_ERROR(VK_EVENT_SET);
-    FORMAT_ERROR(VK_EVENT_RESET);
-    FORMAT_ERROR(VK_INCOMPLETE);
-    FORMAT_ERROR(VK_ERROR_OUT_OF_HOST_MEMORY);
-    FORMAT_ERROR(VK_ERROR_OUT_OF_DEVICE_MEMORY);
-    FORMAT_ERROR(VK_ERROR_INITIALIZATION_FAILED);
-    FORMAT_ERROR(VK_ERROR_DEVICE_LOST);
-    FORMAT_ERROR(VK_ERROR_MEMORY_MAP_FAILED);
-    FORMAT_ERROR(VK_ERROR_LAYER_NOT_PRESENT);
-    FORMAT_ERROR(VK_ERROR_EXTENSION_NOT_PRESENT);
-    FORMAT_ERROR(VK_ERROR_FEATURE_NOT_PRESENT);
-    FORMAT_ERROR(VK_ERROR_INCOMPATIBLE_DRIVER);
-    FORMAT_ERROR(VK_ERROR_TOO_MANY_OBJECTS);
-    FORMAT_ERROR(VK_ERROR_FORMAT_NOT_SUPPORTED);
-    FORMAT_ERROR(VK_ERROR_FRAGMENTED_POOL);
-    FORMAT_ERROR(VK_ERROR_UNKNOWN);
-    FORMAT_ERROR(VK_ERROR_OUT_OF_POOL_MEMORY);
-    FORMAT_ERROR(VK_ERROR_INVALID_EXTERNAL_HANDLE);
-    FORMAT_ERROR(VK_ERROR_FRAGMENTATION);
-    FORMAT_ERROR(VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS);
-    FORMAT_ERROR(VK_ERROR_SURFACE_LOST_KHR);
-    FORMAT_ERROR(VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
-    FORMAT_ERROR(VK_SUBOPTIMAL_KHR);
-    FORMAT_ERROR(VK_ERROR_OUT_OF_DATE_KHR);
-    FORMAT_ERROR(VK_ERROR_INCOMPATIBLE_DISPLAY_KHR);
-    FORMAT_ERROR(VK_ERROR_VALIDATION_FAILED_EXT);
-    FORMAT_ERROR(VK_ERROR_INVALID_SHADER_NV);
-    FORMAT_ERROR(VK_ERROR_INVALID_DRM_FORMAT_MODIFIER_PLANE_LAYOUT_EXT);
-    FORMAT_ERROR(VK_ERROR_NOT_PERMITTED_EXT);
-    FORMAT_ERROR(VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT);
-    FORMAT_ERROR(VK_THREAD_IDLE_KHR);
-    FORMAT_ERROR(VK_THREAD_DONE_KHR);
-    FORMAT_ERROR(VK_OPERATION_DEFERRED_KHR);
-    FORMAT_ERROR(VK_OPERATION_NOT_DEFERRED_KHR);
-    FORMAT_ERROR(VK_PIPELINE_COMPILE_REQUIRED_EXT);
-    default:
-      return "Unknown Error";
-  }
-}
-
 #define __STR(A) "" #A
 #define VK_CHECK(__expression, fail_value) \
   do { \
@@ -97,7 +72,7 @@ static const char *vulkan_error_as_string(VkResult result)
       CLOG_ERROR(&LOG, \
                  "Vulkan: %s resulted in code %s.", \
                  __STR(__expression), \
-                 vulkan_error_as_string(r)); \
+                 blender::gpu::to_string(r)); \
       return fail_value; \
     } \
   } while (0)
@@ -105,58 +80,57 @@ static const char *vulkan_error_as_string(VkResult result)
 /* -------------------------------------------------------------------- */
 /** \name Swap-chain resources
  * \{ */
-
-void GHOST_SwapchainImage::destroy(VkDevice vk_device)
+void GHOST_SwapchainImage::destroy(VkDevice vk_device, const VolkDeviceTable &functions)
 {
-  vkDestroySemaphore(vk_device, present_semaphore, nullptr);
+  functions.vkDestroySemaphore(vk_device, present_semaphore, nullptr);
   present_semaphore = VK_NULL_HANDLE;
   vk_image = VK_NULL_HANDLE;
 }
 
-void GHOST_FrameDiscard::destroy(VkDevice vk_device)
+void GHOST_FrameDiscard::destroy(VkDevice vk_device, const VolkDeviceTable &functions)
 {
   while (!swapchains.empty()) {
     VkSwapchainKHR vk_swapchain = swapchains.back();
     swapchains.pop_back();
-    vkDestroySwapchainKHR(vk_device, vk_swapchain, nullptr);
+    functions.vkDestroySwapchainKHR(vk_device, vk_swapchain, nullptr);
   }
   while (!semaphores.empty()) {
     VkSemaphore vk_semaphore = semaphores.back();
     semaphores.pop_back();
-    vkDestroySemaphore(vk_device, vk_semaphore, nullptr);
+    functions.vkDestroySemaphore(vk_device, vk_semaphore, nullptr);
   }
 }
 
-void GHOST_Frame::destroy(VkDevice vk_device)
+void GHOST_Frame::destroy(VkDevice vk_device, const VolkDeviceTable &functions)
 {
-  vkDestroyFence(vk_device, submission_fence, nullptr);
+  functions.vkDestroyFence(vk_device, submission_fence, nullptr);
   submission_fence = VK_NULL_HANDLE;
-  vkDestroySemaphore(vk_device, acquire_semaphore, nullptr);
+  functions.vkDestroySemaphore(vk_device, acquire_semaphore, nullptr);
   acquire_semaphore = VK_NULL_HANDLE;
-  discard_pile.destroy(vk_device);
+  discard_pile.destroy(vk_device, functions);
 }
 
-/* \} */
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Extension list
  * \{ */
 
 struct GHOST_ExtensionsVK {
-  vector<VkExtensionProperties> extensions;
-  vector<const char *> enabled;
+  blender::Vector<VkExtensionProperties> extensions;
+  blender::Vector<const char *> enabled;
 
   bool is_supported(const char *extension_name) const
   {
     for (const VkExtensionProperties &extension : extensions) {
-      if (strcmp(extension.extensionName, extension_name) == 0) {
+      if (STREQ(extension.extensionName, extension_name)) {
         return true;
       }
     }
     return false;
   }
 
-  bool is_supported(const vector<const char *> &extension_names)
+  bool is_supported(blender::Span<const char *> extension_names)
   {
     for (const char *extension_name : extension_names) {
       if (!is_supported(extension_name)) {
@@ -174,7 +148,7 @@ struct GHOST_ExtensionsVK {
                  "Vulkan: %s extension enabled: name=%s",
                  optional ? "optional" : "required",
                  extension_name);
-      enabled.push_back(extension_name);
+      enabled.append(extension_name);
       return true;
     }
 
@@ -187,7 +161,20 @@ struct GHOST_ExtensionsVK {
     return false;
   }
 
-  bool enable(const vector<const char *> &extension_names, bool optional = false)
+  bool disable(const char *extension_name)
+  {
+    bool is_extension_enabled = is_enabled(extension_name);
+    if (is_extension_enabled) {
+      CLOG_TRACE(
+          &LOG, "Vulkan: extension disabled for compatibility reasons: name=%s", extension_name);
+      enabled.remove(enabled.first_index_of(extension_name));
+      return true;
+    }
+
+    return false;
+  }
+
+  bool enable(const blender::Span<const char *> &extension_names, bool optional = false)
   {
     bool failure = false;
     for (const char *extension_name : extension_names) {
@@ -199,7 +186,7 @@ struct GHOST_ExtensionsVK {
   bool is_enabled(const char *extension_name) const
   {
     for (const char *enabled_extension_name : enabled) {
-      if (strcmp(enabled_extension_name, extension_name) == 0) {
+      if (STREQ(enabled_extension_name, extension_name)) {
         return true;
       }
     }
@@ -207,7 +194,7 @@ struct GHOST_ExtensionsVK {
   }
 };
 
-/* \} */
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Vulkan Device
@@ -219,21 +206,27 @@ class GHOST_DeviceVK {
   GHOST_ExtensionsVK extensions;
 
   VkDevice vk_device = VK_NULL_HANDLE;
+  VolkDeviceTable functions = {};
 
   uint32_t generic_queue_family = 0;
   VkQueue generic_queue = VK_NULL_HANDLE;
+  VmaAllocator vma_allocator = VK_NULL_HANDLE;
 
   VkPhysicalDeviceProperties2 properties = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
   };
-  VkPhysicalDeviceVulkan12Properties properties_12 = {
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES,
+  VkPhysicalDeviceDriverProperties device_driver_properties = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
   };
   VkPhysicalDeviceFeatures2 features = {};
-  VkPhysicalDeviceVulkan11Features features_11 = {};
-  VkPhysicalDeviceVulkan12Features features_12 = {};
+  VkPhysicalDeviceTimelineSemaphoreFeatures features_timeline_semaphore = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES};
+  VkPhysicalDeviceBufferDeviceAddressFeatures features_buffer_device_address = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES};
   VkPhysicalDeviceRobustness2FeaturesEXT features_robustness2 = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT};
+  VkPhysicalDeviceAccelerationStructureFeaturesKHR features_acceleration_structure = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR};
 
   int users = 0;
 
@@ -248,23 +241,27 @@ class GHOST_DeviceVK {
       : vk_physical_device(vk_physical_device),
         use_vk_ext_swapchain_colorspace(use_vk_ext_swapchain_colorspace)
   {
-    properties.pNext = &properties_12;
-    vkGetPhysicalDeviceProperties2(vk_physical_device, &properties);
+    properties.pNext = &device_driver_properties;
+    volk::vkGetPhysicalDeviceProperties2(vk_physical_device, &properties);
 
     features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    features_11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
-    features_12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-    features.pNext = &features_11;
-    features_11.pNext = &features_12;
-    features_12.pNext = &features_robustness2;
+    features.pNext = &features_timeline_semaphore;
+    features_timeline_semaphore.pNext = &features_buffer_device_address;
+    features_buffer_device_address.pNext = &features_robustness2;
+    features_robustness2.pNext = &features_acceleration_structure;
 
-    vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
+    volk::vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
     init_extensions();
   }
+
   ~GHOST_DeviceVK()
   {
+    if (vma_allocator != VK_NULL_HANDLE) {
+      vmaDestroyAllocator(vma_allocator);
+      vma_allocator = VK_NULL_HANDLE;
+    }
     if (vk_device != VK_NULL_HANDLE) {
-      vkDestroyDevice(vk_device, nullptr);
+      functions.vkDestroyDevice(vk_device, nullptr);
       vk_device = VK_NULL_HANDLE;
     }
   }
@@ -272,11 +269,11 @@ class GHOST_DeviceVK {
   bool init_extensions()
   {
     uint32_t extensions_count;
-    VK_CHECK(vkEnumerateDeviceExtensionProperties(
+    VK_CHECK(volk::vkEnumerateDeviceExtensionProperties(
                  vk_physical_device, nullptr, &extensions_count, nullptr),
              false);
     extensions.extensions.resize(extensions_count);
-    VK_CHECK(vkEnumerateDeviceExtensionProperties(
+    VK_CHECK(volk::vkEnumerateDeviceExtensionProperties(
                  vk_physical_device, nullptr, &extensions_count, extensions.extensions.data()),
              false);
     return true;
@@ -285,21 +282,23 @@ class GHOST_DeviceVK {
   void wait_idle()
   {
     if (vk_device) {
-      vkDeviceWaitIdle(vk_device);
+      std::scoped_lock lock(queue_mutex);
+      functions.vkDeviceWaitIdle(vk_device);
     }
   }
 
   void init_generic_queue_family()
   {
     uint32_t queue_family_count = 0;
-    vkGetPhysicalDeviceQueueFamilyProperties(vk_physical_device, &queue_family_count, nullptr);
+    volk::vkGetPhysicalDeviceQueueFamilyProperties(
+        vk_physical_device, &queue_family_count, nullptr);
 
     vector<VkQueueFamilyProperties> queue_families(queue_family_count);
-    vkGetPhysicalDeviceQueueFamilyProperties(
+    volk::vkGetPhysicalDeviceQueueFamilyProperties(
         vk_physical_device, &queue_family_count, queue_families.data());
 
     generic_queue_family = 0;
-    for (const auto &queue_family : queue_families) {
+    for (const VkQueueFamilyProperties &queue_family : queue_families) {
       /* Every VULKAN implementation by spec must have one queue family that support both graphics
        * and compute pipelines. We select this one; compute only queue family hints at asynchronous
        * compute implementations. */
@@ -314,9 +313,31 @@ class GHOST_DeviceVK {
 
   void init_generic_queue()
   {
-    vkGetDeviceQueue(vk_device, generic_queue_family, 0, &generic_queue);
+    functions.vkGetDeviceQueue(vk_device, generic_queue_family, 0, &generic_queue);
+  }
+
+  void init_memory_allocator(VkInstance vk_instance)
+  {
+    VmaAllocatorCreateInfo vma_allocator_create_info = {};
+    vma_allocator_create_info.vulkanApiVersion = VK_API_VERSION_1_1;
+    vma_allocator_create_info.physicalDevice = vk_physical_device;
+    vma_allocator_create_info.device = vk_device;
+    vma_allocator_create_info.instance = vk_instance;
+    vma_allocator_create_info.flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
+    if (extensions.is_enabled(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME)) {
+      vma_allocator_create_info.flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_PRIORITY_BIT;
+    }
+    if (extensions.is_enabled(VK_KHR_MAINTENANCE_4_EXTENSION_NAME)) {
+      vma_allocator_create_info.flags |= VMA_ALLOCATOR_CREATE_KHR_MAINTENANCE4_BIT;
+    }
+    VmaVulkanFunctions vma_vulkan_functions = {};
+    vmaImportVulkanFunctionsFromVolk(&vma_allocator_create_info, &vma_vulkan_functions);
+    vma_allocator_create_info.pVulkanFunctions = &vma_vulkan_functions;
+    vmaCreateAllocator(&vma_allocator_create_info, &vma_allocator);
   }
 };
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Vulkan Instance
@@ -332,13 +353,28 @@ struct GHOST_InstanceVK {
 
   GHOST_InstanceVK()
   {
+    /* volk is initialized in vk_instance_create_for_platform_checks during Vulkan backend support
+     * detection when not skipped via "--debug-gpu-backend-no-fallback". So only initialize it here
+     * as needed. */
+    if (volk::vkGetInstanceProcAddr == nullptr) {
+      VkResult vk_result = volkInitialize();
+      if (vk_result != VK_SUCCESS) {
+        CLOG_ERROR(
+            &LOG,
+            "Error initializing Vulkan loader: VkResult=%d, most likely cannot find the Vulkan "
+            "Loader provided by GPU driver/OS.",
+            vk_result);
+        /* Not recoverable when using "--debug-gpu-backend-no-fallback". */
+        exit(EXIT_FAILURE);
+      }
+    }
     init_extensions();
   }
 
   ~GHOST_InstanceVK()
   {
     device.reset();
-    vkDestroyInstance(vk_instance, nullptr);
+    volk::vkDestroyInstance(vk_instance, nullptr);
     vk_physical_device = VK_NULL_HANDLE;
     vk_instance = VK_NULL_HANDLE;
   }
@@ -346,9 +382,10 @@ struct GHOST_InstanceVK {
   bool init_extensions()
   {
     uint32_t extension_count = 0;
-    VK_CHECK(vkEnumerateInstanceExtensionProperties(nullptr, &extension_count, nullptr), false);
+    VK_CHECK(volk::vkEnumerateInstanceExtensionProperties(nullptr, &extension_count, nullptr),
+             false);
     extensions.extensions.resize(extension_count);
-    VK_CHECK(vkEnumerateInstanceExtensionProperties(
+    VK_CHECK(volk::vkEnumerateInstanceExtensionProperties(
                  nullptr, &extension_count, extensions.extensions.data()),
              false);
     return true;
@@ -374,24 +411,28 @@ struct GHOST_InstanceVK {
 
     };
 
-    VK_CHECK(vkCreateInstance(&vk_instance_create_info, nullptr, &vk_instance), false);
+    VK_CHECK(volk::vkCreateInstance(&vk_instance_create_info, nullptr, &vk_instance), false);
     return true;
   }
 
   bool select_physical_device(const GHOST_GPUDevice &preferred_device,
-                              const vector<const char *> &required_extensions)
+                              const blender::Span<const char *> required_extensions)
   {
-    VkPhysicalDevice best_physical_device = VK_NULL_HANDLE;
+    VkPhysicalDevice requested_physical_device = VK_NULL_HANDLE;
+    VkPhysicalDevice fallback_physical_device = VK_NULL_HANDLE;
 
     uint32_t device_count = 0;
-    vkEnumeratePhysicalDevices(vk_instance, &device_count, nullptr);
+    volk::vkEnumeratePhysicalDevices(vk_instance, &device_count, nullptr);
 
     vector<VkPhysicalDevice> physical_devices(device_count);
-    vkEnumeratePhysicalDevices(vk_instance, &device_count, physical_devices.data());
+    volk::vkEnumeratePhysicalDevices(vk_instance, &device_count, physical_devices.data());
 
     int best_device_score = -1;
+    /* Index of the device in the full physical-device enumeration. Matches the trailing
+     * `/index` component of `GPUDevice::identifier` (see `init_device_list` in `vk_backend.cc`).
+     */
     int device_index = -1;
-    for (const auto &physical_device : physical_devices) {
+    for (const VkPhysicalDevice &physical_device : physical_devices) {
       GHOST_DeviceVK device_vk(physical_device, false);
       device_index++;
 
@@ -402,11 +443,29 @@ struct GHOST_InstanceVK {
         continue;
       }
 
-      if (!device_vk.features.features.geometryShader ||
-          !device_vk.features.features.dualSrcBlend || !device_vk.features.features.logicOp ||
-          !device_vk.features.features.imageCubeArray)
+      if (
+#ifndef __APPLE__
+          !device_vk.features.features.geometryShader ||
+#endif
+          !device_vk.features.features.fragmentStoresAndAtomics ||
+          !device_vk.features.features.imageCubeArray ||
+          !device_vk.features.features.dualSrcBlend || !device_vk.features.features.imageCubeArray)
       {
         continue;
+      }
+
+      const VkPhysicalDeviceProperties &vk_props = device_vk.properties.properties;
+      if (preferred_device.is_override) {
+        /* Requested device: vendor/device IDs of `uint(-1)` act as wildcards for by-index form. */
+        const bool match = preferred_device.index == device_index &&
+                           (preferred_device.vendor_id == uint(-1) ||
+                            preferred_device.vendor_id == vk_props.vendorID) &&
+                           (preferred_device.device_id == uint(-1) ||
+                            preferred_device.device_id == vk_props.deviceID);
+        if (match) {
+          requested_physical_device = physical_device;
+          break;
+        }
       }
 
       int device_score = 0;
@@ -430,39 +489,130 @@ struct GHOST_InstanceVK {
       /* User has configured a preferred device. Add bonus score when vendor and device match.
        * Driver id isn't considered as drivers update more frequently and can break the device
        * selection. */
-      if (device_vk.properties.properties.deviceID == preferred_device.device_id &&
-          device_vk.properties.properties.vendorID == preferred_device.vendor_id)
+      if (vk_props.deviceID == preferred_device.fallback_device_id &&
+          vk_props.vendorID == preferred_device.fallback_vendor_id)
       {
         device_score += 500;
-        if (preferred_device.index == device_index) {
+        if (preferred_device.fallback_index == device_index) {
           device_score += 10;
         }
       }
       if (device_score > best_device_score) {
-        best_physical_device = physical_device;
+        fallback_physical_device = physical_device;
         best_device_score = device_score;
       }
     }
 
-    if (best_physical_device == VK_NULL_HANDLE) {
+    if (requested_physical_device != VK_NULL_HANDLE) {
+      vk_physical_device = requested_physical_device;
+      return GHOST_kSuccess;
+    }
+
+    if (fallback_physical_device == VK_NULL_HANDLE) {
       CLOG_ERROR(&LOG, "No suitable Vulkan Device found!");
       return GHOST_kFailure;
     }
 
-    vk_physical_device = best_physical_device;
+    if (preferred_device.is_override) {
+      if (preferred_device.fail_on_invalid_override) {
+        if (preferred_device.vendor_id == uint(-1)) {
+          CLOG_ERROR(&LOG,
+                     "Requested Vulkan GPU '%d' is unavailable or unsupported. "
+                     "Run with '--gpu-device help' to list available devices.",
+                     preferred_device.index);
+        }
+        else {
+          CLOG_ERROR(&LOG,
+                     "Requested Vulkan GPU '%x/%x/%x' is unavailable or unsupported. "
+                     "Run with '--gpu-device help' to list available devices.",
+                     preferred_device.vendor_id,
+                     preferred_device.device_id,
+                     uint(preferred_device.index));
+        }
+        return GHOST_kFailure;
+      }
+      if (preferred_device.vendor_id == uint(-1)) {
+        CLOG_WARN(&LOG,
+                  "Requested Vulkan GPU '%d' is unavailable or unsupported. "
+                  "Falling back to the saved GPU preference.",
+                  preferred_device.index);
+      }
+      else {
+        CLOG_WARN(&LOG,
+                  "Requested Vulkan GPU '%x/%x/%x' is unavailable or unsupported. "
+                  "Falling back to the saved GPU preference.",
+                  preferred_device.vendor_id,
+                  preferred_device.device_id,
+                  uint(preferred_device.index));
+      }
+    }
+
+    vk_physical_device = fallback_physical_device;
 
     return GHOST_kSuccess;
   }
 
   bool create_device(const bool use_vk_ext_swapchain_maintenance1,
-                     vector<const char *> &required_device_extensions,
-                     vector<const char *> &optional_device_extensions)
+                     const bool is_debug,
+                     const bool no_hw_rt,
+                     blender::Span<const char *> required_device_extensions,
+                     blender::Span<const char *> optional_device_extensions)
   {
     device.emplace(vk_physical_device, use_vk_ext_swapchain_maintenance1);
     GHOST_DeviceVK &device = *this->device;
 
     device.extensions.enable(required_device_extensions);
     device.extensions.enable(optional_device_extensions, true);
+
+    /* Disabling pipeline libraries and dynamic vertex input on AMD drivers due to random crashes
+     * that are also happening when enabling the extension, but not using it at all. This needs
+     * more investigation as it could be related to development workflows.
+     *
+     * This seems to affect the pro drivers more than the `Adrenalin` ones.
+     * But as both share the same code-base it is better to disable them until
+     * it is clear what causes the crashes and when these were fixed.
+     *
+     * Ref #151103
+     */
+    const bool is_amd_driver = device.device_driver_properties.driverID ==
+                                   VK_DRIVER_ID_AMD_PROPRIETARY ||
+                               device.device_driver_properties.driverID ==
+                                   VK_DRIVER_ID_AMD_OPEN_SOURCE;
+    if (is_amd_driver && is_debug) {
+      device.extensions.disable(VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME);
+      device.extensions.disable(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME);
+      device.extensions.disable(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
+    }
+
+    /* Disable ray query & acceleration structure extensions.
+     * Some driver have issue with capture replay in renderdoc with these specific extensions.
+     */
+    if (no_hw_rt) {
+      device.extensions.disable(VK_KHR_RAY_QUERY_EXTENSION_NAME);
+      device.extensions.disable(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
+    }
+
+#ifdef _WIN32
+    /* Intel 7th to 10th Gen Processor iGPUs show a black screen at application startup when using
+     * VK_EXT_vertex_input_dynamic_state. The used driver version for these iGPUs is 101.2xxx or
+     * older.
+     *
+     * Ref: #147721
+     */
+    if (device.device_driver_properties.driverID == VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS &&
+        device.properties.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU)
+    {
+      const uint32_t driver_version = device.properties.properties.driverVersion;
+      uint32_t driver_version_major = driver_version >> 14u;
+      uint32_t driver_version_minor = driver_version & 0x3fffu;
+      if (driver_version_major < 101 ||
+          (driver_version_major == 101 && driver_version_minor < 3000))
+      {
+        device.extensions.disable(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
+      }
+    }
+#endif
+
     device.init_generic_queue_family();
 
     float queue_priorities[] = {1.0f};
@@ -475,16 +625,21 @@ struct GHOST_InstanceVK {
     queue_create_infos.push_back(graphic_queue_create_info);
 
     VkPhysicalDeviceFeatures device_features = {};
+#ifndef __APPLE__
     device_features.geometryShader = VK_TRUE;
-    device_features.logicOp = VK_TRUE;
+#endif
+    device_features.vertexPipelineStoresAndAtomics =
+        device.features.features.vertexPipelineStoresAndAtomics;
+    device_features.multiViewport = device.features.features.multiViewport;
+    device_features.shaderClipDistance = device.features.features.shaderClipDistance;
+    device_features.fragmentStoresAndAtomics = VK_TRUE;
+
     device_features.dualSrcBlend = VK_TRUE;
     device_features.imageCubeArray = VK_TRUE;
-    device_features.multiDrawIndirect = VK_TRUE;
-    device_features.multiViewport = VK_TRUE;
-    device_features.shaderClipDistance = VK_TRUE;
+    device_features.multiDrawIndirect = device.features.features.multiDrawIndirect;
     device_features.drawIndirectFirstInstance = VK_TRUE;
-    device_features.fragmentStoresAndAtomics = VK_TRUE;
     device_features.samplerAnisotropy = device.features.features.samplerAnisotropy;
+    device_features.wideLines = device.features.features.wideLines;
 
     VkDeviceCreateInfo device_create_info = {};
     device_create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -496,27 +651,36 @@ struct GHOST_InstanceVK {
 
     std::vector<void *> feature_struct_ptr;
 
-    /* Enable vulkan 11 features when supported on physical device. */
-    VkPhysicalDeviceVulkan11Features vulkan_11_features = {};
-    vulkan_11_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
-    vulkan_11_features.shaderDrawParameters = VK_TRUE;
-    feature_struct_ptr.push_back(&vulkan_11_features);
+    /* Enable timeline semaphore. */
+    VkPhysicalDeviceTimelineSemaphoreFeatures timeline_semaphore_features = {};
+    timeline_semaphore_features.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES;
+    timeline_semaphore_features.timelineSemaphore = VK_TRUE;
+    feature_struct_ptr.push_back(&timeline_semaphore_features);
 
-    /* Enable optional vulkan 12 features when supported on physical device. */
-    VkPhysicalDeviceVulkan12Features vulkan_12_features = {};
-    vulkan_12_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-    vulkan_12_features.shaderOutputLayer = device.features_12.shaderOutputLayer;
-    vulkan_12_features.shaderOutputViewportIndex = device.features_12.shaderOutputViewportIndex;
-    vulkan_12_features.bufferDeviceAddress = device.features_12.bufferDeviceAddress;
-    vulkan_12_features.timelineSemaphore = VK_TRUE;
-    feature_struct_ptr.push_back(&vulkan_12_features);
+    /* Enable buffer device address. */
+    VkPhysicalDeviceBufferDeviceAddressFeatures buffer_device_address_features = {};
+    buffer_device_address_features.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES;
+    buffer_device_address_features.bufferDeviceAddress = VK_TRUE;
+    feature_struct_ptr.push_back(&buffer_device_address_features);
 
-    /* Enable provoking vertex. */
+    /* Enable separate depth stencil layouts. */
+    VkPhysicalDeviceSeparateDepthStencilLayoutsFeatures separate_depth_stencil_layouts_features =
+        {};
+    separate_depth_stencil_layouts_features.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SEPARATE_DEPTH_STENCIL_LAYOUTS_FEATURES;
+    separate_depth_stencil_layouts_features.separateDepthStencilLayouts = VK_TRUE;
+    feature_struct_ptr.push_back(&separate_depth_stencil_layouts_features);
+
+    /* Enable provoking vertex if available. */
     VkPhysicalDeviceProvokingVertexFeaturesEXT provoking_vertex_features = {};
-    provoking_vertex_features.sType =
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROVOKING_VERTEX_FEATURES_EXT;
-    provoking_vertex_features.provokingVertexLast = VK_TRUE;
-    feature_struct_ptr.push_back(&provoking_vertex_features);
+    if (device.extensions.is_supported(VK_EXT_PROVOKING_VERTEX_EXTENSION_NAME)) {
+      provoking_vertex_features.sType =
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROVOKING_VERTEX_FEATURES_EXT;
+      provoking_vertex_features.provokingVertexLast = VK_TRUE;
+      feature_struct_ptr.push_back(&provoking_vertex_features);
+    }
 
     /* Enable dynamic rendering. */
     VkPhysicalDeviceDynamicRenderingFeatures dynamic_rendering = {};
@@ -565,18 +729,6 @@ struct GHOST_InstanceVK {
       device.use_vk_ext_swapchain_maintenance_1 = true;
     }
 
-    /* Descriptor buffers */
-    VkPhysicalDeviceDescriptorBufferFeaturesEXT descriptor_buffer = {
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT,
-        nullptr,
-        VK_TRUE,
-        VK_FALSE,
-        VK_FALSE,
-        VK_FALSE};
-    if (device.extensions.is_enabled(VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME)) {
-      feature_struct_ptr.push_back(&descriptor_buffer);
-    }
-
     /* Query and enable Fragment Shader Barycentrics. */
     VkPhysicalDeviceFragmentShaderBarycentricFeaturesKHR fragment_shader_barycentric = {};
     fragment_shader_barycentric.sType =
@@ -602,6 +754,67 @@ struct GHOST_InstanceVK {
       feature_struct_ptr.push_back(&pageable_device_local_memory);
     }
 
+    /* VK_EXT_graphics_pipeline_library */
+    VkPhysicalDeviceGraphicsPipelineLibraryFeaturesEXT graphics_pipeline_library = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT,
+        nullptr,
+        VK_TRUE};
+    if (device.extensions.is_enabled(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&graphics_pipeline_library);
+    }
+
+    /* VK_EXT_line_rasterization */
+    VkPhysicalDeviceLineRasterizationFeaturesKHR line_rasterization_features = {};
+    line_rasterization_features.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_LINE_RASTERIZATION_FEATURES_EXT;
+    line_rasterization_features.bresenhamLines = VK_TRUE;
+    if (device.extensions.is_enabled(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&line_rasterization_features);
+    }
+
+    /* VK_EXT_extended_dynamic_state */
+    VkPhysicalDeviceExtendedDynamicStateFeaturesEXT extended_dynamic_state = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT, nullptr, VK_TRUE};
+    if (device.extensions.is_enabled(VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&extended_dynamic_state);
+    }
+
+    /* VK_EXT_vertex_input_dynamic_state */
+    VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT vertex_input_dynamic_state = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_INPUT_DYNAMIC_STATE_FEATURES_EXT,
+        nullptr,
+        VK_TRUE};
+    if (device.extensions.is_enabled(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&vertex_input_dynamic_state);
+    }
+
+    /* VK_EXT_host_image_copy */
+    VkPhysicalDeviceHostImageCopyFeaturesEXT host_image_copy = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_IMAGE_COPY_FEATURES_EXT, nullptr, VK_TRUE};
+    if (device.extensions.is_enabled(VK_EXT_HOST_IMAGE_COPY_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&host_image_copy);
+    }
+
+    /* VK_KHR_acceleration_structure */
+    VkPhysicalDeviceAccelerationStructureFeaturesKHR acceleration_structure = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR,
+        nullptr,
+        device.features_acceleration_structure.accelerationStructure,
+        VK_FALSE,
+        VK_FALSE,
+        VK_FALSE,
+        VK_FALSE};
+    if (device.extensions.is_enabled(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&acceleration_structure);
+    }
+
+    /* VK_KHR_ray_query */
+    VkPhysicalDeviceRayQueryFeaturesKHR ray_query = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR, nullptr, VK_TRUE};
+    if (device.extensions.is_enabled(VK_KHR_RAY_QUERY_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&ray_query);
+    }
+
     /* Link all registered feature structs. */
     for (int i = 1; i < feature_struct_ptr.size(); i++) {
       ((VkBaseInStructure *)(feature_struct_ptr[i - 1]))->pNext =
@@ -609,14 +822,43 @@ struct GHOST_InstanceVK {
     }
 
     device_create_info.pNext = feature_struct_ptr[0];
-    VK_CHECK(vkCreateDevice(vk_physical_device, &device_create_info, nullptr, &device.vk_device),
-             GHOST_kFailure);
+
+    VkResult result = volk::vkCreateDevice(
+        vk_physical_device, &device_create_info, nullptr, &device.vk_device);
+
+    if (result != VK_SUCCESS) {
+#ifndef __has_feature
+#  define __has_feature(x) 0
+#endif
+#if (defined(__SANITIZE_ADDRESS__) || __has_feature(address_sanitizer)) && defined(__linux__)
+      if (device.device_driver_properties.driverID == VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
+        CLOG_ERROR(
+            &LOG,
+            "Vulkan: vkCreateDevice resulted in code %s.\n"
+            "Address Sanitizer has known incompatibilities with Nvidia Vulkan drivers on Linux,"
+            "see https://developer.blender.org/docs/handbook/tooling/asan/"
+            "#shadow-memory-issue-with-vulkan-on-nvidia-linux-drivers for more info.",
+            blender::gpu::to_string(result));
+        return GHOST_kFailure;
+      }
+#endif
+      CLOG_ERROR(
+          &LOG, "Vulkan: vkCreateDevice resulted in code %s.", blender::gpu::to_string(result));
+      return GHOST_kFailure;
+    }
+
+    volkLoadDeviceTable(&device.functions, device.vk_device);
     device.init_generic_queue();
+    device.init_memory_allocator(vk_instance);
     return true;
   }
 };
 
-/* \} */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Vulkan Instance Extensions Query
+ * \{ */
 
 /**
  * A shared device between multiple contexts.
@@ -627,13 +869,35 @@ struct GHOST_InstanceVK {
  */
 static std::optional<GHOST_InstanceVK> vulkan_instance;
 
+bool GHOST_ContextVK::is_instance_extension_enabled(blender::StringRefNull extension_name)
+{
+  if (!vulkan_instance.has_value()) {
+    return false;
+  }
+  return vulkan_instance->extensions.is_enabled(extension_name.c_str());
+}
+
+bool GHOST_ContextVK::is_device_extension_enabled(blender::StringRefNull extension_name)
+{
+  if (!vulkan_instance.has_value()) {
+    return false;
+  }
+  if (!vulkan_instance->device.has_value()) {
+    return false;
+  }
+  return vulkan_instance->device->extensions.is_enabled(extension_name.c_str());
+}
+
 /** \} */
 
 GHOST_ContextVK::GHOST_ContextVK(const GHOST_ContextParams &context_params,
-#ifdef _WIN32
+#if defined(WITH_GHOST_SDL)
+                                 /* SDL */
+                                 SDL_Window *sdl_window,
+#elif defined(_WIN32)
                                  HWND hwnd,
 #elif defined(__APPLE__)
-                                 CAMetalLayer *metal_layer,
+                                 void *metal_layer,
 #else
                                  GHOST_TVulkanPlatformType platform,
                                  /* X11 */
@@ -649,7 +913,10 @@ GHOST_ContextVK::GHOST_ContextVK(const GHOST_ContextParams &context_params,
                                  const GHOST_GPUDevice &preferred_device,
                                  const GHOST_WindowHDRInfo *hdr_info)
     : GHOST_Context(context_params),
-#ifdef _WIN32
+#if defined(WITH_GHOST_SDL)
+      /* SDL */
+      sdl_window_(sdl_window),
+#elif defined(_WIN32)
       hwnd_(hwnd),
 #elif defined(__APPLE__)
       metal_layer_(metal_layer),
@@ -673,31 +940,51 @@ GHOST_ContextVK::GHOST_ContextVK(const GHOST_ContextParams &context_params,
       render_frame_(0),
       use_hdr_swapchain_(false)
 {
-  frame_data_.reserve(5);
+  frame_data_.reserve(6);
 }
 
 GHOST_ContextVK::~GHOST_ContextVK()
 {
   if (vulkan_instance.has_value()) {
     GHOST_InstanceVK &instance_vk = vulkan_instance.value();
+    if (!instance_vk.device.has_value() || instance_vk.device->vk_device == VK_NULL_HANDLE) {
+      if (surface_ != VK_NULL_HANDLE) {
+        volk::vkDestroySurfaceKHR(instance_vk.vk_instance, surface_, nullptr);
+        surface_ = VK_NULL_HANDLE;
+      }
+      vulkan_instance.reset();
+      return;
+    }
+
     GHOST_DeviceVK &device_vk = instance_vk.device.value();
     device_vk.wait_idle();
-
+    for (VkFence fence : fence_pile_) {
+      device_vk.functions.vkDestroyFence(device_vk.vk_device, fence, nullptr);
+    }
+    fence_pile_.clear();
     destroySwapchain();
 
     if (surface_ != VK_NULL_HANDLE) {
-      vkDestroySurfaceKHR(instance_vk.vk_instance, surface_, nullptr);
+      volk::vkDestroySurfaceKHR(instance_vk.vk_instance, surface_, nullptr);
+      surface_ = VK_NULL_HANDLE;
     }
 
-    device_vk.users--;
+    if (device_vk.users > 0) {
+      device_vk.users--;
+    }
     if (device_vk.users == 0) {
       vulkan_instance.reset();
     }
   }
 }
 
-GHOST_TSuccess GHOST_ContextVK::swapBuffers()
+GHOST_TSuccess GHOST_ContextVK::swapBufferAcquire()
 {
+  if (acquired_swapchain_image_index_.has_value()) {
+    assert(false);
+    return GHOST_kFailure;
+  }
+
   GHOST_DeviceVK &device_vk = vulkan_instance->device.value();
   VkDevice vk_device = device_vk.vk_device;
 
@@ -708,7 +995,7 @@ GHOST_TSuccess GHOST_ContextVK::swapBuffers()
    * submission fence to be signaled, to ensure the invariant holds for the next call to
    * `swapBuffers`.
    *
-   * We will pass the current GHOST_Frame to the swap_buffers_pre_callback_ for command buffer
+   * We will pass the current GHOST_Frame to the swap_buffer_draw_callback_ for command buffer
    * submission, and it is the responsibility of that callback to use the current GHOST_Frame's
    * fence for it's submission fence. Since the callback is called after we wait for the next frame
    * to be complete, it is also safe in the callback to clean up resources associated with the next
@@ -720,11 +1007,16 @@ GHOST_TSuccess GHOST_ContextVK::swapBuffers()
    * still happen in parallel, but acquiring needs can only happen when the frame acquire semaphore
    * has been signaled and waited for. */
   if (submission_frame_data.submission_fence) {
-    vkWaitForFences(vk_device, 1, &submission_frame_data.submission_fence, true, UINT64_MAX);
+    device_vk.functions.vkWaitForFences(
+        vk_device, 1, &submission_frame_data.submission_fence, true, UINT64_MAX);
   }
-  submission_frame_data.discard_pile.destroy(vk_device);
+  for (VkSwapchainKHR swapchain : submission_frame_data.discard_pile.swapchains) {
+    this->destroySwapchainPresentFences(swapchain);
+  }
+  submission_frame_data.discard_pile.destroy(vk_device, device_vk.functions);
 
-  const bool use_hdr_swapchain = hdr_info_ && hdr_info_->hdr_enabled &&
+  const bool use_hdr_swapchain = hdr_info_ &&
+                                 (hdr_info_->wide_gamut_enabled || hdr_info_->hdr_enabled) &&
                                  device_vk.use_vk_ext_swapchain_colorspace;
   if (use_hdr_swapchain != use_hdr_swapchain_) {
     /* Re-create swapchain if HDR mode was toggled in the system settings. */
@@ -749,56 +1041,123 @@ GHOST_TSuccess GHOST_ContextVK::swapBuffers()
     }
 #endif
   }
-  /* There is no valid swapchain as the previous window was minimized. User can have maximized the
-   * window so we need to check if the swapchain can be created. */
+  /* there is no valid swapchain when the previous window was minimized. User can have maximized
+   * the window so we need to check if the swapchain has to be created. */
   if (swapchain_ == VK_NULL_HANDLE) {
     recreateSwapchain(use_hdr_swapchain);
   }
 
-  /* Acquiree next image, swapchain can be (or become) invalid when minimizing window.*/
+  /* Acquire next image, swapchain can be (or become) invalid when minimizing window. */
   uint32_t image_index = 0;
   if (swapchain_ != VK_NULL_HANDLE) {
     /* Some platforms (NVIDIA/Wayland) can receive an out of date swapchain when acquiring the next
      * swapchain image. Other do it when calling vkQueuePresent. */
     VkResult acquire_result = VK_ERROR_OUT_OF_DATE_KHR;
     while (swapchain_ != VK_NULL_HANDLE &&
-           (acquire_result == VK_ERROR_OUT_OF_DATE_KHR || acquire_result == VK_SUBOPTIMAL_KHR))
+           (ELEM(acquire_result, VK_ERROR_OUT_OF_DATE_KHR, VK_SUBOPTIMAL_KHR)))
     {
-      acquire_result = vkAcquireNextImageKHR(vk_device,
-                                             swapchain_,
-                                             UINT64_MAX,
-                                             submission_frame_data.acquire_semaphore,
-                                             VK_NULL_HANDLE,
-                                             &image_index);
-      if (acquire_result == VK_ERROR_OUT_OF_DATE_KHR || acquire_result == VK_SUBOPTIMAL_KHR) {
+      acquire_result = device_vk.functions.vkAcquireNextImageKHR(
+          vk_device,
+          swapchain_,
+          UINT64_MAX,
+          submission_frame_data.acquire_semaphore,
+          VK_NULL_HANDLE,
+          &image_index);
+      if (ELEM(acquire_result, VK_ERROR_OUT_OF_DATE_KHR, VK_SUBOPTIMAL_KHR)) {
         recreateSwapchain(use_hdr_swapchain);
       }
     }
   }
 
-  /* Fast path for invalid swapchains. When not valid we don't acquire/present, but we do render to
-   * make sure the render graphs don't keep memory allocated that isn't used. */
-  if (swapchain_ == VK_NULL_HANDLE) {
-    CLOG_TRACE(
-        &LOG,
-        "Swap-chain invalid (due to minimized window), perform rendering to reduce render graph "
-        "resources.");
-    GHOST_VulkanSwapChainData swap_chain_data = {};
-    if (swap_buffers_pre_callback_) {
-      swap_buffers_pre_callback_(&swap_chain_data);
-    }
-    if (swap_buffers_post_callback_) {
-      swap_buffers_post_callback_();
-    }
+  /* Acquired callback is also called when there is no swapchain.
+   *
+   * When acquiring swap chain (image) and the swap chain is discarded (window has been minimized).
+   * We have trigger a last acquired callback to reduce the attachments of the GPUFramebuffer.
+   * Vulkan backend will retrieve the data (getVulkanSwapChainFormat) containing a render extent of
+   * 0,0.
+   *
+   * The next frame window manager will detect that the window is minimized and doesn't draw the
+   * window at all.
+   */
+  if (swap_buffer_acquired_callback_) {
+    swap_buffer_acquired_callback_();
+  }
 
+  if (swapchain_ == VK_NULL_HANDLE) {
+    CLOG_TRACE(&LOG, "Swap-chain unavailable (minimized window).");
     return GHOST_kSuccess;
   }
 
   CLOG_DEBUG(&LOG,
-             "Acquired swap-chain image (render_frame=%lu, image_index=%u)",
+             "Acquired swap-chain image (render_frame=%" PRIu64 ", image_index=%u)",
              render_frame_,
              image_index);
+  acquired_swapchain_image_index_ = image_index;
+
+  return GHOST_kSuccess;
+}
+VkFence GHOST_ContextVK::getFence()
+{
+  if (!fence_pile_.empty()) {
+    VkFence fence = fence_pile_.back();
+    fence_pile_.pop_back();
+    return fence;
+  }
+  GHOST_DeviceVK &device_vk = vulkan_instance->device.value();
+  VkFence fence = VK_NULL_HANDLE;
+  const VkFenceCreateInfo fence_create_info = {VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+  device_vk.functions.vkCreateFence(device_vk.vk_device, &fence_create_info, nullptr, &fence);
+  return fence;
+}
+
+void GHOST_ContextVK::setPresentFence(VkSwapchainKHR swapchain, VkFence present_fence)
+{
+  if (present_fence == VK_NULL_HANDLE) {
+    return;
+  }
+  present_fences_[swapchain].push_back(present_fence);
+  GHOST_DeviceVK &device_vk = vulkan_instance->device.value();
+  /** Recycle signaled fences. */
+  for (std::pair<const VkSwapchainKHR, std::vector<VkFence>> &item : present_fences_) {
+    std::vector<VkFence>::iterator end = item.second.end();
+    std::vector<VkFence>::iterator it = std::remove_if(
+        item.second.begin(), item.second.end(), [&](const VkFence fence) {
+          if (device_vk.functions.vkGetFenceStatus(device_vk.vk_device, fence) == VK_NOT_READY) {
+            return false;
+          }
+          device_vk.functions.vkResetFences(device_vk.vk_device, 1, &fence);
+          fence_pile_.push_back(fence);
+          return true;
+        });
+    item.second.erase(it, end);
+  }
+}
+
+GHOST_TSuccess GHOST_ContextVK::swapBufferRelease()
+{
+  /* Minimized windows don't have a swapchain and swapchain image. In this case we perform the draw
+   * to release render graph and discarded resources. */
+  if (swapchain_ == VK_NULL_HANDLE) {
+    GHOST_VulkanSwapChainData swap_chain_data = {};
+    if (swap_buffer_draw_callback_) {
+      swap_buffer_draw_callback_(&swap_chain_data, true);
+    }
+    return GHOST_kSuccess;
+  }
+
+  if (!acquired_swapchain_image_index_.has_value()) {
+    assert(false);
+    return GHOST_kFailure;
+  }
+  GHOST_DeviceVK &device_vk = vulkan_instance->device.value();
+  VkDevice vk_device = device_vk.vk_device;
+
+  uint32_t image_index = acquired_swapchain_image_index_.value();
   GHOST_SwapchainImage &swapchain_image = swapchain_images_[image_index];
+  GHOST_Frame &submission_frame_data = frame_data_[render_frame_];
+  const bool use_hdr_swapchain = hdr_info_ &&
+                                 (hdr_info_->wide_gamut_enabled || hdr_info_->hdr_enabled) &&
+                                 device_vk.use_vk_ext_swapchain_colorspace;
 
   GHOST_VulkanSwapChainData swap_chain_data;
   swap_chain_data.image = swapchain_image.vk_image;
@@ -809,9 +1168,9 @@ GHOST_TSuccess GHOST_ContextVK::swapBuffers()
   swap_chain_data.present_semaphore = swapchain_image.present_semaphore;
   swap_chain_data.sdr_scale = (hdr_info_) ? hdr_info_->sdr_white_level : 1.0f;
 
-  vkResetFences(vk_device, 1, &submission_frame_data.submission_fence);
-  if (swap_buffers_pre_callback_) {
-    swap_buffers_pre_callback_(&swap_chain_data);
+  device_vk.functions.vkResetFences(vk_device, 1, &submission_frame_data.submission_fence);
+  if (swap_buffer_draw_callback_) {
+    swap_buffer_draw_callback_(&swap_chain_data, true);
   }
 
   VkPresentInfoKHR present_info = {};
@@ -826,24 +1185,30 @@ GHOST_TSuccess GHOST_ContextVK::swapBuffers()
   VkResult present_result = VK_SUCCESS;
   {
     std::scoped_lock lock(device_vk.queue_mutex);
-    present_result = vkQueuePresentKHR(device_vk.generic_queue, &present_info);
-  }
+    VkSwapchainPresentFenceInfoEXT fence_info{VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_FENCE_INFO_EXT};
+    VkFence present_fence = VK_NULL_HANDLE;
+    if (device_vk.use_vk_ext_swapchain_maintenance_1) {
+      present_fence = this->getFence();
 
-  if (present_result == VK_ERROR_OUT_OF_DATE_KHR || present_result == VK_SUBOPTIMAL_KHR) {
-    recreateSwapchain(use_hdr_swapchain);
-    if (swap_buffers_post_callback_) {
-      swap_buffers_post_callback_();
+      fence_info.swapchainCount = 1;
+      fence_info.pFences = &present_fence;
+
+      present_info.pNext = &fence_info;
     }
+    present_result = device_vk.functions.vkQueuePresentKHR(device_vk.generic_queue, &present_info);
+    this->setPresentFence(swapchain_, present_fence);
+  }
+  acquired_swapchain_image_index_.reset();
+
+  if (ELEM(present_result, VK_ERROR_OUT_OF_DATE_KHR, VK_SUBOPTIMAL_KHR)) {
+    recreateSwapchain(use_hdr_swapchain);
     return GHOST_kSuccess;
   }
   if (present_result != VK_SUCCESS) {
     CLOG_ERROR(&LOG,
                "Vulkan: failed to present swap-chain image : %s",
-               vulkan_error_as_string(present_result));
-  }
-
-  if (swap_buffers_post_callback_) {
-    swap_buffers_post_callback_();
+               blender::gpu::to_string(present_result));
+    return GHOST_kFailure;
   }
 
   return GHOST_kSuccess;
@@ -869,6 +1234,7 @@ GHOST_TSuccess GHOST_ContextVK::getVulkanHandles(GHOST_VulkanHandles &r_handles)
       0,              /* queue_family */
       VK_NULL_HANDLE, /* queue */
       nullptr,        /* queue_mutex */
+      VK_NULL_HANDLE, /* vma_allocator */
   };
 
   if (vulkan_instance.has_value() && vulkan_instance.value().device.has_value()) {
@@ -881,6 +1247,7 @@ GHOST_TSuccess GHOST_ContextVK::getVulkanHandles(GHOST_VulkanHandles &r_handles)
         device_vk.generic_queue_family,
         device_vk.generic_queue,
         &device_vk.queue_mutex,
+        device_vk.vma_allocator,
     };
   }
 
@@ -888,13 +1255,13 @@ GHOST_TSuccess GHOST_ContextVK::getVulkanHandles(GHOST_VulkanHandles &r_handles)
 }
 
 GHOST_TSuccess GHOST_ContextVK::setVulkanSwapBuffersCallbacks(
-    std::function<void(const GHOST_VulkanSwapChainData *)> swap_buffers_pre_callback,
-    std::function<void(void)> swap_buffers_post_callback,
+    std::function<void(const GHOST_VulkanSwapChainData *, bool)> swap_buffer_draw_callback,
+    std::function<void(void)> swap_buffer_acquired_callback,
     std::function<void(GHOST_VulkanOpenXRData *)> openxr_acquire_framebuffer_image_callback,
     std::function<void(GHOST_VulkanOpenXRData *)> openxr_release_framebuffer_image_callback)
 {
-  swap_buffers_pre_callback_ = swap_buffers_pre_callback;
-  swap_buffers_post_callback_ = swap_buffers_post_callback;
+  swap_buffer_draw_callback_ = swap_buffer_draw_callback;
+  swap_buffer_acquired_callback_ = swap_buffer_acquired_callback;
   openxr_acquire_framebuffer_image_callback_ = openxr_acquire_framebuffer_image_callback;
   openxr_release_framebuffer_image_callback_ = openxr_release_framebuffer_image_callback;
   return GHOST_kSuccess;
@@ -912,20 +1279,79 @@ GHOST_TSuccess GHOST_ContextVK::releaseDrawingContext()
   return GHOST_kSuccess;
 }
 
+static const char *to_string_vk_format(VkFormat format)
+{
+  switch (format) {
+    case VK_FORMAT_R8G8B8A8_UNORM:
+      return STRINGIFY(VK_FORMAT_R8G8B8A8_UNORM);
+    case VK_FORMAT_B8G8R8A8_UNORM:
+      return STRINGIFY(VK_FORMAT_B8G8R8A8_UNORM);
+    case VK_FORMAT_R16G16B16A16_SFLOAT:
+      return STRINGIFY(VK_FORMAT_R16G16B16A16_SFLOAT);
+    default:
+      return STRINGIFY_ARG(format);
+  }
+}
+
+static const char *to_string_vk_color_space(VkColorSpaceKHR color_space)
+{
+  switch (color_space) {
+    case VK_COLOR_SPACE_SRGB_NONLINEAR_KHR:
+      return STRINGIFY(VK_COLOR_SPACE_SRGB_NONLINEAR_KHR);
+    case VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
+    case VK_COLOR_SPACE_PASS_THROUGH_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_PASS_THROUGH_EXT);
+    case VK_COLOR_SPACE_DISPLAY_P3_NONLINEAR_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_DISPLAY_P3_NONLINEAR_EXT);
+    case VK_COLOR_SPACE_DISPLAY_P3_LINEAR_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_DISPLAY_P3_LINEAR_EXT);
+    case VK_COLOR_SPACE_BT709_LINEAR_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_BT709_LINEAR_EXT);
+    case VK_COLOR_SPACE_BT709_NONLINEAR_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_BT709_NONLINEAR_EXT);
+    case VK_COLOR_SPACE_BT2020_LINEAR_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_BT2020_LINEAR_EXT);
+    case VK_COLOR_SPACE_HDR10_ST2084_EXT:
+      return STRINGIFY(VK_COLOR_SPACE_HDR10_ST2084_EXT);
+    case VK_COLOR_SPACE_DISPLAY_NATIVE_AMD:
+      return STRINGIFY(VK_COLOR_SPACE_DISPLAY_NATIVE_AMD);
+    default:
+      return STRINGIFY_ARG(color_space);
+  }
+}
+
+static const char *to_string_vk_present_mode(VkPresentModeKHR present_mode)
+{
+  switch (present_mode) {
+    case VK_PRESENT_MODE_FIFO_KHR:
+      return STRINGIFY(VK_PRESENT_MODE_FIFO_KHR);
+    case VK_PRESENT_MODE_MAILBOX_KHR:
+      return STRINGIFY(VK_PRESENT_MODE_MAILBOX_KHR);
+    case VK_PRESENT_MODE_IMMEDIATE_KHR:
+      return STRINGIFY(VK_PRESENT_MODE_IMMEDIATE_KHR);
+    case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
+      return STRINGIFY(VK_PRESENT_MODE_FIFO_RELAXED_KHR);
+    default:
+      return STRINGIFY_ARG(present_mode);
+  }
+}
+
 static GHOST_TSuccess selectPresentMode(const GHOST_TVSyncModes vsync,
                                         VkPhysicalDevice device,
                                         VkSurfaceKHR surface,
                                         VkPresentModeKHR *r_presentMode)
 {
   uint32_t present_count;
-  vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &present_count, nullptr);
+  volk::vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &present_count, nullptr);
   vector<VkPresentModeKHR> presents(present_count);
-  vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &present_count, presents.data());
+  volk::vkGetPhysicalDeviceSurfacePresentModesKHR(
+      device, surface, &present_count, presents.data());
 
   if (vsync != GHOST_kVSyncModeUnset) {
     const bool vsync_off = (vsync == GHOST_kVSyncModeOff);
     if (vsync_off) {
-      for (auto present_mode : presents) {
+      for (const VkPresentModeKHR present_mode : presents) {
         if (present_mode == VK_PRESENT_MODE_IMMEDIATE_KHR) {
           *r_presentMode = present_mode;
           return GHOST_kSuccess;
@@ -942,7 +1368,7 @@ static GHOST_TSuccess selectPresentMode(const GHOST_TVSyncModes vsync,
   /* TODO: select the correct presentation mode based on the actual being performed by the user.
    * When low latency is required (paint cursor) we should select mailbox, otherwise we can do FIFO
    * to reduce CPU/GPU usage. */
-  for (auto present_mode : presents) {
+  for (const VkPresentModeKHR present_mode : presents) {
     if (present_mode == VK_PRESENT_MODE_MAILBOX_KHR) {
       *r_presentMode = present_mode;
       return GHOST_kSuccess;
@@ -967,23 +1393,27 @@ static bool selectSurfaceFormat(const VkPhysicalDevice physical_device,
                                 VkSurfaceFormatKHR &r_surfaceFormat)
 {
   uint32_t format_count;
-  vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &format_count, nullptr);
+  volk::vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &format_count, nullptr);
   vector<VkSurfaceFormatKHR> formats(format_count);
-  vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &format_count, formats.data());
+  volk::vkGetPhysicalDeviceSurfaceFormatsKHR(
+      physical_device, surface, &format_count, formats.data());
 
-  array<pair<VkColorSpaceKHR, VkFormat>, 4> selection_order = {
-      make_pair(VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT, VK_FORMAT_R16G16B16A16_SFLOAT),
-      make_pair(VK_COLOR_SPACE_SRGB_NONLINEAR_KHR, VK_FORMAT_R16G16B16A16_SFLOAT),
-      make_pair(VK_COLOR_SPACE_SRGB_NONLINEAR_KHR, VK_FORMAT_R8G8B8A8_UNORM),
-      make_pair(VK_COLOR_SPACE_SRGB_NONLINEAR_KHR, VK_FORMAT_B8G8R8A8_UNORM),
-  };
+  array<VkSurfaceFormatKHR, 3> selection_order = {{
+#if defined(_WIN32) || defined(__APPLE__)
+      {VK_FORMAT_R16G16B16A16_SFLOAT, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
+#else
+      {VK_FORMAT_R16G16B16A16_SFLOAT, VK_COLOR_SPACE_PASS_THROUGH_EXT},
+#endif
+      {VK_FORMAT_R8G8B8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
+      {VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR}}};
 
-  for (pair<VkColorSpaceKHR, VkFormat> &pair : selection_order) {
-    if (pair.second == VK_FORMAT_R16G16B16A16_SFLOAT && !use_hdr_swapchain) {
+  for (const VkSurfaceFormatKHR &config : selection_order) {
+    if (!use_hdr_swapchain && config.format == VK_FORMAT_R16G16B16A16_SFLOAT) {
       continue;
     }
+
     for (const VkSurfaceFormatKHR &format : formats) {
-      if (format.colorSpace == pair.first && format.format == pair.second) {
+      if (format.format == config.format && format.colorSpace == config.colorSpace) {
         r_surfaceFormat = format;
         return true;
       }
@@ -995,7 +1425,8 @@ static bool selectSurfaceFormat(const VkPhysicalDevice physical_device,
 
 GHOST_TSuccess GHOST_ContextVK::initializeFrameData()
 {
-  VkDevice device = vulkan_instance.value().device.value().vk_device;
+  GHOST_DeviceVK &device_vk = vulkan_instance.value().device.value();
+  VkDevice device = device_vk.vk_device;
 
   const VkSemaphoreCreateInfo vk_semaphore_create_info = {
       VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0};
@@ -1004,7 +1435,7 @@ GHOST_TSuccess GHOST_ContextVK::initializeFrameData()
   for (GHOST_SwapchainImage &swapchain_image : swapchain_images_) {
     /* VK_EXT_swapchain_maintenance1 reuses present semaphores. */
     if (swapchain_image.present_semaphore == VK_NULL_HANDLE) {
-      VK_CHECK(vkCreateSemaphore(
+      VK_CHECK(device_vk.functions.vkCreateSemaphore(
                    device, &vk_semaphore_create_info, nullptr, &swapchain_image.present_semaphore),
                GHOST_kFailure);
     }
@@ -1014,12 +1445,13 @@ GHOST_TSuccess GHOST_ContextVK::initializeFrameData()
     GHOST_Frame &frame_data = frame_data_[index];
     /* VK_EXT_swapchain_maintenance1 reuses acquire semaphores. */
     if (frame_data.acquire_semaphore == VK_NULL_HANDLE) {
-      VK_CHECK(vkCreateSemaphore(
+      VK_CHECK(device_vk.functions.vkCreateSemaphore(
                    device, &vk_semaphore_create_info, nullptr, &frame_data.acquire_semaphore),
                GHOST_kFailure);
     }
     if (frame_data.submission_fence == VK_NULL_HANDLE) {
-      VK_CHECK(vkCreateFence(device, &vk_fence_create_info, nullptr, &frame_data.submission_fence),
+      VK_CHECK(device_vk.functions.vkCreateFence(
+                   device, &vk_fence_create_info, nullptr, &frame_data.submission_fence),
                GHOST_kFailure);
     }
   }
@@ -1059,14 +1491,14 @@ GHOST_TSuccess GHOST_ContextVK::recreateSwapchain(bool use_hdr_swapchain)
   VkSurfaceCapabilitiesKHR capabilities = {};
 
   if (device_vk.use_vk_ext_swapchain_maintenance_1) {
-    VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilities2KHR(device_vk.vk_physical_device,
-                                                        &vk_physical_device_surface_info,
-                                                        &vk_surface_capabilities),
+    VK_CHECK(volk::vkGetPhysicalDeviceSurfaceCapabilities2KHR(device_vk.vk_physical_device,
+                                                              &vk_physical_device_surface_info,
+                                                              &vk_surface_capabilities),
              GHOST_kFailure);
     capabilities = vk_surface_capabilities.surfaceCapabilities;
   }
   else {
-    VK_CHECK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+    VK_CHECK(volk::vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
                  device_vk.vk_physical_device, surface_, &capabilities),
              GHOST_kFailure);
   }
@@ -1186,7 +1618,18 @@ GHOST_TSuccess GHOST_ContextVK::recreateSwapchain(bool use_hdr_swapchain)
   create_info.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT |
                            (use_hdr_swapchain ? VK_IMAGE_USAGE_STORAGE_BIT : 0);
   create_info.preTransform = capabilities.currentTransform;
-  create_info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+  /* Alpha lets the compositor blend the surface against the desktop, needed by CSD for rounded
+   * window corners. Not all surfaces support it, so fall back to opaque in those cases. The caller
+   * handles the lack of transparency by drawing square corners, see #GHOST_Context::hasAlpha. */
+  if (context_params_.use_alpha &&
+      (capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR))
+  {
+    create_info.compositeAlpha = VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
+  }
+  else {
+    create_info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    context_params_.use_alpha = false;
+  }
   create_info.presentMode = present_mode;
   create_info.clipped = VK_TRUE;
   create_info.oldSwapchain = old_swapchain;
@@ -1194,12 +1637,14 @@ GHOST_TSuccess GHOST_ContextVK::recreateSwapchain(bool use_hdr_swapchain)
   create_info.queueFamilyIndexCount = 0;
   create_info.pQueueFamilyIndices = nullptr;
 
-  VK_CHECK(vkCreateSwapchainKHR(device_vk.vk_device, &create_info, nullptr, &swapchain_),
+  VK_CHECK(device_vk.functions.vkCreateSwapchainKHR(
+               device_vk.vk_device, &create_info, nullptr, &swapchain_),
            GHOST_kFailure);
 
   /* image_count may not be what we requested! Getter for final value. */
   uint32_t actual_image_count = 0;
-  vkGetSwapchainImagesKHR(device_vk.vk_device, swapchain_, &actual_image_count, nullptr);
+  device_vk.functions.vkGetSwapchainImagesKHR(
+      device_vk.vk_device, swapchain_, &actual_image_count, nullptr);
   /* Some platforms require a minimum amount of render frames that is larger than we expect. When
    * that happens we should increase the number of frames in flight. We could also consider
    * splitting the frame in flight and image specific data. */
@@ -1210,20 +1655,20 @@ GHOST_TSuccess GHOST_ContextVK::recreateSwapchain(bool use_hdr_swapchain)
   }
   swapchain_images_.resize(actual_image_count);
   std::vector<VkImage> swapchain_images(actual_image_count);
-  vkGetSwapchainImagesKHR(
+  device_vk.functions.vkGetSwapchainImagesKHR(
       device_vk.vk_device, swapchain_, &actual_image_count, swapchain_images.data());
   for (int index = 0; index < actual_image_count; index++) {
     swapchain_images_[index].vk_image = swapchain_images[index];
   }
   CLOG_DEBUG(&LOG,
-             "Vulkan: recreating swapchain: width=%u, height=%u, format=%d, colorSpace=%d, "
-             "present_mode=%d, image_count_requested=%u, image_count_acquired=%u, swapchain=%lx, "
-             "old_swapchain=%lx",
+             "Vulkan: recreating swapchain: width=%u, height=%u, format=%s, colorSpace=%s, "
+             "present_mode=%s, image_count_requested=%u, image_count_acquired=%u, "
+             "swapchain=%" PRIx64 ", old_swapchain=%" PRIx64 "",
              render_extent_.width,
              render_extent_.height,
-             surface_format_.format,
-             surface_format_.colorSpace,
-             present_mode,
+             to_string_vk_format(surface_format_.format),
+             to_string_vk_color_space(surface_format_.colorSpace),
+             to_string_vk_present_mode(present_mode),
              image_count_requested,
              actual_image_count,
              uint64_t(swapchain_),
@@ -1247,55 +1692,83 @@ GHOST_TSuccess GHOST_ContextVK::recreateSwapchain(bool use_hdr_swapchain)
   return GHOST_kSuccess;
 }
 
+void GHOST_ContextVK::destroySwapchainPresentFences(VkSwapchainKHR swapchain)
+{
+  GHOST_DeviceVK &device_vk = vulkan_instance.value().device.value();
+  const std::vector<VkFence> &fences = present_fences_[swapchain];
+  if (!fences.empty()) {
+    device_vk.functions.vkWaitForFences(
+        device_vk.vk_device, fences.size(), fences.data(), VK_TRUE, UINT64_MAX);
+    for (VkFence fence : fences) {
+      device_vk.functions.vkDestroyFence(device_vk.vk_device, fence, nullptr);
+    }
+  }
+  present_fences_.erase(swapchain);
+}
+
 GHOST_TSuccess GHOST_ContextVK::destroySwapchain()
 {
   GHOST_DeviceVK &device_vk = vulkan_instance.value().device.value();
 
   if (swapchain_ != VK_NULL_HANDLE) {
-    vkDestroySwapchainKHR(device_vk.vk_device, swapchain_, nullptr);
+    this->destroySwapchainPresentFences(swapchain_);
+    device_vk.functions.vkDestroySwapchainKHR(device_vk.vk_device, swapchain_, nullptr);
   }
   device_vk.wait_idle();
   for (GHOST_SwapchainImage &swapchain_image : swapchain_images_) {
-    swapchain_image.destroy(device_vk.vk_device);
+    swapchain_image.destroy(device_vk.vk_device, device_vk.functions);
   }
   swapchain_images_.clear();
   for (GHOST_Frame &frame_data : frame_data_) {
-    frame_data.destroy(device_vk.vk_device);
+    for (VkSwapchainKHR swapchain : frame_data.discard_pile.swapchains) {
+      this->destroySwapchainPresentFences(swapchain);
+    }
+    frame_data.destroy(device_vk.vk_device, device_vk.functions);
   }
   frame_data_.clear();
 
   return GHOST_kSuccess;
 }
 
-const char *GHOST_ContextVK::getPlatformSpecificSurfaceExtension() const
+std::vector<const char *> GHOST_ContextVK::getPlatformSpecificSurfaceExtensions() const
 {
-#ifdef _WIN32
-  return VK_KHR_WIN32_SURFACE_EXTENSION_NAME;
+  std::vector<const char *> extensions;
+#if defined(WITH_GHOST_SDL)
+  /* SDL provides the set of instance extensions its window backend requires. */
+  Uint32 sdl_extension_count = 0;
+  const char *const *sdl_extensions = SDL_Vulkan_GetInstanceExtensions(&sdl_extension_count);
+  for (Uint32 i = 0; i < sdl_extension_count; i++) {
+    extensions.push_back(sdl_extensions[i]);
+  }
+#elif defined(_WIN32)
+  extensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
 #elif defined(__APPLE__)
-  return VK_EXT_METAL_SURFACE_EXTENSION_NAME;
+  extensions.push_back(VK_EXT_METAL_SURFACE_EXTENSION_NAME);
 #else /* UNIX/Linux */
   switch (platform_) {
 #  ifdef WITH_GHOST_X11
     case GHOST_kVulkanPlatformX11:
-      return VK_KHR_XLIB_SURFACE_EXTENSION_NAME;
+      extensions.push_back(VK_KHR_XLIB_SURFACE_EXTENSION_NAME);
       break;
 #  endif
 #  ifdef WITH_GHOST_WAYLAND
     case GHOST_kVulkanPlatformWayland:
-      return VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME;
+      extensions.push_back(VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME);
       break;
 #  endif
     case GHOST_kVulkanPlatformHeadless:
       break;
   }
 #endif
-  return nullptr;
+  return extensions;
 }
 
 GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
 {
   bool use_vk_ext_swapchain_colorspace = false;
-#ifdef _WIN32
+#if defined(WITH_GHOST_SDL)
+  const bool use_window_surface = (sdl_window_ != nullptr);
+#elif defined(_WIN32)
   const bool use_window_surface = (hwnd_ != nullptr);
 #elif defined(__APPLE__)
   const bool use_window_surface = (metal_layer_ != nullptr);
@@ -1318,21 +1791,44 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
   }
 #endif
 
-  vector<const char *> required_device_extensions;
-  vector<const char *> optional_device_extensions;
+  blender::Vector<const char *> required_device_extensions;
+  blender::Vector<const char *> optional_device_extensions;
 
   /* Initialize VkInstance */
   if (!vulkan_instance.has_value()) {
     vulkan_instance.emplace();
     GHOST_InstanceVK &instance_vk = vulkan_instance.value();
-    if (context_params_.is_debug) {
-      instance_vk.extensions.enable(VK_EXT_DEBUG_UTILS_EXTENSION_NAME, true);
-    }
+    instance_vk.extensions.enable(VK_EXT_DEBUG_UTILS_EXTENSION_NAME, true);
+    instance_vk.extensions.enable(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
+
+    /* Some XR platforms load functions without knowing if they were replaced by a core
+     * function. Monado for example always uses the extension functions. Due to maintenance changes
+     * drivers now only return the function pointer when the extension is enabled.
+     *
+     * We work around this by requesting Vulkan promoted extensions.
+     */
+#ifdef WITH_XR_OPENXR
+    /* Vulkan 1.1 promoted instance extensions, enabled for OpenXR usage. */
+    instance_vk.extensions.enable(VK_KHR_EXTERNAL_FENCE_CAPABILITIES_EXTENSION_NAME);
+    instance_vk.extensions.enable(VK_KHR_EXTERNAL_MEMORY_CAPABILITIES_EXTENSION_NAME);
+    instance_vk.extensions.enable(VK_KHR_EXTERNAL_SEMAPHORE_CAPABILITIES_EXTENSION_NAME);
+
+    /* SteamVR requests both NVIDIA and KHR rectified extension. */
+    instance_vk.extensions.enable(VK_NV_EXTERNAL_MEMORY_CAPABILITIES_EXTENSION_NAME, true);
+
+    /* Has been promoted to VK_EXT_debug_utils. */
+    instance_vk.extensions.enable(VK_EXT_DEBUG_REPORT_EXTENSION_NAME, true);
+#endif
 
     if (use_window_surface) {
-      const char *native_surface_extension_name = getPlatformSpecificSurfaceExtension();
+      const std::vector<const char *> surface_extensions = getPlatformSpecificSurfaceExtensions();
       instance_vk.extensions.enable(VK_KHR_SURFACE_EXTENSION_NAME);
-      instance_vk.extensions.enable(native_surface_extension_name);
+
+      for (const char *extension : surface_extensions) {
+        if (!instance_vk.extensions.is_enabled(extension)) {
+          instance_vk.extensions.enable(extension);
+        }
+      }
       /* X11 doesn't use the correct swapchain offset, flipping can squash the first frames. */
       const bool use_vk_ext_swapchain_maintenance1 =
 #ifdef WITH_GHOST_X11
@@ -1343,13 +1839,13 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
       if (use_vk_ext_swapchain_maintenance1) {
         instance_vk.extensions.enable(VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME);
         instance_vk.extensions.enable(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
-        optional_device_extensions.push_back(VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
+        optional_device_extensions.append(VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME);
       }
 
       use_vk_ext_swapchain_colorspace = instance_vk.extensions.enable(
           VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME, true);
 
-      required_device_extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+      required_device_extensions.append(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
     }
 
     if (!instance_vk.create_instance(
@@ -1358,26 +1854,32 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
       vulkan_instance.reset();
       return GHOST_kFailure;
     }
+    volkLoadInstanceOnly(instance_vk.vk_instance);
   }
   GHOST_InstanceVK &instance_vk = vulkan_instance.value();
 
   /* Initialize VkSurface */
   if (use_window_surface) {
-#ifdef _WIN32
+#if defined(WITH_GHOST_SDL)
+    if (!SDL_Vulkan_CreateSurface(sdl_window_, instance_vk.vk_instance, nullptr, &surface_)) {
+      CLOG_ERROR(&LOG, "SDL_Vulkan_CreateSurface failed: %s", SDL_GetError());
+      return GHOST_kFailure;
+    }
+#elif defined(_WIN32)
     VkWin32SurfaceCreateInfoKHR surface_create_info = {};
     surface_create_info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
     surface_create_info.hinstance = GetModuleHandle(nullptr);
     surface_create_info.hwnd = hwnd_;
-    VK_CHECK(
-        vkCreateWin32SurfaceKHR(instance_vk.vk_instance, &surface_create_info, nullptr, &surface_),
-        GHOST_kFailure);
+    VK_CHECK(volk::vkCreateWin32SurfaceKHR(
+                 instance_vk.vk_instance, &surface_create_info, nullptr, &surface_),
+             GHOST_kFailure);
 #elif defined(__APPLE__)
     VkMetalSurfaceCreateInfoEXT info = {};
     info.sType = VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT;
     info.pNext = nullptr;
     info.flags = 0;
-    info.pLayer = metal_layer_;
-    VK_CHECK(vkCreateMetalSurfaceEXT(instance_vk.vk_instance, &info, nullptr, &surface_),
+    info.pLayer = static_cast<CAMetalLayer *>(metal_layer_);
+    VK_CHECK(volk::vkCreateMetalSurfaceEXT(instance_vk.vk_instance, &info, nullptr, &surface_),
              GHOST_kFailure);
 #else
     switch (platform_) {
@@ -1387,7 +1889,7 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
         surface_create_info.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
         surface_create_info.dpy = display_;
         surface_create_info.window = window_;
-        VK_CHECK(vkCreateXlibSurfaceKHR(
+        VK_CHECK(volk::vkCreateXlibSurfaceKHR(
                      instance_vk.vk_instance, &surface_create_info, nullptr, &surface_),
                  GHOST_kFailure);
         break;
@@ -1418,30 +1920,97 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
   if (!vulkan_instance->device.has_value()) {
     /* External memory extensions. */
 #ifdef _WIN32
-    optional_device_extensions.push_back(VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME);
-#else
-    optional_device_extensions.push_back(VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME);
+#elif defined(__APPLE__)
+#else /* Linux */
+    optional_device_extensions.append(VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME);
 #endif
 
-    required_device_extensions.push_back(VK_EXT_PROVOKING_VERTEX_EXTENSION_NAME);
-    required_device_extensions.push_back(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
-    optional_device_extensions.push_back(
-        VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME);
-    optional_device_extensions.push_back(VK_EXT_PAGEABLE_DEVICE_LOCAL_MEMORY_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_PROVOKING_VERTEX_EXTENSION_NAME);
+    required_device_extensions.append(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
+    required_device_extensions.append(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME);
+    required_device_extensions.append(VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
+    required_device_extensions.append(VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME);
+    required_device_extensions.append(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
+    required_device_extensions.append(VK_KHR_SEPARATE_DEPTH_STENCIL_LAYOUTS_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_PAGEABLE_DEVICE_LOCAL_MEMORY_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME);
+    /* Disabled as the extension is available, but without any features set. */
+#ifndef __APPLE__
+    optional_device_extensions.append(VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME);
+#endif
+    optional_device_extensions.append(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_COPY_COMMANDS_2_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_FORMAT_FEATURE_FLAGS_2_EXTENSION_NAME);
+#if 0
+    /* VK_EXT_host_image_copy isn't supported by Renderdoc and also isn't working as expected. */
+    optional_device_extensions.append(VK_EXT_HOST_IMAGE_COPY_EXTENSION_NAME);
+#endif
+
+#ifdef WITH_XR_OPENXR
+    optional_device_extensions.extend({
+#  ifdef _WIN32
+        VK_KHR_EXTERNAL_FENCE_WIN32_EXTENSION_NAME,
+        VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME,
+
+        VK_KHR_WIN32_KEYED_MUTEX_EXTENSION_NAME,
+#  elif defined(__APPLE__)
+#  else
+        VK_KHR_EXTERNAL_FENCE_FD_EXTENSION_NAME,
+        VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME,
+#  endif
+        /* Vulkan 1.1 promoted device extensions, enabled for OpenXR usage. */
+        VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME,
+        VK_KHR_BIND_MEMORY_2_EXTENSION_NAME,
+        VK_KHR_DEDICATED_ALLOCATION_EXTENSION_NAME,
+        VK_KHR_EXTERNAL_FENCE_EXTENSION_NAME,
+        VK_KHR_EXTERNAL_MEMORY_EXTENSION_NAME,
+        VK_KHR_EXTERNAL_SEMAPHORE_EXTENSION_NAME,
+        VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME,
+        VK_KHR_IMAGE_FORMAT_LIST_EXTENSION_NAME,
+        VK_KHR_MULTIVIEW_EXTENSION_NAME,
+        VK_KHR_MAINTENANCE_1_EXTENSION_NAME,
+        VK_KHR_MAINTENANCE_2_EXTENSION_NAME,
+
+        /* Vulkan 1.2 promoted device extensions, enabled for OpenXR usage. */
+        VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME,
+        VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME,
+
+        /* Vulkan 1.3 promoted device extensions, enabled for OpenXR usage. */
+        VK_EXT_PIPELINE_CREATION_CACHE_CONTROL_EXTENSION_NAME,
+
+        /* Vulkan 1.4 promoted device extensions, enabled for OpenXR usage. */
+        VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
+
+        /* Has been promoted to VK_EXT_debug_utils */
+        VK_EXT_DEBUG_MARKER_EXTENSION_NAME});
+#endif
+
+    optional_device_extensions.append(VK_KHR_RAY_QUERY_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
+    optional_device_extensions.append(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_SPIRV_1_4_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME);
 
     if (!instance_vk.select_physical_device(preferred_device_, required_device_extensions)) {
       return GHOST_kFailure;
     }
 
     if (!instance_vk.create_device(use_vk_ext_swapchain_colorspace,
+                                   context_params_.is_debug,
+                                   context_params_.no_hw_rt,
                                    required_device_extensions,
                                    optional_device_extensions))
     {
@@ -1464,3 +2033,32 @@ GHOST_TSuccess GHOST_ContextVK::releaseNativeHandles()
 {
   return GHOST_kSuccess;
 }
+
+#ifdef WITH_GHOST_WAYLAND
+GHOST_TSuccess GHOST_ContextVK::supportsWaylandColorManagement()
+{
+  if (!vulkan_instance.has_value()) {
+    return GHOST_kFailure;
+  }
+  if (!vulkan_instance->device.has_value()) {
+    return GHOST_kFailure;
+  }
+
+  GHOST_DeviceVK &device_vk = vulkan_instance->device.value();
+  if (device_vk.device_driver_properties.driverID != VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
+    return GHOST_kSuccess;
+  }
+
+  uint32_t driver_version = device_vk.properties.properties.driverVersion;
+  uint32_t major_version = (driver_version >> 22) & 0x3ff;
+  /* NVIDIA has a well known implementation of wayland color management protocol since driver
+   * version 595. Using the color management protocol leads to very bright output when using on
+   * older driver. The output isn't influenced by surface configuration.
+   */
+  if (major_version < 595) {
+    return GHOST_kFailure;
+  }
+
+  return GHOST_kSuccess;
+}
+#endif

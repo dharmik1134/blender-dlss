@@ -6,6 +6,7 @@ set(INC
   .
   ../asset
   ../include
+  ../../animrig
   ../../makesrna
   ../../python
   ../../../../intern/ghost
@@ -17,6 +18,9 @@ set(INC_SYS
 )
 
 set(SRC
+  buttons/interface_label.cc
+  buttons/interface_label_markdown.cc
+  buttons/interface_textbox.cc
   eyedroppers/eyedropper_bone.cc
   eyedroppers/eyedropper_color.cc
   eyedroppers/eyedropper_colorband.cc
@@ -41,6 +45,7 @@ set(SRC
   interface_icons_event.cc
   interface_layout.cc
   interface_ops.cc
+  interface_ops_color.cc
   interface_panel.cc
   interface_query.cc
   regions/interface_region_color_picker.cc
@@ -68,6 +73,7 @@ set(SRC
   templates/interface_template_curve_mapping.cc
   templates/interface_template_curve_profile.cc
   templates/interface_template_event.cc
+  templates/interface_template_filepath.cc
   templates/interface_template_grease_pencil_layer_search.cc
   templates/interface_template_grease_pencil_layer_tree.cc
   templates/interface_template_icon.cc
@@ -76,13 +82,17 @@ set(SRC
   templates/interface_template_layers.cc
   templates/interface_template_light_linking.cc
   templates/interface_template_list.cc
+  templates/interface_template_matrix.cc
   templates/interface_template_modifiers.cc
   templates/interface_template_node_inputs.cc
   templates/interface_template_node_tree_interface.cc
   templates/interface_template_operator_property.cc
   templates/interface_template_preview.cc
+  templates/interface_template_project_asset_libraries_tree.cc
+  templates/interface_template_project_splash.cc
   templates/interface_template_recent_files.cc
   templates/interface_template_running_jobs.cc
+  templates/interface_template_scene_compositor_effects.cc
   templates/interface_template_scopes.cc
   templates/interface_template_search.cc
   templates/interface_template_search_menu.cc
@@ -106,6 +116,9 @@ set(SRC
   views/interface_view.cc
   views/tree_view.cc
 
+  buttons/interface_label.hh
+  buttons/interface_label_markdown.hh
+  buttons/interface_textbox.hh
   eyedroppers/eyedropper_intern.hh
   templates/interface_templates_intern.hh
   interface_intern.hh
@@ -126,11 +139,11 @@ set(LIB
   PRIVATE bf::draw
   bf_editor_datafiles
   bf_editor_id_management
-  PRIVATE bf::extern::fmtlib
   PRIVATE bf::functions
   PRIVATE bf::gpu
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
+  PRIVATE bf::imbuf::opencolorio
   PRIVATE bf::intern::clog
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::animrig
@@ -138,6 +151,7 @@ set(LIB
   PRIVATE bf::render
   PRIVATE bf::sequencer
   PRIVATE bf::windowmanager
+  PRIVATE bf::extern::md4c
 )
 
 if(WITH_INTERNATIONAL)

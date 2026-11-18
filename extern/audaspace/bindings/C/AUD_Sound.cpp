@@ -51,6 +51,10 @@
 #include "util/Buffer.h"
 #include "Exception.h"
 
+#include "fx/Echo.h"
+#include "fx/Compressor.h"
+#include "fx/PeakDetector.h"
+
 #ifdef WITH_CONVOLUTION
 #include "fx/BinauralSound.h"
 #include "fx/ConvolverSound.h"
@@ -782,7 +786,49 @@ AUD_API AUD_Sound* AUD_Sound_Binaural(AUD_Sound* sound, AUD_HRTF* hrtfs, AUD_Sou
 		return nullptr;
 	}
 }
+#endif
 
+AUD_API AUD_Sound* AUD_Sound_Echo(AUD_Sound* sound, float delay, float feedback, float mix, bool resetBuffer)
+{
+	assert(sound);
+	try
+	{
+		return new AUD_Sound(new Echo(*sound, delay, feedback, mix, resetBuffer));
+	}
+	catch(Exception&)
+	{
+		return nullptr;
+	}
+}
+
+AUD_API AUD_Sound* AUD_Sound_Compress(AUD_Sound* sound, AUD_Sound* sidechain, float threshold, float ratio, float attack, float release, float makeupGain, float knee)
+{
+	assert(sound);
+	assert(sidechain);
+	try
+	{
+		return new AUD_Sound(new Compressor(*sound, *sidechain, threshold, ratio, attack, release, makeupGain, knee));
+	}
+	catch(Exception&)
+	{
+		return nullptr;
+	}
+}
+
+AUD_API AUD_Sound* AUD_Sound_peakDetector(AUD_Sound* sound)
+{
+	assert(sound);
+	try
+	{
+		return new AUD_Sound(new PeakDetector(*sound));
+	}
+	catch(Exception&)
+	{
+		return nullptr;
+	}
+}
+
+#ifdef WITH_CONVOLUTION
 AUD_API AUD_Sound* AUD_Sound_equalize(AUD_Sound* sound, float *definition, int size, float maxFreqEq, int sizeConversion)
 {
 	assert(sound);
@@ -792,7 +838,6 @@ AUD_API AUD_Sound* AUD_Sound_equalize(AUD_Sound* sound, float *definition, int s
 	AUD_Sound *equalizer=new AUD_Sound(new Equalizer(*sound, buf, size, maxFreqEq, sizeConversion));
 	return equalizer;
 }
-
 #endif
 
 #ifdef WITH_RUBBERBAND
@@ -853,6 +898,12 @@ AUD_API void AUD_Sound_animateableTimeStretchPitchScale_setFPS(AUD_Sound* sound,
 {
 	assert(sound);
 	dynamic_cast<AnimateableTimeStretchPitchScale*>(sound->get())->setFPS(value);
+}
+
+AUD_API bool AUD_Sound_isAnimateableTimeStretchPitchScale(AUD_Sound* sound)
+{
+	assert(sound);
+	return dynamic_cast<AnimateableTimeStretchPitchScale*>(sound->get()) != nullptr;
 }
 
 #endif
