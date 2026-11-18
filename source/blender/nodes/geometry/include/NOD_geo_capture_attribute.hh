@@ -8,8 +8,6 @@
 
 #include "NOD_socket_items.hh"
 
-#include "BKE_customdata.hh"
-
 namespace blender::nodes {
 
 struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
@@ -17,7 +15,7 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
   static StructRNA **item_srna;
   static int node_type;
   static constexpr StringRefNull node_idname = "GeometryNodeCaptureAttribute";
-  static constexpr bool has_type = true;
+  static constexpr bool has_type = false;
   static constexpr bool has_name = true;
   static constexpr bool has_single_identifier_str = false;
   struct operator_idnames {
@@ -55,30 +53,12 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
   static void blend_write_item(BlendWriter *writer, const ItemT &item);
   static void blend_read_data_item(BlendDataReader *reader, ItemT &item);
 
-  static eNodeSocketDatatype get_socket_type(const NodeGeometryAttributeCaptureItem & /*item*/)
-  {
-    /** The type is stored on sockets, see #NodeGeometryAttributeCaptureItem::data_type. */
-    return SOCK_DYNAMIC;
-  }
-
   static char **get_name(NodeGeometryAttributeCaptureItem &item)
   {
     return &item.name;
   }
 
-  static bool supports_socket_type(const eNodeSocketDatatype socket_type, const int /*ntree_type*/)
-  {
-    if (socket_type == SOCK_DYNAMIC) {
-      return true;
-    }
-    return bke::socket_type_to_custom_data_type(socket_type).has_value() &&
-           socket_type != SOCK_STRING;
-  }
-
-  static void init_with_socket_type_and_name(bNode &node,
-                                             NodeGeometryAttributeCaptureItem &item,
-                                             const eNodeSocketDatatype /*socket_type*/,
-                                             const char *name)
+  static void init_with_name(bNode &node, NodeGeometryAttributeCaptureItem &item, const char *name)
   {
     auto *storage = static_cast<NodeGeometryAttributeCapture *>(node.storage);
     item.identifier = storage->next_identifier++;

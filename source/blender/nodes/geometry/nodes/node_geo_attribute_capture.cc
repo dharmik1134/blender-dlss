@@ -264,15 +264,14 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
       params.connect_available_socket(node, "Geometry"_ustr);
     });
   }
-  if (!CaptureAttributeItemsAccessor::supports_socket_type(type, params.node_tree().type)) {
+  if (type != SOCK_DYNAMIC && !Span(ATTRIBUTE_SOCKET_TYPES).contains(type)) {
     return;
   }
 
-  params.add_item(IFACE_("Value"), [type](LinkSearchOpParams &params) {
+  params.add_item(IFACE_("Value"), [](LinkSearchOpParams &params) {
     bNode &node = params.add_node("GeometryNodeCaptureAttribute"_ustr);
-    const auto *item =
-        socket_items::add_item_with_socket_type_and_name<CaptureAttributeItemsAccessor>(
-            params.node_tree, node, type, params.socket.name);
+    const auto *item = socket_items::add_item_with_name<CaptureAttributeItemsAccessor>(
+        node, params.socket.name);
     const std::string identifier =
         params.socket.in_out == SOCK_IN ?
             CaptureAttributeItemsAccessor::output_socket_identifier_for_item(*item) :

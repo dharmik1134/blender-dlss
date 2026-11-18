@@ -151,6 +151,7 @@ const EnumPropertyItem rna_enum_geometry_nodes_attribute_type_items[] = {
 #  include "NOD_geo_rasterize_points.hh"
 #  include "NOD_geo_repeat.hh"
 #  include "NOD_geo_viewer.hh"
+#  include "NOD_socket.hh"
 
 namespace blender {
 
@@ -345,6 +346,36 @@ static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_it
                               });
 }
 
+/**
+ * The socket type is optional for compatibility, the type of new items is usually inferred. Since
+ * it's stored on the sockets, they are created first.
+ */
+static NodeGeometryAttributeCaptureItem *rna_NodeGeometryCaptureAttributeItems_new(
+    ID *id, bNode *node, Main *bmain, ReportList *reports, const int socket_type, const char *name)
+{
+  using AccessorT = CaptureAttributeItemsAccessor;
+  bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
+  const eNodeSocketDatatype type = eNodeSocketDatatype(socket_type);
+  if (type != SOCK_DYNAMIC && !Span(nodes::ATTRIBUTE_SOCKET_TYPES).contains(type)) {
+    BKE_report(reports, RPT_ERROR, "Unable to create item with this socket type");
+    return nullptr;
+  }
+  NodeGeometryAttributeCaptureItem *new_item = nodes::socket_items::add_item_with_name<AccessorT>(
+      *node, name);
+  if (type != SOCK_DYNAMIC) {
+    nodes::update_node_declaration_and_sockets(*ntree, *node);
+    bNodeSocket &input = *bke::node_find_socket(
+        *node, SOCK_IN, UString(AccessorT::input_socket_identifier_for_item(*new_item)));
+    nodes::set_stored_dynamic_type(*ntree, *node, input, type);
+  }
+
+  BKE_ntree_update_tag_node_property(ntree, node);
+  BKE_main_ensure_invariants(*bmain, ntree->id);
+  WM_main_add_notifier(NC_NODE | NA_EDITED, ntree);
+
+  return new_item;
+}
+
 /** The item's type is stored on its sockets, see #NodeGeometryAttributeCaptureItem::data_type. */
 static int rna_NodeGeometryCaptureAttributeItem_data_type_get(PointerRNA *ptr)
 {
@@ -362,6 +393,19 @@ static int rna_NodeGeometryCaptureAttributeItem_data_type_get(PointerRNA *ptr)
   }
   return int(bke::socket_type_to_attr_type(eNodeSocketDatatype(output.type))
                  .value_or(bke::AttrType::Float));
+}
+
+static void rna_NodeGeometryCaptureAttributeItem_color_get(PointerRNA *ptr, float *values)
+{
+  using AccessorT = CaptureAttributeItemsAccessor;
+  bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
+  const auto &item = *static_cast<const NodeGeometryAttributeCaptureItem *>(ptr->data);
+  const bNode *node = nodes::socket_items::find_node_by_item<AccessorT>(ntree, item);
+  const bNodeSocket *output = node ? node->output_by_identifier(UString(
+                                         AccessorT::output_socket_identifier_for_item(item))) :
+                                     nullptr;
+  const eNodeSocketDatatype type = output ? bke::node_socket_display_type(*output) : SOCK_DYNAMIC;
+  ED_node_type_draw_color(bke::node_static_socket_type(type, 0)->c_str(), values);
 }
 
 static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, const int value)
@@ -1076,8 +1120,25 @@ static void rna_def_geo_capture_attribute_item(BlenderRNA *brna)
   RNA_def_struct_ui_text(srna, "Capture Attribute Item", "");
   RNA_def_struct_sdna(srna, "NodeGeometryAttributeCaptureItem");
 
-  rna_def_node_item_array_socket_item_common(srna, "CaptureAttributeItemsAccessor", false);
-  PropertyRNA *prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
+  /* The type is stored on the sockets, so the common item properties don't apply. */
+  PropertyRNA *prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(
+      prop, nullptr, nullptr, "rna_Node_ItemArray_item_name_set<CaptureAttributeItemsAccessor>");
+  RNA_def_property_ui_text(prop, "Name", "");
+  RNA_def_struct_name_property(srna, prop);
+  RNA_def_property_update(
+      prop, NC_NODE | NA_EDITED, "rna_Node_ItemArray_item_update<CaptureAttributeItemsAccessor>");
+
+  prop = RNA_def_property(srna, "color", PROP_FLOAT, PROP_COLOR_GAMMA);
+  RNA_def_property_array(prop, 4);
+  RNA_def_property_float_funcs(
+      prop, "rna_NodeGeometryCaptureAttributeItem_color_get", nullptr, nullptr);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(
+      prop, "Color", "Color of the corresponding socket type in the node editor");
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
+
+  prop = RNA_def_property(srna, "data_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, rna_enum_geometry_nodes_attribute_type_items);
   RNA_def_property_enum_funcs(prop,
                               "rna_NodeGeometryCaptureAttributeItem_data_type_get",
@@ -1096,8 +1157,22 @@ static void rna_def_geo_capture_attribute_items(BlenderRNA *brna)
   RNA_def_struct_ui_text(srna, "Items", "Collection of capture attribute items");
   RNA_def_struct_sdna(srna, "bNode");
 
-  rna_def_node_item_array_new_with_socket_and_name(
-      srna, "NodeGeometryCaptureAttributeItem", "CaptureAttributeItemsAccessor");
+  FunctionRNA *func = RNA_def_function(srna, "new", "rna_NodeGeometryCaptureAttributeItems_new");
+  RNA_def_function_ui_description(func, "Add an item at the end");
+  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN | FUNC_USE_REPORTS);
+  PropertyRNA *parm = RNA_def_enum(func,
+                                   "socket_type",
+                                   rna_enum_node_socket_data_type_items,
+                                   SOCK_DYNAMIC,
+                                   "Socket Type",
+                                   "Socket type of the item, dynamic to infer it from links");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "name", nullptr, MAX_NAME, "Name", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_pointer(func, "item", "NodeGeometryCaptureAttributeItem", "Item", "New item");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  RNA_def_function_return(func, parm);
+
   rna_def_node_item_array_common_functions(
       srna, "NodeGeometryCaptureAttributeItem", "CaptureAttributeItemsAccessor");
 }
