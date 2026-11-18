@@ -7324,19 +7324,24 @@ static int do_but_COLOR(bContext *C, Button *but, HandleButtonData *data, const 
               but->context, "color_picker_prop_owner", nullptr);
           std::optional<blender::StringRefNull> context_color_prop_name = CTX_store_string_lookup(
               but->context, "color_picker_prop_name");
-          if (context_color_ptr && context_color_prop_name.has_value()) {
+          if (context_color_ptr && context_color_ptr->has_data() &&
+              context_color_prop_name.has_value())
+          {
             PointerRNA dest_ptr = *context_color_ptr;
-            PropertyRNA *prop = RNA_struct_find_property(&dest_ptr,
-                                                         context_color_prop_name->c_str());
-            PropertySubType subtype = but->rnaprop ? RNA_property_subtype(but->rnaprop) :
-                                                     PROP_NONE;
-            if (ELEM(subtype, PROP_COLOR_GAMMA, PROP_COLOR)) {
-              RNA_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, color, 3);
-              if (subtype == PROP_COLOR_GAMMA) {
-                IMB_colormanagement_srgb_to_scene_linear_v3(color, color);
+            if (PropertyRNA *prop = RNA_struct_find_property(&dest_ptr,
+                                                             context_color_prop_name->c_str()))
+            {
+
+              PropertySubType subtype = but->rnaprop ? RNA_property_subtype(but->rnaprop) :
+                                                       PROP_NONE;
+              if (ELEM(subtype, PROP_COLOR_GAMMA, PROP_COLOR)) {
+                RNA_property_float_get_array_at_most(&but->rnapoin, but->rnaprop, color, 3);
+                if (subtype == PROP_COLOR_GAMMA) {
+                  IMB_colormanagement_srgb_to_scene_linear_v3(color, color);
+                }
+                RNA_property_float_set_array_at_most(&dest_ptr, prop, color, 3);
+                RNA_property_update(C, &dest_ptr, prop);
               }
-              RNA_property_float_set_array_at_most(&dest_ptr, prop, color, 3);
-              RNA_property_update(C, &dest_ptr, prop);
             }
           }
           else if (Paint *paint = BKE_paint_get_active_from_context(C)) {

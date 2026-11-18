@@ -661,7 +661,7 @@ static void block_colorpicker(const bContext * /*C*/,
   PropertyRNA *prop = from_but->rnaprop;
 
   Layout &layout = *block->curlayout;
-  layout.row(false);
+  layout.row(true);
 
   RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
   RNA_property_float_range(ptr, prop, &hardmin, &hardmax);
