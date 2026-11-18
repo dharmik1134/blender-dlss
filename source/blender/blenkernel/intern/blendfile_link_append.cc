@@ -1257,6 +1257,12 @@ static int foreach_libblock_append_ensure_reusable_local_id_callback(
   const BlendfileLinkAppendContextCallBack *data =
       static_cast<BlendfileLinkAppendContextCallBack *>(cb_data->user_data);
 
+  if (!ID_IS_LINKED(id)) {
+    /* Local dependencies do not need to be added to be processed here. */
+    BLI_assert(data->lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES);
+    return IDWALK_RET_NOP;
+  }
+
   if (!data->item->reusable_local_id) {
     return IDWALK_RET_NOP;
   }
@@ -1556,6 +1562,14 @@ void blendfile_append_cleanup_linked_to_local_id_usages(BlendfileLinkAppendConte
         bmain,
         &id,
         [&users_to_remap, &remapper, &reports](LibraryIDLinkCallbackData *cb_data) -> int {
+          /* Loop-back pointers (e.g. `Collection::runtime::parents`) and embedded/internal ones
+           * are not actual usages, and a linked collection having a local parent is perfectly
+           * valid. */
+          if (cb_data->cb_flag & (IDWALK_CB_EMBEDDED | IDWALK_CB_EMBEDDED_NOT_OWNING |
+                                  IDWALK_CB_INTERNAL | IDWALK_CB_LOOPBACK))
+          {
+            return IDWALK_RET_NOP;
+          }
           if (*cb_data->id_pointer && !ID_IS_LINKED(*cb_data->id_pointer) &&
               ID_IS_LINKED(cb_data->owner_id))
           {
@@ -1584,8 +1598,8 @@ void blendfile_append_cleanup_linked_to_local_id_usages(BlendfileLinkAppendConte
     switch (GS(id->name)) {
       case ID_OB: {
         Object *ob = id_cast<Object *>(id);
-        if (!ob->data) {
-          ob->type = OB_EMPTY;
+        if (!ob->data && ob->type != OB_EMPTY) {
+          BKE_object_missing_data_as_empty(ob);
         }
         for (ParticleSystem &psys : ob->particlesystem.items_mutable()) {
           if (!psys.part) {
