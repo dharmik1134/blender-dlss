@@ -2671,40 +2671,65 @@ static void ANIM_OT_channels_group(wmOperatorType *ot)
 
 static wmOperatorStatus animchannels_ungroup_exec(bContext *C, wmOperator * /*op*/)
 {
-  bAnimContext ac;
-
-  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-  int filter;
-
-  /* get editor data */
-  if (ANIM_animdata_get_context(C, &ac) == 0) {
-    return OPERATOR_CANCELLED;
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
+    if (!opt_arena) {
+      return OPERATOR_CANCELLED;
+    }
+    ChannelArena &arena = opt_arena->get();
+    const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED;
+    foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+      if (channel.type() != AnimationChannelType::DATA) {
+        return;
+      }
+      DataChannel &data_channel = static_cast<DataChannel &>(channel);
+      if (data_channel.source_type() != DataChannelType::FCURVE) {
+        return;
+      }
+      FCurve *fcurve = data_channel.get_source<FCurve>();
+      if (fcurve->grp == nullptr || fcurve->grp->channelbag == nullptr) {
+        return;
+      }
+      fcurve->grp->channelbag->wrap().fcurve_ungroup(*fcurve);
+    });
   }
+  else {
+    bAnimContext ac;
 
-  /* just selected F-Curves... */
-  filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_SEL |
-            ANIMFILTER_NODUPLIS | ANIMFILTER_FCURVESONLY);
-  ANIM_animdata_filter(
-      &ac, &anim_data, eAnimFilter_Flags(filter), ac.data, eAnimCont_Types(ac.datatype));
+    ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+    int filter;
 
-  for (bAnimListElem &ale : anim_data) {
-
-    FCurve *fcu = static_cast<FCurve *>(ale.data);
-
-    /* Already ungrouped, so skip. */
-    if (fcu->grp == nullptr) {
-      continue;
+    /* get editor data */
+    if (ANIM_animdata_get_context(C, &ac) == 0) {
+      return OPERATOR_CANCELLED;
     }
 
-    /* find action for this F-Curve... */
-    if (!ale.adt || !ale.adt->action) {
-      continue;
-    }
-    fcu->grp->channelbag->wrap().fcurve_ungroup(*fcu);
-  }
+    /* just selected F-Curves... */
+    filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_SEL |
+              ANIMFILTER_NODUPLIS | ANIMFILTER_FCURVESONLY);
+    ANIM_animdata_filter(
+        &ac, &anim_data, eAnimFilter_Flags(filter), ac.data, eAnimCont_Types(ac.datatype));
 
-  /* cleanup */
-  ANIM_animdata_freelist(&anim_data);
+    for (bAnimListElem &ale : anim_data) {
+
+      FCurve *fcu = static_cast<FCurve *>(ale.data);
+
+      /* Already ungrouped, so skip. */
+      if (fcu->grp == nullptr) {
+        continue;
+      }
+
+      /* find action for this F-Curve... */
+      if (!ale.adt || !ale.adt->action) {
+        continue;
+      }
+      fcu->grp->channelbag->wrap().fcurve_ungroup(*fcu);
+    }
+
+    /* cleanup */
+    ANIM_animdata_freelist(&anim_data);
+  }
 
   /* updates */
   WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
@@ -3218,6 +3243,8 @@ static std::optional<ed::animfilter::ChannelSettingKey> convert_to_new_setting_k
       return ChannelSettingKey::EVALUATE;
     case ACHANNEL_SETTING_VISIBLE:
       return ChannelSettingKey::VISIBLE_ANIM_EDITOR;
+    default:
+      break;
   }
   return std::nullopt;
 }
@@ -5252,8 +5279,8 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
       BLI_assert_unreachable();
       return OPERATOR_CANCELLED;
     }
-    ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
-                                  ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
+    const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
+                                        ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
     foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
       ScrArea *area = CTX_wm_area(C);
       ChannelTag *id_tag = channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
