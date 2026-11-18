@@ -462,6 +462,7 @@ void WM_main_remap_editor_id_reference(const bke::id::IDRemapper &mappings)
   mappings.iter([](ID *old_id, ID *new_id) { ed::asset::list::storage_id_remap(old_id, new_id); });
 
   if (wmWindowManager *wm = bmain->wm.first()) {
+    mappings.apply(reinterpret_cast<ID **>(&wm->global_color_palette), ID_REMAP_APPLY_ENSURE_REAL);
     if (wmMsgBus *mbus = wm->runtime->message_bus) {
       mappings.iter([&](ID *old_id, ID *new_id) {
         if (new_id != nullptr) {

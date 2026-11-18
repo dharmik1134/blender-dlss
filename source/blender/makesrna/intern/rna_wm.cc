@@ -1045,27 +1045,15 @@ static void rna_workspace_screen_update(bContext *C, PointerRNA *ptr)
   }
 }
 
-static PointerRNA rna_WindowManager_global_color_palette_get(PointerRNA *ptr)
-{
-  wmWindowManager *wm = ptr->data_as<wmWindowManager>();
-  return RNA_pointer_create_discrete(nullptr, RNA_Palette, wm->global_color_palette);
-}
-
 static void rna_WindowManager_global_color_palette_set(PointerRNA *ptr,
                                                        PointerRNA value,
                                                        ReportList * /*reports*/)
 {
   wmWindowManager *wm = ptr->data_as<wmWindowManager>();
-  Palette *palette = value.data_as<Palette>();
-  if (wm->global_color_palette == palette) {
-    return;
-  }
-  if (wm->global_color_palette) {
-    id_us_min(reinterpret_cast<ID *>(wm->global_color_palette));
-  }
-  if (palette) {
-    wm->global_color_palette = palette;
-    id_us_plus(reinterpret_cast<ID *>(palette));
+
+  wm->global_color_palette = value.data_as<Palette>();
+  if (wm->global_color_palette != nullptr) {
+    id_us_ensure_real(reinterpret_cast<ID *>(wm->global_color_palette));
   }
 }
 
@@ -3094,9 +3082,14 @@ static void rna_def_windowmanager(BlenderRNA *brna)
       prop,
       "Event Handling Break",
       "Remaining events in the queue are delayed until the next main loop iteration");
+
   prop = RNA_def_property(srna, "global_color_palette", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
-  RNA_def_property_struct_type(prop, "Palette");
+  RNA_def_property_flag(prop, PROP_EDITABLE);
+  RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
+  RNA_def_property_ui_text(prop, "Text", "Text displayed and edited in this space");
+  RNA_def_property_pointer_funcs(
+      prop, nullptr, "rna_WindowManager_global_color_palette_set", nullptr, nullptr);
+
   RNA_api_wm(srna);
   RNA_api_asset_library_loading_status(srna);
 }

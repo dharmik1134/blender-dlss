@@ -16,6 +16,7 @@
 #include <cstring>
 
 #include "DNA_ID_enums.h"
+#include "DNA_brush_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_windowmanager_types.h"
 
@@ -76,6 +77,9 @@ static void window_manager_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   wmWindowManager *wm = reinterpret_cast<wmWindowManager *>(id);
   const int flag = BKE_lib_query_foreachid_process_flags_get(data);
+
+  BKE_LIB_FOREACHID_PROCESS_IDSUPER(
+      data, wm->global_color_palette, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
 
   for (wmWindow &win : wm->windows) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, win.scene, IDWALK_CB_USER_ONE);
