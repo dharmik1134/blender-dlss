@@ -2,6 +2,12 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "DNA_node_types.h"
+
+#include "BKE_lib_id.hh"
+
+#include "NOD_builtin_closure_trees.hh"
+
 #include "COM_closure.hh"
 #include "COM_result.hh"
 
@@ -21,11 +27,47 @@ ClosurePtr Closure::create(const bke::bNodeTreeZone &zone,
   return ClosurePtr(MEM_new<Closure>(__func__, zone, captured_values, compute_context));
 }
 
+ClosurePtr Closure::create_builtin(const bNodeSocketValueClosure &socket_value,
+                                   const ComputeContext &compute_context)
+{
+  nodes::BuiltinClosureTree closure_tree;
+  switch (ClosureSocketValueType(socket_value.type)) {
+    case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+      return {};
+    }
+    case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE:
+    case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE:
+    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+      if (!socket_value.curve_mapping) {
+        return {};
+      }
+      closure_tree = nodes::build_curve_mapping_closure_tree(
+          *socket_value.curve_mapping, ClosureSocketValueType(socket_value.type), NTREE_COMPOSIT);
+      break;
+    }
+    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+      if (!socket_value.color_ramp) {
+        return {};
+      }
+      closure_tree = nodes::build_color_ramp_closure_tree(*socket_value.color_ramp,
+                                                          NTREE_COMPOSIT);
+      break;
+    }
+  }
+  Closure *closure = MEM_new<Closure>(
+      __func__, *closure_tree.zone, Map<std::string, Result *>(), compute_context);
+  closure->owned_tree = closure_tree.tree;
+  return ClosurePtr(closure);
+}
+
 void Closure::delete_self()
 {
   for (Result *result : captured_values.values()) {
     result->release();
     MEM_delete(result);
+  }
+  if (owned_tree) {
+    BKE_id_free(nullptr, &owned_tree->id);
   }
   MEM_delete(this);
 }

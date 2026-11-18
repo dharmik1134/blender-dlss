@@ -71,6 +71,7 @@ set(INC_SYS
 )
 
 set(SRC
+  intern/builtin_closure_trees.cc
   intern/bundle_type.cc
   intern/compositor_gizmos.cc
   intern/compositor_nodes_caller_ui.cc
@@ -117,6 +118,7 @@ set(SRC
   intern/volume_grid_function_eval.cc
   intern/warning.cc
 
+  NOD_builtin_closure_trees.hh
   NOD_bundle_type.hh
   NOD_bundle_type_fwd.hh
   NOD_caller_ui.hh
