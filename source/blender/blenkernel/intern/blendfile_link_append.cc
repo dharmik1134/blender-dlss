@@ -1188,6 +1188,12 @@ static int foreach_libblock_append_add_dependencies_callback(LibraryIDLinkCallba
   const BlendfileLinkAppendContextCallBack *data =
       static_cast<BlendfileLinkAppendContextCallBack *>(cb_data->user_data);
 
+  if (!ID_IS_LINKED(id)) {
+    /* Local dependencies do not need to be added to the appended items list. */
+    BLI_assert(data->lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES);
+    return IDWALK_RET_NOP;
+  }
+
   /* NOTE: In append case, all dependencies are needed in the items list, to cover potential
    * complex cases (e.g. linked data from another library referencing other IDs from the main
    * appended library). */
@@ -1282,6 +1288,12 @@ static int foreach_libblock_append_finalize_action_callback(LibraryIDLinkCallbac
   ID *id = *cb_data->id_pointer;
   BlendfileLinkAppendContextCallBack *data = static_cast<BlendfileLinkAppendContextCallBack *>(
       cb_data->user_data);
+
+  if (!ID_IS_LINKED(id)) {
+    /* Local dependencies do not need to be added to be processed here. */
+    BLI_assert(data->lapp_context->params->flag & BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES);
+    return IDWALK_RET_NOP;
+  }
 
   BlendfileLinkAppendContextItem *item = data->lapp_context->new_id_to_item.lookup(id);
   BLI_assert(item != nullptr);
@@ -1576,7 +1588,9 @@ void blendfile_append_cleanup_linked_to_local_id_usages(BlendfileLinkAppendConte
           ob->type = OB_EMPTY;
         }
         for (ParticleSystem &psys : ob->particlesystem.items_mutable()) {
-          object_remove_particle_system(bmain, nullptr, ob, &psys);
+          if (!psys.part) {
+            object_remove_particle_system(bmain, nullptr, ob, &psys);
+          }
         }
         break;
       }
