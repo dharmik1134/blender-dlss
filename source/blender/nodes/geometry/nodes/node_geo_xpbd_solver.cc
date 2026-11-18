@@ -1729,7 +1729,7 @@ class XpbdSolverStep {
             lambda_pos_attr.finish();
           }
           else {
-            report_attribute_write_error(
+            this->report_attribute_write_error(
                 constraint.lambda_pos_attr, geo_data.domain, bke::AttrType::Float3);
           }
         }
@@ -1742,7 +1742,7 @@ class XpbdSolverStep {
             lambda_rot_attr.finish();
           }
           else {
-            report_attribute_write_error(
+            this->report_attribute_write_error(
                 constraint.lambda_rot_attr, geo_data.domain, bke::AttrType::Float3);
           }
         }
@@ -3337,7 +3337,7 @@ class XpbdSolverStep {
     RNA_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &domain_name);
     const char *type_name = nullptr;
     RNA_enum_name_from_value(rna_enum_attrtype_items, int(type), &type_name);
-    report(
+    this->report(
         NodeWarningType::Error,
         fmt::format(fmt::runtime(RPT_(
                         "Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\"")),
