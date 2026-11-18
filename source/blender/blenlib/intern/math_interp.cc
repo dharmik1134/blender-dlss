@@ -560,7 +560,7 @@ void interpolate_cubic_mitchell_fl(
 
 /* Offset from start of row and weight. Names are xy to match BSL code */
 struct Fentry {
-  int32_t x;
+  ptrdiff_t x;
   float y;
 };
 
@@ -591,7 +591,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
     divx += wt;
     const int xi = wrap_coord(x + uv.x + 0.5f, s.width, s.wrap_u);
     if (xi >= 0)
-      xfilter[nx++] = {xi, wt};
+      xfilter[nx++] = {xi * s.step, wt};
   }
   float div = 0.0f;
   if (components > 3) {
@@ -604,7 +604,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
         const float *p = s.row(yi);
         F4 sumx = F4ZERO();
         for (int j = 0; j < nx; j++)
-          sumx = F4MADD(F4P(s.col(p, xfilter[j].x)), xfilter[j].y, sumx);
+          sumx = F4MADD(F4P((const float*)((char*)p + xfilter[j].x)), xfilter[j].y, sumx);
         sum = F4MADD(sumx, wt, sum);
       }
     }
@@ -620,7 +620,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
       if (yi >= 0) {
         const float *p = s.row(yi);
         for (int j = 0; j < nx; j++) {
-          const float *q = s.col(p, xfilter[j].x);
+          const float *q = (const float*)((char*)p + xfilter[j].x);
           const float m = xfilter[j].y * wt;
           for (int i = 0; i < components; i++)
             sum[i] += q[i] * m;
@@ -653,7 +653,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
     divx += wt;
     const int x1 = wrap_coord(x + uv.x + 0.5f, s.width, s.wrap_u);
     if (x1 >= 0)
-      xfilter[nx++] = {x1, wt};
+      xfilter[nx++] = {x1 * s.step, wt};
   }
   float div = 0.0f;
   if (components > 3) {
@@ -666,7 +666,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
         const float *p = s.row(yi);
         F4 sumx = F4ZERO();
         for (int j = 0; j < nx; j++)
-          sumx = F4MADD(F4P(s.col(p, xfilter[j].x)), xfilter[j].y, sumx);
+          sumx = F4MADD(F4P((const float*)((char*)p + xfilter[j].x)), xfilter[j].y, sumx);
         sum = F4MADD(sumx, wt, sum);
       }
     }
@@ -682,7 +682,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
       if (yi >= 0) {
         const float *p = s.row(yi);
         for (int j = 0; j < nx; j++) {
-          const float *q = s.col(p, xfilter[j].x);
+          const float *q = (const float*)((char*)p + xfilter[j].x);
           const float m = xfilter[j].y * wt;
           for (int i = 0; i < components; i++)
             sum[i] += q[i] * m;
