@@ -108,7 +108,7 @@ static void brush_copy_data(Main * /*bmain*/,
   brush_dst->curve_auto_smooth = BKE_curvemapping_copy(brush_src->curve_auto_smooth);
   brush_dst->curve_spacing = BKE_curvemapping_copy(brush_src->curve_spacing);
 
-  brush_dst->gradient = BKE_colorband_copy(brush_src->gradient);
+  brush_dst->gradient = BKE_colorband_copy_or_null(brush_src->gradient);
 
   if (brush_src->gpencil_settings != nullptr) {
     brush_dst->gpencil_settings = MEM_new<BrushGpencilSettings>(

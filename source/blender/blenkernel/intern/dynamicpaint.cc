@@ -1332,10 +1332,10 @@ void dynamicPaint_Modifier_copy(const DynamicPaintModifierData *pmd,
     t_brush->psys = brush->psys;
 
     if (brush->paint_ramp) {
-      memcpy(t_brush->paint_ramp, brush->paint_ramp, sizeof(ColorBand));
+      BKE_colorband_copy(t_brush->paint_ramp, brush->paint_ramp);
     }
     if (brush->vel_ramp) {
-      memcpy(t_brush->vel_ramp, brush->vel_ramp, sizeof(ColorBand));
+      BKE_colorband_copy(t_brush->vel_ramp, brush->vel_ramp);
     }
 
     t_brush->proximity_falloff = brush->proximity_falloff;

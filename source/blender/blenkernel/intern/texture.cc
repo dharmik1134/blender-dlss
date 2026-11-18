@@ -84,7 +84,7 @@ static void texture_copy_data(Main *bmain,
     texture_dst->ima = nullptr;
   }
 
-  texture_dst->coba = BKE_colorband_copy(texture_src->coba);
+  texture_dst->coba = BKE_colorband_copy_or_null(texture_src->coba);
   if (texture_src->nodetree) {
     if (texture_src->nodetree->runtime->execdata) {
       ntreeTexEndExecTree(texture_src->nodetree->runtime->execdata);
