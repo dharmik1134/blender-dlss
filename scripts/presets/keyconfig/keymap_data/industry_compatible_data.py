@@ -107,9 +107,12 @@ def _template_items_animation():
 def _template_items_gizmo_tweak_value_drag(params):
     items = []
     if params.use_mouse_emulate_3_button:
-        # Alt-LMB is used for MMB emulation, use Ctrl instead.
+        # Alt-LMB is used for MMB emulation, so Shift-Alt-LMB is handled as Shift-MMB.
+        # Alt is cleared from the emulated event but must be allowed here,
+        # otherwise the gizmo isn't highlighted while Alt is held.
         items.append(
-            ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True, "ctrl": True},
+            ("gizmogroup.gizmo_tweak",
+             {"type": 'MIDDLEMOUSE', "value": 'CLICK_DRAG', "shift": True, "alt": -1},
              {"properties": [("variant", 'DUPLICATE_LINKED')]}),
         )
     else:

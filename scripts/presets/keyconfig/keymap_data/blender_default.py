@@ -495,10 +495,12 @@ def _template_items_gizmo_tweak_variants(params, value):
     # Items that run an operator variant of the gizmo, these must come before the default item.
     items = []
     if params.use_mouse_emulate_3_button:
-        # Alt-LMB is used for MMB emulation, use Ctrl instead.
+        # Alt-LMB is used for MMB emulation, so Shift-Alt-LMB is handled as Shift-MMB.
+        # Alt is cleared from the emulated event but must be allowed here,
+        # otherwise the gizmo isn't highlighted while Alt is held.
         items.append(
             ("gizmogroup.gizmo_tweak",
-             {"type": 'LEFTMOUSE', "value": value, **any_except("alt", "ctrl", "shift"), "shift": True, "ctrl": True},
+             {"type": 'MIDDLEMOUSE', "value": value, **any_except("shift"), "shift": True},
              {"properties": [("variant", 'DUPLICATE_LINKED')]}),
         )
     else:
