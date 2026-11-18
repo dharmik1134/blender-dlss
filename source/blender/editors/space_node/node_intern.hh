@@ -528,6 +528,9 @@ bNodeSocket *get_main_socket(bNodeTree &ntree, bNode &node, eNodeSocketInOut in_
 void NODE_OT_link(wmOperatorType *ot);
 void NODE_OT_link_make(wmOperatorType *ot);
 void NODE_OT_update_dynamic_socket_types(wmOperatorType *ot);
+/** The socket referenced by the properties of the operators to update stored socket types. */
+bNodeSocket *get_stored_type_update_socket(bNodeTree &ntree, PointerRNA &ptr);
+void NODE_OT_keep_dynamic_socket_types(wmOperatorType *ot);
 void NODE_OT_links_cut(wmOperatorType *ot);
 void NODE_OT_links_detach(wmOperatorType *ot);
 void NODE_OT_links_mute(wmOperatorType *ot);

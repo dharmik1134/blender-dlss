@@ -7,10 +7,13 @@
  */
 
 #include <algorithm>
+#include <tuple>
 
 #include <fmt/format.h>
 
 #include "BLI_array.hh"
+#include "BLI_disjoint_set.hh"
+#include "BLI_map.hh"
 
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
@@ -32,14 +35,12 @@ static const nodes::decl::Dynamic *get_dynamic_declaration(const bNodeSocket &so
   return dynamic_cast<const nodes::decl::Dynamic *>(socket.runtime->declaration);
 }
 
-/** See #nodes::decl::Dynamic::supported_types. */
 static bool supports_type(const bNodeSocket &socket, const eNodeSocketDatatype type)
 {
   const nodes::decl::Dynamic *decl = get_dynamic_declaration(socket);
   return !decl || decl->supports_type(type);
 }
 
-/** See #nodes::decl::Dynamic::store_inferred_type. */
 static bool stores_type(const bNodeSocket &socket)
 {
   const nodes::decl::Dynamic *decl = get_dynamic_declaration(socket);
@@ -47,16 +48,33 @@ static bool stores_type(const bNodeSocket &socket)
 }
 
 /**
+ * Indices of the inputs that share their type with the output, if they are given explicitly by
+ * #nodes::SocketDeclaration::dynamic_type_shared_inputs.
+ */
+static std::optional<Span<int>> get_explicit_shared_inputs(const bNodeSocket &output)
+{
+  const nodes::NodeDeclaration *declaration = output.owner_node().declaration();
+  if (!declaration || !declaration->outputs.index_range().contains(output.index())) {
+    return std::nullopt;
+  }
+  if (const std::optional<Vector<int>> &inputs =
+          declaration->outputs[output.index()]->dynamic_type_shared_inputs)
+  {
+    return inputs->as_span();
+  }
+  return std::nullopt;
+}
+
+/**
  * Propagates dynamic types statically from left to right.
- *
- * Usually only #SOCK_DYNAMIC sockets get an inferred type, and sockets that store their type are
- * treated like sockets with a static type. When re-inferring stored types, the stored types are
- * ignored and inferred again instead. Reroutes are inferred again as well in that case, because
- * their type is derived from the stored types of the sockets they are connected to.
  */
 class DynamicTypeInferencer {
  private:
   const bNodeTree &tree_;
+  /**
+   * To support updating types when the user requests, the inferencing runs again, this time not
+   * skipping reroutes and nodes with stored types.
+   */
   const bool reinfer_stored_types_;
   /** The resulting type of every socket, indexed by #bNodeSocket::index_in_tree(). */
   Array<eNodeSocketDatatype> types_;
@@ -68,7 +86,7 @@ class DynamicTypeInferencer {
     const Span<const bNodeSocket *> sockets = tree.all_sockets();
     types_.reinitialize(sockets.size());
     for (const int i : sockets.index_range()) {
-      types_[i] = eNodeSocketDatatype(sockets[i]->type);
+      types_[i] = sockets[i]->type;
     }
   }
 
@@ -89,7 +107,11 @@ class DynamicTypeInferencer {
       return true;
     }
     if (reinfer_stored_types_) {
-      return stores_type(socket) || socket.owner_node().is_reroute();
+      const bNode &node = socket.owner_node();
+      if (node.is_reroute()) {
+        return true;
+      }
+      return stores_type(socket) && !(node.flag & NODE_KEEP_STORED_DYNAMIC_TYPES);
     }
     return false;
   }
@@ -147,8 +169,8 @@ class DynamicTypeInferencer {
   void infer_node(const bNode &node)
   {
     const Span<const bNodeSocket *> inputs = node.input_sockets();
-    Array<eNodeSocketDatatype> linked_types(inputs.size(), SOCK_DYNAMIC);
-    Vector<int> inferred_inputs;
+    Array<eNodeSocketDatatype, 16> linked_types(inputs.size(), SOCK_DYNAMIC);
+    Vector<int, 16> inferred_inputs;
     for (const int i : inputs.index_range()) {
       if (this->is_inferred(*inputs[i])) {
         inferred_inputs.append(i);
@@ -156,20 +178,13 @@ class DynamicTypeInferencer {
       }
     }
     /* Inputs that don't share their type with an output use their own link. */
-    Array<eNodeSocketDatatype> input_types = linked_types;
-    const nodes::NodeDeclaration *declaration = node.declaration();
+    Array<eNodeSocketDatatype, 16> input_types = linked_types;
     for (const bNodeSocket *output : node.output_sockets()) {
       if (!this->is_inferred(*output)) {
         continue;
       }
-      Span<int> shared_inputs = inferred_inputs;
-      if (declaration && declaration->outputs.index_range().contains(output->index())) {
-        if (const std::optional<Vector<int>> &explicit_inputs =
-                declaration->outputs[output->index()]->dynamic_type_shared_inputs)
-        {
-          shared_inputs = *explicit_inputs;
-        }
-      }
+      const Span<int> shared_inputs = get_explicit_shared_inputs(*output).value_or(
+          inferred_inputs);
       const eNodeSocketDatatype type = this->get_shared_type(
           node, linked_types, shared_inputs, *output);
       this->set_type(*output, type);
@@ -181,56 +196,123 @@ class DynamicTypeInferencer {
   }
 };
 
-Vector<StoredTypeChange> infer_stored_types(bNodeTree &tree)
+static StoredTypeUpdateGroups find_update_groups(const bNodeTree &tree,
+                                                 const Span<eNodeSocketDatatype> current_types)
 {
-  tree.ensure_topology_cache();
-  const Array<eNodeSocketDatatype> types = DynamicTypeInferencer(tree, true).infer();
-  Vector<StoredTypeChange> changes;
-  for (bNodeSocket *socket : tree.all_sockets()) {
-    if (!stores_type(*socket)) {
-      continue;
+  const Span<const bNodeSocket *> sockets = tree.all_sockets();
+  const Array<eNodeSocketDatatype> new_types = DynamicTypeInferencer(tree, true).infer();
+
+  const auto is_changed = [&](const bNodeSocket &socket) {
+    const int i = socket.index_in_tree();
+    return is_known_socket_type(new_types[i]) && new_types[i] != current_types[i];
+  };
+
+  DisjointSet<int> sets(sockets.size());
+  for (const bNodeLink *link : tree.all_links()) {
+    if (link->is_used() && is_changed(*link->fromsock) && is_changed(*link->tosock)) {
+      sets.join(link->fromsock->index_in_tree(), link->tosock->index_in_tree());
     }
-    const eNodeSocketDatatype type = types[socket->index_in_tree()];
-    if (type == socket->type || !is_known_socket_type(type)) {
-      continue;
-    }
-    if (!node_tree_type_supports_socket_type_static(tree.type, type)) {
-      continue;
-    }
-    changes.append({&socket->owner_node(), socket, type});
   }
-  return changes;
+  for (const bNode *node : tree.all_nodes()) {
+    if (node->is_undefined()) {
+      continue;
+    }
+    for (const bNodeSocket *output : node->output_sockets()) {
+      if (!is_changed(*output)) {
+        continue;
+      }
+      const auto join_input = [&](const bNodeSocket &input) {
+        if (is_changed(input)) {
+          sets.join(output->index_in_tree(), input.index_in_tree());
+        }
+      };
+      if (const std::optional<Span<int>> shared_inputs = get_explicit_shared_inputs(*output)) {
+        for (const int i : *shared_inputs) {
+          join_input(node->input_socket(i));
+        }
+      }
+      else {
+        for (const bNodeSocket *input : node->input_sockets()) {
+          join_input(*input);
+        }
+      }
+    }
+  }
+
+  /* Only groups that change stored types are relevant. */
+  Map<int, int> group_by_set;
+  for (const bNodeSocket *socket : sockets) {
+    if (stores_type(*socket) && is_changed(*socket) &&
+        node_tree_type_supports_socket_type_static(tree.type, new_types[socket->index_in_tree()]))
+    {
+      group_by_set.add(sets.find_root(socket->index_in_tree()), group_by_set.size());
+    }
+  }
+  StoredTypeUpdateGroups groups;
+  groups.roots.resize(group_by_set.size(), nullptr);
+
+  /* The left-most socket is the one that would start the change, preferring the linked input
+   * that the type is inferred from. */
+  const auto root_order_key = [](const bNodeSocket &socket) {
+    return std::make_tuple(socket.owner_node().runtime->toposort_left_to_right_index,
+                           socket.is_output(),
+                           socket.directly_linked_links().is_empty(),
+                           socket.index());
+  };
+  for (const bNodeSocket *socket : sockets) {
+    if (!is_changed(*socket)) {
+      continue;
+    }
+    const int group = group_by_set.lookup_default(sets.find_root(socket->index_in_tree()), -1);
+    if (group == -1) {
+      continue;
+    }
+    groups.updates.add_new(socket, {group, new_types[socket->index_in_tree()]});
+    const bNodeSocket *&root = groups.roots[group];
+    if (!root || root_order_key(*socket) < root_order_key(*root)) {
+      root = socket;
+    }
+  }
+  return groups;
 }
 
 void update_inferred_types(bNodeTree &tree)
 {
   tree.ensure_topology_cache();
   const Array<eNodeSocketDatatype> types = DynamicTypeInferencer(tree, false).infer();
-  const Span<bNodeSocket *> sockets = tree.all_sockets();
   bool has_stored_types = false;
-  for (const int i : sockets.index_range()) {
-    bNodeSocket &socket = *sockets[i];
-    socket.runtime->inferred_dynamic_type = socket.type == SOCK_DYNAMIC ? types[i] : SOCK_DYNAMIC;
-    has_stored_types |= stores_type(socket);
+  for (bNodeSocket *socket : tree.all_sockets()) {
+    socket->runtime->inferred_dynamic_type = socket->type == SOCK_DYNAMIC ?
+                                                 types[socket->index_in_tree()] :
+                                                 SOCK_DYNAMIC;
+    has_stored_types |= stores_type(*socket);
   }
+  tree.runtime->stored_type_update_groups = has_stored_types ? find_update_groups(tree, types) :
+                                                               StoredTypeUpdateGroups{};
+}
 
-  for (bNode *node : tree.all_nodes()) {
-    node->runtime->has_outdated_stored_dynamic_types = false;
+Vector<StoredTypeChange> get_stored_type_update_group(bNodeTree &tree, const bNodeSocket &socket)
+{
+  const StoredTypeUpdateGroups &groups = tree.runtime->stored_type_update_groups;
+  const StoredTypeUpdateGroups::SocketUpdate *update = groups.updates.lookup_ptr(&socket);
+  if (!update) {
+    return {};
   }
-  if (!has_stored_types) {
-    return;
+  Vector<StoredTypeChange> changes;
+  for (const auto item : groups.updates.items()) {
+    if (item.value.group == update->group && stores_type(*item.key)) {
+      bNodeSocket &other_socket = const_cast<bNodeSocket &>(*item.key);
+      changes.append({&other_socket.owner_node(), &other_socket, item.value.new_type});
+    }
   }
-  for (const StoredTypeChange &change : infer_stored_types(tree)) {
-    change.node->runtime->has_outdated_stored_dynamic_types = true;
-  }
+  return changes;
 }
 
 std::optional<std::string> get_link_type_error(const bNodeTree &tree, const bNodeLink &link)
 {
   const auto unsupported_error = [](const eNodeSocketDatatype type) {
     const bNodeSocketType *typeinfo = node_socket_type_find_static(type);
-    return fmt::format("{}: {}",
-                       TIP_("Type is not supported by the socket"),
+    return fmt::format(fmt::runtime(TIP_("Type is not supported by the socket: {}")),
                        typeinfo ? TIP_(typeinfo->label) : "");
   };
   /* Values are passed to dynamic inputs without conversion, even if they store a type. */

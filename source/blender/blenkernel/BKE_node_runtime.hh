@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "BLI_cache_mutex.hh"
+#include "BLI_map.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_multi_value_map.hh"
 #include "BLI_mutex.hh"
@@ -117,6 +118,25 @@ struct LoggedZoneGraphs {
    */
   Map<int, std::string> graph_by_zone_id;
 };
+
+namespace node_dynamic_type_inferencing {
+
+/**
+ * The sockets whose types would change if the types of sockets that store their dynamic type (see
+ * #nodes::decl::Dynamic::store_inferred_type) were inferred from links again, grouped by the links
+ * and node types they share. Only groups that change stored types are kept.
+ */
+struct StoredTypeUpdateGroups {
+  struct SocketUpdate {
+    int group;
+    eNodeSocketDatatype new_type;
+  };
+  Map<const bNodeSocket *, SocketUpdate> updates;
+  /** The left-most socket of each group, which starts the change. */
+  Vector<const bNodeSocket *> roots;
+};
+
+}  // namespace node_dynamic_type_inferencing
 
 /**
  * Runtime data for #bNodeTree from the perspective of execution instructions (rather than runtime
@@ -247,6 +267,9 @@ class bNodeTreeRuntime : NonCopyable, NonMovable {
    * only valid during node editor drawing.
    */
   Set<const bNodeSocket *> sockets_on_active_gizmo_paths;
+
+  /** Updated by the node tree update for geometry node trees. */
+  node_dynamic_type_inferencing::StoredTypeUpdateGroups stored_type_update_groups;
 
   /**
    * Cache of dependencies used by the node tree itself. Does not account for data that's passed
@@ -419,12 +442,6 @@ class bNodeRuntime : NonCopyable, NonMovable {
    */
   bool is_dangling_reroute = false;
 
-  /**
-   * True if some sockets that store their dynamic type have a different type than what would be
-   * inferred from links if the stored types were ignored. Updated by the node tree update.
-   */
-  bool has_outdated_stored_dynamic_types = false;
-
   /** Only valid if #topology_cache_is_dirty is false. */
   Vector<bNodeSocket *> inputs;
   Vector<bNodeSocket *> outputs;
@@ -511,7 +528,7 @@ namespace node_dynamic_type_inferencing {
 
 /**
  * Update #bNodeSocketRuntime::inferred_dynamic_type for all #SOCK_DYNAMIC sockets and
- * #bNodeRuntime::has_outdated_stored_dynamic_types for all nodes.
+ * #bNodeTreeRuntime::stored_type_update_groups.
  */
 void update_inferred_types(bNodeTree &tree);
 
@@ -522,11 +539,10 @@ struct StoredTypeChange {
 };
 
 /**
- * Infer the types of all sockets that store their type (see
- * #nodes::decl::Dynamic::store_inferred_type) from links again, ignoring the stored types. Only
- * the sockets whose type would change are returned.
+ * The sockets that store their type (see #nodes::decl::Dynamic::store_inferred_type) in the same
+ * group in #bNodeTreeRuntime::stored_type_update_groups as the given socket, with their new types.
  */
-Vector<StoredTypeChange> infer_stored_types(bNodeTree &tree);
+Vector<StoredTypeChange> get_stored_type_update_group(bNodeTree &tree, const bNodeSocket &socket);
 
 /** Check the link against the supported types of dynamic sockets it is connected to. */
 std::optional<std::string> get_link_type_error(const bNodeTree &tree, const bNodeLink &link);

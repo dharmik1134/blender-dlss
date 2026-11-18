@@ -2198,63 +2198,97 @@ void NODE_OT_cryptomatte_layer_remove(wmOperatorType *ot)
 /** \name Update Dynamic Socket Types Operator
  * \{ */
 
-static wmOperatorStatus update_dynamic_socket_types_exec(bContext *C, wmOperator *op)
+static void def_stored_type_update_socket_props(wmOperatorType &ot)
+{
+  PropertyRNA *prop = RNA_def_string(ot.srna, "node_name", nullptr, MAX_NAME, "Node Name", "");
+  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
+  prop = RNA_def_string(ot.srna, "socket_identifier", nullptr, MAX_NAME, "Socket Identifier", "");
+  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
+  prop = RNA_def_boolean(ot.srna, "is_output", false, "Is Output", "");
+  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
+}
+
+bNodeSocket *get_stored_type_update_socket(bNodeTree &ntree, PointerRNA &ptr)
+{
+  const std::string node_name = RNA_string_get(&ptr, "node_name");
+  bNode *node = bke::node_find_node_by_name(ntree, node_name);
+  if (!node) {
+    return nullptr;
+  }
+  const std::string identifier = RNA_string_get(&ptr, "socket_identifier");
+  const eNodeSocketInOut in_out = RNA_boolean_get(&ptr, "is_output") ? SOCK_OUT : SOCK_IN;
+  return bke::node_find_socket(*node, in_out, UString(identifier));
+}
+
+static wmOperatorStatus keep_dynamic_socket_types_exec(bContext *C, wmOperator *op)
 {
   Main &bmain = *CTX_data_main(C);
   bNodeTree &ntree = *CTX_wm_space_node(C)->edittree;
-  const bool use_selected = RNA_boolean_get(op->ptr, "use_selected");
-  const std::string node_name = RNA_string_get(op->ptr, "node_name");
-  const bNode *named_node = node_name.empty() ? nullptr :
-                                                bke::node_find_node_by_name(ntree, node_name);
-
-  bool changed = false;
-  for (const bke::node_dynamic_type_inferencing::StoredTypeChange &change :
-       bke::node_dynamic_type_inferencing::infer_stored_types(ntree))
-  {
-    if (change.node != named_node && !(use_selected && change.node->is_selected())) {
-      continue;
-    }
-    bke::node_modify_socket_type_static(
-        &ntree, change.node, change.socket, change.type, PROP_NONE);
-    BKE_ntree_update_tag_socket_type(&ntree, change.socket);
-    changed = true;
-  }
-  if (!changed) {
+  const bNodeSocket *socket = get_stored_type_update_socket(ntree, *op->ptr);
+  if (!socket) {
     return OPERATOR_CANCELLED;
+  }
+  const Vector<bke::node_dynamic_type_inferencing::StoredTypeChange> changes =
+      bke::node_dynamic_type_inferencing::get_stored_type_update_group(ntree, *socket);
+  if (changes.is_empty()) {
+    return OPERATOR_CANCELLED;
+  }
+  for (const bke::node_dynamic_type_inferencing::StoredTypeChange &change : changes) {
+    change.node->flag |= NODE_KEEP_STORED_DYNAMIC_TYPES;
+    BKE_ntree_update_tag_node_property(&ntree, change.node);
   }
   BKE_main_ensure_invariants(bmain, ntree.id);
   return OPERATOR_FINISHED;
 }
 
-static wmOperatorStatus update_dynamic_socket_types_invoke(bContext *C,
-                                                           wmOperator *op,
-                                                           const wmEvent *event)
+void NODE_OT_keep_dynamic_socket_types(wmOperatorType *ot)
 {
-  if (event->modifier & KM_ALT) {
-    RNA_boolean_set(op->ptr, "use_selected", true);
+  ot->name = "Keep Socket Types";
+  ot->description = "Use the current socket types permanently";
+  ot->idname = "NODE_OT_keep_dynamic_socket_types";
+
+  ot->exec = keep_dynamic_socket_types_exec;
+  ot->poll = ED_operator_node_editable;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  def_stored_type_update_socket_props(*ot);
+}
+
+static wmOperatorStatus update_dynamic_socket_types_exec(bContext *C, wmOperator *op)
+{
+  Main &bmain = *CTX_data_main(C);
+  bNodeTree &ntree = *CTX_wm_space_node(C)->edittree;
+  const bNodeSocket *socket = get_stored_type_update_socket(ntree, *op->ptr);
+  if (!socket) {
+    return OPERATOR_CANCELLED;
   }
-  return update_dynamic_socket_types_exec(C, op);
+  const Vector<bke::node_dynamic_type_inferencing::StoredTypeChange> changes =
+      bke::node_dynamic_type_inferencing::get_stored_type_update_group(ntree, *socket);
+  if (changes.is_empty()) {
+    return OPERATOR_CANCELLED;
+  }
+  for (const bke::node_dynamic_type_inferencing::StoredTypeChange &change : changes) {
+    bke::node_modify_socket_type_static(
+        &ntree, change.node, change.socket, change.type, PROP_NONE);
+    BKE_ntree_update_tag_socket_type(&ntree, change.socket);
+  }
+  BKE_main_ensure_invariants(bmain, ntree.id);
+  return OPERATOR_FINISHED;
 }
 
 void NODE_OT_update_dynamic_socket_types(wmOperatorType *ot)
 {
   ot->name = "Update Socket Types";
-  ot->description =
-      "Change the types of sockets that store their type to the types inferred from links";
+  ot->description = "Derive socket types automatically from connected links";
   ot->idname = "NODE_OT_update_dynamic_socket_types";
 
-  ot->invoke = update_dynamic_socket_types_invoke;
   ot->exec = update_dynamic_socket_types_exec;
   ot->poll = ED_operator_node_editable;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  PropertyRNA *prop = RNA_def_string(
-      ot->srna, "node_name", nullptr, MAX_NAME, "Node Name", "Name of the node to update");
-  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
-  prop = RNA_def_boolean(
-      ot->srna, "use_selected", false, "Selected", "Update all selected nodes as well");
-  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  def_stored_type_update_socket_props(*ot);
 }
 
 /** \} */

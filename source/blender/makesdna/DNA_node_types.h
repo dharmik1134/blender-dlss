@@ -243,6 +243,11 @@ enum eNode_Flag : int {
   // NODE_ACTIVE_PREVIEW = 1 << 18, /* deprecated */
   /** Active node that is used to paint on. */
   NODE_ACTIVE_PAINT_CANVAS = 1 << 19,
+  /**
+   * Don't suggest updating the types of sockets that store their dynamic type based on links.
+   * Their types are treated like static types when inferring the types of other sockets instead.
+   */
+  NODE_KEEP_STORED_DYNAMIC_TYPES = 1 << 20,
 };
 ENUM_OPERATORS(eNode_Flag)
 

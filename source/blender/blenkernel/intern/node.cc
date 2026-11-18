@@ -1287,8 +1287,7 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
   }
   else if (node->type_legacy == GEO_NODE_CAPTURE_ATTRIBUTE) {
     auto &storage = *static_cast<NodeGeometryAttributeCapture *>(node->storage);
-    /* Improve forward compatibility. Older Blender versions use the item types to build the
-     * sockets, but the types are stored on the sockets now. */
+    /* Improve forward compatibility. */
     storage.data_type_legacy = CD_PROP_FLOAT;
     for (NodeGeometryAttributeCaptureItem &item :
          MutableSpan{storage.capture_items, storage.capture_items_num})
@@ -1296,10 +1295,9 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
       /* See #CaptureAttributeItemsAccessor. */
       const std::string suffix = item.identifier == 0 ? "" : "_" + std::to_string(item.identifier);
       const bNodeSocket *socket = node->output_by_identifier(UString("Attribute" + suffix));
-      const eCustomDataType type = socket ? socket_type_to_custom_data_type(
-                                                eNodeSocketDatatype(socket->type))
-                                                .value_or(CD_PROP_FLOAT) :
-                                            CD_PROP_FLOAT;
+      const eCustomDataType type =
+          socket ? socket_type_to_custom_data_type(socket->type).value_or(CD_PROP_FLOAT) :
+                   CD_PROP_FLOAT;
       item.data_type = GeometryNodeAttributeType(type);
       if (item.identifier == 0) {
         /* The sockets of this item have the same identifiers that have been used by older
