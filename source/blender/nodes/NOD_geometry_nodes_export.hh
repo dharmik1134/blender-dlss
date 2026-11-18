@@ -23,8 +23,7 @@ class NodeDataExporter {
   virtual bool export_frame(const StringRefNull filepath,
                             const bke::SocketValueVariant &data,
                             const Main *bmain,
-                            ReportList *reports,
-                            std::string &error_message) const = 0;
+                            ReportList *reports) const = 0;
 };
 
 /**

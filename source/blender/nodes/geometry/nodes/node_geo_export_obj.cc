@@ -138,8 +138,7 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     bool export_frame(const StringRefNull filepath,
                       const SocketValueVariant &data,
                       const Main *bmain,
-                      ReportList *reports,
-                      std::string &error_message) const override
+                      ReportList *reports) const override
     {
 #ifdef WITH_IO_WAVEFRONT_OBJ
       const GeometrySet *geometry = data.get_if<GeometrySet>();
@@ -147,7 +146,7 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
 
       /* Using an invalid file path will abort in debug builds due to CLOG_ERROR. */
       if (!BLI_file_is_writable(filepath.c_str())) {
-        error_message = "Cannot open file " + filepath;
+        BKE_reportf(reports, eReportType::RPT_ERROR, "Cannot open file %s", filepath.c_str());
         return false;
       }
 

@@ -71,7 +71,6 @@ struct ExportGeometryNodesJob {
   Scene *scene;
   Vector<NodeExportRequest> export_requests;
   wmOperator *op;
-  std::string error_message;
 };
 
 enum class ExportFramesMode {
@@ -157,6 +156,7 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
     CLOG_INFO(&LOG, "Exporting frame %d/%d", frame.frame(), frames_to_export);
 
+    bool has_error = false;
     for (NodeExportRequest &request : job.export_requests) {
       NodesModifierData &nmd = *request.nmd;
       nodes::geo_export::ModifierCache &cache = *nmd.runtime->export_cache;
@@ -174,7 +174,7 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
       }
 
       if (frame_cache.path.size() >= FILE_MAX) {
-        job.error_message = "File path too long";
+        BKE_report(job.op->reports, eReportType::RPT_ERROR_INVALID_INPUT, "File path too long");
         continue;
       }
       char absolute_filepath[FILE_MAX];
@@ -183,22 +183,20 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
 
       if (!overwrite) {
         if (BLI_access(absolute_filepath, F_OK) == 0) {
-          /* File exists. */
-          job.error_message = "File exists, overwrite disabled";
+          BKE_report(job.op->reports, eReportType::RPT_ERROR, "File exists, overwrite disabled");
           continue;
         }
       }
 
       BLI_assert(frame_cache.exporter);
       const bool success = frame_cache.exporter->export_frame(
-          absolute_filepath, frame_cache.data, job.bmain, job.op->reports, job.error_message);
-      UNUSED_VARS(success);
+          absolute_filepath, frame_cache.data, job.bmain, job.op->reports);
+      has_error |= !success;
 
       /* Reset cache after export. */
       node_cache->reset();
     }
-
-    if (!job.error_message.empty()) {
+    if (has_error) {
       break;
     }
 
@@ -221,10 +219,6 @@ static void export_geometry_nodes_endjob(void *customdata)
   WM_main_add_notifier(NC_OBJECT | ND_MODIFIER, nullptr);
   WM_main_add_notifier(NC_NODE | ND_DISPLAY, nullptr);
   WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D | NS_VIEW3D_SHADING, nullptr);
-
-  if (!job.error_message.empty()) {
-    BKE_report(job.op->reports, RPT_ERROR, job.error_message.c_str());
-  }
 }
 
 enum class ExportRequestsMode {

@@ -67,22 +67,24 @@ class LazyFunctionForExportNode__Text final : public LazyFunctionForExportNode {
     bool export_frame(const StringRefNull filepath,
                       const SocketValueVariant &data,
                       const Main * /*bmain*/,
-                      ReportList * /*reports*/,
-                      std::string &error_message) const override
+                      ReportList *reports) const override
     {
       const std::string *text = data.get_if<std::string>();
       BLI_assert(text);
 
       FILE *outfile = BLI_fopen(filepath.c_str(), "wb");
       if (!outfile) {
-        error_message = "Cannot open file " + filepath;
+        BKE_reportf(reports, eReportType::RPT_ERROR, "Cannot open file %s", filepath.c_str());
         return false;
       }
 
       fwrite(text->c_str(), 1, text->size(), outfile);
 
       if (std::fclose(outfile) != 0) {
-        error_message = "Could not close file '" + filepath + "' properly, it may be corrupted.";
+        BKE_reportf(reports,
+                    eReportType::RPT_ERROR,
+                    "Could not close file '%s' properly, it may be corrupted.",
+                    filepath.c_str());
         return false;
       }
 
