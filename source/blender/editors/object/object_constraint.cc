@@ -2753,6 +2753,9 @@ static wmOperatorStatus pose_ik_clear_exec(bContext *C, wmOperator * /*op*/)
   }
   CTX_DATA_END;
 
+  /* Removed constraints may have had drivers. */
+  DEG_relations_tag_update(CTX_data_main(C));
+
   return OPERATOR_FINISHED;
 }
 

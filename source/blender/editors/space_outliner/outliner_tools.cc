@@ -2565,6 +2565,8 @@ static void constraint_fn(int event, TreeElement *te, TreeStoreElem * /*tselem*/
 
       /* Needed to set the flags on pose-bones correctly. */
       object::constraint_update(bmain, ob);
+      /* Required to update relations in case drivers were removed. */
+      DEG_relations_tag_update(bmain);
 
       WM_event_add_notifier(C, NC_OBJECT | ND_CONSTRAINT | NA_REMOVED, ob);
       te->store_elem->flag &= ~TSE_SELECTED;

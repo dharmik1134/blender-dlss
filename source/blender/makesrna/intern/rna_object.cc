@@ -1647,6 +1647,9 @@ static void rna_Object_constraints_remove(Object *object,
   con_ptr->invalidate();
 
   ed::object::constraint_update(bmain, object);
+  /* Has to update depsgraph dependencies since drivers may have been removed
+   * with the constraint. */
+  DEG_relations_tag_update(bmain);
   ed::object::constraint_active_set(object, nullptr);
   WM_main_add_notifier(NC_OBJECT | ND_CONSTRAINT | NA_REMOVED, object);
 }
