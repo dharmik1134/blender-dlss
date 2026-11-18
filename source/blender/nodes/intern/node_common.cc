@@ -286,7 +286,9 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                     .subtype(PropertySubType(value.subtype))
                     .default_value(value.value)
                     .min(value.min)
-                    .max(value.max);
+                    .max(value.max)
+                    .step(value.step)
+                    .precision(value.precision);
         break;
       }
       case SOCK_VECTOR: {
@@ -424,6 +426,10 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
         decl = &b.add_socket<decl::Custom>(name, identifier, in_out)
                     .idname(io_socket.socket_type)
                     .init_socket_fn(get_init_socket_fn(tree.tree_interface, io_socket));
+        break;
+      }
+      case SOCK_DYNAMIC: {
+        decl = &b.add_socket<decl::Dynamic>(name, identifier, in_out);
         break;
       }
     }
@@ -1248,7 +1254,6 @@ static void node_comment_blend_read(bNodeTree & /*ntree*/, bNode &node, BlendDat
 {
   NodeComment *data = static_cast<NodeComment *>(node.storage);
   BLO_read_string(&reader, &data->text);
-  data->flag &= ~NodeCommentFlag::Edit;
 }
 
 void register_node_type_comment()

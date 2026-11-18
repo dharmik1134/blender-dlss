@@ -33,6 +33,7 @@
 
 #include "UI_interface.hh" /* For things like UI_PRECISION_FLOAT_MAX... */
 
+#include "RNA_access.hh"
 #include "RNA_define.hh"
 #include "RNA_types.hh"
 
@@ -576,6 +577,11 @@ void RNA_identifier_sanitize(char *identifier, bool is_property)
       }
     }
   }
+}
+
+void RNA_identifier_sanitize(std::string &identifier, const bool is_property)
+{
+  RNA_identifier_sanitize(identifier.data(), is_property);
 }
 
 /* Blender Data Definition */
@@ -1828,6 +1834,17 @@ void RNA_def_property_struct_runtime(StructOrFunctionRNA *cont, PropertyRNA *pro
         CLOG_ERROR(&LOG,
                    "\"%s.%s\", this struct type (probably an Operator, Keymap or UserPreference) "
                    "does not accept ID pointer properties.",
+                   CONTAINER_RNA_ID(cont),
+                   prop->identifier.c_str());
+        DefRNA.error = true;
+        return;
+      }
+      if (cont == srna && (srna->flag & STRUCT_NO_DNASTRUCT_IDPROPERTIES) != 0 &&
+          RNA_struct_idprops_contains_struct(type))
+      {
+        CLOG_ERROR(&LOG,
+                   "\"%s.%s\", this struct type (probably an Operator) "
+                   "does not accept struct properties (e.g. CurveMapping).",
                    CONTAINER_RNA_ID(cont),
                    prop->identifier.c_str());
         DefRNA.error = true;
@@ -3297,10 +3314,8 @@ void RNA_def_property_int_array_funcs_runtime(PropertyRNA *prop,
 }
 
 #ifndef RNA_RUNTIME
-void RNA_def_property_float_funcs(PropertyRNA *prop,
-                                  const char *get,
-                                  const char *set,
-                                  const char *range)
+void RNA_def_property_float_funcs(
+    PropertyRNA *prop, const char *get, const char *set, const char *range, const char *precision)
 {
   StructRNA *srna = DefRNA.laststruct;
 
@@ -3326,6 +3341,10 @@ void RNA_def_property_float_funcs(PropertyRNA *prop,
       }
       if (range) {
         fprop->range = reinterpret_cast<PropFloatRangeFunc>(const_cast<char *>(range));
+      }
+      if (precision) {
+        fprop->precision_fn = reinterpret_cast<PropFloatPrecisionFunc>(
+            const_cast<char *>(precision));
       }
       break;
     }

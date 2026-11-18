@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'f0219159730a')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'023dcaed86e9')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-26 10:44+0000\n"
-"PO-Revision-Date: 2026-10-23 06:12+0000\n"
+"POT-Creation-Date: 2026-11-16 11:03+0000\n"
+"PO-Revision-Date: 2026-11-10 08:22+0000\n"
 "Last-Translator: Jozef Matta <jozef.m923@gmail.com>\n"
 "Language-Team: Slovak <https://translate.blender.org/projects/blender-ui/ui/sk/>\n"
 "Language: sk\n"
@@ -3610,7 +3610,7 @@ msgstr "Bloky údajov mračna bodov"
 
 msgctxt "Preferences"
 msgid "Project"
-msgstr "Premietnuť"
+msgstr "Projekt"
 
 
 msgid "The currently active Blender project, if any"
@@ -4021,48 +4021,24 @@ msgid "File path or URI of the OpenColorIO configuration currently in use"
 msgstr "Cesta k súboru alebo URI konfigurácie OpenColorIO, ktorá sa momentálne používa"
 
 
-msgid "OpenColorIO Configuration Source"
-msgstr "Zdroj konfigurácie OpenColorIO"
-
-
 msgid "Where the OpenColorIO configuration came from"
 msgstr "Odkiaľ pochádza konfigurácia OpenColorIO"
-
-
-msgid "BLENDER_OCIO environment variable"
-msgstr "Premenná prostredia BLENDER_OCIO"
 
 
 msgid "The BLENDER_OCIO environment variable"
 msgstr "Premenná prostredia BLENDER_OCIO"
 
 
-msgid "OCIO environment variable"
-msgstr "Premenná prostredia OCIO"
-
-
 msgid "The OCIO environment variable"
 msgstr "Premenná prostredia OCIO"
-
-
-msgid "Project"
-msgstr "Premietnuť"
 
 
 msgid "The active project's OpenColorIO configuration setting"
 msgstr "Nastavenie konfigurácie OpenColorIO v aktívnom projekte"
 
 
-msgid "Blender"
-msgstr "Blender"
-
-
 msgid "The OpenColorIO configuration bundled with Blender"
 msgstr "Konfigurácia OpenColorIO dodávaná spolu s Blenderom"
-
-
-msgid "Fallback"
-msgstr "Spätná väzba"
 
 
 msgid "The built-in fallback configuration, if loading other configurations failed"
@@ -4352,6 +4328,10 @@ msgstr "Názov projektu"
 
 msgid "OpenColorIO configuration to use for this project"
 msgstr "Konfigurácia OpenColorIO na použitie v tomto projekte"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "The default Blender OpenColorIO configuration. Works with both ACES workflows and Blender specific views and color spaces"
@@ -6684,32 +6664,16 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "Faktor používaný na zmiešanie farby vrcholov na dosiahnutie finálnej farby"
 
 
-msgid "Mode Type"
-msgstr "Typ režimu"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "Definuje, ako farba vrcholu ovplyvňuje ťahy"
-
-
-msgid "Stroke"
-msgstr "Ťah"
 
 
 msgid "Painting affects only strokes, not fills"
 msgstr "Maľovanie ovplyvňuje ťahy, nie výplne"
 
 
-msgid "Fill"
-msgstr "Vyplniť"
-
-
 msgid "Painting affects only fills, not strokes"
 msgstr "Maľovanie ovplyvňuje výplne, nie ťahy"
-
-
-msgid "Both"
-msgstr "Oboje"
 
 
 msgid "Painting affects both strokes and fills"
@@ -11124,6 +11088,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "Zmrští polohu na najbližší cieľový povrch"
 
 
+msgid "Project"
+msgstr "Premietnuť"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "Zmrští polohu na najbližší cieľový povrch pozdĺž danej osi"
 
@@ -12915,6 +12883,10 @@ msgstr "Cesta údajov"
 
 msgid "RNA Path (from ID-block) to property used"
 msgstr "Cesta RNA (z bloku ID) na použité vlastnosti"
+
+
+msgid "Fallback"
+msgstr "Spätná väzba"
 
 
 msgid "The value to use if the data path cannot be resolved"
@@ -17979,6 +17951,10 @@ msgid "Integer Vector"
 msgstr "Vektor celého čísla"
 
 
+msgid "Dynamic"
+msgstr "Dynamické"
+
+
 msgid "Freestyle Line Set"
 msgstr "Sústava čiar Freestyle"
 
@@ -18677,10 +18653,6 @@ msgstr "Ukončenie položky zoznamu"
 
 msgid "Automatically detect a good structure type based on how the socket is used"
 msgstr "Automatická detekcia vhodného typu štruktúry na základe spôsobu používania zásuvky"
-
-
-msgid "Dynamic"
-msgstr "Dynamické"
 
 
 msgid "Socket can work with different kinds of structures"
@@ -36645,8 +36617,264 @@ msgid "Editor menu containing buttons"
 msgstr "Ponuka editora obsahujúca tlačidlá"
 
 
+msgid "Write"
+msgstr "Zápis"
+
+
+msgid "Viewpoint"
+msgstr "Smer záberu"
+
+
+msgid "Navigation"
+msgstr "Navigácia"
+
+
+msgid "Primitives"
+msgstr "Prvotné tvary"
+
+
+msgid "Align View"
+msgstr "Zarovnať pohľad"
+
+
+msgid "Import"
+msgstr "Import"
+
+
+msgid "Align View to Active"
+msgstr "Zarovnať pohľad na aktívne"
+
+
+msgid "View Regions"
+msgstr "Oblasti pohľadu"
+
+
+msgid "Select More/Less"
+msgstr "Vybrať viac/menej"
+
+
+msgid "Select Similar"
+msgstr "Vybrať podobné"
+
+
+msgid "Utilities"
+msgstr "Obslužné programy"
+
+
+msgid "Select All by Trait"
+msgstr "Vybrať všetko podľa črty"
+
+
+msgid "Deprecated"
+msgstr "Zastarané"
+
+
+msgid "Select Linked"
+msgstr "Vybrať prepojené"
+
+
+msgid "Select Loops"
+msgstr "Vybrať slučky"
+
+
+msgid "Math"
+msgstr "Matematika"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Read"
+msgstr "Čítanie"
+
+
+msgid "Render Preview"
+msgstr "Náhľad prekreslenia"
+
+
+msgid "Sample"
+msgstr "Snímka"
+
+
+msgid "Stroke"
+msgstr "Ťah"
+
+
+msgid "Assign Material"
+msgstr "Priradiť materiál"
+
+
+msgid "Metaball"
+msgstr "Meta guľa"
+
+
+msgid "Light"
+msgstr "Svetlo"
+
+
+msgid "Light Probe"
+msgstr "Snímač svetla"
+
+
+msgid "Add Image"
+msgstr "Pridať obrázok"
+
+
+msgid "Relations"
+msgstr "Vzťahy"
+
+
+msgid "Rigid Body"
+msgstr "Pevné teleso"
+
+
+msgid "Apply"
+msgstr "Použiť"
+
+
+msgid "Track"
+msgstr "Stopa"
+
+
+msgid "Quick Effects"
+msgstr "Rýchle efekty"
+
+
+msgid "Show/Hide"
+msgstr "Ukázať/skryť"
+
+
+msgid "Clean Up"
+msgstr "Prečistiť"
+
+
+msgid "Asset"
+msgstr "Aktívum"
+
+
+msgid "Make Single User"
+msgstr "Vytvoriť jedného užívateľa"
+
+
+msgid "Convert"
+msgstr "Konvertovať"
+
+
+msgid "Link/Transfer Data"
+msgstr "Prepojiť/preniesť údaje"
+
+
+msgid "Linked"
+msgstr "Prepojené"
+
+
+msgid "Layout"
+msgstr "Rozloženie"
+
+
+msgid "Hooks"
+msgstr "Háky"
+
+
+msgid "Vertex Group Locks"
+msgstr "Zámky skupiny vrcholov"
+
+
+msgid "Trim/Add"
+msgstr "Orezať/Pridať"
+
+
+msgid "Sculpt Set Pivot"
+msgstr "Nastavenie otočného bodu tvarovania"
+
+
+msgid "Face Sets Init"
+msgstr "Počiatočná sústava plôšok"
+
+
+msgid "Random Mask"
+msgstr "Náhodná maska"
+
+
+msgid "Adjust"
+msgstr "Prispôsobenie"
+
+
+msgid "Clear Transform"
+msgstr "Zmazať transformáciu"
+
+
+msgid "In-Betweens"
+msgstr "Sprostredkovatelia"
+
+
+msgid "Keying"
+msgstr "Kľúčovanie"
+
+
+msgid "Propagate"
+msgstr "Propagovať"
+
+
+msgid "Tracking"
+msgstr "Snímanie"
+
+
+msgid "Bone Collections"
+msgstr "Kolekcie kostí"
+
+
+msgid "Names"
+msgstr "Názvy"
+
+
+msgid "Toggle Bone Options"
+msgstr "Prepínač možnosti kostí"
+
+
+msgid "Enable Bone Options"
+msgstr "Povoliť možnosti kostí"
+
+
+msgid "Disable Bone Options"
+msgstr "Zakázať možnosti kostí"
+
+
 msgid "Creative"
 msgstr "Kreatívne"
+
+
+msgid "Mesh Select Mode"
+msgstr "Režim výberu povrchovej siete"
+
+
+msgid "Face Data"
+msgstr "Údaje plôšky"
+
+
+msgid "Select by Face Strength"
+msgstr "Vybrať podľa vplyvu plôšky"
+
+
+msgid "Set Face Strength"
+msgstr "Nastaviť vplyv plôšky"
+
+
+msgid "Merge"
+msgstr "Zlúčiť"
+
+
+msgid "Special Characters"
+msgstr "Špeciálne znaky"
+
+
+msgid "Kerning"
+msgstr "Zhustenie znakov"
+
+
+msgid "Bone Roll"
+msgstr "Kývanie kosti"
 
 
 msgid "Pivot Point"
@@ -36673,12 +36901,16 @@ msgid "Face Sets Edit"
 msgstr "Úprava nastavenia plôšok"
 
 
-msgid "Vertex Group Locks"
-msgstr "Zámky skupiny vrcholov"
+msgid "Gizmo"
+msgstr "Manipulačný prvok"
 
 
 msgid "Mirror"
 msgstr "Zrkadlo"
+
+
+msgid "Instances"
+msgstr "Inštancie"
 
 
 msgid "UV Mapping"
@@ -36687,262 +36919,6 @@ msgstr "UV mapovanie"
 
 msgid "Local View"
 msgstr "Lokálny pohľad"
-
-
-msgid "Viewpoint"
-msgstr "Smer záberu"
-
-
-msgid "Navigation"
-msgstr "Navigácia"
-
-
-msgid "Align View"
-msgstr "Zarovnať pohľad"
-
-
-msgid "Align View to Active"
-msgstr "Zarovnať pohľad na aktívne"
-
-
-msgid "View Regions"
-msgstr "Oblasti pohľadu"
-
-
-msgid "Math"
-msgstr "Matematika"
-
-
-msgid "Select More/Less"
-msgstr "Vybrať viac/menej"
-
-
-msgid "Utilities"
-msgstr "Obslužné programy"
-
-
-msgid "Select Similar"
-msgstr "Vybrať podobné"
-
-
-msgid "Select All by Trait"
-msgstr "Vybrať všetko podľa črty"
-
-
-msgid "Select Linked"
-msgstr "Vybrať prepojené"
-
-
-msgid "Select Loops"
-msgstr "Vybrať slučky"
-
-
-msgid "Read"
-msgstr "Čítanie"
-
-
-msgid "Sample"
-msgstr "Snímka"
-
-
-msgid "Assign Material"
-msgstr "Priradiť materiál"
-
-
-msgid "Write"
-msgstr "Zápis"
-
-
-msgid "Primitives"
-msgstr "Prvotné tvary"
-
-
-msgid "Metaball"
-msgstr "Meta guľa"
-
-
-msgid "Light"
-msgstr "Svetlo"
-
-
-msgid "Light Probe"
-msgstr "Snímač svetla"
-
-
-msgid "Gizmo"
-msgstr "Manipulačný prvok"
-
-
-msgid "Instances"
-msgstr "Inštancie"
-
-
-msgid "Add Image"
-msgstr "Pridať obrázok"
-
-
-msgid "Relations"
-msgstr "Vzťahy"
-
-
-msgid "Import"
-msgstr "Import"
-
-
-msgid "Rigid Body"
-msgstr "Pevné teleso"
-
-
-msgid "Apply"
-msgstr "Použiť"
-
-
-msgid "Track"
-msgstr "Stopa"
-
-
-msgid "Deprecated"
-msgstr "Zastarané"
-
-
-msgid "Quick Effects"
-msgstr "Rýchle efekty"
-
-
-msgid "Show/Hide"
-msgstr "Ukázať/skryť"
-
-
-msgid "Clean Up"
-msgstr "Prečistiť"
-
-
-msgid "Asset"
-msgstr "Aktívum"
-
-
-msgid "Make Single User"
-msgstr "Vytvoriť jedného užívateľa"
-
-
-msgid "Render Preview"
-msgstr "Náhľad prekreslenia"
-
-
-msgid "Convert"
-msgstr "Konvertovať"
-
-
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Link/Transfer Data"
-msgstr "Prepojiť/preniesť údaje"
-
-
-msgid "Hooks"
-msgstr "Háky"
-
-
-msgid "Trim/Add"
-msgstr "Orezať/Pridať"
-
-
-msgid "Sculpt Set Pivot"
-msgstr "Nastavenie otočného bodu tvarovania"
-
-
-msgid "Face Sets Init"
-msgstr "Počiatočná sústava plôšok"
-
-
-msgid "Random Mask"
-msgstr "Náhodná maska"
-
-
-msgid "Clear Transform"
-msgstr "Zmazať transformáciu"
-
-
-msgid "In-Betweens"
-msgstr "Sprostredkovatelia"
-
-
-msgid "Propagate"
-msgstr "Propagovať"
-
-
-msgid "Bone Collections"
-msgstr "Kolekcie kostí"
-
-
-msgid "Names"
-msgstr "Názvy"
-
-
-msgid "Toggle Bone Options"
-msgstr "Prepínač možnosti kostí"
-
-
-msgid "Enable Bone Options"
-msgstr "Povoliť možnosti kostí"
-
-
-msgid "Disable Bone Options"
-msgstr "Zakázať možnosti kostí"
-
-
-msgid "Mesh Select Mode"
-msgstr "Režim výberu povrchovej siete"
-
-
-msgid "Face Data"
-msgstr "Údaje plôšky"
-
-
-msgid "Select by Face Strength"
-msgstr "Vybrať podľa vplyvu plôšky"
-
-
-msgid "Set Face Strength"
-msgstr "Nastaviť vplyv plôšky"
-
-
-msgid "Merge"
-msgstr "Zlúčiť"
-
-
-msgid "Linked"
-msgstr "Prepojené"
-
-
-msgid "Layout"
-msgstr "Rozloženie"
-
-
-msgid "Special Characters"
-msgstr "Špeciálne znaky"
-
-
-msgid "Kerning"
-msgstr "Zhustenie znakov"
-
-
-msgid "Adjust"
-msgstr "Prispôsobenie"
-
-
-msgid "Bone Roll"
-msgstr "Kývanie kosti"
-
-
-msgid "Keying"
-msgstr "Kľúčovanie"
-
-
-msgid "Tracking"
-msgstr "Snímanie"
 
 
 msgid "Keyframe Insert Pie"
@@ -37310,12 +37286,12 @@ msgid "Select Selection Set"
 msgstr "Vybrať sústavu výberu"
 
 
-msgid "Add Variable"
-msgstr "Pridať premennú"
-
-
 msgid "Save & Load"
 msgstr "Uložiť a načítať"
+
+
+msgid "Add Variable"
+msgstr "Pridať premennú"
 
 
 msgid "Frame Rate Presets"
@@ -40855,6 +40831,10 @@ msgstr "Úprava farieb výplne a ťahu"
 
 msgid "Modify stroke color only"
 msgstr "Len úprava farieb ťahu"
+
+
+msgid "Fill"
+msgstr "Vyplniť"
 
 
 msgid "Modify fill color only"
@@ -51119,6 +51099,10 @@ msgid "Set the color and opacity for the stroke fills"
 msgstr "Nastaví farby a nepriehľadnosti pre výplne ťahov"
 
 
+msgid "Both"
+msgstr "Oboje"
+
+
 msgid "Set the color and opacity for stroke points and fills together"
 msgstr "Nastaví farbu a priehľadnosť pre body ťahu a výplne naraz"
 
@@ -53340,7 +53324,7 @@ msgstr "Bikubická pri zväčšovaní, inak bilineárna (len OSL)"
 
 
 msgid "Projection"
-msgstr "Premietnuť"
+msgstr "Projekt"
 
 
 msgid "Projection of the input image"
@@ -57633,72 +57617,6 @@ msgstr "Načíta a použije súbor motívu XML Blender"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Nainštalovať tému..."
-
-
-msgid "Add a new variable to the current project"
-msgstr "Pridá novú premennú do aktuálneho projektu"
-
-
-msgctxt "Operator"
-msgid "Add Variable"
-msgstr "Pridať premennú"
-
-
-msgid ""
-"\n"
-"Register a directory to be used by the Asset Browser and other places showing assets,\n"
-"as source of assets within the current project."
-msgstr ""
-"\n"
-"Zaregistruje priečinok, ktorý bude prehliadač zdrojov a ďalšie miesta zobrazujúce zdroje\n"
-"používať ako zdroj zdrojov v rámci aktuálneho projektu."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Pridať knižnicu aktív"
-
-
-msgid ""
-"\n"
-"Deregister an asset library so that its directory will no longer show up in\n"
-"Asset Browsers and other places showing assets."
-msgstr ""
-"\n"
-"Zruší registráciu knižnice aktív, aby sa jej priečinok už nezobrazoval v\n"
-"prehliadačoch aktív a na ďalších miestach, kde sa aktíva zobrazujú."
-
-
-msgctxt "Operator"
-msgid "Remove Project Asset Library"
-msgstr "Odstrániť knižnicu aktív projektu"
-
-
-msgid "Move the active variable up or down in the list of variables"
-msgstr "Presunie aktívnu premennú v zozname premenných nahor alebo nadol"
-
-
-msgctxt "Operator"
-msgid "Move Variable"
-msgstr "Presunúť premennú"
-
-
-msgid "Remove the active variable from the current project"
-msgstr "Odstráni aktívnu premennú z aktuálneho projektu"
-
-
-msgctxt "Operator"
-msgid "Remove Variable"
-msgstr "Odstrániť premennú"
-
-
-msgid "Save the current project to disk"
-msgstr "Uloží aktuálny projekt na disk"
-
-
-msgctxt "Operator"
-msgid "Save Project"
-msgstr "Uložiť projekt"
 
 
 msgid "Add or remove a white balance preset"
@@ -68724,6 +68642,10 @@ msgid "Insert a blank frame in all editable layers"
 msgstr "Vloží prázdnu snímku do všetkých upraviteľných vrstiev"
 
 
+msgid "WARNING: Has no effect currently, always behaves as if its value was `0`"
+msgstr "UPOZORNENIE: Momentálne nemá žiadny účinok, vždy sa správa tak, ako keby jej hodnota bola `0`"
+
+
 msgctxt "Operator"
 msgid "Grease Pencil Interpolation"
 msgstr "Interpolácia Grease Pencil"
@@ -69574,6 +69496,11 @@ msgstr "Zrušiť výber pripojených"
 
 msgid "Deselect linked strokes"
 msgstr "Zrušiť výber pripojených ťahov"
+
+
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "Vybrať prepojený výber"
 
 
 msgid "Selects random points from the current strokes selection"
@@ -76818,17 +76745,9 @@ msgid "Join Geometry"
 msgstr "Spojiť geometriu"
 
 
-msgid "Join Geometry Mode"
-msgstr "Uzol Spojiť geometriu"
-
-
 msgctxt "NodeTree"
 msgid "Geometry to Instance"
 msgstr "Geometria na inštanciu"
-
-
-msgid "Geometry to Instance Mode"
-msgstr "Režim Geometria na inštanciu"
 
 
 msgctxt "NodeTree"
@@ -76836,21 +76755,9 @@ msgid "Intersect"
 msgstr "Pretínajúce"
 
 
-msgid "Intersect Mode"
-msgstr "Uzol Priesečník"
-
-
 msgctxt "NodeTree"
 msgid "Union"
 msgstr "Zjednotenie"
-
-
-msgid "Union Mode"
-msgstr "Režim zjednotenia"
-
-
-msgid "Difference Mode"
-msgstr "Režim rozdielu"
 
 
 msgid "Add to End"
@@ -81052,8 +80959,8 @@ msgid "New Collection"
 msgstr "Nová kolekcia"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "Pridá novú kolekciu vnútri vybranej kolekcie"
+msgid "Add a new collection"
+msgstr "Pridá novú kolekciu"
 
 
 msgid "Nested"
@@ -81898,11 +81805,6 @@ msgstr "Zruší tiež výber plôšok, ktoré sa dotýkajú iba rohu"
 
 msgid "Select linked faces"
 msgstr "Vyberie prepojené plôšky"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "Vybrať prepojený výber"
 
 
 msgid "Select linked faces under the cursor"
@@ -83468,10 +83370,6 @@ msgid "Select Constraint Target"
 msgstr "Vybrať cieľ vynútenia"
 
 
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "Vyberie kosti používané ako ciele pre aktuálne vybrané kosti"
-
-
 msgid "Select all visible bones grouped by similar properties"
 msgstr "Vyberie všetky viditeľné kosti zoskupené podľa podobných vlastností"
 
@@ -83647,6 +83545,11 @@ msgstr "Názov modulu doplnku na odstránenie"
 
 msgid "Remove existing template with the same ID"
 msgstr "Odstrániť existujúcu šablónu s rovnakým ID (identifikátorom)"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Pridať knižnicu aktív"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -83910,24 +83813,8 @@ msgid "Remove this installation's associations with .blend files"
 msgstr "Odstrániť asociácie tejto inštalácie s .blend súbormi"
 
 
-msgid "String Variable"
-msgstr "Reťazec premennej"
-
-
-msgid "Filepath Variable"
-msgstr "Premenná cesty súboru"
-
-
-msgid "Integer Variable"
-msgstr "Celočíselná premenná"
-
-
-msgid "Float Variable"
-msgstr "Hodnota premennej na pohyblivej desatinnej čiarke"
-
-
-msgid "Asset Library Directory"
-msgstr "Priečinok knižnice aktív"
+msgid "Add a directory to be used by the Project as source of assets"
+msgstr "Pridá priečinok, ktorý bude projekt používať ako zdroj aktív"
 
 
 msgctxt "Operator"
@@ -83943,12 +83830,13 @@ msgid "Skip check to prevent unsaved changes from being lost"
 msgstr "Preskočí kontrolu, aby sa zabránilo strate neuložených zmien"
 
 
-msgid "Move Up"
-msgstr "Presunúť hore"
+msgctxt "Operator"
+msgid "Save Project Config"
+msgstr "Uložiť konfiguráciu projektu"
 
 
-msgid "Move Down"
-msgstr "Presunúť dole"
+msgid "Save the current project config to disk"
+msgstr "Uloží aktuálnu konfiguráciu projektu na disk"
 
 
 msgctxt "Operator"
@@ -83958,6 +83846,26 @@ msgstr "Nový projekt"
 
 msgid "Create a new project"
 msgstr "Vytvorí nový projekt"
+
+
+msgid "Project Root Folder"
+msgstr "Koreňový priečinok projektu"
+
+
+msgid "Project folder, created if missing"
+msgstr "Priečinok projektu, vytvorí ho ak chýba"
+
+
+msgid "Folder of the current file or one of its parents, to turn into a project"
+msgstr "Priečinok aktuálneho súboru alebo jednej z jeho nadradených zložiek, ktorú chcete premeniť na projekt"
+
+
+msgid "Name of the project"
+msgstr "Názov projektu"
+
+
+msgid "Update Directory From Name"
+msgstr "Aktualizuje priečinok podľa názvu"
 
 
 msgctxt "Operator"
@@ -83995,6 +83903,69 @@ msgstr ""
 "Nastaví projektu škvrnovej grafiky zo súboru obrázka.\n"
 "Obrázok bude orezaný, zmenšený a uložený ako „.blender_project/splash.jpg“.\n"
 "Pre dosiahnutie optimálnych výsledkov použije pomer strán 2:1"
+
+
+msgctxt "Operator"
+msgid "Add Variable"
+msgstr "Pridať premennú"
+
+
+msgid "Add a new variable to the current project"
+msgstr "Pridá novú premennú do aktuálneho projektu"
+
+
+msgid "Variable Type"
+msgstr "Typ premennej"
+
+
+msgid "The kind of variable type to add"
+msgstr "Typ premennej na pridanie"
+
+
+msgid "String Variable"
+msgstr "Reťazec premennej"
+
+
+msgid "Filepath Variable"
+msgstr "Premenná cesty súboru"
+
+
+msgid "Integer Variable"
+msgstr "Celočíselná premenná"
+
+
+msgid "Float Variable"
+msgstr "Hodnota premennej na pohyblivej desatinnej čiarke"
+
+
+msgctxt "Operator"
+msgid "Move Variable"
+msgstr "Presunúť premennú"
+
+
+msgid "Move the active variable up or down in the list of variables"
+msgstr "Presunie aktívnu premennú v zozname premenných nahor alebo nadol"
+
+
+msgid "Which direction to move the variable"
+msgstr "Určuje, ktorým smerom premennú posunúť"
+
+
+msgid "Move Up"
+msgstr "Presunúť hore"
+
+
+msgid "Move Down"
+msgstr "Presunúť dole"
+
+
+msgctxt "Operator"
+msgid "Remove Variable"
+msgstr "Odstrániť premennú"
+
+
+msgid "Remove the active variable from the current project"
+msgstr "Odstráni aktívnu premennú z aktuálneho projektu"
 
 
 msgctxt "Operator"
@@ -92929,14 +92900,6 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "Nastaví \"falošného užívateľa\" pripojených položiek (okrem objektov a kolekcií)"
 
 
-msgid "Localize All"
-msgstr "Lokalizovať všetky"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "Lokalizuje všetky pripojené údaje, vrátane tých nepriamo prepojených z iných knižníc"
-
-
 msgid "Type of data to rename"
 msgstr "Typ údajov na premenovanie"
 
@@ -96399,58 +96362,6 @@ msgid "Panel containing UI elements"
 msgstr "Panel obsahujúci prvky užívateľského rozhrania"
 
 
-msgid "Active Tool"
-msgstr "Aktívny nástroj"
-
-
-msgid "View Lock"
-msgstr "Zamknúť zobrazenie"
-
-
-msgid "Selectability & Visibility"
-msgstr "Výber a viditeľnosť"
-
-
-msgid "Shadow Settings"
-msgstr "Nastavenie tieňa"
-
-
-msgid "SSAO Settings"
-msgstr "Nastavenie SSAO"
-
-
-msgid "Cavity"
-msgstr "Dutina"
-
-
-msgid "Render Pass"
-msgstr "Prechod Prekreslenie"
-
-
-msgid "Overlays"
-msgstr "Prekrytia"
-
-
-msgid "Guides"
-msgstr "Vodenie"
-
-
-msgid "Viewer Node"
-msgstr "Uzol Zobrazovač"
-
-
-msgid "Motion Tracking"
-msgstr "Snímanie pohybu"
-
-
-msgid "Mesh Edit Mode"
-msgstr "Režim editácie povrchovej siete"
-
-
-msgid "Measurement"
-msgstr "Miera"
-
-
 msgid "Curve Edit Mode"
 msgstr "Režim editácie krivky"
 
@@ -96469,6 +96380,10 @@ msgstr "Umiestnenie ťahu"
 
 msgid "Drawing Plane"
 msgstr "Rovina kreslenia"
+
+
+msgid "Guides"
+msgstr "Vodenie"
 
 
 msgid "Grease Pencil Options"
@@ -96511,14 +96426,6 @@ msgid "Viewport Debug"
 msgstr "Ladenie záberu"
 
 
-msgid "glTF Variants"
-msgstr "glTF varianty"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF varianty materiálu"
-
-
 msgid "VR"
 msgstr "Virtuálna realita VR"
 
@@ -96527,12 +96434,68 @@ msgid "VR Info"
 msgstr "VR Info"
 
 
+msgid "glTF Variants"
+msgstr "glTF varianty"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF varianty materiálu"
+
+
 msgid "glTF"
 msgstr "glTF"
 
 
 msgid "glTF Animations"
 msgstr "glTF animácie"
+
+
+msgid "Active Tool"
+msgstr "Aktívny nástroj"
+
+
+msgid "View Lock"
+msgstr "Zamknúť zobrazenie"
+
+
+msgid "Selectability & Visibility"
+msgstr "Výber a viditeľnosť"
+
+
+msgid "Shadow Settings"
+msgstr "Nastavenie tieňa"
+
+
+msgid "SSAO Settings"
+msgstr "Nastavenie SSAO"
+
+
+msgid "Cavity"
+msgstr "Dutina"
+
+
+msgid "Render Pass"
+msgstr "Prechod Prekreslenie"
+
+
+msgid "Overlays"
+msgstr "Prekrytia"
+
+
+msgid "Viewer Node"
+msgstr "Uzol Zobrazovač"
+
+
+msgid "Motion Tracking"
+msgstr "Snímanie pohybu"
+
+
+msgid "Mesh Edit Mode"
+msgstr "Režim editácie povrchovej siete"
+
+
+msgid "Measurement"
+msgstr "Miera"
 
 
 msgid "Import Settings"
@@ -97663,6 +97626,10 @@ msgid "Text Rendering"
 msgstr "Prekreslenie textu"
 
 
+msgid "Font Style"
+msgstr "Štýl písma"
+
+
 msgctxt "WindowManager"
 msgid "Language"
 msgstr "Jazyk"
@@ -97842,10 +97809,6 @@ msgstr "Panel nástrojov / bočný panel"
 
 msgid "Sequencer Strip Color Tags"
 msgstr "Príznaky farby pásov radiča sekvencií"
-
-
-msgid "Text Style"
-msgstr "Štýl textu"
 
 
 msgid "User Interface"
@@ -99809,6 +99772,10 @@ msgstr "Automatický posuv"
 
 msgid "Automatically offset the following or previous nodes in a chain when inserting a new node"
 msgstr "Automaticky posunie nasledujúce alebo predchádzajúce uzly v reťazci pri vkladaní nového uzla"
+
+
+msgid "Noodle Curving"
+msgstr "Zakrivenie rezancov"
 
 
 msgid "Align Object To"
@@ -101949,6 +101916,10 @@ msgid "Locale code: ar_EG. Translation progress: 22%"
 msgstr "Kód lokalizácie: ar_EG. Pokrok prekladu: 22 %"
 
 
+msgid "Azerbaijani - Azərbaycan dili"
+msgstr "Azerbajdžansky - Azərbaycan dili"
+
+
 msgid "Basque - Euskara"
 msgstr "Baskicky - Euskara"
 
@@ -101983,6 +101954,10 @@ msgstr "Kód lokalizácie: ca_AD. Pokrok prekladu: 100%"
 
 msgid "Chinese (Simplified) - 简体中文"
 msgstr "Čínsky (zjednodušená) - 简体中文"
+
+
+msgid "Locale code: zh_HANS. Translation progress: 100%"
+msgstr "Kód lokalizácie: zh_HANS. Pokrok prekladu: 100%"
 
 
 msgid "Chinese (Traditional) - 繁體中文"
@@ -102061,8 +102036,8 @@ msgid "French - Français"
 msgstr "Francúzky - Français"
 
 
-msgid "Locale code: fr_FR. Translation progress: 98%"
-msgstr "Kód lokalizácie: fr_FR. Pokrok prekladu: 98%"
+msgid "Locale code: fr_FR. Translation progress: 100%"
+msgstr "Kód lokalizácie: fr_FR. Pokrok prekladu: 100%"
 
 
 msgid "Georgian - ქართული"
@@ -102081,8 +102056,8 @@ msgid "Greek - Ελληνικά"
 msgstr "Grécky - Ελληνικά"
 
 
-msgid "Locale code: el_GR. Translation progress: 1%"
-msgstr "Kód lokalizácie: el_GR. Pokrok prekladu: 1 %"
+msgid "Locale code: el_GR. Translation progress: 2%"
+msgstr "Kód lokalizácie: el_GR. Pokrok prekladu: 2%"
 
 
 msgid "Hebrew - תירִבְעִ"
@@ -102113,6 +102088,10 @@ msgid "Indonesian - Bahasa indonesia"
 msgstr "Indonézsky - Bahasa indonesia"
 
 
+msgid "Locale code: id_ID. Translation progress: 21%"
+msgstr "Kód lokalizácie: id_ID. Pokrok prekladu: 21%"
+
+
 msgid "Italian - Italiano"
 msgstr "Taliansky - Italiano"
 
@@ -102125,8 +102104,8 @@ msgid "Japanese - 日本語"
 msgstr "Japonsky - 日本語"
 
 
-msgid "Locale code: ja_JP. Translation progress: 98%"
-msgstr "Kód lokalizácie: ja_JP. Pokrok prekladu: 98%"
+msgid "Locale code: ja_JP. Translation progress: 100%"
+msgstr "Kód lokalizácie: ja_JP. Pokrok prekladu: 100%"
 
 
 msgid "Korean - 한국어"
@@ -102209,8 +102188,8 @@ msgid "Russian - Русский"
 msgstr "Rusky - Русский"
 
 
-msgid "Locale code: ru_RU. Translation progress: 99%"
-msgstr "Kód lokalizácie: ru_RU. Pokrok prekladu: 99%"
+msgid "Locale code: ru_RU. Translation progress: 100%"
+msgstr "Kód lokalizácie: ru_RU. Pokrok prekladu: 100%"
 
 
 msgid "Serbian (Cyrillic) - Српски"
@@ -102265,8 +102244,16 @@ msgid "Swedish - Svenska"
 msgstr "Švédsky - Svenska"
 
 
+msgid "Locale code: sv_SE. Translation progress: 100%"
+msgstr "Kód lokalizácie: sv_SE. Pokrok prekladu: 100%"
+
+
 msgid "Tamil - தமிழ்"
 msgstr "Tamilsky - தமிழ்"
+
+
+msgid "Locale code: ta. Translation progress: 92%"
+msgstr "Kód lokalizácie: ta. Pokrok prekladu: 92%"
 
 
 msgid "Thai - ภาษาไทย"
@@ -102305,8 +102292,8 @@ msgid "Vietnamese - Tiếng Việt"
 msgstr "Vietnamsky - Tiếng Việt"
 
 
-msgid "Locale code: vi_VN. Translation progress: 99%"
-msgstr "Kód lokalizácie: vi_VN. Pokrok prekladu: 99%"
+msgid "Locale code: vi_VN. Translation progress: 98%"
+msgstr "Kód lokalizácie: vi_VN. Pokrok prekladu: 100%"
 
 
 msgid "Reference Sphere Size"
@@ -115886,6 +115873,10 @@ msgid "Active Theme Area"
 msgstr "Oblasť aktívneho motívu"
 
 
+msgid "Text Style"
+msgstr "Štýl textu"
+
+
 msgid "Theme Bone Color Set"
 msgstr "Motív sústavy farieb kostí"
 
@@ -116318,10 +116309,6 @@ msgid "Overlay color on every other row"
 msgstr "Farba prekrytia každého druhého riadku"
 
 
-msgid "Font Style"
-msgstr "Štýl písma"
-
-
 msgid "Theme settings for Font"
 msgstr "Nastavenie motívu písma"
 
@@ -116336,38 +116323,6 @@ msgstr "Váha postáv. 100-900, 400 je normálna hodnota."
 
 msgid "Font size in points"
 msgstr "Veľkosť písma v bodoch"
-
-
-msgid "Shadow Size"
-msgstr "Veľkosť tieňa"
-
-
-msgid "Shadow type (0 none, 3, 5 blur, 6 outline)"
-msgstr "Typ tieňa (0 žiadny, 3, 5 rozostrený, 6 obrys)"
-
-
-msgid "Shadow Alpha"
-msgstr "Alfa tieňa"
-
-
-msgid "Shadow X Offset"
-msgstr "Posuv tieňa X"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Posuv tieňa v pixeloch"
-
-
-msgid "Shadow Y Offset"
-msgstr "Posuv tieňa Y"
-
-
-msgid "Shadow Brightness"
-msgstr "Jas tieňa"
-
-
-msgid "Shadow color in gray value"
-msgstr "Farba tieňa v hodnote sivej"
 
 
 msgid "Theme Background Color"
@@ -116774,14 +116729,6 @@ msgid "Node Selected"
 msgstr "Uzol Vybrané"
 
 
-msgid "Noodle Curving"
-msgstr "Zakrivenie rezancov"
-
-
-msgid "Curving of the noodle"
-msgstr "Zakrivenie rezanca"
-
-
 msgid "Repeat Zone"
 msgstr "Zóna opakovania"
 
@@ -116976,10 +116923,6 @@ msgstr "Motív farby pásu"
 
 msgid "Theme settings for strip colors"
 msgstr "Nastavenie motívu pre farby pásov"
-
-
-msgid "Theme settings for style sets"
-msgstr "Nastavenie motívu pre sústavy štýlov"
 
 
 msgid "Panel Title Font"
@@ -117212,6 +117155,10 @@ msgstr "Text panelu"
 
 msgid "Panel Title"
 msgstr "Titulok panelu"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Posuv tieňa v pixeloch"
 
 
 msgid "Primary Color"
@@ -125341,6 +125288,10 @@ msgid "Legacy Add-on"
 msgstr "Staršie doplnky"
 
 
+msgid "Close"
+msgstr "Zatvoriť"
+
+
 msgid "The dropped extension comes from an unknown repository."
 msgstr "Odstránené rozšírenie pochádza z neznámeho úložiska."
 
@@ -125576,6 +125527,21 @@ msgstr "Zdedené (užívateľské)"
 msgctxt "Preferences"
 msgid "Legacy (Other)"
 msgstr "Zdedené (iné)"
+
+
+msgctxt "Preferences"
+msgid "Add-on"
+msgstr "Doplnok"
+
+
+msgctxt "Preferences"
+msgid "Asset Library"
+msgstr "Knižnica aktív"
+
+
+msgctxt "Preferences"
+msgid "Theme"
+msgstr "Motív"
 
 
 msgid "Missing Built-in Add-ons"
@@ -129305,6 +129271,10 @@ msgid "Rotation"
 msgstr "Rotácia"
 
 
+msgid "Convert Rotation Mode"
+msgstr "Režim Konvertovať rotáciu"
+
+
 msgid "Access"
 msgstr "Prístup"
 
@@ -133027,6 +132997,11 @@ msgid "Disable in Render"
 msgstr "Zakázať v prekreslení"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "Nová"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "Inštancia na scéne"
@@ -133065,11 +133040,6 @@ msgstr "Skryť jednu úroveň"
 msgctxt "Operator"
 msgid "Relocate"
 msgstr "Premiestniť"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "Nová"
 
 
 msgctxt "Operator"
@@ -133116,8 +133086,21 @@ msgid "Auto-Save Project"
 msgstr "Automaticky uložiť projekt"
 
 
+msgctxt "Operator"
+msgid "Save Project"
+msgstr "Uložiť projekt"
+
+
 msgid "Artwork"
 msgstr "Grafika"
+
+
+msgid "No active project."
+msgstr "Neaktívny projekt."
+
+
+msgid "Create a new project, or open an existing project or a file inside of one."
+msgstr "Vytvorí nový projekt alebo otvorí existujúci projekt či súbor v rámci projektu."
 
 
 msgctxt "Operator"
@@ -133143,27 +133126,6 @@ msgstr "Hodnota na pohyblivej desatinnej čiarke"
 msgctxt "Operator"
 msgid "Reload to Apply Changes"
 msgstr "Obnovte stránku, aby sa zmeny uplatnili"
-
-
-msgid "No active project."
-msgstr "Neaktívny projekt."
-
-
-msgid "Save the current file, and make sure to place it in a folder that will be part of the project"
-msgstr "Uložte aktuálny súbor a nezabudnite ho umiestniť do priečinka, ktorý bude súčasťou projektu"
-
-
-msgid "Alternatively, open a file inside of a project directory to see its settings."
-msgstr "Prípadne otvorte súbor v priečinku projektu, aby ste si prezreli jeho nastavenia."
-
-
-msgctxt "Operator"
-msgid "Save File..."
-msgstr "Uložiť súbor..."
-
-
-msgid "Set up a new project by choosing any parent directory of the current file."
-msgstr "Vytvorí nový projekt výberom ľubovoľného nadradeného priečinka aktuálneho súboru."
 
 
 msgid "{:.3f}"
@@ -134214,6 +134176,11 @@ msgid "Hinting"
 msgstr "Zoštíhlenie"
 
 
+msgctxt "Text"
+msgid "Weight"
+msgstr "Váha"
+
+
 msgctxt "Preferences"
 msgid "Translate"
 msgstr "Preložiť"
@@ -134451,15 +134418,6 @@ msgstr "Zarovnať zobrazenie"
 
 msgid "Toolbar Saturation"
 msgstr "Nasýtenie panela nástrojov"
-
-
-msgctxt "Text"
-msgid "Weight"
-msgstr "Váha"
-
-
-msgid "Shadow Offset X"
-msgstr "Posuv tieňov X"
 
 
 msgid "Temporary Files"
@@ -134834,11 +134792,6 @@ msgstr "Vybrať vzorku..."
 
 msgid "Bone Selection Set"
 msgstr "Sústava výberu kostí"
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Vynútiť cieľ"
 
 
 msgctxt "Operator"
@@ -137688,6 +137641,10 @@ msgid "hair_curves"
 msgstr "krivky_vlasov"
 
 
+msgid "Invalid curve type identifiers"
+msgstr "Neplatné identifikátory typov kriviek"
+
+
 msgid "UVMap"
 msgstr "UVmapa"
 
@@ -138096,12 +138053,16 @@ msgid "node_groups"
 msgstr "skupiny_uzlov"
 
 
-msgid "Shader To RGB can't evaluate Light Accumulation nodes"
-msgstr "Tieňovač na RGB nedokáže vyhodnotiť uzly Akumulácia svetla"
+msgid "Shader To RGB can't evaluate Lighting nodes"
+msgstr "Tieňovač na RGB nedokáže vyhodnotiť uzly osvetlenia"
 
 
-msgid "Lighting nodes must be connected to the Light sockets of a Light Accumulation node before reaching the Material Output"
-msgstr "Uzly svetla musia byť pripojené k zásuvkám svetla uzla akumulácie svetla, než dosiahnu výstup materiálu"
+msgid "Light Accumulation can only be used for the Material Output Surface"
+msgstr "Akumuláciu svetla je možné použiť iba pre výstupný povrch materiálu"
+
+
+msgid "Lighting nodes must be connected to the Light sockets of a Light Accumulation node before reaching an output"
+msgstr "Uzly osvetlenia musia byť pripojené k zásuvkám uzla akumulácie svetla, než dosiahnu výstup"
 
 
 msgid "Lighting nodes can't be connected to the Color sockets of a Light Accumulation node"
@@ -139243,6 +139204,10 @@ msgstr ""
 "Skúste znížiť rozlíšenie surfela alebo vzdialenosť snímania, aby ste znížili veľkosť alokácie."
 
 
+msgid "Raytracing is not supported with panoramic camera yet"
+msgstr "Sledovanie lúča zatiaľ nie je podporované panoramatickou kamerou"
+
+
 msgid "Error: Could not allocate shadow atlas. Most likely out of GPU memory."
 msgstr "Chyba: Nemožno prideliť atlas tieňov. Pravdepodobne došla pamäť GPU."
 
@@ -139301,6 +139266,10 @@ msgstr "Neočakávaný typ knižnice. Nepodarilo sa vytvoriť aktívum pózy"
 
 msgid "No editable asset library to save into"
 msgstr "Žiadna upraviteľná knižnica aktív, do ktorej sa dá ukladať"
+
+
+msgid "Failed to load pose asset"
+msgstr "Nepodarilo sa načítať aktívum pózy"
 
 
 msgid "Could not load Action for the active asset"
@@ -140390,6 +140359,10 @@ msgid "Invalid screenshot area selection"
 msgstr "Neplatný výber oblasti snímky obrazovky"
 
 
+msgid "Failed to load asset"
+msgstr "Zlyhalo načítanie aktíva"
+
+
 msgid "Saving failed"
 msgstr "Načítanie zlyhalo"
 
@@ -141007,10 +140980,6 @@ msgid "There is no layer '%s'"
 msgstr "Toto nie je vrstva '%s'"
 
 
-msgid "'%s' Layer is locked"
-msgstr "Vrstva '%s' je uzamknutá"
-
-
 msgid "Copied %d selected curve(s)"
 msgstr "Kopírovaných %d vybraných kriviek"
 
@@ -141367,10 +141336,6 @@ msgstr "Kopírovať odkaz"
 
 msgid "Non-Keyboard Shortcut"
 msgstr "Neklávesová skratka"
-
-
-msgid "Search..."
-msgstr "Vyhľadať..."
 
 
 msgid "Pin Panel"
@@ -142678,6 +142643,10 @@ msgid "Operator cannot redo"
 msgstr "Operátor nemožno vrátiť späť"
 
 
+msgid "Built-In"
+msgstr "Vstavané"
+
+
 msgid "Create from Image..."
 msgstr "Vytváranie z obrázku..."
 
@@ -142847,12 +142816,22 @@ msgid "Unable to determine ABC sequence length"
 msgstr "Nie je možné určiť dĺžku sekvencie ABC"
 
 
+msgctxt "Operator"
+msgid "Alembic"
+msgstr "Alembic"
+
+
 msgid "Could not add a layer to the cache file"
 msgstr "Nepodarilo sa pridať vrstvu do súboru zásobníka"
 
 
 msgid "Multiple file handlers can be used, drop to pick which to use"
 msgstr "Je možné použiť viacero spracovateľov súborov, upustením vyberte, ktorý sa má použiť"
+
+
+msgctxt "Operator"
+msgid "FBX"
+msgstr "FBX"
 
 
 msgid "Scene Options"
@@ -142885,6 +142864,11 @@ msgstr "Nemožno importovať \"%s\""
 
 msgid "Error during file write for \"%s\""
 msgstr "Chyba pri zápise súboru \"%s\""
+
+
+msgctxt "Operator"
+msgid "SVG as Grease Pencil"
+msgstr "SVG ako Grease Pencil"
 
 
 msgid "Curves as NURBS"
@@ -142931,6 +142915,11 @@ msgid "File exported successfully"
 msgstr "Súbor bol úspešne exportovaný"
 
 
+msgctxt "Operator"
+msgid "Wavefront OBJ"
+msgstr "Wavefront OBJ"
+
+
 msgid "Imported OTIO timeline into scene '%s'"
 msgstr "Časová os OTIO bola importovaná do scény „%s“"
 
@@ -142947,8 +142936,23 @@ msgid "Sequencer scene has no strips"
 msgstr "Scéna radiča sekvencií neobsahuje žiadne pásy"
 
 
+msgctxt "Operator"
+msgid "OpenTimelineIO"
+msgstr "OpenTimelineIO"
+
+
 msgid "ASCII"
 msgstr "ASCII"
+
+
+msgctxt "Operator"
+msgid "Stanford PLY"
+msgstr "Stanford PLY"
+
+
+msgctxt "Operator"
+msgid "SPZ"
+msgstr "SPZ"
 
 
 msgid "Batch"
@@ -142957,6 +142961,11 @@ msgstr "Dávka"
 
 msgid "No filename given"
 msgstr "Nie je zadaný žiadny názov súboru"
+
+
+msgctxt "Operator"
+msgid "STL"
+msgstr "STL"
 
 
 msgid "Blender Data"
@@ -142977,6 +142986,11 @@ msgstr "Zobraziť účel"
 
 msgid "Particles and Instancing"
 msgstr "Častice a inštancovanie"
+
+
+msgctxt "Operator"
+msgid "Universal Scene Description"
+msgstr ":abbr:`Universal Scene Description (USD - Popis univerzálnej scény)`"
 
 
 msgid "Import {} files"
@@ -143107,10 +143121,6 @@ msgstr "Skompilované bez GMP, použitím riešiteľa s hodnotou \"na pohyblivej
 
 msgid "No intersections found"
 msgstr "Nenašli sa žiadne pretnutia"
-
-
-msgid "Close"
-msgstr "Zatvoriť"
 
 
 msgid "Stop"
@@ -143423,14 +143433,6 @@ msgstr "Nemožno odstrániť viac polygónov, ako obsahuje povrchová sieť"
 
 msgid "Cannot add more than %i UV maps"
 msgstr "Nemožno pridať viac ako %i UV máp"
-
-
-msgid "%d %s mirrored, %d failed"
-msgstr "%d %s zrkadlené, %d zlyhalo"
-
-
-msgid "%d %s mirrored"
-msgstr "%d %s zrkadlené"
 
 
 msgid "Cannot join while in edit mode"
@@ -144751,6 +144753,10 @@ msgid "Select Collection"
 msgstr "Vybrať kolekciu"
 
 
+msgid "Active object is in multiple collections"
+msgstr "Aktívny objekt sa nachádza vo viacerých kolekciách"
+
+
 msgid "Use another Keying Set, as the active one depends on the currently selected objects or cannot find any targets due to unsuitable context"
 msgstr "Použite inú sústavu kľúčovania, pretože aktívna je závislá na aktuálne vybratých objektoch alebo nemôže nájsť žiadne ciele z dôvodu nevhodného kontextu"
 
@@ -145363,6 +145369,14 @@ msgid "Timber"
 msgstr "Brvno"
 
 
+msgid "No object in the scene to add Rigid Body to"
+msgstr "V scéne nie je žiadny objekt, ku ktorému by sa dalo pridať pevné teleso"
+
+
+msgid "No object in the scene to remove Rigid Body from"
+msgstr "Na scéne sa nenachádza žiadny objekt, z ktorého by sa malo odstrániť pevné teleso"
+
+
 msgid "Object has no Rigid Body settings to remove"
 msgstr "Objekt nemá žiadne nastavenia pevného telesa na odstránenie"
 
@@ -145593,6 +145607,14 @@ msgstr "Odstránených %d zásuviek"
 
 msgid "Removed %d materials"
 msgstr "Odstránených %d materiálov"
+
+
+msgid "Cannot copy the linked material '%s' to the internal clipboard"
+msgstr "Prepojený obsah '%s' sa nedá skopírovať do internej schránky"
+
+
+msgid "Cannot copy the linked packed material '%s' to the internal clipboard"
+msgstr "Nemožno skopírovať prepojený komprimovaný súbor '%s' do internej schránky"
 
 
 msgid "Unable to remove material slot in edit mode"
@@ -145872,6 +145894,10 @@ msgid "No more keyframes to jump to in this direction"
 msgstr "Žiadne ďalšie kľúčové snímky na preskočenie v tomto smere"
 
 
+msgid "No markers to jump to"
+msgstr "Žiadne značky, na ktoré by sa dalo preskočiť"
+
+
 msgid "No more markers to jump to in this direction"
 msgstr "Žiadne ďalšie označenia na preskočenie v tomto smere"
 
@@ -146057,6 +146083,10 @@ msgid "Unable to activate brush, wrong object mode"
 msgstr "Nemožno aktivovať štetec, nesprávny režim objektu"
 
 
+msgid "Failed to load saved brush asset"
+msgstr "Zlyhanie pri načítaní uloženého štetca"
+
+
 msgid "Unable to activate just-saved brush asset"
 msgstr "Nemožno aktivovať práve uložené aktívum štetca"
 
@@ -146067,6 +146097,10 @@ msgstr "Aktívum '%s' nie je štetec"
 
 msgid "Brush '%s' needs downloading before it can be used (check context menu)"
 msgstr "Pred použitím je potrebné stiahnuť štetec '%s' (pozri kontextovú ponuku)"
+
+
+msgid "Brush asset '%s' not found"
+msgstr "Nenašiel sa štetec aktíva '%s'"
 
 
 msgid "File not found '%s'"
@@ -148811,8 +148845,8 @@ msgid "No active item to rename"
 msgstr "Žiadna aktívna položka na premenovanie"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "Žiadne vybrané bloky údajov na kopírovanie"
+msgid "No valid selected data-blocks to copy"
+msgstr "Neboli vybrané žiadne platné bloky údajov na kopírovanie"
 
 
 msgid "There is no active data-block"
@@ -148865,6 +148899,14 @@ msgstr "Neplatný starý/nový pár ID ('%s' / '%s')"
 
 msgid "Old ID '%s' is linked from a library, indirect usages of this data-block will not be remapped"
 msgstr "Z knižnice je prepojený starý ID '%s', nepriame použitia tohto bloku údajov sa nepremapujú"
+
+
+msgid "Cannot copy the linked data-block '%s' to the internal clipboard"
+msgstr "Nemožno skopírovať prepojený blok údajov '%s' do internej schránky"
+
+
+msgid "Cannot copy the linked packed data-block '%s' to the internal clipboard"
+msgstr "Nemožno skopírovať prepojený zabalený blok údajov '%s' do internej schránky"
 
 
 msgid "Copying ID '%s' is not possible, '%s' type of data-blocks is not supported"
@@ -149238,8 +149280,42 @@ msgid "Strip None"
 msgstr "Žiadny pás"
 
 
-msgid "Built-In"
-msgstr "Vstavané"
+msgid "Close the current project before creating a new one"
+msgstr "Pred vytvorením nového projektu aktuálny projekt zatvorí"
+
+
+msgid "Create Project"
+msgstr "Vytvoriť projekt"
+
+
+msgid "Folder already contains a project."
+msgstr "Priečinok už obsahuje projekt."
+
+
+msgid "Folder is inside another project."
+msgstr "Priečinok sa nachádza v rámci iného projektu."
+
+
+msgid "Add Asset Library"
+msgstr "Pridať knižnicu aktív"
+
+
+msgid ""
+"The current file needs to be inside of the project's path.\n"
+"To pick a different folder, move the current file there first, or create a new project from a new unsaved file."
+msgstr ""
+"Aktuálny súbor musí byť umiestnený v priečinku projektu.\n"
+"Ak chcete vybrať iný priečinok, najskôr do neho presuňte aktuálny súbor alebo vytvorte nový projekt z nového neuloženého súboru."
+
+
+msgid ""
+"A Blender Project is a directory that provides a shared environment for related .blend files, textures, and other files, with project-specific settings such as Asset Libraries, custom variables, and other configuration options.\n"
+"\n"
+"This is a structured way to organize files and settings across complex pipelines and team projects."
+msgstr ""
+"Projekt v Blenderi je priečinok, ktorý poskytuje zdieľané prostredie pre súvisiace .blend súbory, textúry a ďalšie súbory, vrátane nastavení špecifických pre daný projekt, ako sú knižnice aktív, vlastné premenné a ďalšie konfiguračné možnosti.\n"
+"\n"
+"Ide o štruktúrovaný spôsob organizácie súborov a nastavení v rámci zložitých pracovných postupov a tímových projektov."
 
 
 msgid "Untitled Project"
@@ -149250,8 +149326,20 @@ msgid "Invalid project root folder"
 msgstr "Neplatný koreňový priečinok projektu"
 
 
-msgid "Folder already contains a project"
-msgstr "Priečinok už obsahuje projekt"
+msgid "Missing project name"
+msgstr "Chýbajúci názov projektu"
+
+
+msgid "Folder already part of a project"
+msgstr "Priečinok je už súčasťou projektu"
+
+
+msgid "Can not create project for a blend file in the home or root folder"
+msgstr "Nemožno vytvoriť projekt pre blend súbor v domovskom alebo koreňovom priečinku"
+
+
+msgid "Asset libraries defined by an extension are removed by uninstalling the extension"
+msgstr "Knižnice aktív definované rozšírením sa odstránia odinštalovaním daného rozšírenia"
 
 
 msgid "Failed to create folder \"%s\""
@@ -149268,6 +149356,10 @@ msgstr "Priečinok „%s“ nepatrí žiadnemu projektu"
 
 msgid "Failed to load project from path: %s"
 msgstr "Zlyhanie pri načítaní projektu z cesty: %s"
+
+
+msgid "There is no asset library to remove"
+msgstr "Neexistuje žiadna knižnica materiálov na odstránenie"
 
 
 msgid "Failed to load image \"%s\""
@@ -149822,8 +149914,8 @@ msgid "Edit Project asset libraries in Project Settings."
 msgstr "Upraviť projekt knižnice aktív môžete v nastaveniach projektu."
 
 
-msgid "Add Asset Library"
-msgstr "Pridať knižnicu aktív"
+msgid "Open Project Settings"
+msgstr "Otvoriť nastavenia projektu"
 
 
 msgid "Add New Extension Repository"
@@ -149848,10 +149940,6 @@ msgstr "Odstrániť úložisko a súbory"
 
 msgid "Remove Repository"
 msgstr "Odstrániť úložisko"
-
-
-msgid "Asset libraries defined by an extension are removed by uninstalling the extension"
-msgstr "Knižnice aktív definované rozšírením sa odstránia odinštalovaním daného rozšírenia"
 
 
 msgid "Unable to remove files for \"System\" repositories"
@@ -149884,10 +149972,6 @@ msgstr "Nepodarilo sa odstrániť priečinok: %s"
 
 msgid "Extension operator not found \"%s\""
 msgstr "Operátor prípon nebol nájdený „%s“"
-
-
-msgid "There is no asset library to remove"
-msgstr "Neexistuje žiadna knižnica materiálov na odstránenie"
 
 
 msgid "There is no extension repository to remove"
@@ -150247,14 +150331,6 @@ msgid "Synchronization"
 msgstr "Synchronizácia"
 
 
-msgid "fps: %.2f"
-msgstr "sním/s: %.2f"
-
-
-msgid "fps: %i"
-msgstr "sním/s: %i"
-
-
 msgid "Create object instance from object-data"
 msgstr "Vytvorí inštanciu objektu z údajov objektu"
 
@@ -150328,12 +150404,20 @@ msgid "Depth too large"
 msgstr "Hĺbka je príliš veľká"
 
 
-msgid "No objects selected to copy"
-msgstr "Neboli vybrané žiadne objekty na kopírovanie"
+msgid "No valid selected objects to copy"
+msgstr "Neboli vybrané žiadne platné objekty na kopírovanie"
 
 
 msgid "No objects to paste"
 msgstr "Žiadne objekty na prilepenie"
+
+
+msgid "Cannot copy the linked object '%s' to the internal clipboard"
+msgstr "Objekt '%s' nemožno skopírovať do internej schránky"
+
+
+msgid "Cannot copy the linked packed object '%s' to the internal clipboard"
+msgstr "Nemožno skopírovať prepojený zabalený objekt '%s' do internej schránky"
 
 
 msgid "Copied %d selected object(s)"
@@ -151084,6 +151168,10 @@ msgid "Freestyle: Mesh loading"
 msgstr "Freestyle: Nahrávanie povrchovej siete"
 
 
+msgid "Freestyle style module '%s'"
+msgstr "Modul v štýle Freestyle '%s'"
+
+
 msgid "Freestyle: View map creation"
 msgstr "Freestyle: Vytvorenie mapy zobrazenia"
 
@@ -151106,10 +151194,6 @@ msgstr "Realizované krivky majú príliš veľa prvkov."
 
 msgid "Realized grease pencil has too many layers."
 msgstr "Realizovaná Grease Pencil má príliš veľa vrstiev."
-
-
-msgid "Error writing frame"
-msgstr "Chyba pri zápise snímky"
 
 
 msgid "No valid formats found"
@@ -151375,6 +151459,10 @@ msgstr "Importér PLY: neúspešný import, žiadne vrcholy"
 
 msgid "PLY Importer: %s: %s"
 msgstr "Importér PLY: %s: %s"
+
+
+msgid "PLY Importer: failed importing %s: %s"
+msgstr "Importér PLY: neúspešné importovanie %s: %s"
 
 
 msgid "PLY Importer: Spherical harmonics degree above the supported %d, spherical harmonics are not imported"
@@ -151896,10 +151984,6 @@ msgstr "Prepojené bloky údajov nemožno premenovať"
 
 msgid "Built-in fonts cannot be renamed"
 msgstr "Zabudované písma nemožno premenovať"
-
-
-msgid "Data-blocks not in global Main data-base cannot be renamed"
-msgstr "Bloky údajov, ktoré nie sú v globálnej Hlavnej databáze, nemožno premenovať"
 
 
 msgid "Cannot edit 'runtime' status of non-blendfile data-blocks, as they are by definition always runtime"
@@ -152842,18 +152926,6 @@ msgid "Only linked IDs can be packed"
 msgstr "Zbaliť sa môžu iba prepojené ID"
 
 
-msgid "Failed to initialize project. Ensure that both the name and project_root parameters are non-empty."
-msgstr "Inicializácia projektu sa nepodarila. Uistite sa, že parametre „name“ aj „project_root“ nie sú prázdne."
-
-
-msgid "Failed to initialize project. Ensure that project_root path is correct."
-msgstr "Zlyhanie pri inicializácii projektu. Uistite sa, že cesta project_root je správna."
-
-
-msgid "Failed to save project config."
-msgstr "Zlyhanie pri ukladaní konfigurácie projektu."
-
-
 msgid "Scene '%s' is the last local one, cannot be removed"
 msgstr "Scéna '%s' je jediná posledná, nemôže byť odstránená"
 
@@ -153075,14 +153147,6 @@ msgid "Unable to move sockets in built-in node"
 msgstr "Nemožno presunúť zásuvky vo vstavanom uzle"
 
 
-msgid "Unable to locate item in node"
-msgstr "Nemožno nájsť položku v uzle"
-
-
-msgid "Unable to create item with this socket type"
-msgstr "Nemožno vytvoriť položku s týmto typom zásuvky"
-
-
 msgid "Registering node tree class: '%s' is too long, maximum length is %d"
 msgstr "Registrácia triedy stromu uzlov: dĺžka '%s' je príliš veľká, maximálna dĺžka je %d"
 
@@ -153145,6 +153209,14 @@ msgstr "Nemožno spárovať vstupný uzol zóny %s s %s, pretože nemá rovnaký
 
 msgid "The output node %s is already paired with %s"
 msgstr "Výstupný uzol %s je už spárovaný s %s"
+
+
+msgid "Unable to locate item in node"
+msgstr "Nemožno nájsť položku v uzle"
+
+
+msgid "Unable to create item with this socket type"
+msgstr "Nemožno vytvoriť položku s týmto typom zásuvky"
 
 
 msgid "Unable to locate item '%s' in node"
@@ -154922,10 +154994,6 @@ msgstr "Použije Gaussovo rozostrenie"
 
 msgid "Fast Gaussian"
 msgstr "Rýchle Gaussove"
-
-
-msgid "Applies a recursive Gaussian blur that can be faster and more accurate in some cases, but less accurate in other cases"
-msgstr "Použije rekurzívne Gaussovo rozostrenie, ktoré môže byť v niektorých prípadoch rýchlejšie a presnejšie, v iných prípadoch však menej presné"
 
 
 msgid "Catrom"
@@ -157714,11 +157782,11 @@ msgid "Implicit type conversion when evaluating closure"
 msgstr "Implicitná konverzia typu pri vyhodnocovaní uzávierky"
 
 
-msgid "Closure not have output: \"{}\""
+msgid "Closure does not have output: \"{}\""
 msgstr "Uzáver nemá výstup: \"{}\""
 
 
-msgid "Closure not have input: \"{}\""
+msgid "Closure does not have input: \"{}\""
 msgstr "Uzáver nemá vstup: \"{}\""
 
 
@@ -160600,14 +160668,6 @@ msgid "No named attributes used"
 msgstr "Nepoužívajú sa žiadne pomenované atribúty"
 
 
-msgid "Closure does not have input: \"{}\""
-msgstr "Uzáver nemá vstup: \"{}\""
-
-
-msgid "Closure does not have output: \"{}\""
-msgstr "Uzáver nemá výstup: \"{}\""
-
-
 msgid "Input geometry has no elements in the iteration domain."
 msgstr "Vstupná geometria nemá v doméne opakovania žiadne prvky."
 
@@ -162601,13 +162661,11 @@ msgstr "Uložené ako \"%s\""
 
 
 msgid ""
-"To match renders with the previous working space as closely as possible,\n"
-"colors in all materials, lights and geometry must be converted.\n"
+"To match renders with the previous working space as closely as possible, colors in all materials, lights and geometry must be converted.\n"
 "\n"
-"Some nodes graphs cannot be converted accurately and may need manual fix-ups."
+"Some node graphs cannot be converted accurately and may need manual fix-ups."
 msgstr ""
-"Aby sa prekresľovanie čo najviac priblížilo predchádzajúcemu pracovnému\n"
-"priestoru, je potrebné konvertovať farby vo všetkých materiáloch, svetlách a geometrii.\n"
+"Aby sa prekresľovanie čo najviac priblížilo predchádzajúcemu pracovnému priestoru, je potrebné konvertovať farby vo všetkých materiáloch, svetlách a geometrii.\n"
 "\n"
 "Niektoré grafy uzlov nie je možné konvertovať presne a môžu byť potrebné ich ručné opravy."
 
