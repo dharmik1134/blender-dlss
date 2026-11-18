@@ -11,6 +11,7 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_workspace_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
@@ -103,6 +104,13 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     for (Scene &scene : bmain->scenes) {
       scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  /* Enable scene strip range for playback by default. */
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    for (WorkSpace &workspace : bmain->workspaces) {
+      workspace.flags |= WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK;
     }
   }
 
