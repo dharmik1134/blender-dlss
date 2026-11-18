@@ -311,6 +311,14 @@ ColorBand *BKE_colorband_add(bool rangetype)
   return coba;
 }
 
+ColorBand *BKE_colorband_copy(const ColorBand *coba)
+{
+  if (!coba) {
+    return nullptr;
+  }
+  return MEM_new<ColorBand>(__func__, *coba);
+}
+
 /* ------------------------------------------------------------------------- */
 
 static float colorband_hue_interp(
@@ -698,7 +706,7 @@ static void *idp_struct_colorband_create()
 
 static void *idp_struct_colorband_copy(const void *src, const int /*flag*/)
 {
-  return MEM_new<ColorBand>(__func__, *static_cast<const ColorBand *>(src));
+  return BKE_colorband_copy(static_cast<const ColorBand *>(src));
 }
 
 static void idp_struct_colorband_free(void *data)
