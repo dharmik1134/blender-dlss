@@ -604,7 +604,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
         const float *p = s.row(yi);
         F4 sumx = F4ZERO();
         for (int j = 0; j < nx; j++)
-          sumx = F4MADD(F4P((const float*)((char*)p + xfilter[j].x)), xfilter[j].y, sumx);
+          sumx = F4MADD(F4P((const float *)((char *)p + xfilter[j].x)), xfilter[j].y, sumx);
         sum = F4MADD(sumx, wt, sum);
       }
     }
@@ -620,7 +620,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
       if (yi >= 0) {
         const float *p = s.row(yi);
         for (int j = 0; j < nx; j++) {
-          const float *q = (const float*)((char*)p + xfilter[j].x);
+          const float *q = (const float *)((char *)p + xfilter[j].x);
           const float m = xfilter[j].y * wt;
           for (int i = 0; i < components; i++)
             sum[i] += q[i] * m;
@@ -666,7 +666,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
         const float *p = s.row(yi);
         F4 sumx = F4ZERO();
         for (int j = 0; j < nx; j++)
-          sumx = F4MADD(F4P((const float*)((char*)p + xfilter[j].x)), xfilter[j].y, sumx);
+          sumx = F4MADD(F4P((const float *)((char *)p + xfilter[j].x)), xfilter[j].y, sumx);
         sum = F4MADD(sumx, wt, sum);
       }
     }
@@ -682,7 +682,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
       if (yi >= 0) {
         const float *p = s.row(yi);
         for (int j = 0; j < nx; j++) {
-          const float *q = (const float*)((char*)p + xfilter[j].x);
+          const float *q = (const float *)((char *)p + xfilter[j].x);
           const float m = xfilter[j].y * wt;
           for (int i = 0; i < components; i++)
             sum[i] += q[i] * m;

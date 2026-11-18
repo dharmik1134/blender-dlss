@@ -246,7 +246,7 @@ class Result {
   bool is_interpolated() const;
   static bool is_interpolated(ResultType);
   template<typename T> static constexpr bool is_interpolated();
-  
+
   /* Cast float4 from sample_rect to image data type */
   template<typename T> static T cast_to(const float4 &v);
 
@@ -745,13 +745,17 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
         break;
       case Interpolation::Bilinear:
         if (jacobian.has_value()) { /* Box filter */
-          return cast_to<T>(sample_rect<math::Sampler::Box>(
-              math::Sampler2D{
-                  buffer, size.x, size.y, sizeof(T) / sizeof(float),
-                  sizeof(T), ptrdiff_t(size.x * sizeof(T)),
-                  wrap_mode_x, wrap_mode_y},
-              texel_coordinates - 0.5f,
-              math::fast_hypot(jacobian.value()) * float2(size)));
+          return cast_to<T>(
+              sample_rect<math::Sampler::Box>(math::Sampler2D{buffer,
+                                                              size.x,
+                                                              size.y,
+                                                              sizeof(T) / sizeof(float),
+                                                              sizeof(T),
+                                                              ptrdiff_t(size.x * sizeof(T)),
+                                                              wrap_mode_x,
+                                                              wrap_mode_y},
+                                              texel_coordinates - 0.5f,
+                                              math::fast_hypot(jacobian.value()) * float2(size)));
         }
         else {
           math::interpolate_bilinear_wrapmode_fl(buffer,
@@ -768,10 +772,14 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
       case Interpolation::Bicubic:
         if (jacobian.has_value()) {
           return cast_to<T>(sample_rect<math::Sampler::Bspline>(
-              math::Sampler2D{
-                  buffer, size.x, size.y, sizeof(T) / sizeof(float),
-                  sizeof(T), ptrdiff_t(size.x * sizeof(T)),
-                  wrap_mode_x, wrap_mode_y},
+              math::Sampler2D{buffer,
+                              size.x,
+                              size.y,
+                              sizeof(T) / sizeof(float),
+                              sizeof(T),
+                              ptrdiff_t(size.x * sizeof(T)),
+                              wrap_mode_x,
+                              wrap_mode_y},
               texel_coordinates - 0.5f,
               math::fast_hypot(jacobian.value()) * float2(size)));
         }

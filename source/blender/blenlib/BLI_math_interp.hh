@@ -514,8 +514,14 @@ struct Sampler2D {
   ptrdiff_t step;
   ptrdiff_t stride;
   InterpWrapMode wrap_u, wrap_v;
-  const float *row(int y) const { return (const float*)((char*)buffer + stride * y); }
-  const float *col(const float* row, int x) const { return (const float*)((char*)row + step * x); }
+  const float *row(int y) const
+  {
+    return (const float *)((char *)buffer + stride * y);
+  }
+  const float *col(const float *row, int x) const
+  {
+    return (const float *)((char *)row + step * x);
+  }
 };
 
 /**
