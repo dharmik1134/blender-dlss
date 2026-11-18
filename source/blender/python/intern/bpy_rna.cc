@@ -10585,8 +10585,9 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
     return nullptr;
   }
 
-  if (PyDict_GetItem((reinterpret_cast<PyTypeObject *>(py_class))->tp_dict, bpy_intern_str_bl_rna))
-  {
+  /* Static builtin types such as `int` have no `tp_dict`. */
+  PyObject *py_class_dict = (reinterpret_cast<PyTypeObject *>(py_class))->tp_dict;
+  if (py_class_dict && PyDict_GetItem(py_class_dict, bpy_intern_str_bl_rna)) {
     PyErr_Format(PyExc_ValueError,
                  "%s already registered as a subclass '%.200s'",
                  error_prefix,
