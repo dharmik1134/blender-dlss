@@ -5711,28 +5711,54 @@ static wmOperatorStatus slot_channels_move_to_new_action_exec(bContext *C, wmOpe
   if (ANIM_animdata_get_context(C, &ac) == 0) {
     return OPERATOR_CANCELLED;
   }
-
-  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-  const eAnimFilter_Flags filter = (ANIMFILTER_SEL | ANIMFILTER_NODUPLIS |
-                                    ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_CHANNELS);
-
-  size_t anim_data_length = ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
-
-  if (anim_data_length == 0) {
-    BKE_report(op->reports, RPT_WARNING, "No channels to operate on");
-    return OPERATOR_CANCELLED;
-  }
-
   Vector<std::pair<Slot *, bAction *>> slots;
-  for (bAnimListElem &ale : anim_data) {
-    if (ale.type != ANIMTYPE_ACTION_SLOT) {
-      continue;
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
+    if (!opt_arena) {
+      return OPERATOR_CANCELLED;
     }
-    BLI_assert(GS(ale.fcurve_owner_id->name) == ID_AC);
-    bAction *owning_action = reinterpret_cast<bAction *>(ale.fcurve_owner_id);
-    slots.append({reinterpret_cast<Slot *>(ale.data), owning_action});
+    ChannelArena &arena = opt_arena->get();
+    for (SummaryChannel *summary_channel : arena.summary_channels) {
+      if (!summary_channel->is_selected()) {
+        continue;
+      }
+      if (!summary_channel->source_is_type(RNA_ActionSlot)) {
+        continue;
+      }
+      Slot *slot = static_cast<Slot *>(summary_channel->source().data);
+      ChannelTag *action_tag = summary_channel->tags().first_by_type(ChannelTagType::ACTION);
+      if (!action_tag) {
+        /* The slot should always have an action tag. */
+        BLI_assert_unreachable();
+        continue;
+      }
+      bAction *action = reinterpret_cast<bAction *>(action_tag->source_data().data);
+      slots.append({slot, action});
+    }
   }
-  ANIM_animdata_freelist(&anim_data);
+  else {
+    ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+    const eAnimFilter_Flags filter = (ANIMFILTER_SEL | ANIMFILTER_NODUPLIS |
+                                      ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_CHANNELS);
+
+    size_t anim_data_length = ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, ac.datatype);
+
+    if (anim_data_length == 0) {
+      BKE_report(op->reports, RPT_WARNING, "No channels to operate on");
+      return OPERATOR_CANCELLED;
+    }
+
+    for (bAnimListElem &ale : anim_data) {
+      if (ale.type != ANIMTYPE_ACTION_SLOT) {
+        continue;
+      }
+      BLI_assert(GS(ale.fcurve_owner_id->name) == ID_AC);
+      bAction *owning_action = reinterpret_cast<bAction *>(ale.fcurve_owner_id);
+      slots.append({reinterpret_cast<Slot *>(ale.data), owning_action});
+    }
+    ANIM_animdata_freelist(&anim_data);
+  }
 
   if (slots.size() == 0) {
     BKE_report(op->reports, RPT_WARNING, "None of the selected channels is an Action Slot");
