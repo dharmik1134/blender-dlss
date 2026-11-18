@@ -104,14 +104,25 @@ def _template_items_animation():
     ]
 
 
-def _template_items_gizmo_tweak_value_drag():
-    return [
-        ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True, "alt": True},
-         {"properties": [("variant", 'DUPLICATE_LINKED')]}),
+def _template_items_gizmo_tweak_value_drag(params):
+    items = []
+    if params.use_mouse_emulate_3_button:
+        # Alt-LMB is used for MMB emulation, use Ctrl instead.
+        items.append(
+            ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True, "ctrl": True},
+             {"properties": [("variant", 'DUPLICATE_LINKED')]}),
+        )
+    else:
+        items.append(
+            ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True, "alt": True},
+             {"properties": [("variant", 'DUPLICATE_LINKED')]}),
+        )
+    items.extend([
         ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', "shift": True},
          {"properties": [("variant", 'DUPLICATE')]}),
         ("gizmogroup.gizmo_tweak", {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG'}, None),
-    ]
+    ])
+    return items
 
 
 # Tool System Templates
@@ -3782,11 +3793,11 @@ def km_3d_view_tool_interactive_add(params):
 # Fallback for gizmos that don't have custom a custom key-map.
 
 
-def km_generic_gizmo_drag(_params):
+def km_generic_gizmo_drag(params):
     keymap = (
         "Generic Gizmo Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_drag()},
+        {"items": _template_items_gizmo_tweak_value_drag(params)},
     )
 
     return keymap
@@ -3797,7 +3808,7 @@ def km_generic_gizmo_maybe_drag(params):
         "Generic Gizmo Maybe Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
         {"items":
-         _template_items_gizmo_tweak_value_drag()
+         _template_items_gizmo_tweak_value_drag(params)
          },
     )
 

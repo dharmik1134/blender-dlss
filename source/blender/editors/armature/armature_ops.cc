@@ -186,7 +186,7 @@ void ED_operatormacros_armature()
 
   ot = WM_operatortype_append_macro(
       "ARMATURE_OT_duplicate_resize",
-      "Duplicate and Scale",
+      "Duplicate and Resize",
       "Make copies of the selected bones within the same armature and scale them",
       OPTYPE_UNDO | OPTYPE_REGISTER);
   WM_operatortype_macro_define(ot, "ARMATURE_OT_duplicate");

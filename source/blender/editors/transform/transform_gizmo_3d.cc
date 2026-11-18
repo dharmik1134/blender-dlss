@@ -1833,11 +1833,29 @@ static wmOperatorStatus gizmo_modal(bContext *C,
   return OPERATOR_RUNNING_MODAL;
 }
 
+static void gizmo_transform_operator_set_properties(PointerRNA *ptr, const bool constraint_axis[3])
+{
+  if (ELEM(true, UNPACK3(constraint_axis))) {
+    if (PropertyRNA *prop = RNA_struct_find_property(ptr, "constraint_axis")) {
+      RNA_property_boolean_set_array(ptr, prop, constraint_axis);
+    }
+  }
+  if (PropertyRNA *prop = RNA_struct_find_property(ptr, "release_confirm")) {
+    RNA_property_boolean_set(ptr, prop, true);
+  }
+}
+
+/**
+ * Set the properties a gizmo handle needs on its operator: either a transform operator,
+ * or a macro in which case they are set on the operators it contains.
+ */
 static void gizmo_operator_set_properties(PointerRNA *ptr, const bool constraint_axis[3])
 {
   if (ptr == nullptr) {
     return;
   }
+
+  gizmo_transform_operator_set_properties(ptr, constraint_axis);
 
   RNA_STRUCT_BEGIN (ptr, prop) {
     if (RNA_property_type(prop) != PROP_POINTER) {
@@ -1847,16 +1865,7 @@ static void gizmo_operator_set_properties(PointerRNA *ptr, const bool constraint
     if (!propptr.data || !RNA_struct_is_a(propptr.type, RNA_OperatorProperties)) {
       continue;
     }
-    if (ELEM(true, UNPACK3(constraint_axis))) {
-      PropertyRNA *constr = RNA_struct_find_property(&propptr, "constraint_axis");
-      if (constr) {
-        RNA_property_boolean_set_array(&propptr, constr, constraint_axis);
-      }
-    }
-    PropertyRNA *prop_release = RNA_struct_find_property(&propptr, "release_confirm");
-    if (prop_release) {
-      RNA_property_boolean_set(&propptr, prop_release, true);
-    }
+    gizmo_transform_operator_set_properties(&propptr, constraint_axis);
   }
   RNA_STRUCT_END;
 }
@@ -1873,14 +1882,10 @@ static void gizmo_variant_plane_operator_set(wmGizmo *axis,
   if (ptr == nullptr) {
     return;
   }
+  gizmo_operator_set_properties(ptr, plane_axis);
+
   wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(axis, variant);
   gzop->ui_description = N_("{} to constrain to plane");
-
-  PropertyRNA *prop = RNA_struct_find_property(ptr, "constraint_axis");
-  if (prop) {
-    RNA_property_boolean_set_array(ptr, prop, plane_axis);
-  }
-  RNA_boolean_set(ptr, "release_confirm", true);
 }
 
 /* -------------------------------------------------------------------- */
@@ -1900,11 +1905,8 @@ enum eGizmoHandleTransform {
   GIZMO_HANDLE_TRANSFORM_LEN,
 };
 
-/** Number of variants a row fills, see #gizmo_variant_table. */
-constexpr int GIZMO_VARIANT_TABLE_LEN = 2;
-
 /** The variants the table columns are assigned to, in order. */
-static const eWM_GizmoOpVariant gizmo_variant_table[GIZMO_VARIANT_TABLE_LEN] = {
+static constexpr std::array gizmo_variant_table = {
     WM_GIZMO_OP_VARIANT_DUPLICATE,
     WM_GIZMO_OP_VARIANT_DUPLICATE_LINKED,
 };
@@ -1916,9 +1918,9 @@ struct GizmoModeVariantOps {
    * #gizmo_variant_table. A nullptr leaves that variant empty, so the tweak falls back to the
    * plain transform (or, for single-axis handles, the plane constraint).
    */
-  const char *idnames[GIZMO_HANDLE_TRANSFORM_LEN][GIZMO_VARIANT_TABLE_LEN];
+  const char *idnames[GIZMO_HANDLE_TRANSFORM_LEN][gizmo_variant_table.size()];
   /** Description of each column's variant, see #wmGizmoOpElem.ui_description. */
-  const char *ui_descriptions[GIZMO_VARIANT_TABLE_LEN];
+  const char *ui_descriptions[gizmo_variant_table.size()];
 };
 
 static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
@@ -1966,7 +1968,6 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
      {N_("{} to extrude"), N_("{} to duplicate")}},
 };
 
-
 /** \} */
 
 static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGroup *gzgroup)
@@ -1980,14 +1981,14 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
   ggd->mode_prev = mode;
 
   /* Resolve this mode's alternative operators once, up front. */
-  wmOperatorType *variant_ots[GIZMO_HANDLE_TRANSFORM_LEN][GIZMO_VARIANT_TABLE_LEN] = {{nullptr}};
+  wmOperatorType *variant_ots[GIZMO_HANDLE_TRANSFORM_LEN][gizmo_variant_table.size()] = {};
   const GizmoModeVariantOps *variant_row = nullptr;
   for (const GizmoModeVariantOps &row : gizmo_mode_variant_ops) {
     if (row.mode != mode) {
       continue;
     }
-    for (int t = 0; t < GIZMO_HANDLE_TRANSFORM_LEN; t++) {
-      for (int s = 0; s < GIZMO_VARIANT_TABLE_LEN; s++) {
+    for (const int t : IndexRange(GIZMO_HANDLE_TRANSFORM_LEN)) {
+      for (const int s : IndexRange(gizmo_variant_table.size())) {
         if (row.idnames[t][s]) {
           variant_ots[t][s] = WM_operatortype_find(row.idnames[t][s], true);
         }
@@ -2050,7 +2051,7 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
     }
 
     if (handle_transform != -1) {
-      for (int s = 0; s < GIZMO_VARIANT_TABLE_LEN; s++) {
+      for (const int s : IndexRange(gizmo_variant_table.size())) {
         wmOperatorType *ot = variant_ots[handle_transform][s];
         if (ot == nullptr) {
           continue;
@@ -2081,9 +2082,10 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
         gizmo_variant_plane_operator_set(
             axis, WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE, ot_plane, plane_axis);
 
-        /* Modes that define no duplicate/extrude variant (pose, edit curve, edit armature, ...)
-         * would otherwise fall back to the handle's own axis-constrained transform, silently
-         * dropping the long-standing behavior of this modifier excluding the handle's axis.
+        /* Handles with no duplicate/extrude variant (any handle in pose mode, the scale handles
+         * when editing an armature, ...) would otherwise fall back to the handle's own
+         * axis-constrained transform, silently dropping the long-standing behavior of this
+         * modifier excluding the handle's axis.
          * Keep that behavior by giving them the plane constraint as that variant. */
         const wmGizmoOpElem *gzop_dup = WM_gizmo_variant_operator_get(
             axis, WM_GIZMO_OP_VARIANT_DUPLICATE);
@@ -2095,14 +2097,7 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
     }
 
     if (ptr) {
-      PropertyRNA *prop;
-      if (ELEM(true, UNPACK3(constraint_axis))) {
-        if ((prop = RNA_struct_find_property(ptr, "constraint_axis"))) {
-          RNA_property_boolean_set_array(ptr, prop, constraint_axis);
-        }
-      }
-
-      RNA_boolean_set(ptr, "release_confirm", true);
+      gizmo_operator_set_properties(ptr, constraint_axis);
 
       /* The handle's own transform, started in precision mode. Once running, the transform's
        * modal key-map takes over, so releasing its precision key returns to normal speed. */

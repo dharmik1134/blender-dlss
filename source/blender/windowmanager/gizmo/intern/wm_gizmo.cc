@@ -199,7 +199,7 @@ wmGizmoOpElem *WM_gizmo_operator_get(wmGizmo *gz, int part_index)
   return nullptr;
 }
 
-wmGizmoOpElem *WM_gizmo_variant_operator_get(wmGizmo *gz, int variant)
+wmGizmoOpElem *WM_gizmo_variant_operator_get(wmGizmo *gz, const int variant)
 {
   if ((variant >= 0) && (variant < WM_GIZMO_OP_VARIANT_LEN)) {
     return &gz->variant_op_data[variant];
@@ -257,7 +257,7 @@ void WM_gizmo_variant_operators_clear(wmGizmo *gz)
   }
 }
 
-wmGizmoOpElem *wm_gizmo_tweak_operator_get(wmGizmo *gz, int variant)
+wmGizmoOpElem *wm_gizmo_tweak_operator_get(wmGizmo *gz, const int variant)
 {
   if (variant != GIZMO_TWEAK_VARIANT_DEFAULT) {
     wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(gz, variant);

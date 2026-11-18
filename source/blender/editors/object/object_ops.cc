@@ -335,7 +335,7 @@ void operatormacros_object()
   }
 
   ot = WM_operatortype_append_macro("OBJECT_OT_duplicate_resize",
-                                    "Duplicate Objects and Scale",
+                                    "Duplicate Objects and Resize",
                                     "Duplicate the selected objects and scale them",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
   if (ot) {
@@ -381,7 +381,7 @@ void operatormacros_object()
   }
 
   ot = WM_operatortype_append_macro("OBJECT_OT_duplicate_resize_linked",
-                                    "Duplicate Linked and Scale",
+                                    "Duplicate Linked and Resize",
                                     "Duplicate the selected objects, but not their object data, "
                                     "and scale them",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);

@@ -1380,7 +1380,7 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
  * "Shift to duplicate", each with the keys that select it in the gizmo's active key-map,
  * so they follow the user's key-map edits.
  */
-static std::string tooltip_gizmo_variants_text(bContext *C, wmGizmo *gz)
+static std::string tooltip_gizmo_variants_text(const bContext *C, wmGizmo *gz)
 {
   const wmWindowManager *wm = CTX_wm_manager(C);
   std::string text;

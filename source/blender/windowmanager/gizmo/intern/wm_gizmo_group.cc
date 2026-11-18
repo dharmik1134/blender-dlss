@@ -436,7 +436,7 @@ struct GizmoTweakData {
 };
 
 static bool gizmo_tweak_start(
-    bContext *C, wmGizmoMap *gzmap, wmGizmo *gz, const wmEvent *event, int variant)
+    bContext *C, wmGizmoMap *gzmap, wmGizmo *gz, const wmEvent *event, const int variant)
 {
   /* Activate highlighted gizmo. */
   wm_gizmomap_modal_set(gzmap, C, gz, event, true, variant);
@@ -448,7 +448,7 @@ static bool gizmo_tweak_start_and_finish(bContext *C,
                                          wmGizmoMap *gzmap,
                                          wmGizmo *gz,
                                          const wmEvent *event,
-                                         int variant,
+                                         const int variant,
                                          bool *r_is_modal)
 {
   wmGizmoOpElem *gzop = wm_gizmo_tweak_operator_get(gz, variant);

@@ -298,7 +298,7 @@ void ED_operatormacros_mesh()
                                     "Extrude Region and Rotate",
                                     "Extrude region and rotate result",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_extrude_context");
+  WM_operatortype_macro_define(ot, "MESH_OT_extrude_context");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_rotate");
   RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   RNA_boolean_set(otmacro->ptr, "mirror", false);
@@ -307,7 +307,7 @@ void ED_operatormacros_mesh()
                                     "Extrude Region and Rotate (Trackball)",
                                     "Extrude region and rotate result using trackball",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_extrude_context");
+  WM_operatortype_macro_define(ot, "MESH_OT_extrude_context");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_trackball");
   RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   RNA_boolean_set(otmacro->ptr, "mirror", false);
@@ -316,7 +316,7 @@ void ED_operatormacros_mesh()
                                     "Extrude Region and Resize",
                                     "Extrude region and scale result",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_extrude_context");
+  WM_operatortype_macro_define(ot, "MESH_OT_extrude_context");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_resize");
   RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   RNA_boolean_set(otmacro->ptr, "mirror", false);
@@ -398,7 +398,7 @@ void ED_operatormacros_mesh()
                                     "Duplicate and Rotate",
                                     "Duplicate mesh and rotate",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_duplicate");
+  WM_operatortype_macro_define(ot, "MESH_OT_duplicate");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_rotate");
   RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   RNA_boolean_set(otmacro->ptr, "mirror", false);
@@ -407,7 +407,7 @@ void ED_operatormacros_mesh()
                                     "Duplicate and Rotate (Trackball)",
                                     "Duplicate mesh and rotate using trackball",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_duplicate");
+  WM_operatortype_macro_define(ot, "MESH_OT_duplicate");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_trackball");
   RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   RNA_boolean_set(otmacro->ptr, "mirror", false);
@@ -416,7 +416,7 @@ void ED_operatormacros_mesh()
                                     "Duplicate and Resize",
                                     "Duplicate mesh and scale",
                                     OPTYPE_UNDO | OPTYPE_REGISTER);
-  otmacro = WM_operatortype_macro_define(ot, "MESH_OT_duplicate");
+  WM_operatortype_macro_define(ot, "MESH_OT_duplicate");
   otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_resize");
   RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   RNA_boolean_set(otmacro->ptr, "mirror", false);

@@ -109,7 +109,7 @@ PointerRNA *WM_gizmo_variant_operator_set(wmGizmo *gz,
 void WM_gizmo_variant_operators_clear(wmGizmo *gz);
 
 /**
- * The first active #GIZMOGROUP_OT_gizmo_tweak item in the key-map of  gz that runs  variant
+ * The first active #GIZMOGROUP_OT_gizmo_tweak item in the key-map of \a gz that runs \a variant
  * (an #eWM_GizmoOpVariant), null when the variant has no key.
  */
 const wmKeyMapItem *WM_gizmo_variant_keymap_item_find(const wmWindowManager *wm,

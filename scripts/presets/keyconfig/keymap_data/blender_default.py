@@ -491,27 +491,41 @@ def _template_items_object_subdivision_set():
     ]
 
 
-def _template_items_gizmo_tweak_value():
-    return [
+def _template_items_gizmo_tweak_variants(params, value):
+    # Items that run an operator variant of the gizmo, these must come before the default item.
+    items = []
+    if params.use_mouse_emulate_3_button:
+        # Alt-LMB is used for MMB emulation, use Ctrl instead.
+        items.append(
+            ("gizmogroup.gizmo_tweak",
+             {"type": 'LEFTMOUSE', "value": value, **any_except("alt", "ctrl", "shift"), "shift": True, "ctrl": True},
+             {"properties": [("variant", 'DUPLICATE_LINKED')]}),
+        )
+    else:
+        items.append(
+            ("gizmogroup.gizmo_tweak",
+             {"type": 'LEFTMOUSE', "value": value, **any_except("alt", "shift"), "shift": True, "alt": True},
+             {"properties": [("variant", 'DUPLICATE_LINKED')]}),
+        )
+    items.append(
         ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'PRESS', **any_except("alt", "shift"), "shift": True, "alt": True},
-         {"properties": [("variant", 'DUPLICATE_LINKED')]}),
-        ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'PRESS', **any_except("alt", "shift"), "shift": True},
+         {"type": 'LEFTMOUSE', "value": value, **any_except("alt", "shift"), "shift": True},
          {"properties": [("variant", 'DUPLICATE')]}),
+    )
+    return items
+
+
+def _template_items_gizmo_tweak_value(params):
+    return [
+        *_template_items_gizmo_tweak_variants(params, 'PRESS'),
         ("gizmogroup.gizmo_tweak",
          {"type": 'LEFTMOUSE', "value": 'PRESS', **any_except("alt")}, None),
     ]
 
 
-def _template_items_gizmo_tweak_value_click_drag():
+def _template_items_gizmo_tweak_value_click_drag(params):
     return [
-        ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt", "shift"), "shift": True, "alt": True},
-         {"properties": [("variant", 'DUPLICATE_LINKED')]}),
-        ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt", "shift"), "shift": True},
-         {"properties": [("variant", 'DUPLICATE')]}),
+        *_template_items_gizmo_tweak_variants(params, 'CLICK_DRAG'),
         ("gizmogroup.gizmo_tweak",
          {"type": 'LEFTMOUSE', "value": 'CLICK', **any_except("alt")}, None),
         ("gizmogroup.gizmo_tweak",
@@ -519,14 +533,9 @@ def _template_items_gizmo_tweak_value_click_drag():
     ]
 
 
-def _template_items_gizmo_tweak_value_drag():
+def _template_items_gizmo_tweak_value_drag(params):
     return [
-        ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt", "shift"), "shift": True, "alt": True},
-         {"properties": [("variant", 'DUPLICATE_LINKED')]}),
-        ("gizmogroup.gizmo_tweak",
-         {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt", "shift"), "shift": True},
-         {"properties": [("variant", 'DUPLICATE')]}),
+        *_template_items_gizmo_tweak_variants(params, 'CLICK_DRAG'),
         ("gizmogroup.gizmo_tweak",
          {"type": 'LEFTMOUSE', "value": 'CLICK_DRAG', **any_except("alt")}, None),
     ]
@@ -6992,31 +7001,31 @@ def km_sequencer_slip_modal_map(_params):
 # Fallback for gizmos that don't have custom a custom key-map.
 
 
-def km_generic_gizmo(_params):
+def km_generic_gizmo(params):
     keymap = (
         "Generic Gizmo",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value()},
+        {"items": _template_items_gizmo_tweak_value(params)},
     )
 
     return keymap
 
 
-def km_generic_gizmo_drag(_params):
+def km_generic_gizmo_drag(params):
     keymap = (
         "Generic Gizmo Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_drag()},
+        {"items": _template_items_gizmo_tweak_value_drag(params)},
     )
 
     return keymap
 
 
-def km_generic_gizmo_click_drag(_params):
+def km_generic_gizmo_click_drag(params):
     keymap = (
         "Generic Gizmo Click Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
-        {"items": _template_items_gizmo_tweak_value_click_drag()},
+        {"items": _template_items_gizmo_tweak_value_click_drag(params)},
     )
 
     return keymap
@@ -7027,21 +7036,21 @@ def km_generic_gizmo_maybe_drag(params):
         "Generic Gizmo Maybe Drag",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
         {"items":
-         _template_items_gizmo_tweak_value_drag()
+         _template_items_gizmo_tweak_value_drag(params)
          if params.use_gizmo_drag else
-         _template_items_gizmo_tweak_value()
+         _template_items_gizmo_tweak_value(params)
          },
     )
 
     return keymap
 
 
-def km_generic_gizmo_select(_params):
+def km_generic_gizmo_select(params):
     keymap = (
         "Generic Gizmo Select",
         {"space_type": 'EMPTY', "region_type": 'WINDOW'},
         # TODO, currently in C code.
-        {"items": _template_items_gizmo_tweak_value()},
+        {"items": _template_items_gizmo_tweak_value(params)},
     )
 
     return keymap
