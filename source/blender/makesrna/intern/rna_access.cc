@@ -445,17 +445,15 @@ static const StructRNA *get_rna_pointer_type(PointerRNA *ptr, const PointerPrope
   return pprop->type_fn ? pprop->type_fn(ptr) : pprop->pointer_type;
 }
 
-/**
- * Find the struct IDProperty type (like CurveMapping) for an RNA type. Registered types (like
- * Python property groups or node trees) can have the same identifier as a built-in type, so they
- * are excluded explicitly.
- */
 static const IDPropertyStructTypeInfo *rna_struct_idprop_struct_type(const StructRNA *type)
 {
+  /* Python property groups or node trees can have the same identifier as a built-in type, so they
+   * are excluded explicitly. */
   if (type->flag & STRUCT_RUNTIME) {
     return nullptr;
   }
-  return IDP_struct_type_find_by_rna_identifier(RNA_struct_identifier(type));
+  const char *identifier = RNA_struct_identifier(type);
+  return IDP_struct_type_find_by_rna_identifier(identifier);
 }
 
 static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDProperty *idprop)
@@ -516,7 +514,7 @@ static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDPr
       const PointerPropertyRNA *pprop = reinterpret_cast<const PointerPropertyRNA *>(prop);
       if (const StructRNA *expected_type = get_rna_pointer_type(ptr, pprop)) {
         /* Type should not be one of the struct-types (like CurveMapping). */
-        if (rna_struct_idprop_struct_type(expected_type)) {
+        if (RNA_struct_is_idprops_struct(expected_type)) {
           return false;
         }
       }
@@ -866,7 +864,7 @@ bool RNA_struct_idprops_contains_struct(const StructRNA *type)
   if (type->flag & STRUCT_CONTAINS_DNASTRUCT_IDPROPERTIES) {
     return true;
   }
-  return rna_struct_idprop_struct_type(type) != nullptr;
+  return RNA_struct_is_idprops_struct(type);
 }
 
 bool RNA_struct_system_idprops_register_check(const StructRNA *type)
