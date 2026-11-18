@@ -495,6 +495,8 @@ ccl_device_inline float iridescence_airy_summation_channel(KernelGlobals kg,
   return R;
 }
 
+/* This is a temporary (local) fix for some compile time increases on Metal that can be backported
+ * to 5.3. An upcoming change will enable noinline globally on Metal. */
 template<bool conductive>
 #if defined(__KERNEL_METAL_APPLE__)
 ccl_device
