@@ -2679,7 +2679,7 @@ static wmOperatorStatus animchannels_ungroup_exec(bContext *C, wmOperator * /*op
     }
     ChannelArena &arena = opt_arena->get();
     const ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED;
-    foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+    foreach_channel(*arena.root(), visit_rule, [](AnimationChannel &channel) {
       if (channel.type() != AnimationChannelType::DATA) {
         return;
       }
@@ -2964,133 +2964,208 @@ void ED_anim_ale_fcurve_delete(bAnimContext &ac, bAnimListElem &ale)
   tag_update_animation_element(&ale);
 }
 
+static void delete_datachannel(ed::animfilter::DataChannel &data_channel)
+{
+  using namespace ed::animfilter;
+  switch (data_channel.source_type()) {
+    case DataChannelType::DRIVER: {
+      FCurve *fcurve = data_channel.get_source<FCurve>();
+      const ChannelTag *id_tag = data_channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
+      if (!id_tag) {
+        BLI_assert_unreachable();
+        return;
+      }
+      ID *id = id_tag->source_data().owner_id;
+      animrig::animdata_fcurve_delete(BKE_animdata_from_id(id), fcurve);
+      break;
+    }
+
+    case DataChannelType::FCURVE: {
+      FCurve *fcurve = data_channel.get_source<FCurve>();
+      const ChannelTag *action_tag = data_channel.tags().first_by_type(ChannelTagType::ACTION);
+      if (!action_tag) {
+        BLI_assert_unreachable();
+        return;
+      }
+      animrig::Action &action = action_tag->source_data().data_as<bAction>()->wrap();
+      action_fcurve_remove(action, *fcurve);
+      break;
+    }
+
+    case DataChannelType::GREASE_PENCIL: {
+      using namespace blender::bke::greasepencil;
+      const ChannelTag *id_tag = data_channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
+      if (!id_tag) {
+        BLI_assert_unreachable();
+        return;
+      }
+      GreasePencil *grease_pencil = id_cast<GreasePencil *>(id_tag->source_data().owner_id);
+      Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+      grease_pencil->remove_layer(layer);
+      DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
+      break;
+    }
+  }
+}
+
 static wmOperatorStatus animchannels_delete_exec(bContext *C, wmOperator * /*op*/)
 {
-  bAnimContext ac;
-  ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
-  int filter;
-
-  /* get editor data */
-  if (ANIM_animdata_get_context(C, &ac) == 0) {
-    return OPERATOR_CANCELLED;
-  }
-
-  /* cannot delete in shapekey */
-  if (ac.datatype == ANIMCONT_SHAPEKEY) {
-    return OPERATOR_CANCELLED;
-  }
-
-  /* Do groups and other "summary/expander" types first (unless in Drivers mode, where there are
-   * none), because the following loop will not find those channels. Also deleting an entire group
-   * or slot will delete the channels they contain as well, so better avoid looping over those in
-   * the same loop. */
-  if (ac.datatype != ANIMCONT_DRIVERS) {
-    /* Keep deleting container-like channels until there are no more to delete. */
-    while (animchannels_delete_containers(C, &ac)) {
-      /* Pass. */
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    using namespace ed::animfilter;
+    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
+    if (!opt_arena) {
+      return OPERATOR_CANCELLED;
     }
+    ChannelArena &arena = opt_arena->get();
+    const ChannelVisitRule visit_rule = ChannelVisitRule::SELECTED | ChannelVisitRule::VISIBLE |
+                                        ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
+    foreach_channel(*arena.root(), visit_rule, [](AnimationChannel &channel) {
+      if (channel.type() == AnimationChannelType::DATA) {
+        delete_datachannel(static_cast<DataChannel &>(channel));
+        return;
+      }
+      if (channel.type() != AnimationChannelType::SUMMARY) {
+        return;
+      }
+      SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
+      /* For summary channels we visit all children. This is safe because the outer loop iterates
+       * with IGNORE_CHILDREN_OF_VISITED. */
+      foreach_channel(summary_channel,
+                      [](AnimationChannel &child_channel, const int /* row_index */) {
+                        if (child_channel.type() != AnimationChannelType::DATA) {
+                          return;
+                        }
+                        delete_datachannel(static_cast<DataChannel &>(child_channel));
+                      });
+    });
   }
+  else {
+    bAnimContext ac;
+    ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
+    int filter;
 
-  /* filter data */
-  filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_SEL |
-            ANIMFILTER_FOREDIT | ANIMFILTER_NODUPLIS);
-  ANIM_animdata_filter(
-      &ac, &anim_data, eAnimFilter_Flags(filter), ac.data, eAnimCont_Types(ac.datatype));
+    /* get editor data */
+    if (ANIM_animdata_get_context(C, &ac) == 0) {
+      return OPERATOR_CANCELLED;
+    }
 
-  /* delete selected data channels */
-  for (bAnimListElem &ale : anim_data) {
-    switch (ale.type) {
-      case ANIMTYPE_FCURVE:
-      case ANIMTYPE_NLACURVE:
-        ED_anim_ale_fcurve_delete(ac, ale);
-        break;
+    /* cannot delete in shapekey */
+    if (ac.datatype == ANIMCONT_SHAPEKEY) {
+      return OPERATOR_CANCELLED;
+    }
 
-      case ANIMTYPE_GPLAYER: {
-        /* Grease Pencil layer */
-        bGPdata *gpd = reinterpret_cast<bGPdata *>(ale.id);
-        bGPDlayer *gpl = static_cast<bGPDlayer *>(ale.data);
+    /* Do groups and other "summary/expander" types first (unless in Drivers mode, where there are
+     * none), because the following loop will not find those channels. Also deleting an entire
+     * group or slot will delete the channels they contain as well, so better avoid looping over
+     * those in the same loop. */
+    if (ac.datatype != ANIMCONT_DRIVERS) {
+      /* Keep deleting container-like channels until there are no more to delete. */
+      while (animchannels_delete_containers(C, &ac)) {
+        /* Pass. */
+      }
+    }
 
-        /* try to delete the layer's data and the layer itself */
-        BKE_annotations_layer_delete(gpd, gpl);
-        ale.update = ANIM_UPDATE_DEPS;
+    /* filter data */
+    filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE | ANIMFILTER_SEL |
+              ANIMFILTER_FOREDIT | ANIMFILTER_NODUPLIS);
+    ANIM_animdata_filter(
+        &ac, &anim_data, eAnimFilter_Flags(filter), ac.data, eAnimCont_Types(ac.datatype));
 
-        /* Free Grease Pencil data block when last annotation layer is removed, see: #112683. */
-        if (gpd->flag & GP_DATA_ANNOTATIONS && gpd->layers.first_ == nullptr) {
-          BKE_annotations_free_data(gpd, true);
+    /* delete selected data channels */
+    for (bAnimListElem &ale : anim_data) {
+      switch (ale.type) {
+        case ANIMTYPE_FCURVE:
+        case ANIMTYPE_NLACURVE:
+          ED_anim_ale_fcurve_delete(ac, ale);
+          break;
 
-          Scene *scene = CTX_data_scene(C);
-          scene->gpd = nullptr;
+        case ANIMTYPE_GPLAYER: {
+          /* Grease Pencil layer */
+          bGPdata *gpd = reinterpret_cast<bGPdata *>(ale.id);
+          bGPDlayer *gpl = static_cast<bGPDlayer *>(ale.data);
 
-          Main *bmain = CTX_data_main(C);
-          BKE_id_free_us(bmain, gpd);
+          /* try to delete the layer's data and the layer itself */
+          BKE_annotations_layer_delete(gpd, gpl);
+          ale.update = ANIM_UPDATE_DEPS;
+
+          /* Free Grease Pencil data block when last annotation layer is removed, see: #112683. */
+          if (gpd->flag & GP_DATA_ANNOTATIONS && gpd->layers.first_ == nullptr) {
+            BKE_annotations_free_data(gpd, true);
+
+            Scene *scene = CTX_data_scene(C);
+            scene->gpd = nullptr;
+
+            Main *bmain = CTX_data_main(C);
+            BKE_id_free_us(bmain, gpd);
+          }
+          break;
         }
-        break;
-      }
-      case ANIMTYPE_GREASE_PENCIL_LAYER: {
-        using namespace blender::bke::greasepencil;
-        GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
-        Layer *layer = static_cast<Layer *>(ale.data);
-        grease_pencil->remove_layer(*layer);
-        DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
-        break;
-      }
-      case ANIMTYPE_MASKLAYER: {
-        /* Mask layer */
-        Mask *mask = reinterpret_cast<Mask *>(ale.id);
-        MaskLayer *masklay = static_cast<MaskLayer *>(ale.data);
+        case ANIMTYPE_GREASE_PENCIL_LAYER: {
+          using namespace blender::bke::greasepencil;
+          GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(ale.id);
+          Layer *layer = static_cast<Layer *>(ale.data);
+          grease_pencil->remove_layer(*layer);
+          DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
+          break;
+        }
+        case ANIMTYPE_MASKLAYER: {
+          /* Mask layer */
+          Mask *mask = reinterpret_cast<Mask *>(ale.id);
+          MaskLayer *masklay = static_cast<MaskLayer *>(ale.data);
 
-        /* try to delete the layer's data and the layer itself */
-        BKE_mask_layer_remove(mask, masklay);
-        break;
+          /* try to delete the layer's data and the layer itself */
+          BKE_mask_layer_remove(mask, masklay);
+          break;
+        }
+        case ANIMTYPE_NONE:
+        case ANIMTYPE_ANIMDATA:
+        case ANIMTYPE_SPECIALDATA__UNUSED:
+        case ANIMTYPE_SUMMARY:
+        case ANIMTYPE_SCENE:
+        case ANIMTYPE_OBJECT:
+        case ANIMTYPE_GROUP:
+        case ANIMTYPE_NLACONTROLS:
+        case ANIMTYPE_FILLACT_LAYERED:
+        case ANIMTYPE_ACTION_SLOT:
+        case ANIMTYPE_FILLACTD:
+        case ANIMTYPE_FILLDRIVERS:
+        case ANIMTYPE_DSMAT:
+        case ANIMTYPE_DSLAM:
+        case ANIMTYPE_DSCAM:
+        case ANIMTYPE_DSCACHEFILE:
+        case ANIMTYPE_DSCUR:
+        case ANIMTYPE_DSSKEY:
+        case ANIMTYPE_DSWOR:
+        case ANIMTYPE_DSNTREE:
+        case ANIMTYPE_DSPART:
+        case ANIMTYPE_DSMBALL:
+        case ANIMTYPE_DSARM:
+        case ANIMTYPE_DSMESH:
+        case ANIMTYPE_DSTEX:
+        case ANIMTYPE_DSLAT:
+        case ANIMTYPE_DSLINESTYLE:
+        case ANIMTYPE_DSSPK:
+        case ANIMTYPE_DSGPENCIL:
+        case ANIMTYPE_DSMCLIP:
+        case ANIMTYPE_DSHAIR:
+        case ANIMTYPE_DSPOINTCLOUD:
+        case ANIMTYPE_DSVOLUME:
+        case ANIMTYPE_DSLIGHTPROBE:
+        case ANIMTYPE_SHAPEKEY:
+        case ANIMTYPE_GREASE_PENCIL_DATABLOCK:
+        case ANIMTYPE_GREASE_PENCIL_LAYER_GROUP:
+        case ANIMTYPE_MASKDATABLOCK:
+        case ANIMTYPE_NLATRACK:
+        case ANIMTYPE_NLAACTION:
+        case ANIMTYPE_PALETTE:
+        case ANIMTYPE_NUM_TYPES:
+          break;
       }
-      case ANIMTYPE_NONE:
-      case ANIMTYPE_ANIMDATA:
-      case ANIMTYPE_SPECIALDATA__UNUSED:
-      case ANIMTYPE_SUMMARY:
-      case ANIMTYPE_SCENE:
-      case ANIMTYPE_OBJECT:
-      case ANIMTYPE_GROUP:
-      case ANIMTYPE_NLACONTROLS:
-      case ANIMTYPE_FILLACT_LAYERED:
-      case ANIMTYPE_ACTION_SLOT:
-      case ANIMTYPE_FILLACTD:
-      case ANIMTYPE_FILLDRIVERS:
-      case ANIMTYPE_DSMAT:
-      case ANIMTYPE_DSLAM:
-      case ANIMTYPE_DSCAM:
-      case ANIMTYPE_DSCACHEFILE:
-      case ANIMTYPE_DSCUR:
-      case ANIMTYPE_DSSKEY:
-      case ANIMTYPE_DSWOR:
-      case ANIMTYPE_DSNTREE:
-      case ANIMTYPE_DSPART:
-      case ANIMTYPE_DSMBALL:
-      case ANIMTYPE_DSARM:
-      case ANIMTYPE_DSMESH:
-      case ANIMTYPE_DSTEX:
-      case ANIMTYPE_DSLAT:
-      case ANIMTYPE_DSLINESTYLE:
-      case ANIMTYPE_DSSPK:
-      case ANIMTYPE_DSGPENCIL:
-      case ANIMTYPE_DSMCLIP:
-      case ANIMTYPE_DSHAIR:
-      case ANIMTYPE_DSPOINTCLOUD:
-      case ANIMTYPE_DSVOLUME:
-      case ANIMTYPE_DSLIGHTPROBE:
-      case ANIMTYPE_SHAPEKEY:
-      case ANIMTYPE_GREASE_PENCIL_DATABLOCK:
-      case ANIMTYPE_GREASE_PENCIL_LAYER_GROUP:
-      case ANIMTYPE_MASKDATABLOCK:
-      case ANIMTYPE_NLATRACK:
-      case ANIMTYPE_NLAACTION:
-      case ANIMTYPE_PALETTE:
-      case ANIMTYPE_NUM_TYPES:
-        break;
     }
-  }
 
-  ANIM_animdata_update(&ac, &anim_data);
-  ANIM_animdata_freelist(&anim_data);
+    ANIM_animdata_update(&ac, &anim_data);
+    ANIM_animdata_freelist(&anim_data);
+  }
 
   /* send notifier that things have changed */
   WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
