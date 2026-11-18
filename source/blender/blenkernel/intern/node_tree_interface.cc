@@ -874,7 +874,7 @@ bool bNodeTreeInterfaceSocket::set_socket_type(const StringRef new_socket_type)
 void bNodeTreeInterfaceSocket::update_socket_type()
 {
   const UString new_socket_type = socket_types::socket_type_from_data(*this);
-  BLI_assert_msg(is_same_socket_base_type(this->socket_type, new_socket_type),
+  BLI_assert_msg(is_same_socket_base_type(UString(this->socket_type), new_socket_type),
                  "Cannot change socket base type without replacing socket data");
 
   if (new_socket_type != this->socket_type) {
