@@ -51,8 +51,11 @@ class VIEW3D_MT_brush_context_menu(Menu):
             layout.label(text="No brush selected", icon='STATUS_INFO')
             return
 
-        op_text = "Duplicate Asset..." if is_editable_asset else "Save As Asset..."
-        layout.operator("brush.asset_save_as", text=op_text, icon='DUPLICATE')
+        op_text = (
+            iface_("Duplicate Asset...", i18n_contexts.operator_default) if is_editable_asset
+            else iface_("Save As Asset...", i18n_contexts.operator_default)
+        )
+        layout.operator("brush.asset_save_as", text=op_text, icon='DUPLICATE', translate=False)
 
         layout.separator()
 
