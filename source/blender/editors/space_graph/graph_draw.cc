@@ -1145,7 +1145,7 @@ static void draw_fcurve_curve_keys(FCurve &fcu,
         curve_vertices.append(prevbezt->vec[1]);
         float current_frame = prevbezt->vec[1][0] + evaluation_step;
         while (current_frame < bezt->vec[1][0]) {
-          curve_vertices.append({current_frame, evaluate_fcurve(&fcu, current_frame)});
+          curve_vertices.append({current_frame, evaluate_fcurve_only_curve(&fcu, current_frame)});
           current_frame += evaluation_step;
         }
         break;
