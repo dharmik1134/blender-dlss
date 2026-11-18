@@ -103,31 +103,29 @@ static void clear_requested_exports_in_modifier_cache(ExportGeometryNodesJob &jo
   }
 }
 
+static std::pair<int, int> export_geometry_nodes_frame_range(const ExportGeometryNodesJob &job)
+{
+  const ExportFramesMode mode = ExportFramesMode(RNA_enum_get(job.op->ptr, "frames_mode"));
+  switch (mode) {
+    case ExportFramesMode::CurrentFrame:
+      return {job.scene->r.cfra, job.scene->r.cfra};
+    case ExportFramesMode::SceneRange:
+      return {job.scene->r.sfra, job.scene->r.efra};
+    case ExportFramesMode::CustomRange:
+      return {RNA_int_get(job.op->ptr, "start_frame"), RNA_int_get(job.op->ptr, "end_frame")};
+  }
+  BLI_assert_unreachable();
+  return {0, 0};
+}
+
 static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *worker_status)
 {
   ExportGeometryNodesJob &job = *static_cast<ExportGeometryNodesJob *>(customdata);
   G.is_rendering = true;
   G.is_break = false;
 
-  int export_start_frame, export_end_frame;
-  const ExportFramesMode mode = ExportFramesMode(RNA_enum_get(job.op->ptr, "frames_mode"));
-  switch (mode) {
-    case ExportFramesMode::CurrentFrame:
-      export_start_frame = job.scene->r.cfra;
-      export_end_frame = job.scene->r.cfra;
-      break;
-    case ExportFramesMode::SceneRange:
-      export_start_frame = job.scene->r.sfra;
-      export_end_frame = job.scene->r.efra;
-      break;
-    case ExportFramesMode::CustomRange:
-      export_start_frame = RNA_int_get(job.op->ptr, "start_frame");
-      export_end_frame = RNA_int_get(job.op->ptr, "end_frame");
-      break;
-    default:
-      BLI_assert_unreachable();
-      return;
-  }
+  const auto [export_start_frame, export_end_frame] = export_geometry_nodes_frame_range(job);
+  const bool overwrite = RNA_boolean_get(job.op->ptr, "overwrite");
 
   worker_status->progress = 0.0f;
   worker_status->do_update = true;
@@ -182,6 +180,14 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
       char absolute_filepath[FILE_MAX];
       StringRef(frame_cache.path).copy_unsafe(absolute_filepath);
       BLI_path_abs(absolute_filepath, relbase);
+
+      if (!overwrite) {
+        if (BLI_access(absolute_filepath, F_OK) == 0) {
+          /* File exists. */
+          job.error_message = "File exists, overwrite disabled";
+          continue;
+        }
+      }
 
       BLI_assert(frame_cache.exporter);
       const bool success = frame_cache.exporter->export_frame(
@@ -419,6 +425,10 @@ static void single_export_operator_props(wmOperatorType *ot)
               "End frame used for custom frame range",
               INT_MIN,
               INT_MAX);
+
+  prop = RNA_def_boolean(
+      ot->srna, "overwrite", false, "Overwrite", "Allow overwriting existing files");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 static void single_export_operator_ui(bContext * /*C*/, wmOperator *op)
@@ -441,6 +451,8 @@ static void single_export_operator_ui(bContext * /*C*/, wmOperator *op)
     row.prop(op->ptr, "start_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     row.prop(op->ptr, "end_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
+
+  layout.prop(op->ptr, "overwrite", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
 void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)

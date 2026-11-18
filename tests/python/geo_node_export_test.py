@@ -154,6 +154,21 @@ class GeoNodeExportTest(unittest.TestCase):
             self.run_export_test("path_too_long.text")
         self.assertEqual(cm.exception.args[0], "Error: File path too long\n")
 
+    def test_text_overwrite_error(self):
+        self.run_export_test("single_path.text")
+        txt = self.add_temp_files(["//test.txt"])[0]
+        self.validate_text_file(txt, "hello")
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_export_test("single_path.text")
+        self.assertEqual(cm.exception.args[0], "Error: File exists, overwrite disabled\n")
+
+    def test_text_overwrite_allowed(self):
+        self.run_export_test("single_path.text")
+        txt = self.add_temp_files(["//test.txt"])[0]
+        self.validate_text_file(txt, "hello")
+        self.run_export_test("single_path.text", overwrite=True)
+        self.validate_text_file(txt, "hello")
+
 
     #### OBJ export.
 
