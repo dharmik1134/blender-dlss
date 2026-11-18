@@ -188,9 +188,6 @@ static void export_geometry_nodes_startjob(void *customdata, wmJobWorkerStatus *
           absolute_filepath, frame_cache.data, job.bmain, job.op->reports, job.error_message);
       UNUSED_VARS(success);
 
-      // if (!job.error_message.empty()) {
-      // }
-
       /* Reset cache after export. */
       node_cache->reset();
     }

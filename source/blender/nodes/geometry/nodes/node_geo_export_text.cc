@@ -52,7 +52,7 @@ static void node_register()
   geo_node_type_base(&ntype, "GeometryNodeExportText"_ustr);
   ntype.ui_name = "Export Text";
   ntype.ui_description = "Export a text string to a file";
-  ntype.nclass = NODE_CLASS_OUTPUT;
+  ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
   bke::node_register_type(ntype);

@@ -119,7 +119,7 @@ static void node_register()
   geo_node_type_base(&ntype, "GeometryNodeExportOBJ"_ustr);
   ntype.ui_name = "Export OBJ";
   ntype.ui_description = "Export geometry to OBJ";
-  ntype.nclass = NODE_CLASS_OUTPUT;
+  ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.declare = node_declare;
   ntype.draw_buttons = node_layout;
   ntype.default_width = bke::NodeWidth::_220;
