@@ -1545,8 +1545,8 @@ static void blendfile_append_define_actions(BlendfileLinkAppendContext &lapp_con
   }
 }
 
-void blendfile_append_cleanup_linked_to_local_id_usages(BlendfileLinkAppendContext &lapp_context,
-                                                        ReportList *reports)
+static void blendfile_append_cleanup_linked_to_local_id_usages(
+    BlendfileLinkAppendContext &lapp_context, ReportList *reports)
 {
   Main *bmain = lapp_context.params->bmain;
 
@@ -1558,6 +1558,9 @@ void blendfile_append_cleanup_linked_to_local_id_usages(BlendfileLinkAppendConte
   id::IDRemapper remapper;
 
   for (ID &id : MainAllIDsIterator(*bmain)) {
+    if (!ID_IS_LINKED(&id)) {
+      continue;
+    }
     BKE_library_foreach_ID_link(
         bmain,
         &id,
