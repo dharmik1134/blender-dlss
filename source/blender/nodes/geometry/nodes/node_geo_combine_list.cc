@@ -10,6 +10,7 @@
 
 #include "NOD_geo_combine_list.hh"
 #include "NOD_geometry_nodes_list.hh"
+#include "NOD_geometry_nodes_values.hh"
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
 #include "NOD_socket_items_blend.hh"
@@ -38,39 +39,25 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
   const NodeCombineList &storage = node_storage(*node);
-  const eNodeSocketDatatype data_type = storage.data_type;
   const Span<CombineListItem> items = storage.items_span();
 
   for (const int i : items.index_range()) {
     const std::string identifier = ItemsAccessor::socket_identifier_for_item(items[i]);
-    auto &input = b.add_input(data_type, UString(std::to_string(i)), UString(identifier));
-    input.structure_type(StructureType::Dynamic);
-    /* Labels are ugly in combination with data-block pickers and are usually disabled. */
-    input.optional_label(ELEM(data_type,
-                              SOCK_OBJECT,
-                              SOCK_IMAGE,
-                              SOCK_COLLECTION,
-                              SOCK_MATERIAL,
-                              SOCK_FONT,
-                              SOCK_SCENE,
-                              SOCK_TEXT_ID,
-                              SOCK_MASK,
-                              SOCK_SOUND));
+    b.add_input<decl::Dynamic>(UString(std::to_string(i)), UString(identifier))
+        .store_inferred_type()
+        .optional_label_for_data_blocks()
+        .structure_type(StructureType::Dynamic);
   }
 
   b.add_input<decl::Extend>(""_ustr, "__extend__"_ustr)
       .structure_type(StructureType::Dynamic)
       .custom_draw(socket_items::ui::draw_extend_socket_fn<ItemsAccessor>());
 
-  b.add_output(data_type, "List"_ustr)
+  b.add_output<decl::Dynamic>("List"_ustr)
+      .store_inferred_type()
       .structure_type(StructureType::List)
       .propagate_all()
       .description("List with one element per item");
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
 }
 
 static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
@@ -99,8 +86,6 @@ static void node_operators()
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
   NodeCombineList *data = MEM_new<NodeCombineList>(__func__);
-  data->data_type = SOCK_FLOAT;
-  data->next_identifier = 0;
 
   const int default_items_num = 1;
   data->items = MEM_new_array<CombineListItem>(default_items_num, __func__);
@@ -124,37 +109,75 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   }
 
   if (params.in_out() == SOCK_OUT) {
-    params.add_item(IFACE_("List"), [other_type](LinkSearchOpParams &params) {
+    params.add_item(IFACE_("List"), [](LinkSearchOpParams &params) {
       bNode &node = params.add_node("GeometryNodeCombineList"_ustr);
-      node_storage(node).data_type = other_type;
       params.update_and_connect_available_socket(node, "List"_ustr);
     });
   }
   else {
-    params.add_item(IFACE_("Item"), [other_type](LinkSearchOpParams &params) {
+    params.add_item(IFACE_("Item"), [](LinkSearchOpParams &params) {
       bNode &node = params.add_node("GeometryNodeCombineList"_ustr);
-      node_storage(node).data_type = other_type;
       params.update_and_connect_available_socket(node, "0"_ustr);
     });
   }
+}
+
+/**
+ * Convert all values to the type of the first value that isn't empty. Returns null if all values
+ * are empty.
+ */
+static const CPPType *convert_to_common_type(MutableSpan<bke::SocketValueVariant> values)
+{
+  const CPPType *cpp_type = nullptr;
+  for (const bke::SocketValueVariant &value : values) {
+    cpp_type = value.base_type();
+    if (cpp_type) {
+      break;
+    }
+  }
+  if (!cpp_type) {
+    return nullptr;
+  }
+  const std::optional<eNodeSocketDatatype> socket_type =
+      bke::geo_nodes_base_cpp_type_to_socket_type(*cpp_type);
+  const bke::bNodeSocketType *typeinfo = socket_type ?
+                                             bke::node_socket_type_find_static(*socket_type) :
+                                             nullptr;
+  const bke::bNodeSocketType &dynamic_typeinfo = *bke::node_socket_type_find_static(SOCK_DYNAMIC);
+  for (bke::SocketValueVariant &value : values) {
+    if (value.base_type() == cpp_type) {
+      continue;
+    }
+    std::optional<bke::SocketValueVariant> converted;
+    if (typeinfo) {
+      converted = implicitly_convert_socket_value(dynamic_typeinfo, value, *typeinfo);
+    }
+    if (converted) {
+      value = std::move(*converted);
+    }
+    else {
+      value = {};
+      value.ensure_type(*cpp_type);
+    }
+  }
+  return cpp_type;
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
 {
   const NodeCombineList &storage = node_storage(params.node());
   const Span<CombineListItem> items = storage.items_span();
-  const eNodeSocketDatatype data_type = storage.data_type;
-
-  const CPPType *cpp_type = bke::socket_type_to_geo_nodes_base_cpp_type(data_type);
-  if (!cpp_type) {
-    params.set_default_remaining_outputs();
-    return;
-  }
 
   Array<bke::SocketValueVariant> values(items.size());
   for (const int i : items.index_range()) {
     const std::string identifier = ItemsAccessor::socket_identifier_for_item(items[i]);
     values[i] = params.extract_input<bke::SocketValueVariant>(UString(identifier));
+  }
+
+  const CPPType *cpp_type = convert_to_common_type(values);
+  if (!cpp_type) {
+    params.set_default_remaining_outputs();
+    return;
   }
 
   const bool all_single = std::all_of(
@@ -198,7 +221,7 @@ static void node_rna(StructRNA *srna)
                     "Data Type",
                     "",
                     rna_enum_node_socket_data_type_items,
-                    NOD_storage_enum_accessors(data_type),
+                    NOD_stored_dynamic_type_enum_accessors(data_type),
                     SOCK_FLOAT,
                     data_type_items_callback);
 }
@@ -248,7 +271,6 @@ static void node_register()
   bke::node_type_storage(ntype, "NodeCombineList", node_free_storage, node_copy_storage);
   ntype.gather_link_search_ops = node_gather_link_searches;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.register_operators = node_operators;
   ntype.ignore_inferred_input_socket_visibility = true;

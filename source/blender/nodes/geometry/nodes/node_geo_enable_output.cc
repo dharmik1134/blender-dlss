@@ -35,12 +35,23 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(false)
       .structure_type(StructureType::Single);
 
+  const bNodeTree *tree = b.tree_or_null();
+  if (!tree) {
+    return;
+  }
+  if (tree->type == NTREE_GEOMETRY) {
+    b.add_input<decl::Dynamic>("Value"_ustr).hide_value().structure_type(StructureType::Dynamic);
+    b.add_output<decl::Dynamic>("Value"_ustr)
+        .align_with_previous()
+        .inferred_structure_type()
+        .propagate_all();
+    return;
+  }
   const bNode *node = b.node_or_null();
   if (!node) {
     return;
   }
   const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
-
   b.add_input(data_type, "Value"_ustr).hide_value().structure_type(StructureType::Dynamic);
   b.add_output(data_type, "Value"_ustr)
       .align_with_previous()
@@ -50,6 +61,11 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
+  const bNodeTree &ntree = *id_cast<const bNodeTree *>(ptr->owner_id);
+  if (ntree.type == NTREE_GEOMETRY) {
+    /* The type is dynamic in Geometry Nodes. */
+    return;
+  }
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
   layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);

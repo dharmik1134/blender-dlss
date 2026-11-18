@@ -6,12 +6,9 @@
 #include "BKE_volume_grid_process.hh"
 
 #include "NOD_rna_define.hh"
-#include "NOD_socket_search_link.hh"
+#include "NOD_socket.hh"
 
 #include "RNA_enum_types.hh"
-
-#include "UI_interface_layout.hh"
-#include "UI_resources.hh"
 
 #include "node_geometry_util.hh"
 
@@ -37,14 +34,14 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_default_layout();
-  const bNode *node = b.node_or_null();
-  if (!node) {
-    return;
-  }
-  const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
-  b.add_input(data_type, "Grid"_ustr).hide_value().structure_type(StructureType::Grid);
-  b.add_output(data_type, "Grid"_ustr).structure_type(StructureType::Grid).align_with_previous();
+  b.add_input<decl::Dynamic>("Grid"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
+      .hide_value()
+      .structure_type(StructureType::Grid);
+  b.add_output<decl::Dynamic>("Grid"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
+      .structure_type(StructureType::Grid)
+      .align_with_previous();
 
   static EnumPropertyItem connectivity_items[] = {
       {int(Connectivity::Face),
@@ -103,66 +100,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .max(100)
       .structure_type(StructureType::Single)
       .description("Number of times to dilate or erode the active voxels");
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-static std::optional<eNodeSocketDatatype> node_type_for_socket_type(const bNodeSocket &socket)
-{
-  switch (socket.type) {
-    case SOCK_FLOAT:
-      return SOCK_FLOAT;
-    case SOCK_BOOLEAN:
-      return SOCK_BOOLEAN;
-    case SOCK_INT:
-      return SOCK_INT;
-    case SOCK_VECTOR:
-    case SOCK_RGBA:
-      return SOCK_VECTOR;
-    default:
-      return std::nullopt;
-  }
-}
-
-static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
-{
-  const bNodeSocket &other_socket = params.other_socket();
-  const StructureType structure_type = other_socket.runtime->inferred_structure_type;
-  const bool supports_grid = ELEM(structure_type, StructureType::Grid, StructureType::Dynamic);
-
-  const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(other_socket);
-  if (!data_type) {
-    return;
-  }
-
-  if (params.in_out() == SOCK_IN &&
-      ELEM(structure_type, StructureType::Dynamic, StructureType::Single) &&
-      params.node_tree().typeinfo->validate_link(params.other_socket().type, SOCK_INT))
-  {
-    params.add_item(IFACE_("Steps"), [](LinkSearchOpParams &params) {
-      bNode &node = params.add_node("GeometryNodeGridDilateAndErode"_ustr);
-      params.update_and_connect_available_socket(node, "Steps"_ustr);
-    });
-  }
-  if (params.node_tree().typeinfo->validate_link(params.other_socket().type, data_type.value())) {
-    if (params.in_out() == SOCK_IN && supports_grid) {
-      params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridDilateAndErode"_ustr);
-        node.custom1 = *data_type;
-        params.update_and_connect_available_socket(node, "Grid"_ustr);
-      });
-    }
-    else if (params.in_out() == SOCK_OUT) {
-      params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridDilateAndErode"_ustr);
-        node.custom1 = *data_type;
-        params.update_and_connect_available_socket(node, "Grid"_ustr);
-      });
-    }
-  }
 }
 
 #ifdef WITH_OPENVDB
@@ -232,21 +169,17 @@ static void node_geo_exec(GeoNodeExecParams params)
 #endif
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = SOCK_FLOAT;
-}
-
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
-                    "data_type",
-                    "Data Type",
-                    "Node socket data type",
-                    rna_enum_node_socket_data_type_items,
-                    NOD_inline_enum_accessors(custom1),
-                    SOCK_FLOAT,
-                    grid_socket_type_items_filter_fn);
+  PropertyRNA *prop = RNA_def_node_enum(srna,
+                                        "data_type",
+                                        "Data Type",
+                                        "Node socket data type",
+                                        rna_enum_node_socket_data_type_items,
+                                        NOD_inline_enum_accessors(custom1),
+                                        SOCK_FLOAT,
+                                        grid_socket_type_items_filter_fn);
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static void node_register()
@@ -259,10 +192,7 @@ static void node_register()
       "Dilate or erode the active regions of a grid. This changes which voxels are "
       "active but does not change their values.";
   ntype.nclass = NODE_CLASS_GEOMETRY;
-  ntype.initfunc = node_init;
-  ntype.gather_link_search_ops = node_gather_link_search_ops;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;
   blender::bke::node_register_type(ntype);
 

@@ -59,7 +59,9 @@ static void insert_implicit_conversion_on_link(bNodeTree &tree,
 
   link.tonode = &conversion;
   link.tosock = &input;
-  version_node_add_link(tree, conversion, output, to_node, to_socket);
+  bNodeLink &new_link = version_node_add_link(tree, conversion, output, to_node, to_socket);
+  /* Keep the order of links connected to multi-inputs. */
+  new_link.multi_input_sort_id = link.multi_input_sort_id;
 }
 
 static bool input_became_dynamic(const bNode &node, const bNodeSocket &input)
@@ -88,7 +90,7 @@ static bool input_became_dynamic(const bNode &node, const bNodeSocket &input)
            "GeometryNodeSampleNearestSurface"_ustr,
            "GeometryNodeSampleUVSurface"_ustr,
            "GeometryNodeFieldAtIndex"_ustr,
-           "GeometryNodeFieldOnDomain"))
+           "GeometryNodeFieldOnDomain"_ustr))
   {
     return identifier == "Value"_ustr;
   }
@@ -99,16 +101,38 @@ static bool input_became_dynamic(const bNode &node, const bNodeSocket &input)
            "GeometryNodeGridAdvect"_ustr,
            "GeometryNodeGridClip"_ustr,
            "GeometryNodeGridDeactivateVoxels"_ustr,
+           "GeometryNodeGridDilateAndErode"_ustr,
            "GeometryNodeGridVoxelize"_ustr,
-           "GeometryNodeSetGridTransform"_ustr))
+           "GeometryNodeSetGridTransform"_ustr,
+           "GeometryNodeGridInfo"_ustr,
+           "GeometryNodeGridToPoints"_ustr,
+           "GeometryNodeSampleGrid"_ustr,
+           "GeometryNodeSampleGridIndex"_ustr))
   {
     return identifier == "Grid"_ustr;
+  }
+  if (idname == "GeometryNodeSetGridBackground"_ustr) {
+    return ELEM(identifier, "Grid"_ustr, "Background"_ustr);
+  }
+  if (idname == "GeometryNodeGridTopologyBoolean"_ustr) {
+    return ELEM(identifier, "Grid 1"_ustr, "Grid 2"_ustr);
   }
   if (idname == "GeometryNodeFieldToGrid"_ustr) {
     return identifier == "Topology"_ustr;
   }
-  if (ELEM(idname, "GeometryNodeListGetItem"_ustr, "GeometryNodeListLength"_ustr)) {
+  if (ELEM(idname,
+           "GeometryNodeListGetItem"_ustr,
+           "GeometryNodeListLength"_ustr,
+           "GeometryNodeFilterList"_ustr))
+  {
     return identifier == "List"_ustr;
+  }
+  if (idname == "GeometryNodeCombineList"_ustr) {
+    /* All items, the extend socket is skipped above. */
+    return true;
+  }
+  if (idname == "NodeEnableOutput"_ustr) {
+    return identifier == "Value"_ustr;
   }
   /* Store Named Attribute still converts values to its stored type. */
   return false;
@@ -116,11 +140,14 @@ static bool input_became_dynamic(const bNode &node, const bNodeSocket &input)
 
 /**
  * Dynamic inputs ignore their value when they are unlinked, so it's moved to an input node. Of the
- * inputs that became dynamic, only the one of the Evaluate on Domain node had a visible value.
+ * inputs that became dynamic and don't store their type, only the "Value" input of the Evaluate on
+ * Domain node and the "Background" input of the Set Grid Background node had a visible value.
  */
-static void version_evaluate_on_domain_unlinked_value(bNodeTree &tree, bNode &node)
+static void version_dynamic_input_unlinked_value(bNodeTree &tree,
+                                                 bNode &node,
+                                                 const UString identifier)
 {
-  bNodeSocket *input = bke::node_find_socket(node, SOCK_IN, "Value"_ustr);
+  bNodeSocket *input = bke::node_find_socket(node, SOCK_IN, identifier);
   if (!input || !input->default_value) {
     /* Matrix sockets don't have a default value. */
     return;
@@ -214,7 +241,10 @@ static void version_dynamic_socket_types(bNodeTree &tree)
 
   for (bNode *node : nodes) {
     if (STREQ(node->idname, "GeometryNodeFieldOnDomain")) {
-      version_evaluate_on_domain_unlinked_value(tree, *node);
+      version_dynamic_input_unlinked_value(tree, *node, "Value"_ustr);
+    }
+    else if (STREQ(node->idname, "GeometryNodeSetGridBackground")) {
+      version_dynamic_input_unlinked_value(tree, *node, "Background"_ustr);
     }
     else if (STREQ(node->idname, "GeometryNodeStoreNamedAttribute") && node->storage) {
       auto &storage = *static_cast<NodeGeometryStoreNamedAttribute *>(node->storage);

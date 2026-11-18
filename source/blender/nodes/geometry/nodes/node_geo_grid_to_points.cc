@@ -13,11 +13,6 @@
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
-#include "NOD_socket_search_link.hh"
-
-#include "UI_interface.hh"
-#include "UI_interface_layout.hh"
-#include "UI_resources.hh"
 
 #include "RNA_enum_types.hh"
 
@@ -31,20 +26,13 @@ namespace blender::nodes::node_geo_grid_to_points_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  const bNode *node = b.node_or_null();
-  if (!node) {
-    return;
-  }
-
-  const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
   b.use_custom_socket_order();
   b.allow_any_socket_order();
 
-  b.add_default_layout();
-
   b.add_output<decl::Geometry>("Points"_ustr)
       .description("A point for each active voxel or tile in the grid");
-  b.add_output(data_type, "Value"_ustr)
+  b.add_output<decl::Dynamic>("Value"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
       .anonymous_attribute_output()
       .description("The grid's value at each voxel");
 
@@ -65,67 +53,10 @@ static void node_declare(NodeDeclarationBuilder &b)
           "represents "
           "the cubic size of the tile");
 
-  b.add_input(data_type, "Grid"_ustr).hide_value().structure_type(StructureType::Grid);
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.use_property_split_set(true);
-  layout.use_property_decorate_set(false);
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-static std::optional<eNodeSocketDatatype> node_type_for_socket_type(const bNodeSocket &socket)
-{
-  switch (socket.type) {
-    case SOCK_FLOAT:
-      return SOCK_FLOAT;
-    case SOCK_BOOLEAN:
-      return SOCK_BOOLEAN;
-    case SOCK_INT:
-      return SOCK_INT;
-    case SOCK_VECTOR:
-    case SOCK_RGBA:
-      return SOCK_VECTOR;
-    default:
-      return std::nullopt;
-  }
-}
-
-static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
-{
-  const bNodeSocket &other_socket = params.other_socket();
-  const StructureType structure_type = other_socket.runtime->inferred_structure_type;
-  const eNodeSocketDatatype other_type = other_socket.type;
-
-  if (params.in_out() == SOCK_IN) {
-    if (ELEM(structure_type, StructureType::Grid, StructureType::Dynamic)) {
-      const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(other_socket);
-      if (data_type) {
-        params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-          bNode &node = params.add_node("GeometryNodeGridToPoints"_ustr);
-          node.custom1 = *data_type;
-          params.update_and_connect_available_socket(node, "Grid"_ustr);
-        });
-      }
-    }
-  }
-  else {
-    if (params.node_tree().typeinfo->validate_link(SOCK_GEOMETRY, other_type)) {
-      params.add_item(IFACE_("Points"), [](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridToPoints"_ustr);
-        params.update_and_connect_available_socket(node, "Points"_ustr);
-      });
-    }
-    const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(other_socket);
-    if (data_type) {
-      params.add_item(IFACE_("Value"), [data_type](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridToPoints"_ustr);
-        node.custom1 = *data_type;
-        params.update_and_connect_available_socket(node, "Value"_ustr);
-      });
-    }
-  }
+  b.add_input<decl::Dynamic>("Grid"_ustr)
+      .supported_types(GRID_SOCKET_TYPES)
+      .hide_value()
+      .structure_type(StructureType::Grid);
 }
 
 #ifdef WITH_OPENVDB
@@ -334,8 +265,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     params.set_default_remaining_outputs();
     return;
   }
-  const eNodeSocketDatatype socket_type = eNodeSocketDatatype(params.node().custom1);
-  const CPPType *cpp_type = bke::socket_type_to_geo_nodes_base_cpp_type(socket_type);
+  const CPPType *cpp_type = grid->cpp_type();
   if (!cpp_type) {
     params.set_default_remaining_outputs();
     return;
@@ -460,6 +390,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     extent_attr->remove_user_and_delete_if_last();
   }
   if (value_id.has_value()) {
+    params.set_dynamic_anonymous_attribute_output("Value"_ustr, *cpp_type);
     auto *value_attr = new ImplicitSharedValue<GArray<>>(std::move(*value_array));
     attributes.add(*value_id,
                    AttrDomain::Point,
@@ -476,21 +407,17 @@ static void node_geo_exec(GeoNodeExecParams params)
 #endif
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = SOCK_FLOAT;
-}
-
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
-                    "data_type",
-                    "Data Type",
-                    "Node socket data type",
-                    rna_enum_node_socket_data_type_items,
-                    NOD_inline_enum_accessors(custom1),
-                    SOCK_FLOAT,
-                    grid_socket_type_items_filter_fn);
+  PropertyRNA *prop = RNA_def_node_enum(srna,
+                                        "data_type",
+                                        "Data Type",
+                                        "Node socket data type",
+                                        rna_enum_node_socket_data_type_items,
+                                        NOD_inline_enum_accessors(custom1),
+                                        SOCK_FLOAT,
+                                        grid_socket_type_items_filter_fn);
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static void node_register()
@@ -501,10 +428,7 @@ static void node_register()
   ntype.ui_name = "Grid to Points";
   ntype.ui_description = "Generate a point cloud from a volume grid's active voxels";
   ntype.nclass = NODE_CLASS_GEOMETRY;
-  ntype.initfunc = node_init;
-  ntype.gather_link_search_ops = node_gather_link_search_ops;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;
   bke::node_register_type(ntype);
 

@@ -8,12 +8,8 @@
 #include "NOD_geometry_nodes_values.hh"
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
-#include "NOD_socket_search_link.hh"
 
 #include "RNA_enum_types.hh"
-
-#include "UI_interface_layout.hh"
-#include "UI_resources.hh"
 
 #include "list_function_eval.hh"
 #include "node_geometry_util.hh"
@@ -22,62 +18,25 @@ namespace blender::nodes::node_geo_filter_list_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  const bNode *node = b.node_or_null();
-  if (!node) {
-    return;
-  }
-  const auto type = eNodeSocketDatatype(node->custom1);
-  b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
+  b.add_input<decl::Dynamic>("List"_ustr).structure_type(StructureType::List).hide_value();
   b.add_input<decl::Bool>("Selection"_ustr)
       .default_value(true)
       .hide_value()
       .description("A field or list representing the values that will not be removed")
       .structure_type(StructureType::Dynamic);
-  b.add_output(type, "Selection"_ustr)
+  b.add_output<decl::Dynamic>("Selection"_ustr)
       .propagate_all({0})
       .structure_type(StructureType::List)
       .align_with_previous();
-  b.add_output(type, "Inverted"_ustr)
+  b.add_output<decl::Dynamic>("Inverted"_ustr)
       .propagate_all({0})
       .structure_type(StructureType::List)
       .align_with_previous();
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "socket_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-class SocketSearchOp {
- public:
-  UString socket_name;
-  eNodeSocketDatatype socket_type;
-  void operator()(LinkSearchOpParams &params)
-  {
-    bNode &node = params.add_node("GeometryNodeFilterList"_ustr);
-    node.custom1 = socket_type;
-    params.update_and_connect_available_socket(node, socket_name);
-  }
-};
-
-static void node_gather_link_searches(GatherLinkSearchOpParams &params)
-{
-  const eNodeSocketDatatype socket_type = eNodeSocketDatatype(params.other_socket().type);
-  if (params.in_out() == SOCK_IN) {
-    if (params.node_tree().typeinfo->validate_link(socket_type, SOCK_BOOLEAN)) {
-      params.add_item(IFACE_("Selection"), SocketSearchOp{"Selection"_ustr, SOCK_BOOLEAN});
-    }
-    params.add_item(IFACE_("List"), SocketSearchOp{"List"_ustr, socket_type});
-  }
-  else {
-    params.add_item(IFACE_("Selection"), SocketSearchOp{"Selection"_ustr, socket_type});
-    params.add_item(IFACE_("Inverted"), SocketSearchOp{"Inverted"_ustr, socket_type});
-  }
 }
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  PropertyRNA *prop = RNA_def_node_enum(
       srna,
       "socket_type",
       "Socket Type",
@@ -95,6 +54,7 @@ static void node_rna(StructRNA *srna)
               return ntree_type->valid_socket_type(ntree_type, socket_type);
             });
       });
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static GListPtr filter_list(const GListPtr &list, const IndexMask &mask)
@@ -182,9 +142,7 @@ static void node_register()
   ntype.ui_description = "Remove items from a list";
   ntype.nclass = NODE_CLASS_CONVERTER;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;
-  ntype.gather_link_search_ops = node_gather_link_searches;
   bke::node_register_type(ntype);
   node_rna(ntype.rna_ext.srna);
 }

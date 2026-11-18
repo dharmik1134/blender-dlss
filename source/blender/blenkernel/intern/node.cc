@@ -1191,6 +1191,29 @@ static std::optional<eCustomDataType> get_dynamic_socket_attribute_type(
   return std::nullopt;
 }
 
+/**
+ * The first grid type of the sockets the output is linked to. This is used when the output's
+ * type isn't known before evaluation, because the node doesn't have dynamic inputs.
+ */
+static std::optional<eNodeSocketDatatype> get_linked_grid_socket_type(const bNodeTree &ntree,
+                                                                      const bNode &node,
+                                                                      const UString identifier)
+{
+  const bNodeSocket *output = node_find_socket(node, SOCK_OUT, identifier);
+  for (const bNodeLink &link : ntree.links) {
+    if (link.fromsock != output || link.flag & NODE_LINK_MUTED) {
+      continue;
+    }
+    const eNodeSocketDatatype type = link.tosock->type == SOCK_DYNAMIC ?
+                                         link.tosock->runtime->inferred_dynamic_type :
+                                         eNodeSocketDatatype(link.tosock->type);
+    if (socket_type_to_grid_type(type)) {
+      return type;
+    }
+  }
+  return std::nullopt;
+}
+
 /** For sockets that are now dynamic, write the legacy data type property. */
 static void write_legacy_dynamic_socket_types(const bNodeTree &ntree, bNode &node)
 {
@@ -1265,10 +1288,22 @@ static void write_legacy_dynamic_socket_types(const bNodeTree &ntree, bNode &nod
   else if (node.is_type("GeometryNodeGridAdvect"_ustr) ||
            node.is_type("GeometryNodeGridClip"_ustr) ||
            node.is_type("GeometryNodeGridDeactivateVoxels"_ustr) ||
+           node.is_type("GeometryNodeGridDilateAndErode"_ustr) ||
            node.is_type("GeometryNodeGridVoxelize"_ustr) ||
-           node.is_type("GeometryNodeSetGridTransform"_ustr))
+           node.is_type("GeometryNodeSetGridTransform"_ustr) ||
+           node.is_type("GeometryNodeSetGridBackground"_ustr) ||
+           node.is_type("GeometryNodeGridInfo"_ustr) ||
+           node.is_type("GeometryNodeGridToPoints"_ustr) ||
+           node.is_type("GeometryNodeSampleGrid"_ustr) ||
+           node.is_type("GeometryNodeSampleGridIndex"_ustr))
   {
     node.custom1 = get_dynamic_socket_type(node, SOCK_IN, "Grid"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeGridTopologyBoolean"_ustr)) {
+    node.custom1 = get_dynamic_socket_type(node, SOCK_OUT, "Grid"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeGetNamedGrid"_ustr)) {
+    node.custom1 = get_linked_grid_socket_type(ntree, node, "Grid"_ustr).value_or(SOCK_FLOAT);
   }
   else if (node.is_type("GeometryNodeFieldToGrid"_ustr)) {
     auto &storage = *static_cast<GeometryNodeFieldToGrid *>(node.storage);
@@ -1279,8 +1314,17 @@ static void write_legacy_dynamic_socket_types(const bNodeTree &ntree, bNode &nod
     auto &storage = *static_cast<NodeGeometryListGetItem *>(node.storage);
     storage.socket_type = get_dynamic_socket_type(node, SOCK_IN, "List"_ustr).value_or(SOCK_FLOAT);
   }
-  else if (node.is_type("GeometryNodeListLength"_ustr)) {
+  else if (node.is_type("GeometryNodeListLength"_ustr) ||
+           node.is_type("GeometryNodeFilterList"_ustr))
+  {
     node.custom1 = get_dynamic_socket_type(node, SOCK_IN, "List"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeCombineList"_ustr)) {
+    static_cast<NodeCombineList *>(node.storage)->data_type =
+        get_dynamic_socket_type(node, SOCK_OUT, "List"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("NodeEnableOutput"_ustr)) {
+    node.custom1 = get_dynamic_socket_type(node, SOCK_OUT, "Value"_ustr).value_or(SOCK_FLOAT);
   }
 }
 
