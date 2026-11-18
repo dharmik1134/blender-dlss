@@ -21,3 +21,6 @@
 [submodule "lib/android_arm64"]
 	path = lib/android_arm64
 	url = https://projects.blender.org/blender/lib-android_arm64.git
+[submodule "lib/ios_arm64"]
+	path = lib/ios_arm64
+	url = https://projects.blender.org/Testfiya/lib-ios_arm64.git
