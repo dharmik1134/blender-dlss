@@ -5252,39 +5252,19 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
       BLI_assert_unreachable();
       return OPERATOR_CANCELLED;
     }
-    bool show_summary = false;
-    if (CTX_wm_area(C)->spacetype == SPACE_ACTION) {
-      show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
-    }
-    Set<AnimationChannel *> visited_channels;
-    foreach_expanded(
-        *arena.root(), show_summary, [&](AnimationChannel &channel, int /* row_index */) {
-          if (!channel.is_selected()) {
-            return;
-          }
-          if (!visited_channels.add(&channel)) {
-            /* Channel already visited by `get_channel_bounds`. */
-            return;
-          }
-          ScrArea *area = CTX_wm_area(C);
-          ChannelTag *id_tag = channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
-          ID *id = id_tag ? id_tag->source_data().owner_id : nullptr;
-          std::optional<rctf> channel_bounds = get_channel_bounds(
-              channel, area->spacedata.first(), CTX_data_scene(C), id);
-          if (channel_bounds) {
-            BLI_rctf_union(&bounds, &channel_bounds.value());
-            valid_bounds = true;
-          }
-          if (channel.type() == AnimationChannelType::SUMMARY) {
-            /* `get_channel_bounds` visits all children of summaries and already returns their
-             * combined bounds. No need to visit them again. */
-            SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
-            foreach_channel(summary_channel,
-                            [&](AnimationChannel &child, const int /* row_index */) {
-                              visited_channels.add(&child);
-                            });
-          }
-        });
+    ChannelVisitRule visit_rule = ChannelVisitRule::VISIBLE | ChannelVisitRule::SELECTED |
+                                  ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
+    foreach_channel(*arena.root(), visit_rule, [&](AnimationChannel &channel) {
+      ScrArea *area = CTX_wm_area(C);
+      ChannelTag *id_tag = channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
+      ID *id = id_tag ? id_tag->source_data().owner_id : nullptr;
+      std::optional<rctf> channel_bounds = get_channel_bounds(
+          channel, area->spacedata.first(), CTX_data_scene(C), id);
+      if (channel_bounds) {
+        BLI_rctf_union(&bounds, &channel_bounds.value());
+        valid_bounds = true;
+      }
+    });
   }
   else {
     ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
