@@ -290,7 +290,7 @@ enum eMTex_BrushMapMode : char {
 };
 
 /**
- * #MTex::brush_angle_mode.
+ * #MTex::brush_angle_mode_legacy.
  *
  * Deprecated, use Brush.brush_tip_flags instead.
  */
@@ -320,7 +320,7 @@ struct MTex {
   eMTex_Mapping mapping = MTEX_FLAT;
   eMTex_BrushMapMode brush_map_mode = MTEX_MAP_MODE_VIEW;
   /* Deprecated, use Brush.brush_tip_flags instead. */
-  eMTex_BrushAngleMode brush_angle_mode = {};
+  eMTex_BrushAngleMode brush_angle_mode_legacy = {};
 
   /**
    * Match against the texture node (#TEX_NODE_OUTPUT, #bNode::custom1 value).

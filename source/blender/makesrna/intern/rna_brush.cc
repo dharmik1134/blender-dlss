@@ -1212,14 +1212,14 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
 
   prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RAKE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RAKE);
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
   RNA_def_property_deprecated(prop, "Deprecated, use brush.use_rake", 504, 600);
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RANDOM);
+  RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode_legacy", MTEX_ANGLE_RANDOM);
   RNA_def_property_ui_text(prop, "Random", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
