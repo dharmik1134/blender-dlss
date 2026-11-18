@@ -588,6 +588,7 @@ _cross_compile_info: .FORCE
 
 # Platform targets
 android: _cross_compile_info
+ios ios-simulator: _cross_compile_info
 
 # Allow simple `make <target_os>` invocations to build Blender, while making sure `make deps <target_os>` doesn't
 # also trigger an additional Blender build. Filter-out cross-compilation specifiers and only build if nothing remains.
@@ -626,12 +627,6 @@ ipa: .FORCE
 ifeq "$(filter deps, $(MAKECMDGOALS))" ""
 ios: ipa
 endif
-
-ios: .FORCE
-	@echo "Building for iOS from host $(HOST_OS)."
-
-ios-simulator: .FORCE
-	@echo "Building for iOS-Simulator from host $(HOST_OS)."
 
 # -----------------------------------------------------------------------------
 # Configuration (save some cd'ing around)
