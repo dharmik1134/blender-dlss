@@ -540,13 +540,20 @@ static wmOperatorStatus view3d_set_roll_exec(bContext *C, wmOperator *op)
   const float angle = RNA_float_get(op->ptr, "angle");
 
   /* no nullptr check is needed, poll checks */
-  ED_view3d_context_user_region(C, &v3d, &region);
+  view3d_roll_region_get(C, &v3d, &region);
   ED_view3d_smooth_view_force_finish(C, v3d, region);
 
   view3d_set_view_angle(region, v3d, angle);
   ED_region_tag_redraw(region);
 
   return OPERATOR_FINISHED;
+}
+
+static bool view3d_set_roll_poll(bContext *C)
+{
+  View3D *v3d_dummy;
+  ARegion *region_dummy;
+  return view3d_roll_region_get(C, &v3d_dummy, &region_dummy);
 }
 
 void VIEW3D_OT_view_roll_set(wmOperatorType *ot)
@@ -558,7 +565,7 @@ void VIEW3D_OT_view_roll_set(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = view3d_set_roll_exec;
-  ot->poll = ED_operator_rv3d_user_region_poll;
+  ot->poll = view3d_set_roll_poll;
 
   /* properties */
   ot->prop = RNA_def_float(ot->srna, "angle", 0, -FLT_MAX, FLT_MAX, "Roll", "", -FLT_MAX, FLT_MAX);

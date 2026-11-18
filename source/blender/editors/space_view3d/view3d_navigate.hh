@@ -352,6 +352,10 @@ extern const ViewOpsType ViewOpsType_ndof_all;
 
 /* view3d_navigate_roll.cc */
 
+/**
+ * A region supports rolling if it has no Rotation Lock or if it's in camera view.
+ */
+bool view3d_roll_region_get(bContext *C, View3D **r_v3d, ARegion **r_region);
 void VIEW3D_OT_view_roll(wmOperatorType *ot);
 
 extern const ViewOpsType ViewOpsType_roll;
