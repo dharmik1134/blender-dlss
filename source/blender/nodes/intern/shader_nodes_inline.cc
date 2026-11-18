@@ -325,6 +325,12 @@ class ShaderNodesInliner {
   };
   Vector<PendingError> pending_errors_;
 
+  /**
+   * Temporary node trees that contain a closure zone which wraps a color ramp node. They are
+   * cached per color ramp so that multiple evaluations of the same ramp share a zone.
+   */
+  Map<const ColorBand *, const bke::bNodeTreeZone *> color_ramp_closure_zones_;
+
  public:
   ShaderNodesInliner(const bNodeTree &src_tree,
                      bNodeTree &dst_tree,
@@ -1089,7 +1095,10 @@ class ShaderNodesInliner {
             this->handle_output_socket__evaluate_closure__closure_zone(socket, closure);
           }
           else if constexpr (std::is_same_v<T, ColorRampClosureValue>) {
-            this->handle_output_socket__evaluate_closure__color_ramp(socket, closure);
+            const bke::bNodeTreeZone &zone = this->get_color_ramp_closure_zone(
+                *closure.color_ramp);
+            this->handle_output_socket__evaluate_closure__closure_zone(
+                socket, ClosureZoneValue{&zone, nullptr});
           }
           else {
             BLI_assert_unreachable_static_t(T);
@@ -1138,60 +1147,37 @@ class ShaderNodesInliner {
     this->store_socket_value_fallback(socket);
   }
 
-  void handle_output_socket__evaluate_closure__color_ramp(const SocketInContext &socket,
-                                                          const ColorRampClosureValue &closure)
+  const bke::bNodeTreeZone &get_color_ramp_closure_zone(const ColorBand &color_ramp)
   {
-    const NodeInContext evaluate_closure_node = socket.owner_node();
-    const auto &storage = static_cast<const NodeEvaluateClosure *>(evaluate_closure_node->storage);
-    const bNodeSocket *value_input_socket = nullptr;
-    for (const NodeEvaluateClosureInputItem &item :
-         Span(storage->input_items.items, storage->input_items.items_num))
-    {
-      if (item.name == StringRef("Value")) {
-        value_input_socket = evaluate_closure_node->input_by_identifier(
-            UString(EvaluateClosureInputItemsAccessor::socket_identifier_for_item(item)));
-      }
-    }
-    const bNodeSocket *value_output_socket = nullptr;
-    for (const NodeEvaluateClosureOutputItem &item :
-         Span(storage->output_items.items, storage->output_items.items_num))
-    {
-      if (item.name == StringRef("Value")) {
-        value_output_socket = evaluate_closure_node->output_by_identifier(
-            UString(EvaluateClosureOutputItemsAccessor::socket_identifier_for_item(item)));
-      }
-    }
-    if (value_output_socket != socket.socket) {
-      this->store_socket_value_fallback(socket);
-      return;
-    }
-    const SocketValue *input_value = nullptr;
-    if (value_input_socket) {
-      input_value = value_by_socket_.lookup_ptr({socket.context, value_input_socket});
-      if (!input_value) {
-        /* Wait for value to be available. */
-        this->schedule_socket({socket.context, value_input_socket});
-        return;
-      }
-    }
+    return *color_ramp_closure_zones_.lookup_or_add_cb(&color_ramp, [&]() {
+      bNodeTree &tree = *bke::node_tree_add_tree(nullptr, "Color Ramp Closure", "ShaderNodeTree");
+      scope_.add_destruct_call([&tree]() { BKE_id_free(nullptr, &tree.id); });
 
-    bNode &ramp_node = *this->add_node("ShaderNodeValToRGB"_ustr);
-    BKE_colorband_copy_data(static_cast<ColorBand *>(ramp_node.storage), closure.color_ramp);
-    bNodeSocket &ramp_input_socket = *ramp_node.inputs.first();
-    bNodeSocket &ramp_output_socket = *ramp_node.outputs.first();
-    ramp_input_socket.default_value_typed<bNodeSocketValueFloat>()->value = 0.0f;
+      bNode &input_node = *bke::node_add_node(nullptr, tree, "NodeClosureInput"_ustr);
+      bNode &output_node = *bke::node_add_node(nullptr, tree, "NodeClosureOutput"_ustr);
+      static_cast<NodeClosureInput *>(input_node.storage)->output_node_id = output_node.identifier;
+      socket_items::add_item_with_socket_type_and_name<ClosureInputItemsAccessor>(
+          tree, output_node, SOCK_FLOAT, "Value");
+      socket_items::add_item_with_socket_type_and_name<ClosureOutputItemsAccessor>(
+          tree, output_node, SOCK_RGBA, "Value");
+      update_node_declaration_and_sockets(tree, output_node);
+      update_node_declaration_and_sockets(tree, input_node);
 
-    if (input_value) {
-      this->set_input_socket_value(evaluate_closure_node,
-                                   ramp_node,
-                                   ramp_input_socket,
-                                   this->handle_implicit_conversion(*input_value,
-                                                                    *value_input_socket->typeinfo,
-                                                                    *ramp_input_socket.typeinfo));
-    }
+      bNode &ramp_node = *bke::node_add_node(nullptr, tree, "ShaderNodeValToRGB"_ustr);
+      BKE_colorband_copy_data(static_cast<ColorBand *>(ramp_node.storage), &color_ramp);
 
-    this->store_socket_value(socket,
-                             SocketValue{LinkedSocketValue{&ramp_node, &ramp_output_socket}});
+      bNodeLink &link1 = bke::node_add_link(
+          tree, input_node, *input_node.outputs.first(), ramp_node, *ramp_node.inputs.first());
+      bNodeLink &link2 = bke::node_add_link(
+          tree, ramp_node, *ramp_node.outputs.first(), output_node, *output_node.inputs.first());
+
+      link1.flag |= NODE_LINK_VALID;
+      link2.flag |= NODE_LINK_VALID;
+
+      tree.ensure_topology_cache();
+      const bke::bNodeTreeZones &zones = *tree.zones();
+      return zones.get_zone_by_node(output_node.identifier);
+    });
   }
 
   void handle_output_socket__closure_input(const SocketInContext &socket)
