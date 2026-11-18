@@ -3391,20 +3391,20 @@ struct NodeGeometryMeshToPoints {
   GeometryNodeMeshToPointsMode mode = GEO_NODE_MESH_TO_POINTS_VERTICES;
 };
 
-/** \note The values match #eCustomDataType for backward compatibility. */
+/** \note The values and names match #bke::AttrType. */
 enum class GeometryNodeAttributeType : int8_t {
   Dynamic = -1,
-  Float = 10,
-  Int = 11,
-  ByteColor = 17,
-  Float4x4 = 20,
-  Float4 = 24,
-  Int8 = 45,
-  Color = 47,
-  Vector = 48,
-  Float2 = 49,
-  Bool = 50,
-  Quaternion = 52,
+  Bool = 0,
+  Int8 = 1,
+  Int32 = 3,
+  Float = 5,
+  Float2 = 6,
+  Float3 = 7,
+  Float4x4 = 8,
+  ColorByte = 9,
+  ColorFloat = 10,
+  Quaternion = 11,
+  Float4 = 13,
 };
 
 struct NodeGeometryAttributeCaptureItem {
@@ -3436,9 +3436,12 @@ struct NodeGeometryAttributeCapture {
 struct NodeGeometryStoreNamedAttribute {
   DNA_DEFINE_CXX_METHODS(NodeGeometryStoreNamedAttribute)
 
-  GeometryNodeAttributeType data_type = GeometryNodeAttributeType::Dynamic;
+  /** #eCustomDataType. Only used for forward compatibility, see #attribute_type. */
+  int8_t data_type_legacy = 0;
   /** #AttrDomain. */
   int8_t domain = 0;
+  GeometryNodeAttributeType attribute_type = GeometryNodeAttributeType::Dynamic;
+  char _pad[1] = {};
 };
 
 struct NodeGeometryInputNamedAttribute {

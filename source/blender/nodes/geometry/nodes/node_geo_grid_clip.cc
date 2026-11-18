@@ -96,11 +96,6 @@ static void node_geo_exec(GeoNodeExecParams params)
 #endif
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = SOCK_FLOAT;
-}
-
 static void node_rna(StructRNA *srna)
 {
   PropertyRNA *prop = RNA_def_node_enum(srna,
@@ -124,7 +119,6 @@ static void node_register()
       "background value.";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.declare = node_declare;
-  ntype.initfunc = node_init;
   ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);
   node_rna(ntype.rna_ext.srna);

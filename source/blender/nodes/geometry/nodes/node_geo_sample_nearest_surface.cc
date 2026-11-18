@@ -52,11 +52,6 @@ static void node_declare(NodeDeclarationBuilder &b)
           "Whether the sampling was successful. It can fail when the sampled group is empty");
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = CD_PROP_FLOAT;
-}
-
 class SampleNearestSurfaceFunction : public mf::MultiFunction {
  private:
   GeometrySet source_;
@@ -267,7 +262,6 @@ static void node_register()
       "Calculate the interpolated value of a mesh attribute on the closest point of its surface";
   ntype.enum_name_legacy = "SAMPLE_NEAREST_SURFACE";
   ntype.nclass = NODE_CLASS_GEOMETRY;
-  ntype.initfunc = node_init;
   ntype.declare = node_declare;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.geometry_node_execute = node_geo_exec;

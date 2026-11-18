@@ -85,14 +85,14 @@ const EnumPropertyItem rna_enum_node_grease_pencil_stroke_type_items[] = {
 /** Identifiers match #rna_enum_attribute_type_items. */
 const EnumPropertyItem rna_enum_geometry_nodes_attribute_type_items[] = {
     {int(GeometryNodeAttributeType::Float), "FLOAT", 0, "Float", "Floating-point value"},
-    {int(GeometryNodeAttributeType::Int), "INT", 0, "Integer", "32-bit integer"},
+    {int(GeometryNodeAttributeType::Int32), "INT", 0, "Integer", "32-bit integer"},
     {int(GeometryNodeAttributeType::Bool), "BOOLEAN", 0, "Boolean", "True or false"},
-    {int(GeometryNodeAttributeType::Vector),
+    {int(GeometryNodeAttributeType::Float3),
      "FLOAT_VECTOR",
      0,
      "Vector",
      "3D vector with floating-point values"},
-    {int(GeometryNodeAttributeType::Color),
+    {int(GeometryNodeAttributeType::ColorFloat),
      "FLOAT_COLOR",
      0,
      "Color",
@@ -122,7 +122,7 @@ const EnumPropertyItem rna_enum_geometry_nodes_attribute_type_items[] = {
      0,
      "4D Vector",
      "4D vector with floating-point values"},
-    {int(GeometryNodeAttributeType::ByteColor),
+    {int(GeometryNodeAttributeType::ColorByte),
      "BYTE_COLOR",
      0,
      "Byte Color",
@@ -341,7 +341,7 @@ static const EnumPropertyItem *rna_NodeGeometryCaptureAttributeItem_data_type_it
                                              GeometryNodeAttributeType::Int8,
                                              GeometryNodeAttributeType::Float2,
                                              GeometryNodeAttributeType::Float4,
-                                             GeometryNodeAttributeType::ByteColor);
+                                             GeometryNodeAttributeType::ColorByte);
                               });
 }
 
@@ -360,8 +360,8 @@ static int rna_NodeGeometryCaptureAttributeItem_data_type_get(PointerRNA *ptr)
   if (output.type == SOCK_DYNAMIC) {
     return int(GeometryNodeAttributeType::Dynamic);
   }
-  return int(bke::socket_type_to_custom_data_type(eNodeSocketDatatype(output.type))
-                 .value_or(CD_PROP_FLOAT));
+  return int(bke::socket_type_to_attr_type(eNodeSocketDatatype(output.type))
+                 .value_or(bke::AttrType::Float));
 }
 
 static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, const int value)
@@ -380,7 +380,7 @@ static void rna_NodeGeometryCaptureAttributeItem_data_type_set(PointerRNA *ptr, 
   const eNodeSocketDatatype socket_type =
       GeometryNodeAttributeType(value) == GeometryNodeAttributeType::Dynamic ?
           SOCK_DYNAMIC :
-          bke::custom_data_type_to_socket_type(eCustomDataType(value)).value_or(SOCK_FLOAT);
+          bke::attr_type_to_socket_type(bke::AttrType(value)).value_or(SOCK_FLOAT);
   bke::node_modify_socket_type_static(&ntree, node, input, socket_type, PROP_NONE);
   bke::node_modify_socket_type_static(&ntree, node, output, socket_type, PROP_NONE);
 }

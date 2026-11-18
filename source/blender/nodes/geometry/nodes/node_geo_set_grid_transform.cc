@@ -65,11 +65,6 @@ static void node_geo_exec(GeoNodeExecParams params)
 #endif
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = SOCK_FLOAT;
-}
-
 static void node_rna(StructRNA *srna)
 {
   PropertyRNA *prop = RNA_def_node_enum(srna,
@@ -91,7 +86,6 @@ static void node_register()
   ntype.ui_name = "Set Grid Transform";
   ntype.ui_description = "Set the transform for the grid from index space into object space.";
   ntype.nclass = NODE_CLASS_GEOMETRY;
-  ntype.initfunc = node_init;
   ntype.geometry_node_execute = node_geo_exec;
   ntype.declare = node_declare;
   bke::node_register_type(ntype);

@@ -90,11 +90,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
-  NodeGeometryCurveSample *data = MEM_new<NodeGeometryCurveSample>(__func__);
-  data->mode = GEO_NODE_CURVE_SAMPLE_FACTOR;
-  data->use_all_curves = false;
-  data->data_type = CD_PROP_FLOAT;
-  node->storage = data;
+  node->storage = MEM_new<NodeGeometryCurveSample>(__func__);
 }
 
 static void sample_indices_and_lengths(const Span<float> accumulated_lengths,

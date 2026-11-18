@@ -185,9 +185,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
-  GeometryNodeFieldToGrid *data = MEM_new<GeometryNodeFieldToGrid>(__func__);
-  data->data_type = SOCK_FLOAT;
-  node->storage = data;
+  node->storage = MEM_new<GeometryNodeFieldToGrid>(__func__);
 }
 
 static void node_free_storage(bNode *node)

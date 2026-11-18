@@ -14,9 +14,11 @@
 #include "DNA_node_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 #include "BLI_sys_types.hh"
 
+#include "BKE_attribute_legacy_convert.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
@@ -33,90 +35,192 @@ namespace blender {
 
 static void insert_implicit_conversion_on_link(bNodeTree &tree,
                                                bNodeLink &link,
-                                               const bNodeSocket &socket)
+                                               bNodeSocket &to_socket)
 {
   bNode &conversion = version_node_add_empty(tree, "NodeImplicitConversion");
   auto *storage = MEM_new<NodeImplicitConversion>(__func__);
-  STRNCPY(storage->type_idname, socket.idname);
+  STRNCPY(storage->type_idname, to_socket.idname);
   conversion.storage = storage;
-  bNodeSocket &input = version_node_add_socket(tree, conversion, SOCK_IN, socket.idname, "Value");
+  bNodeSocket &input = version_node_add_socket(
+      tree, conversion, SOCK_IN, to_socket.idname, "Value");
   bNodeSocket &output = version_node_add_socket(
-      tree, conversion, SOCK_OUT, socket.idname, "Value");
+      tree, conversion, SOCK_OUT, to_socket.idname, "Value");
+  if (input.default_value && to_socket.default_value) {
+    bke::socket_value_copy_content(
+        eNodeSocketDatatype(to_socket.type), input.default_value, to_socket.default_value, false);
+  }
   conversion.flag |= NODE_COLLAPSED;
 
   bNode &from_node = *link.fromnode;
   bNode &to_node = *link.tonode;
-  conversion.parent = socket.is_input() ? to_node.parent : from_node.parent;
+  conversion.parent = to_node.parent;
   conversion.location[0] = (from_node.location[0] + to_node.location[0]) / 2.0f;
   conversion.location[1] = (from_node.location[1] + to_node.location[1]) / 2.0f;
 
-  bNodeSocket &to_socket = *link.tosock;
   link.tonode = &conversion;
   link.tosock = &input;
   version_node_add_link(tree, conversion, output, to_node, to_socket);
 }
 
-static void version_capture_attribute_dynamic_types(bNodeTree &tree)
+static bool input_became_dynamic(const bNode &node, const bNodeSocket &input)
 {
-  const auto version_input = [&](bNodeSocket &input) {
-    Vector<bNodeLink *> links_to_version;
-    for (bNodeLink &link : tree.links) {
-      if (link.tosock == &input && !(link.flag & NODE_LINK_MUTED) &&
-          link.fromsock->type != input.type)
-      {
-        links_to_version.append(&link);
-      }
-    }
-    for (bNodeLink *link : links_to_version) {
-      insert_implicit_conversion_on_link(tree, *link, input);
-    }
-  };
-  /* When the input isn't linked, the type is inferred from the outputs. */
-  const auto version_output = [&](const bNodeSocket &input, bNodeSocket &output) {
-    for (bNodeLink &link : tree.links) {
-      if (link.tosock == &input && !(link.flag & NODE_LINK_MUTED)) {
-        return;
-      }
-    }
-    Vector<bNodeLink *> links_to_version;
-    for (bNodeLink &link : tree.links) {
-      if (link.fromsock == &output && !(link.flag & NODE_LINK_MUTED) &&
-          !ELEM(link.tosock->type, SOCK_DYNAMIC, SOCK_CUSTOM, output.type))
-      {
-        links_to_version.append(&link);
-      }
-    }
-    for (bNodeLink *link : links_to_version) {
-      insert_implicit_conversion_on_link(tree, *link, output);
-    }
-  };
+  if (input.type == SOCK_CUSTOM) {
+    /* Extend sockets. */
+    return false;
+  }
+  const UString idname(node.idname);
+  const UString identifier(input.identifier);
+  if (idname == "GeometryNodeSwitch"_ustr) {
+    return ELEM(identifier, "False"_ustr, "True"_ustr);
+  }
+  if (idname == "GeometryNodeIndexSwitch"_ustr) {
+    return identifier != "Index"_ustr;
+  }
+  if (idname == "GeometryNodeMenuSwitch"_ustr) {
+    return identifier != "Menu"_ustr;
+  }
+  if (idname == "GeometryNodeCaptureAttribute"_ustr) {
+    return identifier != "Geometry"_ustr;
+  }
+  if (ELEM(idname,
+           "GeometryNodeSampleIndex"_ustr,
+           "GeometryNodeSampleCurve"_ustr,
+           "GeometryNodeSampleNearestSurface"_ustr,
+           "GeometryNodeSampleUVSurface"_ustr,
+           "GeometryNodeFieldAtIndex"_ustr,
+           "GeometryNodeFieldOnDomain"))
+  {
+    return identifier == "Value"_ustr;
+  }
+  if (idname == "GeometryNodeRaycast"_ustr) {
+    return identifier == "Attribute"_ustr;
+  }
+  if (ELEM(idname,
+           "GeometryNodeGridAdvect"_ustr,
+           "GeometryNodeGridClip"_ustr,
+           "GeometryNodeGridDeactivateVoxels"_ustr,
+           "GeometryNodeGridVoxelize"_ustr,
+           "GeometryNodeSetGridTransform"_ustr))
+  {
+    return identifier == "Grid"_ustr;
+  }
+  if (idname == "GeometryNodeFieldToGrid"_ustr) {
+    return identifier == "Topology"_ustr;
+  }
+  if (ELEM(idname, "GeometryNodeListGetItem"_ustr, "GeometryNodeListLength"_ustr)) {
+    return identifier == "List"_ustr;
+  }
+  /* Store Named Attribute still converts values to its stored type. */
+  return false;
+}
 
-  /* Nodes are added while iterating. */
+/**
+ * Dynamic inputs ignore their value when they are unlinked, so it's moved to an input node. Of the
+ * inputs that became dynamic, only the one of the Evaluate on Domain node had a visible value.
+ */
+static void version_evaluate_on_domain_unlinked_value(bNodeTree &tree, bNode &node)
+{
+  bNodeSocket *input = bke::node_find_socket(node, SOCK_IN, "Value"_ustr);
+  if (!input || !input->default_value) {
+    /* Matrix sockets don't have a default value. */
+    return;
+  }
+  for (const bNodeLink &link : tree.links) {
+    if (link.tosock == input) {
+      return;
+    }
+  }
+  bNode *value_node = nullptr;
+  bNodeSocket *value_output = nullptr;
+  const auto add_value_node =
+      [&](const char *idname, const char *socket_idname, const char *identifier) {
+        value_node = &version_node_add_empty(tree, idname);
+        value_output = &version_node_add_socket(
+            tree, *value_node, SOCK_OUT, socket_idname, identifier);
+      };
+  switch (input->type) {
+    case SOCK_FLOAT: {
+      add_value_node("ShaderNodeValue", "NodeSocketFloat", "Value");
+      value_output->default_value_typed<bNodeSocketValueFloat>()->value =
+          input->default_value_typed<bNodeSocketValueFloat>()->value;
+      break;
+    }
+    case SOCK_INT: {
+      add_value_node("FunctionNodeInputInt", "NodeSocketInt", "Integer");
+      auto *storage = MEM_new<NodeInputInt>(__func__);
+      storage->integer = input->default_value_typed<bNodeSocketValueInt>()->value;
+      value_node->storage = storage;
+      break;
+    }
+    case SOCK_BOOLEAN: {
+      add_value_node("FunctionNodeInputBool", "NodeSocketBool", "Boolean");
+      auto *storage = MEM_new<NodeInputBool>(__func__);
+      storage->boolean = input->default_value_typed<bNodeSocketValueBoolean>()->value;
+      value_node->storage = storage;
+      break;
+    }
+    case SOCK_VECTOR: {
+      add_value_node("FunctionNodeInputVector", "NodeSocketVector", "Vector");
+      auto *storage = MEM_new<NodeInputVector>(__func__);
+      copy_v3_v3(storage->vector, input->default_value_typed<bNodeSocketValueVector>()->value);
+      value_node->storage = storage;
+      break;
+    }
+    case SOCK_RGBA: {
+      add_value_node("FunctionNodeInputColor", "NodeSocketColor", "Color");
+      auto *storage = MEM_new<NodeInputColor>(__func__);
+      copy_v4_v4(storage->color, input->default_value_typed<bNodeSocketValueRGBA>()->value);
+      value_node->storage = storage;
+      break;
+    }
+    case SOCK_ROTATION: {
+      add_value_node("FunctionNodeInputRotation", "NodeSocketRotation", "Rotation");
+      auto *storage = MEM_new<NodeInputRotation>(__func__);
+      copy_v3_v3(storage->rotation_euler,
+                 input->default_value_typed<bNodeSocketValueRotation>()->value_euler);
+      value_node->storage = storage;
+      break;
+    }
+    default:
+      return;
+  }
+  value_node->parent = node.parent;
+  value_node->location[0] = node.location[0] - value_node->width - 40.0f;
+  value_node->location[1] = node.location[1];
+  version_node_add_link(tree, *value_node, *value_output, node, *input);
+}
+
+static void version_dynamic_socket_types(bNodeTree &tree)
+{
+  /* Nodes and links are added while iterating. */
   Vector<bNode *> nodes;
   for (bNode &node : tree.nodes) {
     nodes.append(&node);
   }
+  Vector<bNodeLink *> links_to_version;
+  for (bNodeLink &link : tree.links) {
+    if (link.flag & NODE_LINK_MUTED || link.fromsock->type == link.tosock->type ||
+        link.fromsock->type == SOCK_CUSTOM)
+    {
+      continue;
+    }
+    if (input_became_dynamic(*link.tonode, *link.tosock)) {
+      links_to_version.append(&link);
+    }
+  }
+  for (bNodeLink *link : links_to_version) {
+    insert_implicit_conversion_on_link(tree, *link, *link->tosock);
+  }
+
   for (bNode *node : nodes) {
-    if (STREQ(node->idname, "GeometryNodeCaptureAttribute")) {
-      if (!node->storage) {
-        continue;
-      }
-      const auto &storage = *static_cast<const NodeGeometryAttributeCapture *>(node->storage);
-      for (const NodeGeometryAttributeCaptureItem &item :
-           Span(storage.capture_items, storage.capture_items_num))
-      {
-        /* See #CaptureAttributeItemsAccessor. */
-        const std::string suffix = item.identifier == 0 ? "" :
-                                                          "_" + std::to_string(item.identifier);
-        bNodeSocket *input = bke::node_find_socket(*node, SOCK_IN, UString("Value" + suffix));
-        bNodeSocket *output = bke::node_find_socket(
-            *node, SOCK_OUT, UString("Attribute" + suffix));
-        if (!input || !output) {
-          continue;
-        }
-        version_input(*input);
-        version_output(*input, *output);
-      }
+    if (STREQ(node->idname, "GeometryNodeFieldOnDomain")) {
+      version_evaluate_on_domain_unlinked_value(tree, *node);
+    }
+    else if (STREQ(node->idname, "GeometryNodeStoreNamedAttribute") && node->storage) {
+      auto &storage = *static_cast<NodeGeometryStoreNamedAttribute *>(node->storage);
+      const std::optional<bke::AttrType> type = bke::custom_data_type_to_attr_type(
+          eCustomDataType(storage.data_type_legacy));
+      storage.attribute_type = GeometryNodeAttributeType(type.value_or(bke::AttrType::Float));
     }
   }
 }
@@ -201,7 +305,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
     for (bNodeTree &tree : bmain->nodetrees) {
       if (tree.type == NTREE_GEOMETRY) {
-        version_capture_attribute_dynamic_types(tree);
+        version_dynamic_socket_types(tree);
       }
     }
   }

@@ -234,11 +234,6 @@ static void node_geo_exec(GeoNodeExecParams params)
 #endif
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = SOCK_FLOAT;
-}
-
 /* Only float, int, and vector grids are supported for advection */
 static const EnumPropertyItem *advect_grid_socket_type_filter(bContext * /*C*/,
                                                               PointerRNA * /*ptr*/,
@@ -283,7 +278,6 @@ static void node_register()
       "integration schemes for different accuracy and performance trade-offs";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.declare = node_declare;
-  ntype.initfunc = node_init;
   ntype.internally_linked_input = node_internally_linked_input;
   ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);

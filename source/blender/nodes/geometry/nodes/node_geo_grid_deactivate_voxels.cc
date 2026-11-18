@@ -173,11 +173,6 @@ static void node_geo_exec(GeoNodeExecParams params)
 #endif
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = SOCK_FLOAT;
-}
-
 static void node_rna(StructRNA *srna)
 {
   PropertyRNA *prop = RNA_def_node_enum(srna,
@@ -200,7 +195,6 @@ static void node_register()
   ntype.ui_description = "Deactivate selected voxels and tiles";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.declare = node_declare;
-  ntype.initfunc = node_init;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.geometry_node_execute = node_geo_exec;
   blender::bke::node_register_type(ntype);

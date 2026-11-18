@@ -85,6 +85,8 @@ struct Layout;
 
 namespace bke {
 
+enum class AttrType : int16_t;
+
 /* -------------------------------------------------------------------- */
 /** \name Node Type Definitions
  * \{ */
@@ -1294,6 +1296,8 @@ extern bNodeSocketType NodeSocketTypeUndefined;
 
 std::optional<eCustomDataType> socket_type_to_custom_data_type(eNodeSocketDatatype type);
 std::optional<eNodeSocketDatatype> custom_data_type_to_socket_type(eCustomDataType type);
+std::optional<AttrType> socket_type_to_attr_type(eNodeSocketDatatype type);
+std::optional<eNodeSocketDatatype> attr_type_to_socket_type(AttrType type);
 const CPPType *socket_type_to_geo_nodes_base_cpp_type(eNodeSocketDatatype type);
 std::optional<eNodeSocketDatatype> geo_nodes_base_cpp_type_to_socket_type(const CPPType &type);
 std::optional<VolumeGridType> socket_type_to_grid_type(eNodeSocketDatatype type);

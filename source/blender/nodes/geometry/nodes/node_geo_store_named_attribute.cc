@@ -29,6 +29,21 @@ namespace blender::nodes::node_geo_store_named_attribute_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryStoreNamedAttribute)
 
+#define CHECK_ATTRIBUTE_TYPE(name) \
+  static_assert(int(GeometryNodeAttributeType::name) == int(bke::AttrType::name))
+CHECK_ATTRIBUTE_TYPE(Bool);
+CHECK_ATTRIBUTE_TYPE(Int8);
+CHECK_ATTRIBUTE_TYPE(Int32);
+CHECK_ATTRIBUTE_TYPE(Float);
+CHECK_ATTRIBUTE_TYPE(Float2);
+CHECK_ATTRIBUTE_TYPE(Float3);
+CHECK_ATTRIBUTE_TYPE(Float4x4);
+CHECK_ATTRIBUTE_TYPE(ColorByte);
+CHECK_ATTRIBUTE_TYPE(ColorFloat);
+CHECK_ATTRIBUTE_TYPE(Quaternion);
+CHECK_ATTRIBUTE_TYPE(Float4);
+#undef CHECK_ATTRIBUTE_TYPE
+
 static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
@@ -53,11 +68,10 @@ static std::optional<GField> get_field_to_store(GeoNodeExecParams &params,
                                                 const NodeGeometryStoreNamedAttribute &storage)
 {
   SocketValueVariant value = params.extract_input<SocketValueVariant>("Value"_ustr);
-  if (storage.data_type == GeometryNodeAttributeType::Dynamic) {
+  if (storage.attribute_type == GeometryNodeAttributeType::Dynamic) {
     return get_attribute_field_from_value(params, value);
   }
-  /* The values match #eCustomDataType for compatibility. */
-  const CPPType &type = *bke::custom_data_type_to_cpp_type(eCustomDataType(storage.data_type));
+  const CPPType &type = bke::attribute_type_to_cpp_type(bke::AttrType(storage.attribute_type));
   return extract_field_switch_value(value, type);
 }
 
@@ -71,10 +85,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
-  NodeGeometryStoreNamedAttribute *data = MEM_new<NodeGeometryStoreNamedAttribute>(__func__);
-  data->data_type = GeometryNodeAttributeType::Dynamic;
-  data->domain = int8_t(AttrDomain::Point);
-  node->storage = data;
+  node->storage = MEM_new<NodeGeometryStoreNamedAttribute>(__func__);
 }
 
 /* Need to tag the drawings because it's not handled by try_capture_field_on_geometry
@@ -217,20 +228,20 @@ static void node_rna(StructRNA *srna)
                     EnumRNAAccessors(
                         [](PointerRNA *ptr, PropertyRNA * /*prop*/) -> int {
                           const bNode &node = *static_cast<const bNode *>(ptr->data);
-                          return int(node_storage(node).data_type);
+                          return int(node_storage(node).attribute_type);
                         },
                         [](PointerRNA *ptr, PropertyRNA * /*prop*/, const int value) {
                           bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
                           bNode &node = *static_cast<bNode *>(ptr->data);
                           const auto type = GeometryNodeAttributeType(value);
-                          node_storage(node).data_type = type;
+                          node_storage(node).attribute_type = type;
                           set_stored_dynamic_type(
                               ntree,
                               node,
                               *bke::node_find_socket(node, SOCK_IN, "Value"_ustr),
                               type == GeometryNodeAttributeType::Dynamic ?
                                   SOCK_DYNAMIC :
-                                  *bke::custom_data_type_to_socket_type(eCustomDataType(type)));
+                                  *bke::attr_type_to_socket_type(bke::AttrType(type)));
                         }),
                     int(GeometryNodeAttributeType::Float));
 

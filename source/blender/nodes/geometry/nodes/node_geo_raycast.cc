@@ -95,9 +95,7 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_init(bNodeTree * /*tree*/, bNode *node)
 {
-  NodeGeometryRaycast *data = MEM_new<NodeGeometryRaycast>(__func__);
-  data->data_type = CD_PROP_FLOAT;
-  node->storage = data;
+  node->storage = MEM_new<NodeGeometryRaycast>(__func__);
 }
 
 static void raycast_to_mesh(const IndexMask &mask,

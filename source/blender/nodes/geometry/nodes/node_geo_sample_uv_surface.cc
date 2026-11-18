@@ -49,11 +49,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Whether the node could find a single face to sample at the UV coordinate");
 }
 
-static void node_init(bNodeTree * /*tree*/, bNode *node)
-{
-  node->custom1 = CD_PROP_FLOAT;
-}
-
 class ReverseUVSampleFunction : public mf::MultiFunction {
   GeometrySet source_;
   Field<float2> src_uv_map_field_;
@@ -199,7 +194,6 @@ static void node_register()
       "Calculate the interpolated values of a mesh attribute at a UV coordinate";
   ntype.enum_name_legacy = "SAMPLE_UV_SURFACE";
   ntype.nclass = NODE_CLASS_GEOMETRY;
-  ntype.initfunc = node_init;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);

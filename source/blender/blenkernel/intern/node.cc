@@ -60,6 +60,8 @@
 #include "BKE_anim_data.hh"
 #include "BKE_animsys.hh"
 #include "BKE_asset.hh"
+#include "BKE_attribute_enums.hh"
+#include "BKE_attribute_legacy_convert.hh"
 #include "BKE_bpath.hh"
 #include "BKE_colorband.hh"
 #include "BKE_colortools.hh"
@@ -1156,6 +1158,132 @@ static void pixel_subtype_forward_compat(BlendWriter *writer, const bNodeSocket 
   MEM_delete(sock_copy);
 }
 
+/**
+ * Return either the stored dynamic type (for nodes with default values) or the inferred type. The
+ * inferred type is better than nothing because old versions don't necessarily know how to deal
+ * with the dynamic type.
+ */
+static std::optional<eNodeSocketDatatype> get_dynamic_socket_type(const bNode &node,
+                                                                  const eNodeSocketInOut in_out,
+                                                                  const UString identifier)
+{
+  const bNodeSocket *socket = node_find_socket(node, in_out, identifier);
+  if (!socket) {
+    return std::nullopt;
+  }
+  const eNodeSocketDatatype type = socket->type == SOCK_DYNAMIC ?
+                                       socket->runtime->inferred_dynamic_type :
+                                       socket->type;
+  if (ELEM(type, SOCK_DYNAMIC, SOCK_CUSTOM)) {
+    return std::nullopt;
+  }
+  return type;
+}
+
+static std::optional<eCustomDataType> get_dynamic_socket_attribute_type(
+    const bNode &node, const eNodeSocketInOut in_out, const UString identifier)
+{
+  if (const std::optional<eNodeSocketDatatype> type = get_dynamic_socket_type(
+          node, in_out, identifier))
+  {
+    return socket_type_to_custom_data_type(*type);
+  }
+  return std::nullopt;
+}
+
+/** For sockets that are now dynamic, write the legacy data type property. */
+static void write_legacy_dynamic_socket_types(const bNodeTree &ntree, bNode &node)
+{
+  if (ntree.type != NTREE_GEOMETRY) {
+    return;
+  }
+  if (node.is_type("GeometryNodeSwitch"_ustr)) {
+    static_cast<NodeSwitch *>(node.storage)->input_type =
+        get_dynamic_socket_type(node, SOCK_OUT, "Output"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeIndexSwitch"_ustr)) {
+    static_cast<NodeIndexSwitch *>(node.storage)->data_type =
+        get_dynamic_socket_type(node, SOCK_OUT, "Output"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeMenuSwitch"_ustr)) {
+    static_cast<NodeMenuSwitch *>(node.storage)->data_type =
+        get_dynamic_socket_type(node, SOCK_OUT, "Output"_ustr).value_or(SOCK_GEOMETRY);
+  }
+  else if (node.is_type("GeometryNodeCaptureAttribute"_ustr)) {
+    auto &storage = *static_cast<NodeGeometryAttributeCapture *>(node.storage);
+    storage.data_type_legacy = CD_PROP_FLOAT;
+    for (NodeGeometryAttributeCaptureItem &item :
+         MutableSpan{storage.capture_items, storage.capture_items_num})
+    {
+      /* See #CaptureAttributeItemsAccessor. */
+      const std::string suffix = item.identifier == 0 ? "" : "_" + std::to_string(item.identifier);
+      item.data_type = get_dynamic_socket_attribute_type(
+                           node, SOCK_OUT, UString("Attribute" + suffix))
+                           .value_or(CD_PROP_FLOAT);
+      if (item.identifier == 0) {
+        /* The sockets of this item have the same identifiers that have been used by older
+         * Blender versions before the node supported capturing multiple attributes. */
+        storage.data_type_legacy = item.data_type;
+      }
+    }
+  }
+  else if (node.is_type("GeometryNodeStoreNamedAttribute"_ustr)) {
+    auto &storage = *static_cast<NodeGeometryStoreNamedAttribute *>(node.storage);
+    const std::optional<eCustomDataType> type =
+        storage.attribute_type == GeometryNodeAttributeType::Dynamic ?
+            get_dynamic_socket_attribute_type(node, SOCK_IN, "Value"_ustr) :
+            attr_type_to_custom_data_type(AttrType(storage.attribute_type));
+    storage.data_type_legacy = type.value_or(CD_PROP_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeSampleIndex"_ustr)) {
+    auto &storage = *static_cast<NodeGeometrySampleIndex *>(node.storage);
+    storage.data_type =
+        get_dynamic_socket_attribute_type(node, SOCK_IN, "Value"_ustr).value_or(CD_PROP_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeSampleCurve"_ustr)) {
+    auto &storage = *static_cast<NodeGeometryCurveSample *>(node.storage);
+    storage.data_type =
+        get_dynamic_socket_attribute_type(node, SOCK_IN, "Value"_ustr).value_or(CD_PROP_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeRaycast"_ustr)) {
+    auto &storage = *static_cast<NodeGeometryRaycast *>(node.storage);
+    storage.data_type =
+        get_dynamic_socket_attribute_type(node, SOCK_IN, "Attribute"_ustr).value_or(CD_PROP_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeSampleNearestSurface"_ustr) ||
+           node.is_type("GeometryNodeSampleUVSurface"_ustr))
+  {
+    node.custom1 =
+        get_dynamic_socket_attribute_type(node, SOCK_IN, "Value"_ustr).value_or(CD_PROP_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeFieldAtIndex"_ustr) ||
+           node.is_type("GeometryNodeFieldOnDomain"_ustr))
+  {
+    node.custom2 =
+        get_dynamic_socket_attribute_type(node, SOCK_IN, "Value"_ustr).value_or(CD_PROP_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeGridAdvect"_ustr) ||
+           node.is_type("GeometryNodeGridClip"_ustr) ||
+           node.is_type("GeometryNodeGridDeactivateVoxels"_ustr) ||
+           node.is_type("GeometryNodeGridVoxelize"_ustr) ||
+           node.is_type("GeometryNodeSetGridTransform"_ustr))
+  {
+    node.custom1 = get_dynamic_socket_type(node, SOCK_IN, "Grid"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeFieldToGrid"_ustr)) {
+    auto &storage = *static_cast<GeometryNodeFieldToGrid *>(node.storage);
+    storage.data_type =
+        get_dynamic_socket_type(node, SOCK_IN, "Topology"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeListGetItem"_ustr)) {
+    auto &storage = *static_cast<NodeGeometryListGetItem *>(node.storage);
+    storage.socket_type = get_dynamic_socket_type(node, SOCK_IN, "List"_ustr).value_or(SOCK_FLOAT);
+  }
+  else if (node.is_type("GeometryNodeListLength"_ustr)) {
+    node.custom1 = get_dynamic_socket_type(node, SOCK_IN, "List"_ustr).value_or(SOCK_FLOAT);
+  }
+}
+
 }  // namespace forward_compat
 
 static void write_node_socket_default_value(BlendWriter *writer, const bNodeSocket *sock)
@@ -1285,27 +1413,6 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
       }
     }
   }
-  else if (node->type_legacy == GEO_NODE_CAPTURE_ATTRIBUTE) {
-    auto &storage = *static_cast<NodeGeometryAttributeCapture *>(node->storage);
-    /* Improve forward compatibility. */
-    storage.data_type_legacy = CD_PROP_FLOAT;
-    for (NodeGeometryAttributeCaptureItem &item :
-         MutableSpan{storage.capture_items, storage.capture_items_num})
-    {
-      /* See #CaptureAttributeItemsAccessor. */
-      const std::string suffix = item.identifier == 0 ? "" : "_" + std::to_string(item.identifier);
-      const bNodeSocket *socket = node->output_by_identifier(UString("Attribute" + suffix));
-      const eCustomDataType type =
-          socket ? socket_type_to_custom_data_type(socket->type).value_or(CD_PROP_FLOAT) :
-                   CD_PROP_FLOAT;
-      item.data_type = type;
-      if (item.identifier == 0) {
-        /* The sockets of this item have the same identifiers that have been used by older
-         * Blender versions before the node supported capturing multiple attributes. */
-        storage.data_type_legacy = type;
-      }
-    }
-  }
   else if (node->type_legacy == GEO_NODE_VIEWER) {
     /* Forward compatibility for older Blender versions where the viewer node only had a geometry
      * and field input. */
@@ -1378,6 +1485,9 @@ void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree)
   }
 
   for (bNode *node : ntree->all_nodes()) {
+    if (!writer->is_undo()) {
+      forward_compat::write_legacy_dynamic_socket_types(*ntree, *node);
+    }
     if (ntree->type == NTREE_SHADER && node->type_legacy == SH_NODE_BSDF_HAIR_PRINCIPLED) {
       /* For Principled Hair BSDF, also write to `node->custom1` for forward compatibility, because
        * prior to 4.0 `node->custom1` was used for color parametrization instead of
@@ -5981,6 +6091,60 @@ std::optional<eNodeSocketDatatype> custom_data_type_to_socket_type(eCustomDataTy
     default:
       return std::nullopt;
   }
+}
+
+std::optional<AttrType> socket_type_to_attr_type(const eNodeSocketDatatype type)
+{
+  switch (type) {
+    case SOCK_FLOAT:
+      return AttrType::Float;
+    case SOCK_VECTOR:
+      return AttrType::Float3;
+    case SOCK_RGBA:
+      return AttrType::ColorFloat;
+    case SOCK_BOOLEAN:
+      return AttrType::Bool;
+    case SOCK_ROTATION:
+      return AttrType::Quaternion;
+    case SOCK_MATRIX:
+      return AttrType::Float4x4;
+    case SOCK_INT:
+      return AttrType::Int32;
+    case SOCK_STRING:
+      return AttrType::String;
+    default:
+      return std::nullopt;
+  }
+}
+
+std::optional<eNodeSocketDatatype> attr_type_to_socket_type(const AttrType type)
+{
+  switch (type) {
+    case AttrType::Float:
+      return SOCK_FLOAT;
+    case AttrType::Int8:
+    case AttrType::Int32:
+      return SOCK_INT;
+    case AttrType::Float2:
+    case AttrType::Float3:
+    case AttrType::Float4:
+      return SOCK_VECTOR;
+    case AttrType::Bool:
+      return SOCK_BOOLEAN;
+    case AttrType::ColorFloat:
+    case AttrType::ColorByte:
+      return SOCK_RGBA;
+    case AttrType::Quaternion:
+      return SOCK_ROTATION;
+    case AttrType::Float4x4:
+      return SOCK_MATRIX;
+    case AttrType::String:
+      return SOCK_STRING;
+    case AttrType::Int16_2D:
+    case AttrType::Int32_2D:
+      return std::nullopt;
+  }
+  return std::nullopt;
 }
 
 static const CPPType *slow_socket_type_to_geo_nodes_base_cpp_type(const eNodeSocketDatatype type)

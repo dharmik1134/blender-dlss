@@ -188,6 +188,7 @@ DNA_STRUCT_RENAME_MEMBER(NodeCompositorFileOutput, active_input, active_item_ind
 DNA_STRUCT_RENAME_MEMBER(NodeCompositorFileOutput, base_path, directory)
 DNA_STRUCT_RENAME_MEMBER(NodeCryptomatte, num_inputs, inputs_num)
 DNA_STRUCT_RENAME_MEMBER(NodeGeometryAttributeCapture, data_type, data_type_legacy)
+DNA_STRUCT_RENAME_MEMBER(NodeGeometryStoreNamedAttribute, data_type, data_type_legacy)
 DNA_STRUCT_RENAME_MEMBER(NodeGeometryViewer, data_type, data_type_legacy)
 DNA_STRUCT_RENAME_MEMBER(NodeTexSky, dust_density, aerosol_density)
 DNA_STRUCT_RENAME_MEMBER(NodesModifierData, settings, settings_legacy)
