@@ -1440,9 +1440,10 @@ void ED_view3d_distance_set(RegionView3D *rv3d, const float dist)
 #if 0
   mul_mat3_m4_v3(rv3d->viewinv, tvec);
 #else
-  /* Rotate the distance delta by the same rotation the view matrix is built from. */
+  /* Rotate the distance delta by the inverse of the rotation the view matrix is built from. */
   float mat[3][3];
   quat_to_mat3(mat, rv3d->viewquat);
+  invert_m3(mat);
   mul_m3_v3(mat, tvec);
 #endif
   sub_v3_v3(rv3d->ofs, tvec);
@@ -1454,11 +1455,14 @@ bool ED_view3d_distance_set_from_location(RegionView3D *rv3d,
                                           const float dist_co[3],
                                           const float dist_min)
 {
-  float viewinv[4];
-  invert_qt_qt_normalized(viewinv, rv3d->viewquat);
+  /* Get the view direction in world coordinates using the inverse of the rotation
+   * the view matrix is built from. */
+  float mat[3][3];
+  quat_to_mat3(mat, rv3d->viewquat);
+  invert_m3(mat);
 
   float tvec[3] = {0.0f, 0.0f, -1.0f};
-  mul_qt_v3(viewinv, tvec);
+  mul_m3_v3(mat, tvec);
 
   float dist_co_local[3];
   negate_v3_v3(dist_co_local, rv3d->ofs);

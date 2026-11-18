@@ -90,7 +90,6 @@ static float view3d_ndof_pan_speed_calc_ex(RegionView3D *rv3d, const float depth
 
 static float view3d_ndof_pan_speed_calc_from_dist(RegionView3D *rv3d, const float dist)
 {
-  float viewinv[4];
   float tvec[3];
 
   BLI_assert(dist >= 0.0f);
@@ -100,8 +99,11 @@ static float view3d_ndof_pan_speed_calc_from_dist(RegionView3D *rv3d, const floa
 #  if 0
   mul_mat3_m4_v3(rv3d->viewinv, tvec);
 #  else
-  invert_qt_qt_normalized(viewinv, rv3d->viewquat);
-  mul_qt_v3(viewinv, tvec);
+  /* Rotate the distance delta by the inverse of the rotation the view matrix is built from. */
+  float mat[3][3];
+  quat_to_mat3(mat, rv3d->viewquat);
+  invert_m3(mat);
+  mul_m3_v3(mat, tvec);
 #  endif
 
   return view3d_ndof_pan_speed_calc_ex(rv3d, tvec);
@@ -166,9 +168,11 @@ static void view3d_ndof_pan_zoom(const wmNDOFMotionData &ndof,
 
   if (has_translate) {
 
-    /* transform motion from view to world coordinates */
-    float view_inv[4];
-    invert_qt_qt_normalized(view_inv, rv3d->viewquat);
+    /* Transform motion from view to world coordinates using the inverse of the rotation
+     * the view matrix is built from. */
+    float mat[3][3];
+    quat_to_mat3(mat, rv3d->viewquat);
+    invert_m3(mat);
 
     if (U.ndof_navigation_mode == NDOF_NAVIGATION_MODE_DRONE) {
       /* Setting up higher margin for a smoother transition. */
@@ -177,12 +181,12 @@ static void view3d_ndof_pan_zoom(const wmNDOFMotionData &ndof,
       /* If camera orientation is top/bottom, then swap panning axis
        * and negate Y to simulate drone behavior. */
       float zvec[3] = {0, 0, 1};
-      mul_qt_v3(view_inv, zvec);
+      mul_m3_v3(mat, zvec);
 
       if (std::abs(zvec[2]) > (1.0f - eps_yz_swap)) {
         std::swap(pan_vec.z, pan_vec.y);
         pan_vec.y *= -1.0f;
-        mul_qt_v3(view_inv, pan_vec);
+        mul_m3_v3(mat, pan_vec);
       }
       else {
         /* In other cases, buffer Y and discard it during calculations,
@@ -191,12 +195,12 @@ static void view3d_ndof_pan_zoom(const wmNDOFMotionData &ndof,
         pan_vec.y = 0.0f;
 
         /* Calculate the `pan_vec` in view space, and set Z to an absolute value afterwards. */
-        mul_qt_v3(view_inv, pan_vec);
+        mul_m3_v3(mat, pan_vec);
         pan_vec.z = pan_vec_y_prev;
 
         /* If the view is turned upside down, then invert the pan Z value. */
         float yvec[3] = {0, 1, 0};
-        mul_qt_v3(view_inv, yvec);
+        mul_m3_v3(mat, yvec);
 
         if (yvec[2] < 0.0f) {
           pan_vec.z *= -1.0f;
@@ -204,7 +208,7 @@ static void view3d_ndof_pan_zoom(const wmNDOFMotionData &ndof,
       }
     }
     else {
-      mul_qt_v3(view_inv, pan_vec);
+      mul_m3_v3(mat, pan_vec);
     }
 
     const float speed = view3d_ndof_pan_speed_calc(rv3d);
@@ -234,15 +238,17 @@ static void view3d_ndof_orbit(const wmNDOFMotionData &ndof,
   View3D *v3d = area->spacedata.first_as<View3D>();
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
 
-  float view_inv[4];
-
   BLI_assert((bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0);
 
   ED_view3d_persp_ensure(vod->depsgraph, v3d, region);
 
   rv3d->view = RV3D_VIEW_USER;
 
-  invert_qt_qt_normalized(view_inv, rv3d->viewquat);
+  /* Transform rotation axis from view to world coordinates using the inverse of the rotation
+   * the view matrix is built from. */
+  float mat[3][3];
+  quat_to_mat3(mat, rv3d->viewquat);
+  invert_m3(mat);
 
   if (NDOF_IS_HORIZON_LOCKED(&U)) {
     /* Turntable view code adapted for 3D mouse use. */
@@ -254,9 +260,9 @@ static void view3d_ndof_orbit(const wmNDOFMotionData &ndof,
     float3 rot = WM_event_ndof_rotation_get_for_navigation(ndof);
 
     /* Determine the direction of the X vector (for rotating up and down). */
-    mul_qt_v3(view_inv, xvec);
+    mul_m3_v3(mat, xvec);
     /* Determine the direction of the Y vector (to check if the view is upside down). */
-    mul_qt_v3(view_inv, yvec);
+    mul_m3_v3(mat, yvec);
 
     /* Level the view to a "horizon plane", an upside down view is kept that way,
      * the turn-table direction is flipped below. */
@@ -291,8 +297,8 @@ static void view3d_ndof_orbit(const wmNDOFMotionData &ndof,
     float angle = ndof.time_delta *
                   WM_event_ndof_rotation_get_axis_angle_for_navigation(ndof, axis);
 
-    /* transform rotation axis from view to world coordinates */
-    mul_qt_v3(view_inv, axis);
+    /* Transform rotation axis from view to world coordinates. */
+    mul_m3_v3(mat, axis);
 
     /* Update the onscreen axis-angle indicator. */
     rv3d->runtime->ndof_rot_angle = angle;
@@ -332,8 +338,11 @@ void view3d_ndof_fly(const wmNDOFMotionData &ndof,
   bool has_translate = ndof_has_translate(ndof, v3d, rv3d);
   bool has_rotate = ndof_has_rotate(ndof, rv3d);
 
-  float view_inv[4];
-  invert_qt_qt_normalized(view_inv, rv3d->viewquat);
+  /* Transform motion from view to world coordinates using the inverse of the rotation
+   * the view matrix is built from. */
+  float mat[3][3];
+  quat_to_mat3(mat, rv3d->viewquat);
+  invert_m3(mat);
 
   rv3d->runtime->ndof_rot_angle = 0.0f; /* Disable onscreen rotation indicator. */
 
@@ -354,8 +363,8 @@ void view3d_ndof_fly(const wmNDOFMotionData &ndof,
       trans[1] = 0.0f;
     }
 
-    /* transform motion from view to world coordinates */
-    mul_qt_v3(view_inv, trans);
+    /* Transform motion from view to world coordinates. */
+    mul_m3_v3(mat, trans);
 
     if (U.ndof_flag & NDOF_FLY_HELICOPTER) {
       /* replace world z component with device y (yes it makes sense) */
@@ -398,8 +407,8 @@ void view3d_ndof_fly(const wmNDOFMotionData &ndof,
         angle *= 0.2f;
       }
 
-      /* transform rotation axis from view to world coordinates */
-      mul_qt_v3(view_inv, axis);
+      /* Transform rotation axis from view to world coordinates. */
+      mul_m3_v3(mat, axis);
 
       /* apply rotation to view */
       axis_angle_to_quat(rotation, axis, angle);

@@ -59,15 +59,16 @@ static void viewrotate_apply_snap(ViewOpsData *vod)
 
   RegionView3D *rv3d = vod->rv3d;
 
-  float viewquat_inv[4];
   float zaxis[3] = {0, 0, 1};
   float zaxis_best[3];
   int x, y, z;
   bool found = false;
 
-  invert_qt_qt_normalized(viewquat_inv, vod->curr.viewquat);
+  /* Rotate the Z axis by the same rotation the view matrix is built from. */
+  float mat[3][3];
+  quat_to_mat3(mat, vod->curr.viewquat);
 
-  mul_qt_v3(viewquat_inv, zaxis);
+  mul_m3_v3(mat, zaxis);
   normalize_v3(zaxis);
 
   for (x = -1; x < 2; x++) {
