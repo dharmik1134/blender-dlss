@@ -4,6 +4,7 @@
 
 #include <fmt/format.h>
 
+#include "BKE_attribute_legacy_convert.hh"
 #include "BKE_bvh.hh"
 #include "BKE_bvhutils.hh"
 #include "BKE_curves.hh"
@@ -3333,14 +3334,20 @@ class XpbdSolverStep {
     const char *domain_name = nullptr;
     RNA_enum_name_from_value(rna_enum_attribute_domain_items, int(domain), &domain_name);
     const char *type_name = nullptr;
-    RNA_enum_name_from_value(rna_enum_attribute_type_items, eCustomDataType(type), &type_name);
-    const std::string message = fmt::format(
-        fmt::runtime(
-            RPT_("Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\"")),
-        attribute,
-        RPT_(domain_name),
-        RPT_(type_name));
-    report(NodeWarningType::Error, message);
+    std::optional<eCustomDataType> cd_type = bke::attr_type_to_custom_data_type(type);
+    if (cd_type.has_value()) {
+      RNA_enum_name_from_value(rna_enum_attribute_type_items, *cd_type, &type_name);
+    }
+    else {
+      type_name = "unknown";
+    }
+    report(
+        NodeWarningType::Error,
+        fmt::format(fmt::runtime(RPT_(
+                        "Failed to write to attribute \"{}\" with domain \"{}\" and type \"{}\"")),
+                    attribute,
+                    RPT_(domain_name),
+                    RPT_(type_name)));
   }
 };
 
