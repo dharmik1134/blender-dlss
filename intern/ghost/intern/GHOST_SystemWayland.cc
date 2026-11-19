@@ -11165,25 +11165,12 @@ void GHOST_SystemWayland::dbus_watcher_start(const bool watch_cursor_size)
           return;
         }
         const GHOST_TColorScheme color_scheme = ghost_color_scheme_from_portal_value(*value_uint);
-        /* #color_scheme_ starts out #GHOST_kColorSchemeUnknown, so the first value always
-         * differs from it and gets reported, including a desktop that says it has no
-         * preference. Repeats are dropped to avoid unnecessary events for duplicate signals. */
         if (dbus_.color_scheme.exchange(color_scheme) == color_scheme) {
           return;
         }
+        CLOG_INFO(&LOG, "XDG: color-scheme changed: %u", *value_uint);
         pushEvent_maybe_pending(std::make_unique<GHOST_Event>(
             getMilliSeconds(), GHOST_kEventSystemAppearanceChanged, nullptr));
-      });
-  dbus_watcher_->setting_add(
-      "org.freedesktop.appearance", "color-scheme", [this](const GHOST_DBusValue &value) {
-        const uint32_t *value_uint = std::get_if<uint32_t>(&value);
-        if (!value_uint) {
-          return;
-        }
-        if (dbus_.color_scheme.exchange(GHOST_TColorScheme(*value_uint)) == *value_uint) {
-          return;
-        }
-        CLOG_INFO(&LOG, "XDG: color-scheme changed: %u", *value_uint);
       });
   if (watch_cursor_size) {
     const auto on_change = [this](const GHOST_DBusValue &value) {
