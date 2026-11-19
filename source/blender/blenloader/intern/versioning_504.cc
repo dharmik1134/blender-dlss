@@ -159,11 +159,11 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     for (Object &object : bmain->objects) {
       for (ModifierData &md : object.modifiers) {
         if (md.type == eModifierType_DataTransfer) {
-          DataTransferModifierData *dtmd = reinterpret_cast<DataTransferModifierData *>(&md);
+          auto &dtmd = reinterpret_cast<DataTransferModifierData &>(md);
           /* Update when DT_TYPE_VCOL was saved [(1 << 16) is now DT_TYPE_MPROPCOL_VERT after
            * eae36be372a6]. */
-          if (dtmd->data_types & DT_TYPE_MPROPCOL_VERT) {
-            dtmd->data_types = DT_TYPE_MPROPCOL_LOOP | DT_TYPE_MLOOPCOL_LOOP;
+          if (dtmd.data_types & DT_TYPE_MPROPCOL_VERT) {
+            dtmd.data_types |= DT_TYPE_MPROPCOL_LOOP | DT_TYPE_MLOOPCOL_LOOP;
           }
         }
       }
