@@ -4,6 +4,10 @@
 
 #pragma once
 
+/** \file
+ * \ingroup bke
+ */
+
 #include "BLI_string_ref.hh"
 
 #include "DNA_userdef_types.h"
