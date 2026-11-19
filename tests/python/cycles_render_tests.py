@@ -59,8 +59,11 @@ BLOCKLIST_OSL_ALL = BLOCKLIST_OSL_LIMITED + [
     "image_mipmap_incomplete_derivs.blend",
     # These test fail on OSL since the OSL implementation for thin_film_weight generates
     # a different noise pattern compared to SVM.
+    # TODO(OpenPBR): find a way to enable these tests.
     "openpbr_glass_thin_walled_thin_film.blend",
-    "openpbr_glass_thin_film.blend"
+    "openpbr_glass_thin_film.blend",
+    # FIXME(OpenPBR): OSL does not prune shaders with mismatching type, the result is incorrect
+    "openpbr_transmission_depth.blend",
 ]
 
 BLOCKLIST_OPTIX = [

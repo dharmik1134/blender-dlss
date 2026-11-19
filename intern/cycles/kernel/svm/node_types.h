@@ -1229,9 +1229,6 @@ struct SVMNodeOpenPBRBsdfData {
   /* Transmission */
   SVMInputFloat transmission_weight;
   SVMInputFloat3 transmission_color;
-  SVMInputFloat transmission_depth;
-  SVMInputFloat3 transmission_scatter;
-  SVMInputFloat transmission_scatter_anisotropy;
   SVMInputFloat transmission_dispersion_scale;
   SVMInputFloat transmission_dispersion_abbe_number;
   /* Subsurface Scattering */

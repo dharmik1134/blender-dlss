@@ -1557,9 +1557,6 @@ void OSLCompiler::generate_nodes(const ShaderNodeSet &nodes)
             if (node->has_dispersion()) {
               current_shader->has_dispersion = true;
             }
-            if (node->has_medium()) {
-              current_shader->has_medium = true;
-            }
           }
           else if (current_type == SHADER_TYPE_VOLUME) {
             if (node->has_spatial_varying()) {

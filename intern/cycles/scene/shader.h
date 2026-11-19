@@ -124,7 +124,6 @@ class Shader : public Node {
   bool has_aov_output_node;
   bool has_time_dependency;
   bool has_dispersion;
-  bool has_medium;
 
   float3 emission_estimate;
   EmissionSampling emission_sampling;

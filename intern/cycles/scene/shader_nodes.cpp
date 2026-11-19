@@ -2782,10 +2782,6 @@ void OpenPBRBsdfNode::compile(SVMCompiler &compiler)
           /* Transmission */
           .transmission_weight = compiler.input_float("Transmission Weight"),
           .transmission_color = compiler.input_float3("Transmission Color"),
-          .transmission_depth = compiler.input_float("Transmission Depth"),
-          .transmission_scatter = compiler.input_float3("Transmission Scatter"),
-          .transmission_scatter_anisotropy = compiler.input_float(
-              "Transmission Scatter Anisotropy"),
           .transmission_dispersion_scale = compiler.input_float("Transmission Dispersion Scale"),
           .transmission_dispersion_abbe_number = compiler.input_float(
               "Transmission Dispersion Abbe Number"),
@@ -2868,7 +2864,7 @@ bool OpenPBRBsdfNode::has_surface_bssrdf()
   return subsurface_has_positive_weight();
 }
 
-bool OpenPBRBsdfNode::has_medium()
+bool OpenPBRBsdfNode::has_volume()
 {
   return is_possibly_nonzero("Transmission Weight") && is_possibly_nonzero("Transmission Depth");
 }
@@ -2967,6 +2963,191 @@ void OpenPBRBsdfNode::simplify_settings(Scene * /* scene */)
     disconnect_unused_input("Transmission Dispersion Scale");
     disconnect_unused_input("Transmission Dispersion Abbe Number");
   }
+}
+
+/* If `transmission_depth` is none-zero, add a volume BSDF to the graph.
+ * When the sockets are not linked, we convert them to volume coefficients based on OpenPBR Surface
+ * specification v1.1, Eq. (50-53).
+ * When the sockets are linked, we create math nodes that give the equivalent conversion. */
+void OpenPBRBsdfNode::expand(ShaderGraph *graph)
+{
+  if (!has_volume()) {
+    return;
+  }
+
+  /* Create a volume node for non-zero transmission depth. */
+  VolumeCoefficientsNode *volume = graph->create_node<VolumeCoefficientsNode>();
+
+  ShaderInput *scatter_in = input("Transmission Scatter");
+  ShaderInput *depth_in = input("Transmission Depth");
+  ShaderInput *color_in = input("Transmission Color");
+
+  ShaderOutput *color_out = nullptr;
+  ShaderOutput *depth_out = nullptr;
+
+  /* Clamp input values to valid range. */
+  if (!depth_in->link) {
+    transmission_depth = max(transmission_depth, 0.0f);
+  }
+  else {
+    MathNode *max = graph->create_node<MathNode>();
+    max->set_math_type(NODE_MATH_MAXIMUM);
+    max->set_value2(0.0f);
+    graph->relink(depth_in, max->input("Value1"));
+
+    depth_out = max->output("Value");
+  }
+
+  if (!scatter_in->link) {
+    transmission_scatter = saturate(transmission_scatter);
+  }
+
+  if (!color_in->link) {
+    transmission_color = -log(clamp(transmission_color, make_float3(1e-5f), one_float3()));
+  }
+  else {
+    /* Clamp. */
+    VectorMathNode *min = graph->create_node<VectorMathNode>();
+    min->set_math_type(NODE_VECTOR_MATH_MINIMUM);
+    graph->connect(color_in->link, min->input("Vector1"));
+    graph->disconnect(color_in);
+    min->set_vector2(one_float3());
+
+    VectorMathNode *max = graph->create_node<VectorMathNode>();
+    max->set_math_type(NODE_VECTOR_MATH_MAXIMUM);
+    graph->connect(min->output("Vector"), max->input("Vector1"));
+    max->set_vector2(make_float3(1e-5f));
+
+    /* Log. */
+    VectorMathNode *log = graph->create_node<VectorMathNode>();
+    log->set_math_type(NODE_VECTOR_MATH_LOGARITHM);
+    graph->connect(max->output("Vector"), log->input("Vector1"));
+
+    VectorMathNode *neg = graph->create_node<VectorMathNode>();
+    neg->set_math_type(NODE_VECTOR_MATH_SUBTRACT);
+    graph->connect(log->output("Vector"), neg->input("Vector2"));
+    neg->set_vector1(zero_float3());
+
+    color_out = neg->output("Vector");
+  }
+
+  if (!(scatter_in->link || depth_out || color_out)) {
+    const float3 sigma_s = transmission_scatter / transmission_depth;
+    const float3 sigma_t = transmission_color / transmission_depth;
+    float3 sigma_a = sigma_t - sigma_s;
+    const float sigma_a_min = reduce_min(sigma_a);
+    if (sigma_a_min < 0.0f) {
+      sigma_a = sigma_a - sigma_a_min;
+    }
+    volume->set_scatter_coeffs(sigma_s);
+    volume->set_absorption_coeffs(sigma_a);
+  }
+  else {
+    /* Scatter Coefficients. */
+    MixColorNode *sigma_s = graph->create_node<MixColorNode>();
+    sigma_s->set_blend_type(NODE_MIX_DIV);
+    sigma_s->set_use_clamp(true);
+    sigma_s->set_fac(1.0f);
+    graph->relink(scatter_in, sigma_s->input("A"));
+    if (depth_out) {
+      graph->connect(depth_out, sigma_s->input("B"));
+    }
+    else {
+      sigma_s->set_b(make_float3(transmission_depth));
+    }
+    graph->connect(sigma_s->output("Result"), volume->input("Scatter Coefficients"));
+
+    /* Extinction Coefficients. */
+    VectorMathNode *sigma_t = graph->create_node<VectorMathNode>();
+    sigma_t->set_math_type(NODE_VECTOR_MATH_DIVIDE);
+
+    if (color_out) {
+      graph->connect(color_out, sigma_t->input("Vector1"));
+    }
+    else {
+      sigma_t->set_vector1(transmission_color);
+    }
+    if (depth_out) {
+      graph->connect(depth_out, sigma_t->input("Vector2"));
+    }
+    else {
+      sigma_t->set_vector2(make_float3(transmission_depth));
+    }
+
+    /* Absorption Coefficients. */
+    VectorMathNode *sigma_a = graph->create_node<VectorMathNode>();
+    sigma_a->set_math_type(NODE_VECTOR_MATH_SUBTRACT);
+    graph->connect(sigma_t->output("Vector"), sigma_a->input("Vector1"));
+    graph->connect(sigma_s->output("Result"), sigma_a->input("Vector2"));
+
+    /* Clamp */
+    SeparateXYZNode *xyz = graph->create_node<SeparateXYZNode>();
+    graph->connect(sigma_a->output("Vector"), xyz->input("Vector"));
+
+    MathNode *min_temp = graph->create_node<MathNode>();
+    min_temp->set_math_type(NODE_MATH_MINIMUM);
+    graph->connect(xyz->output("X"), min_temp->input("Value1"));
+    graph->connect(xyz->output("Y"), min_temp->input("Value2"));
+
+    MathNode *sigma_a_min = graph->create_node<MathNode>();
+    sigma_a_min->set_math_type(NODE_MATH_MINIMUM);
+    graph->connect(xyz->output("Z"), sigma_a_min->input("Value1"));
+    graph->connect(min_temp->output("Value"), sigma_a_min->input("Value2"));
+
+    MathNode *neg = graph->create_node<MathNode>();
+    neg->set_math_type(NODE_MATH_SUBTRACT);
+    neg->set_value1(0.0f);
+    graph->connect(sigma_a_min->output("Value"), neg->input("Value2"));
+
+    MathNode *less_than = graph->create_node<MathNode>();
+    less_than->set_math_type(NODE_MATH_LESS_THAN);
+    graph->connect(sigma_a_min->output("Value"), less_than->input("Value1"));
+    less_than->set_value2(0.0f);
+
+    VectorMathNode *clamped_sigma_a = graph->create_node<VectorMathNode>();
+    clamped_sigma_a->set_math_type(NODE_VECTOR_MATH_MULTIPLY_ADD);
+    graph->connect(less_than->output("Value"), clamped_sigma_a->input("Vector1"));
+    graph->connect(neg->output("Value"), clamped_sigma_a->input("Vector2"));
+    graph->connect(sigma_a->output("Vector"), clamped_sigma_a->input("Vector3"));
+
+    graph->connect(clamped_sigma_a->output("Vector"), volume->input("Absorption Coefficients"));
+  }
+
+  /* Copy mix weight. */
+  ShaderInput *surface_in = graph->output()->input("Surface");
+  ShaderOutput *openpbr_out = output("BSDF");
+  ShaderInput *volume_in = graph->output()->input("Volume");
+  ShaderOutput *volume_out = nullptr;
+  if (surface_in->link && surface_in->link != openpbr_out) {
+    const vector<ShaderInput *> inputs = openpbr_out->links;
+    graph->disconnect(openpbr_out);
+
+    for (ShaderInput *input : inputs) {
+      AddClosureNode *add = graph->create_node<AddClosureNode>();
+      graph->connect(openpbr_out, add->input("Closure1"));
+      graph->connect(volume->output("Volume"), add->input("Closure2"));
+      graph->connect(add->output("Closure"), input);
+    }
+
+    volume_out = surface_in->link;
+  }
+  else {
+    volume_out = volume->output("Volume");
+  }
+
+  /* Connect newly created volume node to the Material Output. */
+  if (volume_in->link) {
+    AddClosureNode *add = graph->create_node<AddClosureNode>();
+    graph->relink(volume_in, add->input("Closure1"));
+    graph->connect(volume_out, add->input("Closure2"));
+    graph->connect(add->output("Closure"), volume_in);
+  }
+  else {
+    graph->connect(volume_out, volume_in);
+  }
+
+  /* Clear transmission color. */
+  set_transmission_color(one_float3());
 }
 
 /* Disney principled BSDF Closure */
@@ -7509,6 +7690,7 @@ NODE_DEFINE(VectorMathNode)
   type_enum.insert("sine", NODE_VECTOR_MATH_SINE);
   type_enum.insert("cosine", NODE_VECTOR_MATH_COSINE);
   type_enum.insert("tangent", NODE_VECTOR_MATH_TANGENT);
+  type_enum.insert("logarithm", NODE_VECTOR_MATH_LOGARITHM);
   SOCKET_ENUM(math_type, "Type", type_enum, NODE_VECTOR_MATH_ADD);
 
   SOCKET_IN_VECTOR(vector1, "Vector1", zero_float3());

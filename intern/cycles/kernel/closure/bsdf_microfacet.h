@@ -26,7 +26,6 @@ enum MicrofacetFresnel {
   NONE = 0,
   DIELECTRIC,
   DIELECTRIC_TINT, /* used by the OSL MaterialX closures */
-  DIELECTRIC_VOLUMETRIC,
   CONDUCTOR,
   GENERALIZED_SCHLICK,
   F82_TINT,
@@ -101,14 +100,6 @@ struct FresnelGeneralizedSchlick {
   Spectrum f0, f90;
   /* Negative exponent signals a special case where the real Fresnel is remapped to F0...F90. */
   float exponent;
-};
-
-struct FresnelDielectricVolumetric {
-  FresnelThinFilm thin_film;
-  Spectrum reflection_tint;
-  Spectrum sigma_a;
-  PackedSpectrum sigma_s;
-  float anisotropy;
 };
 
 struct FresnelF82Tint {
@@ -562,9 +553,7 @@ ccl_device_forceinline FresnelCoeff microfacet_fresnel(KernelGlobals kg,
       coeff.transmittance = zero_spectrum();
     }
   }
-  else if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT ||
-           bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC)
-  {
+  else if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT) {
     Spectrum F;
     ccl_private FresnelThinFilmed *fresnel_thin_filmed = (ccl_private FresnelThinFilmed *)
                                                              bsdf->fresnel;
@@ -621,9 +610,7 @@ ccl_device_inline void microfacet_ggx_preserve_energy(KernelGlobals kg,
         kg, rough, y, kernel_data.tables.ggx_E, GGX_E_RES_ROUGH, GGX_E_RES_MU);
     E_avg = lookup_table_read(kg, rough, kernel_data.tables.ggx_Eavg, GGX_E_RES_ROUGH);
   }
-  else if (bsdf->type == CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID ||
-           bsdf->type == CLOSURE_BSDF_DIELECTRIC_VOLUMETRIC_ID)
-  {
+  else if (bsdf->type == CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID) {
     int ofs = kernel_data.tables.ggx_glass_E;
     int avg_ofs = kernel_data.tables.ggx_glass_Eavg;
     float ior = bsdf->ior;
@@ -746,8 +733,7 @@ ccl_device Spectrum bsdf_microfacet_estimate_albedo(KernelGlobals kg,
       return reflectance;
     }
     else if ((bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC ||
-              bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT ||
-              bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC) &&
+              bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT) &&
              bsdf->ior > 1.0f)
     {
       /* We can re-use the ggx_gen_schlick_ior_s table here, since it's already precomputed for
@@ -777,13 +763,6 @@ ccl_device Spectrum bsdf_microfacet_estimate_albedo(KernelGlobals kg,
       /* Tinted dielectric. */
       if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT) {
         coeff *= ((ccl_private FresnelDielectricTint *)bsdf->fresnel)->tint;
-        return coeff.sum();
-      }
-      if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC) {
-        const ccl_private FresnelDielectricVolumetric *fresnel =
-            (const ccl_private FresnelDielectricVolumetric *)bsdf->fresnel;
-        /* TODO(weizhen): have a better approximation of #transmission_tint. */
-        coeff *= FresnelCoeff(fresnel->reflection_tint, fresnel->sigma_s);
         return coeff.sum();
       }
 
@@ -1746,42 +1725,6 @@ ccl_device Spectrum bsdf_coat_setup(KernelGlobals kg,
 
   /* Attenuate lower layers. */
   return (1.0f - coat.tint * (1.0f - albedo)) * coat.weight;
-}
-
-ccl_device int bsdf_volumetric_setup(KernelGlobals kg,
-                                     ccl_private MicrofacetBsdf *bsdf,
-                                     const float3 wi,
-                                     ccl_private FresnelDielectricVolumetric *fresnel,
-                                     const Spectrum scatter,
-                                     const Spectrum transmission,
-                                     const float depth,
-                                     const bool reflective_caustics,
-                                     const bool refractive_caustics)
-{
-  /* TODO(OpenPBR): Disable refractions */
-  (void)refractive_caustics;
-  fresnel->reflection_tint *= float(reflective_caustics);
-  fresnel->sigma_s = scatter / depth;
-  /* To avoid numerical problems when a color channel is 0 we clamp it to a minimum of 1e-5 */
-  const Spectrum transmission_clamped = max(transmission, make_float3(CLOSURE_EPS));
-  const Spectrum sigma_t = -log(transmission_clamped) / depth;
-  fresnel->sigma_a = sigma_t - fresnel->sigma_s;
-  const float sigma_a_min = reduce_min(fresnel->sigma_a);
-  if (sigma_a_min < 0.0f) {
-    fresnel->sigma_a = fresnel->sigma_a - sigma_a_min;
-  }
-
-  int flag = bsdf_microfacet_ggx_glass_setup(bsdf);
-
-  bsdf->fresnel_type = MicrofacetFresnel::DIELECTRIC_VOLUMETRIC;
-  bsdf->fresnel = fresnel;
-  bsdf->sample_weight *= average(bsdf_microfacet_estimate_albedo(kg, wi, bsdf, true, true));
-
-  microfacet_ggx_preserve_energy(kg, bsdf, wi, one_spectrum());
-
-  bsdf->type = CLOSURE_BSDF_DIELECTRIC_VOLUMETRIC_ID;
-
-  return SD_HAS_VOLUME | flag;
 }
 
 CCL_NAMESPACE_END

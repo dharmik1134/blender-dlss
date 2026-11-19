@@ -848,43 +848,15 @@ ccl_device
               }
 
               const Spectrum specular_tint = backfacing ? white : specular_color;
-              const float transmission_depth = max(stack_load(stack, data.transmission_depth),
-                                                   0.0f);
 
-              if (transmission_depth == 0.0f) {
-                ccl_private FresnelDielectricTint *fresnel = (ccl_private FresnelDielectricTint *)
-                    closure_alloc_extra(sd, sizeof(FresnelDielectricTint));
+              ccl_private FresnelDielectricTint *fresnel = (ccl_private FresnelDielectricTint *)
+                  closure_alloc_extra(sd, sizeof(FresnelDielectricTint));
 
-                if (fresnel) {
-                  fresnel->thin_film = thinfilm;
-                  fresnel->tint = {specular_tint, transmission_color};
-                  bsdf_dielectric_tint_setup(
-                      kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
-                }
-              }
-              else {
-                ccl_private FresnelDielectricVolumetric *fresnel =
-                    (ccl_private FresnelDielectricVolumetric *)closure_alloc_extra(
-                        sd, sizeof(FresnelDielectricVolumetric));
-
-                if (fresnel) {
-                  /* TODO(OpenPBR): no need to allocate volume for backfacing transmission. */
-                  const Spectrum transmission_scatter = rgb_to_spectrum(
-                      saturate(stack_load(stack, data.transmission_scatter)));
-                  fresnel->reflection_tint = specular_tint;
-                  fresnel->thin_film = thinfilm;
-                  fresnel->anisotropy = clamp(
-                      stack_load(stack, data.transmission_scatter_anisotropy), -1.0f, 1.0f);
-                  sd->runtime_flag |= bsdf_volumetric_setup(kg,
-                                                            bsdf,
-                                                            sd->wi,
-                                                            fresnel,
-                                                            transmission_scatter,
-                                                            transmission_color,
-                                                            transmission_depth,
-                                                            reflective_caustics,
-                                                            refractive_caustics);
-                }
+              if (fresnel) {
+                fresnel->thin_film = thinfilm;
+                fresnel->tint = {specular_tint, transmission_color};
+                bsdf_dielectric_tint_setup(
+                    kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
               }
             }
           }

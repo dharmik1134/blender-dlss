@@ -608,9 +608,9 @@ class OpenPBRBsdfNode : public BsdfBaseNode {
   bool has_surface_transparent() override;
   bool has_surface_emission() override;
   bool has_surface_bssrdf() override;
-  bool has_medium() override;
   bool has_dispersion() override;
   void simplify_settings(Scene *scene) override;
+  void expand(ShaderGraph *graph) override;
 
  protected:
   /* Checks whether the given weight input is potentially non-zero. */
@@ -618,6 +618,8 @@ class OpenPBRBsdfNode : public BsdfBaseNode {
   /* Checks whether the mode is surely thin-walled. */
   bool is_thin_wall();
   bool subsurface_has_positive_weight();
+  /* If there is an implicit volume created by transmission depth. */
+  bool has_volume();
 };
 
 /* Disney principled BRDF */
