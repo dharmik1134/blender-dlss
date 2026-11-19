@@ -17,6 +17,7 @@ import contextlib
 import os
 import re
 import shutil
+import stat
 import zipfile
 
 from collections.abc import (
@@ -330,6 +331,9 @@ def _wheel_zipfile_normalize(
 # -----------------------------------------------------------------------------
 # Generic ZIP File Extractions
 
+MODE_EXEC_ALL = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+
+
 def _zipfile_extractall_safe(
         zip_fh: zipfile.ZipFile,
         path: str,
@@ -404,6 +408,14 @@ def _zipfile_extractall_safe(
                     fh.write(data_transform)
             else:
                 zip_fh.extract(member, path_restrict)
+                # `ZipFile.extract` doesn't preserve permissions, set the executable bit (as `pip` does).
+                if (
+                        (os.name != "nt") and
+                        (mode := member.external_attr >> 16) and
+                        stat.S_ISREG(mode) and
+                        (mode & MODE_EXEC_ALL)
+                ):
+                    os.chmod(filepath_native, os.stat(filepath_native).st_mode | MODE_EXEC_ALL)
         except Exception as ex:
             error_fn(ex)
 
