@@ -108,6 +108,8 @@ static void brush_copy_data(Main * /*bmain*/,
   brush_dst->curve_auto_smooth = BKE_curvemapping_copy(brush_src->curve_auto_smooth);
   brush_dst->curve_spacing = BKE_curvemapping_copy(brush_src->curve_spacing);
 
+  brush_dst->gradient = BKE_colorband_copy_or_null(brush_src->gradient);
+
   if (brush_src->gpencil_settings != nullptr) {
     brush_dst->gpencil_settings = MEM_new<BrushGpencilSettings>(
         __func__, dna::shallow_copy(*(brush_src->gpencil_settings)));
@@ -968,7 +970,7 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
 
 const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  if (ELEM(paint_mode, PaintMode::Sculpt, PaintMode::Vertex)) {
+  if (ELEM(paint_mode, PaintMode::Sculpt)) {
     return &brush->mtex;
   }
   return &brush->mask_mtex;
@@ -976,7 +978,7 @@ const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode paint
 
 const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode paint_mode)
 {
-  if (ELEM(paint_mode, PaintMode::Sculpt, PaintMode::Vertex)) {
+  if (ELEM(paint_mode, PaintMode::Sculpt)) {
     return &brush->mask_mtex;
   }
   return &brush->mtex;
@@ -1852,6 +1854,7 @@ bool implements_3d_texture_paint(const Brush &brush)
   switch (brush.image_brush_type) {
     case IMAGE_PAINT_BRUSH_TYPE_DRAW:
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
+    case IMAGE_PAINT_BRUSH_TYPE_SMEAR:
       return true;
     default:
       return false;
@@ -1956,6 +1959,7 @@ bool supports_tip_roundness(const Brush &brush)
 {
   return ELEM(brush.sculpt_brush_type,
               SCULPT_BRUSH_TYPE_BLOB,
+              SCULPT_BRUSH_TYPE_BLUR,
               SCULPT_BRUSH_TYPE_CLAY,
               SCULPT_BRUSH_TYPE_CLAY_STRIPS,
               SCULPT_BRUSH_TYPE_CREASE,
@@ -1968,9 +1972,12 @@ bool supports_tip_roundness(const Brush &brush)
               SCULPT_BRUSH_TYPE_PAINT,
               SCULPT_BRUSH_TYPE_PINCH,
               SCULPT_BRUSH_TYPE_PLANE,
-              SCULPT_BRUSH_TYPE_SCENE_PROJECT,
-              SCULPT_BRUSH_TYPE_SLIDE_RELAX) ||
-         ELEM(brush.sculpt_brush_type, SCULPT_BRUSH_TYPE_SMOOTH, SCULPT_BRUSH_TYPE_THUMB);
+              SCULPT_BRUSH_TYPE_SCENE_PROJECT) ||
+         ELEM(brush.sculpt_brush_type,
+              SCULPT_BRUSH_TYPE_SLIDE_RELAX,
+              SCULPT_BRUSH_TYPE_SMEAR,
+              SCULPT_BRUSH_TYPE_SMOOTH,
+              SCULPT_BRUSH_TYPE_THUMB);
 }
 bool supports_hardness(const Brush &brush)
 {
