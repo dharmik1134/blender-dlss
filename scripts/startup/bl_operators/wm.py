@@ -2880,12 +2880,18 @@ class WM_OT_batch_rename(Operator):
         ('OBJECT', "Object", "", 'OBJECT_DATA', 0),
         ('COLLECTION', "Collection", "", 'OUTLINER_COLLECTION', 1),
         ('MATERIAL', "Material", "", 'MATERIAL_DATA', 2),
+        ('IMAGE', "Image", "", 'IMAGE_DATA', 25),
+        ('NODE_GROUP', "Node Group", "", 'NODETREE', 26),
         None,
         # Enum identifiers are compared with `object.type`.
         # Follow order in "Add" menu.
         ('MESH', "Mesh", "", 'MESH_DATA', 3),
         ('CURVE', "Curve", "", 'CURVE_DATA', 4),
+        ('CURVES', "Hair Curves", "", 'CURVES_DATA', 21),
+        ('SURFACE', "Surface", "", 'SURFACE_DATA', 22),
         ('META', "Metaball", "", 'META_DATA', 5),
+        ('FONT', "Text", "", 'FONT_DATA', 23),
+        ('POINTCLOUD', "Point Cloud", "", 'POINTCLOUD_DATA', 24),
         ('VOLUME', "Volume", "", 'VOLUME_DATA', 6),
         ('GREASEPENCIL', "Grease Pencil", "", 'OUTLINER_DATA_GREASEPENCIL', 7),
         ('ARMATURE', "Armature", "", 'ARMATURE_DATA', 8),
@@ -3069,7 +3075,11 @@ class WM_OT_batch_rename(Operator):
         object_data_type_attrs_map = {
             'MESH': ("meshes", iface_("Mesh(es)"), bpy.types.Mesh),
             'CURVE': ("curves", iface_("Curve(s)"), bpy.types.Curve),
+            'CURVES': ("hair_curves", iface_("Hair Curves"), bpy.types.Curves),
+            'SURFACE': ("curves", iface_("Surface(s)"), bpy.types.SurfaceCurve),
             'META': ("metaballs", iface_("Metaball(s)"), bpy.types.MetaBall),
+            'FONT': ("curves", iface_("Text(s)"), bpy.types.TextCurve),
+            'POINTCLOUD': ("pointclouds", iface_("Point Cloud(s)"), bpy.types.PointCloud),
             'VOLUME': ("volumes", iface_("Volume(s)"), bpy.types.Volume),
             'GREASEPENCIL': ("grease_pencils", iface_("Grease Pencil(s)"), bpy.types.GreasePencil),
             'ARMATURE': ("armatures", iface_("Armature(s)"), bpy.types.Armature),
@@ -3179,6 +3189,26 @@ class WM_OT_batch_rename(Operator):
                     "name",
                     iface_("Brush(es)"),
                 )
+            elif data_type == 'IMAGE':
+                data = (
+                    (
+                        cls._selected_ids_from_outliner_by_type(context, bpy.types.Image)
+                        if ((space_type == 'OUTLINER') and only_selected) else
+                        [id for id in bpy.data.images if id.is_editable]
+                    ),
+                    "name",
+                    iface_("Image(s)"),
+                )
+            elif data_type == 'NODE_GROUP':
+                data = (
+                    (
+                        cls._selected_ids_from_outliner_by_type(context, bpy.types.NodeTree)
+                        if ((space_type == 'OUTLINER') and only_selected) else
+                        [id for id in bpy.data.node_groups if id.is_editable]
+                    ),
+                    "name",
+                    iface_("Node Group(s)"),
+                )
             elif data_type in object_data_type_attrs_map.keys():
                 attr, descr, ty = object_data_type_attrs_map[data_type]
                 data = (
@@ -3195,7 +3225,7 @@ class WM_OT_batch_rename(Operator):
                         ))
                     )
                     if only_selected else
-                    [id for id in getattr(bpy.data, attr) if id.is_editable],
+                    [id for id in getattr(bpy.data, attr) if isinstance(id, ty) and id.is_editable],
                     "name",
                     descr,
                 )
