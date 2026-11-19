@@ -973,6 +973,7 @@ const char *button_placeholder_get(Button *but);
 struct ButtonEditHint {
   StringRef text;
   IndexRange replace_range;
+  IndexRange delete_range;
 };
 
 /**
@@ -984,8 +985,22 @@ struct ButtonEditHint {
  */
 std::optional<ButtonEditHint> button_edit_hint_get(const Button &but);
 
-std::optional<IndexRange> template_variable_replace_range_at_cursor(StringRef text,
-                                                                    int64_t cursor);
+/**
+ * The range of the partially typed path-template variable name before `cursor` (after its "{"),
+ * if the cursor is inside an unescaped "{" and only name characters (alphanumeric or "_") precede
+ * it.
+ */
+std::optional<IndexRange> template_variable_typed_range_at_cursor(StringRef text, int64_t cursor);
+
+struct TemplateVariableCompletion {
+  std::string insert;
+  IndexRange replace_range;
+  IndexRange delete_range;
+};
+
+std::optional<TemplateVariableCompletion> template_variable_completion(StringRef text,
+                                                                       int64_t cursor,
+                                                                       StringRef name);
 /**
  * Recover the bare variable name from a path-template search item's display text (the full
  * "{name}" expression), or nullopt if `item_text` isn't wrapped in braces as expected.

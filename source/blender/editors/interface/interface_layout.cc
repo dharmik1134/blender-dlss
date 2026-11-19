@@ -1133,14 +1133,14 @@ static void prop_variable_search_update_fn(
   const StringRefNull text = str;
   const int64_t cursor = search_items_cursor_pos(items);
 
-  const std::optional<IndexRange> span = template_variable_replace_range_at_cursor(text, cursor);
-  if (!span.has_value()) {
+  const std::optional<IndexRange> typed_range = template_variable_typed_range_at_cursor(text,
+                                                                                        cursor);
+  if (!typed_range.has_value()) {
     return;
   }
 
-  /* Filter by what's typed so far (up to the cursor); a full match replaces the whole existing
-   * name, not just that prefix. */
-  const StringRef typed = text.substr(span->start(), cursor - span->start());
+  /* Filter by what's typed so far (up to the cursor). */
+  const StringRef typed = text.substr(typed_range->start(), typed_range->size());
 
   const std::optional<bke::path_templates::VariableMap> variables =
       BKE_build_template_variables_for_prop(C, &search_arg->rnapoin, search_arg->rnaprop);
@@ -1150,13 +1150,6 @@ static void prop_variable_search_update_fn(
 
   Vector<StringRefNull> names = variables->names();
   std::sort(names.begin(), names.end());
-
-  const int64_t replace_start = span->start() - 1;
-  BLI_assert(text[replace_start] == '{');
-  int64_t replace_end = span->one_after_last();
-  if (replace_end < int64_t(text.size()) && text[replace_end] == '}') {
-    replace_end += 1;
-  }
 
   for (const StringRefNull &name : names) {
     if (!name.startswith(typed)) {
@@ -1168,7 +1161,9 @@ static void prop_variable_search_update_fn(
     }
   }
 
-  search_items_set_replace_range(items, int(replace_start), int(replace_end));
+  const int64_t replace_start = typed_range->start() - 1;
+  BLI_assert(text[replace_start] == '{');
+  search_items_set_replace_start(items, int(replace_start));
 }
 
 static void prop_variable_search_set(Button *but)

@@ -704,6 +704,7 @@ int draw_roundbox_corner_get();
 
 void draw_dropshadow(const rctf *rct, float radius, float width, float aspect, float alpha);
 
+void draw_text_line(int pos_x, int pos_y, int len, int height, const float color[4]);
 void draw_text_underline(int pos_x, int pos_y, int len, int height, const float color[4]);
 
 /**
@@ -1937,7 +1938,7 @@ bool search_item_add(SearchItems *items,
                      int64_t but_flag,
                      uint8_t name_prefix_offset);
 
-void search_items_set_replace_range(SearchItems *items, int replace_start, int replace_end);
+void search_items_set_replace_start(SearchItems *items, int replace_start);
 
 int search_items_cursor_pos(const SearchItems *items);
 

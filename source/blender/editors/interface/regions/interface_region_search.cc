@@ -72,7 +72,6 @@ struct SearchItems {
   void *active;
 
   int replace_start = -1;
-  int replace_end = -1;
 
   /** The button's cursor position */
   int cursor_pos = -1;
@@ -176,10 +175,9 @@ bool search_item_add(SearchItems *items,
   return true;
 }
 
-void search_items_set_replace_range(SearchItems *items, int replace_start, int replace_end)
+void search_items_set_replace_start(SearchItems *items, int replace_start)
 {
   items->replace_start = replace_start;
-  items->replace_end = replace_end;
 }
 
 int search_items_cursor_pos(const SearchItems *items)
@@ -378,11 +376,18 @@ bool searchbox_apply(Button *but, ARegion *region)
     const SearchItems &items = data->items;
 
     if (items.replace_start >= 0) {
-      const std::string replacement = name_sep ? std::string(name, name_sep - name) : name;
-      button_textedit_insert_buf(
-          but,
-          replacement,
-          IndexRange::from_begin_end_inclusive(items.replace_start, items.replace_end));
+      const std::optional<StringRef> variable_name = template_variable_item_name(name);
+      const std::optional<TemplateVariableCompletion> completion =
+          variable_name ?
+              template_variable_completion(but->editstr, items.cursor_pos, *variable_name) :
+              std::nullopt;
+      if (completion) {
+        button_textedit_insert_buf(
+            but,
+            completion->insert,
+            IndexRange::from_begin_end_inclusive(completion->replace_range.start(),
+                                                 completion->delete_range.one_after_last()));
+      }
     }
     else {
       std::string text_set = StringRef(name).substr(0,
@@ -623,7 +628,6 @@ void searchbox_update(bContext *C, ARegion *region, Button *but, const bool rese
   data->items.totitem = 0;
   data->items.more = 0;
   data->items.replace_start = -1;
-  data->items.replace_end = -1;
   if (!reset) {
     data->items.offset_i = data->items.offset;
   }

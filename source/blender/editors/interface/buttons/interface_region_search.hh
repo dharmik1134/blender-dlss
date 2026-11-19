@@ -35,7 +35,7 @@ std::optional<StringRef> searchbox_active_item_name(const ARegion *region);
  */
 void searchbox_hide(const ARegion *region);
 /**
- * Extend the text currently being completed (as set by #search_items_set_replace_range) up to
+ * Extend the text currently being completed (as set by #search_items_set_replace_start) up to
  * the point where the visible matches diverge, like shell/file-browser path completion. Doesn't
  * require (or change) which item is highlighted, and never inserts a full match by itself, so
  * the caller can keep the search box open for further typing.

@@ -441,6 +441,8 @@ struct HandleButtonData {
 
   /* Only used for autocomplete hinting. */
   IndexRange text_edit_hint_replace_range;
+  /* Existing text directly after #text_edit_hint_replace_range that applying the hint deletes. */
+  IndexRange text_edit_hint_delete_range;
 
   wmTimer *text_select_auto_scroll = nullptr;
   double text_select_auto_scroll_last_time = std::numeric_limits<double>::lowest();
@@ -3736,7 +3738,9 @@ const wmIMEData *button_ime_data_get(Button *but)
 std::optional<ButtonEditHint> button_edit_hint_get(const Button &but)
 {
   const HandleButtonData *data = but.semi_modal_state ? but.semi_modal_state : but.active;
-  if (data == nullptr || data->text_edit_hint.empty()) {
+  if (data == nullptr ||
+      (data->text_edit_hint.empty() && data->text_edit_hint_delete_range.is_empty()))
+  {
     return std::nullopt;
   }
   if (but.selsta != but.selend) {
@@ -3747,7 +3751,8 @@ std::optional<ButtonEditHint> button_edit_hint_get(const Button &but)
     return std::nullopt;
   }
 #endif
-  return ButtonEditHint{data->text_edit_hint, data->text_edit_hint_replace_range};
+  return ButtonEditHint{
+      data->text_edit_hint, data->text_edit_hint_replace_range, data->text_edit_hint_delete_range};
 }
 
 /* Currently there are property subtypes that are not considered "units", so handle them
@@ -3830,9 +3835,10 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
   /* Add a space before the short unit name. */
   data->text_edit_hint = " " + name_short;
   data->text_edit_hint_replace_range = IndexRange(strlen(data->text_edit.edit_string), 0);
+  data->text_edit_hint_delete_range = IndexRange(data->text_edit_hint_replace_range.start(), 0);
 }
 
-std::optional<IndexRange> template_variable_replace_range_at_cursor(StringRef text, int64_t cursor)
+std::optional<IndexRange> template_variable_typed_range_at_cursor(StringRef text, int64_t cursor)
 {
   const int64_t open = text.substr(0, cursor).find_last_of("{}");
   if (open == StringRef::not_found || text[open] != '{') {
@@ -3841,9 +3847,44 @@ std::optional<IndexRange> template_variable_replace_range_at_cursor(StringRef te
   if ((open - text.find_last_not_of('{', open)) % 2 == 0) {
     return std::nullopt;
   }
-  const int64_t close = text.find_first_of("{}", cursor);
-  const int64_t name_end = close == StringRef::not_found ? text.size() : close;
-  return IndexRange::from_begin_end(open + 1, name_end);
+  return IndexRange::from_begin_end(open + 1, cursor);
+}
+
+std::optional<TemplateVariableCompletion> template_variable_completion(StringRef text,
+                                                                       int64_t cursor,
+                                                                       StringRef name)
+{
+  const std::optional<IndexRange> typed_range = template_variable_typed_range_at_cursor(text,
+                                                                                        cursor);
+  if (!typed_range.has_value()) {
+    return std::nullopt;
+  }
+  const StringRef typed = text.substr(typed_range->start(), typed_range->size());
+  if (!name.startswith(typed)) {
+    return std::nullopt;
+  }
+  const StringRef remaining = name.substr(typed.size());
+
+  const StringRef after_cursor = text.substr(cursor);
+  int64_t matched = 0;
+  while (matched < remaining.size() && matched < after_cursor.size() &&
+         remaining[matched] == after_cursor[matched])
+  {
+    matched++;
+  }
+
+  const int64_t close = after_cursor.find_first_of("}:", matched);
+  const bool is_closed = close != StringRef::not_found;
+
+  TemplateVariableCompletion completion;
+  completion.insert = std::string(remaining);
+  if (!is_closed) {
+    completion.insert += "}";
+  }
+  completion.replace_range = IndexRange(cursor, matched);
+  completion.delete_range = IndexRange::from_begin_end(cursor + matched,
+                                                       cursor + (is_closed ? close : matched));
+  return completion;
 }
 
 std::optional<StringRef> template_variable_item_name(StringRef item_text)
@@ -3865,43 +3906,29 @@ static void button_edit_template_variable_hint_refresh(Button *but, HandleButton
     return;
   }
 
-  const StringRefNull text = data->text_edit.edit_string;
-  const int64_t cursor = but->pos;
-
-  const std::optional<IndexRange> span = template_variable_replace_range_at_cursor(text, cursor);
-  if (!span.has_value()) {
-    return;
-  }
-
   /* Mirror whatever is currently highlighted in the popup. */
   const std::optional<StringRef> active_item = searchbox_active_item_name(data->searchbox);
   if (!active_item.has_value()) {
     return;
   }
-
-  const std::optional<StringRef> name_opt = template_variable_item_name(*active_item);
-  if (!name_opt.has_value()) {
-    return;
-  }
-  const StringRef name = *name_opt;
-
-  const StringRef typed = text.substr(span->start(), cursor - span->start());
-  if (name.size() < typed.size() || !name.startswith(typed)) {
+  const std::optional<StringRef> name = template_variable_item_name(*active_item);
+  if (!name.has_value()) {
     return;
   }
 
-  const int64_t name_end = span->one_after_last();
-  const bool has_closing_brace = name_end < int64_t(text.size()) && text[name_end] == '}';
-
-  data->text_edit_hint = name.substr(typed.size());
-  if (!has_closing_brace) {
-    data->text_edit_hint += "}";
+  const std::optional<TemplateVariableCompletion> completion = template_variable_completion(
+      data->text_edit.edit_string, but->pos, *name);
+  if (!completion.has_value()) {
+    return;
   }
-  data->text_edit_hint_replace_range = IndexRange::from_begin_end(cursor, name_end);
+  data->text_edit_hint = completion->insert;
+  data->text_edit_hint_replace_range = completion->replace_range;
+  data->text_edit_hint_delete_range = completion->delete_range;
 }
 
 static void button_edit_hint_refresh(bContext *C, Button *but, HandleButtonData *data)
 {
+  data->text_edit_hint_delete_range = {};
   button_edit_unit_hint_refresh(C, but, data);
   if (data->text_edit_hint.empty()) {
     button_edit_template_variable_hint_refresh(but, data);

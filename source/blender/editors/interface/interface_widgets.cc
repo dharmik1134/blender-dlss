@@ -2836,7 +2836,9 @@ static void widget_draw_text(const uiFontStyle *fstyle,
                           nullptr,
                           nullptr);
 
-        /* Real text continues (in the normal color) after the range the hint replaced. */
+        /* Real text continues (in the normal color) after the range the hint is drawn in place
+         * of: first any text that applying the hint deletes, with a line through it, then the
+         * rest. */
         if (hint_splits_text && hint_replace_end_ofs < drawlen) {
           rcti hint_bounds;
           BLF_boundbox(
@@ -2845,16 +2847,49 @@ static void widget_draw_text(const uiFontStyle *fstyle,
           rcti after_rect = *rect;
           after_rect.xmin = hint_rect.xmin + hint_bounds.xmax;
 
-          const int64_t after_ofs = std::max<int64_t>(hint_replace_end_ofs, 0);
-          fontstyle_draw_ex(fstyle,
-                            &after_rect,
-                            drawstr + but->ofs + after_ofs,
-                            int(drawlen - after_ofs),
-                            wcol->text,
-                            &params,
-                            nullptr,
-                            nullptr,
-                            nullptr);
+          const int64_t delete_start = std::max<int64_t>(hint_replace_end_ofs, 0);
+          const int64_t delete_end = std::clamp<int64_t>(
+              edit_hint->delete_range.one_after_last() - but->ofs, delete_start, drawlen);
+          if (delete_end > delete_start) {
+            const char *delete_str = drawstr + but->ofs + delete_start;
+            const int delete_len = int(delete_end - delete_start);
+            /* Without the text shadow, which the line doesn't have. */
+            int delete_y_offset = 0;
+            fontstyle_draw_ex(fstyle,
+                              &after_rect,
+                              delete_str,
+                              delete_len,
+                              wcol->text,
+                              &hint_params,
+                              nullptr,
+                              &delete_y_offset,
+                              nullptr);
+
+            const int delete_width = int(BLF_width(fstyle->uifont_id, delete_str, delete_len));
+            const int strike_xmax = std::min(after_rect.xmin + delete_width, rect->xmax);
+            if (strike_xmax > after_rect.xmin) {
+              const int strike_y = after_rect.ymin + delete_y_offset +
+                                   int(BLF_height(fstyle->uifont_id, "x", 1) / 2.0f);
+              float strike_color[4];
+              rgba_uchar_to_float(strike_color, wcol->text);
+              draw_text_line(
+                  after_rect.xmin, strike_y, strike_xmax - after_rect.xmin, 1, strike_color);
+            }
+
+            after_rect.xmin += delete_width;
+          }
+
+          if (delete_end < drawlen) {
+            fontstyle_draw_ex(fstyle,
+                              &after_rect,
+                              drawstr + but->ofs + delete_end,
+                              int(drawlen - delete_end),
+                              wcol->text,
+                              &params,
+                              nullptr,
+                              nullptr,
+                              nullptr);
+          }
         }
       }
     }
