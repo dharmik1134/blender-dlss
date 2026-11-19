@@ -74,7 +74,12 @@ static void whiteBalance_apply(ModifierApplyContext &context, StripModifierData 
   op.multiplier[0] = (data->white_value[0] != 0.0f) ? 1.0f / data->white_value[0] : FLT_MAX;
   op.multiplier[1] = (data->white_value[1] != 0.0f) ? 1.0f / data->white_value[1] : FLT_MAX;
   op.multiplier[2] = (data->white_value[2] != 0.0f) ? 1.0f / data->white_value[2] : FLT_MAX;
-  apply_modifier_op(op, context.result.image, mask, context.transform);
+  if (smd->mask_space == MOD_MASK_SPACE_SCENE) {
+    apply_modifier_op(op, context.result.image, mask, context.transform);
+  }
+  else if (smd->mask_space == MOD_MASK_SPACE_STRIP) {
+    apply_modifier_op(op, context.result.image, mask, float3x3::identity());
+  }
   if (mask != nullptr) {
     IMB_freeImBuf(mask);
   }

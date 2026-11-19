@@ -934,6 +934,11 @@ enum eModMaskTime : uint32_t {
   STRIP_MASK_TIME_ABSOLUTE = 1,
 };
 
+enum eModMaskSpace : uint32_t {
+  MOD_MASK_SPACE_SCENE = 0,
+  MOD_MASK_SPACE_STRIP = 1,
+};
+
 enum SequencerCompositorModifierFlag : uint8_t {
   SEQ_COMP_MOD_NONE = 0,
   SEQ_COMP_MOD_HIDE_DATABLOCK_SELECTOR = (1 << 0),
@@ -949,6 +954,8 @@ struct StripModifierData {
   /* Mask input, either strip or mask ID. */
   eModMaskInput mask_input_type = STRIP_MASK_INPUT_STRIP;
   eModMaskTime mask_time = STRIP_MASK_TIME_RELATIVE;
+  eModMaskSpace mask_space = MOD_MASK_SPACE_SCENE;
+  char _pad[4];
 
   struct Strip *mask_strip = nullptr;
   struct Mask *mask_id = nullptr;

@@ -82,8 +82,12 @@ static void brightcontrast_apply(ModifierApplyContext &context, StripModifierDat
     op.mul = max_ff(1.0f - delta * 2.0f, 0.0f);
     op.add = op.mul * brightness + delta;
   }
-
-  apply_modifier_op(op, context.result.image, mask, context.transform);
+  if (smd->mask_space == MOD_MASK_SPACE_SCENE) {
+    apply_modifier_op(op, context.result.image, mask, context.transform);
+  }
+  else if (smd->mask_space == MOD_MASK_SPACE_STRIP) {
+    apply_modifier_op(op, context.result.image, mask, float3x3::identity());
+  }
   if (mask != nullptr) {
     IMB_freeImBuf(mask);
   }

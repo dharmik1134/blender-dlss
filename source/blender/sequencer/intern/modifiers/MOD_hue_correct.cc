@@ -120,7 +120,12 @@ static void hue_correct_apply(ModifierApplyContext &context, StripModifierData *
 
   HueCorrectApplyOp op;
   op.curve_mapping = &hcmd->curve_mapping;
-  apply_modifier_op(op, context.result.image, mask, context.transform);
+  if (smd->mask_space == MOD_MASK_SPACE_SCENE) {
+    apply_modifier_op(op, context.result.image, mask, context.transform);
+  }
+  else if (smd->mask_space == MOD_MASK_SPACE_STRIP) {
+    apply_modifier_op(op, context.result.image, mask, float3x3::identity());
+  }
   if (mask != nullptr) {
     IMB_freeImBuf(mask);
   }

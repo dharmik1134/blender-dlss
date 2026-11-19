@@ -4357,6 +4357,12 @@ static void rna_def_modifier(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
+  static const EnumPropertyItem mask_space_items[] = {
+      {0, "SCENE", 0, "Scene", "Mask mapped to the scene resolution"},
+      {1, "STRIP", 0, "Strip", "Mask mapped to the strip dimensions"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   static const EnumPropertyItem mask_time_items[] = {
       {STRIP_MASK_TIME_RELATIVE,
        "RELATIVE",
@@ -4420,6 +4426,13 @@ static void rna_def_modifier(BlenderRNA *brna)
   RNA_def_property_enum_sdna(prop, nullptr, "mask_input_type");
   RNA_def_property_enum_items(prop, mask_input_type_items);
   RNA_def_property_ui_text(prop, "Type", "Type of input data used for mask");
+  RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
+
+  prop = RNA_def_property(srna, "mask_space", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "mask_space");
+  RNA_def_property_enum_items(prop, mask_space_items);
+  RNA_def_property_ui_text(prop, "Mask Space", "Coordinate space the mask is evaluated in");
+  RNA_def_property_enum_default(prop, MOD_MASK_SPACE_STRIP);
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
 
   prop = RNA_def_property(srna, "mask_time", PROP_ENUM, PROP_NONE);

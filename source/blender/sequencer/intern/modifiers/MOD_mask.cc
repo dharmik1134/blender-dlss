@@ -63,7 +63,12 @@ static void maskmodifier_apply(ModifierApplyContext &context, StripModifierData 
     ensure_ibuf_is_sequencer_space(context.render_data.scene, context.result.image, false);
 
     MaskApplyOp op;
-    apply_modifier_op(op, context.result.image, mask, context.transform);
+    if (smd->mask_space == MOD_MASK_SPACE_SCENE) {
+      apply_modifier_op(op, context.result.image, mask, context.transform);
+    }
+    else if (smd->mask_space == MOD_MASK_SPACE_STRIP) {
+      apply_modifier_op(op, context.result.image, mask, float3x3::identity());
+    }
 
     /* Image has gained transparency. */
     context.result.image->color_mode = ImColorMode::RGBA;

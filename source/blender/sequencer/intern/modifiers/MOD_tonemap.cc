@@ -315,7 +315,12 @@ static void tonemapmodifier_apply(ModifierApplyContext &context, StripModifierDa
   op.data.al = (al == 0.0f) ? 0.0f : (tmmd->key / al);
   op.data.igm = (tmmd->gamma == 0.0f) ? 1.0f : (1.0f / tmmd->gamma);
 
-  apply_modifier_op(op, context.result.image, mask, context.transform);
+  if (smd->mask_space == MOD_MASK_SPACE_SCENE) {
+    apply_modifier_op(op, context.result.image, mask, context.transform);
+  }
+  else if (smd->mask_space == MOD_MASK_SPACE_STRIP) {
+    apply_modifier_op(op, context.result.image, mask, float3x3::identity());
+  }
 
   if (mask != nullptr) {
     IMB_freeImBuf(mask);

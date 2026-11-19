@@ -217,6 +217,9 @@ void draw_mask_input_type_settings(const bContext *C, ui::Layout &layout, Pointe
 
   ui::Layout &col = layout.column(false);
   ui::Layout *row = &col.row(true);
+  row->prop(ptr, "mask_space", ui::ITEM_R_EXPAND, IFACE_("Mask Space"), ICON_NONE);
+
+  row = &col.row(true);
   row->prop(ptr, "input_mask_type", ui::ITEM_R_EXPAND, IFACE_("Type"), ICON_NONE);
 
   if (input_mask_type == STRIP_MASK_INPUT_STRIP) {
@@ -352,12 +355,25 @@ ImBuf *modifier_render_mask_input(const ModifierApplyContext &context,
   ImBuf *mask = nullptr;
 
   if (smd.mask_input_type == STRIP_MASK_INPUT_STRIP) {
-    if (smd.mask_strip) {
-      mask = seq_render_strip(&context.render_data,
-                              &context.render_state,
-                              smd.mask_strip,
-                              context.timeline_frame)
-                 .image;
+    if (smd.mask_space == MOD_MASK_SPACE_SCENE) {
+      if (smd.mask_strip) {
+        mask = seq_render_strip(&context.render_data,
+                                &context.render_state,
+                                smd.mask_strip,
+                                context.timeline_frame)
+                   .image;
+      }
+    }
+    else if (smd.mask_space == MOD_MASK_SPACE_STRIP) {
+      if (smd.mask_strip) {
+        RenderData local_rd = context.render_data;
+        local_rd.rectx = context.result.image->x;
+        local_rd.recty = context.result.image->y;
+
+        mask = seq_render_strip(
+                   &local_rd, &context.render_state, smd.mask_strip, context.timeline_frame)
+                   .image;
+      }
     }
   }
   else if (smd.mask_input_type == STRIP_MASK_INPUT_ID) {
@@ -369,13 +385,23 @@ ImBuf *modifier_render_mask_input(const ModifierApplyContext &context,
       frame_offset = smd.mask_id ? smd.mask_id->sfra : 0;
     }
 
+    int render_height, render_width;
+    if (smd.mask_space == MOD_MASK_SPACE_SCENE) {
+      render_height = context.render_data.rectx;
+      render_width = context.render_data.recty;
+    }
+    else if (smd.mask_space == MOD_MASK_SPACE_STRIP) {
+      render_height = context.result.image->x;
+      render_width = context.result.image->y;
+    }
+
     /* Note that we do not request mask to be float image: if it is that is
      * fine, but if it is a byte image then we also just take that without
      * extra memory allocations or conversions. All modifiers are expected
      * to handle mask being either type. */
     mask = seq_render_mask(context.render_data.depsgraph,
-                           context.render_data.rectx,
-                           context.render_data.recty,
+                           render_height,
+                           render_width,
                            smd.mask_id,
                            context.timeline_frame - frame_offset,
                            false);
@@ -432,6 +458,7 @@ StripModifierData *modifier_new(Strip *strip, const char *name, eStripModifierTy
   smd->flag |= STRIP_MODIFIER_FLAG_EXPANDED | STRIP_MODIFIER_FLAG_SHOW_PREVIEW;
   smd->ui_expand_flag |= UI_PANEL_DATA_EXPAND_ROOT;
   smd->runtime = MEM_new<StripModifierDataRuntime>(__func__);
+  smd->mask_space = MOD_MASK_SPACE_STRIP;
 
   if (!name || !name[0]) {
     STRNCPY_UTF8(smd->name, CTX_DATA_(BLT_I18NCONTEXT_ID_SEQUENCE, smti->name));
