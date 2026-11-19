@@ -1255,7 +1255,7 @@ void wm_system_appearance_update(bContext *C, const int blocking_timeout_ms)
   U.runtime.system_theme_type = theme_type;
 
   /* If System mode now resolves to Light but no light theme has ever been loaded,
-   * `active_theme_get()` would otherwise keep silently falling back to the dark theme.
+   * `bke::theme::active_get()` would otherwise keep silently falling back to the dark theme.
    * Loading the built-in default is only implemented in Python (XML parsing), and the
    * operator itself resolves which of dark/light to load from the same (already updated
    * above) state, so this doesn't need to pass that along explicitly.

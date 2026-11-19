@@ -39,6 +39,17 @@ const bTheme &active_get()
   return *U.active_theme_dark;
 }
 
+void active_set(bTheme &theme)
+{
+  BLI_assert(BLI_findindex(&U.themes, &theme) != -1);
+  if (resolve_active_type() == UserPrefThemeType::Light) {
+    U.active_theme_light = &theme;
+  }
+  else {
+    U.active_theme_dark = &theme;
+  }
+}
+
 void reset_theme(bTheme &theme)
 {
   /* Reset to the compiled-in baseline, ready for a caller to overlay a preset's own values
@@ -50,7 +61,7 @@ void reset_theme(bTheme &theme)
   theme.active_theme_area = active_theme_area;
 }
 
-bTheme &ensure_theme(StringRefNull filepath, UserPrefThemeType slot)
+bTheme &ensure_theme(StringRefNull filepath)
 {
   bTheme *btheme = static_cast<bTheme *>(
       BLI_findstring(&U.themes, filepath.c_str(), offsetof(bTheme, filepath)));
@@ -62,11 +73,14 @@ bTheme &ensure_theme(StringRefNull filepath, UserPrefThemeType slot)
      * active doesn't discard live edits made to a theme still in #UserDef::themes. */
     reset_theme(*btheme);
   }
-
-  bTheme *&slot_ptr = (slot == UserPrefThemeType::Dark) ? U.active_theme_dark :
-                                                          U.active_theme_light;
-  slot_ptr = btheme;
   return *btheme;
+}
+
+void remove_theme(bTheme &theme)
+{
+  BLI_assert(&theme != U.active_theme_dark && &theme != U.active_theme_light);
+  BLI_remlink(&U.themes, &theme);
+  MEM_delete(&theme);
 }
 
 }  // namespace blender::bke::theme

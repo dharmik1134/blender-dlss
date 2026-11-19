@@ -402,6 +402,24 @@ def xml_file_run(
             xml2rna(xml_node, root_rna=value, secure_types=secure_types)
 
 
+def xml_file_load(
+        filepath,
+        xml_tag,
+        root_rna,
+        secure_types=None,  # `set[str] | None`
+):
+    """
+    Load the first ``xml_tag`` element of ``filepath`` into ``root_rna``.
+    Unlike :func:`xml_file_run` this writes to a given RNA struct instead of a path relative to the context.
+    """
+    import xml.dom.minidom
+
+    xml_nodes = xml.dom.minidom.parse(filepath)
+    bpy_xml = xml_nodes.getElementsByTagName("bpy")[0]
+    xml_node = bpy_xml.getElementsByTagName(xml_tag)[0]
+    xml2rna(xml_node, root_rna=root_rna, secure_types=secure_types)
+
+
 def xml_file_write(context, filepath, rna_map, *, skip_typemap=None):
     with open(filepath, "w", encoding="utf-8") as file:
         fw = file.write

@@ -1104,17 +1104,38 @@ static PointerRNA rna_UserDef_active_theme_get(PointerRNA *ptr)
   return RNA_pointer_create_with_parent(*ptr, RNA_Theme, btheme);
 }
 
+static void rna_UserDef_active_theme_set(PointerRNA * /*ptr*/,
+                                         PointerRNA value,
+                                         ReportList * /*reports*/)
+{
+  if (bTheme *btheme = static_cast<bTheme *>(value.data)) {
+    blender::bke::theme::active_set(*btheme);
+  }
+}
+
 static int rna_UserDef_active_theme_type_resolved_get(PointerRNA * /*ptr*/)
 {
   return int(blender::bke::theme::resolve_active_type());
 }
 
-static void rna_UserDef_ensure_theme(bContext *C, const char *filepath)
+static bTheme *rna_UserDef_ensure_theme(const char *filepath)
 {
-  blender::bke::theme::ensure_theme(filepath, blender::bke::theme::resolve_active_type());
+  return &blender::bke::theme::ensure_theme(filepath);
+}
 
-  WM_reinit_gizmomap_all(CTX_data_main(C));
-  WM_main_add_notifier(NC_WINDOW, nullptr);
+static void rna_UserDef_remove_theme(ReportList *reports, PointerRNA *theme_ptr)
+{
+  bTheme *btheme = static_cast<bTheme *>(theme_ptr->data);
+  if (BLI_findindex(&U.themes, btheme) == -1) {
+    BKE_report(reports, RPT_ERROR, "Theme not found");
+    return;
+  }
+  if (ELEM(btheme, U.active_theme_dark, U.active_theme_light)) {
+    BKE_reportf(reports, RPT_ERROR, "Cannot remove active theme \"%s\"", btheme->name);
+    return;
+  }
+  blender::bke::theme::remove_theme(*btheme);
+  theme_ptr->invalidate();
   USERDEF_TAG_DIRTY;
 }
 
@@ -8167,6 +8188,7 @@ static void rna_def_userdef_theme_collection(BlenderRNA *brna, PropertyRNA *cpro
 {
   StructRNA *srna;
   PropertyRNA *prop;
+  PropertyRNA *parm;
 
   RNA_def_property_srna(cprop, "Themes");
   srna = RNA_def_struct(brna, "Themes", nullptr);
@@ -8210,23 +8232,38 @@ static void rna_def_userdef_theme_collection(BlenderRNA *brna, PropertyRNA *cpro
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(prop, "rna_UserDef_active_theme_get", nullptr, nullptr, nullptr);
+  RNA_def_property_pointer_funcs(
+      prop, "rna_UserDef_active_theme_get", "rna_UserDef_active_theme_set", nullptr, nullptr);
   RNA_def_property_struct_type(prop, "Theme");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_NULL);
   RNA_def_property_ui_text(prop,
                            "Active Theme",
                            "The theme currently in use, resolved from Active Theme Type/Dark "
-                           "Theme/Light Theme. Edit via the \"active_dark\" and \"active_light\" "
-                           "properties.");
+                           "Theme/Light Theme. Setting it changes the dark or light theme, "
+                           "whichever is currently in use.");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   FunctionRNA *func = RNA_def_function(srna, "ensure", "rna_UserDef_ensure_theme");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  RNA_def_function_flag(func, FUNC_NO_SELF);
   RNA_def_function_ui_description(
       func,
-      "Make sure the currently active (light or dark) theme is backed by a theme preset at "
-      "the given file path, creating one if it doesn't exist yet");
-  RNA_def_string_file_path(
+      "Get the theme backed by the theme preset at the given file path, creating it with "
+      "Blender's compiled-in baseline colors if it doesn't exist yet. This doesn't load the "
+      "preset's values or make the theme active");
+  parm = RNA_def_string_file_path(
       func, "filepath", nullptr, FILE_MAX, "File Path", "Path of the theme preset");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_pointer(func, "theme", "Theme", "", "The theme backed by the file path");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  RNA_def_function_return(func, parm);
+
+  func = RNA_def_function(srna, "remove", "rna_UserDef_remove_theme");
+  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_REPORTS);
+  RNA_def_function_ui_description(func,
+                                  "Remove a theme that isn't used as the dark or light theme");
+  parm = RNA_def_pointer(func, "theme", "Theme", "", "The theme to remove");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
+  RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 }
 
 static void rna_def_userdef_addon_collection(BlenderRNA *brna, PropertyRNA *cprop)

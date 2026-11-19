@@ -694,6 +694,16 @@ class AddPresetNodeColor(AddPresetBase, Operator):
     preset_subdir = "node_color"
 
 
+def _theme_load_from_preset(theme, filepath, preset_class):
+    import _rna_xml as rna_xml
+    rna_xml.xml_file_load(
+        filepath,
+        "Theme",
+        theme,
+        secure_types=getattr(preset_class, "preset_xml_secure_types", None),
+    )
+
+
 class SetPresetInterfaceTheme(Operator):
     """Make a theme preset active for the current theme type (light/dark)"""
     bl_idname = "wm.interface_theme_preset_set"
@@ -718,35 +728,30 @@ class SetPresetInterfaceTheme(Operator):
     def execute(self, context):
         from os.path import basename
         filepath = self.filepath
-
-        # Change the menu title to the most recently chosen option.
+        themes = context.preferences.themes
         preset_class = getattr(bpy.types, self.menu_idname)
-        preset_class.bl_label = bpy.path.display_name(basename(filepath), title_case=False)
 
         # A theme already loaded for `filepath` only has its colors (re)loaded from the XML
         # below when `force_reset` is set, keeping any live edits otherwise. A brand new one
         # always needs its values loaded, since `themes.ensure` only resets it to a baseline.
-        is_new = not any(theme.filepath == filepath for theme in context.preferences.themes)
+        is_new = not any(theme.filepath == filepath for theme in themes)
 
-        context.preferences.themes.ensure(filepath=filepath)
-        if self.force_reset and not is_new:
-            context.preferences.themes.active.reset_to_baseline()
+        theme = themes.ensure(filepath=filepath)
+        if is_new or self.force_reset:
+            if not is_new:
+                theme.reset_to_baseline()
+            try:
+                _theme_load_from_preset(theme, filepath, preset_class)
+            except Exception as ex:
+                if is_new:
+                    themes.remove(theme)
+                self.report({'ERROR'}, rpt_("Failed to load the theme: {:s}").format(repr(ex)))
+                return {'CANCELLED'}
 
-        rna_map = preset_class.preset_xml_map
-        if not (is_new or self.force_reset):
-            rna_map = tuple(item for item in rna_map if item[0] != "preferences.themes.active")
+        themes.active = theme
 
-        import _rna_xml as rna_xml
-        try:
-            rna_xml.xml_file_run(
-                context,
-                filepath,
-                rna_map,
-                secure_types=getattr(preset_class, "preset_xml_secure_types", None),
-            )
-        except Exception as ex:
-            self.report({'ERROR'}, rpt_("Failed to execute the preset: {:s}").format(repr(ex)))
-            return {'CANCELLED'}
+        # Change the menu title to the most recently chosen option.
+        preset_class.bl_label = bpy.path.display_name(basename(filepath), title_case=False)
 
         return {'FINISHED'}
 
@@ -757,23 +762,16 @@ class ResetTheme(Operator):
     bl_label = "Reset Theme"
 
     def execute(self, context):
-        filepath = context.preferences.themes.active.filepath
+        theme = context.preferences.themes.active
+        filepath = theme.filepath
         if not filepath:
             # The compiled-in startup theme is not backed by a preset yet. Treat it as Blender's
             # default so the reset action remains useful before a theme preset has been selected.
             return bpy.ops.preferences.reset_default_theme()
 
-        context.preferences.themes.active.reset_to_baseline()
-
-        import _rna_xml as rna_xml
-        preset_class = bpy.types.USERPREF_MT_interface_theme_presets
+        theme.reset_to_baseline()
         try:
-            rna_xml.xml_file_run(
-                context,
-                filepath,
-                preset_class.preset_xml_map,
-                secure_types=getattr(preset_class, "preset_xml_secure_types", None),
-            )
+            _theme_load_from_preset(theme, filepath, bpy.types.USERPREF_MT_interface_theme_presets)
         except Exception as ex:
             self.report({'ERROR'}, rpt_("Failed to reset the theme: {:s}").format(repr(ex)))
             return {'CANCELLED'}
