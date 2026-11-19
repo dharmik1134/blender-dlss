@@ -729,6 +729,9 @@ struct PaintStepContext : NonCopyable, NonMovable {
   const ImageData *mask_data;
   bool is_mask_inverted;
 
+  /** Pen pressure used for brush pressure masking of the mask texture. */
+  float mask_pressure_value;
+
   PaintStepContext(const Depsgraph &depsgraph,
                    const ImagePaintSettings &paint_settings,
                    const Brush &brush,
@@ -739,7 +742,8 @@ struct PaintStepContext : NonCopyable, NonMovable {
         cache(*ss.cache),
         positions_eval(bke::pbvh::vert_positions_eval(depsgraph, ob)),
         mask_data(mask_data),
-        is_mask_inverted((paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0)
+        is_mask_inverted((paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0),
+        mask_pressure_value(cache.paint->runtime->size_pressure_value)
   {
     const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
     corner_verts = mesh.corner_verts();
@@ -933,8 +937,18 @@ static void foreach_run(const PaintStepContext &ctx,
                 filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
                 apply_hardness_to_distances(cache, tri_distances);
                 calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-                calc_brush_texture_factors(
-                    PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
+                if (brush.mask_pressure) {
+                  calc_brush_texture_factors_with_mask_pressure(PaintMode::Texture3D,
+                                                                ss,
+                                                                brush,
+                                                                ctx.mask_pressure_value,
+                                                                tri_positions,
+                                                                tri_factors);
+                }
+                else {
+                  calc_brush_texture_factors(
+                      PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
+                }
                 scale_factors(tri_factors, cache.bstrength);
                 if (std::holds_alternative<Span<float4>>(mask_buffer)) {
                   calc_stencil_mask_factors<float4>(
