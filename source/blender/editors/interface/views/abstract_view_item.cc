@@ -8,8 +8,8 @@
 
 #include "BKE_context.hh"
 
-#include "BLI_fnmatch.h"
-#include "BLI_listbase.h"
+#include "BLI_fnmatch.hh"
+#include "BLI_listbase.hh"
 
 #include "WM_api.hh"
 
@@ -80,7 +80,7 @@ void AbstractViewItem::activate(bContext &C)
 
   /* Make sure active item is selected. */
   if (is_active()) {
-    set_selected(true);
+    set_selected(C, true);
   }
 }
 
@@ -109,7 +109,7 @@ std::optional<bool> AbstractViewItem::should_be_selected() const
   return std::nullopt;
 }
 
-void AbstractViewItem::set_selected(const bool select)
+void AbstractViewItem::set_selected(const bContext & /*C*/, const bool select)
 {
   is_selected_ = select;
 }
@@ -120,7 +120,7 @@ void AbstractViewItem::set_selected(const bool select)
 /** \name General State Management
  * \{ */
 
-void AbstractViewItem::change_state_delayed()
+void AbstractViewItem::change_state_delayed(const bContext &C)
 {
   if (const std::optional<bool> should_be_active = this->should_be_active()) {
     if (*should_be_active) {
@@ -130,11 +130,11 @@ void AbstractViewItem::change_state_delayed()
     }
     else if (is_active_) {
       is_active_ = false;
-      this->set_selected(false);
+      is_selected_ = false;
     }
   }
   if (std::optional<bool> is_selected = should_be_selected()) {
-    set_selected(is_selected.value_or(false));
+    set_selected(C, is_selected.value_or(false));
   }
 }
 
@@ -308,7 +308,7 @@ void AbstractViewItemDragController::on_drag_start(bContext & /*C*/, AbstractVie
 
 AbstractView &AbstractViewItem::get_view() const
 {
-  if (UNLIKELY(!view_)) {
+  if (!view_) [[unlikely]] {
     throw std::runtime_error(
         "Invalid state, item must be registered through AbstractView::register_item()");
   }

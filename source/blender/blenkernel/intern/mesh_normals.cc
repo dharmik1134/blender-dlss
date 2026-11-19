@@ -12,19 +12,19 @@
 
 #include <climits>
 
-#include "BLI_math_geom.h"
-#include "BLI_math_vector.h"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_vector_c.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_bit_vector.hh"
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_linklist.h"
+#include "BLI_linklist.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_vector.hh"
-#include "BLI_memarena.h"
+#include "BLI_memarena.hh"
 #include "BLI_span.hh"
 #include "BLI_task.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "BKE_attribute.hh"
 #include "BKE_global.hh"
@@ -132,7 +132,7 @@ static float3 normal_calc_ngon(const Span<float3> vert_positions, const Span<int
     v_prev = v_curr;
   }
 
-  if (UNLIKELY(normalize_v3(normal) == 0.0f)) {
+  if (normalize_v3(normal) == 0.0f) [[unlikely]] {
     /* Other axis are already set to zero. */
     normal[2] = 1.0f;
   }
@@ -160,7 +160,7 @@ float3 face_normal_calc(const Span<float3> vert_positions, const Span<int> face_
     normal = normal_calc_ngon(vert_positions, face_verts);
   }
 
-  if (UNLIKELY(math::is_zero(normal))) {
+  if (math::is_zero(normal)) [[unlikely]] {
     normal.z = 1.0f;
   }
 
@@ -298,7 +298,7 @@ static void mix_normals_corner_to_face(const OffsetIndices<int> faces,
 /** \name Mesh Normal Calculation
  * \{ */
 
-bke::MeshNormalDomain Mesh::normals_domain(const bool support_sharp_face) const
+bke::MeshNormalDomain Mesh::normals_domain() const
 {
   using namespace blender::bke;
   if (this->faces_num == 0) {
@@ -338,7 +338,7 @@ bke::MeshNormalDomain Mesh::normals_domain(const bool support_sharp_face) const
   }
 
   if (edge_mix == array_utils::BooleanMix::AllFalse &&
-      (face_mix == array_utils::BooleanMix::AllFalse || support_sharp_face))
+      face_mix == array_utils::BooleanMix::AllFalse)
   {
     return MeshNormalDomain::Point;
   }
@@ -602,8 +602,8 @@ static CornerNormalSpace corner_fan_space_define(const float3 &lnor,
   const float dtp_ref = math::dot(vec_ref, lnor);
   const float dtp_other = math::dot(vec_other, lnor);
 
-  if (UNLIKELY(std::abs(dtp_ref) >= LNOR_SPACE_TRIGO_THRESHOLD ||
-               std::abs(dtp_other) >= LNOR_SPACE_TRIGO_THRESHOLD))
+  if (std::abs(dtp_ref) >= LNOR_SPACE_TRIGO_THRESHOLD ||
+      std::abs(dtp_other) >= LNOR_SPACE_TRIGO_THRESHOLD) [[unlikely]]
   {
     /* If vec_ref or vec_other are too much aligned with lnor, we can't build lnor space,
      * tag it as invalid and abort. */
@@ -642,7 +642,7 @@ static CornerNormalSpace corner_fan_space_define(const float3 &lnor,
 
   /* Beta is angle between ref_vec and other_vec, around lnor. */
   const float dtp = math::dot(lnor_space.vec_ref, vec_other_proj);
-  if (LIKELY(dtp < LNOR_SPACE_TRIGO_THRESHOLD)) {
+  if (dtp < LNOR_SPACE_TRIGO_THRESHOLD) [[likely]] {
     const float beta = math::safe_acos_approx(dtp);
     lnor_space.ref_beta = (math::dot(lnor_space.vec_ortho, vec_other_proj) < 0.0f) ? pi2 - beta :
                                                                                      beta;
@@ -1654,13 +1654,11 @@ static void mesh_set_custom_normals(Mesh &mesh,
                                     const bool use_vertices)
 {
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  SpanAttributeWriter custom_normals = attributes.lookup_or_add_for_write_span<short2>(
+  SpanAttributeWriter custom_normals = attributes.ensure_for_write_span<short2>(
       "custom_normal", AttrDomain::Corner);
-  if (!custom_normals) {
-    return;
-  }
-  SpanAttributeWriter<bool> sharp_edges = attributes.lookup_or_add_for_write_span<bool>(
-      "sharp_edge", AttrDomain::Edge);
+  SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>("sharp_edge",
+                                                                                 AttrDomain::Edge);
+
   const VArraySpan sharp_faces = *attributes.lookup<bool>("sharp_face", AttrDomain::Face);
 
   mesh_normals_corner_custom_set(mesh.vert_positions(),
@@ -1711,6 +1709,31 @@ void mesh_set_custom_normals_from_verts(Mesh &mesh, MutableSpan<float3> vert_nor
 void mesh_set_custom_normals_from_verts_normalized(Mesh &mesh, MutableSpan<float3> vert_normals)
 {
   mesh::mesh_set_custom_normals(mesh, vert_normals, true);
+}
+
+void mesh_custom_normals_to_free(Mesh &mesh)
+{
+  MutableAttributeAccessor attributes = mesh.attributes_for_write();
+  if (!attributes.contains("custom_normal")) {
+    return;
+  }
+  auto *normals = new ImplicitSharedValue<Array<float3>>(mesh.corner_normals());
+  attributes.add_override("custom_normal",
+                          AttrDomain::Corner,
+                          AttrType::Float3,
+                          AttributeInitShared(normals->data.data(), *normals));
+  normals->remove_user_and_delete_if_last();
+}
+
+void mesh_custom_normals_to_tangent_space(Mesh &mesh)
+{
+  MutableAttributeAccessor attributes = mesh.attributes_for_write();
+  if (!attributes.contains("custom_normal")) {
+    return;
+  }
+  Array<float3> corner_normals(mesh.corner_normals());
+  attributes.remove("custom_normal");
+  mesh_set_custom_normals_normalized(mesh, corner_normals);
 }
 
 namespace mesh {

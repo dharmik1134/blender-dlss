@@ -93,6 +93,7 @@ class QuickFur(ObjectModeOperator, Operator):
         import os
         from collections import namedtuple
 
+        # Note that `poll` doesn't check for selected meshes because this breaks redo, see: #163934.
         mesh_objects = [obj for obj in context.selected_objects if obj.type == 'MESH']
         if not mesh_objects:
             self.report({'ERROR'}, "Select at least one mesh object")
@@ -170,8 +171,6 @@ class QuickFur(ObjectModeOperator, Operator):
 
             generate_modifier = curves_object.modifiers.new(name=data_("Generate"), type='NODES')
             generate_modifier.node_group = node_groups.generate
-            generate_modifier.properties.inputs.Input_2.value = mesh_object
-            generate_modifier.properties.inputs.Input_18.attribute_name = curves.surface_uv_map
             generate_modifier.properties.inputs.Input_12.value = True
             generate_modifier.properties.inputs.Input_20.value = self.length
             generate_modifier.properties.inputs.Input_22.value = material
@@ -183,8 +182,6 @@ class QuickFur(ObjectModeOperator, Operator):
 
             interpolate_modifier = curves_object.modifiers.new(name=data_("Interpolate Hair Curves"), type='NODES')
             interpolate_modifier.node_group = node_groups.interpolate
-            interpolate_modifier.properties.inputs.Input_2.value = mesh_object
-            interpolate_modifier.properties.inputs.Input_18.attribute_name = curves.surface_uv_map
             interpolate_modifier.properties.inputs.Input_12.value = True
             interpolate_modifier.properties.inputs.Input_15.value = density
             interpolate_modifier.properties.inputs.Input_17.value = self.view_percentage
@@ -206,6 +203,10 @@ class QuickFur(ObjectModeOperator, Operator):
                         modifier_apply_error = True
 
             curves_object.modifiers.move(0, len(curves_object.modifiers) - 1)
+
+            for modifier in curves_object.modifiers:
+                if hasattr(modifier, "show_group_selector"):
+                    modifier.show_group_selector = False
 
         if mesh_with_zero_area:
             self.report({'WARNING'}, "Mesh has no face area")

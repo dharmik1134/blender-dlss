@@ -2,9 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_fileops.h"
+/** \file
+ * \ingroup edasset
+ */
+
+#include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 
 #include "AS_remote_library.hh"
 
@@ -22,7 +26,9 @@ namespace blender::ed::asset::index {
  * Filename prefix for the Disk File Hash Service used by FileStatusChecker.
  *
  * The Disk File Hash Service itself will complete the filename depending on the back-end used. At
- * the moment of writing that's SQLite, which'll append `_v{schema version}.sqlite`.
+ * the moment of writing that's SQLite, which will append `_v{schema version}.sqlite`.
+ *
+ * NOTE: if this changes, also update the RemoteAssetListingLocator class in listing_downloader.py.
  */
 constexpr const char *hash_service_filename_prefix = "_file_hashes";
 
@@ -30,8 +36,7 @@ FileStatusChecker::FileStatusChecker(const StringRefNull library_root_path)
     : library_root_path_(library_root_path)
 {
   char dfhs_path[PATH_MAX];
-  BLI_path_join(
-      dfhs_path, sizeof(dfhs_path), library_root_path.c_str(), hash_service_filename_prefix);
+  BLI_path_join(dfhs_path, library_root_path.c_str(), hash_service_filename_prefix);
   this->dfhs_ = disk_file_hash_service_get(dfhs_path);
 }
 
@@ -46,8 +51,7 @@ RemoteAssetFileStatus FileStatusChecker::remote_file_status(RemoteListingFileEnt
 
   /* Construct the absolute path, so we can check its hash on disk. */
   char file_abspath[PATH_MAX];
-  BLI_path_join(
-      file_abspath, sizeof(file_abspath), library_root_path_.c_str(), relative_file_path.c_str());
+  BLI_path_join(file_abspath, library_root_path_.c_str(), relative_file_path.c_str());
 
   if (!BLI_exists(file_abspath)) {
     return this->remember(file_to_check, RemoteAssetFileStatus::NOT_ON_DISK);

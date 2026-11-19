@@ -8,9 +8,9 @@
 
 #include <cstddef>
 
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
 #include "BLI_mutex.hh"
-#include "BLI_threads.h"
+#include "BLI_threads.hh"
 
 #include "GPU_context.hh"
 
@@ -31,6 +31,9 @@ void IMB_init()
 
 void IMB_exit()
 {
+  /* Free unused pooled storage; make buffers still in use not return themselves to the pool
+   * anymore. */
+  IMB_pixel_pool_set_limit(0);
   imb_filetypes_exit();
   colormanagement_exit();
 

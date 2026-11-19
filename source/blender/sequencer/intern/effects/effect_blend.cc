@@ -6,7 +6,7 @@
  * \ingroup sequencer
  */
 
-#include "BLI_math_color_blend.h"
+#include "BLI_math_color_blend.hh"
 
 #include "DNA_sequence_types.h"
 
@@ -53,8 +53,9 @@ struct AlphaOverEffectOp {
     }
 
     for (int64_t idx = 0; idx < size; idx++) {
-      if (src1[3] <= 0.0f) {
-        /* Alpha of zero. No color addition will happen as the colors are pre-multiplied. */
+      if (std::is_same_v<T, uchar> && src1[3] == 0) {
+        /* Optimization for fully transparent pixels: copy src2. Only do this for byte images;
+         * in floats alpha=0 can still have pure emissive color. */
         memcpy(dst, src2, sizeof(T) * 4);
       }
       else if (fac == 1.0f && alpha_opaque(src1[3])) {
@@ -107,7 +108,9 @@ struct AlphaUnderEffectOp {
     }
 
     for (int64_t idx = 0; idx < size; idx++) {
-      if (src2[3] <= 0.0f && fac >= 1.0f) {
+      if (std::is_same_v<T, uchar> && src2[3] == 0 && fac >= 1.0f) {
+        /* Optimization for fully transparent pixels: copy src1. Only do this for byte images;
+         * in floats alpha=0 can still have pure emissive color. */
         memcpy(dst, src1, sizeof(T) * 4);
       }
       else if (alpha_opaque(src2[3])) {

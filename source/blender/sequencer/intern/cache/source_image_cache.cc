@@ -18,6 +18,7 @@
 
 #include "SEQ_relations.hh"
 #include "SEQ_render.hh"
+#include "SEQ_scene_strip.hh"
 #include "SEQ_sequencer.hh"
 #include "SEQ_time.hh"
 
@@ -162,9 +163,11 @@ SeqResult source_image_cache_get(const RenderData *context,
       res = frame->image;
     }
 
-    /* For effect and scene strips, check if the cached result matches our current
+    /* For effect, meta, and scene strips, check if the cached result matches our current
      * render resolution. If it does not, remove stale source entries for this strip. */
-    if (res.is_valid() && (strip->is_effect() || strip->type == STRIP_TYPE_SCENE)) {
+    if (res.is_valid() &&
+        (strip->is_effect() || strip->type == STRIP_TYPE_SCENE || strip->type == STRIP_TYPE_META))
+    {
       if (res.image->x != context->rectx || res.image->y != context->recty) {
         cache->remove_entry(strip);
         return {};
@@ -315,11 +318,10 @@ bool source_image_cache_evict(Scene *scene)
   }
   const bool prefetch_loops_around = cur_prefetch_start > cur_prefetch_end;
 
-  const int timeline_start = scene->playback_start();
-  const int timeline_end = scene->playback_end();
+  ScenePlaybackRange timeline = scene_playback_range_get(scene);
   /* If we wrap around, treat the timeline start as the playback head position.
    * This is to try to mitigate un-needed cache evictions. */
-  const int cur_frame = prefetch_loops_around ? timeline_start : scene->r.cfra;
+  const int cur_frame = prefetch_loops_around ? timeline.start_frame : scene->r.cfra;
 
   SourceImageCache::StripEntry *best_strip = nullptr;
   SourceImageCache::Key best_key;
@@ -328,10 +330,10 @@ bool source_image_cache_evict(Scene *scene)
     for (const auto &entry : strip.value.frames.items()) {
       const int item_frame = int(strip.key->start + entry.value.strip_frame);
       if (prefetch_loops_around) {
-        if (item_frame >= timeline_start && item_frame <= cur_prefetch_end) {
+        if (item_frame >= timeline.start_frame && item_frame <= cur_prefetch_end) {
           continue; /* Within active prefetch range, do not try to remove it. */
         }
-        if (item_frame >= cur_prefetch_start && item_frame <= timeline_end) {
+        if (item_frame >= cur_prefetch_start && item_frame <= timeline.end_frame) {
           continue; /* Within active prefetch range, do not try to remove it. */
         }
       }

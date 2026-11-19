@@ -19,8 +19,8 @@
 
 #include "BLT_translation.hh"
 
-#include "BLI_listbase.h"
-#include "BLI_string_utf8.h"
+#include "BLI_listbase.hh"
+#include "BLI_string_utf8.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -29,6 +29,7 @@
 #include "DNA_key_types.h"
 #include "DNA_material_types.h"
 #include "DNA_particle_types.h"
+#include "DNA_world_types.h"
 
 #include "RNA_access.hh"
 
@@ -118,6 +119,15 @@ Vector<ID *> find_related_ids(Main &bmain, ID &id)
         Material *mat = reinterpret_cast<Material *>(related_id);
         if (mat->nodetree && ID_REAL_USERS(&mat->nodetree->id) == 1) {
           related_ids.append_non_duplicates(&mat->nodetree->id);
+        }
+        break;
+      }
+
+      case ID_WO: {
+        /* Explicitly not relating worlds and scenes. */
+        World *world = reinterpret_cast<World *>(related_id);
+        if (world->nodetree) {
+          related_ids.append_non_duplicates(&world->nodetree->id);
         }
         break;
       }

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "draw_command_shared.hh"
 #include "draw_view.bsl.hh"
 #include "eevee_defines.hh"
 #include "eevee_gbuffer_read.bsl.hh"
@@ -11,10 +12,10 @@
 #include "eevee_sampling_lib.bsl.hh"
 #include "eevee_subsurface_shared.hh"
 #include "gpu_shader_codegen_lib.glsl"
-#include "gpu_shader_math_angle_lib.glsl"
-#include "gpu_shader_math_matrix_construct_lib.glsl"
-#include "gpu_shader_math_vector_safe_lib.glsl"
-#include "gpu_shader_shared_exponent_lib.glsl"
+#include "gpu_shader_math_angle.bsl.hh"
+#include "gpu_shader_math_matrix_construct.bsl.hh"
+#include "gpu_shader_math_vector_safe.bsl.hh"
+#include "gpu_shader_shared_exponent.bsl.hh"
 
 namespace eevee::subsurface {
 
@@ -26,14 +27,16 @@ namespace eevee::subsurface {
  * \{ */
 
 struct Setup {
+  [[specialization_constant(false)]] const bool use_split_radiance;
+
   [[shared]] uint &has_visible_sss;
 
   [[sampler(2)]] sampler2DDepth depth_tx;
 
-  [[image(0, read, DEFERRED_RADIANCE_FORMAT)]] const uimage2D direct_light_img;
+  [[image(0, read, DEFERRED_RADIANCE_FORMAT)]] const uimage2DArray direct_light_img;
   [[image(1, read, RAYTRACE_RADIANCE_FORMAT)]] const image2D indirect_light_img;
   [[image(2, write, SUBSURFACE_OBJECT_ID_FORMAT)]] uimage2D object_id_img;
-  [[image(3, write, SUBSURFACE_RADIANCE_FORMAT)]] image2D radiance_img;
+  [[image(3, write, SUBSURFACE_RADIANCE_FORMAT)]] image2DArray radiance_img;
 
   [[storage(0, write)]] uint (&convolve_tile_buf)[];
   [[storage(1, read_write)]] DispatchCommand &convolve_dispatch_buf;
@@ -58,18 +61,24 @@ void setup_main([[resource_table]] Setup &srt,
   const ViewMatrices view = views.get(0);
   const gbuffer::Layers gbuf = reader.read_layers(texel);
 
-  ClosureUndetermined cl = gbuf.layer[0];
+  BsdfClosure cl = gbuf.layer[0];
 
   if (cl.type == CLOSURE_BSSRDF_BURLEY_ID) {
-    float3 radiance = rgb9e5_decode(imageLoadFast(srt.direct_light_img, texel).r);
-    radiance += imageLoadFast(srt.indirect_light_img, texel).rgb;
+    float3 direct = rgb9e5_decode(imageLoadFast(srt.direct_light_img, int3(texel, 0)).r);
+    float3 indirect = imageLoadFast(srt.indirect_light_img, texel).rgb;
 
-    ClosureSubsurface closure = to_closure_subsurface(cl);
+    ClosureSubsurface closure = to_closure_subsurface(cl.to_closure_undetermined());
     float max_radius = reduce_max(closure.sss_radius);
 
     uint object_id = reader.read_object_id(texel);
 
-    imageStoreFast(srt.radiance_img, texel, float4(radiance, 0.0f));
+    if (srt.use_split_radiance) {
+      imageStoreFast(srt.radiance_img, int3(texel, 0), float4(direct, 0.0f));
+      imageStoreFast(srt.radiance_img, int3(texel, 1), float4(indirect, 0.0f));
+    }
+    else {
+      imageStoreFast(srt.radiance_img, int3(texel, 0), float4(direct + indirect, 0.0f));
+    }
     imageStoreFast(srt.object_id_img, texel, uint4(object_id));
 
     float depth = reverse_z::read(texelFetch(srt.depth_tx, texel, 0).r);
@@ -84,7 +93,15 @@ void setup_main([[resource_table]] Setup &srt,
     }
   }
   else {
-    /* No need to write radiance_img since the radiance won't be used at all. */
+    if (srt.use_split_radiance) {
+      /* The indirect radiance is not part of the convolve stage shared memory cache. A cache hit
+       * and a similar indirect radiance texture fetch can differ slightly and lead to
+       * uninitialized reads that are not masked by the object ID. To avoid this, we clear the
+       * indirect radiance to 0. */
+      imageStoreFast(srt.radiance_img, int3(texel, 1), float4(0));
+    }
+    /* No need to write radiance_img (except for the case above) since the radiance won't be used
+     * at all. */
     imageStore(srt.object_id_img, texel, uint4(0));
   }
 
@@ -123,11 +140,13 @@ struct SubSurfaceSample {
 };
 
 struct Convolve {
-  [[sampler(2)]] sampler2D radiance_tx;
+  [[specialization_constant(false)]] const bool use_split_radiance;
+
+  [[sampler(2)]] sampler2DArray radiance_tx;
   [[sampler(3)]] sampler2DDepth depth_tx;
   [[sampler(4)]] usampler2D object_id_tx;
 
-  [[image(0, write, DEFERRED_RADIANCE_FORMAT)]] uimage2D out_direct_light_img;
+  [[image(0, write, DEFERRED_RADIANCE_FORMAT)]] uimage2DArray out_direct_light_img;
   [[image(1, write, RAYTRACE_RADIANCE_FORMAT)]] image2D out_indirect_light_img;
 
   [[uniform(SUBSURFACE_BUF_SLOT)]] const SubsurfaceData &subsurface_buf;
@@ -140,7 +159,7 @@ struct Convolve {
 
   void cache_populate(float2 local_uv, uint2 texel)
   {
-    cached_radiance[texel.y][texel.x] = texture(radiance_tx, local_uv).rgb;
+    cached_radiance[texel.y][texel.x] = textureLod(radiance_tx, float3(local_uv, 0.0f), 0.0f).rgb;
     cached_sss_id[texel.y][texel.x] = texture(object_id_tx, local_uv).r;
     cached_depth[texel.y][texel.x] = reverse_z::read(texture(depth_tx, local_uv).r);
   }
@@ -168,7 +187,7 @@ struct Convolve {
     }
     samp.depth = reverse_z::read(texture(depth_tx, sample_uv).r);
     samp.sss_id = texture(object_id_tx, sample_uv).r;
-    samp.radiance = texture(radiance_tx, sample_uv).rgb;
+    samp.radiance = textureLod(radiance_tx, float3(sample_uv, 0.0f), 0.0f).rgb;
     return samp;
   }
 };
@@ -180,7 +199,7 @@ void convolve_main([[resource_table]] Convolve &srt,
                    [[work_group_id]] const uint3 group_id,
                    [[local_invocation_id]] const uint3 local_thread_id)
 {
-  constexpr uint tile_size = SUBSURFACE_GROUP_SIZE;
+  constexpr uint tile_size = uint(SUBSURFACE_GROUP_SIZE);
   uint2 tile_coord = unpackUvec2x16(srt.tiles_coord_buf[group_id.x]);
   int2 texel = int2(local_thread_id.xy + tile_coord * tile_size);
 
@@ -201,7 +220,7 @@ void convolve_main([[resource_table]] Convolve &srt,
 
   const uint object_id = reader.read_object_id(texel);
 
-  const ClosureSubsurface closure = to_closure_subsurface(gbuf.layer[0]);
+  const ClosureSubsurface closure = to_closure_subsurface(gbuf.layer[0].to_closure_undetermined());
   float max_radius = reduce_max(closure.sss_radius);
 
   float homogenous_coord = view.winmat[2][3] * vP.z + view.winmat[3][3];
@@ -224,12 +243,13 @@ void convolve_main([[resource_table]] Convolve &srt,
 
   /* Do not rotate too much to avoid too much cache misses. */
   float golden_angle = M_PI * (3.0f - sqrt(5.0f));
-  float theta = interleaved_gradient_noise(float2(texel), 0, 0.0f) * golden_angle;
+  float theta = random::interleaved_gradient(float2(texel), 0, 0.0f) * golden_angle;
 
   float2x2 sample_space = from_scale(sample_scale) * from_rotation(AngleRadian{theta});
 
   float3 accum_weight = float3(0.0f);
   float3 accum_radiance = float3(0.0f);
+  float3 accum_radiance_indirect = float3(0.0f);
 
   for (int i = 0; i < srt.subsurface_buf.sample_len; i++) {
     float2 sample_uv = center_uv + sample_space * srt.subsurface_buf.samples[i].xy;
@@ -247,14 +267,22 @@ void convolve_main([[resource_table]] Convolve &srt,
 
     accum_radiance += samp.radiance * weight;
     accum_weight += weight;
+
+    if (srt.use_split_radiance) {
+      accum_radiance_indirect += textureLod(srt.radiance_tx, float3(sample_uv, 1.0f), 0.0f).rgb *
+                                 weight;
+    }
   }
   /* Normalize the sum (slide 34). */
-  accum_radiance *= safe_rcp(accum_weight);
+  float3 accum_weight_inv = safe_rcp(accum_weight);
+  accum_radiance *= accum_weight_inv;
+  accum_radiance_indirect *= accum_weight_inv;
 
   /* Put result in direct diffuse. */
-  imageStoreFast(srt.out_direct_light_img, texel, uint4(rgb9e5_encode(accum_radiance)));
-  /* Clear the indirect pass since its content has been merged and convolved with direct light. */
-  imageStoreFast(srt.out_indirect_light_img, texel, float4(0.0f, 0.0f, 0.0f, 0.0f));
+  imageStoreFast(srt.out_direct_light_img, int3(texel, 0), uint4(rgb9e5_encode(accum_radiance)));
+  /* Note that if we don't use split radiance, this clears the indirect pass since its content has
+   * been merged and convolved with direct light.*/
+  imageStoreFast(srt.out_indirect_light_img, texel, float4(accum_radiance_indirect, 0.0f));
 }
 
 /** \} */

@@ -19,7 +19,7 @@
 #include <pxr/imaging/hd/tokens.h>
 #include <pxr/imaging/hdx/renderTask.h>
 
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -329,6 +329,10 @@ void GPURenderTaskDelegate::unbind()
   if (VAO_) {
     glDeleteVertexArrays(1, &VAO_);
     VAO_ = 0;
+  }
+  if (GPU_backend_get_type() == GPU_BACKEND_OPENGL) {
+    /* Restore state that Blender expects to be always enabled, hdSt disables it. */
+    glEnable(GL_PROGRAM_POINT_SIZE);
   }
 #endif
   if (framebuffer_) {

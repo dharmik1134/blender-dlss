@@ -6,12 +6,14 @@
  * \ingroup edarmature
  */
 
+#include <fmt/format.h>
+
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_string.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_string.hh"
 #include "BLI_vector.hh"
 
 #include "DNA_anim_types.h"
@@ -93,11 +95,7 @@ static eAction_TransformFlags get_item_transform_flags_and_fcurves(ID &id,
   }
 
   animrig::foreach_fcurve_in_action_slot(action, adt->slot_handle, [&](FCurve &fcurve) {
-    if (fcurve.rna_path == nullptr) {
-      return;
-    }
-    StringRefNull fcurve_path(fcurve.rna_path);
-
+    const StringRefNull fcurve_path = fcurve.rna_path();
     if (!base_path.is_empty() && !fcurve_path.startswith(base_path)) {
       return;
     }
@@ -194,20 +192,14 @@ static void store_id_properties(SlideSubject &slide_subject,
 {
   if (id_properties) {
     for (const IDProperty &id_prop : id_properties->data.group) {
-      if (ELEM(id_prop.type, IDP_STRING, IDP_ID, IDP_IDPARRAY)) {
-        continue;
-      }
       char name_escaped[MAX_IDPROP_NAME * 2];
-      BLI_str_escape(name_escaped, id_prop.name, sizeof(name_escaped));
+      BLI_str_escape(name_escaped, id_prop.name);
       std::string property_name_with_brackets = fmt::format("[\"{}\"]", name_escaped);
       store_property_snapshot(ptr, property_name_with_brackets, slide_subject.properties);
     }
   }
   if (system_properties) {
     for (const IDProperty &id_prop : system_properties->data.group) {
-      if (ELEM(id_prop.type, IDP_STRING, IDP_ID, IDP_IDPARRAY)) {
-        continue;
-      }
       store_property_snapshot(ptr, id_prop.name, slide_subject.system_properties);
     }
   }
@@ -278,6 +270,8 @@ static void get_pose_bones_for_slide(bContext *C, ListBaseT<SlideSubject> &slide
 
   prev_ob = nullptr;
   ob_pose_armature = nullptr;
+  /* Used to avoid duplicates when using mirroring. */
+  Set<bPoseChannel *> inserted_bones;
   CTX_DATA_BEGIN_WITH_ID (C, bPoseChannel *, pchan, selected_pose_bones, Object *, ob) {
     BLI_assert(pchan != nullptr);
     if (ob != prev_ob) {
@@ -293,7 +287,17 @@ static void get_pose_bones_for_slide(bContext *C, ListBaseT<SlideSubject> &slide
       continue;
     }
 
+    if (!inserted_bones.add(pchan)) {
+      continue;
+    }
     pchan_to_slide_subject(slide_subjects, *ob_pose_armature, *pchan);
+
+    if (ob_pose_armature->pose->flag & POSE_MIRROR_EDIT) {
+      bPoseChannel *pchan_mirror = BKE_pose_channel_get_mirrored(ob->pose, pchan->name);
+      if (pchan_mirror && inserted_bones.add(pchan_mirror)) {
+        pchan_to_slide_subject(slide_subjects, *ob_pose_armature, *pchan_mirror);
+      }
+    }
   }
   CTX_DATA_END;
 
@@ -362,6 +366,7 @@ void slide_subjects_get(bContext *C, ListBaseT<SlideSubject> *r_transformable_li
   const eContextObjectMode mode = CTX_data_mode_enum(C);
   switch (mode) {
     case CTX_MODE_POSE:
+    case CTX_MODE_PAINT_WEIGHT:
       get_pose_bones_for_slide(C, *r_transformable_list);
       break;
     case CTX_MODE_OBJECT:
@@ -380,9 +385,7 @@ void slide_subjects_free(ListBaseT<SlideSubject> *slide_subjects)
   SlideSubject *slide_subject, *pfln = nullptr;
 
   /* free the temp pchan links and their data */
-  for (slide_subject = static_cast<SlideSubject *>(slide_subjects->first); slide_subject;
-       slide_subject = pfln)
-  {
+  for (slide_subject = slide_subjects->first(); slide_subject; slide_subject = pfln) {
     pfln = slide_subject->next;
 
     MEM_delete(slide_subject->transformable);
@@ -396,17 +399,17 @@ void slide_subjects_free(ListBaseT<SlideSubject> *slide_subjects)
 
 /* ------------------------- */
 
-void slide_subjects_refresh(bContext *C, ID *id)
+void slide_subjects_refresh(bContext *C, const SlideSubject &slide_subject)
 {
+  ID *id = slide_subject.ptr.owner_id;
   DEG_id_tag_update(id, ID_RECALC_GEOMETRY);
   DEG_id_tag_update(id, ID_RECALC_TRANSFORM);
-  switch (GS(id->name)) {
-    case ID_OB:
+  switch (slide_subject.transformable->type()) {
+    case ed::AnimTransformable::Type::POSE_BONE:
       WM_event_add_notifier(C, NC_OBJECT | ND_POSE, id_cast<Object *>(id));
       break;
-    default:
-      /* Not implemented. */
-      BLI_assert_unreachable();
+    case ed::AnimTransformable::Type::OBJECT:
+      WM_event_add_notifier(C, NC_OBJECT | ND_TRANSFORM, id_cast<Object *>(id));
       break;
   }
 
@@ -493,8 +496,7 @@ void slide_subjects_autokey(bContext *C,
     }
     for (const PropertySnapshot &snapshot : slide_subject.properties) {
       char name_escaped[MAX_IDPROP_NAME * 2];
-      BLI_str_escape(
-          name_escaped, RNA_property_identifier(snapshot.property), sizeof(name_escaped));
+      BLI_str_escape(name_escaped, RNA_property_identifier(snapshot.property));
       paths.append({fmt::format("[\"{}\"]", name_escaped)});
     }
     for (const PropertySnapshot &snapshot : slide_subject.system_properties) {
@@ -526,7 +528,8 @@ void slide_subjects_autokey(bContext *C,
   }
   /* This includes all motion paths for bones. Could be more fine grained in the future to avoid
    * needless updates to data that was not changed. */
-  ed::object::motion_paths_recalc(C, scene, ANIMVIZ_CALC_RANGE_CHANGED, objects);
+  ed::object::motion_paths_recalc(C, scene, objects);
+  WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_ADDED, nullptr);
 }
 
 /* *********************************************** */
