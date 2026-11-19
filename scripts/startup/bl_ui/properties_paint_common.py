@@ -789,6 +789,9 @@ class ShapePanel(BrushPanel):
                 )
             layout.separator()
 
+        if supports_tip_angle(mode):
+            layout.prop(brush, "angle", text="Angle")
+
         if supports_rake_controls(mode, brush):
             brush_rake_settings(layout, brush)
 
@@ -916,7 +919,10 @@ def brush_settings(layout, context, brush, popover=False):
     ### Draw simple settings unique to each paint mode. ###
     brush_shared_settings(layout, context, brush, popover)
 
-    # Modes without a shape panel have nowhere else to show rake, so expose it here.
+    # Modes without a shape panel have nowhere else to show tip settings, so expose them here.
+    if not supports_shape_panel(mode) and supports_tip_angle(mode):
+        layout.prop(brush, "angle", text="Angle")
+
     if not supports_shape_panel(mode) and supports_rake_controls(mode, brush):
         brush_rake_settings(layout, brush)
 
@@ -2154,7 +2160,6 @@ def supports_rake_controls(mode, brush):
 
 
 def brush_rake_settings(layout, brush):
-    layout.prop(brush, "angle", text="Angle")
     layout.prop(brush, "use_rake", text="Rake")
     layout.prop(brush, "use_random", text="Random")
     if brush.use_random:
@@ -2164,6 +2169,10 @@ def brush_rake_settings(layout, brush):
 
 def supports_shape_panel(mode):
     return mode in {'SCULPT', 'PAINT_VERTEX', 'PAINT_WEIGHT', 'PAINT_TEXTURE'}
+
+
+def supports_tip_angle(mode):
+    return mode in {'SCULPT', 'PAINT_VERTEX', 'PAINT_WEIGHT', 'PAINT_TEXTURE', 'PAINT_2D'}
 
 
 classes = (
