@@ -942,9 +942,11 @@ static int gizmo_3d_foreach_selected(const bContext *C,
             editable_points, selected_points, memory);
 
         totsel += selected_editable_points.size();
-        selected_editable_points.foreach_index([&](const int point_i) {
-          run_coord_with_matrix(positions[point_i], true, layer_transform.ptr());
-        });
+        selected_editable_points.foreach_index(
+            [&](const int point_i) {
+              run_coord_with_matrix(positions[point_i], true, layer_transform.ptr());
+            },
+            exec_mode::grain_size(4096));
       };
 
       run_points(deformation.positions, ".selection");
