@@ -21,6 +21,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
+#include "BKE_recents.hh"
 #include "BKE_context.hh"
 
 #include "UI_interface_c.hh"
@@ -34,8 +35,6 @@
 #include "IMB_colormanagement.hh"
 
 #include "interface_intern.hh"
-
-#include "BKE_recents.hh"
 
 namespace blender::ui {
 
