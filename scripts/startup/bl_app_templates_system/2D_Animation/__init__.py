@@ -20,6 +20,10 @@ def update_factory_startup_screens():
             # Open sidebar in Dope-sheet.
             space = area.spaces.active
             space.show_region_ui = True
+        elif area.type == 'VIEW_3D':
+            # Prevent leaving camera view.
+            space = area.spaces.active
+            space.region_3d.lock_rotation = True
 
     # 2D Full Canvas.
     screen = bpy.data.screens["2D Full Canvas"]
@@ -28,6 +32,7 @@ def update_factory_startup_screens():
             space = area.spaces.active
             space.shading.type = 'MATERIAL'
             space.shading.use_scene_world = True
+            space.region_3d.lock_rotation = True
 
 
 def update_factory_startup_scenes():

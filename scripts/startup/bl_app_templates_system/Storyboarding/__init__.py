@@ -20,6 +20,10 @@ def update_factory_startup_screens():
             # Open sidebar in Dope-sheet.
             space = area.spaces.active
             space.show_region_ui = True
+        elif area.type == 'VIEW_3D':
+            # Prevent leaving camera view.
+            space = area.spaces.active
+            space.region_3d.lock_rotation = True
 
 
 def update_factory_startup_scenes():
