@@ -205,7 +205,6 @@ def spacing_on_press():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    # Setup paint brush.
     _configure_brush(t)
 
     before = _snapshot(window)
