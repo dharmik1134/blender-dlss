@@ -163,7 +163,8 @@ bool get_export_draw_context(const bContext *C, const bNode &node, ExportDrawCon
     return false;
   }
   r_ctx.nested_node_id = export_id->id;
-  r_ctx.is_exportable_in_current_context = !export_id->is_in_loop && !export_id->is_in_closure;
+  r_ctx.is_exportable_in_current_context = !export_id->is_in_loop && !export_id->is_in_closure &&
+                                           !export_id->is_in_simulation;
   return true;
 }
 

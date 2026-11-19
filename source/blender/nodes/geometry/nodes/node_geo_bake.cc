@@ -531,7 +531,8 @@ bool get_bake_draw_context(const bContext *C, const bNode &node, BakeDrawContext
   if (!bake_id) {
     return false;
   }
-  r_ctx.is_bakeable_in_current_context = !bake_id->is_in_loop && !bake_id->is_in_closure;
+  r_ctx.is_bakeable_in_current_context = !bake_id->is_in_loop && !bake_id->is_in_closure &&
+                                         !bake_id->is_in_simulation;
   r_ctx.bake = nullptr;
   for (const NodesModifierBake &iter_bake : Span(r_ctx.nmd->bakes, r_ctx.nmd->bakes_num)) {
     if (iter_bake.id == bake_id->id) {
