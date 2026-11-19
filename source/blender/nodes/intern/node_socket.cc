@@ -1220,136 +1220,6 @@ static bke::bNodeSocketType *make_socket_type_bundle()
   return socktype;
 }
 
-class ClosureMultiFunctionForFloatCurve : public mf::MultiFunction {
- private:
-  const CurveMapping &curve_mapping_;
-
- public:
-  ClosureMultiFunctionForFloatCurve(const CurveMapping &curve_mapping)
-      : curve_mapping_(curve_mapping)
-  {
-    static const mf::Signature signature = []() {
-      mf::Signature signature;
-      mf::SignatureBuilder builder{"Float Curve Closure", signature};
-      builder.single_input<float>("Input");
-      builder.single_output<float>("Output");
-      return signature;
-    }();
-    this->set_signature(&signature);
-  }
-
-  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
-  {
-    const VArray<float> &inputs = params.readonly_single_input<float>(0, "Input");
-    MutableSpan<float> outputs = params.uninitialized_single_output<float>(1, "Output");
-
-    mask.foreach_index([&](const int64_t i) {
-      outputs[i] = BKE_curvemapping_evaluateF(&curve_mapping_, 0, inputs[i]);
-    });
-  }
-};
-
-class ClosureMultiFunctionForVectorCurve : public mf::MultiFunction {
- private:
-  const CurveMapping &curve_mapping_;
-
- public:
-  ClosureMultiFunctionForVectorCurve(const CurveMapping &curve_mapping)
-      : curve_mapping_(curve_mapping)
-  {
-    static const mf::Signature signature = []() {
-      mf::Signature signature;
-      mf::SignatureBuilder builder{"Vector Curve Closure", signature};
-      builder.single_input<float3>("Input");
-      builder.single_output<float3>("Output");
-      return signature;
-    }();
-    this->set_signature(&signature);
-  }
-
-  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
-  {
-    const VArray<float3> &inputs = params.readonly_single_input<float3>(0, "Input");
-    MutableSpan<float3> outputs = params.uninitialized_single_output<float3>(1, "Output");
-
-    mask.foreach_index([&](const int64_t i) {
-      BKE_curvemapping_evaluate3F(&curve_mapping_, outputs[i], inputs[i]);
-    });
-  }
-};
-
-class ClosureMultiFunctionForColorCurve : public mf::MultiFunction {
- private:
-  const CurveMapping &curve_mapping_;
-
- public:
-  ClosureMultiFunctionForColorCurve(const CurveMapping &curve_mapping)
-      : curve_mapping_(curve_mapping)
-  {
-    static const mf::Signature signature = []() {
-      mf::Signature signature;
-      mf::SignatureBuilder builder{"Color Curve Closure", signature};
-      builder.single_input<ColorGeometry4f>("Input");
-      builder.single_output<ColorGeometry4f>("Output");
-      return signature;
-    }();
-    this->set_signature(&signature);
-  }
-
-  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
-  {
-    const VArray<ColorGeometry4f> &inputs = params.readonly_single_input<ColorGeometry4f>(0,
-                                                                                          "Input");
-    MutableSpan<ColorGeometry4f> outputs = params.uninitialized_single_output<ColorGeometry4f>(
-        1, "Output");
-
-    mask.foreach_index([&](const int64_t i) {
-      BKE_curvemapping_evaluateRGBF(&curve_mapping_, outputs[i], inputs[i]);
-      outputs[i].a = inputs[i].a;
-    });
-  }
-};
-
-class ClosureMultiFunctionForColorRamp : public mf::MultiFunction {
- private:
-  const ColorBand &color_ramp_;
-
- public:
-  ClosureMultiFunctionForColorRamp(const ColorBand &color_ramp) : color_ramp_(color_ramp)
-  {
-    static const mf::Signature signature = []() {
-      mf::Signature signature;
-      mf::SignatureBuilder builder{"Color Ramp Closure", signature};
-      builder.single_input<float>("Input");
-      builder.single_output<ColorGeometry4f>("Output");
-      return signature;
-    }();
-    this->set_signature(&signature);
-  }
-
-  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
-  {
-    const VArray<float> &inputs = params.readonly_single_input<float>(0, "Input");
-    MutableSpan<ColorGeometry4f> outputs = params.uninitialized_single_output<ColorGeometry4f>(
-        1, "Output");
-
-    mask.foreach_index(
-        [&](const int64_t i) { BKE_colorband_evaluate(&color_ramp_, inputs[i], outputs[i]); });
-  }
-};
-
-namespace nodes {
-nodes::ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping)
-{
-  return nodes::Closure::from_multi_function(
-      nodes::ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE),
-      std::make_shared<ClosureMultiFunctionForFloatCurve>(curve_mapping),
-      {SocketValueVariant(0.0f)},
-      std::nullopt,
-      {});
-}
-}  // namespace nodes
-
 static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClosure &value)
 {
   switch (ClosureSocketValueType(value.type)) {
@@ -1368,35 +1238,20 @@ static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClos
         return {};
       }
       BKE_curvemapping_init(value.curve_mapping);
-      return nodes::Closure::from_multi_function(
-          nodes::ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE),
-          std::make_shared<ClosureMultiFunctionForVectorCurve>(*value.curve_mapping),
-          {SocketValueVariant(float3(0.0f))},
-          std::nullopt,
-          {});
+      return nodes::closure_from_vector_curve_mapping(*value.curve_mapping);
     }
     case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
       if (!value.curve_mapping) {
         return {};
       }
       BKE_curvemapping_init(value.curve_mapping);
-      return nodes::Closure::from_multi_function(
-          nodes::ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE),
-          std::make_shared<ClosureMultiFunctionForColorCurve>(*value.curve_mapping),
-          {SocketValueVariant(ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f))},
-          std::nullopt,
-          {});
+      return nodes::closure_from_color_curve_mapping(*value.curve_mapping);
     }
     case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
       if (!value.color_ramp) {
         return {};
       }
-      return nodes::Closure::from_multi_function(
-          nodes::ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP),
-          std::make_shared<ClosureMultiFunctionForColorRamp>(*value.color_ramp),
-          {SocketValueVariant(0.0f)},
-          std::nullopt,
-          {});
+      return nodes::closure_from_color_ramp(*value.color_ramp);
     }
   }
   return {};

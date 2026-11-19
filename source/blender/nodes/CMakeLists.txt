@@ -81,6 +81,7 @@ set(SRC
   intern/geometry_nodes_bundle.cc
   intern/geometry_nodes_caller_ui.cc
   intern/geometry_nodes_closure.cc
+  intern/geometry_nodes_closure_builtin.cc
   intern/geometry_nodes_closure_zone.cc
   intern/geometry_nodes_execute.cc
   intern/geometry_nodes_foreach_geometry_element_zone.cc
