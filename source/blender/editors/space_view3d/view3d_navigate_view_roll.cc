@@ -187,6 +187,22 @@ static const EnumPropertyItem prop_view_roll_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+bool view3d_roll_region_get(bContext *C, View3D **r_v3d, ARegion **r_region)
+{
+  ARegion *region = CTX_wm_region(C);
+  View3D *v3d = CTX_wm_view3d(C);
+  if (v3d && region && (region->regiontype == RGN_TYPE_WINDOW) && region->regiondata) {
+    const RegionView3D *rv3d = static_cast<const RegionView3D *>(region->regiondata);
+    if (((rv3d->viewlock & RV3D_LOCK_ROTATION) == 0) || (rv3d->persp == RV3D_CAMOB)) {
+      *r_v3d = v3d;
+      *r_region = region;
+      return true;
+    }
+  }
+
+  return ED_view3d_context_user_region(C, r_v3d, r_region);
+}
+
 static wmOperatorStatus viewroll_exec(bContext *C, wmOperator *op)
 {
   ViewOpsData *vod;
@@ -195,7 +211,7 @@ static wmOperatorStatus viewroll_exec(bContext *C, wmOperator *op)
   }
   else {
     vod = new ViewOpsData();
-    ED_view3d_context_user_region(C, &vod->v3d, &vod->region);
+    view3d_roll_region_get(C, &vod->v3d, &vod->region);
     vod->rv3d = static_cast<RegionView3D *>(vod->region->regiondata);
   }
 
@@ -271,7 +287,7 @@ static wmOperatorStatus viewroll_invoke(bContext *C, wmOperator *op, const wmEve
       ARegion *region = CTX_wm_region(C);
       if (region->regiontype == RGN_TYPE_WINDOW) {
         const RegionView3D *rv3d = static_cast<const RegionView3D *>(region->regiondata);
-        if (rv3d->viewlock & RV3D_LOCK_ROTATION) {
+        if ((rv3d->viewlock & RV3D_LOCK_ROTATION) && (rv3d->persp != RV3D_CAMOB)) {
           return OPERATOR_PASS_THROUGH;
         }
       }
@@ -307,6 +323,13 @@ static wmOperatorStatus viewroll_invoke(bContext *C, wmOperator *op, const wmEve
   return OPERATOR_FINISHED;
 }
 
+static bool viewroll_poll(bContext *C)
+{
+  View3D *v3d_dummy;
+  ARegion *region_dummy;
+  return view3d_roll_region_get(C, &v3d_dummy, &region_dummy);
+}
+
 void VIEW3D_OT_view_roll(wmOperatorType *ot)
 {
   PropertyRNA *prop;
@@ -320,7 +343,7 @@ void VIEW3D_OT_view_roll(wmOperatorType *ot)
   ot->invoke = viewroll_invoke;
   ot->exec = viewroll_exec;
   ot->modal = viewroll_modal;
-  ot->poll = ED_operator_rv3d_user_region_poll;
+  ot->poll = viewroll_poll;
   ot->cancel = view3d_navigate_cancel_fn;
 
   /* flags */
