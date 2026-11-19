@@ -4577,6 +4577,12 @@ void foreach_channel(AnimationChannel &channel,
   if (visit_rule & ChannelVisitRule::SELECTED) {
     execute_callback &= channel.is_selected();
   }
+  if (visit_rule & ChannelVisitRule::DATACHANNEL) {
+    execute_callback &= channel.type() == AnimationChannelType::DATA;
+  }
+  if (visit_rule & ChannelVisitRule::UNLOCKED) {
+    execute_callback &= !channel.is_setting_on(ChannelSettingKey::LOCKED);
+  }
 
   if (execute_callback) {
     callback(channel);

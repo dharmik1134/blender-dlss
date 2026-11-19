@@ -662,6 +662,15 @@ class AnimationChannel {
   };
 
   /**
+   * Returns true if the given setting is ON. If the setting is OFF, MIXED or UNDEFINED, returns
+   * false.
+   *
+   * \note that this cannot be const because it may have to do a lookup of child channel settings
+   * which caches the result.
+   */
+  bool is_setting_on(ChannelSettingKey setting);
+
+  /**
    * Enables that setting on the underlying data. For unsupported keys this can be a no-op.
    */
   virtual void set_setting(ChannelSettingKey setting, bool value) = 0;
@@ -1267,9 +1276,14 @@ enum ChannelVisitRule : uint8_t {
   VISIBLE = 1 << 0,
   /* The channel has to be selected. */
   SELECTED = 1 << 1,
+  /* The channel has to be a datachannel. */
+  DATACHANNEL = 1 << 2,
+  /* The channel has to be unlocked. See ChannelSettingKey::LOCKED. */
+  UNLOCKED = 1 << 3,
   /* If set, the iteration will not visit children of a channel on which the callback is called.
      This is useful for operations that already flush to children. */
-  IGNORE_CHILDREN_OF_VISITED = 1 << 2,
+  IGNORE_CHILDREN_OF_VISITED = 1 << 4,
+
 };
 ENUM_OPERATORS(ChannelVisitRule);
 
