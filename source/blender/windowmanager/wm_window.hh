@@ -84,8 +84,10 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win);
 /**
  * Ensure the active theme slot is initialized when it has not been populated yet.
  *
- * \param C: Context used to execute the Python theme preset operator, may be null when Python is
- *           not initialized yet.
+ * Loading a theme preset is only implemented in Python, so this does nothing before Python has
+ * been initialized.
+ *
+ * \param C: Context used to execute the Python theme preset operator, may be null.
  * \return true when the active theme slot was initialized.
  */
 bool wm_theme_ensure_active(bContext *C);

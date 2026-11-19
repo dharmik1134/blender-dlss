@@ -298,6 +298,22 @@ void WM_init(bContext *C, int argc, const char **argv)
   read_homefile_params.app_template_override = WM_init_state_app_template_get();
   read_homefile_params.is_first_time = true;
 
+  if (!G.background) {
+    /* A window takes its colors from the theme as it is created, so the system's light/dark
+     * preference should be resolved before the home-file read opens the first window, not once
+     * the window is already on screen.
+     *
+     * Reading it is asynchronous and starts in #wm_ghost_init, so it has normally arrived by now
+     * and this doesn't wait at all. The timeout bounds the cost on a desktop that is slow to
+     * answer (or never does). In that case the preference is picked up later through
+     * #GHOST_kEventSystemAppearanceChanged instead.
+     *
+     * Loading a theme that hasn't been loaded before isn't possible yet since that requires
+     * Python, see #wm_theme_ensure_active in #wm_file_read_post. */
+    constexpr int system_color_scheme_timeout_ms = 100;
+    wm_system_appearance_update(C, system_color_scheme_timeout_ms);
+  }
+
   wm_homefile_read_ex(C, &read_homefile_params, nullptr, &params_file_read_post);
 
   /* NOTE: leave `G_MAIN->filepath` set to an empty string since this

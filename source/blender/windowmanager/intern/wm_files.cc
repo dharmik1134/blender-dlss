@@ -767,6 +767,10 @@ static void wm_file_read_post(bContext *C,
   Main *bmain = CTX_data_main(C);
 
   if (use_userdef) {
+    /* The newly loaded preferences may resolve to a theme that has never been loaded,
+     * and loading a theme is only possible once Python is initialized. */
+    wm_theme_ensure_active(C);
+
     if (is_factory_startup) {
       BKE_callback_exec_null(bmain, BKE_CB_EVT_LOAD_FACTORY_USERDEF_POST);
     }
