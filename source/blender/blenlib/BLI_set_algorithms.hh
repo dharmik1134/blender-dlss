@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "BLI_assert.hh"
+#include <utility>
+
 /**
  * Algorithms to work with Set<T> as defined in BLI_set.hh.
  */
@@ -40,6 +43,17 @@ template<typename Set> [[nodiscard]] Set intersect(const Set &a, const Set &b)
  */
 template<typename Set> void intersect_inplace(Set &a, const Set &b)
 {
+  if (a.size() > b.size() * 2 + 10) {
+    /* If 'a' is significantly larger than 'b', it's more efficient to construct a new set in place
+     * and overwrite 'a' with it.
+     *
+     * The |a| > 2|b|+10 check for 'significantly larger' is fairly arbitrary, and is there to
+     * avoid constructing new sets when there is only a small difference in size between the two.
+     */
+    a = std::move(intersect(b, a));
+    return;
+  }
+
   a.remove_if([&](const auto &item) { return !b.contains(item); });
 }
 

@@ -741,6 +741,17 @@ TEST(set, set_intersect_inplace)
   const Set<int> expect_intersection = {2, 3, 5};
   EXPECT_EQ(expect_intersection, set_a);
 }
+TEST(set, set_intersect_inplace_alternative)
+{
+  /* Check the alternative implementation, when set_a is significantly larger than set b. */
+  Set<int> set_a = {0,  1,  2,  3,  4,  5,  6,  8,  9,  10, 12, 13,
+                    14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25};
+  const Set<int> set_b = {2, 3, 5, 7, 11, 13};
+
+  set::intersect_inplace(set_a, set_b);
+  const Set<int> expect_intersection = {2, 3, 5, 13};
+  EXPECT_EQ(expect_intersection, set_a);
+}
 
 /**
  * Set this to 1 to activate the benchmark. It is disabled by default, because it prints a lot.
