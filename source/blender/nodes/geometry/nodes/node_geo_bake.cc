@@ -405,8 +405,7 @@ static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   if (!get_bake_draw_context(C, node, ctx)) {
     return;
   }
-  layout.active_set(ctx.is_bakeable_in_current_context);
-  layout.enabled_set(ID_IS_EDITABLE(ctx.object));
+  layout.enabled_set(ctx.is_bakeable_in_current_context && ID_IS_EDITABLE(ctx.object));
   ui::Layout &col = layout.column(false);
   {
     ui::Layout &row = col.row(true);
@@ -426,8 +425,7 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
     return;
   }
 
-  layout.active_set(ctx.is_bakeable_in_current_context);
-  layout.enabled_set(ID_IS_EDITABLE(ctx.object));
+  layout.enabled_set(ctx.is_bakeable_in_current_context && ID_IS_EDITABLE(ctx.object));
 
   {
     ui::Layout &col = layout.column(false);

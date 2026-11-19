@@ -114,7 +114,7 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *current_
   if (!get_bake_draw_context(C, output_node, ctx)) {
     return;
   }
-  layout.active_set(ctx.is_bakeable_in_current_context);
+  layout.enabled_set(ctx.is_bakeable_in_current_context);
 
   draw_simulation_state(C, layout, ntree, output_node);
 

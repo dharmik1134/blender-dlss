@@ -41,7 +41,7 @@ static void node_layout(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   if (!get_export_draw_context(C, node, ctx)) {
     return;
   }
-  layout.active_set(ctx.is_exportable_in_current_context);
+  layout.enabled_set(ctx.is_exportable_in_current_context);
   ui::Layout &col = layout.column(false);
   draw_export_button_row(ctx, col);
 }
