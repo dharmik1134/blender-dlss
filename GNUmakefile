@@ -39,14 +39,15 @@ Other Convenience Targets
                     These must be manually removed from 'lib/' to go back to using the pre-compiled libraries.
 
 Cross-Compilation Targets
-   * android:       Build for Android via cross-compilation, applies to regular Blender builds and `deps` dependency builds.
+   When cross-compiling the build directory is suffixed with the target architecture.
+   For example 'make android x64 release' builds in '../build_android_x64_release'.
+   All targets below apply to both regular `all` Blender builds and `deps` dependency builds.
 
-                    The target architecture may be selected by combining it with one of the
-                    architecture goals below, defaulting to 'arm64' when none is given.
-                    The build directory is suffixed with the target architecture,
-                    for example 'make android x64 release' builds in '../build_android_x64_release'.
+   * android:       Build for Android via cross-compilation.
 
-   * arm64:         Target the 64-bit ARM architecture (Android ABI 'arm64-v8a').
+   The target architecture may be selected by combining it with one of the architecture goals below.
+
+   * arm64:         Target the 64-bit ARM architecture (Android ABI 'arm64-v8a', default).
    * x64:           Target the 64-bit x86 architecture (Android ABI 'x86_64').
 
 Project Files
@@ -553,15 +554,31 @@ deps: .FORCE
 
 
 # -----------------------------------------------------------------------------
-# Cross-compilation targets
+# Cross-compilation targets and info banner
 
-android: .FORCE
-	@echo "Building for Android $(ANDROID_ABI) from host $(HOST_OS)."
+# Ensure the banner is displayed *before* normal Blender (`all`) and `deps` builds.
+ifdef IS_CROSSCOMPILING
+all deps: _cross_compile_info
+endif
+
+_cross_compile_info: .FORCE
+	@echo "Building for $(TARGET_OS) ($(TARGET_CPU)) from host $(HOST_OS)."
+
+# Platform targets
+android: _cross_compile_info
+
+# Allow simple `make <target_os>` invocations to build Blender, while making sure `make deps <target_os>` doesn't
+# also trigger an additional Blender build. Filter-out cross-compilation specifiers and only build if nothing remains.
+ifeq ($(strip $(filter-out android arm64 x64,$(MAKECMDGOALS))),)  # Compare with nothing.
+android: all
+endif
 
 # Target architecture selection goals, only meaningful combined with a cross-compilation
-# target such as `android`.
-arm64: .FORCE
-x64: .FORCE
+# target such as `android`. When cross-compiling, make these targets silent via `@:`.
+arm64 x64: .FORCE
+ifdef IS_CROSSCOMPILING
+	@:
+endif
 
 
 # -----------------------------------------------------------------------------
