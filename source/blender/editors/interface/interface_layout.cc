@@ -10,8 +10,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include <sstream>
 #include <fmt/format.h>
+#include <sstream>
 
 #include "MEM_guardedalloc.h"
 
