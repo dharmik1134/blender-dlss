@@ -455,24 +455,28 @@ MeshRenderData mesh_render_data_create(Object &object,
   if (EditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mesh.get() : nullptr) {
     const Mesh *eval_cage = DRW_object_get_editmesh_cage_for_drawing(object);
 
-    mr.is_edit_mode = true;
-    mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));
     mr.edit_mesh = edit_mesh;
     /* The UV editor doesn't support the cage mesh, so without a #BMesh to extract from, use the
      * original mesh like the #BMesh case below does. */
-    use_orig_mesh = mr.bm == nullptr && do_uvedit && !do_final;
+    use_orig_mesh = BKE_editmesh_bmesh_get(orig_mesh) == nullptr && do_uvedit && !do_final;
     mr.mesh = use_orig_mesh ? orig_mesh : (do_final ? &mesh : eval_cage);
+    /* Only look up edit mode state when the extracted mesh corresponds to the original. Otherwise
+     * it is extracted like a mesh outside of edit mode. */
+    if (BKE_editmesh_eval_orig_map_available(*mr.mesh, orig_mesh)) {
+      mr.is_edit_mode = true;
+      mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));
+    }
     mr.bmesh_wrapper_data = is_editmode ? mr.mesh->runtime->bmesh_wrapper_data.get() : nullptr;
 
     /* If there is no distinct cage, hide unmapped edges that can't be selected. */
     mr.hide_unmapped_edges = !do_final || &mesh == eval_cage;
 
-    if (!mr.bm) {
+    if (mr.is_edit_mode && !mr.bm) {
       /* Access selection from the original mesh, because selection changes are not propagated to
        * the copy-on-eval mesh by object geometry evaluation as a performance optimization. */
       mesh_render_data_orig_state_from_mesh(mr, *orig_mesh);
     }
-    else {
+    else if (mr.bm) {
       mr.bm_free_normal_offset_vert = CustomData_get_offset_named(
           &mr.bm->vdata, CD_PROP_FLOAT3, "custom_normal");
       mr.bm_free_normal_offset_face = CustomData_get_offset_named(
