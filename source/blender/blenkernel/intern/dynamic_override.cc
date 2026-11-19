@@ -61,7 +61,9 @@ struct GeneratedRuleSrnaData;
 struct Runtime {};
 
 struct RuleIDDataRuntime {
-  /** Contains RNA types generated for the ID data rule interface. */
+  /**
+   * Contains RNA types generated for the ID data rule interface, shared accross all copies of a
+   * given rule. */
   std::shared_ptr<GeneratedRuleSrnaData> rule_srna_data = {};
 };
 
@@ -74,7 +76,7 @@ struct RulePropertyRuntime {
 
 static void rule_copy(DynamicOverrideRule &dynoverride_rule_dst,
                       DynamicOverrideRule &dynoverride_rule_src,
-                      const int flag);
+                      int flag);
 static void rule_free(DynamicOverrideRule &dynoverride_rule);
 
 static void rule_foreach_id(DynamicOverrideRule &dynoverride_rule, LibraryForeachIDData &data);
@@ -136,11 +138,12 @@ static void blend_write(BlendWriter *writer, ID *id, const void *id_address)
 {
   DynamicOverride *dynoverride = id_cast<DynamicOverride *>(id);
 
-  /* Clean up, important in undo case to reduce false detection of changed datablocks. */
-  dynoverride->runtime = nullptr;
-
   /* Write ID itself. */
-  writer->write_id_struct(id_address, dynoverride);
+  writer->write_id_struct(
+      id_address, dynoverride, [](BlendStructWriter<DynamicOverride> &struct_writer) {
+        DynamicOverride &dynoverride = struct_writer.shallow_data;
+        dynoverride.runtime = nullptr;
+      });
   BKE_id_blend_write(writer, &dynoverride->id);
 
   for (DynamicOverrideRule &dynoverride_rule : dynoverride->rules) {
@@ -543,17 +546,17 @@ void rule_name_set(DynamicOverride &dynamic_override,
 
 void rule_remove(Main &bmain,
                  DynamicOverride &dynamic_override,
-                 DynamicOverrideRule *existing_rule)
+                 DynamicOverrideRule &existing_rule)
 {
-  BLI_assert(BLI_findindex(&dynamic_override.rules, existing_rule) != -1);
-  BLI_remlink(&dynamic_override.rules, existing_rule);
+  BLI_assert(BLI_findindex(&dynamic_override.rules, &existing_rule) != -1);
+  BLI_remlink(&dynamic_override.rules, &existing_rule);
 
   DEG_id_tag_update(&dynamic_override.id, ID_RECALC_PARAMETERS);
-  DEG_id_tag_update(existing_rule->target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
+  DEG_id_tag_update(existing_rule.target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
   DEG_relations_tag_update(&bmain);
 
-  rule_free(*existing_rule);
-  MEM_delete(existing_rule);
+  rule_free(existing_rule);
+  MEM_delete(&existing_rule);
 }
 
 void rule_remove_for_id(Main &bmain, DynamicOverride &dynamic_override, ID &owner_id)
@@ -561,7 +564,7 @@ void rule_remove_for_id(Main &bmain, DynamicOverride &dynamic_override, ID &owne
   DynamicOverrideRuleIDData *existing_rule = rule_iddata_lookup_for_id(dynamic_override, owner_id);
 
   if (existing_rule) {
-    rule_remove(bmain, dynamic_override, &existing_rule->base);
+    rule_remove(bmain, dynamic_override, existing_rule->base);
   }
 }
 
@@ -1436,23 +1439,21 @@ void DepsgraphCtx::gather_dynamic_overrides(const bool force_reset)
   const bool is_disabled = !USER_EXPERIMENTAL_TEST(&U, use_dynamic_overrides);
 
   if (is_disabled) {
-    dynamic_overrides_.clear();
-    dynamic_overrides_are_gathered_ = true;
+    dynamic_overrides_.reset();
     return;
   }
 
   if (force_reset) {
-    dynamic_overrides_.clear();
-    dynamic_overrides_are_gathered_ = false;
+    dynamic_overrides_.reset();
   }
-  if (dynamic_overrides_are_gathered_) {
+  if (dynamic_overrides_) {
     return;
   }
 
+  dynamic_overrides_.emplace();
   if (scene_->dynamic_override) {
-    dynamic_overrides_.add_as(scene_->dynamic_override);
+    dynamic_overrides_->add_as(scene_->dynamic_override);
   }
-  dynamic_overrides_are_gathered_ = true;
 }
 
 void DepsgraphCtx::gather_id_targets(const bool force_reset)
@@ -1460,22 +1461,21 @@ void DepsgraphCtx::gather_id_targets(const bool force_reset)
   const bool is_disabled = !USER_EXPERIMENTAL_TEST(&U, use_dynamic_overrides);
 
   if (is_disabled) {
-    id_targets_.clear();
-    id_targets_are_gathered_ = true;
+    id_targets_.reset();
     gather_dynamic_overrides(force_reset);
     return;
   }
 
   if (force_reset) {
-    id_targets_.clear();
-    id_targets_are_gathered_ = false;
+    id_targets_.reset();
   }
-  if (id_targets_are_gathered_) {
+  if (id_targets_) {
     return;
   }
 
   gather_dynamic_overrides(force_reset);
-  for (DynamicOverride *dynoverride_iter : dynamic_overrides_) {
+  id_targets_.emplace();
+  for (DynamicOverride *dynoverride_iter : *dynamic_overrides_) {
     for (const auto &&[rule_i, rule_iter] : dynoverride_iter->rules.enumerate()) {
       if (flag_is_set(rule_iter.flag, DynamicOverrideRuleFlag::IsMuted)) {
         continue;
@@ -1487,19 +1487,18 @@ void DepsgraphCtx::gather_id_targets(const bool force_reset)
           /* Dynamic overrides are not allowed to be overridden by other dynamic overrides!
            * NOTE: Once implemented, dynoverride imports will be a different case. */
           BLI_assert(GS(id_rule.base.target_filter.target_id->name) != ID_OV);
-          id_targets_.add(id_rule.base.target_filter.target_id,
-                          {dynoverride_iter, &rule_iter, rule_i});
+          id_targets_->add(id_rule.base.target_filter.target_id,
+                           {dynoverride_iter, &rule_iter, rule_i});
         }
       }
     }
   }
-  id_targets_are_gathered_ = true;
 }
 
 Span<RuleWithOwner> DepsgraphCtx::get_override_rules_for_id(ID &id) const
 {
-  BLI_assert(dynamic_overrides_are_gathered_ && id_targets_are_gathered_);
-  return id_targets_.lookup(&id);
+  BLI_assert(dynamic_overrides_ && id_targets_);
+  return id_targets_->lookup(&id);
 }
 
 /** \} */

@@ -376,8 +376,8 @@ void BKE_mask_layer_rename(
   BKE_mask_layer_unique_name(mask, masklay);
 
   /* Now fix animation & dynoverride paths. */
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(masklay->name);
+  const std::string old_infix = RNA_path_name_to_infix(oldname);
+  const std::string new_infix = RNA_path_name_to_infix(masklay->name);
   BKE_animdata_fix_paths(mask->id,
                          "layers",
                          old_infix,

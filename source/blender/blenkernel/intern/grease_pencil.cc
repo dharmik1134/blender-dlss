@@ -4781,8 +4781,8 @@ void GreasePencil::rename_node(Main &bmain,
 
   /* Update layer name dependencies. */
   if (node.is_layer()) {
-    std::string old_infix = RNA_path_name_to_infix(old_name);
-    std::string new_infix = RNA_path_name_to_infix(node.name());
+    const std::string old_infix = RNA_path_name_to_infix(old_name);
+    const std::string new_infix = RNA_path_name_to_infix(node.name());
     BKE_animdata_fix_paths(this->id,
                            "layers",
                            old_infix,

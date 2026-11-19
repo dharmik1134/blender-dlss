@@ -175,8 +175,8 @@ static void rna_annotation_layer_info_set(PointerRNA *ptr, const char *value)
   /* Now fix animation and dynoverride paths. */
   if (ptr->owner_id) {
     if (Main *bmain = ptr->owner_id->owner_bmain_for_write()) {
-      std::string old_infix = RNA_path_name_to_infix(oldname);
-      std::string new_infix = RNA_path_name_to_infix(gpl->info);
+      const std::string old_infix = RNA_path_name_to_infix(oldname);
+      const std::string new_infix = RNA_path_name_to_infix(gpl->info);
       BKE_animdata_fix_paths(*ptr->owner_id,
                              "layers",
                              old_infix,

@@ -449,7 +449,7 @@ static void rna_DynamicOverride_rule_remove(DynamicOverride *dynamic_override,
     return;
   }
 
-  bke::dynoverride::rule_remove(*bmain, *dynamic_override, rule);
+  bke::dynoverride::rule_remove(*bmain, *dynamic_override, *rule);
 
   WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
 }

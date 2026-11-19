@@ -591,8 +591,8 @@ void BKE_view_layer_rename(Main *bmain, Scene *scene, ViewLayer *view_layer, con
   }
 
   /* Fix all the animation data, dynoverrides and windows which may link to this. */
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(view_layer->name);
+  const std::string old_infix = RNA_path_name_to_infix(oldname);
+  const std::string new_infix = RNA_path_name_to_infix(view_layer->name);
   BKE_animdata_fix_paths(scene->id,
                          "view_layers",
                          old_infix,

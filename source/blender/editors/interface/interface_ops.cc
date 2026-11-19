@@ -1139,7 +1139,7 @@ static wmOperatorStatus dynamic_override_remove_button_exec(bContext *C, wmOpera
                                          dynamic_override_rule_property);
 
   if (dynamic_override_rule.properties.is_empty()) {
-    bke::dynoverride::rule_remove(*bmain, *scene->dynamic_override, &dynamic_override_rule.base);
+    bke::dynoverride::rule_remove(*bmain, *scene->dynamic_override, dynamic_override_rule.base);
   }
 
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);

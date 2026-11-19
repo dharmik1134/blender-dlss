@@ -53,7 +53,7 @@ static wmOperatorStatus dynoverride_remove_rule_exec(bContext *C, wmOperator *op
     return OPERATOR_CANCELLED;
   }
 
-  bke::dynoverride::rule_remove(*bmain, *dynoverride, rule);
+  bke::dynoverride::rule_remove(*bmain, *dynoverride, *rule);
 
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);
   WM_main_add_notifier(NC_WM | ND_DYN_OVERRIDE_CHANGED, nullptr);
@@ -126,7 +126,7 @@ static wmOperatorStatus dynoverride_remove_rule_property_exec(bContext *C, wmOpe
     bke::dynoverride::rule_property_remove(*bmain, *dynoverride, *rule, property);
   }
   if (reinterpret_cast<DynamicOverrideRuleIDData *>(rule)->properties.is_empty()) {
-    bke::dynoverride::rule_remove(*bmain, *dynoverride, rule);
+    bke::dynoverride::rule_remove(*bmain, *dynoverride, *rule);
   }
 
   WM_main_add_notifier(NC_ID | NA_EDITED, nullptr);

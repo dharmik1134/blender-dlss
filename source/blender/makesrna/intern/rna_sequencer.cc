@@ -1066,8 +1066,8 @@ static void rna_Strip_name_set(PointerRNA *ptr, const char *value)
 
   /* Fix all the animation data and dynoverrides which may link to this. */
   if (Main *bmain = scene->id.owner_bmain_for_write()) {
-    std::string old_infix = RNA_path_name_to_infix(oldname);
-    std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
+    const std::string old_infix = RNA_path_name_to_infix(oldname);
+    const std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
     BKE_animdata_fix_paths(scene->id,
                            "sequence_editor.strips_all",
                            old_infix,
@@ -1729,8 +1729,8 @@ static void rna_StripModifier_name_set(PointerRNA *ptr, const char *value)
   if (Main *bmain = scene->id.owner_bmain_for_write()) {
     std::string rna_path_prefix = fmt::format("sequence_editor.strips_all{}.modifiers",
                                               RNA_path_name_to_infix(strip->name + 2));
-    std::string old_infix = RNA_path_name_to_infix(oldname);
-    std::string new_infix = RNA_path_name_to_infix(smd->name);
+    const std::string old_infix = RNA_path_name_to_infix(oldname);
+    const std::string new_infix = RNA_path_name_to_infix(smd->name);
     BKE_animdata_fix_paths(scene->id,
                            rna_path_prefix,
                            old_infix,

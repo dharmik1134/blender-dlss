@@ -279,8 +279,8 @@ static void rna_trackingTrack_name_set(PointerRNA *ptr, const char *value)
   char rna_path_prefix[MAX_NAME * 2 + 64];
   BKE_tracking_get_rna_path_prefix_for_track(&clip->tracking, track, rna_path_prefix);
   if (Main *bmain = clip->id.owner_bmain_for_write()) {
-    std::string old_infix = RNA_path_name_to_infix(old_name);
-    std::string new_infix = RNA_path_name_to_infix(track->name);
+    const std::string old_infix = RNA_path_name_to_infix(old_name);
+    const std::string new_infix = RNA_path_name_to_infix(track->name);
     BKE_animdata_fix_paths(clip->id,
                            rna_path_prefix,
                            old_infix,
@@ -379,8 +379,8 @@ static void rna_trackingPlaneTrack_name_set(PointerRNA *ptr, const char *value)
   if (Main *bmain = clip->id.owner_bmain_for_write()) {
     char rna_path[MAX_NAME * 2 + 64];
     BKE_tracking_get_rna_path_prefix_for_plane_track(&clip->tracking, plane_track, rna_path);
-    std::string old_infix = RNA_path_name_to_infix(old_name);
-    std::string new_infix = RNA_path_name_to_infix(plane_track->name);
+    const std::string old_infix = RNA_path_name_to_infix(old_name);
+    const std::string new_infix = RNA_path_name_to_infix(plane_track->name);
     BKE_animdata_fix_paths(clip->id,
                            rna_path,
                            old_infix,

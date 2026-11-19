@@ -1932,8 +1932,8 @@ void BKE_keyblock_rename(Main &bmain, Key *key, KeyBlock *kb, const char *newnam
                  sizeof(kb->name));
 
   /* Fix all the animation data and dynoverrides which may link to this. */
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(kb->name);
+  const std::string old_infix = RNA_path_name_to_infix(oldname);
+  const std::string new_infix = RNA_path_name_to_infix(kb->name);
   BKE_animdata_fix_paths(key->id,
                          "key_blocks",
                          old_infix,

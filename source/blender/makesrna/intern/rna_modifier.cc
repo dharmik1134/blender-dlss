@@ -932,8 +932,8 @@ static void rna_Modifier_name_set(PointerRNA *ptr, const char *value)
     BKE_modifier_unique_name(&ob->modifiers, md);
 
     if (Main *bmain = ob->id.owner_bmain_for_write()) {
-      std::string old_infix = RNA_path_name_to_infix(oldname);
-      std::string new_infix = RNA_path_name_to_infix(md->name);
+      const std::string old_infix = RNA_path_name_to_infix(oldname);
+      const std::string new_infix = RNA_path_name_to_infix(md->name);
       BKE_animdata_fix_paths(ob->id,
                              "modifiers",
                              old_infix,
@@ -2542,8 +2542,8 @@ static void rna_GreasePencilDashModifierSegment_name_set(PointerRNA *ptr, const 
   BLI_str_escape(name_esc, dmd->modifier.name);
   char rna_path_prefix[36 + sizeof(name_esc) + 1];
   SNPRINTF_UTF8(rna_path_prefix, "modifiers[\"%s\"].segments", name_esc);
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(dash_segment->name);
+  const std::string old_infix = RNA_path_name_to_infix(oldname);
+  const std::string new_infix = RNA_path_name_to_infix(dash_segment->name);
   BKE_animdata_fix_paths(*ptr->owner_id,
                          rna_path_prefix,
                          old_infix,
@@ -2662,8 +2662,8 @@ static void rna_GreasePencilTimeModifierSegment_name_set(PointerRNA *ptr, const 
   BLI_str_escape(name_esc, tmd->modifier.name);
   char rna_path_prefix[36 + sizeof(name_esc) + 1];
   SNPRINTF_UTF8(rna_path_prefix, "modifiers[\"%s\"].segments", name_esc);
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(segment->name);
+  const std::string old_infix = RNA_path_name_to_infix(oldname);
+  const std::string new_infix = RNA_path_name_to_infix(segment->name);
   BKE_animdata_fix_paths(*ptr->owner_id,
                          rna_path_prefix,
                          old_infix,

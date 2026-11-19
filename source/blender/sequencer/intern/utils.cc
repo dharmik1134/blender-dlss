@@ -412,8 +412,8 @@ void ensure_unique_name(
   STRNCPY_UTF8(name, strip->name + 2);
   strip_unique_name_set(scene, &scene->ed->seqbase, strip);
 
-  std::string old_infix = RNA_path_name_to_infix(name);
-  std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
+  const std::string old_infix = RNA_path_name_to_infix(name);
+  const std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
   BKE_animdata_fix_paths(scene->id,
                          "sequence_editor.strips_all",
                          old_infix,

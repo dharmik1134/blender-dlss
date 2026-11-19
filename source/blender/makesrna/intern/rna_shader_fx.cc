@@ -151,8 +151,8 @@ static void rna_ShaderFx_name_set(PointerRNA *ptr, const char *value)
 
     /* Fix all the animation data and dynoverrides which may link to this. */
     if (Main *bmain = ob->id.owner_bmain_for_write()) {
-      std::string old_infix = RNA_path_name_to_infix(oldname);
-      std::string new_infix = RNA_path_name_to_infix(gmd->name);
+      const std::string old_infix = RNA_path_name_to_infix(oldname);
+      const std::string new_infix = RNA_path_name_to_infix(gmd->name);
       BKE_animdata_fix_paths(ob->id,
                              "shader_effects",
                              old_infix,

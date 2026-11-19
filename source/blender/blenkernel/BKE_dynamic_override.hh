@@ -1,5 +1,4 @@
-/* SPDX-FileCopyrightText: 2001-2002 NaN Holding BV. All rights reserved.
- * SPDX-FileCopyrightText: 2025 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
@@ -43,12 +42,12 @@ ENUM_OPERATORS(DynamicOverrideRulePropertyTag);
  * \{ */
 
 DynamicOverrideRuleIDData *rule_iddata_lookup_for_id(DynamicOverride &dynamic_override,
-                                                     ID &id_owner);
+                                                     ID &owner_id);
 DynamicOverrideRuleIDData *rule_iddata_lookup_for_id(
     Scene &scene, ID &owner_id, DynamicOverride **r_dynamic_override = nullptr);
 DynamicOverrideRuleIDData &rule_iddata_ensure_for_id(Main &bmain,
                                                      DynamicOverride &dynamic_override,
-                                                     ID &id_owner);
+                                                     ID &owner_id);
 
 DynamicOverrideRule *rule_lookup_by_name(DynamicOverride &dynamic_override, StringRef rule_name);
 void rule_name_set(DynamicOverride &dynamic_override,
@@ -56,7 +55,7 @@ void rule_name_set(DynamicOverride &dynamic_override,
                    StringRef rule_name);
 void rule_remove(Main &bmain,
                  DynamicOverride &dynamic_override,
-                 DynamicOverrideRule *existing_rule);
+                 DynamicOverrideRule &existing_rule);
 void rule_remove_for_id(Main &bmain, DynamicOverride &dynoverride, ID &owner_id);
 
 void rule_move(Main &bmain,
@@ -208,7 +207,7 @@ struct RuleWithOwner {
   int rule_i = -1;
 };
 
-class DepsgraphCtx {
+class DepsgraphCtx final {
   Scene *scene_;
   ViewLayer *layer_;
 
@@ -217,19 +216,17 @@ class DepsgraphCtx {
    * data-blocks in the evaluated scene & view layer, with all the DynamicOverrideRules affecting
    * them.
    */
-  MultiValueMap<ID *, RuleWithOwner> id_targets_ = {};
-  bool id_targets_are_gathered_ = false;
+  std::optional<MultiValueMap<ID *, RuleWithOwner>> id_targets_ = {};
 
   /**
    * All active DynamicOverride ID targets, i.e. all overridden IDs according to the active
    * DynamicOverride data-blocks in the evaluated scene & view layer.
    */
-  VectorSet<DynamicOverride *> dynamic_overrides_ = {};
-  bool dynamic_overrides_are_gathered_ = false;
+  std::optional<VectorSet<DynamicOverride *>> dynamic_overrides_ = {};
 
  public:
   DepsgraphCtx(Scene *scene, ViewLayer *layer) : scene_(scene), layer_(layer) {}
-  virtual ~DepsgraphCtx() = default;
+  ~DepsgraphCtx() = default;
 
   /* ----------
    * Building/updating API.
@@ -240,19 +237,21 @@ class DepsgraphCtx {
   {
     scene_ = scene;
     layer_ = layer;
-    id_targets_.clear();
-    id_targets_are_gathered_ = false;
-    dynamic_overrides_.clear();
-    dynamic_overrides_are_gathered_ = false;
+    id_targets_.reset();
+    dynamic_overrides_.reset();
   }
 
   /**
    * Gather all active DynamicOverride IDs for the current scene & view layer.
+   *
+   * \param force_reset Clear any cached gathered dynamic overrides.
    */
   void gather_dynamic_overrides(bool force_reset);
 
   /**
    * Gather all affected (overridden) IDs from the list of active dynamic overrides.
+   *
+   * \param force_reset Clear any cached gathered ID targets.
    */
   void gather_id_targets(bool force_reset);
 
@@ -263,8 +262,8 @@ class DepsgraphCtx {
   /** Is there any dynamic overrides active in this this context. */
   bool has_overrides() const
   {
-    BLI_assert(dynamic_overrides_are_gathered_);
-    return !dynamic_overrides_.is_empty();
+    BLI_assert(dynamic_overrides_);
+    return !dynamic_overrides_->is_empty();
   }
 
   /**

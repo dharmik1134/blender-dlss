@@ -612,12 +612,12 @@ void ANIM_armature_bonecoll_name_set(Main &bmain,
 
   /* Fix all the animation data and dynoverrides which may link to this. */
   const DriverMap driver_map = BKE_animdata_build_driver_target_map(bmain);
-  std::string old_infix = RNA_path_name_to_infix(old_name);
-  std::string new_infix = RNA_path_name_to_infix(bcoll->name);
+  const std::string old_infix = RNA_path_name_to_infix(old_name);
+  const std::string new_infix = RNA_path_name_to_infix(bcoll->name);
 
   /* Bone collections can be reached via .collections (4.0+) and .collections_all (4.1+).
    * Animation data from 4.0 should have been versioned to only use `.collections_all`. */
-  for (StringRef prefix : {"collections", "collections_all"}) {
+  for (const StringRef prefix : {"collections", "collections_all"}) {
     BKE_animdata_fix_paths(armature->id,
                            prefix,
                            old_infix,
