@@ -1201,11 +1201,6 @@ static bool ale_name_matches_dopesheet_filter(const bDopeSheet &ads, bAnimListEl
  */
 static bool fcurve_has_errors(bAnimContext *ac, const FCurve *fcu)
 {
-  /* F-Curve disabled (path evaluation error). */
-  if (fcu->flag & FCURVE_DISABLED) {
-    return true;
-  }
-
   /* driver? */
   if (fcu->driver) {
     const ChannelDriver *driver = fcu->driver;

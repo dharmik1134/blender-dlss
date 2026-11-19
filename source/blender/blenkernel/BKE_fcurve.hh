@@ -41,9 +41,17 @@ struct bContext;
 
 namespace bke {
 
+enum class FCurveRuntimeFlag : int8_t {
+  /* Can be set by internal processes to skip this FCurve later down the line. Does not affect
+     evaluation. */
+  IGNORE,
+};
+ENUM_OPERATORS(FCurveRuntimeFlag);
+
 struct FCurveRuntime {
   /** Value stored from last time curve was evaluated (not threadsafe, debug display only!). */
   float curval = 0;
+  FCurveRuntimeFlag flag = FCurveRuntimeFlag(0);
 
   /** Cached parsed RNA path, computed eagerly when the string path is changed. */
   std::optional<ParsedRNAPath<>> parsed_rna_path;
