@@ -952,6 +952,30 @@ static BakeFrameIndices get_bake_frame_indices(
   return frame_indices;
 }
 
+/** Number of disk-backed frames kept loaded on each side of the current frame. */
+static constexpr int DISK_BAKE_LOADED_FRAMES_RADIUS = 1;
+
+/** Take the values of disk-backed frames outside the loaded window. They are reloaded on use. */
+static void take_unused_disk_bake_frames(bake::NodeBakeCache &bake_cache,
+                                         const SubFrame current_frame,
+                                         Vector<bake::BakeValues> &r_values)
+{
+  if (!bake_cache.blobs_dir || bake_cache.memory_blob_reader || bake_cache.frames.is_empty()) {
+    return;
+  }
+  const BakeFrameIndices indices = get_bake_frame_indices(bake_cache.frames, current_frame);
+  const int center = indices.current.value_or(indices.prev.value_or(0));
+  for (const int i : bake_cache.frames.index_range()) {
+    if (std::abs(i - center) <= DISK_BAKE_LOADED_FRAMES_RADIUS) {
+      continue;
+    }
+    bake::FrameCache &frame = *bake_cache.frames[i];
+    if (frame.meta_data_source && !frame.values.is_empty()) {
+      r_values.append(std::exchange(frame.values, {}));
+    }
+  }
+}
+
 /** Keep a small window of disk-backed frames around the current evaluation time. */
 static void free_unused_disk_bake_frames(bake::ModifierCache &modifier_cache,
                                          const SubFrame current_frame)
@@ -959,32 +983,17 @@ static void free_unused_disk_bake_frames(bake::ModifierCache &modifier_cache,
   Vector<bake::BakeValues> values_to_free;
   {
     std::lock_guard lock{modifier_cache.mutex};
-    auto free_frames = [&](bake::NodeBakeCache &bake_cache) {
-      if (!bake_cache.blobs_dir || bake_cache.memory_blob_reader || bake_cache.frames.is_empty()) {
-        return;
-      }
-      const BakeFrameIndices indices = get_bake_frame_indices(bake_cache.frames, current_frame);
-      const int center = indices.current.value_or(indices.prev.value_or(0));
-      for (const int i : bake_cache.frames.index_range()) {
-        if (i >= center - 1 && i <= center + 1) {
-          continue;
-        }
-        bake::FrameCache &frame = *bake_cache.frames[i];
-        if (frame.meta_data_source && !frame.values.is_empty()) {
-          values_to_free.append(std::exchange(frame.values, {}));
-        }
-      }
-    };
     for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
       if (node_cache->cache_status == bake::CacheStatus::Baked) {
-        free_frames(node_cache->bake);
+        take_unused_disk_bake_frames(node_cache->bake, current_frame, values_to_free);
       }
     }
     for (const auto &node_cache : modifier_cache.bake_cache_by_id.values()) {
-      free_frames(node_cache->bake);
+      take_unused_disk_bake_frames(node_cache->bake, current_frame, values_to_free);
     }
   }
-  /* Volume grids can be freed in parallel, so do this outside the modifier cache lock. */
+  /* Freeing can be slow and may use multi-threading, so don't hold the lock for it. This has to
+   * happen before freeing the unused buffers below. */
   values_to_free.clear();
 
   std::lock_guard lock{modifier_cache.mutex};
