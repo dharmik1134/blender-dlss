@@ -30,6 +30,18 @@ Studio tests (category ``openexr_studio``) use pre-rendered 3840x2160 fixtures, 
   decode-only and sequencer playback of fixed 4K sequences. The first traversal warms caches; the second is scored.
   Supply the same sequence files to every build. Fixture creation is separate and untimed.
 
+The same studio workloads are available at 1920x1080 in category ``openexr_studio_1080p``:
+
+- Put matching masters in ``openexr_studio_1080p/<name>/frame_0001.exr``.
+- Put matching sequences in ``openexr_sequence_1080p/<name>/{piz_half,dwaa_half}/``.
+- Select ``categories = ["openexr_studio_1080p"]`` in the performance framework's config.py.
+  Test names include ``1080p``; existing 4K paths, categories and names are unchanged.
+
+Both resolutions use the same pass requirements, codecs, repeats and sequence length. A 1080p frame
+has one quarter as many pixels as a 4K frame; a decoded 68-channel master needs about 0.56 GB of pixel
+storage instead of 2.3 GB. Supply separately prepared 1080p fixtures: tests do not resize 4K masters
+or sequences. In particular, Cryptomatte data must not be treated as ordinary colors when making fixtures.
+
 These are heavyweight tests: one decoded 68-channel 4K master needs about 2.3 GB of pixel storage.
 An untimed fixture-only engine loads the original passes into Blender's RenderResult; it does no scene rendering.
 Channel counts are read from the written EXR header, not assumed; scene view layers can add more channels.
@@ -60,6 +72,19 @@ The same code can run outside the benchmark framework, e.g. for A/B comparisons 
       --studio sequence --seq-dir sequence_dir --output fixture.json
   blender --factory-startup -noaudio --background --python openexr.py -- \\
       --studio playback --seq-dir sequence_dir --output playback.json
+
+For 1080p, add ``--resolution 1080p`` to any ``--studio`` command and use separate fixture directories:
+
+  blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
+      --studio fixtures --resolution 1080p --fixture-dir masters_1080p --output fixture_1080p.json
+  blender --factory-startup -noaudio --background --python openexr.py -- \\
+      --studio frames --resolution 1080p --fixture-dir masters_1080p --output frames_1080p.json
+  blender --factory-startup -noaudio --background --python openexr.py -- \\
+      --studio shot --resolution 1080p --fixture-dir masters_1080p --output shot_1080p.json
+  blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
+      --studio sequence --resolution 1080p --seq-dir sequence_1080p --output sequence_fixture_1080p.json
+  blender --factory-startup -noaudio --background --python openexr.py -- \\
+      --studio playback --resolution 1080p --seq-dir sequence_1080p --output playback_1080p.json
 """
 
 try:
@@ -95,6 +120,13 @@ SHOT_LENGTH = 100
 SHOT_DISTINCT = 1
 STUDIO_FIXTURE_FRAMES = (1, 34, 67, 100)
 SEQUENCE_LENGTH = 48
+STUDIO_RESOLUTIONS = {"4k": (3840, 2160), "1080p": (1920, 1080)}
+
+
+def _studio_dimensions(args):
+    width, height = STUDIO_RESOLUTIONS[args.get("resolution", "4k")]
+    percent = args.get("percent", 100)
+    return width * percent // 100, height * percent // 100
 
 
 def _measure(fn, repeats, warmup, setup=None):
@@ -276,7 +308,7 @@ def _configure_studio(args, passes=True):
 
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.render.resolution_x, scene.render.resolution_y = 3840, 2160
+    scene.render.resolution_x, scene.render.resolution_y = STUDIO_RESOLUTIONS[args.get("resolution", "4k")]
     scene.render.resolution_percentage = args.get("percent", 100)
     scene.render.use_motion_blur = False
     scene.render.use_border = False
@@ -302,6 +334,9 @@ def _configure_studio(args, passes=True):
         layer.cycles.use_pass_volume_direct = True
         layer.cycles.use_pass_volume_indirect = True
         layer.cycles.denoising_store_passes = True
+        # Older Blender versions include motion passes with denoising_store_passes.
+        if hasattr(layer.cycles, "denoising_store_motion_passes"):
+            layer.cycles.denoising_store_motion_passes = True
         for group in ("lights", "world"):
             if group not in layer.lightgroups:
                 layer.lightgroups.add(name=group)
@@ -440,9 +475,9 @@ def _load_studio_fixture(filepath, args, *, pass_names=None):
     import bpy
 
     header = _studio_header(filepath)
-    percent = args.get("percent", 100)
-    if (header["width"], header["height"]) != (3840 * percent // 100, 2160 * percent // 100):
-        raise ValueError(f"Expected a {percent}% 4K master: {filepath}")
+    width, height = _studio_dimensions(args)
+    if (header["width"], header["height"]) != (width, height):
+        raise ValueError(f"Expected a {width}x{height} studio master: {filepath}")
     if header["channels"] < 68 or header["float_channels"] != header["channels"]:
         raise ValueError(f"Studio masters require at least 68 float32 channels: {filepath}")
     if header.get("compression") not in {0, 1, 2, 3, 4}:
@@ -519,9 +554,9 @@ def _studio_frame_io(scene, image, args):
         result = {"write": write, "read": statistics.median(read_samples),
                   "write_samples": write_samples, "read_samples": read_samples,
                   "file_bytes": os.path.getsize(filepath), **_studio_header(filepath)}
-        percent = args.get("percent", 100)
-        if (result["width"], result["height"]) != (3840 * percent // 100, 2160 * percent // 100):
-            raise RuntimeError(f"Studio render did not produce the requested {percent}% 4K output")
+        width, height = _studio_dimensions(args)
+        if (result["width"], result["height"]) != (width, height):
+            raise RuntimeError(f"Studio render did not produce the requested {width}x{height} output")
     return result
 
 
@@ -663,9 +698,10 @@ def _run_studio_playback(args):
         width, height = image.size
     finally:
         bpy.data.images.remove(image)
-    percent = args.get("percent", 100)
-    if (width, height) != (3840 * percent // 100, 2160 * percent // 100):
-        raise ValueError(f"Expected a {percent}% 4K sequence, got {width}x{height}: {directory}")
+    expected_width, expected_height = _studio_dimensions(args)
+    if (width, height) != (expected_width, expected_height):
+        raise ValueError(
+            f"Expected a {expected_width}x{expected_height} sequence, got {width}x{height}: {directory}")
     operation = args["operation"]
     if operation == "sequencer":
         bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
@@ -738,9 +774,9 @@ def _run_file_read(args):
 def _run_studio_file_read(args):
     result = _read_file(args["filepath"], args.get("repeats", 3), args.get("warmup", 1), studio=True)
     header = _studio_header(args["filepath"])
-    percent = args.get("percent", 100)
-    if (header["width"], header["height"]) != (3840 * percent // 100, 2160 * percent // 100):
-        raise RuntimeError(f"Studio fixture did not produce the requested {percent}% 4K output")
+    width, height = _studio_dimensions(args)
+    if (header["width"], header["height"]) != (width, height):
+        raise RuntimeError(f"Studio fixture did not produce the requested {width}x{height} output")
     return {"time": result["read"], "first_open_time": result["first_read"], "file_bytes": result["file_bytes"],
             **{key: header[key] for key in ("channels", "half_channels", "float_channels", "width", "height")}}
 
@@ -819,23 +855,24 @@ if api is not None:
             return result
 
     class OpenEXRStudioTest(api.Test):
-        def __init__(self, directory, operation, label="", codec="ZIP", depth="16"):
+        def __init__(self, directory, operation, label="", codec="ZIP", depth="16", resolution="4k"):
             self.directory = directory
             self.operation = operation
             self.label = label
             self.codec = codec
             self.depth = depth
+            self.resolution = resolution
 
         def name(self):
             case = f"multilayer_{self.label}_{self.operation}" if self.label else "repeat_100_zip_half"
-            return f"{self.directory.name}_4k_{case}"
+            return f"{self.directory.name}_{self.resolution}_{case}"
 
         def category(self):
-            return "openexr_studio"
+            return "openexr_studio" if self.resolution == "4k" else f"openexr_studio_{self.resolution}"
 
         def run(self, env, device_id, gpu_backend):
             args = {"operation": self.operation, "codec": self.codec, "depth": self.depth,
-                    "fixture_dir": str(self.directory)}
+                    "fixture_dir": str(self.directory), "resolution": self.resolution}
             if self.operation == "read":
                 return _run_prepared_read(env, _prepare_studio_read, _run_studio_file_read, args)
             function = _run_studio_shot if self.operation == "shot" else _run_studio_frame
@@ -843,18 +880,19 @@ if api is not None:
             return {key: value for key, value in result.items() if isinstance(value, (int, float))}
 
     class OpenEXRPlaybackTest(api.Test):
-        def __init__(self, directory, operation):
+        def __init__(self, directory, operation, resolution="4k"):
             self.directory = directory
             self.operation = operation
+            self.resolution = resolution
 
         def name(self):
-            return f"{self.directory.parent.name}_4k_{self.directory.name}_{self.operation}"
+            return f"{self.directory.parent.name}_{self.resolution}_{self.directory.name}_{self.operation}"
 
         def category(self):
-            return "openexr_studio"
+            return "openexr_studio" if self.resolution == "4k" else f"openexr_studio_{self.resolution}"
 
         def run(self, env, device_id, gpu_backend):
-            args = {"directory": str(self.directory), "operation": self.operation}
+            args = {"directory": str(self.directory), "operation": self.operation, "resolution": self.resolution}
             result, _ = env.run_in_blender(_run_studio_playback, args)
             return {key: value for key, value in result.items() if isinstance(value, (int, float))}
 
@@ -867,14 +905,17 @@ def generate(env):
                   for codec, depth, multilayer in RENDER_CASES for operation in ("render_write", "render_read")]
     for filepath in env.find_blend_files("openexr_textures/*"):
         tests.append(OpenEXRWorkloadTest(filepath, "textures_decode"))
-    for directory in sorted((env.benchmarks_dir / "openexr_studio").glob("*")):
-        if (directory / "frame_0001.exr").is_file():
-            tests += [OpenEXRStudioTest(directory, operation, label, codec, depth)
-                      for label, codec, depth in STUDIO_FORMATS for operation in ("write", "read")]
-            tests.append(OpenEXRStudioTest(directory, "shot"))
-    for directory in sorted((env.benchmarks_dir / "openexr_sequence").glob("*/*")):
-        if directory.is_dir() and directory.name in {label for label, _, _ in SEQUENCE_FORMATS}:
-            tests += [OpenEXRPlaybackTest(directory, operation) for operation in ("decode", "sequencer")]
+    for resolution in STUDIO_RESOLUTIONS:
+        suffix = "" if resolution == "4k" else f"_{resolution}"
+        for directory in sorted((env.benchmarks_dir / f"openexr_studio{suffix}").glob("*")):
+            if (directory / "frame_0001.exr").is_file():
+                tests += [OpenEXRStudioTest(directory, operation, label, codec, depth, resolution)
+                          for label, codec, depth in STUDIO_FORMATS for operation in ("write", "read")]
+                tests.append(OpenEXRStudioTest(directory, "shot", resolution=resolution))
+        for directory in sorted((env.benchmarks_dir / f"openexr_sequence{suffix}").glob("*/*")):
+            if directory.is_dir() and directory.name in {label for label, _, _ in SEQUENCE_FORMATS}:
+                tests += [OpenEXRPlaybackTest(directory, operation, resolution)
+                          for operation in ("decode", "sequencer")]
     return tests
 
 
@@ -894,13 +935,16 @@ def main():
     parser.add_argument("--textures", action="store_true", help="Time decoding the open file's EXR images")
     parser.add_argument("--open-only", metavar="FILE.exr", help="Read a prebuilt EXR without rendering or encoding")
     parser.add_argument("--studio", choices=("frames", "shot", "fixtures", "sequence", "playback"),
-                        help="Run fixed-fixture 4K I/O, or explicitly create fixtures once")
+                        help="Run fixed-fixture studio I/O, or explicitly create fixtures once")
+    parser.add_argument("--resolution", choices=STUDIO_RESOLUTIONS, default="4k",
+                        help="Studio resolution (default: 4k); use matching prebuilt fixtures")
     parser.add_argument("--fixture-dir", help="External directory containing lossless float32 production masters")
     parser.add_argument("--seq-dir", help="External sequence fixture root containing piz_half and dwaa_half")
     parser.add_argument("--frames", type=int, default=SEQUENCE_LENGTH)
     parser.add_argument("--shot-length", type=int, default=SHOT_LENGTH)
     parser.add_argument("--distinct", type=int, default=SHOT_DISTINCT)
-    parser.add_argument("--percent", type=int, default=100, help="Studio resolution percentage (smoke tests only)")
+    parser.add_argument("--percent", type=int, default=100,
+                        help="Percentage of the selected studio resolution (smoke tests only)")
     parser.add_argument("--repeats", type=int, default=REPEATS)
     parser.add_argument("--warmup", type=int, default=WARMUP)
     parser.add_argument("--samples", type=int, help="Cycles samples for explicit rendering/fixture creation only")
@@ -909,6 +953,8 @@ def main():
         parser.error("Counts must be positive, except warmup which may be zero")
     if not 1 <= args.percent <= 100 or (args.samples is not None and args.samples < 1):
         parser.error("Percent must be 1..100 and samples must be positive")
+    if args.resolution != "4k" and not args.studio:
+        parser.error("--resolution is only supported with --studio")
     if args.studio and (args.synthetic or args.render or args.textures):
         parser.error("--studio must run separately from --synthetic, --render and --textures")
     if args.open_only and (args.synthetic or args.render or args.textures or args.studio):
@@ -923,7 +969,7 @@ def main():
     options = {"repeats": args.repeats, "warmup": args.warmup, "samples": samples,
                "percent": args.percent, "frames": args.frames, "shot_length": args.shot_length,
                "distinct": args.distinct, "seq_dir": args.seq_dir, "fixture_dir": args.fixture_dir,
-               "open_only": args.open_only}
+               "open_only": args.open_only, "resolution": args.resolution}
     blend = bpy.data.filepath
     output = {"blender": bpy.app.version_string, "build_hash": bpy.app.build_hash.decode(),
               "machine": platform.machine(), "blend": blend, "options": options, "results": {}}
@@ -943,24 +989,25 @@ def main():
         for codec, depth in SYNTHETIC_CASES:
             output["results"][f"exr_{codec.lower()}_{depth}bit"] = _run_synthetic(
                 dict(options, codec=codec, depth=depth))
+    studio_prefix = "studio" if args.resolution == "4k" else f"studio_{args.resolution}"
     if args.studio == "frames":
         from pathlib import Path
         scene = _studio_fixture_scene()
         image = _load_studio_fixture(Path(args.fixture_dir) / "frame_0001.exr", options)
         for label, codec, depth in STUDIO_FORMATS:
-            output["results"][f"studio_multilayer_{label}"] = _studio_frame_io(
+            output["results"][f"{studio_prefix}_multilayer_{label}"] = _studio_frame_io(
                 scene, image, dict(options, codec=codec, depth=depth))
     elif args.studio == "shot":
-        output["results"]["studio_shot"] = _run_studio_shot(options)
+        output["results"][f"{studio_prefix}_shot"] = _run_studio_shot(options)
     elif args.studio == "fixtures":
-        output["results"]["studio_masters"] = _create_studio_fixtures(options)
+        output["results"][f"{studio_prefix}_masters"] = _create_studio_fixtures(options)
     elif args.studio == "sequence":
-        output["results"]["studio_sequence_fixture"] = _create_studio_sequence(options)
+        output["results"][f"{studio_prefix}_sequence_fixture"] = _create_studio_sequence(options)
     elif args.studio == "playback":
         from pathlib import Path
         for label, _, _ in SEQUENCE_FORMATS:
             for operation in ("decode", "sequencer"):
-                output["results"][f"studio_{label}_{operation}"] = _run_studio_playback(
+                output["results"][f"{studio_prefix}_{label}_{operation}"] = _run_studio_playback(
                     dict(options, directory=str(Path(args.seq_dir) / label), operation=operation))
     with open(args.output, "w", encoding="utf-8") as stream:
         json.dump(output, stream, indent=2)
