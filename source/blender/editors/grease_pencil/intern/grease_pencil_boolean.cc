@@ -505,6 +505,21 @@ struct BooleanData {
       segments.append(std::move(other_data.segments[i]));
     }
   }
+
+  void join(const BooleanData &other_data)
+  {
+    if (other_data.segments.is_empty()) {
+      return;
+    }
+
+    for (const int i : other_data.segment_offsets.index_range().drop_front(1)) {
+      segment_offsets.append(other_data.segment_offsets[i] + segments.size());
+    }
+    cyclic.extend(other_data.cyclic);
+    segment_reversed.extend(other_data.segment_reversed);
+    subj_first_curves.extend(other_data.subj_first_curves);
+    segments.extend(other_data.segments);
+  }
 };
 
 static void find_intersections_between_curves(const Span<float2> points_i,
@@ -874,8 +889,7 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
   Array<bool> editable_shapes_bool(shapes.size());
   editable_shapes.to_bools(editable_shapes_bool);
 
-  subject_shapes.foreach_index([&](const int64_t shape_i) {
-    /* Only do full calculation with the bounding boxes are intersecting. */
+  const auto calculate_shape = [&](const int shape_i, BooleanData &r_data) {
     if (shapes_bbox_intersecting[shape_i] && editable_shapes_bool[shape_i]) {
       const BooleanData data = execute_single_boolean(op_params,
                                                       shape_i,
@@ -887,32 +901,66 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
                                                       cyclic);
 
       const int subj_first_curve = shapes[shape_i].first();
-      data_all.append_data(data, subj_first_curve);
+      r_data.append_data(data, subj_first_curve);
+      return;
     }
-    else {
-      /* Don't add the shape when in intersect mode. */
-      if (op_params.boolean_mode == Operation::Intersect && !editable_shapes_bool[shape_i]) {
-        return;
-      }
 
-      BooleanData data;
+    /* Don't add the shape when in intersect mode. */
+    if (op_params.boolean_mode == Operation::Intersect && !editable_shapes_bool[shape_i]) {
+      return;
+    }
+
+    BooleanData data;
+    data.segment_offsets.append(0);
+
+    const Span<int> shape = shapes[shape_i];
+    for (const int pos_j : shape.index_range()) {
+      const int curve_j = shape[pos_j];
+
+      data.segments.append(
+          Segment::from_curve(curve_j, points_by_curve[curve_j], is_cyclic[curve_j]));
+      data.cyclic.append(is_cyclic[curve_j]);
+      data.segment_offsets.append(pos_j + 1);
+      data.segment_reversed.append(false);
+    }
+
+    const int subj_first_curve = shape.first();
+    r_data.append_data(data, subj_first_curve);
+  };
+
+  const Vector<int> subject_shape_indices = subject_shapes.to_indices<int>();
+
+  constexpr int points_per_chunk = 1024;
+  Vector<int> chunk_offsets = {0};
+  int points_in_chunk = 0;
+  for (const int pos : subject_shape_indices.index_range()) {
+    for (const int curve_i : shapes[subject_shape_indices[pos]]) {
+      points_in_chunk += points_by_curve[curve_i].size();
+    }
+    if (points_in_chunk >= points_per_chunk) {
+      chunk_offsets.append(pos + 1);
+      points_in_chunk = 0;
+    }
+  }
+  if (chunk_offsets.last() != subject_shape_indices.size()) {
+    chunk_offsets.append(subject_shape_indices.size());
+  }
+  const OffsetIndices<int> chunks(chunk_offsets);
+
+  Array<BooleanData> chunk_data(chunks.size());
+  threading::parallel_for(chunks.index_range(), 1, [&](const IndexRange chunks_range) {
+    for (const int chunk_i : chunks_range) {
+      BooleanData &data = chunk_data[chunk_i];
       data.segment_offsets.append(0);
-
-      const Span<int> shape = shapes[shape_i];
-      for (const int pos_j : shape.index_range()) {
-        const int curve_j = shape[pos_j];
-
-        data.segments.append(
-            Segment::from_curve(curve_j, points_by_curve[curve_j], is_cyclic[curve_j]));
-        data.cyclic.append(is_cyclic[curve_j]);
-        data.segment_offsets.append(pos_j + 1);
-        data.segment_reversed.append(false);
+      for (const int shape_i : subject_shape_indices.as_span().slice(chunks[chunk_i])) {
+        calculate_shape(shape_i, data);
       }
-
-      const int subj_first_curve = shape.first();
-      data_all.append_data(data, subj_first_curve);
     }
   });
+
+  for (const BooleanData &data : chunk_data) {
+    data_all.join(data);
+  }
 
   if (data_all.segments.is_empty()) {
     return data_all;
