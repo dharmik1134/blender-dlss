@@ -4097,11 +4097,9 @@ static Scene *image_render_scene(const Image *ima)
   return (ima->owner_id) ? id_cast<Scene *>(ima->owner_id) : nullptr;
 }
 
-RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
+RenderResult *BKE_image_acquire_renderresult(Image *ima)
 {
-  if (ima->owner_id) {
-    scene = id_cast<Scene *>(ima->owner_id);
-  }
+  Scene *scene = image_render_scene(ima);
 
   std::scoped_lock lock(ima->runtime->cache_mutex);
 
@@ -4129,11 +4127,9 @@ RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
   return rr;
 }
 
-void BKE_image_release_renderresult(Scene *scene, Image *ima, RenderResult *render_result)
+void BKE_image_release_renderresult(Image *ima, RenderResult *render_result)
 {
-  if (ima->owner_id) {
-    scene = id_cast<Scene *>(ima->owner_id);
-  }
+  Scene *scene = image_render_scene(ima);
 
   if (render_result) {
     /* Decrement user counter, and free if nobody else holds a reference to the result. */
