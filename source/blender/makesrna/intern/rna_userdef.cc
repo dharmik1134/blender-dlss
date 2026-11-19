@@ -1100,7 +1100,7 @@ static const EnumPropertyItem *rna_UseDef_active_section_itemf(bContext * /*C*/,
 
 static PointerRNA rna_UserDef_active_theme_get(PointerRNA *ptr)
 {
-  bTheme *btheme = const_cast<bTheme *>(&blender::bke::theme::active_get());
+  bTheme *btheme = const_cast<bTheme *>(&bke::theme::active_get());
   return RNA_pointer_create_with_parent(*ptr, RNA_Theme, btheme);
 }
 
@@ -1109,18 +1109,18 @@ static void rna_UserDef_active_theme_set(PointerRNA * /*ptr*/,
                                          ReportList * /*reports*/)
 {
   if (bTheme *btheme = static_cast<bTheme *>(value.data)) {
-    blender::bke::theme::active_set(*btheme);
+    bke::theme::active_set(*btheme);
   }
 }
 
 static int rna_UserDef_active_theme_type_resolved_get(PointerRNA * /*ptr*/)
 {
-  return int(blender::bke::theme::resolve_active_type());
+  return int(bke::theme::resolve_active_type());
 }
 
 static bTheme *rna_UserDef_ensure_theme(const char *filepath)
 {
-  return &blender::bke::theme::ensure_theme(filepath);
+  return &bke::theme::ensure_theme(filepath);
 }
 
 static void rna_UserDef_remove_theme(ReportList *reports, PointerRNA *theme_ptr)
@@ -1134,7 +1134,7 @@ static void rna_UserDef_remove_theme(ReportList *reports, PointerRNA *theme_ptr)
     BKE_reportf(reports, RPT_ERROR, "Cannot remove active theme \"%s\"", btheme->name);
     return;
   }
-  blender::bke::theme::remove_theme(*btheme);
+  bke::theme::remove_theme(*btheme);
   theme_ptr->invalidate();
   USERDEF_TAG_DIRTY;
 }
@@ -1404,7 +1404,7 @@ static void rna_Theme_name_set(PointerRNA *ptr, const char *value)
 
 static void rna_Theme_reset_to_baseline(bTheme *theme)
 {
-  blender::bke::theme::reset_theme(*theme);
+  bke::theme::reset_theme(*theme);
 }
 
 static void rna_Addon_module_set(PointerRNA *ptr, const char *value)
