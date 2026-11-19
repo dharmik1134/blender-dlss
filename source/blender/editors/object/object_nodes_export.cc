@@ -459,7 +459,6 @@ void OBJECT_OT_geometry_node_export_single(wmOperatorType *ot)
   ot->invoke = export_single_node_invoke;
   ot->exec = export_single_node_exec;
   ot->modal = export_single_node_modal;
-  ot->poll = ED_operator_object_active_editable;
   ot->ui = single_export_operator_ui;
 
   single_export_operator_props(ot);
