@@ -326,6 +326,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(0.5f)
       .min(0.0f)
       .max(1.0f)
+      .step(0.01f)
       .subtype(PROP_WAVELENGTH_UM)
       .description("Thickness of the thin film in micrometers");
 #define OPENPBR_SOCK_THIN_FILM_THICKNESS_ID 34
