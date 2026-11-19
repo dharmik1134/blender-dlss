@@ -1251,8 +1251,8 @@ void wm_system_appearance_update(bContext *C, const int blocking_timeout_ms)
   const UserPrefThemeType theme_type = color_scheme == GHOST_kColorSchemePreferLight ?
                                            UserPrefThemeType::Light :
                                            UserPrefThemeType::Dark;
-  bool changed = U.runtime.system_theme_type != theme_type;
-  U.runtime.system_theme_type = theme_type;
+  bool changed = bke::theme::system_type_get() != theme_type;
+  bke::theme::system_type_set(theme_type);
 
   /* If System mode now resolves to Light but no light theme has ever been loaded,
    * `bke::theme::active_get()` would otherwise keep silently falling back to the dark theme.

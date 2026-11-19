@@ -813,12 +813,7 @@ enum class UserPrefThemeType : int8_t {
 struct UserDef_Runtime {
   /** Mark as changed so the preferences are saved on exit. */
   char is_dirty = 0;
-  /**
-   * The operating system's light/dark color-scheme preference, used to resolve
-   * `UserPrefThemeChoice::System`.
-   */
-  UserPrefThemeType system_theme_type = UserPrefThemeType::Dark;
-  char _pad0[6] = {};
+  char _pad0[7] = {};
 };
 
 /* Toggles for unfinished 2.8 UserPref design. */

@@ -91,9 +91,9 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win);
 bool wm_theme_ensure_active(bContext *C);
 
 /**
- * Resolve the system's light/dark preference into #UserDef::runtime, loading the built-in light
- * theme if that slot has never been filled in. Repeat calls that give the current value do
- * nothing.
+ * Resolve the system's light/dark preference (see #bke::theme::system_type_get), loading the
+ * built-in light theme if that slot has never been filled in. Repeat calls that give the current
+ * value do nothing.
  *
  * \param blocking_timeout_ms: Passed to #GHOST_ISystem::getSystemColorScheme, for callers that
  * need the preference now rather than whenever the system gets around to reporting it.

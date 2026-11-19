@@ -18,6 +18,18 @@
 
 namespace blender::bke::theme {
 
+static UserPrefThemeType g_system_theme_type = UserPrefThemeType::Dark;
+
+UserPrefThemeType system_type_get()
+{
+  return g_system_theme_type;
+}
+
+void system_type_set(const UserPrefThemeType type)
+{
+  g_system_theme_type = type;
+}
+
 UserPrefThemeType resolve_active_type()
 {
   switch (U.active_theme_type) {
@@ -25,7 +37,7 @@ UserPrefThemeType resolve_active_type()
     case UserPrefThemeChoice::Light:
       return UserPrefThemeType(U.active_theme_type);
     case UserPrefThemeChoice::System:
-      return U.runtime.system_theme_type;
+      return g_system_theme_type;
   }
   return UserPrefThemeType::Dark;
 }

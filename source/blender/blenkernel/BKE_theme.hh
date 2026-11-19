@@ -14,6 +14,14 @@
 
 namespace blender::bke::theme {
 
+/**
+ * The operating system's light/dark color-scheme preference, used to resolve
+ * #UserPrefThemeChoice::System. Stored outside of #UserDef since it isn't a preference, so it
+ * isn't saved or changed when the preferences are loaded.
+ */
+UserPrefThemeType system_type_get();
+void system_type_set(UserPrefThemeType type);
+
 /** Resolve #UserDef::active_theme_type, accounting for "System" mode. */
 UserPrefThemeType resolve_active_type();
 
