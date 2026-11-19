@@ -606,6 +606,20 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.vertex_input_dynamic_state = false;
   }
 
+  /* AMD official driver always reads layer 0 for all layers in subpassLoad. The Vulkan spec
+   * (VUID-StandaloneSpirv-OpTypeImage-06214) requires the layer to be implicit from the fragment
+   * position.
+   */
+  if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_ANY, GPU_DRIVER_OFFICIAL)) {
+    extensions.dynamic_rendering_local_read = false;
+  }
+
+  /* AMD official driver can crash when using HWRT. Disabling for now, but investigation will still
+   * continue. (See #166550) */
+  if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_ANY, GPU_DRIVER_OFFICIAL)) {
+    GCaps.ray_query_support = false;
+  }
+
   /* Disable vertex input dynamic state for Qualcomm devices (#153414).
    *
    * TODO: We should re-validate vertex input dynamic state as there are multiple vendors with
@@ -614,22 +628,6 @@ void VKBackend::detect_workarounds(VKDevice &device)
    */
   if (GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_WIN, GPU_DRIVER_ANY)) {
     extensions.vertex_input_dynamic_state = false;
-  }
-
-  /* Only enable by default dynamic rendering local read on Qualcomm devices. NVIDIA, AMD and Intel
-   * performance is better when disabled (20%). On Qualcomm devices the improvement can be
-   * substantial (16% on shader_balls.blend).
-   *
-   * `--debug-gpu-vulkan-local-read` can be used to use dynamic rendering local read on any
-   * supported platform.
-   *
-   * TODO: Check if bottleneck is during command building. If so we could fine-tune this after the
-   * device command building landed (T132682).
-   */
-  if ((G.debug & G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ) == 0 &&
-      !GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_ANY, GPU_DRIVER_ANY))
-  {
-    extensions.dynamic_rendering_local_read = false;
   }
 
   /* When using host image copy on certain NVIDIA platforms the allocation of textures that only
@@ -648,20 +646,33 @@ void VKBackend::detect_workarounds(VKDevice &device)
     GPUIntelGpuArch gpu_arch = GPU_platform_get_intel_arch(
         device.physical_device_properties_get().deviceID);
 
-    if (gpu_arch == GPUIntelGpuArch::Gen9AndOlder) {
-      /* Intel Gen9 iGPUs (Intel 7th to 10th Gen Processor Graphics driver) show a black screen at
-       * application startup when using VK_EXT_vertex_input_dynamic_state.
+    if (gpu_arch <= GPUIntelGpuArch::Gen11) {
+      /* Intel Gen11 and older iGPUs (Intel 7th to 10th Gen Processor Graphics driver) show a black
+       * screen at application startup when using VK_EXT_vertex_input_dynamic_state.
+       *
+       * Driver reports support, but returns nullpointer for the needed functions.
        *
        * See #147721
        */
       extensions.vertex_input_dynamic_state = false;
 
-      /* Using the texture pool causes visual corruptions on Gen9 and older iGPUs (Intel 7th to
+      /* Using the texture pool causes visual corruptions on Gen11 and older iGPUs (Intel 7th to
        * 10th Gen Processor Graphics driver; #147721). */
       GCaps.texture_pool_workaround = true;
     }
   }
 #endif
+
+  /* Legacy AMD drivers (#142019) don't perform the sRGB conversion when storing a clear value into
+   * an sRGB attachment, so a linear clear color is stored into the sRGB attachment and the
+   * background then renders too bright. Only official AMD drivers up to version 31.0.24002.92
+   * (Vulkan 2.0.294) are affected. */
+  if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_WIN, GPU_DRIVER_OFFICIAL)) {
+    const uint32_t driver_version = device.physical_device_properties_get().driverVersion;
+    if (driver_version <= VK_MAKE_API_VERSION(2, 0, 294, 0)) {
+      workarounds.missing_srgb_clear_conversion = true;
+    }
+  }
 
 #ifdef __APPLE__
   extensions.extended_dynamic_state = false;
@@ -934,6 +945,9 @@ void VKBackend::capabilities_init(VKDevice &device)
   GCaps.extension_get = vk_extension_get;
 
   detect_workarounds(device);
+
+  device.resources.use_dynamic_rendering_local_read =
+      device.extensions_get().dynamic_rendering_local_read;
 }
 
 }  // namespace gpu

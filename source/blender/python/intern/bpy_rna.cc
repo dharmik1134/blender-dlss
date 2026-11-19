@@ -61,6 +61,7 @@
 #include "BKE_global.hh" /* evil G.* */
 #include "BKE_idprop.hh"
 #include "BKE_idtype.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 #include "BKE_report.hh"
 
@@ -1126,8 +1127,8 @@ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
   }
   else {
     ID *real_id = nullptr;
-    const std::optional<std::string> path = RNA_path_from_real_ID_to_struct(
-        G_MAIN, &self->ptr.value(), &real_id);
+    const std::optional<std::string> path = RNA_path_from_real_ID_to_struct(&self->ptr.value(),
+                                                                            &real_id);
     if (path) {
       /* 'real_id' may be nullptr in some cases, although the only valid one is evaluated data,
        * which should have already been caught above.
@@ -1251,11 +1252,9 @@ static PyObject *pyrna_prop_repr_ex(BPy_PropertyRNA *self, const int index_dim, 
 
   tmp_str = PyUnicode_FromString(id->name + 2);
 
-  /* Note that using G_MAIN is absolutely not ideal, but we have no access to actual Main DB from
-   * here. */
   ID *real_id = nullptr;
   const std::optional<std::string> path = RNA_path_from_real_ID_to_property_index(
-      G_MAIN, &self->ptr.value(), self->prop, index_dim, index, &real_id);
+      &self->ptr.value(), self->prop, index_dim, index, &real_id);
 
   if (path) {
     if (real_id != id) {
@@ -1630,6 +1629,9 @@ int pyrna_pydict_to_props(PointerRNA *ptr,
     arg_name = RNA_property_identifier(prop);
 
     if (STREQ(arg_name, "rna_type")) {
+      continue;
+    }
+    if (RNA_property_is_shadowed(*ptr, *prop)) {
       continue;
     }
 
@@ -4812,7 +4814,7 @@ static PyObject *pyrna_struct_id_properties_ui(BPy_StructRNA *self, PyObject *ar
   const char *key;
   if (!PyArg_ParseTuple(args,
                         "s" /* `key` */
-                        ":ui_data",
+                        ":id_properties_ui",
                         &key))
   {
     return nullptr;
@@ -5755,7 +5757,7 @@ static PyObject *pyrna_struct_pop(BPy_StructRNA *self, PyObject *args)
                         "s" /* `key` */
                         "|" /* Optional arguments. */
                         "O" /* `default` */
-                        ":get",
+                        ":pop",
                         &key,
                         &def))
   {
@@ -8996,6 +8998,11 @@ bool pyrna_id_CheckPyObject(PyObject *obj)
          RNA_struct_is_ID((reinterpret_cast<BPy_StructRNA *>(obj))->ptr->type);
 }
 
+bool pyrna_struct_CheckPyObject(PyObject *obj)
+{
+  return BPy_StructRNA_Check(obj);
+}
+
 void BPY_rna_init()
 {
 #ifdef USE_MATHUTILS /* Register mathutils callbacks, ok to run more than once. */
@@ -9336,9 +9343,12 @@ StructRNA *pyrna_struct_as_srna(PyObject *self, const bool parent, const char *e
 
   /* Unfortunately PyObject_GetAttrString won't look up this types tp_dict first :/ */
   if (PyType_Check(self)) {
-    py_srna = reinterpret_cast<BPy_StructRNA *>(
-        PyDict_GetItem((reinterpret_cast<PyTypeObject *>(self))->tp_dict, bpy_intern_str_bl_rna));
-    Py_XINCREF(py_srna);
+    PyTypeObject *py_type = reinterpret_cast<PyTypeObject *>(self);
+    if (py_type->tp_dict) {
+      py_srna = reinterpret_cast<BPy_StructRNA *>(
+          PyDict_GetItem(py_type->tp_dict, bpy_intern_str_bl_rna));
+      Py_XINCREF(py_srna);
+    }
   }
 
   if (parent) {
@@ -9494,6 +9504,22 @@ static int deferred_register_prop(StructRNA *srna, PyObject *key, PyObject *item
                        "bpy_struct \"%.200s\" registration error: "
                        "'%.200s' %.200s could not register because "
                        "this type doesn't support data-block properties",
+                       RNA_struct_identifier(srna),
+                       key_str,
+                       func_name);
+          return -1;
+        }
+      }
+    }
+    if (!RNA_struct_idprops_struct_allowed(srna)) {
+      PyCFunctionWithKeywords py_func_ref = *(
+          PyCFunctionWithKeywords)(void *)PyCFunction_GET_FUNCTION(py_func);
+      if (ELEM(py_func_ref, BPy_PointerProperty, BPy_CollectionProperty)) {
+        if (RNA_struct_idprops_contains_struct(type_srna)) {
+          PyErr_Format(PyExc_ValueError,
+                       "bpy_struct \"%.200s\" registration error: "
+                       "'%.200s' %.200s could not register because "
+                       "this type doesn't support struct properties (e.g. CurveMapping)",
                        RNA_struct_identifier(srna),
                        key_str,
                        func_name);
@@ -10559,8 +10585,8 @@ static PyObject *pyrna_register_class(PyObject * /*self*/, PyObject *py_class)
     return nullptr;
   }
 
-  if (PyDict_GetItem((reinterpret_cast<PyTypeObject *>(py_class))->tp_dict, bpy_intern_str_bl_rna))
-  {
+  PyObject *py_class_dict = reinterpret_cast<PyTypeObject *>(py_class)->tp_dict;
+  if (py_class_dict && PyDict_GetItem(py_class_dict, bpy_intern_str_bl_rna)) {
     PyErr_Format(PyExc_ValueError,
                  "%s already registered as a subclass '%.200s'",
                  error_prefix,
