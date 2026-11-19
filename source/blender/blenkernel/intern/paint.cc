@@ -1997,7 +1997,7 @@ static float paint_rake_rotation_spacing(const Paint & /*paint*/,
   }
 }
 
-static bool tip_rake_rotation_active(const Brush &brush)
+static bool paint_rake_rotation_active(const Brush &brush)
 {
   return brush.brush_tip_flags & BRUSH_TIP_RAKE;
 }
@@ -2005,12 +2005,7 @@ static bool tip_rake_rotation_active(const Brush &brush)
 void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.brush_rotation = tip_rake_rotation_active(brush) ? rotation : 0.0f;
-}
-
-static bool paint_rake_rotation_active(const Brush &brush)
-{
-  return tip_rake_rotation_active(brush);
+  paint_runtime.brush_rotation = paint_rake_rotation_active(brush) ? rotation : 0.0f;
 }
 
 bool BKE_paint_calculate_rake_rotation(
