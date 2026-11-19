@@ -9,6 +9,10 @@ set(OPENJPH_EXTRA_ARGS
   -DBUILD_SHARED_LIBS=ON
 )
 
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  list(APPEND OPENJPH_EXTRA_ARGS ${WINDOWS_ARM_CLANG_CL_CMAKE_FLAGS})
+endif()
+
 ExternalProject_Add(external_openjph
   URL file://${PACKAGE_DIR}/${OPENJPH_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
@@ -28,6 +32,13 @@ ExternalProject_Add(external_openjph
 
   INSTALL_DIR ${LIBDIR}/openjph
 )
+
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(
+    external_openjph
+    external_llvm
+  )
+endif()
 
 
 if(WIN32)

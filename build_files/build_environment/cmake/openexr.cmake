@@ -33,6 +33,10 @@ set(OPENEXR_EXTRA_ARGS
   -DPython3_EXECUTABLE=${PYTHON_BINARY}
 )
 
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  list(APPEND OPENEXR_EXTRA_ARGS ${WINDOWS_ARM_CLANG_CL_CMAKE_FLAGS})
+endif()
+
 ExternalProject_Add(external_openexr
   URL file://${PACKAGE_DIR}/${OPENEXR_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
@@ -103,3 +107,10 @@ add_dependencies(
   external_openjph
   external_pybind11
 )
+
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(
+    external_openexr
+    external_llvm
+  )
+endif()
