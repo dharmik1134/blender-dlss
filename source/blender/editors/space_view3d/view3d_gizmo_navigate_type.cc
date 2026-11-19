@@ -126,25 +126,20 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     const View3D *v3d_l = CTX_wm_view3d(C);
 
     if (v3d_l && v3d_l->shading.type == OB_SOLID && v3d_l->shading.light == V3D_LIGHTING_STUDIO) {
-      if (v3d_l->shading.flag & V3D_SHADING_WORLD_ORIENTATION) {
-        /* World-fixed light, rotated by the studio-light rotation. */
-        float wl[3] = {0.5f, 0.6f, 0.62f};
-        rotate_v2_v2fl(wl, wl, v3d_l->shading.studiolight_rot_z);
-        light[0] = light[1] = 0.0f;
+      // float wl[3] = {0.5f, 0.6f, 0.62f};
+      // rotate_v2_v2fl(wl, wl, v3d_l->shading.studiolight_rot_z); // !!!: Would assert
+      const float in[2] = {0.5f, 0.6f};
+      float rot[2];
+      rotate_v2_v2fl(rot, in, v3d_l->shading.studiolight_rot_z);
+      const float wl[3] = {rot[0], rot[1], 0.62f};
 
-        for (int i = 0; i < 3; i++) {
-          light[0] += wl[i] * gz->matrix_offset[i][0];
-          light[1] += wl[i] * gz->matrix_offset[i][1];
-        }
+      light[0] = light[1] = 0.0f;
 
-        fprintf(stderr, "light: studio=%d wl=%.2f %.2f %.2f -> %.2f %.2f\n",
-                int(v3d_l && v3d_l->shading.light == V3D_LIGHTING_STUDIO),
-                wl[0], wl[1], wl[2], light[0], light[1]);
+      for (int i = 0; i < 3; i++) {
+        light[0] += wl[i] * gz->matrix_offset[i][0];
+        light[1] += wl[i] * gz->matrix_offset[i][1];
       }
-      else {
-        light[0] = 0.5f; /* Camera-fixed. */
-        light[1] = 0.6f;
-      }
+
       const float l = sqrtf(light[0] * light[0] + light[1] * light[1]);
       if (l > 1e-4f) {
         light[0] /= l;

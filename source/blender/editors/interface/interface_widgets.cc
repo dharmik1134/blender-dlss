@@ -3051,6 +3051,28 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
   bool no_left_padding = but->drawflag & BUT_NO_TEXT_PADDING;
   bool no_right_padding = no_left_padding;
 
+  /* Inset the menu item text to avoid clipping through rounded background. */
+  if (but->emboss == EmbossType::Pulldown && /* What draw_button uses for menu rows. */
+      (but->block->flag & BLOCK_LOOP) &&
+      theme::theme_get()->tui.wcol_menu_back.blur)
+  {
+    const Block *bl = but->block;
+    const int sx = BLI_rcti_size_x(rect), sy = BLI_rcti_size_y(rect);
+    const float short_side = std::min(sx, sy);
+    const float radius = relative_corner_radius(
+        theme::theme_get()->tui.wcol_menu_back.roundness,
+        short_side, menu_axis_ratio_get(sx, sy));
+    const float edge = std::min(bl->rect.ymax - but->rect.ymax, but->rect.ymin - bl->rect.ymin);
+
+    if (edge < radius) {
+      /* A 15% inset factor. */
+      const int inset = int(0.15f * radius * (1.0f - std::max(edge, 0.0f) / radius));
+      // rect->xmin += inset;
+      // rect->xmax -= inset;
+      rect->xmax -= inset; /* Right side only: the submenu arrow and shortcut text. */
+    }
+  }
+
   button_text_password_hide(password_str, but, false);
 
   /* check for button text label */
@@ -3077,6 +3099,14 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
 
   /* If there's an icon too (made with uiDefIconTextBut) then draw the icon
    * and offset the text label to accommodate it */
+
+  // /* Menu items of blurred popups: keep text and the submenu arrow clear of rounded corners. */
+  // if (wcol == &theme::theme_get()->tui.wcol_menu_item ||
+  //     (block_is_menu(but->block) && but->type != ButtonType::Label &&
+  //      theme::theme_get()->tui.wcol_menu_back.blur && but->emboss == EmbossType::Pulldown))
+  // {
+  //   /* nothing: handled below */
+  // }
 
   /* Big previews with optional text label below */
   if (but->flag & BUT_ICON_PREVIEW && block_is_menu(but->block)) {
@@ -3652,12 +3682,13 @@ static void widget_state_menu_item(WidgetType *wt,
   }
   else if (state->but_flag & UI_HOVER) {
     /* Regular hover. */
-    color_blend_v3_v3(wt->wcol.inner, wt->wcol.text, 0.2f);
+    color_blend_v3_v3(wt->wcol.inner, wt->wcol.text, 0.2f); // !!!(Tri): blend at 0.2
     color_blend_v3_v3(wt->wcol.outline, wt->wcol.outline_sel, 0.5f);
     copy_v3_v3_uchar(wt->wcol.text, wt->wcol.text_sel);
     
+    // TODO(Tri): Add a new uiWidgetColors color for UI_HOVER
     /* With backdrop blur on, let the menu's blur show through the hovered item. */
-    wt->wcol.inner[3] = theme::theme_get()->tui.wcol_menu_back.blur ? 191 : 255; /* 0.75 */
+    wt->wcol.inner[3] = theme::theme_get()->tui.wcol_menu_back.blur ? 170 : 255; /* 2/3 */
     wt->wcol.text[3] = 255;
   }
   /* Subtle background for larger preview buttons, so text and icons feel connected (esp. for while
@@ -6173,7 +6204,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
   /* !!!(Tri): emphasized (hovered/selected) menu items and tabs are intentionally not recorded.
    * A second composite over popup's own blur reads as a separate glass pane cutting a hole
    * in the menu. */
-  /* TODO(Tri): Revisit if the blur can be composited additively. */
+  // TODO(Tri): Revisit if the blur can be composited additively.
   // /* Emphasized (hovered or selected) menu items and tabs get a stronger blur.
   //  * Note that menu items & tabs in popups are recorded in addition to the popup’s own
   //  * rect, so one popup now draws its whole rect plus the emphasized item. */
@@ -6218,13 +6249,51 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
   }
 
   const float zoom = 1.0f / but->block->aspect;
+
+  /* Apply an inset or menu items, to avoid clipping through underlying background menu. */
+  rcti draw_rect = *rect;
+  if (wt->wcol_theme == &tui->wcol_menu_item && tui->wcol_menu_back.blur &&
+      (but->block->flag & BLOCK_LOOP))
+  {
+    const Block *bl = but->block;
+    const float sx = BLI_rctf_size_x(&bl->rect), sy = BLI_rctf_size_y(&bl->rect);
+    const float short_side = std::min(sx, sy);
+    const float radius = relative_corner_radius(
+        tui->wcol_menu_back.roundness, short_side, menu_axis_ratio_get(sx, sy));
+    /* Items near the top or bottom edge would poke through the rounded corners: inset them
+     * horizontally by a fraction of the radius, the closer to the edge the more. */
+    const float edge = std::min(bl->rect.ymax - but->rect.ymax, but->rect.ymin - bl->rect.ymin);
+    if (edge < radius) {
+      const int inset = int(0.3f * radius * (1.0f - std::max(edge, 0.0f) / radius));
+      draw_rect.xmin += inset;
+      draw_rect.xmax -= inset;
+    }
+  }
+
+  /* Save inset value. */
+  const rcti inset_rect = draw_rect;
+
   wt->state(wt, &state, but->emboss);
+if (wt->wcol_theme == &tui->wcol_menu_item) {
+  fprintf(stderr, "menu item inner alpha=%d hover=%d\n", int(wt->wcol.inner[3]), int(but->flag & UI_HOVER));
+}
+
   if (wt->custom) {
-    wt->custom(but, &wt->wcol, rect, &state, roundboxalign, zoom);
+    wt->custom(but, &wt->wcol, &draw_rect, &state, roundboxalign, zoom);
+    // wt->custom(but, &wt->wcol, rect, &state, roundboxalign, zoom); // OG
   }
   else if (wt->draw) {
-    wt->draw(&wt->wcol, rect, &state, roundboxalign, zoom);
+    wt->draw(&wt->wcol, &draw_rect, &state, roundboxalign, zoom);
+    // wt->draw(&wt->wcol, rect, &state, roundboxalign, zoom); // OG
   }
+
+  rect->xmin += draw_rect.xmin - inset_rect.xmin;
+  rect->xmax += draw_rect.xmax - inset_rect.xmax;
+
+  // !!!: Changes other widgets as well... Creates artifacts
+  // if (but->type == ButtonType::Label && (but->block->flag & BLOCK_LOOP) && tui->wcol_menu_back.blur) {
+  //   but->drawflag &= ~BUT_NO_TEXT_PADDING;
+  // }
 
   if (wt->text) {
     if (use_alpha_blend) {
@@ -6237,7 +6306,18 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
       copy_v4_v4_uchar(wt->wcol.text, but->col);
     }
 
+    // !!!: Wrong
+    // rcti text_rect = *rect;
+    // if (but->type == ButtonType::Label && but->block->flag & BLOCK_LOOP &&
+    //     tui->wcol_menu_back.blur)
+    // {
+    //   fprintf(stderr, "labeled text before pad: xmin=%d\n", text_rect.xmin);
+    //   text_rect.xmin += int(0.5f * U.widget_unit * zoom);
+    //   fprintf(stderr, "labeled text padded to right: xmin=%d\n\n", text_rect.xmin);
+    // }
+    // wt->text(fstyle, &wt->wcol, but, &text_rect);
     wt->text(fstyle, &wt->wcol, but, rect);
+
     if (use_alpha_blend) {
       GPU_blend(GPU_BLEND_NONE);
     }

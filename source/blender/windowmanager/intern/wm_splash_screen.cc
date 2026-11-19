@@ -92,7 +92,7 @@ static void wm_block_splash_image_roundcorners_add(ImBuf *ibuf, float axis_ratio
   }
 
   const bTheme *btheme = ui::theme::theme_get();
-  const float roundness = btheme->tui.wcol_menu_back.roundness * UI_SCALE_FAC;
+  // const float roundness = btheme->tui.wcol_menu_back.roundness * UI_SCALE_FAC;
 
   const uiWidgetColors &wcol = btheme->tui.wcol_menu_back;
   const int size = wcol.blur ? int(ui::relative_corner_radius(wcol.roundness, float(ibuf->x), axis_ratio)) :
@@ -406,13 +406,15 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
   block_flag_enable(block, ui::BLOCK_LOOP | ui::BLOCK_KEEP_OPEN | ui::BLOCK_NO_WIN_CLIP);
   block_theme_style_set(block, ui::BLOCK_THEME_STYLE_POPUP);
 
+  const wmWindow *window = CTX_wm_window(C);
+
   int splash_width = style->widget.points * 45 * UI_SCALE_FAC;
-  CLAMP_MAX(splash_width, WM_window_native_pixel_x(CTX_wm_window(C)) * 0.7f);
+  CLAMP_MAX(splash_width, WM_window_native_pixel_x(window) * 0.7f);
   int splash_height;
 
   /* Would be nice to support caching this, so it only has to be re-read (and likely resized) on
    * first draw or if the image changed. */
-  ImBuf *ibuf = wm_block_splash_image(CTX_data_main(C), splash_width, &splash_height);
+  ImBuf *ibuf = wm_block_splash_image(CTX_data_main(C), splash_width, &splash_height, window);
   /* This should never happen, if it does - don't crash. */
   if (ibuf) [[likely]] {
     ui::Button *but = uiDefButImage(
@@ -420,10 +422,12 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
 
     button_func_set(but, [block](bContext &C) { wm_block_splash_close(&C, block); });
 
-    wm_block_splash_add_label(block,
-                              BKE_blender_version_string(),
-                              splash_width - 8.0 * UI_SCALE_FAC,
-                              splash_height - 13.0 * UI_SCALE_FAC);
+    const int inset = int(0.25f * ui::relative_corner_radius(
+                                      ui::theme::theme_get()->tui.wcol_menu_back.roundness,
+                                      float(splash_width)));
+    wm_block_splash_add_label(block, BKE_blender_version_string(),
+                              splash_width - 8.0 * UI_SCALE_FAC - inset,
+                              splash_height - 13.0 * UI_SCALE_FAC - inset);
   }
 
   /* Banner image passed through the environment, to overlay on the splash and

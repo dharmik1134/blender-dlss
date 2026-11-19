@@ -1099,6 +1099,12 @@ static float node_corner_radius()
   return ui::relative_corner_radius(roundness, 100.0f);
 }
 
+static float node_bottom_padding()
+{
+  /* 10% of the corner radius, so the last row clears the rounded bottom corners. */
+  return 0.1f * node_corner_radius();
+}
+
 /* Advanced drawing with panels and arbitrary input/output ordering. */
 static void node_update_basis_from_declaration(TreeDrawContext &tree_draw_ctx,
                                                const bContext &C,
@@ -1320,10 +1326,13 @@ static void node_update_basis(const bContext &C,
     node_update_basis_from_socket_lists(tree_draw_ctx, C, ntree, node, block, loc.x, dy);
   }
 
+  // TODO(Tri): Comment here...
+  dy -= node_bottom_padding();
+
   node.runtime->draw_bounds.xmin = loc.x;
   node.runtime->draw_bounds.xmax = loc.x + NODE_WIDTH(node);
   node.runtime->draw_bounds.ymax = loc.y;
-  node.runtime->draw_bounds.ymin = min_ff(dy, loc.y - 2 * NODE_DY);
+  node.runtime->draw_bounds.ymin = min_ff(dy, loc.y - 2 * NODE_DY); // 
 
   /* Set the block bounds to clip mouse events from underlying nodes.
    * Add a margin for sockets on each side. */

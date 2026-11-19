@@ -1365,6 +1365,8 @@ void draw_but_TRACKPREVIEW(ARegion *region,
 /** Remember the window size (px) so menu radius and padding can be derived from how large a popup is relative to the window. Call before drawing or laying out a popup. */
 void menu_ref_size_set(const int2 win_size);
 
+/** Short side of a popup (sx, sy in px) as a fraction of the matching window dimension, from the
+ * size set by #menu_ref_size_set(). Returns 0 if no size is known. */
 float menu_axis_ratio_get(int sx, int sy);
 
 /** Padding (px) to keep the first and last menu item clear of the rounded corners,
