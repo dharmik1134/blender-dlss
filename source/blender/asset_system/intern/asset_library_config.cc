@@ -173,6 +173,7 @@ static ReadingResult<> user_asset_library_parse_uuid(bUserAssetLibrary &custom_l
 
 void user_asset_library_uuid_ensure(bUserAssetLibrary &custom_library)
 {
+  /* Project defined Asset Libraries' UUIDS are defined in the project TOML file. */
   BLI_assert(!(custom_library.flag & ASSET_LIBRARY_PROJECT_DEFINED));
 
   const ReadingResult<> result = [&]() {
