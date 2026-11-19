@@ -396,8 +396,16 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
             break;
           }
           case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP:
-            // TODO
-            break;
+            PointerRNA color_ramp_ptr = RNA_pointer_get(input_props_ptr, "color_ramp");
+            if (!color_ramp_ptr) {
+              break;
+            }
+            if (color_ramp_ptr.type != RNA_ColorRamp) {
+              break;
+            }
+            // TODO: Take ownership of color ramp.
+            const ColorBand *color_ramp = color_ramp_ptr.data_as<ColorBand>();
+            return bke::SocketValueVariant::from(closure_from_color_ramp(*color_ramp));
         }
       }
       break;

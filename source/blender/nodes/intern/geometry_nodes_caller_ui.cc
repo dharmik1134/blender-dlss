@@ -608,7 +608,7 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP:
-          // TODO
+          ui::template_color_ramp_preview(&row, socket_props_ptr, "color_ramp");
           break;
       }
       break;

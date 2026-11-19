@@ -1276,21 +1276,13 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
     const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
-    {
-      PropertyRNA *prop = RNA_def_pointer_runtime(&srna,
-                                                  "curve_mapping",
-                                                  RNA_CurveMapping,
-                                                  socket.name().c_str(),
-                                                  socket.description().c_str());
-      RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-      make_common_type_prop(srna,
-                            socket,
-                            nodes::geometry_nodes_input_type_items_fallback_or_builtin_closure,
-                            socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_NONE ?
-                                nodes::GeometryNodesInputType::Fallback :
-                                nodes::GeometryNodesInputType::BuiltinClosure,
-                            r_generated);
-    }
+    make_common_type_prop(srna,
+                          socket,
+                          nodes::geometry_nodes_input_type_items_fallback_or_builtin_closure,
+                          socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_NONE ?
+                              nodes::GeometryNodesInputType::Fallback :
+                              nodes::GeometryNodesInputType::BuiltinClosure,
+                          r_generated);
     {
       PropertyRNA *prop = RNA_def_enum(&srna,
                                        "closure_type",
@@ -1299,6 +1291,23 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                        "Subtype",
                                        "");
       RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    }
+    if (ELEM(socket_value.type,
+             CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
+             CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE,
+             CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE))
+    {
+      PropertyRNA *prop = RNA_def_pointer_runtime(&srna,
+                                                  "curve_mapping",
+                                                  RNA_CurveMapping,
+                                                  socket.name().c_str(),
+                                                  socket.description().c_str());
+      RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    }
+    if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP) {
+      PropertyRNA *prop = RNA_def_pointer_runtime(
+          &srna, "color_ramp", RNA_ColorRamp, socket.name().c_str(), socket.description().c_str());
+      RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     }
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
