@@ -9,6 +9,7 @@
 #include "kernel/closure/bsdf_util.h"
 #include "kernel/closure/bssrdf.h"
 #include "kernel/closure/emissive.h"
+#include "kernel/closure/openpbr_util.h"
 #include "kernel/closure/volume.h"
 
 #include "kernel/geom/curve.h"
@@ -23,27 +24,6 @@
 #include "util/defines.h"
 
 CCL_NAMESPACE_BEGIN
-
-/* TODO(OpenPBR): all these helper functions should probably go to a separate header file? */
-
-/* Analytical approximation of the average directional albedo of the Fresnel factor.
- * "A Hitchhiker's Guide to Multiple Scattering" by Eugene d'Eon, v0.3.2 Eq (11.15),
- * https://eugenedeon.com/hitchhikers */
-ccl_device_inline float hemispherical_albedo(const float eta)
-{
-  const float eta_ = (eta < 1.0f) ? 1.0f / eta : eta;
-
-  const float nominator = (10893.0f * eta_) - 1438.2f;
-  const float denominator = (-774.4f * sqr(eta_)) + (10212.0f * eta_) + 1.0f;
-  float albedo = logf(nominator / denominator);
-
-  if (eta < 1.0f) {
-    /* Eq (11.12). */
-    albedo = 1.0f - sqr(eta) * (1.0f - albedo);
-  }
-
-  return albedo;
-}
 
 /* Closure Nodes */
 
@@ -183,149 +163,6 @@ principled_bsdf_emission(KernelGlobals kg,
   }
 
   return weight;
-}
-
-/* Modulate the IOR so that the reflectivity at normal incidence is scaled by `weight`.
- * OpenPBR Surface specification v1.1, Eq. (25,26).  */
-ccl_device_inline float openpbr_modulate_ior(const float ior, const float weight)
-{
-  if (weight == 1.0f) {
-    return ior;
-  }
-
-  const float modulated_ior = ior_from_F0(weight * F0_from_ior(ior));
-  return (ior < 1.0f) ? 1.0f / modulated_ior : modulated_ior;
-}
-
-/* Due to internal reflections in the coat, the base is darkened; this is approximated by applying
- * the following coat darkening factor.
- * OpenPBR Surface specification v1.1, Eq. (64-70).  */
-ccl_device_inline float3 openpbr_coat_darkening(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                                ccl_private float *ccl_restrict stack,
-                                                const float3 N,
-                                                const float3 wi,
-                                                const float3 base_color,
-                                                const float base_metalness,
-                                                const float specular_ior,
-                                                const float transmission_weight,
-                                                const float subsurface_weight,
-                                                const float3 subsurface_color,
-                                                const float coat_weight,
-                                                const float coat_ior)
-{
-  if (!(coat_weight > 0.0f)) {
-    return one_float3();
-  }
-
-  const float coat_darkening = saturatef(stack_load(stack, data.coat_darkening));
-  if (coat_darkening == 0.0f) {
-    /* Coat darkening may not always be desirable artistically. When set to 0, the base albedo is
-     * "boosted" so that the observed coated color matches the input base color. */
-    return one_float3();
-  }
-
-  /* Normal-incidence albedo of the entire base beneath the coat. */
-  float3 E_b;
-  {
-    const float F0 = F0_from_ior(specular_ior);
-    const float3 specular_color = saturate(stack_load(stack, data.specular_color));
-    const float3 E_glossy = F0 * specular_color;
-    const float3 E_glossy_diffuse = E_glossy + (1.0f - E_glossy) * base_color;
-    const float3 E_opaque = mix(E_glossy_diffuse, subsurface_color, subsurface_weight);
-
-    const float3 transmission_color = saturate(stack_load(stack, data.transmission_color));
-    const float3 E_translucent = E_glossy + (1.0f - F0) * transmission_color;
-    const float3 E_dielectric = mix(E_opaque, E_translucent, transmission_weight);
-
-    const float3 E_metal = base_color;
-    E_b = mix(E_dielectric, E_metal, base_metalness);
-  }
-
-  if (isequal(E_b, one_float3())) {
-    /* As E_b approaches 1, the darkening factor also approaches 1, as required since physically no
-     * energy is lost if the base reflects all incident energy. */
-    return one_float3();
-  }
-
-  /* Internal diffuse reflection coefficient. */
-  float K;
-  {
-    /* Ambient IOR is 1. */
-    const float eta_c = coat_ior;
-
-    /* Internal diffuse reflection coefficient. */
-    const float E_F = hemispherical_albedo(eta_c);
-    const float K_r = 1.0f - (1.0f - E_F) / sqr(eta_c);
-    const float3 coat_normal = safe_normalize_fallback(
-        stack_load_float3_default(stack, data.geometry_coat_normal_offset, N), N);
-    const float cos_i = dot(coat_normal, wi);
-    const float K_s = fresnel_dielectric(cos_i, eta_c, nullptr);
-
-    /* Specular roughness. */
-    const float r = saturatef(stack_load(stack, data.specular_roughness));
-    /* Metal roughness. */
-    const float r_m = r;
-    /* Base dielectric roughness. */
-    const float r_d = mix(1.0f, r, F0_from_ior(specular_ior));
-    /* Effective base roughness. */
-    const float r_b = mix(r_d, r_m, base_metalness);
-
-    K = mix(K_s, K_r, r_b);
-  }
-
-  /* Darkening factor. */
-  const float3 Delta = (1.0f - K) / (1.0f - E_b * K);
-
-  return mix(one_float3(), Delta, coat_weight * coat_darkening);
-}
-
-ccl_device_inline float2 openpbr_specular_roughness(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                                    ccl_private float *ccl_restrict stack,
-                                                    ccl_private float3 *tangent,
-                                                    const float coat_weight,
-                                                    const float coat_roughness)
-{
-  float specular_roughness = saturatef(stack_load(stack, data.specular_roughness));
-
-  if ((coat_weight > CLOSURE_WEIGHT_CUTOFF) && (coat_roughness > 0.0f)) {
-    /* Coat roughening, OpenPBR Surface specification v1.1, Eq. (73). */
-    const float min_coated_roughness = min(
-        1.0f, powf(sqr(sqr(specular_roughness)) + 2.0f * sqr(sqr(coat_roughness)), 0.25f));
-    specular_roughness = mix(specular_roughness, min_coated_roughness, coat_weight);
-  }
-
-  const float anisotropy = saturatef(stack_load(stack, data.specular_roughness_anisotropy));
-  *tangent = zero_float3();
-  if (anisotropy > 0.0f) {
-    const SVMStackOffset offset = data.geometry_tangent_offset;
-    if (stack_valid(offset)) {
-      *tangent = stack_load_float3(stack, offset);
-    }
-  }
-  return openpbr_anisotropic_roughness(specular_roughness, anisotropy, *tangent);
-}
-
-ccl_device_inline float openpbr_specular_ior(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                             ccl_private float *ccl_restrict stack,
-                                             const float coat_weight,
-                                             const float coat_ior,
-                                             const bool backfacing)
-{
-  float specular_ior = max(stack_load(stack, data.specular_ior), CLOSURE_EPS);
-  /* We need to figure out what we should do with the coat_ior and specular_ior
-   * when coming from the inside of the object. */
-  if (coat_weight > CLOSURE_WEIGHT_CUTOFF) {
-    /* Fixing the ratio to compensate for total internal reflections (TIR).
-     * OpenPBR Surface specification v1.1, Eq. (74) */
-    const float tir_fixed_ratio = (coat_ior > specular_ior) ? (coat_ior / specular_ior) :
-                                                              (specular_ior / coat_ior);
-
-    const float ambient_ior = 1.0f;
-    /* OpenPBR Surface specification v1.1, Eq. (60) */
-    specular_ior = mix(specular_ior / ambient_ior, tir_fixed_ratio, coat_weight);
-  }
-
-  return specular_ior;
 }
 
 /* Compute emission attenuated by coat and sheen for OpenPBR BSDF, and return the weight of the
@@ -731,29 +568,6 @@ ccl_device
       Spectrum weight = openpbr_bsdf_emission(
           kg, sd, stack, data, &N, ray_visibility, path_flag, mix_weight);
 
-      const float base_weight = saturatef(stack_load(stack, data.base_weight));
-      const float3 weighted_base_color = saturate(stack_load(stack, data.base_color)) *
-                                         base_weight;
-      const float base_metalness = saturatef(stack_load(stack, data.base_metalness));
-      const float base_diffuse_roughness = saturatef(
-          stack_load(stack, data.base_diffuse_roughness));
-
-      const float specular_weight = max(stack_load(stack, data.specular_weight), 0.0f);
-      const Spectrum specular_color = rgb_to_spectrum(
-          saturate(stack_load(stack, data.specular_color)));
-
-      const float transmission_weight = saturatef(stack_load(stack, data.transmission_weight));
-
-      Spectrum subsurface_color = black;
-#ifdef __SUBSURFACE__
-      const float subsurface_weight = saturatef(stack_load(stack, data.subsurface_weight));
-      if (subsurface_weight > CLOSURE_WEIGHT_CUTOFF) {
-        subsurface_color = saturate(stack_load(stack, data.subsurface_color));
-      }
-#else
-      const float subsurface_weight = 0.0f;
-#endif
-
       const bool is_multiggx = true;
 
       const float thin_film_weight = saturatef(stack_load(stack, data.thin_film_weight));
@@ -763,36 +577,21 @@ ccl_device
       thin_film_thickness *= 1000.0f;
       const float thin_film_ior = stack_load(stack, data.thin_film_ior);
 
-      const float coat_weight = saturatef(stack_load(stack, data.coat_weight));
-      const float coat_roughness = saturatef(stack_load(stack, data.coat_roughness));
-      float coat_ior = max(stack_load(stack, data.coat_ior), CLOSURE_EPS);
       const bool thin_wall = stack_load(stack, data.geometry_thin_walled);
       const bool backfacing = (sd->runtime_flag & SR_BACKFACING) && !thin_wall;
-      /* FIXME(OpenPBR): simply invert ior is incorrect, probably should do the same as thin film?
-       * Didn't find in the spec how to address backface. Principled BSDF uses original coat IOR
-       * without modification. */
-      // coat_ior = backfacing ? 1.0f / coat_ior : coat_ior;
 
-      const float specular_ior = openpbr_specular_ior(
-          data, stack, coat_weight, coat_ior, backfacing);
-      float modulated_specular_ior = openpbr_modulate_ior(specular_ior, specular_weight);
-      modulated_specular_ior = backfacing ? 1.0f / modulated_specular_ior : modulated_specular_ior;
-      weight *= openpbr_coat_darkening(data,
-                                       stack,
-                                       N,
-                                       sd->wi,
-                                       weighted_base_color,
-                                       base_metalness,
-                                       modulated_specular_ior,
-                                       transmission_weight,
-                                       subsurface_weight,
-                                       subsurface_color,
-                                       coat_weight,
-                                       coat_ior);
+      const Closure base = openpbr_base(data, stack);
+      const Closure coat = openpbr_coat(data, stack);
+      const Transmission transmission = openpbr_transmission(data, stack);
+      const Closure specular = openpbr_specular(data, stack, coat, backfacing);
+      const Subsurface subsurface = openpbr_subsurface(data, stack);
+
+      weight *= openpbr_coat_darkening(
+          data, stack, N, sd->wi, base, coat, transmission, specular, subsurface);
 
       float3 geometry_tangent;
       const float2 specular_alpha = openpbr_specular_roughness(
-          data, stack, &geometry_tangent, coat_weight, coat_roughness);
+          data, stack, &geometry_tangent, specular.roughness, coat);
       const float3 valid_reflection_N = maybe_ensure_valid_specular_reflection(sd, N);
 
 #ifdef __CAUSTICS_TRICKS__
@@ -806,13 +605,13 @@ ccl_device
 #endif
 
       /* Metallic component */
-      if (base_metalness > CLOSURE_WEIGHT_CUTOFF) {
+      if (base.metalness > CLOSURE_WEIGHT_CUTOFF) {
         if (reflective_caustics) {
           /* NOTE: OpenPBR v1.1 mentioned that specular_weight can go above 1 for modulating the
            * IOR, but it was not clear enough about the metal case. v1.2 explicitly said that this
            * also applies to metal, but it's not very practical, so just clamp for now. */
           ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(
-              sd, sizeof(MicrofacetBsdf), min(specular_weight, 1.0f) * base_metalness * weight);
+              sd, sizeof(MicrofacetBsdf), min(specular.weight, 1.0f) * base.metalness * weight);
           ccl_private FresnelF82Tint *fresnel =
               (bsdf != nullptr) ?
                   (ccl_private FresnelF82Tint *)closure_alloc_extra(sd, sizeof(FresnelF82Tint)) :
@@ -825,8 +624,8 @@ ccl_device
             bsdf->alpha_x = specular_alpha.x;
             bsdf->alpha_y = specular_alpha.y;
 
-            fresnel->f0 = rgb_to_spectrum(weighted_base_color);
-            const Spectrum f82 = min(specular_color, white);
+            fresnel->f0 = rgb_to_spectrum(base.color);
+            const Spectrum f82 = min(specular.color, white);
             fresnel->thin_film.thickness = thin_film_thickness;
             fresnel->thin_film.ior = thin_film_ior;
             fresnel->thin_film.weight = thin_film_weight;
@@ -838,11 +637,11 @@ ccl_device
         }
 
         /* Attenuate other components */
-        weight *= (1.0f - base_metalness);
+        weight *= (1.0f - base.metalness);
       }
 
       /* Translucent Component*/
-      if (transmission_weight > CLOSURE_WEIGHT_CUTOFF) {
+      if (transmission.weight > CLOSURE_WEIGHT_CUTOFF) {
         if (reflective_caustics || refractive_caustics) {
           const float3 transmission_color = saturate(stack_load(stack, data.transmission_color));
           FresnelThinFilm thinfilm = {thin_film_thickness, thin_film_ior, thin_film_weight};
@@ -852,18 +651,18 @@ ccl_device
                                   reflective_caustics,
                                   refractive_caustics,
                                   MicrofacetFresnel::DIELECTRIC_TINT,
-                                  {specular_color, transmission_color},
-                                  transmission_weight * weight,
+                                  {specular.color, transmission_color},
+                                  transmission.weight * weight,
                                   valid_reflection_N,
                                   len(specular_alpha) * M_SQRT1_2F,
-                                  modulated_specular_ior,
+                                  specular.ior,
                                   thinfilm,
                                   ray_visibility,
                                   path_flag);
           }
           else {
             ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(
-                sd, sizeof(MicrofacetBsdf), weight * transmission_weight);
+                sd, sizeof(MicrofacetBsdf), weight * transmission.weight);
             if (bsdf) {
               bsdf->N = valid_reflection_N;
               const float dispersion_scale = saturatef(
@@ -871,16 +670,16 @@ ccl_device
               const float abbe_number = fmaxf(
                   stack_load(stack, data.transmission_dispersion_abbe_number), CLOSURE_EPS);
               const float inv_abbe = dispersion_scale / abbe_number;
-              bsdf->ior = bsdf_glass_ior(sd, modulated_specular_ior, inv_abbe);
+              bsdf->ior = bsdf_glass_ior(sd, specular.ior, inv_abbe);
               bsdf->T = geometry_tangent;
               bsdf->alpha_x = specular_alpha.x;
               bsdf->alpha_y = specular_alpha.y;
               if (backfacing) {
                 /* TODO(OpenPBR): do we need to modulate thin film IOR too? */
-                adjust_thin_film_ior_at_backface(thinfilm.ior, modulated_specular_ior);
+                adjust_thin_film_ior_at_backface(thinfilm.ior, specular.ior);
               }
 
-              const Spectrum specular_tint = backfacing ? white : specular_color;
+              const Spectrum specular_tint = backfacing ? white : specular.color;
 
               ccl_private FresnelDielectricTint *fresnel = (ccl_private FresnelDielectricTint *)
                   closure_alloc_extra(sd, sizeof(FresnelDielectricTint));
@@ -895,13 +694,12 @@ ccl_device
           }
         }
         /* Attenuate other components */
-        weight *= (1.0f - transmission_weight);
+        weight *= (1.0f - transmission.weight);
       }
 
       /* Specular Component */
-      if (specular_weight > CLOSURE_WEIGHT_CUTOFF &&
-          (reflective_caustics &&
-           (modulated_specular_ior != 1.0f /* || thinfilm_thickness > 0.1f*/)))
+      if (specular.weight > CLOSURE_WEIGHT_CUTOFF &&
+          (reflective_caustics && (specular.ior != 1.0f /* || thinfilm_thickness > 0.1f*/)))
       {
         ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(
             sd, sizeof(MicrofacetBsdf), weight);
@@ -912,13 +710,13 @@ ccl_device
 
         if (bsdf && fresnel) {
           bsdf->N = valid_reflection_N;
-          bsdf->ior = modulated_specular_ior;
+          bsdf->ior = specular.ior;
           bsdf->T = geometry_tangent;
           bsdf->alpha_x = specular_alpha.x;
           bsdf->alpha_y = specular_alpha.y;
 
           fresnel->thin_film = {thin_film_thickness, thin_film_ior, thin_film_weight};
-          fresnel->tint = {specular_color, black};
+          fresnel->tint = {specular.color, black};
           bsdf_dielectric_tint_setup(
               kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
 
@@ -929,32 +727,26 @@ ccl_device
       }
 #ifdef __SUBSURFACE__
       /* Subsurface Scattering Component */
-      if (subsurface_weight > CLOSURE_WEIGHT_CUTOFF) {
-        const float sss_anisotropy = clamp(
-            stack_load(stack, data.subsurface_scatter_anisotropy), -1.0f, 1.0f);
-        const Spectrum closure_weight = subsurface_weight * subsurface_color * weight;
+      if (subsurface.weight > CLOSURE_WEIGHT_CUTOFF) {
+        const Spectrum closure_weight = subsurface.weight * subsurface.color * weight;
         if (thin_wall) {
           bsdf_thin_subsurface_setup(
-              sd, N, closure_weight, sss_anisotropy, base_diffuse_roughness, subsurface_color);
+              sd, N, closure_weight, subsurface.anisotropy, base.roughness, subsurface.color);
         }
         else {
-          const float subsurface_radius = max(stack_load(stack, data.subsurface_radius), 0.0f);
-          const float3 subsurface_radius_scale = saturate(
-              stack_load(stack, data.subsurface_radius_scale));
-
           const ClosureType subsurface_method = CLOSURE_BSSRDF_RANDOM_WALK_ID;
           ccl_private Bssrdf *bssrdf = bssrdf_alloc(sd, closure_weight);
           if (bssrdf) {
-            bssrdf->radius = subsurface_radius_scale * subsurface_radius;
-            bssrdf->albedo = subsurface_color;
+            bssrdf->radius = subsurface.radius;
+            bssrdf->albedo = subsurface.color;
             bssrdf->N = maybe_ensure_valid_specular_reflection(sd, N);
             // To match with the OSL code path
             // TODO (OpenPBR): double check the OSL/MaterialX spec for the BSSRDF closure
             bssrdf->alpha = 1.0f;  // To match with the OSL code path
             bssrdf->ior = 1.4f;    // To match with the OSL code path
             // bssrdf->alpha = specular_alpha.x;
-            // bssrdf->ior = modulated_specular_ior;
-            bssrdf->anisotropy = sss_anisotropy;
+            // bssrdf->ior = specular.ior;
+            bssrdf->anisotropy = subsurface.anisotropy;
 
             /* setup bsdf */
             sd->runtime_flag |= bssrdf_setup(sd, bssrdf, path_flag, subsurface_method);
@@ -962,16 +754,15 @@ ccl_device
         }
       }
 #endif
-      if (base_weight > CLOSURE_WEIGHT_CUTOFF) {
+      if (base.weight > CLOSURE_WEIGHT_CUTOFF) {
         /* Diffuse Component*/
-        const Spectrum base_spectrum_color = rgb_to_spectrum(weighted_base_color);
-        const Spectrum diffuse_weight = base_spectrum_color * (1.0f - subsurface_weight) * weight;
-        if (diffuse_roughness_is_almost_zero(base_diffuse_roughness)) {
+        const Spectrum base_spectrum_color = rgb_to_spectrum(base.color);
+        const Spectrum diffuse_weight = base_spectrum_color * (1.0f - subsurface.weight) * weight;
+        if (diffuse_roughness_is_almost_zero(base.roughness)) {
           bsdf_diffuse_setup(sd, N, diffuse_weight);
         }
         else {
-          bsdf_oren_nayar_setup(
-              sd, N, diffuse_weight, base_diffuse_roughness, base_spectrum_color);
+          bsdf_oren_nayar_setup(sd, N, diffuse_weight, base.roughness, base_spectrum_color);
         }
       }
       break;
