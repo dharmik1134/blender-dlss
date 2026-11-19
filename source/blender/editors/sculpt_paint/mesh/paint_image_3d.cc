@@ -1083,7 +1083,7 @@ static void calc_brush_texture_colors(const SculptSession &ss,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(ss, brush, mtex, positions[i], thread_id, &texture_value, texture_rgba);
-    /* NOTE: Use the same logic as in `do_projectpaint_draw_f`. The RGB channels are the brush
+    /* NOTE: Use the same logic as in vertex paint. The RGB channels are the brush
      * color multiplied by the texture color and pre-multiplied with the texture alpha channel. */
     r_colors[i] = float4(brush_color.xyz() * texture_rgba.xyz() * texture_rgba.w, texture_rgba.w);
   }
