@@ -451,7 +451,6 @@ static void gather_attributes(const Span<StringRef> names,
     if (GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
             name, domain, type))
     {
-      const GVArraySpan src = *src_attributes.lookup(name, domain);
       array_utils::gather(src, index_map, dst.span);
       dst.finish();
     }
