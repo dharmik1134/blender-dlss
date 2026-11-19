@@ -47,7 +47,8 @@ static float3x3 calc_pixel_to_position_map(const uv_islands::MeshData &mesh_data
                                            const int tri,
                                            const float2 uvs[3],
                                            const float inv_w,
-                                           const float inv_h)
+                                           const float inv_h,
+                                           const bool is_original_tri)
 {
   const int3 &corner_tri = mesh_data.corner_tris[tri];
   const float3 v0 = mesh_data.vert_positions[mesh_data.corner_verts[corner_tri[0]]];
@@ -74,6 +75,10 @@ static float3x3 calc_pixel_to_position_map(const uv_islands::MeshData &mesh_data
   const float3 delta_y = dP_dv * inv_h;
   const float3 start_position = dP_du * (0.5f * inv_w - uvs[2].x) +
                                 dP_dv * (0.5f * inv_h - uvs[2].y) + v2;
+
+  if (!is_original_tri) {
+    return float3x3(float3(0.0f), float3(0.0f), start_position);
+  }
 
   return float3x3(delta_x, delta_y, start_position);
 }
@@ -362,7 +367,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
               }
               tri_indices.append(tri);
               pixel_to_position.append(
-                  calc_pixel_to_position_map(mesh_data, tri, uvs, inv_w, inv_h));
+                  calc_pixel_to_position_map(mesh_data, tri, uvs, inv_w, inv_h, is_original));
               original_tris.append(is_original);
             });
       }
