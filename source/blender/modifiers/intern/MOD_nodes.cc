@@ -392,6 +392,50 @@ static void update_bakes_from_node_group(NodesModifierData &nmd)
   remove_outdated_bake_caches(nmd);
 }
 
+static void validate_property_values(Object &object, NodesModifierData &nmd)
+{
+  const bNodeTree &group = *nmd.node_group;
+  group.ensure_interface_cache();
+
+  PointerRNA modifier_ptr = RNA_pointer_create_discrete(&object.id, RNA_NodesModifier, &nmd);
+  PointerRNA properties_ptr = RNA_pointer_get(&modifier_ptr, "properties");
+  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
+
+  for (const bNodeTreeInterfaceSocket *io_input : group.interface_inputs()) {
+    const bke::bNodeSocketType &stype = *io_input->socket_typeinfo();
+    PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, io_input->identifier);
+
+    if (stype.type == SOCK_CLOSURE) {
+      const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(
+          io_input->socket_data);
+      if (ELEM(socket_value.type,
+               CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
+               CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE,
+               CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE,
+               CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP))
+      {
+        RNA_enum_set(&input_ptr, "type", int(nodes::GeometryNodesInputType::BuiltinClosure));
+        RNA_enum_set(&input_ptr, "closure_type", int(socket_value.type));
+      }
+      else {
+        RNA_enum_set(&input_ptr, "type", int(nodes::GeometryNodesInputType::Fallback));
+        RNA_enum_set(&input_ptr, "closure_type", int(CLOSURE_SOCKET_VALUE_TYPE_NONE));
+      }
+
+      if (CurveMapping *curve_mapping =
+              RNA_pointer_get(&input_ptr, "curve_mapping").data_as<CurveMapping>())
+      {
+        if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE) {
+          curve_mapping->cur = 0;
+        }
+        else if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE) {
+          curve_mapping->cur = std::clamp(curve_mapping->cur, 0, 2);
+        }
+      }
+    }
+  }
+}
+
 static void update_system_properties(Main &bmain, Object &object, NodesModifierData &nmd)
 {
   if (!nmd.modifier.system_properties) {
@@ -404,6 +448,7 @@ static void update_system_properties(Main &bmain, Object &object, NodesModifierD
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &object.id, RNA_NodesModifierProperties, &nmd);
   RNA_ensure_and_sync_system_properties(bmain, properties_ptr, *nmd.modifier.system_properties);
+  validate_property_values(object, nmd);
 }
 
 void MOD_nodes_update_interface(Main &bmain, Object *object, NodesModifierData *nmd)

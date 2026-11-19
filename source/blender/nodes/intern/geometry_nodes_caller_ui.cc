@@ -582,8 +582,35 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       break;
     }
     case SOCK_CLOSURE: {
-      ui::template_curve_mapping_preview(
-          &row, socket_props_ptr, "curve_mapping", 0, false, false, false, false);
+      const auto input_type = GeometryNodesInputType(RNA_enum_get(socket_props_ptr, "type"));
+      if (input_type != GeometryNodesInputType::BuiltinClosure) {
+        return;
+      }
+      const auto closure_type = ClosureSocketValueType(
+          RNA_enum_get(socket_props_ptr, "closure_type"));
+      switch (closure_type) {
+        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+          return;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+          ui::template_curve_mapping_preview(
+              &row, socket_props_ptr, "curve_mapping", 0, false, false, false, false);
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+          ui::template_curve_mapping_preview(
+              &row, socket_props_ptr, "curve_mapping", 'v', false, false, false, false);
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+          ui::template_curve_mapping_preview(
+              &row, socket_props_ptr, "curve_mapping", 'c', false, false, false, false);
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP:
+          // TODO
+          break;
+      }
       break;
     }
     case SOCK_BOOLEAN: {

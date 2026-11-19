@@ -125,7 +125,9 @@ static GeometryNodesInputType get_effective_input_type(PointerRNA *input_props_p
 
   const int input_index = ntree.interface_input_index(io_socket);
   if (PropertyRNA *prop = RNA_struct_find_property(input_props_ptr, "type")) {
-    if (nodes::input_has_attribute_toggle(ntree, input_index)) {
+    if (nodes::input_has_attribute_toggle(ntree, input_index) ||
+        io_socket.socket_type == StringRef("NodeSocketClosure"))
+    {
       return GeometryNodesInputType(RNA_property_enum_get(input_props_ptr, prop));
     }
     return GeometryNodesInputType::Value;
@@ -374,8 +376,6 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
           }
           case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
             if (const CurveMapping *curve_mapping = get_curve_mapping()) {
-              // TODO: Should be validated at a different level.
-              const_cast<CurveMapping *>(curve_mapping)->cur = 0;
               return bke::SocketValueVariant::from(
                   closure_from_float_curve_mapping(*curve_mapping));
             }
@@ -383,8 +383,6 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
           }
           case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
             if (const CurveMapping *curve_mapping = get_curve_mapping()) {
-              const_cast<CurveMapping *>(curve_mapping)->cur = std::clamp(
-                  curve_mapping->cur, 0, 2);
               return bke::SocketValueVariant::from(
                   closure_from_vector_curve_mapping(*curve_mapping));
             }
