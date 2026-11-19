@@ -511,6 +511,23 @@ static void rna_GpencilColorData_fill_image_set(PointerRNA *ptr,
 
 namespace blender {
 
+static const EnumPropertyItem viewport_color_type_items[] = {
+    {MA_VIEWPORT_COLOR, "COLOR", 0, "Color", "Show the material's viewport color"},
+    {MA_VIEWPORT_TEXTURE,
+     "TEXTURE",
+     0,
+     "Texture",
+     "Show the material's active image texture, falling back to the viewport color when there is "
+     "no texture"},
+    {MA_VIEWPORT_ATTRIBUTE,
+     "ATTRIBUTE",
+     0,
+     "Attribute",
+     "Show the mesh's active color attribute, falling back to the viewport color when there is "
+     "none"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static void rna_def_material_display(StructRNA *srna)
 {
   PropertyRNA *prop;
@@ -552,6 +569,14 @@ static void rna_def_material_display(StructRNA *srna)
   RNA_def_property_range(prop, 0.0f, 1.0f);
   RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   RNA_def_property_ui_text(prop, "Metallic", "Amount of mirror reflection for raytrace");
+  RNA_def_property_update(prop, 0, "rna_Material_update");
+
+  prop = RNA_def_property(srna, "viewport_color_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "viewport_color_type");
+  RNA_def_property_enum_items(prop, viewport_color_type_items);
+  RNA_def_property_ui_text(prop,
+                           "Viewport Color Type",
+                           "How the material is displayed in Workbench material color mode");
   RNA_def_property_update(prop, 0, "rna_Material_update");
 
   /* Freestyle line color */

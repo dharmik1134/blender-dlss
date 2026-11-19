@@ -13,6 +13,7 @@
 #include "BKE_camera.h"
 #include "BKE_customdata.hh"
 #include "BKE_editmesh.hh"
+#include "BKE_material.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_types.hh"
 #include "BKE_paint.hh"
@@ -380,6 +381,42 @@ ObjectState::ObjectState(const DRWContext *draw_ctx,
           image_paint_override = resources.missing_texture;
         }
       }
+    }
+  }
+
+  /* Per-slot Workbench display modes for material color and texture shading. */
+  if (ELEM(color_type, V3D_SHADING_MATERIAL_COLOR, V3D_SHADING_TEXTURE_COLOR) &&
+      ob->type == OB_MESH && !sculpt_pbvh)
+  {
+    static_assert(int(MA_VIEWPORT_COLOR) == int(eMaterialColorType::VIEWPORT) &&
+                  int(MA_VIEWPORT_TEXTURE) == int(eMaterialColorType::TEXTURE) &&
+                  int(MA_VIEWPORT_ATTRIBUTE) == int(eMaterialColorType::ATTRIBUTE));
+
+    const int material_count = BKE_object_material_used_with_fallback_eval(*ob);
+    material_modes.resize(material_count);
+
+    bool any_texture = (color_type == V3D_SHADING_TEXTURE_COLOR);
+    bool any_attribute = false;
+    for (int slot : IndexRange(material_count)) {
+      blender::Material *ma = BKE_object_material_get_eval(ob, slot + 1);
+      const eMaterial_ViewportColorType viewport_color_type = (ma != nullptr) ?
+                                                                  eMaterial_ViewportColorType(
+                                                                      ma->viewport_color_type) :
+                                                                  MA_VIEWPORT_COLOR;
+      material_modes[slot] = static_cast<eMaterialColorType>(viewport_color_type);
+      if (viewport_color_type == MA_VIEWPORT_TEXTURE) {
+        any_texture = true;
+      }
+      if (viewport_color_type == MA_VIEWPORT_ATTRIBUTE) {
+        any_attribute = true;
+      }
+    }
+
+    if (any_texture) {
+      needs_uv = (ob->dt >= OB_TEXTURE) && has_uv();
+    }
+    if (any_attribute) {
+      needs_color = has_color();
     }
   }
 

@@ -51,6 +51,10 @@ enum class ePipelineType {
 };
 static constexpr int pipeline_type_len = static_cast<int>(ePipelineType::TRANSPARENT) + 1;
 
+/* Per-material display mode for Workbench material color shading.
+ * Keep values in sync with eMaterial_ViewportColorType. */
+enum class eMaterialColorType { VIEWPORT = 0, TEXTURE = 1, ATTRIBUTE = 2 };
+
 enum class eLightingType {
   FLAT = 0,
   STUDIO,

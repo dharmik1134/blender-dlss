@@ -222,6 +222,19 @@ struct ObjectState {
   bool use_per_material_batches = false;
   bool sculpt_pbvh = false;
 
+  /* Per-slot display mode (material color shading), see #eMaterialColorType. */
+  Vector<eMaterialColorType> material_modes;
+  /* A slot needs the active UV layer (texture). */
+  bool needs_uv = false;
+  /* A slot needs the active color attribute. */
+  bool needs_color = false;
+
+  eMaterialColorType material_mode(int slot) const
+  {
+    return (slot >= 0 && slot < material_modes.size()) ? material_modes[slot] :
+                                                         eMaterialColorType::VIEWPORT;
+  }
+
   ObjectState(const DRWContext *draw_ctx,
               const SceneState &scene_state,
               const SceneResources &resources,

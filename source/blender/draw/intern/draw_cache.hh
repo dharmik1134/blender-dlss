@@ -77,6 +77,7 @@ Span<Batch *> DRW_cache_mesh_surface_shaded_get(Object *ob, Span<const GPUMateri
 Span<Batch *> DRW_cache_mesh_surface_texpaint_get(Object *ob);
 Batch *DRW_cache_mesh_surface_texpaint_single_get(Object *ob);
 Batch *DRW_cache_mesh_surface_vertpaint_get(Object *ob);
+Span<Batch *> DRW_cache_mesh_surface_vertpaint_per_mat_get(Object *ob);
 Batch *DRW_cache_mesh_surface_sculptcolors_get(Object *ob);
 Batch *DRW_cache_mesh_surface_weights_get(Object *ob);
 Batch *DRW_cache_mesh_surface_mesh_analysis_get(Object *ob);

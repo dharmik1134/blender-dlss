@@ -229,6 +229,7 @@ Span<Batch *> DRW_mesh_batch_cache_get_surface_shaded(Object &object,
 Span<Batch *> DRW_mesh_batch_cache_get_surface_texpaint(Object &object, Mesh &mesh);
 Batch *DRW_mesh_batch_cache_get_surface_texpaint_single(Object &object, Mesh &mesh);
 Batch *DRW_mesh_batch_cache_get_surface_vertpaint(Object &object, Mesh &mesh);
+Span<Batch *> DRW_mesh_batch_cache_get_surface_vertpaint_per_mat(Object &object, Mesh &mesh);
 Batch *DRW_mesh_batch_cache_get_surface_sculpt(Object &object, Mesh &mesh);
 Batch *DRW_mesh_batch_cache_get_surface_weights(Mesh &mesh);
 Batch *DRW_mesh_batch_cache_get_sculpt_overlays(Mesh &mesh);

@@ -223,6 +223,13 @@ enum eMaterial_ThicknessMode : char {
   MA_THICKNESS_SLAB = 1,
 };
 
+/** #Material::viewport_color_type */
+enum eMaterial_ViewportColorType : char {
+  MA_VIEWPORT_COLOR = 0,
+  MA_VIEWPORT_TEXTURE = 1,
+  MA_VIEWPORT_ATTRIBUTE = 2,
+};
+
 /* Grease Pencil Stroke styles */
 enum eMaterialGPencilStyle_StrokeStyle : short {
   GP_MATERIAL_STROKE_STYLE_SOLID = 0,
@@ -452,7 +459,8 @@ struct Material {
   /* Displacement. */
   float inflate_bounds = 0;
 
-  char _pad3[4] = {};
+  char viewport_color_type = MA_VIEWPORT_COLOR;
+  char _pad3[3] = {};
 
   /**
    * Cached slots for texture painting, must be refreshed via

@@ -295,8 +295,13 @@ class Instance : public DrawEngine {
       const int material_count = BKE_object_material_used_with_fallback_eval(*ob_ref.object);
 
       Span<draw::Batch *> batches;
-      if (object_state.color_type == V3D_SHADING_TEXTURE_COLOR) {
-        batches = DRW_cache_mesh_surface_texpaint_get(ob_ref.object);
+      if (object_state.needs_uv || object_state.needs_color) {
+        if (object_state.needs_uv) {
+          batches = DRW_cache_mesh_surface_texpaint_get(ob_ref.object);
+        }
+        if (object_state.needs_color) {
+          batches = DRW_cache_mesh_surface_vertpaint_per_mat_get(ob_ref.object);
+        }
       }
       else {
         batches = DRW_cache_object_surface_material_get(
@@ -313,13 +318,31 @@ class Instance : public DrawEngine {
           Material mat = this->get_material(ob_ref, object_state.color_type, material_slot);
           has_transparent_material = has_transparent_material || mat.is_transparent();
 
+          /* Resolve the slot: texture, else attribute color, else viewport color. */
+          bool wants_texture = object_state.color_type == V3D_SHADING_TEXTURE_COLOR ||
+                               object_state.material_mode(material_slot) ==
+                                   eMaterialColorType::TEXTURE;
           MaterialTexture texture;
-          if (object_state.color_type == V3D_SHADING_TEXTURE_COLOR) {
+          bool textured = false;
+          if (wants_texture && object_state.needs_uv) {
             texture = MaterialTexture(manager, ob_ref.object, material_slot);
+            textured = (texture.gpu.texture != nullptr);
+          }
+          if (!textured &&
+              object_state.material_mode(material_slot) == eMaterialColorType::ATTRIBUTE &&
+              object_state.needs_color)
+          {
+            /* r == -1 makes the shader use the active color attribute; the material's
+             * metallic/roughness/alpha (packed data) are kept. */
+            mat.base_color = float3(-1.0f);
           }
 
-          this->draw_mesh(
-              ob_ref, mat, batches[i], handle, &texture, object_state.show_missing_texture);
+          this->draw_mesh(ob_ref,
+                          mat,
+                          batches[i],
+                          handle,
+                          textured ? &texture : nullptr,
+                          object_state.show_missing_texture);
         }
       }
     }

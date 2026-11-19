@@ -370,6 +370,7 @@ class MATERIAL_PT_viewport(MaterialButtonsPanel, Panel):
         mat = context.material
 
         col = layout.column()
+        col.prop(mat, "viewport_color_type", text="Display As")
         col.prop(mat, "diffuse_color", text="Color")
         col.prop(mat, "metallic")
         col.prop(mat, "roughness")

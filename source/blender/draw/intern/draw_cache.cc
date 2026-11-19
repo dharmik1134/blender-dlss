@@ -262,6 +262,13 @@ Batch *DRW_cache_mesh_surface_vertpaint_get(Object *ob)
                                                     DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
+Span<Batch *> DRW_cache_mesh_surface_vertpaint_per_mat_get(Object *ob)
+{
+  BLI_assert(ob->type == OB_MESH);
+  return DRW_mesh_batch_cache_get_surface_vertpaint_per_mat(
+      *ob, DRW_object_get_data_for_drawing<Mesh>(*ob));
+}
+
 Batch *DRW_cache_mesh_surface_sculptcolors_get(Object *ob)
 {
   BLI_assert(ob->type == OB_MESH);
