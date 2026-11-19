@@ -754,6 +754,7 @@ bke::CurvesGeometry create_curves_outline(const bke::greasepencil::Drawing &draw
 {
   const bke::CurvesGeometry &src_curves = drawing.strokes();
 
+  /* TODO: Create outline directly from non-poly curves. */
   const bke::CurvesGeometry eval_curves = geometry::resample_to_evaluated(src_curves, strokes);
 
   Span<float3> src_positions = eval_curves.positions();
