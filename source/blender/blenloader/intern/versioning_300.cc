@@ -3506,6 +3506,10 @@ void blo_do_versions_300(FileData *fd, Library * /*lib*/, Main *bmain)
               dtmd->layers_select_dst[i] = DT_LAYERS_NAME_DST;
             }
           }
+
+          if (dtmd->data_types & DT_TYPE_MPROPCOL_VERT) {
+            dtmd->data_types |= DT_TYPE_MPROPCOL_LOOP | DT_TYPE_MLOOPCOL_LOOP;
+          }
         }
       }
     }
