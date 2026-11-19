@@ -439,7 +439,6 @@ static void rna_PoseChannel_constraints_remove_constraints(ID *id,
   }
 
   Span<int> indices(indices_ptr, indices_num);
-
   ed::object::constraint_remove(bmain, ob, constraints, reports, indices);
 }
 

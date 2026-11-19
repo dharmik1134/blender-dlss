@@ -1417,7 +1417,7 @@ void constraint_remove_all(Main *bmain, Object *ob, ListBaseT<bConstraint> *cons
   }
 
   if (is_any_ik) {
-    // This is only relevant when handling bone constraints.
+    /* This is only relevant when handling bone constraints. */
     BIK_clear_data(ob->pose);
   }
 

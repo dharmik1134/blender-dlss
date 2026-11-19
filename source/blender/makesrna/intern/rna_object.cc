@@ -1637,7 +1637,6 @@ static void rna_Object_constraints_remove_constraints(Object *object,
   }
 
   Span<int> indices(indices_ptr, indices_num);
-
   ed::object::constraint_remove(bmain, object, constraints, reports, indices);
 }
 
