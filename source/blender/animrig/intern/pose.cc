@@ -35,7 +35,7 @@ using ActionApplier =
 void pose_apply_restore_fcurves(const Span<FCurve *> fcurves)
 {
   for (FCurve *fcu : fcurves) {
-    fcu->runtime->flag &= ~bke::FCurveRuntimeFlag::IGNORE;
+    fcu->runtime->flag &= ~bke::FCurveRuntimeFlag::SKIP;
   }
 }
 
@@ -47,11 +47,11 @@ Vector<FCurve *> pose_apply_disable_fcurves_for_unselected_bones(
   auto disable_unselected_fcurve = [&](FCurve *fcu, const char *bone_name) {
     const bool is_bone_selected = selected_bone_names.contains(bone_name);
     if (!is_bone_selected) {
-      if (!bool(fcu->runtime->flag & bke::FCurveRuntimeFlag::IGNORE)) {
+      if (!bool(fcu->runtime->flag & bke::FCurveRuntimeFlag::SKIP)) {
         /* FCurve is not yet disabled, we need to reset that later. */
         modified_fcurves.append(fcu);
       }
-      fcu->runtime->flag |= bke::FCurveRuntimeFlag::IGNORE;
+      fcu->runtime->flag |= bke::FCurveRuntimeFlag::SKIP;
     }
   };
   bke::BKE_action_find_fcurves_with_bones(action, slot_handle, disable_unselected_fcurve);
@@ -95,7 +95,7 @@ static bool is_fcurve_evaluatable(const FCurve &fcu)
   if (fcu.flag & FCURVE_MUTED) {
     return false;
   }
-  if (bool(fcu.runtime->flag & bke::FCurveRuntimeFlag::IGNORE)) {
+  if (bool(fcu.runtime->flag & bke::FCurveRuntimeFlag::SKIP)) {
     return false;
   }
   if (fcu.grp != nullptr && (fcu.grp->flag & AGRP_MUTED)) {

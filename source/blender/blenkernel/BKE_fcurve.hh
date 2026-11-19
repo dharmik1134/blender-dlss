@@ -42,9 +42,8 @@ struct bContext;
 namespace bke {
 
 enum class FCurveRuntimeFlag : int8_t {
-  /* Can be set by internal processes to skip this FCurve later down the line. Does not affect
-     evaluation. */
-  IGNORE,
+  /* Can be set by internal processes to skip this FCurve later down the line. */
+  SKIP = 1 << 0,
 };
 ENUM_OPERATORS(FCurveRuntimeFlag);
 
