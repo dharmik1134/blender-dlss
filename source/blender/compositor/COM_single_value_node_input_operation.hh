@@ -23,7 +23,7 @@ class SingleValueNodeInputOperation : public Operation {
   static const StringRef output_identifier_;
   /* The input socket whose value will be computed as the operation's result. */
   const bNodeSocket &input_socket_;
-  /* TODO: Comment. */
+  /* Compute context where the single value is defined. */
   const ComputeContext &compute_context_;
 
  public:

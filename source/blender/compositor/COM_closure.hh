@@ -38,7 +38,7 @@ class Closure : public ImplicitSharingMixin {
    * defined, which corresponds to the external values of the zone tree operation, identified by
    * the identifier returned by ZoneTreeOperation::get_external_input_identifier. */
   Map<std::string, Result *> captured_values;
-  /* TODO: Comment on the temporary tree that contains the zone of built-in closures. */
+  /* Temporary tree that contains the closure zone for built-in closures (e.g. for color ramps). */
   bNodeTree *owned_tree = nullptr;
 
   Closure(const bke::bNodeTreeZone &zone,
@@ -50,12 +50,10 @@ class Closure : public ImplicitSharingMixin {
                            Map<std::string, Result *> captured_values,
                            const ComputeContext &compute_context);
 
-  /* TODO: Comment. */
   static ClosurePtr create_builtin(const bNodeSocketValueClosure &socket_value,
                                    const ComputeContext &compute_context);
 
  private:
-  /* TODO: Update comment to mention the owned tree. */
   void delete_self() override;
 };
 
