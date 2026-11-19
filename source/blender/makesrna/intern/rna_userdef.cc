@@ -378,14 +378,6 @@ static void rna_userdef_active_theme_type_update(bContext *C, PointerRNA *ptr)
   rna_userdef_theme_update(CTX_data_main(C), CTX_data_scene(C), ptr);
 }
 
-static void rna_userdef_theme_text_style_update(Main *bmain, Scene *scene, PointerRNA *ptr)
-{
-  const uiStyle *style = ui::style_get();
-  BLF_default_size(style->widget.points);
-
-  rna_userdef_update(bmain, scene, ptr);
-}
-
 static void rna_userdef_gizmo_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   WM_reinit_gizmomap_all(bmain);
