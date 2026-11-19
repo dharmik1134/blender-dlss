@@ -1917,4 +1917,48 @@ std::optional<bke::CurvesGeometry> delaunay_fill_strokes(
   return curves;
 }
 
+std::optional<bke::CurvesGeometry> dynamic_fill_strokes(const ViewContext &view_context,
+                                                        const Scene &scene,
+                                                        const bke::greasepencil::Layer &layer,
+                                                        const bool invert,
+                                                        const Span<float2> fill_points)
+{
+  if (fill_points.size() == 0) {
+    return std::nullopt;
+  }
+
+  ARegion &region = *view_context.region;
+  View3D &view3d = *view_context.v3d;
+  Depsgraph &depsgraph = *view_context.depsgraph;
+  Object &object = *view_context.obact;
+
+  const Object &object_eval = *DEG_get_evaluated(&depsgraph, &object);
+
+  ed::greasepencil::DrawingPlacement placement(scene, region, view3d, object_eval, &layer);
+  if (placement.use_project_to_surface() || placement.use_project_to_stroke()) {
+    placement.cache_viewport_depths(&depsgraph, &region, &view3d);
+  }
+
+  bke::CurvesGeometry curves(fill_points.size(), 1);
+  curves.offsets_for_write()[0] = 0;
+  curves.offsets_for_write()[1] = fill_points.size();
+
+  MutableSpan<float3> positions = curves.positions_for_write();
+  placement.project(fill_points, positions);
+
+  bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
+
+  attributes.add<bool>("is_dynamic_fill", bke::AttrDomain::Curve, bke::AttributeInitValue(true));
+
+  if (invert) {
+    attributes.add<bool>("delete_fill", bke::AttrDomain::Curve, bke::AttributeInitValue(true));
+  }
+
+  curves.cyclic_for_write().fill(false);
+  curves.fill_curve_types(CURVE_TYPE_POLY);
+  curves.tag_topology_changed();
+
+  return curves;
+}
+
 }  // namespace blender::ed::greasepencil

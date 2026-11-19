@@ -2397,7 +2397,14 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_gap_closure(View3DPanel, Panel):
     @classmethod
     def poll(cls, context):
         brush = context.tool_settings.gpencil_paint.brush
-        return brush is not None and brush.gpencil_brush_type == 'FILL'
+        if brush is None:
+            return False
+        if brush.gpencil_brush_type != 'FILL':
+            return False
+        if brush.gpencil_settings.fill_solver == 'DYNAMIC':
+            return False
+
+        return True
 
     def draw(self, context):
         layout = self.layout
@@ -2420,7 +2427,7 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_gap_closure(View3DPanel, Panel):
             if gp_settings.fill_extend_mode == 'EXTEND':
                 row = col.row(align=True)
                 row.prop(gp_settings, "use_collide_strokes")
-        else:
+        elif brush.gpencil_settings.fill_solver == 'DELAUNAY':
             col.prop(gp_settings, "fill_internal_gaps")
             if gp_settings.fill_internal_gaps:
                 col.prop(gp_settings, "fill_gap_factor", text="Detection Factor")

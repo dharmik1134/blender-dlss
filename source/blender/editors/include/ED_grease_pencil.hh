@@ -725,6 +725,12 @@ std::optional<bke::CurvesGeometry> delaunay_fill_strokes(const ViewContext &view
                                                          float gap_factor,
                                                          const GroupedSpan<float2> &fill_points);
 
+std::optional<bke::CurvesGeometry> dynamic_fill_strokes(const ViewContext &view_context,
+                                                        const Scene &scene,
+                                                        const bke::greasepencil::Layer &layer,
+                                                        bool invert,
+                                                        const Span<float2> fill_points);
+
 namespace image_render {
 
 /** Region size to restore after rendering. */

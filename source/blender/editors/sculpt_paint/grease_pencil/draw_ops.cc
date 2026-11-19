@@ -713,8 +713,8 @@ struct GreasePencilFillOpData {
   bool show_boundaries;
   /* Draw extension lines overlay. */
   bool show_extension;
-  /* Is the method Delaunay. */
-  bool is_delaunay_method;
+  /* Allow the filling of multiple regions by drawing. */
+  bool use_drag_overlay;
 
   /* Mouse position where fill was initialized */
   float2 fill_mouse_pos;
@@ -742,11 +742,12 @@ struct GreasePencilFillOpData {
     const eGP_FillExtendModes extension_mode = eGP_FillExtendModes(
         brush.gpencil_settings->fill_extend_mode);
 
-    const bool is_delaunay_method = brush.gpencil_settings->fill_solver == GP_FILL_SOLVER_DELAUNAY;
+    const bool use_drag_overlay = brush.gpencil_settings->fill_solver == GP_FILL_SOLVER_DELAUNAY ||
+                                  brush.gpencil_settings->fill_solver == GP_FILL_SOLVER_DYNAMIC;
     const bool show_boundaries = (brush.gpencil_settings->flag & GP_BRUSH_FILL_SHOW_HELPLINES) &&
-                                 !is_delaunay_method;
+                                 !use_drag_overlay;
     const bool show_extension = (brush.gpencil_settings->flag & GP_BRUSH_FILL_SHOW_EXTENDLINES) &&
-                                !is_delaunay_method;
+                                !use_drag_overlay;
     const float extension_length = brush.gpencil_settings->fill_extend_fac *
                                    bke::greasepencil::LEGACY_RADIUS_CONVERSION_FACTOR;
     const bool extension_cut = brush.gpencil_settings->flag & GP_BRUSH_FILL_STROKE_COLLIDE;
@@ -763,7 +764,7 @@ struct GreasePencilFillOpData {
             extension_cut,
             show_boundaries,
             show_extension,
-            is_delaunay_method};
+            use_drag_overlay};
   }
 };
 
@@ -1175,7 +1176,7 @@ static void grease_pencil_fill_status_indicators(bContext &C,
   status.item(IFACE_("Cancel"), ICON_EVENT_ESC);
   status.item(IFACE_("Fill"), ICON_MOUSE_LMB);
 
-  if (!op_data.is_delaunay_method) {
+  if (!op_data.use_drag_overlay) {
     status.item(
         fmt::format("{} ({})", IFACE_("Mode"), (is_extend ? IFACE_("Extend") : IFACE_("Radius"))),
         ICON_EVENT_S);
@@ -1324,7 +1325,7 @@ static void grease_pencil_fill_overlay_cb(const bContext *C, ARegion * /*region*
 {
   auto &op_data = *static_cast<GreasePencilFillOpData *>(arg);
 
-  if (op_data.is_delaunay_method) {
+  if (op_data.use_drag_overlay) {
     grease_pencil_fill_overlay_delaunay_cb(*C, op_data);
   }
   else {
@@ -1336,7 +1337,7 @@ static void grease_pencil_fill_update_overlay(const ARegion &region,
                                               GreasePencilFillOpData &op_data)
 {
   const bool needs_overlay = op_data.show_boundaries || op_data.show_extension ||
-                             op_data.is_delaunay_method;
+                             op_data.use_drag_overlay;
 
   if (needs_overlay) {
     if (op_data.overlay_cb_handle == nullptr) {
@@ -1540,8 +1541,13 @@ static void set_fill_attributes(bke::CurvesGeometry &fill_curves,
                                 const float hardness)
 {
   /* Attributes that are defined explicitly and should not be set to default values. */
-  Set<std::string> skip_curve_attributes = {
-      "curve_type", "material_index", "cyclic", "hardness", "fill_opacity"};
+  Set<std::string> skip_curve_attributes = {"curve_type",
+                                            "material_index",
+                                            "cyclic",
+                                            "hardness",
+                                            "fill_opacity",
+                                            "is_dynamic_fill",
+                                            "delete_fill"};
   Set<std::string> skip_point_attributes = {"position", "radius", "opacity"};
 
   bke::MutableAttributeAccessor attributes = fill_curves.attributes_for_write();
@@ -1648,7 +1654,9 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
   const bool on_back = (ts.gpencil_flags & GP_TOOL_FLAG_PAINT_ONBACK);
   const bool auto_remove_fill_guides = (brush.gpencil_settings->flag &
                                         GP_BRUSH_FILL_AUTO_REMOVE_FILL_GUIDES) != 0;
+  const bool is_pixel_method = brush.gpencil_settings->fill_solver == GP_FILL_SOLVER_PIXEL;
   const bool is_delaunay_method = brush.gpencil_settings->fill_solver == GP_FILL_SOLVER_DELAUNAY;
+  const bool is_dynamic_method = brush.gpencil_settings->fill_solver == GP_FILL_SOLVER_DYNAMIC;
 
   if (!grease_pencil.has_active_layer()) {
     return false;
@@ -1666,7 +1674,7 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
 
     std::optional<bke::CurvesGeometry> op_fill_curves;
 
-    if (!is_delaunay_method) {
+    if (is_pixel_method) {
       const ed::greasepencil::ExtensionData extensions = grease_pencil_fill_get_extension_data(
           C, op_data);
 
@@ -1683,7 +1691,7 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
                                                              fit_method,
                                                              keep_images));
     }
-    else {
+    else if (is_delaunay_method) {
       /* Take the full mouse path. */
       const Array<int> fill_point_offset = {0, int(op_data.mouse_positions.size())};
       const GroupedSpan<float2> fill_points = GroupedSpan<float2>(
@@ -1702,6 +1710,10 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
                                              internal_gaps,
                                              gap_factor,
                                              fill_points);
+    }
+    else if (is_dynamic_method) {
+      op_fill_curves = ed::greasepencil::dynamic_fill_strokes(
+          view_context, scene, layer, op_data.invert, op_data.mouse_positions);
     }
 
     if (!op_fill_curves) {
@@ -1729,12 +1741,16 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
     bke::MutableAttributeAccessor attributes = fill_curves.attributes_for_write();
 
     /* Combine strokes into a single fill with the same fill ID. */
-    attributes.add<int>("fill_id", bke::AttrDomain::Curve, bke::AttributeInitValue(1));
-
+    int fill_id = is_dynamic_method ? 0 : 1;
     /* Only create fills. Users can change the appearance however they please afterwards. */
-    attributes.add<bool>("hide_stroke", bke::AttrDomain::Curve, bke::AttributeInitValue(true));
+    bool hide_stroke = is_dynamic_method ? false : true;
 
-    if (!is_delaunay_method) {
+    attributes.add<int>("fill_id", bke::AttrDomain::Curve, bke::AttributeInitValue(fill_id));
+
+    attributes.add<bool>(
+        "hide_stroke", bke::AttrDomain::Curve, bke::AttributeInitValue(hide_stroke));
+
+    if (is_pixel_method) {
       smooth_fill_strokes(fill_curves, fill_curves.curves_range());
 
       if (simplify_levels > 0) {
@@ -2039,8 +2055,13 @@ static wmOperatorStatus grease_pencil_fill_modal(bContext *C, wmOperator *op, co
   auto &op_data = *static_cast<GreasePencilFillOpData *>(op->customdata);
 
   wmOperatorStatus estate = OPERATOR_CANCELLED;
-  if (op_data.is_delaunay_method) {
-    op_data.mouse_positions.append(float2(event->mval));
+  if (op_data.use_drag_overlay) {
+    /* Don't add duplicate points. */
+    if (op_data.mouse_positions.is_empty() ||
+        math::distance(op_data.mouse_positions.last(), float2(event->mval)) > 2.0f)
+    {
+      op_data.mouse_positions.append(float2(event->mval));
+    }
     estate = OPERATOR_RUNNING_MODAL;
 
     grease_pencil_update_extend(*C, op_data);
