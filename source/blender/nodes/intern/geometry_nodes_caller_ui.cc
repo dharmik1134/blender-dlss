@@ -464,7 +464,7 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
   const bke::bNodeSocketType *typeinfo = socket.socket_typeinfo();
   const eNodeSocketDatatype type = typeinfo ? typeinfo->type : SOCK_CUSTOM;
 
-  if (ELEM(type, SOCK_GEOMETRY, SOCK_MATRIX, SOCK_BUNDLE, SOCK_CLOSURE)) {
+  if (ELEM(type, SOCK_GEOMETRY, SOCK_MATRIX, SOCK_BUNDLE)) {
     return;
   }
 
@@ -579,6 +579,11 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       else {
         row.prop(socket_props_ptr, "value", UI_ITEM_NONE, name, ICON_NONE);
       }
+      break;
+    }
+    case SOCK_CLOSURE: {
+      ui::template_curve_mapping_preview(
+          &row, socket_props_ptr, "curve_mapping", 0, false, false, false, false);
       break;
     }
     case SOCK_BOOLEAN: {

@@ -18,6 +18,8 @@
 
 #include "NOD_geometry.hh"
 #include "NOD_geometry_nodes_bundle.hh"
+#include "NOD_geometry_nodes_closure.hh"
+#include "NOD_geometry_nodes_closure_builtin.hh"
 #include "NOD_geometry_nodes_execute.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_srna.hh"
@@ -27,6 +29,7 @@
 
 #include "GEO_foreach_geometry.hh"
 
+#include "BKE_colortools.hh"
 #include "BKE_geometry_fields.hh"
 #include "BKE_geometry_nodes_reference_set.hh"
 #include "BKE_geometry_set.hh"
@@ -48,6 +51,7 @@
 #include "DNA_vfont_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_prototypes.hh"
 
 #include "UI_resources.hh"
 
@@ -343,10 +347,27 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       }
       break;
     }
+    case SOCK_CLOSURE: {
+      const GeometryNodesInputType type = get_effective_input_type(
+          input_props_ptr, ntree, io_socket);
+      // TODO
+      UNUSED_VARS(type);
+      PointerRNA curve_mapping_ptr = RNA_pointer_get(input_props_ptr, "curve_mapping");
+      if (!curve_mapping_ptr) {
+        break;
+      }
+      if (curve_mapping_ptr.type != RNA_CurveMapping) {
+        break;
+      }
+      // TODO: Probably need to take ownership for long-lived closures.
+      CurveMapping &curve_mapping = *curve_mapping_ptr.data_as<CurveMapping>();
+      curve_mapping.cur = 0;
+      BKE_curvemapping_init(&curve_mapping);
+      return bke::SocketValueVariant::from(closure_from_float_curve_mapping(curve_mapping));
+    }
     case SOCK_GEOMETRY:
     case SOCK_MATRIX:
     case SOCK_BUNDLE:
-    case SOCK_CLOSURE:
     case SOCK_SHADER:
     case SOCK_CUSTOM:
     case SOCK_INT_VECTOR:

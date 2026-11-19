@@ -58,6 +58,7 @@
 #include "NOD_geometry.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
+#include "NOD_geometry_nodes_closure_builtin.hh"
 #include "NOD_geometry_nodes_srna.hh"
 #include "NOD_menu_value.hh"
 #include "NOD_node_declaration.hh"
@@ -1337,6 +1338,18 @@ class ClosureMultiFunctionForColorRamp : public mf::MultiFunction {
   }
 };
 
+namespace nodes {
+nodes::ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping)
+{
+  return nodes::Closure::from_multi_function(
+      nodes::ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE),
+      std::make_shared<ClosureMultiFunctionForFloatCurve>(curve_mapping),
+      {SocketValueVariant(0.0f)},
+      std::nullopt,
+      {});
+}
+}  // namespace nodes
+
 static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClosure &value)
 {
   switch (ClosureSocketValueType(value.type)) {
@@ -1348,12 +1361,7 @@ static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClos
         return {};
       }
       BKE_curvemapping_init(value.curve_mapping);
-      return nodes::Closure::from_multi_function(
-          nodes::ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE),
-          std::make_shared<ClosureMultiFunctionForFloatCurve>(*value.curve_mapping),
-          {SocketValueVariant(0.0f)},
-          std::nullopt,
-          {});
+      return nodes::closure_from_float_curve_mapping(*value.curve_mapping);
     }
     case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
       if (!value.curve_mapping) {
@@ -1412,6 +1420,12 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
                                                 nodes::GeneratedTreeSrnaData &r_generated) {
+    PropertyRNA *prop = RNA_def_pointer_runtime(&srna,
+                                                "curve_mapping",
+                                                RNA_CurveMapping,
+                                                socket.name().c_str(),
+                                                socket.description().c_str());
+    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     make_common_fallback_props(srna, socket, r_generated);
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,

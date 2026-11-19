@@ -137,6 +137,7 @@ set(SRC
   NOD_geometry_nodes_bundle_signature.hh
   NOD_geometry_nodes_caller_ui.hh
   NOD_geometry_nodes_closure.hh
+  NOD_geometry_nodes_closure_builtin.hh
   NOD_geometry_nodes_closure_eval.hh
   NOD_geometry_nodes_closure_fwd.hh
   NOD_geometry_nodes_closure_location.hh
