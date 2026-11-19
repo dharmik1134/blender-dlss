@@ -311,8 +311,8 @@ def gitea_json_issue_events_filter(report_id: str, event_type: str | None = None
     for event in url_json_get_all_pages(issue_events_url):
         if not event:
             continue
-        elif event_type and event["type"] == event_type:
-            pass
+        elif event_type and event["type"] != event_type:
+            continue
 
         result.append(event)
 
