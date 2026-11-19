@@ -15,6 +15,7 @@
 #include "gpu_backend.hh"
 
 #include "GPU_index_buffer.hh"
+#include "GPU_platform.hh"  // IWYU pragma: keep
 
 #include <algorithm> /* For `min/max`. */
 
