@@ -158,6 +158,47 @@ template<int64_t N = 4> class ParsedRNAPath {
   {
     return this->items;
   }
+
+  /** Append an rna_path::Member to the items. */
+  void append_member(const UString member)
+  {
+    this->items.append(rna_path::Member{member});
+  }
+  /**
+   * Append an rna_path::Member to the items.
+   *
+   * \note Do not use this to append string literals. Use "literal"_ustr with the above UString
+   * overload instead.
+   */
+  void append_member(const StringRef member)
+  {
+    this->append_member(UString(member));
+  }
+
+  /** Append an rna_path::LookupKey to the items. */
+  void append_lookup(const UString lookup_key)
+  {
+    this->items.append(rna_path::LookupKey{lookup_key});
+  }
+  /** Append an rna_path::LookupKey to the items. */
+  void append_lookup(const StringRef lookup_key)
+  {
+    this->append_lookup(UString(lookup_key));
+  }
+
+  /** Append an rna_path::LookupIndex to the items. */
+  void append_lookup(const int64_t lookup_index)
+  {
+    this->items.append(rna_path::LookupIndex{lookup_index});
+  }
+
+  /** Remove the last 'count' items. */
+  void remove_last(const int64_t count = 1)
+  {
+    for (const int _ : IndexRange(count)) {
+      this->items.remove_last();
+    }
+  }
 };
 
 /**
@@ -170,8 +211,11 @@ template<int64_t N = 4> class ParsedRNAPath {
  */
 bool operator==(const RNAPath &left, const RNAPath &right);
 
-char *RNA_path_append(
-    const char *path, const PointerRNA *ptr, PropertyRNA *prop, int intkey, const char *strkey);
+[[nodiscard]] char *RNA_path_append(const char *path,
+                                    const PointerRNA *ptr,
+                                    PropertyRNA *prop,
+                                    int intkey,
+                                    const char *strkey) ATTR_MALLOC;
 #if 0 /* UNUSED. */
 char *RNA_path_back(const char *path);
 #endif
