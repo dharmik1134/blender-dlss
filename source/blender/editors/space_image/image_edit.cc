@@ -57,7 +57,7 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
   if (ima && ima->type == IMA_TYPE_R_RESULT) {
     /* Assigning a render result image, switch to Render View and owner scene. */
     if (ima->owner_id) {
-      sima->iuser.scene = id_cast<Scene *>(ima->owner_id);
+      sima->iuser_scene = id_cast<Scene *>(ima->owner_id);
     }
     ED_space_image_render_view_set(sima, true);
   }
@@ -283,8 +283,8 @@ bool ED_space_image_has_buffer(SpaceImage *sima)
 
 void ED_space_image_get_size(SpaceImage *sima, int *r_width, int *r_height)
 {
-  Scene *scene = sima->iuser.scene;
   const Image *image = ED_space_image(sima);
+  const Scene *scene = (image) ? id_cast<const Scene *>(image->owner_id) : nullptr;
   ImBuf *ibuf;
   void *lock;
 
