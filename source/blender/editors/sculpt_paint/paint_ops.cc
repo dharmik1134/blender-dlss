@@ -154,10 +154,10 @@ static void stencil_set_target(StencilControlData *scd)
   if (scd->mask) {
     copy_v2_v2(scd->init_sdim, br->mask_stencil_dimension);
     copy_v2_v2(scd->init_spos, br->mask_stencil_pos);
-    scd->init_rot = br->mask_mtex.rot;
+    scd->init_rot = br->angle;
 
     scd->dim_target = br->mask_stencil_dimension;
-    scd->rot_target = &br->mask_mtex.rot;
+    scd->rot_target = &br->angle;
     scd->pos_target = br->mask_stencil_pos;
 
     sub_v2_v2v2(mdiff, scd->init_mouse, br->mask_stencil_pos);
@@ -165,10 +165,10 @@ static void stencil_set_target(StencilControlData *scd)
   else {
     copy_v2_v2(scd->init_sdim, br->stencil_dimension);
     copy_v2_v2(scd->init_spos, br->stencil_pos);
-    scd->init_rot = br->mtex.rot;
+    scd->init_rot = br->angle;
 
     scd->dim_target = br->stencil_dimension;
-    scd->rot_target = &br->mtex.rot;
+    scd->rot_target = &br->angle;
     scd->pos_target = br->stencil_pos;
 
     sub_v2_v2v2(mdiff, scd->init_mouse, br->stencil_pos);
@@ -490,7 +490,7 @@ static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op
     br->mask_stencil_dimension[0] = 256;
     br->mask_stencil_dimension[1] = 256;
 
-    br->mask_mtex.rot = 0;
+    br->angle = 0;
   }
   else {
     br->stencil_pos[0] = 256;
@@ -499,7 +499,7 @@ static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op
     br->stencil_dimension[0] = 256;
     br->stencil_dimension[1] = 256;
 
-    br->mtex.rot = 0;
+    br->angle = 0;
   }
 
   BKE_brush_tag_unsaved_changes(br);

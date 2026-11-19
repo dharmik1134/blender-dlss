@@ -457,7 +457,7 @@ struct Brush {
   char _pad3[3] = {};
   eBrushTipFlags brush_tip_flags = BRUSH_TIP_RAKE;
   float random_angle = 2.0f * float(M_PI);
-  char _pad4[4] = {};
+  float angle = 0.0f;
 };
 
 struct PaletteColor {

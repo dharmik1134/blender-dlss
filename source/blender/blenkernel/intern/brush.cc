@@ -1005,7 +1005,7 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     hasrgb = RE_texture_evaluate(mtex, point, thread, pool, false, false, &intensity, rgba);
   }
   else if (mtex->brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -mtex->rot;
+    float rotation = -br->angle;
     const float2 point_2d = point.xy();
     float x, y;
 
@@ -1031,7 +1031,7 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     hasrgb = RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, rgba);
   }
   else {
-    float rotation = -mtex->rot;
+    float rotation = -br->angle;
     const float2 point_2d = point.xy();
     float x = 0.0f, y = 0.0f; /* Quite warnings */
     float invradius = 1.0f;   /* Quite warnings */
@@ -1112,7 +1112,7 @@ float BKE_brush_sample_masktex(
     return 1.0f;
   }
   if (mtex->brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -mtex->rot;
+    float rotation = -br->angle;
     const float2 point_2d = point;
     float x, y;
     float co[3];
@@ -1142,7 +1142,7 @@ float BKE_brush_sample_masktex(
     RE_texture_evaluate(mtex, co, thread, pool, false, false, &intensity, dummy_rgba);
   }
   else {
-    float rotation = -mtex->rot;
+    float rotation = -br->angle;
     const float2 point_2d = point;
     float x = 0.0f, y = 0.0f; /* Quite warnings */
     float invradius = 1.0f;   /* Quite warnings */
@@ -2137,7 +2137,8 @@ bool supports_tilt(const Brush &brush)
 }
 float tip_rotation_get(const Paint &paint, const Brush &brush)
 {
-  return supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
+  const float rake_rotation = supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
+  return brush.angle + rake_rotation;
 }
 
 float texture_rotation_get(const Paint &paint)

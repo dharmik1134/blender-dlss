@@ -2739,7 +2739,6 @@ static void update_brush_texture_local_mat(const Sculpt &sd, Object &ob)
 
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-    const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
     const float3 tip_normal = eBrushFalloffShape(brush->falloff_shape) ==
                                       PAINT_FALLOFF_SHAPE_SPHERE ?
                                   cache->sculpt_normal_symm :
@@ -2747,7 +2746,7 @@ static void update_brush_texture_local_mat(const Sculpt &sd, Object &ob)
     const float3 motion_normal = calc_motion_normal_from_angle(
         *cache->vc,
         cache->location_symm,
-        mask_tex->rot + bke::brush::texture_rotation_get(sd.paint));
+        brush->angle + bke::brush::texture_rotation_get(sd.paint));
     float4x4 unused;
     calc_brush_local_mat(tip_normal,
                          motion_normal,
@@ -5490,9 +5489,6 @@ static void stroke_cache_update(ViewContext &vc,
     paint_runtime.anchored_size = paint_runtime.pixel_radius;
   }
 
-  /* TODO: For brushes that does not support rake, we should allow users to set a starting
-   * rotation. Should be implemented after moving Rake and Rotation settings from the texture
-   * datablock. */
   const float tip_rotation = bke::brush::tip_rotation_get(paint, brush);
 
   /* Calculate brush's 3D normal direction from screen-space rotation. */

@@ -330,6 +330,7 @@ struct MTex {
 
   float ofs[3] = {0.0f, 0.0f, 0.0f};
   float size[3] = {1.0f, 1.0f, 1.0f};
+  /* Deprecated, use Brush.angle instead. */
   float rot = 0;
   /* Deprecated, use Brush.random_angle instead. */
   float random_angle = 2.0f * float(M_PI);
