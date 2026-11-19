@@ -847,8 +847,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
                                     AVFormatContext *of,
                                     int rectx,
                                     int recty,
-                                    char *error,
-                                    int error_maxncpy)
+                                    MutableCStr error)
 {
   AVStream *st;
   const AVCodec *codec;
@@ -1149,7 +1148,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_ERROR(&LOG, "Couldn't initialize video codec: %s\n", error_str);
-    BLI_strncpy(error, ffmpeg_last_error(), error_maxncpy);
+    STRNCPY(error, ffmpeg_last_error());
     av_dict_free(&opts);
     avcodec_free_context(&c);
     context->video_codec = nullptr;
@@ -1199,13 +1198,10 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   return st;
 }
 
-static void ffmpeg_add_metadata_callback(void *data,
-                                         const char *propname,
-                                         char *propvalue,
-                                         int /*propvalue_maxncpy*/)
+static void ffmpeg_add_metadata_callback(void *data, const char *propname, MutableCStr propvalue)
 {
   AVDictionary **metadata = (AVDictionary **)data;
-  av_dict_set(metadata, propname, propvalue, 0);
+  av_dict_set(metadata, propname, propvalue.data(), 0);
 }
 
 static bool start_ffmpeg_impl(MovieWriter *context,
@@ -1372,7 +1368,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
 
   if (video_codec != AV_CODEC_ID_NONE) {
     context->video_stream = alloc_video_stream(
-        context, *scene, imf, video_codec, of, rectx, recty, error, sizeof(error));
+        context, *scene, imf, video_codec, of, rectx, recty, error);
     CLOG_INFO(&LOG, "ffmpeg: alloc video stream %p", context->video_stream);
     if (!context->video_stream) {
       if (error[0]) {
@@ -1394,7 +1390,6 @@ static bool start_ffmpeg_impl(MovieWriter *context,
                                                audio_codec,
                                                of,
                                                error,
-                                               sizeof(error),
                                                reports);
     if (!context->audio_stream) {
       if (error[0]) {
@@ -1531,7 +1526,7 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
   BKE_add_template_variables_for_render_path(template_variables, *scene);
 
   const Vector<bke::path_templates::Error> errors = BKE_path_apply_template(
-      filepath, FILE_MAX, template_variables);
+      MutableCStr(filepath, FILE_MAX), template_variables);
   if (!errors.is_empty()) {
     BKE_report_path_template_errors(reports, RPT_ERROR, filepath, errors);
     return false;
@@ -1561,26 +1556,26 @@ static bool ffmpeg_filepath_get(MovieWriter *context,
     }
 
     if (*fe == nullptr) {
-      BLI_strncat(filepath, autosplit, FILE_MAX);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
 
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
-      BLI_strncat(filepath, *exts, FILE_MAX);
+      BLI_path_frame_range(MutableCStr(filepath, FILE_MAX), sfra, efra, 4);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), *exts);
     }
     else {
       *(filepath + strlen(filepath) - strlen(*fe)) = '\0';
-      BLI_strncat(filepath, autosplit, FILE_MAX);
-      BLI_strncat(filepath, *fe, FILE_MAX);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
+      BLI_strncat(MutableCStr(filepath, FILE_MAX), *fe);
     }
   }
   else {
     if (BLI_path_frame_check_chars(filepath)) {
-      BLI_path_frame_range(filepath, FILE_MAX, sfra, efra, 4);
+      BLI_path_frame_range(MutableCStr(filepath, FILE_MAX), sfra, efra, 4);
     }
 
-    BLI_strncat(filepath, autosplit, FILE_MAX);
+    BLI_strncat(MutableCStr(filepath, FILE_MAX), autosplit);
   }
 
-  BLI_path_suffix(filepath, FILE_MAX, suffix, "");
+  BLI_path_suffix(MutableCStr(filepath, FILE_MAX), suffix, "");
 
   return true;
 }
@@ -1642,6 +1637,53 @@ static MovieWriter *ffmpeg_movie_open(const Scene *scene,
 
 static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit);
 
+/**
+ * Write the audio of the written video frames as far as it only depends on animation up to
+ * \a frame_final. Earlier files of an autosplit movie are completed and closed first, since the
+ * audio is read in order. Returns whether all audio of the video frames is written.
+ */
+static bool ffmpeg_write_audio(MovieWriter *context, const int frame_final)
+{
+  if (MovieWriter *previous = context->autosplit_previous) {
+    if (!ffmpeg_write_audio(previous, frame_final)) {
+      return false;
+    }
+    context->audio_mixdown_sample = previous->audio_mixdown_sample;
+    context->audio_time_total = previous->audio_time_total;
+    end_ffmpeg_impl(previous, true);
+    MEM_delete(previous);
+    context->autosplit_previous = nullptr;
+  }
+  if (context->audio_stream) {
+    write_audio_frames(context, context->video_time_end, frame_final);
+  }
+  return frame_final == INT_MAX || context->audio_time_total >= context->video_time_end;
+}
+
+#  ifdef WITH_AUDASPACE
+/**
+ * Keep the file of an autosplit movie open until the audio of its last video frames is written,
+ * which depends on animation of frames that are not evaluated yet. The writer continues with a new
+ * file.
+ */
+static void ffmpeg_autosplit_keep_open(MovieWriter *context)
+{
+  MovieWriter *previous = MEM_new<MovieWriter>(__func__, *context);
+  previous->stamp_data = nullptr;
+  context->autosplit_previous = previous;
+  context->outfile = nullptr;
+  context->video_codec = nullptr;
+  context->audio_codec = nullptr;
+  context->video_stream = nullptr;
+  context->audio_stream = nullptr;
+  context->current_frame = nullptr;
+  context->img_convert_frame = nullptr;
+  context->sws_ctx = nullptr;
+  context->audio_input_buffer = nullptr;
+  context->audio_deinterleave_buffer = nullptr;
+}
+#  endif
+
 static bool ffmpeg_movie_append(MovieWriter *context,
                                 const Scene *scene,
                                 const bke::BlenderProject *project,
@@ -1663,15 +1705,26 @@ static bool ffmpeg_movie_append(MovieWriter *context,
     success = (avframe && write_video_frame(context, avframe, reports));
   }
 
-  if (context->audio_stream) {
+  if (success) {
     /* Add +1 frame because we want to encode audio up until the next video frame. */
-    write_audio_frames(
-        context, (frame - start_frame + 1) / (double(rd->frs_sec) / double(rd->frs_sec_base)));
+    context->video_time_end = (frame - start_frame + 1) /
+                              (double(rd->frs_sec) / double(rd->frs_sec_base));
   }
+
+  /* Only write audio whose animation is known, the rest is written when the movie ends. */
+  ffmpeg_write_audio(context, frame);
 
   if (context->ffmpeg_autosplit) {
     if (avio_tell(context->outfile->pb) > ffmpeg_autosplit_size) {
-      end_ffmpeg_impl(context, true);
+#  ifdef WITH_AUDASPACE
+      if (context->audio_stream) {
+        ffmpeg_autosplit_keep_open(context);
+      }
+      else
+#  endif
+      {
+        end_ffmpeg_impl(context, true);
+      }
       context->ffmpeg_autosplit_count++;
 
       success &= start_ffmpeg_impl(
@@ -1686,6 +1739,8 @@ static void end_ffmpeg_impl(MovieWriter *context, bool is_autosplit)
 {
   CLOG_STR_INFO(&LOG, "ffmpeg: closing");
 
+  /* Write the remaining audio of the written video frames. */
+  ffmpeg_write_audio(context, INT_MAX);
   movie_audio_close(context, is_autosplit);
 
   if (context->video_stream) {

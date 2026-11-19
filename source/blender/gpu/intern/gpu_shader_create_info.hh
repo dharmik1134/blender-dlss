@@ -213,6 +213,7 @@ namespace blender {
 
 #  define MTL_MAX_TOTAL_THREADS_PER_THREADGROUP(value) \
     .mtl_max_total_threads_per_threadgroup(value)
+#  define NO_FAST_MATH() .no_fast_math()
 
 #else
 
@@ -316,6 +317,7 @@ namespace blender {
 #  define TYPEDEF_SOURCE(filename)
 
 #  define MTL_MAX_TOTAL_THREADS_PER_THREADGROUP(value)
+#  define NO_FAST_MATH()
 #endif
 
 #define _INFO_EXPAND2(a, b) ADDITIONAL_INFO(a) ADDITIONAL_INFO(b)
@@ -1191,6 +1193,8 @@ struct ShaderCreateInfo {
   ushort mtl_max_threads_per_threadgroup_ = 0;
 #  endif
 
+  bool with_fast_math_ = true;
+
  public:
   ShaderCreateInfo(const char *name);
 
@@ -1668,6 +1672,17 @@ struct ShaderCreateInfo {
     return *static_cast<Self *>(this);
   }
 
+  /**
+   * Allow to disable fast math for this shader.
+   * Might not be available on all platform or API.
+   * Will propagate to other create infos.
+   */
+  Self &no_fast_math()
+  {
+    with_fast_math_ = false;
+    return *static_cast<Self *>(this);
+  }
+
   /** \} */
 
   /* -------------------------------------------------------------------- */
@@ -1685,12 +1700,17 @@ struct ShaderCreateInfo {
   std::string resource_guard_defines(Span<CompilationConstant> constants) const;
   std::string iface_guard_defines() const;
 
-  void extend_predicate(Vector<Resource, 0> &resource_vector,
-                        ShaderCreateInfo::Resource res_copy,
-                        Span<ConditionFn> additional_conditions) const;
-  void extend_predicate(Vector<PushConst, 0> &resource_vector,
-                        ShaderCreateInfo::PushConst res_copy,
-                        Span<ConditionFn> additional_conditions) const;
+  /** Append #copy with #additional_conditions added to its own. */
+  template<typename T>
+  void extend_predicate(Vector<T, 0> &vector,
+                        T copy,
+                        Span<ConditionFn> additional_conditions) const
+  {
+    copy.conditions.extend(additional_conditions);
+    /* IMPORTANT: We keep duplicates until we evaluate the conditions. */
+    vector.append(copy);
+  }
+
   void assert_no_overlap(const ShaderCreateInfo &info,
                          const bool test,
                          const StringRefNull error) const;

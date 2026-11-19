@@ -229,7 +229,7 @@ TEST(shader_tool, Reference)
     string input = R"(
 int b[1]; const int i = 0; auto &a = b[i]; a = 0;)";
     string expect = R"(
-int b[1]; const int i = 0;                 b[i]= 0;)";
+int b[1]; const int i = 0;                 b[i] = 0;)";
     auto [output, _, error] = process_test_local(input, Language::BSL);
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
@@ -370,6 +370,32 @@ void f(const A  srt)
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A { [[storage(0, read)]] const float3 *(&nor)[]; };
+
+void f(const A &srt)
+{
+  int i = 0;
+  const float3 *&r = srt.nor[i];
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Reference cannot bind to expression of non-const subscript index");
+  }
+  {
+    string input = R"(
+struct A { [[storage(0, read)]] const float3 *(&nor)[]; };
+
+void f(const A &srt)
+{
+  const float3 *&r = *srt.nor;
+  const float3 &v = **srt.nor;
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(error, "");
   }
   {
@@ -749,6 +775,20 @@ struct A {
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);
     EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {
+  int a;
+  int f(A a){
+    return *(this);
+  }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+    /* Dereferencing `this` is a noop, not a buffer device address access. */
+    EXPECT_EQ(output.find(")[0]"), string::npos);
   }
   {
     string input = R"(

@@ -192,9 +192,11 @@ int curve_merge_by_distance(const IndexRange points,
   });
   const KDTree<float> tree(selected_distances);
 
+  /* Visit points in curve order, so clusters start at their first point and span at most the merge
+   * distance, independent of the tree layout. */
   Array<int> selection_merge_indices(selection.size(), -1);
   const int duplicate_count = kdtree::calc_duplicates(
-      tree, merge_distance, selection_merge_indices);
+      tree, merge_distance, IndexMask(selection.size()), selection_merge_indices);
 
   array_utils::fill_index_range<int>(r_merge_indices);
 
@@ -323,14 +325,16 @@ bke::CurvesGeometry curves_merge_by_distance(const bke::CurvesGeometry &src_curv
       }
     }
 
-    bke::GSpanAttributeWriter dst_attribute = dst_attributes.lookup_or_add_for_write_only_span(
-        iter.name, bke::AttrDomain::Point, iter.data_type);
-    bke::attribute_math::mix_groups(GVArraySpan(src_attribute.varray),
-                                    map_offsets,
-                                    merge_map_indices,
-                                    std::nullopt,
-                                    dst_attribute.span);
-    dst_attribute.finish();
+    if (bke::GSpanAttributeWriter dst_attribute = dst_attributes.lookup_or_add_for_write_only_span(
+            iter.name, bke::AttrDomain::Point, iter.data_type))
+    {
+      bke::attribute_math::mix_groups(GVArraySpan(src_attribute.varray),
+                                      map_offsets,
+                                      merge_map_indices,
+                                      std::nullopt,
+                                      dst_attribute.span);
+      dst_attribute.finish();
+    }
   });
 
   if (dst_curves.nurbs_has_custom_knots()) {
@@ -394,12 +398,18 @@ bke::CurvesGeometry curves_merge_endpoints_by_distance(
 
         float start_dist_sq;
         const int nearest_start = tree.find_nearest_filtered(
-            start_co, [&](const int other) { return other != start_index; }, &start_dist_sq);
+            start_co,
+            [&](const int other) { return other != start_index; },
+            std::numeric_limits<float>::max(),
+            &start_dist_sq);
         const bool is_start_ok = nearest_start != -1 && start_dist_sq <= merge_distance_squared;
 
         float end_dist_sq;
         const int nearest_end = tree.find_nearest_filtered(
-            end_co, [&](const int other) { return other != end_index; }, &end_dist_sq);
+            end_co,
+            [&](const int other) { return other != end_index; },
+            std::numeric_limits<float>::max(),
+            &end_dist_sq);
         const bool is_end_ok = nearest_end != -1 && end_dist_sq <= merge_distance_squared;
 
         if (is_start_ok) {
@@ -820,13 +830,13 @@ bke::CurvesGeometry create_curves_outline(const bke::greasepencil::Drawing &draw
   }
 
   bke::MutableAttributeAccessor dst_attributes = dst_curves.attributes_for_write();
-  bke::SpanAttributeWriter<bool> dst_cyclic = dst_attributes.lookup_or_add_for_write_span<bool>(
+  bke::SpanAttributeWriter<bool> dst_cyclic = dst_attributes.ensure_for_write_span<bool>(
       "cyclic", bke::AttrDomain::Curve);
-  bke::SpanAttributeWriter<int> dst_material = dst_attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter<int> dst_material = dst_attributes.ensure_for_write_span<int>(
       "material_index", bke::AttrDomain::Curve);
-  bke::SpanAttributeWriter<float> dst_radius = dst_attributes.lookup_or_add_for_write_span<float>(
+  bke::SpanAttributeWriter<float> dst_radius = dst_attributes.ensure_for_write_span<float>(
       "radius", bke::AttrDomain::Point);
-  bke::SpanAttributeWriter<int> dst_fill_ids = dst_attributes.lookup_or_add_for_write_span<int>(
+  bke::SpanAttributeWriter<int> dst_fill_ids = dst_attributes.ensure_for_write_span<int>(
       "fill_id", bke::AttrDomain::Curve);
   const MutableSpan<int> dst_offsets = dst_curves.offsets_for_write();
   const MutableSpan<float3> dst_positions = dst_curves.positions_for_write();
