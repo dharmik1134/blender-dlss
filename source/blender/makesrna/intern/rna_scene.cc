@@ -9909,6 +9909,13 @@ void RNA_def_scene(BlenderRNA *brna)
                            "Scene root collection that owns all the objects and other collections "
                            "instantiated in the scene");
 
+  prop = RNA_def_property(srna, "render_image", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "render_image");
+  RNA_def_property_struct_type(prop, "Image");
+  RNA_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  RNA_def_property_ui_text(
+      prop, "Render Image", "Image with the render result and render slots of the scene");
+
   /* Scene Display */
   prop = RNA_def_property(srna, "display", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "display");

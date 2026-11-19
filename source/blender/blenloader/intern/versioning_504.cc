@@ -10,15 +10,20 @@
 
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
+#include "DNA_image_types.h"
 #include "DNA_mesh_types.h"
 #include "DNA_modifier_types.h"
 #include "DNA_screen_types.h"
+#include "DNA_space_types.h"
 #include "DNA_workspace_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
+#include "BLI_vector.hh"
 
 #include "BKE_brush.hh"
+#include "BKE_lib_id.hh"
+#include "BKE_lib_remap.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
@@ -35,8 +40,66 @@ namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
 
-void do_versions_after_linking_504(FileData * /*fd*/, Main * /*bmain*/)
+static void version_image_editor_render_view(Main &bmain)
 {
+  for (bScreen &screen : bmain.screens) {
+    for (ScrArea &area : screen.areabase) {
+      for (SpaceLink &sl : area.spacedata) {
+        if (sl.spacetype != SPACE_IMAGE) {
+          continue;
+        }
+        /* Switch from showing Render Result to Render View. */
+        SpaceImage &sima = reinterpret_cast<SpaceImage &>(sl);
+        if (sima.image && sima.image->type == IMA_TYPE_R_RESULT) {
+          if (sima.mode != SI_MODE_UV) {
+            sima.mode_prev = sima.mode;
+          }
+          sima.mode = SI_MODE_VIEW;
+          sima.flag |= SI_RENDER_VIEW;
+          sima.image = nullptr;
+        }
+      }
+    }
+  }
+}
+
+static void version_remove_render_result_image(Main &bmain)
+{
+  /* Library mains are still split here, only local data can reference local images. */
+  if (bmain.curlib) {
+    return;
+  }
+
+  Vector<ID *> images;
+  for (Image &ima : bmain.images) {
+    if (ima.type == IMA_TYPE_R_RESULT) {
+      images.append(&ima.id);
+    }
+  }
+
+  /* Deleting IDs is not allowed while library data is split into separate Mains, since users in
+   * other Mains would not be remapped. That is not an issue here, since only local data can use
+   * these local images. */
+  bmain.is_locked_for_linking = false;
+  for (ID *id : images) {
+    BKE_id_delete(
+        &bmain,
+        id,
+        {.extra_remapping_flags = (ID_REMAP_FORCE_UI_POINTERS | ID_REMAP_SKIP_USER_REFCOUNT |
+                                   ID_REMAP_SKIP_UPDATE_TAGGING | ID_REMAP_SKIP_USER_CLEAR),
+         .prevent_liboverride_hierarchy_root_ensure = true,
+         .prevent_invariants_update = true});
+  }
+  bmain.is_locked_for_linking = true;
+}
+
+void do_versions_after_linking_504(FileData * /*fd*/, Main *bmain)
+{
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 12)) {
+    version_image_editor_render_view(*bmain);
+    version_remove_render_result_image(*bmain);
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

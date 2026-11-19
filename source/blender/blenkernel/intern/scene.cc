@@ -309,6 +309,17 @@ static void scene_copy_data(Main *bmain,
                        flag_embedded_id_data);
   }
 
+  /* Render result image, not needed for evaluated scenes. */
+  scene_dst->render_image = nullptr;
+  if (scene_src->render_image && (flag & LIB_ID_COPY_SET_COPIED_ON_WRITE) == 0) {
+    BKE_id_copy_in_lib(bmain,
+                       owner_library,
+                       &scene_src->render_image->id,
+                       &scene_dst->id,
+                       reinterpret_cast<ID **>(&scene_dst->render_image),
+                       flag_embedded_id_data);
+  }
+
   /* View Layers */
   if (bmain) {
     for (ViewLayer &view_layer : scene_src->view_layers) {
@@ -443,6 +454,11 @@ static void scene_free_data(ID *id)
     BKE_libblock_free_data_py(&scene->master_collection->id);
     MEM_delete(scene->master_collection);
     scene->master_collection = nullptr;
+  }
+
+  if (scene->render_image) {
+    BKE_image_free_embedded(scene->render_image);
+    scene->render_image = nullptr;
   }
 
   if (scene->display.shading.prop) {
@@ -875,6 +891,7 @@ static void scene_foreach_embedded_id(ID *id, IDTypeForeachEmbeddedIDFunctionCal
     fn(reinterpret_cast<ID **>(&scene->nodetree), ID_NT, "node_tree");
   }
   fn(reinterpret_cast<ID **>(&scene->master_collection), ID_GR, "collection");
+  fn(reinterpret_cast<ID **>(&scene->render_image), ID_IM, "render_image");
 }
 
 static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
@@ -909,6 +926,10 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
   if (scene->master_collection != nullptr) {
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, BKE_library_foreach_ID_embedded(data, (ID **)&scene->master_collection));
+  }
+  if (scene->render_image != nullptr) {
+    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+        data, BKE_library_foreach_ID_embedded(data, (ID **)&scene->render_image));
   }
 
   for (ViewLayer &view_layer : scene->view_layers) {
@@ -1336,6 +1357,12 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     BKE_collection_blend_write_prepare_nolib(writer, temp_collection);
     writer->write_embedded_id_struct(sce->master_collection, temp_collection);
     BKE_collection_blend_write_nolib(writer, temp_collection);
+  }
+
+  if (sce->render_image) {
+    BLO_Write_IDBuffer temp_embedded_id_buffer{sce->render_image->id, writer};
+    BKE_image_blend_write_embedded(
+        writer, sce->render_image, reinterpret_cast<Image *>(temp_embedded_id_buffer.get()));
   }
 
   BKE_screen_view3d_shading_blend_write(writer, &sce->display.shading);

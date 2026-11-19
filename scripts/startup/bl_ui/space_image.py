@@ -869,7 +869,8 @@ class IMAGE_HT_header(Header):
 
         layout.template_header()
 
-        if sima.mode != 'UV':
+        # Paint and mask modes are not supported in the Render View yet.
+        if sima.mode != 'UV' and not sima.is_render_view:
             layout.prop(sima, "ui_mode", text="")
 
         # UV editing.
@@ -903,7 +904,8 @@ class IMAGE_HT_header(Header):
 
         IMAGE_HT_header.draw_xform_template(layout, context)
 
-        layout.template_ID(sima, "image", new="image.new", open="image.open")
+        if not sima.is_render_view:
+            layout.template_ID(sima, "image", new="image.new", open="image.open")
 
         if show_maskedit:
             layout.template_ID(sima, "mask", new="mask.new")

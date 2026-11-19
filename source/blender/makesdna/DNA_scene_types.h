@@ -3011,6 +3011,9 @@ struct Scene {
   ListBaseT<ViewLayer> view_layers = {nullptr, nullptr};
   /** Not an actual data-block, but memory owned by scene. */
   struct Collection *master_collection = nullptr;
+  /** Render result image, embedded and created on demand. */
+  struct Image *render_image = nullptr;
+  void *_pad8 = nullptr;
 
   /** Settings to be override by work-spaces. */
   IDProperty *layer_properties = nullptr;

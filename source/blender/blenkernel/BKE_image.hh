@@ -32,6 +32,7 @@ class ColorSpace;
 using ColorSpace = ocio::ColorSpace;
 
 struct rcti;
+struct BlendWriter;
 struct ColorManagedColorspaceSettings;
 struct Depsgraph;
 struct ID;
@@ -343,9 +344,31 @@ Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name);
 void BKE_image_views_init_from_scene(Image *ima, const Scene *scene);
 
 /**
+ * Get the render result image embedded in the scene, creating it if needed.
+ */
+Image *BKE_image_scene_render_ensure(Scene *scene);
+/**
  * Image shown in an image editor.
  */
 Image *BKE_image_space_image_get(const SpaceImage *sima);
+/**
+ * Find the render result image for the scene of the active window, for Python API
+ * backwards compatibility only.
+ */
+Image *BKE_image_render_result_find(Main *bmain);
+/**
+ * Free an image embedded in another ID, e.g. #Scene.render_image.
+ */
+void BKE_image_free_embedded(Image *ima);
+/**
+ * Write an image embedded in another ID, with \a ima a temporary copy of \a ima_address.
+ */
+void BKE_image_blend_write_embedded(BlendWriter *writer, const Image *ima_address, Image *ima);
+/**
+ * Call \a fn for all images in \a bmain, including images embedded in scenes like
+ * #Scene.render_image.
+ */
+void BKE_image_foreach(Main &bmain, FunctionRef<void(Image &ima)> fn);
 
 /**
  * Ensures the view node cache is compatible with the scene views.

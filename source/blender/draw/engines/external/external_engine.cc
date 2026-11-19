@@ -515,6 +515,11 @@ bool DRW_engine_external_acquire_for_image_editor(const DRWContext *draw_ctx)
     return false;
   }
 
+  /* Render image of a specific scene. */
+  if (image->owner_id) {
+    scene = id_cast<Scene *>(image->owner_id);
+  }
+
   /* Render is allocated on main thread, so it is safe to access it from here. */
   Render *re = RE_GetSceneRender(scene);
 

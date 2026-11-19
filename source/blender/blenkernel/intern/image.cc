@@ -85,6 +85,7 @@
 #include "BKE_image_format.hh"
 #include "BKE_image_gpu.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_lib_query.hh"
 #include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
@@ -95,6 +96,7 @@
 #include "BKE_preview_image.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
+#include "BKE_wm_runtime.hh"
 #include "BKE_workspace.hh"
 
 #include "BLF_api.hh"
@@ -212,6 +214,31 @@ static void image_free_data(ID *id)
   image->tiles.free_no_destruct();
 
   MEM_delete(image->runtime);
+}
+
+static ID **image_owner_pointer_get(ID *id, const bool debug_relationship_assert)
+{
+  if ((id->flag & ID_FLAG_EMBEDDED_DATA) == 0) {
+    return nullptr;
+  }
+
+  Image *image = id_cast<Image *>(id);
+  if (debug_relationship_assert) {
+    BLI_assert(image->owner_id != nullptr);
+    BLI_assert(GS(image->owner_id->name) == ID_SCE);
+    BLI_assert(id_cast<Scene *>(image->owner_id)->render_image == image);
+  }
+
+  return &image->owner_id;
+}
+
+static void image_foreach_id(ID *id, LibraryForeachIDData *data)
+{
+  Image *image = id_cast<Image *>(id);
+  BKE_LIB_FOREACHID_PROCESS_ID(
+      data,
+      image->owner_id,
+      (IDWALK_CB_LOOPBACK | IDWALK_CB_NEVER_SELF | IDWALK_CB_READFILE_IGNORE));
 }
 
 static void image_foreach_cache(ID *id,
@@ -368,21 +395,17 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   }
 }
 
-static void image_blend_write(BlendWriter *writer, ID *id, const void *id_address)
+/* Clear and set data in the temporary copy of the image struct before writing it. */
+static void image_blend_write_prepare(BlendWriter *writer, Image *ima)
 {
-  Image *ima = id_cast<Image *>(id);
-  const bool is_undo = writer->is_undo();
-
   /* Clear all data that isn't read to reduce false detection of changed image during memfile undo.
    */
   ima->runtime = nullptr;
 
   ima->anims.clear_no_delete();
 
-  ImagePackedFile *imapf;
-
   BLI_assert(ima->packedfile == nullptr);
-  if (!is_undo) {
+  if (!writer->is_undo()) {
     /* Do not store packed files in case this is a library override ID. */
     if (ID_IS_OVERRIDE_LIBRARY(ima)) {
       ima->packedfiles.clear_no_delete();
@@ -391,14 +414,17 @@ static void image_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     else {
       /* Some trickery to keep forward compatibility of packed images. */
       if (ima->packedfiles.first() != nullptr) {
-        imapf = ima->packedfiles.first();
-        ima->packedfile = imapf->packedfile;
+        ima->packedfile = ima->packedfiles.first()->packedfile;
       }
     }
   }
+}
 
-  /* write LibData */
-  writer->write_id_struct(id_address, ima);
+/* Write the data owned by the image, after the image struct itself. */
+static void image_blend_write_data(BlendWriter *writer, Image *ima)
+{
+  const bool is_undo = writer->is_undo();
+
   BKE_id_blend_write(writer, &ima->id);
 
   for (ImagePackedFile &imapf : ima->packedfiles) {
@@ -426,6 +452,21 @@ static void image_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   ima->packedfile = nullptr;
 
   writer->write_struct_list(&ima->renderslots);
+}
+
+static void image_blend_write(BlendWriter *writer, ID *id, const void *id_address)
+{
+  Image *ima = id_cast<Image *>(id);
+  image_blend_write_prepare(writer, ima);
+  writer->write_id_struct(id_address, ima);
+  image_blend_write_data(writer, ima);
+}
+
+void BKE_image_blend_write_embedded(BlendWriter *writer, const Image *ima_address, Image *ima)
+{
+  image_blend_write_prepare(writer, ima);
+  writer->write_embedded_id_struct(ima_address, ima);
+  image_blend_write_data(writer, ima);
 }
 
 static void image_blend_read_data(BlendDataReader *reader, ID *id)
@@ -512,12 +553,12 @@ IDTypeInfo IDType_ID_IM = {
     .copy_data = image_copy_data,
     .free_data = image_free_data,
     .make_local = nullptr,
-    .foreach_id = nullptr,
+    .foreach_id = image_foreach_id,
     .foreach_cache = image_foreach_cache,
     .foreach_path = image_foreach_path,
     .foreach_working_space_color = nullptr,
     .foreach_asset_weak_reference = nullptr,
-    .owner_pointer_get = nullptr,
+    .owner_pointer_get = image_owner_pointer_get,
     .foreach_embedded_id = nullptr,
 
     .blend_write = image_blend_write,
@@ -740,9 +781,9 @@ void BKE_image_free_old_buffers(Main *bmain)
 
   lasttime = ctime;
 
-  for (Image &ima : bmain->images) {
+  BKE_image_foreach(*bmain, [&](Image &ima) {
     if ((ima.flag & IMA_NOCOLLECT) || ima.runtime->cache == nullptr) {
-      continue;
+      return;
     }
 
     bool any_buffer_left = false;
@@ -802,7 +843,7 @@ void BKE_image_free_old_buffers(Main *bmain)
     if (!any_buffer_left && !BLI_listbase_is_empty(&ima.anims)) {
       image_free_anims(&ima);
     }
-  }
+  });
 }
 
 void BKE_image_free_data(Image *ima)
@@ -2929,7 +2970,68 @@ Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name)
 
 Image *BKE_image_space_image_get(const SpaceImage *sima)
 {
+  if (sima->flag & SI_RENDER_VIEW) {
+    return (sima->iuser.scene) ? sima->iuser.scene->render_image : nullptr;
+  }
   return sima->image;
+}
+
+Image *BKE_image_scene_render_ensure(Scene *scene)
+{
+  if (scene->render_image) {
+    return scene->render_image;
+  }
+
+  /* Not an actual data-block, but owned by the scene. */
+  Image *ima = static_cast<Image *>(BKE_libblock_alloc_in_lib(
+      nullptr, scene->id.lib, ID_IM, DATA_("Render Result"), LIB_ID_CREATE_NO_MAIN));
+  image_init(ima, IMA_SRC_VIEWER, IMA_TYPE_R_RESULT);
+  ima->id.flag |= ID_FLAG_EMBEDDED_DATA;
+  ima->owner_id = &scene->id;
+  BKE_libblock_owner_bmain_set(ima->id, scene->id.owner_bmain_for_write(), false);
+
+  scene->render_image = ima;
+  return ima;
+}
+
+Image *BKE_image_render_result_find(Main *bmain)
+{
+  /* Scene of the active window, which matches the context scene in most cases. */
+  const Scene *scene = nullptr;
+  if (const wmWindowManager *wm = bmain->wm.first()) {
+    const wmWindow *win = (wm->runtime && wm->runtime->winactive) ? wm->runtime->winactive :
+                                                                    wm->windows.first();
+    if (win) {
+      scene = win->scene;
+    }
+  }
+  if (scene == nullptr) {
+    scene = bmain->scenes.first();
+  }
+  return (scene) ? scene->render_image : nullptr;
+}
+
+void BKE_image_free_embedded(Image *ima)
+{
+  image_free_data(&ima->id);
+  BKE_libblock_free_data(&ima->id, true);
+  BKE_libblock_free_data_py(&ima->id);
+  MEM_delete(ima);
+}
+
+void BKE_image_foreach(Main &bmain, const FunctionRef<void(Image &ima)> fn)
+{
+  for (Image &ima : bmain.images) {
+    fn(ima);
+  }
+
+  for (Scene &scene : bmain.scenes) {
+    BKE_idtype_id_foreach_embedded_id(&scene.id, [&](ID &embedded_id) {
+      if (embedded_id.id_type() == ID_IM) {
+        fn(*id_cast<Image *>(&embedded_id));
+      }
+    });
+  }
 }
 
 static void image_viewer_create_views(const RenderData *rd, Image *ima)
@@ -3990,8 +4092,17 @@ static void image_init_multilayer_multiview(Image *ima, RenderResult *rr)
   }
 }
 
+static Scene *image_render_scene(const Image *ima)
+{
+  return (ima->owner_id) ? id_cast<Scene *>(ima->owner_id) : nullptr;
+}
+
 RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
 {
+  if (ima->owner_id) {
+    scene = id_cast<Scene *>(ima->owner_id);
+  }
+
   std::scoped_lock lock(ima->runtime->cache_mutex);
 
   RenderResult *rr = nullptr;
@@ -4020,6 +4131,10 @@ RenderResult *BKE_image_acquire_renderresult(Scene *scene, Image *ima)
 
 void BKE_image_release_renderresult(Scene *scene, Image *ima, RenderResult *render_result)
 {
+  if (ima->owner_id) {
+    scene = id_cast<Scene *>(ima->owner_id);
+  }
+
   if (render_result) {
     /* Decrement user counter, and free if nobody else holds a reference to the result. */
     std::scoped_lock lock(ima->runtime->cache_mutex);
@@ -4657,7 +4772,8 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
   float dither;
   const int from_render = (ima->render_slot == ima->last_render_slot);
 
-  if (!(iuser && iuser->scene)) {
+  Scene *scene = image_render_scene(ima);
+  if (!(iuser && scene)) {
     return nullptr;
   }
 
@@ -4666,7 +4782,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
     return nullptr;
   }
 
-  Render *re = RE_GetSceneRender(iuser->scene);
+  Render *re = RE_GetSceneRender(scene);
 
   const int layer = iuser->layer;
   const int pass = iuser->pass;
@@ -4714,7 +4830,7 @@ static ImBuf *image_get_render_result(Image *ima, ImageUser *iuser, void **r_loc
     pass_ibuf = rv->ibuf;
   }
 
-  dither = iuser->scene->r.dither_intensity;
+  dither = scene->r.dither_intensity;
 
   /* combined layer gets added as first layer */
   if (rres.have_combined && layer == 0) {
@@ -5557,10 +5673,10 @@ void BKE_image_get_size(Image *image, ImageUser *iuser, int *r_width, int *r_hei
     *r_width = ibuf->x;
     *r_height = ibuf->y;
   }
-  else if (image != nullptr && image->type == IMA_TYPE_R_RESULT && iuser != nullptr &&
-           iuser->scene != nullptr)
+  else if (image != nullptr && image->type == IMA_TYPE_R_RESULT &&
+           image_render_scene(image) != nullptr)
   {
-    BKE_render_resolution(&iuser->scene->r, true, r_width, r_height);
+    BKE_render_resolution(&image_render_scene(image)->r, true, r_width, r_height);
   }
   else {
     *r_width = IMG_SIZE_FALLBACK;
@@ -5982,7 +6098,7 @@ RenderSlot *BKE_image_add_renderslot(Image *ima, const char *name)
   return slot;
 }
 
-bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot)
+bool BKE_image_remove_renderslot(Image *ima, ImageUser * /*iuser*/, int slot)
 {
   if (slot == ima->last_render_slot) {
     /* Don't remove render slot while rendering to it. */
@@ -6024,10 +6140,11 @@ bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot)
       next_last_slot = current_slot;
     }
 
-    if (iuser == nullptr || iuser->scene == nullptr) {
+    Scene *scene = image_render_scene(ima);
+    if (scene == nullptr) {
       return false;
     }
-    Render *re = RE_GetSceneRender(iuser->scene);
+    Render *re = RE_GetSceneRender(scene);
     if (re != nullptr) {
       RE_SwapResult(re, &current_last_slot->render);
       RE_SwapResult(re, &next_last_slot->render);
@@ -6050,16 +6167,17 @@ bool BKE_image_remove_renderslot(Image *ima, ImageUser *iuser, int slot)
   return true;
 }
 
-bool BKE_image_clear_renderslot(Image *ima, ImageUser *iuser, int slot)
+bool BKE_image_clear_renderslot(Image *ima, ImageUser * /*iuser*/, int slot)
 {
   if (slot == ima->last_render_slot) {
-    if (!iuser) {
+    Scene *scene = image_render_scene(ima);
+    if (!scene) {
       return false;
     }
     if (G.is_rendering) {
       return false;
     }
-    Render *re = RE_GetSceneRender(iuser->scene);
+    Render *re = RE_GetSceneRender(scene);
     if (!re) {
       return false;
     }

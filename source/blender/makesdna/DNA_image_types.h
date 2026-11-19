@@ -201,6 +201,9 @@ struct Image {
   ID id;
   struct AnimData *adt = nullptr;
 
+  /** Owner of an embedded image. Specifically a scene owning its render result. */
+  ID *owner_id = nullptr;
+
   /** File path. */
   char filepath[/*FILE_MAX*/ 1024] = "";
 

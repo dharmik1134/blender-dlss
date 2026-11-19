@@ -52,8 +52,23 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
     sima->pin = true;
   }
 
-  const bool image_changed = sima->image != ima;
-  sima->image = ima;
+  Image *ima_prev = ED_space_image(sima);
+
+  if (ima && ima->type == IMA_TYPE_R_RESULT) {
+    /* Assigning a render result image, switch to Render View and owner scene. */
+    if (ima->owner_id) {
+      sima->iuser.scene = id_cast<Scene *>(ima->owner_id);
+    }
+    ED_space_image_render_view_set(sima, true);
+  }
+  else {
+    /* Assigning a regular image, switch back to Image Editor. */
+    ED_space_image_render_view_set(sima, false);
+    sima->image = ima;
+  }
+
+  ima = ED_space_image(sima);
+  const bool image_changed = ima_prev != ima;
 
   if (ima == nullptr || ima->type == IMA_TYPE_R_RESULT || ima->type == IMA_TYPE_COMPOSITE) {
     if (sima->mode == SI_MODE_PAINT) {
@@ -61,8 +76,8 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
     }
   }
 
-  if (sima->image) {
-    BKE_image_signal(bmain, sima->image, &sima->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
+  if (ima) {
+    BKE_image_signal(bmain, ima, &sima->iuser, IMA_SIGNAL_USER_NEW_IMAGE);
 
     /* The stored frame belongs to the previous image. */
     if (image_changed) {
@@ -79,6 +94,27 @@ void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automati
   }
 
   WM_main_add_notifier(NC_SPACE | ND_SPACE_IMAGE, nullptr);
+}
+
+void ED_space_image_render_view_set(SpaceImage *sima, const bool render_view)
+{
+  if (bool(sima->flag & SI_RENDER_VIEW) == render_view) {
+    return;
+  }
+
+  if (render_view) {
+    /* The UV Editor restores the Image Editor mode itself. */
+    if (sima->mode != SI_MODE_UV) {
+      sima->mode_prev = sima->mode;
+    }
+    /* Paint and mask modes are not supported in the Render View yet. */
+    sima->flag |= SI_RENDER_VIEW;
+    sima->mode = SI_MODE_VIEW;
+  }
+  else {
+    sima->flag &= ~SI_RENDER_VIEW;
+    sima->mode = sima->mode_prev;
+  }
 }
 
 void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer)
