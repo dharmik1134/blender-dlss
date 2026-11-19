@@ -53,14 +53,15 @@ void operator_asset_reference_props_set(const asset_system::AssetRepresentation 
 {
   const AssetWeakReference weak_ref = asset.make_weak_reference();
   RNA_enum_set(&ptr, "asset_library_type", weak_ref.asset_library_type);
-  RNA_string_set(&ptr, "asset_library_identifier", weak_ref.asset_library_identifier);
+  if (weak_ref.asset_library_identifier) {
+    RNA_string_set(&ptr, "asset_library_identifier", weak_ref.asset_library_identifier);
+  }
   RNA_string_set(&ptr, "relative_asset_identifier", weak_ref.relative_asset_identifier);
 }
 
 bool operator_asset_reference_props_is_set(PointerRNA &ptr)
 {
   return RNA_struct_property_is_set(&ptr, "asset_library_type") &&
-         RNA_struct_property_is_set(&ptr, "asset_library_identifier") &&
          RNA_struct_property_is_set(&ptr, "relative_asset_identifier");
 }
 

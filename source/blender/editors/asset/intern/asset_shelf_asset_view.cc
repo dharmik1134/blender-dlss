@@ -7,6 +7,7 @@
  *
  * Grid-view showing all assets according to the giving shelf-type and settings.
  */
+#include <fmt/format.h>
 
 #include "AS_asset_library.hh"
 #include "AS_asset_representation.hh"
@@ -16,8 +17,6 @@
 #include "BLI_fnmatch.hh"
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
-
-#include "BLT_translation.hh"
 
 #include "BLT_translation.hh"
 
@@ -251,10 +250,19 @@ void AssetViewItem::build_grid_tile(const bContext &C, ui::Layout &layout) const
 
   button_func_tooltip_custom_set(
       item_but,
-      [](bContext & /*C*/, ui::TooltipData &tip, ui::Button * /*but*/, void *argN) {
+      [](bContext &C, ui::TooltipData &tip, ui::Button *but, void *argN) {
         const asset_system::AssetRepresentation *asset =
             static_cast<const asset_system::AssetRepresentation *>(argN);
         asset_tooltip(*asset, tip);
+        const std::string op_keymap = ui::button_string_get_operator_keymap(C, *but);
+        if (!op_keymap.empty()) {
+          tooltip_text_field_add(tip,
+                                 fmt::format(fmt::runtime(TIP_("Shortcut: {}")), op_keymap),
+                                 {},
+                                 ui::TIP_STYLE_NORMAL,
+                                 ui::TIP_LC_VALUE,
+                                 true);
+        }
       },
       (&asset_),
       nullptr);
