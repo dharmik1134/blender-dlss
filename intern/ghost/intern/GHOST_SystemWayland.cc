@@ -9073,10 +9073,12 @@ static void gwl_display_event_thread_destroy(GWL_Display *display)
 #ifdef WITH_GHOST_DBUS
 static GHOST_TColorScheme ghost_color_scheme_from_portal_value(const uint32_t value)
 {
+  /* Values of the XDG desktop portal's `org.freedesktop.appearance color-scheme` setting:
+   * 0 is "no preference", 1 is "prefer dark", 2 is "prefer light". */
   switch (value) {
     case 1:
       return GHOST_kColorSchemePreferDark;
-    case 0:
+    case 2:
       return GHOST_kColorSchemePreferLight;
   }
   return GHOST_kColorSchemeNoPreference;

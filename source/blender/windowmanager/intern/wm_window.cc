@@ -1248,9 +1248,12 @@ void wm_system_appearance_update(bContext *C, const int blocking_timeout_ms)
     return;
   }
 
-  const UserPrefThemeType theme_type = color_scheme == GHOST_kColorSchemePreferLight ?
-                                           UserPrefThemeType::Light :
-                                           UserPrefThemeType::Dark;
+  /* Only an explicit dark preference resolves to dark. Desktops treat "no preference" as their
+   * default appearance, which is light: e.g. GNOME's light/dark toggle switches between
+   * "prefer dark" and "no preference", it never reports "prefer light". */
+  const UserPrefThemeType theme_type = color_scheme == GHOST_kColorSchemePreferDark ?
+                                           UserPrefThemeType::Dark :
+                                           UserPrefThemeType::Light;
   bool changed = bke::theme::system_type_get() != theme_type;
   bke::theme::system_type_set(theme_type);
 
