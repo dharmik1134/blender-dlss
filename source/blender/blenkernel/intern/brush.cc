@@ -2140,11 +2140,6 @@ float tip_rotation_get(const Paint &paint, const Brush &brush)
   const float rake_rotation = supports_rake(brush) ? paint.runtime->brush_rotation : 0.0f;
   return brush.angle + rake_rotation;
 }
-
-float texture_rotation_get(const Paint &paint)
-{
-  return paint.runtime->brush_rotation;
-}
 }  // namespace bke::brush
 
 /** \} */

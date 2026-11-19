@@ -2744,9 +2744,7 @@ static void update_brush_texture_local_mat(const Sculpt &sd, Object &ob)
                                   cache->sculpt_normal_symm :
                                   cache->view_normal_symm;
     const float3 motion_normal = calc_motion_normal_from_angle(
-        *cache->vc,
-        cache->location_symm,
-        brush->angle + bke::brush::texture_rotation_get(sd.paint));
+        *cache->vc, cache->location_symm, bke::brush::tip_rotation_get(sd.paint, *brush));
     float4x4 unused;
     calc_brush_local_mat(tip_normal,
                          motion_normal,
