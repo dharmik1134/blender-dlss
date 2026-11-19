@@ -66,6 +66,9 @@ static void viewroll_apply(ViewOpsData *vod, int x, int y)
   const float current_position[2] = {float(x), float(y)};
   float angle = BLI_dial_angle(vod->init.dial, current_position);
 
+  if (angle != 0.0f) {
+    vod->rv3d->is_rolled = 1; 
+  }
   if (vod->rv3d->persp == RV3D_CAMOB && (vod->rv3d->rflag & RV3D_FLIP_X) != 0) {
     angle = -angle;
   }

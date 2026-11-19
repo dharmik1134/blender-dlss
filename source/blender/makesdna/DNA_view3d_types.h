@@ -504,7 +504,7 @@ struct RegionView3D {
   float camzoom = 0;
   /** Camera view roll. */
   float camroll = 0.0f;
-  char _pad9[4] = {};
+  int is_rolled = 0;
   /**
    * Check if persp/ortho view, since 'persp' can't be used for this since
    * it can have cameras assigned as well. (only set in #view3d_winmatrix_set)

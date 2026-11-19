@@ -166,6 +166,8 @@ static wmOperatorStatus view_axis_exec(bContext *C, wmOperator *op)
 
   perspo = rv3d->persp;
 
+  rv3d->is_rolled = 0;
+
   return OPERATOR_FINISHED;
 }
 
