@@ -634,7 +634,7 @@ static void map_ids_to_indices_with_table(const Span<int> src_ids,
 
 void map_ids_to_indices(const Span<int> src_ids,
                         const Span<int> dst_ids,
-                        MutableSpan<int> r_src_indices)
+                        MutableSpan<int> r_src_by_dst_indices)
 {
   PRF_scope(ProfileCategory::Default);
   BLI_assert(r_src_indices.size() == dst_ids.size());
@@ -643,13 +643,13 @@ void map_ids_to_indices(const Span<int> src_ids,
   }
   const std::optional<Bounds<int>> id_bounds = bounds::min_max(src_ids);
   if (!id_bounds) {
-    r_src_indices.fill(-1);
+    r_src_by_dst_indices.fill(-1);
     return;
   }
 
   const int64_t ids_range = int64_t(id_bounds->max) - int64_t(id_bounds->min) + 1;
   if (ids_range < src_ids.size() * 4) {
-    map_ids_to_indices_with_table(src_ids, dst_ids, *id_bounds, r_src_indices);
+    map_ids_to_indices_with_table(src_ids, dst_ids, *id_bounds, r_src_by_dst_indices);
     return;
   }
 
@@ -667,7 +667,7 @@ void map_ids_to_indices(const Span<int> src_ids,
   }
   threading::parallel_for(dst_ids.index_range(), 4096, [&](const IndexRange range) {
     for (const int i : range) {
-      r_src_indices[i] = src_index_by_id.lookup_default(dst_ids[i], -1);
+      r_src_by_dst_indices[i] = src_index_by_id.lookup_default(dst_ids[i], -1);
     }
   });
 }

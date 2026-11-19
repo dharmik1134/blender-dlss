@@ -557,7 +557,9 @@ int group_ids_to_indices(Span<int> ids,
  * \param dst_ids: The IDs to look up (must have the same size as \a r_src_indices).
  * \param r_src_indices: Output indices into \a src_ids, or -1 for unmatched IDs.
  */
-void map_ids_to_indices(Span<int> src_ids, Span<int> dst_ids, MutableSpan<int> r_src_indices);
+void map_ids_to_indices(Span<int> src_ids,
+                        Span<int> dst_ids,
+                        MutableSpan<int> r_src_by_dst_indices);
 
 void invert_booleans(MutableSpan<bool> span);
 void invert_booleans(MutableSpan<bool> span, const IndexMask &mask);
