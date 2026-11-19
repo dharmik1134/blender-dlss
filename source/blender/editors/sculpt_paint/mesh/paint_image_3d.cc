@@ -1506,6 +1506,8 @@ static void do_apply_tile(const PaintBlendSettings &blend_settings,
 
 static void build_grid_nodes(const ImageData &image_data,
                              bke::pbvh::Tree &pbvh,
+                             PaintHashGrid &color_grid,
+                             MutableSpan<bool> nodes_in_grid,
                              MutableSpan<PixelNode> pixel_nodes,
                              const Bounds<float3> &source_bounds)
 {
@@ -1516,9 +1518,7 @@ static void build_grid_nodes(const ImageData &image_data,
         return node.bounds().intersects(source_bounds);
       });
   const IndexMask nodes_to_build = IndexMask::from_predicate(
-      search_nodes, node_memory, [&](const int i) { return !pixel_nodes[i].flags.in_grid; });
-  PixelData &pixel_data = data_get(pbvh);
-  PaintHashGrid &color_grid = *pixel_data.color_grid;
+      search_nodes, node_memory, [&](const int i) { return !nodes_in_grid[i]; });
   nodes_to_build.foreach_index(
       [&](const int node_i) {
         Array<float3, 0> positions;
@@ -1565,8 +1565,7 @@ static void build_grid_nodes(const ImageData &image_data,
             }
           });
         }
-
-        pixel_nodes[node_i].flags.in_grid = true;
+        nodes_in_grid[node_i] = true;
       },
       exec_mode::grain_size(1));
 }
@@ -1867,6 +1866,8 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             Object &ob,
                             ImageData &image_data,
                             ImageData *mask_data,
+                            PaintHashGrid &color_grid,
+                            MutableSpan<bool> nodes_in_grid,
                             const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1875,7 +1876,6 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
   PixelData &pixel_data = *pbvh.pixels_;
-  PaintHashGrid &color_grid = *pixel_data.color_grid;
 
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
@@ -1891,10 +1891,10 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
   }
 
   const float3 location = ss.cache->location_symm;
-  const float radius = ss.cache->radius + pixel_data.color_grid->cell_size();
+  const float radius = ss.cache->radius + color_grid.cell_size();
   const Bounds<float3> search_bounds(location - radius, location + radius);
 
-  build_grid_nodes(image_data, pbvh, pixel_nodes, search_bounds);
+  build_grid_nodes(image_data, pbvh, color_grid, nodes_in_grid, pixel_nodes, search_bounds);
   update_color_grid(color_grid, image_data.processors, image_data.data_buffers);
 
   const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data);

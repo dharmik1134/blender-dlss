@@ -318,9 +318,6 @@ struct PixelNode {
 
     /* Indicates whether the node data should be rebuilt */
     bool rebuild : 1;
-
-    /* Indicates whether this node has been included in the hash grid */
-    bool in_grid : 1;
   } flags;
 
   Vector<UDIMTilePixels, 0> tiles;
@@ -350,7 +347,6 @@ struct PixelNode {
   {
     flags.dirty = false;
     flags.rebuild = true;
-    flags.in_grid = false;
   }
 
   UDIMTilePixels *find_tile_data(const image::ImageTileWrapper &image_tile)
@@ -485,9 +481,6 @@ struct PixelData {
   CopyPixelTiles tiles_copy_pixels;
 
   Vector<PixelNode> nodes;
-
-  /** Hash grid of averaged colors to accelerate various operations (e.g. blur, sampling) */
-  std::unique_ptr<PaintHashGrid> color_grid;
 };
 
 void mark_image_dirty(bke::pbvh::Node &node,

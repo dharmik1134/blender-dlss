@@ -466,6 +466,9 @@ bool TexturePaintStroke::test_start(wmOperator *op, const float2 mouse)
 struct TexturePaintData : public PaintModeData {
   std::unique_ptr<ImageData> image_data;
   std::unique_ptr<ImageData> mask_data;
+
+  std::unique_ptr<bke::pbvh::pixels::PaintHashGrid> color_grid;
+  Array<bool> nodes_in_grid = {};
 };
 
 struct ExperimentalTexturePaintStroke final : public PaintStroke {
@@ -671,22 +674,15 @@ static void do_brush_action(const Depsgraph &depsgraph,
   const bool needs_color_grid = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SOFTEN;
   if (needs_color_grid) {
     bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-    bke::pbvh::pixels::PixelData &pixel_data = bke::pbvh::pixels::data_get(pbvh);
+    const int nodes_num = pbvh.nodes_num();
+    if (mode_data->nodes_in_grid.size() != nodes_num) {
+      mode_data->nodes_in_grid.reinitialize(nodes_num);
+      mode_data->nodes_in_grid.fill(false);
+    }
     const float cell_size = ss.cache->radius * brush.blur_radius_factor;
 
-    /* TODO: Maybe there's a way we can quantize this so that small changes do not need existing
-     * data to be rebuilt */
-    const bool invalidate_color_grid = pixel_data.color_grid &&
-                                       pixel_data.color_grid->cell_size() != cell_size;
-    if (invalidate_color_grid) {
-      pixel_data.color_grid.reset();
-      for (bke::pbvh::pixels::PixelNode &node : pixel_data.nodes) {
-        node.flags.in_grid = false;
-      }
-    }
-
-    if (pixel_data.color_grid == nullptr) {
-      pixel_data.color_grid = std::make_unique<bke::pbvh::pixels::PaintHashGrid>(bounds_get(pbvh),
+    if (mode_data->color_grid == nullptr) {
+      mode_data->color_grid = std::make_unique<bke::pbvh::pixels::PaintHashGrid>(bounds_get(pbvh),
                                                                                  cell_size);
     }
   }
@@ -737,6 +733,8 @@ static void do_brush_action(const Depsgraph &depsgraph,
                              ob,
                              *mode_data->image_data,
                              mask_data,
+                             *mode_data->color_grid,
+                             mode_data->nodes_in_grid,
                              node_mask);
       break;
     default:
