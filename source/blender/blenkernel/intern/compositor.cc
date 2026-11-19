@@ -6,6 +6,7 @@
  * \ingroup bke
  */
 
+#include <algorithm>
 #include <limits>
 #include <string>
 
@@ -22,6 +23,7 @@
 
 #include "BLT_translation.hh"
 
+#include "DNA_color_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_node_types.h"
 #include "DNA_object_enums.h"
@@ -405,6 +407,42 @@ const SceneCompositorEffect *get_effect_from_property(const PointerRNA &property
   return nullptr;
 }
 
+static void validate_effect_property_values(PointerRNA &properties_ptr,
+                                            const bNodeTree &node_group)
+{
+  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
+  node_group.ensure_interface_cache();
+  for (const bNodeTreeInterfaceSocket *input_socket : node_group.interface_inputs()) {
+    const bNodeSocketType *socket_type = input_socket->socket_typeinfo();
+    if (!socket_type || socket_type->type != SOCK_CLOSURE) {
+      continue;
+    }
+    const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(
+        input_socket->socket_data);
+    if (!ELEM(socket_value.type,
+              CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
+              CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE))
+    {
+      continue;
+    }
+    PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, input_socket->identifier);
+    if (!RNA_struct_find_property(&input_ptr, "curve_mapping")) {
+      continue;
+    }
+    CurveMapping *curve_mapping =
+        RNA_pointer_get(&input_ptr, "curve_mapping").data_as<CurveMapping>();
+    if (!curve_mapping) {
+      continue;
+    }
+    if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE) {
+      curve_mapping->cur = 0;
+    }
+    else {
+      curve_mapping->cur = std::clamp(curve_mapping->cur, 0, 2);
+    }
+  }
+}
+
 void update_effect_node_group_interface(Main &main, Scene &scene, SceneCompositorEffect &effect)
 {
   if (!effect.system_properties) {
@@ -421,6 +459,7 @@ void update_effect_node_group_interface(Main &main, Scene &scene, SceneComposito
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &scene.id, RNA_SceneCompositorEffectProperties, &effect);
   RNA_ensure_and_sync_system_properties(main, properties_ptr, *effect.system_properties);
+  validate_effect_property_values(properties_ptr, *effect.node_group);
 
   DEG_id_tag_update(&scene.id, ID_RECALC_COMPOSITOR);
   WM_main_add_notifier(NC_SCENE | ND_COMPO_RESULT, &scene);

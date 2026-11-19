@@ -7,6 +7,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_euler.hh"
 
+#include "DNA_node_types.h"
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
@@ -18,6 +19,7 @@
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 
+#include "COM_closure.hh"
 #include "COM_node_group_operation.hh"
 #include "COM_scene_compositor_effects_operation.hh"
 #include "COM_scheduler.hh"
@@ -42,7 +44,8 @@ static bke::compositor::ExecutionMode get_execution_mode(const Context &context)
 
 static Result *get_effect_input(Context &context,
                                 PointerRNA &effect_inputs_ptr,
-                                const bNodeTreeInterfaceSocket &input_socket)
+                                const bNodeTreeInterfaceSocket &input_socket,
+                                const ComputeContext &compute_context)
 {
   PointerRNA input_ptr = RNA_pointer_get(&effect_inputs_ptr, input_socket.identifier);
   compositor::Result *result = new compositor::Result(
@@ -141,6 +144,20 @@ static Result *get_effect_input(Context &context,
       result->set_single_value(value);
       break;
     }
+    case SOCK_CLOSURE: {
+      bNodeSocketValueClosure value = *static_cast<const bNodeSocketValueClosure *>(
+          input_socket.socket_data);
+      value.curve_mapping = nullptr;
+      value.color_ramp = nullptr;
+      if (RNA_struct_find_property(&input_ptr, "curve_mapping")) {
+        value.curve_mapping = RNA_pointer_get(&input_ptr, "curve_mapping").data_as<CurveMapping>();
+      }
+      if (RNA_struct_find_property(&input_ptr, "color_ramp")) {
+        value.color_ramp = RNA_pointer_get(&input_ptr, "color_ramp").data_as<ColorBand>();
+      }
+      result->set_single_value(Closure::create_builtin(value, compute_context));
+      break;
+    }
     case SOCK_IMAGE:
     case SOCK_COLLECTION:
     case SOCK_TEXTURE:
@@ -152,7 +169,6 @@ static Result *get_effect_input(Context &context,
     case SOCK_GEOMETRY:
     case SOCK_MATRIX:
     case SOCK_BUNDLE:
-    case SOCK_CLOSURE:
     case SOCK_SHADER:
     case SOCK_CUSTOM:
     case SOCK_DYNAMIC:
@@ -228,7 +244,8 @@ void SceneCompositorEffectsOperation::execute()
     Vector<std::unique_ptr<Result>> temporary_inputs;
     for (const bNodeTreeInterfaceSocket *input_socket : node_group.interface_inputs()) {
       if (input_socket != node_group.interface_inputs().first()) {
-        Result *input_result = get_effect_input(this->context(), effect_inputs_ptr, *input_socket);
+        Result *input_result = get_effect_input(
+            this->context(), effect_inputs_ptr, *input_socket, effect_compute_context);
         effect_operation->map_input_to_result(input_socket->identifier, input_result);
         temporary_inputs.append(std::unique_ptr<Result>(input_result));
         continue;

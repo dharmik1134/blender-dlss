@@ -228,6 +228,34 @@ static void draw_property_for_socket(
                   name);
       break;
     }
+    case SOCK_CLOSURE: {
+      const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
+      switch (ClosureSocketValueType(socket_value.type)) {
+        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+          return;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+          template_curve_mapping_preview(
+              &row, &input_ptr, "curve_mapping", 0, false, false, false, false);
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+          template_curve_mapping_preview(
+              &row, &input_ptr, "curve_mapping", 'v', false, false, false, false);
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+          template_curve_mapping_preview(
+              &row, &input_ptr, "curve_mapping", 'c', false, false, false, false);
+          break;
+        }
+        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+          template_color_ramp_preview(&row, &input_ptr, "color_ramp");
+          break;
+        }
+      }
+      break;
+    }
     default: {
       row.prop(&input_ptr, "value", UI_ITEM_NONE, name, ICON_NONE);
       break;
