@@ -3626,6 +3626,15 @@ static void ANIM_OT_channels_collapse(wmOperatorType *ot)
 
 static wmOperatorStatus animchannels_clean_empty_exec(bContext *C, wmOperator * /*op*/)
 {
+  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    /* In the new animfilter system this is guaranteed to be a no-op. Since the grouping is built
+     * from existing datachannels, for any channels to be shown there has to be data. The
+     * operator works on visible channels in order to delete the `AnimData`, however when there is
+     * no data there also won't be any channels. If we figure out the usefulness of this operator,
+     * we could re-introduce it by working on selected objects, otherwise it's probably best to
+     * remove it. */
+    return OPERATOR_CANCELLED;
+  }
   bAnimContext ac;
 
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
