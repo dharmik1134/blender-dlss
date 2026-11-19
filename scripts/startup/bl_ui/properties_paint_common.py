@@ -1478,7 +1478,8 @@ def brush_settings_advanced(layout, context, settings, brush, popover=False):
                 container.prop(brush, "blur_kernel_radius")
             if mode == "PAINT_TEXTURE" and show_experimental_texture_paint(brush):
                 container.prop(brush, "blur_radius_factor")
-            container.prop(brush, "blur_mode")
+            if mode == "PAINT_TEXTURE" and not show_experimental_texture_paint(brush):
+                container.prop(brush, "blur_mode")
 
         elif brush.image_brush_type == 'MASK':
             container.prop(brush, "weight", text="Mask Value", slider=True)
