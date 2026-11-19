@@ -14,7 +14,6 @@
 #include "BKE_grease_pencil.hh"
 #include "BKE_instances.hh"
 #include "BKE_mesh.hh"
-#include "BKE_type_conversions.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
@@ -29,26 +28,12 @@ namespace blender::nodes::node_geo_store_named_attribute_cc {
 
 NODE_STORAGE_FUNCS(NodeGeometryStoreNamedAttribute)
 
-#define CHECK_ATTRIBUTE_TYPE(name) \
-  static_assert(int(GeometryNodeAttributeType::name) == int(bke::AttrType::name))
-CHECK_ATTRIBUTE_TYPE(Bool);
-CHECK_ATTRIBUTE_TYPE(Int8);
-CHECK_ATTRIBUTE_TYPE(Int32);
-CHECK_ATTRIBUTE_TYPE(Float);
-CHECK_ATTRIBUTE_TYPE(Float2);
-CHECK_ATTRIBUTE_TYPE(Float3);
-CHECK_ATTRIBUTE_TYPE(Float4x4);
-CHECK_ATTRIBUTE_TYPE(ColorByte);
-CHECK_ATTRIBUTE_TYPE(ColorFloat);
-CHECK_ATTRIBUTE_TYPE(Quaternion);
-CHECK_ATTRIBUTE_TYPE(Float4);
-#undef CHECK_ATTRIBUTE_TYPE
-
 static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
   b.add_default_layout();
+  const bNode *node = b.node_or_null();
 
   b.add_input<decl::Geometry>("Geometry"_ustr)
       .description("Geometry to store a new attribute with the given name on");
@@ -58,10 +43,19 @@ static void node_declare(NodeDeclarationBuilder &b)
       .hide_value()
       .evaluated_geometry_field();
   b.add_input<decl::String>("Name"_ustr).is_attribute_name().optional_label();
-  b.add_input<decl::Dynamic>("Value"_ustr)
-      .store_inferred_type()
-      .supported_types(ATTRIBUTE_SOCKET_TYPES)
-      .evaluated_geometry_field();
+
+  if (node) {
+    const GeometryNodeAttributeType type = node_storage(*node).attribute_type;
+    if (type == GeometryNodeAttributeType::Dynamic) {
+      b.add_input<decl::Dynamic>("Value"_ustr)
+          .supported_types(ATTRIBUTE_SOCKET_TYPES)
+          .evaluated_geometry_field();
+    }
+    else {
+      b.add_input(*bke::attr_type_to_socket_type(bke::AttrType(type)), "Value"_ustr)
+          .evaluated_geometry_field();
+    }
+  }
 }
 
 static std::optional<GField> get_field_to_store(GeoNodeExecParams &params,
@@ -225,24 +219,7 @@ static void node_rna(StructRNA *srna)
                     "Data Type",
                     "Type of data stored in attribute",
                     rna_enum_geometry_nodes_attribute_type_items,
-                    EnumRNAAccessors(
-                        [](PointerRNA *ptr, PropertyRNA * /*prop*/) -> int {
-                          const bNode &node = *static_cast<const bNode *>(ptr->data);
-                          return int(node_storage(node).attribute_type);
-                        },
-                        [](PointerRNA *ptr, PropertyRNA * /*prop*/, const int value) {
-                          bNodeTree &ntree = *id_cast<bNodeTree *>(ptr->owner_id);
-                          bNode &node = *static_cast<bNode *>(ptr->data);
-                          const auto type = GeometryNodeAttributeType(value);
-                          node_storage(node).attribute_type = type;
-                          set_stored_dynamic_type(
-                              ntree,
-                              node,
-                              *bke::node_find_socket(node, SOCK_IN, "Value"_ustr),
-                              type == GeometryNodeAttributeType::Dynamic ?
-                                  SOCK_DYNAMIC :
-                                  *bke::attr_type_to_socket_type(bke::AttrType(type)));
-                        }),
+                    NOD_storage_enum_accessors(attribute_type),
                     int(GeometryNodeAttributeType::Float));
 
   RNA_def_node_enum(srna,
