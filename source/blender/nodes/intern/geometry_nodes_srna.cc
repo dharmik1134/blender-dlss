@@ -38,6 +38,12 @@ static constexpr EnumPropertyItem input_type_item_attribute = {
     int(GeometryNodesInputType::Attribute), "ATTRIBUTE", 0, "Attribute", "Pass an attribute"};
 static constexpr EnumPropertyItem input_type_item_layer = {
     int(GeometryNodesInputType::Layer), "LAYER", 0, "Layer", "Pass a layer selection"};
+static constexpr EnumPropertyItem input_type_item_builtin_closure = {
+    int(GeometryNodesInputType::BuiltinClosure),
+    "BUILTIN_CLOSURE",
+    0,
+    "Built-in Closure",
+    "Pass a built-in closure (like a curve mapping or color ramp)"};
 
 const EnumPropertyItem geometry_nodes_input_type_items_fallback[] = {
     input_type_item_fallback,
@@ -59,6 +65,12 @@ const EnumPropertyItem geometry_nodes_input_type_items_value_or_attribute_or_lay
     input_type_item_value,
     input_type_item_attribute,
     input_type_item_layer,
+    {0},
+};
+
+const EnumPropertyItem geometry_nodes_input_type_items_fallback_or_builtin_closure[] = {
+    input_type_item_fallback,
+    input_type_item_builtin_closure,
     {0},
 };
 

@@ -350,20 +350,59 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
     case SOCK_CLOSURE: {
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);
-      // TODO
-      UNUSED_VARS(type);
-      PointerRNA curve_mapping_ptr = RNA_pointer_get(input_props_ptr, "curve_mapping");
-      if (!curve_mapping_ptr) {
-        break;
+      if (type == GeometryNodesInputType::BuiltinClosure) {
+        const ClosureSocketValueType closure_type = ClosureSocketValueType(
+            RNA_enum_get(input_props_ptr, "closure_type"));
+
+        auto get_curve_mapping = [&]() -> const CurveMapping * {
+          PointerRNA curve_mapping_ptr = RNA_pointer_get(input_props_ptr, "curve_mapping");
+          if (!curve_mapping_ptr) {
+            return nullptr;
+          }
+          if (curve_mapping_ptr.type != RNA_CurveMapping) {
+            return nullptr;
+          }
+          // TODO: Probably need to take ownership for long-lived closures.
+          CurveMapping *curve_mapping = curve_mapping_ptr.data_as<CurveMapping>();
+          // TODO: Should ideally be done earlier already.
+          BKE_curvemapping_init(curve_mapping);
+          return curve_mapping;
+        };
+        switch (closure_type) {
+          case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+            break;
+          }
+          case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+            if (const CurveMapping *curve_mapping = get_curve_mapping()) {
+              // TODO: Should be validated at a different level.
+              const_cast<CurveMapping *>(curve_mapping)->cur = 0;
+              return bke::SocketValueVariant::from(
+                  closure_from_float_curve_mapping(*curve_mapping));
+            }
+            break;
+          }
+          case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+            if (const CurveMapping *curve_mapping = get_curve_mapping()) {
+              const_cast<CurveMapping *>(curve_mapping)->cur = std::clamp(
+                  curve_mapping->cur, 0, 2);
+              return bke::SocketValueVariant::from(
+                  closure_from_vector_curve_mapping(*curve_mapping));
+            }
+            break;
+          }
+          case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+            if (const CurveMapping *curve_mapping = get_curve_mapping()) {
+              return bke::SocketValueVariant::from(
+                  closure_from_color_curve_mapping(*curve_mapping));
+            }
+            break;
+          }
+          case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP:
+            // TODO
+            break;
+        }
       }
-      if (curve_mapping_ptr.type != RNA_CurveMapping) {
-        break;
-      }
-      // TODO: Probably need to take ownership for long-lived closures.
-      CurveMapping &curve_mapping = *curve_mapping_ptr.data_as<CurveMapping>();
-      curve_mapping.cur = 0;
-      BKE_curvemapping_init(&curve_mapping);
-      return bke::SocketValueVariant::from(closure_from_float_curve_mapping(curve_mapping));
+      break;
     }
     case SOCK_GEOMETRY:
     case SOCK_MATRIX:

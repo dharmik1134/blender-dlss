@@ -54,7 +54,7 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-static const EnumPropertyItem rna_socket_closure_type_items[] = {
+const EnumPropertyItem rna_enum_socket_closure_type_items[] = {
     {CLOSURE_SOCKET_VALUE_TYPE_NONE, "NONE", 0, "None", ""},
     {CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE, "FLOAT_CURVE", 0, "Float Curve", ""},
     {CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE, "VECTOR_CURVE", 0, "Vector Curve", ""},
@@ -1964,7 +1964,7 @@ static void rna_def_node_socket_closure(BlenderRNA *brna, const char *identifier
   prop = RNA_def_property(srna, "closure_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "type");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rna_socket_closure_type_items);
+  RNA_def_property_enum_items(prop, rna_enum_socket_closure_type_items);
   RNA_def_property_ui_text(prop, "Type", "");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeSocket_update");
 
@@ -1993,7 +1993,7 @@ static void rna_def_node_socket_interface_closure(BlenderRNA *brna, const char *
   prop = RNA_def_property(srna, "closure_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "type");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_enum_items(prop, rna_socket_closure_type_items);
+  RNA_def_property_enum_items(prop, rna_enum_socket_closure_type_items);
   RNA_def_property_ui_text(prop, "Type", "");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
 
