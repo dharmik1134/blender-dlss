@@ -672,14 +672,19 @@ class NodeTreeMainUpdater {
     this->make_node_previews_dirty(ntree);
 
     this->propagate_runtime_flags(ntree);
+
+    if (ntree.type == NTREE_GEOMETRY) {
+      node_dynamic_type_inferencing::update_inferred_types(ntree);
+      /* Before propagating enum definitions, because this can create menu sockets. */
+      if (nodes::store_first_inferred_dynamic_types(ntree)) {
+        node_dynamic_type_inferencing::update_inferred_types(ntree);
+      }
+    }
+
     if (ELEM(ntree.type, NTREE_GEOMETRY, NTREE_COMPOSIT, NTREE_SHADER)) {
       if (this->propagate_enum_definitions(ntree)) {
         result.interface_changed = true;
       }
-    }
-
-    if (ntree.type == NTREE_GEOMETRY) {
-      node_dynamic_type_inferencing::update_inferred_types(ntree);
     }
 
     if (ELEM(ntree.type, NTREE_GEOMETRY, NTREE_COMPOSIT)) {

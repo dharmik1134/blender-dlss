@@ -168,12 +168,6 @@ struct TreeDrawContext {
 
   Map<int32_t, VectorSet<nodes::NodeWarning>> shader_node_errors;
 
-  /**
-   * The #bNodeSocketRuntime::stored_type_update_group whose popup is hovered, or -1.
-   * Links affected by the update operator are highlighted while it's hovered.
-   */
-  int hovered_stored_type_update_group = -1;
-
   ~TreeDrawContext()
   {
     for (MutableSpan<NodeExtraInfoRow> rows : this->extra_info_rows_per_node) {
@@ -2517,6 +2511,19 @@ static Vector<NodeExtraInfoRow> node_get_extra_info(const bContext &C,
     return rows;
   }
 
+  if (node.runtime->has_outdated_stored_dynamic_types) {
+    NodeExtraInfoRow row;
+    row.draw_fn = [node_name = std::string(node.name)](ui::Layout &layout) {
+      layout.emboss_set(ui::EmbossType::None);
+      PointerRNA op_ptr = layout.op(
+          "NODE_OT_update_dynamic_socket_types", IFACE_("Update Types"), ICON_FILE_REFRESH);
+      RNA_string_set(&op_ptr, "node_name", node_name.c_str());
+      op_ptr = layout.op("NODE_OT_keep_dynamic_socket_types", "", ICON_UNPINNED);
+      RNA_string_set(&op_ptr, "node_name", node_name.c_str());
+    };
+    rows.append(std::move(row));
+  }
+
   if (snode.overlay.flag & SN_OVERLAY_SHOW_NAMED_ATTRIBUTES) {
     if (std::optional<NodeExtraInfoRow> row = node_get_accessed_attributes_row(tree_draw_ctx,
                                                                                node))
@@ -2573,6 +2580,25 @@ static void node_draw_extra_info_row(const bNode &node,
                                      const int row,
                                      const NodeExtraInfoRow &extra_info_row)
 {
+  if (extra_info_row.draw_fn) {
+    const float padding = 6.0f * UI_SCALE_FAC;
+    ui::Layout &layout = ui::block_layout(&block,
+                                          ui::LayoutDirection::Vertical,
+                                          ui::LayoutType::Panel,
+                                          rect.xmin + padding,
+                                          rect.ymin + row * EXTRA_INFO_ROW_HEIGHT + UI_UNIT_Y,
+                                          BLI_rctf_size_x(&rect) - 2.0f * padding,
+                                          0,
+                                          0,
+                                          ui::style_get_dpi());
+    if (node.is_muted()) {
+      layout.active_set(false);
+    }
+    extra_info_row.draw_fn(layout.row(false));
+    ui::block_layout_resolve(&block);
+    return;
+  }
+
   const float but_icon_left = rect.xmin + 6.0f * UI_SCALE_FAC;
   const float but_icon_width = NODE_HEADER_ICON_SIZE * 0.8f;
   const float but_icon_right = but_icon_left + but_icon_width;
@@ -2870,145 +2896,6 @@ static void node_header_custom_tooltip(const bNodeTree &ntree, const bNode &node
       });
 }
 
-/* The location of the "update types" button. */
-static rctf stored_type_update_popup_rect(const bNodeSocket &socket)
-{
-  const float2 location = socket.runtime->location;
-  const float width = 1.4f * NODE_DY;
-  const float height = NODE_DY;
-  const float gap = NODE_SOCKSIZE + 2.0f * UI_SCALE_FAC;
-  rctf rect;
-  if (socket.is_input()) {
-    rect.xmax = location.x - gap;
-    rect.xmin = rect.xmax - width;
-  }
-  else {
-    rect.xmin = location.x + gap;
-    rect.xmax = rect.xmin + width;
-  }
-  rect.ymin = location.y - height / 2.0f;
-  rect.ymax = location.y + height / 2.0f;
-  return rect;
-}
-
-/* The location of the X button to dismiss the "udpate types" button. */
-static rctf stored_type_update_popup_dismiss_rect(const rctf &popup_rect)
-{
-  const float size = 0.75f * NODE_DY;
-  rctf rect;
-  rect.xmin = popup_rect.xmax - size / 2.0f;
-  rect.xmax = popup_rect.xmax + size / 2.0f;
-  rect.ymin = popup_rect.ymax - size / 2.0f;
-  rect.ymax = popup_rect.ymax + size / 2.0f;
-  return rect;
-}
-
-static int stored_type_update_group(const bNodeTree &ntree, const bNodeSocket &socket)
-{
-  const auto *update = ntree.runtime->stored_type_update_groups.updates.lookup_ptr(&socket);
-  return update ? update->group : -1;
-}
-
-static bool is_stored_type_update_root(const bNodeTree &ntree, const bNodeSocket &socket)
-{
-  const int group = stored_type_update_group(ntree, socket);
-  return group != -1 && ntree.runtime->stored_type_update_groups.roots[group] == &socket;
-}
-
-static int find_hovered_stored_type_update_group(const wmWindow &window,
-                                                 const ARegion &region,
-                                                 bNodeTree &ntree)
-{
-  if (ntree.runtime->stored_type_update_groups.roots.is_empty()) {
-    return -1;
-  }
-  ui::Button *but = ui::but_find_mouse_over(&region, window.runtime->eventstate);
-  if (!but) {
-    return -1;
-  }
-  PointerRNA *opptr = ui::button_operator_ptr_ensure(but);
-  if (!opptr) {
-    return -1;
-  }
-  const wmOperatorType *update_ot = WM_operatortype_find("NODE_OT_update_dynamic_socket_types",
-                                                         false);
-  const wmOperatorType *keep_ot = WM_operatortype_find("NODE_OT_keep_dynamic_socket_types", false);
-  if (!ELEM(opptr->type, update_ot->srna, keep_ot->srna)) {
-    return -1;
-  }
-  const bNodeSocket *socket = get_stored_type_update_socket(ntree, *opptr);
-  return socket ? stored_type_update_group(ntree, *socket) : -1;
-}
-
-static bool link_is_in_hovered_stored_type_update_group(const TreeDrawContext &tree_draw_ctx,
-                                                        const bNodeTree &ntree,
-                                                        const bNodeLink &link)
-{
-  return tree_draw_ctx.hovered_stored_type_update_group != -1 &&
-         stored_type_update_group(ntree, *link.fromsock) ==
-             tree_draw_ctx.hovered_stored_type_update_group;
-}
-
-static void set_stored_type_update_operator(ui::Button &but,
-                                            const StringRefNull idname,
-                                            const bNode &node,
-                                            const bNodeSocket &socket)
-{
-  wmOperatorType *ot = WM_operatortype_find(idname.c_str(), false);
-  button_operator_set(&but, ot, wm::OpCallContext::InvokeDefault);
-  PointerRNA *opptr = button_operator_ptr_ensure(&but);
-  opptr->data = bke::idprop::create_group("wmOperatorProperties").release();
-  RNA_string_set(opptr, "node_name", node.name);
-  RNA_string_set(opptr, "socket_identifier", socket.identifier);
-  RNA_boolean_set(opptr, "is_output", socket.is_output());
-}
-
-static void node_draw_stored_type_update_popups(const TreeDrawContext &tree_draw_ctx,
-                                                const bNodeTree &ntree,
-                                                const bNode &node,
-                                                ui::Block &block)
-{
-  for (const bNodeSocket *socket : node.input_sockets()) {
-    if (!is_stored_type_update_root(ntree, *socket) || !socket->is_icon_visible()) {
-      continue;
-    }
-    const rctf rect = stored_type_update_popup_rect(*socket);
-    const ui::EmbossType emboss = block_emboss_get(&block);
-    ui::block_emboss_set(&block, ui::EmbossType::None);
-    ui::Button *but = uiDefIconBut(&block,
-                                   ui::ButtonType::But,
-                                   ICON_FILE_REFRESH,
-                                   rect.xmin,
-                                   rect.ymin,
-                                   BLI_rctf_size_x(&rect),
-                                   BLI_rctf_size_y(&rect),
-                                   nullptr,
-                                   0,
-                                   0,
-                                   "");
-    set_stored_type_update_operator(*but, "NODE_OT_update_dynamic_socket_types", node, *socket);
-
-    if (tree_draw_ctx.hovered_stored_type_update_group == stored_type_update_group(ntree, *socket))
-    {
-      const rctf dismiss_rect = stored_type_update_popup_dismiss_rect(rect);
-      ui::Button *dismiss_but = uiDefIconBut(&block,
-                                             ui::ButtonType::But,
-                                             ICON_X,
-                                             dismiss_rect.xmin,
-                                             dismiss_rect.ymin,
-                                             BLI_rctf_size_x(&dismiss_rect),
-                                             BLI_rctf_size_y(&dismiss_rect),
-                                             nullptr,
-                                             0,
-                                             0,
-                                             "");
-      set_stored_type_update_operator(
-          *dismiss_but, "NODE_OT_keep_dynamic_socket_types", node, *socket);
-    }
-    block_emboss_set(&block, emboss);
-  }
-}
-
 static void node_draw_basis(const bContext &C,
                             TreeDrawContext &tree_draw_ctx,
                             const View2D &v2d,
@@ -3083,8 +2970,6 @@ static void node_draw_basis(const bContext &C,
       node_draw_extra_info_panel(C, tree_draw_ctx, snode, node, nullptr, block);
     }
   }
-
-  node_draw_stored_type_update_popups(tree_draw_ctx, ntree, node, block);
 
   const float padding = 0.5f;
   const float corner_radius = BASIS_RAD + padding;
@@ -3417,8 +3302,6 @@ static void node_draw_collapsed(const bContext &C,
   const int color_id = node_get_colorid(tree_draw_ctx, node);
 
   node_draw_extra_info_panel(C, tree_draw_ctx, snode, node, nullptr, block);
-  node_draw_stored_type_update_popups(tree_draw_ctx, ntree, node, block);
-
   /* Shadow. */
   node_draw_shadow(snode, node, BASIS_RAD, 1.0f);
 
@@ -4885,23 +4768,17 @@ static void node_draw_nodetree(const bContext &C,
   GPU_blend(GPU_BLEND_ALPHA);
   nodelink_batch_start(snode);
 
-  Vector<const bNodeLink *, 16> highlighted_links;
   for (const bNodeLink *link : ntree.all_links()) {
-    if (bke::node_link_is_hidden(*link)) {
-      continue;
+    if (!bke::node_link_is_hidden(*link) && !bke::node_link_is_selected(*link)) {
+      node_draw_link(C, region.v2d, snode, *link, false);
     }
-    if (bke::node_link_is_selected(*link) ||
-        link_is_in_hovered_stored_type_update_group(tree_draw_ctx, ntree, *link))
-    {
-      highlighted_links.append(link);
-      continue;
-    }
-    node_draw_link(C, region.v2d, snode, *link, false);
   }
 
   /* Draw selected node links after the unselected ones, so they are shown on top. */
-  for (const bNodeLink *link : highlighted_links) {
-    node_draw_link(C, region.v2d, snode, *link, true);
+  for (const bNodeLink *link : ntree.all_links()) {
+    if (!bke::node_link_is_hidden(*link) && bke::node_link_is_selected(*link)) {
+      node_draw_link(C, region.v2d, snode, *link, true);
+    }
   }
 
   nodelink_batch_end(snode);
@@ -5065,10 +4942,6 @@ static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
   }
 
   node_update_nodetree(C, tree_draw_ctx, ntree, nodes, blocks);
-  if (ntree.type == NTREE_GEOMETRY) {
-    tree_draw_ctx.hovered_stored_type_update_group = find_hovered_stored_type_update_group(
-        *tree_draw_ctx.window, region, ntree);
-  }
   node_draw_zones_and_frames(region, *snode, ntree);
   node_draw_nodetree(C, tree_draw_ctx, region, *snode, ntree, nodes, blocks);
 }

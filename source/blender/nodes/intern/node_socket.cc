@@ -698,43 +698,33 @@ void set_stored_dynamic_type(bNodeTree &ntree,
   }
 }
 
-void update_stored_dynamic_type_for_link(bNodeTree &ntree, bNode &node, const bNodeLink &link)
+bool store_first_inferred_dynamic_types(bNodeTree &ntree)
 {
-  const bool is_input = link.tonode == &node;
-  bNodeSocket &socket = is_input ? *link.tosock : *link.fromsock;
-  if (socket.type != SOCK_DYNAMIC) {
-    return;
-  }
-  const auto *decl = dynamic_cast<const decl::Dynamic *>(socket.runtime->declaration);
-  if (!decl || !decl->store_inferred_type) {
-    return;
-  }
-  const bNodeSocket &other_socket = is_input ? *link.fromsock : *link.tosock;
-  const eNodeSocketDatatype type = bke::node_socket_display_type(other_socket);
-  if (ELEM(type, SOCK_DYNAMIC, SOCK_CUSTOM) || !decl->supports_type(type)) {
-    return;
-  }
-  if (!bke::node_tree_type_supports_socket_type_static(ntree.type, type)) {
-    return;
-  }
-  set_stored_dynamic_type(ntree, node, socket, type);
-}
-
-bool handle_link_insertion(bNodeTree &ntree, bNodeLink &link, bContext *C)
-{
-  bNode &from_node = *link.fromnode;
-  bNode &to_node = *link.tonode;
-  for (bNode *node : {&from_node, &to_node}) {
-    if (node->typeinfo->insert_link) {
-      bke::NodeInsertLinkParams params{ntree, *node, link, C};
-      if (!node->typeinfo->insert_link(params)) {
-        return false;
-      }
+  bool changed = false;
+  const auto store_type = [&](bNode &node, bNodeSocket &socket) {
+    /* Sockets in the same group may have been changed already. */
+    if (socket.type != SOCK_DYNAMIC || !stores_dynamic_type(socket)) {
+      return;
+    }
+    const eNodeSocketDatatype type = socket.runtime->inferred_dynamic_type;
+    if (ELEM(type, SOCK_DYNAMIC, SOCK_CUSTOM) ||
+        !bke::node_tree_type_supports_socket_type_static(ntree.type, type))
+    {
+      return;
+    }
+    set_stored_dynamic_type(ntree, node, socket, type);
+    changed = true;
+  };
+  /* Changing socket types invalidates the topology cache. */
+  for (bNode *node : ntree.all_nodes()) {
+    for (bNodeSocket &socket : node->inputs) {
+      store_type(*node, socket);
+    }
+    for (bNodeSocket &socket : node->outputs) {
+      store_type(*node, socket);
     }
   }
-  update_stored_dynamic_type_for_link(ntree, from_node, link);
-  update_stored_dynamic_type_for_link(ntree, to_node, link);
-  return true;
+  return changed;
 }
 
 static void ensure_consistent_stored_dynamic_types(bNodeTree &ntree, bNode &node)

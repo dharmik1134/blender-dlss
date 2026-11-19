@@ -43,18 +43,15 @@ void set_stored_dynamic_type(bNodeTree &ntree,
                              eNodeSocketDatatype type);
 
 /**
- * Set a type for dynamic sockets with a stored type (#decl::Dynamic::store_inferred_type).
+ * Store the inferred type of dynamic sockets that store their type
+ * (#decl::Dynamic::store_inferred_type) but don't have one yet, so that unlinked inputs get an
+ * editable default value. Types are only stored the first time they are known. Afterwards they
+ * are only changed explicitly, see #bke::node_dynamic_type_inferencing::infer_stored_types.
  *
- * \param node: The node on either side of the link whose socket may change its type.
+ * 
+eturn True if any socket type changed.
  */
-void update_stored_dynamic_type_for_link(bNodeTree &ntree, bNode &node, const bNodeLink &link);
-
-/**
- * Make both nodes of a new link handle it via #bke::bNodeType::insert_link.
- *
- * \return False if the link should not be added.
- */
-bool handle_link_insertion(bNodeTree &ntree, bNodeLink &link, bContext *C = nullptr);
+bool store_first_inferred_dynamic_types(bNodeTree &ntree);
 
 constexpr std::array FIELD_SOCKET_TYPES{SOCK_FLOAT,
                                         SOCK_VECTOR,
