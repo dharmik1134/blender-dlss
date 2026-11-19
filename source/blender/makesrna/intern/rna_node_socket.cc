@@ -89,6 +89,19 @@ extern FunctionRNA *rna_NodeSocket_draw_color_func;
 extern FunctionRNA *rna_NodeSocket_draw_color_simple_func;
 
 /* ******** Node Socket ******** */
+//[New]====================================================================
+static void rna_NodeSocket_location_get(PointerRNA *ptr, float *values)
+{
+    bNodeSocket *sock = (bNodeSocket *)ptr->data;
+    if (sock->runtime) {
+        values[0] = sock->runtime->location[0];
+        values[1] = sock->runtime->location[1];
+    } else {
+        values[0] = 0.0f;
+        values[1] = 0.0f;
+    }
+}
+//[New]====================================================================
 
 static void rna_NodeSocket_draw(
     bContext *C, ui::Layout *layout, PointerRNA *ptr, PointerRNA *node_ptr, const StringRef text)
@@ -988,6 +1001,15 @@ static void rna_def_node_socket(BlenderRNA *brna)
   RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   RNA_def_property_ui_text(
       prop, "Subtype Label", "Label to display for the socket subtype in the UI");
+
+  //[New]==================================================================================================
+  prop = RNA_def_property(srna, "location", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_array(prop, 2);
+  RNA_def_property_float_funcs(prop, "rna_NodeSocket_location_get", NULL, NULL);
+  RNA_def_property_ui_text(prop, "Location", "Coordinates of the socket in the node editor world space, valid only after the node tree has been drawn");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  //[New]==================================================================================================
+
 
   /* draw socket */
   func = RNA_def_function(srna, "draw", nullptr);
