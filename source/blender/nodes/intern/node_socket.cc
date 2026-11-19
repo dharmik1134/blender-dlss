@@ -1303,11 +1303,23 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                                   socket.name().c_str(),
                                                   socket.description().c_str());
       RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+      if (socket_value.curve_mapping) {
+        CurveMapping *default_curve_mapping = BKE_curvemapping_copy(socket_value.curve_mapping);
+        r_generated.scope.add_destruct_call(
+            [default_curve_mapping]() { BKE_curvemapping_free(default_curve_mapping); });
+        RNA_def_property_pointer_struct_default_runtime(prop, default_curve_mapping);
+      }
     }
     if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP) {
       PropertyRNA *prop = RNA_def_pointer_runtime(
           &srna, "color_ramp", RNA_ColorRamp, socket.name().c_str(), socket.description().c_str());
       RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+      if (socket_value.color_ramp) {
+        ColorBand *default_color_ramp = BKE_colorband_copy_or_null(socket_value.color_ramp);
+        r_generated.scope.add_destruct_call(
+            [default_color_ramp]() { MEM_delete(default_color_ramp); });
+        RNA_def_property_pointer_struct_default_runtime(prop, default_color_ramp);
+      }
     }
   };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,

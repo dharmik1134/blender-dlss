@@ -674,6 +674,8 @@ void RNA_def_property_pointer_funcs_runtime(PropertyRNA *prop,
                                             PointerPropertySetFunc setfunc,
                                             PointerPropertyTypeFunc typefunc);
 void RNA_def_property_pointer_default_runtime(PropertyRNA *prop, uint32_t id_session_uid);
+/* TODO: Comment on ownership/lifetime of the default struct. */
+void RNA_def_property_pointer_struct_default_runtime(PropertyRNA *prop, const void *default_value);
 
 void RNA_def_property_translation_context(PropertyRNA *prop, const char *context);
 

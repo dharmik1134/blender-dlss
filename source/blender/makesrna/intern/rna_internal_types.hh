@@ -649,6 +649,9 @@ struct PointerPropertyRNA : public PropertyRNA {
 
   /** Default ID data-block UID, only for properties registered at runtime. */
   uint32_t id_default_session_uid;
+  /* TODO: Comment that this is the default DNA struct (e.g. CurveMapping) for IDProperty backed
+   * properties, owned by whoever registered the property. */
+  const void *struct_default;
 
   StructRNA *pointer_type;
 };

@@ -3657,6 +3657,12 @@ void RNA_def_property_pointer_default_runtime(PropertyRNA *prop, uint32_t id_ses
   pprop->id_default_session_uid = id_session_uid;
 }
 
+void RNA_def_property_pointer_struct_default_runtime(PropertyRNA *prop, const void *default_value)
+{
+  PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop);
+  pprop->struct_default = default_value;
+}
+
 #ifndef RNA_RUNTIME
 void RNA_def_property_pointer_funcs(
     PropertyRNA *prop, const char *get, const char *set, const char *type_fn, const char *poll)
