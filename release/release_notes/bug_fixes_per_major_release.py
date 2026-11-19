@@ -737,8 +737,8 @@ def classify_based_on_report(
 
         close_events = gitea_json_issue_events_filter(report_id=report_id, event_type="close")
         last_close_time = datetime.fromisoformat(close_events[-1]['created_at'])
-        if (max(commit_time, last_close_time) - min(commit_time, last_close_time)) > timedelta(minutes=1):
-            # If the bug report was closed more than 1 minute away from the commit time, then it could be that
+        if (max(commit_time, last_close_time) - min(commit_time, last_close_time)) > timedelta(minutes=5):
+            # If the bug report was closed more than 5 minute away from the commit time, then it could be that
             # the wrong issue number was used in the commit message, referencing either a already closed report,
             # or accidentally closing the wrong report, which was reopened and later closed by another commit.
             return FIXED_ISSUE_CLOSED_AT_WRONG_TIME
