@@ -423,16 +423,6 @@ class Set {
   }
 
   /**
-   * Remove all keys from this set that do not exist in 'other'.
-   *
-   * After the operation completes, 'this' contains the intersection of 'this' and 'other'.
-   */
-  void update_intersect(const Set<Key> &other)
-  {
-    this->remove_if([&](const Key &item) { return !other.contains(item); });
-  }
-
-  /**
    * An iterator that can iterate over all keys in the set. The iterator is invalidated when the
    * set is moved or when it is grown.
    *

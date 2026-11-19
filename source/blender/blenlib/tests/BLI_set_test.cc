@@ -11,6 +11,7 @@
 #include "BLI_ghash.hh"
 #include "BLI_rand_c.hh"
 #include "BLI_set.hh"
+#include "BLI_set_algorithms.hh"
 #include "BLI_timeit.hh"
 #include "BLI_vector.hh"
 
@@ -721,12 +722,22 @@ TEST(set, AddOverwrite)
   EXPECT_EQ(set.lookup_key(key).data, "d");
 }
 
-TEST(set, UpdateIntersect)
+TEST(set, set_intersect)
 {
   Set<int> set_a = {1, 2, 3, 4, 5, 6};
   const Set<int> set_b = {2, 3, 5, 7, 11, 13};
 
-  set_a.update_intersect(set_b);
+  const Set<int> actual_intersection = set::intersect(set_a, set_b);
+  const Set<int> expect_intersection = {2, 3, 5};
+  EXPECT_EQ(expect_intersection, actual_intersection);
+}
+
+TEST(set, set_intersect_inplace)
+{
+  Set<int> set_a = {1, 2, 3, 4, 5, 6};
+  const Set<int> set_b = {2, 3, 5, 7, 11, 13};
+
+  set::intersect_inplace(set_a, set_b);
   const Set<int> expect_intersection = {2, 3, 5};
   EXPECT_EQ(expect_intersection, set_a);
 }
