@@ -15,7 +15,7 @@ namespace blender::set {
  *
  * A new set is returned to ensure its backing storage is as small as possible.
  */
-template<typename Set> Set intersect(const Set &a, const Set &b)
+template<typename Set> [[nodiscard]] Set intersect(const Set &a, const Set &b)
 {
   if (a.size() > b.size()) {
     /* Iterate over the smallest set, it's more efficient. */
