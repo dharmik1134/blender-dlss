@@ -551,7 +551,7 @@ int group_ids_to_indices(const Span<int> ids,
 }
 
 /** Smaller map slot for integers that are not negative. */
-class NonNegativeMapSlot {
+class NonNegativeValueMapSlot {
  private:
   static constexpr int s_is_empty = -1;
   static constexpr int s_is_removed = -2;
@@ -607,7 +607,7 @@ class NonNegativeMapSlot {
     value_ = s_is_removed;
   }
 };
-static_assert(sizeof(NonNegativeMapSlot) == 8);
+static_assert(sizeof(NonNegativeValueMapSlot) == 8);
 
 static void map_ids_to_indices_with_table(const Span<int> src_ids,
                                           const Span<int> dst_ids,
@@ -659,7 +659,7 @@ void map_ids_to_indices(const Span<int> src_ids,
       DefaultProbingStrategy,
       DefaultHash<int>,
       DefaultEquality<int>,
-      NonNegativeMapSlot>
+      NonNegativeValueMapSlot>
       src_index_by_id;
   src_index_by_id.reserve(src_ids.size());
   for (const int i : src_ids.index_range()) {
