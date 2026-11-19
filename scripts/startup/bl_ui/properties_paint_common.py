@@ -1687,11 +1687,6 @@ def brush_texture_settings(layout, brush, sculpt):
             layout.operator("brush.stencil_fit_image_aspect").mask = False
         layout.operator("brush.stencil_reset_transform").mask = False
 
-    # angle and texture_angle_source
-    if tex_slot.has_texture_angle:
-        col = layout.column()
-        col.prop(tex_slot, "angle", text="Angle")
-
     # scale and offset
     layout.prop(tex_slot, "offset")
     layout.prop(tex_slot, "scale")
@@ -1722,10 +1717,6 @@ def brush_mask_texture_settings(layout, brush):
 
     col = layout.column()
     col.prop(brush, "use_pressure_masking", text="Pressure Masking")
-    # angle and texture_angle_source
-    if mask_tex_slot.has_texture_angle:
-        col = layout.column()
-        col.prop(mask_tex_slot, "angle", text="Angle")
 
     # scale and offset
     col.prop(mask_tex_slot, "offset")
@@ -2163,6 +2154,7 @@ def supports_rake_controls(mode, brush):
 
 
 def brush_rake_settings(layout, brush):
+    layout.prop(brush, "angle", text="Angle")
     layout.prop(brush, "use_rake", text="Rake")
     layout.prop(brush, "use_random", text="Random")
     if brush.use_random:
