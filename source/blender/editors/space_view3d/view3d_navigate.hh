@@ -220,6 +220,7 @@ struct ViewOpsData {
 
 bool view3d_location_poll(bContext *C);
 bool view3d_rotation_poll(bContext *C);
+bool view3d_rotate_or_pan_poll(bContext *C);
 bool view3d_zoom_or_dolly_poll(bContext *C);
 bool view3d_zoom_or_dolly_or_rotation_poll(bContext *C);
 

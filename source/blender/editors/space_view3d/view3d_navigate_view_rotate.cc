@@ -7,6 +7,7 @@
  */
 
 #include "BKE_context.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -369,6 +370,14 @@ static wmOperatorStatus viewrotate_invoke_impl(bContext *C,
 
 static wmOperatorStatus viewrotate_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
+  const RegionView3D *rv3d = CTX_wm_region_view3d(C);
+  if (bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) {
+    /* The view rotation is locked, pan instead of doing nothing. */
+    if (wmOperatorType *ot_move = WM_operatortype_find(ViewOpsType_move.idname, false)) {
+      WM_operator_type_set(op, ot_move);
+    }
+    return view3d_navigate_invoke_impl(C, op, event, &ViewOpsType_move);
+  }
   return view3d_navigate_invoke_impl(C, op, event, &ViewOpsType_rotate);
 }
 
@@ -376,13 +385,13 @@ void VIEW3D_OT_rotate(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "Rotate View";
-  ot->description = "Rotate the view";
+  ot->description = "Rotate the view, pans the view when the view rotation is locked";
   ot->idname = ViewOpsType_rotate.idname;
 
   /* API callbacks. */
   ot->invoke = viewrotate_invoke;
   ot->modal = view3d_navigate_modal_fn;
-  ot->poll = view3d_rotation_poll;
+  ot->poll = view3d_rotate_or_pan_poll;
   ot->cancel = view3d_navigate_cancel_fn;
 
   /* flags */

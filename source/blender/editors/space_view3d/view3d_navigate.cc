@@ -631,6 +631,12 @@ bool view3d_rotation_poll(bContext *C)
   return view3d_navigation_poll_impl(C, RV3D_LOCK_ROTATION);
 }
 
+bool view3d_rotate_or_pan_poll(bContext *C)
+{
+  return view3d_navigation_poll_impl(C, RV3D_LOCK_ROTATION) ||
+         view3d_navigation_poll_impl(C, RV3D_LOCK_LOCATION);
+}
+
 bool view3d_zoom_or_dolly_poll(bContext *C)
 {
   return view3d_navigation_poll_impl(C, RV3D_LOCK_ZOOM_AND_DOLLY);
