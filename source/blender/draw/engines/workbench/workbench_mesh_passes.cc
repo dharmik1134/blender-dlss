@@ -6,6 +6,8 @@
  * \ingroup draw_engine
  */
 
+#include "draw_cache.hh"
+
 #include "workbench_private.hh"
 
 namespace blender::workbench {
@@ -109,23 +111,80 @@ PassMain::Sub &MeshPass::get_subpass(eGeometryType geometry_type,
 /** \name OpaquePass
  * \{ */
 
+void OpaquePass::init(const SceneState &scene_state)
+{
+  const bool use_rt = scene_state.prepass_use_rt;
+  needs_prepass_rt_update_ = use_rt && (!prepass_as_ || scene_state.updated);
+  if (!use_rt) {
+    prepass_as_ = nullptr;
+  }
+  else if (needs_prepass_rt_update_) {
+    prepass_as_ = gpu::TopLevelASPtr(GPU_ray_tracing_tlas_alloc("WorkbenchPrepassTLAS"));
+  }
+}
+
+void OpaquePass::object_sync(const SceneState &scene_state, ObjectRef &ob_ref)
+{
+  if (!needs_prepass_rt_update_) {
+    return;
+  }
+  if (const gpu::BottomLevelAS *blas = DRW_cache_object_surface_blas_get(ob_ref.object)) {
+    const float4 color = (scene_state.shading.color_type == V3D_SHADING_OBJECT_COLOR) ?
+                             float4(float3(ob_ref.object->color), 1.0f) :
+                             float4(scene_state.material_override.base_color, 1.0f);
+    for (int i : IndexRange(ob_ref.instances_count())) {
+      instance_colors_.append(color);
+      prepass_as_->add_instance(*blas, ob_ref.object_to_world(i));
+    }
+  }
+}
+
+void OpaquePass::end_sync()
+{
+  if (needs_prepass_rt_update_) {
+    instance_colors_.push_update();
+    prepass_as_->build();
+  }
+}
+
 void OpaquePass::sync(const SceneState &scene_state, SceneResources &resources)
 {
-  DRWState state = DRW_STATE_WRITE_COLOR | DRW_STATE_WRITE_DEPTH | DRW_STATE_DEPTH_LESS_EQUAL |
-                   DRW_STATE_WRITE_STENCIL | scene_state.cull_state;
+  if (scene_state.prepass_use_rt) {
+    prepass_use_rt_ = true;
+    if (needs_prepass_rt_update_) {
+      instance_colors_.clear_and_trim();
+    }
 
-  bool clip = scene_state.clip_planes.size() > 0;
+    prepass_rt_ps_.init();
+    prepass_rt_ps_.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_WRITE_DEPTH |
+                             DRW_STATE_DEPTH_ALWAYS);
+    prepass_rt_ps_.shader_set(ShaderCache::get().prepass_raytrace.get());
+    prepass_rt_ps_.bind_ssbo("instance_colors", &instance_colors_);
+    prepass_rt_ps_.bind_ubo("pass_data", prepass_rt_data_);
+    prepass_rt_ps_.bind_tlas("as", prepass_as_.get());
+    prepass_rt_data_.resolution = float2(scene_state.resolution);
+    prepass_rt_data_.push_update();
+    prepass_rt_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+  }
+  else {
+    prepass_use_rt_ = false;
 
-  DRWState in_front_state = state | DRW_STATE_STENCIL_ALWAYS;
-  gbuffer_in_front_ps_.init_pass(resources, in_front_state, scene_state.clip_planes.size());
-  gbuffer_in_front_ps_.state_stencil(uint8_t(StencilBits::OBJECT_IN_FRONT), 0xFF, 0x00);
-  gbuffer_in_front_ps_.init_subpasses(ePipelineType::OPAQUE, scene_state.lighting_type, clip);
+    DRWState state = DRW_STATE_WRITE_COLOR | DRW_STATE_WRITE_DEPTH | DRW_STATE_DEPTH_LESS_EQUAL |
+                     DRW_STATE_WRITE_STENCIL | scene_state.cull_state;
 
-  state |= DRW_STATE_STENCIL_NEQUAL;
-  gbuffer_ps_.init_pass(resources, state, scene_state.clip_planes.size());
-  gbuffer_ps_.state_stencil(
-      uint8_t(StencilBits::OBJECT), 0xFF, uint8_t(StencilBits::OBJECT_IN_FRONT));
-  gbuffer_ps_.init_subpasses(ePipelineType::OPAQUE, scene_state.lighting_type, clip);
+    bool clip = scene_state.clip_planes.size() > 0;
+
+    DRWState in_front_state = state | DRW_STATE_STENCIL_ALWAYS;
+    gbuffer_in_front_ps_.init_pass(resources, in_front_state, scene_state.clip_planes.size());
+    gbuffer_in_front_ps_.state_stencil(uint8_t(StencilBits::OBJECT_IN_FRONT), 0xFF, 0x00);
+    gbuffer_in_front_ps_.init_subpasses(ePipelineType::OPAQUE, scene_state.lighting_type, clip);
+
+    state |= DRW_STATE_STENCIL_NEQUAL;
+    gbuffer_ps_.init_pass(resources, state, scene_state.clip_planes.size());
+    gbuffer_ps_.state_stencil(
+        uint8_t(StencilBits::OBJECT), 0xFF, uint8_t(StencilBits::OBJECT_IN_FRONT));
+    gbuffer_ps_.init_subpasses(ePipelineType::OPAQUE, scene_state.lighting_type, clip);
+  }
 
   deferred_ps_.init();
   deferred_ps_.state_set(DRW_STATE_WRITE_COLOR);
@@ -150,6 +209,29 @@ void OpaquePass::draw(Manager &manager,
                       int2 resolution,
                       ShadowPass *shadow_pass)
 {
+  if (prepass_use_rt_) {
+    gbuffer_material_tx.acquire_2d(resolution,
+                                   gpu::TextureFormat::SFLOAT_16_16_16_16,
+                                   GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
+    gbuffer_normal_tx.acquire_2d(resolution,
+                                 gpu::TextureFormat::SFLOAT_16_16,
+                                 GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
+
+    gbuffer_fb.ensure(GPU_ATTACHMENT_TEXTURE(resources.depth_tx),
+                      GPU_ATTACHMENT_TEXTURE(gbuffer_material_tx),
+                      GPU_ATTACHMENT_TEXTURE(gbuffer_normal_tx));
+    gbuffer_fb.bind();
+    manager.submit(prepass_rt_ps_, view);
+
+    deferred_fb.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(resources.color_tx));
+    deferred_fb.bind();
+    manager.submit(deferred_ps_, view);
+
+    gbuffer_normal_tx.release();
+    gbuffer_material_tx.release();
+    return;
+  }
+
   if (is_empty()) {
     return;
   }

@@ -113,6 +113,7 @@ class ShaderCache {
   StaticShader overlay_depth = {"workbench_overlay_depth"};
 
   StaticShader shadow_raytrace = {"workbench_shadow_rt_raytrace"};
+  StaticShader prepass_raytrace = {"workbench_prepass_rt_prepass"};
 };
 
 struct Material {
@@ -182,6 +183,7 @@ struct SceneState {
   bool draw_object_id = false;
 
   bool shadows_use_rt = false;
+  bool prepass_use_rt = false;
 
   int sample = 0;
   int samples_len = 0;
@@ -360,6 +362,18 @@ class OpaquePass {
   Framebuffer gbuffer_in_front_fb = {"Opaque.GbufferInFront"};
   Framebuffer deferred_fb = {"Opaque.Deferred"};
   Framebuffer clear_fb = {"Opaque.Clear"};
+
+  /* Ray-query prepass prototype. See the prepass_use_rt gate in SceneState::init. */
+  PassSimple prepass_rt_ps_ = {"Opaque.PrepassRT"};
+  gpu::TopLevelASPtr prepass_as_;
+  StorageVectorBuffer<float4> instance_colors_ = {"prepass_rt_instance_colors"};
+  UniformBuffer<PrepassRTData> prepass_rt_data_ = {};
+  bool prepass_use_rt_ = false;
+  bool needs_prepass_rt_update_ = false;
+
+  void init(const SceneState &scene_state);
+  void object_sync(const SceneState &scene_state, ObjectRef &ob_ref);
+  void end_sync();
 
   void sync(const SceneState &scene_state, SceneResources &resources);
   void draw(Manager &manager,

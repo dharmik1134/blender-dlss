@@ -106,6 +106,7 @@ class Instance : public DrawEngine {
 
     scene_state_.init(this->draw_ctx, scene_updated, camera_ob);
     shadow_ps_.init(scene_state_, resources_);
+    opaque_ps_.init(scene_state_);
     resources_.init(scene_state_, this->draw_ctx);
 
     outline_ps_.init(scene_state_);
@@ -134,6 +135,7 @@ class Instance : public DrawEngine {
   {
     resources_.material_buf.push_update();
     shadow_ps_.end_sync();
+    opaque_ps_.end_sync();
   }
 
   Material get_material(ObjectRef ob_ref, eV3DShadingColorType color_type, int slot = 0)
@@ -167,6 +169,17 @@ class Instance : public DrawEngine {
 
     Object *ob = ob_ref.object;
     if (!DRW_object_is_renderable(ob)) {
+      return;
+    }
+
+    /* Ray-query prepass: only meshes are instanced in the TLAS, everything else
+     * (volumes, hair, point clouds...) is not rendered on this path. */
+    if (scene_state_.prepass_use_rt) {
+      if (ob->type == OB_MESH && (DRW_object_visibility_in_active_context(ob) & OB_VISIBLE_SELF) &&
+          (ob->dt >= OB_SOLID || draw_ctx->is_scene_render()))
+      {
+        opaque_ps_.object_sync(scene_state_, ob_ref);
+      }
       return;
     }
 

@@ -261,6 +261,21 @@ void SceneState::init(const DRWContext *context,
     reset_taa = true;
   }
 
+  /* Prototype: ray-query prepass. Solid (object) shading with object or single color and flat
+   * lighting only. Per-material colors, normal-based lighting (fake or real normals), cavity,
+   * curvature, shadows, outline and x-ray are future extension points. */
+  const bool prepass_use_rt_new = !xray_mode && ELEM(shading.type, OB_SOLID, OB_RENDER) &&
+                                  ELEM(shading.color_type,
+                                       V3D_SHADING_SINGLE_COLOR,
+                                       V3D_SHADING_OBJECT_COLOR) &&
+                                  (lighting_type == eLightingType::FLAT) && !draw_cavity &&
+                                  !draw_curvature && !draw_shadows && !draw_outline &&
+                                  (U.gpu_flag & USER_GPU_FLAG_WORKBENCH_RT_SHADOWS) &&
+                                  GPU_ray_query_support();
+  if (assign_if_different(prepass_use_rt, prepass_use_rt_new)) {
+    reset_taa = true;
+  }
+
   show_paint_bvh_debug = scene->toolsettings->sculpt ?
                              (scene->toolsettings->sculpt->paint.debug_flags &
                               PAINT_DEBUG_SHOW_BVH_NODES) != 0 :

@@ -70,3 +70,8 @@ struct [[host_shared]] ShadowPassData {
   /* Pixel size at 1 unit from the View origin. */
   float pixel_size;
 };
+
+struct [[host_shared]] PrepassRTData {
+  float2 resolution;
+  float2 _pad;
+};

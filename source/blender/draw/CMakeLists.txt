@@ -703,6 +703,7 @@ set(SHADER_SRC_WORKBENCH
   engines/workbench/shaders/workbench_material.bsl.hh
   engines/workbench/shaders/workbench_depth.bsl.hh
   engines/workbench/shaders/workbench_prepass.bsl.hh
+  engines/workbench/shaders/workbench_prepass_raytrace.bsl.hh
   engines/workbench/shaders/workbench_shadow.bsl.hh
   engines/workbench/shaders/workbench_shadow_raytrace.bsl.hh
   engines/workbench/shaders/workbench_shadow_visibility.bsl.hh
