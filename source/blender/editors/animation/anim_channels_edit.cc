@@ -2964,7 +2964,8 @@ void ED_anim_ale_fcurve_delete(bAnimContext &ac, bAnimListElem &ale)
   tag_update_animation_element(&ale);
 }
 
-static void delete_datachannel(ed::animfilter::DataChannel &data_channel)
+static void delete_datachannel(ed::animfilter::DataChannel &data_channel,
+                               Set<void *> &deleted_data)
 {
   using namespace ed::animfilter;
   switch (data_channel.source_type()) {
@@ -2973,6 +2974,9 @@ static void delete_datachannel(ed::animfilter::DataChannel &data_channel)
       const ChannelTag *id_tag = data_channel.tags().first_by_type(ChannelTagType::ANIMATED_ID);
       if (!id_tag) {
         BLI_assert_unreachable();
+        return;
+      }
+      if (!deleted_data.add(fcurve)) {
         return;
       }
       ID *id = id_tag->source_data().owner_id;
@@ -2988,6 +2992,9 @@ static void delete_datachannel(ed::animfilter::DataChannel &data_channel)
         return;
       }
       animrig::Action &action = action_tag->source_data().data_as<bAction>()->wrap();
+      if (!deleted_data.add(fcurve)) {
+        return;
+      }
       action_fcurve_remove(action, *fcurve);
       break;
     }
@@ -3001,6 +3008,9 @@ static void delete_datachannel(ed::animfilter::DataChannel &data_channel)
       }
       GreasePencil *grease_pencil = id_cast<GreasePencil *>(id_tag->source_data().owner_id);
       Layer &layer = data_channel.get_source<GreasePencilLayer>()->wrap();
+      if (!deleted_data.add(&layer)) {
+        return;
+      }
       grease_pencil->remove_layer(layer);
       DEG_id_tag_update(&grease_pencil->id, ID_RECALC_GEOMETRY);
       break;
@@ -3017,11 +3027,14 @@ static wmOperatorStatus animchannels_delete_exec(bContext *C, wmOperator * /*op*
       return OPERATOR_CANCELLED;
     }
     ChannelArena &arena = opt_arena->get();
+    /* We have to track which data was freed because the same data may be present in different
+     * channels.*/
+    Set<void *> deleted_data;
     const ChannelVisitRule visit_rule = ChannelVisitRule::SELECTED | ChannelVisitRule::VISIBLE |
                                         ChannelVisitRule::IGNORE_CHILDREN_OF_VISITED;
-    foreach_channel(*arena.root(), visit_rule, [](AnimationChannel &channel) {
+    foreach_channel(*arena.root(), visit_rule, [&deleted_data](AnimationChannel &channel) {
       if (channel.type() == AnimationChannelType::DATA) {
-        delete_datachannel(static_cast<DataChannel &>(channel));
+        delete_datachannel(static_cast<DataChannel &>(channel), deleted_data);
         return;
       }
       if (channel.type() != AnimationChannelType::SUMMARY) {
@@ -3030,13 +3043,12 @@ static wmOperatorStatus animchannels_delete_exec(bContext *C, wmOperator * /*op*
       SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
       /* For summary channels we visit all children. This is safe because the outer loop iterates
        * with IGNORE_CHILDREN_OF_VISITED. */
-      foreach_channel(summary_channel,
-                      [](AnimationChannel &child_channel, const int /* row_index */) {
-                        if (child_channel.type() != AnimationChannelType::DATA) {
-                          return;
-                        }
-                        delete_datachannel(static_cast<DataChannel &>(child_channel));
-                      });
+      foreach_channel(summary_channel, {}, [&deleted_data](AnimationChannel &child_channel) {
+        if (child_channel.type() != AnimationChannelType::DATA) {
+          return;
+        }
+        delete_datachannel(static_cast<DataChannel &>(child_channel), deleted_data);
+      });
     });
   }
   else {
