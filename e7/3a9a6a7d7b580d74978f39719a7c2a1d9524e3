@@ -11,3 +11,4 @@ Referenced by issue #109601, Blender no longer adding extensions to render resul
 Referenced by issue #109572, Changing UI resolution scale messes up nodes snapping
 Referenced by issue #109575, Error when clicking "New" in a geometry nodes modifier on a Curve object
 Referenced by issue #109547, Regression: Geometry Nodes: can't create new node group
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
