@@ -1,1 +1,2 @@
 Referenced by issue #118117, Image datablock filepath change doesn't update when compositor is set to GPU execution mode.  Works in tiles and full frame.
+Referenced by issue #118096, displacement node outputs incorrect result when the compositor is in GPU execution mode.
