@@ -1,2 +1,3 @@
 Referenced by issue #73536, Pose brush crashes with parented geo
 Referenced by issue #73497, environment pass is occluded by geometry making it unusuable with a shadowcatcher
+Referenced by issue #73473, fbx importer no longer working
