@@ -1,1 +1,2 @@
 Referenced by issue #162472, Assertion failure when opening the 3.3 splash screen
+Referenced by issue #156985, GeoNodes: Failed assertion in assert_valid_panels_recursive()
