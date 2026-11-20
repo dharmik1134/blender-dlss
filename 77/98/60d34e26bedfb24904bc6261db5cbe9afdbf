@@ -9,3 +9,4 @@ Referenced by issue #61886, Blender crashes when creating new file using shortcu
 Referenced by issue #61887, NVIDIA OpenGL Errors crash 2.80 Beta after startup
 Referenced by issue #61889, Instanced Collections missing elements
 Referenced by issue #61872, Can`t assign shortcut in sculpt hide/mask menu
+Referenced by issue #61873, Middle Click dragging in the empty areas under the tool tabs does not work.
