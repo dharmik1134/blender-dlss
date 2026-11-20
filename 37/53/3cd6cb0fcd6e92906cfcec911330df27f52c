@@ -1,3 +1,4 @@
 Referenced by issue #105976, Regression: Targa Files with Palettes/Indexed Colors are rendered in Grayscale w/ Eevee
 Referenced by issue #103075, Regression: crash when resizing grayscale textures (eg. setting "Limit Size" to a small value)
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
+Referenced by issue #100590, Crash when changing active image texture node
