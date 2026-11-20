@@ -1,3 +1,4 @@
 Referenced by commit 71daf0a8272, Fix #166451: Face snapping an object with children goes awry
 Referenced by commit 6494df57555, Fix #165575: Remove filtering out non-mesh objects from snapping.
 Referenced by commit 99a1f8d18b1, Fix #165453: Snapping a curve to a mesh oscillates randomly
+Referenced by issue #166496, Fix #166451: Face snapping an object with children goes awry
