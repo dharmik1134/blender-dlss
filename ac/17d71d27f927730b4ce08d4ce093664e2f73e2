@@ -1,2 +1,3 @@
 Referenced by issue #162897, Grease Pencil Layer Selection ignored in Group Input
 Referenced by issue #154877, Stabilize Stroke Issue
+Referenced by issue #154581, GPU Compositor crashes with too many samplers
