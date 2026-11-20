@@ -1,3 +1,4 @@
 Referenced by commit b2950de4a2a, Fix #136645: Regression: Preview generation fails for multiple IDs
 Referenced by issue #137110, Fix #136645: Regression: Preview generation fails for multiple IDs
 Referenced by issue #136918, Fix #136645: Regression: Preview generation fails for multiple IDs
+Referenced by issue #136842, Blender 4.4 Mac/Linux - Blender hanging indefinitely trying to generate a preview
