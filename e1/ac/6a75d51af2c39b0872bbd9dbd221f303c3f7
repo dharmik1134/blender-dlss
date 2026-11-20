@@ -2,3 +2,4 @@ Referenced by issue #140716, Crash in UV Editor with Grid snapping
 Referenced by issue #140718, UV Incremental snapping with non-square grid (e.g. Grid set to "Pixel" for non sqaure images) incorrect on the Y axis
 Referenced by issue #139172, Geometry Nodes: Group outputs show up in link-drag-search under group input node
 Referenced by issue #139126, Undo in Texture Paint mode does not redraw object
+Referenced by issue #139131, Windows input methods would cause blender 4.5.0 crashing
