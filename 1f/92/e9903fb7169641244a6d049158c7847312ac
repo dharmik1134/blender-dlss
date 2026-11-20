@@ -1,3 +1,4 @@
 Referenced by issue #73226, UV Relaxation Method is not set
 Referenced by issue #73227, Bone selection malfunction in Pose mode with X-Ray + In Front display
 Referenced by issue #73229, Exported FBX IK Bones Have Erratic Behavior
+Referenced by issue #73224, Calling UV Sculpt From Operator Search Crashes Blender
