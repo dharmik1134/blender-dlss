@@ -5,3 +5,4 @@ Referenced by issue #70223, Mix Shader Mixing Bug
 Referenced by issue #69824, Slow work modeling 2.81
 Referenced by issue #69770, Denoising Albedo gives wrong results
 Referenced by issue #69715, normal cursor does't work with Multires
+Referenced by issue #69716, Can't select geometry hidden by faces created by modifiers.
