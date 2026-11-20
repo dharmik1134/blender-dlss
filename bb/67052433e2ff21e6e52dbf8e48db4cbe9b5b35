@@ -6,3 +6,4 @@ Referenced by issue #162339, Modeling: Select Mirror does not select all geometr
 Referenced by issue #162297, Modeling: Topology Mirror causes face along wrong axis to be transformed.
 Referenced by issue #162252, Tests: Add collection import tests
 Referenced by issue #162084, Regression: Texture Paint: Smear Brush only affects red channel
+Referenced by issue #162055, Select Shortest Path behave differently on different sides of a grid object
