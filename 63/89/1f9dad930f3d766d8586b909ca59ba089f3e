@@ -1,2 +1,3 @@
 Referenced by issue #97915, Regression: Blender doesn't translate viewpoint menu items
 Referenced by issue #96487, Crash when dynamically resampling splines using Spline Length (Point Count) + 1
+Referenced by issue #96085, Constant Evaluation of Geometry Node Tree When Viewer node + Spreadsheet + Modifier present together
