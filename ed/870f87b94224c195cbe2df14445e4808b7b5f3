@@ -1,2 +1,3 @@
 Referenced by commit 2771f53cb70, UI: Fix disconnected and non-clickable checkbox labels in popovers
 Referenced by commit ae47a9b2b84, Fix #93953: Translation double displayed in panel header
+Referenced by issue #105657, UI: Fix disconnected and non-clickable checkbox labels in popovers
