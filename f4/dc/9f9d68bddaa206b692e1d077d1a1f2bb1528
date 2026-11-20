@@ -44,3 +44,4 @@ Referenced by issue #67534, Segmentation fault when opening .blend file in 2.80r
 Referenced by issue #67483, Can't copy and paste Normal Node position value
 Referenced by issue #67160, Cycles renders non-isolated objects, Eevee doesn't
 Referenced by issue #67150, Extrude Acting Like Move - 2.79
+Referenced by issue #67099, Setting Shader Color to #B3FF4A causes Value + Alpha Sliders to not match their numerical values, causes weird color wheel sliding behavior
