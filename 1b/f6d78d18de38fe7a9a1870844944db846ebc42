@@ -3,3 +3,4 @@ Referenced by issue #134992, HIPRT on Linux always fails to build BLAS if Blende
 Referenced by issue #134975, HIPRT fails to render hair - Windows RDNA1
 Referenced by issue #134976, HIP RDNA1  performance regression after HIP SDK update
 Referenced by issue #134978, HIP MNEE rendering artifacts - Windows RDNA1
+Referenced by issue #134979, HIPRT MNEE locks up GPU driver - Windows RDNA1
