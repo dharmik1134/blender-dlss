@@ -36,3 +36,4 @@ Referenced by issue #39000, Align Objects Axis button is not redraw
 Referenced by issue #38987, Dope sheet is inoperable by numpad [.] .
 Referenced by issue #38991, Translate with explicit axis and amount malfunctions as soon as I add a unit
 Referenced by issue #38994, Edited/linked particles cause crash
+Referenced by issue #38979, "User Ortho" and "User Persp" bug in Blender 2.70 RC1 in Linux
