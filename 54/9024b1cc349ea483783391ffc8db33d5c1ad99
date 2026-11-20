@@ -5,3 +5,4 @@ Referenced by issue #124192, Geometry Nodes point domain normals aren't normaliz
 Referenced by issue #124185, Disabled object's keyframe doesn't update in viewport
 Referenced by issue #124187, UI Button Placeholder not behaving as expected
 Referenced by issue #124118, Regression: Curves node incorrectly processes clamped handles
+Referenced by issue #124060, Eevee-next Intel Arc: SSR is broken on Windows
