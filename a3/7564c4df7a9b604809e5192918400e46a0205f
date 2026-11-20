@@ -73,3 +73,4 @@ Referenced by issue #153471, Regression 4.5->5.0 onwards: Adding drivers to link
 Referenced by issue #153451, Node Wrangler Preview Node shortcut fails in Shader Editor (Blender 4.4 - 5.0)
 Referenced by issue #153436, My Blender file is suddenly unable to open, system show "Blender has stopped working"
 Referenced by issue #153432, Ambient Occlusion render bug in Cycles
+Referenced by issue #153347, Regression: Voxel Remesh crash with specific mesh
