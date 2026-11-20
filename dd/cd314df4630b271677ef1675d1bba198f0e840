@@ -14,3 +14,4 @@ Referenced by issue #140163, Crash when I play around my file from 4.4.0
 Referenced by issue #140165, The SpaceMouse (NDOF) panning function operates with reversed behavior across various editors.
 Referenced by issue #140151, 4.5 crashes while splitting viewports
 Referenced by issue #140153, Color Attributes data loss using Auto Masking with Face Sets.
+Referenced by issue #140155, Crashed moved view with Eveee rendering
