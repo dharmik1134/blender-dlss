@@ -12,3 +12,4 @@ Referenced by issue #62222, Round objects with too many subdivisions become invi
 Referenced by issue #62226, Extremely often crashes with EVEE/shaderToColor/Emissive
 Referenced by issue #62209, TexturePaint -> Texture Slot can not be selected
 Referenced by issue #62199, Incorrect bpy.data.screens[..] behavior
+Referenced by issue #62202, Can't Select Strand Points in Hair System while in Particle Edit Mode
