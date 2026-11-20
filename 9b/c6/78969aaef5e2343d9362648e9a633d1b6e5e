@@ -1,1 +1,2 @@
 Referenced by commit 927cb5bfaca, Cleanup: separate format-units for Python argument parsing
+Referenced by issue #97305, As light object numbers increase, the indirect brightness of bright lights is decreased while indirect light clamping enabled - Cycles
