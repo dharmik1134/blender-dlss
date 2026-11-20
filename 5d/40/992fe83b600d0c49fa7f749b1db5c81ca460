@@ -5,3 +5,4 @@ Referenced by issue #127928, GPv3: Resetting brush radius to default value sets 
 Referenced by issue #127929, GPv3: Incorrect visualization of brush radius after using number input
 Referenced by issue #127902, Geometry Nodes/GPv3: Separate Geometry node not working for layer domain
 Referenced by issue #127906, GP3: Reproject Strokes is not working for Surfaces
+Referenced by issue #127909, Grease Pencil 3: proportional editing doesn't work on rotating points (edit mode)
