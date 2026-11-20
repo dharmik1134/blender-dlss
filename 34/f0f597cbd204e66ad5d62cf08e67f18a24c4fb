@@ -1,1 +1,2 @@
 Referenced by issue #157706, Font socket linked to group input no longer leads to Font dropdown in GN modifier panel.
+Referenced by issue #152167, Inconsistency, missing and wrongly routed data with Cycles+compositor+AOV
