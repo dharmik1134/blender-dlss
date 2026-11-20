@@ -1,1 +1,2 @@
 Referenced by commit ae9a3f28d5d, Cleanup: Remove unused `active_vert_co` from `CursorGeometryInfo`
+Referenced by issue #141923, Cleanup: Remove unused `active_vert_co` from `CursorGeometryInfo`
