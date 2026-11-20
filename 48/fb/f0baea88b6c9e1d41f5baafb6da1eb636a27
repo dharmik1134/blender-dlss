@@ -10,3 +10,4 @@ Referenced by issue #95572, Pack Resources
 Referenced by issue #95573, GeoNodes with curve on the output is screwing up Frame Selected (Numpad.)
 Referenced by issue #95549, Random value in geometry nodes produce strange result if it plugged to Instance on point through an attribute
 Referenced by issue #95514, Fast drawing in big images seems to be broken in blender 3.2
+Referenced by issue #95499, Regression. Nurbs path: Active point do not show proper (active) color after adding path
