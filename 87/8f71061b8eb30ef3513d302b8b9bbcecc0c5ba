@@ -56,3 +56,4 @@ Referenced by issue #115874, Boolean
 Referenced by issue #115881, Rendering: Blender "silently" switches to the wrong color management if config is missing
 Referenced by issue #115866, 3D viewport transform handles and undo suddenly stop working
 Referenced by issue #115838, Python: Panels still appear in startup files even if they're no longer registered by addon
+Referenced by issue #115703, Subdivision surface missbehaviour
