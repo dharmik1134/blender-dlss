@@ -1,1 +1,2 @@
 Referenced by issue #123921, Locks in object transform tab not working
+Referenced by issue #123918, IO: C++ STL exporter writing inverted normals if mesh is mirrored
