@@ -79,3 +79,4 @@ Referenced by issue #110877, Rock Generator menue does not open properly
 Referenced by issue #110867, Raycast "Is Hit" returns inconsistent result in Simulation Zone
 Referenced by issue #110808, Invalid value in hipTexObjectCreate
 Referenced by issue #110782, Rigigy not show up in 3.6
+Referenced by issue #110772, Z-rotation keyframes w/ non-constant interpolation spins object ~360 degrees
