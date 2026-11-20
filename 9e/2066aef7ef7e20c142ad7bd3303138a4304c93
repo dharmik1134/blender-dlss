@@ -75,3 +75,4 @@ Referenced by issue #163701, Crash: viewport garbage collector reads a freed obj
 Referenced by issue #163691, blender crash
 Referenced by issue #163679, Crash after less than a minute
 Referenced by issue #163662, Blender cli: asset_listing download fails with a python AttributeError
+Referenced by issue #163652, Grid is broken
