@@ -1,1 +1,2 @@
 Referenced by issue #44865, Even if distribution of Particles is set in Grid when 'Emit From' is Faces, it does not act definitely.
+Referenced by issue #44866, Indication of Particles is different when I change 'Emit From'.
