@@ -30,3 +30,4 @@ Referenced by issue #129440, Blender Crashing when using EEVEE rendered or mater
 Referenced by issue #129374, Creating a material crashes Blender
 Referenced by issue #129230, Slow Cursor movement during transformation on WAYLAND with scale > 100%
 Referenced by issue #129231, Grless key not supported on WAYLAND UI
+Referenced by issue #129185, Missing contextual flag for Eevee probe behaviour
