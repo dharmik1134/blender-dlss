@@ -2,3 +2,4 @@ Referenced by issue #65359, Crash when change Objectname in Editmode
 Referenced by issue #65362, Some texture node combinations causes weird behavior.
 Referenced by issue #65344, Blender crashes in edit mode when changing object
 Referenced by issue #65346, Blender crashes when selecting material in editing mode and LookDev view
+Referenced by issue #65302, Blender 2.8 - EDIT Mode - Crashing after selecting one of multiple materials
