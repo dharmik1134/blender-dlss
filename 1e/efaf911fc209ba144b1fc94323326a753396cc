@@ -1,0 +1,1 @@
+Referenced by commit 074a84b64a5, Fix: file browser entries keep a stale glob if it changes while reading
