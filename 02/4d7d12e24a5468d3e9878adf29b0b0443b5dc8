@@ -4,3 +4,4 @@ Referenced by commit 2d09305490f, Fix #131977: BVH tree memory leak in some case
 Referenced by issue #137392, Cut particles to shape leads crash
 Referenced by issue #136779, Regression: Effector object of a fluid simulation is ignored when changing the Domain's resolution
 Referenced by issue #136443, Fix #136317: Mantaflow moving Collision not detected
+Referenced by issue #136317, Mantaflow moving Collision not detected
