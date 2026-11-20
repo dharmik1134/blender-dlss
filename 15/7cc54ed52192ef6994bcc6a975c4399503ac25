@@ -1,2 +1,3 @@
 Referenced by commit 91bb8da59fe, Cleanup: clangg-format for rB157cc54ed521
 Referenced by issue #64309, Regressionn in 2.80 : Restrict view keyframe
+Referenced by issue #63937, unconfimred grease pencil strokes with suface placement don't show in orthographic views
