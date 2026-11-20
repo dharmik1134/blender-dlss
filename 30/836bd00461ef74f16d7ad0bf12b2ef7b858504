@@ -1,1 +1,2 @@
 Referenced by issue #150992, Eevee crashes Blender
+Referenced by issue #150958, Directional Blur node doesn't work if its sample is greater than 30
