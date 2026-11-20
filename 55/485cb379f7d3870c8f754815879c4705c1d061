@@ -26,3 +26,4 @@ Referenced by issue #109253, OSL Voronoi Smooth F1 Breaks When Smoothness Is Set
 Referenced by issue #109254, Voronoi Distance Output Clamps at 8.0 with low Minkowski Exponents
 Referenced by issue #108918, Blender closes in wireframe mode
 Referenced by issue #108813, Issue with what monitor Blender starts on
+Referenced by issue #108516, crash when rendering with optics
