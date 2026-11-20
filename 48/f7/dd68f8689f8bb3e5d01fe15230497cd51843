@@ -37,3 +37,4 @@ Referenced by issue #46679, Render Image output renders correctly but Render Ani
 Referenced by issue #46682, Bl VS Cycles UV editor difference
 Referenced by issue #46684, As of 2.76 Cycles matcap materials no longer work
 Referenced by issue #46668, CUDA out of Memory / Invalid value in ptr
+Referenced by issue #46670, Volume Emission doesn't render when background is transparent
