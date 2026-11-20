@@ -1,1 +1,2 @@
 Referenced by commit 406577e0d6c, Fix #160052: Cycles: Performance regression with CUDA + Blackwell + BVH2
+Referenced by issue #160110, Fix: Cycles Blackwell performance and HIP MNEE issues
