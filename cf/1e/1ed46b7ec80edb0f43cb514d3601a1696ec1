@@ -95,3 +95,4 @@ Referenced by issue #114394, Colors in theme do not match in Shader Editor
 Referenced by issue #114398, Moving objects out of linked overriden collections copies them without user notification!
 Referenced by issue #114402, Hard crash when attempting to make objects in an overriden linked collection local.
 Referenced by issue #114392, Import Auto CAD DXF is not working.
+Referenced by issue #114367, Longer Render Time with a Light portal
