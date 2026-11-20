@@ -8,3 +8,4 @@ Referenced by issue #122108, EEVEE-Next: Area light only cast shadow within 90 d
 Referenced by issue #122047, Regression: Text selection highlight not drawn in the right place when text is scrolled in text box
 Referenced by issue #121971, EEVEE Next: volumes get shaded by Sun only if mesh is in scene
 Referenced by issue #121950, Crash when extension have non-English char in filename
+Referenced by issue #121954, Keyboard input is not working with HSV color
