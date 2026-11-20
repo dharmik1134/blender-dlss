@@ -1,3 +1,4 @@
 Referenced by issue #46070, Content of folders with a .blend extension aren't listed until filtering is disabled
 Referenced by issue #46052, Ray intersection errors and slowdown
 Referenced by issue #45989, The Plane object with subdivision surface modifier is not displayed.
+Referenced by issue #45892, GPU Render Using AMD FirePro W5000 Crashes
