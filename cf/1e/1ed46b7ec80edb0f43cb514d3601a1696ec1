@@ -74,3 +74,4 @@ Referenced by issue #114606, Rendering multiple random frames causes crash (smok
 Referenced by issue #114599, Asset Browser: Curve objects append with an offset
 Referenced by issue #114602, Bone Heat Weighting: failed to find solution for one or more bones on a specific face
 Referenced by issue #114577, Grease Pencil not rendering in 3D space as expected
+Referenced by issue #114559, Blender 4.0 crashes when sculpting
