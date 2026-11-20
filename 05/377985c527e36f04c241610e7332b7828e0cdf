@@ -96,3 +96,4 @@ Referenced by issue #137827, Normals disappear when object is away from origin
 Referenced by issue #137818, Language does not change
 Referenced by issue #137820, Texture node select to texture paint
 Referenced by issue #137811, Affect "Origins" Gizmo does not resize with zoom level.
+Referenced by issue #137800, Principled material displays this color input as grayscale
