@@ -3,3 +3,4 @@ Referenced by issue #47746, Improper or Sub-optimal Lighting Results with Clamp 
 Referenced by issue #47698, Mirroring objects breaks boolean modifier
 Referenced by issue #47634, Node "Vector Transform" does not work on spot
 Referenced by issue #47557, Several issues with constraints in a negative scaled armature
+Referenced by issue #47559, Crash when scrubbing in time on a OpenVDB Smoke
