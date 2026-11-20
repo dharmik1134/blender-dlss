@@ -1,3 +1,4 @@
 Referenced by commit f7c24c290e1, Fix #141415: crash when pasting node group node in some cases.
 Referenced by issue #144799, Fix #141415: crash when pasting node group node in some cases.
 Referenced by issue #141729, Fix #141415: crash when pasting node group node in some cases.
+Referenced by issue #141423, ASAN `heap-use-after-free` crash when pasting driver referencing deleted ID
