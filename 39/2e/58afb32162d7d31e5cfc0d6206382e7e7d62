@@ -1,0 +1,1 @@
+Referenced by issue #65352, bpy.data.meshes.new_from_object() doesn't increment user count for materials referenced by the mesh
