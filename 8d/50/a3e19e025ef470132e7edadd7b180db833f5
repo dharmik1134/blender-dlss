@@ -1,3 +1,4 @@
 Referenced by commit 81178eca7cd, Revert removal of lambda usage for Python RNA callbacks
 Referenced by issue #85950, Crash blender on "boolean modificator" after "WeightedNormal modificator" with checked AutoSmooth object data propierties
 Referenced by issue #85930, Custom Property Error : Wrong Subtype
+Referenced by issue #85933, Object masking via Boolean Difference leads to damaged object.
