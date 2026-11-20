@@ -4,3 +4,4 @@ Referenced by issue #78503, Disabled layout portion passes mouse through.
 Referenced by issue #78487, EEVEE Motion Blur defocus static armature parented to a non defocused object.
 Referenced by issue #78482, Selection is covered by unselected geometry in ortho display in wireframe mode
 Referenced by issue #78452, crash while switching camera in animation rendering (only when motion blur is on in eevee render settings )
+Referenced by issue #78458, EEVEE render crashes on default scene
