@@ -1,2 +1,3 @@
 Referenced by issue #129140, Editing mesh through Corrective Smooth results in distortion after exiting Edit Mode
 Referenced by issue #120152, Mesh has invalid loop_triangles after validation
+Referenced by issue #119393, Texture dialation - Adjacent faces margin type dialates pixels inside uv island
