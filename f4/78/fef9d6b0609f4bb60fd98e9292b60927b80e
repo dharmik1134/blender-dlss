@@ -1,0 +1,1 @@
+Referenced by issue #72515, When the soft Body simulates baking, the CPU only works in a single thread
