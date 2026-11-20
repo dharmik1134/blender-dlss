@@ -1,1 +1,2 @@
 Referenced by commit 74ac2de2727, Fix: Use-after-free in link/append code.
+Referenced by issue #161652, Regression: Linking to group input does not set default value
