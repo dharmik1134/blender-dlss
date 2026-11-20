@@ -11,3 +11,4 @@ Referenced by issue #85028, importing vroid
 Referenced by issue #84943, EEVEE reflection artifact. When light is behind a glass
 Referenced by issue #84774, NLA corrupt animation when adding armature strips.
 Referenced by issue #84759, Node Wrangler CTRL + SHIFT + T error, cannot load texture setup
+Referenced by issue #84618, there is a bug in rendered mode
