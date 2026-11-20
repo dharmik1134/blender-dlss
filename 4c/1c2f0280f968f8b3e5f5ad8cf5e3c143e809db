@@ -9,3 +9,4 @@ Referenced by issue #135605, Crash baking lightprobe cache
 Referenced by issue #135606, Grease Pencil: Area select modes do not deselect if you click in empty space
 Referenced by issue #135607, Grease Pencil trim does not create a keyframe
 Referenced by issue #135601, prop_tabs_enum No Longer Displays Text of Enum
+Referenced by issue #135586, Grease pencil: crash with length modifier
