@@ -1,2 +1,3 @@
 Referenced by commit 94cd52a1626, VSE: Fix duplicate menu entries
 Referenced by commit 445ebcaa308, VSE: store raw images in cache
+Referenced by commit 63cea2b793d, Fix versioning code outside of version check
