@@ -2,3 +2,4 @@ Referenced by commit 41299bce936, Fix T69808: crash using custom Node.draw_label
 Referenced by issue #69808, Python-defined nodes implementing a draw_label function causes a segmentation fault when drawn.
 Referenced by issue #69633, New Operator Description function alters behavior of operator_menu_enums
 Referenced by issue #69036, Image editor very slow with hires textures
+Referenced by issue #67662, Viewport graphics glitch in Eevee on macOS
