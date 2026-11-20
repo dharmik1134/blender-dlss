@@ -1,1 +1,2 @@
 Referenced by issue #91974, Geometry nodes undo crash with legacy nodes
+Referenced by issue #91960, Curve length node ignoring unit scale
