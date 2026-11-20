@@ -16,3 +16,4 @@ Referenced by issue #75830, Layer brush in anchored stroke mode crashes blender
 Referenced by issue #75832, Crash when you select Hair Type  in Particle System on macOS
 Referenced by issue #75835, Blender crashes whole PC when I want to change layout in Shading tab
 Referenced by issue #75816, Snap icon doesn't show snap mode has been toggled
+Referenced by issue #75818, Inconsistency in object mode when changing layouts
