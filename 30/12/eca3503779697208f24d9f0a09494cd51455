@@ -1,1 +1,2 @@
 Referenced by issue #99467, Blender crash when create meta strip in NLA
+Referenced by issue #98700, Regression: Crash when recursively nesting NLA meta strips
