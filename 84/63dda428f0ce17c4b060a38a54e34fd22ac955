@@ -14,3 +14,4 @@ Referenced by issue #152521, Zooming holding Control + Middle Mouse Button in UV
 Referenced by issue #152523, The grid is not displayed correctly in the Blender 5.1 UV editor.
 Referenced by issue #152525, Compositor: Crash when previewing node if node tree is pinned
 Referenced by issue #152517, FBX import Blender 5.1 UV maps are not active
+Referenced by issue #152465, Vertex Paint: Sampling uses no interpolation
