@@ -11,3 +11,4 @@ Referenced by issue #66527, bpy.ops.transform.rotate works incorrect if not set 
 Referenced by issue #66529, [Cycles] Motion Blur of fast rotating objects "randomly" glitches
 Referenced by issue #66532, Crash at  startup
 Referenced by issue #66535, Issue with operating panel when primitive is added in object mode
+Referenced by issue #66516, Crash when select bone in weight paint with face paint mask and showing overlay wire frames
