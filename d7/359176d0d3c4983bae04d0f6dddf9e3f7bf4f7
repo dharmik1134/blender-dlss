@@ -15,3 +15,4 @@ Referenced by issue #156540, [Crash] Subdivision Surface node access violation i
 Referenced by issue #156332, Data loss / visual corruption when converting Grease Pencil → Curves → Grease Pencil in Geometry nodes.
 Referenced by issue #156225, NLA strip blending can produce incorrect rotation when overlapping strips use different rotation modes and only one Action keys rotation_mode
 Referenced by issue #156127, Crash after marking one specific asset in Outliner (Vulkan, reproducible in attached file)
+Referenced by issue #156110, Grayed out window using Vulkan
