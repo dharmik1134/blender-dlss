@@ -1,3 +1,4 @@
 Referenced by issue #93048, Switching to Material Preview and Eevee Crash :(
 Referenced by issue #91828, Blender crashes when reading to bgl.Buffer / gpu.types.Buffer
 Referenced by issue #86997, Knife tool creates incorrect vertices when working in perspective view
+Referenced by issue #85641, Freeze when using Object.ray_cast in a driver script
