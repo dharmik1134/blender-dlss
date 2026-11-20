@@ -1,2 +1,3 @@
 Referenced by commit 0e9b8b91c2c, Fix #151028: Marking 4.2 brushes as assets overrides with wrong preview
 Referenced by issue #151028, Blender 4.2 brushes with thumbnails are assigned the wrong thumbnail in 5.0
+Referenced by issue #151012, Blender 5.0+ does not load brush thumbnail created in Blender 4.2
