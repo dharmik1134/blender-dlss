@@ -2,3 +2,4 @@ Referenced by issue #126205, Regression: Toggle Maximize Area slower with geomet
 Referenced by issue #117317, GPU Compositor: Defocus node outputs alpha when Z value is less than 0.0
 Referenced by issue #117318, GPU Compositor: Defocus node outputs black when max blur is less than 1.0
 Referenced by issue #117126, Clay brush creates subtle artifacts
+Referenced by issue #117121, Ubuntu: unable to close the window
