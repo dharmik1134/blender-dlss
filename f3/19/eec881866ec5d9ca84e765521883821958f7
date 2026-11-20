@@ -4,3 +4,4 @@ Referenced by issue #79228, Geometry is completely broken and unusable in Viewpo
 Referenced by issue #79175, Driver Editor object picker problem
 Referenced by issue #79106, Blender crash on loop cut
 Referenced by issue #79082, Softbody self-collision does not work when applied to Lattice
+Referenced by issue #79039, (Blender 2.9 Alpha bug) Blender keeps closing when rendering (not so big) animation! (Object Motion Blur Issue)
