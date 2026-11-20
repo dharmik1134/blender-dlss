@@ -1,1 +1,2 @@
 Referenced by issue #136186, Hidden Curve Object With Modifiers crashes Blender when used as Custom Object for Rig
+Referenced by issue #136128, Regression: Calling socket.is_linked from within the insert_link() callback of Node crashes Blender
