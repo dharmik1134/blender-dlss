@@ -2,3 +2,4 @@ Referenced by issue #95395, Crash making a node group with a frame
 Referenced by issue #95255, geometry nodes input channel naming inconsistency in editors
 Referenced by issue #95242, GPU Subdivision: Shade smooth Artifacts with edge crease
 Referenced by issue #95212, The mirror modifier crashes Blender
+Referenced by issue #93642, transform.edge_crease ignores Factor when used as with hotkey
