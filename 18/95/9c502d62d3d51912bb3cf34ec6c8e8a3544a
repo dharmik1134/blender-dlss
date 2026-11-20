@@ -9,3 +9,4 @@ Referenced by issue #92026, If you delete a vertex group in edit mode, you won't
 Referenced by issue #92035, axis shows wrong when closer to it
 Referenced by issue #92006, Lighti spot interactively point can't use
 Referenced by issue #92007, Cycles: Volume render in 3.0 is noisy than 2.9
+Referenced by issue #91994, Blender 3.0 Crash when Cycles rendering GPU+CPU
