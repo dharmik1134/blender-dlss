@@ -7,3 +7,4 @@ Referenced by issue #70484, Blender glitches, then crashes with GP object as par
 Referenced by issue #70474, Optix not working on RTX 2080Ti newest versions Win10 pro
 Referenced by issue #70031, Crash in edit mode changing from x-ray
 Referenced by issue #69353, DIsimprovement in calculating math nodes (Fractals)
+Referenced by issue #65988, When rendering in viewport mode the draw engines do not pass correct Alpha values.
