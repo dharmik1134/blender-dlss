@@ -86,3 +86,4 @@ Referenced by issue #58164, Parent/child hierarchy in Outliner doesn't show prop
 Referenced by issue #58165, Subdivision modifier crash with edit mode view + Auto smoothing
 Referenced by issue #58167, Export arrow points the wrong way
 Referenced by issue #58168, Displace Modifier Viewport Update with Texture (Generated)
+Referenced by issue #58154, X-Mirror for edit mesh is broken in 2.8 Beta
