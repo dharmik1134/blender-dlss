@@ -1,2 +1,3 @@
 Referenced by commit d40b5dfda36, Fix #145703: Set clamp mode to on by default during vertex slide
 Referenced by issue #145703, Vertex Slide - Limited to one "edge direction"
+Referenced by issue #145707, Fix #145703: Set clamp mode to on by default during vertex slide
