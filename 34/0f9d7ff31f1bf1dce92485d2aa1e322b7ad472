@@ -2,3 +2,4 @@ Referenced by commit b48a3d79151, Fix #161952: Skin Modifier root and radii lost
 Referenced by commit 3756f79794e, Fix #157977: Joining meshes with different total multires levels breaks
 Referenced by commit 2f59968361d, Fix #151267: Crash joining specific objects
 Referenced by commit a909604a66f, Fix #150483: Joining mesh objects loses some data-block options
+Referenced by commit 0ad227cc216, Fix #149399: Color attribute active/default index reset by Join operator
