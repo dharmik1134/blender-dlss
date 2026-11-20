@@ -1,3 +1,4 @@
 Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
 Referenced by issue #82182, Solidify cause wrong vertex selection in edit mode
 Referenced by issue #79607, Viewport rendering artifacts from newly added objects
+Referenced by issue #74401, Eevee: Crash upon expanding material preview
