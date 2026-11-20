@@ -1,2 +1,3 @@
 Referenced by commit f965d4c1328, Fix: Hydra: Missing volume material after update
 Referenced by issue #159169, Error Warning: "Could not read asset listing 'Online Essentials', see Info Editor for details"
+Referenced by issue #159161, Windows NVidia Vulkan: some materials render black in EEVEE
