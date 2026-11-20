@@ -53,3 +53,4 @@ Referenced by issue #78973, Occasional crash when updating shader parameters fro
 Referenced by issue #78956, Subdivision Surface Modifier causes vertex color map to display a lot of banding in cycles. (Eevee is fine)
 Referenced by issue #78963, Blender 2.83 Cycles Render Crash when OpenCL is active
 Referenced by issue #78946, hdri problems
+Referenced by issue #78947, viewport shading in material preview mode
