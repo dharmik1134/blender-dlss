@@ -5,3 +5,4 @@ Referenced by issue #69127, Node sockets location bug after a keyframe is insert
 Referenced by issue #69104, colorramp, choose active color stop
 Referenced by issue #69105, NLA - Action baking broken
 Referenced by issue #69106, White outline around alpha in texture paint (when using multiple layers)
+Referenced by issue #69084, X-ray in Edit mode. Backface geometry is visible.
