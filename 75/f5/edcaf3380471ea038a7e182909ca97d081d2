@@ -1,3 +1,4 @@
 Referenced by issue #94923, When moving rendering image in new window then restarting render process.
 Referenced by issue #94403, Clipboard is empty - ctr+c/v betwen blenders in compositing (nodes) not working
 Referenced by issue #94382, Blender ignoring BW in animation render, alwawys colour
+Referenced by issue #94103, Opening context menu deselects everything with Industry Compatible keymap
