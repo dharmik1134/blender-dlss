@@ -1,2 +1,3 @@
 Referenced by issue #122379, Error when exporting gltf with geometry node instances & export lights enabled
 Referenced by issue #122375, Subdividing a mesh of only edges results in explosion
+Referenced by issue #122362, Cycles: Incorrect render with Light Trees in certain setups
