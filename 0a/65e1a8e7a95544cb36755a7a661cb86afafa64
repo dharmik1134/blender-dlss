@@ -1,2 +1,3 @@
 Referenced by issue #103913, Triangulate faces sometimes produces degenerate triangle faces
 Referenced by issue #100874, **UW unwrap** unwraps UVs incorrectly
+Referenced by issue #100830, Wrong transform "orient_matrix" after resize from console
