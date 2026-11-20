@@ -1,2 +1,3 @@
 Referenced by issue #90374, Blender doesn't start, probably after 'GHOST/X11: enable EGL' commit
 Referenced by issue #90345, Impossible to insert assets consisting of multiple objects/having child objects
+Referenced by issue #90317, .Dot files and Folders keep showing OSX and Windows
