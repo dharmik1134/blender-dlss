@@ -9,3 +9,4 @@ Referenced by issue #61081, Some transform modes don't apply absolute grid snapp
 Referenced by issue #61082, Black screen, video driver resets, program not responding
 Referenced by issue #61085, Undo action closes Blender
 Referenced by issue #61069, Console warning "ToolSettings"/ "snap_node_element"
+Referenced by issue #61073, Undo after exiting edit mode crashes blender
