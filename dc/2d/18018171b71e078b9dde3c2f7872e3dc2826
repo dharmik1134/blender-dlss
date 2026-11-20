@@ -76,3 +76,4 @@ Referenced by issue #96204, Volume viewed in reflection through transparent mate
 Referenced by issue #96209, Smear tool painting vertex colors  corrupts color info: part 2
 Referenced by issue #96188, Joining curves does not keep materials
 Referenced by issue #96195, generator modifier  : factorized polynomial don't work properly
+Referenced by issue #96175, Blender 3.0.1 crashing very frequently
