@@ -5,3 +5,4 @@ Referenced by issue #97562, Noisy in Mist Pass
 Referenced by issue #97553, Regression: Sculpt Brushes not supported in Multiresolution and Dyntopo Mode
 Referenced by issue #97557, When switching into pose mode, it hangs up for a few seconds while giving a "brush" error
 Referenced by issue #95190, Multiple UDIM tiles are not baked
+Referenced by issue #72390, Improve UDIM functionality
