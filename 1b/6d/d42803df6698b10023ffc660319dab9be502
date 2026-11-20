@@ -1,2 +1,3 @@
 Referenced by issue #81048, Lattice Apply Modifier
 Referenced by issue #80908, dynamic paint brush erase option doesnt work
+Referenced by issue #80892, dynamic paint still calculating when completely disabled, bringing Blender to it's knees.
