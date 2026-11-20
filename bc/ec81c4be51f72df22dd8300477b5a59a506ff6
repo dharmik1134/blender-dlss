@@ -6,3 +6,4 @@ Referenced by issue #134879, GLTF Export Ignores Metallic and Roughness When Not
 Referenced by issue #134840, linking of object or collection from inside an already linked collection does not work
 Referenced by issue #134808, Blender Crash using Grease Pencil Interpolation
 Referenced by issue #134788, Selecting a custom node editor for the first time switches to the Geometry Node Editor
+Referenced by issue #134767, 4.4 Pose Assets saved to library don't appear under the library's "current file" library
