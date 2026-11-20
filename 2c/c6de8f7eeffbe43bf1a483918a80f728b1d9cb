@@ -2,3 +2,4 @@ Referenced by issue #124102, USD import breaks even the simplest hierarchy
 Referenced by issue #123972, Hydra Storm viewport rendering with the USD export option will crash if the scene contains sub-d meshes
 Referenced by issue #123773, Regression: Add-ons in custom script directory can not import numpy
 Referenced by issue #123710, Extensions: Don't save repository when Install from Disk (from the UI)
+Referenced by issue #123701, EEVEE Next - Jittered DOF not working
