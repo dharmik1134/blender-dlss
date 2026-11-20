@@ -1,1 +1,2 @@
 Referenced by commit 7bf8f76518e, Fix: Vulkan: Index buffer rebind skipped when resource handle is 0
+Referenced by issue #165188, Fix: Vulkan: Index buffer rebind skipped when resource handle is 0
