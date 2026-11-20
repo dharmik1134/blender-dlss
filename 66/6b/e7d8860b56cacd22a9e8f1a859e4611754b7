@@ -1,1 +1,2 @@
 Referenced by issue #69210, GPencil: Crash on Making Materials zero user
+Referenced by issue #69166, built-in start-up file has unnecessary screen data and always crash at undo if remove these screens.
