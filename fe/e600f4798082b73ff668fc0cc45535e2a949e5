@@ -37,3 +37,4 @@ Referenced by issue #65301, Convert to mesh with Keep Original loses adjust oper
 Referenced by issue #65302, Blender 2.8 - EDIT Mode - Crashing after selecting one of multiple materials
 Referenced by issue #65303, Driver / Python Script error resets blend file and Button missing in UI Promt
 Referenced by issue #65293, Error import obj file
+Referenced by issue #65294, 3D View orbit navigation widget doesn't work in paint modes
