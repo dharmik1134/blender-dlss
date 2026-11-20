@@ -2,3 +2,4 @@ Referenced by issue #158064, instant access violation when using the f3 search m
 Referenced by issue #157952, menus draw incorrectly if they contain multiple items per row
 Referenced by issue #157575, when using a key modifier, any other tool assigned that shortcut still executes even if a second key is pressed whilst it's still held.
 Referenced by issue #157493, Report Error: wm.call_panel  - 'No target object to transfer the mode to'  (bug previously fixed (see short description))
+Referenced by issue #157477, the draw function of floating panels called from shortcuts aren't updated when addons are disabled/enabled.  Leads to access violation and Blender crash
