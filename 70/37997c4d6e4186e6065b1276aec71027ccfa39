@@ -1,1 +1,2 @@
 Referenced by commit 4554f9e8b0f, Fix: Outliner object data filter also hides materials and instances
+Referenced by commit b7b90053d8c, Fix: Outliner content filters have no effect with All View Layers on
