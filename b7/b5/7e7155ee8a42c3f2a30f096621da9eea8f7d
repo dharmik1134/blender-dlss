@@ -8,3 +8,4 @@ Referenced by issue #78367, Certain (generative) modifiers hides sculpt-vertex c
 Referenced by issue #78369, Sculpt Vertex Colors render as black color (when the Vertex Color node is used, Attribute node is fine)
 Referenced by issue #78372, Blender crashes when rendering EEVEE animation with motion blur
 Referenced by issue #78374, Proportional edit bug
+Referenced by issue #78361, Blender crashes on many modeling operations (loopcut, extrude, duplication, ...) on mesh with normal map node connected to material
