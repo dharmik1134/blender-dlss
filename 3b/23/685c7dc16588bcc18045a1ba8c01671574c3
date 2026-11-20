@@ -12,3 +12,4 @@ Referenced by issue #70450, newly added ffmpeg webm vp9 rgba support just hangs
 Referenced by issue #70451, Blender 2.81 crash on sculpt mode
 Referenced by issue #70452, Crash when clicking "Solve Camera Motion" in Motion Tracking (2.81 nightly)
 Referenced by issue #70453, Bsurfaces crashes Blender
+Referenced by issue #70434, Invisible Cube when open Blender and The Disruption when create new mesh
