@@ -4,3 +4,4 @@ Referenced by issue #87332, Mantaflow writes out temporary file into the working
 Referenced by issue #87199, Geometry Nodes: volume output shows as cube in eevee rendered view
 Referenced by issue #87203, Snapping to faces does not respect proportional editing falloff with individual elements
 Referenced by issue #87168, Attribute Math node Power function fails on negative values with non-integer exponent
+Referenced by issue #87169, Attribute Lookup empty on Group Nodes
