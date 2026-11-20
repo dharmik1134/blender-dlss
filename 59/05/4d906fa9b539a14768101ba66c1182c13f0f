@@ -1,3 +1,4 @@
 Referenced by issue #85291, Crash editing properties
 Referenced by issue #85144, Crash in Blender 2.93 when changing render properties with rendered viewport
 Referenced by issue #84836, Dependency: Libharu, for GPencil.
+Referenced by issue #83190, GPencil: Import/Export main task
