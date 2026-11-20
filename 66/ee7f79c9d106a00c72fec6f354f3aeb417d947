@@ -2,3 +2,4 @@ Referenced by commit 6bfad123d56, Fix #164026: Select Linked doesn't work on hai
 Referenced by commit 37fbb9e22cd, Fix #160076: GP: New Deselect Linked missing from the menus
 Referenced by commit 76313f262ea, Fix #160071: Select linked doesn't work on curves
 Referenced by issue #164928, Fix: Curves: Select Linked doesn't select all attributes
+Referenced by issue #164089, Fix #164026: Select Linked doesn't work on hair curves after Grow Selection
