@@ -30,3 +30,4 @@ Referenced by issue #58623, Mesh options - X mirror not working
 Referenced by issue #58624, Sliding edges and vertex Inconvenience
 Referenced by issue #58610, EEVEE camera motion blur renders only one viewport sample
 Referenced by issue #58612, Alt+left click edge loop selection does not work
+Referenced by issue #58614, Eevee does not show image texture for unwraped object
