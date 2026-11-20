@@ -3,3 +3,4 @@ Referenced by issue #72553, Cycles, inconsistent power units between mesh light 
 Referenced by issue #72554, Viewport x-ray shading slider flipped
 Referenced by issue #72555, Brush Radius/Size and Strength not linked on header tools settings when Unified Brush is active.
 Referenced by issue #72542, Collisions in Mantaflow with Inverted Normals
+Referenced by issue #72543, Vertex weight painting only one direction
