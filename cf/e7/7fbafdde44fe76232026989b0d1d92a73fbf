@@ -8,3 +8,4 @@ Referenced by issue #124642, OSL generates UV coordinates for objects that don't
 Referenced by issue #124608, Default UV coordinates on curves with OSL are wrong
 Referenced by issue #124609, AOV passes do not render with OSL
 Referenced by issue #124558, Regression: Crash when unhiding node options while no output socket is exposed
+Referenced by issue #124559, Refraction shader renders black if an edge is hit perfectly by a ray
