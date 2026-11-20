@@ -43,3 +43,4 @@ Referenced by issue #139697, Cycles SSS Random Walk Skin shows mesh edges
 Referenced by issue #139698, The minimum size of a Grease Pencil stroke point can't be less than 0.001.
 Referenced by issue #139580, Proxy Generator doesn't create last frame
 Referenced by issue #139544, Greasepencil holdout failure
+Referenced by issue #139504, Armature problem, model twists, automatic weight option issue
