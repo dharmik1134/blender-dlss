@@ -15,3 +15,4 @@ Referenced by issue #62557, object display as wire , invisible when overlay is t
 Referenced by issue #62550, error traceback call during unwrapping
 Referenced by issue #62524, Panels with Keep Open enabled jumping around
 Referenced by issue #62500, VSE doesn't work with left click select
+Referenced by issue #62487, inverted normal on a single face when extruding a loop
