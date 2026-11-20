@@ -1,2 +1,3 @@
 Referenced by issue #151287, Regression: Crash when dragging local asset into a catalog
 Referenced by issue #151246, Percentage-Bevel doesn't respect percentage at non-right intersections, causing bad geometry
+Referenced by issue #151204, GPU Compositing crashing Blender when working too quickly
