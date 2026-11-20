@@ -5,3 +5,4 @@ Referenced by issue #125530, grease pencil shows through mesh when overlays are 
 Referenced by issue #124401, Colorspace inconsistency between color sampling operators
 Referenced by issue #124256, Geometry Nodes: No value of String socket
 Referenced by issue #123666, Blender Crashes when moving the viewport around a rig
+Referenced by issue #123648, EEVEE Next: blurry pixel sampling in viewport
