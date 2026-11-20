@@ -9,3 +9,4 @@ Referenced by issue #81036, Changing the shading of unselected objects in Edit M
 Referenced by issue #81024, Transform in edit mode can use conflicting space coordinates (global vs view space)
 Referenced by issue #81015, Rendering with Eevee motion blur changes the scene's subframes
 Referenced by issue #80993, duplicate workspace results in instant crash
+Referenced by issue #80906, GPencil – Unwanted Dots In Strokes
