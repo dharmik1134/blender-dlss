@@ -26,3 +26,4 @@ Referenced by issue #92227, GPencil: Inconsistent brush profile using Line/Shape
 Referenced by issue #92088, Subdivision Surface Modifier missing in blender 2.93
 Referenced by issue #91996, Linked Instances Across Scenes have unreliable updates when editing their common mesh data.
 Referenced by issue #91903, Transformation orientation Hotkey does not work with all gizmos
+Referenced by issue #91908, Apply Transformations returns origin point to world center
