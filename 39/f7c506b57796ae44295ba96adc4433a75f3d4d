@@ -5,3 +5,4 @@ Referenced by issue #132716, Regression: Cycles bake from selected not working
 Referenced by issue #132692, Grease Pencil 3 API - Stroke Points' select attribute not set correctly
 Referenced by issue #132651, Regression: Multires with color attribute in material view leads to a crash
 Referenced by issue #132631, 4.4 Multires sculpting: severe performance degradation
+Referenced by issue #132490, Shader Compile Error: undefined variable "srgbTarget" in custom GLSL shaders
