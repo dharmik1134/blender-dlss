@@ -87,3 +87,4 @@ Referenced by issue #92553, Blender Crashes after installing gaffer addon
 Referenced by issue #92533, Resetting singular values in the Themes disables them
 Referenced by issue #92515, Bones in transformed armatures (rotation and scale) don't scale properly to cursor
 Referenced by issue #92518, IDProps mismatch (pyRNA-defined vs. custom props) can confuse liboverride system in Collection property case
+Referenced by issue #92519, Blender Crash
