@@ -1,2 +1,3 @@
 Referenced by commit a35da1723c1, Revert: "Fix (unreported): Assert when right clicking on image editor tools"
 Referenced by issue #151522, Revert: "Fix (unreported): Assert when right clicking on image editor tools"
+Referenced by issue #148700, Cannot assign shortcut to brush asset in the Image Editor
