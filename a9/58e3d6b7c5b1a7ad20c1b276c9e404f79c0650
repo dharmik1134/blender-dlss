@@ -32,3 +32,4 @@ Referenced by issue #152527, Fix #152517: FBX import Blender 5.1 UV maps are not
 Referenced by issue #152517, FBX import Blender 5.1 UV maps are not active
 Referenced by issue #152387, Fix: Use unique name for active UV map set in ED_mesh_uv_add function
 Referenced by issue #151438, Mesh: Store clone and stencil UV map status as strings
+Referenced by issue #151157, Crash when switched to material preview when skin modifier is present in this particular file
