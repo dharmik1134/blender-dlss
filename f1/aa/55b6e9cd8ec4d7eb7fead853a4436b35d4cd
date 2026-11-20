@@ -3,3 +3,4 @@ Referenced by issue #82322, Unwanted double clicks when using wacom cintiq
 Referenced by issue #82060, Blender 2.91 - Shader groups don't reset to "default value" assigned.
 Referenced by issue #81801, Viewer Node Node views not consistent
 Referenced by issue #81743, Changed behaviour in RGB Curves node interpolation
+Referenced by issue #79198, Cycles AMD OpenCL compiler crash with RX 5700
