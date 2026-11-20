@@ -1,1 +1,2 @@
 Referenced by commit 1152d37e4c9, Fix: Images: Excessive threading overhead in GPU partial update
+Referenced by commit f0f7107ff1a, Fix: Images: Memory leak in GPU upload on failed allocation
