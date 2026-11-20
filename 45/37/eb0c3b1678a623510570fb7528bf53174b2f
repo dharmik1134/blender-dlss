@@ -1,2 +1,3 @@
 Referenced by commit 432ad4c6327, Cleanup: Move interface.c to C++
 Referenced by commit be699936af7, Cleanup: Move interface View2D files to C++
+Referenced by issue #96990, MNEE caustics with Multiscatter GGX materials are inconsistent.
