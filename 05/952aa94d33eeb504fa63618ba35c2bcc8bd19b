@@ -6,3 +6,4 @@ Referenced by commit bcabd04e324, Mesh: Avoid retrieving edge and loop arrays re
 Referenced by commit 6f15141f273, Fix T101188: Fluid modifier doesn't work
 Referenced by commit 0a32f6b76a6, Fix T100863, T100875: Vertex group reading broken for recent files
 Referenced by commit be038b844cb, Cleanup: Tweak naming for recently added mesh accessors
+Referenced by commit 3484c6d4f11, Cleanup: Remove unused update custom data pointers in attribute API
