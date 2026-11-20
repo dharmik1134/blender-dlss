@@ -16,3 +16,4 @@ Referenced by issue #84476, "In Front" bug
 Referenced by issue #84366, Export to gltf 2.0 causes closing the program
 Referenced by issue #84310, ALT navigation issue in separated windows (Industry Compatible Keymap)
 Referenced by issue #84142, Crash when using Mirror with Source set to Verts in particle edit mode
+Referenced by issue #83544, Heap-buffer overflow during render when Save Buffers is enabled for Cycles
