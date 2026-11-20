@@ -68,3 +68,4 @@ Referenced by issue #77176, Can't install lights
 Referenced by issue #77163, Crash Fluid Simulation Mantaflow Domain
 Referenced by issue #77148, Sequencer crashes when changing the value of multiple strips
 Referenced by issue #77152, Tweak Tool doesn't work when keymap is set to Industry Compatible
+Referenced by issue #77154, Alembic doesn't correctly interpolate between matrices with negative scale.
