@@ -4,3 +4,4 @@ Referenced by issue #145372, Hook Modifier pulls outside vertices disproportiona
 Referenced by issue #140749, Transforming Extruded Vertices with Mesh Symmetry moves incorrect vertices
 Referenced by issue #138392, I usually use fps 60 and it never goes down to 30, but even though there are no objects the fps is always 30, I'm confused here, please help
 Referenced by issue #135001, Blender crashing over and over again
+Referenced by issue #133624, Edit mode highlights do not show up behind a transparent object
