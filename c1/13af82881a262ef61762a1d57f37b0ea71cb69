@@ -78,3 +78,4 @@ Referenced by issue #79610, Subdivide modifier before Armature causes crash when
 Referenced by issue #79611, Edit and add mesh not working
 Referenced by issue #79596, Armature bones not visible, but do exist as objects
 Referenced by issue #79587, No imaging library available. ImageIO module was not correctly installed.
+Referenced by issue #79588, No imaging library available. ImageIO module was not correctly installed.
