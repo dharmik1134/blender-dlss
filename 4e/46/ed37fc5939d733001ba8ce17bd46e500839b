@@ -3,3 +3,4 @@ Referenced by issue #64674, Header buttons showing on top of Tool Settings bar
 Referenced by issue #64660, no access to node connectors when a node is inside a layout frame
 Referenced by issue #64648, Crash when clicking in the viewport in pose mode
 Referenced by issue #64652, Half of tool settings is gone from header
+Referenced by issue #64658, normal map node does wrong calculation of normals
