@@ -1,2 +1,3 @@
 Referenced by issue #71383, 2.8: Python API: window's workspace can't be set in Application timer
 Referenced by issue #71272, White materials in EEVEE when instances have big amount of screen space refraction materials
+Referenced by issue #71264, Viewport samples setting ignored in `eevee_draw_background`?
