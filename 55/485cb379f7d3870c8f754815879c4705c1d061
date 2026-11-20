@@ -15,3 +15,4 @@ Referenced by issue #115391, Blender crashes, when opening last autosave all cre
 Referenced by issue #114085, Projected sculpting deadzone around meshes while in orthographic views (fixed in main, request to backport to LTS)
 Referenced by issue #114008, Erroneous calculations in the trigonometric functions called by geometry nodes ?
 Referenced by issue #111679, Blender crashes when joining 2 objects without making any changes.
+Referenced by issue #111060, Back side of rotate gizmo appears when approaching small object
