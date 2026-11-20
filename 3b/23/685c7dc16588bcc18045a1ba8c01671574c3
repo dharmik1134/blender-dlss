@@ -1,2 +1,3 @@
 Referenced by issue #71062, Holdout shader is broken in 2.81 Eevee
 Referenced by issue #70491, Compositor math nodes have unused second input
+Referenced by issue #70478, 2.81 eevee/viewport -⚠️ Objects only display 1st material, all others are rendered invisible
