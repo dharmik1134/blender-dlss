@@ -5,3 +5,4 @@ Referenced by issue #76661, Image Textures not visible in Sculpt Mode when using
 Referenced by issue #76646, Crash when changing Size in Add Cube pop-up
 Referenced by issue #76637, Node editor cannot connect nodes [2 monitors with UI scaling]
 Referenced by issue #76612, [Interface] Blender crashes when trying to split areas
+Referenced by issue #36263, Pasted strip doesnt have F-Curve keyframes from the original
