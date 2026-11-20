@@ -1,3 +1,4 @@
 Referenced by commit b75ce95e636, Fix #157131: Editor tooltip overlapping title text
 Referenced by issue #157161, Fix #157131: Editor tooltip overlapping title text
 Referenced by issue #157131, Editor tooltip overlapping title text
+Referenced by issue #157100, Tests: add tests for BLF buffer & VFont text
