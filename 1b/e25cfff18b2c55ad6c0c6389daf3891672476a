@@ -7,3 +7,4 @@ Referenced by issue #118128, Surface deform doesn't work in library override aft
 Referenced by issue #115619, UX Issue - Linked Action
 Referenced by issue #114744, OPTIX Viewport denoiser does not work after switching from Solid to Rendered view an arbitrary number of times.
 Referenced by issue #114073, Rotation of mirrored bones is wrapped to 180 degrees during transformation
+Referenced by issue #114046, Regression: Crash if turn on socket 'enable' for `GeometryNodeSwitch`
