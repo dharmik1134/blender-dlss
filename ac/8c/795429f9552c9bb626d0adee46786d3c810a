@@ -4,3 +4,4 @@ Referenced by issue #66710, An operator can not switch to modal mode if it was c
 Referenced by issue #66667, Adding empty mesh cache modifier to a mesh degrades playback performance significantly even if modifier display disabled
 Referenced by issue #66669, UV Editor, gliched n-gon display
 Referenced by issue #66640, alembic files bug
+Referenced by issue #66642, The rendering result of hair is diffirent in the diffirent version!!!
