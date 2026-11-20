@@ -45,3 +45,4 @@ Referenced by issue #78657, Blender 2.83.1 freezes completely
 Referenced by issue #78640, bug
 Referenced by issue #78642, Different extensions and bugs
 Referenced by issue #78649, Blender is constantly playing an audio stream of silence and preventing the computer from entering sleep
+Referenced by issue #78651, Oscurart Tool exception when rendering without scene camera (compositor)
