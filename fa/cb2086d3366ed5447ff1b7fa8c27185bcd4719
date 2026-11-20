@@ -2,3 +2,4 @@ Referenced by issue #155662, Principled Hair BSDF white hair takes significantly
 Referenced by issue #155646, Undefinded Shader node will crash Blender in render.
 Referenced by issue #155650, Alpha Mode Switching Creates White Halo on Painted Pixels
 Referenced by issue #155627, Blender keep crashing when I try to Library Overrides a collection from other file.
+Referenced by issue #155477, Blender Crash with 4.5.7 scene (using linked scenes)
