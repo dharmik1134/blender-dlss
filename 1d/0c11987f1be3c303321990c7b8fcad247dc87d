@@ -1,2 +1,3 @@
 Referenced by commit ac3afae3802, Fix: uninitialized TransData center for Curves proportional editing
 Referenced by issue #139849, Fix: uninitialized TransData center for Curves proportional editing
+Referenced by issue #139101, Curves: Edit Mode Proportional Editing not working properly with pivot around Individual Origins
