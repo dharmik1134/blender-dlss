@@ -4,3 +4,4 @@ Referenced by issue #161868, Crash when deleting invalid shapekey on blendfile r
 Referenced by issue #161843, Can't find "Generic Tool: Annotate" category in the key map editor
 Referenced by issue #161785, Multires viewport display toggle deletes sculpt deformation
 Referenced by issue #161774, Sequencer: Guides overlay is not enabled in new Sequencer editors
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
