@@ -1,2 +1,3 @@
 Referenced by commit cda89790056, Fix mistake in recent rB8c135fa9a834 commit.
 Referenced by issue #84367, Select bone (with constraint) in Pose Mode from Outliner (and constraint tab in Properties Editor showing) crashes
+Referenced by issue #84299, Knife tool fails on a non-planar n-gon
