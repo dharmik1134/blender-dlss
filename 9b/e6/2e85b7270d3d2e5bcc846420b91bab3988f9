@@ -37,3 +37,4 @@ Referenced by issue #124218, Dual GPU Rendering Error: 'Invalid value in CUDA qu
 Referenced by issue #123948, it glitch and freeze
 Referenced by issue #123455, Ocean "Bake" doesn't reset to Bake at some point
 Referenced by issue #123287, 2 actions not being registered to the undo/redo history
+Referenced by issue #123255, Simulation and Repeat Zone background alpha flicker
