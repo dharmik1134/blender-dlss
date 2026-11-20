@@ -1,3 +1,4 @@
 Referenced by issue #87919, State of hidden geometry not synced between edit mode and vertex paint/weight paint mode
 Referenced by issue #80771, Mode switching hides vertices in Edit mode (Weight paint / Sculpt mode --> Edit mode)
 Referenced by issue #79594, Blender rounds up values
+Referenced by issue #79549, Blender is crashing opening files made in previous few builds
