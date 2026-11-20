@@ -26,3 +26,4 @@ Referenced by issue #147254, Intel Arc Vulkan: User interface artifacts
 Referenced by issue #147236, GN Tools Crashes -  input values modification
 Referenced by issue #147083, Playing then pausing causes instant crash in file imported from 4.5
 Referenced by issue #143895, Copying keyframe doesn't paste position data
+Referenced by issue #143799, Vulkan crash with simple Pixel Sampler modal operator
