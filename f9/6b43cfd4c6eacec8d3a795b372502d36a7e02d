@@ -1,0 +1,1 @@
+Referenced by commit 998d84a84b2, Revert "Fix: EEVEE: Avoid double lock in ShaderModule::module_free"
