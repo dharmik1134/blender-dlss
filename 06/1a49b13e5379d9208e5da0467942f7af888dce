@@ -1,3 +1,4 @@
 Referenced by issue #158386, Access violation if certain node groups are deleted after rendering
 Referenced by issue #158372, Crash when changing image properties while material preview is generating
 Referenced by issue #158373, When you select the add-on built into Blender 5.2, FBX disappears completely.
+Referenced by issue #158376, Crash during playback with Cycles rendered viewport shading and texture cache enabled
