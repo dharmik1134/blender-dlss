@@ -1,2 +1,3 @@
 Referenced by issue #64915, Overlay: Edit-Mode: Anti-Alliasing not working with constructive modifiers
 Referenced by issue #64901, 2.80 –– Nesting collection instances could clutter object display.
+Referenced by issue #64862, Changing Scale on Object doesn't affect Rigid Body
