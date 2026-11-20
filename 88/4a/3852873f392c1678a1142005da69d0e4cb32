@@ -2,3 +2,4 @@ Referenced by issue #70406, Sculpting Animation
 Referenced by issue #70258, Grease pencil fill rotates the texture after each new stroke
 Referenced by issue #70035, EEVEE displays wrong material
 Referenced by issue #70001, Bump node bug
+Referenced by issue #69990, Crash on Extrude faces along normals with Offset Even checkbox (not always)
