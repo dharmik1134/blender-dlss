@@ -1,2 +1,3 @@
 Referenced by issue #155117, Selected brush asset is not synced when switching scenes
 Referenced by issue #155088, 4.5.0 and newer crash without error message if a PropertyGroup tries to write itself from update method
+Referenced by issue #155071, Ray visibility settings not exposed for GP objects
