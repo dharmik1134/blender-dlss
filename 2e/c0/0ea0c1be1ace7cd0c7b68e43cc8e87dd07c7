@@ -1,2 +1,3 @@
 Referenced by commit 3a8a7d93f92, Fix T96401: Broken  multires baked normals result
 Referenced by commit 6c1fdd52c12, Fix invalid polygon normal array access building bake data
+Referenced by issue #46305, The viewport artifacts associated with the use of normal maps.
