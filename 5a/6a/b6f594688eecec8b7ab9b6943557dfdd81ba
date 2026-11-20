@@ -8,3 +8,4 @@ Referenced by issue #70209, Can not open Blender 2.81.12 under Ubuntu 18.04.3 LT
 Referenced by issue #70211, Sculpt Mode: brush shortcut keys don't work when a tool other than the brushes is active
 Referenced by issue #70212, Node link is hidden when working in the shader editor
 Referenced by issue #70190, File browser access crashes Blender
+Referenced by issue #70197, Cycles viewport bug (video)
