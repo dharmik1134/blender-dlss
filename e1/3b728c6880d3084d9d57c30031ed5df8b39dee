@@ -33,3 +33,4 @@ Referenced by issue #166076, Geometry Nodes break scene shadows
 Referenced by issue #166062, Nodes: Ungrouping with multiple group outputs creates wrong links
 Referenced by issue #166066, Hair Dynamics  glitch with shape keys
 Referenced by issue #165999, Geometry Nodes EditHints doesn't seem to work in this case
+Referenced by issue #165972, Sidebar Dimensions shows un-subdivided control cage size after Undo
