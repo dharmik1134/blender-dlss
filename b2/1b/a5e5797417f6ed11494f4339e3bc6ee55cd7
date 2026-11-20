@@ -19,3 +19,4 @@ Referenced by issue #78054, Crash with Material preview
 Referenced by issue #78043, VR not working with Steam anymore because no supported swapchain formats found
 Referenced by issue #77910, Sometimes the Viewport is damaged.
 Referenced by issue #76792, Motion Blur issue with GPU on individual frames in Cycles
+Referenced by issue #74457, Mantaflow foam particles as objects break motion blur
