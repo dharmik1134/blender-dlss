@@ -15,3 +15,4 @@ Referenced by issue #107095, Multires: Spikes on base mesh verts when sculpting 
 Referenced by issue #106926, Geometry Nodes Extrude producing weird normals when Mesh has Custom Normals
 Referenced by issue #106929, Nodes: Broken noodle display with reroutes
 Referenced by issue #106469, Regression: Cycles: unstable triangulation of mesh in viewport
+Referenced by issue #106387, Regression: Rendering (F12 in 3D Viewport) with Freestyle causes crash
