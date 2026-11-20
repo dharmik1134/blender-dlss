@@ -1,2 +1,3 @@
 Referenced by commit 33b430892cc, Fix #143218: Uninitialized VBO data using multiple UV tangents
 Referenced by commit 622e3d47920, Fix: Potential issue with multires bake tangent handling
+Referenced by issue #161651, EEVEE: Tangent node produces different result in edit mode while there is no UV map
