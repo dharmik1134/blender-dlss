@@ -1,2 +1,3 @@
 Referenced by issue #90556, geo_node_points_test_point_distribute test failing on macOS
 Referenced by issue #90507, macOS: physics_cloth test failure after OpenMP 12 update
+Referenced by issue #88438, Libraries Changes for Blender 3.0
