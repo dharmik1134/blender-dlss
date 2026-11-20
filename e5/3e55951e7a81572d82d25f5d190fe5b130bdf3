@@ -19,3 +19,4 @@ Referenced by issue #113829, i cannot for the life of me zoom in and zoom out. I
 Referenced by issue #113819, Boolean modifier in exact mode does not transfer vertex groups from the operand to the source.
 Referenced by issue #113748, Illegal address in CUDA queue copy_from_device
 Referenced by issue #113685, Knife tool: angle or XYZ orientation constraints are inaccurate
+Referenced by issue #113488, Geometry Nodes: Blur Attribute not doing anything for Face Corner domain
