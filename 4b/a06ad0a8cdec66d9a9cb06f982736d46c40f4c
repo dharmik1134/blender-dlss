@@ -2,3 +2,4 @@ Referenced by commit 39b2a7bb7e8, Edit Mesh: multi-thread auto-smooth sharp-edge
 Referenced by issue #90332, Convex Hull crash blender
 Referenced by issue #90122, Resetting viewport color causes visual artifacts
 Referenced by issue #90110, [Shift]+mouse drag duplicated window are not immediately active
+Referenced by issue #88550, Mesh Optimization Project Progress
