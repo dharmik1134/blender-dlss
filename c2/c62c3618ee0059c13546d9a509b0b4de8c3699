@@ -3,3 +3,4 @@ Referenced by issue #106379, paste new driver creates invalid target in driver e
 Referenced by issue #106380, removing a constraint doesn't remove any drivers in use by the constraint, resulting in an invalid driver warning in the console.
 Referenced by issue #106267, viewport is incorrect when manipulating bones and toggling constraints.
 Referenced by issue #106191, collection instances dont respect visibility settings in the master collection
+Referenced by issue #105332, fast GI missing from diffuse indirect pass.  results in inability to rebuild image from passes when fast GI is used.
