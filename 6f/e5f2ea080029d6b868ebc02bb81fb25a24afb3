@@ -1,1 +1,2 @@
 Referenced by commit c648e54c932, Fix #163916: Eternal draw-loop in the Lights tab in the Preferences
+Referenced by issue #163991, Fix #163916: High GPU usage in the Lights tab in the Preferences
