@@ -4,3 +4,4 @@ Referenced by issue #122381, Text overlay shadows broken
 Referenced by issue #122369, EEVEE Next: quantization on flat surface
 Referenced by issue #122359, Huge difference in reflections with EEVEE Next light probes
 Referenced by issue #122366, custom nodes socket enable flag not returnable after False statement
+Referenced by issue #122356, Geometry Nodes: Crash in link-drag search involving missing `Texture` subtype in `Switch` Node
