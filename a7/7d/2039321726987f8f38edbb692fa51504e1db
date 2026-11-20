@@ -4,3 +4,4 @@ Referenced by issue #90327, Outliner: context menu call forces object`s selectio
 Referenced by issue #90233, Crash choosing interface socket type of custom tree
 Referenced by issue #90206, View from camera doesn't work properly
 Referenced by issue #90208, Fading and switching objects does not work
+Referenced by issue #90213, Curve dimensions are broken, modifiers aren't applied
