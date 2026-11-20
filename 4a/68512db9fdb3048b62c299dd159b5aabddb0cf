@@ -5,3 +5,4 @@ Referenced by issue #141784, "x" to delete, or "a" to select all not working any
 Referenced by issue #141783, crash blender 4.5.0 RC
 Referenced by issue #141767, UI elements and text get an unexpected embossing effect when clicked
 Referenced by issue #141768, VSE: Tabbing in/out of metastrips does not update strip cache
+Referenced by issue #141755, Manifold Boolean error
