@@ -69,12 +69,13 @@ static void asset_library_identifier_invalid_error_draw(ui::Layout &layout,
   ui::Layout &row = layout.row(false);
   row.red_alert_set(true);
   StringRefNull error_message =
-      is_project_defined ? RPT_(
-                               "Asset Library has an invalid identifier (invalid UUID). Either "
-                               "manually edit the configuration file or regenerate it here.") :
-                           RPT_(
-                               "Asset Library has an invalid identifier (invalid UUID). Manually "
-                               "edit the configuration file.");
+      is_project_defined ?
+          RPT_(
+              "Invalid UUID in Asset Library. Edit the `.blender_project/project.toml` "
+              "configuration file manually or regenerate UUID.") :
+          RPT_(
+              "Invalid UUID in Asset Library. Edit the `blender_asset_lib.toml` configuration "
+              "file manually.");
   row.label_multiline(error_message, ICON_ERROR, ui::UI_STYLE_TEXT_LEFT, 7);
   ui::Layout &row2 = row.row(false);
   row2.alignment_set(ui::LayoutAlign::Left);
@@ -85,9 +86,9 @@ static void asset_library_identifier_invalid_error_draw(ui::Layout &layout,
     });
   }
   else {
-    /* Add a button that opens containing folder so user can fix the invalid UUID.*/
+    /* Add a button that opens the containing folder so the user can fix the invalid UUID. */
     PointerRNA op_ptr = row2.op(
-        "WM_OT_path_open", IFACE_("Open Asset Library folder"), ICON_FILE_FOLDER);
+        "WM_OT_path_open", IFACE_("Open Asset Library Folder"), ICON_FILE_FOLDER);
     RNA_string_set(&op_ptr, "filepath", library.user_library->resolved_dirpath);
   }
 }
