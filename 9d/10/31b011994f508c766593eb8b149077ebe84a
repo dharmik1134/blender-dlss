@@ -4,3 +4,4 @@ Referenced by issue #71401, WEBM/VP9 Render Performance Issues
 Referenced by issue #71393, Library Override: selection and visibility problem with overriden hook empties
 Referenced by issue #71397, Lattice UVW input Glitch
 Referenced by issue #71378, object material will change to GP pencil material in some situation.
+Referenced by issue #71354, Eevee world volume corrupted render on macOS
