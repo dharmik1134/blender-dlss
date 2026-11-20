@@ -1,3 +1,4 @@
 Referenced by issue #45054, transparent shwadows don't render correctly in OpenCL with GCN
 Referenced by issue #45055, Move to layer doesn't accept number key input
 Referenced by issue #45041, (2.75RC) blender crashes when I choose 'Refresh DataBlock Previews'.
+Referenced by issue #44307, outliner window is displayed in stereo3D when I validate stereo3D.
