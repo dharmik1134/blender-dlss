@@ -22,3 +22,4 @@ Referenced by issue #92619, ERROR - Arabic letters
 Referenced by issue #92600, Ctrl+B is making red Dots instead
 Referenced by issue #92543, cycles GPU render failure. error 46 invalid kernel name
 Referenced by issue #92546, cycles GPU render failure. error 46 INVALID-KERNEL-NAME
+Referenced by issue #92513, Pole Merge uses global Z-axis instead of camera's local Y-axis
