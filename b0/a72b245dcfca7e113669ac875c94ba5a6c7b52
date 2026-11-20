@@ -87,3 +87,4 @@ Referenced by issue #144856, Random 100% CPU usage
 Referenced by issue #144857, Since update to 4.50-LTS and then 4.5.1-LTS Blender crushes regularly. This file crushes every time I run Render set to Eevee
 Referenced by issue #144841, Singe Vertex Grease Pencil Stroke Generated from Geometry Nodes Tool disappears when new strokes are added in Draw Mode
 Referenced by issue #144843, Extrude Mesh Node inconsitency in Faces Mode
+Referenced by issue #144846, Triangulate node in Geo Nodes cuasing Crash when using Merge by Distance
