@@ -5,3 +5,4 @@ Referenced by issue #83997, Duplicated audio does not sound the same
 Referenced by issue #83970, 2.91.0 and 2.92.0 Alpha crashes 100% opening file.
 Referenced by issue #83967, Unable to Import a PNG image texture, but the very same image can be used in Maya without problems
 Referenced by issue #83951, Grease Pencil in "Align to 3D cursor" always projects on X-Y
+Referenced by issue #83952, Crash to desktop with too high number in the ocean modifier resolution viewport value
