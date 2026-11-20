@@ -1,2 +1,3 @@
 Referenced by issue #102481, GN: Crash with Shift+A when using asset files with node groups in them
 Referenced by issue #102482, GN: Crash with Shift+A when editing files containing node group assets
+Referenced by issue #102484, PNG 8bit and 16bit loads differently in compositor
