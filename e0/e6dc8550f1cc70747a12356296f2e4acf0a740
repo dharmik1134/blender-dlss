@@ -4,3 +4,4 @@ Referenced by issue #120399, Hidden socket in the Viewer is not shown when `Shif
 Referenced by issue #120367, Crash in `interface.move_to_parent()` if `parent=None`
 Referenced by issue #120265, Tree View items names are blank / dont refresh properly when renaming is canceled
 Referenced by issue #120239, Can't snap with self vertex
+Referenced by issue #120245, Grid snap does not work when constraining axis too quickly
