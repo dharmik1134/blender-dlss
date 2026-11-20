@@ -3,3 +3,4 @@ Referenced by issue #42270, Renderbug Cycles preview
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
 Referenced by issue #42045, the displacment of a ss plane are only rendered with open Gl !
 Referenced by issue #41962, command-line without specified filename doesn't renders
+Referenced by issue #41932, SLI (x2) shows a large slow down in rendering
