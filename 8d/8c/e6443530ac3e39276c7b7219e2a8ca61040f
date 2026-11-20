@@ -8,3 +8,4 @@ Referenced by issue #92733, Trying to move a completely locked bone, prints an e
 Referenced by issue #92540, Open EXR issue in compositor - shadow, ao, depth not rendering from image sequence.  Seems fine from render layers, and additional passes can be read in image viewer, but can't be recalled from saved exr files.  Worked fine yesterday. Windows update bo...
 Referenced by issue #92526, Cycles Viewport Denoising Appears Red
 Referenced by issue #92529, It is not possible to edit bad driver value, you must delete and add once again
+Referenced by issue #92532, Python: calling id_properties_ui(key).update() without arguments, crashes blender
