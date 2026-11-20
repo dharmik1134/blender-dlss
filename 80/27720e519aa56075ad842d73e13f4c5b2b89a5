@@ -1,2 +1,3 @@
 Referenced by commit 43db63e0741, Fix: Nodes: Visibility of "Width" input in Quadrilateral node not respecting mode
 Referenced by commit 267c40db66b, Fix #128373: conditional socket visibility in Mesh Line node not working
+Referenced by issue #149510, Fix: Nodes: Visibility of "Width" input in Quadrilateral node not respecting mode
