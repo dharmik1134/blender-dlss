@@ -1,2 +1,3 @@
 Referenced by commit ea57c011de4, Fix T102579: object mode wireframe overlay not shown on geometry node primitive
 Referenced by commit 9ca1abe0421, Fix T101100: missing smooth shading with linked subdivision surface in editmode
+Referenced by issue #104915, Regression: Multires wireframes are displayed incomplete
