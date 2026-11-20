@@ -5,3 +5,4 @@ Referenced by issue #160149, GP: Delaunay fill works on Poly strokes only
 Referenced by issue #160111, Viewport: X-Ray Toggle broken in Pose mode
 Referenced by issue #160076, GP: New Deselect Linked missing from the menus
 Referenced by issue #160062, GP: Select Fill operator broken
+Referenced by issue #159905, Regression: button styled with layout.alert drawn too dark
