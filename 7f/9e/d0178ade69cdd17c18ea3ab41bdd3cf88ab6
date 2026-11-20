@@ -1,1 +1,2 @@
 Referenced by issue #85035, Grease pencil frames not rendered in background mode
+Referenced by issue #85014, Mouse cursor moves after mouse middle button up if xinput coordinate transformation matrix is used
