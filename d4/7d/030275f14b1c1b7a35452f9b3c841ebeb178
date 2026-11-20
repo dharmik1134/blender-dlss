@@ -5,3 +5,4 @@ Referenced by issue #38844, Crash if weight track = 0
 Referenced by issue #38826, Materials has user after deleting scene
 Referenced by issue #38827, Input preferences can not find Left Mouse or Left Arrow
 Referenced by issue #38833, Preview chunks in compositor are not shown if offset in scale node is not zero
+Referenced by issue #38819, Mark/Clear seam misbehaves when executed from spacebar search menu in 3D view
