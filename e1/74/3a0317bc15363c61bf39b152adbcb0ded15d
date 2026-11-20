@@ -79,3 +79,4 @@ Referenced by issue #126360, Permanent Data keeps too much (vidéo texture or al
 Referenced by issue #126359, Persistent Data not working for bump only material displacement setting
 Referenced by issue #126029, Commandline flag --addons loads add-on but does not enable it in the preferences
 Referenced by issue #125980, Order of panels in "File View" resetting when closed
+Referenced by issue #125934, Blender 4.2.0 freezes on intel mac in “rendered” mode
