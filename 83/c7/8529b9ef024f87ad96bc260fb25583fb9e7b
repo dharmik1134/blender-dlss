@@ -3,3 +3,4 @@ Referenced by issue #80037, [2.83.5/2.90 beta] Artifacts and invisible faces whe
 Referenced by issue #79964, Hiding faces in edit mode does not hide them in sculpt mode
 Referenced by issue #79965, Stateful behavior with ID.evaluated_get(..) and Object.to_mesh(preserve_all_data_layers=True, ..)
 Referenced by issue #79970, Camera Animation Breaks EEVEE Motion Blur (Two Steps or More)
+Referenced by issue #79956, Multi object editing activates on deselected objects
