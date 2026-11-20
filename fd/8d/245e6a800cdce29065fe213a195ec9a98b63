@@ -1,3 +1,4 @@
 Referenced by issue #80125, Constraint missing after save and reopen the blend file (fixed in 2.90 - request to backport to LTS)
 Referenced by issue #78129, Audio playback doesn't work when a VSE sound strip is copy/pasted to a new scene
 Referenced by issue #78091, EEVEE glitchy preview in viewport when denoising is enabled
+Referenced by issue #77980, Add [Shape] tools sometimes ignores snapping while creating object.
