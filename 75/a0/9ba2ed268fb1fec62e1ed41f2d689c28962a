@@ -9,3 +9,4 @@ Referenced by issue #78984, Deleting a bone crashes blender.
 Referenced by issue #78970, Xray in Armature pose mode acts like In Front.
 Referenced by issue #78975, "Color Filter" and "Mask by Color" in Sculpt Mode are broken.
 Referenced by issue #78837, Prefetching can corrupt .blend files
+Referenced by issue #78659, Blender crash when opening video sequence editor after save and reopen of file
