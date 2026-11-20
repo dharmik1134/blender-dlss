@@ -11,3 +11,4 @@ Referenced by issue #61996, Crash snapping to vertex, snap to self
 Referenced by issue #61997, Material changes are not updated in collection instances placed in other scenes
 Referenced by issue #61985, NLA Bake action broken for bone following path
 Referenced by issue #61986, Removing fcurves with python code does not work
+Referenced by issue #61970, Broken: NDOF (space navigator feedback, when Lock Camera to View is selected)
