@@ -1,2 +1,3 @@
 Referenced by issue #160094, Crash calling mesh.attribute_set
 Referenced by issue #160095, Crash calling object.quick_liquid with non-finite domain size
+Referenced by issue #160096, Crash calling mesh.intersect with "inf" vertex coordinates
