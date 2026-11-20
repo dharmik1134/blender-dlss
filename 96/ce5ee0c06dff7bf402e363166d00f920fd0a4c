@@ -1,1 +1,2 @@
 Referenced by issue #146963, Sequencer: Modifiers Strip mask input field disappearing with python error when strip is inside metastrip
+Referenced by issue #146943, Sequencer: Crash with modifier mask on Adjustment Layer above the strip
