@@ -1,1 +1,2 @@
 Referenced by issue #76915, Pose bone: clearing transformations in pose mode does not affect the mirrored bones even when the X-axis mirror is activated.
+Referenced by issue #76910, Random Crashes: when saving .blend file and when opening image from image editor
