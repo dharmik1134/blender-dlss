@@ -50,3 +50,4 @@ Referenced by issue #153089, Crash undoing in edit mode
 Referenced by issue #152901, Blender Stopped Working failures while adjusting Material Mix FAC sliders.   Has happened on other sliders in Node Graph
 Referenced by issue #152628, issue
 Referenced by issue #152560, Applying a bevel causes Blender to crash
+Referenced by issue #152363, Blender has stopped working
