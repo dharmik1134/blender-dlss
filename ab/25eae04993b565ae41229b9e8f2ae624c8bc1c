@@ -65,3 +65,4 @@ Referenced by issue #145898, no object
 Referenced by issue #145880, Python API: GPU module on MacOS/Metal fails to render gpu.types.GPUFrameBuffer when Rendering Engine is first initialized
 Referenced by issue #145881, Point Distribute affected by hidden vertex weights even after deletion
 Referenced by issue #145874, v4.5.2 LTS keeps crashing
+Referenced by issue #145876, Blender crashes when loading kernels on OptiX with EXCEPTION_ACCESS_VIOLATION
