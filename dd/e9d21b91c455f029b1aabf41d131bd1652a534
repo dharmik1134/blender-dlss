@@ -1,1 +1,2 @@
 Referenced by commit 41df2a90142, Fix: XR: Missing view smooth turning analog interpolation
+Referenced by commit 147e5c7e95d, Fix: XR: Ineffective vignette default versioning due to previously mismatched defaults
