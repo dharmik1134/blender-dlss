@@ -4,3 +4,4 @@ Referenced by commit b474325aa19, Fix #146288: Crash displaying frames without a
 Referenced by issue #150543, Graph editor crashes at high zoom levels
 Referenced by issue #148652, Fix: Timecode labels drawn at subframe level
 Referenced by issue #146560, Multires Crashes blender when the backend is set to vulkan
+Referenced by issue #146510, GP: Auto Keying not Working with Pen Tool
