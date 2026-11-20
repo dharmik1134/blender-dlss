@@ -73,3 +73,4 @@ Referenced by issue #78243, Mantaflow: changing 'upres' value for noise destroys
 Referenced by issue #78247, VSE Preview window performance degrading
 Referenced by issue #78235, The socket outputs of the group node do not match those of the bpy.data.node_groups ['My group']
 Referenced by issue #78220, Copy and Paste normals vectors does not work (Alt+N)
+Referenced by issue #78207, Mantaflow - Baking Noise( Upres ) causing glitches and flicker.
