@@ -3,3 +3,4 @@ Referenced by issue #72516, Mantaflow initial Velocity broken in Fluids
 Referenced by issue #72520, Switching collections does not work in Local mode.
 Referenced by issue #72507,  The 'Center View to Mouse' feature malfunctions in 2.82
 Referenced by issue #72502, Mesh wireframe partially behind mesh when 'In Front' option is enabled
+Referenced by issue #72503, Can't scale area light in normal direction
