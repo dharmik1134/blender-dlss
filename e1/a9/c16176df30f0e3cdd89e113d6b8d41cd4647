@@ -4,3 +4,4 @@ Referenced by issue #101563, Fluid and Smoke simulation broken in 3.4 Alpha
 Referenced by issue #101394, Importing file after making a new collection active hits an assert (View Layer Object Base out of sync)
 Referenced by issue #101192, python script - newly created object isn't in ViewLayer so cannot select
 Referenced by issue #101172, Cant unhide mesh in weight paint mode
+Referenced by issue #101128, Regression: Torus Adding Error (can't be selected because it is not in View Layer)
