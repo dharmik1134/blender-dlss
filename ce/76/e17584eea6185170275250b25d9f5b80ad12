@@ -13,3 +13,4 @@ Referenced by issue #76599, 2D cursor moves unintendedly when changing frames in
 Referenced by issue #76601, Blender 2.83 and 2.90 crash and does't open again
 Referenced by issue #76558, Decreasing Viewport Anti-Aliasing levels makes cube whiter
 Referenced by issue #76564, Material not displays properly on curved mesh [no default CD_ORCO tex coordinate]
+Referenced by issue #76565, Array modifier is crazy, when using "object offset" pointed to empty, which is parented to curve
