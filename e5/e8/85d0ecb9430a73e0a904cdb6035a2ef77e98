@@ -4,3 +4,4 @@ Referenced by issue #60835, Material, Render bugs
 Referenced by issue #60031, Joining two Grease Pencil objects sometimes crashes, sometimes fails silently.
 Referenced by issue #59901, Not sure if it's a bug. Can't drag&drop obj,stl, etc. into Blender to import them
 Referenced by issue #59872, Unwrapped mesh is lacking
+Referenced by issue #59836, Touch on Gizmos can return invalid cursor coordinates
