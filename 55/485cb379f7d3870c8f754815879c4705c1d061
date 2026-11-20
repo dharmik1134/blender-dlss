@@ -66,3 +66,4 @@ Referenced by issue #106512, Blender crashes after rendering a few frames of an 
 Referenced by issue #106464, Blender 3.5 crashes upon selecting material shader or material tab.
 Referenced by issue #106394, Strange shading when motion blur is on (fixed in 3.6, request for backport)
 Referenced by issue #106367, 1-channel greyscale images crash Blender when rendering with Eevee
+Referenced by issue #106361, Blender adds @ to the file name and can't save
