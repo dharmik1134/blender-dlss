@@ -32,3 +32,4 @@ Referenced by issue #89899, BLI_assert failed: BKE_id_defgroup_list_get()
 Referenced by issue #89870, Vertex groups are lost if I save a file in 3.0 and open in 2.92 without warnings
 Referenced by issue #89316, Geometry Nodes: An existing Vertex Group (VG) can't be altered after a Boolean Node.
 Referenced by issue #88951, Move vertex group names from object to geometry
+Referenced by issue #88376, Vertex groups in copy linked object with wrong namming in field of modifier (Bevel)
