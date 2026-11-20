@@ -2,3 +2,4 @@ Referenced by issue #110237, Cryptomatte Layers saved to Multilayer EXR broken
 Referenced by issue #110134, Crashes very often on startup
 Referenced by issue #110103, Vertices get hidden behind wireframe in 3d viewport
 Referenced by issue #110005, Regression: Geometry Nodes: Edge Split node crash
+Referenced by issue #109992, `Brush settings > Texture > Mapping` mode `Area Plane` creates a smaller mapping, cause tiling effect.
