@@ -5,3 +5,4 @@ Referenced by issue #69610, Outliner doesn't update text data-block list and cra
 Referenced by issue #69611, Mac Finder preview Collada (.dae) not show.
 Referenced by issue #69618, Grease Pencil Edit mode Alt Left Mouse shortcut not working
 Referenced by issue #69619, Eevee/master: Like fresnel artifacts in this MB-LAB character
+Referenced by issue #68594, Eevee: Soft shadows causing flickering in animation and temporal AA in scenes
