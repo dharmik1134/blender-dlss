@@ -2,3 +2,4 @@ Referenced by commit b48a3d79151, Fix #161952: Skin Modifier root and radii lost
 Referenced by commit cc5ed48cd34, Modifiers: Add custom attribute weight support to bevel modifier
 Referenced by commit e5ec04d73c7, Mesh: Move vertex/edge crease to generic attributes
 Referenced by commit f75af7cbf53, Mesh: Forward compatibility with generic bevel weight in 4.0
+Referenced by issue #161957, Fix #161952: Skin Modifier root and radii lost when joining objects
