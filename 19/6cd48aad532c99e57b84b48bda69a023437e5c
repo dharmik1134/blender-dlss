@@ -2,3 +2,4 @@ Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geom
 Referenced by issue #119605, Hair curves artifacts
 Referenced by issue #119259, Area Light: Shadow offsets when using Shadow Normal Bias
 Referenced by issue #119264, Crash when running Compositor (GPU)
+Referenced by issue #119250, Regression: Python: World matrix for newly created objects is not identity
