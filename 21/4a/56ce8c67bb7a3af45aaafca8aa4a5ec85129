@@ -1,3 +1,4 @@
 Referenced by issue #94354, Strange CyclesX Optix Motion Blur with rotating object
 Referenced by issue #94251, Cycles: point cloud geometry renders with incorrect normals when object is rotated
 Referenced by issue #94237, VSE: Any video with 854x480 dimensions have a glitch on its left edge in both preview and render output
+Referenced by issue #94245, Cycles point cloud geometry on non-point-cloud object lacks deformation motion blur
