@@ -4,3 +4,4 @@ Referenced by issue #84091, Crash when going to Properties Editor object propert
 Referenced by issue #84075, Show Emitter toggle still hides object after Particle System has been deleted.
 Referenced by issue #84076, Crash with new sculpt brush multires displacement smear
 Referenced by issue #84079, Custom keybinding with german keyboard layout shows equal sign when assigning plus key (not numpad)
+Referenced by issue #83375, Blender 2.91 multi scene and engine render crash
