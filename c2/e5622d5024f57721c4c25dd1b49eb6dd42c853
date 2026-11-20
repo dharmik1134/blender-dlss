@@ -2,3 +2,4 @@ Referenced by issue #151254, Bug : Blender Crashes while joining  ( Command+J ) 
 Referenced by issue #150890, Crash when join mesh from old version
 Referenced by issue #146534, Animation Fcurves are not visible in python or Outliner
 Referenced by issue #146535, Regression: 3d Text selection is broken
+Referenced by issue #146529, Adjusting Rigid Body cache settings causes Blender to crash
