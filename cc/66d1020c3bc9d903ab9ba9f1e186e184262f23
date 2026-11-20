@@ -16,3 +16,4 @@ Referenced by issue #102963, Compositor decodes DWAA/DWAB OpenEXR files improper
 Referenced by issue #102669, Certain models stopped appearing in work plane
 Referenced by issue #102542, Mesh UV is lost when joining two geometry in geo nodes
 Referenced by issue #102271, Eulers do not convert between themselves correctly
+Referenced by issue #101509, NURBS Circle - Orientation Issue
