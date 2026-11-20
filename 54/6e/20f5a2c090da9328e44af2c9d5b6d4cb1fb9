@@ -1,3 +1,4 @@
 Referenced by issue #64022, Extrude-Proportional editing
 Referenced by issue #64011, SHIFT D to Duplicate is activating proportional editing and moving the primary object from its initial place
 Referenced by issue #64012, Duplicating objects enables proportional editing
+Referenced by issue #64013, E shortcut prop moves instead of extrudes
