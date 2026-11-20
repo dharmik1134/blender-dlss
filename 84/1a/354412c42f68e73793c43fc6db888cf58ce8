@@ -1,1 +1,2 @@
 Referenced by issue #99089, Script execution inserts before script editing in Undo stack.
+Referenced by issue #98405, False color look gives incorrect values
