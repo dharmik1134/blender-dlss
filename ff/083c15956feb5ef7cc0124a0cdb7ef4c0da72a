@@ -1,1 +1,2 @@
 Referenced by issue #115542, On error in the text editor, the last word is invisibly selected when the line consists of two words
+Referenced by issue #115526, Black mesh after using array modifier (On smoothed meshes only)
