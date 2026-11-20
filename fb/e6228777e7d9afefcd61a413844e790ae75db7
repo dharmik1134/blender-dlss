@@ -29,3 +29,4 @@ Referenced by issue #164591, Non connected Scene Time Node affects performance
 Referenced by issue #164500, using a baked to "still" geo from simulation node is slow in viewport
 Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, screen=None) crashes Blender
 Referenced by issue #164465, 5.2 LTS header bytes don't contain BLENDER and version
+Referenced by issue #164432, VSE Mask modifier has incorrect result due to modified Blur strip as mask input
