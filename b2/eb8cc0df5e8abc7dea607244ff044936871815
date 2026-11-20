@@ -1,2 +1,3 @@
 Referenced by issue #128579, Assets with no descriptions have a period appended to the name in tooltip
 Referenced by issue #128401, VSE strip connection breaks when splitting strips with effect
+Referenced by issue #128275, Some in keymap commands crash blender when selected in operator field
