@@ -1,3 +1,4 @@
 Referenced by commit b3fe97414ae, Fix: Sculpt paint crash after converting active color attribute
 Referenced by issue #119780, Fix: Sculpt paint crash after converting active color attribute
 Referenced by issue #119728, Themes - Edge With changes the thickness of the handles instead of the edges of the curve
+Referenced by issue #119706, Grease Pencil V2 intermittent freezes in Blender when drawing
