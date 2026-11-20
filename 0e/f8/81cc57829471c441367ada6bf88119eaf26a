@@ -3,3 +3,4 @@ Referenced by issue #73340, Simultaneous keyframes
 Referenced by issue #73095, [Edit Mesh] overlay of linked meshes in Edit Mode. [2.82 regression]
 Referenced by issue #73097, Grease Pencil stroke dots produces boxes on higher resolution scale
 Referenced by issue #73051, Multiple IK chains influencing the same bone don't work
+Referenced by issue #73042, Crash after deleting mesh objects while in rendered viewport (Cycles GPU - OpenCL)
