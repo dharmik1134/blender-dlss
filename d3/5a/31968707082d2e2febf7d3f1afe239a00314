@@ -2,3 +2,4 @@ Referenced by issue #72791, Cycles, mixing two Random Walk SSS nodes causes ener
 Referenced by issue #72733, Issue with shared meshes overwriting modifiers
 Referenced by issue #72738, Cycles GPU Compute fails on AMD Vega 64 ROCm with kernel compilation errors
 Referenced by issue #72741, Conflict in shortcuts in Mesh  & 3D View (Global) toggle select
+Referenced by issue #72721, Sculpt Box Hide Undo+Redo cause artifacts when using smooth shading
