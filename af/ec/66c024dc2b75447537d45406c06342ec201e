@@ -1,2 +1,3 @@
 Referenced by issue #88603, Crash with resample curve node
 Referenced by issue #88601, Attribute Compare Boolean doesn't expose the expected value
+Referenced by issue #88588, Geometry node crash when muting a node
