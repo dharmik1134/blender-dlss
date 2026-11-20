@@ -8,3 +8,4 @@ Referenced by issue #153899, Edge Vertices node returning wrong values after Fil
 Referenced by issue #153375, Fix: Attribute type for edge select attribute
 Referenced by issue #152377, FBX (new C++ importer): FBX LODs create duplicate faces and crashes (regression vs python)
 Referenced by issue #148096, Fix: Mesh boolean redundant transfer of edge attributes
+Referenced by issue #147961, dual mesh node crash
