@@ -1,1 +1,2 @@
 Referenced by commit be96f1589ac, Cleanup: remove redundant PREFIX define
+Referenced by commit 7fb68cf83f5, Fix python module (bpy) compilation - broken since 8d084e8c
