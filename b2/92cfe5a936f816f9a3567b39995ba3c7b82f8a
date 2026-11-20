@@ -70,3 +70,4 @@ Referenced by issue #102975, I joined too many objects into one and now it crash
 Referenced by issue #102976, OptiX denoiser creates dark artifacts in viewport when used with 2 GPUs
 Referenced by issue #102977, Extruding Vertices won't drag down on the z-axis
 Referenced by issue #102978, Renderer window gets stuck in 3.x - 2.9 is ok
+Referenced by issue #102979, Crash when you select the render tab, on the engine EEVEE.
