@@ -1,3 +1,4 @@
 Referenced by issue #79929, Cycles OpenImageDenoise makes Blender crash on MacOS
 Referenced by issue #78776, Split kernel error: failed to load Kernel_path_init on openCL
 Referenced by issue #78510, Boolean and Parenting Inconsistencies
+Referenced by issue #78513, Can't see modifiers shortcut
