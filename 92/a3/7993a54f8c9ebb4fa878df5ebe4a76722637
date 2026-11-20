@@ -1,0 +1,1 @@
+Referenced by issue #45483, Blender closes without warning when editing a mesh with an array modifier that has endcaps.
