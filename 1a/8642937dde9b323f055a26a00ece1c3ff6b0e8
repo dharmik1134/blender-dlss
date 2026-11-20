@@ -4,3 +4,4 @@ Referenced by issue #72340, Face orientation color (front and back) doesn't stay
 Referenced by issue #72346, Viewport Display (In Front)
 Referenced by issue #72329, GPencil: Shortcuts for tools are different depending of selected tool
 Referenced by issue #72319, Selection in edit mode is still appear when overlays is off
+Referenced by issue #72272, Weight paint and vertex paint mode broken by a TypeError for some blend files
