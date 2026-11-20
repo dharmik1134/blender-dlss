@@ -2,3 +2,4 @@ Referenced by issue #153373, White artifacts when using Subsurface scattering in
 Referenced by issue #149417, VSE Compositor: Extension modes (Repeat and Extend) not working properly
 Referenced by issue #149278, Compositor Tree will not refer to its View Layer
 Referenced by issue #149226, Geometry Nodes: String Socket Reset to Default Value Working for Modifier but not Node Group
+Referenced by issue #149210, Asset Library Tree View is not collapsable
