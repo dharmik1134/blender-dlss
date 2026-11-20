@@ -5,3 +5,4 @@ Referenced by issue #148842, Sky texture node: sun elevation - wrong default val
 Referenced by issue #148829, Bool Tool Addon: Python Error when using (e.g., 'Difference') in Blender 5.0 Beta
 Referenced by issue #148803, Regression: Appended assets from library get removed when changing values from the redo panel
 Referenced by issue #148805, Can't specify subfolder for file outputs using slash '\' in File Output node
+Referenced by issue #148791, Compositor Regression: Make Links operation does not connect to some nodes inputs
