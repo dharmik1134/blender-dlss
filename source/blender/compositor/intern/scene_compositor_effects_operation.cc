@@ -7,7 +7,6 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_euler.hh"
 
-#include "DNA_node_types.h"
 #include "DNA_scene_types.h"
 
 #include "RNA_access.hh"
@@ -145,17 +144,8 @@ static Result *get_effect_input(Context &context,
       break;
     }
     case SOCK_CLOSURE: {
-      bNodeSocketValueClosure value = *static_cast<const bNodeSocketValueClosure *>(
-          input_socket.socket_data);
-      value.curve_mapping = nullptr;
-      value.color_ramp = nullptr;
-      if (RNA_struct_find_property(&input_ptr, "curve_mapping")) {
-        value.curve_mapping = RNA_pointer_get(&input_ptr, "curve_mapping").data_as<CurveMapping>();
-      }
-      if (RNA_struct_find_property(&input_ptr, "color_ramp")) {
-        value.color_ramp = RNA_pointer_get(&input_ptr, "color_ramp").data_as<ColorBand>();
-      }
-      result->set_single_value(Closure::create_builtin(value, compute_context));
+      result->set_single_value(
+          Closure::create_builtin_from_properties(input_ptr, input_socket, compute_context));
       break;
     }
     case SOCK_IMAGE:

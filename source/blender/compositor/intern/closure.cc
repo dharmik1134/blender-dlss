@@ -6,6 +6,8 @@
 
 #include "BKE_lib_id.hh"
 
+#include "RNA_access.hh"
+
 #include "NOD_builtin_closure_trees.hh"
 
 #include "COM_closure.hh"
@@ -58,6 +60,23 @@ ClosurePtr Closure::create_builtin(const bNodeSocketValueClosure &socket_value,
       __func__, *closure_tree.zone, Map<std::string, Result *>(), compute_context);
   closure->owned_tree = closure_tree.tree;
   return ClosurePtr(closure);
+}
+
+ClosurePtr Closure::create_builtin_from_properties(PointerRNA &input_ptr,
+                                                   const bNodeTreeInterfaceSocket &socket,
+                                                   const ComputeContext &compute_context)
+{
+  bNodeSocketValueClosure value = *static_cast<const bNodeSocketValueClosure *>(
+      socket.socket_data);
+  value.curve_mapping = nullptr;
+  value.color_ramp = nullptr;
+  if (RNA_struct_find_property(&input_ptr, "curve_mapping")) {
+    value.curve_mapping = RNA_pointer_get(&input_ptr, "curve_mapping").data_as<CurveMapping>();
+  }
+  if (RNA_struct_find_property(&input_ptr, "color_ramp")) {
+    value.color_ramp = RNA_pointer_get(&input_ptr, "color_ramp").data_as<ColorBand>();
+  }
+  return create_builtin(value, compute_context);
 }
 
 void Closure::delete_self()

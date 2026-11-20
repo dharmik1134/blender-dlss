@@ -1344,6 +1344,9 @@ static bke::bNodeSocketType *make_socket_type_closure()
                           nodes::compositor_nodes_input_type_items_fallback,
                           nodes::CompositorNodesInputType::Fallback,
                           r_generated);
+    if (PropertyRNA *prop = make_builtin_closure_value_prop(srna, socket, r_generated)) {
+      set_common_sequencer_update_function(prop);
+    }
   };
   socktype->make_scene_compositor_effect_input_srna =
       [](const bNodeTree & /*tree*/,

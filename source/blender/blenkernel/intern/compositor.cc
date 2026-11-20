@@ -407,10 +407,8 @@ const SceneCompositorEffect *get_effect_from_property(const PointerRNA &property
   return nullptr;
 }
 
-static void validate_effect_property_values(PointerRNA &properties_ptr,
-                                            const bNodeTree &node_group)
+void validate_closure_input_properties(PointerRNA &inputs_ptr, const bNodeTree &node_group)
 {
-  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
   node_group.ensure_interface_cache();
   for (const bNodeTreeInterfaceSocket *input_socket : node_group.interface_inputs()) {
     const bNodeSocketType *socket_type = input_socket->socket_typeinfo();
@@ -459,7 +457,8 @@ void update_effect_node_group_interface(Main &main, Scene &scene, SceneComposito
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &scene.id, RNA_SceneCompositorEffectProperties, &effect);
   RNA_ensure_and_sync_system_properties(main, properties_ptr, *effect.system_properties);
-  validate_effect_property_values(properties_ptr, *effect.node_group);
+  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
+  validate_closure_input_properties(inputs_ptr, *effect.node_group);
 
   DEG_id_tag_update(&scene.id, ID_RECALC_COMPOSITOR);
   WM_main_add_notifier(NC_SCENE | ND_COMPO_RESULT, &scene);

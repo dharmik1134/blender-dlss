@@ -15,6 +15,8 @@ namespace blender {
 class ComputeContext;
 struct bNodeTree;
 struct bNodeSocketValueClosure;
+struct bNodeTreeInterfaceSocket;
+struct PointerRNA;
 namespace bke {
 class bNodeTreeZone;
 }
@@ -52,6 +54,11 @@ class Closure : public ImplicitSharingMixin {
 
   static ClosurePtr create_builtin(const bNodeSocketValueClosure &socket_value,
                                    const ComputeContext &compute_context);
+
+  /* Creates the closure from input properties stored on a modifier. */
+  static ClosurePtr create_builtin_from_properties(PointerRNA &input_ptr,
+                                                   const bNodeTreeInterfaceSocket &socket,
+                                                   const ComputeContext &compute_context);
 
  private:
   void delete_self() override;

@@ -136,7 +136,8 @@ class CompositorEffectContext : public CompositorContext {
       }
       else if (valid_socket_type && inputs_ptr) {
         /* Remaining inputs read their value from the exposed RNA property. */
-        set_input_result_from_rna(inputs_ptr, *input_socket, socket_type, *input_result);
+        set_input_result_from_rna(
+            inputs_ptr, *input_socket, socket_type, compute_context, *input_result);
       }
       else {
         /* Unsupported sockets. */
@@ -265,6 +266,8 @@ void compositor_effect_nodes_update_interface(Main &bmain, Scene &sequencer_scen
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &sequencer_scene.id, RNA_SequencerCompositorEffectProperties, comp);
   RNA_ensure_and_sync_system_properties(bmain, properties_ptr, *comp->system_properties);
+  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
+  bke::compositor::validate_closure_input_properties(inputs_ptr, *comp->node_group);
 
   DEG_id_tag_update(&sequencer_scene.id, ID_RECALC_SEQUENCER_STRIPS);
 }
