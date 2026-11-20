@@ -43,3 +43,4 @@ Referenced by issue #146382, Caustics is not working properly
 Referenced by issue #146303, CRASH Grease Pencil ALT + J
 Referenced by issue #146273, Geometry Nodes - Normal Transfer Breaks when used in conjuntion with Armature and Posing
 Referenced by issue #146264, Image Editor UI Performance Regression at Large Scales
+Referenced by issue #146232, Python API: GPU module on MacOS/Metal fails to compile if member of struct in typedef and uniform share the same name
