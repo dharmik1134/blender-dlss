@@ -135,6 +135,7 @@ struct GSplatEvalCache {
   Batch *dots_get();
   Batch *edit_dots_get();
   Batch *surface_get(const PointCloud &pointcloud);
+
   /** Fill and build all requested buffers/batches. */
   void ensure_requested(PointCloud &pointcloud);
 

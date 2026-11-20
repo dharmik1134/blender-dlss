@@ -51,7 +51,6 @@
 #include "draw_cache_impl.hh"
 #include "draw_cache_inline.hh"
 #include "draw_gsplat_private.hh" /* own include */
-#include "draw_resource.hh"
 #include "draw_shader_shared.hh"
 
 namespace blender::draw {
@@ -619,8 +618,7 @@ void DRW_gsplat_batch_cache_create_requested(Object *ob)
   if (pointcloud.type != PointCloudType::GSplat) {
     return;
   }
-  GSplatEvalCache &eval_cache = GSplatEvalCache::get(pointcloud);
-  eval_cache.ensure_requested(pointcloud);
+  GSplatEvalCache::get(pointcloud).ensure_requested(pointcloud);
 }
 
 void DRW_gsplat_batch_cache_dirty_tag(PointCloud *pointcloud, int mode)

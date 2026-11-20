@@ -45,7 +45,6 @@
 
 #include "draw_cache_impl.hh" /* own include */
 #include "draw_context_private.hh"
-#include "draw_resource.hh"
 
 #include "mesh_extractors/extract_mesh.hh"
 
@@ -1780,8 +1779,8 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
         GPU_batch_vertbuf_add(gpu_batch, buffers.vbos.lookup(VBOType::Orco).get(), false);
       }
       for (const int i : cache.attr_used.index_range()) {
-          GPU_batch_vertbuf_add(
-              gpu_batch, buffers.vbos.lookup(VBOType(int8_t(VBOType::Attr0) + i)).get(), false);
+        GPU_batch_vertbuf_add(
+            gpu_batch, buffers.vbos.lookup(VBOType(int8_t(VBOType::Attr0) + i)).get(), false);
       }
     }
   }

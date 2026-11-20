@@ -39,7 +39,6 @@
 #include "draw_cache_inline.hh"
 
 #include "draw_cache_impl.hh" /* own include */
-#include "draw_resource.hh"
 
 namespace blender::draw {
 

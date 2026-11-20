@@ -35,7 +35,6 @@
 #include "draw_cache_impl.hh"
 #include "draw_cache_inline.hh"
 #include "draw_pointcloud_private.hh" /* own include */
-#include "draw_resource.hh"
 
 #include "draw_defines.hh"
 

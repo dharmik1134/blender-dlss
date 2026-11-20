@@ -250,7 +250,6 @@ void DrawMulti::execute(RecordingState &state) const
 
       GPU_batch_set_shader(batch, state.shader, state.specialization_constants_get());
 
-      /* We have two indirect commands per draw group and per meshlet. */
       constexpr intptr_t stride = sizeof(DrawCommand);
       const intptr_t offset = stride * group_index * 2 * meshlet_max;
 
