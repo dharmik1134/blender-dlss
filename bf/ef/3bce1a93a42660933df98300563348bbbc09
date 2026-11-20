@@ -3,3 +3,4 @@ Referenced by issue #65522, Corrupted shading in cycles
 Referenced by issue #64464, App crashes when navigating between UV Editor and Viewport and selecting via A or Alt-A or clicking.
 Referenced by issue #64395, Saving images
 Referenced by issue #64351, crash on attempt to open a specific file
+Referenced by issue #64343, Blender 2.8 sudden crash when exporting FFmpeg video with audio codec
