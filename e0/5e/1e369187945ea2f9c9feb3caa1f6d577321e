@@ -64,3 +64,4 @@ Referenced by issue #99792, linked object custom properties not editable - is li
 Referenced by issue #99797, Extrude along normals doesn't work in script
 Referenced by issue #99726, 2 "Final" entries in Render Presets
 Referenced by issue #99728, Unable to change default presets
+Referenced by issue #99729, UI bug in preset window after repeated remove
