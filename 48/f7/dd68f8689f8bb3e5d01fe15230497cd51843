@@ -53,3 +53,4 @@ Referenced by issue #46596, OpenGL display problems with submenus on OSX
 Referenced by issue #46565, Segfault when rendering AVI animation to /tmp
 Referenced by issue #46570, Blender crashes when clicking back and forth in VSE timeline
 Referenced by issue #46571, Driver updated mapping node fields do not propagate to viewport when used with Material render mode
+Referenced by issue #46572, Appending objects via Python API does not work under Linux
