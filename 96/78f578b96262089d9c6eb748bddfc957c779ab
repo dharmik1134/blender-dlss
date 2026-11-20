@@ -1,1 +1,2 @@
 Referenced by commit 34686e745af, Fix: GPU: Shader: Conditional fragment outputs having no effect
+Referenced by commit 9d41ac2d143, Fix: GPU: Shader Tool: Condition ignored on array push constants
