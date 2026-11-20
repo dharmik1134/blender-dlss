@@ -7,3 +7,4 @@ Referenced by issue #98548, Align origins not working properly - moving still as
 Referenced by issue #98359, Regression: Crash switching to scene with LineArt
 Referenced by issue #98199, Material set to default on Remesh modifier after geometry nodes modifier primitive object and set material
 Referenced by issue #98190, Render of 3D image is very slow
+Referenced by issue #97683, VSE: Add option for "Delete Strip and Data"
