@@ -15,3 +15,4 @@ Referenced by issue #79903, Appending object that is part of linked collection i
 Referenced by issue #79837, Cycles Optix cannot be brought back once AO node is added (does not recover removing the node or material)
 Referenced by issue #79795, Linked library override object "swallows," other object in same collection, seemingly at random.
 Referenced by issue #79802, Box Selection with Backface Culling ON does not select Objects backfaced to view
+Referenced by issue #79750, Ctrl + Shift + Z (Will force close the software)
