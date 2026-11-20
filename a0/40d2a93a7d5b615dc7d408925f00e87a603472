@@ -8,3 +8,4 @@ Referenced by issue #93152, baking AO from multiple objects to active produces i
 Referenced by issue #93135, Node editor undo does not work while in edit/texture paint/particle edit modes
 Referenced by issue #93141, Bone constraint Copy Scale doesn't copy negative values
 Referenced by issue #93125, Cycles: The "Remaining Time" is kinda wonky if launched via CLI
+Referenced by issue #93126, Cycle Shader Displacement does not distinguish Instances by Geometry Nodes
