@@ -25,3 +25,4 @@ Referenced by issue #58994, Subdivision Surface modifier generates artifacts wit
 Referenced by issue #58949, Wrong assert check for transfor mfeedback
 Referenced by issue #58651, Particle Edit Crash
 Referenced by issue #58629, 2.80 refuses to complete startup to reach splash screen - always hangs grey with AMD graphics driver crash notice
+Referenced by issue #58325, Local view Bug
