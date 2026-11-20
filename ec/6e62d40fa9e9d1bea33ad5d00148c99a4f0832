@@ -25,3 +25,4 @@ Referenced by issue #162053, Motion Tracking: "Refine optical center" allows opt
 Referenced by issue #162019, Rendering problem occurs on the shader bevel node
 Referenced by issue #162002, Blender VSE -  select all with "a" and SHIFT + S crashes Blender
 Referenced by issue #161975, Cycles GPU Compute Stuck at 0/1024 Samples
+Referenced by issue #161836, Curves: STRING attributes are lost after bpy.ops.curves.delete() while INT attributes survive
