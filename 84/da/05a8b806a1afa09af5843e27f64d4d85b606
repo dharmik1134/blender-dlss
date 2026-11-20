@@ -12,3 +12,4 @@ Referenced by issue #93896, Vertex group (memory access?) change after applying 
 Referenced by issue #93733, EEVEE: Blender Crashes when rendering specific File
 Referenced by issue #93699, calling operator via gizmo with ALT key pressed no longer works
 Referenced by issue #93538, UV Snapping behaviour inconsistency
+Referenced by issue #93478, Impossible to run Modal operator with simultaneously open props dialog (Blender crashes)
