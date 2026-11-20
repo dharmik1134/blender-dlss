@@ -18,3 +18,4 @@ Referenced by issue #62944, Possible memory leak in animation playback
 Referenced by issue #62945, Shortcuts don't appear on tooltips for tool icons.
 Referenced by issue #62926, Append many objects - PROBLEM
 Referenced by issue #62928, Workbench solidmode Multisampling broken
+Referenced by issue #62932, 3D Cursor don´t take into actcount the face orenration with keyboard shortcut ( Shift + RClick)
