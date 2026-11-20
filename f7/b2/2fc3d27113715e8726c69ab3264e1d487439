@@ -10,3 +10,4 @@ Referenced by issue #88478, Camera zoom not working with G+MMB
 Referenced by issue #88186, [2.92] Crash when loading mp3 file in VSE
 Referenced by issue #88113, Use after free: Baking Rigid Body physics causes instant crash
 Referenced by issue #87789, baking high res mantaflow sims ( both fluids and gas/smoke ) crashes blender 2.92
+Referenced by issue #86909, Startup file opens as a blend file, but not as a startup
