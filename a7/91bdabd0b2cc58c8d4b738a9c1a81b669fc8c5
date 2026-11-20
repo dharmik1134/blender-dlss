@@ -1,2 +1,3 @@
 Referenced by issue #113985, File crash on opening in version 3.6 but not 2.9
 Referenced by issue #104392, object overlapping
+Referenced by issue #99543, X RAY mode cannot be toggled while in pose mode
