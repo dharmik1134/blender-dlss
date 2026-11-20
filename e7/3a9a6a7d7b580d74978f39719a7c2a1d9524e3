@@ -3,3 +3,4 @@ Referenced by issue #111456, volumes breaking data passes
 Referenced by issue #111450, AOV output node has conflicting python parameter naming convention which makes them unselectable by name via python.
 Referenced by issue #111149, shadow catcher appearing in vector pass
 Referenced by issue #110476, reducing principled IOR which should only affect transmission, is also incorrectly modifying the reflection IOR and reducing the affect of reflections.
+Referenced by issue #109858, API's new context.property causing immediate Blender access violation crash.
