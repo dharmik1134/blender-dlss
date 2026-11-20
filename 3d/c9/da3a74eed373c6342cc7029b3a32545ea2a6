@@ -45,3 +45,4 @@ Referenced by issue #64300, Unparenting after transforming in an operator fails 
 Referenced by issue #64301, In Wireframe and Solid views, unchecking the Display menu, objects also disappear from viewport
 Referenced by issue #64303, Box select doesn't work for selecting handles in graph editor
 Referenced by issue #64284, Mirroed Collection Intances have flipped normals/face orientation.
+Referenced by issue #64286, Brush sculpt on object with multires, does not compute in particular cases.
