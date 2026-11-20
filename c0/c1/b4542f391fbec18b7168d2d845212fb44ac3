@@ -16,3 +16,4 @@ Referenced by issue #66130, Convert curve not showing in Object Context Menu, do
 Referenced by issue #66133, Flat/smooth shading for curves (extruded)  do not work.
 Referenced by issue #66120, Ambient Occlusion makes scene brighter in Cycles
 Referenced by issue #66123, Extruded text with transparent BSDF node loses viewed face in Eevee
+Referenced by issue #66103, unlink error
