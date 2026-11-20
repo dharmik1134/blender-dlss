@@ -2,3 +2,4 @@ Referenced by issue #77079, Blender Selection Lag
 Referenced by issue #76940, Empty HUD (Redo Panel)
 Referenced by issue #76933, "Align to transform Orientation" crashes blender for Custom transform orientations
 Referenced by issue #76854, Freezzing blender when you want to join many small objects
+Referenced by issue #76799, Crash from undoing the copy-pasting of multiple data blocks
