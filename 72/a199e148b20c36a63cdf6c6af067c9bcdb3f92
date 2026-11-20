@@ -1,2 +1,3 @@
 Referenced by issue #82865, CUDA ERROR due to Global coordinates for texture in displace modifier
 Referenced by issue #82849, Assert When Unlinking "Edit Source" Text Data-block
+Referenced by issue #82851, Undo bug while sculpting
