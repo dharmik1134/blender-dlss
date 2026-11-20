@@ -1,3 +1,4 @@
 Referenced by issue #97998, EXCEPTION_ACCESS_VIOLATION on Blender 3.2 in EEVEE during shader compilation
 Referenced by issue #97939, Compositing: crash when enable OpenCL, on mesa GPU
 Referenced by issue #97881, Regression: Specular highlights are missing in Glossy BSDF(Eevee).
+Referenced by issue #97873, Blender 3.2beta version adds Subdivision Surface, which crashes directly
