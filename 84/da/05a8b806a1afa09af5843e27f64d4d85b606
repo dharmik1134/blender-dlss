@@ -98,3 +98,4 @@ Referenced by issue #89759, Baking normals discards Mirror modifier
 Referenced by issue #89760, Box Selection doesn't work on some particular configurations of Bones in Edit Mode
 Referenced by issue #89737, Wrong camera orientation from FBX
 Referenced by issue #89739, Alembic crashes Blender at export
+Maximum number of references exceeded
