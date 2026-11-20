@@ -13,3 +13,4 @@ Referenced by issue #62741, Large point cache saved in blend file causes Blender
 Referenced by issue #62742, Eevee - Baking Indirect Lighting - partcle emitter + complex shader produce dark spots
 Referenced by issue #62743, Empty grease pencil objects have infinite dimensions
 Referenced by issue #62748, Blender won't let me choose any object for editing
+Referenced by issue #62731, Blender crashes after opening material tab.
