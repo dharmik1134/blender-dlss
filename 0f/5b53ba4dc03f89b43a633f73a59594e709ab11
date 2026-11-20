@@ -40,3 +40,4 @@ Referenced by issue #58444, In Blender 2.8, some materials involving bump nodes 
 Referenced by issue #58446, objects disappear doing any action in local view
 Referenced by issue #58427, Segfault on start, Ubuntu 18.04
 Referenced by issue #58410, Shading Artifacts | Edge Crease + Subsurf + Smooth Shading
+Referenced by issue #58411, mirror modifier + bevel modifier  error
