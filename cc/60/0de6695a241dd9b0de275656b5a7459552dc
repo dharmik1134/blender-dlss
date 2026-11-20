@@ -18,3 +18,4 @@ Referenced by issue #65382, Bones can not be selected in Pose Mode
 Referenced by issue #65383, UI graphics glitches on macOS with Intel HD 4000
 Referenced by issue #65386, Blender crashes after baking indirect lights or cubemap on eevee
 Referenced by issue #65218, Crash during Weight Paint mode when switching view modes after zoom
+Referenced by issue #65206, eevee crashing when trying to bake indirect light (principled volume crash baking lighting instantly)
