@@ -55,3 +55,4 @@ Referenced by issue #90377, floating windows working ? (on Windows)
 Referenced by issue #90381, Boundary brush does not work correctly
 Referenced by issue #90341, Blender crashing - bl_ui\space_filebrowser.py
 Referenced by issue #90329, Registering a NodeSocket already registered by Blender crashes the software
+Referenced by issue #90313, Align to Transform Orientation Axis Property Doesn't Work
