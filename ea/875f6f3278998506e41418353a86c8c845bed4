@@ -1,3 +1,4 @@
 Referenced by commit bfb0d2ad20a, Fix #144846: Mesh triangulation can generate duplicate faces and edges
 Referenced by commit fa8574b80b2, Fix: Geometry Nodes: Triangulate Mesh node assertion case
 Referenced by issue #147634, Fix #144846: Mesh triangulation can generate duplicate faces and edges
+Referenced by issue #146403, Segfault when using triangulate geometry node on 4.5.3 LTS
