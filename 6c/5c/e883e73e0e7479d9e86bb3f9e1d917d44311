@@ -4,3 +4,4 @@ Referenced by issue #123624, No geometry after applying Visual Geometry to Mesh 
 Referenced by issue #123572, Asset Browser: `bpy.context.selected_assets` not updating after library refresh
 Referenced by issue #123521, Bevel segments added to incorrect edges when using Miter Inner Arc
 Referenced by issue #123526, Added a crayon object to the scene. Rendering crashes on a workbench
+Referenced by issue #123508, Shade Auto Smooth returns No Asset Found at Path
