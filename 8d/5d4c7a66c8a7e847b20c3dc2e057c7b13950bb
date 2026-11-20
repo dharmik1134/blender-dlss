@@ -1,2 +1,3 @@
 Referenced by issue #155060, Crash when using Vulkan and adding a subdivision surface modifier that produces a lot of geometry
 Referenced by issue #154989, AttributeError when using Node Wrangler functions such as nw_align_nodes on FunctionNodeInputVector
+Referenced by issue #154947, Node Editor zoom jumps/offsets randomly when using imported 5.1 preferences in 5.2 Alpha
