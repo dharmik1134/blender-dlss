@@ -1,2 +1,3 @@
 Referenced by issue #78442, Mantaflow: motion blur does not work on liquids cached with OpenVDB format
 Referenced by issue #78448, BLI_assert fails in extract_tris_finish on Duplicate Linked
+Referenced by issue #77638, Remove the Threaded Sculpt option from menus
