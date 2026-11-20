@@ -15,3 +15,4 @@ Referenced by issue #115460, EEVEE: shader UV map input is broken for hair curve
 Referenced by issue #115444, Regression: Text editor does not correctly display accented keys
 Referenced by issue #115451, Node resizing is broken
 Referenced by issue #115438, EEVEE Next: Voronoi texture error with point object
+Referenced by issue #113747, EEVEE Next: Shader to RGB doesn't work
