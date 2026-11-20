@@ -18,3 +18,4 @@ Referenced by issue #62733, Material Alpha Hashed and Clip can't Transparent Con
 Referenced by issue #62738, transparent alpha planes not effected by depth of field
 Referenced by issue #62637, Can't move hidden objects into collections with hotkey M
 Referenced by issue #62623, Poly Build crashes on 3D Cursor use (2.80)
+Referenced by issue #62588, after selecting material tab blender crash
