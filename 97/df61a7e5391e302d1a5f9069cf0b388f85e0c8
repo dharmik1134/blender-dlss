@@ -1,1 +1,2 @@
 Referenced by commit 3b4388188c3, Cleanup: comment out an unused scan from 3D text flush alignment
+Referenced by commit 578b479998f, Fix #114892: crash opening old files with text objects
