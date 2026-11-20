@@ -4,3 +4,4 @@ Referenced by issue #78285, If object is reference for 2 shrinkwraps, entering i
 Referenced by issue #78149, Animation render seemingly not freeing up memory (2.90.0 Regression)
 Referenced by issue #77996, Edges, generated with Triangulate modifier looks different and doesn't disappear with hiding.
 Referenced by issue #77999, Bake from multires gives wrong result
+Referenced by issue #77986, Blender 2.90 Renderview will get corrupted if you hide meshes while being on render view with AMD rx 590 gpu enabled
