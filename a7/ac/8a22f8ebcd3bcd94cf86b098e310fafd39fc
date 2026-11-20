@@ -6,3 +6,4 @@ Referenced by issue #69288, Release confirms setting affects the node editors
 Referenced by issue #69290, Loop cut and knife tools makes wrong shading on the mesh
 Referenced by issue #69296, Denoising - artefacts when transparent background is enabled
 Referenced by issue #69278, "Make Single User" not working properly, copying / pasting always linking object
+Referenced by issue #69283, Transforming Parent's Origin Also Effects Child's Origin (Pivot Point -> Affects Only -> Origins)
