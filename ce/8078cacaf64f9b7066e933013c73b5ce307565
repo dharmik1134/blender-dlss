@@ -1,2 +1,3 @@
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #151571, Performances regression with new gpencil_needed test
+Referenced by issue #151566, python shader compile error with uniform buffer
