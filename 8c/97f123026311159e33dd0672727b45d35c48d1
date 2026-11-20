@@ -1,2 +1,3 @@
 Referenced by commit 4cab6780dee, Fix #149567: LineArt: Stop always adding empty attributes
 Referenced by commit 5f6cc2a315f, Fix #149217: LineArt: Stroke not showing at all when vertex group unset
+Referenced by commit 2e888b4ee3c, Fix #149217: LineArt: Stroke not showing at all when vertex group unset
