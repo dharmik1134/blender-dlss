@@ -57,3 +57,5 @@ Referenced by issue #46572, Appending objects via Python API does not work under
 Referenced by issue #46550, Cycles bake black
 Referenced by issue #46556, [BUG] BGE Segmentation fault (core dumped)
 Referenced by issue #46557, [BUG] BGE steering
+Referenced by issue #46528, 2.76 48f7dd6 / GPU Experimental CUDA Out of Memory on Default Cube
+NVIDIA 780 Ti 3GB
