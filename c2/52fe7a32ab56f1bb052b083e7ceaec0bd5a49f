@@ -5,3 +5,4 @@ Referenced by issue #66440, Empty with Vertex Parent moves to origin when mask m
 Referenced by issue #66443, Clipping border (Alt + B) don't works for Grease Pencil Objects
 Referenced by issue #66429, Cursor keeps brush appearence after leaves "Annotate" tool
 Referenced by issue #66433, Pressing the 'Ctrl + A' while in edit mode of curve and some vertices are selected crashes the blender
+Referenced by issue #66414, Brush Color Flip from keyboard (X) does not update color picker panel
