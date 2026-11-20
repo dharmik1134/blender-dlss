@@ -83,3 +83,4 @@ Referenced by issue #158798, Undoing an action on a strip type then trying to ac
 Referenced by issue #158789, Topbar and rightbar completely black
 Referenced by issue #158774, The Array modifier doesn't work correctly.
 Referenced by issue #158777, Locked axes are not respected on the mirror bone
+Referenced by issue #158765, `move_to_meta` doesn't update sequence editor render correctly
