@@ -3,3 +3,4 @@ Referenced by issue #115414, Cycles shading artifacts with metallic materials on
 Referenced by issue #114388, IOR level doesnt work for metallic surface
 Referenced by issue #112407, USD export: UVs are exported as primvar:st, but the shader still references the former UVmap
 Referenced by issue #112122, Regression: Themes: Highlight color in the text menus
+Referenced by issue #112043, Latest Blender 4.0 not opening
