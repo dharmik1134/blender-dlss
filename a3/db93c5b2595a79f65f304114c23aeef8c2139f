@@ -31,3 +31,4 @@ Referenced by issue #158898, Benchmark: Vulkan device selection
 Referenced by issue #158790, Explorer.exe crashes when generating thumbnails of shortcuts
 Referenced by issue #158630, Benchmark: Update submodules when building
 Referenced by issue #158534, Geometry Nodes - Input values in Node Properties stay in Meters when changing Unit Scale to Centimeters
+Referenced by issue #158431, Simple deform modifier doesn't work properly on X axis
