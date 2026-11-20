@@ -1,0 +1,1 @@
+Referenced by issue #123672, Opening a GPv3 scene makes ASAN crash in GPU code
