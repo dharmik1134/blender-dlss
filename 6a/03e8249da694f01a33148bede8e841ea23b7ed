@@ -8,3 +8,4 @@ Referenced by issue #139924, Flashback and error message when creating a new sce
 Referenced by issue #139925, Flashback and error message when creating a new scene
 Referenced by issue #139916, Error when activating Vulkan
 Referenced by issue #139905, Fix: UnifiedPaintSetting converting values incorrectly
+Referenced by issue #139884, Blender 4.5b - Customized filtering of UIList in Python is not working anymore
