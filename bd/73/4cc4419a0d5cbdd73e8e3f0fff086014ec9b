@@ -13,3 +13,4 @@ Referenced by issue #93095, EEVEE motion blur in cryptomatte
 Referenced by issue #93085, Remove warning message: "The first group input must be a geometry"
 Referenced by issue #93088, Load 2.93 settings does not properly load theme in 3.0
 Referenced by issue #93090, Blender 3.0 splash screen render crash with data transfer modifier and geometry nodes
+Referenced by issue #93069, Tablet Pen pressure not working
