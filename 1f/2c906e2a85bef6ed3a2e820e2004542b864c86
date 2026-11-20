@@ -1,2 +1,3 @@
 Referenced by issue #153732, Curves Info > Intercept broken under EEVEE in specific circumstances
 Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and is affected by unconnected input)
+Referenced by issue #145203, Switching armatures in pose mode fails when behind mesh
