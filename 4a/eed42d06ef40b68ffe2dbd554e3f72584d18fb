@@ -1,2 +1,3 @@
 Referenced by issue #150014, Crash in vertex paint after redoing
 Referenced by issue #149967, Cycles performance memory option missing: "use tiling" check setting.
+Referenced by issue #149890, Blender 5.0 undo system related crash
