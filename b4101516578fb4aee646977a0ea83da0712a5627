@@ -1,1 +1,2 @@
 Referenced by commit 176fe1583f4, Fix: GPU: Shader Tool: Methods of classes nested in a union not emitted
+Referenced by commit 94a17e26e48, Fix: GPU: Shader Tool: Methods of some nested classes are not emitted
