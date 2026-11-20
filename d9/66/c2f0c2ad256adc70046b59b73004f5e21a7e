@@ -12,3 +12,4 @@ Referenced by issue #63879, move clip editor mask mode selection button reversed
 Referenced by issue #63881, Display as Wire - All Edges not working
 Referenced by issue #63885, can't modify object parameters
 Referenced by issue #63886, Crash in UV Editing after faces display turn off / on
+Referenced by issue #63869, Crash in new outliner show parenting hierarchy
