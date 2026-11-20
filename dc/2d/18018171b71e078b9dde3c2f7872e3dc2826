@@ -32,3 +32,4 @@ Referenced by issue #97684, UI black zones when splitting and joining regions
 Referenced by issue #97577, Wierd Misty cloud on display in Versions 3.0 and greater.
 Referenced by issue #97470, Geo nodes plus boolean offer different result in render and viewport
 Referenced by issue #97438, optix gpu problem
+Referenced by issue #97366, Regression: Numbers are replaced in image file names with "<UDIM>" and fails to open them
