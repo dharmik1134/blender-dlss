@@ -97,3 +97,4 @@ Referenced by issue #67003, Crash rendering RGB color to MP4 with PNG codec
 Referenced by issue #67005, Unable to add previously closed workspace from the menu bar
 Referenced by issue #67006, crash, using custom COMPAT_ENGINE in addon with bl_use_preview
 Referenced by issue #67008, Missing move handle and flickering in FileBrowser
+Referenced by issue #67009, Blender closes when i click rendered view for eevee and shading tab for both cycles and eevee
