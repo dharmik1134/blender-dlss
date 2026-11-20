@@ -9,3 +9,4 @@ Referenced by issue #57884, Triangle count is incorrect when above around 2 bill
 Referenced by issue #57885, Unable to use Local View
 Referenced by issue #57886, Some image empties crash blender2.8
 Referenced by issue #57889, Blender 2.8 Crashes when I click on undo and redo while working with image or image empty
+Referenced by issue #57874, Crash on opening a file
