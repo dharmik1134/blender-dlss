@@ -6,3 +6,4 @@ Referenced by issue #74995, Freeze Trap in System Console
 Referenced by issue #74996, UI: Custom Properties panel for Materials unavailable with Cycles
 Referenced by issue #74977, Incorrect brush width (Texture painting)
 Referenced by issue #74978, Loop/Ring select from the search menu are broken.
+Referenced by issue #74984, Curve cache not created - crash with production file
