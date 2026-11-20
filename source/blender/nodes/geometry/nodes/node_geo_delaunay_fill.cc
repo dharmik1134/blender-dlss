@@ -705,6 +705,9 @@ static void node_geo_exec(GeoNodeExecParams params)
 
           bke::SpanAttributeWriter<int> fill_ids = attributes.ensure_for_write_span<int>(
               "fill_id", bke::AttrDomain::Curve);
+          /* Set new fill ids to zero, because it will have uninitialized memory otherwise.
+           * Then get the #VArray of all fill ids to compute a new one. */
+          fill_ids.span.slice(dst_curves).fill(0);
           fill_ids.span.slice(dst_curves)
               .fill(bke::greasepencil::get_next_available_fill_id(fill_ids.span.varray()));
           fill_ids.finish();
