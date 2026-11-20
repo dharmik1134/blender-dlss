@@ -1,2 +1,3 @@
 Referenced by issue #138787, Regression: Space character appears as rectangle in specific font
 Referenced by issue #133356, Compositor: Crash when using RGBA (Legacy) node
+Referenced by issue #132035, Custom bone shapes using curves display incorrectly
