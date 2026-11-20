@@ -33,3 +33,4 @@ Referenced by issue #140886, Reordering strokes in Grease Pencil object seemingl
 Referenced by issue #140798, Paint Stroke Modal Cancel not working
 Referenced by issue #140546, Rgb to Bw node inaccurate.
 Referenced by issue #140322, Possible to break Slot target type
+Referenced by issue #140309, Inflate tool broken in Cycles Blender 4.4.0
