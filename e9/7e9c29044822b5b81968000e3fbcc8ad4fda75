@@ -3,3 +3,4 @@ Referenced by issue #141709, VSE: Retiming and Speed Control are not automatical
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
 Referenced by issue #139273, Crash during rendering in Grease Pencil
 Referenced by issue #139030, it occured in sculpt mode while adding geometry with the subdivision surface modifier
+Referenced by issue #139032, bug during fluid simulation (while playback in solid mode)
