@@ -3,3 +3,4 @@ Referenced by issue #113752, The explode modifier edge cut  option is completely
 Referenced by issue #112231, Regression: Workbench does not display sculpt texture paint canvas
 Referenced by issue #112014, Regression: Crash when creating compositor node group
 Referenced by issue #112009, Regression: Mesh boolean node with difference not working like it did in Blender 3.5
+Referenced by issue #111613, Gesture selection does not deselect on nothing if collection is hidden
