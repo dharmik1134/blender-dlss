@@ -9,3 +9,4 @@ Referenced by issue #147574, UI: Visible Tabs: Collection icon brightness is inc
 Referenced by issue #147565, Crash on performing "Library override" on a linked collection within scene with more then one "View Layer".
 Referenced by issue #147551, Can Not Add Cryptomatte Node to Compositor
 Referenced by issue #147555, crash: changing shade auto smooth angle in the redo panel crashes blender
+Referenced by issue #147539, Ctrl middle mouse up/down on string search button causes crash
