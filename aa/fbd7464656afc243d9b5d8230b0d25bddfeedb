@@ -5,3 +5,4 @@ Referenced by issue #94898, Vertex Color doesn't show up (in Eevee using the Ver
 Referenced by issue #94905, Loosing icons in the header and tool option in the 3D view
 Referenced by issue #94876, Viewport shading crash
 Referenced by issue #94813, Crash of Blender while using Image texture node with image sequence
+Referenced by issue #94728, Auto Depth problem with Cliping Region
