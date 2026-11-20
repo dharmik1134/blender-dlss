@@ -1,1 +1,2 @@
 Referenced by issue #89342, Select Mirror fails assert with zero-length edges when in edge-selection mode
+Referenced by issue #89345, Non-planar faces cause assertion failure when decimating
