@@ -3,3 +3,4 @@ Referenced by issue #114559, Blender 4.0 crashes when sculpting
 Referenced by issue #114552, Copy material to selected causes crash when receiving object doesn't have a material slot
 Referenced by issue #114536, File forward compatibility 4.0 to 3.6.5 - Redo panel not opening
 Referenced by issue #114530, UI: Can not find Node in the search menu
+Referenced by issue #114533, Front faces option broken with VDM brushes
