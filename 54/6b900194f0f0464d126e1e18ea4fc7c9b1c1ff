@@ -1,1 +1,2 @@
 Referenced by commit 4eda60c2d82, Fix T80677: Absolute grid snapping doesn't work with constraints
+Referenced by issue #140718, UV Incremental snapping with non-square grid (e.g. Grid set to "Pixel" for non sqaure images) incorrect on the Y axis
