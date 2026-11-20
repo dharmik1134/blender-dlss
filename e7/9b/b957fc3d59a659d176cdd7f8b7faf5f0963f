@@ -23,3 +23,4 @@ Referenced by issue #59063, Small UI bug
 Referenced by issue #59046, LookDev HDRI changes are applied only to one quad in 3D Viewport Quad view
 Referenced by issue #59053, Area light width and height is not updated while using area light size widget
 Referenced by issue #58751, Blender 2.8 crash on startup
+Referenced by issue #56545, Normal map node with named UV map crashes material preview
