@@ -78,3 +78,4 @@ Referenced by issue #163181, Access violation crash in bake_object_check (BKE_re
 Referenced by issue #163163, Blender crashes when I try to copy driver from one project to another
 Referenced by issue #163147, Blender crashes when using GN tool in edit mode when deleting "sharp_face" on just created object.
 Referenced by issue #163150, Very garbled import of specific SVG curve to Grease Pencil in 5.2, seems to work better in 5.1
+Referenced by issue #163139, Eevee material with dithered render method omits raycast node result
