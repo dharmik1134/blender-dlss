@@ -6,3 +6,4 @@ Referenced by issue #131015, Ctrl-Tab Key Buggy Worked Pie Menu with Armature
 Referenced by issue #130775, AddonCopyAttributeNotCopiedGeometryNodeValues
 Referenced by issue #130620, Python Tooltips not display reference complete path
 Referenced by issue #130598, Geometry nodes viewer draws facecorner attributes (as text) on top of each other
+Referenced by issue #130475, GP: Subdivision modifier need to be disabled/activated to properly show changes in viewport
