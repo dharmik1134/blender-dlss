@@ -58,3 +58,4 @@ Referenced by issue #143450, Bevel & Join Geometry crash
 Referenced by issue #143399, Vertex Paint: Subtract blending mode is broken
 Referenced by issue #143342, Multiple AMD GPU build - unable to use Blender after opening software
 Referenced by issue #143317, Vertex/Weight Paint Mask issues with subdivision
+Referenced by issue #143272, Image Empty not visible after enabling Extras overlay
