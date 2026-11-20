@@ -1,3 +1,4 @@
 Referenced by issue #59941, Blender closes on trying to use Texture Paint
 Referenced by issue #59847, Error in blender 2.8 beta (meshes and texture paint)
 Referenced by issue #59802, Preferences window opening behind main window when in fullscreen mode
+Referenced by issue #59805, Blender crashes when switching to texture paint mode
