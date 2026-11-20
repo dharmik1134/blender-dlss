@@ -8,3 +8,4 @@ Referenced by issue #146681, [Compositor] Node clicking + dragging and inserting
 Referenced by issue #146683, Crash when swtich to cylces and move view
 Referenced by issue #146655, UV Brushes cause deprecation warnings to be printed
 Referenced by issue #146661, Error in node editor when when using ctrl+shift+LMB to invoke viewer node.
+Referenced by issue #146640, Linux: Freeze when force cancelling a CLI render
