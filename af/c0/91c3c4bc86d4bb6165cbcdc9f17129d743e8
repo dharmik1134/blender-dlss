@@ -3,3 +3,4 @@ Referenced by issue #102696, Python error when enabling caustic casters on Cycle
 Referenced by issue #102445, StringProperty search only works the first run when using regex search
 Referenced by issue #102247, Blender 3.4 / 3.5 build/compile error (instant quit) INTEL MacOS Ventura, Xcode 14.0.1
 Referenced by issue #102219, Build error on Intel MacOS 13 Ventura / instant crash on any action
+Referenced by issue #102201, Regression: Blender 3.4 -  (any directory) shows "\" or "\.." before their folder name and file name.
