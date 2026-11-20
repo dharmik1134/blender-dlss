@@ -1,2 +1,3 @@
 Referenced by commit 85878cf5413, Assets: Remove asset handle RNA type
 Referenced by commit 30644d20a85, Cleanup: Assets: Remove now unused asset handle functions & file
+Referenced by issue #140149, UI: Remove asset-view template
