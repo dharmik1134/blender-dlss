@@ -1,3 +1,4 @@
 Referenced by issue #62948, Entering particle edit after baking hair dynamics causes crash
 Referenced by issue #62873, GPUShader: compile error (when clipping in viewport)
 Referenced by issue #62880, [Regression] Severe FPS drop with multiple bone shapes in 2.8
+Referenced by issue #62792, Edit mode, Clipping region, Visuals bug and editing vertices remain slow like when geometry is not hidden
