@@ -1,1 +1,2 @@
 Referenced by issue #95843, Undo after remeshing or dyntopo creates a flat shading on normals
+Referenced by issue #95406, Shading ruined in sculpt mode when undoing an action
