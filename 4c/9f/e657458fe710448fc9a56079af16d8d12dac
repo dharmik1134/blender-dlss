@@ -3,3 +3,4 @@ Referenced by issue #68835, Auto Perspective does not work with Align View to Ac
 Referenced by issue #68838, Edge loop selection doesn't work in some cases
 Referenced by issue #68602, Segmentation fault in search menu
 Referenced by issue #68480, Normalize All weights with lock Active bug.
+Referenced by issue #68481, Tooltip for Report a bug button has long python tooltip
