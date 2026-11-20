@@ -1,2 +1,3 @@
 Referenced by issue #63460, Common objects between collections cannot be turned ON/OFF in visibility individually in Outliner.
 Referenced by issue #63161, UV is collapsed when joining bojects
+Referenced by issue #63071, Harden normals in bevel modifier alters mesh when checked multiple times
