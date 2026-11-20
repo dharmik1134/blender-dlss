@@ -1,2 +1,3 @@
 Referenced by commit d7cfee0b683, Fix use of uninitialized variable in image sequence detection
 Referenced by commit f430127bbd1, Fix T40757: Video Texture - Video frames dropped from beginning and end
+Referenced by issue #37481, Image Sequence can't be load
