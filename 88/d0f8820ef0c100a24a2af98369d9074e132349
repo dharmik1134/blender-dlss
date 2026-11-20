@@ -5,3 +5,4 @@ Referenced by issue #149226, Geometry Nodes: String Socket Reset to Default Valu
 Referenced by issue #149210, Asset Library Tree View is not collapsable
 Referenced by issue #149178, Regression: Nested catalogs are not collapsible in the Asset browser and Asset shelf
 Referenced by issue #149181, In Shader Node Group, Link out of Closure Zone is not well detected and socket deletion can cause crash
+Referenced by issue #149053, Fix: LineArt: Assign vertex weight directly instead of using span writer
