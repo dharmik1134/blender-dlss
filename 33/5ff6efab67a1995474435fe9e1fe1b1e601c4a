@@ -3,3 +3,4 @@ Referenced by issue #119587, Set base point does't work with rotation
 Referenced by issue #119578, Node tool crash if first output is not geometry
 Referenced by issue #119557, Nodes: XYZ labels on vector outputs missing if Single Value disabled
 Referenced by issue #119560, Wanderer Demo Crash in 4.1 and 4.2
+Referenced by issue #119552, bpy.types.FileHandler doesn't work propely with image an video files, bpy.ops.object.drop_named_image take over
