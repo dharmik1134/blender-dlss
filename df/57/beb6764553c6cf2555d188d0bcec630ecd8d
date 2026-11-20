@@ -4,3 +4,4 @@ Referenced by issue #133458, Regression: Add tool doesn't work when editing Part
 Referenced by issue #132998, Data Transfer modifier: "Topology Mapping" panel has nothing to do with Topology mapping
 Referenced by issue #132792, Geometry node groups with both Usages unchecked become inaccessible
 Referenced by issue #132732, Carver doesn't work on Blender 4.4
+Referenced by issue #132711, Fix #130455 breaks import of .MOV movie clips with rotation in VSE
