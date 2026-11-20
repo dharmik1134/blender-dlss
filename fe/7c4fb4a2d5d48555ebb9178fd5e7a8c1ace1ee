@@ -3,3 +3,4 @@ Referenced by issue #74531, File Browser not show image preview when set Display
 Referenced by issue #74409, No "affect alpha" in brush settings in the Image Editor
 Referenced by issue #74393, Cycles crashes when both OSL and Optix Denoising are enabled
 Referenced by issue #74386, Sculpt Changes with Dyntopo Enabled Don't Save
+Referenced by issue #74389, Grease Pencil: stroke placement "Surface" projects onto lamps and empties
