@@ -1,2 +1,3 @@
 Referenced by issue #85841, color style of banner in Python Console arouse ambiguity
 Referenced by issue #85712, "Engine 'CYCLES' not available for scene" after rendering in VSE
+Referenced by issue #85488, Inset operator status bar shows Thickness value in wrong units
