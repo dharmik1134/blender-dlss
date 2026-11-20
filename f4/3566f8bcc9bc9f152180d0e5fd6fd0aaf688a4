@@ -1,3 +1,4 @@
 Referenced by issue #148826, Dissolve Edges -> Angle Threshold is dodgy and doesn't match tooltip
 Referenced by issue #148362, Calculations for "Paste Normal Vector" seem incorrect
 Referenced by issue #147859, Bugs in "Normals -> Point to Target" operator
+Referenced by issue #146183, Assert in Mesh->Transform->Randomize
