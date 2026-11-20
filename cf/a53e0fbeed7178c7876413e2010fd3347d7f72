@@ -8,3 +8,4 @@ Referenced by commit 64cd9275197, Fix T96308: Mesh to BMesh conversion doesn't c
 Referenced by commit 44b0c70919e, Fix T92288, T96041: instancing of shared mesh objects without modifiers broken
 Referenced by commit ac3f4db7194, Cleanup: Mesh normal calculation comments and logic
 Referenced by commit 7b37d980b97, Fix: Crash switching between sculpt and edit mode
+Referenced by commit 59343ee1627, Fix T95839: Data race when lazily creating mesh normal layers
