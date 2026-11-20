@@ -1,1 +1,2 @@
 Referenced by issue #91324, Convert object to mesh does not apply geometry nodes modifier correctly if there is a point instance node
+Referenced by issue #90911, Edit Mode - Move along axis while mouse dragging does not correctly display distance units
