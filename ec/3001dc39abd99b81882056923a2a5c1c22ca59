@@ -1,1 +1,2 @@
 Referenced by issue #162001, Blender freezes for ~4 seconds every time I update a shader value in a node group (Im guessing its triggering my modifier stacks to recalculate???)
+Referenced by issue #149998, GP: Materials are white in Vertex Paint mode on Solid shading
