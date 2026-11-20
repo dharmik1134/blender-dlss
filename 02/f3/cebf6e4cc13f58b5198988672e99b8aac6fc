@@ -1,1 +1,2 @@
 Referenced by issue #139008, Fix #139004: Python: Allow different snap options to be set together
+Referenced by issue #46522, DataTransfer modifier: Impossible to set multiple transfer modes by script (if they're on different properties)
