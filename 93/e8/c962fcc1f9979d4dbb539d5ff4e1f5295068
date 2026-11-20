@@ -1,2 +1,3 @@
 Referenced by issue #71624, Bone contraint not refreshing automatically after cancelling the target's location change.
 Referenced by issue #70497, Scultping: Elastic Deform - Grab brush wrong strength multiplier
+Referenced by issue #70475, Optix: no lights visible + Blender-crash when switching away from Cycles render engine
