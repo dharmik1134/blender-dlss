@@ -1,1 +1,2 @@
 Referenced by commit 7f9a58756fc, Fix: Incorrect face adjacency indices in subdivision draw cache
+Referenced by issue #158811, Regression: `Points to Curves` is non-deterministic above 1024 points
