@@ -73,3 +73,4 @@ Referenced by issue #47532, F6-menu drops mouseclicks
 Referenced by issue #47534, Crash attempting to use 'bpy.ops.paint.image_paint()'
 Referenced by issue #47523, Painting depth of field effect in viewport
 Referenced by issue #47515, Blender freezes for a moment when clicking RMB in Sculpt mode
+Referenced by issue #47491, Proxy armature custom bone shapes are overwritten by library armature settings
