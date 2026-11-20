@@ -1,1 +1,2 @@
 Referenced by commit 8b416f7f609, Fix #104869: Crash converting UV maps to legacy format
+Referenced by issue #104659, 3.5.0 crashes on Mac Pro Intel with AMD GPUs on Cycles / GPU Compute (macOS Monterey)
