@@ -1,2 +1,3 @@
 Referenced by commit 719c86c0a65, Fix: compiler warnings due to recent commit
 Referenced by issue #97982, Geometry Nodes "On Cage" modifier option does not adjust the editcage to the modifier result (instead, it modifes the result to the original editcage)
+Referenced by issue #97930, Baking to vertex colours does not respect the active layer (blender 3.2 and 3.3)
