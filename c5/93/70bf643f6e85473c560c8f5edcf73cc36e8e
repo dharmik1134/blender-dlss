@@ -8,3 +8,4 @@ Referenced by issue #60673, No compatible GPUs found with GTX 1080 in High Sierr
 Referenced by issue #60666, Blender crash when remove data lights
 Referenced by issue #60651, Adding new workspaces from old startup files fails
 Referenced by issue #60654, 2.80 Cycles crash when render a particular project.
+Referenced by issue #60660, TEXTURE PAINT tab BUG- Undo a simple PAINT operation using CTRL-Z and it removes entire TEXTURE IMAGE-Workarounds and Thorough Steps to Repeatability BELOW.
