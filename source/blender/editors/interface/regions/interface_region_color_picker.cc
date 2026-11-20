@@ -21,8 +21,8 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
-#include "BKE_recents.hh"
 #include "BKE_context.hh"
+#include "BKE_recents.hh"
 
 #include "UI_interface_c.hh"
 #include "WM_api.hh"
@@ -67,21 +67,21 @@ static StringRef picker_type_name(PickerType type)
 static PickerType &color_picker_type()
 {
   static PickerType color_picker_type = picker_type_from_name(
-      recents::Section("color-picker").get<std::string>("type"));
+      recents::Section("color_picker").get<std::string>("type"));
   return color_picker_type;
 }
 
 static StringRef picker_space_name(PickerSpace type)
 {
   if (type == PickerSpace::Linear) {
-    return "Linear";
+    return "LINEAR";
   }
-  return "Perceptual";
+  return "PERCEPTUAL";
 }
 
 static PickerSpace picker_space_from_name(StringRef name)
 {
-  if (name == "Linear") {
+  if (name == "LINEAR") {
     return PickerSpace::Linear;
   }
   return PickerSpace::Perceptual;
@@ -90,7 +90,7 @@ static PickerSpace picker_space_from_name(StringRef name)
 static PickerSpace &color_picker_space()
 {
   static PickerSpace color_picker_space = picker_space_from_name(
-      recents::Section("color-picker").get<std::string>("space"));
+      recents::Section("color_picker").get<std::string>("space"));
   return color_picker_space;
 }
 
@@ -535,8 +535,8 @@ static void colorpicker_hide_reveal(Block *block)
 static void colorpicker_update_type_space_cb(bContext * /*C*/, void *picker_bt1, void *prop_bt1)
 {
 
-  recents::Section("color-picker").set<std::string>("type", picker_type_name(color_picker_type()));
-  recents::Section("color-picker")
+  recents::Section("color_picker").set<std::string>("type", picker_type_name(color_picker_type()));
+  recents::Section("color_picker")
       .set<std::string>("space", picker_space_name(color_picker_space()));
 
   Button *picker_but = static_cast<Button *>(picker_bt1);
@@ -791,7 +791,7 @@ static void block_colorpicker(const bContext * /*C*/,
                    UI_UNIT_Y,
                    &color_picker_space(),
                    0.0,
-                   float(PickerType::RGB),
+                   float(PickerSpace::Linear),
                    TIP_("Scene linear values in the working color space"));
     button_flag_disable(bt, BUT_UNDO);
     button_drawflag_disable(bt, BUT_TEXT_LEFT);
@@ -812,7 +812,7 @@ static void block_colorpicker(const bContext * /*C*/,
                    UI_UNIT_Y,
                    &color_picker_space(),
                    0.0,
-                   float(PickerType::HSV),
+                   float(PickerSpace::Perceptual),
                    TIP_("Perceptually uniform values, matching the color picker"));
     button_flag_disable(bt, BUT_UNDO);
     button_drawflag_disable(bt, BUT_TEXT_LEFT);
