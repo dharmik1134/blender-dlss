@@ -28,3 +28,4 @@ Referenced by issue #65195, error in mesh view in sculpt mode
 Referenced by issue #65173, load factory settings (temporary) makes Blender slow
 Referenced by issue #65178, Semi-transparent textures show artifacts in viewport
 Referenced by issue #65181, Exported textures too dark when "View as Render" is on
+Referenced by issue #65182, Blender bailout when and at the instant of clicking on the space for positionning cursor
