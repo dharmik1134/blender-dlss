@@ -1,0 +1,1 @@
+Referenced by issue #59694, Bake All Dynamics is only baking the last few seconds, and its wrong.
