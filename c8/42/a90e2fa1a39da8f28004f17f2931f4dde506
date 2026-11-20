@@ -25,3 +25,4 @@ Referenced by issue #93517, Lags when opening files with procedural geometry
 Referenced by issue #93502, SVG import and as Grease pencil is stacked in a strange manner
 Referenced by issue #93463, Cycles: Changing certain settings with `Persistent Data` enabled can lead to extremely long initialization times on re-render
 Referenced by issue #93465, Error at Blender Modifers
+Referenced by issue #93450, Base Color Node not available
