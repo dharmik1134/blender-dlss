@@ -7,3 +7,4 @@ Referenced by issue #78981, Broken mesh/file: AO fails on certain mesh if it is 
 Referenced by issue #78983, Holdout Restriction toggle not working
 Referenced by issue #78984, Deleting a bone crashes blender.
 Referenced by issue #78970, Xray in Armature pose mode acts like In Front.
+Referenced by issue #78975, "Color Filter" and "Mask by Color" in Sculpt Mode are broken.
