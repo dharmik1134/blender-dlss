@@ -1,1 +1,2 @@
 Referenced by issue #68732, Boolean merges CustomData inconsistently (UVs, VCols), breaks UV Map Node
+Referenced by issue #61951, Improve UV proportional editing performance on high poly meshes
