@@ -15,3 +15,4 @@ Referenced by issue #108348, Magic UV : smooth uv tool error
 Referenced by issue #108338, AMD GPU - Memory access fault by GPU node-1
 Referenced by issue #108273, Mirror modifier - Custom normals missing on mirrored geometry
 Referenced by issue #108132, Blender 3.5.1 - CommandBuffer Failed: cycles_metal_integrator_sort_bucket_pass
+Referenced by issue #108096, Geometry Nodes: Copy-Paste for vector affects source property
