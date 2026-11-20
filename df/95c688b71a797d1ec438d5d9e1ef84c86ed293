@@ -2,3 +2,4 @@ Referenced by commit 586b6f9b1a9, Fix #160535: Crash transforming a mesh with ge
 Referenced by issue #161827, "Render Audio" produces bad sound file (when called from scripts)
 Referenced by issue #160834, Regression: Geometry Nodes: Bevel Node produce undesired results
 Referenced by issue #160786, 5.2 Pose mirror transform locks makes posing with Quaternion weird
+Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certain situations
