@@ -5,3 +5,4 @@ Referenced by issue #75209, Inconsistent anti-aliasing in wireframe viewport
 Referenced by issue #75210, Frame range does not go down to 0 in the physics tab for mantaflow when clicking the left arrow
 Referenced by issue #75211, 2.83 Crash on Startup
 Referenced by issue #75201, Mantaflow replay/live preview and modular and final won't work on iMac (updated still don't work)
+Referenced by issue #75063, Wireframe Drawing Errors
