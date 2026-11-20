@@ -1,1 +1,2 @@
 Referenced by issue #148042, Creating a loop connection in the Node Editor causes all node output sockets to disappear
+Referenced by issue #147878, Looped Connection no longer throw a warning and rather turns out to be buggy
