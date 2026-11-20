@@ -1,2 +1,3 @@
 Referenced by issue #129630, Markers selection seems inconsistent
 Referenced by issue #97323, Drawing of pose markers does not take NLA time mapping into account
+Referenced by issue #97315, Regression: Cycles visual glitches and hangs in alpha using HIP GPU
