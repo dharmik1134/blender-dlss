@@ -2,3 +2,4 @@ Referenced by issue #130260, Images for textures attached to asset brushes will 
 Referenced by issue #129637, GPv3 API: Adding points using high level API raise an error
 Referenced by issue #129606, Other keyframes not deselected when inserting new keys in older files
 Referenced by issue #129597, Brush assets popup does not update on catalog change
+Referenced by issue #129585, Compositing: wrong Glare size
