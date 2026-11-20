@@ -3,3 +3,4 @@ Referenced by issue #102066, Blender is no longer able to export .gltf objects w
 Referenced by issue #102052, Grease Pencil stroke outline glitches in object mode
 Referenced by issue #102020, Crash when renaming a world in a timer and dragging a world in the asset browser
 Referenced by issue #102024, Malformed wired objects on Linux with Crocus driver
+Referenced by issue #102026, Cannot apply transformations for Point Clouds
