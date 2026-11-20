@@ -9,3 +9,4 @@ Referenced by issue #129260, wiggle2 addon collision breaks in 4.3
 Referenced by issue #129262, Vulkan NVIDIA: Inserting 300 Keyframes on the Default Cube Consumes 10 GB of RAM
 Referenced by issue #129263, Geometry Node Group Output Time Contradicts Repeat Zone Reported Time
 Referenced by issue #129247, GPv3: removing material changes matertial of existing strokes
+Referenced by issue #129252, Grease Pencil: Drawing with Brush tool with below 1.0 Strength results in all following boxes drawn with Box tool not having a fill
