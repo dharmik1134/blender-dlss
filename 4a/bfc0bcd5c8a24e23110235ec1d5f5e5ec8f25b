@@ -11,3 +11,4 @@ Referenced by issue #82992, Grease pencil eyedropper doesn't sample correct vert
 Referenced by issue #82957, Discrepancy in statistics reported by the 3d print addon, between 2.83.9 and 2.90.1
 Referenced by issue #82927, Randomize needs click before showing up
 Referenced by issue #82856, After updating the video card drivers to 20.11.2, interface artifacts appeared.
+Referenced by issue #82776, Sequencer: Driver on any strip property does not invalidate its cache [prefetch frames]
