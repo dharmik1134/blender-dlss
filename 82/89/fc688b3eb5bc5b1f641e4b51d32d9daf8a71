@@ -83,3 +83,4 @@ Referenced by issue #78356, UV seams not show
 Referenced by issue #78360, Text disappears from menus when changing Preferences->Interface options
 Referenced by issue #78337, GPencil, edit mode: merge points do nothing
 Referenced by issue #78327, The Junk Shop fails to render in optix or cuda gpu render CUDA_ERROR_ILLEGAL_ADDRESS in cuStreamSynchronize
+Referenced by issue #78311, Eevee Intel(R) HD Graphics sometimes Render Image in pink
