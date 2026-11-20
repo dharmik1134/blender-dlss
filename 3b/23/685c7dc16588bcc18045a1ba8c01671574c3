@@ -16,3 +16,4 @@ Referenced by issue #70434, Invisible Cube when open Blender and The Disruption 
 Referenced by issue #70435, Smoke emits in the wrong place
 Referenced by issue #70439, Isolate selection works randomly
 Referenced by issue #70441, Crash after delete material
+Referenced by issue #70442, in lookdev mode, changing material output from "all" to "cycles" makes blender crash
