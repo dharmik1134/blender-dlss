@@ -14,3 +14,4 @@ Referenced by issue #103850, Regression: Geometry Node: Crash: Empty meshes -> J
 Referenced by issue #102682, Viewport - Numpad Hotkeys - Spinning an orthographic camera via numpad 4 / 6 does not work as intended
 Referenced by issue #102679, Copy Rotation Constraint unexpectedly have numerical instability
 Referenced by issue #102265, Freezing upon shaders compiling
+Referenced by issue #102114, Startup EXCEPTION_ACCESS_VIOLATION crash on Windows 10 with newer NVidia drivers
