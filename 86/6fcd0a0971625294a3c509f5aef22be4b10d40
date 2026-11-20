@@ -1,1 +1,2 @@
 Referenced by commit 227ce1711a5, Cleanup: Remove unused color balance modifier draw function
+Referenced by commit 1e92530aa21, Fix #146963: VSE compositor modifier Strip mask input field disappearing
