@@ -1,2 +1,3 @@
 Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
 Referenced by issue #158085, Hang on opening large file in 5.2
+Referenced by issue #157962, Vulkan backend makes Blender 5.1 noticeably darker on Linux
