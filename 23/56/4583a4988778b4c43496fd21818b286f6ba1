@@ -1,2 +1,3 @@
 Referenced by issue #77681, Musgrave texture behaves differently with OSL rendering turned on.
 Referenced by issue #71479, Blender 2.81/2.82 - OpenCL - Significan slow render times
+Referenced by issue #70279, crash, Helicopter, blender 2.74 demo file
