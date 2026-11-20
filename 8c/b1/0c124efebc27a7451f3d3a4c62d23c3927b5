@@ -9,3 +9,4 @@ Referenced by issue #75840, Solidify modifier - Only Rim crash in Complex mode
 Referenced by issue #75843, Blender 2.83 beta April 16,2020
 Referenced by issue #75845, Particle system doesn't update immediately according to texture properties
 Referenced by issue #75846, undo in sculpt mode removes (delete) last edited mesh
+Referenced by issue #75847, Removing item from quick favorites has no effect until menu is closed
