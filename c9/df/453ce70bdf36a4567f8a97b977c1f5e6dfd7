@@ -8,3 +8,4 @@ Referenced by issue #59505, Knife tool cut preview line becomes black.
 Referenced by issue #58888, Crash on toggling "hide object" if "disable object" is driver controlled.
 Referenced by issue #58364, When Spacebar is set to "Search", toolbar tooltips don't show shortcuts.
 Referenced by issue #58270, Timeline
+Referenced by issue #58206, EEVEE lights have a dragable energy value between 0-10 while higher values are useful.
