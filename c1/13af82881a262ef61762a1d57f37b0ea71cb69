@@ -44,3 +44,4 @@ Referenced by issue #79822, Add Preset should preseve case
 Referenced by issue #79806, FakeUser  icon broken
 Referenced by issue #79812, Quadriflow Remesh: Undoing the next operator also resets the mesh
 Referenced by issue #79798, Loading render kernels takes eternity
+Referenced by issue #79802, Box Selection with Backface Culling ON does not select Objects backfaced to view
