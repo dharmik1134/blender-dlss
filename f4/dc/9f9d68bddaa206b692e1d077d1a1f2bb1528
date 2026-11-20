@@ -67,3 +67,4 @@ Referenced by issue #64740, OBJ Import failure (works on 2.79)
 Referenced by issue #64485, Image Crop in VSE Stretches Image Instead of Cropping
 Referenced by issue #64488, VSE, Post ffmpeg cut, blender 2.79 and 2.80 beta do not render footage in the same way (audio sync issues)
 Referenced by issue #64443, No Cycles GPU rendering available using current Debian Buster nvidia driver (GeForce GTX 1050 Ti)
+Referenced by issue #64037, Blender 3d UV [draw other objects doesn't work]
