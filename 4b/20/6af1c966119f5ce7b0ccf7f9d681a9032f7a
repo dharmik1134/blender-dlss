@@ -59,3 +59,4 @@ Referenced by issue #56468, Not save renders... Blue, red, green.
 Referenced by issue #56473, The image rendered by EEVEE renderer after opening FreeStyle is all black.
 Referenced by issue #56444, selection to cursor crashes blender 2.8 Alpha2
 Referenced by issue #56436, Crash in freestyle on macOS
+Referenced by issue #56369, Crash when pressing mouse button on the little triangle next to "scale" in object mode
