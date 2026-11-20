@@ -39,3 +39,4 @@ Referenced by issue #82803, no contact shadows
 Referenced by issue #82759, Weight painting: Gradient tool does not have its own settings such as falloff adjustment or blend mode settings
 Referenced by issue #82729, Crash in rna_EffectorWeight_path when object has fluid and dynamic paint modifiers
 Referenced by issue #82492, Can't type tilde (~) in text editing mode - Blender enters fly/walk navigation immediately
+Referenced by issue #82462, Eevee's AO shades even outside of the distance
