@@ -18,3 +18,4 @@ Referenced by issue #143674, Pose bone transform has much worse CPU performance 
 Referenced by issue #143590, blender bug report.
 Referenced by issue #143536, Regarding spatial decomposition structure
 Referenced by issue #143087, Old AMD Drivers: Crashes on startup (4.4.0 and above)
+Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
