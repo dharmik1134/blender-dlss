@@ -14,3 +14,4 @@ Referenced by issue #63885, can't modify object parameters
 Referenced by issue #63886, Crash in UV Editing after faces display turn off / on
 Referenced by issue #63869, Crash in new outliner show parenting hierarchy
 Referenced by issue #63872, Object with Lattice Modifer crashes when using Dyntopo
+Referenced by issue #63874, Fail to return to normal after rendering and saving the render
