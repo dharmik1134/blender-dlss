@@ -17,3 +17,4 @@ Referenced by issue #65077, Select loose geometry not working.
 Referenced by issue #65058, Grease Pencil: Cannot 'box select' keyframes in the 'summary' channel
 Referenced by issue #65059, Shift Ctrl Alt LMB / Ctrl Alt LMB in an empty scene closes / crashes Blender
 Referenced by issue #65060, Outliner - Sort Alphabetically checkbox is not working
+Referenced by issue #65061, UI: The Marker Area blocks the view in the VSE
