@@ -2,3 +2,4 @@ Referenced by issue #91714, Indirect light clamping doesn't clamp indirect
 Referenced by issue #91614, Blender 3.00 Alpha after Cycles X merge: AO node no longer affects volumes
 Referenced by issue #91616, GeometryNodes: Attributes in shader not visible in Eevee
 Referenced by issue #91608, Cycles crashes if Tile Size is set to 0
+Referenced by issue #91609, Cycles X doesn't show proper reflection intensity until denoised
