@@ -7,3 +7,4 @@ Referenced by issue #60149, Glossy color pass for Principled Hair BSDF doesn't m
 Referenced by issue #60136, Rigid body simulation does not bake when using Python API to create and remove mesh data in frame_change_pre_handler
 Referenced by issue #60121, Cycles GPU Bake artifacts and crash
 Referenced by issue #60123, Memory leak and crash when playing with X-ray value in Wireframe mode
+Referenced by issue #60125, Please revisit T49451
