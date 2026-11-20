@@ -3,3 +3,4 @@ Referenced by issue #84659, Walk navigation stylus issues in 2.92 - no mouse inp
 Referenced by issue #84503, Overrides : Lattices don't work on multiple instances
 Referenced by issue #84373, Overrides : shapes keys driven by armature don't work on second instance
 Referenced by issue #84276, Asset Browser: Sidebar is hidden when clicking to add a custom thumbnail
+Referenced by issue #84278, Asset Browser: Sidebar doesn't hide when clicking the gear icon once
