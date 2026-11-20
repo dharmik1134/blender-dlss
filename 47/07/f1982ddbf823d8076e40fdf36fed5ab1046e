@@ -10,3 +10,4 @@ Referenced by issue #70588, Playing animation (after deleting rigid body obj) cr
 Referenced by issue #70591, Event_/Letter icons empty
 Referenced by issue #70579, Viewport Broken - Might be related to Particles Conversion to Mesh
 Referenced by issue #70568, Platform unsupported AMD RX 590 on latest 2.81 Alpha
+Referenced by issue #70570, Error opening Blender 2.81 on AMD GCN1 card
