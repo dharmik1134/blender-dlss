@@ -1,3 +1,4 @@
 Referenced by issue #82870, Continuous grab is broken 2.92.0 Alpha macOS
 Referenced by issue #82390, Linked sockets by Python has `is_linked` attribute as False
 Referenced by issue #82250, Console warnings when accessing subtype and default values of properties with python
+Referenced by issue #82143, Hej Stylus! (Tablet configuration tool) and Blender issues
