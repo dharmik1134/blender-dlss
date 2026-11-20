@@ -5,3 +5,4 @@ Referenced by issue #72216, Copied Particles not refreshing in the viewport.
 Referenced by issue #72076, Blender 2.8x edit mode circle selection inconsistency with animation
 Referenced by issue #72068, Blender crash
 Referenced by issue #72072, Continuous Grab getting stuck on multi-monitor setup
+Referenced by issue #72054, Sculpt Mode crash when using Relax Mesh Filter with Dyntopo enabled
