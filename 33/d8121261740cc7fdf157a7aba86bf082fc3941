@@ -67,3 +67,4 @@ Referenced by issue #131824, Changing the Select>Invert hotkey in Curves Sculpt 
 Referenced by issue #131827, Choosing "Video Editing" in the Splash Screen causes a crash of the software
 Referenced by issue #131793, The saving in 4.3 is a lot slower then in 4.2
 Referenced by issue #131785, Freestyle rendering is blurred by motion blur even if motion blur is turned off
+Referenced by issue #131769, Blender crashing upon hitting open video editing from splash screen
