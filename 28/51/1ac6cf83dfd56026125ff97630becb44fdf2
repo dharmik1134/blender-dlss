@@ -1,2 +1,3 @@
 Referenced by issue #103301, Crash with Blender Studio's stretching visualization file
 Referenced by issue #103302, Blender 3.5.0 Alpha crash guide during RENDER December 17, 2022
+Referenced by issue #103294, Regression: Render crash if add another modifier after geometry node on object on cycles render
