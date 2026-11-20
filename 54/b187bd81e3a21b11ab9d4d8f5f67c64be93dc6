@@ -3,3 +3,4 @@ Referenced by issue #161615, Mesh Normals broken if object has no UVs
 Referenced by issue #161422, Any image used in Geometry Nodes from Image Texture will be converted to Float EXR
 Referenced by issue #161390, Canceling Texture Bake doesn't cancel
 Referenced by issue #161352, Screen Jitters with Temporal Reprojection
+Referenced by issue #161197, Regression: Auto IK tool isn't limiting to connected bones anymore
