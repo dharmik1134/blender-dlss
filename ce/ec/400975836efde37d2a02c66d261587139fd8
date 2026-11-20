@@ -2,3 +2,4 @@ Referenced by issue #93393, AutoMerge not snapping to the intended vertex
 Referenced by issue #93227, Menu Search: sticky search field maintains last search entry even if not applicable to current mode
 Referenced by issue #93179, Eevee Attribute Rendering Has Some Left Out Nodes Comparing with Cycles
 Referenced by issue #93184, Regression: Socket type info color to draw links not working
+Referenced by issue #91352, Playback gets stuck when audio output device is connected/disconnected
