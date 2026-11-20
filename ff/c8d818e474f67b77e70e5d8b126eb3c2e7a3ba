@@ -1,2 +1,3 @@
 Referenced by commit f81ba283659, Revert "Cycles: Improve Metal state allocation logic for RAM-constrained systems"
 Referenced by issue #155626, Revert "Cycles: Improve Metal state allocation logic for RAM-constrained systems"
+Referenced by issue #155588, Out of GPU Memory error on file that renders in 5.0.1
