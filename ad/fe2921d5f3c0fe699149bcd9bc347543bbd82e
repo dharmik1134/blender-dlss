@@ -74,3 +74,4 @@ Referenced by issue #157841, Bevel doesn't work properly.
 Referenced by issue #157837, Regression: Import svg as Grease Pencil loses parts of the curve.
 Referenced by issue #157827, Blender crashes when entering Edit Mode on instancer object after instancing
 Referenced by issue #157798, Sensor noise → chroma noise only adds noise if color is already present in the incoming image.
+Referenced by issue #157805, Cycles: Instances do not randomize material displacement when using the object info node
