@@ -7,3 +7,4 @@ Referenced by issue #138978, On Cage option for Subdivision modifier doesn't wor
 Referenced by issue #138967, FunctionNodeSeparateTransform nodes does not support negative scale
 Referenced by issue #138959, Vulkan: GPU memory reporting is different from OpenGL
 Referenced by issue #138942, Vulkan: Black line under title bar on startup
+Referenced by issue #138933, `Move to Nodes` operator fails when using menu switch in modifier node-group interface
