@@ -4,3 +4,4 @@ Referenced by issue #82093, Can't Sample the correct color from non-color images
 Referenced by issue #82064, Image Editor Clone Tool: texture draws behind main texture
 Referenced by issue #82019, New boolean causes 2.78 demo file to fail to load
 Referenced by issue #82004, Sculpt and Edit mode - "D" Switching objects is not working
+Referenced by issue #82005, Edge Slide: Vertices leave path when using with Mirror Modifier's Clipping Option
