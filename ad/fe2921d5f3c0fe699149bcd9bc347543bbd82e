@@ -41,3 +41,4 @@ Referenced by issue #158462, `glTF` export `WARNING: Cube: Could not calculate t
 Referenced by issue #158463, `window` -> `toggle system console` will open console window which cannot be closed until close Blender itself
 Referenced by issue #158469, Eevee material preview bug
 Referenced by issue #158404, After disabling the visibility of my armature in 3D viewer and rendering modes, I can no longer re-enable it. Past animations work, but I can't redisplay the armature, and the edit mode has disappeared.
+Referenced by issue #158392, AnimData action cannot be set when Strip action is being tweaked
