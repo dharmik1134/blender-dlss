@@ -1,2 +1,3 @@
 Referenced by issue #72841, Blender does not recognize and use my Nvidia GPU. It only uses the integrated intel graphics card
 Referenced by issue #72419, 3D cursor Z orientation switches
+Referenced by issue #72410, Texture maps of objects with multires tessellation modifiers cannot be displayed in sculpt mode
