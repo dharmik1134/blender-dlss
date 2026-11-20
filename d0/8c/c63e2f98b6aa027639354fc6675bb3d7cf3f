@@ -4,3 +4,4 @@ Referenced by issue #100128, Bone constrain 'IK' not updating correctly on armat
 Referenced by issue #95959, Alembic export with subdiv_schema crashes Blender
 Referenced by issue #89624, Vertex painting causes mesh to flicker
 Referenced by issue #88799, Scene statistics overlay column spacing weirdness
+Referenced by issue #88060, Sculpt Mode - Expand Active Face Set freeze
