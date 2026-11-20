@@ -1,2 +1,3 @@
 Referenced by issue #84277, Solid and Wireframe viewport performance hit on AMD Radeon GPUs
 Referenced by issue #79967, Auto-Depth is broken (2.91.0)
+Referenced by issue #79852, Crash canceling an extrude on a nurbscurve (without normals overlay)
