@@ -8,3 +8,4 @@ Referenced by issue #159700, With Unknown Step and Cause, Ctrl+X in Node Editor 
 Referenced by issue #159693, Different Height of a Viewer Node due to hidden Node Options
 Referenced by issue #159665, Combine Bundle and Separate Bundle are not Synced when going via Geometry Bundle
 Referenced by issue #159627, VSE: compositor transform nodes are broken for Compositor effect strip
+Referenced by issue #159599, Using a Geometry node previously created on an empty does not show geometry input
