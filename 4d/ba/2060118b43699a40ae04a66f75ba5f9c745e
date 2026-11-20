@@ -2,3 +2,4 @@ Referenced by issue #90732, crash when alt+LMB  to change custom properties of d
 Referenced by issue #90735, Asset browser don't show assets and menu after release Version 3.0.0 (3.0.0 2021-08-10)
 Referenced by issue #90728, Scale object with Transform Orientation - Cursor: inconsistent behavior in Edit and Object modes
 Referenced by issue #90731, bpy.ops.screen.area_join not working anymore
+Referenced by issue #90708, Error in unregistering UI tool simple example
