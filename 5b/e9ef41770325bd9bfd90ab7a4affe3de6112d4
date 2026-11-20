@@ -1,3 +1,4 @@
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #108200, Changing default render path
 Referenced by issue #104140, Blender crashes after opening the Shading window
+Referenced by issue #96624, Regression: NLA crash when reordering tracks if no object is selected
