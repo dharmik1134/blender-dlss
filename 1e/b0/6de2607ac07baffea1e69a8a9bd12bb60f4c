@@ -40,3 +40,4 @@ Referenced by issue #90749, Cycles : Viewport passes do not change automatically
 Referenced by issue #90734, Fully transparent material creates light bounces
 Referenced by issue #90736, Curve: Apply Scale Problems with Dimensions & Shape
 Referenced by issue #90723, VSE: Quick Favorites not working well with strip properties (only working on the original strip, not when other strip is selected)
+Referenced by issue #90728, Scale object with Transform Orientation - Cursor: inconsistent behavior in Edit and Object modes
