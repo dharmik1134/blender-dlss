@@ -3,3 +3,4 @@ Referenced by issue #65910, AMD Radeon Settings Hijacks Blender's Shortcuts
 Referenced by issue #65885, Corrupted File
 Referenced by issue #65858, Random crashes on depsgraph_update_post() handler when applying modifier.
 Referenced by issue #65859, Lamp data color not replaced when using nodes in cycles
+Referenced by issue #65860, Cutting links in shader editor dont work
