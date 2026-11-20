@@ -78,3 +78,4 @@ Referenced by issue #115385, Node Tools and python operators can not be added in
 Referenced by issue #115374, Multiresolutions created in 3.6 have errors in 4.0
 Referenced by issue #115367, node.group_ungroup() operator fails to run with correct override context in headless Blender process
 Referenced by issue #115351, Polybuild Ignores GPU Depth Picking
+Referenced by issue #115324, GPencil: Material Hidden/Locked still receives inputs.
