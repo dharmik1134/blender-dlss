@@ -93,3 +93,4 @@ Referenced by issue #127949, Keyframes get hidden in the timeline when panned in
 Referenced by issue #127950, Manual Bevel behavior changed at small values
 Referenced by issue #127916, OneAPI: Crash when rendering with almost full GPU memory
 Referenced by issue #127919, UI: Buttons extend outside the panel
+Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
