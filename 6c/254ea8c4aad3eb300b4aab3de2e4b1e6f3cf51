@@ -3,3 +3,4 @@ Referenced by issue #159173, Alt Mirror Control for Displace modifier doesn't fu
 Referenced by issue #159152, Copying MultiRes Modifier with subdivisions automatically converts linear/simple to catmull
 Referenced by issue #159154, Alt+Click doesn't work on these ui elements
 Referenced by issue #158989, Exiting a rotated camera keeps the rotation and skews controls
+Referenced by issue #158501, Vulkan Validation Error: No sufficient synchronization when VK_KHR_dynamic_rendering_local_read is used.
