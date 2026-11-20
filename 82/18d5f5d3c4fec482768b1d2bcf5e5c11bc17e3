@@ -1,1 +1,2 @@
 Referenced by commit 6c9c730a369, Fix: macOS: Add missing camera security entitlement
+Referenced by commit 5b156ec5996, macOS: Allow extensions to request system audio capturing permissions
