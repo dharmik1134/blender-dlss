@@ -1,3 +1,4 @@
 Referenced by issue #98251, Regression: Wrong normalmaps on scaled objects
 Referenced by issue #98249, Bloated mesh data example (multires CD_MDISPS hanging around without a multires modifier)
 Referenced by issue #98230, Regression: Automatic Constraint doesn't work if cursor is not moving
+Referenced by issue #98209, Geometry nodes. Fillet curve limit unstable work
