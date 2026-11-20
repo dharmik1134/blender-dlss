@@ -13,3 +13,4 @@ Referenced by issue #93148, changing a material in the properties panel causes g
 Referenced by issue #93128, set material node doesn't work unless there are the same number of empty materials in the property panel's material section
 Referenced by issue #93110, Render is extremely slow to begin when complex geometry nodes that have already been calculated are in the scene.
 Referenced by issue #93099, changing the viewport noise threshold restarts render instead of continuing
+Referenced by issue #93076, shade smooth doesn't work.
