@@ -76,3 +76,4 @@ Referenced by issue #166653, blender keeps crashing!!!
 Referenced by issue #166634, New Blender's bug
 Referenced by issue #166635, Integer vector intercepts color socket noodle after drag and drop
 Referenced by issue #166638, Editing meshes with a smooth corrective modifier can cause a crash
+Referenced by issue #166640, Vulkan: Compiling EEVEE shaders for blender-5.3-splash.blend uses a lot of RAM, can can lead to a crash
