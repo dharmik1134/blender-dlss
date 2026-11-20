@@ -4,3 +4,4 @@ Referenced by issue #64396, Set force field shape to curve crashes blender
 Referenced by issue #64388, Crash when creating rig with Rigify addon
 Referenced by issue #64391, Adding a "generate" modifier to a curve object leads to a crash
 Referenced by issue #64393, Crash when selecting "UV Editing" or "Texture Paint" workspaces
+Referenced by issue #64394, "Weight paint" interaction mode provides no feedback on painting
