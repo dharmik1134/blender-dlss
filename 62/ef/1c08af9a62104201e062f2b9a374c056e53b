@@ -4,3 +4,4 @@ Referenced by issue #97987, VSE: keyframe button affect only for X mirror and ig
 Referenced by issue #97939, Compositing: crash when enable OpenCL, on mesa GPU
 Referenced by issue #97919, can't move or rotate area light or camera with gizmo using mouse right click
 Referenced by issue #97818, Any addon using EVT_TWEAK_L and equivalents break.
+Referenced by issue #97821, Gizmo Bug
