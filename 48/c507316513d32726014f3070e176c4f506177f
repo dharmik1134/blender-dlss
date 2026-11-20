@@ -3,3 +3,4 @@ Referenced by commit d9ead90b649, Fix: Crash rendering multiple frames from the 
 Referenced by issue #160223, Fix #156178: Render Sequence Animation stopped showing total progress
 Referenced by issue #153734, materials properties preview tab not working
 Referenced by issue #150874, The progress bar does not advance when baking any texture.
+Referenced by issue #149925, crashes when trying to render in EEVEE using Freestyle
