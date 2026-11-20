@@ -6,3 +6,4 @@ Referenced by commit 6f9828289f3, Fix T95356: Crash in armature edit mode and ce
 Referenced by commit 974981a6370, Fix T95222: Crash selecting vertices with modifier applied on cage
 Referenced by issue #140290, Fix #140130: Crash with shared edit mode mesh with subdivision modifier
 Referenced by issue #140130, Editing shared mesh with subdivision modifier crashes on assertion
+Referenced by issue #102221, Regression: Entering editmode will invalidate the driver associated with that mesh
