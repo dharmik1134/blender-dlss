@@ -13,3 +13,4 @@ Referenced by issue #138923, blender-v4.2 / blender-v3.6 do not build with gcc 1
 Referenced by issue #138381, cryptomatte node can't adsorb object
 Referenced by issue #138369, Texture paint. Color picker take color from hidden mesh
 Referenced by issue #138337, Geometry node tool do not force creating menu, when Tool is appended
+Referenced by issue #138286, Addon Bsurfaces causes crash in all cases
