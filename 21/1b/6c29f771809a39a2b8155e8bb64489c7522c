@@ -90,3 +90,4 @@ Referenced by issue #78156, Possible bug when removing a child object still appe
 Referenced by issue #78157, Scrolling in any windows or panel using the right side slider crashes Blender
 Referenced by issue #78161, Workbench refactor causes significant performance regression with workbench shadows
 Referenced by issue #78146, Scroll bar use crashes blender
+Referenced by issue #78135, "Cursor to selected" give wrong cursor position
