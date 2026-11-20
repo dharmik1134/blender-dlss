@@ -1,3 +1,4 @@
 Referenced by issue #123201, Regression: Cycles: OSL misses Bump (from Material > Settings > Surface > Displacement > Displacement and Bump)
 Referenced by issue #117161, Detectable geometry for the brush doesn't update after Undo
 Referenced by issue #116913, Crash when rendering with Eevee Next (Blender 4.1.0)
+Referenced by issue #116761, Crash using EEVEE and selecting `Material Preview` or `Rendered`
