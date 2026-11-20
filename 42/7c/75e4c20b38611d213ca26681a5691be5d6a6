@@ -26,3 +26,4 @@ Referenced by issue #64425, Weight Painting Broken, and Eyedropper Crashes
 Referenced by issue #64408, Playback shortcut doesn't fully work
 Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated dupli instances
 Referenced by issue #63232, Irradiance Volume baking crashes Blender
+Referenced by issue #61129, Eevee alpha texture shadow bug
