@@ -4,3 +4,4 @@ Referenced by issue #87502, Reducing the area light spread can produce a hard cu
 Referenced by issue #87489, Text Data-Blocks get deleted on Recursive Purge
 Referenced by issue #87477, Curve: main and bevel resolution inconsistency
 Referenced by issue #87478, Eevee renders seam in generated noise, Cycles does not.
+Referenced by issue #87465, TypeError: '_PropertyDeferred' object is not subscriptable when running add-on since 2.93 . But worked fine from 2.83 to 2.92
