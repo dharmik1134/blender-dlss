@@ -2,3 +2,4 @@ Referenced by issue #101192, python script - newly created object isn't in ViewL
 Referenced by issue #101132, Eevee-Next crash when rendering an object
 Referenced by issue #101122, Console won't close after opening Blender
 Referenced by issue #101093, Scrambling distance shows a volume grid in the firsts sample
+Referenced by issue #101081, 3.3LTS: crash when entering sculpt mode of a wire mesh if it is a "custom object" of a bone
