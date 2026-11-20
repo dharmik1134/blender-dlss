@@ -5,3 +5,4 @@ Referenced by issue #148645, animation disapear strangely when loading this proj
 Referenced by issue #148646, strange behavior when open project with an animated character > select rig > go pose mode >  ANIMATION work vanish
 Referenced by issue #148554, Normals of linked objects get messed up when reloading
 Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
+Referenced by issue #148436, Usd hair import displaced from original position
