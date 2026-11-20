@@ -76,3 +76,4 @@ Referenced by issue #126457, OBJ export always exports 2-vertex line segments, i
 Referenced by issue #126435, Machin3 tool Python error
 Referenced by issue #126424, Bone heat weighting problem
 Referenced by issue #126360, Permanent Data keeps too much (vidéo texture or alembic)
+Referenced by issue #126359, Persistent Data not working for bump only material displacement setting
