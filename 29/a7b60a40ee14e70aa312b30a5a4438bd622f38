@@ -1,0 +1,1 @@
+Referenced by issue #141777, Blender crashes on exit closing a non-focused window (OpenGL backend + Wayland?)
