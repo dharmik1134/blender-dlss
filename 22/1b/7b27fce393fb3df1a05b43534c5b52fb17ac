@@ -1,1 +1,2 @@
 Referenced by commit 386b112f765, Geometry Nodes: Propagate attributes in Instances to Points node
+Referenced by issue #93523, Not freed memory blocks in Menu Search
