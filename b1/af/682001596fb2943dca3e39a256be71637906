@@ -16,3 +16,4 @@ Referenced by issue #64517, Old and standard behavior gone from navigation while
 Referenced by issue #64519, Crash when pressing "A"  in UV Image Editor
 Referenced by issue #64500, Preferences are saved as soon as a change is made, not only when saved manually
 Referenced by issue #64503, Crash when switching between uv editor and 3d view
+Referenced by issue #64504, Mask not synchronized with the Movie Clip Editor and render
