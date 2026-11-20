@@ -5,3 +5,4 @@ Referenced by issue #144403, Adding Custom Normal Data Followed by Separating Ve
 Referenced by issue #144364, Bones have incorrect rest pose until entering edit mode
 Referenced by issue #144143, Proportional Editing is "noisy" on some meshes
 Referenced by issue #144129, Geometry Nodes: Mesh Boolean node - Attribute propagation incorrect for `Exact` mode
+Referenced by issue #144135, Gradient Tool Settings Panel Missing in Weight Paint Mode
