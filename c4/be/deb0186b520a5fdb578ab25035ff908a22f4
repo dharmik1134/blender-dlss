@@ -5,3 +5,4 @@ Referenced by issue #95969, Bake to vertex colors completely broken in 3.1 & 3.2
 Referenced by issue #95725, Changing render slot doesn't update displayed image
 Referenced by issue #95606, Crash on clicking in viewport with active GN workspace
 Referenced by issue #95492, Geometry Nodes graph can't be copied onto a separate object without linked behaviour (Make Single User has no effect)
+Referenced by issue #95479, GN mesh to curve to mesh causes hard crash with cage display
