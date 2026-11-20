@@ -8,3 +8,4 @@ Referenced by issue #111846, compositor blur node set to fast gaussian produces 
 Referenced by issue #111848, creating a new collection in linked scene (same blend file) causes objects placed in it to dissapear from the outliner in the first scene.
 Referenced by issue #111840, Curve set handler type error
 Referenced by issue #111829, Python code to create group inputs has stopped working.  No relevant breaking changes in the release notes.
+Referenced by issue #111831, UI: Search items are only partially highlighted
