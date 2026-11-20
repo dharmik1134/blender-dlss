@@ -71,3 +71,4 @@ Referenced by issue #115902, Undo while Playing Animation causes Simulation Zone
 Referenced by issue #115877, Composer's 'Translate' node shows random pixels when used in 3-component images
 Referenced by issue #115867, In the v4.0 user manual some of the Section links (add-ons etc.)lead to the fund page- fund.blender.org
 Referenced by issue #115847, Regression: Inssue Geometry in dysplay render preview and final render
+Referenced by issue #115834, Subdivision surface modifier makes mesh invisible in all display modes with the exception of render display mode
