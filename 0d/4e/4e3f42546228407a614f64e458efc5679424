@@ -1,1 +1,2 @@
 Referenced by issue #124637, Regression: Some nodes has wider spacing between sockets.
+Referenced by issue #121682, Compositor: Hue Correct node spline goes crazy when out of hue range
