@@ -3,3 +3,4 @@ Referenced by issue #81414, FADE INNACTIVE GEOMETRY MODE doesn't work properly w
 Referenced by issue #81390, Blender 2.91.0 Alpha - Blender cannot export proper image when containing smooth gradient of Alpha
 Referenced by issue #81237, No snapping for objects referenced in modifiers (even if disabled)
 Referenced by issue #81206, Renders from Cycles coming out "pixelated".
+Referenced by issue #81211, Fast circular strokes by Paint and Sculpt brushes using mouse are angular.
