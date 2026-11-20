@@ -335,8 +335,6 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
     const float3 fuzz_N = safe_normalize(mix(*N, coat_normal, saturatef(coat_weight)));
     const Spectrum closure_weight = fuzz_weight * weight * fuzz_tint;
 
-    /* TODO: need to validate if we use the correct sheen/fuzz model as descibed in the OpenPBR
-     * v1.1 spec. */
     const Spectrum albedo = bsdf_sheen_setup(kg, sd, closure_weight, fuzz_N, fuzz_roughness);
 
     /* Attenuate lower layers */
@@ -793,7 +791,6 @@ ccl_device
             fresnel->f0 = rgb_to_spectrum(weighted_base_color);
             const Spectrum f82 = min(specular_color, white);
             fresnel->thin_film.thickness = thin_film_thickness;
-            /* TODO(OpenPBR): check if thin film_ior needs to be adjusted at backface. */
             fresnel->thin_film.ior = thin_film_ior;
             fresnel->thin_film.weight = thin_film_weight;
 

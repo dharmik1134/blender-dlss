@@ -83,7 +83,6 @@ float openpbr_specular_ior(float ior, float weight, float coat_weight, float coa
     float tir_fixed_ratio = (coat_ior > specular_ior) ? (coat_ior / specular_ior) :
                                                         (specular_ior / coat_ior);
 
-    /* TODO(OpenPBR): we assume that the ambient ior is 1.0. */
     float ambient_ior = 1.0;
     /* OpenPBR Surface Specification v1.1, Eq. (60) */
     specular_ior = mix(specular_ior / ambient_ior, tir_fixed_ratio, coat_weight);
@@ -202,7 +201,6 @@ BSDF_T openpbr_translucent(color reflection_color,
                            normal N,
                            normal T)
 {
-  /* TODO(OpenPBR): anisotropic roughness. */
   if (thin_walled) {
     /* OpenPBR Surface Specification v1.1, Section 3.9. */
     BSDF_T ThinGlass = thin_glass(
