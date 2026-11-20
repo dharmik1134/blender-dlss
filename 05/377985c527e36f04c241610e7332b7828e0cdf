@@ -87,3 +87,4 @@ Referenced by issue #137995, Selection menu, order of items incorrect in clipped
 Referenced by issue #137971, 4.4.0 crashes when user hovers over addon IMPORT button
 Referenced by issue #137964, Converting Color Attribute from Vertex to Face Corner domain breaks Set Attribute mesh operator
 Referenced by issue #137950, boolean intersect gives unexpected result
+Referenced by issue #137941, Blender ui sluggish on rtx5090 with ubuntu
