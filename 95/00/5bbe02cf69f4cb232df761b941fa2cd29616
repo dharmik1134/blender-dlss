@@ -9,3 +9,4 @@ Referenced by issue #95406, Shading ruined in sculpt mode when undoing an action
 Referenced by issue #95392, Spot light normal not viewport rendered
 Referenced by issue #95376, When switching to UV workspace blender crashes with Error: Dependency not found: gpu_shader_colorspace_lib.glsl
 Referenced by issue #94560, Simple a GPencil object cause crashes Blender when use huge render resolution
+Referenced by issue #78844, VR Mode in Blender gives Error Message
