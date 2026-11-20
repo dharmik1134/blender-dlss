@@ -6,3 +6,4 @@ Referenced by issue #73842, [2.83] Hair Dynamics: Collision has too much minimum
 Referenced by issue #73834, Rendering a scene without light: result is not completely black
 Referenced by issue #73838, Mantaflow: Viewport shading of gas changes as "Initial Temperature" is modified.
 Referenced by issue #73827, Auto Depth makes zooming & orbiting slow with Material Preview on
+Referenced by issue #73798, Splash Load Settings should quite gracefully on symbolic links (Windows)
