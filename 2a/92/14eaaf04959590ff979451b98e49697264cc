@@ -5,3 +5,4 @@ Referenced by issue #64808, "Align Objects" function crashes
 Referenced by issue #64774, Eevee random colored pixels on Intel HD 620
 Referenced by issue #64758, EEVEE Crash when loading a dds in the shader
 Referenced by issue #64753, Can't load a BC7 DDS texture
+Referenced by issue #64756, Edit options and Save Startup
