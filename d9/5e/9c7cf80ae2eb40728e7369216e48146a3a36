@@ -8,3 +8,4 @@ Referenced by issue #74056, Cycles Motionblur broken for circular motions
 Referenced by issue #74061, Bone poses not updating while having multiple constraints
 Referenced by issue #74062, Mantaflow Gas domain: 'use adaptive time steps' doesn't seem to adapt.
 Referenced by issue #74045, Weight Paint Gradient does not reflect settings instead relies on Brush Settings for Weight-value and/or Falloff-Settings of Brush
+Referenced by issue #74046, Freeze while rendering  by Eevee
