@@ -49,3 +49,4 @@ Referenced by issue #146218, An object with linked data, modifiers, shapes key i
 Referenced by issue #146123, hair curves shading issue in "Control Point" selection mode
 Referenced by issue #146105, Animation is not deleting when Bake Simulation was used
 Referenced by issue #146088, Particle system makes mesh invisible when rendering a final image
+Referenced by issue #146024, EEVEE Crash Report
