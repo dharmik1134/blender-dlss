@@ -1,2 +1,3 @@
 Referenced by issue #152117, Blender 5.0.1   Double Clicking .Blend file with two windows open crashes Blender permanently.
 Referenced by issue #124887, OpenGL 4.3 issue. Can't work in my scenes.
+Referenced by issue #96051, I get an error whenever a pop up window is executed on my secondary monitor (which happens to be my graphics tablet).
