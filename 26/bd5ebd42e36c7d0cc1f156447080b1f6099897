@@ -31,3 +31,4 @@ Referenced by issue #73371, Appending Collections to a new empty file and trying
 Referenced by issue #73348, Surface Deform modifier - distortion on bind (depending on scale)
 Referenced by issue #73351, Loop Cut & Slide Tool not found in Mesh Menu (as suggested in Search)
 Referenced by issue #73352, Instances of a mesh with different modifiers behave irregularly while editing
+Referenced by issue #73332, crashing constantly
