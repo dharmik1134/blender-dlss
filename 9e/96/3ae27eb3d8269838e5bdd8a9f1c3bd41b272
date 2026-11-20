@@ -66,3 +66,4 @@ Referenced by issue #42524, Unwrap crashes blender
 Referenced by issue #42533, iPhone 5s iOS8.1 - 120fps video incorrect video strip length in VSE
 Referenced by issue #42515, Dynamic Paint looses cache on blendfile name change
 Referenced by issue #42523, image has numerous users when only 1 material actually is using it
+Referenced by issue #42506, Infinite Zoom
