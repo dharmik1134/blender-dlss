@@ -12,3 +12,4 @@ Referenced by issue #84711, Blender crashes when using Optix denoiser in Render 
 Referenced by issue #84695, Cycles GPU Crash: Blender 2.80 - Spring Demo File
 Referenced by issue #84696, Dynatop Linux Crash
 Referenced by issue #83936, Graphical bug while in Weight Painting Mode with AMD RX 6800XT
+Referenced by issue #57210, Add Object Tools Todo
