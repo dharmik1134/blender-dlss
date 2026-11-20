@@ -6,3 +6,4 @@ Referenced by issue #119876, material slots change when adjusting node tool para
 Referenced by issue #119873, crash when baking instanced collections with non-mesh objects
 Referenced by issue #119847, add-ons/Development/ Edit Operator Source Recursion error with blender 4
 Referenced by issue #119841, Eevee: mipmaps only "kick in" at much larger distance since 4.1
+Referenced by issue #119831, Vertex weights menu cannot be operated by mouse dragging
