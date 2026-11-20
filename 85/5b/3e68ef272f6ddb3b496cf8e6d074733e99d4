@@ -4,3 +4,4 @@ Referenced by issue #61836, saving while in multires makes blender crash
 Referenced by issue #61817, 2.8 shader editor Bug
 Referenced by issue #61767, duplicate-move doesn't work on parented objects
 Referenced by issue #61738, Modal operator causes a crash when using the REDO operation
+Referenced by issue #61739, "Cubemap Size" affects procedural texture's scale in the reflections
