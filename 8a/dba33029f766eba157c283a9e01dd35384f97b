@@ -15,3 +15,4 @@ Referenced by commit 516ce320700, Fix #153286: Koro benchmark scene fails with p
 Referenced by commit 99a09f47c20, Fix #153175: mesh.edges.add() creates attribute of type FLOAT_VECTOR
 Referenced by issue #166875, Fix: Data transfer can't select specific color attribute
 Referenced by issue #162979, Fix #162943: Crash loading Mesh to BMesh when attribute exists with a different domain
+Referenced by issue #162943, Crash with Float Mesh Boolean Solver in Geometry Nodes
