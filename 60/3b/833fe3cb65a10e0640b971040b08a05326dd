@@ -12,3 +12,4 @@ Referenced by issue #124167, Crash when switching an area to asset browser and b
 Referenced by issue #124138, Cycles: While in viewport render, changing materials randomly results in curves rendering black
 Referenced by issue #124104, EEVEE NEXT World Light Shadows Are not Enable With old File World
 Referenced by issue #124070, Crash when accessing screen from depsgraph_update_pre
+Referenced by issue #124072, glTF Collection Exporters: Error when exporting an empty collection with option 'at collection center'
