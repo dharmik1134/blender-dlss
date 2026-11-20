@@ -1,2 +1,3 @@
 Referenced by issue #144528, Cycles renders volumes incorrectly when used with the Transform Geometry node's Rotation input
 Referenced by issue #141931, May I ask why I cannot see UV information？
+Referenced by issue #141721, Nodes: 'Set Curve Resolution' broken with particular node setup
