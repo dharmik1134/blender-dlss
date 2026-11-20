@@ -1,2 +1,3 @@
 Referenced by commit d8ef3b37521, Fix (unreported): Sequencer: assert/crash when showing `Add->Scene` menu.
 Referenced by commit 61c8c04fac8, VSE: Fix Edit scene showing in the Add Scene Strip menu
+Referenced by issue #146631, Fix: VSE: Edit scene showing in the Add Scene Strip menu
