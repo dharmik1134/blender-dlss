@@ -2,3 +2,4 @@ Referenced by issue #157315, Regression: Gradient Texture Control Works Differen
 Referenced by issue #156178, Render Sequence Animation stopped showing total progress
 Referenced by issue #152277, Shading errors with harden normals in bevel operator
 Referenced by issue #149284, Sculpt Mask Expand glitches
+Referenced by issue #149206, After creating an instanced face and entering Edit Mode, the software crashes.
