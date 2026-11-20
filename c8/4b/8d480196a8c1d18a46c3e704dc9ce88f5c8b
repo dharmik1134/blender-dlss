@@ -1,1 +1,2 @@
 Referenced by issue #55048, Crash using operator panel with quick smoke
+Referenced by issue #54757, bmesh.ops.bisect_edges corrupts memory
