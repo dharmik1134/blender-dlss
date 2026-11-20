@@ -1,3 +1,4 @@
 Referenced by commit fbfa5890bff, Fix build errors
 Referenced by issue #63167, Clicking into Video Editing Preview Pane - Blender Crashes
 Referenced by issue #63062, No Comaptible GPU's Found CUDA
+Referenced by issue #62999, Blender 2.8, Selection tool crashes blender in editmode. Only in Vertex and/or Edge Select.
