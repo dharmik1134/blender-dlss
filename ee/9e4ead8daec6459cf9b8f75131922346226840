@@ -1,1 +1,2 @@
 Referenced by commit 144b1a7d56b, Fix: VSE crash when moving retiming key
+Referenced by issue #147374, VSE: Adding Freeze Frame to either end of a video or image sequences crashed.
