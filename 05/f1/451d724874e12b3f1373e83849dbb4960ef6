@@ -6,3 +6,4 @@ Referenced by issue #64906, Force Fields not working with cloth, soft and rigid 
 Referenced by issue #64762, linear interpolation issues of alpha masked normal map
 Referenced by issue #64599, Export options - sticky left click
 Referenced by issue #64595, mask does not update correctly when changing frames
+Referenced by issue #64564, 2.80 Object's  reflection disappears when object is behind another object (even when reflection is visible to camera)
