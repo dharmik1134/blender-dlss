@@ -12,3 +12,4 @@ Referenced by issue #140749, Transforming Extruded Vertices with Mesh Symmetry m
 Referenced by issue #140731, Snap while Changing the Origins causes to crash
 Referenced by issue #140716, Crash in UV Editor with Grid snapping
 Referenced by issue #140693, Switching to override in color mangement setting when saving image causes crash
+Referenced by issue #140696, Subsurface scattering in Eevee breaks when mixed with shaders.
