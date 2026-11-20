@@ -85,3 +85,4 @@ Referenced by issue #130032, applying cloth to mesh on M1 mac crashes it immedia
 Referenced by issue #130019, Shading Tab Crash
 Referenced by issue #130012, Render error when switch to wireframe and solid display mode.
 Referenced by issue #130002, 4.2.3 LTS USD exports are very low poly
+Referenced by issue #129984, material function freezing
