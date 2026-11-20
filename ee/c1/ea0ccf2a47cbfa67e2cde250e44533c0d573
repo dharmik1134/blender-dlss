@@ -3,3 +3,4 @@ Referenced by issue #91803, Freestyle > 'As Render Pass' doesn't work
 Referenced by issue #91629, Blender crashing with "Open Cached Render" function
 Referenced by issue #91064, Cycles Lower Poly Meshes Having Obvious Black Edges When Shade Smoothed
 Referenced by issue #90902, Rendering with render region active doesn't work / crashes while saving the result
+Referenced by issue #90544, Diffuse color pass - faded color due to Principled BSDF sheen
