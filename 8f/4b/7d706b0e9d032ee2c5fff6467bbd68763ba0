@@ -1,2 +1,3 @@
 Referenced by issue #61048, Undo projection paint multiple times crashes
 Referenced by issue #61035, Draw manager crash opening file with curves
+Referenced by issue #55978, Floating viewport panel changes size when resizing unrelated panel
