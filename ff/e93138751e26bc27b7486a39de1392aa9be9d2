@@ -1,2 +1,3 @@
 Referenced by issue #112210, editor's type pop up shows the wrong shortcut!
 Referenced by issue #112025, Decimate modifier doesn't decimate evenly
+Referenced by issue #111834, Blender just crashes for no reason, and the crash report is empty. (Segmentation fault)
