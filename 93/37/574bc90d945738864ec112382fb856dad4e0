@@ -20,3 +20,4 @@ Referenced by issue #42163, ctrl-clicking visibility keyframes only parent
 Referenced by issue #42103, BGE Create constraints from python crashes blender
 Referenced by issue #42089, The function of "project" in  "shrinkwrap" of modifier is no work
 Referenced by issue #42063, UV layout face orientation adversely effects how the texture appears when rendered.
+Referenced by issue #42048, Keyframes missing when animating particle system blend texture parameters
