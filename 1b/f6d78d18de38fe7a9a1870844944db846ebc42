@@ -1,2 +1,3 @@
 Referenced by issue #135072, Cycles produces NaN in diffuse direct pass in some situations
 Referenced by issue #134992, HIPRT on Linux always fails to build BLAS if Blender is installed in a directory that contains spaces
+Referenced by issue #134975, HIPRT fails to render hair - Windows RDNA1
