@@ -2,3 +2,4 @@ Referenced by issue #114385, Blender doesn't run with --gpu-backend vulkan flag 
 Referenced by issue #114391, EEVEE Next: Volume material does not render when viewport display is set to wire or bounds
 Referenced by issue #114382, Crash when set Material Preview in ViewPort Shading after starting with --gpu-backend vulkan flag
 Referenced by issue #114357, Sculpt: face set brush in dyntopo does not work if there's no existing face set
+Referenced by issue #114361, Pinned Scene on Workspace is inherited by any other Workspace
