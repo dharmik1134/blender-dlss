@@ -72,3 +72,4 @@ Referenced by issue #102977, Extruding Vertices won't drag down on the z-axis
 Referenced by issue #102978, Renderer window gets stuck in 3.x - 2.9 is ok
 Referenced by issue #102979, Crash when you select the render tab, on the engine EEVEE.
 Referenced by issue #102960, Annotations UI List have no Alphabetic Sorting
+Referenced by issue #102963, Compositor decodes DWAA/DWAB OpenEXR files improperly.
