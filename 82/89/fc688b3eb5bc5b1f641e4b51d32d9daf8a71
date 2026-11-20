@@ -17,3 +17,4 @@ Referenced by issue #79099, Can not be opened on dual monitor (onborad and Graph
 Referenced by issue #79080, GPencil: Cannot change Layer background in Dope Sheet
 Referenced by issue #78998, Cycles slow rendering with multiview
 Referenced by issue #78903, Case where Blender crashes when entering edit mode for UV layout
+Referenced by issue #78870, Volume Absorption hangs RenderPreview w Cycles in Viewport when GPU Compute AMD
