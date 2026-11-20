@@ -44,3 +44,4 @@ Referenced by issue #64169, Control Z, crash
 Referenced by issue #64172, Please mark closed
 Referenced by issue #64154, Immediate crash when changing the current frame on the timeline
 Referenced by issue #64158, Mixed EEVEE SSS shader becomes brighter and brighter.
+Referenced by issue #64159, Crash on frame move in timeline
