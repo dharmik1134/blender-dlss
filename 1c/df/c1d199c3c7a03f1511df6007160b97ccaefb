@@ -1,2 +1,3 @@
 Referenced by issue #69901, Hit undo and it crashes. May be related to an empty as image.
 Referenced by issue #69858, Grease Pencil doesn't draw until stroke is finished
+Referenced by issue #69859, Crash when switching the 3D View to Rendered with EEVEE.
