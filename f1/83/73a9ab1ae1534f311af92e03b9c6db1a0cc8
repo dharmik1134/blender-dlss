@@ -9,3 +9,4 @@ Referenced by issue #65159, Reflection Plane cause crash if used with any Partic
 Referenced by issue #65160, Collection Instance Origin starts at world origin and only updates once project is reloaded
 Referenced by issue #65161, 2.8 World "Background," node missing manual color adjustment
 Referenced by issue #65143, ctest: bmesh_boolean test fails on x86
+Referenced by issue #65147, Gizmos do not appear when editing normals via the rotate or point to target functions
