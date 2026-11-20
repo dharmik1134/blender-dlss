@@ -4,3 +4,4 @@ Referenced by issue #104408, UV Magic - Copy Sequence not pasted
 Referenced by issue #104345, Blender: Spline IK constraint, XZ Scle Mode, Inverse Scale doesn't work
 Referenced by issue #104241, 2D Fill issue with intersecting curves
 Referenced by issue #104219, Regression: Node Editor: Node links are sometimes created from the wrong socket
+Referenced by issue #104216, Blender 3.5 Alpha: GPU + OSL crash
