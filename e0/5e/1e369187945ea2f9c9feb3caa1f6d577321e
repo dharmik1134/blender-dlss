@@ -97,3 +97,4 @@ Referenced by issue #99487, Asking for user input in bpy script crashes blender
 Referenced by issue #99462, Deleting Missing Libraries Crashes Blender
 Referenced by issue #99466, blender crash sometime
 Referenced by issue #99469, Particle hair rendering fails with motion blur and 3D curves enabled using OptiX backend.
+Referenced by issue #99451, Addons
