@@ -11,3 +11,4 @@ Referenced by issue #74547, Image texture with this specific configuration cause
 Referenced by issue #74530, Which render result slot is visible is not local to a single image editor
 Referenced by issue #74531, File Browser not show image preview when set Display As `thumbnail` untill file browser window is resized
 Referenced by issue #74537, Adaptive sampling + AO color node crashes (when shader rays exceed 32K).
+Referenced by issue #74520, crash sculpt face sets
