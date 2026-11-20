@@ -3,3 +3,4 @@ Referenced by issue #103463, Regression: Repeating last (shift + r) in node edit
 Referenced by issue #103313, Regression: Crash on EEVEE when launch with --debug-gpu-force-workarounds
 Referenced by issue #103301, Crash with Blender Studio's stretching visualization file
 Referenced by issue #103304, Regression: Two Subdivision surface node is acting weird
+Referenced by issue #103294, Regression: Render crash if add another modifier after geometry node on object on cycles render
