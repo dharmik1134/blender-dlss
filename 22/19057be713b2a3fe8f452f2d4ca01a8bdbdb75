@@ -1,2 +1,3 @@
 Referenced by commit 6990c0dbc43, Fix: Float image buffer with data colorspace not set as data
 Referenced by commit b1783debad5, Fix #158939: Image editor clone brush does not work
+Referenced by issue #158942, Fix #158939: Image editor clone brush does not work
