@@ -44,3 +44,4 @@ Referenced by issue #144753, NDOF/3D mouse: Zoom direction "up/down" also swaps 
 Referenced by issue #144623, Funny Behaviour in Geometry-Nodes Concerning Use of Viewers
 Referenced by issue #144513, Lights Completely Broken EEVEE & Cycles
 Referenced by issue #144438, Import Issue
+Referenced by issue #144270, Edge slide misbehaves when sliding towards triangle
