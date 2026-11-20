@@ -5,3 +5,4 @@ Referenced by issue #74843,  Snap tool: shift+s -> Selection to cursor (keep off
 Referenced by issue #74329, Mantaflow + Cycles timeline scrubbing crash
 Referenced by issue #74315, Sculpt Cloth breaks Orbit Around Selection when cloth moves away from cursor
 Referenced by issue #74318, Resetting the Theme to default causes most of the texts to disappear
+Referenced by issue #74306, Viewer node us blocking user interface
