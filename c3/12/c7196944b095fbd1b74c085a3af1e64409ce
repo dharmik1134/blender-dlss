@@ -11,3 +11,4 @@ Referenced by issue #92716, Mesh>Separate>Selection crashes Blender
 Referenced by issue #92702, Blender crashes when using any of the separation operators.
 Referenced by issue #92703, Dynamic grid preview isn't working by default when you enable grab active vertex
 Referenced by issue #92677, VSE do not hear audio when playing in edit mode
+Referenced by issue #92645, OSL: Blender crashes when activating object with OSL material (still)
