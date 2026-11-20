@@ -16,3 +16,4 @@ Referenced by issue #128004, Sculpt: Tip Roundness ignored in Clay Strips Brush 
 Referenced by issue #128006, Liboverride objects can be renamed using batch rename
 Referenced by issue #128007, 'Disable in Viewports/Renders' toggles on linked objects/collections can be set by shift-clicking parent toggles
 Referenced by issue #128009, Geometry nodes simultion zone drops animation data
+Referenced by issue #127955, Blender 3.6 / 4.1 crashes executing bpy commands via exec() in Python
