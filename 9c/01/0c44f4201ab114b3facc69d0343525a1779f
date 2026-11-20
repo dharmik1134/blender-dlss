@@ -4,3 +4,4 @@ Referenced by issue #134856, Fix #134825: Assert in draw code when enabling "Pai
 Referenced by issue #134825, Weight Paint: Debug assert in draw code when enabling "Paint Mask"
 Referenced by issue #72217, Crash when switching scene
 Referenced by issue #70226, Blender crash when try to edit a mesh in devlook
+Referenced by issue #70206, 2.81 - On Texture Paint the UV Map doesnt show up on the left viewport as it does on 2.80
