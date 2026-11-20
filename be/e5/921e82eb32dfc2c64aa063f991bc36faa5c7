@@ -3,3 +3,4 @@ Referenced by issue #82713, Snapping in the shader editor is linked with the 3d 
 Referenced by issue #82631, Color wheel acts unpredictably using Aces ocio
 Referenced by issue #82586, Smooth Shading is not updating while sculpting in material preview mode (flat shading works fine)
 Referenced by issue #82324, Translations: Warning message split into two sentences
+Referenced by issue #82286, Alembic motion blur still fires random velocity vectors and crashes Blender
