@@ -1,1 +1,2 @@
 Referenced by issue #121436, Regression: Compositor: 2d Stabilization translates image when set to bicubic.
+Referenced by issue #121305, GPU compositor tests corner_pin and plane_track failing
