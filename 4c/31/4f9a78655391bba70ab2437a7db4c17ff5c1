@@ -1,1 +1,2 @@
 Referenced by issue #124138, Cycles: While in viewport render, changing materials randomly results in curves rendering black
+Referenced by issue #124128, EEVEE: Color banding on dithered materials
