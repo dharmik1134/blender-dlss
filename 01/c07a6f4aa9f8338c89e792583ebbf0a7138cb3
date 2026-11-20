@@ -1,1 +1,2 @@
 Referenced by commit cbebf4c8dd8, Refactor: Mesh: Draw: Use identity map without original indices
+Referenced by issue #165746, Recent Projects list does not update after Project Name changes
