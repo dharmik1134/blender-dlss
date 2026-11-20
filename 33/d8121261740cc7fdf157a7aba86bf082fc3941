@@ -6,3 +6,4 @@ Referenced by issue #134356, can someone tell me how to fix this glitch
 Referenced by issue #134311, Crash when reading `context.selected_objects` after deleting some objects while running modal
 Referenced by issue #134164, Strange behaviour of Align Rotation to Vector with Normals node
 Referenced by issue #133644, Different Menu Switch Nodes in Groups does not work
+Referenced by issue #133238, Eevee Volume Shadow is having different result according to view angle
