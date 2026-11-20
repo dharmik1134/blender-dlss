@@ -4,3 +4,4 @@ Referenced by issue #158603, Blender 5.2 VSE issue with Colors and Gamma
 Referenced by issue #158608, Compositor: Index Switch node uses size of first image when index is dynamic
 Referenced by issue #158609, VSE Compositor: Switch node does not gray out unused inputs
 Referenced by issue #158583, Sculpt mode painting / sculpting / masking brushes have no effect on any mesh.
+Referenced by issue #158589, VSE freeze when Strip is mask input for compositor modifier
