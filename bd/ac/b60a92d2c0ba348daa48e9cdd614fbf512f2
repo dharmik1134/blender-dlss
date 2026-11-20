@@ -1,2 +1,3 @@
 Referenced by issue #51974, Sculpt Mode - Tools Tab - Curve Panel - Update Problem when setting Curve Presets from the Brush menu.
 Referenced by issue #51288, Collada exporter does not assign any texture when object has multiple UV maps
+Referenced by issue #51259, Collada exporter assigns the same texture to all objects
