@@ -2,3 +2,4 @@ Referenced by issue #133684, Compositor: Scale node not displaying properly in t
 Referenced by issue #133599, 3D View - HDRI Preview Spheres hide behind the asset shelf when its shown.
 Referenced by issue #133570, Regression:Version 4.4 Translation files are invalid
 Referenced by issue #133565, Compositor: lens distortion is not visible unless reroute node is deleted
+Referenced by issue #133547, Terrible wireframe performance in 3D view compared to older versions
