@@ -1,3 +1,4 @@
 Referenced by issue #105754, Time Stretching does not interpolate simulations.
 Referenced by issue #105578, Realize Instances lost Z rotation of Curve Line in certain situations
 Referenced by issue #105479, When creating a face set from "Face Set from Edit Mode Selection", it may not be created correctly.
+Referenced by issue #105382, OSL OptiX Error in viewer or renderer when using Blender 3.5 Beta with OSL
