@@ -5,3 +5,4 @@ Referenced by issue #80777, Library Override from the Objects property panel doe
 Referenced by issue #80725, When a camera is linked, the values Title Safe Margin are lost.
 Referenced by issue #80708, F-Curve Cycle modifiers change behavior after editing NLA strip
 Referenced by issue #80680, Keyed Particle Physics Incorrectly Rendered Under Eevee and Cycles, but Correctly Rendered in Viewport Render
+Referenced by issue #79116, GPU Cycles (OpenCL) casting shadow where it should be transparent -- if hair is also rendered in the scene
