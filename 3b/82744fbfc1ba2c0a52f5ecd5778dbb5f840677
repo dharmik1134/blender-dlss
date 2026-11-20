@@ -1,3 +1,4 @@
 Referenced by issue #165043, Geometry Nodes: Crash when connecting viewer node
 Referenced by issue #163833, Blender 5.2.1 Muting nodegroups in compositor crashes blender with Vulkan
 Referenced by issue #163745, Motion Blur Issue with Alembic Cache
+Referenced by issue #163293, "In Front" setting is broken for GP in Eevee if pixel size is 2x or higher
