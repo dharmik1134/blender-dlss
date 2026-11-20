@@ -1,2 +1,3 @@
 Referenced by issue #106705, Regression: Glossy Direct pass produce different results than it did in previous versions of Blender.
 Referenced by issue #104704, Using Sculpt Collision clips some of the hair curves in Rendered viewport shading
+Referenced by issue #104690, Regression: Geometry Node: Curve positions corruption
