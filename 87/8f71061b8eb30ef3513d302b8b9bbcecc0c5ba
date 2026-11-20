@@ -87,3 +87,4 @@ Referenced by issue #115182, Operators that save images do not remember 'File Fo
 Referenced by issue #115163, Crash on deleting keyframes
 Referenced by issue #115149, Bevel input + Hue node will crash the Render Kernels and Blender
 Referenced by issue #115140, Crash when undoing a Paint Mode fill tool operator with mask active
+Referenced by issue #115114, Instancing fails for Geometry Node Tools
