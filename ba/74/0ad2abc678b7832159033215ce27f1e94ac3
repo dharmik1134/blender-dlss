@@ -5,3 +5,4 @@ Referenced by issue #84273, Wireframe view is incomplete
 Referenced by issue #83529, Horizontal stripe artifacts in image editor
 Referenced by issue #83518, Bug? Texture cordinates inside collection instance still use original`s position, not instanced.
 Referenced by issue #83519, Sculpt, Line project tool, late responce for side switch
+Referenced by issue #83520, Sculpt, Line project tool, design issue or bug?
