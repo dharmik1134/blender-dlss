@@ -9,3 +9,4 @@ Referenced by issue #123340, difference node doesn't work when the compositor is
 Referenced by issue #123327, Regression: ACCESS VIOLATION for operators using class properties
 Referenced by issue #123284, EEVEE Next: Holdout doesn't work at object level
 Referenced by issue #123285, EEVEE Next: Ray Visibility > Camera weird behavior
+Referenced by issue #115141, Copy-pasting an object with disabled collection dependency between blender instances brings in the formerly disabled collection as enabled
