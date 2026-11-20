@@ -1,1 +1,2 @@
 Referenced by issue #166542, Fix #166498: Cycles: Light that doesn't cast shadow renders black in volume
+Referenced by issue #166498, Cycles: a light with Shadow disabled gives no light to anything inside a homogeneous volume (regression from 5.2.3)
