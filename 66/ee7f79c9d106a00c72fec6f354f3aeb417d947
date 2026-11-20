@@ -4,3 +4,4 @@ Referenced by commit 76313f262ea, Fix #160071: Select linked doesn't work on cur
 Referenced by issue #164928, Fix: Curves: Select Linked doesn't select all attributes
 Referenced by issue #164089, Fix #164026: Select Linked doesn't work on hair curves after Grow Selection
 Referenced by issue #164026, Select Linked doesn't work on hair curves after Grow Selection
+Referenced by issue #162939, "Grab Planar Cloth" brush mode crashes blender when clicking on viewport background
