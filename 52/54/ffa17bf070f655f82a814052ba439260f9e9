@@ -2,3 +2,4 @@ Referenced by issue #77096, Particle Edit mode for non hair particles - Not work
 Referenced by issue #77097, Particle Edit mode for non hair particles - point select mode crash
 Referenced by issue #77085, Tool Menu does not wait in Sculpt mode  unless the cursor is hovering on the previously selected tool.
 Referenced by issue #77066, Face Set randomize swaps selection
+Referenced by issue #77051, Industry compatible keymap - Hotkey conflict with switching modes with grease pencil object
