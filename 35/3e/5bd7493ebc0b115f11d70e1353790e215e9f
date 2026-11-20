@@ -84,3 +84,4 @@ Referenced by issue #79293, Stucked in loop cut (Ctrl + R)
 Referenced by issue #79282, Importing some video files into Video Sequencer causes a crash
 Referenced by issue #79274, 3D Viewport Jitters with multiple screens
 Referenced by issue #79259, OptiX render with fisheye camera is different to CUDA
+Referenced by issue #79253, obj not showing
