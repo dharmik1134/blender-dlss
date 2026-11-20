@@ -4,3 +4,4 @@ Referenced by issue #62530, Blender 2.8. Outliner filtering by selected/visible/
 Referenced by issue #62537, True displacement in Cycles Render Experimental Feature Set is tilted
 Referenced by issue #62518, Mesh objects are invisible if you open this file with the "load UI" option unchecked
 Referenced by issue #62520, Texture paint undo sometimes changes texture slot
+Referenced by issue #62514, Grease Pencil modifier properties don't update in realtime when linked to a driver
