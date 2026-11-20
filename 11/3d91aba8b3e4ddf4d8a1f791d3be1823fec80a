@@ -6,3 +6,4 @@ Referenced by issue #161957, Fix #161952: Skin Modifier root and radii lost when
 Referenced by issue #151536, Fix #151488: another crash joining specific objects
 Referenced by issue #151488, Blender crashes when trying to merge object A (the troublemaker) with any other object
 Referenced by issue #148259, Fix #148229: Vertex weights in wrong groups after joining meshes
+Referenced by issue #148229, Vertex Groups Misnamed After Joining Meshes
