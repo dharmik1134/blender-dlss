@@ -23,3 +23,4 @@ Referenced by issue #139425, 2d animation workspace crashes
 Referenced by issue #139404, How to assign weights to Grease Pencil points since Blender 4.3? Setting them as attribute is bugged
 Referenced by issue #139264, Polyline Trim sculpt tool cuts with an offset from where the Polyline was drawn
 Referenced by issue #139229, lasso mask not woking
+Referenced by issue #139176, sculpt asset brushes not loading in shelf, likely caused by Python Tooltip (Also shame they're not functional from asset browser, as there they pop)
