@@ -1,2 +1,3 @@
 Referenced by issue #98091, Volume: Crash on switching viewport shading mode
 Referenced by issue #98065, Node wrangler link to output error (shader node)
+Referenced by issue #98052, GPU subdivision: Blender crashes in background mode rendering if a specific object gets rendered
