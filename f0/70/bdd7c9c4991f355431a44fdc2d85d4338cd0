@@ -12,3 +12,4 @@ Referenced by issue #64642, UI glitch after pressing Preferences - "Reset to Def
 Referenced by issue #64629, Reflection Cubemap not working
 Referenced by issue #64633, Segmentation fault when adding background/reference images (2.80, MacOS)
 Referenced by issue #64617, I'm trying to add a background image
+Referenced by issue #64619, viewport shows strange artifacts like no smoothing
