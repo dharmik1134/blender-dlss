@@ -89,3 +89,4 @@ Referenced by issue #82891, Eevee no longer working
 Referenced by issue #82892, Bevel tool creates asymmetrical results on symmetrical objects
 Referenced by issue #82878, Blender crashes in sculpt mode
 Referenced by issue #82882, Missing shortcut on tool tabs
+Referenced by issue #82883, OptiX doesn't support cycles noise shader
