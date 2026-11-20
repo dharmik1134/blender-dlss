@@ -6,3 +6,4 @@ Referenced by issue #65986, Set Origin to center of mass has to be performed sev
 Referenced by issue #65955, Grease Pencil: drawing shapes on surface causes intense viewport flickering
 Referenced by issue #65942, Reflection plane has "show data" checked by default
 Referenced by issue #65947, Crash on uv editing tab
+Referenced by issue #65927, Cycles denoise tile display on Windows 10 after recent change
