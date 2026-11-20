@@ -89,3 +89,4 @@ Referenced by issue #107679, Blender Mantaflow gas fire and smoke simulation - A
 Referenced by issue #107663, Drivers on view layer property fails when view layer is not active, and remains broken when layer becomes active again
 Referenced by issue #107631, OSError 233
 Referenced by issue #107596, snap isn't working right at most times really irritating i also cant find a solution anywhere. i think its a bug i don't know what I'm doing wrong it has to be a bugg.
+Referenced by issue #107601, Blender Crashes when Cycle rendering in the viewport
