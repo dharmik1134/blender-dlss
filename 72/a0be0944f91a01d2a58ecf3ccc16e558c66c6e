@@ -5,3 +5,4 @@ Referenced by issue #127471, Crash switching to Sculpt mode with hidden geometry
 Referenced by issue #127464, 4.3: HIP-RT performance regression
 Referenced by issue #127469, Meta-balls crash
 Referenced by issue #127445, Geometry Nodes: Transform Gizmo - transform/matrix input isn't visible in the modifier
+Referenced by issue #127447, Geometry Nodes: Transform Gizmo - doesn't work at all :(
