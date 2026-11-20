@@ -8,3 +8,4 @@ Referenced by issue #115118, Can't undo annotation strokes in edit mode
 Referenced by issue #115080, Crash when auto smooth is enabled
 Referenced by issue #114775, EEVEE Next: Motion blur artifact when deform modifier and GPU subdivision are used
 Referenced by issue #114760, Creating a new attribute does not get selected if it's a face
+Referenced by issue #114752, EEVEE Next: very low performance with hair particles
