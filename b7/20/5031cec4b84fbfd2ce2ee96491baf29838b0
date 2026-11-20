@@ -54,3 +54,4 @@ Referenced by issue #91865, loading kernels take forever while using optix
 Referenced by issue #91869, Persistent Data doesn't work
 Referenced by issue #91829, Domain cache (Gas) will not show Paste Driver RMB menu item
 Referenced by issue #91816, i cant find my search bar in keymap
+Referenced by issue #91790, Multires Modifier: Unsubdivide doesn't preserve vertex color detail
