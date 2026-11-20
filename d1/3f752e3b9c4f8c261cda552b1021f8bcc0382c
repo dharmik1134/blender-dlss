@@ -74,3 +74,4 @@ Referenced by issue #164873, make deps: jobs option ignored when variables are p
 Referenced by issue #164861, Crash when deleting workspaces without moving the mouse further
 Referenced by issue #164863, 4.5/5.2/5.3 regression: Linked objects without overrides can be keyframed, leading to crashes
 Referenced by issue #164851, Crash in deg_graph_flush_updates (write to 0x10A) during Workbench animation render
+Referenced by issue #164860, In Light Node Add Menu, Separator happens at the bottom of the list
