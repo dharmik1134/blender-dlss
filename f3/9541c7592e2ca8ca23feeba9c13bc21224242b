@@ -2,3 +2,4 @@ Referenced by commit 333fdae7d11, Fix: dbus_dynload & wayland_dynload signature 
 Referenced by commit 07948130928, Fix: dbus_dynload_init reports success after a missing symbol
 Referenced by commit f722c8fb8e1, Fix: CMake error when configuring/building for X11
 Referenced by issue #165878, Fix: CMake error configuring a build with WITH_GHOST_WAYLAND=OFF
+Referenced by issue #163604, Fix: CMake error when configuring/building for X11
