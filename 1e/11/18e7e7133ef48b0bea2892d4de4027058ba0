@@ -13,3 +13,4 @@ Referenced by issue #47750, Hair particles lose position data when "Disconnect A
 Referenced by issue #47754, Meshes glitch on cycling Viewport Shading mode with Linked Groups and
 Referenced by issue #47738, Blender segmentation fault when Right-clicking on any object in 3d view.
 Referenced by issue #47716, Cycles fresnel textures display texture normals wrong in viewport
+Referenced by issue #47718, Too high default strength for hair particle brushes
