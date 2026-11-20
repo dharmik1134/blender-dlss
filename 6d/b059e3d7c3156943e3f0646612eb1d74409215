@@ -5,3 +5,4 @@ Referenced by issue #100087, Crash when using Transform Node on Volume Cube
 Referenced by issue #99999, Cycles GPU rendering on Apple Metal not working
 Referenced by issue #99973, UDIM:  Export layout only exports first tile
 Referenced by issue #99976, Regression: curve with animated visibility not rendering properly in viewport
+Referenced by issue #99984, GPencil: Small overlay UI bugs in Edit Mode
