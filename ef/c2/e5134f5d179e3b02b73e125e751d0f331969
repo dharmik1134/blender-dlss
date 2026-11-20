@@ -4,3 +4,4 @@ Referenced by issue #104912, storypencil addon doesn't work with meta strip
 Referenced by issue #104913, Shader compile error in custom addon on MacOs/Metal since 3.5.0beta
 Referenced by issue #104902, Addon BoolProperty saved in 3.5 does not preserve value when opened in earlier Blender versions
 Referenced by issue #104869, Crash when saving file
+Referenced by issue #104334, Regression: Baking Bevel Shader does not work
