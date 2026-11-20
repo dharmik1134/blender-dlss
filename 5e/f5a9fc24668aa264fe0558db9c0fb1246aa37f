@@ -6,3 +6,4 @@ Referenced by issue #93757, When linking a blend file into another one selecting
 Referenced by issue #93715, Geometry nodes attribute output depends on order of outputs
 Referenced by issue #93717, When Blender Automaticly Disconnect a Geometry Node, the Input Of the Other Node is not Exposed
 Referenced by issue #93710, Renderings vom 2.9 LTS produce different results than 3.0
+Referenced by issue #93691, Crash when trying to load custom preview in asset browser with user library selected
