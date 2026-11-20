@@ -5,3 +5,4 @@ Referenced by issue #74227, Crash when clicking on viewport shading properties
 Referenced by issue #74229, No alpha channel when bloom is on in render and viewport preview
 Referenced by issue #74231, VSE - Prefetch checkbox crashes Blender 2.83
 Referenced by issue #74236, Golden ratio in camera composition guides is not working
+Referenced by issue #74217, Crash when changing viewport shading to Material Preview
