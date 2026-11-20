@@ -1,2 +1,3 @@
 Referenced by issue #71062, Holdout shader is broken in 2.81 Eevee
 Referenced by issue #70268, Optix crash with Vector pass
+Referenced by issue #70173, MultiRes+Solidify while trying to use Sculpt Mode cause Blender to crash
