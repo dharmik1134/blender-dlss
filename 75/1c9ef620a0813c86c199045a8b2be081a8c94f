@@ -9,3 +9,4 @@ Referenced by issue #113022, Regression: Blender 4.0 frozen menu items use Inner
 Referenced by issue #113004, Blender Cloud Addon not working on 4.0.0 Beta
 Referenced by issue #113005, Regression: Blender 4.0 font rendering blurry and broken.
 Referenced by issue #113006, Blender 4.0: Ugly lines in 3D View semi-transparent header
+Referenced by issue #113009, Regression: Blender 4.0 Menu Item inner color does not match the color selected in the theme editor:
