@@ -45,3 +45,4 @@ Referenced by issue #100258, Regression: Geometry Nodes > Spline Parameter > Fac
 Referenced by issue #100229, Auto keyframe icon not update highlight icon in UI when press a shotcut key
 Referenced by issue #100208, Editing properties of new objects kicks you out of local view if there are no other objects
 Referenced by issue #100200, History filled with "Double click to rename"  when user changed index of a UIList
+Referenced by issue #100163, Regression: Eevee: Displacement maps affected by the object's rotation.
