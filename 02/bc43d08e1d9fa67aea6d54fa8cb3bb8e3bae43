@@ -1,2 +1,3 @@
 Referenced by issue #115225, Crash when switching GN math node operator
 Referenced by issue #115216, light output node used as active output when not selected
+Referenced by issue #115110, instant crash when setting math node's mode
