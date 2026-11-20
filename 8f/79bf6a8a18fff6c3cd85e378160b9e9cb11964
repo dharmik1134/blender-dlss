@@ -1,2 +1,3 @@
 Referenced by issue #140614, Edit bone selection cycling order dictated by creation order instead of users viewpoint
 Referenced by issue #136030, crash trying to composite with gpu compositor
+Referenced by issue #135865, compositing bokeh blur node crashes blender
