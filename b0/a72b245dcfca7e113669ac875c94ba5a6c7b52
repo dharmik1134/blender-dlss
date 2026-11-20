@@ -14,3 +14,4 @@ Referenced by issue #148819, Viewport compositor setup not fully supported
 Referenced by issue #148736, Lineart Modifier - Match Output for Vertex Weight Transfer not working as expected.
 Referenced by issue #148604, Regression - Blender 5.0: Undo Redo FREEZE on High Poly Mesh triggered by Selection Status
 Referenced by issue #148518, Sculpting (Multires) - Missing BVH node update with Mesh Filter
+Referenced by issue #148509, Crashes while rendering
