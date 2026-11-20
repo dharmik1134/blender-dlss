@@ -1,1 +1,2 @@
 Referenced by issue #129362, gpu.state.depth_test_set("LESS") - disables with disabling 'Show Overlays' in 3d view
+Referenced by issue #128813, Grease Pencil is shown in front when deactivating "Show Overlays"
