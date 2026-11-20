@@ -8,3 +8,4 @@ Referenced by issue #134416, Write `kmi. =` after write `keyconfig.preferences. 
 Referenced by issue #134402, Weight paint sampling fails with certain modifiers
 Referenced by issue #134375, object creation/deletion time creeps upward when there are outliners
 Referenced by issue #134365, Remap Users Don't Refresh Modifier Geometry Node UI
+Referenced by issue #134351, Editing keyitems "directly" via `wm.keyconfigs["name"]` is not saved.
