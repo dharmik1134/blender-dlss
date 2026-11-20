@@ -5,3 +5,4 @@ Referenced by issue #80039, Blender crashes when in the Multresolution modifier 
 Referenced by issue #80005, Eevee shading modes crash Blender
 Referenced by issue #79950, Some texts exists in the 'blender.pot' and are translated but did not appear in GUI
 Referenced by issue #79792, Eevee Not Rendering with Transparent Background
+Referenced by issue #79774, Enabling Dyntopo crashes Blender 2.91
