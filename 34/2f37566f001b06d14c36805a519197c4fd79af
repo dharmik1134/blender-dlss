@@ -1,3 +1,4 @@
 Referenced by commit 57d28c581aa, Fix #155121: Render: No error message if no file gets saved
 Referenced by commit 61478c9bd8e, Fix: bpy.ops.render.render(write_still=True) broken after recent changes
 Referenced by issue #160282, Fix #155121: Render: No error message if no file gets saved
+Referenced by issue #155061, Fix: bpy.ops.render.render(write_still=True) broken after recent changes
