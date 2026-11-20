@@ -1,2 +1,3 @@
 Referenced by issue #115893, Optix option in the Cycle rendering engine
 Referenced by issue #115513, Applying a MeshSequenceCache modifier wipes vertexgroups weights
+Referenced by issue #115474, EEVEE Next: Render of meta object is delayed
