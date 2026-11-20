@@ -73,3 +73,4 @@ Referenced by issue #79642, Cryptomattes with volumetric on scene arent fully op
 Referenced by issue #79643, Motion blur dont work with point density texture
 Referenced by issue #79645, Even when you use compositor ouput, Blender simultaneously rendering garbage frames from "default" ouput from Output Properties tab
 Referenced by issue #79627, Blender displays wrong image, when opening a second different image with the same name as the first.
+Referenced by issue #79607, Viewport rendering artifacts from newly added objects
