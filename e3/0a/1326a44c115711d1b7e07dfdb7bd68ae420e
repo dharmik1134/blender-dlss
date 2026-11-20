@@ -5,3 +5,4 @@ Referenced by issue #129617, Inconsistencies with Industry Compatible in UV edit
 Referenced by issue #125456, VR not showing when using 'Rendered' or 'Material preview' shading, on Blender 4.3
 Referenced by issue #125177, Crash when using "separate" on a manifold mesh with a subdivision modifier + viewport shading set to "wireframe" (4.3 alpha)
 Referenced by issue #124937, GPv3: Shear tool icon changed in 4.3 Alpha
+Referenced by issue #124849, Eevee Next: GI high latency
