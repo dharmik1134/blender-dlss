@@ -7,3 +7,4 @@ Referenced by issue #55980, Crash when switch to render view Eevee that has envi
 Referenced by issue #55970, Metaball editing crashes Blender
 Referenced by issue #55971, [2.8] Crash when switching refraction on LookDev display with World HDRI and no node-background
 Referenced by issue #55972, crash when extruding armature
+Referenced by issue #55973, [2.8] Crash when 'apply pose as rest pose' when bone scale is 0,0,0
