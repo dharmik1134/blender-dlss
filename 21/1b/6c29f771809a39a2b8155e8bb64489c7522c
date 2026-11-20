@@ -27,3 +27,4 @@ Referenced by issue #79576, 3dcursor turns Zaxis to 3dview area
 Referenced by issue #79552, Graphic Novel Artist
 Referenced by issue #79477, Blender ignores except: pass
 Referenced by issue #79468, viewport get lag when "object data properties" tab is active or lights movements get lag when light property tab is active
+Referenced by issue #79437, system gets stuck while using volume shader
