@@ -8,3 +8,4 @@ Referenced by issue #76746, Alembic: Wrong result when exporting and importing c
 Referenced by issue #76725, Elastic Deform brush becomes extremely slow when Dyntopo is active
 Referenced by issue #76712, Texture with alpha renders differently in Eevee and Cycles
 Referenced by issue #76691, [Mantaflow] the number of particles increases over time
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
