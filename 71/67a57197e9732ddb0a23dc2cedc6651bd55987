@@ -2,3 +2,4 @@ Referenced by issue #82328, Mac preview/display issues.
 Referenced by issue #82074, Mesh to Volume flip normals for mesh when exported and wrong dislpace modifier texture coordinates
 Referenced by issue #81932, Blender crashes after trying to use the smear brush while Dyntopo is enabled
 Referenced by issue #81911, Face orientation doesn't work in some Blender themes
+Referenced by issue #81915, FaceSets drawing not working on mesh with shapekeys
