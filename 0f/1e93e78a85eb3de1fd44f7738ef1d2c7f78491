@@ -3,3 +3,4 @@ Referenced by issue #119787, Regression: Crash when hair curve shader uses attri
 Referenced by issue #119611, Optimal Display on Multi-resolution does not work in Sculpt mode
 Referenced by issue #119347, F12 render all 3000 frames complete cause crash. Part 2 Blender 4.1.0
 Referenced by issue #119341, Most Settings of a Group Input is not passed to its upper Group Input Upon Socket Creation
+Referenced by issue #119270, Vertex Color attribution becomes black in the viewport in the Sculpt mode when Multi-resolution modifier is enabled.
