@@ -1,2 +1,3 @@
 Referenced by issue #103551, Regression: Stored Attributes appear black in the viewport
 Referenced by issue #103463, Regression: Repeating last (shift + r) in node editor crashes blender
+Referenced by issue #103313, Regression: Crash on EEVEE when launch with --debug-gpu-force-workarounds
