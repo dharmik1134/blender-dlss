@@ -9,3 +9,4 @@ Referenced by issue #62239, Entering Particle Edit Mode crashes blender.
 Referenced by issue #62232, Crash moving around the veiwport in wireframe
 Referenced by issue #62236, Blender Crash when Painting Through Texture Paint Window
 Referenced by issue #62222, Round objects with too many subdivisions become invisible in wireframe mode
+Referenced by issue #62226, Extremely often crashes with EVEE/shaderToColor/Emissive
