@@ -28,3 +28,4 @@ Referenced by issue #90396, Blender sudden shut down with high power usage.
 Referenced by issue #90353, Material keyframes
 Referenced by issue #90355, another crash while sculpting
 Referenced by issue #89967, Eevee Cryptomatte Render Pass with Hair Particle Glitch
+Referenced by issue #89884, Separating meshes by material makes render passes in cycles stuck in 1/64
