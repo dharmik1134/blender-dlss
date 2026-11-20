@@ -5,3 +5,4 @@ Referenced by issue #97679, MeshVertex.co contains incorrect data after calling 
 Referenced by issue #96936, Same pattern looks different for Cycles and Eevee
 Referenced by issue #96923, IMB_scaleImBuf super slow against large png files.
 Referenced by issue #96916, Crash if same object is dragged from asset browser as link and append (reuse data) sequentially.
+Referenced by issue #96810, Regression: Shading artefacts in sculpt mode
