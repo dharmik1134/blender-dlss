@@ -3,3 +3,4 @@ Referenced by issue #157485, Crash loading geometry_nodes `large_nested_field_te
 Referenced by issue #156786, Crash when switching to GPU compositor with invalid link
 Referenced by issue #156791, Asset Shelf: Header doesn't show when using the Editor's - View - Asset Shelf toggle.
 Referenced by issue #156778, 5.2: "Workbench" in Sequencer tooltips is not capitalized
+Referenced by issue #156763, Combine Color node does not contain an Alpha channel
