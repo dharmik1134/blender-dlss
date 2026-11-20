@@ -5,3 +5,4 @@ Referenced by issue #62902, Eevee Rendering freeze the window
 Referenced by issue #62853, EEVEE: No motion blur if camera is parented to animated object
 Referenced by issue #62833, Commandline Rendering keeps synchronizing and doesn't start rendering
 Referenced by issue #62817, some drivers don't update during animation render
+Referenced by issue #62820, Wrong OBJ Import
