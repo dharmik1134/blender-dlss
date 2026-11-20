@@ -86,3 +86,4 @@ Referenced by issue #153038, Blender VSE has no direct way to render the sequenc
 Referenced by issue #153032, VSE Sequencer “Sync Scene Time” does not update active scene when playback is started from Properties (Strip / Strip Modifiers tab)
 Referenced by issue #152995, Outliner not updating when adding certain object types to linked scene
 Referenced by issue #152998, VSE playback regression: Esc acts as Pause when active scene differs from sequencer scene
+Referenced by issue #152950, Smoke simulation fine in EEVEE but not rendering in Cycles viewport or Cycles renders
