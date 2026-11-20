@@ -78,3 +78,4 @@ Referenced by issue #97291, Flickering sculpting mode
 Referenced by issue #97280, Typo in tooltip of image texture node
 Referenced by issue #97256, Going into edit mode on the provided object crashes Blender
 Referenced by issue #97244, Apply Scale and Rotation introducing scale differences up to 0.9mm in small scale objects
+Referenced by issue #97248, Dependency cycle in drivers using api-defined custom property in variables
