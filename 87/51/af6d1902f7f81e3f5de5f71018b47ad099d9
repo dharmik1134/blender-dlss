@@ -14,3 +14,4 @@ Referenced by issue #74694, Vertex and weight paint mode broken after using scul
 Referenced by issue #74696, Crash: Grease pencil noise modifier vertex group selection crashes Blender
 Referenced by issue #74682, Ungroup Node Groups doesn't update its user count
 Referenced by issue #74688, Normal changes to imported .abc file seem not to be applied right
+Referenced by issue #74689, Open Document make Blender 2.83 Alpha crash too fast
