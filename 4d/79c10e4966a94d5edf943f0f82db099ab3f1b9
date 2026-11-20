@@ -11,3 +11,4 @@ Referenced by issue #160093, Crash calling curve.spin on nurbs surfaces & mixed 
 Referenced by issue #160083, Crash exporting grease pencil SVG/PDF from an empty scene
 Referenced by issue #160064, Assert in grease pencil "Stroke Simplify"
 Referenced by issue #160065, Assert in grease pencil "Duplicate" after deleting fill
+Referenced by issue #160067, Assert passing an incorrect name to "poselib.create_pose_asset"
