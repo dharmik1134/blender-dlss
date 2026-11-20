@@ -6,3 +6,4 @@ Referenced by commit edd40007ab6, Fix: new/free mismatch
 Referenced by commit 165b60fd3e9, Fix #124398: new/free mismatch
 Referenced by commit 4ec3f0c9817, Fix: new-free mismatch
 Referenced by issue #164211, Refactor: Remove MEM destructor type tracking
+Referenced by issue #132062, Crash 4.4 alpha: Snap to volume crash
