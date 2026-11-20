@@ -6,3 +6,4 @@ Referenced by issue #73277, Alt-Drag (multi-editing) fails for HSV color buttons
 Referenced by issue #73251, EEVEE Indirect Baking Crash
 Referenced by issue #73235, Sculpt Lag when in EEVEE and Workbench rendered mode
 Referenced by issue #64620, Random Walk SSS in Principled BSDF gives very dark result for small subsurface inputs
+Referenced by issue #62997, Eevee - visual artifacts during irradiance volume baking
