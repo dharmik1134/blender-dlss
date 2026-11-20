@@ -1,3 +1,4 @@
 Referenced by issue #101850, Cycles DDS oversaturation when alpha is in use
 Referenced by issue #94353, Window gets freezed
 Referenced by issue #90808, BoundBox/Dimensions of curve not showing correct values
+Referenced by issue #71886, Overwriting "X" Shortcut leads to error message on clicking
