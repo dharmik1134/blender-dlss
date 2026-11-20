@@ -8,3 +8,4 @@ Referenced by issue #124217, Blender crash when importing EXR from other DDC (e.
 Referenced by issue #124070, Crash when accessing screen from depsgraph_update_pre
 Referenced by issue #124060, Eevee-next Intel Arc: SSR is broken on Windows
 Referenced by issue #124039, Eevee: Light leaking through refracting material
+Referenced by issue #124027, EEVEE light influence properties UI disappear when data block is pinned
