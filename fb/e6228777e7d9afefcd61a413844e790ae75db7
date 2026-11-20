@@ -50,3 +50,4 @@ Referenced by issue #163743, Add Image/Sequence to the sequencer - lenght option
 Referenced by issue #163705, The mesh problem in the UV editor
 Referenced by issue #163707, Compositor GPU crash: Channel Key → Color Spill → Viewer with Blank Image (Blender 5.2.0)
 Referenced by issue #163689, Drivers on Group Input Sockets Shift Incorrectly When New Inputs Are Inserted and Reordered (Index‑Based Misassignment)
+Referenced by issue #163634, New Edge/Face from Vertices gives wrong result on mesh island
