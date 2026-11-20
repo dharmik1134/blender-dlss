@@ -54,3 +54,4 @@ Referenced by issue #51732, Array Modifier: Fit Curve calculation method ignores
 Referenced by issue #51725, Changing physics type on dynamic object to character physics crashes game engine
 Referenced by issue #51728, Feature Suggestion: "allow remote" switch for RDP connections
 Referenced by issue #51730, bmesh.ops.triangulate causes crash
+Referenced by issue #51699, Normals appear inverted/flipped when using mirror modifier on some versions Mac OS
