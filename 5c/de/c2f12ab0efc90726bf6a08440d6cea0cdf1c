@@ -6,3 +6,4 @@ Referenced by issue #111508, Make group with Material Output node causes crash
 Referenced by issue #111057, Crash from Undoing 'Mask Slice to new object'
 Referenced by issue #110966, Grease Pencil vertex paint select is using sculpt mode selection mode
 Referenced by issue #110970, knife project is broken
+Referenced by issue #110948, Regression: OBJ Importer fails to import objects
