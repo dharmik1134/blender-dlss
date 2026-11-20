@@ -3,3 +3,4 @@ Referenced by issue #69561, Undo moving of armature in object mode undo half of 
 Referenced by issue #69509, Quick Smoke is Broken
 Referenced by issue #69502, Eevee Volume Shaders not correct rendered with modifiers
 Referenced by issue #69457, New File Browser no longer automatically appends file extensions
+Referenced by issue #69453, Smooth Weight Paints options are broken
