@@ -8,3 +8,4 @@ Referenced by issue #76392, Crash with Load UI off and calling the same template
 Referenced by issue #76395, Viewport camera is not resetting in a new scene with Load UI off
 Referenced by issue #76361, Multiresolution: new topology + subdivide simple/linear give wrong details with new geometry
 Referenced by issue #76347, Blender 2.90 latest version Status Bar not showing vertices counts
+Referenced by issue #76350, unable to use the workspace tabs or menus if rendering onto a second monitor
