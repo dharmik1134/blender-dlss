@@ -1,2 +1,3 @@
 Referenced by issue #137749, Keyframes appear and disappear in the Timeline window depending on where the scrub head is, no filters applied
 Referenced by issue #137391, UI: Bind Camera to Marker is disabled at default timeline area height
+Referenced by issue #137112, The input map at the bottom of the screen doesn't indicate you can write Δxyz directly in Move operation (nothing else does, either, but this is where you'd expect it)
