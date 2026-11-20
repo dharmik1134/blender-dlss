@@ -1,3 +1,4 @@
 Referenced by issue #146161, VSE: Sequencer should re-do time syncing on transform
 Referenced by issue #146153, Duplicating Scene is leading to broken (Asset) Tools
 Referenced by issue #146155, VSE: Default blend-file has Scene as edit pre-picked
+Referenced by issue #146156, Adding the Video Sequence workspace to a file should not create an "Edit" scene
