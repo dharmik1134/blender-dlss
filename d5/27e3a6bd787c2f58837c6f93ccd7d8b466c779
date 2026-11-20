@@ -8,3 +8,4 @@ Referenced by issue #126050, Fix #125157: Sculpt multires crashes on box mask an
 Referenced by issue #126020, Fix #125375: Sculpt undo with duplicate object causes crash
 Referenced by issue #125758, Geometry Nodes: Duplicate warnings accumulate in repeat zone
 Referenced by issue #125396, Fix #125375: Sculpt undo with duplicate object causes crash
+Referenced by issue #125380, Viewport Compositor: Noticeable performance impact when enabling viewport compositor
