@@ -3,3 +3,4 @@ Referenced by issue #88241, macOS: Eevee Screen Space Reflections are broken on 
 Referenced by issue #87801, Eevee ambient occlusion is incorrect on M1 macMini
 Referenced by issue #87602, Annotations shouldn't be shared among different Geometry Nodes
 Referenced by issue #87592, Mirror bisect plane scaled in object space rather than mirror object space?
+Referenced by issue #86033, Broken/weird Continuous Grab behaviour
