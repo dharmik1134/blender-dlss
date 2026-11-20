@@ -48,3 +48,4 @@ Referenced by issue #67547, Blender crashes with simple smoke simulation (Eevee)
 Referenced by issue #67554, Random Crashing
 Referenced by issue #67555, Hair collision doesn't work
 Referenced by issue #67538, eevee shading problems
+Referenced by issue #67540, Can't create new collection via Object/Collection/Create New Colletion (or with CTRL+G)
