@@ -3,3 +3,4 @@ Referenced by commit 5a44b9f75ca, Fix: Crash switching to outliner data api in t
 Referenced by issue #161174, Fix: Regression: Wrong annotation layer icon in outliner
 Referenced by issue #161164, Fix: Crash switching to outliner data api in template files
 Referenced by issue #160754, Images pasted from Windows snipping tool are offset
+Referenced by issue #160752, Paste image does not create a proper undo step
