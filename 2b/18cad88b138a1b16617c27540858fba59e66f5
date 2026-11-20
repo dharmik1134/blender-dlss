@@ -23,3 +23,4 @@ Referenced by issue #136940, EXCEPTION_ACCESS_VIOLATION crash error when adding 
 Referenced by issue #136892, Impossible to add brush texture in Blender 4.3 using Python script
 Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
 Referenced by issue #136646, Crashed while using Interpolate tool in Grease Pencil
+Referenced by issue #136263, Volume data over ~4GB makes all views except `Cycles` unresponsive/extremely slow
