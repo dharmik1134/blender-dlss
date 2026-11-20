@@ -3,3 +3,4 @@ Referenced by issue #161861, Calculating a motion path causes a crash if hide_vi
 Referenced by issue #161788, Importing videos that contains additional data streams can cause additional strips to be added alongside the video
 Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
 Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certain situations
+Referenced by issue #159495, Compositor hangs at "Cancelling..."
