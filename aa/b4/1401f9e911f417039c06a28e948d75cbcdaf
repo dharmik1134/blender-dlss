@@ -1,2 +1,3 @@
 Referenced by issue #78598, No fluid particles created when switching from gas to liquid
 Referenced by issue #78600, Crash (segfault) when scaling with mirroring on.
+Referenced by issue #78575, Assert when using prop_tabs_enum
