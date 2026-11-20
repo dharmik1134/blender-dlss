@@ -1,2 +1,3 @@
 Referenced by issue #94870, Randomize Transform + Affect Only Origins, not working
 Referenced by issue #93782, Naming attribute in multiple geometry nodes modifier causes blender to crash
+Referenced by issue #93591, Geometry Nodes: Random Integer min and max values half as frequent
