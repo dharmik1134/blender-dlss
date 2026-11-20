@@ -62,3 +62,4 @@ Referenced by issue #111392, Error: Illegal address in CUDA queue copy_from_devi
 Referenced by issue #111365, Shape keys for surface not working - no active option
 Referenced by issue #111322, Insert keyframe wrong with cycle-aware keying after deleting end frame
 Referenced by issue #111291, Wrong UX for collections
+Referenced by issue #111250, Geometry Nodes: Crashes when the curve resampling node length is 0
