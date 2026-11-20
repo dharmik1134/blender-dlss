@@ -18,3 +18,4 @@ Referenced by issue #116686, Delay during basic operations
 Referenced by issue #116667, Grease pencil doesn't inherit or create vertex groups when parenting to armature
 Referenced by issue #116578, Grease Pencil : color attribute not updating when choose a color in the palette (caused by Unified Paint Settings being ignored by grease pencil)
 Referenced by issue #116475, delete shapekey
+Referenced by issue #116397, Steam version denoiser issue
