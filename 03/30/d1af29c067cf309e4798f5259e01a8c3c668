@@ -81,3 +81,4 @@ Referenced by issue #81395, Spline caps are not creating bad result.
 Referenced by issue #81384, Glare node , unable to change glare.size with python
 Referenced by issue #81370, DIssapearing object while working with Sappling tree gen Add-on
 Referenced by issue #81346, Crash: Python Operator Create New Object Then Undo
+Referenced by issue #81356, active_layer_collection is unreadable when excluded
