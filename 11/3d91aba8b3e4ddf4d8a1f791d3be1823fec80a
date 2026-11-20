@@ -9,3 +9,4 @@ Referenced by issue #148259, Fix #148229: Vertex weights in wrong groups after j
 Referenced by issue #148229, Vertex Groups Misnamed After Joining Meshes
 Referenced by issue #147097, Merging Meshes with different Shape Keys causes crash
 Referenced by issue #147101, Fix #147097: Prevent crash when joining meshes with different shape keys
+Referenced by issue #146982, Fix #146966: Crash joining mesh objects
