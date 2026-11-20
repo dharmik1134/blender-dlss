@@ -5,3 +5,4 @@ Referenced by issue #99204, Texture baking results are different (and worse) fro
 Referenced by issue #98081, color management override isn't working
 Referenced by issue #98075, pressing e over UI properties in modifier's no longer brings up the eyedropper.  Still works in the shader editor
 Referenced by issue #98076, Regression: Particle mirror broken for particular mirrored mesh.
+Referenced by issue #98077, System out of GPU memory with Optix in Blender 3.3 Alpha
