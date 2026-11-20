@@ -1,2 +1,3 @@
 Referenced by issue #113755, VSE Retiming tool: incorrect speed percentages
 Referenced by issue #113265, Sample Volume node's Position input is off by half the voxel width
+Referenced by issue #113081, Cycles: Custom BVH + BVH2 CPU results in a crash.
