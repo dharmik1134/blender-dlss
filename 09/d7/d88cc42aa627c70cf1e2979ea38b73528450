@@ -9,3 +9,4 @@ Referenced by issue #87417, Crash when adding an object to asset with geometry n
 Referenced by issue #87374, Open Image Denoise Crash
 Referenced by issue #87157, can't subdivide square in grease pencil one side
 Referenced by issue #86610, Blender Crashing when rendering with Opencl GPU on Ubuntu.
+Referenced by issue #84461, Cycles: Split kernel error with OpenCL
