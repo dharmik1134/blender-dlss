@@ -94,3 +94,4 @@ Referenced by issue #158684, Entire PC starts lagging at 1fps only if working in
 Referenced by issue #158686, Seams are not loaded into Edit Mode if files of previous version are open in Blender 5.1
 Referenced by issue #158687, Grease Pencil 'Delete Duplacate frame' deletes non-duplicate frames
 Referenced by issue #158688, blender crash when entering x-ray mode
+Referenced by issue #158665, Crash when editing armature by script
