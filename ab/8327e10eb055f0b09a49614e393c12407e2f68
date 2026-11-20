@@ -2,3 +2,4 @@ Referenced by commit a6ff48575cc, Fix #152050: Geometry Nodes: Enable Output nod
 Referenced by issue #152051, Fix #152050: Geometry Nodes: Enable Output node dont keep List socket shape
 Referenced by issue #149319, Constraints: Console spam + broken UI with Spaces
 Referenced by issue #149044, Is it bug? Voronoi normalize problem
+Referenced by issue #149045, Is it bug? Brightness/Contrast isue
