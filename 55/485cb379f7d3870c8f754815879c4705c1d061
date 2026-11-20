@@ -1,3 +1,4 @@
 Referenced by issue #147391, With certain language settings, numbers incorrectly use comma decimals
 Referenced by issue #136390, blender closes as i try open a file .blend
 Referenced by issue #131196, Color Picker widget is invisible in addon preferences when the theme's box inner color is opaque
+Referenced by issue #121997, unable to find spin tool
