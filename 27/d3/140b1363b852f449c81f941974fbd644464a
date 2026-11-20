@@ -2,3 +2,4 @@ Referenced by issue #95740, Line Art errors when rendering small details
 Referenced by issue #95728, Previous render slots get overwritten with the latest render
 Referenced by issue #95733, Cycles Cuda/Optix error message with multi GPU devices. (Invalid graphics context in cuGraphicsUnregisterResource)
 Referenced by issue #95735, GPencil obdata used by more than one object makes depgraph eval extremely slow (affects e.g. liboverrides)
+Referenced by issue #95725, Changing render slot doesn't update displayed image
