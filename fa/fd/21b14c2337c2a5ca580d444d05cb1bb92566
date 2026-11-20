@@ -1,0 +1,1 @@
+Referenced by issue #90460, image.pixels always returns nothing even when an image is loaded
