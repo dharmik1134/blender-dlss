@@ -1,2 +1,3 @@
 Referenced by issue #156003, Benchmark: Bisecting performance regressions
 Referenced by issue #155503, Regression: VSE: Cache glitches when slipping strip
+Referenced by issue #155504, VSE: Reset retiming operator does not work
