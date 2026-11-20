@@ -9,3 +9,4 @@ Referenced by issue #42351, Freestyle will not render edges selected by Edge Typ
 Referenced by issue #42340, Blender video editor : The Green line which shows the current frame has accuracy problem
 Referenced by issue #42348, Bugs in ParticleSystem
 Referenced by issue #42331, Saving a model with multiple actions sometimes omits actions.
+Referenced by issue #42325, Crash on .vob video import
