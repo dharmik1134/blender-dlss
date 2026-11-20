@@ -1,2 +1,3 @@
 Referenced by issue #125646, Snapping related performance regression in 4.2
 Referenced by issue #120273, EEVEE Next: Lamps except the Sun turns the model dark (does not catch any light) with Intel UHD 620
+Referenced by issue #119999, Regression: Copy to selected on addons properties crach Blender
