@@ -35,3 +35,4 @@ Referenced by issue #58455, Mirror modifier curves
 Referenced by issue #58457, Subdivision Surface Modifier in "Simple" mode creates incorrect UVs
 Referenced by issue #58459, Bug: In "view" orientation mode, tool widgets don't track view when viewer is rotated
 Referenced by issue #58460, Proportional edit icon disappears
+Referenced by issue #58441, Crash on Open
