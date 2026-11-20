@@ -6,3 +6,4 @@ Referenced by issue #49214, Crash Blender 2.77 in Win7x64amd card
 Referenced by issue #48778, Hard crash using OSL scripts
 Referenced by issue #48020, When using keying sets, the toggling "all items" in the array target only goes from the index value down, instead of keying all
 Referenced by issue #47890, Masking vertices in weight paint doesn't work with subsurf
+Referenced by issue #47769, objects with transparent materials invisible on OS X 10.11
