@@ -4,3 +4,4 @@ Referenced by issue #108930, Regression: Mirror modifier breaks custom normals
 Referenced by issue #108483, Regression: DataTransfer Modifier is Broken
 Referenced by issue #108170, Regression: Imported FBX has wrong vertex normals/sharp edges in 3.6 Beta
 Referenced by issue #108094, VSE relative paths do not work with linked scenes
+Referenced by issue #107410, Crash when rendering a specific 4k scene with Cycles Metal
