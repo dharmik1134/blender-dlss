@@ -33,3 +33,4 @@ Referenced by issue #91094, Geometry nodes crash
 Referenced by issue #91080, 3d print toolbox export: scale of .stl is 1000 lower than in blende
 Referenced by issue #91082, Problem with Intel graphics card drivers and Blender
 Referenced by issue #91041, 2.93 Blender with AMD Radeon 21.6.1 (recommended) crashing when Rendering
+Referenced by issue #91047, "hide_render" property cannot be animated.
