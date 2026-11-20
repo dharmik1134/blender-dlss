@@ -1,2 +1,3 @@
 Referenced by commit eb82c4edf1d, Format: use fmt::format correctly with runtime format strings
 Referenced by issue #138640, Format: use fmt::format correctly with runtime format strings
+Referenced by issue #125881, Does Blender support build with MSVC under c++20 or c++latest ?
