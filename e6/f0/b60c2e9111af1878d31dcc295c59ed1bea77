@@ -3,3 +3,4 @@ Referenced by commit 81ac0bf759d, Fix failing "Edit Source" (asserts) while numb
 Referenced by commit fd110291a5f, Fix T81794: ColorRampElement step regression
 Referenced by commit e29206f86a5, Cleanup: Remove broken/deprecated setting of color-ramp button step size
 Referenced by commit 3cafaf0fa86, Fix possible use-after-free for number slider buttons
+Referenced by issue #81794, Color Ramp Element position stepping is unusable
