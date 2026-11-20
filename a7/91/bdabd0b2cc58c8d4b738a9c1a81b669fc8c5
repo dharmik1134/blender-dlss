@@ -84,3 +84,4 @@ Referenced by issue #92586, Flickering UI on MacBook M1 or external monitor MBP 
 Referenced by issue #92565, Blender 2.93.5 cashes only on linux during bake
 Referenced by issue #92551, Extra, doubled specular term in Specular shader
 Referenced by issue #92553, Blender Crashes after installing gaffer addon
+Referenced by issue #92533, Resetting singular values in the Themes disables them
