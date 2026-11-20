@@ -5,3 +5,4 @@ Referenced by issue #84659, Walk navigation stylus issues in 2.92 - no mouse inp
 Referenced by issue #84650,  CPU render + OptiX denoiser leaves empty tiles unprocessed (Blender from Master)
 Referenced by issue #84645, Mouse pointer moves when clicking selector
 Referenced by issue #84646, Compositor: In Blender 292 "Set Alpha" node is undefined
+Referenced by issue #84627, Flashing vertices on screen updates
