@@ -20,3 +20,4 @@ Referenced by issue #64059, ColorRamp node crash
 Referenced by issue #64038, Extrude not working
 Referenced by issue #64017, Eevee not updating shader properly when going into lookdev, unless object is transformed or edited
 Referenced by issue #63997, Weird z-fight during weight paint
+Referenced by issue #57099, Editbone selection buffer crash
