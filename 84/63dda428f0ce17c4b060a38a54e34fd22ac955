@@ -16,3 +16,4 @@ Referenced by issue #152525, Compositor: Crash when previewing node if node tree
 Referenced by issue #152517, FBX import Blender 5.1 UV maps are not active
 Referenced by issue #152465, Vertex Paint: Sampling uses no interpolation
 Referenced by issue #152458, Dragging data-block icons will show "Asset not found" unnecessarily
+Referenced by issue #152459, Rendering of certain hair strands freezes when using MetalRT
