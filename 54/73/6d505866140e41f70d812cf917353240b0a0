@@ -1,3 +1,4 @@
 Referenced by issue #77259, Glitchy triangle-like pixelated highlight of faces in edit mode.
 Referenced by issue #75766, Crash in sculpt mode with dynotop on and attempting to smooth mask.
 Referenced by issue #75753, Blender crashes when you check 'Header > Gizmo > Object Gizmos >Rotate' in Modelling workspace
+Referenced by issue #75760, Different gamma/colors in Blender 2.90 / 2.82.
