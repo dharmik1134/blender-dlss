@@ -12,3 +12,4 @@ Referenced by issue #133680, Poor wireframe quality in Edit mode for NURBS Surfa
 Referenced by issue #133681, OpenEXR file sizes are significantly larger than expected
 Referenced by issue #133632, Users can modify the Smooth by Angle node group, and Blender continues to use it.
 Referenced by issue #133633, Smooth by Angle node group can be edited such that it causes Blender to crash
+Referenced by issue #133638, Overlay Next: Some overlays no long display in X-Ray mode
