@@ -1,1 +1,2 @@
 Referenced by commit 0fbf1cb1c07, Fix #156199: Multi-view images have duplicate passes
+Referenced by issue #163402, ACCESS VIOLATION (regression) when updating image datablocks from render-pre handler, but only if mouse is wiggled over compositor node editor (with lock interface enabled)
