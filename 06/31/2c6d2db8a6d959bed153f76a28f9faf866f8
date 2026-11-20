@@ -57,3 +57,4 @@ Referenced by issue #67137, Render can not be cancelled and crashes
 Referenced by issue #67139, Hair particle system altering display percentage crashes Blender.
 Referenced by issue #67121, Smoke simulation won't render correctly or at all before reopening the scene
 Referenced by issue #67122, Hair particles glitchy interaction with collision surfaces
+Referenced by issue #67124, New objects align to world cannot be set once changed
