@@ -1,1 +1,2 @@
 Referenced by commit 0ea173165be, Revert "TEST COMMIT: API doc generation changes."
+Referenced by issue #98956, Geometry Nodes crash when using "Store Named Attribute" with name "id"
