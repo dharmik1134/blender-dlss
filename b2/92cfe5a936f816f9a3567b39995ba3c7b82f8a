@@ -80,3 +80,4 @@ Referenced by issue #102935, GPU Usage spikes to 100% when moving blender viewpo
 Referenced by issue #102936, Move, and Scale Manipulators do not work with the Camera Object
 Referenced by issue #102938, GP: File with linked collection is too big when there's a custom property driving layer Location
 Referenced by issue #102942, Regression: some Alpha Representation types of some images in Cycles appears to only unmultiple, and not re-multiple
+Referenced by issue #102925, RDNA2 HIP LINUX crashes GPU when rendering default cube
