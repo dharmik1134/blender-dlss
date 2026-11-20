@@ -1,1 +1,2 @@
 Referenced by commit f7153e8c137, Fix #164054: Selecting objects in the 3D Viewport does not deselect Collections
+Referenced by commit d817626525b, Outliner: Enable rename button on new created collection
