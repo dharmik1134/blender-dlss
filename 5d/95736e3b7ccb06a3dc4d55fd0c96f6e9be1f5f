@@ -1,3 +1,4 @@
 Referenced by commit 0d39ccbc297, Cleanup: Silence copy elision warning
 Referenced by issue #157667, Unit Test Regression With Recent Mesa Driver Changes: GPUVulkanTest.math_lib, math_matrix.MatrixMethods
 Referenced by issue #157152, Cleanup: Silence copy elision warning
+Referenced by issue #157153, Mangled / overlapping tooltip text
