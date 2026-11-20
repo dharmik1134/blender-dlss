@@ -1,1 +1,2 @@
 Referenced by commit d9b91c73e39, Core: use template for BKE_id_new
+Referenced by commit 2b2963e2903, Fix (studio-reported) broken Lattice ID management.
