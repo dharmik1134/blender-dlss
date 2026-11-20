@@ -1,2 +1,3 @@
 Referenced by issue #149022, Compositor: Unsharp mask node clamps the output image
 Referenced by issue #149023, Compositor: New essential node assets 5.0 Bug ,Film grain & fix
+Referenced by issue #148985, Blender 5.0 crashes after adding a new Strip to Sequence Editor from Python
