@@ -4,3 +4,4 @@ Referenced by issue #85451, free style does not work if there are nested collect
 Referenced by issue #85441, Edit mode: annotation do not respect Undo-order
 Referenced by issue #85443, UV -seams from island- looks broken
 Referenced by issue #85428, selecting, expanding/collapsing stops working in outliner
+Referenced by issue #85423, Crash on toggle bone layer
