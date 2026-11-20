@@ -60,3 +60,4 @@ Referenced by issue #138182, -object constraint- select bone using the picker do
 Referenced by issue #138167, Motion blurred VDBs configured to be indirect only leave large regions where they do not emit light
 Referenced by issue #138175, EEVEE crash when sculpting a multiresolution mesh with multiple materials
 Referenced by issue #138158, Vulkan total crash of NVidia (nvlddmkm Error ID 153)
+Referenced by issue #138131, Remesh modifier enters in a loophole with gigantic meshes.
