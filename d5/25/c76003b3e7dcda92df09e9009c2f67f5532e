@@ -30,3 +30,4 @@ Referenced by issue #65178, Semi-transparent textures show artifacts in viewport
 Referenced by issue #65181, Exported textures too dark when "View as Render" is on
 Referenced by issue #65182, Blender bailout when and at the instant of clicking on the space for positionning cursor
 Referenced by issue #65183, AMD Radeon R9 390 Eevee ambient occlusion bug
+Referenced by issue #65149, Undo in script does not work in Blender 2.8
