@@ -80,3 +80,4 @@ Referenced by issue #82938, Enabling Optix denoiser crashes Blender
 Referenced by issue #82942, Strip RNA pointer not invalidated after deletion
 Referenced by issue #82926, Bug with Render and Preview material
 Referenced by issue #82909, Glitch with nurbs
+Referenced by issue #82916, Blender 2.90.1 crashes after rendering the first few frames of animation.
