@@ -12,3 +12,4 @@ Referenced by issue #71648, Mesh showing what's behind even without wireframe ac
 Referenced by issue #71649, blender 2.81 (and 2.80 as well) its running damn slow in windows 7.
 Referenced by issue #71653, CTRL+S doesn't save with this custom keymap
 Referenced by issue #71621, Blender Crashes Frequently with Timeline Scrub
+Referenced by issue #71622, "load factory setting" makes user preferences window unresponsive.
