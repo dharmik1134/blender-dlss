@@ -39,3 +39,4 @@ Referenced by issue #159927, Menu Switch | Polish UI noodles connection indicati
 Referenced by issue #159922, Conflicting or duplicate Node Tool asset may cause Crashes
 Referenced by issue #159906, precalc_guides / psys_interpolate_face access violation crash with Hair Dynamics + Turbulence force field during bake/render
 Referenced by issue #159783, Archimesh
+Referenced by issue #159726, Material Properties - Material icon : turns black when Color Attribute applied in Shader
