@@ -3,3 +3,4 @@ Referenced by issue #139198, Lost custom hotkey, when transferred from previous 
 Referenced by issue #139101, Curves: Edit Mode Proportional Editing not working properly with pivot around Individual Origins
 Referenced by issue #139103, Geometry Nodes: Spreadsheet row filter not working
 Referenced by issue #139068, Cycles HIP: MNEE renders with artifacts on RDNA2
+Referenced by issue #139070, Cycles HIP RT: Bevel renders with artifacts on RDNA2
