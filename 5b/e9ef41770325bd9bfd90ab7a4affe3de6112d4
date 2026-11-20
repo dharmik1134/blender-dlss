@@ -96,3 +96,4 @@ Referenced by issue #85528, Material crash
 Referenced by issue #85531, Blender crashes when changing scenes
 Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
 Referenced by issue #85518, Blender 2.91 very slow UI
+Referenced by issue #85502, Multiple nodes cause pink display in Eevee - Mac OS (similar to T61641)
