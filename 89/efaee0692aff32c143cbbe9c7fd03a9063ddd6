@@ -1,2 +1,3 @@
 Referenced by issue #147640, Blender will crash immediately if Vulkan is selected as backed.
 Referenced by issue #147624, UI: Playhead artifacts when using Time Stretching with Vulkan and Metal
+Referenced by issue #145894, Blender freezes on saving/loading of blend files with complex liboverride trees
