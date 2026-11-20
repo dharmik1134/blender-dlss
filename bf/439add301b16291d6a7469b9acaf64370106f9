@@ -1,0 +1,1 @@
+Referenced by issue #159483, Assertion: source/blender/blenlib/BLI_string_ref.hh:566, operator[](), at 'index < size_'
