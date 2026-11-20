@@ -4,3 +4,4 @@ Referenced by issue #69633, New Operator Description function alters behavior of
 Referenced by issue #69036, Image editor very slow with hires textures
 Referenced by issue #67662, Viewport graphics glitch in Eevee on macOS
 Referenced by issue #66606, Blender crashes in LookDev/EEVEE but not in Solid/Cycles
+Referenced by issue #61853, Crash on Eevee render (MacOS)
