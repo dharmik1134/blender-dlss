@@ -1,1 +1,2 @@
 Referenced by issue #139264, Polyline Trim sculpt tool cuts with an offset from where the Polyline was drawn
+Referenced by issue #104068, Regression: Trim Tools: "Use Cursor for Depth" uses wrong depth when using extrude mode "Fixed" (which is default now)
