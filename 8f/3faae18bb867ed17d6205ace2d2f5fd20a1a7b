@@ -3,3 +3,4 @@ Referenced by issue #107238, NLA hold forward extrapolation incorrectly holds ba
 Referenced by issue #107239, insert visual keyframes isn't working with IK constraint
 Referenced by issue #107242, when disabling IK mode, visually keyed bones move to incorrect position until timeline is moved away and back to current frame
 Referenced by issue #106946, splitting an nla track prevents adding new keyframes outside of the clips bounds in tweak mode
+Referenced by issue #106703, Boolean Slice mistake.
