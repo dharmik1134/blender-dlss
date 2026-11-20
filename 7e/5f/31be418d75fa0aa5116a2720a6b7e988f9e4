@@ -4,3 +4,4 @@ Referenced by issue #58824, Subsurf modifier does not adjust edit cage to modifi
 Referenced by issue #58750, Missing tooltip for forcefield setting "Falloff/Power"
 Referenced by issue #58745, Blender 2.8 beta crash on startup on Linux
 Referenced by issue #58609, Subdivision Surface modifier, "Optimal Display" not working
+Referenced by issue #57455, Laggy, freezing UI with Linux and Intel UHD 620
