@@ -3,3 +3,4 @@ Referenced by issue #92743, Render border outside view OptiX denoising crash
 Referenced by issue #92262, immediate crash when tweaking the repeat value of a smooth modifier which is placed after a geometry node network.
 Referenced by issue #92250, Eevee Render crash with Motion Blur and Overscan
 Referenced by issue #92205, Using ctrl Z to undo pasting into the image editor with ctrl shift V results in immediate crash of Blender (every time)
+Referenced by issue #92141, optix render issue when using an alpha based video render with persistent data turn on
