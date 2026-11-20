@@ -9,3 +9,4 @@ Referenced by issue #66480, OSL Attribute "geom:generated" only working when Tex
 Referenced by issue #66481, Apply transfor is breaking Normals on object
 Referenced by issue #66472, Grid Fill- Span and offset can't be adjusted independently anymore
 Referenced by issue #66475, Spin Modifier - Merge Vert Makes mesh disappear
+Referenced by issue #66476, Global Scale of rotated object in object mode is wierd.
