@@ -6,3 +6,4 @@ Referenced by issue #115024, Regression: Weird details on custom brushes in scul
 Referenced by issue #112463, USD: Crash when loading the Intel Moore Lane demo asset (related to Color Attributes)
 Referenced by issue #111811, Regression: Crash during open of Charge open movie project
 Referenced by issue #111332, Regression: Files from last 4.0 can not be saved in 3.6.2 due to undefined region type
+Referenced by issue #111295, Colo Picker eyedropper not working properly inside the Blender preferences window
