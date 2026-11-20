@@ -7,3 +7,4 @@ Referenced by issue #84059, Crash when attempting to save stereoscopic render
 Referenced by issue #84013, Blender crashes when a file or folder is opened from the Preferences dialog if the Maximized File Browser option is active
 Referenced by issue #83939, Blender randomly stops responding under Linux.
 Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
+Referenced by issue #83872, unable to drag out new wires from nodes that are inside of a frame node.
