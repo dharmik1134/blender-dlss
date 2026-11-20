@@ -1,2 +1,3 @@
 Referenced by issue #73880, 2.83 Daily: UDIM Monster demo file causes "GPUShader: compile error: error C1102" errors
 Referenced by issue #73753, wood texture size value not functional
+Referenced by issue #73705, Crash on undo (possible due broken custom workspace)
