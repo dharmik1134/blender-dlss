@@ -5,3 +5,4 @@ Referenced by issue #106267, viewport is incorrect when manipulating bones and t
 Referenced by issue #106191, collection instances dont respect visibility settings in the master collection
 Referenced by issue #105332, fast GI missing from diffuse indirect pass.  results in inability to rebuild image from passes when fast GI is used.
 Referenced by issue #104915, Regression: Multires wireframes are displayed incomplete
+Referenced by issue #104650, Shader Displacement issues with dicing camera
