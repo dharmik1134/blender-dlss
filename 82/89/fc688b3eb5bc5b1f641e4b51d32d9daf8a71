@@ -67,3 +67,4 @@ Referenced by issue #78517, 'Crop Image size' in 'Crop' node removes helpful com
 Referenced by issue #78500, Application Template: script.reload() doesn't reload app template
 Referenced by issue #78485, Multiple Smoke Flow Colors Rendering Black when Flow Behavior is set to Geometry
 Referenced by issue #78488, Menu disapearing in workspace
+Referenced by issue #78493, Crash playing animation with rigid body
