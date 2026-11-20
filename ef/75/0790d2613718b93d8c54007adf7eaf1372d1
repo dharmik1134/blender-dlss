@@ -1,1 +1,2 @@
 Referenced by issue #66439, image texture node and texture slot gets out of sync
+Referenced by issue #66341, CTR + RMB shortcut doesn't work on nodes to cut the lines again when using Node Wrangler, otherwise it works
