@@ -1,1 +1,2 @@
 Referenced by commit be1e5ed64b1, Fix: transform panel dimensions flatten zero-scaled grease pencil layers
+Referenced by issue #164907, Shader compilation error when swapping Add Shader outside LightAccumulation with RepeatZone and Light nodes
