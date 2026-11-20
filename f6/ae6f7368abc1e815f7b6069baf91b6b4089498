@@ -3,3 +3,4 @@ Referenced by issue #160200, Geometry Nodes Repeat Zone Performance Regression i
 Referenced by issue #159306, A single undo does not remove assets dragged into the 3D Viewport
 Referenced by issue #159233, EEVEE: Shadow artifacts at low exposure with DOF
 Referenced by issue #159186, Spin Tool: Broken Gizmo Arrows.
+Referenced by issue #159187, Spin Tool: Snap does not work when moving gizmo.
