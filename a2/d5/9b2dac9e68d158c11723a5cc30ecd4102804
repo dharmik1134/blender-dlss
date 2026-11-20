@@ -59,3 +59,4 @@ Referenced by issue #100171, GPencil: Edit Mode,Toggle Cap don't support Multifr
 Referenced by issue #100156, Grease Pencil crashing Blender 3.2.0 / 3.2.1.
 Referenced by issue #100158, Blender crash randomly, mostly while switching between workspace/view modes
 Referenced by issue #100159, Asset Browser Crash(2)
+Referenced by issue #100160, Segfaulting on exit when rendering with command line and HIP GPU compute on linux
