@@ -17,3 +17,4 @@ Referenced by issue #161652, Regression: Linking to group input does not set def
 Referenced by issue #161520, Writing `NodesModifier.properties.inputs.name` corrupts IDProperty storage -> crash on save
 Referenced by issue #161397, Default Materials for Geometry Nodes Don't Populate In Modifier Panel (5.2)
 Referenced by issue #160913, Blender crash on opening file or pasting because 1 certain object with smooth by angle
+Referenced by issue #159908, Fix #159881: Auto Smooth operator redo UI broken
