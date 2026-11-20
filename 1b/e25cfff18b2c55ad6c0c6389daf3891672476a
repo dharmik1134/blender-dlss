@@ -50,3 +50,4 @@ Referenced by issue #109023, Undefined
 Referenced by issue #108992, Cycles: Ambient Occlusion not working with OptiX OSL
 Referenced by issue #108993, Mesh Boundary Sculpt Mode Inconsistencies
 Referenced by issue #108839, abc very slow
+Referenced by issue #108843, blender 3.5.0 Shadow baking not working
