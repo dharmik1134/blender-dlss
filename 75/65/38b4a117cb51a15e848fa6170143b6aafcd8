@@ -1,2 +1,3 @@
 Referenced by commit 98334b8f7df, Fix #107745: Matrix conversion can produce non-unit quaternion
 Referenced by issue #111411, Regression: Crash when selecting an object with an orphaned geo node link
+Referenced by issue #107745, Matrix conversion can produce non-unit quaternion
