@@ -7,3 +7,4 @@ Referenced by issue #139191, Blender crashes on startup with addons that use gpu
 Referenced by issue #139177, Realize Instances Node regression
 Referenced by issue #139181, crash when selecting oneAPI
 Referenced by issue #139183, Stuck in Draw Mode after converting Grease Pencil to Mesh
+Referenced by issue #139169, Vulkan: Saving File results in recenter not going to correct location if object moved
