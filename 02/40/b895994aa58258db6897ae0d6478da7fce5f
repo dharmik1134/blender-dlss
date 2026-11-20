@@ -8,3 +8,4 @@ Referenced by issue #103301, Crash with Blender Studio's stretching visualizatio
 Referenced by issue #103294, Regression: Render crash if add another modifier after geometry node on object on cycles render
 Referenced by issue #103253, Regression: Infinite drag of number buttons is broken
 Referenced by issue #103242, Regression: Image Texture node: color space and alpha changes are ignored in undo/redo
+Referenced by issue #102967, 3.4: Potential candidates for corrective releases
