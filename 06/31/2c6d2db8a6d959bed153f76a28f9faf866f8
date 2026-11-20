@@ -51,3 +51,4 @@ Referenced by issue #67149, Assigning shortcut to Sequencer data is wrongly 'hoo
 Referenced by issue #67130, keyboard layout problems.
 Referenced by issue #67131, Need Safeguard to keep EEVEE from crashing when a file contains old blender internal shaders.
 Referenced by issue #67132, Loop Cut Crash
+Referenced by issue #67134, Frame Number indicator error in Drivers editor
