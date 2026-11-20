@@ -93,3 +93,4 @@ Referenced by issue #163497, IK Bug? Or just bad tutorials?
 Referenced by issue #163478, File Explorer: main pane unresponsive to clicks, Ctrl+O sometimes doesn't open File View (intermittent)
 Referenced by issue #163480, When Windows default terminal is `Windows Terminal`, the system console can be closed
 Referenced by issue #163471, Cycles GPU CUDA illegal-address crash on RTX 5090 in Blender 5.2.1 with caustics enabled
+Referenced by issue #163476, Limit rotation bone constraint reseting earlier on negative axis
