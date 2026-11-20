@@ -1,1 +1,2 @@
 Referenced by issue #72932, Gizmo bl_idname not working
+Referenced by issue #72907, NDOF navigation slows exponentially as you approach the centre of the scene
