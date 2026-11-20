@@ -1,3 +1,4 @@
 Referenced by issue #101910, Make Single User operator does not override
 Referenced by issue #101185, Regression: Certain mesh cause crash on render
 Referenced by issue #100986, Materials are not locked to faces during edits
+Referenced by issue #100957, Dyntopo finding non-existent vertex data
