@@ -11,3 +11,4 @@ Referenced by issue #91421, Length Modifier "apply" ignores influence
 Referenced by issue #91391, Geometry Nodes: Can't use Nodes without Mesh in project already - creating a mesh from 'nothing' with Nodes isn't possible ('New' node button greyed out/ unusable)
 Referenced by issue #91382, Blender Grease Pencil pen recognition problem
 Referenced by issue #91360, internal error: modal gizmo-map handler has invalid area
+Referenced by issue #91314, Glare Filter Problem with Full Frame Compositing
