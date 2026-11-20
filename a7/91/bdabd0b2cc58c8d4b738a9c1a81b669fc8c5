@@ -77,3 +77,4 @@ Referenced by issue #92624, Blender Crashes after Opening
 Referenced by issue #92615, Freeze once camera is added
 Referenced by issue #92616, Plane with multiresolution modifier invisible in cycles viewport
 Referenced by issue #92618, No anti-aliasing if the object is in front of an image
+Referenced by issue #92608, Image Editor doesn't display stereoscopic images
