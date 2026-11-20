@@ -1,1 +1,2 @@
 Referenced by issue #90155, Cleanup: Use BLI_assert_msg when using BLI_assert(..&&"")
+Referenced by issue #66527, bpy.ops.transform.rotate works incorrect if not set "orient_matrix" value
