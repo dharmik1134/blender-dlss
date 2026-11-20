@@ -11,3 +11,4 @@ Referenced by issue #66125, Lots of warnings when Blender Cloud Addon is enabled
 Referenced by issue #66126, Non-active Grease Pencil object stuck in draw mode
 Referenced by issue #66127, Can't get sound factory from python
 Referenced by issue #66128, Emission light bug
+Referenced by issue #66129, Subdiv overrides texture space
