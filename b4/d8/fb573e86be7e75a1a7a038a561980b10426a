@@ -45,3 +45,4 @@ Referenced by issue #43196, Object/Edit mode Solid Shading Lighting Bug
 Referenced by issue #43197, Transforms entered in properties panel do not apply to GROUP - only to individual object
 Referenced by issue #43200, GPU Cycles experimental feature set out of memory error on default cube
 Referenced by issue #43159, Relative filepaths may be broken by Image.copy()
+Referenced by issue #43154, weird behaviour: extrusion of edge + isolated vertexes, only edges are extruded
