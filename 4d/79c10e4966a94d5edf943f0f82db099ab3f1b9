@@ -9,3 +9,4 @@ Referenced by issue #160091, Crash calling object.subdivision_set
 Referenced by issue #160092, Crash calling object.light_linking_blocker_collection_new after creating fluid simulation
 Referenced by issue #160093, Crash calling curve.spin on nurbs surfaces & mixed selection
 Referenced by issue #160083, Crash exporting grease pencil SVG/PDF from an empty scene
+Referenced by issue #160064, Assert in grease pencil "Stroke Simplify"
