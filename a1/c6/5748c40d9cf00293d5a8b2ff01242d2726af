@@ -3,3 +3,4 @@ Referenced by issue #91501, Crash using Undo after Append a file
 Referenced by issue #91489, Cycles X crashes if MESA_NO_ERROR is enabled
 Referenced by issue #91480, Single mesh with two materials.
 Referenced by issue #91458, VSE Clips with keyframes crash
+Referenced by issue #91263, Crash when selecting a folder in folder browser
