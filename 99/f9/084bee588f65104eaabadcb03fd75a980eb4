@@ -3,3 +3,4 @@ Referenced by issue #119934, 4.1.0 Principled BSDF broken on Intel Mac Pro: View
 Referenced by issue #117520, Data Transfer modifier not working with Vertex Groups in 4.1 Alpha
 Referenced by issue #117499, in 3d viewport selected object is not outlined ( orange outline )
 Referenced by issue #117470, Mesh normals error in fbx export, Blender to Unreal
+Referenced by issue #112084, Crash during render with AMD HIP on Linux
