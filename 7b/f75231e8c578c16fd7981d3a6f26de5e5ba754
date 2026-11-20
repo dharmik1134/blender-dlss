@@ -1,2 +1,3 @@
 Referenced by issue #104348, Regression: Geometry Nodes triangulate node incorrectly alters point attributes
 Referenced by issue #103878, Regression: Crash when try recover last session
+Referenced by issue #103768, Geometry Nodes + Shader Editor + Asset Browser bug
