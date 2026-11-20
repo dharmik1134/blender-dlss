@@ -6,3 +6,4 @@ Referenced by issue #135471, FILL TOOL not fiiling propelly
 Referenced by issue #135462, Blender seems to freeze when importing a large configuration file from a previous version
 Referenced by issue #135439, NLA: Grease Pencil Layers Groups don't get visibility enabled by NLA strips
 Referenced by issue #135441, Crash with large displacement texture
+Referenced by issue #135425, Misleading Python exception excerpt when script running from Text Editor is also installed as addon
