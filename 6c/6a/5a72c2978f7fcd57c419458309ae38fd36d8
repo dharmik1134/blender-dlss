@@ -2,3 +2,4 @@ Referenced by issue #87044, rendered video from VSE could not be played with VLC
 Referenced by issue #82991, Undo can start affecting modifier settings in edit mode.
 Referenced by issue #82963, Grease Pencil regression in tram file
 Referenced by issue #82916, Blender 2.90.1 crashes after rendering the first few frames of animation.
+Referenced by issue #81750, Render errors [glitchy frames] with baked cloth [from the UI, commandline as well as rendering  with 'Lock Interface' is OK]
