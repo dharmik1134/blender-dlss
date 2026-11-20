@@ -84,3 +84,4 @@ Referenced by issue #164807, Vulkan crash while editing image
 Referenced by issue #164752, Texture Paint: Crash after painting a stroke with symmetry
 Referenced by issue #164740, Vector Blur creates an outline when using depth
 Referenced by issue #164749, Compositor: the Image Coordinates node now yields incorrect results
+Referenced by issue #164718, Bundle Error Warning only appears when the Node Group is directly used as the Modifier
