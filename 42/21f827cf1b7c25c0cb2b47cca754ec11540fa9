@@ -1,3 +1,4 @@
 Referenced by commit c2617180853, Fix #141117: Sculpt mode edit voxel size stuck at certain values
 Referenced by issue #141208, Fix #141117: Sculpt mode edit voxel size stuck at certain values
 Referenced by issue #141117, Sculpt mode edit voxel size cannot be changed to 1 after applying scale
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
