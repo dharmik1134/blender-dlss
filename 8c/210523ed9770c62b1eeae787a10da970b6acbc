@@ -1,1 +1,2 @@
 Referenced by commit 6fed2c74005, Fix: Images: Image editor shows outdated image with assigned GPU texture
+Referenced by commit 28d09ef23be, Fix: Images: Thread sanitizer warnings in partial update
