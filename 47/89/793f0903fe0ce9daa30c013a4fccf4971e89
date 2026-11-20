@@ -10,3 +10,4 @@ Referenced by issue #38940, Hyperactive rigid bodies
 Referenced by issue #38913, Game engine crash with Arraymod + cap-object
 Referenced by issue #38900, Blender Crashes when using 3D view set to RENDER and getmessage ("trace", "geom:name", nameStr); called in OSL
 Referenced by issue #38906, Scroll bars in all panels
+Referenced by issue #38884, UI lists missing item edit text field in v2.70 test build
