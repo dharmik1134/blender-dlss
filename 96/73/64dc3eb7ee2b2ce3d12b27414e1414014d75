@@ -2,3 +2,4 @@ Referenced by issue #63098, Polybuild tries to snap to suzanne eyes.
 Referenced by issue #63072, I'm pretty sure the polybuild modeling tool is currently broken
 Referenced by issue #62866, Text objects no-longer are filled by default
 Referenced by issue #62869, No way to viewport render wireframe against transparent background in 2.80
+Referenced by issue #62870, Terminating Cycles render on Windows does not clear progress indication in taskbar icon
