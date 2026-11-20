@@ -2,3 +2,4 @@ Referenced by issue #37890, Compositor does not honor fixed threads in performan
 Referenced by issue #37721, Mesh isn't being displayed in Object mode (wireframe display mode)
 Referenced by issue #37704, Influence Density with Hair error
 Referenced by issue #37710, Crash when browsing to invalid index with compact template_list
+Referenced by issue #37712, Particles Crash
