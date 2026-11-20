@@ -6,3 +6,4 @@ Referenced by issue #91609, Cycles X doesn't show proper reflection intensity un
 Referenced by issue #91585, Render times getting higher after small changes to a scene
 Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
 Referenced by issue #88241, macOS: Eevee Screen Space Reflections are broken on arm64
+Referenced by issue #87801, Eevee ambient occlusion is incorrect on M1 macMini
