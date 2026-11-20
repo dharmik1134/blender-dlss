@@ -10,3 +10,4 @@ Referenced by issue #135175, Curve object bounds don't match geometry nodes outp
 Referenced by issue #135110, When exporting gltf files, texture coordinate's object is not displayed as it is in blender
 Referenced by issue #134158, X-Plane .OBJ files will not import into Blender
 Referenced by issue #133985, All versions under the 4.1.0 has broken UI on my pc
+Referenced by issue #133053, Embree on GPU no longer functioning for hardware-accelerated raytracing via oneAPI in 4.2 and above.
