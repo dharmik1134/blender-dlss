@@ -1,2 +1,3 @@
 Referenced by commit 3306b4a86bb, Fix T99253: Missing face center dots with deform modifier cage option
 Referenced by issue #99253, 3.2 regression: deforming modifiers have stopped displaying original faces with on cage option enabled.
+Referenced by issue #97853, Crash upon entering Edit Mode and toggling X-Ray
