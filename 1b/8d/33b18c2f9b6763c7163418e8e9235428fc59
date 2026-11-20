@@ -25,3 +25,4 @@ Referenced by issue #90972, Crash calling Mesh.clear_geometry in edit-mode
 Referenced by issue #90784, Mantaflow Gas Emitters Unaffected by Particle Velocity
 Referenced by issue #90708, Error in unregistering UI tool simple example
 Referenced by issue #90677, Rendering with all collections disabled throws OpenCL error
+Referenced by issue #90657, Render animation and timers
