@@ -2,3 +2,4 @@ Referenced by issue #123735, Regression: Tooltip missing from open URL preset op
 Referenced by issue #115938, Regression: UI: the “j” in the Front of Text Input Field is Hidden when Using “Segoe UI” Font
 Referenced by issue #115727, Node Editor: Image and Principled have missing Enums in properties inspector
 Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orthographic view.
+Referenced by issue #113898, Regression: New Principled BSDF does not load keyframes or drivers correctly from prior versions
