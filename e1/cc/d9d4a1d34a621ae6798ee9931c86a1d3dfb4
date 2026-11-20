@@ -1,1 +1,2 @@
 Referenced by issue #150109, Significant viewport performance degradation in Blender 5.0.0 compared to 3.5.1
+Referenced by issue #136732, Python API: GPU module modifying gl_FragDepth has no effect
