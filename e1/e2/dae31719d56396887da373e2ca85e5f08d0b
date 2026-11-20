@@ -1,3 +1,4 @@
 Referenced by issue #105147, Name Inconsistency in Nodes. Face is Planar versus Is Face Planar
 Referenced by issue #105011, Cannot remove user preset when its name is translated
 Referenced by issue #104980, Regression: "Apply All Shape Keys' not working
+Referenced by issue #104963, Dopesheet + Graph Editor. Hotkey conflict between Frame Selected and Frame Selected Channels
