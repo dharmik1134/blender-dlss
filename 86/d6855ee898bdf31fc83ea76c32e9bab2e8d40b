@@ -1,0 +1,1 @@
+Referenced by issue #141052, 'UILayout.introspect()' creates a python object with negative refcnt which may lead to a crash
