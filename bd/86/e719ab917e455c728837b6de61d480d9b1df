@@ -4,3 +4,4 @@ Referenced by issue #109432, Regression: Selection Fails to Highlight in Edit Mo
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
 Referenced by issue #107060, Regression: Curves sculpt mode does not select default tool
 Referenced by issue #107050, Regression: Dragging Colorramp in shader with emission crashes (Cycles LightTree)
+Referenced by issue #105759, UI: Sculpt Paint tool defaults #97616
