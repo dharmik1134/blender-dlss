@@ -1,3 +1,4 @@
 Referenced by issue #134505, Bevel - CTRL + B: Options box closes when defining a profil.
 Referenced by issue #133519, Curve Sculpting: Tools on the T toolbar do not work in Blender 4.4
 Referenced by issue #133436, Dupli Faces: Child object loses instances
+Referenced by issue #133391, Blender will crash when importing Alembic-file (Houdini)
