@@ -7,3 +7,4 @@ Referenced by issue #71187, Voronoi Texture not Showing in LookDev
 Referenced by issue #71198, Last object selected on the Outliner isn't the active object
 Referenced by issue #71184, Animating values for particles doesn't work
 Referenced by issue #71166, (DP) Paint not following object, when object constraint to dp weight created vertex group
+Referenced by issue #71168, Loop cut is broken on default cone
