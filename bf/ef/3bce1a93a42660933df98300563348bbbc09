@@ -15,3 +15,4 @@ Referenced by issue #64254, blender 2.8 unable to open the sound file "Python"
 Referenced by issue #64239, Multi Editing not working for Mesh + Curve object combination anymore
 Referenced by issue #64242, armatures seem to have a weird mirror effect
 Referenced by issue #64243, Subdivide -firsttime- menu appears only as an expandable black box without any argument.
+Referenced by issue #64246, Loop tools don't work
