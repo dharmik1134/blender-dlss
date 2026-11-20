@@ -25,3 +25,4 @@ Referenced by issue #130270, Blender crashes during animation rendering
 Referenced by issue #130186, maya
 Referenced by issue #130125, Images: Packed 16F/32F image cannot be moved in non-color data color space.
 Referenced by issue #130032, applying cloth to mesh on M1 mac crashes it immediately
+Referenced by issue #129816, EEVEE Render Preview Button Bug
