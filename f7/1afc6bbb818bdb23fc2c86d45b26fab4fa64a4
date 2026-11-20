@@ -4,3 +4,4 @@ Referenced by issue #132830, Regresion: Mouse cursor updated to default in gemet
 Referenced by issue #132831, Geometry Nodes: Leak deleting simulation nodes
 Referenced by issue #132828, Grease Pencil 3 - Smoothing points broken on closed shapes
 Referenced by issue #132807, Grease Pencil 3 - Joining strokes removes selection
+Referenced by issue #132781, Crash while exporting as USD with MaterialX graph with materials with specific names
