@@ -1,1 +1,2 @@
 Referenced by issue #136669, Switch reduce the frame rate with Gabor Texture node
+Referenced by issue #123580, Cycles: Crash in debug build due to heap-use-after-free when rendering via script with multiple view layers
