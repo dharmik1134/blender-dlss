@@ -14,3 +14,4 @@ Referenced by issue #159372, EXCEPTION_ACCESS_VIOLATION happening repeatedly
 Referenced by issue #159345, X ray don't work in Pose Mode
 Referenced by issue #159347, Blender 5.0 crashing like crazy
 Referenced by issue #159026, Windows 11, Nvidia Geforce ftx 3060, 5.0, the middle mouse button duplicates instead of zooming out,
+Referenced by issue #158943, Line art modifier does not produce fill in 5.1
