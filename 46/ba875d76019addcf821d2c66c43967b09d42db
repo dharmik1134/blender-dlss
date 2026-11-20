@@ -1,2 +1,3 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
 Referenced by issue #161324, SNAP for sculpting tools
+Referenced by issue #161315, Incorrect UV rotation when rotating about cursor axis with vertex snapping (5.1.2)
