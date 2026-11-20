@@ -6,3 +6,4 @@ Referenced by issue #118014, Sculpt: Some brushes dont work when dyntopo is enab
 Referenced by issue #117161, Detectable geometry for the brush doesn't update after Undo
 Referenced by issue #117038, cant drag new wires from re-route nodes.
 Referenced by issue #117032, UILayout 'prop' 'text' argument doesn't seem to be working
+Referenced by issue #116998, Assign a material causes crashes Blender.
