@@ -98,3 +98,4 @@ Referenced by issue #129884, Regression: bpy.ops.extensions.package_install_file
 Referenced by issue #129865, Unable to use an existing Geometry Node tree on an object that doesn't already have a Geometry Node modifier
 Referenced by issue #129871, Convert a text object sharing data with another one into mesh give empty mesh
 Referenced by issue #129861, Particle emitter scaling influences point density node and export to alembic
+Maximum number of references exceeded
