@@ -3,3 +3,4 @@ Referenced by issue #82964, Lattice Vertex Group (isolation) broken
 Referenced by issue #82797, Cascaded shadows produced with EEVEE with orthographic camera loose resolution.
 Referenced by issue #82799, Viewport controls are broken in 2.92 for tablets
 Referenced by issue #82783, Number keys cannot be mapped in the 3D viewport
+Referenced by issue #82775, Wacom tablet (Intuos Pro Medium) support is broken in 2.92.0 Alpha but works fine in 2.91.0 Beta (builds from Nov 16)
