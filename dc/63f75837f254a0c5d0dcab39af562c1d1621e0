@@ -1,2 +1,3 @@
 Referenced by issue #107726, VSE: view > sequence render animation (bpy.ops.render.opengl) ignoring scene start frame
 Referenced by issue #106702, 3.6.0 Metal GPU Backend broken on Mac Intel AMD FirePro D500 macOS Monterey
+Referenced by issue #106494, Crash: WSL background rendering eevee  crashes without more info
