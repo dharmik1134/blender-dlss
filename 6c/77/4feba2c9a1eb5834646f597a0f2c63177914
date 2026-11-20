@@ -19,3 +19,4 @@ Referenced by issue #106185, Fix #106128: OBJ exporter crash when a mesh only ha
 Referenced by issue #105916, mode='UV_MAP'
 Referenced by issue #104947, Regression: Attributes: Delete UV map doesn't cause update as delete uv attribute
 Referenced by issue #104886, Can't convert attribute to UV Map in 3.5 beta
+Referenced by issue #104789, uv_layers.remove() always raises error
