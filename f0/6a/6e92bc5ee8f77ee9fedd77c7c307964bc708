@@ -9,3 +9,4 @@ Referenced by issue #74832, Shape Keys disables Origin editing.
 Referenced by issue #74814, Movie clip playback FPS is reduced in 3DView.
 Referenced by issue #74817, Sculpt Mode: Resizing brush influences mask color.
 Referenced by issue #74803, Crash when adding Environment Texture in Rendered mode Cycles
+Referenced by issue #74804, Edges in Blender 2.83 too thin
