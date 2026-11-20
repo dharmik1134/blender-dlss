@@ -8,3 +8,4 @@ Referenced by issue #113741, Regression: Geometry wireframe overlay does not upd
 Referenced by issue #113682, Regression: Textfield cursor have bad align between next and previous symbols
 Referenced by issue #113532, Undo Performance regression related to Geometry Nodes
 Referenced by issue #113466, EEVEE Next: Glitches with Subsurface scattering material.
+Referenced by issue #113441, Objects can't be scaled along an axis other than x/y/z.
