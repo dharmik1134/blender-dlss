@@ -14,3 +14,4 @@ Referenced by issue #75786, Rigged and latticed grease pencil, linked and 'stati
 Referenced by issue #75788, show_xray = True and xray_alpha = 0.8 not responding under 2.83
 Referenced by issue #75793, UDIM Mirror Flip U only works on first Tile
 Referenced by issue #75773, Crashing on entering sculpt mode when model has multiresolution modifier
+Referenced by issue #75778, Sculpt mode: Surface Smooth brush doesn't seem to have any effect on sculpt object until changing modes
