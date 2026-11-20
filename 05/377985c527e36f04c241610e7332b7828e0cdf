@@ -21,3 +21,4 @@ Referenced by issue #143087, Old AMD Drivers: Crashes on startup (4.4.0 and abov
 Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
 Referenced by issue #142426, Dot mask on eevee render
 Referenced by issue #141757, Line Art Modifier Source Type not obeyed by Light Contour Edge Type
+Referenced by issue #141710, Knife tool behavior is different in Vulkan vs. OpenGL
