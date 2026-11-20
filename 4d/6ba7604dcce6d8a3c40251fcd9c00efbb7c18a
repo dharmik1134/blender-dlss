@@ -5,3 +5,4 @@ Referenced by issue #124745, Voronoi Texture Smoothness Socket Input also is use
 Referenced by issue #124728, Screen Space Reflections cannot be found in render menu
 Referenced by issue #124731, Failure to connect to online repository on WIN32: customized Python configuration
 Referenced by issue #124732, After Finding the Missing File, material is still pink in Eevee only
+Referenced by issue #124720, Large VDB files crashing Blender 4.2 RC - macOS Metal
