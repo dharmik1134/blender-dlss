@@ -11,3 +11,4 @@ Referenced by issue #62856, Toon BSDF and viewport/UI oddities
 Referenced by issue #62860, Camera rotation is inverted when camera is upside down in "fly navigation" mode
 Referenced by issue #62861, Incrementing the filename number changes the filenames starting number which changes context e.g. 2D to 3D
 Referenced by issue #62841, Blender 2.8. Turn off 4,5,6,... collections visability hotkeys when you inside edit mode. Often press wrong [nearby] key ["4"]
+Referenced by issue #62842, Grease Pencil Xray strokes appear as mask
