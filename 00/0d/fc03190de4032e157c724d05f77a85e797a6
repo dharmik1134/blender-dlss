@@ -79,3 +79,4 @@ Referenced by issue #44656, Blender crashes when duplicating strips in the VSE
 Referenced by issue #44665, Blender v.2.73 and 2.74 --> No Antialiasing in Viewport and performance down
 Referenced by issue #44653, Nvidia driver crashes during copying BVH info to GPU in Branched Path tracing
 Referenced by issue #44634, Slide edge (ops.transform.edge_slide()) not responding to ALT + WHEEL to change reference edge in "even mode"
+Referenced by issue #44635, Cannot open multiple panels at once by LMB-drag over them as stated in the manual.
