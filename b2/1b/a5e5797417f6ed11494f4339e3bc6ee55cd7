@@ -9,3 +9,4 @@ Referenced by issue #78786, Grease pencil cutter tool doesn't reliably terminate
 Referenced by issue #78731, Blender crashes while searching for key-binding by name
 Referenced by issue #78634, 'Reset to default value' sets all values in the physics cloth, soft body and fluid tabs to 0 or 1
 Referenced by issue #78635, Extrude manifold on multiple non-adjacent faces gives wrong results
+Referenced by issue #78588, Material preview not visible in selection list
