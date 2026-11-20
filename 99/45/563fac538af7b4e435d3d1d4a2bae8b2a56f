@@ -1,2 +1,3 @@
 Referenced by issue #65585, Knife Tool fail if camera is too close to the object and mouse away from object
 Referenced by issue #63581, Textures not displayed in sculpt mode due to missing UVs (PBVH rendering, Multires)
+Referenced by issue #62285, Knife Tool produces bad geometry in certain cases (disconnected edges/vertices, overlapping faces)
