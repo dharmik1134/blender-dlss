@@ -1,1 +1,2 @@
 Referenced by issue #111120, Regression: Attempt to move object with Copy Location (with Offset) crashes
+Referenced by issue #101858, Edge of Vertex + Instance on Points = Error   : EXCEPTION_INT_DIVIDE_BY_ZERO
