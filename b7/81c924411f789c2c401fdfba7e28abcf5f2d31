@@ -1,3 +1,4 @@
 Referenced by issue #150487, Every single UI color settings have their default setting set to black
 Referenced by issue #150382, Ctrl+mouse wheel to scroll through drop downs in properties editor will sometimes scroll through properties editor tabs
 Referenced by issue #150360, BMesh float boolean creates duplicate edges, causing crash
+Referenced by issue #150334, middle-mouse-drag rotate/pan goes crazy when pointer leaves 3d viewport Area
