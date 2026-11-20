@@ -56,3 +56,4 @@ Referenced by issue #131895, GP: convert Object to Grease Pencil operator doesn'
 Referenced by issue #131882, Unfreed memory after exiting sculpt with stencil mask
 Referenced by issue #131889, Grease Pencil select strokes by Material in Point Select Mode is broken
 Referenced by issue #131890, blender keeps crashing when I go into sculting mode.
+Referenced by issue #131880, Front Faces only creates artifacts with multress modifier
