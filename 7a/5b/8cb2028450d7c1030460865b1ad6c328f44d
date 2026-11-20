@@ -13,3 +13,4 @@ Referenced by issue #92890, The display will be damaged when the node editor in 
 Referenced by issue #92872, contradictory numbers of vertecies in geometry nodes
 Referenced by issue #92876, Principled Volume's Absorption Color input produces different results in 3.0 (Cycles)
 Referenced by issue #92877, massive gaps in template_icon_view layouts
+Referenced by issue #92878, Latest Nvidia Game driver 496.13/496.49 cause crashes +++ Studio driver 472.39 works
