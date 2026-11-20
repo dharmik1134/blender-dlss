@@ -4,3 +4,4 @@ Referenced by issue #89158, Voxel Remesh overlay not changing units.
 Referenced by issue #89110, GreasePencil LineArt not working in specific files
 Referenced by issue #89101, Grease Pencil Reproject Strokes on surfaces from a camera's point of view is incorrectly placing the strokes on the Back Faces when canvas is intersecting the object
 Referenced by issue #89024, Blender freezes the display at random on Linux, requiring a restart
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
