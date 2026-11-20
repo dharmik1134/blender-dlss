@@ -4,3 +4,4 @@ Referenced by issue #92193, Geometry Nodes: Can't render attributes on new geome
 Referenced by issue #92158, Crashing on CyclesX Tile Rendering with AS
 Referenced by issue #92160, Geometry Nodes: Geometry Proximity produces invalid values
 Referenced by issue #92139, Something wrong with the VRAM
+Referenced by issue #92146, EXCEPTION_ACCESS_VIOLATION closing render result window after alt-tab
