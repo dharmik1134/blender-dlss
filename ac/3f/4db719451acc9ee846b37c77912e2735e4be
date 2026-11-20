@@ -2,3 +2,4 @@ Referenced by issue #96199, GNodes: realized curve instances disappear
 Referenced by issue #96121, The sculpt mode box, lasso or line mask options "Front faces only" and "Limit to Segment" doesn't work.
 Referenced by issue #96122, Sculpt mode experimental Color Filter tool doesn't work as intended anymore. Defaults to Hue option.
 Referenced by issue #96041, Memory usage of linked duplicates is extremely high (regression from 3.0)
+Referenced by issue #96049, OCIO Aliases Feature Not Fully Working
