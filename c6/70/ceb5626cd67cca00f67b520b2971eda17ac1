@@ -1,3 +1,4 @@
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
 Referenced by issue #41840, bpy.context.object.collision.thickness_inner has no effect.
 Referenced by issue #41713, Lattice - Influence vertexgroup in curve modifier gets ignored
+Referenced by issue #41714, Maya and 3DS keymaps throw error when
