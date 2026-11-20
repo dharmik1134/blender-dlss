@@ -9,3 +9,4 @@ Referenced by issue #94631, Multires: Duplicating objects sets the viewport leve
 Referenced by issue #94622, Pointcloud with velocity attribute set using geometry nodes does not render with motion blur
 Referenced by issue #94608, switching to local view slower than previous builds
 Referenced by issue #94610, Crash on Node Group Input removal
+Referenced by issue #94615, Blender 3.0 consistently crashes when RSS nears 5GiB on Linux (easy to trigger with video playback)
