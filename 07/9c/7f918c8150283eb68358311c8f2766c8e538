@@ -6,3 +6,4 @@ Referenced by issue #65459, Deselect vertex groups has a strange behavior compar
 Referenced by issue #65430, Boolean+bevel glitch behaviour (width of bevel flickering)
 Referenced by issue #65431, Crash loading JPG with invalid metadata in Cycles
 Referenced by issue #65434, axial gizmos not working while in texture paint mode
+Referenced by issue #65437, Undo Function Malfunctioning with Dyntopo On
