@@ -1,3 +1,4 @@
 Referenced by issue #88593, Blender Crashes without creating a debug log file
 Referenced by issue #88591, Sculpt mode: Object switch overlay remains in the second viewport (late update)
 Referenced by issue #88412, Grease pencil. Occlude eraser works very slow
+Referenced by issue #88382, Grease pencil. Eraser on surface still erase all through instead nearest strokes
