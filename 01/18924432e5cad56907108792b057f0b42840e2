@@ -21,3 +21,4 @@ Referenced by issue #157018, Vulkan device loss (VK_ERROR_DEVICE_LOST) when edit
 Referenced by issue #157007, UV Edit: 'Project from View' -> 'Correct Aspect' not working
 Referenced by issue #156997, Clickable area for collapsing modifiers is inconsistent
 Referenced by issue #156999, Disabling an Object in the viewport while in a mode does not throw you into Object Mode
+Referenced by issue #157000, Vertex Painting: Operations also affect hidden geometry
