@@ -2,3 +2,4 @@ Referenced by issue #134601, Importing FBX forces a change in the FPS of the sce
 Referenced by issue #134378, Blender completely freezes while in weight paint mode
 Referenced by issue #128949, VSE fade in/out do not follow system setting with default interpolation type
 Referenced by issue #128941, Red line artefact on VSE Strip with waveform
+Referenced by issue #127935, Incorrect welding of custom normals
