@@ -6,3 +6,4 @@ Referenced by issue #150039, Loading extensions not working in Windows 4..x
 Referenced by issue #149764, Visibility Issue of IfcAnnotation Objects in Blender
 Referenced by issue #149756, Visibility Issue of IfcAnnotation Objects in Blender (Bonsai)
 Referenced by issue #147796, anim_transforms_to_deltas resets non-keyframed object transforms values
+Referenced by issue #145943, Regression in Blender 4.4+ on Windows: subprocess.Popen Fails to Properly Launch External GUI Applications
