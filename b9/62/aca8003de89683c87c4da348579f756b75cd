@@ -4,3 +4,4 @@ Referenced by issue #70038, Vertex Paint ➔ Paint menu ➔ Smooth Vertex Colors
 Referenced by issue #70045, EEVEE viewport error when using volume and lights (with animation)
 Referenced by issue #70046, Linked Instanced collections are not being displayed in the viewport with Local collections enabled
 Referenced by issue #70031, Crash in edit mode changing from x-ray
+Referenced by issue #70032, Render display mode disappeared.
