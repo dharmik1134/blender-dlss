@@ -1,3 +1,4 @@
 Referenced by issue #102965, Regression: Blender 3.4 release candidate crashes upon loading blend file
 Referenced by issue #101792, New hair curves do not render properly first time in EEVEE with motion blur enabled
 Referenced by issue #101728, Redo Panel changes the state of the last active Vertex Group
+Referenced by issue #101714, Namespace SIGNAL, Code 11 Segmentation fault: 11 during render when path guiding is enabled.
