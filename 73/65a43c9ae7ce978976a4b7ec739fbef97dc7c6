@@ -1,2 +1,3 @@
 Referenced by issue #139860, Crash when selecting oneAPI while using both a old and new Intel GPU
 Referenced by issue #139274, Geometry Nodes: Grease Pencil vertex colour opacity is 0 in geometry nodes work space
+Referenced by issue #139259, Free custom normals on face domain doesn't work with Cycles
