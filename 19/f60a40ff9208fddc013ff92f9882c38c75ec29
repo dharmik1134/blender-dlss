@@ -1,1 +1,2 @@
 Referenced by commit c79eda1678d, Fix: Alembic: crash exporting attributes with invalid names
+Referenced by issue #164587, Fix: Alembic: issues with attribute export
