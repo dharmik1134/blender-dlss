@@ -2,3 +2,4 @@ Referenced by issue #151628, blender-softwaregl does not work
 Referenced by issue #146457, Compositor: Translate/Transform nodes do not allow for variable xy inputs
 Referenced by issue #146448, Regression: New color working spaces causing desaturation of material colors upon copying
 Referenced by issue #146433, Crash when running modal operator from a script
+Referenced by issue #146410, Animation FPS Progressively Slower From Blender 4.3.2 to 4.5.3 LTS (second case)
