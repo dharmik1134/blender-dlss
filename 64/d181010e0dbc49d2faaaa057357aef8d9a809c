@@ -5,3 +5,4 @@ Referenced by issue #164624, Selecting elements in Edit mode cause Crash when th
 Referenced by issue #164616, Blender se cierra
 Referenced by issue #164607, Crash when using Mesh to Curve node and then Curve to Tube Modifier
 Referenced by issue #164593, Blender crashes when selecting in edit mode with GN setup
+Referenced by issue #164563, Image Coordinates node breaks if used after a Transform node in Compositor
