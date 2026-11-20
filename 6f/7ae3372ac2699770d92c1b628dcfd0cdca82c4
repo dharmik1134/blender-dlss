@@ -3,3 +3,4 @@ Referenced by commit b81d8cb88d6, Fix #155858: accessing UV vectors in Python is
 Referenced by commit 25cebfa6244, Cleanup: Use attribute dedicated lookup_int for Float4
 Referenced by commit 280683b939e, Cleanup: unused paramter warning after 6f7ae3372ac2
 Referenced by issue #156133, Fix #156087: Wrong lookup_int for legacy uv loop layer "data"
+Referenced by issue #156014, Cleanup: Use attribute dedicated lookup_int for Float4
