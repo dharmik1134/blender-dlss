@@ -7,3 +7,4 @@ Referenced by issue #152159, Blender starts in 16:9 on a 16:10 display
 Referenced by issue #152145, Assert when running "Set Attribute" for a color attribute
 Referenced by issue #152146, Statistics overlay may show more selected faces than existing faces
 Referenced by issue #152130, Node API: Assert fails when assigning a node parent frame from another node tree
+Referenced by issue #152114, Metastrip length increases when moved
