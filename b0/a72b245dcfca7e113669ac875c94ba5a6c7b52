@@ -16,3 +16,4 @@ Referenced by issue #148604, Regression - Blender 5.0: Undo Redo FREEZE on High 
 Referenced by issue #148518, Sculpting (Multires) - Missing BVH node update with Mesh Filter
 Referenced by issue #148509, Crashes while rendering
 Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
+Referenced by issue #148270, RTX 50 series: When using Subsurface Scattering (SSS) and increasing the Subsurface Weight float value to be close to 1, numerous small light spots will appear.
