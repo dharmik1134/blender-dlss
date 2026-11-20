@@ -1,1 +1,2 @@
 Referenced by commit bb00621965c, Fix recent regression preventing animation on any linked data.
+Referenced by commit 1906ee76bac, Fix (studio-reported) IDproperties of liboverrides not being animatable.
