@@ -4,3 +4,4 @@ Referenced by issue #64739, Incorrect Auto Texture Space in both viewport and re
 Referenced by issue #64725, Dragging in Lamp Power Field uses too small increments
 Referenced by issue #64730, FBX Export: Materials slots aren't exported when dealing with rigged meshes
 Referenced by issue #64731, Blender freezes on evaluated_depsgraph_get when Python API is used to add/remove modifiers on an object
+Referenced by issue #64734, Can't unhide parts from Blender 2.79 in 2.8
