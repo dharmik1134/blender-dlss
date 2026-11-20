@@ -1,3 +1,4 @@
 Referenced by issue #99856, "Render Single Layers" state is linking between render layers
 Referenced by issue #99832, Increase the emitter number of hair particles causes the program to freeze and crash
 Referenced by issue #99790, creating a linked library collection with an override hierarchy in python is near impossible.
+Referenced by issue #98661, 3.2: Potential candidates for corrective releases
