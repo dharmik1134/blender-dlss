@@ -1,0 +1,1 @@
+Referenced by issue #162980, enabling 'guides' in the fluid domain instantly crashes blender, and the crash continue to happen when attempting to re-open the file that crashed.
