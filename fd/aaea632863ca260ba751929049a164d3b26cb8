@@ -1,2 +1,3 @@
 Referenced by commit 2683c876f07, Fix: Increase maximum collection name length for Collection Export
 Referenced by issue #152018, Crash at exit when setting long names to objects
+Referenced by issue #148788, Crash after selecting measure tool and snap it on vertices but only in some cases
