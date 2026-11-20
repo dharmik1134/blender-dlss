@@ -1,1 +1,2 @@
 Referenced by issue #64182, Bevel shader doesn't work with Embree
+Referenced by issue #64183, Crash on BKE_sound_scene_playing due to Scene NULL
