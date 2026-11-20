@@ -5,3 +5,4 @@ Referenced by issue #99156, Regression: UV Pins interfere with UV seams (regress
 Referenced by issue #99118, blender freezes with little square glitches
 Referenced by issue #99036, Add Color Attribute: hex colors don't work
 Referenced by issue #98239, Unwrap and Live Unwrap can merge pinned UVs
+Referenced by issue #75007, Live unwrap interaction changes unwrapping and ignores pinned vertices
