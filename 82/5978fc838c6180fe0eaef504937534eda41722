@@ -1,2 +1,3 @@
 Referenced by issue #136556, Regression: Cycles: Light appears darker when using nodes that require conversion
 Referenced by issue #131248, Open file dialog window does not save its settings
+Referenced by issue #130722, 3.6 LTS: EEVEE Non-Color different bit depth JPEGs UDIMs crash
