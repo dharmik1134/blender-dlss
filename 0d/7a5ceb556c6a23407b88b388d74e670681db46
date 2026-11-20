@@ -1,1 +1,2 @@
 Referenced by issue #159083, TexturePoolImpl (Vulkan): Texture from pool reused with different usage flag lead to Assert
+Referenced by issue #159081, Draw: Visual Studio debug mode crash on startup
