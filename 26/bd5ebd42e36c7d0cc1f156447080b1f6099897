@@ -16,3 +16,4 @@ Referenced by issue #75359, Report Error by 525 lines in execute value = context
 Referenced by issue #74475, Adding images as movies no longer works as expected
 Referenced by issue #74094, Alt+H unhides objects in all collections instead of only the active one
 Referenced by issue #74036, Different meshes when applying the same modifiers on duplicate objects.
+Referenced by issue #73913, EEVEE: Screen Space Refraction Objects Not Rendering In Final Render when Subsurface Render Pass Enabled
