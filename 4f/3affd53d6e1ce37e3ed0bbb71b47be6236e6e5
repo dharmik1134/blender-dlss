@@ -5,3 +5,4 @@ Referenced by issue #155440, Fix #152087: Crash when undoing object.subdivision_
 Referenced by issue #155426, "Fix" #155387: Performance regression on undo in mesh-heavy scenes.
 Referenced by issue #155387, Performance regression doing Ctrl+Z & Ctrl+Shift+Z in a heavy scene.
 Referenced by issue #152648, Fix #152087: Crash when undoing object.subdivision_set
+Referenced by issue #152087, crashing in sculpt mode, multires, Ctrl+Z
