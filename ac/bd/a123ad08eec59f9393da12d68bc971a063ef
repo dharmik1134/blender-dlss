@@ -6,3 +6,4 @@ Referenced by issue #84650,  CPU render + OptiX denoiser leaves empty tiles unpr
 Referenced by issue #84645, Mouse pointer moves when clicking selector
 Referenced by issue #84646, Compositor: In Blender 292 "Set Alpha" node is undefined
 Referenced by issue #84627, Flashing vertices on screen updates
+Referenced by issue #84628, Sine mode of attribute vector math node
