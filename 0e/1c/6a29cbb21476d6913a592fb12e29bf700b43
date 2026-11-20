@@ -6,3 +6,4 @@ Referenced by issue #86294, Group parameters marked as hidden, still appear in t
 Referenced by issue #86221, Crash when loading with "--app-template" command when the template has spaces in the name
 Referenced by issue #86126, box selecting an item doesn't update the properties panel, only single click selecting.
 Referenced by issue #86107, NLA animated time strip with a driver displays a wrong frame when going back in time
+Referenced by issue #86109, driver on an NLA animated time strip isn't purple and cannot be removed
