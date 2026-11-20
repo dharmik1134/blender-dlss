@@ -30,3 +30,4 @@ Referenced by issue #131585, UV Editor: With non square image is a difference in
 Referenced by issue #131539, gpu.state.clip_distances_set do nothing with metal gpu backend
 Referenced by issue #131472, 4.2 LTS Dyntopo shape key crash
 Referenced by issue #131197, Random deselect on non-manifold edges (border vertices) doesnt work properly. Selection will lost after drag a slider
+Referenced by issue #130829, Light tree + lighting linking in a specific scene causes weird lighting setups
