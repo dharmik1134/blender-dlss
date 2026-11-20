@@ -1,2 +1,3 @@
 Referenced by issue #161103, Reproducible crash toggling hide_viewport from bpy.app.timers (depsgraph thread race)
 Referenced by issue #161084, EEVEE BSDF Coat Sphere Glitch
+Referenced by issue #161019, 5.2 grease pencil delaunay fill gap detection is inconsistent
