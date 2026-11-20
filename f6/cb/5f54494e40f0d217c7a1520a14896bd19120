@@ -11,3 +11,4 @@ Referenced by issue #109928, Crash when calculating rigid body mass
 Referenced by issue #103320, Operator Either Not Created Or Not Found
 Referenced by issue #101170, Pink Texture
 Referenced by issue #95254, Regression: Outliner 'Scenes' mode does not select objects when clicking on collection ('Select objects' operator also does not work)
+Referenced by issue #94060, Statistic doesn't update if object deleted due to object data deletion with RMB
