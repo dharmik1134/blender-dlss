@@ -1,3 +1,4 @@
 Referenced by issue #109316, Frequent crashes when changing 'Display Settings > Recursions' in the Link/Append file dialogue
 Referenced by issue #109092, Blender can't find AMD GPU on Linux
 Referenced by issue #109096, Total System Crash From Use of Any Bump Mapping
+Referenced by issue #109081, Swap Strips can delete strips if there is not enough space
