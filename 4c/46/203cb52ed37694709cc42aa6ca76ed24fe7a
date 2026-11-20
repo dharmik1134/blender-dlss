@@ -2,3 +2,4 @@ Referenced by issue #94679, Can't browse mounted server volumes
 Referenced by issue #94680, align euler to vector doesn't work with distribute points on faces
 Referenced by issue #94585, Asset Browser - Mark Asset as collection crashes Blender.
 Referenced by issue #94588, Hair particle editing falloff does not work properly
+Referenced by issue #94570, Cycles Metal: Material with the 'Image Texture' and 'Ambient Occlusion' nodes turns black
