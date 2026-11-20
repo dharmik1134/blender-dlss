@@ -12,3 +12,4 @@ Referenced by issue #121163, particleSystem  create particle at the same point, 
 Referenced by issue #121164, Particle System have create multiple particle at the same face
 Referenced by issue #121107, Regression: Box Hide occasionally causes artifacts
 Referenced by issue #120934, Regression: Multiresolution sculpt mode: Expand mask by topology cancellation bug
+Referenced by issue #120788, Object ▸ Library Override ▸ Make doesn't create editable overrides
