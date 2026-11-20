@@ -3,3 +3,4 @@ Referenced by issue #164331, 5.3alpha Workbench shadow artifacts
 Referenced by issue #164280, Cycles: DLSS denoiser flickers when camera Passepartout is set to exactly 1.000
 Referenced by issue #164225, Rendering artifacts with certain textures with texture cache and cubic interpolation on RTX 5000 (Blackwell) series
 Referenced by issue #164159, Material that uses Texture Coordinate Generated works incorrectly under certain conditions.
+Referenced by issue #164167, Cycles: Switching to the DLSS viewport denoiser temporarily pauses viewport playback
