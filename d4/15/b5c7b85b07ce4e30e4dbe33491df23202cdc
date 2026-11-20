@@ -4,3 +4,4 @@ Referenced by issue #59266, Hard to select a single face when set to display as 
 Referenced by issue #59270, Modifiers not working for curves
 Referenced by issue #59238, Cycles baking in 2.8 fails and reports CUDA errors
 Referenced by issue #59241, Cannot shift + select to add more nodes to selection
+Referenced by issue #59229, Going to Wireframe while in edit mode crashes Blender
