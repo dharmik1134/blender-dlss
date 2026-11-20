@@ -2,3 +2,4 @@ Referenced by issue #98919, Regression: AOV passes doesn´t work on eevee
 Referenced by issue #98647, Blender 3.2.0 Camera Data Node's View Vector Broken in Eevee
 Referenced by issue #97881, Regression: Specular highlights are missing in Glossy BSDF(Eevee).
 Referenced by issue #97709, Compositor:  Scenes are being set to no users after doing a full copy.
+Referenced by issue #97575, Regression: going in and out of full screen causes the compositor to re-calculate unnecessarily.
