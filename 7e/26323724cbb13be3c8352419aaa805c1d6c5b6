@@ -1,3 +1,4 @@
 Referenced by commit 15da5dbaf8a, Fix #145194: EEVEE: World Shader crash
 Referenced by issue #145194, Crash on opening 'Shading' workspace on MacOS
 Referenced by issue #145196, Fix #145194: EEVEE: World Shader crash
+Referenced by issue #145186, Openin non-existing blend file from commandline is broken
