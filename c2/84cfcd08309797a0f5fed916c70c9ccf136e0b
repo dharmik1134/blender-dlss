@@ -13,3 +13,4 @@ Referenced by issue #110648, Geometry node dependency: The vertex group fails th
 Referenced by issue #110617, Blender crashes on material preview or render preview (Apple M1)
 Referenced by issue #110370, blender crashes after adding key to hide and show object
 Referenced by issue #110372, Graphic glitches while editing curves - Apple M2
+Referenced by issue #108338, AMD GPU - Memory access fault by GPU node-1
