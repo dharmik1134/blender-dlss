@@ -12,3 +12,4 @@ Referenced by issue #147147, Grease Pencil: Hardness property doesn't affect Squ
 Referenced by issue #147155, 5.0: Crash opening a file created with recent build
 Referenced by issue #147119, Smooth by Angle node group missing library_weak_reference when loaded by bpy.ops.object.shade_auto_smooth
 Referenced by issue #147114, UI: Changing the framerate makes the status bar show "Menu"
+Referenced by issue #146244, Severe bug: Blender freezes on cancelling a Terminal invoked animation render.
