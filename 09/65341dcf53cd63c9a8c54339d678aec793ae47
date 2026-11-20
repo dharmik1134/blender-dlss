@@ -2,3 +2,4 @@ Referenced by issue #105323, blender crash when using real-time compositor w/ co
 Referenced by issue #105296, UVMap data lost when GN original Mesh Input is not connected
 Referenced by issue #105302, slowdown of geometry node-menu when assets library are present
 Referenced by issue #105280, Clipping region fails in 3.5 Beta using Metal backend
+Referenced by issue #104906, blender-3.5.0 beta 1116d821dc5f windows amd64 fails to start
