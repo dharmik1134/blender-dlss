@@ -1,3 +1,4 @@
 Referenced by commit 024a31438ec, Fix: crash adding mesh primitives in Sculpt Mode
 Referenced by commit e0128e5c3c9, Fix #158064: Crash when using 'Add Primitive' operator in unsupported modes
 Referenced by issue #158141, Fix #158064: Crash when using 'Add Primitive' operator in unsupported modes
+Referenced by issue #158064, instant access violation when using the f3 search menu to launch operators with inadequate poll functions.
