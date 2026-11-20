@@ -62,3 +62,4 @@ Referenced by issue #85062, sculpt mode: clicking on empty space in T panel move
 Referenced by issue #85042, "Key Modifier" key-binds send single event trigger along with the expected modified event trigger.
 Referenced by issue #85023, Cycles OptiX portal area light toggle error
 Referenced by issue #85009, Subdivision Surface modifier doesn't work when set to 0 subdivisions
+Referenced by issue #85003, Blue on cropped part of image when Sequencer color space is Linear
