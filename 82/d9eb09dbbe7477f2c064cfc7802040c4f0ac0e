@@ -2,3 +2,4 @@ Referenced by issue #115906, Regression: Freeze bug when changing a frame attrib
 Referenced by issue #115782, Regression: Crash connecting repeat input to join geometry
 Referenced by issue #113095, Regression: Geometry Nodes: Duplicated Named Attribute Search Result in Simulation Zone
 Referenced by issue #109504, Regreesion: Mouse wheel stop working for GRS
+Referenced by issue #109490, Regression: Edit mode Face menu seems to be missing
