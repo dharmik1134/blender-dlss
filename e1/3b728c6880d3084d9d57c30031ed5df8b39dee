@@ -42,3 +42,4 @@ Referenced by issue #165855, Crash in BKE_object_is_in_editmode during memfile u
 Referenced by issue #165849, Jagged/pixelated edges in image viewer with zoom levels less than 100%
 Referenced by issue #165835, Node copied into Compositor with unsupported data type causes unreachable code to be executed
 Referenced by issue #165827, Cycles: Different HDRI colors depending on how the EXR image is loaded into the World
+Referenced by issue #165831, Crash in seq::cache_settings_changed when setting SequenceEditor cache options while the context scene has no sequence editor
