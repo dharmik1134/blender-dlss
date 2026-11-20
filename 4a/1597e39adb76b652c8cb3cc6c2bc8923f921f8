@@ -9,3 +9,4 @@ Referenced by issue #121903, Mirror in editmode messes up custom normals
 Referenced by issue #121905, Spacebar action "Tools" freezes and crashes Blender
 Referenced by issue #121840, unable to copy python tooltips and drivers from the right click menu
 Referenced by issue #121764, EEVEE Next Shadow buffer full & double rendertime
+Referenced by issue #121765, Menu pie show some empty lines
