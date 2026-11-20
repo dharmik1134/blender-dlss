@@ -5,3 +5,4 @@ Referenced by issue #144343, OUTLINER UNDO selects all occurrences of actually s
 Referenced by issue #144314, Geometry Node: Closures recursively cause crash.
 Referenced by issue #144309, Segfault: Reorder Mesh Spatially on empty mesh object
 Referenced by issue #144112, Wayland: Continuous Grab Cursor jumps to initial pan start position
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
