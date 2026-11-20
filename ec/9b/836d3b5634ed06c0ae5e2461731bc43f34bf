@@ -1,3 +1,4 @@
 Referenced by issue #85455, Linux: Double backslash in file path interpreted as path separator
 Referenced by issue #74600, Sequencer Blade tool does not work with Right Click select enabled in the keymap
 Referenced by issue #74601, Cut Particles to Shape doesn't work for transformed objects
+Referenced by issue #74579, File with file name "\" (single backslash) crashes Blender
