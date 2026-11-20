@@ -1,2 +1,3 @@
 Referenced by issue #123249, Cycles: Camera Clip Start adds to the Depth of Field Distance in Orthographic mode
 Referenced by issue #122739, Material mix node input cause unnecessary evaluation when input mixing factor is int/bool
+Referenced by issue #122618, Gizmos behave weirdly/are broken
