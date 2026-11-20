@@ -95,3 +95,4 @@ Referenced by issue #96066, Memory leak with a combination of vertex groups and 
 Referenced by issue #96043, Strange memory leak of blender 2.8 and above.
 Referenced by issue #96044, Geo Nodes lose instances during a Cycles animation render
 Referenced by issue #96045, Space out of blender causes crash
+Referenced by issue #96048, Crash on appending with driver variables loop
