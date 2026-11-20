@@ -1,1 +1,2 @@
 Referenced by issue #77796, Curve handles can no longer be rotated when handle type is automatic
+Referenced by issue #77164, Nurbs: can't scale or rotate if odd number of vertices selected
