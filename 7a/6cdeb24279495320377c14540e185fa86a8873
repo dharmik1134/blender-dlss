@@ -6,3 +6,4 @@ Referenced by issue #106602, Regression: Geometry Nodes: Crash
 Referenced by issue #102763, CMD terminal stays open after opening blender
 Referenced by issue #102710, Cycles: Input 'Random Per Island' in Mesh with 'Auto Smooth' gets messy
 Referenced by issue #102711, Regression: Geometry Node: Split edges lost materials
+Referenced by issue #102700, Regression: Viewer node crash on empty by non-null mesh after join geometry with attribute output on viewer
