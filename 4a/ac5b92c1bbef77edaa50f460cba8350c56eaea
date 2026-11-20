@@ -1,3 +1,4 @@
 Referenced by issue #104306, Regression: Blender crashes when making anchored strokes in sculpt mode
 Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
 Referenced by issue #102944, Cycles Viewport broken on 3.5.0 Alpha Master since 2022-12-01 build (MacBook Pro 15.4 Intel)
+Referenced by issue #102918, The image node in GeoNodes can't use UDIM tiles
