@@ -5,3 +5,4 @@ Referenced by issue #109583, Regression: Crash on COW delete of shared custom da
 Referenced by issue #108198, Regression: Particle hair crash when using Hair Dynamisc
 Referenced by issue #107060, Regression: Curves sculpt mode does not select default tool
 Referenced by issue #106966, Undo does not undo removing a Geometry Nodes group from the modifier
+Referenced by issue #106964, Can't scroll through options on some drop down boxes with Ctrl+Shift+Scroll
