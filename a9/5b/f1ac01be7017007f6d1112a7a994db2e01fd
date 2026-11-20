@@ -1,2 +1,3 @@
 Referenced by issue #138248, Holding enter while having the blender console toggled speeds most large operations up
 Referenced by issue #130526, Remesh modifier set to zero crashes Blender
+Referenced by issue #119901, OpenXR runtime returns XR_ERROR_GRAPHICS_DEVICE_INVALID when starting VR Scene Inspection on Wayland
