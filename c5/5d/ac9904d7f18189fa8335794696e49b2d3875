@@ -2,3 +2,4 @@ Referenced by issue #99231, Regression: Sculpt Mode Smear Brush broken
 Referenced by issue #99007, Unable to disable "Remove Doubles" if it is enabled in an existing file.
 Referenced by issue #98836, Regression: Applying a stroke after enabling Dyntopo crashes Blender
 Referenced by issue #98842, Regression: Switching shading color type crashes blender (using the sculpting template)
+Referenced by issue #98745, Sculpt Paint - Crash when using Smear with Anchored stroke
