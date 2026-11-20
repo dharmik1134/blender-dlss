@@ -25,3 +25,4 @@ Referenced by issue #60346, Grease Pencil : I got artifacts on some strokes
 Referenced by issue #60347, My custom workspace never shows up in the list of available workspaces
 Referenced by issue #60348, Multiple issues using texture paint mode
 Referenced by issue #60349, Blender closes when trying to open a file
+Referenced by issue #60351, Blender crashes when using fill tool without existent keyframe
