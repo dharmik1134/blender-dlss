@@ -13,3 +13,4 @@ Referenced by issue #70112, the spotlight cone, if enabled, prevents the selecti
 Referenced by issue #70114, Particle System missing on right eye when renderd via terminal
 Referenced by issue #70117, little bug on x move under sculpt
 Referenced by issue #70097, Disappearing connections in Node Editor
+Referenced by issue #70098, Grease Pencil - Multiple bugs (crash using sculpt mode)
