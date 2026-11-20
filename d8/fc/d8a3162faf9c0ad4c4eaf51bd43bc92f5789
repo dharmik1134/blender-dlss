@@ -3,3 +3,4 @@ Referenced by issue #81750, Render errors [glitchy frames] with baked cloth [fro
 Referenced by issue #81611, Can not repeat last action Using operator search
 Referenced by issue #81572, Viewport Shading Cavity Glitch
 Referenced by issue #81543, The Render Region Border gizmo only appears if a camera is selected or if there is no active object
+Referenced by issue #81544, Blender 2.91 alpha - Debug menu, instant crash
