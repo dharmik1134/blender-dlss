@@ -3,3 +3,4 @@ Referenced by commit be4280c5a32, Fix #153517: Paint/Sculpt crashes with Stroke 
 Referenced by commit 38430c384a2, Fix: Curves sculptmode: paintcurve stroke points cannot be transformed
 Referenced by issue #157878, Fix #157838: Grease Pencil sculpting crashes using a paintcurve brush
 Referenced by issue #153539, Fix #153517: Paint/Sculpt crashes with Stroke Method "Curve"
+Referenced by issue #102204, Curves sculptmode: paintcurve stroke points cannot be transformed
