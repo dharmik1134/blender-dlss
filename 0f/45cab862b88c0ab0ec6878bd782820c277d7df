@@ -78,3 +78,4 @@ Referenced by issue #84903, Cycles different texture mapping for CPU and GPU
 Referenced by issue #84904, UI rendering problems and crashes - GPU issue(?)
 Referenced by issue #84905, Weird Transparent Texture
 Referenced by issue #84894, Crash exiting local view (caused by Measurelt addon?)
+Referenced by issue #84865, Eevee & viewport shading pink material
