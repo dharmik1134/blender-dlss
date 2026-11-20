@@ -27,3 +27,4 @@ Referenced by issue #146912, Surface Deform modifier complains about target mesh
 Referenced by issue #146374, Blender 4.5.3 crashes on rx 5700 xt cycles
 Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when other face sets are hidden
 Referenced by issue #146238, FBX exporter not exporting keyframes of custom properties
+Referenced by issue #146158, I cannot exit/close render region
