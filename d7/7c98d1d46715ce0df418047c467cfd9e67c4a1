@@ -1,1 +1,2 @@
 Referenced by issue #143699, Anim: pose library asset shelf does not apply pose on click
+Referenced by issue #143698, Sculpting: ASAN reports "runtime error: division by zero"
