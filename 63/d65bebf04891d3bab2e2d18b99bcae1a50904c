@@ -7,3 +7,4 @@ Referenced by issue #148554, Normals of linked objects get messed up when reload
 Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
 Referenced by issue #148436, Usd hair import displaced from original position
 Referenced by issue #148353, Clicked on "Set End frame" button under 'Playback' menu.
+Referenced by issue #148327, Node Editor: Can't navigate with middle mouse button under the N panel menu
