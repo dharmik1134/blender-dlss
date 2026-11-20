@@ -15,3 +15,4 @@ Referenced by issue #89954, Relocating linked blend file unhides hidden collecti
 Referenced by issue #89850, gLTF export crash after material Group deletion
 Referenced by issue #89811, Invalid driver warning - Deleting a modifier or constraint with a driver still active produces persistent warning
 Referenced by issue #89801, Collection instances (Hair particle system, geometry nodes) visible when set to "Indirect Only" on view layer on OptiX Cycles
+Referenced by issue #89774, Freestyle parameter_editor.process crashes Blender if trying to render without any Line Style defined
