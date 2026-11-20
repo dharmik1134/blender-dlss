@@ -1,1 +1,2 @@
 Referenced by issue #147159, Crash selecting brush asset from current file after renaming it
+Referenced by issue #145651, GPU: Memoryleak drawing node links
