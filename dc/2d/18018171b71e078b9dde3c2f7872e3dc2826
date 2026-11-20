@@ -67,3 +67,4 @@ Referenced by issue #96253, BUG/ParticleSystem_Hair/Particle_Edit Mode ->*Steps 
 Referenced by issue #96257, volumetric light bleed (Eevee)
 Referenced by issue #96263, Cycles: Rendering from CLI with subframes enabled results into wrong frame numbers.
 Referenced by issue #96251, porblem with matrix.to_euler() of python api
+Referenced by issue #96232, BUG Particlesystem/ Hair /Mirroring offsets after applying Subdivision Modifier
