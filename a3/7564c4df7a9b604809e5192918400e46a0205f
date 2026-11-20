@@ -19,3 +19,4 @@ Referenced by issue #158686, Seams are not loaded into Edit Mode if files of pre
 Referenced by issue #158668, Blender Crashing while working randomly
 Referenced by issue #158630, Benchmark: Update submodules when building
 Referenced by issue #158194, Bones' animated transforms change values while Armature is in Rest position
+Referenced by issue #158186, Shapekey driven by bone within NLA strip still animates despite Rest Position
