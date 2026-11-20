@@ -1,3 +1,4 @@
 Referenced by issue #149980, Double click to enter node groups registers clicks on values too
 Referenced by issue #148497, Blender closes with an error message "Not freed memory blocks: 1" in the terminal
 Referenced by issue #148274, Regression, Wayland: Window decorations are broken when un-maximizing a Blender window
+Referenced by issue #148255, `Join Geometry` of multiple Volume objects fails
