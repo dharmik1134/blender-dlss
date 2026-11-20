@@ -17,3 +17,4 @@ Referenced by issue #70557, Eevee doesn't render image textures properly
 Referenced by issue #70558, Eevee: unneccesary viewport re-renders triggered by clicking many UI elements
 Referenced by issue #70559, Inset faces tool is fairly inaccurate
 Referenced by issue #70546, QuadriFlow's Preserve Sharp option creates triangle holes
+Referenced by issue #70547, Visual glitches in edit mode after applying Subdivision Surface to torus mesh
