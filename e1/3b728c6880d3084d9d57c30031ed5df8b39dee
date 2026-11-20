@@ -26,3 +26,4 @@ Referenced by issue #166166, Touchscreen finger input only works properly for fi
 Referenced by issue #166156, Texture Cache causes rendering to stall
 Referenced by issue #166158, Crash on exit after glTF export of a material with Material Output "Thickness" linked (regression 5.1 → 5.2)
 Referenced by issue #166122, Saving and reopening this file changes the file....? And "Purge Unused Data" is purging data that seems to be used
+Referenced by issue #166123, Problems with GP Masking - unrelated object is affecting the masked image
