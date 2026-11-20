@@ -1,1 +1,2 @@
 Referenced by commit e2b1e9912c8, Fix readfile linking code not protected against invalid BHeads.
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
