@@ -10,3 +10,4 @@ Referenced by issue #129015, Blender freezes when selecting objects
 Referenced by issue #129016, Random UV crashes, hard to pin down
 Referenced by issue #129019, Crash when switching from EEVEE to Cycles while rendering animation
 Referenced by issue #129023, Grease Pencil V3: Deselecting a vertex group does not work in stroke edit mode
+Referenced by issue #129012, Grease pencil crashes when increasing Curve Resolution of Catmull Rom-type curve.
