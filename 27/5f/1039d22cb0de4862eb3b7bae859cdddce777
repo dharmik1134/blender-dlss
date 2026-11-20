@@ -1,2 +1,3 @@
 Referenced by issue #81093, texure paint with shapekeys on will crash
 Referenced by issue #80874, Actions inside NLA Strips are not copied to buffer/append
+Referenced by issue #80128, GPencil. Boundary strokes are visible in renders
