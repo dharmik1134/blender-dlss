@@ -83,3 +83,4 @@ Referenced by issue #110772, Z-rotation keyframes w/ non-constant interpolation 
 Referenced by issue #110778, Bevel Shader
 Referenced by issue #110763, NLA: Add sound clip closes blender
 Referenced by issue #110748, Edges are visible through mesh when viewed from certain angles.
+Referenced by issue #110736, Curve Furs newly created hair splines do not pull UV Map colour
