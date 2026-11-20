@@ -89,3 +89,4 @@ Referenced by issue #132347, Smooth by Angle Modifier Should ignore instances
 Referenced by issue #132327, "Move to Nodes" cause an error when using input menu type socket
 Referenced by issue #132289, error involving IK and bone drive
 Referenced by issue #132264, Vertex Edge slide
+Referenced by issue #132257, Geomtry Nodes: Cylinder Prim with no Fill Type streaches UVs
