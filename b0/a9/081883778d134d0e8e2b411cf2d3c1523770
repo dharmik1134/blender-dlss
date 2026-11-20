@@ -2,3 +2,4 @@ Referenced by issue #83512, Focal length animation doesn't translate in alembic
 Referenced by issue #83001, Visual glitches when using X-Ray mode and having a path visible in the scene (2.92 alpha)
 Referenced by issue #82958, Change Displacement Scale and have Adaptive Subdivision Crashes
 Referenced by issue #82959, Bone cannot be selected in outliner after being hidden in pose mode
+Referenced by issue #82884, kernel split error failed to load kernel_path_init
