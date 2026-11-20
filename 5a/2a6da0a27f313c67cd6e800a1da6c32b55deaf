@@ -8,3 +8,4 @@ Referenced by issue #137639, GPv3: Missing API for Selecting Bézier Handles
 Referenced by issue #137596, GPv3: Interpolate Tool doesn't work with Bézier type Strokes
 Referenced by issue #137581, Blender crashing on startup
 Referenced by issue #137570, crashlog
+Referenced by issue #137564, 'Material Preview mode' doesn't update automatically after changes in 'Viewport Shading'
