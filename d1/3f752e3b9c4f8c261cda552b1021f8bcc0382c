@@ -55,3 +55,4 @@ Referenced by issue #165223, Additive Shaders provide an alpha of 0 and results 
 Referenced by issue #165174, render_write handler doesn't fire when cancelled
 Referenced by issue #165111, Cycles Metal: data race in `path_cache_get()` crashes kernel compile threads (SIGABRT / heap corruption)
 Referenced by issue #165119, F key for facing not working properly
+Referenced by issue #165110, Crash (use after free) removing a view layer while a compositor job for it is pending
