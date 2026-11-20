@@ -11,3 +11,4 @@ Referenced by issue #132696, Loop Cut options toggled with keyboard shortcut are
 Referenced by issue #132668, UI: Opening panel animation sometimes looks misaligned while click drag
 Referenced by issue #132660, Overlay Next: Multires sculpt mask is not visible
 Referenced by issue #132663, Object selection in viewport is broken on select platforms
+Referenced by issue #132665, Transfer Mode: Some objects cannot be picked to switch to
