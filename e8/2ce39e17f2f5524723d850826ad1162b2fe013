@@ -1,2 +1,3 @@
 Referenced by issue #136377, Transform modal map "Snap Toggle" causes scene snapping settings to toggle
 Referenced by issue #132056, Regression: Edit mode X-Ray doesn't work in Material Preview
+Referenced by issue #131967, Eevee: Wireframe objects not visible through transparent object, "In Front" also not working
