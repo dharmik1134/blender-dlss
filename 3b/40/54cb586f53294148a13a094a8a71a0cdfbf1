@@ -8,3 +8,4 @@ Referenced by issue #66652, multi object editing make blender crahs in some case
 Referenced by issue #66653, normal map shading artifacts if the mesh is not 100% triangulated.
 Referenced by issue #66654, Vertex Paint crash selecting faces with showing wire & multi 3D viewports
 Referenced by issue #66655, Add-on with WorkSpaceTool not working after Blender restart
+Referenced by issue #66657, Seperate crashes with Zero Faces.
