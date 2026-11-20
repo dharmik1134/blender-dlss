@@ -1,2 +1,3 @@
 Referenced by issue #79534, Operator bl_translation_context attribute does nothing
 Referenced by issue #79508, VSE: Adding and then deleting a strip makes Blender crash while Prefetch Frames is on.
+Referenced by issue #79497, VSE: Prefetch Cache makes Blender hang
