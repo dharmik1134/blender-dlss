@@ -8,3 +8,4 @@ Referenced by commit 7bf9c70b140, Fix T92083: Crash renaming bone used in Armatu
 Referenced by commit 263fa406cd2, Fix T90087: Assigning object data doesn't copy vertex groups
 Referenced by commit fc32567cdaa, Versioning: fix vertex group name loss in linked duplicates.
 Referenced by commit ae30f72c806, Fix T89870: Vertex groups lost when opening 3.0 files in 2.93
+Referenced by commit de913516dd2, Fix: missing null check
