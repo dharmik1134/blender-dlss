@@ -74,3 +74,4 @@ Referenced by issue #100620, Random crashes with NVidia + GPU Subdivision (somet
 Referenced by issue #100621, Viewport panning (with shift) or zoom (with ctrl) not working when another aplication has the focus
 Referenced by issue #100624, Command Memory Statistics probably doesn't work.
 Referenced by issue #100626, Regression: Tiled rendering is not applied to texture baking in 3.x onwards, causing crash on large bakes
+Referenced by issue #100611, Crash when changing Viewlayer
