@@ -1,3 +1,4 @@
 Referenced by issue #66127, Can't get sound factory from python
 Referenced by issue #59406, Blender 2.8 - Crash when baking Smoke scene
 Referenced by issue #59359, In 2.80 some objects with multires modifier (originally created in 2.79b) are with broken geometry
+Referenced by issue #59360, Baking Selected to Active crashes blender when in edit mode.
