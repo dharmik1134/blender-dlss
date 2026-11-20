@@ -1,3 +1,4 @@
 Referenced by issue #143585, Geometry Nodes: Asymmetrically wrong the socket shape propagation in a repeat zone
 Referenced by issue #143588, Properties Editor - Viewport Visibility - Wireframe mode still draws solid and textured
 Referenced by issue #143229, compositing activation option
+Referenced by issue #143218, Eevee: Using multiple UV tangents mangles them up
