@@ -21,3 +21,4 @@ Referenced by issue #58383, Screw modifier missing for splines
 Referenced by issue #58385, Can't set [SplineType]
 Referenced by issue #58386, Circle select not working properly
 Referenced by issue #58368, Crash when changing Modes and switching 'Adjust edit cage to modifier result'
+Referenced by issue #58372, Cycles GPU+CPU Render crashes
