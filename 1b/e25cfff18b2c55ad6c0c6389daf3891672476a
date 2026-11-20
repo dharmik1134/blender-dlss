@@ -78,3 +78,4 @@ Referenced by issue #107929, Measurement Error
 Referenced by issue #107931, Compositor: Math node operates on one channel only
 Referenced by issue #107925, Grease pencil weight paint select > color attribute does not work on materials that use a texture
 Referenced by issue #107899, Solidify Modifier offset direction
+Referenced by issue #107901, crash
