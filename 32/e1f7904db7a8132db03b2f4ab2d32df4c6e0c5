@@ -1,1 +1,2 @@
 Referenced by commit d5e79c0f53e, Revert "Texture Paint: Simplify access to UV map data"
+Referenced by issue #161491, Texture Paint: Optimize pixel data setup (again)
