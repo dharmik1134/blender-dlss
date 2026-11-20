@@ -3,3 +3,4 @@ Referenced by issue #85626, Multiple Objects edge (loops) sliding issue
 Referenced by issue #85582,  temporary visual UI glitch when Having two monitors with different windows scaling
 Referenced by issue #85550, Bake to Vertex Colors causes Blender to crash (app completely disappears)
 Referenced by issue #85543, Mesh Object Types Visibility not working right
+Referenced by issue #85508, UV editor "Select Overlap" doesn't select identical faces
