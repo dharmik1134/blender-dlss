@@ -17,3 +17,4 @@ Referenced by issue #90858, Window gets freezed
 Referenced by issue #90257, Problem in rigging
 Referenced by issue #88979, Awkward material  preview
 Referenced by issue #86312, Drivers driven by hide_viewport (Disable in Viewports) objects in the outliner require a dependency update.
+Referenced by issue #86020, Blender 2.8 crashes while startup
