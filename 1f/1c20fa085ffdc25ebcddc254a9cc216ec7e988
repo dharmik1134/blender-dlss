@@ -1,2 +1,3 @@
 Referenced by issue #140259, Status bar VRAM reporting is incorrect while using Cycles GPU with the Vulkan backend
 Referenced by issue #140260, Viewport: Move Tool Axis is aliased (Vulkan + OpenGL)
+Referenced by issue #140240, Regresion: Buttons overlaps each other in color node with squared color picker
