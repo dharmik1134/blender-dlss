@@ -3,3 +3,4 @@ Referenced by commit 5d991998800, Fix T83084: Smart UV Project inverts the resul
 Referenced by commit 05a2382c084, Fix T82540: Smart UV project ignores seams
 Referenced by commit 748efc710cf, Fix (unreported) Smart UV Project not adding UVMap
 Referenced by issue #83084, Smart UV Project invert the resulting UVs
+Referenced by issue #82540, UV Smart Project works wrong
