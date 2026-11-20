@@ -1,2 +1,3 @@
 Referenced by issue #91835, Adding animation data on instanced objects crashes the blender
 Referenced by issue #90820, Adding Rigid Body to an object with linked copies crashes Blender
+Referenced by issue #90646, Sequencer hangs after transforming strips
