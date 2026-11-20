@@ -3,3 +3,4 @@ Referenced by issue #65298, Eevee - Principled BSDF doesn't use specular value i
 Referenced by issue #65225, Mesh analysis is shaded incorrectly in the viewport if some amount of x-ray is also used
 Referenced by issue #65141, Odd bevel behavior in blender 2.8 latest builds: vertices do not conform to existing curvature
 Referenced by issue #65134, Duplicates of linked groups/collections with proxy armatures no longer function independantly in separate scenes
+Referenced by issue #64582, mirror + bevel modifier problem
