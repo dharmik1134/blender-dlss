@@ -9,3 +9,4 @@ Referenced by issue #148292, Regression: Snap Base rotates in opposite direction
 Referenced by issue #148294, Dope Sheet Editor Timeline Frame Numbers Are Cut Off
 Referenced by issue #148295, Regression: presets icon in the light theme is no longer visible
 Referenced by issue #148282, Regression: Scene playback stops when interacting and stopping mouse movement
+Referenced by issue #148270, RTX 50 series: When using Subsurface Scattering (SSS) and increasing the Subsurface Weight float value to be close to 1, numerous small light spots will appear.
