@@ -4,3 +4,4 @@ Referenced by issue #102238, Geometry Node: Memory leak -> EXCEPTION_ACCESS_VIOL
 Referenced by issue #102066, Blender is no longer able to export .gltf objects with tangents
 Referenced by issue #100629, New caustics system only considers one shader node.
 Referenced by issue #100627, Regression: Nodes UI: Node Frame updating after draw causes artifacts
+Referenced by issue #100526, Rigid body gravity is incorrect when the mesh is deformed by an armature
