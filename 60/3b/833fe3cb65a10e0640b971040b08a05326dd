@@ -24,3 +24,4 @@ Referenced by issue #124029, Can't add drivers to library overridable linked obj
 Referenced by issue #124034, Lightning doesn't work despite being enabled - possibly view layer/collection issue
 Referenced by issue #124020, Extra Mesh Objects - Operator Presets - * Missing Paths *
 Referenced by issue #123994, Local Repository Initialisation uses wrong path on drag and drop
+Referenced by issue #123292, Switch to EEVEE is toooo slow
