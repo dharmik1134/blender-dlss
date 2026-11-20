@@ -1,1 +1,2 @@
 Referenced by issue #146738, Viewport texture limit size affects compositor input image resolution when GPU is used
+Referenced by issue #146690, Blender 5.0 - artefacts from overlapping volumes persist with null scattering in orthographic cameras
