@@ -6,3 +6,4 @@ Referenced by issue #156381, Crash when Axes to Rotation node has equal axes inp
 Referenced by issue #156370, Broken render in Offscreen.draw_view3d()
 Referenced by issue #155963, Odd entries in the Keymap dropdown
 Referenced by issue #154502, Ugly artifacts with new grid
+Referenced by issue #154470, VSE: Changing proxy display percentage also scales the luma waveform display
