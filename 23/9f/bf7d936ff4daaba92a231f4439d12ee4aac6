@@ -66,3 +66,4 @@ Referenced by issue #78912, Text object is invisible in viewport with "Fast Edit
 Referenced by issue #78913, Regular error in <string> and invalid token
 Referenced by issue #78914, Viewport Render image color completely different.
 Referenced by issue #78889, Blender crashes immediately when you enter Render Preview mode
+Referenced by issue #78901, Tiles missing in render in Cycles
