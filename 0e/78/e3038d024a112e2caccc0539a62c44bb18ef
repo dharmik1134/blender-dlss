@@ -4,3 +4,4 @@ Referenced by issue #63657, Text Editor Viewport: horizontal scrollbar missing
 Referenced by issue #63490, Draw brush
 Referenced by issue #63439, 3D View invalidate/redraw infinite loop on particular mouse locations
 Referenced by issue #63407, select linked option in UV editor is broken in some cases
+Referenced by issue #63389, Clip Start: value lower bound inconsistency.
