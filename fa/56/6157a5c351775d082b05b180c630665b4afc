@@ -3,3 +3,4 @@ Referenced by issue #87271, Use after free when using an addon deriving from Sha
 Referenced by issue #82675, "ImportError: sys.meta_path is None, Python is likely shutting down" on exit when built as a Python module
 Referenced by issue #81761, Eevee enabled AO pass affects render result (even though AO is disabled in scene settings)
 Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
+Referenced by issue #71362, Memory leak if both a shader and an AddonPreferences class are used
