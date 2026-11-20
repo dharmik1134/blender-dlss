@@ -13,3 +13,4 @@ Referenced by issue #101626, object info node breaks parenting even when muted o
 Referenced by issue #101627, Eevee Incorrect rendering of the volume
 Referenced by issue #101628, new reroutes become children of existing far off frames
 Referenced by issue #101575, viewer node overlay doesn't save with saved file
+Referenced by issue #101536, BLI_assert failed: Delete somethink in outliner
