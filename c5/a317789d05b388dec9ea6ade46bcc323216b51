@@ -4,3 +4,4 @@ Referenced by issue #147694, Blender crashes when opening a specific  file
 Referenced by issue #147426, Active Viewer is automatically deactivated if being included or excluded from Zone
 Referenced by issue #147419, Library Override is not available for Packed Datablock
 Referenced by issue #147407, Blender Persistently Crashing After Importing 4.5LTS Preferences
+Referenced by issue #147412, Opening "Randomize Color" sub-panel makes "Modes" disappear
