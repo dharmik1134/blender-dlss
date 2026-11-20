@@ -7,3 +7,4 @@ Referenced by issue #107270, Assets  won't accept custom thumbnails with alpha t
 Referenced by issue #107271, Custom preview images with transparency don't load.
 Referenced by issue #107272, Sample color operator options no longer shown
 Referenced by issue #107273, Regression: Group input is not listed in the node search
+Referenced by issue #107263, Library overrides of custom properties not preserved when override made in Python
