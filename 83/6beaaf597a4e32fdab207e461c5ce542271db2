@@ -32,3 +32,4 @@ Referenced by issue #152247, Cursor wildly inconsistent on Wayland
 Referenced by issue #152188, Regression: Crash in GPU_matrix_ortho_set when refreshing all data previews
 Referenced by issue #152175, Regression: FFmpeg video format unavailable in --factory-startup mode (Blender 5.0)
 Referenced by issue #152179, Unused materials are linked to scene causing "Purge Unused Data" to not delete them.
+Referenced by issue #152112, glTF Export with NLA Tracks modifies original scene object transforms when parent/child actions have unequal lengths
