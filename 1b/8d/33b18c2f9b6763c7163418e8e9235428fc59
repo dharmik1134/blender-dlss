@@ -79,3 +79,4 @@ Referenced by issue #90166, Library override crashing
 Referenced by issue #90147, Object with surface deform modifier and particle system on alembic leads to halt if mblur is enabled (fix needs backporting to 2.93 LTS)
 Referenced by issue #90148, Unable to enable SketchUp Importer add-on
 Referenced by issue #90149, Eevee: color ramp with 1 color produces 2 colors with various input factor
+Referenced by issue #90151, Blender keeps freezing whenever i get on it
