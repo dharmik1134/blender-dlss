@@ -23,3 +23,4 @@ Referenced by issue #109853, Crash when using geonodes viewer in hair sculpt mod
 Referenced by issue #109637, Blender 3.6, 3.5.1 and 3.5.0 unresponsive on MacBook Pro
 Referenced by issue #109613, Alpha Blend Mode doesn't work
 Referenced by issue #109253, OSL Voronoi Smooth F1 Breaks When Smoothness Is Set to 0.0
+Referenced by issue #109254, Voronoi Distance Output Clamps at 8.0 with low Minkowski Exponents
