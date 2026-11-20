@@ -13,3 +13,4 @@ Referenced by issue #139199, Grease Pencil Data Pass is Not Available in Composi
 Referenced by issue #139188, Uninitialized memory use in EEVEE
 Referenced by issue #139191, Blender crashes on startup with addons that use gpu.types.GPUShader
 Referenced by issue #139172, Geometry Nodes: Group outputs show up in link-drag-search under group input node
+Referenced by issue #138651, UI: show an icon in the "slots" menu to show usage
