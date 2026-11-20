@@ -2,3 +2,4 @@ Referenced by issue #141225, Regression: Overlapping scrollbars in node editors 
 Referenced by issue #140017, Regression: Geometry Nodes: AddressSanitizer: access-violation on unknown address 0x000000000000
 Referenced by issue #139750, Crash when open an old blend file with missing linked Geometry nodes group
 Referenced by issue #139590, Crash on Edit Mode selection
+Referenced by issue #139550, Grease Pencil - Transfer Mesh Data not working (Essential for Weight Transfer)
