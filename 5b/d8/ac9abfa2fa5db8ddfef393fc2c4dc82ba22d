@@ -58,3 +58,4 @@ Referenced by issue #54479, Pyplot crash when saving plot.
 Referenced by issue #54466, Denoising crashes on cpu after rendering a few tiles (2.79b)
 Referenced by issue #54418, VSE: audio clipping/distorted after render
 Referenced by issue #54422, Color Ramp set position controller changes the slider but Smoke Simulation doesn't change
+Referenced by issue #54405, Bfont (for text objects) is not international
