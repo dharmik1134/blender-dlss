@@ -1,1 +1,2 @@
 Referenced by commit d852d85e106, Fix #153945: Grease Pencil attributes left uninitialized when drawing
+Referenced by issue #153946, Fix #153945: Grease Pencil attributes left uninitialized when drawing
