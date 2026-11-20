@@ -87,3 +87,4 @@ Referenced by issue #125768, Cycles Viewport Display Settings Alpha Clip Blend m
 Referenced by issue #125691, Timeline can't be set to start in a negative frame
 Referenced by issue #125682, EEVEE Next: Fireflies in shadows
 Referenced by issue #125672, Blender crashes when adding a working Geometry Node modifier to a specific object in Edit Mode
+Referenced by issue #125609, Cycles holdout alpha issue both in viewport and render with transparent materials
