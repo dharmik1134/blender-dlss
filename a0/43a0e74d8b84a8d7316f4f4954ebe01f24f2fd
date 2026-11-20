@@ -3,3 +3,4 @@ Referenced by commit 99d469e4d5f, Fix: glitch highlighting gizmos when using a t
 Referenced by commit 94acb16e7e1, UI: Remove Gizmo 3D Part Hit-space Scaling
 Referenced by commit c50ae81c4d1, Fix: incorrect use of the last handled event
 Referenced by issue #138007, UI: Remove Gizmo 3D Part Hit-space Scaling
+Referenced by issue #136847, UI: Increase Gizmo 3D Part Hit Size For Pens
