@@ -2,3 +2,4 @@ Referenced by issue #74884, Library overrides : Overrides of Actions are not edi
 Referenced by issue #74797, problem with baking normals
 Referenced by issue #74782, Drawing in 3D viewport changes object colors
 Referenced by issue #74687, Late refresh of slider in the header after switching global/local via context pop-up.
+Referenced by issue #74654, Can't see weight map in wireframe shading (Weight Paint Mode)
