@@ -1,1 +1,2 @@
 Referenced by commit 2bd71e2fd81, Cleanup: Cycles: Cleanup point cloud attribute update
+Referenced by commit 88d94d89fad, Fix T87007: Cycles Background not updated if strength is initially null
