@@ -9,3 +9,4 @@ Referenced by issue #152087, crashing in sculpt mode, multires, Ctrl+Z
 Referenced by issue #151430, Blender 5.0/5.1 selecting object is noticeable slower(Delay) than blender 4.5.5 in large scale files
 Referenced by issue #151262, "Alt+Mouse Wheel Scroll" timeline navigation performance much worse for files created in older versions compared to 4.5LTS
 Referenced by issue #151108, Fix #151088: Undo: Assert in pointer stability code after recent change.
+Referenced by issue #151088, Debug builds assert leaving edit-mode after adding a hook
