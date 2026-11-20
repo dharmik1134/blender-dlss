@@ -1,2 +1,3 @@
 Referenced by commit 2af1099c356, Fix #163761: Distribute points crash with negative Density Max
 Referenced by issue #163780, Fix #163761: Distribute points crash with negative Density Max
+Referenced by issue #163761, Geometry Nodes: Density Max of -10000 in Distribute Points On Faces Causes Crash in Blender 5.2
