@@ -4,3 +4,4 @@ Referenced by issue #66413, Workbench render animation crash Mac OS
 Referenced by issue #66346, Symmetry weight painting for left / right bones does't work
 Referenced by issue #66332, Move gizmo stays in place when vertex is deleted
 Referenced by issue #66335, artefacts for edit mesh drawing of in front objects
+Referenced by issue #66322, Object with particle system have wrong (expanded) selection region
