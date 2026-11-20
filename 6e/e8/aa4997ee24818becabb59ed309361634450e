@@ -18,3 +18,4 @@ Referenced by issue #108132, Blender 3.5.1 - CommandBuffer Failed: cycles_metal_
 Referenced by issue #108096, Geometry Nodes: Copy-Paste for vector affects source property
 Referenced by issue #108064, Blender crash
 Referenced by issue #108065, auto select problem
+Referenced by issue #108020, Filter color bug
