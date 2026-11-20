@@ -1,1 +1,2 @@
 Referenced by issue #76386, Masking with MultiRes is inconsistent across all subdiv levels by having the mask saved to individual levels and the 0 subdiv level not having a mask at all
+Referenced by issue #76374, Multires: Artefacts from lower subdiv level changes
