@@ -2,3 +2,4 @@ Referenced by issue #155094, Multiple copies of groups nodes with animated value
 Referenced by issue #155001, Metallic=1 doesn't work in Light Probe
 Referenced by issue #153938, EEVEE: Passepartout (1.0) fails to clip viewport rendering, unlike Cycles
 Referenced by issue #153905, In EEVEE, the glare shifts its position when changing Environment Strength
+Referenced by issue #153723, Geometry nodes: Huge amount of Overlapping points slows blender down
