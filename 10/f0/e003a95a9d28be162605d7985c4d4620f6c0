@@ -2,3 +2,4 @@ Referenced by issue #75685, square blocks in render image with GPU and CPU enabl
 Referenced by issue #75546, Blender 2.83 white screen on startup
 Referenced by issue #75490, Child of - difference between 2.82 and 2.83
 Referenced by issue #75476, Only Selected display option in animation editors keeps displaying unused fcurves
+Referenced by issue #75480, Instant crash when opening any node editor
