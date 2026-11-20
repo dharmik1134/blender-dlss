@@ -38,3 +38,4 @@ Referenced by issue #68351, Blender Eevee Crash, radeonsi/si_descriptors.c
 Referenced by issue #68110, 2.80 Cycles CPU and GPU Different and Wrong Results
 Referenced by issue #67897, OpenCL and AMD Crash with Motion Blur
 Referenced by issue #67843, Blender 2.79b crashes a few seconds after launching.
+Referenced by issue #67834, Clicking menus causes Mac to freeze entirely
