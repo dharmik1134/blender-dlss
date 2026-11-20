@@ -67,3 +67,4 @@ Referenced by issue #138709, Selecting faces of moderate polycount mesh freezes 
 Referenced by issue #138555, GPV3 The masked logic does not conform to normal logic
 Referenced by issue #138538, Boolean Modifier Fails When Using Hexagon Shape as Both Base and Cutter
 Referenced by issue #138492, Particle system : wrong position using linked files
+Referenced by issue #138459, Bad performance with new Mac
