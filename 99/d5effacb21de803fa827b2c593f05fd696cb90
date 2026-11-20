@@ -3,3 +3,4 @@ Referenced by issue #154128, Cycles normal map rendering is wrong on some object
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #154078, Image/UV editor pivot pie menu missing entries
 Referenced by issue #154080, Image editor missing border and background grid
+Referenced by issue #154046, Select linked all in edit mode crash.
