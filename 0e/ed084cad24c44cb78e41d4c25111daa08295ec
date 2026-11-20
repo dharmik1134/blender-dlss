@@ -4,3 +4,4 @@ Referenced by commit 53e172d97ed, Fix: Build warning due to unnecessary default 
 Referenced by issue #157109, Fix #157072: Renaming Keyframed Shapekey results in frozen Animation
 Referenced by issue #157072, Renaming Keyframed-Shapekey results in Apparently Frozen Animation
 Referenced by issue #154941, Tree View: Memory leak when cancelling rename
+Referenced by issue #151912, Regression: Can't copy paste names in shape keys panel
