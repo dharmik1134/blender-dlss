@@ -3,3 +3,4 @@ Referenced by issue #141473, Geometry Nodes: Bake Node does not respect upstream
 Referenced by issue #141475, Blender crashes when a bake is attempted on a grease pencil object with two line art modifiers
 Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
 Referenced by issue #141482, Cycles: World Space Material Displacement doesn't update until refresh
+Referenced by issue #139182, Invalid Material Index. Impossible to delete material slot
