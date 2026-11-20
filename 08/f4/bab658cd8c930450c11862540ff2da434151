@@ -1,2 +1,3 @@
 Referenced by issue #88063, gpu_pass_free assert failed
 Referenced by issue #88033, Memory leak after importing a model/ toggling shading workspace
+Referenced by issue #85615, on Mac: while doing "Blender 2.9 Beginner Tutorial - Part 1" on YouTube I get "segmentation fault"
