@@ -8,3 +8,4 @@ Referenced by issue #77424, Editmode overlay [wireframe, vertices etc] completel
 Referenced by issue #76216, Object disappared and glichted when switching between normal view and quad views
 Referenced by issue #75943, EEVEE can't show reflections from hdri - blender v2.83.13 beta
 Referenced by issue #75736, Viewport update problem when switching between view layers
+Referenced by issue #75597, Viewport flashes with some variants of studio lighting
