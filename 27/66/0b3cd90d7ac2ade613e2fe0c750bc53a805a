@@ -7,3 +7,4 @@ Referenced by issue #80903, Texturing with anchored type stroke
 Referenced by issue #80906, GPencil – Unwanted Dots In Strokes
 Referenced by issue #80880, Outliner Colored collection bug
 Referenced by issue #80865, Glitches in Shrinkwrap modifier using On Surface mode and Offset
+Referenced by issue #80866, Object deletion fails in frame_change_pre handler when called from Render Image
