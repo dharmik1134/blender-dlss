@@ -2,3 +2,4 @@ Referenced by issue #81211, Fast circular strokes by Paint and Sculpt brushes us
 Referenced by issue #75721, Flipping toolbar to right draws disruptive vertical bar
 Referenced by issue #75651, crash when I try to change keyframe type in dopesheet or timeline
 Referenced by issue #75631, New multires shrinkage problem
+Referenced by issue #75632, Subsurf modifier and multirres modifier give different results when subdivide
