@@ -1,3 +1,4 @@
 Referenced by issue #145182, Bone shape not displayed properly with subdivision surface modifier if GPU subdivision is disabled
 Referenced by issue #137200, Memory keeps adding up in edit mode with a multiresolution modifier
 Referenced by issue #136353, CPU compositor group node output not updating
+Referenced by issue #136286, VSE: Play head resets to beginning after deleting cut clip
