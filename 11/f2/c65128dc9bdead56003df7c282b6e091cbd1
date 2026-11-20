@@ -3,3 +3,4 @@ Referenced by issue #60172, UV smart project fails for unselected active object
 Referenced by issue #60177, Mirror Modifier "edit cage" option does not work properly
 Referenced by issue #60159, Toggling visibility of parent object in outliner using LMB + ctrl is broken
 Referenced by issue #60148, 2.8 crashes when changing aperture ratio to 0
+Referenced by issue #60149, Glossy color pass for Principled Hair BSDF doesn't match melanin concentration
