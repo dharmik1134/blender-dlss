@@ -10,3 +10,4 @@ Referenced by issue #44417, Typing "[" in the Python console disables backspace
 Referenced by issue #44420, segfault on startup
 Referenced by issue #44226, Material does not show in 3D View
 Referenced by issue #44167, Blender won't open
+Referenced by issue #44168, Selection issue on masked geometry
