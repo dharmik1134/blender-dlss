@@ -16,3 +16,4 @@ Referenced by issue #165353, Blender fatal Crash/Infinite freeze with specific s
 Referenced by issue #165354, Cycles: Shader Float Curve Node outputs slightly wrong values
 Referenced by issue #165318, Adjust Last Operation is greyed out for a macro containing Mask Flood Fill
 Referenced by issue #165243, Nested Compositor Node Groups slowdown on Vulkan
+Referenced by issue #165248, Curve to grease pencil, geometry nodes.
