@@ -1,1 +1,2 @@
 Referenced by commit 0f1e83adf9f, Cleanup: restore dropped comparison symbol in bevel UV comment
+Referenced by issue #161078, Fix: Only invoke the crash handler once
