@@ -1,3 +1,4 @@
 Referenced by issue #139063, EEVEE: Purple missing texture appears after some time even though no textures are being used
 Referenced by issue #138980, Geometry Nodes: +Y direction profile curve is upside down in curve to mesh.
 Referenced by issue #138723, Rate of Slider is Different in Node Editor Vs. Modifier
+Referenced by issue #138691, Vulkan: Fedora42 Issues after lock/unlocking desktop
