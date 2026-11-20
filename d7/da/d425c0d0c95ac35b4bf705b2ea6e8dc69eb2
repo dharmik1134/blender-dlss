@@ -5,3 +5,4 @@ Referenced by issue #103530, Regression: File recursions work only when I turn o
 Referenced by issue #103521, Blender crashes on open when using Metal GPU Backend
 Referenced by issue #103504, Clipping region doesn't clip
 Referenced by issue #103509, Line Art doesn't exclude object's instanced by geo node
+Referenced by issue #103513, Images lose their alpha channel when OSL is enabled for GPU Compute
