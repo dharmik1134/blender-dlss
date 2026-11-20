@@ -7,3 +7,4 @@ Referenced by issue #57850, Crash Bevel Modifier with Vertex Group
 Referenced by issue #57841, Backfacing transparency appears black in GPU (OpenCL) rendering - Cycles
 Referenced by issue #57843, Annotations (D) do not work with 3d cursor tool (keymap issue)
 Referenced by issue #57844, the auto refresh of image sequence dosen't work
+Referenced by issue #57653, Crash when i switch from edit mode to sculpt mode
