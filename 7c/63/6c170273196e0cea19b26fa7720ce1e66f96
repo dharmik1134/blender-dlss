@@ -3,3 +3,4 @@ Referenced by issue #112810, Thin artefact line when slider is near 0
 Referenced by issue #112797, GP3 crashes Blender
 Referenced by issue #112802, EEVEE Next mixing shader issue
 Referenced by issue #112790, Error in refs counting
+Referenced by issue #112791, Override mesh datablock add/remove/edit attributes
