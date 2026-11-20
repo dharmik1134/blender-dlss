@@ -9,3 +9,4 @@ Referenced by issue #147907, Manually toggling `NodeGeometryViewerItem.auto_remo
 Referenced by issue #147902, Set Mesh Normal causes shading artifacts on n-gons when direction matches face orientation
 Referenced by issue #147905, The radius indicator circle for Proportional Editing in the UV Editor disappear
 Referenced by issue #147879, AMD Vega OpenGL Linux: Crash rendering EEVEE `camera_polygonal_bokeh` test
+Referenced by issue #147884, New grease pencil strokes can have a resolution of 0, which can lead to crashing
