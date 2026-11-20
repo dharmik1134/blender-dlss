@@ -8,3 +8,4 @@ Referenced by issue #76821, "Use Flow" tooltip still saying "Inflow" when Outflo
 Referenced by issue #76823, Scaled Spotlight Does Not Work In Cycles
 Referenced by issue #76824, EEVEE: Spotlight Parented To Scaled Object Behaves Incorrectly
 Referenced by issue #76828, Grease Pencil: Toggle Caps doesn't work
+Referenced by issue #76813, Edge Center Snapping Does Not Respect 'Align Rotation to Target'
