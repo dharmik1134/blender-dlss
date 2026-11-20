@@ -1,3 +1,4 @@
 Referenced by issue #67233, Right click select, not working with 'Emulate 3 button Mouse'
 Referenced by issue #65996, metaballs converted to meshes appear to render at an incorrect isosurface
 Referenced by issue #65855, B3d 2.8 can't import textblock as module in interactive console.
+Referenced by issue #65648, Recent halo fix appears to bug out with glare node and NLM denoising
