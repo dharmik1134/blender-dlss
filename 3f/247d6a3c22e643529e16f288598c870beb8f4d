@@ -1,1 +1,2 @@
 Referenced by issue #123078, Regression: Opening a file would crash in `OpenColorIO_v2_3`
+Referenced by issue #123017, EEVEE-Next: Refraction to Shader to RGB broken (EEVEE-Legacy core feature)
