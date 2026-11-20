@@ -1,3 +1,4 @@
 Referenced by issue #75573, When I click a mesh in Shading, all objects disappear.
 Referenced by issue #72173, If you change from object mode to edit mode and click on the sketch, it will not be displayed
 Referenced by issue #72018, Shader Node/Eevee Issue between 2.80 and 2.81
+Referenced by issue #71147, 2.81 & 2.82 Eevee stops rendering in Rendered and Look Dev modes in viewports (macOS)
