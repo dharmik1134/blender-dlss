@@ -5,3 +5,4 @@ Referenced by issue #126356, Editortype Panel Error
 Referenced by issue #126319, Not work Bevel Edges Miter Outer
 Referenced by issue #126281, VR: HDRI background shakes
 Referenced by issue #126232, VR extreme performance regression in EEVEE Next
+Referenced by issue #126218, The Mac version of Blender exits when performing the Bevel command on edges in Edit Mode.
