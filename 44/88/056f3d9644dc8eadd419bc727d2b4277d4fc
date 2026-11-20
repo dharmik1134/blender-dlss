@@ -3,3 +3,4 @@ Referenced by issue #59482, Creating 2 Particle systems breaks the app
 Referenced by issue #59473, 2.8 GPU texture baking is broken ?
 Referenced by issue #59461, Follow Active Quads not working, ignoring selected Face and throwing error
 Referenced by issue #59464, Irradiance volume baking with bezier curve present in volume crashes blender
+Referenced by issue #59465, Pie menu doesn't work with armature objects
