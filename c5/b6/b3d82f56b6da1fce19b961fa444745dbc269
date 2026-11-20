@@ -4,3 +4,4 @@ Referenced by issue #79633, "Copy to selected" on cycles properties (e.g. "shado
 Referenced by issue #79591, Liboverride 2.90 Beta : "Find missing files" operator loose overrided data after move or rename link files.
 Referenced by issue #79600, No visual feedback on Boolean when operand is in Edit Mode
 Referenced by issue #79580, Control Mesh Only Partially Drawn After Filling a Surface From a Cage of Surface Curves
+Referenced by issue #78698, Cursor icon stuck in scroll mode
