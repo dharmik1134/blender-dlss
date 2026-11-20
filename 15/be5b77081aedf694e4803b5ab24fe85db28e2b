@@ -7,3 +7,4 @@ Referenced by issue #129255, GPv3: Hue/saturation  modifier makes fill black
 Referenced by issue #129258, Weight paint no blur while holding shift.
 Referenced by issue #129260, wiggle2 addon collision breaks in 4.3
 Referenced by issue #129262, Vulkan NVIDIA: Inserting 300 Keyframes on the Default Cube Consumes 10 GB of RAM
+Referenced by issue #129263, Geometry Node Group Output Time Contradicts Repeat Zone Reported Time
