@@ -2,3 +2,4 @@ Referenced by issue #149477, Eevee Raytracing producing significant artifacts un
 Referenced by issue #149432, Set Grid Transform Scale issue
 Referenced by issue #149371, Unexpected value inside SDF Grid
 Referenced by issue #149375, When driving Enable Output with Boolean Input the Output is nn
+Referenced by issue #149351, Blender crashes when resizing the viewport
