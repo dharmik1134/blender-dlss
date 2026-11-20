@@ -3,3 +3,4 @@ Referenced by issue #160521, Empty object type cannot transfer modifiers
 Referenced by issue #160523, Vulkan: the command builder doesn't store image layouts correctly for depth images.
 Referenced by issue #160484, Assert when switching small area to clip editor
 Referenced by issue #160489, Cannot spawn context menu in Text editmode (RMB select Preference)
+Referenced by issue #160479, Regression: String to curve replaces new lines with placeholder characters
