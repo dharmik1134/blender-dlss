@@ -2,3 +2,4 @@ Referenced by issue #110282, Geometry Nodes Volumetric Wave Modifier
 Referenced by issue #109327, Regression: Copy of eval mesh may keep shape keys
 Referenced by issue #109313, Shape keys missing from `bpy.data.meshes.new_from_object()` even when the mesh Object is not evaluated
 Referenced by issue #109218, Frame change handler no longer entered when playback stops
+Referenced by issue #109171, Geometry Nodes: Duplicate Elements node crashes with zero copys of spline
