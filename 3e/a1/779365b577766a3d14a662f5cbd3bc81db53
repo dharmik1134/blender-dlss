@@ -14,3 +14,4 @@ Referenced by issue #86875, Crash with "Show on Cage" for geometry nodes mesh pr
 Referenced by issue #86876, Geometry node group "float" inputs are not modifiable through python
 Referenced by issue #86877, Blender crashes when trying to open the "Spring" and "Barbershop" demos on a 2013 Mac Pro with D700 graphics
 Referenced by issue #86878, Sculpt, Mask extract with certain mesh produces broken mesh (hidden geometry)
+Referenced by issue #86863, Edit mode: Fill region operator wrong behavior.
