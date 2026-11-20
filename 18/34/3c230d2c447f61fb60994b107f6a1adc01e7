@@ -2,3 +2,4 @@ Referenced by issue #73364, Crash when calling particle_sytem.co_hair() on disab
 Referenced by issue #73370, Particle Hair Dynamics
 Referenced by issue #73371, Appending Collections to a new empty file and trying to save that file causes Blender to crash [cause identified!]
 Referenced by issue #73358, Crash during launch
+Referenced by issue #72679, Vertex Color on the Viewport Shading causes crash
