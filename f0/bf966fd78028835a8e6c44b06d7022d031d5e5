@@ -1,2 +1,3 @@
 Referenced by commit 68c470a2eb7, Fix #153986: Objects from appended scene are added to current scene.
 Referenced by commit c4e029c4cae, Fix (unreported) mistake in recent link/append instanciate changes.
+Referenced by issue #162729, Appending compositor nodes also imports hidden selected objects
