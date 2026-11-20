@@ -1,3 +1,4 @@
 Referenced by commit d85ec8cbbe9, Fix #160653: Crash removing attributes in edit-mode
 Referenced by issue #160665, Fix #160653: Crash removing attributes in edit-mode
 Referenced by issue #160653, Crash removing attributes in edit-mode
+Referenced by issue #160340, Fix #160091: Remember active attribute by name during BMesh conversion
