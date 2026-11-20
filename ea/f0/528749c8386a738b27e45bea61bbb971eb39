@@ -6,3 +6,4 @@ Referenced by issue #74364, Rigid Body System stops working when particle system
 Referenced by issue #74369, Weld modifier collapses even grid into 1 point
 Referenced by issue #74370, Empty image widgets are too big
 Referenced by issue #74354, Sculpt Clay brush and Hardness = 1 destroys faces.
+Referenced by issue #74355, Selecting (or connecting) nodes in Compositor is malfunctioning when monitors have different dpi
