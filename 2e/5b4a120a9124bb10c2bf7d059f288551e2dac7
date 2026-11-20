@@ -2,3 +2,4 @@ Referenced by issue #141246, Viewer Node not working if Group Output node is rem
 Referenced by issue #140730, Help> Report a Bug
 Referenced by issue #140613, [BUG]: [UI]: UiList Filter_item seems to be broken
 Referenced by issue #140574, Manifold boolean leaves redundant 2-edged vertices
+Referenced by issue #140578, Blender 4.5b Regression - When several UiLists are declared, customized filtering in Python is not working on some of them
