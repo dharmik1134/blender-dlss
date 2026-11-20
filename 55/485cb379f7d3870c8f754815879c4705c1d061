@@ -17,3 +17,4 @@ Referenced by issue #114008, Erroneous calculations in the trigonometric functio
 Referenced by issue #111679, Blender crashes when joining 2 objects without making any changes.
 Referenced by issue #111060, Back side of rotate gizmo appears when approaching small object
 Referenced by issue #110524, Crash or error when exporting big Layout Uvs
+Referenced by issue #110257, Crash so often when modeling
