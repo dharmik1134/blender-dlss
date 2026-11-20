@@ -36,3 +36,4 @@ Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not 
 Referenced by issue #84678, Blender VSE - Image Duplication leads to bug
 Referenced by issue #84638, Radius and diameter mixup for primitive spheres
 Referenced by issue #84592, Z-fighting in wireframe moded
+Referenced by issue #84578, Image Editor don't display correct image during rendering at very high resolution
