@@ -9,3 +9,4 @@ Referenced by issue #97648, Set parent (keep transform without inverse) has no e
 Referenced by issue #97639, Node editors: inconsistent behaviors (fast connection with Ctrl (or Alt) + Shift + Click)
 Referenced by issue #97617, Regression: Missing light on macOS in recent versions
 Referenced by issue #97608, Crash. Vertex painting. Picking vertex color  with S crashes Blender.
+Referenced by issue #97595, Regression: GeoNode attribute output passing does not work in the latest nightly
