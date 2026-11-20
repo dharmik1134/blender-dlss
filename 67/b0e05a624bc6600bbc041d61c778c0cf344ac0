@@ -10,3 +10,4 @@ Referenced by issue #140597, Manifold boolean's new faces get material from oper
 Referenced by issue #140588, Knife Tool - axis alignment wiggles moving through verts
 Referenced by issue #140590, New Manifold Boolean Solver - Produces incorrect geometry and normals when faces are coplanar
 Referenced by issue #140575, Grease Pencil crashes Blender
+Referenced by issue #140578, Blender 4.5b Regression - When several UiLists are declared, customized filtering in Python is not working on some of them
