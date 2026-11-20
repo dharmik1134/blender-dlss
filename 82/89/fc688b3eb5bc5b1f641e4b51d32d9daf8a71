@@ -22,3 +22,4 @@ Referenced by issue #78843, Unable to select Move/Rotate/Scale Tools manipulator
 Referenced by issue #78852, Bevel Custom profile becomes unmodifiable after opening a new window
 Referenced by issue #78819, zoom in and zoom out
 Referenced by issue #78808, Remesh modifier bug crashes blender 2.83.1
+Referenced by issue #78795, GPencil: Texture Image Alpha pass through grease pencil strokes
