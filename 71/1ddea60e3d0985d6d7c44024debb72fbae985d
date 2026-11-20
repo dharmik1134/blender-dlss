@@ -6,3 +6,4 @@ Referenced by issue #88768, 2.93 Render preview not working with previous 2.92 f
 Referenced by issue #88755, Blender opens a new render window even when one is open already.
 Referenced by issue #88734, Geometry Nodes: Delete Geometry node crash when selection attribute field is empty
 Referenced by issue #88743, Geometry Nodes: Delete Geometry Node crash with empty "selection" string
+Referenced by issue #88746, Geometry Delete Node Crash
