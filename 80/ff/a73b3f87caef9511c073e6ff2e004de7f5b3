@@ -1,3 +1,4 @@
 Referenced by issue #61424, System context menu gone for taskbar icon
 Referenced by issue #60530, 3Dc (ATI2 / DXN BC5) DDS normal maps not loading or rendering correctly
 Referenced by issue #60430, LookDev HDRI map is deleted from disk when removed in Preferences
+Referenced by issue #60432, Blender crashes when dragging objects from appended scene
