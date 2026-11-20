@@ -7,3 +7,4 @@ Referenced by issue #60939, Change in the definition of the line of a Stroke whe
 Referenced by issue #60925, Bevel issues
 Referenced by issue #60927, "raw" colorspace instead of sRGB with texture paint > quick edit
 Referenced by issue #60928, Box select does not select more than one object
+Referenced by issue #60931, Workspaces are not working when nothing is selected (can cause crash)
