@@ -74,3 +74,4 @@ Referenced by issue #103413, Removal of an attribute with same name as Vertex Gr
 Referenced by issue #103418, Crash on applying subdivision modifier
 Referenced by issue #103409, Bone Heat Weighting: failed... error hapens or not, depending on the character size or number of polygons,
 Referenced by issue #103410, Mesh.attributes.new() returns None if named the same as a Vertex Group
+Referenced by issue #103395, Node: Incorrect node socket indexing when connecting with python
