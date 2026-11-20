@@ -98,3 +98,4 @@ Referenced by issue #109273, FILE ERROR
 Referenced by issue #109274, FILE ERROR
 Referenced by issue #109261, Unable to import files
 Referenced by issue #109257, shaderNodeMix can not be connected to other sockets with python API
+Maximum number of references exceeded
