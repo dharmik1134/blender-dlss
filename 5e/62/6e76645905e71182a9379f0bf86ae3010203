@@ -2,3 +2,4 @@ Referenced by issue #65896, driver of shape_keys. Manually changing the "value" 
 Referenced by issue #65821, Eevee viewport sampling repeats endlessly in Walk/Fly mode
 Referenced by issue #65808, Crash when baking a normal map from procedural materials
 Referenced by issue #65796, Join Strokes (Ctlr J) in Grease Pencil edit mode not working
+Referenced by issue #61768, Eevee Offscreen rendering
