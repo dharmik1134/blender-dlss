@@ -1,3 +1,4 @@
 Referenced by issue #161118, Fix: Bevel: odd-segment center strip ignores tie-break rules on non-seam edges
 Referenced by issue #137335, Bevel modifier inconsistently interpolates color attributes for odd numbered-segment loops.
 Referenced by issue #76199, Bevel modifier and materials "bleed" over faces
+Referenced by issue #73966, Bevel Modifier: Inconsistent vertex colors with odd-numbered segment counts
