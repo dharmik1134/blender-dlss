@@ -6,3 +6,4 @@ Referenced by issue #64663, Child desselect after I make a copy
 Referenced by issue #64651, color space for textures
 Referenced by issue #64654, rendering hidden objects
 Referenced by issue #64656, viewport rendering error on linked rigged character when POSE mode
+Referenced by issue #64657, No meshes are visible in LookDev or Rendered shading modes or upon render
