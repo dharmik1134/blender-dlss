@@ -5,3 +5,4 @@ Referenced by issue #144702, Fix: Incorrect attribute type check during USD shap
 Referenced by issue #141721, Nodes: 'Set Curve Resolution' broken with particular node setup
 Referenced by issue #141355, `Set Attribute` operator not working properly
 Referenced by issue #141325, Convert Attribute operator not working
+Referenced by issue #141326, "Capture Screenshot Preview" for assets doesn't work from the camera view
