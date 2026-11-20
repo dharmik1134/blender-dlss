@@ -1,2 +1,3 @@
 Referenced by issue #155676, Code marked as unreachable has been executed. Please report this as a bug. Error found at source/blender/blenlib/BLI_cpp_type.hh:716 in to_static_type.
 Referenced by issue #155681, Different SSS results when changing rendering color space
+Referenced by issue #155683, VSE: in-preview text editing buggy if repainting the frame is slow & prefetch is on
