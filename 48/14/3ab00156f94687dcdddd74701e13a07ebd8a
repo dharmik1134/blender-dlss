@@ -1,3 +1,4 @@
 Referenced by issue #102865, oneapi using CPU when GPU selected
 Referenced by issue #102874, Applying Decimate modifier during (.obj) export is super fast but slow when done in modifier panel.
 Referenced by issue #102850, Subdividing with Multires is slow, damn slow.
+Referenced by issue #102336, Regression: Enabling Dynamic Topology Causes Crash on Plane Mesh
