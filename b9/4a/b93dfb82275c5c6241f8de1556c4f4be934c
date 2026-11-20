@@ -3,3 +3,4 @@ Referenced by issue #77796, Curve handles can no longer be rotated when handle t
 Referenced by issue #77549, Blender 2.90 dailies crash on startup since Thursday 4 June
 Referenced by issue #77394, Crash modifying geometry of a custom bone
 Referenced by issue #77396, 2.90 full crash with not output error after duplicating an object several times
+Referenced by issue #77382, Scaling the "redo-last" panel will not adjust its boundaries,
