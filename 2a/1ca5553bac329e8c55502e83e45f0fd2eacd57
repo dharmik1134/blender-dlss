@@ -3,3 +3,4 @@ Referenced by issue #162159, bug with with combining separate geometry proximiti
 Referenced by issue #160341, Viewport compositing: image dimensions from Image Info limited by viewport size
 Referenced by issue #160212, Crash in 5.1 with node group input with new "pixel" subtype (no Forward compatibility)
 Referenced by issue #160020, The UV editor's grid snapping function has issues with the rotate tool.
+Referenced by issue #159994, Subsurface Random Walk method produces significantly stronger scattering than Random Walk (Legacy) at the same Scale, and the default Scale value is 10× smaller
