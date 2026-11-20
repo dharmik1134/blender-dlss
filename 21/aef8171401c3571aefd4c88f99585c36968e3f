@@ -1,2 +1,3 @@
 Referenced by commit 7aa5812a143, Fix #151729: Can't hide template_popup_confirm cancel button
 Referenced by commit a568890515e, Fix #135601: prop_tabs_enum No Longer Displays Text of Enum
+Referenced by commit 1b3955bc919, Fix #131574: Crash displaying modifier vertex group UI
