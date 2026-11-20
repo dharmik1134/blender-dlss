@@ -64,3 +64,4 @@ Referenced by issue #77198, Tablet -  Cursor jumping to corner in Blender after 
 Referenced by issue #77200, Material flicker
 Referenced by issue #77182, Apparently incorrect behaviour with OSL displacement and trace() call
 Referenced by issue #77186, The edges are shown in solid mode but disappeared in material preview mode.
+Referenced by issue #77176, Can't install lights
