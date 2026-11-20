@@ -1,2 +1,3 @@
 Referenced by commit e8f18f33fae, Fix: Rescaling material/texture previews not updating correctly
 Referenced by issue #133676, Fix: Rescaling material/texture previews not updating correctly
+Referenced by issue #97739, Regression: Improper rendering of camera and light objects in viewport
