@@ -23,3 +23,4 @@ Referenced by issue #101089, Denoising doesn't work when baking Ambient Occlusio
 Referenced by issue #100980, Geometry nodes tree still uses the animation of the original node tree where it was copied from
 Referenced by issue #100844, Multiresoultion sculpting loses sculpt data
 Referenced by issue #100828, A shortcut key launches blender and becomes unusable in the middle of using it.
+Referenced by issue #100727, Shortcut keys become unusable in the middle of using blender
