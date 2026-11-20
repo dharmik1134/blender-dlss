@@ -1,2 +1,3 @@
 Referenced by issue #65097, Crash when selecting geometry with mesa 19.0.5
 Referenced by issue #64990, Isolate collection wrong reaction
+Referenced by issue #64969, information from texture paint is lost if the color space of the image is changed in the image texture node
