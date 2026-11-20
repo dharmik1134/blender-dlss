@@ -1,2 +1,3 @@
 Referenced by issue #146392, Set Material Index Node behavior inconsistency.
 Referenced by issue #137984, Sculpt mode crash with certain mesh
+Referenced by issue #132099, Crash when using a grease pencil object converted to a mesh in a mesh geometry node setup
