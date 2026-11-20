@@ -43,3 +43,4 @@ Referenced by issue #42170, BI World doesn't update itself if its HDR texture is
 Referenced by issue #42159, Enabling VBOs in Preferences crashes Blender on exit
 Referenced by issue #42160, CUDA error: ILLEGAL_ADDRESS in cuCtxSynchronize()
 Referenced by issue #42161, Texture Paint mode incompatible with Material, Wireframe, Bounding Box view port Shading and causes Blender to crash.
+Referenced by issue #42146, Windows + Blender 2.72: Icon on Quick Launch Bar have old file list
