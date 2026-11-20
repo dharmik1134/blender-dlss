@@ -89,3 +89,4 @@ Referenced by issue #157664, Grease Pencil: Stroke Select Mode has issues with B
 Referenced by issue #157665, Grease Pencil: Proportional editing ignores layer transform
 Referenced by issue #157634, Stereo 3D images slowdown in the image editor + mem leak
 Referenced by issue #157591, Modifying Grease Pencil UV attributes (e.g. for gradients) with Geo Nodes fails to trigger update in viewport
+Referenced by issue #157566, Import Grease Pencil as SVG doesn't work properly with undo
