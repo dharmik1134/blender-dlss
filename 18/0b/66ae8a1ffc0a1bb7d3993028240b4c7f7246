@@ -1,1 +1,2 @@
 Referenced by commit 98eb1115685, Fix T97366: Misdetection of numbers as UDIMs in certain filepaths
+Referenced by issue #97366, Regression: Numbers are replaced in image file names with "<UDIM>" and fails to open them
