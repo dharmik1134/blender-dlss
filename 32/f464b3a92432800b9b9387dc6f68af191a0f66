@@ -10,3 +10,4 @@ Referenced by issue #140023, Blender crashed while adjusting materials
 Referenced by issue #140025, Vulkan Edit Mode Crash
 Referenced by issue #140028, Vulkan: Random crash when viewport render mode is ON
 Referenced by issue #140029, Crash in pose mode
+Referenced by issue #140019, SCULPT : Clay Strip Brush corrupts model when used
