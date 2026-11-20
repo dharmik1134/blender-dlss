@@ -1,3 +1,4 @@
 Referenced by issue #88665, Impossible to weight paint certain vertices
 Referenced by issue #70422, Edge vertex and face selection stop working after a loop cut
 Referenced by issue #70343, Object mode - Affect Only Origins checkbox is doing the reverse of what it should be doing
+Referenced by issue #70325, sudden significant performance drop with Eevee and parallax node tree
