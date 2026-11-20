@@ -1,3 +1,4 @@
 Referenced by issue #124814, Colorspace list UI Buggy / Janky
 Referenced by issue #123640, UIList overflows when layout is too narrow
 Referenced by issue #121404, Sculpt Brush Cursor SHRINKS or GROWS during resize when Object Origin is NOT at World Origin
+Referenced by issue #120594, Regression: Mesh deformed through keyframes does not update normals on frame change
