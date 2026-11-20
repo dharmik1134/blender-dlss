@@ -6,3 +6,4 @@ Referenced by issue #139030, it occured in sculpt mode while adding geometry wit
 Referenced by issue #139032, bug during fluid simulation (while playback in solid mode)
 Referenced by issue #139033, Crash during fluid simulation
 Referenced by issue #138953, Smoke simulation appearing in domain while emitter is in different scene
+Referenced by issue #138942, Vulkan: Black line under title bar on startup
