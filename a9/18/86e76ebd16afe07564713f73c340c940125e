@@ -4,3 +4,4 @@ Referenced by issue #59878, 2.80 - Crash on Middle Mouse Button while in Edit Mo
 Referenced by issue #59826, Suddenly crash when using the fill tool when a key frames are selected
 Referenced by issue #59763, Not working snapping the time indicator at the frame in the timeline.
 Referenced by issue #59747, Bug on EnvironmentTexture
+Referenced by issue #59691, Crash blender 2.80 when I delete data-block video or audio in a video editor.
