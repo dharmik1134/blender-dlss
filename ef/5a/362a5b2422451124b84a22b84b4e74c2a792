@@ -9,3 +9,4 @@ Referenced by issue #89270, Selection of multiple objects in the outliner is not
 Referenced by issue #89008, Zooming Issue when in Edit (part) mode
 Referenced by issue #89009, Auto Smooth Not Working on Exports?
 Referenced by issue #88981, Hook on curve glitch
+Referenced by issue #88949, Geometry Nodes: crash when using negative values in the "line mesh primitive" node
