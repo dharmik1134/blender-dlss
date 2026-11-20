@@ -5,3 +5,4 @@ Referenced by issue #131943, Python: GPUShader.format_calc not working for POLYL
 Referenced by issue #131236, Python: can't build btach for POLYLINE_FLAT_COLOR builtin shader
 Referenced by issue #131133, Viewport Navigation Gizmo sometimes doesn't display the axis lines.
 Referenced by issue #131091, Weird Lines appearing in Gizmo Overlays
+Referenced by issue #131055, Fix: support polyline shaders in the gpu Python module
