@@ -2,3 +2,4 @@ Referenced by issue #71016, Blender Window Blinks
 Referenced by issue #70893, Driver read but not write values to linked objects
 Referenced by issue #70875, Library Override: Clicking an Library Overriden Object crashes Blender
 Referenced by issue #70868, Unexpected Behavior - Smoke domain does not match viewport container
+Referenced by issue #70802, Hidden sockets in Compositor don't stay hidden when we duplicate any node or render starts
