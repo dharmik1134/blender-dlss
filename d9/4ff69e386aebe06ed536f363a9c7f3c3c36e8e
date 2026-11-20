@@ -25,3 +25,4 @@ Referenced by commit 160ed1a5a78, Dynamic Paint: Use new KDTree for particle bru
 Referenced by commit 28d47268bdd, Geometry Nodes: Use new KDTree in Interpolate Curves node
 Referenced by commit 8d1cbfc3b99, Curves: Use new KDTree in sculpt mode operations
 Referenced by commit cf093d84a9a, Mesh: Use new KDTree for merge by distance
+Referenced by commit 6f34a9fc547, Geometry Nodes: Use new KDTree for point cloud merge by distance
