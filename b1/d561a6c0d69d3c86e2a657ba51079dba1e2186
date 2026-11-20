@@ -1,1 +1,2 @@
 Referenced by issue #165408, clear_recent_projects(remove='MISSING') doesn't work if .blender_project folder is missing
+Referenced by issue #165410, Hard to keep track of current project in project settings
