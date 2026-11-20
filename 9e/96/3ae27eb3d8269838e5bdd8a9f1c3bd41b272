@@ -71,3 +71,4 @@ Referenced by issue #42509, Cycles GPU hair render - Cuda error: invalid value. 
 Referenced by issue #42490, 2D Curves and Switch Direction
 Referenced by issue #42486, Crash on opening file
 Referenced by issue #42469, Cycles Texture Paint mode selection crashes
+Referenced by issue #42473, fake module--addon missing,'bl-info'give bad performance!(add_mesh_solid.py)
