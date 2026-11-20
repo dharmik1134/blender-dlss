@@ -1,2 +1,3 @@
 Referenced by commit d681d82d41c, Fix T96035: Some tool settings do not work
 Referenced by issue #96063, Every mesh filter is inflating the model
+Referenced by issue #96068, Cloth Filter Doesn't Work 3.1, 3.2
