@@ -31,3 +31,4 @@ Referenced by issue #58711, Viewport doesn't show or render vertex painted alpha
 Referenced by issue #58690, Display overlays button does not hide bones
 Referenced by issue #58694, Wrong result when using normal map and face normal is flipped (Eevee)
 Referenced by issue #58681, Blender 2.8 beta "no hair connected"
+Referenced by issue #58682, Unable to Left Click Box Select in Edit Mode -- hitting B and Box Selecting works
