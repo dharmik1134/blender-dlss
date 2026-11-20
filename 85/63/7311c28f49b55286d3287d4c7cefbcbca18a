@@ -8,3 +8,4 @@ Referenced by issue #71412, Dynamically bound mesh deform modifiers fail to upda
 Referenced by issue #71414, Lattice - mesh outgrows lattice object when resolution is changed (U, V, W) in Lattice options after undo.
 Referenced by issue #71400, OpenCL on Linux / Radeon VII ranges from extremely slow to freezing the entire desktop
 Referenced by issue #71403, Drawing single pixels (pixelart) in Image Paint Mode is impossible
+Referenced by issue #71405, Trying to Ctrl-C on Material > Unlink Datablock crashes Blender
