@@ -6,3 +6,4 @@ Referenced by issue #123181, Sculpt: Transform Move, Rotate result wrong for ver
 Referenced by issue #123171, Curve modifier on a mesh with "display in editmode" ON crashes when going into editmode
 Referenced by issue #123146, EEVEE-Next: Mesh see-through in edit mode with orthographic material preview and render preview
 Referenced by issue #123136, VSE: Tiny width strips flicker when zooming
+Referenced by issue #122942, Blender 4.2 Beta on MacOS Metal&Intel AMD cannot render the default cube
