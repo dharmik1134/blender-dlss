@@ -2,3 +2,4 @@ Referenced by issue #98026, Regression: Crash when rendering with Eevee and Cryp
 Referenced by issue #96988, Crash when curve instances from String to Curves filled with N-gons and Merged by Distance in Geometry Nodes
 Referenced by issue #96957, Creating 'Paint' Curve in Blender 3.2 April 1 build crashes Blender
 Referenced by issue #96945, EEVEE Screenspace reflection Edge Fading viewport/render discrepancy
+Referenced by issue #96471, Apple Metal on intel macOS-12.3 & AMD Radeon Pro 5700 XT iMac crashing/hanging and immense memory usage.
