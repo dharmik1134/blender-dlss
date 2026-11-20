@@ -5,3 +5,4 @@ Referenced by issue #87677, "Add Cone, UV Sphere, Cylinder, Ico Sphere" tools pr
 Referenced by issue #87681, UI bugs in NLA Editor and Action Editor
 Referenced by issue #87682, Boolean Modifier on Exact mode crashes blender
 Referenced by issue #87683, Context menus for Grease Pencil layer visibility/lock icons are inconsistent between editors
+Referenced by issue #87684, Crash when connecting Noise Texture (4D) color output to Principled BSDF shader in EEVEE
