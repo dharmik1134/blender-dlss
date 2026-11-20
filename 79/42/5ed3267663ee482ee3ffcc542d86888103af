@@ -3,3 +3,4 @@ Referenced by issue #93386, lights stop working in evee
 Referenced by issue #93330, Render viewport animation crashes
 Referenced by issue #92182, Blender is crashing after pressing [ESCAPE] to close the "Blender Render" window.
 Referenced by issue #92140, VSE Preview - assigngin hotkeys to the toolshelf tools adds them to the Window category
+Referenced by issue #92131, Missing some texture input option in yellow color socket node in material properties
