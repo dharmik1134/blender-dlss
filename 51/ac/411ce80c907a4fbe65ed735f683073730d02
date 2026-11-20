@@ -5,3 +5,4 @@ Referenced by issue #76646, Crash when changing Size in Add Cube pop-up
 Referenced by issue #76647, transform orientation always uses global.  Ignores any other setting (local, normal, gimbal etc)
 Referenced by issue #76638, Blender 2.8 not launching
 Referenced by issue #76621, UILayout: prop_search() broken
+Referenced by issue #76627, Not info about face tris vertex
