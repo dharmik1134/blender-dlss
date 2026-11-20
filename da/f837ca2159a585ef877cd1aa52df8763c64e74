@@ -1,2 +1,3 @@
 Referenced by commit a78e8dccb9c, Fix #166217: Cycles: Crashes changing denoisers
 Referenced by commit 59a1fb2cea2, Fix: Cycles calls oidnSetFilterProgressMonitorFunction with null pointer
+Referenced by issue #166281, WIP: Fix: Various issues
