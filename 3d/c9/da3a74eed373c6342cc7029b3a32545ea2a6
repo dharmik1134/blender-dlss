@@ -43,3 +43,4 @@ Referenced by issue #64296, Z-axis overlay vanishes at scene origin in 3D Viewpo
 Referenced by issue #64299, Viewport - If Render Engine is Cycles when turning overlays in the viewport off, all geometry disappears.
 Referenced by issue #64300, Unparenting after transforming in an operator fails to update the depsgraph when using Redo Last
 Referenced by issue #64301, In Wireframe and Solid views, unchecking the Display menu, objects also disappear from viewport
+Referenced by issue #64303, Box select doesn't work for selecting handles in graph editor
