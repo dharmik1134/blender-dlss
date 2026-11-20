@@ -74,3 +74,4 @@ Referenced by issue #96230, Some translated menu item are not showed correctly i
 Referenced by issue #96210, [Cycles] Energy Conservation broken with Principled BSDF when using Albedo over 0.9, no clamping and no filter glossy
 Referenced by issue #96204, Volume viewed in reflection through transparent material is black.
 Referenced by issue #96209, Smear tool painting vertex colors  corrupts color info: part 2
+Referenced by issue #96188, Joining curves does not keep materials
