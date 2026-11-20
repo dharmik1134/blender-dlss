@@ -1,2 +1,3 @@
 Referenced by commit 1319a955eb3, Fix #160256: Cycles OptiX crash with OSL camera and shader raytrace
 Referenced by commit 3453c1c571b, Fix: Cycles: OptiX optional modules issue with runtime compilation
+Referenced by issue #160318, Fix #160256: Cycles OptiX crash with OSL camera and shader raytrace
