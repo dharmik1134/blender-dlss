@@ -1,3 +1,4 @@
 Referenced by issue #100781, Blender 3.3 RC hangs on macOS when rendering in Cycles
 Referenced by issue #100767, Ctrl + Shift + Left Click shortcut place Viewer node in incorrect position for non unit DPI scales
 Referenced by issue #100768, Regression: Reverse curve sometimes change the shape of input curve
+Referenced by issue #100756, Hair wrong position on geometry surface when applying all shape keys
