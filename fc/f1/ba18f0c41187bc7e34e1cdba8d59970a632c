@@ -5,3 +5,4 @@ Referenced by issue #92745, Asset Browser breaking UI
 Referenced by issue #92682, Eevee Motion Blur crash
 Referenced by issue #92662, Geometry Nodes "Curve to Mesh" "Fill Cap" Option Crashes Blender
 Referenced by issue #92647, Some sculpting brushes work incorrectly on the Grease Pencil object with Armature.
+Referenced by issue #92648, Click  Fill Caps  in geometry node - blender crush
