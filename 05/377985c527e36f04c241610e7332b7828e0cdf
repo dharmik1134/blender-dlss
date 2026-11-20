@@ -69,3 +69,4 @@ Referenced by issue #138538, Boolean Modifier Fails When Using Hexagon Shape as 
 Referenced by issue #138492, Particle system : wrong position using linked files
 Referenced by issue #138459, Bad performance with new Mac
 Referenced by issue #138434, crash on quit with handler
+Referenced by issue #138358, Grease Pencil: Random Noise doesn't work after realize instance
