@@ -3,3 +3,4 @@ Referenced by issue #136873, Crash while using knife + GN setup
 Referenced by issue #134707, Dynamic paint broken in last 4.5 alpha
 Referenced by issue #134366, obj.closest_point_on_mesh() always returns null vectors
 Referenced by issue #134056, VSE: Fallback font kick in when rendering
+Referenced by issue #134059, VSE: Retime do not retime f-curves inside Meta strips
