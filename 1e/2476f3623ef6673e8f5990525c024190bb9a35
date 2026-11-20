@@ -2,3 +2,4 @@ Referenced by issue #147159, Crash selecting brush asset from current file after
 Referenced by issue #145651, GPU: Memoryleak drawing node links
 Referenced by issue #145194, Crash on opening 'Shading' workspace on MacOS
 Referenced by issue #145119, Geometry Nodes: Inconsistent behavior when deleting faces
+Referenced by issue #145083, Subdivision modifier breaks mesh after 100M faces
