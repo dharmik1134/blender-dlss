@@ -17,3 +17,4 @@ Referenced by issue #150713, Assets: Add second IDProps to MetaData, to support 
 Referenced by issue #147978, Custom properties for child bones in parent-child relationships created in Blender 4.5 disappear in Blender 5.0 Beta
 Referenced by issue #147199, Fix: correct RNA property access in Rigify
 Referenced by issue #146675, Rigify not longer draws side panel buttons
+Referenced by issue #143600, Regression: Library overrides on custom properties are not automatically created and do not persist
