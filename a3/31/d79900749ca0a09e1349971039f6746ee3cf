@@ -1,3 +1,4 @@
 Referenced by issue #75946, Intersect (knife) does not properly cut all intersections
 Referenced by issue #75949, Interface: Collection Manager
 Referenced by issue #75914, Debug assert is triggered when using the Knife tool
+Referenced by issue #75919, Undo system: Debug assert while undoing several operations
