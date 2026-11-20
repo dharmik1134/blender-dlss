@@ -13,3 +13,4 @@ Referenced by issue #139887, Regression: Outliner crash after excluding collecti
 Referenced by issue #139865, Vulkan Cycles lag with walk navigation + high polling rate mouse
 Referenced by issue #139867, incorrect "in front" display in Blender 4.5 beta and Blender 4.4
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
+Referenced by issue #139836, Cycles: Revert non-essential kernel changes to fix HIP bugs
