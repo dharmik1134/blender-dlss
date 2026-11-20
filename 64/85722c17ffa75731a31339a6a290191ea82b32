@@ -2,3 +2,4 @@ Referenced by issue #149314, Regression: Undoing last action stop animation play
 Referenced by issue #149299, Geometry Nodes: White dots inside SDF due to math node
 Referenced by issue #145758, Regression: EEVEE: Volume is just white bounding box
 Referenced by issue #144706, Null Scattering Lacks Control, Making Many Scenes Difficult to Optimize
+Referenced by issue #144698, Passing vertices or edges into Manifold Boolean Node throws "Unknown Boolean Error" instead of describing the problem.
