@@ -4,3 +4,4 @@ Referenced by issue #61035, Draw manager crash opening file with curves
 Referenced by issue #61032, Sculpting Tab resetting Bug
 Referenced by issue #61033, Extreme lag when modeling lowpoly with Subsurface on top
 Referenced by issue #61020, No MMB zoom/pan in half of shader editor
+Referenced by issue #61021, Dynamic Paint on Weights and Particle System doesn't work when using Density. Only Lengh.
