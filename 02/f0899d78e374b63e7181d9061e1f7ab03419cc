@@ -36,3 +36,4 @@ Referenced by issue #166760, Snap Base doesnt take own Instanced Collection Info
 Referenced by issue #166751, Library override in geometry node modifier not persisting through saves
 Referenced by issue #166752, Blender has stop working
 Referenced by issue #166734, Blender crashes when rendering animation in both cycles and eevee
+Referenced by issue #166741, Collection creation, children all go to [scene collection] instead of the active collection
