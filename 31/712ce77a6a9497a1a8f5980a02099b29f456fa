@@ -11,3 +11,4 @@ Referenced by issue #99941, my models appear transparent
 Referenced by issue #99872, Regression: Crashes when using packed text font in VSE
 Referenced by issue #99857, Rebuilding subdivisions with multiresolution deletes vertex groups
 Referenced by issue #99817, VSE Locks Up while trying to play a sound
+Referenced by issue #99653, Orthographic Camera not aligned when using `Align Active Camera to Selected`
