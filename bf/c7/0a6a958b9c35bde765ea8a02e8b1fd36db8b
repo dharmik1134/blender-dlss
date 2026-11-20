@@ -5,3 +5,4 @@ Referenced by issue #86116, Failure detecting click events with modifiers held
 Referenced by issue #86118, Crash when we dublicate object from rigid body collection with geometry nodes (+point instance node)
 Referenced by issue #86083, Point Separate node doesn't work
 Referenced by issue #86086, Setting curves to another spline type makes them shorter
+Referenced by issue #86072, Remeshing object with subdivision modifier hangs Blender
