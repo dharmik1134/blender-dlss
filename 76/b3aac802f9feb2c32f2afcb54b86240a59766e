@@ -6,3 +6,4 @@ Referenced by issue #75908, Making changes to your vertex painted sculpt in Scul
 Referenced by issue #75910, Face Orientation overlays not working when object has the "Show in Front" option enabled.
 Referenced by issue #75911, Crash when switching to sculpt mode with multiresolution modifier is enabled
 Referenced by issue #75912, Workbench Render Problem
+Referenced by issue #75893, Undo causes crash with "Load UI" disabled
