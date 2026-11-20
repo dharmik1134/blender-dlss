@@ -1,1 +1,2 @@
 Referenced by commit 51b5ae24f54, Fix #145028: Regression: 3D cursor misaligned with axes
+Referenced by issue #146349, 3D cursor does not snap to locations behind viewport
