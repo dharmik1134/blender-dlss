@@ -2,3 +2,4 @@ Referenced by issue #133840, Changing the HDRI sun intensity moves sun position 
 Referenced by issue #133519, Curve Sculpting: Tools on the T toolbar do not work in Blender 4.4
 Referenced by issue #133453, Sculpt Texture Paint: Canvas button cannot be enabled
 Referenced by issue #133240, Grease Pencil - Set Color Attribute and Reset Vertex color ignore selection mask
+Referenced by issue #133246, Python - Runtime error - could not create instance of CYCLES to call callback function 'view_draw'
