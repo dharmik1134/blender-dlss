@@ -4,3 +4,4 @@ Referenced by issue #98644, Command "bpy.ops.render.render(use_viewport=True)" d
 Referenced by issue #97267, Shader nodes. True normal produces flaws in Eevee
 Referenced by issue #96243, Workbench screnspace cavity not rendered in batch through command line
 Referenced by issue #96234, Library override: Overridden model with armature doesn't work
+Referenced by issue #96077, Extrude manifold do not work and did not work ever
