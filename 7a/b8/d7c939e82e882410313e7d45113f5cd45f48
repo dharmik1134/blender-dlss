@@ -2,3 +2,4 @@ Referenced by issue #81982, Boolean modifier exact mode only works for part of a
 Referenced by issue #81686, UI: Confusing Add menu in Pose Mode
 Referenced by issue #81663, Low unit scale values show wrong Values and Units in sliders
 Referenced by issue #81664, Low unit scale values show wrong Stepsize in sliders
+Referenced by issue #81654, Liquid motion blur with OpenVDB doesn't work
