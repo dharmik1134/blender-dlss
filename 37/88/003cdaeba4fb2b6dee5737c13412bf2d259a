@@ -3,3 +3,4 @@ Referenced by issue #93762, Running multiple instances of Cycles HIP ends in seg
 Referenced by issue #93605, Cycles crash when setting Threads Mode to Auto-Detect
 Referenced by issue #93570, Transforming a sequencer strip with gizmos doesn't autokey its transform properties
 Referenced by issue #93555, Crash When Muting Group Nodes Containing Join Geometry Node
+Referenced by issue #93557, [Blender 3.0] Line art is Flickering
