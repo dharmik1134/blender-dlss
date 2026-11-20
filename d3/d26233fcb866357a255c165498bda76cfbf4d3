@@ -21,3 +21,4 @@ Referenced by issue #130377, Crash on launch - failure to handle asset catalogue
 Referenced by issue #130381, GPv3: Layers panel jumps to default size after tab switch
 Referenced by issue #130365, Brush Assets:  Hard to read brush names in Blender Light theme
 Referenced by issue #130369, Regression: Broken selection state inside geometry nodes
+Referenced by issue #130371, typing dbl in keymap produces no results
