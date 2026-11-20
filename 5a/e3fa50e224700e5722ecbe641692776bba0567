@@ -5,3 +5,4 @@ Referenced by issue #101188, Regression: Fluid Physics not working
 Referenced by issue #100988, Regression: Sculpt Layer brush "strength" jittering while in Drag Dot mode
 Referenced by issue #100771, Incorrect strip length when timecodes are used
 Referenced by issue #100760, Regression: Paint initialize glitch color attribute
+Referenced by issue #100714, Banding-like effect in Cycles using OpenVDB volumes
