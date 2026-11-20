@@ -4,3 +4,4 @@ Referenced by issue #148612, Crash using 'Purge Unused Data' with packed scene a
 Referenced by issue #148599, EEVEE: Bone is visible through a mesh if there is a hair curve is in front of it
 Referenced by issue #148604, Regression - Blender 5.0: Undo Redo FREEZE on High Poly Mesh triggered by Selection Status
 Referenced by issue #148576, Frames - Jump to Keyframe Reverse Keymap Up and Down Arrow
+Referenced by issue #148562, pointcloud objects >192M points disappear and will crash >392M points on 24gb VRAM, 128gb RAM system
