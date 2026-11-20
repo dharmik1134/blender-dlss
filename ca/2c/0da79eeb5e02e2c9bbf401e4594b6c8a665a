@@ -3,3 +3,4 @@ Referenced by issue #109074, use_smooth boolean always true after import
 Referenced by issue #109047, Regression: Screw modifier's smooth shading option does not work
 Referenced by issue #107913, Hard Crash Opening Blender File With Library Overrides
 Referenced by issue #107156, Regression: UV: Cylinder/Sphere Projection does not execute after executing some UV operators
+Referenced by issue #106467, Regression: Crash when loading project using custom material nodes
