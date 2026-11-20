@@ -56,3 +56,4 @@ Referenced by issue #96521, Volume shading incorrect when using Random per Islan
 Referenced by issue #96525, Collision life
 Referenced by issue #96496, Adding shortcut to node doesn't bring up the node in the shader editor
 Referenced by issue #96500, VSE Sidebar Glitch
+Referenced by issue #96458, USD Importer - not respecting output channels
