@@ -2,3 +2,4 @@ Referenced by issue #101642, Regression: Geometry Nodes: Crash when deleting Gro
 Referenced by issue #101599, Node group timings aren't displayed for node groups
 Referenced by issue #101410, Regression: Missing update and false input of reroute node when connected to boolean socket
 Referenced by issue #101348, Regression: Smooth Brush leaves artifacts when face sets are hidden.
+Referenced by issue #101037, Material based on vertex attribute "velocity" fails in Cycles
