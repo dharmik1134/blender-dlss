@@ -1,2 +1,3 @@
 Referenced by issue #93388, Asset browser: dropping object on grid in orthogonal view misses the floor plane
 Referenced by issue #93389, Dropbox saving errors with compressed files
+Referenced by issue #93381, 3D viewport sub-header ignores setting of no header after reopen file.
