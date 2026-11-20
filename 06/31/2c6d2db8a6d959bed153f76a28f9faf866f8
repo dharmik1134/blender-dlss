@@ -30,3 +30,4 @@ Referenced by issue #67230, Lost Pixels at the edges
 Referenced by issue #67221, Auto-offset in VSE doesn't refresh audio
 Referenced by issue #67228, GPU is not compatible Macbook Pro Mid 2015 (MJLT2 Model) | for AMD Radeon R9 M370X GPU
 Referenced by issue #67209, Angular shadows
+Referenced by issue #67210, Ambient occlusion pass not working for material with blend mode «alpha blend» in Eevee
