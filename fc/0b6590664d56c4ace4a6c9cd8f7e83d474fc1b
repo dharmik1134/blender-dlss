@@ -1,0 +1,1 @@
+Referenced by issue #140323, fix bevel divide by 0 when checking for clamp overlap
