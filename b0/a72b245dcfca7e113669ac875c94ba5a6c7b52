@@ -34,3 +34,4 @@ Referenced by issue #146465, Nodes modifier does not update/recalculate after py
 Referenced by issue #146391, Child losses parent when the parenting in a chain.
 Referenced by issue #146358, Memory spikes, Blender grinds to a halt when simulating hair particle physicc (legacy hair systems)
 Referenced by issue #146301, GREASE PENCIL Join multiple GP
+Referenced by issue #146259, Boundary case for normal at curve point not handled correctly (maybe?)
