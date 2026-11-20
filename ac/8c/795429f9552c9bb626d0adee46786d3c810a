@@ -12,3 +12,4 @@ Referenced by issue #66611, Collection Object Linking Problem
 Referenced by issue #66612, material tab empty
 Referenced by issue #66600, Shrink/Fatten ignores the Offset Even checkbox in keymap editor
 Referenced by issue #66602, Material properties thumbnail update causes short UI freeze 2 seconds after material parameter change
+Referenced by issue #66604, Cycles crash when baking and Pricipled Volume materials are in the scene
