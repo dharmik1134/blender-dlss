@@ -1,1 +1,2 @@
 Referenced by issue #81254, EEVEE: Scattering pass is also outputted as Transmittance Volume Renderpass
+Referenced by issue #80657, Not freed memory blocks with Batch-Generate Previews
