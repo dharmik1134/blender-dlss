@@ -19,3 +19,4 @@ Referenced by issue #102996, Sculpting - Cloth brush - Snake Hook deformation no
 Referenced by issue #102986, Linking/Moving collection to another scene messes with the object visibility.
 Referenced by issue #102969, Sculpt Mode - Face Set FK, mirror X is wrong when Scale/Translate using Pose brush with Lock Rotation When Scaling
 Referenced by issue #102951, Sculpting brush - Multiplane Scrape - Plane Angle do not invert
+Referenced by issue #102940, Regression: Blender 3.4.0 Release Candidate crash on 'Mask by Color'
