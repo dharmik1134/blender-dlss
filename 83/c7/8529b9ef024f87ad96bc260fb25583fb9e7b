@@ -6,3 +6,4 @@ Referenced by issue #79970, Camera Animation Breaks EEVEE Motion Blur (Two Steps
 Referenced by issue #79956, Multi object editing activates on deselected objects
 Referenced by issue #79940, VSE Editor crash when opening a different scene as a strip
 Referenced by issue #79946, Blender 2.90 beta crash while baking all in physics fluid domain
+Referenced by issue #79949, Sculpt: Mask Extract not working with Multires
