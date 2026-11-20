@@ -1,3 +1,4 @@
 Referenced by issue #108571, Regression: OBJ Import crashes
 Referenced by issue #106819, UV Editor shows all UVs of 9th or later UV Maps at (0,0)
 Referenced by issue #106796, Sculpt brush Reverts to Default When Undoing
+Referenced by issue #106783, Regression: Recent MPoly refactor causes crash during FBX or 3DS import
