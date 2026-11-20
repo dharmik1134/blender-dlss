@@ -5,3 +5,4 @@ Referenced by issue #63413, compositor -- image node -- wrong colours (images ar
 Referenced by issue #63414, compositor -- image node -- wrong colours (images are too dull)
 Referenced by issue #63415, Cycles -- OSL Script -- Displacement does not update when pressing "Script Node Update"
 Referenced by issue #63403, Toolbar and Sidebar empty space obstructs 3d navigation
+Referenced by issue #63345, changing scene and applying modifiers
