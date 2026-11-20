@@ -3,3 +3,4 @@ Referenced by issue #39057, VSE wipe (with transparent 2nd input ) broken in RC1
 Referenced by issue #39013, nurbs path curve selected, "n" menu, "curve" display section, handles checkbox changes nothing.
 Referenced by issue #39014, Modifiers/Deform/Curve and Constraints/Simulate/Follow Path
 The orientation of these two are not consistent.
+Referenced by issue #39005, Crash when baking Fluid sim with particle sys. as obstacle
