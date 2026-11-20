@@ -46,3 +46,4 @@ Referenced by issue #79489, No effect when using roughness in Principled BSDF
 Referenced by issue #79490, I cant move
 Referenced by issue #79473, Annotations do not scale in the Shader Editor with the Resolution Scale or Windows Display Scaling
 Referenced by issue #79474, Grease pencil rendering inconsistency when lines are intersecting geometry
+Referenced by issue #79476, Mantaflow gas under 2.9 renders very different than 2.83
