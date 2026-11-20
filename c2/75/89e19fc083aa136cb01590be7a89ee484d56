@@ -52,3 +52,4 @@ Referenced by issue #45918, CustomDataLayer with type CD_MLOOPUV in Mesh::ldata:
 Referenced by issue #45892, GPU Render Using AMD FirePro W5000 Crashes
 Referenced by issue #45903, ikSPline error with new depsgraph
 Referenced by issue #45884, Blender crashes when copy a of an armature is copied
+Referenced by issue #45869, Union fails with: cannot execute boolean operation
