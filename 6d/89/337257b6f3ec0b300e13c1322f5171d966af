@@ -8,3 +8,4 @@ Referenced by issue #59850, blender 2.8 exports fbx to unity 2018.3. The renderi
 Referenced by issue #59859, Blender - Texture Paint crashes
 Referenced by issue #59860, Tool Pane - Measure won't go away
 Referenced by issue #59839, Blender 2.80 - Wrong git branch info on the splash screen
+Referenced by issue #59840, Completely locking up on Windows 10 and cannot be forced closed
