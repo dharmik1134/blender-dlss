@@ -16,3 +16,4 @@ Referenced by issue #141001, Fix #140998: Grease Pencil stroke-level color jitte
 Referenced by issue #140998, Blender 4.5b - Grease Pencil randomize per stroke not working for vertex color
 Referenced by issue #140106, Vulkan: Mouse input lagging using X11
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
+Referenced by issue #139831, Rendering material preview again with irrelevant changes (name for example)
