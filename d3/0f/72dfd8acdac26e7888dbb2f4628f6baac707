@@ -15,3 +15,4 @@ Referenced by issue #66005, Crash - delete render slot while rendering
 Referenced by issue #66006, view3d.select enumerate+others = behavior chaos
 Referenced by issue #66008, Viewport: edge drawing artefacts (hidden edges are partially visible)
 Referenced by issue #65995, Subdivision Surface Modifier Render Subdivision Number Max 1
+Referenced by issue #65990, UV Layout Export  error with 'Modified' checked.
