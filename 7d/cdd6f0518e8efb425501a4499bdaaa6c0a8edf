@@ -1,3 +1,4 @@
 Referenced by issue #165595, Headless glTF export crashes the process at exit (0xC0000005) when a file-loaded material links a Value node into Material Output.Thickness
 Referenced by issue #165588, libraries.write crashes copying a newly created scene with an unsynchronized view layer
 Referenced by issue #164105, GLTF Export - Crash exporting Unlit material with UDIM texture
+Referenced by issue #162582, Crash rendering at very small resolution using Cycles with both GPU & CPU
