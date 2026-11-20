@@ -12,3 +12,4 @@ Referenced by issue #139646, gpu.state.scissor_test_set does not work properly
 Referenced by issue #139648, Crash when capturing screenshot preview with selection over window edges
 Referenced by issue #139629, ProRes 4444 export with an alpha channel doesnt render properly in Adobe Premiere, After Effects, and Davinci Resolve
 Referenced by issue #139622, CyclesCustomCameraSettings triggers the OSL camera shader to be recompiled
+Referenced by issue #139624, CyclesCustomCameraSettings does not reset to default value on backspace
