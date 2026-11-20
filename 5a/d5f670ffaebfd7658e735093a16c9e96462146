@@ -1,1 +1,2 @@
 Referenced by commit 6277736d728, Fix: EEVEE: Wrong shadow terminator offset on transmissive materials
+Referenced by commit 60c6947ba67, Fix: EEVEE: Oren-Nayar LTC LUT generation swaps view and light vectors
