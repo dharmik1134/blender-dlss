@@ -3,3 +3,4 @@ Referenced by issue #81096, G X and type in numbers modifies the z axis as well
 Referenced by issue #80774, Mac/Linux Not freed memory blocks showing version from command line
 Referenced by issue #80777, Library Override from the Objects property panel doesn't works properly
 Referenced by issue #80725, When a camera is linked, the values Title Safe Margin are lost.
+Referenced by issue #80708, F-Curve Cycle modifiers change behavior after editing NLA strip
