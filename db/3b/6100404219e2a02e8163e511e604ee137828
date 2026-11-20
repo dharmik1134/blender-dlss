@@ -4,3 +4,4 @@ Referenced by issue #87947, Regression: Move: keyboard input uses view orientati
 Referenced by issue #87910, Regression: Slow loop selection in row
 Referenced by issue #87871, Vertex Weight Transfer in LineArt may not work when Remove Double option is enabled
 Referenced by issue #87854, Blender 2.93 - Follow Path: Camera overshoots path end and drops indefinetely in Z direction
+Referenced by issue #87823, Select Similar: Area precission problem in small scale geometry (should take Units into account?)
