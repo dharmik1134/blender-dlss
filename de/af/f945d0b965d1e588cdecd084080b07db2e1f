@@ -24,3 +24,4 @@ Referenced by issue #77607, Bad shading in edit mode. 2.90 regression
 Referenced by issue #77409, Instance face duplicated geometry doesn't render in edit mode
 Referenced by issue #77377, Crash in eevee & cycles material preview mode; and in eevee rendered mode.
 Referenced by issue #77290, Crash on displaying Vertex Color in Edit mode
+Referenced by issue #77195, Crash with Viewport measurements turned on
