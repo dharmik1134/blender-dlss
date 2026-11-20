@@ -17,3 +17,4 @@ Referenced by issue #64424, Mesh sequence cache modifier not rendering properly
 Referenced by issue #64409, EEVEE: Mixed SSS shader's visual effect is getting less and less.
 Referenced by issue #64410, viewport visibility can't be animated
 Referenced by issue #64414, Deleting Collection crashes Blender when hair system renders with collection & 'Use Count'
+Referenced by issue #64400, x-axis mirror for edit mode and pose mode is the same
