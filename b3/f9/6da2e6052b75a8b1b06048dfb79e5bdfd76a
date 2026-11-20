@@ -22,3 +22,4 @@ Referenced by issue #65063, Grab mode automatically enabled after selecting keyf
 Referenced by issue #65065, FBX import principled alpha 0
 Referenced by issue #65067, Missing refresh when changing color space from image node
 Referenced by issue #65049, rotate/pan the viewport makes blender crash (in very specific case)
+Referenced by issue #65052, "convert to mesh from curve" fail if the curve has a bevel.
