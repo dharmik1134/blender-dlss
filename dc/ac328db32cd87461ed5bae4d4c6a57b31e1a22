@@ -1,2 +1,3 @@
 Referenced by commit 00c59858626, Fix #160980: Cycles area light texture using Generated coordinates is broken
 Referenced by issue #161012, Fix #160980: Cycles area light texture using Generated coordinates is broken
+Referenced by issue #160980, Area light using texture for color does not project texture.
