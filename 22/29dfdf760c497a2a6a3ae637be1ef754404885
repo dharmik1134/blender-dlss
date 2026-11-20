@@ -1,3 +1,4 @@
 Referenced by issue #157233, Geometry Nodes: Crash when enabling "Input Attribute Toggle" on string socket
 Referenced by issue #157236, Python error on opening the navigation pie menu on the asset browser
 Referenced by issue #157225, Playhead shows wrong frame number with time stretching
+Referenced by issue #157210, Blender 5.1.0 Hangs or crashes while rendering (stuck on "compositing" or "finishing") using denoise nodes on some render passes in the compositor.
