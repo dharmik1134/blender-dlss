@@ -1,3 +1,4 @@
 Referenced by commit 5f4db28c249, Fix T100899: Drag and Drop failing depending on window position
 Referenced by issue #100899, Regression: Drag and Drop seems to be broken for image files from desktop
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
+Referenced by issue #99737, Drag and drop does not work with the wayland backend
