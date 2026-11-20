@@ -2,3 +2,4 @@ Referenced by issue #134988, Asset browser scroll position syncing issue across 
 Referenced by issue #134626, selection to cursor (keep offset) does not work for two models in pose mode
 Referenced by issue #134567, Compositor: Memory leak when tweaking parameters.
 Referenced by issue #134468, Grease Pencil: Primitive tools start to draw at the drag threshold instead of the clicked position.
+Referenced by issue #134431, EEVEE: Vector Math Subtract did not work between frames from same Texture Image Sequence
