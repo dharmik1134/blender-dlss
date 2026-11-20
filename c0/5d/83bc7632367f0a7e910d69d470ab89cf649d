@@ -3,3 +3,4 @@ Referenced by issue #74373, Instant crash going to material preview mode
 Referenced by issue #74244, Blender crash February 26, 2020
 Referenced by issue #74227, Crash when clicking on viewport shading properties
 Referenced by issue #74229, No alpha channel when bloom is on in render and viewport preview
+Referenced by issue #74231, VSE - Prefetch checkbox crashes Blender 2.83
