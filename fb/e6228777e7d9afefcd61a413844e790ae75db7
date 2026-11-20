@@ -98,3 +98,4 @@ Referenced by issue #162978, Node Editor: Add Node Search menu selection default
 Referenced by issue #162983, Geometry Nodes: 'Fillet Curve' in Bezier mode collapses to Poly/Linear at Limit Radius threshold
 Referenced by issue #162984, Retain Visibility Toggle if you hide and unhide Collection
 Referenced by issue #162961, Crash using "Point to SDF Grid" on a PointCloud with no position attribute
+Maximum number of references exceeded
