@@ -4,3 +4,4 @@ Referenced by issue #123166, object invisible in collection will all show once t
 Referenced by issue #123167, can we provide the traditional eevee with new eevee together? because the new eevee too much noise and some times unstable
 Referenced by issue #123141, Camera focus distance eyedropper 'E' keyboard shortcut not working.
 Referenced by issue #123135, bpy.ops.preferences.addon_show(module="") It doesn't work as you think anymore?
+Referenced by issue #123126, Principled and Glass BSDF - Transparency parameters
