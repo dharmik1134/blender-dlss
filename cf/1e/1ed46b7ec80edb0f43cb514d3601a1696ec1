@@ -17,3 +17,4 @@ Referenced by issue #124617, Same copybuffer is used by each blender version
 Referenced by issue #123917, Moving empty to collection not moving all objects
 Referenced by issue #123605, Material can't be applied
 Referenced by issue #122900, Can not remove physics modifiers from selected objects in one go
+Referenced by issue #121913, n.bl_rna.properties['distance'].is_hidden always False.
