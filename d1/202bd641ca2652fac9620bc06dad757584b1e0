@@ -3,3 +3,4 @@ Referenced by issue #95728, Previous render slots get overwritten with the lates
 Referenced by issue #95725, Changing render slot doesn't update displayed image
 Referenced by issue #95620, Crash When Entering Edit Mode on a Curve
 Referenced by issue #93199, Crash when playing metaball particle animation in rendered view (cycles)
+Referenced by issue #91253, Pose Bone Selection, Slow Since 2.8
