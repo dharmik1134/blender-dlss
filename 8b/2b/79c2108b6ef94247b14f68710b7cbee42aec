@@ -3,3 +3,4 @@ Referenced by issue #66325, Animation Keyframe Undo/Redo Bug
 Referenced by issue #65883, Sculpting - doesn't move surface with mouse after using graphic tablet.
 Referenced by issue #65690, Eevee white dots fireflies like
 Referenced by issue #65616, Cursor centering is wrong when the selected vertices distribution is not uniform
+Referenced by issue #65602, Tablet Pressure in new window not working
