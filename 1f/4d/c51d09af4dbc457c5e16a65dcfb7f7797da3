@@ -6,3 +6,4 @@ Referenced by issue #101013, Active material not retained when reordering materi
 Referenced by issue #101019, Build error MacOS 12.5.1 & Blender 3.4 master // Intel MacOS
 Referenced by issue #101004, Regression: Segfault when CTRL key hit
 Referenced by issue #100986, Materials are not locked to faces during edits
+Referenced by issue #100974, Voxel Remesh always resetting to its default values
