@@ -1,1 +1,2 @@
 Referenced by commit b2f7056d1c9, Fix #95197: object.local_view_get & visible_in_viewport_get always fail
+Referenced by issue #95197, Regression: object.local_view_get and object.visible_in_viewport_get() always returns False
