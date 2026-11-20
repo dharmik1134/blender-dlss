@@ -1,1 +1,2 @@
 Referenced by issue #121919, Python API: gpu.texture.from_image() fails with image sequences
+Referenced by issue #96323, Regression: Invert colour is not reflected in the image viewer until a UI change
