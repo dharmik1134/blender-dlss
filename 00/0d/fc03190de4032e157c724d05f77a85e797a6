@@ -47,3 +47,4 @@ Referenced by issue #45013, Sculpt curve with negative y worked in 2.73, not in 
 Referenced by issue #45017, crash in movie clip editor
 Referenced by issue #45019, Particle Motion Blur very slow rendering
 Referenced by issue #45005, RGB Curves in Cycles Shaders Fac not working properly
+Referenced by issue #45006, curve imported  bug
