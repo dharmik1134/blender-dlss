@@ -1,2 +1,3 @@
 Referenced by commit 61172bc032a, Nodes: Remove single-node exception from Frame Selected
 Referenced by issue #157847, Nodes: Remove single-node exception from Frame Selected
+Referenced by issue #70638, View Selected in node editor only works with multiple nodes selected
