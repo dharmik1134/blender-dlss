@@ -1,2 +1,3 @@
 Referenced by issue #83281, find_node_operation and add_relation errors on old rig file
 Referenced by issue #83172, Inconsistent "Set to parent" procedure
+Referenced by issue #83176, Auto-perspective doesn't switch back to perspective mode
