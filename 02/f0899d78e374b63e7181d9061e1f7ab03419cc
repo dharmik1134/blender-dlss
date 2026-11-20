@@ -24,3 +24,4 @@ Referenced by issue #166801, Crashes
 Referenced by issue #166802, Random crashing upon selecting an object
 Referenced by issue #166785, Cycles Metal: MTLCompilerService crashes (XPC_ERROR_CONNECTION_INTERRUPTED) compiling PSO_GENERIC with MetalRT on macOS 27.2.1, then hangs at Sample 0
 Referenced by issue #166786, Blender crashes when disconnecting a volume node while in Cycles using GPU Compute.
+Referenced by issue #166787, Geometry Nodes: Set Material cannot override material slots on Curves (5.3 regression)
