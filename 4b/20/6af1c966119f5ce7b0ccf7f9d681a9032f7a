@@ -97,3 +97,4 @@ Referenced by issue #55501, I have downloaded version 2.79b.  I can not find the
 Referenced by issue #55507, Add missing font
 Referenced by issue #55488, Crash in render-mode while texture painting
 Referenced by issue #55444, missing gpu compute option
+Referenced by issue #55446, Metaball doesnt show up in viewport in other scenes
