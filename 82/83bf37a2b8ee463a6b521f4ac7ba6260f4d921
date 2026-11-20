@@ -2,3 +2,4 @@ Referenced by issue #127313, Eevee-next negative lights don't influence backgrou
 Referenced by issue #127302, Blender Crash: Using 'Close' Operator on Grease Pencil Stroke with Catmull Rom
 Referenced by issue #127281, Sculpt: Crash with cloth brush on multires level 7
 Referenced by issue #127286, Vulkan - EEVEE Light probes don't correctly release memory
+Referenced by issue #116551, Blender Python API gpu.types.buffer Always Returns Float Type Buffer Regardless of Declared Format
