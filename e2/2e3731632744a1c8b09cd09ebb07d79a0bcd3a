@@ -2,3 +2,4 @@ Referenced by commit 9d77cbd7bf4, Fix: VSE: Unsetting scene strip view layer doe
 Referenced by issue #159415, No-op math (x+0, x*1) on a Grid causes different results
 Referenced by issue #159337, Cycles doesn't render animations unless I move my mouse
 Referenced by issue #159019, Crash unloading blend file with missing linked sound
+Referenced by issue #158992, Crash when opening another blend file with "Current File" outliner
