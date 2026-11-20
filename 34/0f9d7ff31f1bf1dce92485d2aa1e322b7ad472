@@ -1,1 +1,2 @@
 Referenced by commit b48a3d79151, Fix #161952: Skin Modifier root and radii lost when joining objects
+Referenced by commit 3756f79794e, Fix #157977: Joining meshes with different total multires levels breaks
