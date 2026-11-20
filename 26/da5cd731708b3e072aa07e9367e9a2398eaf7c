@@ -1,1 +1,2 @@
 Referenced by issue #154106, The cursor in the header isn't blinking so it looks like a pipe line separator | but lots of separators are pipes |
+Referenced by issue #154085, UV: Assert when Stiching with sync selection off
