@@ -2,3 +2,4 @@ Referenced by issue #85831, Strange EEVEE flickering and lack of clarity
 Referenced by issue #82632, CUDA+CPU in cycles with Adaptative Sampling causes wrong tiles.
 Referenced by issue #82503, Add Support of PointCaches to Library Overrides
 Referenced by issue #82495, Assert entering edit mode with a generate modifier followed by a cast modifier.
+Referenced by issue #82497, Cycles - the new tile stealing has problems in conjunction with adaptive sampling
