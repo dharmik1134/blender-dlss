@@ -3,3 +3,4 @@ Referenced by commit a5618366cbf, Fix #147993: Space bar not playing on Playback
 Referenced by issue #148278, Anim: Bring back Timeline as mode of the Dope Sheet
 Referenced by issue #148021, Fix #147993: Space bar not playing on Playback Controls footer
 Referenced by issue #147951, Timeine is miss Blender 5.0.0 beta
+Referenced by issue #147742, Anim: Assert when opening older files
