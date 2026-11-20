@@ -6,3 +6,4 @@ Referenced by issue #140017, Regression: Geometry Nodes: AddressSanitizer: acces
 Referenced by issue #139975, Geometry Nodes: Socket shape propagation make different result depend on a structure type
 Referenced by issue #139950, OCIO crash when trying to render certain scenes with Blender opened from a .zip file
 Referenced by issue #139935, Vulkan NVIDIA: Low quality mipmap for non power-of-2 texture
+Referenced by issue #139936, Geometry Nodes: Volume: Simple Math node changes the topology of SDF Grid
