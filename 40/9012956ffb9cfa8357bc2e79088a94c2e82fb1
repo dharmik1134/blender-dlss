@@ -5,3 +5,4 @@ Referenced by issue #158055, Box selecting origin in pose mode selects first bon
 Referenced by issue #148608, With Overlay-Next, opaque "in front" images hide edit mode geometry
 Referenced by issue #147721, Window freezes when in edit mode
 Referenced by issue #140801, Particle Weight Overlay Broken in 4.4
+Referenced by issue #140614, Edit bone selection cycling order dictated by creation order instead of users viewpoint
