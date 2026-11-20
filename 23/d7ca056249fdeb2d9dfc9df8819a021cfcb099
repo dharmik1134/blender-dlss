@@ -3,3 +3,4 @@ Referenced by issue #161151, Crash switching tabs
 Referenced by issue #160930, Freestyle crash on exit: EXCEPTION_ACCESS_VIOLATION in NodeGroup::destroy (5.2 LTS Beta, tbbmalloc.dll)
 Referenced by issue #160915, Regression: Geometry Nodes: Incorrect socket structure inferencing
 Referenced by issue #160916, Compositor: Zebra drawn at half threshold in Exposure Visualisation online asset
+Referenced by issue #160918, Array modifier Z rotation not working properly
