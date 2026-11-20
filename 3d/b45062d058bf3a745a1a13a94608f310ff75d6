@@ -1,2 +1,3 @@
 Referenced by issue #166018, Text value highlight on first click not visible
 Referenced by issue #165755, Greasepencil wires do not display properly in wireframe view without X ray
+Referenced by issue #165693, Light Accumulation: nodes upstream of Shader to RGB is only evaluated for a single light
