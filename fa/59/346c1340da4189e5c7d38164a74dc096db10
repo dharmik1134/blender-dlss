@@ -5,3 +5,4 @@ Referenced by issue #64138, Wacom tablet messes up Continues Grab
 Referenced by issue #64121, Scale an object to zero along an axis lock the edit of the object
 Referenced by issue #64122, Bug forces to close blender
 Referenced by issue #64109, Non-keyboard shortcuts allowed to be set via context menu, but cannot be unset without going to user-preferences
+Referenced by issue #64114, Graph editor, selection disappears when Control + Z
