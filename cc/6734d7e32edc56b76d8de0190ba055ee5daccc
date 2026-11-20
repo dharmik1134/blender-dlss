@@ -1,3 +1,4 @@
 Referenced by commit 30eba8193f0, Fix: Grease Pencil: Show `Target` setting in `Surface` placement mode
 Referenced by issue #154120, Grease Pencil - Offset Setting for Stroke Placement does not move Stroke away from the Surface
 Referenced by issue #151553, Fix: Grease Pencil: Show `Target` setting in `Surface` placement mode
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
