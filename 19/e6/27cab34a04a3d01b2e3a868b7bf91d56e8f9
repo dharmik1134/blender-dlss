@@ -1,2 +1,3 @@
 Referenced by issue #54887, OSL: Cycles Script Node with trace call crashes Blender on render
 Referenced by issue #48591, COLLADA exports often have wrong textures assigned to materials
+Referenced by issue #45544, Adding Armatures takes an increasing amount of logic time
