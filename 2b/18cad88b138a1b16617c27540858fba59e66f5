@@ -35,3 +35,4 @@ Referenced by issue #135437, TEXTURE PAINT
 Referenced by issue #135412, Signed angle node is wrong sometimes
 Referenced by issue #135337, The lines joining the nodes in shader editor are not showing , they do sometimes, when i zoom in, sometimes they dont even show after that
 Referenced by issue #135292, can not convert mesh to grease pencil
+Referenced by issue #134711, "Frame Selected" in View menu not showing its assigned (default) keyboard shortcut
