@@ -9,3 +9,4 @@ Referenced by issue #85472, Blender crashes after hitting command z (undo), clic
 Referenced by issue #85276, Blender continuously crashing
 Referenced by issue #85258, Adding Collections
 Referenced by issue #85240, Ghost images and freezing on 2.83lts (Ubuntu 20.04)
+Referenced by issue #85186, Cycles GPU render doesnt work with RTX 3080
