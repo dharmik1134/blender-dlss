@@ -1,3 +1,4 @@
 Referenced by commit 16ef224abc4, Fix #159102: Pose bone selection cycling order wrong
 Referenced by commit ce41fbaefaa, Revert "Fix #135848: Selection-Next: Backface culling"
 Referenced by issue #159102, Pose bone selection cycling order dictated by creation order instead of view distance
+Referenced by issue #159103, Fix #159102: Pose bone selection cycling order wrong
