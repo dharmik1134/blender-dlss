@@ -3,3 +3,4 @@ Referenced by commit 90f22739f74, Fix #112650: UI: Missing Header Status in Node
 Referenced by issue #113273, Status bar: Keymap info not cleared after cancelling the operation
 Referenced by issue #113275, Fix #113273: Status bar: Keymap info not cleared after cancelling the operation
 Referenced by issue #112657, Fix #112650: UI: Missing Header Status in Node Editor after Turning off Auto-offset
+Referenced by issue #112650, UI: Missing Header Status in Node Editor after Turning off Auto-offset
