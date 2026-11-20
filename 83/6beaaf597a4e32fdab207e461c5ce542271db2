@@ -19,3 +19,4 @@ Referenced by issue #152746, Copy Paste From Float Curve to RGB Curve Crashes Bl
 Referenced by issue #152720, Extremely large size in compositor blur node causes crash
 Referenced by issue #152696, Nested object doesn't FBX export correctly when using bake_space_transform=True
 Referenced by issue #152635, The viewport is lagging in 4K resolution in Shading
+Referenced by issue #152636, Moving nodes in 4K resolution doesn't work.
