@@ -3,3 +3,4 @@ Referenced by issue #100891, blender3.3 HIP performance down 30% on Windows
 Referenced by issue #100129, Status bar incorrectly shows "[G] Move" after pressing G once in Edit Mode
 Referenced by issue #100087, Crash when using Transform Node on Volume Cube
 Referenced by issue #99999, Cycles GPU rendering on Apple Metal not working
+Referenced by issue #99973, UDIM:  Export layout only exports first tile
