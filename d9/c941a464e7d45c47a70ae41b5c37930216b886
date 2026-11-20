@@ -3,3 +3,4 @@ Referenced by issue #127704, Weightpainting: Radial/Linear Gradient tool  ignori
 Referenced by issue #127571, Sculpt Mode: Various brushes break mesh if used with Mirror modifier
 Referenced by issue #127576, Sculpt Mode: Color sampling outside of the active object crashes Blender
 Referenced by issue #127556, Sculpt Mode: Smooth brush doesn't update geometry visualization
+Referenced by issue #127557, Sculpt Mode: Confirming gesture tool creates additional gesture point
