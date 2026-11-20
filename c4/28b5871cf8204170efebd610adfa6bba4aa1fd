@@ -1,3 +1,4 @@
 Referenced by issue #116727, Regression: Geometry Nodes: Crash for node tree deletion in editor
 Referenced by issue #116665, Geometry nodes tools only show up in object mode
 Referenced by issue #116671, Regression: Factor and Length inputs is both visible in Simple Curve node
+Referenced by issue #116623, Use EEVEE rendering blender Software crashes and closes
