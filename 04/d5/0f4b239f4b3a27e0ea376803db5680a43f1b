@@ -1,2 +1,3 @@
 Referenced by issue #157269, Add to Quick Favorites not possible when custom property is not of type boolean.
 Referenced by issue #115605, Quick favorites item could not be deleted
+Referenced by issue #59244, Quick Favorites: add support for property enums
