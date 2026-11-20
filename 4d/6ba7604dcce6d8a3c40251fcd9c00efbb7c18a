@@ -4,3 +4,4 @@ Referenced by issue #124765, Eevee Next doesn't work in Scenes for Mac
 Referenced by issue #124745, Voronoi Texture Smoothness Socket Input also is used as Lacunarity in Smooth F1
 Referenced by issue #124728, Screen Space Reflections cannot be found in render menu
 Referenced by issue #124731, Failure to connect to online repository on WIN32: customized Python configuration
+Referenced by issue #124732, After Finding the Missing File, material is still pink in Eevee only
