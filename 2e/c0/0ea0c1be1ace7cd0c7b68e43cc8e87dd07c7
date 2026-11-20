@@ -3,3 +3,4 @@ Referenced by commit 6c1fdd52c12, Fix invalid polygon normal array access buildi
 Referenced by issue #46305, The viewport artifacts associated with the use of normal maps.
 Referenced by issue #46313, Cycles bake normal map
 Referenced by issue #46226, bake normals from multiresolution crash
+Referenced by issue #46217, Baked normal artifacts
