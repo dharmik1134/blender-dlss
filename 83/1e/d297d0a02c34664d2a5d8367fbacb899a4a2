@@ -1,3 +1,4 @@
 Referenced by issue #100901, Blender crashes randomly when rendering image (EEVEE)
 Referenced by issue #100805, Blender 3.3: New hair system slow on dense mesh
 Referenced by issue #100788, Regression: Backface of mesh appears as completely back when using a normal map texture with ambient occlusion enabled in Eevee
+Referenced by issue #100767, Ctrl + Shift + Left Click shortcut place Viewer node in incorrect position for non unit DPI scales
