@@ -9,3 +9,4 @@ Referenced by issue #149653, The "Face Orientation" function doesn't work fine.
 Referenced by issue #149636, Preferences window glitching
 Referenced by issue #149615, Objects can't be linked to scene if they are linked to .blend file through collection
 Referenced by issue #149617, Collection will be added to scene twice if it is appended, deleted, then linked under certain conditions
+Referenced by issue #148752, 5.0 OSL Camera Depth of Field artifacts
