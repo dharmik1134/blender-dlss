@@ -1,0 +1,1 @@
+Referenced by issue #84752, Crash using 'ctypes' (fixed in Python >= 3.8), causes crashes in A.N.T. Landscape and various other addons
