@@ -21,3 +21,4 @@ Referenced by issue #166830, Right-clicking shape key extends selection
 Referenced by issue #166815, Data Transfer modifier loses legacy vertex color transfer setting when opening Blender 2.93 or older files in Blender 5.3
 Referenced by issue #166800, Grease Pencil: SVG export broken for non-uniform stroke widths
 Referenced by issue #166801, Crashes
+Referenced by issue #166802, Random crashing upon selecting an object
