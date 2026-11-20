@@ -1,1 +1,2 @@
 Referenced by issue #40844, Noise textures not renewed when used in composite nodes
+Referenced by issue #40733, Segfault with hair particles cache and vgroups
