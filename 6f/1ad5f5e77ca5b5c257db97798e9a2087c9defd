@@ -1,3 +1,4 @@
 Referenced by issue #97317, EXR output color options do not work
 Referenced by issue #97293, Gpencil: Custom Curve editor in Interpolate Sequence does not work correctly.
 Referenced by issue #97279, Going into edit mode on an linked object which has been Visual geometry to Mesh applied leads to weird visual results
+Referenced by issue #97273, Visual geometry to Mesh does not duplicate a linked object
