@@ -1,0 +1,1 @@
+Referenced by commit 265ec400ab1, ClosthCollision: fully avoid computing BVHTree when we have no collision objects to test against.
