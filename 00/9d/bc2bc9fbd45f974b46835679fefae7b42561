@@ -35,3 +35,4 @@ Referenced by issue #63469, Workbench Engine - Camera Background Image (depth ba
 Referenced by issue #63470, Origin to 3D Cursor does not respect Cursor rotation
 Referenced by issue #63453, CUDA error when baking normalmap
 Referenced by issue #63454, Z-depth of  transparent image planes in Eevee messed up
+Referenced by issue #63457, Blender crashes while in Point normals to target mode on Ctrl+Z or Tab press
