@@ -1,2 +1,3 @@
 Referenced by issue #101595, Regression: Crash when using "Mask From Cavity"
 Referenced by issue #101497, Mask From Cavity curve in Redo Panel when "Use Automask Settings" is enabled
+Referenced by issue #101347, Curve draw tool's cursor depth mode use a random Z value when viewport camera is orthographic
