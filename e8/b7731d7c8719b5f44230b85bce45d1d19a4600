@@ -1,2 +1,3 @@
 Referenced by issue #117603, Replacing auto smooth with node group is not done on appending from old files into 4.1
 Referenced by issue #117577, crash when rendering in Cycles
+Referenced by issue #117571, Simulation Zone in Geometry Nodes forces re-evaluate the nodes even if it doesn't affect the tree
