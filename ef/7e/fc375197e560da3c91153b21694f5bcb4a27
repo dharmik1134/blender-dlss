@@ -1,2 +1,3 @@
 Referenced by issue #86299, grease pencil layers visibility icon doesn't change to purple when a driver is added
 Referenced by issue #86259, Properties/Object/Collections. Creating Collection here doesn't show up in the Outliner
+Referenced by issue #86262, Tracking backwards fails after gap in track
