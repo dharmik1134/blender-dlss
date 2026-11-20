@@ -1,2 +1,3 @@
 Referenced by issue #119610, Baking: Geometry behind transparent materials is ignored
 Referenced by issue #93082, [3.0] Baking materials with alpha transparency makes background objects bleed through
+Referenced by issue #93015, geometry nodes BUG realize instances
