@@ -6,3 +6,4 @@ Referenced by issue #84144, Viewport navigation fails with continuous grab
 Referenced by issue #84132, Sculpt: crash in Sculpt Mode when using mask operators after voxel remeshing
 Referenced by issue #84134, Blender 2.92 crashing when editing fractured mesh
 Referenced by issue #84136, 2.92 blender, grease pencil custom brushes data is not being saved
+Referenced by issue #84124, Weird cursor offset  with wintab enabled on Wacom Intuos S tablet
