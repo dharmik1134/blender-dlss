@@ -18,3 +18,4 @@ Referenced by issue #62997, Eevee - visual artifacts during irradiance volume ba
 Referenced by issue #62998, crash with RMB in Video Sequencer / Preview area
 Referenced by issue #62999, Blender 2.8, Selection tool crashes blender in editmode. Only in Vertex and/or Edge Select.
 Referenced by issue #63001, Can't pick anything with mouse click (Mac only?)
+Referenced by issue #63003, Switch to other collection deselected all objects
