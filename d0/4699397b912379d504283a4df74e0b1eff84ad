@@ -8,3 +8,4 @@ Referenced by issue #139071, Cycles HIP: Volumes render with tile artifacts on R
 Referenced by issue #139058, Warning on wayland: ghost.wl.keyboard.depressed
 Referenced by issue #139063, EEVEE: Purple missing texture appears after some time even though no textures are being used
 Referenced by issue #139064, Resizing render region in EEVEE can cause a crash
+Referenced by issue #139047, Entering non English anywhere will cause a crash.
