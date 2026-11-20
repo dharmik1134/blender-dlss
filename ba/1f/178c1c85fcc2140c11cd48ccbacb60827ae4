@@ -1,2 +1,3 @@
 Referenced by issue #64323, in sculpt mode, the Model which has multires modifier disappears while viewport camera is moving or rotating
 Referenced by issue #63740, 2.8 EEVEE crashing when Film > Alpha is set to Transparent
+Referenced by issue #59463, The adaptive domain shifts the simulation.
