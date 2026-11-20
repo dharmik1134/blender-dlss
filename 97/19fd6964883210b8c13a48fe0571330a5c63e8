@@ -7,3 +7,4 @@ Referenced by issue #103243, Sculpt Mode - Mask - Decrease Mask problem
 Referenced by issue #103246, Sculpting - Masking - Expand Make by Topology - Move Origin shortcut 'Spacebar' do not work
 Referenced by issue #103195, Sculpting - Face Sets, Initialise Face Sets - By Edge Bevel Weights do not work
 Referenced by issue #103163, Sculpting - Box Masking - Front Face Only overdone to sides as well
+Referenced by issue #103166, Sculpting - Cavity - Create Mask on View Normal only do not work
