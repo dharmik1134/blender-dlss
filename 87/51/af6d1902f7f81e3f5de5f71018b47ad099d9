@@ -9,3 +9,4 @@ Referenced by issue #74733, [Grease Pencil] Lights didn't affect on drawings fro
 Referenced by issue #74734, Typing file name same as existing folder name in render output opens that folder.
 Referenced by issue #74736, [Grease Pencil] Glitches of selected Greasepencil's drawing
 Referenced by issue #74740, Geometry disappearing in sculpt mode after some use.
+Referenced by issue #74719, blender quit when try to add HDRI (clicking Environment Texture)
