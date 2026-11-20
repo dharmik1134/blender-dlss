@@ -18,3 +18,4 @@ Referenced by issue #147277, Modeling: Symmetrize operator unexpected behavior
 Referenced by issue #147282, Double click on changing value arrows automagicaly gets you into node group.
 Referenced by issue #147283, Crash if Grab and Keep Moving Missing Linked Data Block
 Referenced by issue #147267, Crash on Shade Auto Smooth undo/redo
+Referenced by issue #147270, Smooth By Angle node group idenitification by operators doesn't work, again.
