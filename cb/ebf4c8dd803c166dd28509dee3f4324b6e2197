@@ -1,2 +1,3 @@
 Referenced by commit 85568397a8b, Fix: Mesh: Edit mode drawing crash with some generative modifiers
 Referenced by commit 0edcbc8a6c1, Fix: Crash drawing edit mode UVs and GPU subdivision after Ocean or Remesh
+Referenced by issue #166528, Fix: Mesh: Edit mode drawing crash with some generative modifiers
