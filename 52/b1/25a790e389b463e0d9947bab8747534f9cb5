@@ -16,3 +16,4 @@ Referenced by issue #78520, EEVEE viewport isn't updating when adding or connect
 Referenced by issue #78521, copy and paste drivers into item dimensions missing from menu.
 Referenced by issue #78525, Status bar not reset after Edit Voxel Size
 Referenced by issue #78527, GPencil: Mirror is inconsistent with Mesh Mirror
+Referenced by issue #78384, Mantaflow - liquid sim - strange behaviour
