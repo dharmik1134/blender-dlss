@@ -3,3 +3,4 @@ Referenced by issue #132661, Grease Pencil: Simplfy operators grayed out in Stro
 Referenced by issue #132662, Grease Pencil: Sculpt Mode is using wrong drawing plane if object is rotated
 Referenced by issue #132665, Transfer Mode: Some objects cannot be picked to switch to
 Referenced by issue #132666, Wireframes not transparent in sculpt & painting modes
+Referenced by issue #132667, Transfer Mode on the active object gives a popup error
