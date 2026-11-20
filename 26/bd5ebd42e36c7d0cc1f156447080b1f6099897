@@ -90,3 +90,4 @@ Referenced by issue #72297, In outliner you can click on locked elements using c
 Referenced by issue #72303, Status bar displaying stats for hidden collections.
 Referenced by issue #72281, Crash deleting vertices in Rendered mode (Cycles) with microdispalcement
 Referenced by issue #72263, outliner.show_active seems busted
+Referenced by issue #72265, Point density texture Animation crashes blender
