@@ -3,3 +3,4 @@ Referenced by issue #147666, Blender has stopped working ☑ A problem has cause
 Referenced by issue #144477, Switching transparent mode or moving causes crashes
 Referenced by issue #143579, crash when scrolling timeline past end of liquid simulation
 Referenced by issue #142828, Geometry Nodes: Dynamic sockets input fields are always visible
+Referenced by issue #142255, Vulkan crash when displaying texture on a point generated from geometry node with cycles and eevee views at the same time
