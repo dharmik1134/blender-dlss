@@ -2,3 +2,4 @@ Referenced by issue #68867, Lookdev HDRIs are never unloaded, a sort of memory l
 Referenced by issue #68785, Blender crashes upon subdivision (corrupt mesh)
 Referenced by issue #68788, Particle Edit Mode Hair vertex doesn't follow vertex theme color ( non selected and selected )
 Referenced by issue #68775, Audio cannot be included in the ffmpeg video output even with audio codec set to anything other than none
+Referenced by issue #68776, selecting an object in the outliner doesn't update the properties panel, only selecting in the 3d viewport updates the properties panel.
