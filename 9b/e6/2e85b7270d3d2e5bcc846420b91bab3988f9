@@ -47,3 +47,4 @@ Referenced by issue #122443, Renders and images are not displayed in compositing
 Referenced by issue #122356, Geometry Nodes: Crash in link-drag search involving missing `Texture` subtype in `Switch` Node
 Referenced by issue #122310, Can't rename ID to a name if there's another ID of the same name
 Referenced by issue #122077, Zooming on Viewport with Trackpad on Mac Uncontrollably Fast at Top of Viewport
+Referenced by issue #122040, Rendering Stuck in "Initialize" Phase Intermittently During Animation Rendering in Blender 4.0.2 on macOS
