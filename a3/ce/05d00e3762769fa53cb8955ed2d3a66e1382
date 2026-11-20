@@ -1,2 +1,3 @@
 Referenced by issue #83784, Newest version of Blender 2.92 crashes on launch.
 Referenced by issue #82730, Huion Windows Ink no presure
+Referenced by issue #82722, Custom normals doesn't properly sets on corner cases using "Set From Faces"
