@@ -1,2 +1,3 @@
 Referenced by issue #165011, Cycles: Performance regressions and GPU timeouts in Blender 5.3 on Titan X Maxwell with OptiX
 Referenced by issue #162811, Regression: Redoing add mesh in edit mode can change it's position
+Referenced by issue #162814, Render Layers node crashes blender when interacting with it
