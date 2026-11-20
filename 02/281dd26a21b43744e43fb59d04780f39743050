@@ -1,2 +1,3 @@
 Referenced by commit a4669e3a8fc, Fix: Bring back UI translation of node header labels
 Referenced by commit 1e4af6719c6, Fix #135514: Corrupt Mix Shader Node names
+Referenced by issue #138052, I18n: Bring back translation of node header labels
