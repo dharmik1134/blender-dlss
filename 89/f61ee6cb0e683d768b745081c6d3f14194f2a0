@@ -10,3 +10,4 @@ Referenced by issue #135029, Blender Crash On Start Up With Vulkan
 Referenced by issue #135018, EEVEE reflection plane renders incorrectly in a specific file with specific settings
 Referenced by issue #135019, Grease Pencil: Cannot select individual points after armature parent
 Referenced by issue #135003, Open Shading Language Image Texture node Alpha mode except "None" does not render images without an Alpha channel
+Referenced by issue #135004, Grease Pencil: Crash with linked duplicates with animation
