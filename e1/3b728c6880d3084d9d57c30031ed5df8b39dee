@@ -25,3 +25,4 @@ Referenced by issue #166178, 5.2.3 LTS doesn't detect my GPU for Optix (only CUD
 Referenced by issue #166166, Touchscreen finger input only works properly for first input (Gnome Wayland)
 Referenced by issue #166156, Texture Cache causes rendering to stall
 Referenced by issue #166158, Crash on exit after glTF export of a material with Material Output "Thickness" linked (regression 5.1 → 5.2)
+Referenced by issue #166122, Saving and reopening this file changes the file....? And "Purge Unused Data" is purging data that seems to be used
