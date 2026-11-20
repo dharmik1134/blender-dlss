@@ -51,3 +51,4 @@ Referenced by issue #146105, Animation is not deleting when Bake Simulation was 
 Referenced by issue #146088, Particle system makes mesh invisible when rendering a final image
 Referenced by issue #146024, EEVEE Crash Report
 Referenced by issue #146003, Autosave keeps re-saving even if there are no changes and no asterisk in window title
+Referenced by issue #145991, Subject: SMPL-X Import Option Not Appearing in Blender 4.5.2 LTS  **Blender Version:** Blender 4.5.2 LTS **OS:** Windows 11 **Add-on Version:** smplx_blender_addon_300_20220623.zip  **Description:** I have successfully installed and enabled the SMPL-X add
