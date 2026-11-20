@@ -11,3 +11,4 @@ Referenced by issue #84210, Outliner scrolling fails when doing a long scroll
 Referenced by issue #84164, Regression: Dragging  header with MMB and continous drag ends with header jumps
 Referenced by issue #84144, Viewport navigation fails with continuous grab
 Referenced by issue #84052, Sound stops playing after undo
+Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
