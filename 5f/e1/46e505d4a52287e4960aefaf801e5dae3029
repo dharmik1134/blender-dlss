@@ -2,3 +2,4 @@ Referenced by issue #102688, Custom orientation not shown in pie menus
 Referenced by issue #102504, Capital S not showing
 Referenced by issue #102505, Motion Blur causes visual glitch on point cloud object moving
 Referenced by issue #102512, Snapping Option Face Nearest is not working correctly
+Referenced by issue #102413, Viewport Cycles render stops responding randomly and requires a restart on geometry and shader node changes
