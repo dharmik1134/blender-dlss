@@ -11,3 +11,4 @@ Referenced by issue #71168, Loop cut is broken on default cone
 Referenced by issue #71154, New soft shadows don't support viewport render [no TAA]
 Referenced by issue #71159, missing python3.dll on windows
 Referenced by issue #71160, File browser: Filter Blender IDs default selection always has Collections, Images and Lights unselected
+Referenced by issue #71162, Odd artifact in Eevee rendering
