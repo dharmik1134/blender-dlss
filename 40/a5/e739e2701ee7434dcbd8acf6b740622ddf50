@@ -40,3 +40,4 @@ Referenced by issue #123628, Shift+ctrl+n doesn't recalculate normals outside
 Referenced by issue #123474, damped track dont work
 Referenced by issue #123441, Geometry nodes unexpected scaling of units
 Referenced by issue #123334, Sample nearest surface node ignores smooth normals.
+Referenced by issue #123276, shading.show_xray doesn't update when in wireframe shading
