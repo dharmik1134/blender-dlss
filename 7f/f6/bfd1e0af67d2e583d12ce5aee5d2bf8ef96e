@@ -3,3 +3,4 @@ Referenced by commit 503d79cd779, Fix straightline gesture snapping not working 
 Referenced by issue #82089, Boolean bug with operand type: collection
 Referenced by issue #81951, Add Cube new tool surface snaping not working
 Referenced by issue #81936, New Operators don't show up in the search bar
+Referenced by issue #81933, Noise texture glitches with GPU rendering (nvidia)
