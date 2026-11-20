@@ -1,3 +1,4 @@
 Referenced by issue #109868, Viewport Compositor: Keying node: output socket "Edges" gives empty image
 Referenced by issue #109874, Graphical glitch in viewport using stereoscopy
 Referenced by issue #109875, The tooltip in "File > New > General" is misleading
+Referenced by issue #109861, Sculpt Pose tool "Face sets FK" not working with male human mesh
