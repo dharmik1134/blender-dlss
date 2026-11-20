@@ -3,3 +3,4 @@ Referenced by issue #113523, Issue when joining offset markers
 Referenced by issue #113378, Regression: Deleting Objects in a View Layer leaves None in the View Layer's .objects for the script duration
 Referenced by issue #113361, Blender open recent crashes
 Referenced by issue #113307, Can't export object to glTF 2.0
+Referenced by issue #113091, Ambient Occlusion node causing crashing on OPTIX
