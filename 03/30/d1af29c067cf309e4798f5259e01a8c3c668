@@ -34,3 +34,4 @@ Referenced by issue #82992, Grease pencil eyedropper doesn't sample correct vert
 Referenced by issue #82947, bpy.context.window_manager.progress_end() does not properly change the icon back to its original state. (seems to do nothing)
 Referenced by issue #82941, Pie Menus re-call when using operator bound key that is the same as the Pie Menu Call
 Referenced by issue #82885, Nurb hooked to bones leads to incorrect deformations
+Referenced by issue #82823, no shadow on geo plane
