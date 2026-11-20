@@ -1,2 +1,3 @@
 Referenced by issue #76559, Crash after deleting material leaves invalid pointer in node editor
 Referenced by issue #75401, Grease pencil object in some cases look like low poly.
+Referenced by issue #75369, Text Editor: line number color used for text
