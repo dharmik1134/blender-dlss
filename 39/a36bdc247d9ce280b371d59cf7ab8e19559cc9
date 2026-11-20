@@ -1,3 +1,4 @@
 Referenced by issue #155549, Sculpt: Add Primitive tool Extra Options broken
 Referenced by issue #155517, Geometry Nodes: Link drag search connects to incorrect socket
 Referenced by issue #155524, Nodes: Grouping operator does not preserve multi-input order on re-connection
+Referenced by issue #155487, Memory leak with opensubdiv+rendered viewport manipulation
