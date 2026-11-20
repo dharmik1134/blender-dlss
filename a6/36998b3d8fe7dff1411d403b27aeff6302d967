@@ -1,1 +1,2 @@
 Referenced by commit bd30f682258, Fix: compositor string inputs in modifiers do not support relative paths
+Referenced by issue #162906, Fix: compositor string inputs in modifiers do not support relative paths
