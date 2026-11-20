@@ -32,3 +32,4 @@ Referenced by issue #46706, Blender Render Texture and Material Views Show Large
 Referenced by issue #46687, motion tracking "weight" atribute ignores animation keyframes or reports ID error when working with objects
 Referenced by issue #46692, Dyntopo Claystrips crashes on certain meshes
 Referenced by issue #46694, Edge Loop Slide Correct UV random vertex Pin on the UV
+Referenced by issue #46696, Crash when render large (>2GB) voxel data image sequence on  Windows, OsX, Ubuntu
