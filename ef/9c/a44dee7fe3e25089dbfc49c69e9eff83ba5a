@@ -31,3 +31,4 @@ Referenced by issue #104222, glTF 2.0 Export leads to python recursion error
 Referenced by issue #104179, Crashes when rotating with union brush on Apple Silicon
 Referenced by issue #104149, Sample Index Node has wrong input sockets
 Referenced by issue #104133, sudden crash to a meatball model after its textured on-top
+Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
