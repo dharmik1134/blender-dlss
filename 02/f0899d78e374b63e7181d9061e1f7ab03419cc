@@ -96,3 +96,4 @@ Referenced by issue #166603, Blender 5.3 Crash When Copying Settings from a Prev
 Referenced by issue #166586, Ray cast node artifacts. differs from 5.2
 Referenced by issue #166593, render_write handler doesn't fire from different scene
 Referenced by issue #166579, Blender / GIS
+Referenced by issue #166583, Blender is not working
