@@ -1,2 +1,3 @@
 Referenced by issue #71490, All modifiers are recalculated because of one that is disabled.
 Referenced by issue #59077, Poor hair editing performance
+Referenced by issue #57608, Crash on very simple physics scene baking
