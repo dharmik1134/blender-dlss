@@ -1,0 +1,1 @@
+Referenced by issue #161103, Reproducible crash toggling hide_viewport from bpy.app.timers (depsgraph thread race)
