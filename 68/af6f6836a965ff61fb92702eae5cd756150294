@@ -1,1 +1,2 @@
 Referenced by issue #121719, Regression: Sound does not play unless playback starts within span of sound strip
+Referenced by issue #110336, Regression: Speaker ignoring of the starting position in NLA track
