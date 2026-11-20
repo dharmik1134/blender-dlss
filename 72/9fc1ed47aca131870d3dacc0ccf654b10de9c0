@@ -4,3 +4,4 @@ Referenced by issue #141615, Blender stops working during animation rendering
 Referenced by issue #141590, Compositor Kuwahara node allows negative size for blur radius
 Referenced by issue #141574, Bump node Filter input totally breaks if Float Mix node attached
 Referenced by issue #141558, bug
+Referenced by issue #141550, Editor outline blurry at normal DPI
