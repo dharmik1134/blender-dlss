@@ -51,3 +51,4 @@ Referenced by issue #149201, Cloth Physics Simulation Crash on Free every time a
 Referenced by issue #149197, Nested linked libraries are not deleted when the primary linked library is deleted in the outliner
 Referenced by issue #149168, Geo nodes: Inconsistent UI state for previewing the UV map
 Referenced by issue #149153, Graph Editor - XYZ Rotations Break Axial Alignments
+Referenced by issue #149134, Unexpected shadows in EEVEE when hair curves intersect underlying mesh
