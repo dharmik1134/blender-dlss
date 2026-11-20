@@ -3,3 +3,4 @@ Referenced by issue #89046, Blender will not start if referencing bpy.context.sc
 Referenced by issue #88699, rotation_euler reports radians
 Referenced by issue #88554, Sliding sensitivity grows with Mirror modifier and On Cage enabled on mirrored part of the mesh
 Referenced by issue #88444, Macos 10.13.6 High Sierra cannot run new built of 2.93 beta and 3.0.0 alpha
+Referenced by issue #88436, Broken blender-2.93.0-beta
