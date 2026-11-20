@@ -5,3 +5,4 @@ Referenced by issue #113656, [Python] change gobal keymaps like "3D View" no lon
 Referenced by issue #113615, Walk Navigation cannot turn left infinitly
 Referenced by issue #113603, Blender 4.0.0 Beta do not save addons keymap preferences state
 Referenced by issue #113564, Custom Socket not updating after links.new()
+Referenced by issue #113558, Wayland: unable to position newly created windows
