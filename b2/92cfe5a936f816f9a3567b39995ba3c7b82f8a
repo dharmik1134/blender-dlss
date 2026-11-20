@@ -65,3 +65,4 @@ Referenced by issue #102999, Wayland: Incorrect UI scaling on high-resolution sc
 Referenced by issue #103000, Wayland: crash when resizing secondary window and GNOME desktop has fractional scaling
 Referenced by issue #103001, Width of some compositor nodes is incorrect
 Referenced by issue #102988, Force fields no longer work correctly with ridged bodies in 3.3/3.4
+Referenced by issue #102989, Blender crashes when opening the file
