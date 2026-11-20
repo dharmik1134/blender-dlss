@@ -19,3 +19,4 @@ Referenced by issue #83715, Wacom Pen on Windows lost click precision in 2.92
 Referenced by issue #83686, Unable to scrub Timeline with Wacom graphics tablet stylus
 Referenced by issue #83569, Blender doesn't recognize tablet presure
 Referenced by issue #83571, Drawing with pen is broken.
+Referenced by issue #82799, Viewport controls are broken in 2.92 for tablets
