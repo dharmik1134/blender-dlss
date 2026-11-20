@@ -21,3 +21,4 @@ Referenced by issue #94866, Sculpt mode: deformatons work much slower with Dyndo
 Referenced by issue #94868, [Windows] With Microsoft IME PinYin, when it input "0" with fullwidth at text edit, it gets "0０".
 Referenced by issue #94862, Cycles regession: CPU+GPU only properly utilizes the GPU.
 Referenced by issue #94624, Object As Font not working
+Referenced by issue #93479, 3.0 Potential candidates for corrective releases
