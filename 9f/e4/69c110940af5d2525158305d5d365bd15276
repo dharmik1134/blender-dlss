@@ -1,2 +1,3 @@
 Referenced by commit 6022cd015ff, Revert "Cleanup/MSVC: Enable C++ conformance mode on compiler versions that support it."
 Referenced by issue #74251, Crash when trying to access the viewport shading popover(Eevee).
+Referenced by issue #73782, Can't click bones with Show In Front and Xray
