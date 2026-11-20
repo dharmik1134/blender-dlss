@@ -84,3 +84,4 @@ Referenced by issue #111103, NLA editor: NLA strip disappears for linked armatur
 Referenced by issue #111086, UI Region Doesn't Close Under Specific Conditions
 Referenced by issue #111077, Render finishes, then goes white
 Referenced by issue #111064, Things moving out of place on rendering animation, fixed upon re-rendering
+Referenced by issue #111066, Why blender showing system is out of gpu and shared host memory Again and again
