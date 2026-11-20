@@ -4,3 +4,4 @@ Referenced by issue #95299, Render Result view is drawn with transparent image i
 Referenced by issue #95288, Shrinkwrap selection broken in edit mode.
 Referenced by issue #95289, Python Errors in the console when rendering with Cuda or Optix
 Referenced by issue #95278, 3.1 does not launch
+Referenced by issue #95093, VSE: Variable framerate videos cause proxies to mismatch
