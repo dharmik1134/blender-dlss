@@ -5,3 +5,4 @@ Referenced by issue #159731, Regression: Node: incorrect cursor insertion positi
 Referenced by issue #159643, "Rake" toggle doesn't work unless a texture is assigned
 Referenced by issue #159605, Proportional editing does not influence some vertices within range depending on mesh
 Referenced by issue #159612, The output name disappears when zooming out
+Referenced by issue #159532, No update of Cycles ongoing Metal render (with iterations of sample counts) until render is finished
