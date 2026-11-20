@@ -1,1 +1,2 @@
 Referenced by issue #114839, shadows catcher geometry visible through transmission
+Referenced by issue #114823, principled v2 clearcoat tint isn't respecting the IOR, it's appearing equally across all face angles rather than saturation being strongest at the glancing angles described by the ior.
