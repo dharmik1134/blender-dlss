@@ -10,3 +10,4 @@ Referenced by issue #61705, Texture Paint, texture map transformation not respon
 Referenced by issue #61710, Render crashes every 400 to 700 frames
 Referenced by issue #61695, Billboard particles not displaying in Eevee viewport, render
 Referenced by issue #61701, Orthographic Viewpoints Hidden Grid
+Referenced by issue #60997, Odd sharp highlights in Eevee.
