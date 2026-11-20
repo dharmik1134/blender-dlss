@@ -1,1 +1,2 @@
 Referenced by issue #60518, Grease pencil layer drivers are not updating at render time.
+Referenced by issue #60451, Soft body cache not being cleared when it should be in Blender 2.8
