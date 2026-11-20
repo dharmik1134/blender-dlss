@@ -1,2 +1,3 @@
 Referenced by commit 8cfd7333d84, Fix #161827: Audio mixdown from scripts produces bad output
 Referenced by issue #164517, Fix #161827: Audio mixdown from scripts produces bad output
+Referenced by issue #164503, VSE Audio Mixdown Depends on Current Scene Frame When Exporting from the command line with bpy.ops.sound.mixdown
