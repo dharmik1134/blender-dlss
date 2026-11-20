@@ -14,3 +14,4 @@ Referenced by issue #104726, Blender crashes on opening BLENDER-v248REND file
 Referenced by issue #104475, Regression: Data transfer modifier no longer respects vertex group for transfers of vertex color
 Referenced by issue #102963, Compositor decodes DWAA/DWAB OpenEXR files improperly.
 Referenced by issue #102669, Certain models stopped appearing in work plane
+Referenced by issue #102542, Mesh UV is lost when joining two geometry in geo nodes
