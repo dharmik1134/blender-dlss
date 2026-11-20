@@ -2,3 +2,4 @@ Referenced by commit 42c53034099, Cleanup: Typos in comments (window-manager fil
 Referenced by issue #81729, Object Color change doesn't update the rendering in 2.90+ for instanced collections (both linked and local)
 Referenced by issue #81718, Volume Object crash on frame change
 Referenced by issue #81720, Blender 2.91 crashes when enabling Archipack addon
+Referenced by issue #81713, Error when I try to export this project into FBX.
