@@ -16,3 +16,4 @@ Referenced by issue #80227, Segmentation fault when adding material slot in cycl
 Referenced by issue #80216, Node Frame in Node Editors (Simulation Particle and Material Node)
 Referenced by issue #80189, Blender becomes unresponsive (spinning beachball) when adding a scene to the VSE
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
+Referenced by issue #80148, Frame node not working in alpha build
