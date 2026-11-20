@@ -13,3 +13,4 @@ Referenced by issue #139055, Geometry Nodes: Muted Group Node is mal-functioning
 Referenced by issue #139042, proportional editing in graph editor creates loads of glitched (reset to zero) keyframes on the whole action.
 Referenced by issue #139043, Asset shelf icons do not update when a thumbnail is edited
 Referenced by issue #139031, 4.5 Armature Edit mode can't reveal hidden bones
+Referenced by issue #139035, UI: F3 Search prints "unsupported RNA type" in the console
