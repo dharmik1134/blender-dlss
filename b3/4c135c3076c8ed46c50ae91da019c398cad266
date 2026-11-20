@@ -3,3 +3,4 @@ Referenced by issue #140838, frame number missing in viewport render
 Referenced by issue #138175, EEVEE crash when sculpting a multiresolution mesh with multiple materials
 Referenced by issue #137680, Regression: Knife Tool bug with axis constraint
 Referenced by issue #137121, Vertex Flickering in X-Ray View
+Referenced by issue #135633, Freezing Crash with using a GN modifier tree
