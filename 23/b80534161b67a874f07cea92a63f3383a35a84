@@ -1,3 +1,4 @@
 Referenced by issue #152125, The UV-map is broken after using the bevel tool on vertices
 Referenced by issue #150753, Crash assigning long string to an ID property
 Referenced by issue #149494, Regression: Workbench performance drop using Normal Map node and Curve Nodes
+Referenced by issue #149368, Blender shows texture data preview as random pattern in the Texture Property preview panel when resize Properties Editor and using OpenGL backend.
