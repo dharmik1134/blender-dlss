@@ -11,3 +11,4 @@ Referenced by issue #76828, Grease Pencil: Toggle Caps doesn't work
 Referenced by issue #76813, Edge Center Snapping Does Not Respect 'Align Rotation to Target'
 Referenced by issue #76799, Crash from undoing the copy-pasting of multiple data blocks
 Referenced by issue #76790, Denoise render stop Os system
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
