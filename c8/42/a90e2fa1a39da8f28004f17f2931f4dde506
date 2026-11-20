@@ -6,3 +6,4 @@ Referenced by issue #94956, unable to download add-ons
 Referenced by issue #94827, Regression: Group Input/Output cannot connect to some custom sockets
 Referenced by issue #94446, Inconsistent color space baking to float and byte images
 Referenced by issue #93912, Blender 3.0 problems with fbx import from Mixamo
+Referenced by issue #93877, Line Art Occlusion Error when Camera is Shifted in 2.93 LTS
