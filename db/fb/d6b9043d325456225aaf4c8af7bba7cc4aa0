@@ -7,3 +7,4 @@ Referenced by issue #62677, Blender 2.8. REPEAT LAST action doesn't work properl
 Referenced by issue #62664, Exporting Metaballs as Alembic crashes Blender
 Referenced by issue #62669, (2.8) Hook modifier causing crash and corrupting save file
 Referenced by issue #62648, Hiding curve have slow update (curve edit mode)
+Referenced by issue #62652, most objects disappearing from viewport
