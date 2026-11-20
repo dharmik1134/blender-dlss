@@ -2,3 +2,4 @@ Referenced by issue #141827, Blender crashes switching to sculpt mode on a hidde
 Referenced by issue #141760, Exporting to FBX increase the maximum value of light Tint.
 Referenced by issue #141761, Wireframe visible on textured emission shader with linear texture interpolation
 Referenced by issue #141705, 4C
+Referenced by issue #141706, loading a blend file
