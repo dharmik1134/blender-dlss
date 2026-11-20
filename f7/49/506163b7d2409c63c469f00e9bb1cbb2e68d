@@ -1,1 +1,2 @@
 Referenced by issue #93913, Mist pass bug with subsurface scattering material
+Referenced by issue #93579, 'full copy' references existing geometry nodes rather than creating new duplicates
