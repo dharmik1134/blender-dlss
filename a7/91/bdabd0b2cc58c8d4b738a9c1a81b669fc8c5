@@ -53,3 +53,4 @@ Referenced by issue #92930, Outliner "Show Active" frames object instead of bone
 Referenced by issue #92897, シームをクリア出来ない
 Referenced by issue #92898, UI Flickering on MacBook Pro Silicon, Tested on Both M1 Pro and M1 Max
 Referenced by issue #92900, Failed to load CUDA kernel from filter_compute_75.ptx
+Referenced by issue #92870, Crash [MAC] / Material Properties > Preview > Hair strands / with cube selected
