@@ -1,3 +1,4 @@
 Referenced by issue #85747, Start of a brush stroke always results with maximum pen pressure using Wintab and Windows Ink, latest 2.93 alpha and Huion WH1409 v2.
 Referenced by issue #85742, Show error messages in the info editor
 Referenced by issue #85725, when you convert to curve from mesh or import curves the curves are mesy
+Referenced by issue #85732, Splintetype POLY leads to glitch.
