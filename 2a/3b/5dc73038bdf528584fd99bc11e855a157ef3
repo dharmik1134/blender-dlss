@@ -3,3 +3,4 @@ Referenced by issue #71157, vertex weights higher than 1.0
 Referenced by issue #71125, Blender 2.82 - Collection instance outlines are drawn whilst cycles is viewport rendering
 Referenced by issue #71126, Blender 2.82 - No hotkey to set start and end frames in the timeline
 Referenced by issue #71127, Blender 2.82 - Default key map - No Set Origin hotkey
+Referenced by issue #71112, UI: support 'activate_init' for popups which refresh
