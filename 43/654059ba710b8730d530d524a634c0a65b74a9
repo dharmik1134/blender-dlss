@@ -13,3 +13,4 @@ Referenced by issue #147804, Weird frame indicator in latest 5.0 Beta
 Referenced by issue #147784, `screen.area_join` doesn't darken the starting area for move/replace
 Referenced by issue #147774, Crashes when using a brush created in the same session
 Referenced by issue #147759, Crash deleting library from which the current scene is linked
+Referenced by issue #147761, Assets: Array modifier gizmo is rotating
