@@ -3,3 +3,4 @@ Referenced by issue #76221, Drag Toggle Not Working | Viewport Local Collection
 Referenced by issue #71368, Can't click-drag visibility when local collections enabled
 Referenced by issue #69858, Grease Pencil doesn't draw until stroke is finished
 Referenced by issue #69859, Crash when switching the 3D View to Rendered with EEVEE.
+Referenced by issue #69860, High poly meshes perform poorly with planer decimate
