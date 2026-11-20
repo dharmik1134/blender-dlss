@@ -1,1 +1,2 @@
 Referenced by issue #127383, Unexpected behavior: Clay strips with Multiresolution
+Referenced by issue #127374, GPv3 API : argument of operator object.mode_set is not consistent with bpy.context.mode result
