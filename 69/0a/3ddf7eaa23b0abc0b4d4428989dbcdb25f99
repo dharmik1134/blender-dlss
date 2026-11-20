@@ -2,3 +2,4 @@ Referenced by commit 783058ed6d8, RNA: don't generate declarations for templated
 Referenced by issue #115372, Regression: Switching to edit/sculpt mode loads Asset Libraries into memory
 Referenced by issue #113158, Fade Inactive Geometry overlay disappearing
 Referenced by issue #113137, VSE doesn't refresh automatically with scene strips
+Referenced by issue #113142, Fairing operators don't update normals
