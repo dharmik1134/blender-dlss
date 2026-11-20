@@ -2,3 +2,4 @@ Referenced by issue #79862, bpy.ops.console.insert() cant be used with 'INVOKE_D
 Referenced by issue #79816, bpy.context.scene.statistics no longer exists in the Python API
 Referenced by issue #79819, Crash with OSL shader when checking results from getmessage trace "geom:name"
 Referenced by issue #79807, Eevee Motion blur not working with camera movement
+Referenced by issue #79802, Box Selection with Backface Culling ON does not select Objects backfaced to view
