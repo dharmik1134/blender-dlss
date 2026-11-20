@@ -1,3 +1,4 @@
 Referenced by issue #66811, Painted area blinks in Weight Paint mode when the mesh is rigged (Blender 2.8.0 RC 1)
 Referenced by issue #66601, Redo Panels are empty the first time a workspace is active
 Referenced by issue #66574,  10-15  SECONDS BLENDER 2.8 UI FREEZE REGARDLESS OF THE TASK DONE RIGHT BEFORE FREEZE
+Referenced by issue #66575, WHEN THERE ARE MANY LIGHTS IN THE SCENE FORGOTTEN TO BE TURNED OFF RENDER VISIBILITY IN OUTLINER - RENDER CRASHESS
