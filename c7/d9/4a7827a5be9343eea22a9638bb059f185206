@@ -4,3 +4,4 @@ Referenced by commit 66e24ce35bb, Fix menu width regression in c7d94a7827a5be934
 Referenced by issue #92361, Resizing a node shifts socket label text 'eating' characters
 Referenced by issue #92293, Graph Editor Modifiers UI Bug
 Referenced by issue #91772, MacOS - left-click object selection is broken (object mode)
+Referenced by issue #91536, Swap Tool Settings and Headers in Editors
