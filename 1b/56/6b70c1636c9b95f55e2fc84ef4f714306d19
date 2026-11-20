@@ -4,3 +4,4 @@ Referenced by issue #97978, Geometry nodes: Transfer Attribute node: Nearest mod
 Referenced by issue #97915, Regression: Blender doesn't translate viewpoint menu items
 Referenced by issue #97916, Regression: Blending materials ( color attributes ) glitchy
 Referenced by issue #97918, Crash when changing shader editor "Frame All" shortcut after removing the default shortcut
+Referenced by issue #97849, Blender 3.2 gpu shader overlay crash
