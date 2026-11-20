@@ -1,1 +1,2 @@
 Referenced by issue #148016, Blender doesn't compile against Python 3.13
+Referenced by issue #146490, PyAPI: Add mathutils.geometry.intersect_point_segment function
