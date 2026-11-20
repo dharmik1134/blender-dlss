@@ -4,3 +4,4 @@ Referenced by issue #61231, Undo -ing during weight painting reverts (temporaril
 Referenced by issue #61161, Blender 2.8 crashes when deleting track.
 Referenced by issue #61141, Append Particle Settings doesn't append the collection properly
 Referenced by issue #61130, Linked-library/proxy: no (apparent) way to hide a linked armature in 2.8
+Referenced by issue #60888, UI Italian translation applied in Preferences freezes Blender 2.8b on quit or discard changes
