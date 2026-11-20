@@ -5,3 +5,4 @@ Referenced by commit f47de98def3, Fix: Node link drag search attachment to exist
 Referenced by commit 1bcd812a75d, Fix (unreported) memory leak in Nodes versioning code.
 Referenced by commit 9600b74318c, Fix: geometry nodes asset traits not written to file
 Referenced by issue #127426, Fix: unnecessary node updates
+Referenced by issue #117332, Strange behavior of imported dae object
