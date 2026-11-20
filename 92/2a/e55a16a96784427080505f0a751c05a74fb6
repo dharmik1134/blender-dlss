@@ -2,3 +2,4 @@ Referenced by issue #95837, Regression: GPU memory accumulation in Cycles render
 Referenced by issue #95635, OpenVDB import BUGS
 Referenced by issue #95612, Realize Instances crashes Blender (3.1, 3.2 is fine)
 Referenced by issue #95390, Node groups'  new method doesn't throw errors at inputs and outputs collections
+Referenced by issue #95078, Setting digits as modifier in keymap is broken
