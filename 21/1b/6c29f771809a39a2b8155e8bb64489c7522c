@@ -14,3 +14,4 @@ Referenced by issue #83437, After latest AMD gpu drivers update, Eevee wont show
 Referenced by issue #82902, GPU volume glitch with an emissive plane and camera/view inside volume object
 Referenced by issue #82710, Versions after 2.79 have transparency errors in the menus
 Referenced by issue #82305, getting GPU render crashes on all versions after (and including) 2.83
+Referenced by issue #81211, Fast circular strokes by Paint and Sculpt brushes using mouse are angular.
