@@ -79,3 +79,4 @@ Referenced by issue #79953, Bone groups disappear in linked file
 Referenced by issue #79961, Outliner (Data API mode) crash trying to display a MeshSkinVertex in editmode
 Referenced by issue #79942, Unable to render AOVs with Open Shading Language activated
 Referenced by issue #79922, Sequencer: Prefetched cache first image not refreshed when image path is changed by script
+Referenced by issue #79915, Crash when changing the Color Surface to White Noise Texture
