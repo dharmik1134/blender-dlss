@@ -1,3 +1,4 @@
 Referenced by issue #69393, Add smart behavior (linking/instanciation) when pasting a collection in the Outliner or the 3DView
 Referenced by issue #69385, Edit mode showing wrong mesh edge length
 Referenced by issue #69387, "A" key is not deselecting all meshes
+Referenced by issue #69377, Texture flickering when selecting in solid viewport / AMD Navi RX 5700 series
