@@ -6,3 +6,4 @@ Referenced by issue #102371, undo history no longer accessible via shortcut
 Referenced by issue #102340, Geometry Node: Crash on adding image or video file in node group
 Referenced by issue #102322, Crash on exiting VR session when using DirectX backend
 Referenced by issue #102324, Reverse curve geometry node affects hair sculpting negatively
+Referenced by issue #102308, Grease Pencil depth merge is broken when multiple GP objects are displayed in viewport
