@@ -4,3 +4,4 @@ Referenced by issue #77667, GPencil: Layers used as mask and with viewlayer filt
 Referenced by issue #77672, Eevee. Reflections with  reflection plane broken (regression)
 Referenced by issue #77654, explode modifier doesnt react properly to vertex weight proximity
 Referenced by issue #77655, Edit mode + wire appearance + Infront have wrong shading (regression)
+Referenced by issue #77646, Invisible voxel size grid
