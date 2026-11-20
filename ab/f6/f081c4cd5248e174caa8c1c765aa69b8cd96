@@ -36,3 +36,4 @@ Referenced by issue #49329, BGE standalone player crash when loading another fil
 Referenced by issue #49304, Incorrect Custom Float Property Value Readout
 Referenced by issue #49307, Bone head/tail radius not synchronized across children
 Referenced by issue #49288, Ease drivers don't migrate to new Bendy Bones (datapath change, backwards-compatibility broken)
+Referenced by issue #49298, Normal Map node breaks Glass/Refraction Shaders in Cycles
