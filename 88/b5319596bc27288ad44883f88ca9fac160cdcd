@@ -16,3 +16,4 @@ Referenced by issue #147542, Curve Sculpt Mode: Cage overlay is Z-fighting with 
 Referenced by issue #147544, Crash drawing while playing back sequencer with 'Sync Scene Time' set
 Referenced by issue #147534, Spam clicking some values on NodeGroup inputs, gets you inside the Node Group
 Referenced by issue #147535, Regression: Add Rest Position toggle only shows when shapekeys list is not empty
+Referenced by issue #147524, Nodes: Double click on slider arrow on group node triggers entering node-group
