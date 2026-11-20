@@ -1,3 +1,4 @@
 Referenced by issue #86204, Crash: Geometry nodes, node group, second group input crashes Blender
 Referenced by issue #86205, GPencil: Selecting textured brushes will crash Blender
 Referenced by issue #86195, "Show Texture in texture tab" button: full support for Sculpt / Paint
+Referenced by issue #86122, Debug menu 22 fails with factory settings
