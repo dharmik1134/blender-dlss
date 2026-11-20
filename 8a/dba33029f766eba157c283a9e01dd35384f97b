@@ -37,3 +37,4 @@ Referenced by issue #155108, Fix #155021: attributes.new() can create attributes
 Referenced by issue #155021, Empty attribute names crash blender entering Edit mode (e.g. from importing with legacy FBX importer)
 Referenced by issue #154993, Fix #154974: impossible to set UV maps in modifiers via UI
 Referenced by issue #154974, The UV Project and the UV Warp modifiers don't allow to select UV Maps in blender 5.1.0 Beta
+Referenced by issue #154938, Performance regression in 2.90 splash screen scene
