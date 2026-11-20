@@ -58,3 +58,4 @@ Referenced by issue #102053, Set material geometry node and mesh primitives brea
 Referenced by issue #102057, NLA Editor Bake Action does not include custom properties.
 Referenced by issue #102047, Skin + Armature modifier
 Referenced by issue #102033, Asset library gets wiped but only within specific blender file
+Referenced by issue #102010, Deleting library overrides through outliner crashes Blender
