@@ -11,3 +11,4 @@ Referenced by issue #135575, Tests: Adjust shadow_link_transparency so it shows 
 Referenced by issue #135572, Cycles shadow linking through transparency is broken on GPU
 Referenced by issue #135440, Fix #135432: Cycles world light and shadow catcher bug after recent changes
 Referenced by issue #135309, Fix: Cycles performance regression after refactor for light objects
+Referenced by issue #135194, MetalRT Deleting the last object in a scene leaves it visible in the viewport
