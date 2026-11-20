@@ -3,3 +3,4 @@ Referenced by issue #163304, Grease Pencil is creating material slots on overrid
 Referenced by issue #163293, "In Front" setting is broken for GP in Eevee if pixel size is 2x or higher
 Referenced by issue #163294, GP strokes that use Dots are not rendered properly in Eevee against overlays if pixel size is 2x or higher
 Referenced by issue #163267, Crash
+Referenced by issue #163274, Geometry Nodes: Rasterize Points (Quadratic/Cubic) and Sample Grid (Triquadratic/Tricubic) use mismatched kernel weights
