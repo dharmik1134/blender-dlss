@@ -4,3 +4,4 @@ Referenced by issue #146057, GPU compositor: Convolve node crash
 Referenced by issue #145890, Crash using playhead snapping in VSE in new scene
 Referenced by issue #145891, Crash scrubbing VSE using Shift-RMB in scene with no channels
 Referenced by issue #145894, Blender freezes on saving/loading of blend files with complex liboverride trees
+Referenced by issue #145719, Crash when Capture Screenshot Preview
