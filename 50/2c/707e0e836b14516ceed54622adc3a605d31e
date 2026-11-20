@@ -1,2 +1,3 @@
 Referenced by issue #99678, Regression: Blender crash when trying to apply a none-existing modifier through python script.
 Referenced by issue #98048, Crazy Memory consumption while rendering
+Referenced by issue #97894, Crash adding Curve-To-Mesh on hair curves
