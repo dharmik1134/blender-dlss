@@ -2,3 +2,4 @@ Referenced by commit d0f5f3bd58d, Fix #131307: Assert when creating a new brush 
 Referenced by commit 9122f183935, Fix #135186: Asset browser empty after saving pose asset
 Referenced by commit c07b253265d, Fix: Assets: Asset library not loaded after creating brush asset (asserts)
 Referenced by issue #132900, Blender error after editing a brush asset
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
