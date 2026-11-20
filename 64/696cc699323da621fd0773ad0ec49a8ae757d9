@@ -1,1 +1,2 @@
 Referenced by commit a197b1811a1, Fix #140165: NDOF panning reversed
+Referenced by issue #142726, NDOF missing Invert Zoom & Breaks Camera Perspective
