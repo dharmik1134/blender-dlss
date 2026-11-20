@@ -1,3 +1,4 @@
 Referenced by issue #97743, OBJ/MTL import: opaque blend mode when d<1
 Referenced by issue #97681, Last version of Blender 3.2.0 Alpha Intel doesn't open on macos 10.13.6
 Referenced by issue #97666, 3.2.0 alpha won't start on macOS Mojave since 2022-04-19 build
+Referenced by issue #97642, OBJ/MTL export: problems with map_d imfchan, d
