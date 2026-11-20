@@ -1,1 +1,2 @@
 Referenced by issue #96718, Regression: Photo "blowout" when rendering and denoising in 3.1.0
+Referenced by issue #96719, Cycles: Principled BSDF: materials with Sepcular within close proximity to 12.5 are completely black
