@@ -1,2 +1,3 @@
 Referenced by commit cb4797a649b, Fix #156068: Skin modifier creates disconnected geometry
 Referenced by issue #156214, Fix #156068: Skin modifier creates disconnected geometry
+Referenced by issue #156068, Skin Modifier has different result in 5.1.0ff than in 5.0.1
