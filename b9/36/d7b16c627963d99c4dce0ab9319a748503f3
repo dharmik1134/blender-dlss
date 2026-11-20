@@ -15,3 +15,4 @@ Referenced by issue #63233, soften brush not working in UV editor for texturing
 Referenced by issue #63241, Instant crash upon parenting two separate armatures in the edit mode.
 Referenced by issue #63208, Artifacts when texture painting.
 Referenced by issue #63197, Particle Info node not working
+Referenced by issue #63198, Filter Quality, Clamp Glossy and Cubemap size aren't working on Lookdev HDRIs
