@@ -1,0 +1,1 @@
+Referenced by issue #91212,  BLI_mmap not thread-safe on Linux/macOS (unfreed memory generating thumbnails)
