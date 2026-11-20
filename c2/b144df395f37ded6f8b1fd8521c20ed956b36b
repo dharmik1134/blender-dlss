@@ -70,3 +70,4 @@ Referenced by issue #80027, All UI text vanishes when abusively changing themes 
 Referenced by issue #80010, Output color preferences changes automatically from RGBA to RGB when changing to a non alpha format
 Referenced by issue #80012, Bevel Shader node Samples value has too low hardcoded limit
 Referenced by issue #80014, Blender header principal menu is hided when make render
+Referenced by issue #79986, circle vertex with no face is not drawing as circle in object mode, the circle is drawn as line
