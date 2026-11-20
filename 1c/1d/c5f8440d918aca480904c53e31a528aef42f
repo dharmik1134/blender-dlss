@@ -1,2 +1,3 @@
 Referenced by issue #101504, GPencil: Crash when zero Repeat in TimeOffset modifier's and chain mode
 Referenced by issue #101506, UI: Font: decreased readability because of less spacing
+Referenced by issue #101517, GPencil: All strokes snap to origin in a Scale value is on 0
