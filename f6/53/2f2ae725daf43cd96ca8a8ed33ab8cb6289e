@@ -1,2 +1,3 @@
 Referenced by commit e1a211bba0f, Fix: MSVC compilation error
 Referenced by issue #166754, Fix: Compilation error
+Referenced by issue #105781, Python API support for creating CurveMapping, CurveProfile and ColorRamp properties.
