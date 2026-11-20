@@ -90,3 +90,4 @@ Referenced by issue #85576, Faces Z fighting on an imported .OBJ
 Referenced by issue #85561, Datablock pinning doesn't work with bone constraints
 Referenced by issue #85548, Constantly crashes to desktop using a specific object - it drives me crazy.
 Referenced by issue #85536, Audio Files will not play at all
+Referenced by issue #85544, Inset Boundary Not Working When Turned Off
