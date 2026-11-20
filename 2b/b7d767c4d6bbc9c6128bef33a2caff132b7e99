@@ -3,3 +3,4 @@ Referenced by issue #124160, Crash when replacing vdb on disk with a vdb with le
 Referenced by issue #123201, Regression: Cycles: OSL misses Bump (from Material > Settings > Surface > Displacement > Displacement and Bump)
 Referenced by issue #120505, Blender 4.1.0 crashes when working with mask in movie clip editor
 Referenced by issue #116546, Cycles world with external exr image file renders abnormal.
+Referenced by issue #116540, Wireframe Viewport Shading doesn't respect 'Outline Selected' setting
