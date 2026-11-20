@@ -4,3 +4,4 @@ Referenced by issue #83642, Generated cordinates from instancer
 Referenced by issue #83635, apply only active modifiers in stack with ctrl+a
 Referenced by issue #83618, Adding a new material crashes blender
 Referenced by issue #83623, Dyntopo detail size drawing with Shift + D seems broken
+Referenced by issue #83610, Sculpt mode. Switching back to tool with brushes from tool without brushes rolls to next brush.
