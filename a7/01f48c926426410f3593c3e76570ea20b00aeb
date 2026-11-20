@@ -2,3 +2,4 @@ Referenced by commit 6d9d839e39e, Fix: GPU: Shader Tool: Reference to runtime te
 Referenced by commit f0c065dc13f, Fix: GPU: Shader Tool: Hang after duplicate function template instance
 Referenced by commit 1621e5c16c1, Fix: GPU: Shader Tool: Member call error points at the operator
 Referenced by commit f678af33778, Fix: GPU: Shader Tool: BSL accepts matrix compound division
+Referenced by commit 13ac935eea9, Fix: GPU: Shader Tool: BSL pipeline syntax error silently truncates file
