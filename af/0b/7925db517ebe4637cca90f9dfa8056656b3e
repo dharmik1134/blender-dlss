@@ -1,2 +1,3 @@
 Referenced by issue #91872, Socket inspection of group input/output attributes
 Referenced by issue #89900, Geometry Nodes: Copied reroutes revert to default type, prompting "Node group cycles" error
+Referenced by issue #87536, Reroute points change types randomly
