@@ -1,3 +1,4 @@
 Referenced by issue #159172, Blender UI jitters
 Referenced by issue #159173, Alt Mirror Control for Displace modifier doesn't fully work
 Referenced by issue #159152, Copying MultiRes Modifier with subdivisions automatically converts linear/simple to catmull
+Referenced by issue #159154, Alt+Click doesn't work on these ui elements
