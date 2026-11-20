@@ -1,1 +1,2 @@
 Referenced by commit 611d97903ad, Fix: undefined behavior transforming armatures without X-axis mirror
+Referenced by issue #166902, Fix: undefined behavior transforming armatures without X-axis mirror
