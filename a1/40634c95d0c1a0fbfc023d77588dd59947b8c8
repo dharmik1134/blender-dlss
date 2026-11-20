@@ -1,2 +1,3 @@
 Referenced by commit afeb4a2a67b, Reapply "GPU: Port library tests to compute shader"
 Referenced by commit 8a25e260773, Revert "GPU: Port library tests to compute shader"
+Referenced by issue #153550, Reapply "GPU: Port library tests to compute shader"
