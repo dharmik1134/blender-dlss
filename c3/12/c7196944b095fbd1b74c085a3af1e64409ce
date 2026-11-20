@@ -3,3 +3,4 @@ Referenced by issue #93092, Incomplete Animation Rendering of MultiLayer EXR com
 Referenced by issue #92971, Glitch only in Cycles using GeoNodes
 Referenced by issue #92796, Modifier sub-panel drawn over selection outline
 Referenced by issue #92760, Crash erasing GPencil when occlusion test is enabled
+Referenced by issue #92762, Geometry instances cannot mix with other instancing
