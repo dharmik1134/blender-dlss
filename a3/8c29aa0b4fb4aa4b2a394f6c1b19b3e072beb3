@@ -1,2 +1,3 @@
 Referenced by issue #146053, Null Scattering in 5.0 is unusably noisy and artifact-prone for emission-dominated volumes
 Referenced by issue #145980, “ACES 2.0 sRGB” color space being hidden
+Referenced by issue #145957, UI: Outliner Indirect Only option is greyed out on sub collections
