@@ -2,3 +2,4 @@ Referenced by commit 88a6df24aa9, Fix #113552: NLA Markers do not reset when len
 Referenced by issue #113552, Regression: NLA Markers do not reset when length reaches 0.0
 Referenced by issue #110121, Fix #113552: NLA Markers do not reset when length reaches 0.0
 Referenced by issue #110108, NLA Snap to Markers is broken
+Referenced by issue #101919, Adjusting Animation Track Total Amount No Longer Evenly Adjusts
