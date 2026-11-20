@@ -4,3 +4,4 @@ Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated d
 Referenced by issue #64275, Child origin lost after export to obj
 Referenced by issue #64268, Solid Shading Mode: Shadow Bug (AMD A9-9420 RADEON R5 Mobile)
 Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now causes Blender to crash
+Referenced by issue #64226, Weight paint - non uniform behaviour
