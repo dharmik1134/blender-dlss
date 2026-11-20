@@ -26,3 +26,4 @@ Referenced by issue #80285, Blender multires sculpt undo duplicates shape keys e
 Referenced by issue #80286, Seemingly random objects in project have become corrupted and cause Blender to crash
 Referenced by issue #80280, Bone Constraints disappear after Undo
 Referenced by issue #80282, Sequencer: Preview range waits for the virtual playhead to reach it's start before playing
+Referenced by issue #80264, Cycles crash
