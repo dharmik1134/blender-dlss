@@ -1,1 +1,2 @@
 Referenced by commit adc30c4b3ce, Fix #165582: Filmic guard denormalizes to zero on ARM64.
+Referenced by commit 3c69eb17e23, Fix #163192: Memory leak on WM_exit after recent commit
