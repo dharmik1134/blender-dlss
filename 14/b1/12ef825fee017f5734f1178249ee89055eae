@@ -6,3 +6,4 @@ Referenced by issue #106845, Geometry Nodes: Extrude Mesh node with individual m
 Referenced by issue #106828, Regression: Geometry Nodes: Extrude Mesh node to faceless mesh causes crash
 Referenced by issue #106786, Eevee: MacOS/ATI doesn't work.
 Referenced by issue #106743, Regression: Crash on saving mesh result of geometry nodes
+Referenced by issue #106702, 3.6.0 Metal GPU Backend broken on Mac Intel AMD FirePro D500 macOS Monterey
