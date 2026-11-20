@@ -1,1 +1,2 @@
 Referenced by commit 012737918a1, Fix: GPU matrix safety checks fail to compile
+Referenced by commit 4b043994e87, GPU Matrix API: clean up after 2D-3D unification
