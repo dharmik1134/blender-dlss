@@ -1,1 +1,2 @@
 Referenced by issue #155600, Orthographic scale is hard to control with gizmo in camera view
+Referenced by issue #155017, [Node Graphs] Node input/output is dragged when another node is dragged while mouse hovers over both the node header and the input/output of the node behind it
