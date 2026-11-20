@@ -4,3 +4,4 @@ Referenced by issue #110898, Text Editor scrolling lag, macOS Metal backend
 Referenced by issue #110852, Improve support for Rotate and Pinch trackpad gestures
 Referenced by issue #110853, Allow changing Color Picker value with the trackpad
 Referenced by issue #110848, Fly Navigation using the trackpad is broken
+Referenced by issue #110849, UV Stitch and Minimize Stretch do not support the trackpad
