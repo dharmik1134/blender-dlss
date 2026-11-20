@@ -1,1 +1,2 @@
 Referenced by commit 77eadbede49, Fix T99037: bpy.ops.transform.rotate fails in background mode
+Referenced by issue #82244, Blender crashes from creating a rotation keyframe and using "repeat last" feature
