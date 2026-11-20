@@ -3,3 +3,4 @@ Referenced by issue #71098, Tool shelf - identical tools Spin and Spin Duplicate
 Referenced by issue #71041, Annotations - different content of tool settings in sidebar and properties editor
 Referenced by issue #71042, Default Keymap - Grease Pencil -  Grease Pencil Stroke Paint (Draw Brush) - lots of similar entries
 Referenced by issue #71035, Unable to select pose bone when weight painting grease pencil
+Referenced by issue #71037, batch rename bones in pose mode throws exceptions
