@@ -68,3 +68,4 @@ Referenced by issue #149739, Volume textures turn transparent when increasing em
 Referenced by issue #149700, Wacom ProPen2 eraser button works fine in Blender 3.4 but stopped to work in Blender 4.5
 Referenced by issue #149702, scene and data rendertime missmatch with python
 Referenced by issue #149703, scene and data rendertime missmatch with python
+Referenced by issue #149705, compositor rendertime missmatch with python
