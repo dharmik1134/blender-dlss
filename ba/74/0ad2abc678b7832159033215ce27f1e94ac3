@@ -7,3 +7,4 @@ Referenced by issue #83518, Bug? Texture cordinates inside collection instance s
 Referenced by issue #83519, Sculpt, Line project tool, late responce for side switch
 Referenced by issue #83520, Sculpt, Line project tool, design issue or bug?
 Referenced by issue #83500, Wrong socket color for shader sockets, red instead of green
+Referenced by issue #83490, Debugging Blender on Windows 10 hits unhandled exception on startup if system does not contain 64bit version of Wintab32.dll
