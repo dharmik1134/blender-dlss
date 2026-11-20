@@ -72,3 +72,4 @@ Referenced by issue #152189, Arabic characters are broken apart
 Referenced by issue #151876, Blender Crashes when trying to join two grease pencil objects
 Referenced by issue #151813, Blender corrupts .blend files when saving directly to external drives (USB). No atomic save, no failure detection, results in unrecoverable files even with autosave and save versions enabled.
 Referenced by issue #151491, blender crash
+Referenced by issue #151238, blender 5 will not work: Mac-os 15.5 mini mac M2 chip / blender opens but will not allow selection of object everything except file browser functions in 4.5 release
