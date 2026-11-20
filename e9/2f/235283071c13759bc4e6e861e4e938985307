@@ -26,3 +26,4 @@ Referenced by issue #52325, Sculpt Tool will not work on 2D plane in Orthographi
 Referenced by issue #52328, There is no DPI setting under "User Preferences..." / System (tab)
 Referenced by issue #52281, Sculpt turned to low poly sphere
 Referenced by issue #52258, bpy.ops.render.render('INVOKE_DEFAULT') returns 'CANCELLED' during UI interaction
+Referenced by issue #52260, Blender 2.79 Objects made duplicates real still refer armature proxy
