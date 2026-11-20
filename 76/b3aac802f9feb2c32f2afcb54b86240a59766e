@@ -7,3 +7,4 @@ Referenced by issue #75910, Face Orientation overlays not working when object ha
 Referenced by issue #75911, Crash when switching to sculpt mode with multiresolution modifier is enabled
 Referenced by issue #75912, Workbench Render Problem
 Referenced by issue #75893, Undo causes crash with "Load UI" disabled
+Referenced by issue #75897, Optix Viewport Denoiser creates bright glitched splotches when HDRI is used
