@@ -24,3 +24,4 @@ Referenced by issue #112460, Empty object-linked material slots display as the m
 Referenced by issue #112461, Regression: bpy.utils.register_class() "can't run in readonly state" error when run from Text Editor
 Referenced by issue #112445, Its possible to create Built-in attributes with wrong metadata
 Referenced by issue #112448, Regression: Child hair particles set to "Interpolated" causes jittering when the based vertex changes position
+Referenced by issue #112439, Nodes: Reroute node disappear when pressing `Ctrl H`
