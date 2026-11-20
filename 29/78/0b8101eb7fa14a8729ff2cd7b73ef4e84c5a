@@ -3,3 +3,4 @@ Referenced by issue #82446, startup crash with 2.91 windows
 Referenced by issue #82443, Objects have become randomly invisible in certain tabs
 Referenced by issue #82422, Constraints are disappearing after relocate missing library
 Referenced by issue #82432, 2.92 Pen Pressure is broken
+Referenced by issue #82415, Crash on remote machine
