@@ -78,3 +78,4 @@ Referenced by issue #164860, In Light Node Add Menu, Separator happens at the bo
 Referenced by issue #164845, Light probe Plane reflection cut off at a distance
 Referenced by issue #164821, Action strip extrapolation no longer works across actions that lack the relevant channels
 Referenced by issue #164812, Vertex (Triangle) parenting doesn't use the selected vertices
+Referenced by issue #164816, Cycles: instanced objects vanish with BVH2 (CUDA, CPU debug BVH2) when Blender is built with GCC 14 on aarch64
