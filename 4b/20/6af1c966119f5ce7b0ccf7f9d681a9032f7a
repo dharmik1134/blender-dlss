@@ -63,3 +63,4 @@ Referenced by issue #56369, Crash when pressing mouse button on the little trian
 Referenced by issue #56388, Orange and white 3d view
 Referenced by issue #56224, Blender2.8 will force a quit when trying to open a scene containing clip track created by blender 2.79
 Referenced by issue #56226, Fresh Blender compilation fails on travis
+Referenced by issue #56229, Blender crashes on startup
