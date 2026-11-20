@@ -1,2 +1,3 @@
 Referenced by issue #70128, TexturePainting: does not paint on faces where a vertice is behind the viewport
 Referenced by issue #70129, Object.display_type "Solid" behaves the same as "Textured"
+Referenced by issue #70134, White output with Eevee render and 2.81.12, tho Cycles did render successfully.
