@@ -5,3 +5,4 @@ Referenced by issue #105211, Zoom in viewport not working correctly
 Referenced by issue #105189, GPencil: Move operator on Channels of different Gpencil object in Gpencil mode and dopesheet mode don't work
 Referenced by issue #105140, Scene not rendered in EEVEE in Blender 3.5 Beta
 Referenced by issue #105063, Registering more than 3070 operators caused overriden built-in operators to fail
+Referenced by issue #104910, Blender 3.5 Beta - GPU slower than CPU (AMD)
