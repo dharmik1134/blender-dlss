@@ -3,3 +3,4 @@ Referenced by issue #90911, Edit Mode - Move along axis while mouse dragging doe
 Referenced by issue #90689, Cycles Math Multiply Add does not work anymore
 Referenced by issue #90692, UI/Gizmo: Impossible to execute axis-aligned extrude using gizmo
 Referenced by issue #90687, blender 3.0 Alpha Cycles Split kernel error: Failed to load kernel_path_init
+Referenced by issue #89545, Weight / Vertex paint mode "Show Wireframe" is not working
