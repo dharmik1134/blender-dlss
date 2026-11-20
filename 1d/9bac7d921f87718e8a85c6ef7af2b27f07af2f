@@ -2,3 +2,4 @@ Referenced by issue #98471, cycles render preview fail when changing material co
 Referenced by issue #95221, Eevee: Float Curve node causes issues with compiled shader
 Referenced by issue #94766, Regression: Texture coordinates from other object do not refresh if node inside group
 Referenced by issue #94758, Harsh lines in `Denoising Albedo` with subsurface scattering materials
+Referenced by issue #94733, Geometry nodes. Low performance case with instancing
