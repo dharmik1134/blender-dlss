@@ -10,3 +10,4 @@ Referenced by issue #152377, FBX (new C++ importer): FBX LODs create duplicate f
 Referenced by issue #148096, Fix: Mesh boolean redundant transfer of edge attributes
 Referenced by issue #147961, dual mesh node crash
 Referenced by issue #147872, Fix: Geometry Nodes: Wrong corner edge indices in result of edge generation
+Referenced by issue #147797, Blender 5.0 Beta FREEZE or CRASH when import USD file
