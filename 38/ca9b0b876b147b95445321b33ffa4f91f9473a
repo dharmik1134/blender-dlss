@@ -1,1 +1,2 @@
 Referenced by issue #146526, stretched reflection at grazing angles when shader normal is edited
+Referenced by issue #145182, Bone shape not displayed properly with subdivision surface modifier if GPU subdivision is disabled
