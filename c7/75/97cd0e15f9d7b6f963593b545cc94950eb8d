@@ -89,3 +89,4 @@ Referenced by issue #97146, Cycles GPU prioritizing CPU instead.
 Referenced by issue #97128, Closing
 Referenced by issue #97130, Crash by selecting a vertex with wireframe shading, mirror and subdivision modifier
 Referenced by issue #97077, Cycles vertex baking seams
+Referenced by issue #97084, Cannot Scale or Rotate anything in Object Mode (common mistake due to UI Inconsistency)
