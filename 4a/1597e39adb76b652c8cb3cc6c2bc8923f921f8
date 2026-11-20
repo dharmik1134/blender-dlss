@@ -3,3 +3,4 @@ Referenced by issue #126232, VR extreme performance regression in EEVEE Next
 Referenced by issue #123943, "page_up"and"page_down" no longer sorts key frame channels in the dope sheet.
 Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #123146, EEVEE-Next: Mesh see-through in edit mode with orthographic material preview and render preview
+Referenced by issue #122035, Disabling gizmo makes outliner text shadow flash on UI change.
