@@ -2,3 +2,4 @@ Referenced by issue #141781, Material preview lighting changed between 4.5 and 4
 Referenced by issue #138720, Problem with Cycles engine Tiling
 Referenced by issue #138301, Intel OpenGL: Crash on startup
 Referenced by issue #138244, Crash report dialog can pop multiple times because underlying code reports a crash for each thread
+Referenced by issue #138213, art-up crash with vulkan
