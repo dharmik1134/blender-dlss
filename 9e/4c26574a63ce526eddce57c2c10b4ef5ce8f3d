@@ -12,3 +12,4 @@ Referenced by issue #141652, Regression: VSE: Python traceback with Fade operato
 Referenced by issue #140427, 4.5 VSE - scene strips with sequencer input crash Blender when prefetch frames option is on
 Referenced by issue #140382, EXCEPTION_ACCESS_VIOLATION during mass material thumbnail generation (Vulkan, EEVEE)
 Referenced by issue #140336, 4.5 VSE - scene strips with sequence input not playing
+Referenced by issue #139991, Fix #139863: Retiming sound does not tag depsgraph
