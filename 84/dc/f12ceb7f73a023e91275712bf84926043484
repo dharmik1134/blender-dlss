@@ -4,3 +4,4 @@ Referenced by issue #100128, Bone constrain 'IK' not updating correctly on armat
 Referenced by issue #92911, Blender 3.0 crashes in paint mode
 Referenced by issue #92559, Selecting Camera presets in Tracking layout gives 'Context' object has no attribute 'camera' error
 Referenced by issue #92287, "Setup Tracking scene" not alligned when using vertical Videos
+Referenced by issue #91928, Blender crashes when opening  properties panel in VSE Preview
