@@ -1,1 +1,2 @@
 Referenced by issue #149267, Blender occasionally hangs in ShaderCompiler::wait_for_all
+Referenced by issue #149151, Performance change by selecting and deselecting object
