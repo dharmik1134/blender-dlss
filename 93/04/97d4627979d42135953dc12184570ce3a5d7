@@ -5,3 +5,4 @@ Referenced by issue #141849, Cycles shader node tree undo does unnecessary updat
 Referenced by issue #141808, Crash when using a `FileHandler` with an operator without a `filepath`
 Referenced by issue #141677, Strength of bump depends of object scale
 Referenced by issue #140807, Default Cube or Primitive Are Messed up
+Referenced by issue #140397, Geometry Nodes: Inconsistent results when copying curve data to hair curve
