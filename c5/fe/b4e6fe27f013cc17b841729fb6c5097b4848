@@ -1,1 +1,2 @@
 Referenced by issue #104242, Crash changing viewport shading mode while editing mesh
+Referenced by issue #103947, Crash on Mac when starting with `--debug-gpu` flag
