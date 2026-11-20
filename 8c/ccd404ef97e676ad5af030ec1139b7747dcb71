@@ -1,1 +1,2 @@
 Referenced by commit c5faf9b211b, Fix: Overlay: Outlines ignore clipping region in some cases
+Referenced by commit 76f15969a3d, Fix: Overlay: Outline shader may fail on legacy NVIDIA OpenGL drivers
