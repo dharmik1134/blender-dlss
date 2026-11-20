@@ -1,1 +1,2 @@
 Referenced by commit b37d36a60f9, Fix: Add versioning for geometry nodes attribute input toggle
+Referenced by issue #94467, Cycles Baking: 3.x is much slower than 2.93
