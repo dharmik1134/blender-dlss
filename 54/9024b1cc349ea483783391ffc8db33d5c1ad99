@@ -8,3 +8,4 @@ Referenced by issue #124118, Regression: Curves node incorrectly processes clamp
 Referenced by issue #124060, Eevee-next Intel Arc: SSR is broken on Windows
 Referenced by issue #124061, EEVEE Next: VDB renders as bounding box when using Volume Scatter
 Referenced by issue #124013, EEVEE Next: artifacts when displaying geometry nodes values through viewer node (or other face overlays)
+Referenced by issue #123960, EEVEE: Volume Render Result vs. Viewport are very inconsistent in some conditions
