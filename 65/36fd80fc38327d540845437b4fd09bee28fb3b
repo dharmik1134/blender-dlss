@@ -3,3 +3,4 @@ Referenced by issue #154248, Can’t drop asset from custom asset shelf if view 
 Referenced by issue #150980, Drag and drop colour does not work if dropped in region of transparent side bar
 Referenced by issue #148535, Tests: ui_test_undo.compositor_make_group fails on macOS
 Referenced by issue #148455, Fix #148300: Cannot interact with viewport behind region overlap
+Referenced by issue #148300, Cannot interact with viewport behind region overlap
