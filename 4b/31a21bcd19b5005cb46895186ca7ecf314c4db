@@ -8,3 +8,4 @@ Referenced by issue #92146, EXCEPTION_ACCESS_VIOLATION closing render result win
 Referenced by issue #92127, String to Curve text accept no color attribute
 Referenced by issue #92131, Missing some texture input option in yellow color socket node in material properties
 Referenced by issue #92135, Backgound transparency inside group nodes is not working
+Referenced by issue #92137, Render Result is a Visible Image with Alpha Channel Being 0
