@@ -7,3 +7,4 @@ Referenced by issue #64864, Blender 2.8 - Crash by Eevee Material Button
 Referenced by issue #64868, Export collada error
 Referenced by issue #64852, Blender crashes when using lasso select (CTRL+RMB) in edge select mode
 Referenced by issue #64853, FBX fail to export if there is an image plugged in to the material
+Referenced by issue #64858, Bake Indirect Lighting crashes when the Clearcoat or Transmission of Principled BSDF is not zero.
