@@ -2,3 +2,4 @@ Referenced by commit f666902d171, Fix error in snap-grid check
 Referenced by issue #128958, Crash using Minimum Stretch --> Use Subdivision Option
 Referenced by issue #128924, Brush Mask header reverts to Brush header in Texture Panel of Properties Editor
 Referenced by issue #128898, Grease Pencil strokes on surface differs between material preview and Solid mode
+Referenced by issue #128876, Crashing in Render Cycles Mode with Active Vulkan and Metallic BSDF Node
