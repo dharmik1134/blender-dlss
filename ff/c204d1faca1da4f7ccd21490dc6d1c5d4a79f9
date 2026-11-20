@@ -11,3 +11,4 @@ Referenced by issue #141040, Procedural custom normals can appear broken in Cycl
 Referenced by issue #141026, Degenerate Dissolve crashes Blender
 Referenced by issue #141020, Compositor: "File Output" node cannot be found in search
 Referenced by issue #140773, Fix #140574: Manifold boolean leaves redundant 2-edged vertices.
+Referenced by issue #140574, Manifold boolean leaves redundant 2-edged vertices
