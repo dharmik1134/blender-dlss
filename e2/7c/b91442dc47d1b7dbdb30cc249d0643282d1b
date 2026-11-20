@@ -1,1 +1,2 @@
 Referenced by issue #108011, Dark bars interior cycles renderings with M1 GPU and light tree
+Referenced by issue #108000, WIP: Revert "BLI_path: add native path canonicalize function" (test buildbot)
