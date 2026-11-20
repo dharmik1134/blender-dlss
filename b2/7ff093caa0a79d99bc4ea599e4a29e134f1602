@@ -4,3 +4,4 @@ Referenced by issue #114452, SSL module initialization error on Fedora Linux
 Referenced by issue #114414, Eevee/Workbench: Single channel byte textures mangles pixels in viewport
 Referenced by issue #114388, IOR level doesnt work for metallic surface
 Referenced by issue #114326, macOS: Blender doesn't utilize GPU for background rendering if Metal device type preference is set via script
+Referenced by issue #114321, Possible regression: Warning messages during startup about missing properties in keymap assignments
