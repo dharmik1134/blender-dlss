@@ -92,3 +92,4 @@ Referenced by issue #145743, VRAM leak when Stereoscopy and motion blur are both
 Referenced by issue #145745, Color Picker fails picking any reference image color while "Scene World" toggle is active
 Referenced by issue #145748, opposite behaviour between dithered and blended alpha rendering modes when using 'add shader'
 Referenced by issue #145735, Blender freezes when trying to render with Vulkan on a Qualcomm device
+Referenced by issue #145722, Rendering problem
