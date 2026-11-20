@@ -98,3 +98,4 @@ Referenced by issue #73316, bpy.ops.wm.addon_enable error
 Referenced by issue #73321, bpy.ops.sculpt.brush_stroke fails with 'context is incorrect'
 Referenced by issue #73305, Import OBJ Error
 Referenced by issue #73312, Blender 2.81 crashes at startup
+Maximum number of references exceeded
