@@ -1,3 +1,4 @@
 Referenced by issue #77055, Unit Scale Problem
 Referenced by issue #76955, Transform > Align To Transform Orientation > Face - CRASH -
 Referenced by issue #76934, Cycles viewport render glitch with fullscreen window
+Referenced by issue #76935, Current orientation not taken in account when using "Align to transform orientation"
