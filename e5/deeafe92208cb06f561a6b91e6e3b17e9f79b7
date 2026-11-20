@@ -1,2 +1,3 @@
 Referenced by issue #139939, Driver Timeout when switching to Material Preview
 Referenced by issue #139362, Vulkan: Crash from running out of VRAM when rendering animation with EEVEE and having all Blender windows minimized
+Referenced by issue #139364, Regression: FileHandler example for the Shader editor does not work in 4.5
