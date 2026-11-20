@@ -1,3 +1,4 @@
 Referenced by issue #77153, Fluid Report
 Referenced by issue #77133, weird shading bug on cycles is causing double bevels
 Referenced by issue #77036, Sculpting: Shape Keys: Sculpting should show the mesh using a shape key value of 1
+Referenced by issue #77023, blender either crashes immediately after rendering when using multiple denoise and file output nodes, or the output of random denoise nodes saved with the file output node are pure black.
