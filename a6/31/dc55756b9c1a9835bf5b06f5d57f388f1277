@@ -1,3 +1,4 @@
 Referenced by issue #100840, Blender crash switching instances with Alt Q in sculpt mode.
 Referenced by issue #100824, Cycles GPU rendering is broken on Apple M1/macOS Ventura
 Referenced by issue #100814, Parametric doesn't generate UV correctly with area lights in 3.3 beta
+Referenced by issue #100817, Error on UDIM layer paint
