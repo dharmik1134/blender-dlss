@@ -3,3 +3,4 @@ Referenced by issue #88787, Grease Pencil. Draw tool pressure - curve widget but
 Referenced by issue #88372, Export abc without subdiv does not work with instance collections (when source collection is disabled or linked)
 Referenced by issue #88355, Print Friendly Theme: Geometry Nodes are too dark
 Referenced by issue #87486, Can't open file with modifiers to a grease pencil library override
+Referenced by issue #83945, Reflection of smoke on object surface has white box surrounding
