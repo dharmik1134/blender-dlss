@@ -5,3 +5,4 @@ Referenced by issue #100854, Regression: Crash when leaving a file after editing
 Referenced by issue #100856, Regression: Creating a new shape keys creates from the current mix and not clean
 Referenced by issue #100862, Regression: Weight Painting doesn't work with Mirror and Armature modifier
 Referenced by issue #100841, Regression: Nodes: Create new frame on selected other frame but no sort this nodes
+Referenced by issue #100846, Problems with materials nodes in Alpha Trees
