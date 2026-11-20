@@ -1,1 +1,2 @@
 Referenced by commit 4ec1c76afce, Fix T48634: Interpolation and distribution of Children Particles breaks.
+Referenced by commit abf6f9f6cf7, Fix T48118: Vertex Groups not masking particle hair emission correctly
