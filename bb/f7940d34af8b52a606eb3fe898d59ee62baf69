@@ -4,3 +4,4 @@ Referenced by issue #123586, VSE: Box select in Preview doesn't work after selec
 Referenced by issue #123587, VSE: Select in Preview should select only in Preview and not in the full timeline
 Referenced by issue #123576, VSE Crash: Preview render fails if two Scene strips are stacked.
 Referenced by issue #123578, VSE: The unselected, active strip outline covers the gap between strips.
+Referenced by issue #123540, VSE: thumbnails have 1px gap at right side on some zoom levels
