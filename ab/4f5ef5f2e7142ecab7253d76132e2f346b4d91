@@ -5,3 +5,4 @@ Referenced by issue #140602, crashing
 Referenced by issue #140600, crashing when using hdri
 Referenced by issue #140522, move_to_meta() doesn't update meta strip render
 Referenced by issue #140511, Blender crash upon going to material preview or rendered (z2  or z8)
+Referenced by issue #140493, Sculpting curve hair with a tablet has noticeably worse performance
