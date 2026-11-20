@@ -4,3 +4,4 @@ Referenced by issue #146688, Geometry nodes: Connect any instance to viewer node
 Referenced by issue #146675, Rigify not longer draws side panel buttons
 Referenced by issue #146677, Crash when using Viewer node on instances (5.0 Alpha)
 Referenced by issue #146679, Node Wrangler: Add Principled Setup plugs bump textures into filter width
+Referenced by issue #146681, [Compositor] Node clicking + dragging and inserting behavior is inconsistent or not working
