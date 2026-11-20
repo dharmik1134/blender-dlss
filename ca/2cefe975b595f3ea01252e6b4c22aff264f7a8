@@ -1,2 +1,3 @@
 Referenced by commit 360ccd1e800, Fix #161772: Assert when using autocomplete for functions in python console.
 Referenced by commit 56ef3a461e0, RNA: Prevent regular properties from accessing meta-data PointerRNA.
+Referenced by issue #161772, Assert when using autocomplete for functions in python console
