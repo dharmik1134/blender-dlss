@@ -4,3 +4,4 @@ Referenced by issue #105042, Regression: Curves: Sculpt mode density overlay doe
 Referenced by issue #105026, Curves: Edit mode texture space transform operators do not work
 Referenced by issue #105028, Header does not update when exiting curves edit mode
 Referenced by issue #105031, Curves: Edit mode transform pivot on individual origins does not work
+Referenced by issue #105006, ARM64 builds have issues saving WEBP images from 32bpp buffers
