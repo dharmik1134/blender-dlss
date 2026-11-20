@@ -3,3 +3,4 @@ Referenced by issue #144362, Geometry Node: Match Node cause crash.
 Referenced by issue #144340, Blender freezes when deleting mesh with custom normals with modifier(s)
 Referenced by issue #144343, OUTLINER UNDO selects all occurrences of actually selected objects
 Referenced by issue #144314, Geometry Node: Closures recursively cause crash.
+Referenced by issue #144309, Segfault: Reorder Mesh Spatially on empty mesh object
