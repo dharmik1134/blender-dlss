@@ -3,3 +3,4 @@ Referenced by issue #66457, UV Editor: "Select More" operator is completely brok
 Referenced by issue #66445, UV Editor: Face fill in edge mode not consistent with 3D view behavior
 Referenced by issue #66446, UV Editor: "Deselect on Nothing" property not working for uv.select operator
 Referenced by issue #66436, EEVEE: User preference settings (anisotropy, texture size limit) affect rendering
+Referenced by issue #66375, Principled Hair differences with Embree ON
