@@ -5,3 +5,4 @@ Referenced by issue #39210, Grid Fill is generating mesh that's inconsistent wit
 Referenced by issue #39207, Wrong evaluation of Action Constraint
 Referenced by issue #38897, Problems moving animation channels up and down in dope sheet/action editor
 Referenced by issue #38259, Animation of bones not exported properly
+Referenced by issue #36209, Use binary search function for evaluating fcurves to find relevant bezt instead of looping over all bezts
