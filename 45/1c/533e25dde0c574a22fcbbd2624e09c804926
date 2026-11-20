@@ -4,3 +4,4 @@ Referenced by issue #65336, Crash on Convert to Curve from Mesh/Text
 Referenced by issue #65339, Dont import OBJ format
 Referenced by issue #65340, UVProject modfier does not reflect projector position with shrinkwrap constraint
 Referenced by issue #65344, Blender crashes in edit mode when changing object
+Referenced by issue #65333, VSE: Playback speed regression
