@@ -87,3 +87,4 @@ Referenced by issue #67459, Dope Editor: setting channels to mute with shortcut 
 Referenced by issue #67461, Viewer in render mode in a local view
 Referenced by issue #67463, problem with custom ocio
 Referenced by issue #67445, Crash when GPU Compute rendering a complex scene
+Referenced by issue #67446, Box selection in UV editor does not work with Island selection mode
