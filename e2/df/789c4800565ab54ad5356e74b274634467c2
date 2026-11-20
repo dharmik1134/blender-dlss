@@ -1,3 +1,4 @@
 Referenced by issue #69943, Crash. custom startup file with a floating window.
 Referenced by issue #69920, CUDA, OpenCL, and GPU
 Referenced by issue #69911, Adaptive displacement off-screen culling/dicing and camera shift.
+Referenced by issue #69900, Simple deform modifier - bend seems broken 2.80, 2.81
