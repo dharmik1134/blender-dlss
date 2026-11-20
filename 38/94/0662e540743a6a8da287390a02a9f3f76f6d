@@ -1,1 +1,2 @@
 Referenced by commit c6049d13714, Fix T46194: Crash rendering particles
+Referenced by issue #45563, Blender Internal from master crash with seg fault when render this file
