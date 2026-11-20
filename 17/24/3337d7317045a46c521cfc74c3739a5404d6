@@ -2,3 +2,4 @@ Referenced by issue #90743, Draw Face Set brush bug (fixed in 3.4, only relevant
 Referenced by issue #90598, Sculpting produces weird shading artifacts
 Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up -> Merge By Distance in Edit Mode
 Referenced by issue #90447, Blender 3.0 Drivers on transform locks aren't driver colored
+Referenced by issue #90393, Why are the curve sampling vertices not on the curve, on the mesh?
