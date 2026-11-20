@@ -3,3 +3,4 @@ Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
 Referenced by issue #83916, Node editor (shader): framed node do not allow drag route from slot.
 Referenced by issue #83905, Asset Browser weird UI text size up
 Referenced by issue #83906, Scaling the scale attribute after attribute mix node
+Referenced by issue #83909, Circle select resets selection with radius change
