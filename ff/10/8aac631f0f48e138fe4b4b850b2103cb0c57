@@ -3,3 +3,4 @@ Referenced by issue #59313, Rig disapears
 Referenced by issue #59221, Multiresolution modifier: Switching between Simple and Catmull-Clark and back deforms mesh.
 Referenced by issue #59223, Textured spotlights not working in OpenCL GPU compute rendering
 Referenced by issue #59225, Screw modifier not displayed when using single vertex
+Referenced by issue #53544, undo on bones in pose mode selects all channels in graph editor
