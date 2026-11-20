@@ -3,3 +3,4 @@ Referenced by issue #44276, panel scrollbars shortcut keys now making timeline j
 Referenced by issue #44261, anim player has stopped updating the editor's windows.
 Referenced by issue #44241, Floating-point Tangent Normal Baking Not Working
 Referenced by issue #44244, Initial state of Particle system does not accord with setting of UI.
+Referenced by issue #44183, Particles in linked group offset from object
