@@ -6,3 +6,4 @@ Referenced by issue #148274, Regression, Wayland: Window decorations are broken 
 Referenced by issue #148240, Compositor Assets: Chromatic "Aberation" mispelled, needs to be "Aberration"
 Referenced by issue #148244, Adjust Pose Asset does not create undo step resulting in loss of work
 Referenced by issue #148229, Vertex Groups Misnamed After Joining Meshes
+Referenced by issue #148223, VSE: Can not rename marker on Sequencer timeline when the main Scene is different
