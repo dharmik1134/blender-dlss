@@ -1,3 +1,4 @@
 Referenced by issue #123735, Regression: Tooltip missing from open URL preset operator
 Referenced by issue #119307, Anchored stroke method creates artifacts when used with the mask brush (with multires)
 Referenced by issue #115727, Node Editor: Image and Principled have missing Enums in properties inspector
+Referenced by issue #112937, blender 4.0 Alpha  Make Single User crashes blender
