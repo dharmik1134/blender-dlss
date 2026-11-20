@@ -4,3 +4,4 @@ Referenced by issue #79375, Bridge: uses an unpredictable direction between loop
 Referenced by issue #79325, [2.90.0 Beta] Sculpt in Multires gets slow after rebuild BVH.
 Referenced by issue #79326, [2.90.0 Beta] Disable face sets option in viewport overlay unhide all face sets in Multires.
 Referenced by issue #79250, Render doesn't start, crashes when cancelling
+Referenced by issue #79236, Eevee crash with motion blur and camera bound to marker
