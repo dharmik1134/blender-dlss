@@ -1,3 +1,4 @@
 Referenced by issue #130496, GPv3: Merge all layers  operator sometimes puts fill opacity at 0
 Referenced by issue #130501, GPv3: Stroke primitive creates extra Black material if one already exists
 Referenced by issue #130421, Grease pencil Airbrush & Soft Pencil preset brushes automatically create new greyed out material when used at startup.
+Referenced by issue #130382, Unexpected geometry deletion during on sculpt mode
