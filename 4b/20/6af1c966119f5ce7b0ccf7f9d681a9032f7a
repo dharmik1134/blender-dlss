@@ -65,3 +65,4 @@ Referenced by issue #56224, Blender2.8 will force a quit when trying to open a s
 Referenced by issue #56226, Fresh Blender compilation fails on travis
 Referenced by issue #56229, Blender crashes on startup
 Referenced by issue #56190, Make screencast removed from Blender 2.79.6
+Referenced by issue #56158, Add support to full commandline expressions to our 'programm paths' in User Preferences -- Edit Images Externally is unable to launch Gimp 2.10 flatpak
