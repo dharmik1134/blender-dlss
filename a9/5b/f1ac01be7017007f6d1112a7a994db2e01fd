@@ -11,3 +11,4 @@ Referenced by issue #108119, Exporting DAE of FBX with Textures don't work at al
 Referenced by issue #107806, Make Instances Real Inconsistency
 Referenced by issue #107632, EXCEPTION_ACCESS_VIOLATION (0x00007FF)
 Referenced by issue #107284, EXCEPTION_ACCESS_VIOLATION (0x00007FF)
+Referenced by issue #106717, Problems with the NLA
