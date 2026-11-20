@@ -1,3 +1,4 @@
 Referenced by commit e4fc33adfcd, Fix #143775: Cryptomatte: Precision issues with matte output
 Referenced by commit 7519586ec09, Fix #140693: Crash on enabling override in file output color settings
 Referenced by issue #143998, Fix #143775: Cryptomatte: Precision issues with matte output
+Referenced by issue #143775, Cryptomatte: Precision issues with matte output
