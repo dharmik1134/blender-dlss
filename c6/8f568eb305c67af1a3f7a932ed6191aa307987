@@ -5,3 +5,4 @@ Referenced by issue #114251, Regression: Compare Node Angle gets auto disconnect
 Referenced by issue #113993, Bevel: Cutoff intersection type crashes Blender
 Referenced by issue #113782, Crash (or Barbie pink hue) after adding empty background as a surface in world properties
 Referenced by issue #113741, Regression: Geometry wireframe overlay does not updated for toggling
+Referenced by issue #113682, Regression: Textfield cursor have bad align between next and previous symbols
