@@ -2,3 +2,4 @@ Referenced by issue #154046, Select linked all in edit mode crash.
 Referenced by issue #153162, Regression: Asset thumbnails lost on save + reload
 Referenced by issue #153136, Addons can add duplicate keymap entries
 Referenced by issue #153028, Nodes: Undo after adding a group socket leads to multiple selected
+Referenced by issue #153013, Flame Fire not work Quick Effect - Smoke
