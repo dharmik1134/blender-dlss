@@ -63,3 +63,4 @@ Referenced by issue #90266, Measuring Tool used when hovering over mesh while ro
 Referenced by issue #90253, CTRL + Z while File Browser is open removes it's buttons
 Referenced by issue #90235, Smooth brush has no effect on vertex with two edges
 Referenced by issue #90236, Move brush with topology enabled does not work correctly
+Referenced by issue #90237, Different results for select_all option in local view
