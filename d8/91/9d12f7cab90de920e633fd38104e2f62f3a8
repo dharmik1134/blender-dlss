@@ -1,3 +1,4 @@
 Referenced by issue #79442, Mouse scaling cursor custom colour flickering
 Referenced by issue #79434, Bevel not correct adding bevel weight/crease in new edges
 Referenced by issue #79353, Procedural Textures with Optix artifact - 2.9
+Referenced by issue #79250, Render doesn't start, crashes when cancelling
