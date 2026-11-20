@@ -1,3 +1,4 @@
 Referenced by issue #164163, Blender crashes when switching to Material Preview on an older project file
 Referenced by issue #163238, instant crash on ifc import ( big file size)
 Referenced by issue #162500, Blender keeps crashing
+Referenced by issue #162053, Motion Tracking: "Refine optical center" allows optical center to go out of -1 to 1 range, but compositor undistort node does not
