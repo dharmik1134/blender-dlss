@@ -7,3 +7,4 @@ Referenced by issue #69868, failure to render eevee
 Referenced by issue #69875, Sculpt Scene Spacing Distance breaks brush strength with Adjust Strength for Spacing enabled
 Referenced by issue #69864, Crash - Shading Workspace
 Referenced by issue #69853, fully broken scenes., by drag an object only the pivot point moves
+Referenced by issue #58428, Motion Tracking: pre Blender 2.8 file prefetch footage freezes Blender
