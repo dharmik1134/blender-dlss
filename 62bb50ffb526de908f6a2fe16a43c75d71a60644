@@ -1,1 +1,2 @@
 Referenced by commit e67883b4396, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
+Referenced by commit a4a1c4bbe52, Fix #166544: Cycles: Metal crash when volume stack size shrinks
