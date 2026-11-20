@@ -1,1 +1,2 @@
 Referenced by issue #132303, Python operators with `invoke` can't be executed in 4.4
+Referenced by issue #131874, Crash in compositor when unlinking scene from Render Layers node with a render pass connected to a viewer node
