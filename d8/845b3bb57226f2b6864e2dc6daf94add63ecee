@@ -71,3 +71,4 @@ Referenced by issue #138061, Toggle comment doesn't acknowledge white spaces bef
 Referenced by issue #138049, ctrl+left mouse not applying pose in asset browser
 Referenced by issue #138053, Blender 4.4.1 crash to open
 Referenced by issue #138055, UV stitch shortcut doesn't work
+Referenced by issue #138043, Cycles crashes with HIP-RT and interactive editing
