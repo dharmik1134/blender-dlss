@@ -4,3 +4,4 @@ Referenced by issue #92874, Custom normals are destroyed whenever a vertex is de
 Referenced by issue #92875, Sharp Edges when merging doubles not behaving as expected
 Referenced by issue #92838, Crash when exceeding memory_cache_limit in the viewport
 Referenced by issue #92830, Animation Player crashes on MacOS
+Referenced by issue #92816, Crash in rendered mode when jumping to another frame (Cycles)
