@@ -10,3 +10,4 @@ Referenced by issue #129228, GPv3: Stroke color is not correct when using SOLID 
 Referenced by issue #129161, Snap turning on after transform.
 Referenced by issue #128900, Applying a geonodes modifier that implements baking destroys the vertex groups.
 Referenced by issue #128903, Key duplication in the dopesheet editor enables snapping in 3D viewport
+Referenced by issue #128893, Dirty Vertex Colors redo panel works incorrectly if Color Attribute data was touched by user
