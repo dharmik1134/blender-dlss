@@ -40,3 +40,4 @@ Referenced by issue #80212, looping through curve points error
 Referenced by issue #80217, Crash when appending object using operator called from template icon view, followed by undo
 Referenced by issue #80203, Crash when changing torus properties
 Referenced by issue #80204, Interface blinking
+Referenced by issue #80196, Show in the viewport for linked obj
