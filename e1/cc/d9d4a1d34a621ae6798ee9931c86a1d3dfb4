@@ -57,3 +57,4 @@ Referenced by issue #109714, Multires Modifier cause textures to go into infinit
 Referenced by issue #109649, Rigid body cube doesn't follow animation of the plane.
 Referenced by issue #109650, PySide2 widget's deleteLater() method not working in modal operator
 Referenced by issue #109651, Can't render camera as texture
+Referenced by issue #109621, Blender 3.6.0 - Vertex Snap not snapping through mesh in Wireframe view
