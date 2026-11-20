@@ -7,3 +7,4 @@ Referenced by issue #71594, Adding a new view layer enables the visibility of al
 Referenced by issue #71552, Material view and Eevee Rendered View display glitch when scene contains hair particle systems with high amount of instances
 Referenced by issue #71556, Object.to_mesh() does not apply modifier if the object is disabled from the viewport
 Referenced by issue #71530, some strange checkboxes in the user preferences window
+Referenced by issue #71532, Hair Particles Not Adopting The Colour Of The Surface They Are On (when named UVMap node is used)
