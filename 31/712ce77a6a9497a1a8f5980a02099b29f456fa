@@ -4,3 +4,4 @@ Referenced by issue #121439, Alembic export: Pack UV Islands option does not pac
 Referenced by issue #115610, Blender crashes whilst entering into flat shade mode in shader editor
 Referenced by issue #115221, Blender crashing when switching to cycles render engine
 Referenced by issue #109849, Solidify modifier not working correctly
+Referenced by issue #105978, Box Select (B) changed to Left Mouse unable to Deselect
