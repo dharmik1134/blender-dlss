@@ -1,2 +1,3 @@
 Referenced by issue #63935, Blender 2.80 EEVEE unable to render some materials on OSX due to the OpenGL implementation
 Referenced by issue #63940, Unable to select faces, edges or vertices while in any solid shading mode. (wireframe selections are working for me)
+Referenced by issue #63859, Info Editor description outdated
