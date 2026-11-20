@@ -16,3 +16,4 @@ Referenced by issue #78426, Header in 3D View flip from bottom to top if change 
 Referenced by issue #78390, Assign Materials on Faces of an object
 Referenced by issue #78384, Mantaflow - liquid sim - strange behaviour
 Referenced by issue #78054, Crash with Material preview
+Referenced by issue #78043, VR not working with Steam anymore because no supported swapchain formats found
