@@ -7,3 +7,4 @@ Referenced by issue #75641, Drag select and value enter only changes the active 
 Referenced by issue #75618, Cycles adaptive sampling gives noisy denoising shadow pass
 Referenced by issue #75614, Crash when Navigation Controls are off
 Referenced by issue #75592, curves displayed incorrectly
+Referenced by issue #75581, Object offset doesn't work properly with Fit-curve option | Array Modifier
