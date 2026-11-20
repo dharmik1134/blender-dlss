@@ -1,1 +1,2 @@
 Referenced by commit b7171d1b822, Cleanup: Use function to check if normals are dirty
+Referenced by commit a81cc5cbcb6, Fix: Avoid potential use of dirty normals
