@@ -61,3 +61,4 @@ Referenced by issue #143317, Vertex/Weight Paint Mask issues with subdivision
 Referenced by issue #143272, Image Empty not visible after enabling Extras overlay
 Referenced by issue #143129, The model turns black in Material preview and in rendered mode in EVEE engine and only in Material Preview in Cycles engine.
 Referenced by issue #142968, 4.5.0 LTS ~ Generated coordinates shifting when deforming a mesh with custom normals and subdivision surface.
+Referenced by issue #142827, Preset selection do not reflect selected preset
