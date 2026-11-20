@@ -89,3 +89,4 @@ Referenced by issue #155689, .nif add-on not working or showing up
 Referenced by issue #155692, Packed Node Group gets rid of its output after previewing a different node
 Referenced by issue #155694, render
 Referenced by issue #155675, Cloud Rig : Curve With Hooks - Hooks duplications.
+Referenced by issue #155678, Disappearing and corrupted icons in Blender UI with Mesa 26.0.2
