@@ -13,3 +13,4 @@ Referenced by issue #147015, EEVEE: Inpaint issues (flicker, paints black pixels
 Referenced by issue #146995, Light Linking cannot be created on overridden data
 Referenced by issue #146989, Can't start blender on Ubuntu with Vulkan backend
 Referenced by issue #146993, Grease Pencil - Draw Mode - Layer selector - Cannot select layers
+Referenced by issue #137983, Release note tools: List of bug fixes per release override
