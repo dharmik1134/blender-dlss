@@ -42,3 +42,4 @@ Referenced by issue #91002, Freestyle - Stroke along curve modifier: Curve - doe
 Referenced by issue #91008, Hair particles won't follow instaced position under 2 level nested collections.
 Referenced by issue #91009, Crash on Random tasks
 Referenced by issue #91010, irritating flickering in edit mode
+Referenced by issue #90987, Boolean modifier: a mesh is not cutted from another mesh
