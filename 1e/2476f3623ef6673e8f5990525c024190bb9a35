@@ -4,3 +4,4 @@ Referenced by issue #145194, Crash on opening 'Shading' workspace on MacOS
 Referenced by issue #145119, Geometry Nodes: Inconsistent behavior when deleting faces
 Referenced by issue #145083, Subdivision modifier breaks mesh after 100M faces
 Referenced by issue #145084, Python: Opening a file and removing a scene causes crash
+Referenced by issue #145063, Crashes when using the transformation tool in Sculpt mode
