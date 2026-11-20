@@ -8,3 +8,4 @@ Referenced by issue #106134, Regression: Different triangulation in Cycles
 Referenced by issue #106002, Regression: Geometry Node: Crash when try to put field value in single Switch node
 Referenced by issue #105916, mode='UV_MAP'
 Referenced by issue #105908, Knife Project is not working
+Referenced by issue #105895, Wayland: tiny mouse cursor with 125% fractional scaling
