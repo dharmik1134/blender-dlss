@@ -3,3 +3,4 @@ Referenced by issue #116649, Smoothness property of Edge > Subdivide has twice t
 Referenced by issue #116532, Sculpt: Performance regression when using Cloth Filter
 Referenced by issue #116489, Blender crashing when switching to the shading tab
 Referenced by issue #116386, Crashes on Load factory settings
+Referenced by issue #116388, Same crash as 4.0.3 previously submitted, works on empty Startup file
