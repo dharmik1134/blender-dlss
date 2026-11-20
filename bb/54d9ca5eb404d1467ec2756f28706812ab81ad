@@ -1,2 +1,3 @@
 Referenced by issue #129567, GPv3: Incorrect Wireframe for Strokes
 Referenced by issue #129540, Slotted Action - Stash Action is not enable if another track with same action - different slot exists ( Push Down creates a new track)
+Referenced by issue #129530, ANIM: Huge fps drop at animation playback due to invalid rna paths
