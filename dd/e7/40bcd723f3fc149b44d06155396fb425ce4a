@@ -1,2 +1,3 @@
 Referenced by issue #42166, Crash on exit (change in DPI size and/or using VBO)
 Referenced by issue #42077, Cuda Render Error
+Referenced by issue #42021, Cycles OSL renders a black image
