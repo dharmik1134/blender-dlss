@@ -1,1 +1,2 @@
 Referenced by issue #117995, outline selection border won't be shown for objects in the viewport, if selected
+Referenced by issue #117997, GPv3+GeoNode: Crashes if points were assigned to a Vertex Group
