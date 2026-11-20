@@ -1,1 +1,2 @@
 Referenced by commit 04d50f4b239, UI: support operator enums in Quick Favorites
+Referenced by issue #157269, Add to Quick Favorites not possible when custom property is not of type boolean.
