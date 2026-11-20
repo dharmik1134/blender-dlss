@@ -1,2 +1,3 @@
 Referenced by issue #92549, Keyframes Freak Out While Tweaking NLA Strip
 Referenced by issue #91772, MacOS - left-click object selection is broken (object mode)
+Referenced by issue #91729, Cycles Illegal address on CUDA/OptiX GPU when overclocking GPU Core Clock
