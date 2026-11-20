@@ -36,3 +36,4 @@ Referenced by issue #104853, Warning: property 'delta' not found in item 'Operat
 Referenced by issue #104790, Graphical glitches
 Referenced by issue #104593, Importing attached OBJ file without Validate option crashes later when deleting vertices
 Referenced by issue #104524, A combination of shader nodes causes lack of material emission at any brightness (Cycles)
+Referenced by issue #104466, Viewport AA is broken, setting has no effect, both 3.4.1 and 3.5, Mac OS
