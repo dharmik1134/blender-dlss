@@ -2,3 +2,4 @@ Referenced by issue #64482, Crush on UV Editing layout after pressing A
 Referenced by issue #61960, Grid vanishes when entering ortho view
 Referenced by issue #61646, Grid not showing in orthographic views
 Referenced by issue #61649, Transform: Resize from UV Editor crashes with EXCEPTION_ACCESS_VIOLATION
+Referenced by issue #61650, Unusual camera clipping behavior in orthographic view
