@@ -3,3 +3,4 @@ Referenced by issue #63161, UV is collapsed when joining bojects
 Referenced by issue #63071, Harden normals in bevel modifier alters mesh when checked multiple times
 Referenced by issue #62993, Hair particles: rekeying, cut tool, subdividing do not interpolate existing weights (breaking simulation)
 Referenced by issue #63002, Grease Pencil Occlusion
+Referenced by issue #62983, Blender 2.8 Crash while connecting Shader nodes in Shader editor
