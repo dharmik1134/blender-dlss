@@ -1,2 +1,3 @@
 Referenced by issue #106201, Cycles Blackbody does not correctly pick up the scene_linear color space
 Referenced by issue #105899, Regression: Mesh to Curve conversion didn't work
+Referenced by issue #105885, Toolbar items and icons stacked and clipped
