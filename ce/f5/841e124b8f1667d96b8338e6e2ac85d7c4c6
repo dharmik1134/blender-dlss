@@ -5,3 +5,4 @@ Referenced by issue #103446, Drivers Editor: Crash when Selecting Object with Ex
 Referenced by issue #103423, Crash with boolean modifier exact mode depending on face orientation (regression from 3.3.1 to 3.3.2)
 Referenced by issue #103424, Blender 3.5.0 crashes on Cycles when importing images, macOS Mojave 10.14.6 Intel
 Referenced by issue #103433, MacOS Metal GPU backend: Crash when baking indirect lightning
+Referenced by issue #103412, 3.5 Metal Backend Selected- Object selected Outline Missing
