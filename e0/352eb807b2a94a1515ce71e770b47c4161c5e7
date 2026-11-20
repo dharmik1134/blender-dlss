@@ -7,3 +7,4 @@ Referenced by issue #128151, Grease Pencil Stroke with Outline enabled is not dr
 Referenced by issue #128138, Regression: Paint curves are missing in the list
 Referenced by issue #128131, Pointer stays locked in "Move" mode even when showing the "Select" box.
 Referenced by issue #128132, Grease Pencil: Selecing some objects crashes Blender
+Referenced by issue #128104, "Tweak" selection permanently enabled
