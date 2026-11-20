@@ -60,3 +60,4 @@ Referenced by issue #161075, Incorrect character input after manifold extrude
 Referenced by issue #161077, Strange behaviour on launch and Mission Control
 Referenced by issue #161081, GLTF2 exporter exports sun light strength incorrectly
 Referenced by issue #161071, Multi-Selection of Shapekeys fails when 2 editors show the shapekeys
+Referenced by issue #161060, Crash switching to shading workspace
