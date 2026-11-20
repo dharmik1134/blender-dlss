@@ -1,3 +1,4 @@
 Referenced by issue #159426, Float Pin Group in Cloth Dynamics is broken
 Referenced by issue #158899, Warning when a Node is not Used
 Referenced by issue #158769, Inconsistent Cloth Dynamic Behavior of the same geometry for Unknown Reason
+Referenced by issue #158644, Crash when enabling "Extend" checkbox in Pose -> Select Mirror
