@@ -4,3 +4,4 @@ Referenced by issue #134220, Weightpainting: Undo first stroke causing a 'double
 Referenced by issue #134174, Outliner Filter Icons Glitch on Collection entries
 Referenced by issue #134128, GP: error assigning brush through python
 Referenced by issue #134110, Geometry Nodes transforms on (bezier) Curves dont affect/update the handles
+Referenced by issue #134104, Curves: handles missing recalc after snapping/randomize/warp
