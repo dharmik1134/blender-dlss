@@ -1,2 +1,3 @@
 Referenced by issue #102114, Startup EXCEPTION_ACCESS_VIOLATION crash on Windows 10 with newer NVidia drivers
 Referenced by issue #102103, Wayland: Crash in ghost wayland display destroy
+Referenced by issue #102106, Vertex groups in geometry nodes not extruding as expected.
