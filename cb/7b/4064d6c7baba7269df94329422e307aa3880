@@ -2,3 +2,4 @@ Referenced by issue #90984, Knife Project Error in Current 3.0.0
 Referenced by issue #90696, Blender hangs when clicking on "Materials Properties" tab
 Referenced by issue #90633, VSE: "Frame all" inside metastrips uses global frame range instead of metastrip frame range
 Referenced by issue #90595, VSE/Graph: Certain animated properties of visual strips do not identify strip name in graph editor
+Referenced by issue #90572, "Render Region" is broken due to compositing
