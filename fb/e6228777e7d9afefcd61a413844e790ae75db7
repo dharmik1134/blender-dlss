@@ -88,3 +88,4 @@ Referenced by issue #163052, Copy / Paste of nodes in Shader Editor alters color
 Referenced by issue #163044, Blender unable to display useful 3D image when importing from Polycam.
 Referenced by issue #163024, Objects turn hollow in viewport and can not be moved
 Referenced by issue #163016, Assigning a camera to a VSE Scene Strip leaves 3D Viewports using Local Camera, preventing camera-marker switching from appearing in the viewport
+Referenced by issue #162997, Cycles viewport stutters when cursor wrapping occurs
