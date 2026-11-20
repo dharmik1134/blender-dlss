@@ -9,3 +9,4 @@ Referenced by issue #77290, Crash on displaying Vertex Color in Edit mode
 Referenced by issue #77279, adding drivers in the compositor always results in a dependency cycle which often causes blender to hang when reopening the saved .blend file.
 Referenced by issue #77284, Mantaflow domain cell size indicator is drawn incorrectly after domain resize
 Referenced by issue #77285, Incorrect Mantaflow fluid border interaction when collision is turned off
+Referenced by issue #77269, Array Modifier Crashes by changing Constant Offset value to negative
