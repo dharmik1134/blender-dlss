@@ -1,2 +1,3 @@
 Referenced by commit 92f2027f625, Fix #135806: Wrong error message on render to directory without permission
 Referenced by issue #135859, Fix #135806: Wrong error message on render to directory without permission
+Referenced by issue #135806, IO: Wrong error shown whith file permission issue on video output
