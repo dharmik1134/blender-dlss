@@ -8,3 +8,4 @@ Referenced by issue #134104, Curves: handles missing recalc after snapping/rando
 Referenced by issue #134082, Subsurface Scattering Radius Tool Tip Modification Request
 Referenced by issue #134078, File Browser - Tab Arrangement Fix Position Request
 Referenced by issue #134034, Baking Action with 'only selected bones' disabled, results in an error.
+Referenced by issue #134011, Regression: Nurb and Curve selection/color drawing broken
