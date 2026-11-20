@@ -1,1 +1,2 @@
 Referenced by commit 00ba4b2ac9d, Fix #148823: Crash deleting library from which the current scene was packed.
+Referenced by issue #148998, Legacy Array modifier doesn't have a icon in the add menu
