@@ -9,3 +9,4 @@ Referenced by issue #62852, Crash by display of corrupt file in File Browser wit
 Referenced by issue #62854, Resizing Blender window on macOS causes artifacts (Red banding)
 Referenced by issue #62856, Toon BSDF and viewport/UI oddities
 Referenced by issue #62860, Camera rotation is inverted when camera is upside down in "fly navigation" mode
+Referenced by issue #62861, Incrementing the filename number changes the filenames starting number which changes context e.g. 2D to 3D
