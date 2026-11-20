@@ -88,3 +88,4 @@ Referenced by issue #128552, X-Ray Option (for Skeletons) has no effect, if Togg
 Referenced by issue #128537, Error when entering Cycles rendered mode - OptiX OSL
 Referenced by issue #128541, Obj with rational bsplines not imported correctly
 Referenced by issue #128526, Some Blender shortcuts are not showing up in the menus on Ubuntu
+Referenced by issue #128504, USD: ALab demo scene crashes when attempting to load just the "Proxy" display purpose
