@@ -1,2 +1,3 @@
 Referenced by commit 0742ef3b74c, Fix #164229: Certain handle type pairs no longer allowed
 Referenced by issue #164436, Fix #164229: Certain handle type pairs no longer allowed
+Referenced by issue #164229, Graph Editor: Vector/Aligned handle pair no longer possible (regression from 4.5/5.0)
