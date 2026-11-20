@@ -1,2 +1,3 @@
 Referenced by issue #44748, particle is not displayed definitely when I use a new dependence graph.
 Referenced by issue #44749, When the operation to an object in the circulation dependence is stopped in RMB, it is not restored to the original state definitely.
+Referenced by issue #44750, Even if Merge Limit of Mirror modifier pushes the increase button in the case of 1, the values do not increase.
