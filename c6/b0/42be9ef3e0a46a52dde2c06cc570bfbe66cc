@@ -29,3 +29,4 @@ Referenced by issue #45356, edge Angle values in edit mode   2.75
 Referenced by issue #45336, OpenCL not working for AMD FirePro W5000
 Referenced by issue #45311, Bug Physics Controller [ Game Engine ]
 Referenced by issue #45312, Materials bug or Object bug when trying to color an object
+Referenced by issue #45314, UV unwrapping no longer does a correct "project from view" on subsurfed obects.
