@@ -1,1 +1,2 @@
 Referenced by issue #85644, UV - scaling with individuals origin is not working when vertices touch each other
+Referenced by issue #85459, Viewport render gives black background when overlays are turned off.
