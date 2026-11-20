@@ -10,3 +10,4 @@ Referenced by issue #132734, "'NoneType' object is not subscriptable" error in "
 Referenced by issue #132657, Bone Collection Tab resizes everytime you select the Armature.
 Referenced by issue #132526, Node Tools empty menu when added to quick Favorites
 Referenced by issue #132390, Shading: Holdout doesn't work properly with the Normal output of alpha textures
+Referenced by issue #132368, An error occurs when importing an image as a mesh plane and the size mode is scale to camera
