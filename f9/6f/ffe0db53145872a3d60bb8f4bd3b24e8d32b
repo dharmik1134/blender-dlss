@@ -1,1 +1,2 @@
 Referenced by issue #62208, constant detail using eye dropper does not take scale into account resulting in extremely dense mesh
+Referenced by issue #62167, Switch to wireframe view in EVEE shuts down program
