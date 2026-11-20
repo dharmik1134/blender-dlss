@@ -1,2 +1,3 @@
 Referenced by issue #164123, Nodes: renaming input after renaming parent panel toggle crashes
 Referenced by issue #164087, If disabled compositor effects contain both image nodes and render layer nodes, causes ERROR: Python context internal state bug. this should not happen! when updating image datablock filepaths from frame change handler.
+Referenced by issue #163979, CYCLES - modifying .world.cycles.sampling_method and world.cycles.sample_map_resolution from python, updates the UI but Cycles still uses the previous values
