@@ -3,3 +3,4 @@ Referenced by issue #77050, save error
 Referenced by issue #76980, More than Single-Pass Anti-Aliasing Causes Flickering and Incorrectly Colored Faces in Edit Mode
 Referenced by issue #76984, Normal Node not drawing properly in compositor
 Referenced by issue #76970, Cycles viewport unneccessary update calls
+Referenced by issue #76963, Outline Selected is invisible in front of image empty in X-Ray mode
