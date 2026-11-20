@@ -1,1 +1,2 @@
 Referenced by issue #85672, Some modifiers remove Image Editor Texture Paint UV's
+Referenced by issue #85579, Mix Shader node misses Subsurface shading if it comes from second socket
