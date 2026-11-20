@@ -10,3 +10,4 @@ Referenced by commit ac3f4db7194, Cleanup: Mesh normal calculation comments and 
 Referenced by commit 7b37d980b97, Fix: Crash switching between sculpt and edit mode
 Referenced by commit 59343ee1627, Fix T95839: Data race when lazily creating mesh normal layers
 Referenced by commit 284cef473fe, Fix T95919: Apply Pose as Rest Pose Operator crashes
+Referenced by commit c0674aa1450, Fix T95334: Crash with no vertex normals in multires bake
