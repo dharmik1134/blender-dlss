@@ -5,3 +5,4 @@ Referenced by issue #140465, bmesh.ops.delete() - no longer works
 Referenced by issue #140426, Empty Asset Catalog creation on save blend file in the same directory
 Referenced by issue #140412, 未知错误
 Referenced by issue #140417, Blender no longer starts with Vulkan (AMD-NVIDIA-Win 11)
+Referenced by issue #140407, Blender 4.50 Beta crash while opening "2D Animation". Worked fine with the same Setup in Blender 4.0
