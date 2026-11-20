@@ -1,3 +1,4 @@
 Referenced by issue #82769, Crash rendering particle animation with particle caches [disk cache works though]
 Referenced by issue #82736, Exact Boolean Result is Wrong With Almost Coplanar Faces
 Referenced by issue #82731, Shift+E Creasing value uses relative changes when using numerical input during operation
+Referenced by issue #82733, Library override on a rig is awfully slow to click bones
