@@ -1,3 +1,4 @@
 Referenced by issue #67539, Blender freeze after few renders .
 Referenced by issue #67488, Cant select Armature /bones
 Referenced by issue #67467, Crash when keying a metaball if there are particles in the scene
+Referenced by issue #67472, Cursor stuck in resize mode
