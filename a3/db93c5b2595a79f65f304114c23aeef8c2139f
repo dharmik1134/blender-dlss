@@ -32,3 +32,4 @@ Referenced by issue #158790, Explorer.exe crashes when generating thumbnails of 
 Referenced by issue #158630, Benchmark: Update submodules when building
 Referenced by issue #158534, Geometry Nodes - Input values in Node Properties stay in Meters when changing Unit Scale to Centimeters
 Referenced by issue #158431, Simple deform modifier doesn't work properly on X axis
+Referenced by issue #158427, uv拆分后，blender弹出崩溃弹窗。After UV splitting, Blender pops up a crash pop-up window
