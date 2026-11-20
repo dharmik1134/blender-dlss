@@ -5,3 +5,4 @@ Referenced by issue #96202, volumes behind transmission are lost when building t
 Referenced by issue #96186, if a node is inside a frame, python reports it's .location.x and location.y incorrectly.
 Referenced by issue #96033, going full screen deletes persistent render data.
 Referenced by issue #95930, branches connected to inactive composite nodes are still being calculated.
+Referenced by issue #95900, EEVEE: polygonal AO artifacts caused by Bent Normals and smooth shading with specific material settings
