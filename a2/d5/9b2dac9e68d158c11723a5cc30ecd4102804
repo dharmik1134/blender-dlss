@@ -52,3 +52,4 @@ Referenced by issue #100190, Black Squares are formed by the Blur node in the Co
 Referenced by issue #100197, Sculpting, Auto-Mask by Topology or Face Sets does not work when dynamic topology is active
 Referenced by issue #100199, NaN pixels rendered on the GlossDir pass.
 Referenced by issue #100176, Material View port Slow
+Referenced by issue #100179, Rotate Euler geometry node in Axis Angle has a misleading º hint in the Angle field; input socket needs radians
