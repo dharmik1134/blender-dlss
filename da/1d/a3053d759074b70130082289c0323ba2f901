@@ -1,2 +1,3 @@
 Referenced by issue #61078, Smoke Sim crashes blender.
 Referenced by issue #61079, 2.8Beta no longer supporting Radeon RX 580
+Referenced by issue #61053, Baking to float image format causes segfault.
