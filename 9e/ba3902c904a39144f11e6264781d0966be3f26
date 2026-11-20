@@ -6,3 +6,4 @@ Referenced by issue #115255, Regression: Slider fail when the window is off-scre
 Referenced by issue #115219, Sometimes rotate view with middle mouse button the rotation freezes
 Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orthographic view.
 Referenced by issue #115194, Deleting Basis Shape Key reverts to previous deleted Shape Key
+Referenced by issue #115199, 3D Viewport -> View -> Asset Shelf appears in unsupported modes and does nothing
