@@ -14,3 +14,4 @@ Referenced by issue #75878, Modifiers disappearing from UI
 Referenced by issue #75864, Blender Crash when you switch to sculpt mode
 Referenced by issue #75865, Blender Crash when press F12 with Cycles and OpenCL
 Referenced by issue #75866, Blender 2.83 beta crashes on startup
+Referenced by issue #75850, Liquid simulation, cache type "Replay", doesn't recognize objects created after Domain creation, doesn't update
