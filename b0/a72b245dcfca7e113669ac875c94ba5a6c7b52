@@ -57,3 +57,4 @@ Referenced by issue #145474, fbx exporter "all animations" export option doesn't
 Referenced by issue #145468, Viewing straight alpha image without it's alpha channel has a white fringe
 Referenced by issue #145427, Last entry in file browser may not be displayed
 Referenced by issue #145357, numpy causing error  when I load extension I'm working on
+Referenced by issue #145293, Blender Crashes during Applying Maps
