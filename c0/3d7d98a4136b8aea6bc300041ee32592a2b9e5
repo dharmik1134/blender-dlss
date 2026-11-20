@@ -47,3 +47,4 @@ Referenced by issue #129091, opening any window causes Blender to hang for a few
 Referenced by issue #129078, Actions bound to mouse side buttons don't work
 Referenced by issue #129079, Data Transfer Face Corners Error (despite duplicating the base mesh exactly)
 Referenced by issue #129025, Frame Rate
+Referenced by issue #128982, Regression: Icons don't display on custom nodes anymore
