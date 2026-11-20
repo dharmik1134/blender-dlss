@@ -5,3 +5,4 @@ Referenced by issue #92406, It is not possible to set a hotkey to Transfer Sculp
 Referenced by issue #92387, Crash with Geometry Nodes 2.93 file
 Referenced by issue #92392, Geometry Nodes Fields - Unable to alter the domain of an attribute
 Referenced by issue #92375, Adaptive sampling causes too much noise in dark parts of an image
+Referenced by issue #92365, Switch node socket index error?
