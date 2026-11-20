@@ -91,3 +91,4 @@ Referenced by issue #164664, In VSE status bar shows modifier keys do not not wo
 Referenced by issue #164654, Blender won't open - crashes when I attempt to
 Referenced by issue #164640, Default shortcut prevents the temporary switch from Brush to Eraser
 Referenced by issue #164631, keymap items quickly collapsing on their own
+Referenced by issue #164621, Sculpt: undo out of order after Fill Mask + Add Modifier
