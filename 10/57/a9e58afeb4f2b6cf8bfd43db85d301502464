@@ -1,1 +1,2 @@
 Referenced by issue #123875, F-curve noise modifiers can create functions with values outside the defined range (0 to 1, -0.5 to 0.5)
+Referenced by issue #119832, Blender freezes and crashes during TexturePaint/Shading
