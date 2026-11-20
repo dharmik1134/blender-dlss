@@ -15,3 +15,4 @@ Referenced by issue #55828, option lineset freestyle only show in first view lay
 Referenced by issue #55809, Eevee crash on render (F12)
 Referenced by issue #55810, Crashes Clicking Material Tab in Properties Editor with Eevee Selected
 Referenced by issue #55811, Blender crash when nothing is selected and Ctrl+Tab is pressed
+Referenced by issue #55813, Blender crashes when selecting the lamp settings tab
