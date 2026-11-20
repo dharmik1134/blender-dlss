@@ -15,3 +15,4 @@ Referenced by issue #52626, Scene too complex to fit in available memory. (alloc
 Referenced by issue #52605, FBX Exporter not scaling properly
 Referenced by issue #52580, principled BSDF Reflected Roughness bug.
 Referenced by issue #52584, Blender 2.79 RC2 missing OpenCL rendering option
+Referenced by issue #52567, Limit to selection to visible function (problem)
