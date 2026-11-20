@@ -6,3 +6,4 @@ Referenced by issue #147376, Can't Apply New Array Modifier when Realize Instanc
 Referenced by issue #147223, VSE - Inserting new image inside the new Compositor modifier doesnt produce any result
 Referenced by issue #147176, Qualcomm Vulkan: Diffuse materials in EEVEE do not recieve world lighting
 Referenced by issue #147177, Qualcomm Vulkan: EEVEE does not render shadows
+Referenced by issue #147157, Scale node in compositor misses X value indicator
