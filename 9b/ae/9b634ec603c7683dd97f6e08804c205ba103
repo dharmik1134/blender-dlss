@@ -8,3 +8,4 @@ Referenced by issue #65519, soft body issue
 Referenced by issue #65524, Undo in Dyntopo was broken
 Referenced by issue #65484, Circle Select Gizmo Bug
 Referenced by issue #65453, Bake indirect lighting turns irradiance volumes into black areas
+Referenced by issue #65387, Brush adjustment cancel action is hardcoded
