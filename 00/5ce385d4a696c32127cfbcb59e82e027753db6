@@ -14,3 +14,4 @@ Referenced by issue #141503, VSE: Double-click in file browser inserts strip at 
 Referenced by issue #141442, UI: List view up/down arrows are missing when scrolling is necessary
 Referenced by issue #141115, Geometry nodes New Volume Nodes Crash Blender After connect math in simulation Nodes
 Referenced by issue #140937, keyframe dot disappears in timeline Blender 5.0.0 alpha
+Referenced by issue #140451, BMesh operators called from python are fully broken.
