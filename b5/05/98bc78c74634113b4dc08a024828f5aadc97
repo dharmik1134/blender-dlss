@@ -6,3 +6,4 @@ Referenced by issue #85194, Smart UV project produces wrong, stretched UVs regar
 Referenced by issue #84715, Smart UV Project crashes
 Referenced by issue #84666, Boolean modifier defaults to Exact mode, causing Blender freeze with high poly meshes.
 Referenced by issue #84553, Sculpt mode undoes texture color space when undoing stroke
+Referenced by issue #84314, Fluid simulation fails to update after changing Flow Type
