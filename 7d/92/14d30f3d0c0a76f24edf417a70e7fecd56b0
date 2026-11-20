@@ -7,3 +7,4 @@ Referenced by issue #112211, X-Ray with MatCap and layered geometry gives strang
 Referenced by issue #111688, Overlays do not work properly
 Referenced by issue #111366, Wrong icon(s) and non-stop updating
 Referenced by issue #111355, Calling `text.save()` operator without 'INVOKE_DEFAULT' crashes Blender
+Referenced by issue #107152, Not updating links when deleting node group sockets
