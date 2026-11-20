@@ -3,3 +3,4 @@ Referenced by commit d8578925532, VSE: Fix proxy images have incorrect size
 Referenced by commit 247b10e6a25, Fix sequencer transform test failing
 Referenced by issue #87010, VSE: Crash When Trying to add Image Sequence / Movie [if based on file opened from pre 2.8]
 Referenced by issue #83880, Blender crashes when using F3 (Edit->Menu Search) while no active object in scene?
+Referenced by issue #82755, Sequencer: Improve motion-picture workflow
