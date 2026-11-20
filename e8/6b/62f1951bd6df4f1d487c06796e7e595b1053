@@ -11,3 +11,4 @@ Referenced by issue #97849, Blender 3.2 gpu shader overlay crash
 Referenced by issue #97827, Regression: Material Preview Not Displaying Textures
 Referenced by issue #97833, "Object Custom Properties" Drivers don't work while Object Custom Properties are created with simple script.
 Referenced by issue #97835, Apple Silicon: crash when creating hair particle system
+Referenced by issue #97837, Texture coordinate node doesn't work
