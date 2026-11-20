@@ -15,3 +15,4 @@ Referenced by issue #65344, Blender crashes in edit mode when changing object
 Referenced by issue #65326, OBJ import is broken
 Referenced by issue #65318, Part of model clipped away in solid mode
 Referenced by issue #65296, Crash when activating the "LookDev" shading mode while video capture software is running in the background
+Referenced by issue #65286, Fly mode hotkeys not working
