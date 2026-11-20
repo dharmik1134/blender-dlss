@@ -4,3 +4,4 @@ Referenced by issue #155850, Image Coordinates issue when cropped by viewport ar
 Referenced by issue #155794, Cycles: Add inlining hint back on shader_setup_from_ray
 Referenced by issue #155766, Blender crashes when rendering
 Referenced by issue #155764, Regression: CPU Subdivision Surface mangles color attributes
+Referenced by issue #155745, Node Wrangler: "Reset Nodes" reorders links to multi-input sockets
