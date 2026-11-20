@@ -12,3 +12,4 @@ Referenced by issue #132643, EEVEE & Shader Nodes: Deleting Color Ramp's penulti
 Referenced by issue #132644, Autosave keeps re-saving even if user does nothing
 Referenced by issue #132645, 4.4: Armature and bones occluded by geometry can no longer be selected
 Referenced by issue #132630, Inverting mask while a face set is hidden ignores vertices on the face set boundary
+Referenced by issue #132631, 4.4 Multires sculpting: severe performance degradation
