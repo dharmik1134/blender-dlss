@@ -3,3 +3,4 @@ Referenced by issue #92895, Viewport Glitch after importing dae file
 Referenced by issue #92749, Metaballs geometry nodes instancing bug+workaround
 Referenced by issue #92745, Asset Browser breaking UI
 Referenced by issue #92682, Eevee Motion Blur crash
+Referenced by issue #92662, Geometry Nodes "Curve to Mesh" "Fill Cap" Option Crashes Blender
