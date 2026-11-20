@@ -7,3 +7,4 @@ Referenced by issue #72620, "Wireframe" of Solidify's cage is inconsistent
 Referenced by issue #72613, Control (Ctrl) left clicking in edit mode crashes blender with a segfault
 Referenced by issue #72617, Viewport Pies Update 2.81 -- T67995
 Referenced by issue #72618, Quick menu has Vietnamese in the item for 'Preferences...'
+Referenced by issue #72608, crash when switching to "shading" workspace
