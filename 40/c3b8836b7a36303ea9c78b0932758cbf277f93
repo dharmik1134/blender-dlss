@@ -1,1 +1,2 @@
 Referenced by commit 7d3d09b69c0, Geometry Nodes: Get and set nodes for ID attribute
+Referenced by commit e79e86018e3, Fix T92387: crash in legacy point distribute node
