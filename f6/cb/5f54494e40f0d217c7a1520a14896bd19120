@@ -60,3 +60,4 @@ Referenced by issue #73620, The hair properties "Radius Root" and "Radius Tip" s
 Referenced by issue #73057, Cloth Simulation Rig behaves like jelly/jello in 2.8 and behaves gently in 2.79
 Referenced by issue #73027, Point Density texture works wrong
 Referenced by issue #72990, Endless loopcut operation
+Referenced by issue #72887, Crash when issuing an undo operation immediately after linking a collection when an outliner's display mode is set to "Blender File"
