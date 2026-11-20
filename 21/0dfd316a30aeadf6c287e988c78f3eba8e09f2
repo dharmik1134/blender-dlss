@@ -1,3 +1,4 @@
 Referenced by issue #130340, NDOF Button 1 not recognized, NDOF Button 2 recognized as NDOF Menu
 Referenced by issue #127775, Sculpt: Undo operation not working after using mask tools on mesh with multiresolution modifier
 Referenced by issue #127776, Sculpt: Crush after using mask tools on mesh with multiresolution modifier
+Referenced by issue #127767, Nishita Sky desync itself from Sun Position for no reason
