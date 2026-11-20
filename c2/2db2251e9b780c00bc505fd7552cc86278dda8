@@ -1,3 +1,4 @@
 Referenced by commit d522e0fb13d, Fix #149366: Duplicating asset to current file doesn't save new catalogs
 Referenced by issue #149647, Fix #149366: Duplicating asset to current file doesn't save new catalogs
 Referenced by issue #149366, Catalogs created from duplicating a brush asset to the 'Current File' library aren't saved
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
