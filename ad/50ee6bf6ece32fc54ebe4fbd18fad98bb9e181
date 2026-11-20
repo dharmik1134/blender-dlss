@@ -1,3 +1,4 @@
 Referenced by issue #146533, Geometry nodes: String to Curves node corrupted "text box width" option
 Referenced by issue #146318, Geometry Nodes: Can't unhide "unused sockets" with command+H
 Referenced by issue #146194, Geometry Nodes Viewer node crash
+Referenced by issue #146184, Addon filter "Import-Export" doesn't filter out "Autodesk 3D Studio (.3ds)"
