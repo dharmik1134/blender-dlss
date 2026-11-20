@@ -1,3 +1,4 @@
 Referenced by issue #93866, Blender crashes when bevel edge(CTRL + B, not modifier) + Shade Smooth then press CTRL + Z two more times
 Referenced by issue #93557, [Blender 3.0] Line art is Flickering
 Referenced by issue #93454, blender 3.0 Line art rendering is very slow.
+Referenced by issue #93414, UI: Cursor flickering when hovering over properties
