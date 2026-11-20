@@ -1,0 +1,1 @@
+Referenced by issue #99469, Particle hair rendering fails with motion blur and 3D curves enabled using OptiX backend.
