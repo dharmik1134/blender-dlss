@@ -1,1 +1,2 @@
 Referenced by commit 8f4f94aabcb, Tests: Fix file removal failure from Python in unittests.
+Referenced by issue #140791, Building blender_test/bf_editor_sculpt_paint compile error in visual studio 2022
