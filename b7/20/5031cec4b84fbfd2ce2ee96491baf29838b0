@@ -2,3 +2,4 @@ Referenced by issue #139790, Blander crashes when I change viewport with the def
 Referenced by issue #130295, not able to get access to the f-curve cycle vs versa cycles modifier in the graphic editor?
 Referenced by issue #124805, Index Error Concerning Bound Box When Exporting GM (Blender 2.93.4)
 Referenced by issue #98184, Boolean Difference is not working for any of my objects
+Referenced by issue #96105, Simple Hair Children's *count doesn't get affected by Vertex Group
