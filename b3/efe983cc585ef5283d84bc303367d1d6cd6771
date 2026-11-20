@@ -57,3 +57,4 @@ Referenced by issue #149884, glitching file explorer window on blender
 Referenced by issue #149885, `print_undo_steps` crash in empty background mode session
 Referenced by issue #149886, Python issue: Memory leak when looping on addon_utils.modules() in Blender 4.5
 Referenced by issue #149859, Render window always appears behind main window (Blender 4.5.4 LTS, Steam version)
+Referenced by issue #149849, Blender crash within vscode
