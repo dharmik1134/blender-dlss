@@ -1,3 +1,4 @@
 Referenced by issue #60816, Bisect uses meters for the plane point
 Referenced by issue #60790, Unwanted alt click and drag with emulate MMB and tablet
 Referenced by issue #60776, Keymaps added from python doesn't behave correctly.
+Referenced by issue #60778, Grease pencil Hook modifier only affects strokes with more than 2 points
