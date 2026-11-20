@@ -1,3 +1,4 @@
 Referenced by commit 93a865dde77, Revert "Bump FFmpeg version from 4.2.3 to 4.4"
 Referenced by issue #88684, Regression: Workbench, shading blinking when object with geometry nodes instances enabled
 Referenced by issue #88685, Crash 3.0: blender crashes on file open (2.92 file with geometry nodes)
+Referenced by issue #88659, Geometry Nodes Curve to Mesh shows wrong twisting
