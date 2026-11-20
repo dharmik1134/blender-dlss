@@ -12,3 +12,4 @@ Referenced by issue #141827, Blender crashes switching to sculpt mode on a hidde
 Referenced by issue #141828, Applying outdated PoseAssets crashes Blender
 Referenced by issue #141831, не входит в настройки после 2 запуска программы
 Referenced by issue #141819, No visible feedback in the render view with Lock Interface enabled.
+Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
