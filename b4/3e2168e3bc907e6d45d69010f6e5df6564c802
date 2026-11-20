@@ -7,3 +7,4 @@ Referenced by commit eb093640302, glTF: Update after recent Blender changes on b
 Referenced by issue #136928, Fix #136891: changed legacy enum names for some compositor nodes
 Referenced by issue #136891, Blender 4.4 - changed legacy node types
 Referenced by issue #132855, Nodes: remove unused NOD_static_types.h file
+Referenced by issue #132708, Refactor: Nodes: Move UI name out of NOD_static_types.h header
