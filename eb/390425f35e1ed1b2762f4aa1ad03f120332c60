@@ -1,3 +1,4 @@
 Referenced by issue #130189, GPv3: Crash with layer parenting on last layer when there are more than two layers
 Referenced by issue #130117, Vulkan: material preview crashes Blender
 Referenced by issue #130089, GPv3 : Unchecking "Display Cursor" in draw mode show mouse cursor
+Referenced by issue #130074, Stored Views Broken
