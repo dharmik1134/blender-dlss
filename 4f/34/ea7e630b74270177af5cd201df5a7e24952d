@@ -6,3 +6,4 @@ Referenced by issue #137120, 'Current File' asset library catalogs are overwritt
 Referenced by issue #137097, Cycles ignores occlusion when drawing Grease Pencil objects in the viewport
 Referenced by issue #137098, Crash when saving file in edit mode from python `load_post` handler
 Referenced by issue #135860, 4.4: Candidates for corrective releases
+Referenced by issue #61367, Brush textures using the Texture Node Editor lack preview and updates
