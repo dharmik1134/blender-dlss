@@ -62,3 +62,4 @@ Referenced by issue #79724, Opencl GPU Compute Rendering Tiles Incorrectly For M
 Referenced by issue #79704, Channels in dopesheet editor can't be expanded via shortcut.
 Referenced by issue #79697, Hair particle system misbehaving on rigged mesh
 Referenced by issue #79689, Subdivide with smoothness not symmetrical (not deterministic, depends of order of vertices in face)
+Referenced by issue #79673, Jagged lines (grid) in 3D Viewport - Viewport Shading - Wireframe
