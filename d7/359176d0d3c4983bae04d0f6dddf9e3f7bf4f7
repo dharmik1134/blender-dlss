@@ -1,2 +1,3 @@
 Referenced by issue #164621, Sculpt: undo out of order after Fill Mask + Add Modifier
 Referenced by issue #160668, Blur is wrong when using camera compositor
+Referenced by issue #159205, Duplicate edge length overlays with instanced vertices from geometry nodes
