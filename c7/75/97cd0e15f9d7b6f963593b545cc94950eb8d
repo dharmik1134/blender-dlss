@@ -70,3 +70,4 @@ Referenced by issue #97377, Wireframe modifier doesn't work properly when applie
 Referenced by issue #97378, Slow initialization in the rendered viewport after the default normal map added
 Referenced by issue #97381, Using the "surface subdivision" modifier the object disappears
 Referenced by issue #97383, Background Color Problem
+Referenced by issue #97369, Blender crashes when Windows file viewer is opened
