@@ -3,3 +3,4 @@ Referenced by issue #111896, Regression: Crash for entering into Armature Edit M
 Referenced by issue #111831, UI: Search items are only partially highlighted
 Referenced by issue #111804, Hidden sockets add padding to group nodes.
 Referenced by issue #111782, Fix #111713: Nodes crash when library overriding
+Referenced by issue #111786, Node panel title interrupts node resize
