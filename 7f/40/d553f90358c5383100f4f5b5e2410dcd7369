@@ -3,3 +3,4 @@ Referenced by issue #60790, Unwanted alt click and drag with emulate MMB and tab
 Referenced by issue #60776, Keymaps added from python doesn't behave correctly.
 Referenced by issue #60778, Grease pencil Hook modifier only affects strokes with more than 2 points
 Referenced by issue #60781, DOF Distance (pick) causes crash
+Referenced by issue #60767, Freestyle rendering in Eevee has a grey outline.
