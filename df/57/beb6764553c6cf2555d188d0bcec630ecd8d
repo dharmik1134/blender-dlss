@@ -15,3 +15,4 @@ Referenced by issue #132665, Transfer Mode: Some objects cannot be picked to swi
 Referenced by issue #132666, Wireframes not transparent in sculpt & painting modes
 Referenced by issue #132649, Debug build: Memory leak of GLShader due to Cycles render
 Referenced by issue #132651, Regression: Multires with color attribute in material view leads to a crash
+Referenced by issue #132645, 4.4: Armature and bones occluded by geometry can no longer be selected
