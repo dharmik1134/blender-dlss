@@ -81,3 +81,4 @@ Referenced by issue #127707, Incorrect parameters sent to from_socket in socket 
 Referenced by issue #127692, Black rectangle artifact in mask feather
 Referenced by issue #127663, BT.601 vs BT.709: Color Space Problem in Blender’s MP4 Output
 Referenced by issue #127632, How do I download wheels for the allosaurus python module?
+Referenced by issue #127615, Freeze during modelling when modifier keys are pressed
