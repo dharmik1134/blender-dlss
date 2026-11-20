@@ -1,2 +1,3 @@
 Referenced by issue #76510, Eevee OpenVDB Bad Horizontal Bars
 Referenced by issue #75894, Toggling exclude from view layer still doesn't work correctly
+Referenced by issue #75901, 2.9 OpenVDB holds on to an open file after loading VDB frame.
