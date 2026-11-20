@@ -1,3 +1,4 @@
 Referenced by commit 7aa0be4b32b, Fix: Failing OBJ export tests due to mesh normals commit
 Referenced by commit 398538b914a, Fix T95987: Data transfer modifier custom normals crash
 Referenced by commit ad3ee84f4e5, Cleanup: Remove unused mesh dirty flags
+Referenced by issue #95987, Data Transfer modifier for Custom Normals always crashes
