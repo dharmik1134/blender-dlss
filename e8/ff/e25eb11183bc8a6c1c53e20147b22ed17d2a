@@ -1,2 +1,3 @@
 Referenced by issue #68867, Lookdev HDRIs are never unloaded, a sort of memory leak (+ other HDRI issues)
 Referenced by issue #68785, Blender crashes upon subdivision (corrupt mesh)
+Referenced by issue #68788, Particle Edit Mode Hair vertex doesn't follow vertex theme color ( non selected and selected )
