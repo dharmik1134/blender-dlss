@@ -1,2 +1,3 @@
 Referenced by issue #73205, Mantaflow smoke/flame shader stops working halfway through animation
 Referenced by issue #73206, Poly build highlighs and try to select components outside the viewport clipped area.
+Referenced by issue #73184, Cycles Principled shader Fresnel glitches
