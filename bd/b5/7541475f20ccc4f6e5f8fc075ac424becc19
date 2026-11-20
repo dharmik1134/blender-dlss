@@ -12,3 +12,4 @@ Referenced by issue #102529, Duplicate items in add node search after adding an 
 Referenced by issue #102118, Mix Color Node removed from search menu. T101700 follow up.
 Referenced by issue #101424, Regression: Node search menu exposes an empty node group
 Referenced by issue #101359, Search menu slow to load
+Referenced by issue #101249, Regression: Nodegroups don't show up in node search anymore
