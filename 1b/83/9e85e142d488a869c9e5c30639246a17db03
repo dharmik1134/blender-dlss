@@ -19,3 +19,4 @@ Referenced by issue #63851, Cycles Volume-SCatter shader crashes when changing f
 Referenced by issue #63855, Blender 2.80 Crashing at Start Up
 Referenced by issue #63858, Crash when using object texture coordinates.
 Referenced by issue #63747, Blender crashes at switching to Texture view
+Referenced by issue #63602, Alpha Blend Mode closes the software
