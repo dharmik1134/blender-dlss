@@ -87,3 +87,4 @@ Referenced by issue #39533, switching orthographic view in to perspective
 Referenced by issue #39516, Having an object with a dense triangle mesh will cause it to not render in the viewport if the viewport mode is wireframe.
 Referenced by issue #39504, mac mouse problem
 Referenced by issue #39506, Moving the origin is messing up Undo
+Referenced by issue #39497, Save as/Save copy loses textures from linked assets
