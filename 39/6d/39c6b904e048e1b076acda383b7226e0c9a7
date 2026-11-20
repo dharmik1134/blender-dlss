@@ -3,3 +3,4 @@ Referenced by issue #81065, Applying Subdivision/Multires Modifier De-merges UV'
 Referenced by issue #80858, when you snap using CTRL, you can't use multiple snap points
 Referenced by issue #80629, 2.91 Alpha Missing tool shelf icons and random artifacts while hovering over interface
 Referenced by issue #80427, Shader editor graphics glitch
+Referenced by issue #80361, c78c4252669a Gives us a very distracting laser light show in node and image editors.
