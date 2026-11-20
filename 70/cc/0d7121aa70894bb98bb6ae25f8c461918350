@@ -5,3 +5,4 @@ Referenced by issue #82149, Blender crash when using collection user_id remappin
 Referenced by issue #82151, Undo/Redo shortcut still active in the Blender File View window
 Referenced by issue #82137, Particle not render correctly at frame zero
 Referenced by issue #82111, Compositing not working with loaded images in the render window
+Referenced by issue #82076, boolean issues when extruding a square made by Make Line
