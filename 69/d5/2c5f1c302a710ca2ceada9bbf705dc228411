@@ -1,3 +1,4 @@
 Referenced by issue #108131, 3.6.0 crashes on Mac Pro Intel with AMD GPUs on Cycles / GPU Compute (macOS Monterey)
 Referenced by issue #107469, Grease Pencil: Line Art › Light Contour causes crash
 Referenced by issue #107474, Transform operators do not save state when cancelling
+Referenced by issue #107465, Realtime compositor: Texture node output textures with artifacts
