@@ -1,1 +1,2 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
+Referenced by issue #166156, Texture Cache causes rendering to stall
