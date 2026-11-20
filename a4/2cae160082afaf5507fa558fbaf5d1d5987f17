@@ -7,3 +7,4 @@ Referenced by issue #66584, Collada: Preview on Mac shows issues with transparen
 Referenced by issue #66588, Scaling Components Not Snapping to Other Components
 Referenced by issue #66590, Problems mixing textures on Mac OS
 Referenced by issue #57489, Texture coordinate object reference not interactively updating in Eevee
+Referenced by issue #55192, VSE: keyframed Speed Control strips acting on Scene strips interfere with other keyframed strips
