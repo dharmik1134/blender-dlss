@@ -1,1 +1,2 @@
 Referenced by issue #141589, Crash moving the cursor below the region with the knife tool active
+Referenced by issue #141591, Fix #141589: Knife tool crash moving the cursor at region bounds
