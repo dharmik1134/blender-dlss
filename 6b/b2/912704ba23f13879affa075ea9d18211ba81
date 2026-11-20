@@ -1,2 +1,3 @@
 Referenced by issue #69311, collections created with collection.create and collection_add doesn't show in the outliner
 Referenced by issue #69258, Parent Path constraint confusion
+Referenced by issue #69163, Color Difference between 2.81 & 2.80
