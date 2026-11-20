@@ -29,3 +29,4 @@ Referenced by issue #52258, bpy.ops.render.render('INVOKE_DEFAULT') returns 'CAN
 Referenced by issue #52260, Blender 2.79 Objects made duplicates real still refer armature proxy
 Referenced by issue #52187, normals_split_custom_set() seems to smooth out given input
 Referenced by issue #52188, Canceling render takes too much time
+Referenced by issue #52173, snapping
