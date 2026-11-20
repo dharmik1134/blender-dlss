@@ -2,3 +2,4 @@ Referenced by issue #110674, 3.6.1 cycles light tree will cause normal map looks
 Referenced by issue #110271, Cycles: Intensity of rendered bump maps are different than Blender 3.5 and older version's renders.
 Referenced by issue #105776, Cycles: only apply function #ensure_valid_reflection to glossy materials
 Referenced by issue #95729, cycles normal shading issue with normalmaps and heightmaps
+Referenced by issue #56209, Normal map node produces wrong result after reflection fix patch
