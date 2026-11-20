@@ -1,3 +1,4 @@
 Referenced by issue #93446, shift a auto complete acting weirdly
 Referenced by issue #93447, group input from attribute broken
 Referenced by issue #93413, make links in geometry node editor doesn't work with multi input socket
+Referenced by issue #93416, VSE's selection not centred to images
