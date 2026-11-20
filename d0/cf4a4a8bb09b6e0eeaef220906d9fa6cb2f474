@@ -2,3 +2,4 @@ Referenced by commit 2f79f7987b7, Fix #136724: Retiming keys are covered by wave
 Referenced by commit f095f41c4a3, VSE: Faster timeline retiming keys drawing
 Referenced by commit ce9becae4c0, Fix: VSE thumbnails broken due to recent retiming draw changes
 Referenced by issue #136741, Fix 136724: Retiming keys are hidden under waveforms
+Referenced by issue #136742, Fix #136724: Retiming keys are covered by waveform
