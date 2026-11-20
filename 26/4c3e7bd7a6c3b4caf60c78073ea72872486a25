@@ -4,3 +4,4 @@ Referenced by issue #115727, Node Editor: Image and Principled have missing Enum
 Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orthographic view.
 Referenced by issue #113898, Regression: New Principled BSDF does not load keyframes or drivers correctly from prior versions
 Referenced by issue #113763, Spline attribute not rendered in Cycles (regression from 3.6)
+Referenced by issue #112935, New windows in Blender being added with wrong depth order on Mac 14.0
