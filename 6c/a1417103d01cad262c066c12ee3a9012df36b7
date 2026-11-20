@@ -1,2 +1,3 @@
 Referenced by issue #131285, Selecting Empty Space With Select Box Tool Selects Objects.
 Referenced by issue #131269, Vulkan "Interactive Light Track to Cursor" does not work
+Referenced by issue #131276, BUILD BUG: 'make update' Fails With `fatal: cannot change to 'dir" submodule update lib/windows_x64': Invalid argument`
