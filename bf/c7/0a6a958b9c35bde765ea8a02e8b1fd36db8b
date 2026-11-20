@@ -1,2 +1,3 @@
 Referenced by commit c4ef90f5a0b, Fix click-drag regression in fix for T86116
 Referenced by issue #86126, box selecting an item doesn't update the properties panel, only single click selecting.
+Referenced by issue #86114, Multires Displacement Smear brush + Dyntopo  Error
