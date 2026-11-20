@@ -1,3 +1,4 @@
 Referenced by issue #113400, Opening a blend file that has objects with animation transform cache previously imported from a USD will crash if the animation in the USD is missing afterwards
 Referenced by issue #111627, Bones are invisible, unless when viewed in Eevee
 Referenced by issue #111628, Regression: Crashes when sculpting a subdivided plane
+Referenced by issue #111619, 4.0.0-alpha Transparent mesh in 3D view > Object mode > Solid preview
