@@ -66,3 +66,4 @@ Referenced by issue #73655, Eevee black screen on first frame
 Referenced by issue #73656, Fill tool with unified strength checked not working as with unified strength unchecked
 Referenced by issue #73624, Can anyone explain why my viewport look degraded?
 Referenced by issue #73625, Array offset with multiple shapes
+Referenced by issue #73632, Vertex Snapping to Closest confusingly relies on Bounding Box
