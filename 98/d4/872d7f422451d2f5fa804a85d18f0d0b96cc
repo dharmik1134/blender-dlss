@@ -5,3 +5,4 @@ Referenced by issue #96844, Crash when trying to switch between workspaces and o
 Referenced by issue #96777, No option to import .obj
 Referenced by issue #96787, Edit mode normalize fails to respect locked groups
 Referenced by issue #96770, Graphical Glitches / System Freezing on Vega using HIP
+Referenced by issue #96763, Regression: New OBJ Exporter Incorrectly saving the materials in the MTL (materials) file, extra space before texture files
