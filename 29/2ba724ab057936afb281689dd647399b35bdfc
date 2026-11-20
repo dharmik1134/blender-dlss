@@ -1,3 +1,4 @@
 Referenced by issue #133106, Objects not selectable with Solid Shading and X-Ray
 Referenced by issue #132783, Connected proportional editing causes a pause before transform begins (zero area faces)
 Referenced by issue #132769, Regression: Cursor in popup don't update back to default after leaving numeric inputs
+Referenced by issue #132752, Vulkan: Image editor: Image is still visible after unlinking image editor active image
