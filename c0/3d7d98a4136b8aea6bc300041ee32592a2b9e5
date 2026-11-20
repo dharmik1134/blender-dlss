@@ -74,3 +74,4 @@ Referenced by issue #128768, Slight Deviation in When Baking an Animation
 Referenced by issue #128731, File Output node EXR output for passes displays differently in different applications
 Referenced by issue #128718, Crashes from the newest Blender
 Referenced by issue #128704, Library Override retains linked version of the ID
+Referenced by issue #128711, Crash when opening a .blend with Geometry Nodes bake
