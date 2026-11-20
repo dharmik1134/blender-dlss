@@ -1,1 +1,2 @@
 Referenced by commit de622bf2162, Fix #161775: Crash in bpy.app.handlers.render_stats in animation render
+Referenced by issue #161786, Fix #161775: Crash in bpy.app.handlers.render_stats in animation render
