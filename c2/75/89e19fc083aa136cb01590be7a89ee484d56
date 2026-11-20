@@ -40,3 +40,4 @@ Referenced by issue #46048, Cutom Properties
 Referenced by issue #46033, MultiLayer exr
 Referenced by issue #46041, 2 GPU cards (GTX 980 and GTX 980 TI) cause crashes
 Referenced by issue #46018, Inset and scale problems with faces
+Referenced by issue #46026, Brush Select ( " C "  ) bug - additionaly selects random vertices on any given mesh
