@@ -1,2 +1,3 @@
 Referenced by issue #90690, Grease Pencil layer transformations ignored by select tool
 Referenced by issue #89431, mantaflow instability on high timesteps
+Referenced by issue #89306, Grease Pencil: Point selection doesn't work correctly with modifiers
