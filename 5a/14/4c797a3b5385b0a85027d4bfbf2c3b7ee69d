@@ -8,3 +8,4 @@ Referenced by issue #63829, Orientation, in Gizmo and Global do not match
 Referenced by issue #63832, Crash when trying to save and image
 Referenced by issue #63816, Blender crashes on opening "famous" demo files
 Referenced by issue #63813, Saving images closes Blender
+Referenced by issue #63781, Alt-M for merging vertices bail out
