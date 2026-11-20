@@ -1,1 +1,2 @@
 Referenced by commit 179008f57a2, Fix T102685: Grease Pencil brush cursors missing on file open
+Referenced by commit c935a06edbf, Cleanup: correct comments in ED_editors_init
