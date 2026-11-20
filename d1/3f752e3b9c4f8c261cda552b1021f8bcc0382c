@@ -83,3 +83,4 @@ Referenced by issue #164817, Auto masking cavity Not working.
 Referenced by issue #164807, Vulkan crash while editing image
 Referenced by issue #164752, Texture Paint: Crash after painting a stroke with symmetry
 Referenced by issue #164740, Vector Blur creates an outline when using depth
+Referenced by issue #164749, Compositor: the Image Coordinates node now yields incorrect results
