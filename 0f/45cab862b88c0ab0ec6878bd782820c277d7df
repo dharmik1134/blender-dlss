@@ -97,3 +97,4 @@ Referenced by issue #84780, "Layout" workspace in attached file seems corrupted.
 Referenced by issue #84781, CUDA illegal address in cuStreamSynchronize
 Referenced by issue #84783, crashes when Mac wakes up
 Referenced by issue #84784, Regression: Time Remapping not displaying in the timeline anymore (displays wrong frame)
+Referenced by issue #84763, Convert To Grease Pencil is breaking
