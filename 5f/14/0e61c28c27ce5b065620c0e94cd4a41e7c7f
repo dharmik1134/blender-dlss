@@ -5,3 +5,4 @@ Referenced by issue #67414, Blender Crash when opening saved .blend file.
 Referenced by issue #67406, fbx export does not respect Only Deform Bones option
 Referenced by issue #67385, Bind in Laplacian Deform Modifier with new vertex group in Edit Mode crashes Blender
 Referenced by issue #67359, Keyframes for material animations don't appear
+Referenced by issue #67313, Wavelength Color not working
