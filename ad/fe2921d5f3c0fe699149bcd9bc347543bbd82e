@@ -10,3 +10,4 @@ Referenced by issue #160937, Bevel Shader node with Optix Render Device crashing
 Referenced by issue #160780, Rigify Finger scale bad behaviour when constrained by a "Transformation Constrain"
 Referenced by issue #160753, Perspective view snapping fails on loose mesh edges / loose vertices
 Referenced by issue #160723, Blender Shade Auto Smooth gives "No Asset Found at Path" error
+Referenced by issue #160639, Evaluate on Domain inside loop hard crashes Blender (Segmentation Fault)
