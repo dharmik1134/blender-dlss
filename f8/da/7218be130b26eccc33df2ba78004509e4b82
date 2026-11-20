@@ -6,3 +6,4 @@ Referenced by issue #70255, Filebrowser (python): Setting bookmarks_active crash
 Referenced by issue #70221, eevee camera "offscreen" black background bug
 Referenced by issue #70206, 2.81 - On Texture Paint the UV Map doesnt show up on the left viewport as it does on 2.80
 Referenced by issue #70187, Segmentation fault with edit mode operation
+Referenced by issue #70123, Crash: Add a circle in the viewport
