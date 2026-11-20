@@ -14,3 +14,4 @@ Referenced by issue #137540, Serious rotation-based motion blur issue on Mac Stu
 Referenced by issue #137507, File path of collection exporter incorrectly says relative paths unsupported
 Referenced by issue #137509, Vulkan backend freezes, crashes, etc when I turn on shadows in eevee
 Referenced by issue #137500, Crash after redoing multiresolution unsubdivide
+Referenced by issue #137493, "Active Spline" panel missing for Surface objects
