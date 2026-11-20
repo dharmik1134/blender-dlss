@@ -8,3 +8,4 @@ Referenced by issue #119549, Reseting operator properties invalidates filepath i
 Referenced by issue #119453, Screen Space Reflections disable Subsurface Material effect in EEVEE
 Referenced by issue #119455, Regression: dropping ANY asset into this file crashes Blender 4.1 release candidate
 Referenced by issue #119444, "hipErrorNoBinaryForGpu: Unable to find code object for all current devices!" with nVidia GPU and AMD iGPU
+Referenced by issue #114971, Mac M1 extreme memory use
