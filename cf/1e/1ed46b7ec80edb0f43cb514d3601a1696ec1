@@ -11,3 +11,4 @@ Referenced by issue #136344, Unable to render super large images as it crash at 
 Referenced by issue #128276, Marker after adding hiding element - Video editing
 Referenced by issue #128245, No data in the internal clipboard to paste - keyframes can't be copied to other project
 Referenced by issue #127925, photographer.use_elevation - user horizontal coordinate after turn on can't be turn off
+Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
