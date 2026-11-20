@@ -10,3 +10,4 @@ Referenced by issue #75362, Undo on Weight Paint disregard previous Brush change
 Referenced by issue #75343, Wireframe overylay is not working properly with multiple modifiers
 Referenced by issue #75347, cloth brush makes holes in my mesh
 Referenced by issue #75336, 3D viewport "shakes" after Windows update 1909 on external monitor
+Referenced by issue #75337, Texture mismatch in solid mode with color as texture selected
