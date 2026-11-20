@@ -5,3 +5,4 @@ Referenced by issue #159905, Regression: button styled with layout.alert drawn t
 Referenced by issue #159851, Fur in Add Object Curve shouled be disabled as Empty Hair when condition is not met
 Referenced by issue #159742, Baked Result Loses Instance Performance Benefit
 Referenced by issue #159700, With Unknown Step and Cause, Ctrl+X in Node Editor can cause Crash
+Referenced by issue #159693, Different Height of a Viewer Node due to hidden Node Options
