@@ -5,3 +5,4 @@ Referenced by issue #143842, Segfault while eevee preview and file write
 Referenced by issue #143167, Liboverride - Seemingly unresolvable/false positive sync warning
 Referenced by issue #143148, Material attributes referencing custom properties not working in some situations
 Referenced by issue #143139, 5.0: Removing Basis shape of Lattice revives a previously deleted shape key
+Referenced by issue #143131, No longer possible to add shape keys in Edit Mode
