@@ -1,3 +1,4 @@
 Referenced by issue #87862, Modular Tree Editor causes infinite loop display in the console window, does not work.
 Referenced by issue #87863, Mesh bisect can make face disappear
 Referenced by issue #87865, Mirror modifier is not applied on a curve objects
+Referenced by issue #87702, Generating one point with Line node in End Points mode
