@@ -6,3 +6,4 @@ Referenced by issue #77654, explode modifier doesnt react properly to vertex wei
 Referenced by issue #77655, Edit mode + wire appearance + Infront have wrong shading (regression)
 Referenced by issue #77646, Invisible voxel size grid
 Referenced by issue #77650, cycles render device option greyed out when GPU is selected/ GPU option selectable with Render Devices set to "None"
+Referenced by issue #77619, Reflection Plane is not working
