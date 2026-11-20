@@ -1,1 +1,2 @@
 Referenced by issue #95161, Node Math.Truncate or Math.Divide output incorrect result
+Referenced by issue #95164, Math nodes output incorrect results. Unstable calculation
