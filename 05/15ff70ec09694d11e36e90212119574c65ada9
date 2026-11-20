@@ -12,3 +12,4 @@ Referenced by issue #87369, Firefly caused by Ambient Oclussion and Custom Split
 Referenced by issue #87371, Point distribute does not generate points on boolean or joined geometry unless the geometry is also joined.
 Referenced by issue #87374, Open Image Denoise Crash
 Referenced by issue #87355, Crash using menu search from the top bar
+Referenced by issue #85734, Vector Math Bug.
