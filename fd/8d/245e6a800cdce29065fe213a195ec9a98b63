@@ -6,3 +6,4 @@ Referenced by issue #77969, driver value only updates visually if the user moves
 Referenced by issue #77942, Add Cube scales immediately upon creation after changing Size attribute on prior Add Cube command.
 Referenced by issue #77907, Box tool in Ortho does not behave as expected.
 Referenced by issue #77887, Shader: bump-node causes renderfailur
+Referenced by issue #77896, Objects without faces are invisible
