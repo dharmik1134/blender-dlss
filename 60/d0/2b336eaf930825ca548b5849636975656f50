@@ -1,2 +1,3 @@
 Referenced by issue #70995, Collections folder does not appear in file browser when linking or appending
 Referenced by issue #70948, Library Override: Parenting library override objects does not save offset from parent.
+Referenced by issue #70949, Blender crashes if you try to add an object to an overriden linked collection.
