@@ -1,3 +1,4 @@
 Referenced by issue #74746, Possible to change Library Overrided material once, but then locks.
 Referenced by issue #74748, Apply Base (Multiresolution Modifier) on mesh with shape keys distorts the mesh
 Referenced by issue #74397, Crash after undoing quadriflow remesh on duplicate with armature deform
+Referenced by issue #73811, UDIM glitches after switching modes
