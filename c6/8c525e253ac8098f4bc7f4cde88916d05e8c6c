@@ -12,3 +12,4 @@ Referenced by issue #160237, Blender Crashes after linking animation data
 Referenced by issue #160238, Sculpt Mode: Tip Roundness doesn't work with symmetry
 Referenced by issue #160230, 3d viewport rendered view and material preview mode no longer react interactively to movement of rgb curve node's curve points.
 Referenced by issue #160200, Geometry Nodes Repeat Zone Performance Regression in 5.2
+Referenced by issue #160201, 5.3.0 a: Compositor does not affect Render Result
