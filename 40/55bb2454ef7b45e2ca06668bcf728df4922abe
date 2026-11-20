@@ -5,3 +5,4 @@ Referenced by issue #156860, Renaming UV maps causes them to disappear (or crash
 Referenced by issue #156852, Compositor does not update render result if render is not visible
 Referenced by issue #156810, Nodes Drawing: RGB Curves node draws outside of node
 Referenced by issue #156800, Grease Pencil Gradient Tool Not Working
+Referenced by issue #156786, Crash when switching to GPU compositor with invalid link
