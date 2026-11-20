@@ -1,2 +1,3 @@
 Referenced by commit 0f9645a1cf2, Fix #159219: object type visibility & selectability filtered by instancer type
 Referenced by commit 88772fa9871, Fix: bones & metaball elements unselectable when in pose/edit mode
+Referenced by issue #165027, Viewport: improve object visibility/selectability behavior
