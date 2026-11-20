@@ -5,3 +5,4 @@ Referenced by issue #92767, Node Editor - Grid Lines Removed
 Referenced by issue #92770, Interface resolution get bigger if set the resolution scale to 0.99 and not change if set to 1.01
 Referenced by issue #92756, Import stl undo crash blender
 Referenced by issue #92743, Render border outside view OptiX denoising crash
+Referenced by issue #92485, Point to Volume node does not work with volumetric material.
