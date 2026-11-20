@@ -1,3 +1,4 @@
 Referenced by issue #121314, Curves: Enter edit mode crashes on macOS
 Referenced by issue #121015, macOS: Abnormal termination on exit after playback
 Referenced by issue #121003, OPTIX_ERROR_INVALID_VALUE
+Referenced by issue #120800, Linux oneAPI Cycles renderer stuck on loading render kernel
