@@ -56,3 +56,4 @@ Referenced by issue #75936, Objects not exported to Alembic if disabled in rende
 Referenced by issue #75920, Add object - Align to 3D cursor not working
 Referenced by issue #75911, Crash when switching to sculpt mode with multiresolution modifier is enabled
 Referenced by issue #75892, Avastar addon being active while sculpting causes crash on file reopening
+Referenced by issue #75849, Faces flickering when zoom or pan
