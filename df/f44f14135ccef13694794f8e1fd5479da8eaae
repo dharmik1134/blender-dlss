@@ -14,3 +14,4 @@ Referenced by issue #141160, Geometry Nodes: Dragging from a string output socke
 Referenced by issue #141142, UI: All subsequent props in layout will use emboss=False
 Referenced by issue #141132, Blender crashes with background grease pencil rendering
 Referenced by issue #141100, Compositor: Duplicated nodes when pressing Setup Tracking Scene.
+Referenced by issue #141082, Crash During Overlap Check
