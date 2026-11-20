@@ -29,3 +29,4 @@ Referenced by issue #79577, NLA Strips reverting their Extrapolation from "hold"
 Referenced by issue #79564, Moving object with modifier "Curve". Deformation after moving and cancel.
 Referenced by issue #79553, StretchTo constraint: Apply Pose as Rest Pose changes bone length
 Referenced by issue #79556, Snap vertices with "Closest" is not acting as expected
+Referenced by issue #79557, EEVEE normalize node gives infinity for a zero length vector, EMIT pass color is (NaN, NaN, NaN)
