@@ -1,2 +1,3 @@
 Referenced by issue #166747, Fluid domains render incorrectly while a panel or editor edge is held/drag-mode during rendering.
 Referenced by issue #166701, Renaming Vertex Group Breaks Shapekey's Vertex Group Reference
+Referenced by issue #166307, Undoing a bone deletion in editmode deletes corresponding posebone custom properties
