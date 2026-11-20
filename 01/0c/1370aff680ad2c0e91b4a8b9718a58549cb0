@@ -1,2 +1,3 @@
 Referenced by issue #80318, crash on selecting shading tab,selecting materials tab of an object, selecting viewport shading view, rendered viewport view.
 Referenced by issue #80054, Blender 2.91 Eevee crash (preview / render)
+Referenced by issue #80058, Can't access "Select non-manifold" via search bar
