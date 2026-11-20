@@ -27,3 +27,4 @@ Referenced by issue #136263, Volume data over ~4GB makes all views except `Cycle
 Referenced by issue #136129, Getting "Missing Textures (or linked)" when trying to paint textures
 Referenced by issue #135897, Freeze/hang while playing audio with audaspace
 Referenced by issue #135696, Alembic: Imported curve objects have incorrect motion blur
+Referenced by issue #135688, NLA Action Strips set to Reverse do not display keyframes properly when editing in Graph Editor.
