@@ -1,3 +1,4 @@
 Referenced by commit 49d3d293558, UI: move playhead snapping to footer
 Referenced by issue #148648, Fix: Some animation editors should show the footer by default
 Referenced by issue #145577, Remove Timeline
+Referenced by issue #144922, UI: move playhead snapping to footer
