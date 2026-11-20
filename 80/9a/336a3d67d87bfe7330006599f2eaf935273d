@@ -1,2 +1,3 @@
 Referenced by issue #107577, Regression: Cycles: crash and CUDA error on rendering with denoising
 Referenced by issue #106792, Regression: Invert Visible from Pie menu is waiting for input
+Referenced by issue #105926, Sharp edge attribute gets cleared if all edges of mesh are sharp
