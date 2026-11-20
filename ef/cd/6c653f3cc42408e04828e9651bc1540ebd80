@@ -3,3 +3,4 @@ Referenced by commit 7627787db05, Fix: Clicking shapekey icon in outliner doesn'
 Referenced by commit c8ec419232f, Fix #158992: Crash displaying linked shape keys in outliner
 Referenced by issue #161456, Fix: Missing break
 Referenced by issue #160766, Crash deleting object in outliner if it is also showing a shape key
+Referenced by issue #160767, Crash expanding linked mesh with shape key in outliner library overrides hierarchies view
