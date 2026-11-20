@@ -46,3 +46,4 @@ Referenced by issue #163866, OptiX_ERROR_INTERNAL_ERROR during optixDeviceContex
 Referenced by issue #163832, Sudden Crash
 Referenced by issue #163767, Selecting object in Dope/Graph/Timeline doesn't work
 Referenced by issue #163748, GP When merging two layers, strokes with fill settings will become unfilled
+Referenced by issue #163743, Add Image/Sequence to the sequencer - lenght option not functional
