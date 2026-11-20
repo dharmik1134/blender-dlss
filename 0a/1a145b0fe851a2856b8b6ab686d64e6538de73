@@ -1,1 +1,2 @@
 Referenced by issue #160671, Reloading packed library causes assert
+Referenced by issue #160673, Assertion failure when baking a noise texture plugged into a color ramp
