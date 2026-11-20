@@ -14,3 +14,4 @@ Referenced by issue #127925, photographer.use_elevation - user horizontal coordi
 Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
 Referenced by issue #127142, Blender adds Grease Pencil Objects to Scene when appending IDs with annotations (e.g. in their shader editor)
 Referenced by issue #124617, Same copybuffer is used by each blender version
+Referenced by issue #123917, Moving empty to collection not moving all objects
