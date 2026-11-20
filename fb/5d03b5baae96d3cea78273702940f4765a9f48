@@ -8,3 +8,4 @@ Referenced by issue #116032, EEVEE Next: Horizon scan SSGI makes wave-like artif
 Referenced by issue #116022, ply-Import fails if first byte of binary vertex coordinates is equal to 0x0a or 0x0d
 Referenced by issue #116023, In edit mode, bevel ctrl+b and move the mouse to determine the width, close Blender.
 Referenced by issue #115925, Accessing material panel after switching to EEVEE Next crashes Blender
+Referenced by issue #115824, BMesh: Optimize copying attributes from many elements at once
