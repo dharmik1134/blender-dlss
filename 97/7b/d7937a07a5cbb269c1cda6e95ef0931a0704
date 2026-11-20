@@ -9,3 +9,4 @@ Referenced by issue #83859, Addon: 3d Viewport Pie Menus. Press-move-release beh
 Referenced by issue #83860, Crash with any acction on blender 2.92 or Asset Browser branch
 Referenced by issue #83861, Snapping popover, called with Ctrl+Shift+Tab disappear after click
 Referenced by issue #83850, Sculpt mode. Layer brush. Persistent base breaks with local mode.
+Referenced by issue #83852, Background scene cause a crash in render animation
