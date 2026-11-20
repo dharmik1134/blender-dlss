@@ -1,2 +1,3 @@
 Referenced by issue #137740, Illegal address in CUDA queue synchronize (shader_eval_background)
 Referenced by issue #132783, Connected proportional editing causes a pause before transform begins (zero area faces)
+Referenced by issue #132641, Undoing Vertex Group deletion in Edit Mode results in ruin
