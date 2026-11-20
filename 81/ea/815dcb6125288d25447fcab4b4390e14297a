@@ -7,3 +7,4 @@ Referenced by issue #59391, 2.80 Crash on selecting an entire collection and sna
 Referenced by issue #59377, Parts of a mesh select even if the cursor is far away from them
 Referenced by issue #59378, The grid and coordinate axes are destroyed
 Referenced by issue #59358, Wrong status bar keymap for release confirms and right click select
+Referenced by issue #59353, dead bookmarks cannot be deleted
