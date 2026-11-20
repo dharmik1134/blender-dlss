@@ -4,3 +4,4 @@ Referenced by issue #91861, shadowcatcher objects appear black in the environmen
 Referenced by issue #91831, Denoising incomplete render tiles
 Referenced by issue #91788, adding a movie strip to the video sequence editor changes the scene frame rate, this breaks all alembic currrently in use by the scene if they have a different framerate
 Referenced by issue #91709, Blender 3.0 Append Bug
+Referenced by issue #91687, Build 3.0 Sept 22 release
