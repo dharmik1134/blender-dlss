@@ -1,1 +1,2 @@
 Referenced by commit b7f1aa4a41e, Tests: Add Cycles test for normal map light leaking
+Referenced by commit 34838a95318, Revert "Cycles: Fix inconsistency in Ng handling between Microfacets and other closures"
