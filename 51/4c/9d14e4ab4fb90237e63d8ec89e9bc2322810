@@ -1,2 +1,3 @@
 Referenced by issue #69167, VSE - "Render Audio" exports only one audio strip in some cases
 Referenced by issue #68945, VSE - Improper audio on frame 1 when exporting to lossy-compressed audio
+Referenced by issue #65410, Sculpting using node texture brush and 'Threaded Sculpt' will produce noise
