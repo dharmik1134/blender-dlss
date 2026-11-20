@@ -1,1 +1,2 @@
 Referenced by issue #166260, FBX: Importing a file made with Blender yields several "ERROR Corner 0 has out of range edge index -1094795586" diagnostic traces
+Referenced by issue #166209, Cycles: shading seam at a sharp edge with a baked tangent-space normal map
