@@ -1,3 +1,4 @@
 Referenced by issue #94661, Out-of-bounds memory access due to malformed DDS image file
 Referenced by issue #94629, Out-of-bounds memory access in IMB_flipy() due to large image dimensions
 Referenced by issue #94600, Constraint Shrinkwrap does not applies, it reset all changes
+Referenced by issue #94581, Geometry Nodes: Delete Geometry deletes wrong instances if their indices form a range starting from 0
