@@ -61,3 +61,4 @@ Referenced by issue #79422, Fluid (Liquid mode) domain doesnt update -using old 
 Referenced by issue #79423, Fluid Domain (Liquid mode) - changing "Frame Start" setting for sim causes strange Replay errors
 Referenced by issue #79404, Bug when using boolean intersect on simple primitives.
 Referenced by issue #79413, Metaballs as particles vanish on animation
+Referenced by issue #79402, redo_post & redo_pre handlers get called after operator property changed
