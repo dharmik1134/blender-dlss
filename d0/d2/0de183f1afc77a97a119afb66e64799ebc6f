@@ -3,3 +3,4 @@ Referenced by issue #75459, blender sometimes crashes playing around with the te
 Referenced by issue #75441, Cycles - Render errors when object scaled to 0 with motion blur
 Referenced by issue #75443, Color Management - Use Curves - crash
 Referenced by issue #75432, Progressive refine performance regression with denoising data (Cycles)
+Referenced by issue #75440, X-Axis mirror for armature not generate on extrude
