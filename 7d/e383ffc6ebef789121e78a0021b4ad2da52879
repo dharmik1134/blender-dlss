@@ -2,3 +2,4 @@ Referenced by issue #126695, Geometry Nodes: cone primitive's origin is not cent
 Referenced by issue #126544, Gpencil: Fill tool produces undesired images, user gets promted on blender exit
 Referenced by issue #126507, GPv3: modifier panel not available after linking/appending GPv2 grease pencil element
 Referenced by issue #126476, 'Rendered' or 'Material preview' crashes on empty project
+Referenced by issue #126460, Asset browser: cannot drag & drop library material to modifier socket
