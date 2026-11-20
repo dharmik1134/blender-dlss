@@ -5,3 +5,4 @@ Referenced by issue #62051, 2.8: Python API: bpy.context.object not available in
 Referenced by issue #62034, wrong rotation in perspective and ortographic view's
 Referenced by issue #62040, Irradiance Volume broken
 Referenced by issue #62024, Crash when entering Wireframe mode while in pose mode
+Referenced by issue #61252, Triangles showing in object mode wireframe view
