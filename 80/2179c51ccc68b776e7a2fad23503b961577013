@@ -16,3 +16,4 @@ Referenced by issue #150942, Occlude and backface culling paint texture bug with
 Referenced by issue #150718, Vertex Groups cannot be deleted on macOS — even on a fresh mesh (Blender 4.4.3)
 Referenced by issue #150426, Blender freezes in Sequencer when enabling Render Preview (AMD GPU)
 Referenced by issue #150361, crash
+Referenced by issue #150102, Autosave was nothing but a text file
