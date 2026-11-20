@@ -57,3 +57,4 @@ Referenced by issue #75920, Add object - Align to 3D cursor not working
 Referenced by issue #75911, Crash when switching to sculpt mode with multiresolution modifier is enabled
 Referenced by issue #75892, Avastar addon being active while sculpting causes crash on file reopening
 Referenced by issue #75849, Faces flickering when zoom or pan
+Referenced by issue #75806, Zoom and Move seem to be disabled when using this file. Looking at file may give indication of what caused issue.
