@@ -8,3 +8,4 @@ Referenced by issue #83610, Sculpt mode. Switching back to tool with brushes fro
 Referenced by issue #83614, Rendering animation using "Generate" type modifiers after animated displacement texture crashes Blender
 Referenced by issue #83581, "Only local" ambient occlusion option causes error on OptiX 2.92
 Referenced by issue #83584, Optix AO Cuda Error
+Referenced by issue #82432, 2.92 Pen Pressure is broken
