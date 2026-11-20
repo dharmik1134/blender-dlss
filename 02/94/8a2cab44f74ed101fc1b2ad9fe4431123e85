@@ -74,3 +74,4 @@ Referenced by issue #88714, After update, I can't render video editing.
 Referenced by issue #88718, Permission Denied
 Referenced by issue #88720, Render viewport turning Green
 Referenced by issue #88710, Autosmooth + Custom Normals is slow
+Referenced by issue #88690, Repeated segmentation faults on animation playback
