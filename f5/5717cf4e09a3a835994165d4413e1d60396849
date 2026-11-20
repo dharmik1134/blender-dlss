@@ -1,1 +1,2 @@
 Referenced by issue #158811, Regression: `Points to Curves` is non-deterministic above 1024 points
+Referenced by issue #157340, Compositor: variable size blur difference between CPU & GPU at some specific values
