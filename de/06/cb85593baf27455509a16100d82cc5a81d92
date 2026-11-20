@@ -14,3 +14,4 @@ Referenced by issue #86657, Incorrect link drawing after link cutting tool
 Referenced by issue #86664, Attr don't show up in spreadsheet if attr coming from object info node
 Referenced by issue #86651, Missing `node group` updates with new primitive nodes
 Referenced by issue #86653, Issues with primitive nodes, materials and UV coordinates
+Referenced by issue #86448, EEVEE SSR Refraction Depth regression
