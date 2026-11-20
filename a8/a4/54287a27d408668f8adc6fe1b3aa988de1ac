@@ -7,3 +7,4 @@ Referenced by commit fa1c214c5b2, Fix crash in Solidify modifier with Inner Crea
 Referenced by issue #109691, Regression: Edge Crease behaves differently between Complex and Simple Solidify
 Referenced by issue #105912, Regression: edge crease lost after a texture paint stroke (modifiers present)
 Referenced by issue #105779, WIP: Mesh: Store active and default UV map with strings
+Referenced by issue #102772, Regression: creases lost with two subsurf modifier
