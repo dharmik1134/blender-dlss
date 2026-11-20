@@ -1,2 +1,3 @@
 Referenced by issue #107262, Regression: Snap to vertex by Active Element moves item further and further away each time.
 Referenced by issue #107080, Long packing time for fraction margin method,
+Referenced by issue #107081, Slow selection with context variables
