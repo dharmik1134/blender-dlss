@@ -24,3 +24,4 @@ Referenced by issue #62935, Copy Constraint to object has no effect until new co
 Referenced by issue #62916, Applying boolean modifier does not set material of new surfaces properly.
 Referenced by issue #62925, Append shortcut work fine only in specify area of Blender window.
 Referenced by issue #62914, Ctrl + Z is very slowly in Object Mode
+Referenced by issue #61474, Laggy interaction with gizmos, does not happen when running other 3D apps at the same time
