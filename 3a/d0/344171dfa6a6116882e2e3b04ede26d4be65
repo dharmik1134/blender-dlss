@@ -1,1 +1,2 @@
 Referenced by commit 75849b099f2, Fix T47838: Walk gravity fails w/ intersecting objects
+Referenced by issue #47838, Walk Navigation fails to use gravity with intersecting objects
