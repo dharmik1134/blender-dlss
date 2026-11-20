@@ -5,3 +5,4 @@ Referenced by issue #76718, Eevee renders completely white (overbright) viewport
 Referenced by issue #76705, Ctrl-G creates Collection, but not linked to scene. Includes auto created rigid body collections and added through + in object prop. panel
 Referenced by issue #76707, Sculpt mask invisible if some physics mode on
 Referenced by issue #76691, [Mantaflow] the number of particles increases over time
+Referenced by issue #76320, Video Editor: seq_prefetch_cache_is_full while undoing
