@@ -1,2 +1,3 @@
 Referenced by commit 8652e69d8bd, Fix T90447: 3D view transform locks do not use driver colors
 Referenced by commit c0fb8375f66, Fix T89515: Clicking on Favorites in File Browser will rename them
+Referenced by issue #83964, Eevee performance issue: calculating shader tree despite it is off with mix.
