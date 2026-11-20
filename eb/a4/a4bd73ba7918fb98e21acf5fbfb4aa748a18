@@ -5,3 +5,4 @@ Referenced by issue #71688, EEVEE Shader Compilation freezes and crashes afterwa
 Referenced by issue #71669, Mesh gets transparency in a specific vertex group after trying to render in EEVEE
 Referenced by issue #71671, Bones in edit mode appears some weird shapes.
 Referenced by issue #71675, Can't select objects that disappear randomly with eevee
+Referenced by issue #71659, Blender Crashes
