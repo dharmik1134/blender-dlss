@@ -67,6 +67,9 @@ struct Popover {
   PopoverCreateFunc popover_func;
   const PanelType *panel_type;
 
+  /** Optional context passed by the creator, copied into the layout each time it's created. */
+  std::optional<bContextStore> context;
+
   /* Size in pixels (ui scale applied). */
   int ui_size_x;
 
@@ -106,6 +109,9 @@ static void popover_create_block(bContext *C,
     if (pup->but->context) {
       pup->layout->context_copy(pup->but->context);
     }
+  }
+  if (pup->context) {
+    pup->layout->context_copy(&*pup->context);
   }
 }
 
@@ -263,7 +269,8 @@ PopupBlockHandle *popover_panel_create(bContext *C,
                                        ARegion *butregion,
                                        Button *but,
                                        PopoverCreateFunc popover_func,
-                                       const PanelType *panel_type)
+                                       const PanelType *panel_type,
+                                       const bContextStore *context)
 {
   wmWindow *window = CTX_wm_window(C);
   const uiStyle *style = style_get_dpi();
@@ -271,6 +278,9 @@ PopupBlockHandle *popover_panel_create(bContext *C,
   /* Create popover, buttons are created from callback. */
   Popover *pup = MEM_new<Popover>(__func__);
   pup->but = but;
+  if (context) {
+    pup->context = *context;
+  }
 
   /* FIXME: maybe one day we want non panel popovers? */
   {
@@ -315,7 +325,8 @@ PopupBlockHandle *popover_panel_create(bContext *C,
 wmOperatorStatus popover_panel_invoke(bContext *C,
                                       const char *idname,
                                       bool keep_open,
-                                      ReportList *reports)
+                                      ReportList *reports,
+                                      const bContextStore *context)
 {
   Layout *layout;
   PanelType *pt = WM_paneltype_find(idname, true);
@@ -331,7 +342,8 @@ wmOperatorStatus popover_panel_invoke(bContext *C,
 
   Block *block = nullptr;
   if (keep_open) {
-    PopupBlockHandle *handle = popover_panel_create(C, nullptr, nullptr, item_paneltype_func, pt);
+    PopupBlockHandle *handle = popover_panel_create(
+        C, nullptr, nullptr, item_paneltype_func, pt, context);
     Popover *pup = static_cast<Popover *>(handle->popup_create_vars.arg);
     block = pup->block;
 
@@ -346,6 +358,10 @@ wmOperatorStatus popover_panel_invoke(bContext *C,
   else {
     Popover *pup = popover_begin(C, U.widget_unit * pt->ui_units_x, false);
     layout = popover_layout(pup);
+    if (context) {
+      /* Not refreshed, so no need to store it in `pup`. */
+      layout->context_copy(context);
+    }
     ui::UI_paneltype_draw(C, pt, layout);
     ui::popover_end(C, pup, nullptr);
     block = pup->block;

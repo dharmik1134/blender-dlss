@@ -2176,6 +2176,7 @@ static void rna_def_drivervar(BlenderRNA *brna)
   RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
   RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", DVAR_FLAG_UI_COLLAPSED);
   RNA_def_property_ui_text(prop, "Expanded", "Show the variable's settings in the user interface");
+  RNA_def_property_ui_icon(prop, ICON_RIGHTARROW, 1);
   RNA_def_property_update(prop, NC_ANIMATION | ND_KEYFRAME_PROP, nullptr);
 }
 

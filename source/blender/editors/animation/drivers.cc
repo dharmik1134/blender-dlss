@@ -23,6 +23,7 @@
 #include "BKE_context.hh"
 #include "BKE_fcurve.hh"
 #include "BKE_fcurve_driver.h"
+#include "BKE_lib_id.hh"
 #include "BKE_report.hh"
 
 #include "DEG_depsgraph.hh"
@@ -797,6 +798,62 @@ void ANIM_copy_as_driver(ID *target_id, const char *target_path, const char *var
 }
 
 /* ************************************************** */
+/* Driver Popover */
+
+/* Context members holding the property the driver popover was opened for. */
+static constexpr const char *driver_popover_id_member = "driver_popover_id_session_uid";
+static constexpr const char *driver_popover_path_member = "driver_popover_path";
+static constexpr const char *driver_popover_index_member = "driver_popover_index";
+
+/**
+ * Open the driver popover for the given property. The property is passed to the popover through
+ * its context, rather than having the popover use the active button: that changes while the
+ * popover is open, e.g. an eyedropper started from the popover clears it.
+ *
+ * The ID is stored by session UID rather than pointer, so it's looked up again on every redraw
+ * and an ID freed while the popover is open (e.g. by undo) isn't accessed.
+ */
+static void driver_popover_invoke(bContext *C,
+                                  PointerRNA *ptr,
+                                  PropertyRNA *prop,
+                                  const int index,
+                                  ReportList *reports)
+{
+  const std::optional<std::string> path = RNA_path_from_ID_to_property(ptr, prop);
+  if (!path) {
+    return;
+  }
+  bContextStore context;
+  context.entries.append({driver_popover_id_member, int64_t(ptr->owner_id->session_uid)});
+  context.entries.append({driver_popover_path_member, *path});
+  context.entries.append({driver_popover_index_member, int64_t(index)});
+  ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, reports, &context);
+}
+
+bool ANIM_driver_popover_property_get(const bContext *C,
+                                      PointerRNA *r_ptr,
+                                      PropertyRNA **r_prop,
+                                      int *r_index)
+{
+  const std::optional<int64_t> session_uid = CTX_data_int_get(C, driver_popover_id_member);
+  const std::optional<StringRefNull> path = CTX_data_string_get(C, driver_popover_path_member);
+  const std::optional<int64_t> index = CTX_data_int_get(C, driver_popover_index_member);
+  if (!session_uid || !path || !index) {
+    return false;
+  }
+  ID *id = BKE_libblock_find_session_uid(CTX_data_main(C), uint32_t(*session_uid));
+  if (!id) {
+    return false;
+  }
+  const PointerRNA id_ptr = RNA_id_pointer_create(id);
+  if (!RNA_path_resolve_property(&id_ptr, path->c_str(), r_ptr, r_prop)) {
+    return false;
+  }
+  *r_index = int(*index);
+  return true;
+}
+
+/* ************************************************** */
 /* UI-Button Interface */
 
 /* Add Driver - Enum Defines ------------------------- */
@@ -1031,7 +1088,7 @@ static wmOperatorStatus add_driver_button_invoke(bContext *C,
 
     /* 2) Show editing panel for setting up this driver */
     /* TODO: Use a different one from the editing popover, so we can have the single/all toggle? */
-    ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, op->reports);
+    driver_popover_invoke(C, &ptr, prop, index, op->reports);
   }
 
   return OPERATOR_INTERFACE;
@@ -1116,7 +1173,7 @@ static wmOperatorStatus edit_driver_button_exec(bContext *C, wmOperator *op)
   ui::context_active_but_prop_get(C, &ptr, &prop, &index);
 
   if (ptr && ptr.has_owner_id() && prop) {
-    ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, op->reports);
+    driver_popover_invoke(C, &ptr, prop, index, op->reports);
   }
 
   return OPERATOR_INTERFACE;

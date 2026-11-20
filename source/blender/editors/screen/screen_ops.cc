@@ -65,6 +65,7 @@
 #include "ED_buttons.hh"
 #include "ED_fileselect.hh"
 #include "ED_image.hh"
+#include "ED_keyframing.hh"
 #include "ED_keyframes_keylist.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
@@ -7434,14 +7435,16 @@ static wmOperatorStatus drivers_editor_show_exec(bContext *C, wmOperator *op)
   int index;
   PointerRNA ptr;
   PropertyRNA *prop;
-  ui::Button *but = ui::context_active_but_prop_get(C, &ptr, &prop, &index);
+  /* From the driver popover, use the property it was opened for. */
+  const bool has_prop = ANIM_driver_popover_property_get(C, &ptr, &prop, &index) ||
+                        ui::context_active_but_prop_get(C, &ptr, &prop, &index);
 
   /* changes context! */
   if (WM_window_open_temp(C, IFACE_("Blender Drivers Editor"), SPACE_GRAPH, false)) {
     ED_drivers_editor_init(C, CTX_wm_area(C));
 
     /* activate driver F-Curve for the property under the cursor */
-    if (but) {
+    if (has_prop) {
       bool driven, special;
       FCurve *fcu = BKE_fcurve_find_by_rna_context_ui(
           C, &ptr, prop, index, nullptr, nullptr, &driven, &special);

@@ -285,6 +285,18 @@ bool ANIM_driver_vars_paste(ReportList *reports, FCurve *fcu, bool replace);
  */
 void ANIM_copy_as_driver(ID *target_id, const char *target_path, const char *var_name);
 
+/* -------- */
+
+/**
+ * Get the property the driver editing popover (`GRAPH_PT_drivers_popover`) was opened for, from
+ * the popover's context.
+ * \return false outside of that popover, or when the property can't be resolved anymore.
+ */
+bool ANIM_driver_popover_property_get(const bContext *C,
+                                      PointerRNA *r_ptr,
+                                      PropertyRNA **r_prop,
+                                      int *r_index);
+
 /** \} */
 
 /* -------------------------------------------------------------------- */

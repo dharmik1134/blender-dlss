@@ -957,10 +957,16 @@ void popup_menu_but_set(PopupMenu *pup, ARegion *butregion, Button *but);
 
 struct Popover;
 
+/**
+ * \param context: Optional context for the panel to draw with, kept for the popover's lifetime so
+ * it's also available when the popover refreshes. Use it to pass what the popover is about when
+ * that isn't otherwise in the context.
+ */
 wmOperatorStatus popover_panel_invoke(bContext *C,
                                       const char *idname,
                                       bool keep_open,
-                                      ReportList *reports);
+                                      ReportList *reports,
+                                      const bContextStore *context = nullptr);
 
 /**
  * Only return handler, and set optional title.

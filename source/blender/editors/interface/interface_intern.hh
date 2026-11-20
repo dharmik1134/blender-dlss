@@ -1214,11 +1214,13 @@ PopupBlockHandle *popup_menu_create(bContext *C,
 
 using PopoverCreateFunc = std::function<void(bContext *, Layout *, PanelType *)>;
 
+/** \param context: Optional, see #popover_panel_invoke. */
 PopupBlockHandle *popover_panel_create(bContext *C,
                                        ARegion *butregion,
                                        Button *but,
                                        PopoverCreateFunc popover_func,
-                                       const PanelType *panel_type);
+                                       const PanelType *panel_type,
+                                       const bContextStore *context = nullptr);
 
 /* `interface_region_menu_pie.cc` */
 

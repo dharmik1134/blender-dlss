@@ -49,6 +49,7 @@
 #include "RNA_prototypes.hh"
 
 #include "ED_anim_api.hh"
+#include "ED_keyframing.hh"
 #include "ED_screen.hh"
 #include "ED_undo.hh"
 
@@ -1017,54 +1018,63 @@ static void graph_draw_driver_messages(ui::Layout &layout, FCurve *fcu)
   }
 }
 
-/* A single driver variable, as a collapsible layout panel. */
-static void graph_draw_driver_variable(
-    const bContext *C, ui::Layout &layout, ID *id, ChannelDriver *driver, DriverVar &dvar)
+/* Header of a driver variable: expand toggle, type, name, value (when collapsed), and remove
+ * button. */
+static void graph_draw_driver_variable_header(ui::Layout &header,
+                                              ID *id,
+                                              ChannelDriver *driver,
+                                              DriverVar &dvar,
+                                              PointerRNA &dvar_ptr,
+                                              const bool draw_value)
 {
-  ui::Block *block = layout.block();
-  PointerRNA dvar_ptr = RNA_pointer_create_discrete(id, RNA_DriverVariable, &dvar);
+  ui::Block *block = header.block();
+  header.use_property_split_set(false);
 
-  ui::PanelLayout panel = layout.panel_prop(C, &dvar_ptr, "show_expanded");
+  /* Not aligned, so the type button keeps its own rounded corners next to the borderless
+   * toggle. */
+  ui::Layout &type_row = header.row(false);
+  type_row.alignment_set(ui::LayoutAlign::Left);
+  ui::Layout &toggle_row = type_row.row(true);
+  toggle_row.emboss_set(ui::EmbossType::None);
+  toggle_row.prop(&dvar_ptr, "show_expanded", ui::ITEM_R_ICON_ONLY, "", ICON_NONE);
+  type_row.prop(&dvar_ptr, "type", ui::ITEM_R_ICON_ONLY, "", ICON_NONE);
 
-  /* Header: type, name, value, and remove button. */
-  {
-    ui::Layout &header = *panel.header;
-    header.use_property_split_set(false);
+  ui::Layout &name_row = header.row(true);
+  name_row.red_alert_set(dvar.flag & DVAR_FLAG_INVALID_NAME);
+  name_row.prop(&dvar_ptr, "name", UI_ITEM_NONE, "", ICON_NONE);
 
-    ui::Layout &type_row = header.row(true);
-    type_row.alignment_set(ui::LayoutAlign::Left);
-    type_row.prop(&dvar_ptr, "type", ui::ITEM_R_ICON_ONLY, "", ICON_NONE);
-
-    ui::Layout &name_row = header.row(true);
-    name_row.red_alert_set(dvar.flag & DVAR_FLAG_INVALID_NAME);
-    name_row.prop(&dvar_ptr, "name", UI_ITEM_NONE, "", ICON_NONE);
-
-    ui::Layout &value_row = header.row(true);
-    value_row.alignment_set(ui::LayoutAlign::Right);
-    value_row.active_set(false);
-    value_row.label(driver_var_value_str(dvar), ICON_NONE);
-
-    ui::Layout &buttons_row = header.row(true);
-    buttons_row.emboss_set(ui::EmbossType::None);
-    block_layout_set_current(block, &buttons_row);
-    if (dvar.flag & DVAR_FLAG_INVALID_NAME) {
-      ui::Button *but = uiDefIconBut(block,
-                                     ui::ButtonType::But,
-                                     ICON_STATUS_ERROR,
-                                     0,
-                                     0,
-                                     UI_UNIT_X,
-                                     UI_UNIT_Y,
-                                     nullptr,
-                                     0.0,
-                                     0.0,
-                                     TIP_("Invalid variable name, click here for details"));
-      button_func_set(
-          but, [dvar = &dvar](bContext &C) { driver_dvar_invalid_name_query_cb(&C, dvar); });
+  if (draw_value) {
+    /* Size the value to its text, the name field takes whatever space is left. Labels are
+     * otherwise estimated at a fixed width, which squeezes the name. The name has priority: the
+     * value only gets the space the full name doesn't need, and is hidden when too little is
+     * left. The layout engine shrinks all items proportionally, so do this by hand. */
+    const std::string value = driver_var_value_str(dvar);
+    float value_width = ui::fontstyle_string_width(UI_FSTYLE_WIDGET, value.c_str()) +
+                        UI_UNIT_X * 0.5f;
+    if (header.width() > 0) {
+      /* Expand toggle, type, delete (and error) buttons, box padding and spacing. */
+      const float other_width = UI_UNIT_X *
+                                ((dvar.flag & DVAR_FLAG_INVALID_NAME) ? 6.5f : 5.5f);
+      const float name_width = ui::fontstyle_string_width(UI_FSTYLE_WIDGET, dvar.name) +
+                               UI_UNIT_X;
+      value_width = std::min(value_width, header.width() - other_width - name_width);
     }
+    if (value_width >= UI_UNIT_X) {
+      ui::Layout &value_row = header.row(true);
+      value_row.ui_units_x_set(value_width / UI_UNIT_X);
+      value_row.fixed_size_set(true);
+      value_row.active_set(false);
+      value_row.label(value, ICON_NONE);
+    }
+  }
+
+  ui::Layout &buttons_row = header.row(true);
+  buttons_row.emboss_set(ui::EmbossType::None);
+  block_layout_set_current(block, &buttons_row);
+  if (dvar.flag & DVAR_FLAG_INVALID_NAME) {
     ui::Button *but = uiDefIconBut(block,
                                    ui::ButtonType::But,
-                                   ICON_X,
+                                   ICON_STATUS_ERROR,
                                    0,
                                    0,
                                    UI_UNIT_X,
@@ -1072,19 +1082,31 @@ static void graph_draw_driver_variable(
                                    nullptr,
                                    0.0,
                                    0.0,
-                                   TIP_("Delete driver variable"));
-    button_func_set(but, [id, driver, dvar = &dvar](bContext &C) {
-      driver_delete_var_cb(&C, driver, dvar);
-      do_graph_dependency_change_cb(&C, id);
-    });
+                                   TIP_("Invalid variable name, click here for details"));
+    button_func_set(
+        but, [dvar = &dvar](bContext &C) { driver_dvar_invalid_name_query_cb(&C, dvar); });
   }
+  ui::Button *but = uiDefIconBut(block,
+                                 ui::ButtonType::But,
+                                 ICON_X,
+                                 0,
+                                 0,
+                                 UI_UNIT_X,
+                                 UI_UNIT_Y,
+                                 nullptr,
+                                 0.0,
+                                 0.0,
+                                 TIP_("Delete driver variable"));
+  button_func_set(but, [id, driver, dvar = &dvar](bContext &C) {
+    driver_delete_var_cb(&C, driver, dvar);
+    do_graph_dependency_change_cb(&C, id);
+  });
+}
 
-  if (!panel.body) {
-    return;
-  }
-
-  /* Body: settings depending on the variable type. */
-  ui::Layout &body = panel.body->column(false);
+/* Settings of a driver variable depending on its type. */
+static void graph_draw_driver_variable_settings(ui::Layout &layout, ID *id, DriverVar &dvar)
+{
+  ui::Layout &body = layout.column(false);
   body.use_property_split_set(true);
   body.use_property_decorate_set(false);
   switch (dvar.type) {
@@ -1108,10 +1130,37 @@ static void graph_draw_driver_variable(
   }
 }
 
+/* A single driver variable: header, settings, and value, each in its own box, stacked. Collapsed
+ * variables only show the header, with the value in it. */
+static void graph_draw_driver_variable(ui::Layout &layout,
+                                       ID *id,
+                                       ChannelDriver *driver,
+                                       DriverVar &dvar)
+{
+  PointerRNA dvar_ptr = RNA_pointer_create_discrete(id, RNA_DriverVariable, &dvar);
+  const bool expanded = (dvar.flag & DVAR_FLAG_UI_COLLAPSED) == 0;
+
+  ui::Layout &col = layout.column(true);
+  graph_draw_driver_variable_header(col.box().row(false), id, driver, dvar, dvar_ptr, !expanded);
+  if (!expanded) {
+    return;
+  }
+
+  graph_draw_driver_variable_settings(col.box(), id, dvar);
+
+  ui::Layout &value_row = col.box().row(true);
+  value_row.use_property_split_set(true);
+  value_row.use_property_decorate_set(false);
+  uiItemL_respect_property_split(&value_row, IFACE_("Value"), ICON_NONE);
+  value_row.label(driver_var_value_str(dvar), ICON_NONE);
+}
+
 /* UI properties panel layout for driver settings - shared for Drivers Editor and for the
  * popover. */
-static void graph_draw_driver_settings_panel(
-    const bContext *C, ui::Layout &layout, ID *id, FCurve *fcu, const bool is_popover)
+static void graph_draw_driver_settings_panel(ui::Layout &layout,
+                                             ID *id,
+                                             FCurve *fcu,
+                                             const bool is_popover)
 {
   ChannelDriver *driver = fcu->driver;
   ui::Block *block = layout.block();
@@ -1123,7 +1172,7 @@ static void graph_draw_driver_settings_panel(
 
   /* Variables. */
   for (DriverVar &dvar : driver->variables) {
-    graph_draw_driver_variable(C, layout, id, driver, dvar);
+    graph_draw_driver_variable(layout, id, driver, dvar);
   }
 
   /* Add, copy/paste variables and update dependencies. */
@@ -1223,7 +1272,7 @@ static void graph_panel_drivers(const bContext *C, Panel *panel)
     return;
   }
 
-  graph_draw_driver_settings_panel(C, *panel->layout, ale->id, fcu, false);
+  graph_draw_driver_settings_panel(*panel->layout, ale->id, fcu, false);
 
   /* cleanup */
   MEM_delete(ale);
@@ -1243,49 +1292,30 @@ static void graph_panel_drivers_popover(const bContext *C, Panel *panel)
 {
   ui::Layout &layout = *panel->layout;
 
+  /* The property the popover was opened for, see #ANIM_driver_popover_property_get. */
   PointerRNA ptr = {};
   PropertyRNA *prop = nullptr;
   int index = -1;
-  ui::Button *but = nullptr;
-
-  /* Get active property to show driver properties for */
-  but = ui::region_active_but_prop_get(CTX_wm_region(C), &ptr, &prop, &index);
-  if (but) {
-    FCurve *fcu;
-    bool driven, special;
-
-    fcu = BKE_fcurve_find_by_rna_context_ui(
-        const_cast<bContext *>(C), &ptr, prop, index, nullptr, nullptr, &driven, &special);
-
-    /* Hack: Force all buttons in this panel to be able to know the driver button
-     * this panel is getting spawned from, so that things like the "Open Drivers Editor"
-     * button will work.
-     */
-    layout.context_set_from_but(but);
-
-    /* Populate Panel - With a combination of the contents of the Driven and Driver panels */
-    if (fcu && fcu->driver) {
-      ID *id = ptr.owner_id;
-
-      PointerRNA ptr_fcurve = RNA_pointer_create_discrete(id, RNA_FCurve, fcu);
-      layout.context_ptr_set("active_editable_fcurve", &ptr_fcurve);
-
-      /* Driven Property Settings */
-      layout.label(IFACE_("Edit Driver"), ICON_NONE);
-      // graph_draw_driven_property_panel(*panel->layout, id, fcu);
-      /* TODO: All vs Single */
-
-      // layout.separator();
-      // layout.separator();
-
-      /* Drivers Settings */
-      graph_draw_driven_property_enabled_btn(*panel->layout, id, fcu, IFACE_("Enable Driver"));
-      graph_draw_driver_settings_panel(C, *panel->layout, id, fcu, true);
-    }
+  if (!ANIM_driver_popover_property_get(C, &ptr, &prop, &index)) {
+    return;
   }
 
-  /* Show drivers editor is always visible */
-  // layout.op("SCREEN_OT_drivers_editor_show", IFACE_("Show in Drivers Editor"), ICON_DRIVER);
+  bool driven, special;
+  FCurve *fcu = BKE_fcurve_find_by_rna_context_ui(
+      const_cast<bContext *>(C), &ptr, prop, index, nullptr, nullptr, &driven, &special);
+  if (!fcu || !fcu->driver) {
+    return;
+  }
+
+  ID *id = ptr.owner_id;
+  PointerRNA ptr_fcurve = RNA_pointer_create_discrete(id, RNA_FCurve, fcu);
+  layout.context_ptr_set("active_editable_fcurve", &ptr_fcurve);
+
+  layout.label(IFACE_("Edit Driver"), ICON_NONE);
+  graph_draw_driven_property_enabled_btn(layout, id, fcu, IFACE_("Enable Driver"));
+  graph_draw_driver_settings_panel(layout, id, fcu, true);
+  layout.separator();
+  layout.op("SCREEN_OT_drivers_editor_show", IFACE_("Show in Drivers Editor"), ICON_DRIVER);
 }
 
 /** \} */
