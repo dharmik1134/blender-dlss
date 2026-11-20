@@ -70,3 +70,4 @@ Referenced by issue #111251, TRANSFORM_OT_translate does not recognize "orient_a
 Referenced by issue #111202, Array Modifier does not show caps for objects with no vertices
 Referenced by issue #111205, Blender 3.6.1 crashes when rendering with HIP on a Radeon RX 7900 XTX
 Referenced by issue #111201, crash when import fbx
+Referenced by issue #111182, Weight paint Auto Normalize not working when Armature modifier is disabled for viewport
