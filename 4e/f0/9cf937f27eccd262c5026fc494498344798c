@@ -1,1 +1,2 @@
 Referenced by issue #61539, Abnormal exit when I close the second window，and show error information "EXCEPTION_ACCESS_VIOLATION"
+Referenced by issue #61208, Particle System > Changing the emitting number also changes the object size
