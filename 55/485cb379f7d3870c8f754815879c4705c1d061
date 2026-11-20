@@ -94,3 +94,4 @@ Referenced by issue #106108, No longer possible to grab & move strips frame by f
 Referenced by issue #106111, Sub-division modifier is not displaying anything
 Referenced by issue #106061, COULD NOT HANDLE MESH
 Referenced by issue #106058, Shapekey Datablocks Unable to be Deleted
+Referenced by issue #106038, try to load WRL-File  Python: Traceback ( most recent call last:)
