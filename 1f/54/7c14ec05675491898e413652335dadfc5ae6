@@ -7,3 +7,4 @@ Referenced by issue #44100, Hair particle dispears
 Referenced by issue #44081, Incorrect mesh deformation behavior when using deform bones from multiple armatures
 Referenced by issue #44088, Hair random rotation limited to 180 degrees
 Referenced by issue #44063, Unchecking Load UI setting crashes Blender when opening a file
+Referenced by issue #44054, Objects duplicated by Duplifaces refuse to render
