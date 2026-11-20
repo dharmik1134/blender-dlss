@@ -3,3 +3,4 @@ Referenced by issue #146413, Regression: Socket name is truncated when nested in
 Referenced by issue #142330, Render Window created as main window with separate active scene causing issues
 Referenced by issue #142259, Crash when skipping outside of simulation cache with Vector Display enabled.
 Referenced by issue #142245, Crash adding subsurf with invalid material indices
+Referenced by issue #142186, Multiresolution: Smooth Mask filter creates patterns
