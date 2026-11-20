@@ -71,3 +71,4 @@ Referenced by issue #163279, Blender crashes opening asset manager blend file - 
 Referenced by issue #163272, Crash on startup when MTLCreateSystemDefaultDevice() returns nil (sandboxed / non-GUI execution contexts)
 Referenced by issue #163275, Batch Editing
 Referenced by issue #163265, Error al exportar como paper model.
+Referenced by issue #163210, `GPUOffScreen` depth from `draw_view3d` does not work on Metal
