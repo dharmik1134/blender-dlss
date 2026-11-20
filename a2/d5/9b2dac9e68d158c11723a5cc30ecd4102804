@@ -79,3 +79,4 @@ Referenced by issue #100099, Crash on baking vertex colors (color attributes)
 Referenced by issue #100080, Subdivision surface modifier hides/removes the mesh from view
 Referenced by issue #100084, puting rendered and material preview make blender crash and going in shading windows too.
 Referenced by issue #100070, when baking a simulation Blender crashes
+Referenced by issue #100072, Rendering colour glitch
