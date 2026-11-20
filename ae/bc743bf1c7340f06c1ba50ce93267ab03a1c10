@@ -1,2 +1,3 @@
 Referenced by issue #114085, Projected sculpting deadzone around meshes while in orthographic views (fixed in main, request to backport to LTS)
 Referenced by issue #110504, Segfault after F12 render with multi-GPU Intel ARC A770 and experimental oneAPI packages on Debian
+Referenced by issue #110485, Regression: Connecting this socket crashes Blender
