@@ -1,1 +1,2 @@
 Referenced by commit 468502326f8, Fix #159716: VSE: Imported audio strip lengths not properly synced to videos
+Referenced by issue #162501, VSE imports a second corrupted video strip on top, when adding DJI Pocket 3 footage (Likely MP4 attached picture)
