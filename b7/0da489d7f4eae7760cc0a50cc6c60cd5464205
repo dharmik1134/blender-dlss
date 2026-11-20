@@ -35,3 +35,4 @@ Referenced by issue #160060, Links incorrectly go red in geometry nodes
 Referenced by issue #160063, Holdout is shown as white
 Referenced by issue #160011, Incorrect normals calculated from displacements in Cycles when objects are scaled by their transforms.
 Referenced by issue #159979, Rebuilt Noisy Image from Diffuse + Glossy passes differs slightly from Noisy Image in compositor
+Referenced by issue #159927, Menu Switch | Polish UI noodles connection indication and hiding behavior
