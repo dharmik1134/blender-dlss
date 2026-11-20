@@ -9,3 +9,4 @@ Referenced by issue #140407, Blender 4.50 Beta crash while opening "2D Animation
 Referenced by issue #140408, "Exact" Boolean union deletes part of geometry
 Referenced by issue #140396, bmesh.ops.dissolve_edges() - keeps verts even with use_verts arg set
 Referenced by issue #140399, Crashes when rendering from viewport
+Referenced by issue #140348, Fix #140210: Edit Bone selection cycling wrong for active but unselected
