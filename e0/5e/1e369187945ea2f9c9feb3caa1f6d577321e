@@ -20,3 +20,4 @@ Referenced by issue #101144, paint.sample_color operator options no longer acces
 Referenced by issue #101130, Regression: Scaling of NLA Strip Via S Hotkey Not Working
 Referenced by issue #101102, Regression : Python command bpy.context.object.data.vertex_colors always returns an empty list
 Referenced by issue #100997, EnumProp not showing in order
+Referenced by issue #100861, Blender Shadow Caustics Produces A Black Spot
