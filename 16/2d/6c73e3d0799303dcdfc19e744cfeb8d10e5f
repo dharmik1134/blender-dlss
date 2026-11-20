@@ -1,3 +1,4 @@
 Referenced by commit fbf859518ac, Followup for fix T38318: Add back previous fix and fix a glitch.
 Referenced by commit d81f492d08e, Blender Internal: Bring back previous behavior that rendered viewport uses render visibility rather than viewport visibility.
 Referenced by commit 8afd646b18e, Blender Internal: Revert a part of rB162d6c73e3d0, that broke rendered preview and often causes crash when using material light group.
+Referenced by issue #38318, Eye icon for viewport visibility does not work in rendered mode for internal.
