@@ -10,3 +10,4 @@ Referenced by issue #147586, is carhing sometimes and it turns into a whole whit
 Referenced by issue #147159, Crash selecting brush asset from current file after renaming it
 Referenced by issue #147147, Grease Pencil: Hardness property doesn't affect Square line type
 Referenced by issue #147015, EEVEE: Inpaint issues (flicker, paints black pixels from the bottom left corner) when working with cryptomatte
+Referenced by issue #146995, Light Linking cannot be created on overridden data
