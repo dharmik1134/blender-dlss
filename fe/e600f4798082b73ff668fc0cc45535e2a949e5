@@ -20,3 +20,4 @@ Referenced by issue #65336, Crash on Convert to Curve from Mesh/Text
 Referenced by issue #65341, 3D View - removing Hotkeys for Toolbar/Sidebar throws empty keymap 3D View Generic error
 Referenced by issue #65343, Removing and readding hotkeys adds them in the wrong section of the keymap
 Referenced by issue #65326, OBJ import is broken
+Referenced by issue #65327, Can't open file
