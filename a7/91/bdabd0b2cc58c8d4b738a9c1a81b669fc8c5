@@ -60,3 +60,4 @@ Referenced by issue #92845, crash and close
 Referenced by issue #92805, texture issues in the objects
 Referenced by issue #92786, Problem with millimeter unit measurement for 3D printing
 Referenced by issue #92774, Closing startup
+Referenced by issue #92780, Relocate Library Override loses local Materials (but not for automatically overridden data)
