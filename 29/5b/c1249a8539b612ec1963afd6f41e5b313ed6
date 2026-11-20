@@ -1,3 +1,4 @@
 Referenced by commit 94defad5f12, Fix #115662: Outliner slows down many geometry operations in big scenes
 Referenced by issue #115799, Fix #115662: Outliner slows down many geometry operations in big scenes
 Referenced by issue #115662, UV Editor is slowed down by an open Outliner, when scene is complex, but edited mesh is very simple
+Referenced by issue #35600, UI does not update as expected - (context is wrong - update is delayed)
