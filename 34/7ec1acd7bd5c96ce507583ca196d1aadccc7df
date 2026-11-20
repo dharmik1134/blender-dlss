@@ -2,3 +2,4 @@ Referenced by commit 3d40d6e1884, Fix #128999: Smooth Surface brush doesn't upda
 Referenced by commit f241c150426, Cleanup: Sculpt: Simplify threaded node iteration
 Referenced by commit 3ca97f8c5c7, Fix #127671: Multiplane scrape causes parts of mesh to disappear
 Referenced by commit 8b3794514b5, Fix #127279: Various brushes do not work on multires
+Referenced by commit be4205b8248, Fix #127396: Invert Mask doesn't apply to entire mesh
