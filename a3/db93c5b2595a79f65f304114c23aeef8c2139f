@@ -82,3 +82,4 @@ Referenced by issue #155797, Crash when undoing in shader editor if node values/
 Referenced by issue #155785, Wireframe display in weight paint overlays stops working
 Referenced by issue #155788, Hard Ops wonts install .
 Referenced by issue #155771, Unpack Image -> Image Name parameter is ignored
+Referenced by issue #155748, The unit for the sample bias in sculpt mode is incorrect
