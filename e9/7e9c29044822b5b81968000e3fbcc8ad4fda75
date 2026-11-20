@@ -2,3 +2,4 @@ Referenced by issue #141847, RGB and Value nodes settings are missing in propert
 Referenced by issue #141709, VSE: Retiming and Speed Control are not automatically updating Sene strip subframes while previewing
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
 Referenced by issue #139273, Crash during rendering in Grease Pencil
+Referenced by issue #139030, it occured in sculpt mode while adding geometry with the subdivision surface modifier
