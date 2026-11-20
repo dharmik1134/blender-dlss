@@ -1,3 +1,4 @@
 Referenced by issue #82445, Wacom tablet revert to not working even after tablet driver update.
 Referenced by issue #82441, Blender freezes in response to tablet navigation
 Referenced by issue #82382, Wacom tablet not working
+Referenced by issue #82355, Wacom problem on 2.92 since the 1 november build
