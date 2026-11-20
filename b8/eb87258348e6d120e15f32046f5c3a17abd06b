@@ -1,3 +1,4 @@
 Referenced by issue #130340, NDOF Button 1 not recognized, NDOF Button 2 recognized as NDOF Menu
 Referenced by issue #126512, Regression: Certain icon is not pixel-perfect along Y
 Referenced by issue #125456, VR not showing when using 'Rendered' or 'Material preview' shading, on Blender 4.3
+Referenced by issue #125144, Sculpt: changing clay strips normal radius affect brush accumulation strength
