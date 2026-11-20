@@ -3,3 +3,4 @@ Referenced by issue #55118, SIGSEGV on running a frame_change_pre handler
 Referenced by issue #55092, Extrude "adjustment" widget not re-setting when selecting a new face
 Referenced by issue #54996, The bridge tool fails in a situation with multiple rows of faces facing each other
 Referenced by issue #54544, "Copy Materials to Selected" only works when materials are defined on the mesh
+Referenced by issue #52436, Importing keyconfig mess up blender configuration SHIFT + A opens ADD menu and at the same time popups new external 3D window
