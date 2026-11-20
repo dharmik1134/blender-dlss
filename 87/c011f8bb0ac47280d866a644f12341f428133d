@@ -4,3 +4,4 @@ Referenced by issue #144993, Fix #144760: Some (Input) Nodes not changeable in P
 Referenced by issue #144760, Value Node not changeable in Properties Window
 Referenced by issue #141872, Fix #141847: Input node properties missing in sidebar
 Referenced by issue #141847, RGB and Value nodes settings are missing in properties menus
+Referenced by issue #140240, Regresion: Buttons overlaps each other in color node with squared color picker
