@@ -3,3 +3,4 @@ Referenced by issue #76573, Make links with Multires leading to crash
 Referenced by issue #76558, Decreasing Viewport Anti-Aliasing levels makes cube whiter
 Referenced by issue #76560, Blender Mapping Node becomes distorted with values above 100000 m
 Referenced by issue #76452, Speaker shuttering volume (regression)
+Referenced by issue #76431, Extremely low perfomance with n-gon with ~100k verts.
