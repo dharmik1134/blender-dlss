@@ -1,2 +1,3 @@
 Referenced by issue #62882, Dynamic Paint weight paint mode not working?
 Referenced by issue #62770, Setting bpy.types.Constraint.mute from script does not correctly update pose
+Referenced by issue #62621, object scale changes tangent node output in Eevee
