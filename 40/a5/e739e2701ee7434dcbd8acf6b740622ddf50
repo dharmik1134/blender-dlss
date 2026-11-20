@@ -55,3 +55,4 @@ Referenced by issue #122388, Blender Crashing when switching to material preview
 Referenced by issue #122310, Can't rename ID to a name if there's another ID of the same name
 Referenced by issue #122253, Unreadable OpenEXR output file
 Referenced by issue #122247, Custom Properties:  (embedded) NodeTree (such as material or compositing node_tree) Pointer Property not saving in Scene Property Group after re-opening file
+Referenced by issue #122145, Inverted X values in vector pass with panoramic fisheye lenses (cycles)
