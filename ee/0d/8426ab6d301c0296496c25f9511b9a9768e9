@@ -33,3 +33,4 @@ Referenced by issue #64185, Client Crashes when the frame position value is chan
 Referenced by issue #64186, Graphical persistance in EEVEE
 Referenced by issue #64188, Crash on CTRL-S no changes saved.
 Referenced by issue #64190, Blender Crash using Timeline Editor
+Referenced by issue #64191, Blender crashes when clicking inside Graph Editor
