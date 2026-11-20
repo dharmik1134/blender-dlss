@@ -2,3 +2,4 @@ Referenced by issue #70428, CYCLES: Surfaces inside volumes are Not Lit or Shado
 Referenced by issue #70379, Disabling combined RGBA pass for view layer does nothing
 Referenced by issue #70383, Bright Pink Material Preview
 Referenced by issue #70375, Wrong term
+Referenced by issue #70343, Object mode - Affect Only Origins checkbox is doing the reverse of what it should be doing
