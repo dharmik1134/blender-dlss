@@ -1,2 +1,3 @@
 Referenced by issue #72556, Typing the letter "A" into the fields is the same as pressing Cmd + A. This command selects everything else that was typed.
 Referenced by issue #72560, Sculpt Mode: Brush size changes back when pressed Ctrl+Z
+Referenced by issue #72562, Mantaflow: Same particles for Spray, Foam and Bubble
