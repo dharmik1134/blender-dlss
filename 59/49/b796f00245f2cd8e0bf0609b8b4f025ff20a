@@ -5,3 +5,4 @@ Referenced by issue #82512, Removing Effectors (from a Collection, or deleting c
 Referenced by issue #82496, «Do not Overwrite files» option still overwrite em in most cases
 Referenced by issue #82461, Crash when importing numpy.
 Referenced by issue #82280, Quick Smoke Doesn't Work In Already Established Scene
+Referenced by issue #82260, Checking the Vector Blur pass checkbox causes the most recently emitted particles to not be rendered.
