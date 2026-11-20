@@ -1,1 +1,2 @@
 Referenced by commit 2e8dd735a9e, Fix #158644: Crash on operator redo
+Referenced by issue #162066, Crash accessing armature data from a different scene (in the outliner)
