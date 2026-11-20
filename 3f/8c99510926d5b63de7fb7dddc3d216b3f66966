@@ -1,1 +1,2 @@
 Referenced by issue #107605, Blender 3.6.0 Alpha crashes upon rendering on Apple M1 MacBook Air
+Referenced by issue #106266, Cycles: add RT HW support through Embree for oneAPI backend
