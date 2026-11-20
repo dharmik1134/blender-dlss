@@ -5,3 +5,4 @@ Referenced by issue #63177, OpenSubdiv for animation?
 Referenced by issue #63162, Armature Objects with "In Front" enabled are not being anti-aliased.
 Referenced by issue #63139, Error : EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #63143, Blender crashes when trying to add Texture Coordinate node in shader editor
+Referenced by issue #63135, Clicking LookDev crashes Blender
