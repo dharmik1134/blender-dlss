@@ -66,3 +66,4 @@ Referenced by issue #48971, Append creates linked image textures if object has s
 Referenced by issue #48975, Custom Properties within PropertyGroups cannot be animated when attached to a PoseBone
 Referenced by issue #48953, In dual monitor, Mesh disappears when Opensubdiv's on
 Referenced by issue #48944, Copy Rotation bone constraint on non-positively scaled armature
+Referenced by issue #48946, Blender+Tahiti+DRI3+Unity+Linux GUI corruption/not rendering
