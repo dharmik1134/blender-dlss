@@ -1,2 +1,3 @@
 Referenced by issue #92003, Geometry Nodes + EEVEE: Vertex colours work on linux, not on windows
 Referenced by issue #91999, Cycles Regression: Modifying objects in the rendered viewport in certain ways leads to artifacts
+Referenced by issue #92002, Cycles baking with Combined filter settings not working
