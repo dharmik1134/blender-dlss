@@ -54,3 +54,4 @@ Referenced by issue #90301, None  != 0 and vertex_groups.values()) sometime cras
 Referenced by issue #90305, volume displacement displace things diagonally
 Referenced by issue #90286, activate Verticices in an object with active Mirror modifier
 Referenced by issue #90289, Blender 2.93 crashes randomly
+Referenced by issue #90291, Undo, Sculpt mode options  reverts back with wrong order and simultaneously
