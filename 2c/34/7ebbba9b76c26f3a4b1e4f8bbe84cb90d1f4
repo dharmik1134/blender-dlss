@@ -1,2 +1,3 @@
 Referenced by issue #59399, Rendering Curves in EEVEE crashes blender
 Referenced by issue #59395, Subdivision modifier with quality 1 crashes blender.
+Referenced by issue #58617, particle render wrong (without baking)
