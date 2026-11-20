@@ -25,3 +25,4 @@ Referenced by issue #152486, Crash when rendering with EEVEE / glsl: qualified a
 Referenced by issue #152459, Rendering of certain hair strands freezes when using MetalRT
 Referenced by issue #152339, Error versioning keymap: Missing "User Interface" keymap
 Referenced by issue #152328, Add-on file location text and browse location button not showing up
+Referenced by issue #152309, Geometry node's viewer node leaves afterimage in solid view when selecting other object
