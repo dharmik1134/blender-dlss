@@ -9,3 +9,4 @@ Referenced by issue #127447, Geometry Nodes: Transform Gizmo - doesn't work at a
 Referenced by issue #127448, Geometry Nodes: Gizmos in all previous geonode modifiers stops working when last geonode modifier have mesh boolean
 Referenced by issue #127437, Crashes switching to Shading workspace with non-default max shader subprocesses
 Referenced by issue #127420, Confusing Geometry Nodes Timeline Naming
+Referenced by issue #127396, Sculpt Mode: Invert Mask only done on part of the mesh
