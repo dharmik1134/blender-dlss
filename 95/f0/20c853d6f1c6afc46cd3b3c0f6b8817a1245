@@ -1,2 +1,3 @@
 Referenced by issue #71213, Issue trying to weight paint if object has mirror+armature.
 Referenced by issue #71021, Recognized loop on node group while input and output are not conected
+Referenced by issue #70979, Low FPS in armature. (2.81)
