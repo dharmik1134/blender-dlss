@@ -40,3 +40,4 @@ Referenced by issue #67839, viewport material transparency faces goes through ob
 Referenced by issue #67823, GPencil layer opacity not calculating correctly.  and we can't select pen options from layout view anymore?
 Referenced by issue #67826, Scene  Frame_Selected  Stopped Working
 Referenced by issue #67828, ¿ Why is the GPU Memory not fully exploited during the Render ?
+Referenced by issue #67815, orthogaphic camera switching to perspective
