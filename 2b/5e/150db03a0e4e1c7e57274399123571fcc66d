@@ -1,2 +1,3 @@
 Referenced by issue #45537, cycles bake crashes with motionblur on
 Referenced by issue #45463, Cycles bake - high-> lowpoly bake triangle orientation is mixed for texture coords in shader normals.
+Referenced by issue #45273, BGE Physics type Character Crash. 2.75
