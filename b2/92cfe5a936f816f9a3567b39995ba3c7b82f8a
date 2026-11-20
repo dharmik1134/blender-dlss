@@ -45,3 +45,4 @@ Referenced by issue #103182, Blender does not recall what i set my renderlayers 
 Referenced by issue #103147, blender closing suddenly
 Referenced by issue #103124, Crashing after a few frames into animation rendering... no error displayed.
 Referenced by issue #103103, Not perfect scale on Z axis
+Referenced by issue #103098, Text object doesn't work with accented letters.
