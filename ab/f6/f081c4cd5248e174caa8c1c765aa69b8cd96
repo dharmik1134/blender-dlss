@@ -19,3 +19,4 @@ Referenced by issue #49828, calling bpy.ops.wm.open_mainfile from class which is
 Referenced by issue #49829, [2.77a - 2.78] Removal of custom icon previews during add-on unregister crashes Blender
 Referenced by issue #49802, Transform constraint uses GLOBAL instead of LOCAL
 Referenced by issue #49758, 3D Viewport Lag with NVIDIA 373.06 Driver (and Earlier)
+Referenced by issue #49620, Grey scene when rendering with OpenCL
