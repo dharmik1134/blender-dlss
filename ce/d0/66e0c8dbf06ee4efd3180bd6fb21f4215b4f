@@ -4,3 +4,4 @@ Referenced by issue #118977, Can't filter double click on keymap key-binding sea
 Referenced by issue #118714, Crash on trying to create override on nested linked object
 Referenced by issue #118715, Trying to create override on a nested linked collection duplilcates the collection
 Referenced by issue #118704, STL export with Batch and Selection Only
+Referenced by issue #118709, Blender crash when change to Cycles and select GPU Compute
