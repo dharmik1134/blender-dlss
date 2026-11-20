@@ -1,3 +1,4 @@
 Referenced by commit ed547afcd2d, Fix #146045: wrong modifier list in audio strips, crash when selected
 Referenced by issue #153370, Video Sequencer, copy modifier not possible
 Referenced by issue #146067, Fix #146045: wrong modifier list in audio strips, crash when selected
+Referenced by issue #146045, VSE: wrong modifier list in audio strips, crash when selected
