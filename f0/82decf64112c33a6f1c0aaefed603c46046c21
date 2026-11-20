@@ -1,3 +1,4 @@
 Referenced by commit 0380e5c0b0b, Fix: ED_view3d_draw_offscreen null dereference
 Referenced by issue #157294, Fix: ED_view3d_draw_offscreen null dereference
 Referenced by issue #155533, 5.1: Candidates for corrective releases
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
