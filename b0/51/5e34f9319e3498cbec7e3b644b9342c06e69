@@ -3,3 +3,4 @@ Referenced by issue #113849, Animation player crashes upon launch
 Referenced by issue #113653, Compositor: In solid mode in heavy files the compositor freezes blender too often once it's enabled.
 Referenced by issue #113656, [Python] change gobal keymaps like "3D View" no longer effect the translate.tranlste operator properties
 Referenced by issue #113615, Walk Navigation cannot turn left infinitly
+Referenced by issue #113603, Blender 4.0.0 Beta do not save addons keymap preferences state
