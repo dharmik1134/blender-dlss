@@ -5,3 +5,4 @@ Referenced by issue #128941, Red line artefact on VSE Strip with waveform
 Referenced by issue #127935, Incorrect welding of custom normals
 Referenced by issue #127834, GLB/GLTF-export do not compress objects, contains only loose vertices
 Referenced by issue #127829, Gltf export colored vertices: color become inactive and vertices loose color
+Referenced by issue #127830, Blender destroys vertex colors when it import gltf vertex cloud with vertex colors
