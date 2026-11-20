@@ -1,1 +1,2 @@
 Referenced by issue #93479, 3.0 Potential candidates for corrective releases
+Referenced by issue #93430, Custom node sockets don't get relinked when dropping a node on an existing link
