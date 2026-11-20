@@ -45,3 +45,4 @@ Referenced by issue #91010, irritating flickering in edit mode
 Referenced by issue #90987, Boolean modifier: a mesh is not cutted from another mesh
 Referenced by issue #90989, Annotations: Opacity must not be animatable
 Referenced by issue #90970, Motion blur lost when rendering multiple copies of an alembic
+Referenced by issue #90971, Python not updating the texture image node.
