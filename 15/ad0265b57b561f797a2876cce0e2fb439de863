@@ -1,3 +1,4 @@
 Referenced by issue #162939, "Grab Planar Cloth" brush mode crashes blender when clicking on viewport background
 Referenced by issue #158811, Regression: `Points to Curves` is non-deterministic above 1024 points
 Referenced by issue #157704, Blender crashes when attempting to edit a mesh that has a Geometry Nodes modifier.
+Referenced by issue #155127, Tool uses incompatible brush when changing scenes
