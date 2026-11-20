@@ -12,3 +12,4 @@ Referenced by issue #91647, Geometry nodes: deleting group input crashes Blender
 Referenced by issue #91652, Geometry nodes: index as input for rotation always produce zero
 Referenced by issue #91637, Undo texture image change due to crash
 Referenced by issue #91639, Cycles High Resolution Tile Rendering Produces Blank Result When Finishing the Render
+Referenced by issue #91641, Cycles Regression: error rendering 16k environment map in Blender 3.0
