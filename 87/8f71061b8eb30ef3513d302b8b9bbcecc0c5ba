@@ -27,3 +27,4 @@ Referenced by issue #118319, .glb Export flips X and Z axis when selecting +Y Up
 Referenced by issue #118268, Assets Library
 Referenced by issue #118128, Surface deform doesn't work in library override after reloading file with developers extras enabled.
 Referenced by issue #118035, Removing keymaps with default names
+Referenced by issue #117882, Geonode does not propagate Freestyle Edge Data properly
