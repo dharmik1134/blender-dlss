@@ -5,3 +5,4 @@ Referenced by issue #141883, Texture color ramp option is bugged
 Referenced by issue #141865, Blender 4.5 eevee much slower and glitchy on playback compared to 4.3
 Referenced by issue #141847, RGB and Value nodes settings are missing in properties menus
 Referenced by issue #141849, Cycles shader node tree undo does unnecessary update while original operation did not
+Referenced by issue #141852, View port Glitch blender 4.5
