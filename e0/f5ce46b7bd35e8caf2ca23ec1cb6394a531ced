@@ -1,1 +1,2 @@
 Referenced by commit a15005dbef5, Fix: Build error after recent Grease Pencil commit
+Referenced by issue #135522, Fix #134955: Grease Pencil: Connect edges when converting from mesh
