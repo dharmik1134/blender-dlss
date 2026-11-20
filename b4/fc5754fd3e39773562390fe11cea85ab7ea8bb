@@ -1,3 +1,4 @@
 Referenced by issue #137508, VSE UI: Introducing rounded corners detached offset lines
 Referenced by issue #136378, Regression: Geometry Nodes: "Set Curve Normal" -> "Free" corrupts normals (?)
 Referenced by issue #130429, API bpy.types.Panel draw incorrectly in specific case
+Referenced by issue #130410, Adding any GP object crashes Blender in 4.4 alpha
