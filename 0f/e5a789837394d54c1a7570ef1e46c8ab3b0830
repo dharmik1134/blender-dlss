@@ -18,3 +18,4 @@ Referenced by issue #59036, Blender 2.8 CTD when Switching from Sculpt Mode to O
 Referenced by issue #59023, Wireframe + lock view to axis makes Blender crash
 Referenced by issue #59027, Orthographic wireframe view of a plane mesh causes crash
 Referenced by issue #59031, 2.80 Point Density Texture broken
+Referenced by issue #59013, [bug] Incorrect vertex selection in combined selection mode
