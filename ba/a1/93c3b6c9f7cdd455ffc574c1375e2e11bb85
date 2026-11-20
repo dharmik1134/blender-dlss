@@ -6,3 +6,4 @@ Referenced by issue #130210, Grease Pencil: Freeze after exiting 'multi frame'
 Referenced by issue #130198, GPv3: Build modifier in natural drawing speed does not finish drawing before next key
 Referenced by issue #130200, Vulkan: Repeated Crashes in Sculpt Mode
 Referenced by issue #130201, GPv3: Natural Drawing build modifier can not be slowed down on premade objects
+Referenced by issue #130202, Line Art fails to render certain lines
