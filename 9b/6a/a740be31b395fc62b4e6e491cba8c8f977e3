@@ -1,1 +1,2 @@
 Referenced by issue #71321, Python/BMesh: CDLayer access does not free memory
+Referenced by issue #71319, Invalid material indices: Crash on simple mesh edit when switching to face mode.
