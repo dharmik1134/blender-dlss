@@ -5,3 +5,4 @@ Referenced by issue #141656, Alt + Left Click tooltip shows action that doesn't 
 Referenced by issue #141639, Intersect (Boolean) operator has no option for manifold boolean solver
 Referenced by issue #141626, Repeatedly (un)assigning custom bone shapes triggers 'ID user decrement error'
 Referenced by issue #141628, Blender 4,5 Beta Crash
+Referenced by issue #141619, Geometry Nodes: Lasso Select tool doesn't allow deselecting or moving nodes
