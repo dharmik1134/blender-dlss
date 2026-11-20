@@ -13,3 +13,4 @@ Referenced by issue #147062, Cycles: OSL Camera: Depth of field depends on focal
 Referenced by issue #147064, Vulkan+QualComm: Menus and dropdowns can become transparent with 31.0.121.1 drivers
 Referenced by issue #147036, Shade Auto Smooth crashes Blender
 Referenced by issue #147042, Changing Object Dimensions in N-Panel Causes Blender Crash
+Referenced by issue #147032, Animation: Playback when scrubbing doesn't respect the set framerange.
