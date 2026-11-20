@@ -15,3 +15,4 @@ Referenced by issue #76072, addons in the custom script folder don't appear in t
 Referenced by issue #76055, when accessed via shortcut (ctrl + shift + tab) the snap setting menu disappears before you've had chance to change the settings.
 Referenced by issue #76059, Jitery render animation
 Referenced by issue #76054, snap toggle using the shift + tab key during a move operation (g) doesnt update the snap icon at the top of the screen until another object is selected.
+Referenced by issue #76035, Object flickering when clicking in both Object and Edit mode [v2.90a]
