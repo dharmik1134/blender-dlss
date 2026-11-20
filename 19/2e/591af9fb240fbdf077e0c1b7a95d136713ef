@@ -11,3 +11,4 @@ Referenced by issue #81653, Blender still keeps crashing in the Rendered View of
 Referenced by issue #81573, Users refcount not incremented when creating a proxy but decremented when deleting it
 Referenced by issue #81490, GPencil: Merge layers add previous frames to each frame
 Referenced by issue #81462, Crash while rotating objects in viewport
+Referenced by issue #81436, Hair system causes viewport artifacts in solid mode with anti-aliasing disabled
