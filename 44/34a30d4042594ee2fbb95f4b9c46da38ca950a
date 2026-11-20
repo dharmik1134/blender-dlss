@@ -3,3 +3,4 @@ Referenced by commit 48df8120bc1, Fix #150862: Weight Paint gradient context men
 Referenced by commit 1c8bee7da2a, Fix: Grease Pencil panels / buttons not displaying
 Referenced by commit 63cee268147, Fix #144135: Weight Paint gradient toolbar missing
 Referenced by commit 5066173fbfb, Fix #143110: Custom keymaps missing versioning for unified settings
+Referenced by commit a007c309b37, Fix: Grease Pencil Vertex Paint uses old path for `unified_paint_settings`
