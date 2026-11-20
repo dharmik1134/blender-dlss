@@ -5,3 +5,4 @@ Referenced by issue #121832, Blender instantly shuts down on startup following a
 Referenced by issue #119905, Unable to copy Hook modifiers via API
 Referenced by issue #119852, Crashed when import torch in custom Blender Add-on
 Referenced by issue #118314, Gpencil layer matrix applied on object duplication
+Referenced by issue #116633, Blender crashing when switching to camera view
