@@ -5,3 +5,4 @@ Referenced by issue #91720, Generated coordinates are broken in viewport
 Referenced by issue #91721, Texture Coordinate Bug
 Referenced by issue #91714, Indirect light clamping doesn't clamp indirect
 Referenced by issue #91716, The Eevee renderer is not working and report erron!
+Referenced by issue #91717, Crash when pressing Ctrl with Measure Tool enabled
