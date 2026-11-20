@@ -3,3 +3,4 @@ Referenced by issue #114498, Cycles F82 tint handling
 Referenced by issue #110955, Angle-based UV unwrap fails after adding loopcut
 Referenced by issue #110956, Angle-based UV unwrap fails after adding loopcut
 Referenced by issue #110915, OpenGL error in console
+Referenced by issue #110921, Texture Mapping issues on large brush radius
