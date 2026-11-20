@@ -3,3 +3,4 @@ Referenced by issue #89655, Regression: Cycles. Total bounces do not limit bounc
 Referenced by issue #89583, Particles do not react to collision objects anymore
 Referenced by issue #89545, Weight / Vertex paint mode "Show Wireframe" is not working
 Referenced by issue #89549, Missing undo push for Paint Mask and Vertex Selection in weight paint
+Referenced by issue #89542, Blender Crashes to Desktop when viewing thumbnail of a certain HDRI
