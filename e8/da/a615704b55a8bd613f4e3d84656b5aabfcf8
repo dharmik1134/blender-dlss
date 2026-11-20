@@ -11,3 +11,4 @@ Referenced by issue #64020, Outliner: Impossible hiding / unhiding whole hierarc
 Referenced by issue #64023, Can't reset "Set strength" on faces.
 Referenced by issue #64025, Depth of field renders slow
 Referenced by issue #64027, Principled volumetric shader renders a black box when rendering to a file. In the rendered view port, it looks correct.
+Referenced by issue #64029, Proportional Editing is forced on Extrude Faces in Edit Mode
