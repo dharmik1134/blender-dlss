@@ -1,1 +1,2 @@
 Referenced by issue #161697, Crash when trying to paint a texture
+Referenced by issue #158737, 44x increase in memory usage for geometry nodes + mesh unions
