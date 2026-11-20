@@ -2,3 +2,4 @@ Referenced by issue #91386, VSE: 'Clear fade' function clears every opacity/volu
 Referenced by issue #91284, Mouse-over tooltips do not show when scene is playing
 Referenced by issue #91285, VSE: Erroneous tooltip for "Slip Strip Contents" menu operator
 Referenced by issue #91004, VSE: Missing meta update
+Referenced by issue #91007, VSE: Double-digit channel number labels combine badly at distant zoom rates
