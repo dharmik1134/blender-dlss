@@ -3,3 +3,4 @@ Referenced by issue #81414, FADE INNACTIVE GEOMETRY MODE doesn't work properly w
 Referenced by issue #81422, Converting object to mesh removes disabled modifiers
 Referenced by issue #81423, adding outflow object removes smoke from viewport
 Referenced by issue #81405, Cycles is not enabled by default on recent builds
+Referenced by issue #81413, Cycles render engine is gone
