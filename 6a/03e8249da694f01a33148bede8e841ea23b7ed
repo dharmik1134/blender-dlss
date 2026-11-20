@@ -3,3 +3,4 @@ Referenced by commit 1eadfb1fbf3, Fix: UnifiedPaintSetting converting values inc
 Referenced by issue #141472, weight paint mode crashes
 Referenced by issue #140777, Fix: Incorrect file version for brush forward compatibility code
 Referenced by issue #140215, Vulkan: Playback speed regression.
+Referenced by issue #139973, Blender 4.5.0 -  Vulkan Crash when Clicking Material Preview mode multiple times or switching from material preview to render preview
