@@ -6,3 +6,4 @@ Referenced by issue #63672, GPU + CPU crashing regularly
 Referenced by issue #63582, 2.79 Modified Rigs to 2.80 Crash To Desktop
 Referenced by issue #63452, Grease Pencil View Port/render artifacts while camera movement in
 Referenced by issue #63442, indirect lightning not the same before and after baking
+Referenced by issue #63447, Particle system does not spawn particles after switching to hair and back to emitter
