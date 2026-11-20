@@ -1,3 +1,4 @@
 Referenced by issue #164229, Graph Editor: Vector/Aligned handle pair no longer possible (regression from 4.5/5.0)
 Referenced by issue #151910, Huge Artifacts when using Glossy Shader in Eevee
 Referenced by issue #151819, Reflection Plane Probe incorrectly shows the outside HDRI all the times
+Referenced by issue #151096, absolute increment snap behave differently
