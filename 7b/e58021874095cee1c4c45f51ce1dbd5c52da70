@@ -9,3 +9,4 @@ Referenced by issue #122184, EEVEE Next: mismatch between EEVEE and Cycles' disp
 Referenced by issue #122188, Black render on Eevee Next on an old scene.
 Referenced by issue #122154, Regression: Edges without faces don't draw, wireframe shading mode crashes
 Referenced by issue #122142, Crash when trying to rename a mesh imported from an FBX file
+Referenced by issue #122131, Crash on Undo after editing an Image from a Linked Library
