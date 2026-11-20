@@ -1,1 +1,2 @@
 Referenced by issue #145566, `EXCEPTION_ACCESS_VIOLATION` Error when running in background on Windows & AMD with OpenGL
+Referenced by issue #145418, Rendering volume with GPU, blender freezes (Cycles, Volume)
