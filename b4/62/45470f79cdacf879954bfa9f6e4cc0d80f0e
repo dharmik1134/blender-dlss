@@ -13,3 +13,4 @@ Referenced by issue #63837, Add-on tabs no longer work
 Referenced by issue #63823, Custom Character Hotkeys Aren't Being Recognized
 Referenced by issue #63824, Object Mode and Edit Mode Counts as History when Undoing
 Referenced by issue #63806, SurfaceDeform Modifier doesn't render correctly when using Shape Keys
+Referenced by issue #63809, Self-intersection knife ignores some self-intersections
