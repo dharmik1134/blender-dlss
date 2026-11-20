@@ -3,3 +3,4 @@ Referenced by issue #94352, mantaflow isn't updating the domain settings when ch
 Referenced by issue #94161, baking system, alembic and USD export not working
 Referenced by issue #94166, Geometry Nodes: set handle position node crashed in lastest 3.1 alpha version
 Referenced by issue #94134, vertex count effects cloth simulations to an inexplicable degree, making the entire system incomprehensible.
+Referenced by issue #94078, Wrong Bound Box calculated for curves
