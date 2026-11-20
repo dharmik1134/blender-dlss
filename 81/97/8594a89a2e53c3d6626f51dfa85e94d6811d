@@ -1,2 +1,3 @@
 Referenced by issue #91377, Slow .blend file load time when Linked files have their own links
 Referenced by issue #91249, Blender crash during opening a file
+Referenced by issue #91225, Quick Favorites and shortcuts are broken for many properties.
