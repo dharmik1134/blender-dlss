@@ -8,3 +8,4 @@ Referenced by issue #141540, Since Blender 4.3 there are serious lags when worki
 Referenced by issue #141156, 3D Stereoscopic mode does not take covergence plane distance into account in EEVEE viewport
 Referenced by issue #141151, Viewport Compositor does not update while enabling/disabling it if Set Alpha is used
 Referenced by issue #141111, Starting playback with Time Stretching and Sync To Audio enabled causes weird offsets
+Referenced by issue #141112, Plane Probe is cut off in camera view if Shift X/Y in certain way
