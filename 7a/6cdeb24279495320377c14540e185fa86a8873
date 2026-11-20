@@ -5,3 +5,4 @@ Referenced by issue #107433, Bug: Endpoint curve node version compatibilty
 Referenced by issue #106602, Regression: Geometry Nodes: Crash
 Referenced by issue #102763, CMD terminal stays open after opening blender
 Referenced by issue #102710, Cycles: Input 'Random Per Island' in Mesh with 'Auto Smooth' gets messy
+Referenced by issue #102711, Regression: Geometry Node: Split edges lost materials
