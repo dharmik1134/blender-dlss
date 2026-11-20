@@ -1,1 +1,2 @@
 Referenced by issue #83631, Cycles OSL - compiling shaders failing due "\" and "n" symbols combination inside include paths - Needs OSL update
+Referenced by issue #73830, Blender complains that it cannot find "stdosl.h", despite it existing at "/usr/share/OSL/shaders/stdosl.h"
