@@ -2,3 +2,4 @@ Referenced by issue #90807, (Fields branch) Align rotation to vector node can ca
 Referenced by issue #90732, crash when alt+LMB  to change custom properties of different bones
 Referenced by issue #90599, Cycles viewport Render doesn't update studiolights
 Referenced by issue #90563, Grease pencil: top panel brush settings do not appear immediately
+Referenced by issue #90571, Mesh > Cleanup > Merge by distance...crash!
