@@ -1,2 +1,3 @@
 Referenced by commit 0b19f1f4a0b, Fix #119030: Only access Location node input when available
 Referenced by issue #122366, custom nodes socket enable flag not returnable after False statement
+Referenced by issue #119354, Fix #119030: Only access Location node input when available
