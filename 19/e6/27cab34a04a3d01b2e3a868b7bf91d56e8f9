@@ -94,3 +94,4 @@ Referenced by issue #39490, BGE: Text to Mesh, then MouseOver does not work
 Referenced by issue #39472, Changing Sequencer color space repeatedly changes movie strip's display gamma
 Referenced by issue #39460, Mark seams display problem
 Referenced by issue #39465, scrolled down textures properties tab messes up when switching to another tab and back (need to scroll up)
+Referenced by issue #39448, Background Image as a Video is missing options from previous versions like frame offset...
