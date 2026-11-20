@@ -15,3 +15,4 @@ Referenced by issue #59541, Blender 2.8 4fceaf3848b 64bit crash when deleting ob
 Referenced by issue #59544, Grease Pencil, inconvenient undo behavior when switching tool
 Referenced by issue #59532, Blender closes when attempting to delete object form build area
 Referenced by issue #59435, Crash when loading a file saved during multi-object editing
+Referenced by issue #59354, Reference Image locking not working
