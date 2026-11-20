@@ -4,3 +4,4 @@ Referenced by issue #160221, Meta Quest Passthrough no longer works in Blender 5
 Referenced by issue #155935, Blender 5.1 crashes when using mask quick toggle in Sculpt Mode
 Referenced by issue #155680, Rotation in axis-aligned view mode without an axis constraint rotates around the other axes
 Referenced by issue #155664, Buggy Bar appears at top of the UI when performing actions such as importing/exporting/rendering
+Referenced by issue #155596, Library override on material slot lost after save
