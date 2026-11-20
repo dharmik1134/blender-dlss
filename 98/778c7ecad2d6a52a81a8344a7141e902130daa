@@ -2,3 +2,4 @@ Referenced by commit d7e88629532, Fix: Outliner copy skips local items under a s
 Referenced by commit 2e0c5f281fa, Fix: Outliner copy skips local items under a selected linked item
 Referenced by issue #165792, Fix: Outliner copy skips local items under a selected linked item
 Referenced by issue #165799, Fix: Outliner copy skips local items under a selected linked item
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
