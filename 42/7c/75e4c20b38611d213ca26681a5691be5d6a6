@@ -6,3 +6,4 @@ Referenced by issue #64558, Unable to Select GPU for GPU rendering OpenCL Ubuntu
 Referenced by issue #64540, Weight paint visual feedback is gone!
 Referenced by issue #64500, Preferences are saved as soon as a change is made, not only when saved manually
 Referenced by issue #64502, Collection instances shade bad if mirrored
+Referenced by issue #64510, Empty Not Visible as Armature Bone Viewport Display Object
