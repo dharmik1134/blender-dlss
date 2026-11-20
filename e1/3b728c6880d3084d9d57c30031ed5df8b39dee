@@ -30,3 +30,4 @@ Referenced by issue #166123, Problems with GP Masking - unrelated object is affe
 Referenced by issue #166128, it's impossible (or difficult) to un-fullscreen a fullscreen window from a file saved on MacOS when it's opened on PC
 Referenced by issue #166102, Remote Asset Library ignoring all the hash information
 Referenced by issue #166076, Geometry Nodes break scene shadows
+Referenced by issue #166062, Nodes: Ungrouping with multiple group outputs creates wrong links
