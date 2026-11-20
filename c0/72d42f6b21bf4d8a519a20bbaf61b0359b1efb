@@ -4,3 +4,4 @@ Referenced by issue #129204, View/Area Normal auto-masking is not working on Mul
 Referenced by issue #129198, Moving object to collection not possible from Outliner that diesn't show collections
 Referenced by issue #129199, Ctrl clicking on Outliner icons will also affect linked collections
 Referenced by issue #129200, Transfer Mode operator can be used on already active object
+Referenced by issue #129202, Transfer Mode overlay is not visible on dense wireframes
