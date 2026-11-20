@@ -1,1 +1,2 @@
 Referenced by commit 95e39f6ff5f, Revert "Fix: Autokeying properties does not deselect keys"
+Referenced by issue #140275, Anim: unable to change interpolation type via Key → Interpolation Type
