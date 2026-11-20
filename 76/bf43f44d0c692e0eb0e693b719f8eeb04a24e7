@@ -7,3 +7,4 @@ Referenced by issue #116843, Regression: Crash when sculpting with Multires modi
 Referenced by issue #116214, Crash accessing ColorManagedSequencerColorspaceSettings.name property's enum_items with a Slice
 Referenced by issue #116038, Vert, Edge and Face Slide Crash Blender
 Referenced by issue #116000, Regression: 'toggle visibility' mode of no longer works
+Referenced by issue #115993, Different normals in 4.1 when using sharp faces with Auto Smooth disabled in 4.0
