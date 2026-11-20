@@ -24,3 +24,4 @@ Referenced by issue #79789, Performance regression, macOS viewport FPS slower in
 Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when: Save As... /3d/comp/comp.blend to /comp/comp.blend (Remap Relative is ON)
 Referenced by issue #79679, Unknown black lines on model in Cycles render. The fix for this suggests it's a bug or an unforeseen problem.
 Referenced by issue #79609, In scene tab at camera option I am not able to select a camera.
+Referenced by issue #79409, Persistant crashing with old file after updating to new Mac OS High Sierra
