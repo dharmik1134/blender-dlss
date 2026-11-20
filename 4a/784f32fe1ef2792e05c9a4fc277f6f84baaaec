@@ -4,3 +4,4 @@ Referenced by issue #85814, Bezier curve, editmode, free hand drawing with glitc
 Referenced by issue #85771, Geometry Node boolean with empty collection
 Referenced by issue #85761, Driver vanishing with Ctrl + Z
 Referenced by issue #85707, Color Management is broken when a "look" is selected
+Referenced by issue #85709, Offscreen rendering with bgl.glEnable(bgl.GL_DEPTH_TEST) results in black images (affects Windows only)
