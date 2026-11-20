@@ -15,3 +15,4 @@ Referenced by issue #153415, Soft Body Modifier Malfunctions and Usability Issue
 Referenced by issue #153410, Cannot sort shape keys by name
 Referenced by issue #153385, Subsurface Scattering + Shader to RGB behaves strange when mixed with Diffuse BSDF (EEVEE, LTS 4.5.6)
 Referenced by issue #153373, White artifacts when using Subsurface scattering in EEVEE (LTS 4.5.6)
+Referenced by issue #153227, Separate By Selection Issue
