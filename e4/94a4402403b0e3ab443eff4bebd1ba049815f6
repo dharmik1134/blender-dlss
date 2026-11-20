@@ -6,3 +6,4 @@ Referenced by issue #130579, Regression: Cannot 'un-isolate' collection when a l
 Referenced by issue #129250, Fix #128099: Outliner isolate collection tweaks linked data
 Referenced by issue #128099, Outliner toggles of linked collections can be set by ctrl-clicking local collections
 Referenced by issue #128056, Crash when Ctrl Left Click on Outliner toggles
+Referenced by issue #128058, Fix #128056: Crash when Ctrl Click on Outliner collection toggles
