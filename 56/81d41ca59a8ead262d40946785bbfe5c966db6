@@ -1,2 +1,3 @@
 Referenced by issue #145818, Python API: GPU module compute shader local group size defaults to -1 instead of 1 on Vulkan/OpenGL
 Referenced by issue #144912, EEVEE: HDRi lighting does not correctly apply on older AMD GPU drivers
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
