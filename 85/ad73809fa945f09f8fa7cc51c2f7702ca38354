@@ -2,3 +2,4 @@ Referenced by issue #144537, crash
 Referenced by issue #141697, Crash
 Referenced by issue #141659, Setting sequence channel to a negative index causes crash in 4.2 LTS
 Referenced by issue #141661, Blender crashes trying to select a oneAPI Cycles device while having two Intel GPUs with vastly different GPU drivers
+Referenced by issue #141651, VSE: The `Channel` setting does not work independently in multiple areas
