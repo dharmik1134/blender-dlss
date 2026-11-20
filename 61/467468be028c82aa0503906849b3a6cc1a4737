@@ -1,2 +1,3 @@
 Referenced by issue #163092, Assertion: BM_mesh_bm_to_me_compact(), at 'mesh.attributes_active_index == -1'
 Referenced by issue #163096, Assertion: activate(), at 'ghost_context_ == GHOST_IContext::getActiveDrawingContext()'
+Referenced by issue #162713, Blender crash on add Modifer for Nurb Surface
