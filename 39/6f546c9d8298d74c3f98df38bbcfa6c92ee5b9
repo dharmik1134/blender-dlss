@@ -12,3 +12,4 @@ Referenced by issue #136693, 操作
 Referenced by issue #135126, Crash when editing Flow Domain Liquid
 Referenced by issue #134879, GLTF Export Ignores Metallic and Roughness When Not Directly Set on Principled BSDF
 Referenced by issue #134387, Nishita Sky play animation huge fps drop
+Referenced by issue #134320, Crashes when leaving camera view back to orthographic EEVEE
