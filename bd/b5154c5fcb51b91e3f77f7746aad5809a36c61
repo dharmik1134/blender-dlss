@@ -4,3 +4,4 @@ Referenced by commit 89ccded634e, Fix #149206: Dupli-face instancing crashes in 
 Referenced by commit 4c25b7f263d, Fix #148859: Crash in particle system draw cache
 Referenced by commit 7400b18d283, Refactor: Mesh: Use functions to access UV map names
 Referenced by issue #151787, UV Editing tab click causes freeze if the combination of skin modifier and subdivision surface modifier is present
+Referenced by issue #148859, Crash in `DRW_particles_batch_cache_get_hair()`
