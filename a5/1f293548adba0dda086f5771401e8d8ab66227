@@ -23,3 +23,4 @@ Referenced by issue #132388, UPBGE 4 close itself
 Referenced by issue #132177, EEVEE without Ray tracing won't work
 Referenced by issue #132010, Inverted mouse cursor disappearing when selecting
 Referenced by issue #131947, Closing preferences window while installing extension emits error and prevents installing extensions until Blender is restarted
+Referenced by issue #131751, Crash when closing area from header menu using ASAN or Page Heap (`heap-use-after-free`)
