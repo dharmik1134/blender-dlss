@@ -1,2 +1,3 @@
 Referenced by issue #100074, Regression: UI freeze for Render Animation AND changing frame being previewed
 Referenced by issue #100078, Activating "To Sphere" tool from Tool panel not working
+Referenced by issue #100061, Memory leak cause my computer to freeze when rendering anumation
