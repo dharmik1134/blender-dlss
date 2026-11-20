@@ -2,3 +2,4 @@ Referenced by commit 51f94d62341, Tools: add GDB debug extension
 Referenced by issue #126062, Tools: add GDB debug extension
 Referenced by issue #125646, Snapping related performance regression in 4.2
 Referenced by issue #119999, Regression: Copy to selected on addons properties crach Blender
+Referenced by issue #119702, Regression: Set Position node with seletion in Zone node cause strange jumps.
