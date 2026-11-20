@@ -5,3 +5,4 @@ Referenced by issue #96030, Image Editor doesn't update when image is changed un
 Referenced by issue #96033, going full screen deletes persistent render data.
 Referenced by issue #96036, Crash when duplicating and "Use Clump Curve" is turned on for hair particles
 Referenced by issue #95969, Bake to vertex colors completely broken in 3.1 & 3.2
+Referenced by issue #91856, [Bug] AO Baking to vertex color is broken
