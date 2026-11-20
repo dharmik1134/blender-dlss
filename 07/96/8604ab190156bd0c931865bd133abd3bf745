@@ -1,2 +1,3 @@
 Referenced by issue #71373, Sculpt Mask not extracting correctly
 Referenced by issue #71325, Odd Eevee performance issue
+Referenced by issue #71313, glTF export: Wrong custom normals that depend on autosmooth angle
