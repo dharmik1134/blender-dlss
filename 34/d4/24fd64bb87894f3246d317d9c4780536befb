@@ -10,3 +10,4 @@ Referenced by issue #95056, Duplicated objects with children don't have visibili
 Referenced by issue #95045, UI: Excessive cut-off while searching in keymap preferences
 Referenced by issue #95048, UI: Wrong text cut-off without "…"
 Referenced by issue #95052, 3DViewport is missing overlay.
+Referenced by issue #95039, Blender quitting on startup (macos)
