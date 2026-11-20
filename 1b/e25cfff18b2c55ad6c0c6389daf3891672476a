@@ -86,3 +86,4 @@ Referenced by issue #107792, Diffuse Direct, Indirect Bake to Vertex Color Artef
 Referenced by issue #107759, Regression: Crash when running modal operator in load_post handler
 Referenced by issue #107696, USD Import Fails To Import Normals And Hard Splits Faces
 Referenced by issue #107679, Blender Mantaflow gas fire and smoke simulation - Adaptive Domain problem!
+Referenced by issue #107663, Drivers on view layer property fails when view layer is not active, and remains broken when layer becomes active again
