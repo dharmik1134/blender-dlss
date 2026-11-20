@@ -2,3 +2,4 @@ Referenced by issue #93500, sequence.fps returns 0.0 when proxy is used
 Referenced by issue #93488, Assets dropped into infinite distance from ortho side view
 Referenced by issue #93462, Crash Cycles Render: 3.1.0 Alpha
 Referenced by issue #93463, Cycles: Changing certain settings with `Persistent Data` enabled can lead to extremely long initialization times on re-render
+Referenced by issue #93443, Failure to display objects in xray mode with in front
