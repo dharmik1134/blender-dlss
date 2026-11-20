@@ -28,3 +28,4 @@ Referenced by issue #113384, (Linux) amdgpu_job_timedout
 Referenced by issue #113238, Regression: Crash with a custom socket in interface of a custom tree
 Referenced by issue #113134, Regression: Impossible to add new socket to interface of a custom tree
 Referenced by issue #113131, duplicate linked broken
+Referenced by issue #112892, Outliner centralisation upon double click - rename.
