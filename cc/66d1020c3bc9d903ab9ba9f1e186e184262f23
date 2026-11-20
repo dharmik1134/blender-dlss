@@ -82,3 +82,4 @@ Referenced by issue #98565, Regression: Error in console for unknown/unused BRUS
 Referenced by issue #98569, A disaperring trick
 Referenced by issue #98572, UsdPreviewSurface import is missing UV transformations
 Referenced by issue #98547, blender rig body not loading
+Referenced by issue #98538, Geometry input node breaks after adding Displacement Texture in Shader Editor
