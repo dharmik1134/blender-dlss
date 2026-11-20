@@ -1,2 +1,3 @@
 Referenced by issue #38086, File output node only renders one frame in simple conversion setup
 Referenced by issue #37991, Cycles crashes after a Timeout Detection and Recovery of GPUs through WDDM (win only)
+Referenced by issue #37906, Adding force field settings to boids gives hard crash
