@@ -14,3 +14,4 @@ Referenced by issue #65004, EEVEE Viewport Becomes and Oil Painting
 Referenced by issue #65005, GpuType "LINES_ADJ" or "TRIS_ADJ" unknown type literal
 Referenced by issue #65006, EEVEE Viewport display doesn't match rendered output
 Referenced by issue #64988, Depth of field doesn't correlate between Cycles and EEVEE (lookdev) with unit scale less than 1
+Referenced by issue #64981, Background Images with linked Cameras are broken
