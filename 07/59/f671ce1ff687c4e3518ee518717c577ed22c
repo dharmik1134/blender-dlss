@@ -40,3 +40,4 @@ Referenced by issue #102658, Crash when I enable items in my collection
 Referenced by issue #102639, Blender starts-up extremely slow, as well as opens project in the same slow way?
 Referenced by issue #102519, GPU subdivision: vertex paintmask: vertices (or their selection status) not visible in weightpaint/vertexpaint
 Referenced by issue #102508, VDB render hangs when motion blur is turned on (GPU only, CPU is fine)
+Referenced by issue #102484, PNG 8bit and 16bit loads differently in compositor
