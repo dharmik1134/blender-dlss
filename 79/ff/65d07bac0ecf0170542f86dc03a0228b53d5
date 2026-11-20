@@ -6,3 +6,4 @@ Referenced by issue #97006, Cycles not working / crashing driver for Vega 64 on 
 Referenced by issue #96992, MNEE caustics are treated as "direct light" when they should be "indirect light"
 Referenced by issue #96998, Blender 3.2.0 Alpha crashes on startup
 Referenced by issue #96978, Objects that emit light do not appear in light groups.
+Referenced by issue #78008, Cycles: Light Group render passes improvements
