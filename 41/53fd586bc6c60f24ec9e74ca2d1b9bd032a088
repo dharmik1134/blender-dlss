@@ -4,3 +4,4 @@ Referenced by issue #161637, Crash drawing Brush.direction with expand=True in a
 Referenced by issue #160059, Assert from array size mismatch in paint.vert_reveal
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #157694, "Import SVG as Grease Pencil" not working correctly in 5.1 (file that worked in 5.0)
+Referenced by issue #156525, VSE: Strip isolated preview is missing in 5.1
