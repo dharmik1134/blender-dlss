@@ -1,1 +1,2 @@
 Referenced by commit f78d1fd1146, Fix memory leak during uv packing
+Referenced by issue #115583, Regression: "Store Named Attribute" Node Crashes Blender after an Un-Do.
