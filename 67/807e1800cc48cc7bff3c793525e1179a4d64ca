@@ -27,3 +27,4 @@ Referenced by issue #149941, Depsgraph evaluation is dependent on object visibil
 Referenced by issue #149946, Alembic Deforming Object - Cycles Motion Blur Creating See Through Clothing
 Referenced by issue #149905, Crash while entering Edit Mode/Sculpt Mode on Grease Pencil object used in geometry node setup a specific way
 Referenced by issue #149830, Crash while rendering
+Referenced by issue #149829, Crash while rendering
