@@ -1,2 +1,3 @@
 Referenced by issue #157351, Selection Sets: Python Error when selecting bones through selection sets
 Referenced by issue #157329, Blender 5.2a GPU compositor crash when render pass is removed
+Referenced by issue #157333, Stroke mode set to both, with transpaerent fill, strokes draw on closed
