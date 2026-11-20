@@ -1,1 +1,2 @@
 Referenced by commit 79da8921267, Fix #122587: File Output node can only save one size
+Referenced by commit 98043d3fc32, Fix #121264: Crash when File Output has preview
