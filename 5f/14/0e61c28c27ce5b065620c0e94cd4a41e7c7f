@@ -8,3 +8,4 @@ Referenced by issue #67359, Keyframes for material animations don't appear
 Referenced by issue #67313, Wavelength Color not working
 Referenced by issue #67315, "Snap during transform" disabled after using "Move" and editing any value in the "redo last" panel
 Referenced by issue #67270, Unpacking files (overwrite existing) crashes to desktop.
+Referenced by issue #67219, Cycles commandline rendering quits with CUDA error - when using two graphics cards
