@@ -23,3 +23,4 @@ Referenced by issue #108006, In Edit Mode, curve options in the "Geometry" categ
 Referenced by issue #107906, sculpt box hide missing update with non-deform modifiers
 Referenced by issue #107860, Interactions with timeline after undo makes Blender crash
 Referenced by issue #107852, GPU Subdivision Causes Artifacts in Mesh Analysis Overlay
+Referenced by issue #107797, Resizing window causes crash on Wayland (libdecor)
