@@ -3,3 +3,4 @@ Referenced by issue #65276, Blender Crashes when presing F12 (or selecting from 
 Referenced by issue #65229, Adjust Last Operation leads to crash after using Undo History
 Referenced by issue #65177, Blender 2.8 viewport render black frame
 Referenced by issue #65148, Can't use shape key properties in driver when modifiers generate a new mesh
+Referenced by issue #65125, Cannot convert curve to mesh
