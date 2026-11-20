@@ -1,1 +1,2 @@
 Referenced by issue #154166, Raycast node (shader) doesn't work with bump and displacements
+Referenced by issue #154123, Workbench Radial Tiling Render fails in background mode with Vulkan on Intel Arc
