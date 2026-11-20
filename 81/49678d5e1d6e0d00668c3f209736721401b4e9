@@ -1,1 +1,2 @@
 Referenced by commit ee8e1959463, Nodes: allow identifier lookup in nodes which use dynamic declarations now
+Referenced by commit da6867ca3bf, Cleanup: Use dynamic declaration for sample curve node
