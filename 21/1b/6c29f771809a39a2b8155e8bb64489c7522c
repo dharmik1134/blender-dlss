@@ -38,3 +38,4 @@ Referenced by issue #78968, Call "bpy.ops.screen.screen_full_area()" 2 times cau
 Referenced by issue #78932, Reroute node inconsistencies
 Referenced by issue #78821, my app does not responds
 Referenced by issue #78764, Wrong shape on mask feather
+Referenced by issue #78771, Background Image Transform Widget does NOT respect LOCKED transform channels
