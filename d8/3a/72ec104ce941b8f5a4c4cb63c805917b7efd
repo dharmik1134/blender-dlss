@@ -1,1 +1,2 @@
 Referenced by commit 94a064c0e95, Fix T64045: Crash activating fullscreen workspace
+Referenced by issue #65175, Animation Data on lamp stays linked even after unlinking all its data
