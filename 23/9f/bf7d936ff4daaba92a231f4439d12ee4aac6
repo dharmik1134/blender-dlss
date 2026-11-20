@@ -34,3 +34,4 @@ Referenced by issue #79110, [Ubuntu Linux] Mesh circle issue in Object mode
 Referenced by issue #79087, Inconsistent F3 Search returns depending on cursor placement / hotkey display
 Referenced by issue #79091, Alpha transparency Breaks in Cycles
 Referenced by issue #79077, If camera is present thumnails will be saved as Solid (White and Grayscale Shades).
+Referenced by issue #79065, Crash when loading file saved with 2 screens/main Windows
