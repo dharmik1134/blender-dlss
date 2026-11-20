@@ -8,3 +8,4 @@ Referenced by issue #83652, Probable Vulnerability in Blender
 Referenced by issue #83646, Parenting don't work with geometry node "Transform"
 Referenced by issue #83650, F2 rename material
 Referenced by issue #83640, No immediate updates when changing the settings of a just-duplicated particle system
+Referenced by issue #83317, Hair particles duplication with duplicate settings enabled copies all the particles instead of one selected
