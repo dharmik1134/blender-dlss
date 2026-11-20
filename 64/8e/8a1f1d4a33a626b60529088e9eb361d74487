@@ -10,3 +10,4 @@ Referenced by issue #66240, Clip Editor - View Menu - rna_uiItemR: property not 
 Referenced by issue #66241, Vertex Bevel does not work
 Referenced by issue #66244, Fluid Inflow cant be disabled until it has an enabled keyframe
 Referenced by issue #66246, Blender crashing on pressing the "D" / "S" keys on the save menu
+Referenced by issue #66231, Performance degradation of Principled Shader in Eevee when metallic is turned off
