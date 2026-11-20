@@ -74,3 +74,4 @@ Referenced by issue #138055, UV stitch shortcut doesn't work
 Referenced by issue #138043, Cycles crashes with HIP-RT and interactive editing
 Referenced by issue #138026, Blender Crashes when parenting objects with Vulkan on. V 4,4.1
 Referenced by issue #138031, Vertex paint deletion does not update in geometry nodes when used as selection input
+Referenced by issue #138017, Cycles: Scaling Collection Instance does not scale the Point Light
