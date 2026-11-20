@@ -5,3 +5,4 @@ Referenced by issue #148160, 'Playback' menu closes if hover 'Keying' button.
 Referenced by issue #148166, Cursor to selected in active mode.
 Referenced by issue #148121, VSE strip thumbnails always refresh on keying (5.0 regression)
 Referenced by issue #148048, Odd gap on right hand of the Dope Sheet window since Timeline/Dope Sheet merge
+Referenced by issue #134818, macOS: View Navigation doesn't keep mouse in Blender when using multiple monitors
