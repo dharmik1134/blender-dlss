@@ -1,3 +1,4 @@
 Referenced by issue #101463, Auto-Masking via Normals doesn't work on first stroke
 Referenced by issue #101464, "Mask From Cavity" operator crashes Blender
 Referenced by issue #101465, Auto-Masking via Normals crashes Blender when used with Color/Cloth Filter
+Referenced by issue #101467, Regression: Sculpt Mode: Hiding Face Sets will cause glitches
