@@ -4,3 +4,4 @@ Referenced by issue #98509, Knife Tool -> Cut through option cannot be disabled
 Referenced by issue #98493, Sculpt: crashes when using the Edit Face Set in Delete Geometry mode on an object with 0 faces
 Referenced by issue #98497, Optix fails to render an object scaled to zero with armature modifier and motion blur enabled
 Referenced by issue #98484, Crash when switched from Solid mode to Material Preview Mode
+Referenced by issue #98486, gpu.types.GPUOffScreen together with gpu.state.depth_test_set causes blender ui to be unresponsive
