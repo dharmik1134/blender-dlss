@@ -1,1 +1,2 @@
 Referenced by commit 3b9c2c810d1, Fix #137392: Hair Particle "Shape Cut" operator crash after Mesh BVH caching
+Referenced by commit d0a89a0950e, Fix #134707: Dynamic paint brush object movement ignored
