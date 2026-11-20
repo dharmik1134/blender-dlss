@@ -92,3 +92,4 @@ Referenced by issue #149373, The system crashes and displays a Blue Screen when 
 Referenced by issue #149366, Catalogs created from duplicating a brush asset to the 'Current File' library aren't saved
 Referenced by issue #149342, Crash while using Texture Paint mode
 Referenced by issue #149322, Custom Normals Appear Flat-Shaded in Render
+Referenced by issue #149325, Grease Pencil drawing latency on macOS (Good: 4.2 LTS, Bad: 4.5 LTS / 5.0 alpha/beta) — Regression
