@@ -28,3 +28,4 @@ Referenced by issue #164629, UI: Scrolling is broken when preferences are opened
 Referenced by issue #164591, Non connected Scene Time Node affects performance
 Referenced by issue #164500, using a baked to "still" geo from simulation node is slow in viewport
 Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, screen=None) crashes Blender
+Referenced by issue #164465, 5.2 LTS header bytes don't contain BLENDER and version
