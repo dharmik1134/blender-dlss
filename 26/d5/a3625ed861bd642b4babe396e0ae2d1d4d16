@@ -78,3 +78,4 @@ Referenced by issue #58185, Crash when adjusting a torous in edit mode
 Referenced by issue #58186, import gltf 2.0, select material, crash
 Referenced by issue #58187, object visibility controlled by driver bug
 Referenced by issue #58170, Crash when using Gpu
+Referenced by issue #58171, Crash when using over 2 particles systems
