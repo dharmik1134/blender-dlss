@@ -56,3 +56,4 @@ Referenced by issue #79455, Render Crash, with simple mesh and 8GB Memory cache
 Referenced by issue #79439, Elements are not rendered (Eevee and Cycles)
 Referenced by issue #79431, Status Bar: "Rotate View" and "Pan View" icon
 Referenced by issue #79436, redo_post & redo_pre handlers get called after operator property changed
+Referenced by issue #79418, Blender Crash on opening specific .blend file (created with blender  v2.83.3)
