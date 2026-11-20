@@ -1,2 +1,3 @@
 Referenced by commit d0619dd8590, Fix #150016: Remesh converts vertex groups to regular attributes
 Referenced by commit 81abaaad6ba, Fix #115521: Voxel remesh resets smooth with attribute propagation off
+Referenced by issue #150068, Fix #150016: Remesh converts vertex groups to regular attributes
