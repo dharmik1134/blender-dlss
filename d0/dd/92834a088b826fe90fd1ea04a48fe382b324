@@ -84,3 +84,4 @@ Referenced by issue #115778, Unable to load coreclr from Pythonnet in blender 4.
 Referenced by issue #115764, my blender grid background is transparent, i can see my own desktop trough the app.
 Referenced by issue #115766, Blender 4.0.1 keeps crashing during Cycles animation renders
 Referenced by issue #115772, Blender denoiser not working for some random frames and crashing more often after update nvidia drivers
+Referenced by issue #115757, Blender Crashes
