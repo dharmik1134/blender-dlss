@@ -3,3 +3,4 @@ Referenced by issue #103277, Texture Painting - where is the 'Fill Threshold' ?
 Referenced by issue #103278, Blender - unable to selected mesh using UV island's selection
 Referenced by issue #103270, Texture Painting - UV Map rotation is wrong
 Referenced by issue #103261, Sculpt: Undo doesn't bring previous stored mesh after calling Mesh extract operation
+Referenced by issue #103243, Sculpt Mode - Mask - Decrease Mask problem
