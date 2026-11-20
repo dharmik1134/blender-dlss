@@ -9,3 +9,4 @@ Referenced by issue #123541, VSE: Thumbnail drawn outside strip
 Referenced by issue #123542, Status bar Memory display error
 Referenced by issue #123543, VSE: Delete Retiming Keys deletes strip, if no keys set.
 Referenced by issue #123546, VSE: Effect Strip tooltip is missing info
+Referenced by issue #123548, VSE UI: Movie Clip - Original Frame Range should be exposed in Time panel.
