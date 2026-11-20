@@ -5,3 +5,4 @@ Referenced by issue #139207, Geometry Nodes: "Default Input" setting does not wo
 Referenced by issue #139182, Invalid Material Index. Impossible to delete material slot
 Referenced by issue #139162, USD Import: Crash when importing a USD file with unused invisible PointInstancer prototypes
 Referenced by issue #139149, Blender not opens
+Referenced by issue #139142, Nodes: Deleting a frame moves the content out of the parent frame
