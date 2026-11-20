@@ -7,3 +7,4 @@ Referenced by issue #124234, setting up texture coordinate node for a bumb map a
 Referenced by issue #124222, Compositor: GPU File Output doesn't write meta data
 Referenced by issue #124224, Artifacts in viewport render on macOS
 Referenced by issue #124190, EEVEE: Artifacts in the 3D-viewport with the realtime compositor with armature animated objects - AMD RDNA3 Linux
+Referenced by issue #124200, Changing a curve's material, using 3D curves, on OptiX, in viewport rendering, results in error
