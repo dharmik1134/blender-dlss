@@ -2,3 +2,4 @@ Referenced by issue #61539, Abnormal exit when I close the second window，and s
 Referenced by issue #61208, Particle System > Changing the emitting number also changes the object size
 Referenced by issue #61184, linked curves with curve modifiers arent drawn correctly
 Referenced by issue #61171, Cycles: Different result when a procedural noise map used as displacement versus a material blend map.
+Referenced by issue #61175, Object changes rotation when parented to a bone
