@@ -1,1 +1,2 @@
 Referenced by issue #105363, Node editor. Scaling nodes, parented to frame gives weird result
+Referenced by issue #105056, GPU OSL Maketx's still not working like CPU, is this to be expected or is it a bug?
