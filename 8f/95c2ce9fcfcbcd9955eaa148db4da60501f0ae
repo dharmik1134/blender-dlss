@@ -1,2 +1,3 @@
 Referenced by issue #127259, Regression: Sculpt: Hovering with pose brush on dense mesh freezes Blender
 Referenced by issue #123621, Using the transform gizmo in sculpt mode crashes blender
+Referenced by issue #123611, Regression: Geo Node tool broken in sculpt mode
