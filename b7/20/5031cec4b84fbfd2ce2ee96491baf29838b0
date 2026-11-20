@@ -15,3 +15,4 @@ Referenced by issue #93117, Texture paint: crash when painting with clone brush
 Referenced by issue #93027, Solid view changes to really weird sliced/stretched perspective
 Referenced by issue #92921, UI regression issue 3.0 to 2.93.4
 Referenced by issue #92861, Selection bug when multi-editing different armature objects sharing the same armature obdata
+Referenced by issue #92777, Applying deforming modifiers to geo-generated objects glitches "material random index"
