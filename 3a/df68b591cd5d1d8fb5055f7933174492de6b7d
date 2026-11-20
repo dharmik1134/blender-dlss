@@ -3,3 +3,4 @@ Referenced by commit fa3d266f9cc, Fix: Snap Base Rotates in The Opposite Directi
 Referenced by issue #151015, Fix #150995: Rotation Rotates On The Wrong Axis On The Sequencer Preview
 Referenced by issue #150838, Rotation direction regression in Blender 5.0: R+90 rotates counter-clockwise instead of clockwise (same issue as T83092)
 Referenced by issue #150233, Fix: Snap Base Rotates in The Opposite Direction
+Referenced by issue #149784, 5.0: Candidates for corrective releases
