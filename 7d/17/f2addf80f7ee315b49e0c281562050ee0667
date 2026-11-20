@@ -11,3 +11,4 @@ Referenced by issue #90892, Code marked as unreachable has been executed. Please
 Referenced by issue #90865, Eevee crash when change viewport size (MacOS/Intel)
 Referenced by issue #90859, Normal maps broken in Cycles
 Referenced by issue #89998, New Cryptomatte node: matte white RGB value above 1,1,1 when using Multi-View
+Referenced by issue #87374, Open Image Denoise Crash
