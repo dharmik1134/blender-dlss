@@ -2,3 +2,4 @@ Referenced by issue #114737, Curves: crash when random selection in curve select
 Referenced by issue #111508, Make group with Material Output node causes crash
 Referenced by issue #111212, Regression: Menu Search crash if mouse is outside of the blender window
 Referenced by issue #111180, Regression: Instant crash when adding an AOV / Light Output
+Referenced by issue #111159, Latest 4.0 alpha is not reading/saving userpref.blend config in the appdata folder
