@@ -5,3 +5,4 @@ Referenced by issue #149785, Animation player does not transform Linear EXRs to 
 Referenced by issue #149604, Regression: Cannot subclass Vector anymore
 Referenced by issue #149591, Using the Ambient Occlusion Node Triggers a Console Warning
 Referenced by issue #149593, 5.0 Varnoi Texture Bump Error
+Referenced by issue #149599, VSE: Blender crashes when a locked strip are being overwritten in the middle
