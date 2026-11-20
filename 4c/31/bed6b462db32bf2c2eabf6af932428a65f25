@@ -41,3 +41,4 @@ Referenced by issue #58327, Quick Favorites "Remove from Favorites" missing for 
 Referenced by issue #58320, render output issues
 Referenced by issue #58308, When connecting nodes in material editor, mousepointer gets in rectangular selection mode
 Referenced by issue #58313, Imagetexture lost when skinned mesh is deforming on timeline
+Referenced by issue #58302, Metaballs Objects Appear to be sharing internal data
