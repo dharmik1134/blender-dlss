@@ -11,6 +11,7 @@ set(INC
   ../uvedit
   ../../blenlib
   ../../makesrna
+  ../../modifiers
   ../../../../intern/eigen
   # RNA_prototypes.hh
   ${CMAKE_BINARY_DIR}/source/blender/makesrna

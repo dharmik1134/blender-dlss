@@ -12,8 +12,10 @@
 #include "BKE_deform.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_material.hh"
+#include "BKE_modifier.hh"
 #include "BKE_object_deform.h"
 #include "BKE_paint.hh"
 #include "BKE_paint_types.hh"
@@ -27,14 +29,17 @@
 #include "BLI_index_mask.hh"
 #include "BLI_kdopbvh.hh"
 #include "BLI_kdtree_new.hh"
+#include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_rect.hh"
+#include "BLI_string.hh"
 
 #include "DNA_brush_enums.h"
 #include "DNA_brush_types.h"
+#include "DNA_modifier_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
@@ -45,6 +50,8 @@
 #include "GEO_join_geometries.hh"
 #include "GEO_smooth_curves.hh"
 
+#include "ED_asset.hh"
+#include "ED_asset_menu_utils.hh"
 #include "ED_grease_pencil.hh"
 #include "ED_image.hh"
 #include "ED_object.hh"
@@ -53,6 +60,8 @@
 #include "ED_view3d.hh"
 
 #include "MEM_guardedalloc.h"
+
+#include "MOD_nodes.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -1618,6 +1627,62 @@ static void set_fill_attributes(bke::CurvesGeometry &fill_curves,
                                     fill_curves.points_range());
 }
 
+static NodesModifierData *add_essential_asset_modifier(bContext &C,
+                                                       Object &object,
+                                                       const StringRefNull path,
+                                                       ReportList *reports)
+{
+  Scene &scene = *CTX_data_scene(&C);
+  Main &bmain = *CTX_data_main(&C);
+
+  if (ID_IS_LINKED(&object)) {
+    return nullptr;
+  }
+
+  AssetWeakReference asset_weak_ref{};
+  asset_weak_ref.asset_library_type = ASSET_LIBRARY_ESSENTIALS;
+  asset_weak_ref.relative_asset_identifier = BLI_strdup(path.c_str());
+  const asset_system::AssetRepresentation *asset_representation = asset::find_asset_from_weak_ref(
+      C, asset_weak_ref, reports);
+  if (!asset_representation) {
+    return nullptr;
+  }
+  ID *asset_id = asset::asset_local_id_ensure_imported(bmain, *asset_representation);
+  if (!asset_id) {
+    return nullptr;
+  }
+  if (asset_id->id_type() != ID_NT) {
+    return nullptr;
+  }
+  bNodeTree *node_group = id_cast<bNodeTree *>(asset_id);
+  NodesModifierData *nmd = reinterpret_cast<NodesModifierData *>(ed::object::modifier_add(
+      reports, &bmain, &scene, &object, BKE_id_name(*asset_id), eModifierType_Nodes));
+  nmd->node_group = node_group;
+  id_us_plus(&node_group->id);
+  nmd->flag |= NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR;
+  BKE_modifier_unique_name(&object.modifiers, &nmd->modifier);
+  MOD_nodes_update_interface(bmain, &object, nmd);
+  DEG_id_tag_update(&object.id, ID_RECALC_GEOMETRY);
+  return nmd;
+}
+
+static bool has_dynamic_fill_modifier(const Object &object)
+{
+  for (const ModifierData &md : object.modifiers) {
+    if (md.type != eModifierType_Nodes) {
+      continue;
+    }
+    const auto &nmd = reinterpret_cast<const NodesModifierData &>(md);
+    if (!nmd.node_group) {
+      continue;
+    }
+    if (StringRef(BKE_id_name(nmd.node_group->id)) == "Dynamic Fill") {
+      return true;
+    }
+  }
+  return false;
+}
+
 static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent &event)
 {
   using bke::greasepencil::Layer;
@@ -1661,6 +1726,31 @@ static bool grease_pencil_apply_fill(bContext &C, wmOperator &op, const wmEvent 
   if (!grease_pencil.has_active_layer()) {
     return false;
   }
+
+  if (is_dynamic_method) {
+    if (!has_dynamic_fill_modifier(object)) {
+      if (!add_essential_asset_modifier(
+              C,
+              object,
+              "nodes/geometry_nodes_essentials.blend/NodeTree/Dynamic Fill",
+              op.reports))
+      {
+        if (ID_IS_LINKED(&object)) {
+          BKE_reportf(op.reports,
+                      RPT_ERROR,
+                      "Can't add \"Dynamic Fill\" modifier to linked \"%s\" object",
+                      BKE_id_name(object.id));
+        }
+        else {
+          BKE_reportf(op.reports,
+                      RPT_ERROR,
+                      "Can't add \"Dynamic Fill\" modifier to \"%s\" object",
+                      BKE_id_name(object.id));
+        }
+      }
+    }
+  }
+
   /* Add drawings in the active layer if autokey is enabled. */
   Vector<FillToolTargetInfo> target_drawings = ensure_editable_drawings(
       scene, grease_pencil, *grease_pencil.get_active_layer());
