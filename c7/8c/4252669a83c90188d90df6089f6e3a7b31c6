@@ -4,3 +4,4 @@ Referenced by issue #80606, Refresh artifacts in shader/node window
 Referenced by issue #80451, Graphical error in viewport of shader editor
 Referenced by issue #80437, Auto IK Double Generates IK constraints
 Referenced by issue #80446, Cloth Filter doesn't respect use face sets option
+Referenced by issue #80426, Crash when deleting custom orientation. And gizmo points wrong way.
