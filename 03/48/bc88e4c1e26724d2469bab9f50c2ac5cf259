@@ -1,2 +1,3 @@
 Referenced by issue #102238, Geometry Node: Memory leak -> EXCEPTION_ACCESS_VIOLATION -> EXCEPTION_INT_DIVIDE_BY_ZERO.
 Referenced by issue #100819, Geometry Node: String to Curve: Ghost user of font when delete default font
+Referenced by issue #100804, Shader -> Geometry node -> Parametric issue with Area Light.  //  Intel MacOS
