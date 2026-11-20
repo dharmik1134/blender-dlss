@@ -1,3 +1,4 @@
 Referenced by commit 4919f331f90, Fix: Shader C++ compilation build error
 Referenced by issue #155345, v5.1: environment texture is incorrectly reflected in the viewport
 Referenced by issue #151039, Material preview matcap doesn't rotate
+Referenced by issue #149441, Sequencer: Scene strip renders renders selected Scene strip display type instead of final image
