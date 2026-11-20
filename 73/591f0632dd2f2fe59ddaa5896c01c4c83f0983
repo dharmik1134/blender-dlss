@@ -8,3 +8,4 @@ Referenced by issue #159447, Unnecessary Section Divider in geometry nodes simul
 Referenced by issue #159425, Compact side bar tabs are system preferences, while looking like local settings
 Referenced by issue #159426, Float Pin Group in Cloth Dynamics is broken
 Referenced by issue #159398, bl_icon_value is now broken for panels
+Referenced by issue #159402, macOS: App icon has glass design when the system does not
