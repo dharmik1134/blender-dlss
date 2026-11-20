@@ -11,3 +11,4 @@ Referenced by issue #66185, Arc bevel corners do not follow arcs
 Referenced by issue #66186, Cycles texture baking of materials with SSS now creates corrupt textures.
 Referenced by issue #66187, flipped normals not showing on parented object
 Referenced by issue #66189, Issue with box select and active object.
+Referenced by issue #66191, Cycles GPU render crash when denoising checked on
