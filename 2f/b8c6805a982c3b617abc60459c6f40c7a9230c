@@ -10,3 +10,4 @@ Referenced by issue #93438, Custom nodes no longer get inserted in between two l
 Referenced by issue #93421, Hotkeys malfunction after leaving text field with no input using IME(Chinese/Japanese/Korean)
 Referenced by issue #93411, Windows 11 Terminal Bug
 Referenced by issue #93415, Grease pencil object renders always in front
+Referenced by issue #93408, Snap performance regression at high poll rate
