@@ -3,3 +3,4 @@ Referenced by issue #164621, Sculpt: undo out of order after Fill Mask + Add Mod
 Referenced by issue #163412, Regression: Compositing: Glare node highlights offset in viewport, in high quality mode
 Referenced by issue #163402, ACCESS VIOLATION (regression) when updating image datablocks from render-pre handler, but only if mouse is wiggled over compositor node editor (with lock interface enabled)
 Referenced by issue #162815, Number input does not work with the Adjust Focal Length Operator
+Referenced by issue #162706, Custom GN Modifier Panel Auto Collapse While Undo Value Shifting
