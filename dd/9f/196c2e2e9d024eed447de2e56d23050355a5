@@ -1,2 +1,3 @@
 Referenced by issue #121719, Regression: Sound does not play unless playback starts within span of sound strip
 Referenced by issue #112596, Regression: Slower rendering performance
+Referenced by issue #112424, blender 4.0 Alpha . Search feature of Geometry Nodes does not work anymore.
