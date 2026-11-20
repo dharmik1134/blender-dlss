@@ -10,3 +10,4 @@ Referenced by commit 3484c6d4f11, Cleanup: Remove unused update custom data poin
 Referenced by issue #116054, mantaflow guide not generating smoke from domain guide from a previous fluid sim bake
 Referenced by issue #106425, Regression: Guiding in manta is broken
 Referenced by issue #104835, Fix #104358: Crash with broken writing to freed evaluated mesh
+Referenced by issue #104358, Regression: Blender crash in weight paint mode and vertex select checked and then weights -> fix deforms
