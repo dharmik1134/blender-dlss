@@ -2,3 +2,4 @@ Referenced by issue #127464, 4.3: HIP-RT performance regression
 Referenced by issue #127437, Crashes switching to Shading workspace with non-default max shader subprocesses
 Referenced by issue #127302, Blender Crash: Using 'Close' Operator on Grease Pencil Stroke with Catmull Rom
 Referenced by issue #127293, GPv3: Layer properties Keyframes not shown in Dope Sheet Channels or Grease Pencil Context
+Referenced by issue #127294, Bad UX to Create Grease Pencil Layer Keyframes in Grease Pencil Context but only show keyframes in Dope Sheet Context
