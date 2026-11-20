@@ -1,2 +1,3 @@
 Referenced by commit aae8f5c9f9f, Fix: EEVEE: Colorless reflection causes Oren-Nayar to lose roughness in defered
 Referenced by commit a2a80ae8c0b, Fix: EEVEE: uninitialized diffuse normal when roughness is one
+Referenced by issue #166247, Tools: Add git_lfs_fetch_missing.py
