@@ -1,2 +1,3 @@
 Referenced by commit be07d99aaed, PyAPI: enable bpy.app.portable on all portable installations
 Referenced by issue #162668, Geometry Nodes: Accumulate Field node does not work with Points node field inputs
+Referenced by issue #162662, PyAPI: enable bpy.app.portable on all portable installations
