@@ -1,2 +1,3 @@
 Referenced by issue #117961, Cycles HIP-RT wireframe artifacts in Orthographic view
 Referenced by issue #117567, HIP-RT renders some instanced objects differently from other BVHs
+Referenced by issue #117527, Cycles spatial splitting transparent shadows rendering artifacts
