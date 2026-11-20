@@ -11,3 +11,4 @@ Referenced by issue #115202, Crash when using node tool with Set Selection node 
 Referenced by issue #115155, Pressing a key over the pie operator results in a double execution.
 Referenced by issue #115157, Rigify "Upgrade Metarig" option not working for rigs made out of "Samples"
 Referenced by issue #115145, Menu Items slow, after Window resize
+Referenced by issue #115118, Can't undo annotation strokes in edit mode
