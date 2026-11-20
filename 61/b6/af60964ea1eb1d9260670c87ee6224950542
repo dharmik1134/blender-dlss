@@ -4,3 +4,4 @@ Referenced by issue #109579, VSE: Changes in F-curve noise modifier are not show
 Referenced by issue #98432, VSE unkeyed transforms in preview persist in cache
 Referenced by issue #94542, VSE: Animation operators missing cache invalidation
 Referenced by issue #90041, Update property when adding or removing keyframe
+Referenced by issue #82861, VSE prefetch not showing clip's keyframe changes
