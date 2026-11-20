@@ -16,3 +16,4 @@ Referenced by issue #58518, Make single user crashes blender
 Referenced by issue #58519, Cycle render crashes when using multiview
 Referenced by issue #58526, Subdivision modifier (simple mode) breaks UV map
 Referenced by issue #58506, Cycles: Viewport playback flickers to black
+Referenced by issue #58512, Outline Width
