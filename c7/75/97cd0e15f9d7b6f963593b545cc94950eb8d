@@ -11,3 +11,4 @@ Referenced by issue #100896, The problem is in the export to unreal 4.27 for Axi
 Referenced by issue #100793, Blender infinitely freezes after audio clip ends
 Referenced by issue #100751, msgbus - active_material not fired when changing materials via the asset browser
 Referenced by issue #100261, Crash at startup on Linux - all recent Blender versions
+Referenced by issue #100025, Blendere Crash when Exporting file
