@@ -4,3 +4,4 @@ Referenced by issue #92249, Fill Curves resets the curve position and z transfor
 Referenced by issue #92250, Eevee Render crash with Motion Blur and Overscan
 Referenced by issue #92258, Crash! Calling a modal operator from a load_post handler causes a segmentation fault
 Referenced by issue #92240, Transform Node Applied to Input Geometry Affects Unrelated Branches
+Referenced by issue #92243, Geonodes. Crush when using Instance on Points with String to Curve
