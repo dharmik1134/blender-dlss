@@ -5,3 +5,4 @@ Referenced by issue #162010, Fix #161972: Texture Paint bleed does not work
 Referenced by issue #161972, Regression: Texture Paint: Bleed not working
 Referenced by issue #161921, Regression: Cycles scene initialization time is longer in 5.3
 Referenced by issue #161868, Crash when deleting invalid shapekey on blendfile read
+Referenced by issue #161762, Workbench shadows can temporarily disappear when toggling hardware ray tracing
