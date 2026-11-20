@@ -3,3 +3,4 @@ Referenced by issue #156286, Altering a text object to include some extrusion re
 Referenced by issue #156279, Stereoscopy broke with Material and Render Shading(eevee)
 Referenced by issue #156268, Render crash with certain nodegroup  [Blender 5.2.0 Alpha]
 Referenced by issue #156256, Left clicking to dismiss quick favourites context menu runs quick favourites command
+Referenced by issue #148890, Spin Tool Imprecise at High Step Count
