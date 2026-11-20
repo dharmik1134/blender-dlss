@@ -5,3 +5,4 @@ Referenced by issue #96705, Regression: Crash when pressing F3 outside a Blender
 Referenced by issue #96689, Crash when switching to Material Preview mode
 Referenced by issue #96692, 3.2Alpha: shader keys not showing when SHOW ONLY SELECTED is enabled on DOPE SHEET:  these did show in previous versions
 Referenced by issue #96694, 3.2 Alpha : Eevee crashes when enabling Bloom
+Referenced by issue #96686, Possible Bug; Parent Assignment Reversed, March 21st Build
