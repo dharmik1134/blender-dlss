@@ -9,3 +9,4 @@ Referenced by issue #145263, generated texture coordinates introduce shading art
 Referenced by issue #145254, Cycles: Normal map node breaks normals when using displace and the strength is set to 0
 Referenced by issue #145154, image.has_data return False even when the image does have data.
 Referenced by issue #145141, Crash on "Mark Freestyle Face" operator
+Referenced by issue #145137, Regression: Multires Bake: Broken with UDIM
