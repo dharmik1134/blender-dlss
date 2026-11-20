@@ -4,3 +4,4 @@ Referenced by issue #83387, MMB Tweak(Move, Scale, Rotate) with CTRL(to enable s
 Referenced by issue #83276, Locking any axis during rotation doesn't work
 Referenced by issue #83217, MMB Tweak(Move, Scale, Rotate) toggles Automatic Constraint upon releasing button, rendering Tweak unusable.
 Referenced by issue #83040, Disappearing Mesh when sculpting cloth with multires
+Referenced by issue #83041, Wacom tablet input doesn't work in "mouse mode" in 2.92.0 Alpha (Nov 25th build)
