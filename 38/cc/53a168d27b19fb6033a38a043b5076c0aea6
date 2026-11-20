@@ -1,2 +1,3 @@
 Referenced by issue #69924, Video Editor: Prefetch stops when moving playhead and makes Blender hang on new file.
 Referenced by issue #69927, Video Editor: Opening several Sequencer area instances will cause bad playback rate
+Referenced by issue #69929, Video Editor: When playhead catches up with prefetch cache, playback chokes.
