@@ -3,3 +3,4 @@ Referenced by issue #64390, Timeline frame crash
 Referenced by issue #64327, Gizmo doesnt show extra Gizmo's in edit mode
 Referenced by issue #64322, Window operator options cant be dragged
 Referenced by issue #64231, Missing contra key-code for isolute in outliner
+Referenced by issue #64218, Create NURBS Sphere - during creation, divide Radius by 10 in popup in 3D window - CRASHES
