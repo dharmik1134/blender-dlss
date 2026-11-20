@@ -8,3 +8,4 @@ Referenced by issue #47760, Toggling GPencil's "Selection Mask" via Python does 
 Referenced by issue #47753, [BI] 2.77 World texture has no reaction to parented camera rotation
 Referenced by issue #47741, OpenGL render always renders against transparent background
 Referenced by issue #47742, Blender cannot remember last used name and path while saving rendered image
+Referenced by issue #47727, Weird bake results with non integer color values
