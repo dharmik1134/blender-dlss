@@ -1,1 +1,2 @@
 Referenced by issue #161225, Texture cache and cubic interpolation artifacts.
+Referenced by issue #160921, Fix #160787: Refresh CDT face representatives before output
