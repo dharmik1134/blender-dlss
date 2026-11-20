@@ -89,3 +89,4 @@ Referenced by issue #137964, Converting Color Attribute from Vertex to Face Corn
 Referenced by issue #137950, boolean intersect gives unexpected result
 Referenced by issue #137941, Blender ui sluggish on rtx5090 with ubuntu
 Referenced by issue #137935, Remeshing breaks non-manifold objects
+Referenced by issue #137899, 4.4.0 Node Wrangler ~ Saving Image on Preview Node returns screen to the Geometry Node Editor
