@@ -11,3 +11,4 @@ Referenced by issue #76094, keymap search by key-binding doesnt find existing ma
 Referenced by issue #76095, Liquid cache of type "Replay" doesn't get invalidated when moving participating objects
 Referenced by issue #76080, Glitches Workbench and Screen Cavity
 Referenced by issue #76066, Jittering when rendering image sequence
+Referenced by issue #76072, addons in the custom script folder don't appear in the addon list
