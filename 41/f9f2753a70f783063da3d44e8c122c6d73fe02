@@ -3,3 +3,4 @@ Referenced by issue #123738, Existing keyframes disappear while I'm holding dupl
 Referenced by issue #121235, Regression: File browser shows all folders as empty if opened too soon
 Referenced by issue #115363, Scrollbars for template_lists in popups dont update correctly
 Referenced by issue #115174, Auto-Masking Limit and Falloff not a brush setting
+Referenced by issue #115176, Deform modifier cannot be applied to Multires levels if shape keys are on the object
