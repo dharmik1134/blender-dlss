@@ -1,3 +1,4 @@
 Referenced by issue #65915, Blender cannot switch frame while animation is playing in AV-Sync.
 Referenced by issue #65894, Extrude missing underside face
 Referenced by issue #65887, Half-transparent hair produce wrong depth and mist pass in Cycles
+Referenced by issue #65881, Can't scrobble playhead during playback in animation editors if FPS is slow
