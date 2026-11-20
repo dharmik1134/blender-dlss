@@ -1,3 +1,4 @@
 Referenced by issue #134385, Shortcut doesn't apply to one button, but to all 3 of them
 Referenced by issue #132909, assigning the short cut ctrl-left array to frame offset doesn't work
 Referenced by issue #132830, Regresion: Mouse cursor updated to default in gemetry node input
+Referenced by issue #132831, Geometry Nodes: Leak deleting simulation nodes
