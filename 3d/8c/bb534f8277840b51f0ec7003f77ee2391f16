@@ -21,3 +21,4 @@ Referenced by issue #60870, Overlay mismatch
 Referenced by issue #60851, EEVEE DOF blur abrupt/stepped changes
 Referenced by issue #60855, Workspace duplicating - Addons filter won't duplicate too
 Referenced by issue #60777, grid fill bug on repeat last operation
+Referenced by issue #60363, project left in texture paint mode brings pink object after open
