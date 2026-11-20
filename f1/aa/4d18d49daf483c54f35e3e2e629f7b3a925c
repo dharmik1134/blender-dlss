@@ -78,3 +78,4 @@ Referenced by issue #73543, Dynamic Paint doesn't work
 Referenced by issue #73537, Particle system Crash
 Referenced by issue #73538, cant find background images
 Referenced by issue #73526, Cut previs of Loop Cut visible after changing to Knife with a hotkey
+Referenced by issue #73530, Crash on Rendering with Mesh Creation/Removal in frame_change_post handler.
