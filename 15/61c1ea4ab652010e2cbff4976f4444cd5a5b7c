@@ -33,3 +33,4 @@ Referenced by issue #157286, Nodes: Add versioning for interface socket indentif
 Referenced by issue #157233, Geometry Nodes: Crash when enabling "Input Attribute Toggle" on string socket
 Referenced by issue #157065, Saving a file containing node tools does not resolve node tool registration errors.
 Referenced by issue #157016, Fix: Geometry Nodes: Color input soft limits are broken
+Referenced by issue #156952, Error if Brushstroke Tools add-on is enabled
