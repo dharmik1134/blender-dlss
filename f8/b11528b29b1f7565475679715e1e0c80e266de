@@ -1,2 +1,3 @@
 Referenced by commit bc0b86797cc, Fix #94125: Collada: not all edit mode changes are exported
 Referenced by commit 3dd08beab30, Fix #121459: STL / Alembic / PLY export empty meshes in editmode
+Referenced by issue #123732, Fix #94125: Collada: not all edit mode changes are exported
