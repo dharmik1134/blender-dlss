@@ -1,2 +1,3 @@
 Referenced by commit 744f258ed6a, Fix #155482: Asserts in array_utils::gather are too strict
 Referenced by issue #155505, Fix #155482: Asserts in array_utils::gather are too strict
+Referenced by issue #155482, Assert fails in `array_utils::gather` when sampling by index
