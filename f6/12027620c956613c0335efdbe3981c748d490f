@@ -12,3 +12,4 @@ Referenced by issue #127670, Resample node destroys alignment of endpoints
 Referenced by issue #127630, Geometry nodes: huge perfomance hit with dependency and disconnected Object info node
 Referenced by issue #127453, Blender 3.6.15 MetalRT - Hiding all objects in rendered viewport crashes
 Referenced by issue #127323, Select box "Select items using box selection." but do not show Shortcut "W" key to cycle through it on 3.6 LTS. Works just fine on 3.3LTS.
+Referenced by issue #127006, 'utf-8' codec can't decode byte 0xa7 in position 1340: invalid start byte.
