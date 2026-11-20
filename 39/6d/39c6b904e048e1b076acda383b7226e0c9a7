@@ -22,3 +22,4 @@ Referenced by issue #80121, Forcefield F-curve modifier changes don't reset fram
 Referenced by issue #80088, Mantaflow FLIP particles not working correctly
 Referenced by issue #80084, Eevee previews behave differently (shadowy effect)
 Referenced by issue #79995, Mantaflow grid visible in spray, foam and bubbles particles
+Referenced by issue #79899, viewport artifacts when sculpting with AA
