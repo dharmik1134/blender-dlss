@@ -7,3 +7,4 @@ Referenced by issue #72068, Blender crash
 Referenced by issue #72072, Continuous Grab getting stuck on multi-monitor setup
 Referenced by issue #72054, Sculpt Mode crash when using Relax Mesh Filter with Dyntopo enabled
 Referenced by issue #72000, Key shortcuts unavailable in popovers
+Referenced by issue #71890, Blender crashes when trying to render using eevee renderer
