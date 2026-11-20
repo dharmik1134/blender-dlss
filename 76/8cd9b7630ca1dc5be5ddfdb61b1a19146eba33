@@ -5,3 +5,4 @@ Referenced by issue #116144, Geometry Nodes: Active Camera does not work first t
 Referenced by issue #116141, Performance Regression: Doing sculpt strokes on high-poly meshes freezes Blender
 Referenced by issue #116130, Mirrored custom normals broken again
 Referenced by issue #116122, Frame Selected/All operators incorrectly frame view
+Referenced by issue #113733, Cycles: increasing max bounces along with insufficient indirect clamping breaks white hair in the Huang BSDF
