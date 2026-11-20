@@ -4,3 +4,4 @@ Referenced by issue #96133, MacOS desktop freeze and crash on 3.1 beta up to 3.2
 Referenced by issue #95420, Regression: Crash on Stereoscopic Render
 Referenced by issue #94837, Tilt works strangely in a poly curve (or other type with U resolution of 1) with only two control points
 Referenced by issue #94764, Text on font with Offset fail letter is "Y"
+Referenced by issue #94726, Segfault with GPU subdivision on a custom bone shape
