@@ -1,1 +1,2 @@
 Referenced by issue #141420, Crash enabling material name overlay on Grease Pencil without material
+Referenced by issue #141388, Cycles: Difference CPU/GPU in handling dividing by zero when texture dependent
