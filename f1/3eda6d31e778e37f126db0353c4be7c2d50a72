@@ -3,3 +3,4 @@ Referenced by issue #164168, Crash selecting bone in Armature Edit Mode when Mes
 Referenced by issue #163605, Clicking a motion tracking reconstruction bundle in the 3D viewport no longer selects the track
 Referenced by issue #163607, Fix #163605: Viewport pick selection of motion tracks fails
 Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
+Referenced by issue #158055, Box selecting origin in pose mode selects first bone in armature
