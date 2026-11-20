@@ -1,1 +1,2 @@
 Referenced by issue #97082, Displacement Animation works only with keyframed node present
+Referenced by issue #97085, GPU subdivision breaks when another modifier and another material slot is used in edit mode
