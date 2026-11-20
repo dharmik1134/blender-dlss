@@ -1,1 +1,2 @@
 Referenced by commit 586e2face61, Fix T93408: Snap performance regression at high poll rate
+Referenced by commit af42b35e534, Fix UV snapping broken
