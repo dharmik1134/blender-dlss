@@ -1,2 +1,3 @@
 Referenced by issue #105775, New Interpolated Hair Curve node produces flickering hairs between frames
 Referenced by issue #105780, no more warning when checking Dyntopo
+Referenced by issue #105774, Default Curve Fur system fur wiggles when deformed with armature
