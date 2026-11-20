@@ -75,3 +75,4 @@ Referenced by issue #85659, Blender crash while editing materials
 Referenced by issue #85663, Error on adding Voronoi texture to mesh object
 Referenced by issue #85648, macOS: addons fail to import due to Python 3.9 libraries linking against libz.dylib
 Referenced by issue #85639, blender 经常使我的电脑死机,鼠标也无法动弹,只能关闭电源重启,显卡驱动已经更新到最新版本
+Referenced by issue #85641, Freeze when using Object.ray_cast in a driver script
