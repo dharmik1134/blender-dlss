@@ -1,1 +1,2 @@
 Referenced by issue #155670, Duplicated scenes are marked as unused data, leading to a crash
+Referenced by issue #154627, Assertion failure when unsetting Object.instance_collection property from a collection instance
