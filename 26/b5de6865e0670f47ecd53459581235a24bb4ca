@@ -1,2 +1,3 @@
 Referenced by commit 58d8a2ed675, Revert "Merge branch 'blender-v3.6-release'"
 Referenced by issue #109747, Regression: Mirror Modifier destroys custom normals
+Referenced by issue #108966, UI: UDIM Bake Progress Bar exceed space
