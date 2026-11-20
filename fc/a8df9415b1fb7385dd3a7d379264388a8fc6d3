@@ -12,3 +12,4 @@ Referenced by issue #112761, Regression: Box select no longer works with tweak t
 Referenced by issue #112734, Sequencer: Enabling Preview as Backdrop gives errors and crashes Blender
 Referenced by issue #112735, Quick Favourites in Image Editor aren't universal for all workspaces
 Referenced by issue #112630, Should grave quotations be selecting by double-clicking as part of a word? Bug?
+Referenced by issue #112554, Principal BSDF Specular gives an incorrect result
