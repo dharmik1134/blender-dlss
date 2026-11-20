@@ -30,3 +30,4 @@ Referenced by issue #120052, Blender not responding and crashes whenever i apply
 Referenced by issue #118206, After purge Blender not deleting assets\materials
 Referenced by issue #117606, Python documentation: matrix default is not all zeros
 Referenced by issue #117377, it remind me that i lose the stencil brush,how to fix it ???
+Referenced by issue #117140, crashes when trying a python line in the console pane
