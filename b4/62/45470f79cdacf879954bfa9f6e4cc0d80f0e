@@ -20,3 +20,4 @@ Referenced by issue #63803, Toggle Fullscreen Area: Shortcut and Search not func
 Referenced by issue #63784, Diffuse becomes black when connecting a transmissive Principled BSDF to a Mix Shader node in EEVEE
 Referenced by issue #63789, Generated noise texture is not infinite / looped
 Referenced by issue #63790, Crash when applying Scale of Object with vertex parent
+Referenced by issue #63772, Movie Clip Editor fails to show/hide toolbar
