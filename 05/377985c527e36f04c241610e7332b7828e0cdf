@@ -71,3 +71,4 @@ Referenced by issue #138459, Bad performance with new Mac
 Referenced by issue #138434, crash on quit with handler
 Referenced by issue #138358, Grease Pencil: Random Noise doesn't work after realize instance
 Referenced by issue #138304, Vulkan: Crash changing area size
+Referenced by issue #138258, Video sequencer cache doesn't updating when editing a scene in the video
