@@ -4,3 +4,4 @@ Referenced by issue #113862, EEVEE NEXT: 3d viewport background color flashes wi
 Referenced by issue #113839, Eevee Next - Aliased edges on shadows projected from point, spot and area lights
 Referenced by issue #113824, Selection/ Select Mode changes active attribute for (new) curves
 Referenced by issue #113822, EEVEE Next crashes on Viewport changes
+Referenced by issue #113813, File Browser UI elements overlapping
