@@ -95,3 +95,4 @@ Referenced by issue #157527, VSE: video sequencer memory cache does not get clea
 Referenced by issue #157518, Blender VSE: Copying strip with compositor modifier to another sequencer scene "looses" compositor node tree
 Referenced by issue #157489, Blender crash on click
 Referenced by issue #157490, Entering edit mode on an instancing object crashes Blender.
+Referenced by issue #157482, Crash in deg_graph_flush_updates after outliner delete + save sequence
