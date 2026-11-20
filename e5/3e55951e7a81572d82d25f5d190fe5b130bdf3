@@ -69,3 +69,4 @@ Referenced by issue #112398, cuda/CPU and optix inconsistency
 Referenced by issue #112383, Clicking Viewer Node in Node View resets the 3D Viewport's "Viewer Node" option to On, under the "View" menu
 Referenced by issue #112375, Crash when rendering (Apple M2)
 Referenced by issue #112381, Blender deleted my entire projects folder
+Referenced by issue #112368, 90 degree rotation break attribute statistics min max reading.
