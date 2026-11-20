@@ -44,3 +44,4 @@ Referenced by issue #100796, Curve to mesh wont work depending on transform for 
 Referenced by issue #100799, Blender window occasionally crops top menu bar making it inaccessible
 Referenced by issue #100783, Drag material assets onto faces in edit mode
 Referenced by issue #100785, Modifiers from modify column prevent object`s snapping
+Referenced by issue #100772, Incorrect UI state after joining a narrow editor
