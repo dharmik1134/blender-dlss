@@ -6,3 +6,4 @@ Referenced by issue #81991, Viewport, option Scene Ligts and Scene world influen
 Referenced by issue #82000, Viewport animation render crashes when collapsing the viewport.
 Referenced by issue #81973, Particle system behaves inconsistently in viewport and render when instance object visibility is disabled
 Referenced by issue #81965, Library-Override Not able to edit Keyframe value in sidebar panel in graph-editor
+Referenced by issue #81939, Crash when calling bmesh.utils.vert_separate()
