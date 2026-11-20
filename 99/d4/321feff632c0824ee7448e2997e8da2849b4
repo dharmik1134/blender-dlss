@@ -14,3 +14,4 @@ Referenced by issue #63101, Blender crashes on adding any object to collection d
 Referenced by issue #63084, Cycles - Panoramic lenses break bump mapping
 Referenced by issue #63088, Color picker wheel edge antialiased on Mac, but not on Ubuntu, on non HiDPI screens.
 Referenced by issue #63075, Blender crashing in «Edit Mode» when for Modifiers «Mirror» and «Armature» is active «Display in Edit Mode»
+Referenced by issue #63063, Solidify modifier crashing
