@@ -1,3 +1,4 @@
 Referenced by commit 60a9c8ee25e, Fix #115486: Linked scenes disappear after reopening file.
 Referenced by commit a60f6515026, Address #105786: How to handle linked data with 'fake user' set.
 Referenced by commit b8c7e93a650, Add experimental option to force all linked data as directly linked.
+Referenced by commit 313c2e91050, Fix a test after recent changes to lib (in)directly linked ID handling.
