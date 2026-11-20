@@ -2,3 +2,4 @@ Referenced by commit 50145e531de, Fix #156810: Restore local scissor clipping fo
 Referenced by issue #157436, Node Editor Drawing: Artifacts flickering at specific zoom levels
 Referenced by issue #156839, Fix #156810: Restore clipping for RGB curves node
 Referenced by issue #156844, Fix #156810: Restore local scissor clipping for curve and scope widgets
+Referenced by issue #156810, Nodes Drawing: RGB Curves node draws outside of node
