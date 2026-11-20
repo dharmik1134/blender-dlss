@@ -1,2 +1,3 @@
 Referenced by commit aa7105f7599, Cleanup: use BKE_pose_is_layer_visible in more places
 Referenced by issue #95204, Bone's Custom Properties are invisible in the Bone Properties Editor if bone in hidden layer
+Referenced by issue #92930, Outliner "Show Active" frames object instead of bone for Bones on hidden layers in Pose Mode.
