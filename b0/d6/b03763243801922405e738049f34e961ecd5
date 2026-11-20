@@ -1,2 +1,3 @@
 Referenced by issue #76540, Vertex Paint mode doesn't display strokes properly in Solid viewport shading
 Referenced by issue #76484, Infinite scene reload on calling `bpy.ops.wm.open_mainfile` with `load_ui=False` from integrated python console
+Referenced by issue #76480, Proportional Editing Color too Shallow on 2.9a
