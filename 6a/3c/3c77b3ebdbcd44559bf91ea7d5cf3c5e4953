@@ -4,3 +4,4 @@ Referenced by commit d83a418c456, Fix T98727: Dynamic Paint does not update norm
 Referenced by commit fe43c170831, Fix: Assert failure with certain screw modifier settings
 Referenced by issue #123893, Fix #123882: Ocean Modifier not updating normals in "Displace" mode
 Referenced by issue #98727, Regression: Dynamic Paint displacement do not update normals in 3.2
+Referenced by issue #97981, Blender 3.2.0 and 3.3.0 could not be startet
