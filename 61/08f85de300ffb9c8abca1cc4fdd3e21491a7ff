@@ -1,1 +1,2 @@
 Referenced by commit e5b89cedbdc, Fix: Nodes: add missing socket idname entries
+Referenced by issue #154517, Geometry Nodes: Depsgraph error after loading a String-to-Curves node
