@@ -11,3 +11,4 @@ Referenced by issue #63361, Eevee crashing on render
 Referenced by issue #63348, Use after free bug - file browser
 Referenced by issue #63354, bug on make parent function- CTRL-P
 Referenced by issue #63343, Duplicated object is hidden whereas it should not
+Referenced by issue #59014, Black 3D / Corrupted viewport with Intel HD and Windows 8.1 / Windows 7
