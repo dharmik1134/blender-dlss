@@ -5,3 +5,4 @@ Referenced by issue #140287, Keyframe Snapping Outside of Timeline Editor "Previ
 Referenced by issue #140246, Blender Crashes while selecting
 Referenced by issue #140238, Hard crash while in EEVEE Next material / rendered viewport on Vulkan
 Referenced by issue #140211, Switching to Vulkan API caused crash, grey screen upon launch and then crash
+Referenced by issue #140175, Vulkan - Crash while playing (does not seem the same as GP crash)
