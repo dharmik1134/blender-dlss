@@ -3,3 +3,4 @@ Referenced by issue #154280, Fix #152342: Incorrect image size in preview when c
 Referenced by issue #152626, Raw cache doesn't update for metastrips when changing render resolution
 Referenced by issue #149784, 5.0: Candidates for corrective releases
 Referenced by issue #149441, Sequencer: Scene strip renders renders selected Scene strip display type instead of final image
+Referenced by issue #148939, Assertion: `!lines.contains(uint2(std::numeric_limits<uint32_t>::min()))` in edit mode
