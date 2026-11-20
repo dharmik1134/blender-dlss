@@ -9,3 +9,4 @@ Referenced by issue #92859, set material node introduces tremendous slowdown
 Referenced by issue #92832, No Backfacing data on Displacement
 Referenced by issue #92816, Crash in rendered mode when jumping to another frame (Cycles)
 Referenced by issue #92819, Boolean fail code Blender 3.0 September 20, 2021 Part 2
+Referenced by issue #92824, Knife project stopped working altogether recently, always incorrectly reports no boundary edges to use for cutting.
