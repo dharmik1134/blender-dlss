@@ -2,3 +2,4 @@ Referenced by commit 8f817de0cbe, Cleanup: use plural names for Main lists
 Referenced by issue #62072, Princioled BSDF and Indirect Lighting BUG
 Referenced by issue #62016, Outliner visibility icons drag behaviour broken
 Referenced by issue #62002, Orange tile boxes appear in the wrong place when using border render and viewing a different slot than the one being rendered in
+Referenced by issue #62007, Rotation via hotkey looks differently depends on where your mouse cursor is
