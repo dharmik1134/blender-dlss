@@ -5,3 +5,4 @@ Referenced by issue #131199, Fossilize Error message launching Blender from Stea
 Referenced by issue #131201, Overlay: Face Orientation doesn't work
 Referenced by issue #131192, Crash when entering edit mode on curve with geometry while image editor is also visible
 Referenced by issue #131195, Crash when rendering animation in scene with drivers after cancelling extension update check
+Referenced by issue #131182, Regression, Overlay Next: Object mode selection is broken.
