@@ -3,3 +3,4 @@ Referenced by issue #47517, "Show Weights" in Edit mode does not work in conjunc
 Referenced by issue #47385, Subsurf texture display broken in weight paint mode
 Referenced by issue #47218, Open gl render objects transparent
 Referenced by issue #47051, Cycles viewport textured shadeless issue
+Referenced by issue #47003, no selection highlight in edit mode when using "hidden wire"
