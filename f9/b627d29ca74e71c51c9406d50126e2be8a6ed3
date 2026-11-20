@@ -1,3 +1,4 @@
 Referenced by commit 84bee967574, Mesh: 5.0 changes for mask, custom normals, UV seam
 Referenced by commit fe52284be95, Fix #136378: Curve custom normals incorrectly propagated
 Referenced by issue #139841, Mesh: 5.0 changes for mask, custom normals, UV seam
+Referenced by issue #138709, Selecting faces of moderate polycount mesh freezes Blender for dozens of seconds at a time
