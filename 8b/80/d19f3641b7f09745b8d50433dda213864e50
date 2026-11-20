@@ -60,3 +60,4 @@ Referenced by issue #90886, Object wont refresh through next frames in compositi
 Referenced by issue #90887, PulseAudio breaks animation playback in new scene (no imported sound involved) LTS backport, 3.0 is fine
 Referenced by issue #90888, PulseAudio noise
 Referenced by issue #90894, Crash with Russian system locale
+Referenced by issue #90877, UV Snap - Increment: 3d cursor snap shifted from real grid by first click
