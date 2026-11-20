@@ -1,2 +1,3 @@
 Referenced by commit d0504a9fbbe, Fix: Assert in Object.ray_cast for meshes without faces
 Referenced by commit 1643f864825, Fix: missing sycl8.dll when compiling without Cycles on Windows
+Referenced by issue #166880, Fix: Assert in Object.ray_cast for meshes without faces
