@@ -4,3 +4,4 @@ Referenced by issue #90394, blender 3.0 Alpha error while loading shared librari
 Referenced by issue #90398, Node edge scroll affects cancel position
 Referenced by issue #90385, [3.0 Alpha] Crach when unhiding verts made by knife tool
 Referenced by issue #90389, VSE's UI disappears when forcing new vertical lines to overlap completely
+Referenced by issue #90374, Blender doesn't start, probably after 'GHOST/X11: enable EGL' commit
