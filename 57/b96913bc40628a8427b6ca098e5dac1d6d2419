@@ -1,3 +1,4 @@
 Referenced by issue #156603, Sharp Edges No Longer Work Properly
 Referenced by issue #155551, High CPU usage during playback in 5.0 compared to 3.6 with rigged character + subdivision surface
 Referenced by issue #152458, Dragging data-block icons will show "Asset not found" unnecessarily
+Referenced by issue #151017, Blender 5.0 segfaults when switching to HIP while HIP runtime 5.X is installed
