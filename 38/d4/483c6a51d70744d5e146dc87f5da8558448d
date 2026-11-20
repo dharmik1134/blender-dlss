@@ -15,3 +15,4 @@ Referenced by issue #67794, Crash when importing a normal map
 Referenced by issue #67738, constant crash
 Referenced by issue #67742, Displacement node does not displace mesh as intended
 Referenced by issue #67733, Misidentification of Edge
+Referenced by issue #67711, Crash when selecting Smoke Domain Material on Cycles
