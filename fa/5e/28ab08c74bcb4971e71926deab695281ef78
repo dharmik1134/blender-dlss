@@ -1,2 +1,3 @@
 Referenced by issue #72700, Sculpt-mode's "Box Hide + Undo" not syncing in edit mode but instead causes edges to disappear
 Referenced by issue #72705, [Mantaflow] Setting "Domain Type: Liquid" doesn't apply all the "liquid" presets (flip particles and wireframe display)
+Referenced by issue #72390, Improve UDIM functionality
