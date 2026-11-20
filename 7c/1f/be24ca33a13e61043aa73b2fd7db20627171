@@ -1,3 +1,4 @@
 Referenced by commit fb3add54d93, Merge branch 'blender-v2.81-release'
 Referenced by issue #71708, GPencil: Parented Layer to Bone rotation not as expected.
 Referenced by issue #71265, difficult to unhide bone in pose mode
+Referenced by issue #71234, Custom property doesnt update when rendering animation
