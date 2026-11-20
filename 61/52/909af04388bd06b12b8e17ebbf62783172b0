@@ -6,3 +6,4 @@ Referenced by issue #148955, Node tool imported multiple times when using a node
 Referenced by issue #148956, [4.5 LTS ONLY] Manifold union inverting normals on sub-item, crashes on when shifting boolean around
 Referenced by issue #148915, Sculpt Mode - Brush assets and custom settings cause crashes.
 Referenced by issue #148907, Sequencer Footer Playback buttons are not centered
+Referenced by issue #109737, When making a full copy of a Scene Lightlinking keeps the old objects in the lightlinking Collection in the new scene
