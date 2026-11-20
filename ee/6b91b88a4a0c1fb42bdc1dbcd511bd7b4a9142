@@ -3,3 +3,4 @@ Referenced by issue #159503, Crash trying to start VR while no VR headset/runtim
 Referenced by issue #159509, Percentage subtype is wrong by a factor of 100
 Referenced by issue #159495, Compositor hangs at "Cancelling..."
 Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking header color
+Referenced by issue #159457, Crash evaluating sculpt objects in a sequencer scene
