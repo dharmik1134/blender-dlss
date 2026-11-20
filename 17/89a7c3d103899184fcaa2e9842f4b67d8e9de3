@@ -1,2 +1,3 @@
 Referenced by issue #146609, Changing anaglyph colors does not work anymore. Also in 4.5 versions.
 Referenced by issue #145762, Geometry Nodes: Crash in SDF Boolean node
+Referenced by issue #145753, Crash deleting a keyframe for another slot when tweaking
