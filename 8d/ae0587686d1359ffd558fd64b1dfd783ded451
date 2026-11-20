@@ -3,3 +3,4 @@ Referenced by issue #106849, Sculpt Edit Voxel Size text too big (applies UI sca
 Referenced by issue #106851, Asset doesn't save
 Referenced by issue #106797, Cycles viewport real-time rendering error
 Referenced by issue #106793, Importing FBX will lose some of the material indexes
+Referenced by issue #106795, 3.6 optix OSL compile error
