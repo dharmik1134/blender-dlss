@@ -1,3 +1,4 @@
 Referenced by commit ed166765278, Fix: Materials: More unsanitized material slot index issues
 Referenced by issue #82049, Regression: material select button now only works for active object.
 Referenced by issue #74058, Material Offset and Vertex Group With Solidify + Subdivision Modifier Causes Visual Glitch
+Referenced by issue #73871, Assign selection to material slot for multiple objects
