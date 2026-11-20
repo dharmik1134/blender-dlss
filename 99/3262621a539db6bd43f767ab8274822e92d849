@@ -1,2 +1,3 @@
 Referenced by issue #133545, Vertex snaps to geometry that's being instanced on it in `Mesh Edit` mode.
 Referenced by issue #133486, 'use_region_toggle_pie' AssertionError in MovieClipEditor
+Referenced by issue #130221, 4.3: Candidates for corrective releases
