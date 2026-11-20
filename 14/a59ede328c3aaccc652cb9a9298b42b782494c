@@ -3,3 +3,4 @@ Referenced by commit 0a17b49dd24, Fix #154833: Title bar colors are broken with 
 Referenced by issue #154840, Fix #154833: Title bar colors are broken on Linux
 Referenced by issue #154833, Title bar colors are broken on Linux
 Referenced by issue #133176, Regression: use-after free when removing modifiers
+Referenced by issue #132902, Asset Shelf: heap-use-after-free crash when undo'ing in pose mode
