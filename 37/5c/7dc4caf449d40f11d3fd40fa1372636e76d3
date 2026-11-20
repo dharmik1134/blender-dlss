@@ -76,3 +76,4 @@ Referenced by issue #77112, Interrupt action with RMB doesn't work in tablet mod
 Referenced by issue #77121, Blender 2.82a crashes if smoke domain has no render data when rendering the last frame in Cycles.
 Referenced by issue #77102, (v2.82+, CYCLES) Rendering with motion blur enabled causing unexpected, broken-looking result on specific frames
 Referenced by issue #77093, Importing brushes does not always work
+Referenced by issue #77068, Proportional Edit "Connected Only" option, is having an unforseen effect on UV Editing while using "constrain to bounds"
