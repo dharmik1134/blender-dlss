@@ -24,3 +24,4 @@ Referenced by issue #91734, Crash snapping mesh if a beveled curve is present
 Referenced by issue #91445, Convert curve object data to mesh does not work when curve does not evaluate to mesh
 Referenced by issue #91353, Regression: Performance regression after support modifiers on curve objects commit
 Referenced by issue #90808, BoundBox/Dimensions of curve not showing correct values
+Referenced by issue #90566, Mesh to Curve node  setup crashes Cycles then Blender (EXCEPTION_ACCESS_VIOLATION)
