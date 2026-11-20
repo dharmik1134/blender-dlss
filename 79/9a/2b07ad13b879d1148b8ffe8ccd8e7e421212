@@ -1,1 +1,2 @@
 Referenced by issue #91140, Changing custom property via python does not trigger depsgraph update
+Referenced by issue #91122, Blender crashes when selecting render passes Cycles
