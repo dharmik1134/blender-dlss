@@ -3,3 +3,4 @@ Referenced by commit db88381e753, Docs: Include `get_prim_map()` in `bpy.types.U
 Referenced by commit eac1ade9566, Fix #132077: Prevent stack-use-after-return inside USD_create_handle
 Referenced by commit 7eefbd11789, Build: USD: Small change to allow compiling against both 24.05 and 24.11
 Referenced by issue #132095, Fix #132077: Prevent stack-use-after-return inside USD_create_handle
+Referenced by issue #131817, Build: USD: Small change to allow compiling against both 24.05 and 24.11
