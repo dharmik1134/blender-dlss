@@ -10,3 +10,4 @@ Referenced by issue #64564, 2.80 Object's  reflection disappears when object is 
 Referenced by issue #64556, Cryptomatte material mode not working?
 Referenced by issue #64560, Properties Editor - Missing properties when pinning Armature and Bone tabs
 Referenced by issue #64561, Bump Node in Cycles (Normal input) - strange result after 2.80.61
+Referenced by issue #64541, Color EXR in bump node crash Cycles
