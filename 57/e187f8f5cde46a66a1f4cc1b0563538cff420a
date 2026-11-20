@@ -3,3 +3,4 @@ Referenced by issue #150603, 4.5LTS Large geometry node graphs cause slow modifi
 Referenced by issue #148792, Blender Crashes in Potrace library
 Referenced by issue #148416, Blender Crashes when importing EXR image texture
 Referenced by issue #148393, Blender crash pop-up dialog appears when closing the program
+Referenced by issue #148279, Imported FBX turns transparent (both legacy and ufbx)
