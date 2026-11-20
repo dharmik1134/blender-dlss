@@ -37,3 +37,4 @@ Referenced by issue #130616, GP v3 - Simplify Stroke Resampling commands gone in
 Referenced by issue #130536, Crash renaming a modifier in the Outliner and then toggling its "Realtime" / "show_viewport" property
 Referenced by issue #130529, Blender crashes as soon as I click viewport shading material preview or render, default startup
 Referenced by issue #130486, Crash when UV Unwrapping
+Referenced by issue #130489, Normals calculated incorrectly for multiple face selection
