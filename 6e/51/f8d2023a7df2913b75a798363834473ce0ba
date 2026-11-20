@@ -1,2 +1,3 @@
 Referenced by issue #106255, Blender crashes after switching between different editors and the asset browser.
 Referenced by issue #106235, Regression: Multi sockets on muted nodes display wrong internal noodle
+Referenced by issue #106239, Extrude Mesh node does not respect face normal
