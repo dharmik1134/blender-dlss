@@ -5,3 +5,4 @@ Referenced by issue #114808, Blender 4.0 RC .blend file not registered.
 Referenced by issue #114810, Regression: Blender 4.0 Transform Modal Keymap corruption
 Referenced by issue #114776, Blender 4.0 crashes on linux
 Referenced by issue #114778, Blender 4.0.0 (release candidate) crashes on ubuntu
+Referenced by issue #114781, Optix Cycles viewport denoising suddenly stops working
