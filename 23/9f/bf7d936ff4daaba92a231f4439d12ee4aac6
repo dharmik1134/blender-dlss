@@ -10,3 +10,4 @@ Referenced by issue #79518, Render result drawing performance in Image Editor is
 Referenced by issue #79432, Boolean modifier difference adds instead of subtracting
 Referenced by issue #79410, Mesh symmetrize isn't working right.
 Referenced by issue #79381, Mouse lags accross viewport screen 2.83.2
+Referenced by issue #79359, Crash on CPU render when "Open Shading Language" is deselected in render settings.
