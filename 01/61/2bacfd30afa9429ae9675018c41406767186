@@ -5,3 +5,4 @@ Referenced by issue #114214, Crash when I activate Motion Blur with Light Linkin
 Referenced by issue #114196, Cycles don`t updated, when changes in color attributes is undo
 Referenced by issue #113954, Another Hydra crash with a specific scene
 Referenced by issue #113955, The individual origins and active element options of transform pivot point act exactly the same when you attempt a transformation along a local axis
+Referenced by issue #113950, Glitch resizing the Preferences window
