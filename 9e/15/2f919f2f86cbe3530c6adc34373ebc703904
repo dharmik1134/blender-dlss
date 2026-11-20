@@ -1,1 +1,2 @@
 Referenced by issue #62693, Blender 2.80 ~ Subdivision Surface modifier is borked
+Referenced by issue #62624, NodeCustomGroup does not see its input in Eevee, works in Cycles
