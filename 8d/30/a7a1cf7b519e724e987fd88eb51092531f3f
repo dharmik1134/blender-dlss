@@ -1,3 +1,4 @@
 Referenced by issue #88115, Duplicate Shortcut, Smooth Brush and Stabilize Stroke (Sculpt Mode)
 Referenced by issue #87883, The collision modifier doesn't kill particles before the scene's start frame
 Referenced by issue #87780, Wrong order apply modifiers (Can't applay first in the list)
+Referenced by issue #87591, Compositor backdrop/Image Editor render disappear (AMD VERDE & Mesa)
