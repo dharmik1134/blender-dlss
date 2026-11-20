@@ -1,2 +1,3 @@
 Referenced by issue #157147, Fix #157136: Memory leak after dragging items in node interface
 Referenced by issue #157136, Memory leak after dragging items in node interface tree views
+Referenced by issue #153028, Nodes: Undo after adding a group socket leads to multiple selected
