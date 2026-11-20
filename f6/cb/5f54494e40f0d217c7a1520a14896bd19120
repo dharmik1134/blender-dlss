@@ -53,3 +53,4 @@ Referenced by issue #75219, GPencil – Move to New Layer Does Not Move
 Referenced by issue #74906, Glitchy view after Undo in Sculpt mode with hidden mesh.
 Referenced by issue #74674, Importing .wrl file gives error
 Referenced by issue #74657, Grease Pencil - Proportional Editing Doesn't Work if "Transform Pivot Point" is Set to "Individual Origins"
+Referenced by issue #74658, mapping nodes have been changed and opening old files (weeks old) results in an undefined node.
