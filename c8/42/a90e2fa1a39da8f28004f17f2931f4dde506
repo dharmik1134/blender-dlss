@@ -49,3 +49,4 @@ Referenced by issue #93211, Diffuse.Direct AOV gives wrong image for pure blacks
 Referenced by issue #93222, Im having a problem conform a object
 Referenced by issue #93210, Cycles: Transparent shader makes AOV transparent at close range
 Referenced by issue #93191, Im having a problem conform a object
+Referenced by issue #93196, Sculpt crash in certain scenario (PBVH vert number does not match)
