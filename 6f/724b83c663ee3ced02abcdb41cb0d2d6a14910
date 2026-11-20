@@ -5,3 +5,4 @@ Referenced by issue #123167, can we provide the traditional eevee with new eevee
 Referenced by issue #123141, Camera focus distance eyedropper 'E' keyboard shortcut not working.
 Referenced by issue #123135, bpy.ops.preferences.addon_show(module="") It doesn't work as you think anymore?
 Referenced by issue #123126, Principled and Glass BSDF - Transparency parameters
+Referenced by issue #123109, Eevee doesn't render light
