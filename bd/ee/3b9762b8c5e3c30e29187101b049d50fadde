@@ -5,3 +5,4 @@ Referenced by issue #130188, Cycles doesn't render current state of dirty image 
 Referenced by issue #130164, Vulkan: Adjusting window size in Vulkan backend resulting in Blender freezing (X11/Wayland)
 Referenced by issue #130161, Vulkan: Duplicate line artifact in viewport grid
 Referenced by issue #130129, when expanding panels that have another panel below them, there's a visible glitch where the lower panels are visible over the expanding upper panel during expansion.
+Referenced by issue #130123, VSE: "Prefetch Frames" fails to use the correct font
