@@ -11,3 +11,4 @@ Referenced by issue #85844, Stylus pressure splike on first dab
 Referenced by issue #85851, First press of the pen gives wrong result
 Referenced by issue #85832, Stroke issues when using Wacom Tablet
 Referenced by issue #85823, bpy.ops.transform.rotate() seems to ignore center_override when Bezier control points are selected
+Referenced by issue #85825, Random unwanted large painting stroke with wacom tablet
