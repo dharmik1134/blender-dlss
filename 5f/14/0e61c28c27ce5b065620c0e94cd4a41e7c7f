@@ -3,3 +3,4 @@ Referenced by issue #67661, Viewport Cavity Flicker on/off when animation playba
 Referenced by issue #67424, Blender crashes when entering edit mode from sculpting mode
 Referenced by issue #67414, Blender Crash when opening saved .blend file.
 Referenced by issue #67406, fbx export does not respect Only Deform Bones option
+Referenced by issue #67385, Bind in Laplacian Deform Modifier with new vertex group in Edit Mode crashes Blender
