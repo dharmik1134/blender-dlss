@@ -2,3 +2,4 @@ Referenced by issue #99850, Regression: Unexpected result with curve to mesh on 
 Referenced by issue #97365, Regression Tests: Run-Time Check Failure #3 - The variable 'ls' is being used without being initialized.
 Referenced by issue #97356, Regression: Crash on changing view type with adjustment layer strips
 Referenced by issue #97361, Crash on very specific modifier stack (involving GeoNodes)
+Referenced by issue #95443, Refactor curve nodes to use new data structure
