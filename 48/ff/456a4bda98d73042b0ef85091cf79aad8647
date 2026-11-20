@@ -5,3 +5,4 @@ Referenced by issue #98026, Regression: Crash when rendering with Eevee and Cryp
 Referenced by issue #97881, Regression: Specular highlights are missing in Glossy BSDF(Eevee).
 Referenced by issue #97549, object mode Snap with Closest doesn't work right
 Referenced by issue #97403, Render procedural crashes Blender when trying to render
+Referenced by issue #97369, Blender crashes when Windows file viewer is opened
