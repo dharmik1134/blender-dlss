@@ -1,1 +1,2 @@
 Referenced by issue #166735, Tool Settings visibility state fails to persist during file load when hidden with Region Toggle
+Referenced by issue #166715, Deleting a linked object from a local collection also removes it from its original linked collection
