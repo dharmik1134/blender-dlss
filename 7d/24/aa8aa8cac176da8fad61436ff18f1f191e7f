@@ -1,2 +1,3 @@
 Referenced by issue #85699, Crash following system sleep
 Referenced by issue #85118, Autosave - Wrong file extension or removing original file.
+Referenced by issue #85122, Geometry node: Using "Object Info" node create random rotation as we don't have any normal tangent information
