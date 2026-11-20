@@ -2,3 +2,4 @@ Referenced by issue #88385, overlay.show_paint_wire doesn't work in vertex paint
 Referenced by issue #88282, I can't make roughness to 0
 Referenced by issue #88239, Mouse moved Animation instead of Zoom, couldnt save with keyboard
 Referenced by issue #88240, Tried Saving a File and Blender swapped to 'New Scene General' instead
+Referenced by issue #88205, Crash in any scene after noise texture node is added to Principled-BSDF 'Normal' input complex
