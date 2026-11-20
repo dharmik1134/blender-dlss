@@ -4,3 +4,4 @@ Referenced by issue #94017, cycles X ambient occlusion artefacts that aren't vis
 Referenced by issue #93996, Geometry Nodes: Switch node broken when boolean field has both true and false values
 Referenced by issue #93978, increasing pixel size now reduces performance rather than improving it.
 Referenced by issue #93969, Geometry Nodes: Performance regression and node tree evaluation difference
+Referenced by issue #93976, cycles viewport is extremely unresponsive in camera mode compared to non-camera mode.
