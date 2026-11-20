@@ -6,3 +6,4 @@ Referenced by issue #147484, OpenGL: Crash when opening new window while renderi
 Referenced by issue #145340, 4.5.3 regression - bpy behavior change on evaluated mesh with SK
 Referenced by issue #144403, Adding Custom Normal Data Followed by Separating Vertices or Edges from Mesh Causes Blender to Become Unresponsive
 Referenced by issue #144082, VSE Waveform reading job can't be cancelled
+Referenced by issue #143939, Open Folder command in File Browser opens file
