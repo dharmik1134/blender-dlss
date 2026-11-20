@@ -2,3 +2,4 @@ Referenced by issue #118953, blender gets buggy when animating a greasepecil obj
 Referenced by issue #118931, Shape key icons are squished
 Referenced by issue #118344, Compositor: File Output node crash if format is OpenExr and image soket is empty.
 Referenced by issue #114407, Anim: View FCurve of Property in the Graph Editor
+Referenced by issue #108207, Crash when loading a geometry nodes asset into itself
