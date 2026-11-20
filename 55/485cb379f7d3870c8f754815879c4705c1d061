@@ -60,3 +60,4 @@ Referenced by issue #106830, Fractured object crashes Render
 Referenced by issue #106806, Curve object on edit mode
 Referenced by issue #106730, Regression: Slower compositor performance in 3.5 than in 3.4
 Referenced by issue #106657, Regression: Image rendering fails while viewport rendering is in progress
+Referenced by issue #106594, Node frame grid alignment issue
