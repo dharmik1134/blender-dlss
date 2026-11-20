@@ -45,3 +45,4 @@ Referenced by issue #157577, Blender崩溃日志
 Referenced by issue #157502, Can't Keyframe Hairdynamic properties Error:"Failed to resolve path to property"
 Referenced by issue #157435, (OpenGL) Blender crashes when using X-Ray-mode in solid Shading with Image Texture (fixed with Mesa 26.0.5)
 Referenced by issue #157375, Blender 5.1.1 BSoD/Freezes
+Referenced by issue #157238, 5.0, 5.1 (vulkan) are 50% less performant for armature playback, 10 fps, versus 20 fps in 4.4.
