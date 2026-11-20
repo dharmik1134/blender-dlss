@@ -1,3 +1,4 @@
 Referenced by issue #140437, Crash using Vulkan Mode
 Referenced by issue #140358, Blender crashes every time when tinkering in Geometry Nodes with Vulkan backend enabled.
 Referenced by issue #140304, Blender ignores window header theme on Wayland
+Referenced by issue #140287, Keyframe Snapping Outside of Timeline Editor "Preview Range" glitches Graph Editor's Normalized curves
