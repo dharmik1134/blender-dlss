@@ -69,3 +69,4 @@ Referenced by issue #130230, Mesh Artifacts when switching to Ortho Mode
 Referenced by issue #130207, the compositing's corp node is not work
 Referenced by issue #130152, Geometry Nodes: Should Realize Instances Node flip normals if scale is negative?
 Referenced by issue #130135, Follow Path with Follow Curve constraint does not perfectly follow the curve
+Referenced by issue #130114, Blender crashed when press render
