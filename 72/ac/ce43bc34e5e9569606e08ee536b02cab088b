@@ -6,3 +6,4 @@ Referenced by issue #93367, Geometry Nodes in recent builds scramble meshes in v
 Referenced by issue #93360, Regresion: Shift+t aiming with light source do not work over empty background
 Referenced by issue #93361, Some Overlays are not rendered in Viewport Render (Text Info incl object name, Statistics, 3D Cursor)
 Referenced by issue #93310, Compositor: Crash due to broken image paths
+Referenced by issue #54724, Workflow improvements for creating Animation Loops
