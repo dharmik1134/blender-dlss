@@ -4,3 +4,4 @@ Referenced by issue #129563, An extra Action slot created called "Slot"
 Referenced by issue #129439, Selection Set won't select an assigned bone after the bone is renamed
 Referenced by issue #129424, Image Editor: Copy / Paste upside down on macOS
 Referenced by issue #129416, 'Select' button in bone Selection Sets panel doesn't select the correct bones after using 'Selection Set Select'
+Referenced by issue #129235, Viewport Shading, Render mode, render crashes
