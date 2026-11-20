@@ -2,3 +2,4 @@ Referenced by issue #110626, Regression: UV Unwrap node produce NaN vectors
 Referenced by issue #110447, Curves edit mode random selection is reversed
 Referenced by issue #110430, Text object solidify modifier makes spikes
 Referenced by issue #110437, Images loaded from palletized TGA files lack alpha channels
+Referenced by issue #110411, Regression: "Display bevel modifier in edit mode" breaks Loop Cut preview on certain meshes
