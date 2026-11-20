@@ -9,3 +9,4 @@ Referenced by issue #64610, BMLops inconsistent order
 Referenced by issue #64586, Multires sculpting not visible when object is smooth shaded
 Referenced by issue #64574, Blender 2.8. After current today update. Weird mesh glitches in viewport (and render) related with linking [parenting]
 Referenced by issue #64431, Viewports should go out of localview when switching scenes
+Referenced by issue #64400, x-axis mirror for edit mode and pose mode is the same
