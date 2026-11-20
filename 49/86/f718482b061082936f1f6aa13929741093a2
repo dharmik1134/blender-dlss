@@ -4,3 +4,4 @@ Referenced by commit d4bdf219296, Fix T96701: RMB select fails to show gizmo on 
 Referenced by commit fb875786987, Fix T96255: Node socket fails to drag
 Referenced by commit 13b6cec0396, Fix/Workaround T96120: Crash dropping from the file browser
 Referenced by issue #101904, Keymap Option Tweak Missing
+Referenced by issue #96701, Gizmo does not show unless screen is updated(?) for right click select.
