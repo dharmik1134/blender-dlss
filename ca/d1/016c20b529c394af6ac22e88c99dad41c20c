@@ -1,3 +1,4 @@
 Referenced by issue #61169, Deleting keyed field's keyframes cleverly pretends to work.
 Referenced by issue #60995, Tool Bar Icons  non-rendering
 Referenced by issue #60969, Principled Volume Shader doesn't interact properly with Instancing settings
+Referenced by issue #60944, Annotate tool doesn't switch to eraser mode when using tablet stylus eraser
