@@ -3,3 +3,4 @@ Referenced by issue #158474, Crash - 5.2 Merge Point Cluster Node
 Referenced by issue #158464, Background-mode crash in supports_barycentric_whitelist on macOS 26 + Apple Silicon
 Referenced by issue #158457, Retiming keys grabbed even when invisible
 Referenced by issue #158445, Adding a certain Remote Asset Library that can't be downloaded causes 100% CPU usage on a single thread
+Referenced by issue #155503, Regression: VSE: Cache glitches when slipping strip
