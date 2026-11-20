@@ -5,3 +5,4 @@ Referenced by issue #62196, Blender 2.8 Beta: Freestyle Lineset drawing order br
 Referenced by issue #61925, Setting 'use_modifier_stack' to True through python script doesn't apply
 Referenced by issue #61567, Objects lose physics attributes on moving to a New Collection
 Referenced by issue #61545, Armature Layers Display Error
+Referenced by issue #61454, Some shortcuts don't work
