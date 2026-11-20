@@ -1,0 +1,1 @@
+Referenced by issue #121761, Access violation crash when updating image datablock during playback and using render.render to force playhead to wait for compositor to complete.
