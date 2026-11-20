@@ -1,1 +1,2 @@
 Referenced by issue #40290, False (or malfunctioning) dependency-cycle warning when adding dupligroup objects to another group.
+Referenced by issue #40262, Bake crash if you set GPU
