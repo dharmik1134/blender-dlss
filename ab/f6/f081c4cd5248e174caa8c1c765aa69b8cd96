@@ -60,3 +60,4 @@ Referenced by issue #49064, Crash on Graphics Driver issue, macOS with Intel HD 
 Referenced by issue #49050, No "quick smoke preview" in Object Mode
 Referenced by issue #49019, Hair particle system and OpenCL issue on AMD 7870 (possible driver related)
 Referenced by issue #49001, Blender crashes sometimes
+Referenced by issue #49005, Boolean operations, parenting, interface and documentation issues.
