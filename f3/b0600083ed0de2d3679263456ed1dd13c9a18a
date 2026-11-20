@@ -3,3 +3,4 @@ Referenced by issue #141375, Edge Loop crash
 Referenced by issue #141330, Edge loop
 Referenced by issue #140860, Sudden stop
 Referenced by issue #140833, Blender crashes when doing a loop cut
+Referenced by issue #140763, Crash on undo with HIP-RT enabled
