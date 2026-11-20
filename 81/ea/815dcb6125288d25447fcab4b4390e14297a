@@ -5,3 +5,4 @@ Referenced by issue #59471, if multiple splines on the same place... no selectio
 Referenced by issue #59422, Camera View shows nothing
 Referenced by issue #59391, 2.80 Crash on selecting an entire collection and snappping cursor to active.
 Referenced by issue #59377, Parts of a mesh select even if the cursor is far away from them
+Referenced by issue #59378, The grid and coordinate axes are destroyed
