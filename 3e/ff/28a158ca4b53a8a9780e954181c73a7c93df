@@ -7,3 +7,4 @@ Referenced by issue #106394, Strange shading when motion blur is on (fixed in 3.
 Referenced by issue #106134, Regression: Different triangulation in Cycles
 Referenced by issue #106002, Regression: Geometry Node: Crash when try to put field value in single Switch node
 Referenced by issue #105916, mode='UV_MAP'
+Referenced by issue #105908, Knife Project is not working
