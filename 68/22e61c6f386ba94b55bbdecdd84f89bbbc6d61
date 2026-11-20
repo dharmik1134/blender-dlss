@@ -2,3 +2,4 @@ Referenced by issue #127697, Drag & drop collection instance's source collection
 Referenced by issue #127671, Sculpt: using scrape multiplane brush causes part of the mesh to disappear
 Referenced by issue #127611, Linked material's node tree can be modified by Copy/Paste Material
 Referenced by issue #127616, Modifiers can be added to linked (non-overridden) objects using Copy to Selected (and can't be undone)
+Referenced by issue #127620, Shade Smooth/Auto Smooth/Flat is disabled for non-editable liboverride objects, but not linked objects
