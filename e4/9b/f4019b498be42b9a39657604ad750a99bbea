@@ -2,3 +2,4 @@ Referenced by commit e74420124f3, Fix T96699: Splitting strip does not copy anim
 Referenced by commit ecf2f5ed017, Fix error in previous commit
 Referenced by issue #96726, Video editing subtitles
 Referenced by issue #96699, Regression: Cutting a strip with keyframes in the VSE deletes the keyframes from the original (left) strip.
+Referenced by issue #96595, VSE Regression: Duplicating grouped strips does not maintain F-Curve keyframes
