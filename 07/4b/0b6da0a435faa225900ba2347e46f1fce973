@@ -5,3 +5,4 @@ Referenced by issue #87295, Persistent Data ignores animation
 Referenced by issue #87264, Physics (Collision, Cloth, Dynamic Paint, Soft Body, Fluid) cannot be removed (X button disfunctional)
 Referenced by issue #87258, Whole PC freezes when trying to work with long footage video in VSE
 Referenced by issue #87231, macOS: Glass shader is black in viewport
+Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
