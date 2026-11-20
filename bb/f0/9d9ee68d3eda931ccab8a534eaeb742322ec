@@ -9,3 +9,4 @@ Referenced by issue #44570, blender crashes when I generate new texture in textu
 Referenced by issue #44417, Typing "[" in the Python console disables backspace
 Referenced by issue #44420, segfault on startup
 Referenced by issue #44226, Material does not show in 3D View
+Referenced by issue #44167, Blender won't open
