@@ -1,2 +1,3 @@
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #152040, Triangles to Quads "Compare Color Attributes" ignores float colors
+Referenced by issue #152036, Poke Faces "Offset" is limited to [-1m, 1m] for no clear reason
