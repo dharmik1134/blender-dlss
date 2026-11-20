@@ -12,3 +12,4 @@ Referenced by issue #67219, Cycles commandline rendering quits with CUDA error -
 Referenced by issue #67223, Eevee viewport render looks more vivid then final eevee render
 Referenced by issue #67211, Bevel modifier overrides compleatly the generated texture space
 Referenced by issue #67214, Confirmation is not working during Edge/Vert Slide Clamp with Alt
+Referenced by issue #67195, denoising or using denoise passes on multiple GPUs is very slow
