@@ -12,3 +12,4 @@ Referenced by issue #105909, Accessing MeshVertex.normal values is slow after se
 Referenced by issue #105790, Dependency cycle detected even when the constraint is inactive
 Referenced by issue #104614, Is the grease pencil only displayed when you release the button? Mac OS
 Referenced by issue #104055, Action Editor: Animations no longer work after renaming bones.
+Referenced by issue #103879, Curve draw tool: taper setting can lead to wrong handles / random tilt behavior
