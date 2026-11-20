@@ -68,3 +68,4 @@ Referenced by issue #128134, Blender not listing connected SSDs correctly
 Referenced by issue #128141, Non functional Adjust Last Operation using 3D cursor tool
 Referenced by issue #128130, GN Mesh Boolean Modifier Fast solver is named "Float"
 Referenced by issue #128117, Add Primitive tool settings inconsistently shared between viewports/workspaces
+Referenced by issue #128118, Error messages get truncated in the modifiers stack
