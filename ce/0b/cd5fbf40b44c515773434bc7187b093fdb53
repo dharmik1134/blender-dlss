@@ -7,3 +7,4 @@ Referenced by issue #79989, File Browser: `Return` shortcut does not work for op
 Referenced by issue #79975, Blender 2.91 crashes with segmentation fault when enabling Sun Position Addon
 Referenced by issue #79978, Crashes after start
 Referenced by issue #79971, Regression: Transform Gizmos doesnt work anymore
+Referenced by issue #79973, Re-ordering face maps messes up the names of other face maps
