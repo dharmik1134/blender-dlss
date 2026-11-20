@@ -9,3 +9,4 @@ Referenced by issue #66056, grab brush and snake hook tool very laggy
 Referenced by issue #66058, Bone animation only shows in preview, do not render.
 Referenced by issue #66041, Cycles Cuda error
 Referenced by issue #66045, Blender 2.80.0-git.e7a0f0a9934e-windows64 closes after selecting 2D Animation from the startscreen
+Referenced by issue #66046, Changing Color Space in one Image Texture node changes the Color Space in all Image Texture nodes linked to the same image in the same material.
