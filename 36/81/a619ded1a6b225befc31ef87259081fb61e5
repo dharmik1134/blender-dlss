@@ -1,2 +1,3 @@
 Referenced by issue #119268, Lattice with modifier (show in editmode enabled) does not show original editlattice
 Referenced by issue #87056, Segfault in GPU_batch_clear() involing Lattice evaluation
+Referenced by issue #78650, Lattice objects evaluation is not properly decoupled when they share the same Lattice obdata.
