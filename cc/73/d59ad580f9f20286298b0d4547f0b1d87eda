@@ -6,3 +6,4 @@ Referenced by issue #63438, Noticeable banding in Eevee Bloom
 Referenced by issue #63368, Smoke not rendering
 Referenced by issue #63370, Texture Node Editor defaults to empty value
 Referenced by issue #63357, Blender ignores Auto Save Settings
+Referenced by issue #63358, Parent to armature with automatic weights seems to be broken in latest Blender 2.8
