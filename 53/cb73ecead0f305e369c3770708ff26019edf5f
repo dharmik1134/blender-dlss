@@ -1,2 +1,3 @@
 Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashes in Blender 4.2 RC
 Referenced by issue #124216, 'Control Points > Hooks > Remove Hook' crashes Blender when the curve has a geonodes modifier
+Referenced by issue #124103, Build error when using WITH_USD but not WITH_HYDRA
