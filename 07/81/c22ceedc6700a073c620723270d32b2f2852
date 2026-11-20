@@ -1,3 +1,4 @@
 Referenced by issue #96718, Regression: Photo "blowout" when rendering and denoising in 3.1.0
 Referenced by issue #96531, Slow EEVEE timeline scrubbing when using Scene World material
 Referenced by issue #96358, EEVEE Ambient Occlusion on Custom Normals has visible faces
+Referenced by issue #96030, Image Editor doesn't update when image is changed unless user moves the view
