@@ -6,3 +6,4 @@ Referenced by issue #78332, Video Sequencer Timeline Needle Glitch
 Referenced by issue #78336, GPencil: Selection with tweak tool very unstable
 Referenced by issue #78307, Drawing artifacts in the Blender UI on macOS
 Referenced by issue #78283, Vertex Colors don't display in modes other than Vertex Paint
+Referenced by issue #78285, If object is reference for 2 shrinkwraps, entering it`s edit mode crashes Blender.
