@@ -4,3 +4,4 @@ Referenced by issue #111450, AOV output node has conflicting python parameter na
 Referenced by issue #111149, shadow catcher appearing in vector pass
 Referenced by issue #110476, reducing principled IOR which should only affect transmission, is also incorrectly modifying the reflection IOR and reducing the affect of reflections.
 Referenced by issue #109858, API's new context.property causing immediate Blender access violation crash.
+Referenced by issue #109737, When making a full copy of a Scene Lightlinking keeps the old objects in the lightlinking Collection in the new scene
