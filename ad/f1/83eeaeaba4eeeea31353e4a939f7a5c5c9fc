@@ -1,1 +1,2 @@
 Referenced by issue #98153, Regression: fail to save image through python using bpy.ops.image.save()
+Referenced by issue #98133, Adding NodeGroupInput node with NodeSocketImage input to CompositorNodeTree causes crash (API changed in 4.0, only relevant for LTS)
