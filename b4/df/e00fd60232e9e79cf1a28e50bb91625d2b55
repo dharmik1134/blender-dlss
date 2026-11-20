@@ -3,3 +3,4 @@ Referenced by issue #57663, Exported FBX has broken hard edges in 3dsMax
 Referenced by issue #57653, Crash when i switch from edit mode to sculpt mode
 Referenced by issue #57658, Wrong vertex-per-face normal lines overlay
 Referenced by issue #57638, Possible wrong behavour in wireframe mode
+Referenced by issue #57641, Crash when quickly pressing tab in particle edit
