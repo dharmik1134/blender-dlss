@@ -2,3 +2,4 @@ Referenced by commit 2527d19ef99, Fix #153157: Laplacian Deform modifier crash
 Referenced by commit 6a8c2ca16ee, Fix #146139: Corrective smooth rest source property crash
 Referenced by issue #153157, Laplacian Deform modifier crash
 Referenced by issue #153158, Fix #153157: Laplacian Deform modifier crash
+Referenced by issue #147710, Crash when attempting to bind a surface deform modifier to a faceless mesh
