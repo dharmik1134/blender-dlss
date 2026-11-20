@@ -1,1 +1,2 @@
 Referenced by issue #103753, Mask Slice & Extract operators don't work with parenting
+Referenced by issue #103764, Regression: Grease Pencil modes other than Draw use a wrong radial size operator
