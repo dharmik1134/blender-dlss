@@ -13,3 +13,4 @@ Referenced by issue #97595, Regression: GeoNode attribute output passing does no
 Referenced by issue #97596, Inconsistent Behavior of Value Clamping in Modifier Panel and Group Input.
 Referenced by issue #97584, cycles can not start sampling while a new curve object with the default radius in the scene
 Referenced by issue #97591, Cycles HIP error with image textures on Linux and RDNA1
+Referenced by issue #97566, Viewport Render Animation freeze Blender
