@@ -17,3 +17,4 @@ Referenced by issue #40434, Crash when trying to add mirror to a curve
 Referenced by issue #40425, Viewport Ambient Lighting Setup broken in 2.71
 Referenced by issue #40414, Compositing Seemingly Broken under 2.71?
 Referenced by issue #40163, Ngons creating unwanted lines in Freestyle
+Referenced by issue #39757, Blender 2.70 and 2.70a do not detect GPU for Cycles render.
