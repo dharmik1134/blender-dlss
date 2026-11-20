@@ -30,3 +30,4 @@ Referenced by issue #164500, using a baked to "still" geo from simulation node i
 Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, screen=None) crashes Blender
 Referenced by issue #164465, 5.2 LTS header bytes don't contain BLENDER and version
 Referenced by issue #164432, VSE Mask modifier has incorrect result due to modified Blur strip as mask input
+Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
