@@ -84,3 +84,4 @@ Referenced by issue #141841, Problem when Deleting and Readding bone with Bone C
 Referenced by issue #141807, keyMapItem.show_expanded can deactivate keymapItems if mouse button is held down
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
 Referenced by issue #141800, Regression: ASAN `heap-use-after-free` when showing node warning tooltip in geometry nodes while playing animation
+Referenced by issue #141786, Mesh to Volume Modifier Crash
