@@ -3,3 +3,4 @@ Referenced by issue #115433, Regression: Shader Normals not updating
 Referenced by issue #114284, EEVEE NEXT: Spot and Point light: Zero radius causes light cutoff
 Referenced by issue #114288, EEVEE Next: Shadows tiles breaks
 Referenced by issue #114290, EEVEE Next: Lights glows at high angles in shaded areas.
+Referenced by issue #114291, EEVEE Next: Transparency fades to incorrect color on edges.
