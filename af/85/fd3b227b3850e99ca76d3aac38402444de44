@@ -1,2 +1,3 @@
 Referenced by issue #125168, Incorrect sampling with 180° Spot and Light tree activated
 Referenced by issue #124918, When launching Blender via CLI with --python flag, if the provided script has import watchfiles or import uvicorn statements, Blender will crash to desktop when going to "Preferences" and clicking on "Get Extensions" or "Add-ons" in the sidebar.
+Referenced by issue #124720, Large VDB files crashing Blender 4.2 RC - macOS Metal
