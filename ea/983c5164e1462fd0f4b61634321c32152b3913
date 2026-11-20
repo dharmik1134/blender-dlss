@@ -3,3 +3,4 @@ Referenced by issue #157431, Vulkan: Crash when rendering hair with eevee in cer
 Referenced by issue #157435, (OpenGL) Blender crashes when using X-Ray-mode in solid Shading with Image Texture (fixed with Mesa 26.0.5)
 Referenced by issue #157412, Textbox in popup panel does not update immediately
 Referenced by issue #157400, Vulkan backend: Crash when opening user preferences
+Referenced by issue #157395, Incorrect cursor offset at the end of each line in the text box
