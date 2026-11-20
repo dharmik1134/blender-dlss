@@ -4,3 +4,4 @@ Referenced by issue #65229, Adjust Last Operation leads to crash after using Und
 Referenced by issue #65177, Blender 2.8 viewport render black frame
 Referenced by issue #65148, Can't use shape key properties in driver when modifiers generate a new mesh
 Referenced by issue #65125, Cannot convert curve to mesh
+Referenced by issue #65109, 2.8 Rigid body objects disappear from the scene with Rigid Body > Bake to keyframes command
