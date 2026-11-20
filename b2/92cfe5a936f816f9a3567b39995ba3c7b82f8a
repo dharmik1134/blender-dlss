@@ -47,3 +47,4 @@ Referenced by issue #103124, Crashing after a few frames into animation renderin
 Referenced by issue #103103, Not perfect scale on Z axis
 Referenced by issue #103098, Text object doesn't work with accented letters.
 Referenced by issue #103084, version: 3.10.2 (main, Jan 27 2022, 08:34:43) [MSC v.1928 64 bit (AMD64)] file system encoding: utf-8:surrogatepass
+Referenced by issue #103071, Path Guiding
