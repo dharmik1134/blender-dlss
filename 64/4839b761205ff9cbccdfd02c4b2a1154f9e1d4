@@ -2,3 +2,4 @@ Referenced by issue #150146, Reference spheres in material preview are positione
 Referenced by issue #150010, VSE: Scene Synchronization does not update on Muting/Unmutting channel
 Referenced by issue #150012, Asset Shelf visibility on Wheight Paint
 Referenced by issue #150015, VSE 5.0 - Audio pitch has trouble refreshing if any changes are made when using retiming keys
+Referenced by issue #150019, Compositor: AOV causes viewport to stop updating
