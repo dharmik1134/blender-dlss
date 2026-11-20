@@ -58,3 +58,4 @@ Referenced by issue #43624, Freestyle uses wrong colour on second Line Set with 
 Referenced by issue #43617, "Make Local" button ignores dependencies between linked objects
 Referenced by issue #43622, bpy Vectors comparison
 Referenced by issue #43605, Spot Lamp "Show Cone" + Curve displays a view-port with a darker cone and darker objects within the cone.
+Referenced by issue #43594, Some modifier keys fail on X11
