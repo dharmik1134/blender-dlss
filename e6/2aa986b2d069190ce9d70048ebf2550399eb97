@@ -1,1 +1,2 @@
 Referenced by commit eb82c4edf1d, Format: use fmt::format correctly with runtime format strings
+Referenced by issue #138640, Format: use fmt::format correctly with runtime format strings
