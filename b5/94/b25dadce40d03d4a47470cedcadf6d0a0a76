@@ -4,3 +4,4 @@ Referenced by issue #47751, Blender 2.77+2.77~rc1~1456489967
 Referenced by issue #47722, FBX export interpolation is not accurate
 Referenced by issue #47689, Blender can't  store cut nodes into undo buffer.  After pasting Error message pops: 'clipboard is empty'.
 Referenced by issue #47693, Segfault on selecting objects
+Referenced by issue #47681, bump node doesn't work with SSS shader
