@@ -2,3 +2,4 @@ Referenced by issue #70200, Text fields don't allow to enter language specific t
 Referenced by issue #70159, environment texture node broken in eevee
 Referenced by issue #70157, error, Multi-Mat assign new material causes Transparency
 Referenced by issue #70106, Objects with multiple materials are not displaying correctly - transparent faces
+Referenced by issue #70089, Vector Mapping Node in 2.81 not working. It works in 2.80
