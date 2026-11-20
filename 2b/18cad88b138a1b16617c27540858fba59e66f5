@@ -32,3 +32,4 @@ Referenced by issue #135657, Frustrating - Smooth By Angle modifier and default 
 Referenced by issue #135478, Object properties is not exported with .fbx, but works with other formats
 Referenced by issue #135479, Exporting .fbx and importing it back competly changes object rotation
 Referenced by issue #135437, TEXTURE PAINT
+Referenced by issue #135412, Signed angle node is wrong sometimes
