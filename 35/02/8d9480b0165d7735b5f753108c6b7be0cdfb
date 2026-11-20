@@ -3,3 +3,4 @@ Referenced by issue #117399, Adding assets (modifiers, such as Smooth by Angle) 
 Referenced by issue #117300, EXCEPTION_ACCESS_VIOLATION | Crash in blender 4.1.0
 Referenced by issue #117236, Blender Eevee Next crashed when switch to Render Viewport mode
 Referenced by issue #117224, Outliner double-click select bug
+Referenced by issue #117228, Possible to get fairly stuck in Pose Mode
