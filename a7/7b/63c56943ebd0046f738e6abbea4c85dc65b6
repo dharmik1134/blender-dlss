@@ -22,3 +22,4 @@ Referenced by issue #60180, Can't select plane objects after changing Display As
 Referenced by issue #60163, Multires modifier not always updating external data files when .blend is saved causing changes to be lost
 Referenced by issue #59732, It's impossible to delete a Ruler
 Referenced by issue #58592, Keyboard shortcut cut links (Ctrl + click) don't work in the Shader Editor
+Referenced by issue #54115, Redesign User Preferences
