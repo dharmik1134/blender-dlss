@@ -3,3 +3,4 @@ Referenced by issue #155338, Geometry Nodes: Info inside of zone doesnt display 
 Referenced by issue #155295, The outline width does not match the value of 1 pixel
 Referenced by issue #155298, Missing Composite node
 Referenced by issue #155294, Incorrect wireframe line thickness in object mode
+Referenced by issue #155256, Regression: Viewport Compositor: Offset when in camera view and all camera edges are out of bounds
