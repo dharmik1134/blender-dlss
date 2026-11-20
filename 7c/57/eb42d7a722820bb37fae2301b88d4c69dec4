@@ -1,3 +1,4 @@
 Referenced by issue #114388, IOR level doesnt work for metallic surface
 Referenced by issue #113752, The explode modifier edge cut  option is completely broken in 4.0
 Referenced by issue #112761, Regression: Box select no longer works with tweak tool in VSE
+Referenced by issue #111763, Crash when save file after appending (Interpolate Hair Curves) from Asset Browser
