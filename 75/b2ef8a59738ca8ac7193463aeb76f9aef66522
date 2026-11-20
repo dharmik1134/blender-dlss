@@ -3,3 +3,4 @@ Referenced by issue #161761, Eraser end of pen functions like drawing end of pen
 Referenced by issue #161468, B 5.2.0 LTS - VSE regression - color strips are width,height = 1,1 when added via .new_effect(...)
 Referenced by issue #160716, can't open daily built 5.2.0 beta since June 16
 Referenced by issue #160501, Regressions in Link Drag Search for Assets
+Referenced by issue #160397, Shadows no longer render properly with Cycles Metal GPU rendering on macOS 14
