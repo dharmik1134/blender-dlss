@@ -7,3 +7,4 @@ Referenced by issue #129796, bpy.data.libraries.write() is no longer saving the 
 Referenced by issue #129797, bpy.data.libraries.write() is no longer saving the asset_data associated with the ID-block.
 Referenced by issue #129798, Grease Pencil - Using "Selection to Cursor"-operator on non-poly type strokes doesn't immediately update geometry
 Referenced by issue #129781, Grease Pencil leaking memory with various stroke operations
+Referenced by issue #129764, Vulkan: Blender crashes when setting light probe memory to 1gb
