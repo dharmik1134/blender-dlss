@@ -30,3 +30,4 @@ Referenced by issue #57673, FBX lost custom vertex normals after import to 3dsMa
 Referenced by issue #57663, Exported FBX has broken hard edges in 3dsMax
 Referenced by issue #57658, Wrong vertex-per-face normal lines overlay
 Referenced by issue #57562, Unexpected rotation value when using keyboard shortcuts
+Referenced by issue #56951, Semi-transparent image object hides selected object behind itself
