@@ -5,3 +5,4 @@ Referenced by issue #70906, Blender 2.82 EEVEE Sun Shadows look terrible in view
 Referenced by issue #70863, gltf import error (2.81, 2.82)
 Referenced by issue #70855, Mask fill don't work as expected in Movie Clip Editor
 Referenced by issue #70827, Custom Frame Rate setting displays decimals
+Referenced by issue #70828, Object Wireframe disappear when armature bone is selected in edit mode
