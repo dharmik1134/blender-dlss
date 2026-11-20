@@ -1,3 +1,4 @@
 Referenced by commit 8a434b10356, Fix #152071: Don't call pyrna_context_ functions if context is null to prevent XR Python draw handler crash
 Referenced by issue #152237, Fix #152071: Don't call pyrna_context_ functions if context is null to prevent XR Python draw handler crash
 Referenced by issue #152071, draw handlers crash Blender in XR (starting with Blender 5.0.1)
+Referenced by issue #149784, 5.0: Candidates for corrective releases
