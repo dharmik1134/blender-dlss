@@ -20,3 +20,4 @@ Referenced by issue #47154, Sequencer strip modified with 'Mask'. Add/Subtract m
 Referenced by issue #46998, Cannot change console scrollback value, stuck at 300
 Referenced by issue #46986, Hair Impossible to Comb on Tail of Mesh
 Referenced by issue #46994, Reproducible crash, apparently with carve.
+Referenced by issue #46979, Cycles Normal Map anti-alias problem/bug
