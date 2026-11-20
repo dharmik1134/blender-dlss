@@ -15,3 +15,4 @@ Referenced by issue #122592, Gizmo stays in same place
 Referenced by issue #122595, Loop cut geometry movement gets undone by shape keys unless edit mode is toggled
 Referenced by issue #122584, OpenImageDenoise CUTLASS error after rendering image
 Referenced by issue #122560, UI: Timeline artifact
+Referenced by issue #122267, Cycles deforming curves disappear when using persistent data
