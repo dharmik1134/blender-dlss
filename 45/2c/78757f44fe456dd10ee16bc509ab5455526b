@@ -4,3 +4,4 @@ Referenced by issue #92457, Crash after saving new file without camera
 Referenced by issue #92380, Blender can't access the locally shared and mapped folders on Windows
 Referenced by issue #92382, Midpoint snap always turn on when panning with shift + middle click if use knife tool
 Referenced by issue #92346, After Crash, the join geo node didn't get the texture from the model
+Referenced by issue #92353, Pose Library lacks a method to rename poses
