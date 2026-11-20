@@ -60,3 +60,4 @@ Referenced by issue #130306, Actions cause audio cliky noises
 Referenced by issue #130289, bpy.data.libraries.load doesn't load matrix_world (worked in 3.6.5 and older)
 Referenced by issue #130269, Dragging deadzones ignored when Keymap select is set to Right click
 Referenced by issue #130255, App shuts when trying to use the shading function
+Referenced by issue #130257, Changing Shortcuts with Numbers but recognized as Numpad
