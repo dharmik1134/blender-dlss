@@ -1,3 +1,4 @@
 Referenced by commit bd1a617539f, Fix: bpy.ops.render.render(write_still=True) has empty filename
 Referenced by issue #155064, Fix: bpy.ops.render.render(write_still=True) has empty filename
 Referenced by issue #153587, Frame numbers not appended for single frame renderings
+Referenced by issue #146579, File output node doesn't convert hash to frame number on single frame renders
