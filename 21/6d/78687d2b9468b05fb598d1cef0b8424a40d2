@@ -1,3 +1,4 @@
 Referenced by commit bc94036a76b, GPU: Remove unused GPU debugging command line options
 Referenced by commit 8948f73784c, Fix T81334: Python view-port drawing depth-test regression
 Referenced by issue #83203, bgl.glGetUniformLocation()  wrongly always returns -1
+Referenced by issue #81334, viewport drawing with gpu module
