@@ -3,3 +3,4 @@ Referenced by issue #99193, Unable to rotate a certain axis using the "gizmo" to
 Referenced by issue #98262, *updated* ANY viewport change makes blender hoard RAM indefinetely until out of memory and crash
 Referenced by issue #97679, MeshVertex.co contains incorrect data after calling ShapeKey.normals_polygon_get()
 Referenced by issue #96936, Same pattern looks different for Cycles and Eevee
+Referenced by issue #96923, IMB_scaleImBuf super slow against large png files.
