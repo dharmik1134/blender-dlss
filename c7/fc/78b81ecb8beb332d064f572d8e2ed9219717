@@ -22,3 +22,4 @@ Referenced by issue #114254, VSE: Resizing cut meta-strip produces unexpected be
 Referenced by issue #114252, Regression: VSE: Splitting a meta-strip adds weird "tail," to video clip
 Referenced by issue #114107, Grease pencil masks causes selection difficulties
 Referenced by issue #114042, [Weight Paint][Gradient] Does not take locking into account
+Referenced by issue #114016, [Weight Paint][Smooth] Seems to Undo
