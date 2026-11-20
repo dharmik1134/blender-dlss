@@ -1,2 +1,3 @@
 Referenced by issue #124105, Curve Edit Overlay does not display for hair curves
 Referenced by issue #123736, Crash on load in geometry nodes modifier evaluation
+Referenced by issue #123678, Convert to mesh cause mesh to disappear from viewport
