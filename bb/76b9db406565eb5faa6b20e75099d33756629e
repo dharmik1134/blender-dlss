@@ -1,2 +1,3 @@
 Referenced by commit 099a78951c4, Fix: A few issues with skin modifier data generic attributes
 Referenced by commit 1b91dad245d, Fix: conflict between two recent commits
+Referenced by issue #166689, Skin Modifier: Root vertex mark cleared when cancel skin-resize on root vertex.
