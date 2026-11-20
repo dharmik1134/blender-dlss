@@ -4,3 +4,4 @@ Referenced by issue #74981, Bump produces sharp seams on edges even with procedu
 Referenced by issue #74983, Material preview icons don't refresh
 Referenced by issue #74948, Sculpt box hide late refresh
 Referenced by issue #74938, Anti-aliasing not working properly with old grease pencil files (2.80 to 2.82) on Blender 2.83
+Referenced by issue #74939, Random Walk subsurface appearance in OptiX does not match other engines
