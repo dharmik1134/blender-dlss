@@ -1,2 +1,3 @@
 Referenced by commit 141da5dc03b, Partially pevert "Fix error in b1b1a74af15b4eaa0757ad88acfbcac73b9a64fe"
 Referenced by commit 81d2eda2bf8, Fix error in b1b1a74af15b4eaa0757ad88acfbcac73b9a64fe
+Referenced by issue #95539, Crash when use "distribute points on faces" node
