@@ -3,3 +3,4 @@ Referenced by issue #119605, Hair curves artifacts
 Referenced by issue #119259, Area Light: Shadow offsets when using Shadow Normal Bias
 Referenced by issue #119264, Crash when running Compositor (GPU)
 Referenced by issue #119250, Regression: Python: World matrix for newly created objects is not identity
+Referenced by issue #119244, Navigation in viewport (using depth option) doesn't work correctly in Blender 4.2
