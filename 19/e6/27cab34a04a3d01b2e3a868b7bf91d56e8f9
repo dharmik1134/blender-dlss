@@ -67,3 +67,4 @@ Referenced by issue #39641, jittery red outline and clusters of yellow noise in 
 Referenced by issue #39629, Teapot creates corrupt mesh
 Referenced by issue #39630, Mouse Wheel doesn't detect Multi Window Focus.
 Referenced by issue #39614, Ping Pong Action doesn't work correct.
+Referenced by issue #39602, BGE crashes when "fliping trough" physics for object with actuaors
