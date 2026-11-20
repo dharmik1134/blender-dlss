@@ -25,3 +25,4 @@ Referenced by issue #86190, final image(or video) color is different.
 Referenced by issue #85628, OpenGL 3.3 issue with dual AMD GPUs with monitor setup
 Referenced by issue #85414, Blender 2.91 - 2.92 beta - Image editor dither passes outside Render Result image
 Referenced by issue #85331, Cancelling Move or Rotate in Pose Mode does not return armature to initial position when using IK
+Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
