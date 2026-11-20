@@ -9,3 +9,4 @@ Referenced by issue #66739, CRASH when textures are applied in "Look Dev" with E
 Referenced by issue #66727, Corner Pin widget movement output value per mouse movement input is unusably large.
 Referenced by issue #66729, Theme UI .xml file not saved to interface_theme directory
 Referenced by issue #66732, CRASH when click "Viewport Shading - Rendered" icon
+Referenced by issue #66737, CRASH when "Metallic" property is set to maximum (anything above 0.999~)
