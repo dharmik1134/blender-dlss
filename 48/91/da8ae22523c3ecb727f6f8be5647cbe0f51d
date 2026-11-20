@@ -5,3 +5,4 @@ Referenced by issue #90646, Sequencer hangs after transforming strips
 Referenced by issue #90339, Blender crashes in Rigid Body
 Referenced by issue #89268, LineArt renders choppy in Eevee
 Referenced by issue #89219, VSE is slow when using big numbers as framerate's base
+Referenced by issue #89210, Box select curve selection in the graph editor not always works.
