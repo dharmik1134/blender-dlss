@@ -1,3 +1,4 @@
 Referenced by issue #165006, Subdivision Surface: UV maps of the result differ from evaluation to evaluation (data race when UVs at a vertex are nearly, but not exactly, equal)
 Referenced by issue #164113, Measure Tool: crash when the active tool/mode changes while a ruler tweak is running
 Referenced by issue #161728, Blender 3.6.23 crashes on Intel HD 4000 after motion-path GLSL compile failure
+Referenced by issue #146583, departures when adding a "plane" mesh object (standart)
