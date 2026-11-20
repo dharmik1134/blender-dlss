@@ -3,3 +3,4 @@ Referenced by issue #64244, Mixing subsurface scattering shaders in EEVEE is bro
 Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now causes Blender to crash
 Referenced by issue #64151, Blender compositor infinite "Cancelling..." Loop
 Referenced by issue #64130, Part of the mash disappears when I press "G"
+Referenced by issue #64018, Ctrl + Z does not work under some specific conditions
