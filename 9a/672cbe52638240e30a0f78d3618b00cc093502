@@ -6,3 +6,4 @@ Referenced by issue #156552, Blender 5.1: Attributes stored by a Geometry Nodes 
 Referenced by issue #149674, Fix #149494: Performance regression with "orco tangents" and EEVEE
 Referenced by issue #149494, Regression: Workbench performance drop using Normal Map node and Curve Nodes
 Referenced by issue #149496, EEVEE: Bump node bump strength in EEVEE is stronger than in Cycles
+Referenced by issue #129604, Geometry Nodes: Primitives UV Map display issue
