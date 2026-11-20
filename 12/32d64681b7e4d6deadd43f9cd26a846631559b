@@ -8,3 +8,4 @@ Referenced by issue #138967, FunctionNodeSeparateTransform nodes does not suppor
 Referenced by issue #138959, Vulkan: GPU memory reporting is different from OpenGL
 Referenced by issue #138942, Vulkan: Black line under title bar on startup
 Referenced by issue #138933, `Move to Nodes` operator fails when using menu switch in modifier node-group interface
+Referenced by issue #138920, EEVEE: Crash when switching workspace with world volume
