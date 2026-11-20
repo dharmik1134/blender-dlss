@@ -3,3 +3,4 @@ Referenced by issue #147507, Regression: GN: Crash on changing spline type to Nu
 Referenced by issue #144469, Regression: Immediate crash on startup
 Referenced by issue #144441, EEVEE: Rendering is incorrect in walk mode with overscan enabled
 Referenced by issue #144429, tmp-liboverride-collection-lookup
+Referenced by issue #143691, Crash in texture drawing
