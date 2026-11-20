@@ -1,3 +1,4 @@
 Referenced by commit 9d47bb533fb, Fix #164752: Crash when Texture Painting UDIM with X-axis symmetry
 Referenced by issue #164840, Fix #164752: Crash when Texture Painting UDIM with X-axis symmetry
 Referenced by issue #164752, Texture Paint: Crash after painting a stroke with symmetry
+Referenced by issue #156985, GeoNodes: Failed assertion in assert_valid_panels_recursive()
