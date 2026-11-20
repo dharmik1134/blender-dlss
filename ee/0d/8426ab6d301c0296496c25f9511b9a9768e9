@@ -52,3 +52,4 @@ Referenced by issue #64144, crashes when try to display audio waveforms in video
 Referenced by issue #64131, Crashes immediately after startup EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #64134, CRASH - Workbench render in sculpting mode (Workspace)
 Referenced by issue #64137, Empty - flickering graphics when "Auto Depth" is enabled
+Referenced by issue #64139, Crash when loading file
