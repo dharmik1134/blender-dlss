@@ -1,1 +1,2 @@
 Referenced by commit 1bf6d78d18d, Fix #134954: Mask by Color doesn't work
+Referenced by commit 3c7041c11e4, Fix #132528: Mask by color crashes when used outside of mesh
