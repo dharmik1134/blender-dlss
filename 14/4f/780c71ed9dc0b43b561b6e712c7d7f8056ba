@@ -5,3 +5,4 @@ Referenced by issue #79484, SEGFAULT when viewing Movie Clip as a Background Ima
 Referenced by issue #79485, Bevel amount less than 1 mm and profile at 1 doesn't give expected result
 Referenced by issue #79491, GL_BLEND ignores texture alpha channel
 Referenced by issue #79493, EEVEE Irradiance volume probe causes an instant Blender crash and exit.
+Referenced by issue #79113, Artifacts with Screen Space Reflections in Eevee Viewport
