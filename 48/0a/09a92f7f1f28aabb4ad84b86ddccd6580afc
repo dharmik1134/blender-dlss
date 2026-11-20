@@ -15,3 +15,4 @@ Referenced by issue #64064, Weight paint doesn't display on meshes with subdivis
 Referenced by issue #64065, Instant Crash upon trying to render in Eevee
 Referenced by issue #64069, Blender 2.79 to 2.80 material edit breaks material
 Referenced by issue #64057, Blender crash when use motion paths
+Referenced by issue #64058, Grease Pencil Object saved in editmode is not appended in objectmode correctly [cannot be moved and causes assert]
