@@ -1,1 +1,2 @@
 Referenced by commit 03eac69c619, Cleanup: restore parenthesis removed in recent commit
+Referenced by issue #101372, Regression: World shader setup crashes Blender in rendered view
