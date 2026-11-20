@@ -1,3 +1,4 @@
 Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
 Referenced by issue #70121, Segfault with Grease Pencil and camera on a path
 Referenced by issue #69604, Adding vertex group to modifier using Python API is not following normal api behaviour?
+Referenced by issue #69281, Blender Crashing
