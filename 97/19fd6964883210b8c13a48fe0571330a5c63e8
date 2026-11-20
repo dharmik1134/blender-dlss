@@ -6,3 +6,4 @@ Referenced by issue #103261, Sculpt: Undo doesn't bring previous stored mesh aft
 Referenced by issue #103243, Sculpt Mode - Mask - Decrease Mask problem
 Referenced by issue #103246, Sculpting - Masking - Expand Make by Topology - Move Origin shortcut 'Spacebar' do not work
 Referenced by issue #103195, Sculpting - Face Sets, Initialise Face Sets - By Edge Bevel Weights do not work
+Referenced by issue #103163, Sculpting - Box Masking - Front Face Only overdone to sides as well
