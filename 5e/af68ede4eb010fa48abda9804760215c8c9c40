@@ -1,3 +1,4 @@
 Referenced by commit b1d0b68e130, Cleanup: Deduplicate implicit input type versioning
 Referenced by commit e7851bd7647, Fix #159975: Assert when using the Film Grain asset
 Referenced by issue #160140, Fix #159975: Assert when using the Film Grain asset
+Referenced by issue #160142, Cleanup: Deduplicate implicit input type versioning
