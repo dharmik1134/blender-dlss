@@ -11,3 +11,4 @@ Referenced by issue #92272, Rigid Body - Copy to Selected "Margin" make crash Bl
 Referenced by issue #92275, optix fails 3.0 build, can't redirect to optix 7.3.0
 Referenced by issue #92278, Small size of thumbnails in the shading popover
 Referenced by issue #92268, Group Input and Output nodes have different sizes / padding
+Referenced by issue #92146, EXCEPTION_ACCESS_VIOLATION closing render result window after alt-tab
