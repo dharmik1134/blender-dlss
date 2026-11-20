@@ -1,3 +1,4 @@
 Referenced by issue #143912, 360 vr render glare joint error bug
 Referenced by issue #143579, crash when scrolling timeline past end of liquid simulation
 Referenced by issue #143021, Transform settings are missing in WEIGHT_PAINT with pose mode.
+Referenced by issue #143007, Crashed when trying to save
