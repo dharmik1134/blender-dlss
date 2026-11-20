@@ -7,3 +7,4 @@ Referenced by issue #159895, Barbershop interior renders differently with OSL en
 Referenced by issue #156304, Fix #156268: Cycles crash with vector math node after differentials
 Referenced by issue #156268, Render crash with certain nodegroup  [Blender 5.2.0 Alpha]
 Referenced by issue #155794, Cycles: Add inlining hint back on shader_setup_from_ray
+Referenced by issue #144147, Cycles: Support automatic differentiation of shader nodes in SVM
