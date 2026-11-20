@@ -2,3 +2,4 @@ Referenced by issue #163833, Blender 5.2.1 Muting nodegroups in compositor crash
 Referenced by issue #163057, GPU: Vulkan: Invalid usage of VkImageViewUsageCreateInfo leads to crash on Intel Windows
 Referenced by issue #163049, Alt clicking a file icon when the path is set to `//` does not open windows file explorer to the correct location
 Referenced by issue #162999, Python API: bpy.context.region_data.perspective_matrix is incorrect when in orthographic view
+Referenced by issue #163000, Geometry Nodes: materials linked through GN properties leak data owners on file save
