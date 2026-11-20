@@ -1,1 +1,2 @@
 Referenced by issue #103929, Applying Data Transfer Modifier - only the active Shape Key is taken into account
+Referenced by issue #102926, Crash: Geometry nodes, Set spline resolution to negative will crash Blender
