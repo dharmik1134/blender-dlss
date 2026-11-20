@@ -12,3 +12,4 @@ Referenced by issue #141522, Asset Shelf:  Brush highlighted as active, a second
 Referenced by issue #141503, VSE: Double-click in file browser inserts strip at click-point
 Referenced by issue #141496, Dropping images into image editor fails
 Referenced by issue #141483, Nodes: ASAN heap-use-after-free if you paste node group from previous project and same blender session
+Referenced by issue #141480, Stereoscopic view in Cycles rendered viewport does not take camera shift into account in off axis mode
