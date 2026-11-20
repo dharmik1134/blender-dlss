@@ -1,3 +1,4 @@
 Referenced by commit 8fdf37cd508, Fix #139114: Node insert auto offset broken with frames
 Referenced by commit ed93044f70e, Fix #138206: Pasting nodes is ignoring offset for frame children
 Referenced by commit c52da69dfb5, Fix #135643: Node ungroup operator doesn't move frame nodes
+Referenced by issue #158100, Fix #151152: Nodes: Insert now shifts separate nodes inside frame instead shifting whole frame
