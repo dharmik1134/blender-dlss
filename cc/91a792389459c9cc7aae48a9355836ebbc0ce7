@@ -1,1 +1,2 @@
 Referenced by issue #164400, 5.2 LTS Memory grows every frame during animation playback with GPU compositor
+Referenced by issue #164401, Crash in default scene after switching workspaces (VKUniformBuffer::ensure_updated)
