@@ -7,3 +7,4 @@ Referenced by issue #65493, Duplicate-and-Rotate breaks Duplicate-and-Move redo 
 Referenced by issue #65490, Toggling "Linked" checkbox in redo panel makes all future Duplicate operations into Duplicate Linked
 Referenced by issue #65492, Slots select dropdown in shader editor is too narrow
 Referenced by issue #65476, Dropdown Menu (and others) transparency and artifacts
+Referenced by issue #65480, Blender 2.80 Collada error again
