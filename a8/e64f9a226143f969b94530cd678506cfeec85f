@@ -11,3 +11,4 @@ Referenced by issue #148212, Regression: Auto IK doesn't work in 5.0
 Referenced by issue #148199, VSE: Retiming applies before Reverse Frames
 Referenced by issue #148202, Broken shadow rendering on Cycles AMD GPU rendering
 Referenced by issue #148203, VSE: Meta Strip of Scene Strip causes Blender to crash
+Referenced by issue #148206, Carver Addon crashes when trying to use it in Vulkan.
