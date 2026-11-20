@@ -4,3 +4,4 @@ Referenced by issue #114349, Switch type to not showing any menu inside shador e
 Referenced by issue #114251, Regression: Compare Node Angle gets auto disconnected on reload
 Referenced by issue #113993, Bevel: Cutoff intersection type crashes Blender
 Referenced by issue #113782, Crash (or Barbie pink hue) after adding empty background as a surface in world properties
+Referenced by issue #113741, Regression: Geometry wireframe overlay does not updated for toggling
