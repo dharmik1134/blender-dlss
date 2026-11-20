@@ -72,3 +72,4 @@ Referenced by issue #157920, Fuzzy Search breaks/changes order in Pop-over searc
 Referenced by issue #157838, Crash when using the "Curve" stroke method for 2D sculpting. (Grease Pencil)
 Referenced by issue #157841, Bevel doesn't work properly.
 Referenced by issue #157837, Regression: Import svg as Grease Pencil loses parts of the curve.
+Referenced by issue #157827, Blender crashes when entering Edit Mode on instancer object after instancing
