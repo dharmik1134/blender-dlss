@@ -51,3 +51,4 @@ Referenced by issue #90685, Geometry nodes: No viewport updates after changed in
 Referenced by issue #90686, Annotation tool: wrong undo order and different in different modes
 Referenced by issue #90665, Addons: Blender import OBJ loose vertices
 Referenced by issue #90669, While roatating the hole model is wobbaling BUT shen i use shift+wheel click :)
+Referenced by issue #90672, colorramp node causes software crashes
