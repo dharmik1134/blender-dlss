@@ -1,3 +1,4 @@
 Referenced by issue #157889, Fix #157703: Translucent BSDF with 0 thickness renders incorrectly
 Referenced by issue #157703, EEVEE: Translucent BSDF with 0 thickness renders differently between blended and dithered mode
 Referenced by issue #154962, Principled BDSF to Shader to RGB breaks when using both sheen and subsurface scattering
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
