@@ -1,3 +1,4 @@
 Referenced by issue #132488, Regression: Sculping: Crash on entering into Sculpt mode while render of edge attribute
 Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashes in Blender 4.2 RC
 Referenced by issue #124294, Packaging and Installing multiple extensions in one bundle
+Referenced by issue #124295, Cycles: various curve rendering issues
