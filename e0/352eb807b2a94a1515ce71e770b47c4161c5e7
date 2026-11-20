@@ -3,3 +3,4 @@ Referenced by issue #128198, Brush Assets: Renaming brush causes brush to be re-
 Referenced by issue #128200, Crash when duplicating essential brush asset
 Referenced by issue #128143, Sculpt: Face Set Paint brush does not relax the borders with Shift key anymore.
 Referenced by issue #128144, GeoNodes: Mesh/Points to Volume crash in Render Preview (Cycles only)
+Referenced by issue #128151, Grease Pencil Stroke with Outline enabled is not drawn correctly
