@@ -76,3 +76,4 @@ Referenced by issue #100624, Command Memory Statistics probably doesn't work.
 Referenced by issue #100626, Regression: Tiled rendering is not applied to texture baking in 3.x onwards, causing crash on large bakes
 Referenced by issue #100611, Crash when changing Viewlayer
 Referenced by issue #100594, IK constraints that are disabled or have influence set to zero, result in jerky movement of the bones until the IK constraint or target are deleted.
+Referenced by issue #100595, Line Art Thickness doesn't consider Render Resolution Percentage
