@@ -1,3 +1,4 @@
 Referenced by issue #162215, Linked datablocks can have Fake users added to them which do not work
 Referenced by issue #157359, fake user get's cleared on file save/re-load
 Referenced by issue #134023, Linked texts are always orphaned
+Referenced by issue #121733, Linked masks/moviclips/images used by editors get lost on file reload
