@@ -91,3 +91,4 @@ Referenced by issue #77019, smoke cache path can not contain umlauts or similar 
 Referenced by issue #77002, Graphics Bug
 Referenced by issue #76998, Not obeying my cuts
 Referenced by issue #76999, Shading of linked collection doesn't update
+Referenced by issue #77000, bpy.ops.screen.userpref_show() not Working
