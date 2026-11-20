@@ -38,3 +38,4 @@ Referenced by issue #67194, Edge length is not working for object mode modificat
 Referenced by issue #67181, Sequencer: Only the first dragged and dropped movie strip will have audio below - the following will not.
 Referenced by issue #67166, Activating contact shadow for big objects cause visual artifacts
 Referenced by issue #67169, 'Explode' Quick Effect Cycles render glitch frames
+Referenced by issue #67153, Key paste flipped from menu doesn´t work
