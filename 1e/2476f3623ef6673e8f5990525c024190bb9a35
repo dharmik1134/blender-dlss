@@ -6,3 +6,4 @@ Referenced by issue #145083, Subdivision modifier breaks mesh after 100M faces
 Referenced by issue #145084, Python: Opening a file and removing a scene causes crash
 Referenced by issue #145063, Crashes when using the transformation tool in Sculpt mode
 Referenced by issue #145029, The painted color differs significantly from the selected color in texture paint mode.
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
