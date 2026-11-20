@@ -13,3 +13,4 @@ Referenced by issue #151267, Blender 5.0.0 crashed on CTR + J (join geometry)
 Referenced by issue #150530, Fix #150483: Joining mesh objects loses some data-block options
 Referenced by issue #150483, Joining objects doesn't propagate all of active mesh's properties to the resulting mesh.
 Referenced by issue #149399, 5.0 & 5.1: Color attribute active index get reset by Join operator
+Referenced by issue #149406, Fix #149399: Color attribute active/default index reset by Join operator
