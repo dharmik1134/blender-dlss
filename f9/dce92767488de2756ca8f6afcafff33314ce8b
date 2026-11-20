@@ -2,3 +2,4 @@ Referenced by issue #113179, Huge discrepancy between lights in EEVEE Viewport i
 Referenced by issue #113038, shader editor's image texture node is aligning image to the wrong local axis when box projection is used.
 Referenced by issue #113029, Blender 4.0.0 crash report in Ubuntu 22.04.3 LTS
 Referenced by issue #112984, crash every few mins with new geo nodes tool system
+Referenced by issue #112988, EEVEE Low Roughness Causes Extreme Clipping
