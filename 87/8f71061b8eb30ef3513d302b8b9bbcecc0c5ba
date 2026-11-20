@@ -1,2 +1,3 @@
 Referenced by issue #150036, Graph Editor goes blank if Preview Range and Normalize are enabled
 Referenced by issue #148285, Weird viewport shading problem
+Referenced by issue #145372, Hook Modifier pulls outside vertices disproportionately to other vertices
