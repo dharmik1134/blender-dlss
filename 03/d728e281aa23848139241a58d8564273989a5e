@@ -1,3 +1,4 @@
 Referenced by issue #123105, Regression: Rigify rigs IK Heel are broken if opened in Blender 4.2
 Referenced by issue #121003, OPTIX_ERROR_INVALID_VALUE
 Referenced by issue #120458, Crash: Duplicated Scene strip and switch to Shading: Rendered
+Referenced by issue #120364, The "Show Retiming Keys" should not be exposed in the Time panel as it is unrelated.
