@@ -47,3 +47,4 @@ Referenced by issue #91918, crash on export / import / file saving (xcb)
 Referenced by issue #91921, Renaming of Object Data Properties becomes difficult or impossible with bad mesh performance
 Referenced by issue #91923, Save/Apply as Shape Key ignores active shape keys
 Referenced by issue #91906, Render in Image Editor looks always pixelated (Macbook Air M1)
+Referenced by issue #91887, "Long Hair" children pulled to world origin when using Texture (2.93.4 regression)
