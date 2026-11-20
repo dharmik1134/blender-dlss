@@ -2,3 +2,4 @@ Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #152115, VSE crash when displaying thumbnails
 Referenced by issue #152102, Crash after removing vertex group from Grease Pencil object rigged to an armature
 Referenced by issue #152103, Blender asserts when adding Hue Correct node to Compositor
+Referenced by issue #152097, Modeling: Merge by Distance inconsistent behavior when using "Centroid Merge" and "Unselected" options
