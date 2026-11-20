@@ -94,3 +94,4 @@ Referenced by issue #148608, With Overlay-Next, opaque "in front" images hide ed
 Referenced by issue #148591, Blender 4.5.3 Random crashes without warning in a VERY simple scene
 Referenced by issue #148569, USD Imports with duplicate blend shape names inside the same skeleton root prim crash
 Referenced by issue #148573, FBX -> USD conversion incorrect material export
+Referenced by issue #148551, Triangle glitch in graph editor at certain sizes/positions (OpenGL)
