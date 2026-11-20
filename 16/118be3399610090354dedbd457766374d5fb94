@@ -2,3 +2,4 @@ Referenced by issue #148179, Node group description tooltip disappear
 Referenced by issue #147162, Curves Sculpt: Invalid library for 'BRComb'
 Referenced by issue #146688, Geometry nodes: Connect any instance to viewer node crashes blender
 Referenced by issue #146675, Rigify not longer draws side panel buttons
+Referenced by issue #146677, Crash when using Viewer node on instances (5.0 Alpha)
