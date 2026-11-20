@@ -7,3 +7,4 @@ Referenced by issue #119612, UI: Markers bar in NLA blocks view of final track i
 Referenced by issue #119549, Reseting operator properties invalidates filepath in drag-and-drop
 Referenced by issue #119453, Screen Space Reflections disable Subsurface Material effect in EEVEE
 Referenced by issue #119455, Regression: dropping ANY asset into this file crashes Blender 4.1 release candidate
+Referenced by issue #119444, "hipErrorNoBinaryForGpu: Unable to find code object for all current devices!" with nVidia GPU and AMD iGPU
