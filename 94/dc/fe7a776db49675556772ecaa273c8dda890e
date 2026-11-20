@@ -2,3 +2,4 @@ Referenced by issue #74294, Transforming Objects disables modifiers
 Referenced by issue #74295, Cloth + Internal springs crashes on a non-polygonal geometry
 Referenced by issue #74298, Python console: cursor drawing issue
 Referenced by issue #74301, Alt+B  drag and release: crash
+Referenced by issue #74174, Eevee: Crash upon opening material properties
