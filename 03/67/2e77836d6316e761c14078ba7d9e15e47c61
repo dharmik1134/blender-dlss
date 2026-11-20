@@ -17,3 +17,4 @@ Referenced by issue #64795, Eevee render crash
 Referenced by issue #64796, Texture Paint Smear Brush Setting needs a change
 Referenced by issue #64783, Select Drag in Wireframe with bezeir curve casues crash(RMB select mode)
 Referenced by issue #64789, Selections broken in multi edit mode
+Referenced by issue #64725, Dragging in Lamp Power Field uses too small increments
