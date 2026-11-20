@@ -27,3 +27,4 @@ Referenced by issue #102947, Node group input value resetting to default value d
 Referenced by issue #102948, Bone Override Transform affects bone local axis display.
 Referenced by issue #102901, Blender loads ALL the textures for UDIMs even if only one is needed/visible
 Referenced by issue #102857, FBX exporting camera with 30FPS bug
+Referenced by issue #102844, Moving of Origin (Ctrl + . ) not working as expected
