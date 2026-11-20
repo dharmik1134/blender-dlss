@@ -1,2 +1,3 @@
 Referenced by issue #111256, GP Fill tool crashes with maximum Precision (macOS, Metal)
 Referenced by issue #110936, Misuse of 'U.pixelsize' in code
+Referenced by issue #110898, Text Editor scrolling lag, macOS Metal backend
