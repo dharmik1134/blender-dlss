@@ -92,3 +92,4 @@ Referenced by issue #137897, Vertical artifacts when painting with large brush o
 Referenced by issue #137899, 4.4.0 Node Wrangler ~ Saving Image on Preview Node returns screen to the Geometry Node Editor
 Referenced by issue #137888, curve to point node won't output tangent and normal values
 Referenced by issue #137866, ctrl j join
+Referenced by issue #137867, HIP RT crash with motion blur in Blender 4.5
