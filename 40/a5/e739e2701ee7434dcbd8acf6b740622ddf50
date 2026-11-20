@@ -73,3 +73,4 @@ Referenced by issue #121324, Zoom to Border error "Depth too large"
 Referenced by issue #121295, Edge length overlay disappear with extreme clip values
 Referenced by issue #121281, Inverse Kinematics constraint is misspelled as "Inverse Kinemarics"
 Referenced by issue #121275, Addons are installed in default folder despite I change path to my personal
+Referenced by issue #121243, Preserve length in hair clump node is messing the tip of the hair clump
