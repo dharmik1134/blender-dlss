@@ -2,3 +2,4 @@ Referenced by issue #131987, 4.3 NLA Editor Causes Consistent Crash to Desktop w
 Referenced by issue #127165, Regression: Crash if `cls.bl_rna` after unregister_class().
 Referenced by issue #127127, `bpy.types.Library`==ID if access through subclasses. Bug?
 Referenced by issue #124256, Geometry Nodes: No value of String socket
+Referenced by issue #123181, Sculpt: Transform Move, Rotate result wrong for vertices directly at the center with symmetry enabled
