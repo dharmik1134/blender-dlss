@@ -28,3 +28,4 @@ Referenced by issue #90677, Rendering with all collections disabled throws OpenC
 Referenced by issue #90657, Render animation and timers
 Referenced by issue #90640, Mouse cursor is virtually invisible
 Referenced by issue #90593, Undo takes several seconds just to move default cube within scene containing panorama if viewport shows materials
+Referenced by issue #90560, Rendering out image sequences crashes program on specific frames in video editing
