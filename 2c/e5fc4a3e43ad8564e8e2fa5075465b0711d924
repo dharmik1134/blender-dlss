@@ -3,3 +3,4 @@ Referenced by issue #111593, Regression: Adding nodes into node network causes s
 Referenced by issue #109565, Regression: Array modifier change a merged Root vertex of Skin modifier
 Referenced by issue #108811, Follow Active Quads is distorting uvs from other islands
 Referenced by issue #108623, Fix #108578: Crash when unlinking input sockets
+Referenced by issue #108574, Regression: Error when trying to move a keyframe
