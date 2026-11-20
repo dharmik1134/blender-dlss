@@ -39,3 +39,4 @@ Referenced by issue #92083, Crash when renaming bone if parented to curve
 Referenced by issue #92072, Crash in Rendering with EEVEE - BottyE
 Referenced by issue #92068, Cannot enter any characters in Ubuntu 20.04
 Referenced by issue #92043, Relax/Push Pose operator not working on quaternion rotation
+Referenced by issue #91975, Weight painting symmetry issues
