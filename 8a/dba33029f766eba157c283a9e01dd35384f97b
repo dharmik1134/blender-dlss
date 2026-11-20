@@ -9,3 +9,4 @@ Referenced by commit b7a41512f8c, Fix: Wrong UV layer name conflict detection in
 Referenced by commit c0bdb9509d2, Fix #155021: attributes.new() can create attributes with empty name
 Referenced by commit 5ec945e363c, Fix #154974: impossible to set UV maps in modifiers via UI
 Referenced by commit ca0884abb08, Fix: Mesh: Active/default color attribute and UV map not set when created via Python
+Referenced by commit 176482edcc4, Tests: glTF: Add new test for attribtes / vertex color
