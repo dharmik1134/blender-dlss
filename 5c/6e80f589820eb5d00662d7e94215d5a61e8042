@@ -14,3 +14,4 @@ Referenced by issue #158292, VSE: Crash when tabbing into meta strip with adjust
 Referenced by issue #158297, EEVEE plane probe - pink rendering glitch (could be related to temporal accumulation in denoising).
 Referenced by issue #158280, Crash when executing node tool with Menu input
 Referenced by issue #158286, Text problem in the system console
+Referenced by issue #158250, Random crashes and heap-use-after-free when setting materials or creating keyframes during Alembic import
