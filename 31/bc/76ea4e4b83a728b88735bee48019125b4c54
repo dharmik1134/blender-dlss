@@ -2,3 +2,4 @@ Referenced by issue #78952, Rigid Body Constraint on passive object causes depen
 Referenced by issue #78953, Rigid Body Constraints break when copying its empty object
 Referenced by issue #78802, AMD RX 570 OpenCL Error
 Referenced by issue #78776, Split kernel error: failed to load Kernel_path_init on openCL
+Referenced by issue #78781, Artifacts with CUDA rendering and displacement
