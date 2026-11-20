@@ -1,1 +1,2 @@
 Referenced by issue #71554, Hide unselected (mesh) doesn't work for certain selections
+Referenced by issue #71525, Bone & Pose Bone both have visiblity toggles but only one is accessible via the API
