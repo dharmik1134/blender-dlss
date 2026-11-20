@@ -1,1 +1,2 @@
 Referenced by commit bc543ec5312, Fix #139670: Cycles crash with persistent data and light geometry
+Referenced by commit 65f3a800361, Tests: Adjust shadow_link_transparency so it shows a recent Cycles regression
