@@ -36,3 +36,4 @@ Referenced by issue #90764, Hiding object in outliner will unhide automatically 
 Referenced by issue #90773, Convert particles function does not preserve animation
 Referenced by issue #90745, Error when rendering animation
 Referenced by issue #90746, Vertex Group Missing When opening blend file saved in 3.0, on a lower blender version
+Referenced by issue #90749, Cycles : Viewport passes do not change automatically in viewport upon selection in dropdown list
