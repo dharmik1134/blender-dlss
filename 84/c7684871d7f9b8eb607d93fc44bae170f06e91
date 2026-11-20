@@ -1,1 +1,2 @@
 Referenced by commit 6bfb6399ea3, Fix #132075: Realize instances crash with vertex group inputs
+Referenced by issue #142881, Fix #139258: Strokes lose deform groups when moving to another layer
