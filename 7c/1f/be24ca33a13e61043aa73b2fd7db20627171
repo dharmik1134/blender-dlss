@@ -5,3 +5,4 @@ Referenced by issue #71234, Custom property doesnt update when rendering animati
 Referenced by issue #71218, Hidden faces showing up on weight painting mode, but not able to paint on them.
 Referenced by issue #71200, Beveled curves geometry contains duplicate vertices
 Referenced by issue #71187, Voronoi Texture not Showing in LookDev
+Referenced by issue #71188, built-in HDRI preview causes choppy viewport navigation
