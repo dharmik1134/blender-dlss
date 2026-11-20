@@ -7,3 +7,4 @@ Referenced by commit b9799dfb8a7, Geometry Nodes: better support for byte color 
 Referenced by issue #166860, Fix #166815: Data Transfer modifier misses some 3.1 to 3.2 versioning
 Referenced by issue #166862, Fix #166815: Data Transfer "data_types_loops" wrong in pre-3.2 files
 Referenced by issue #154507, Fix #154462 : Mesh Data Transfer UI misses mapping options for colors
+Referenced by issue #154462, Mesh Data Transfer UI misses face corner / vertex mapping options for colors
