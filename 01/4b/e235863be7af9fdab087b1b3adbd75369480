@@ -1,3 +1,4 @@
 Referenced by commit 23b3509c0e6, Fix 153590: Add a 'Preserve Quads' checkbox when dissolving
 Referenced by issue #155271, Fix 153590: Add a 'Preserve Quads' checkbox when dissolving
 Referenced by issue #153590, edges disolving bug
+Referenced by issue #141766, Why is the default Angle Threshold for Dissolve Edges not set to 180 to maintain consistency with the behavior of the old version like 4.2LTS?
