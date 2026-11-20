@@ -1,3 +1,4 @@
 Referenced by issue #71558, Particle Edit ignores object occlusion
 Referenced by issue #71559, when i add cube it get invisible in blender v 2.81 beta
 Referenced by issue #71540, Drivers are not updated when relative to itself while rendering with cycles or eevee
+Referenced by issue #71201, eevee/blender freezing  for a few seconds when renaming a few materials via python
