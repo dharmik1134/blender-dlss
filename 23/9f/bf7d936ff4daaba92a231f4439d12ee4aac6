@@ -60,3 +60,4 @@ Referenced by issue #78928, Software crashes on undo
 Referenced by issue #78934, Lock Camera to View Also Moves the Parent
 Referenced by issue #78937, Weird black particle
 Referenced by issue #78924, Blender cannot read UV coordinates from arbitrary Alembic properties
+Referenced by issue #78907, Typing while renaming a folder in thumbnail view doesn't work if mouse is on top of folder icon
