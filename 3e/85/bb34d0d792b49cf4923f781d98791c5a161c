@@ -90,3 +90,4 @@ Referenced by issue #82892, Bevel tool creates asymmetrical results on symmetric
 Referenced by issue #82878, Blender crashes in sculpt mode
 Referenced by issue #82882, Missing shortcut on tool tabs
 Referenced by issue #82883, OptiX doesn't support cycles noise shader
+Referenced by issue #82866, Analysis Overlay flagging faces as "intersecting" when they're not intersecting
