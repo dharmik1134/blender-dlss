@@ -60,3 +60,4 @@ Referenced by issue #159259, Bug with looping gradients along curve
 Referenced by issue #159216, Blender Crash and BSOD When Screen Sleeps Then Wakes Up
 Referenced by issue #159202, Vertex Group movement buttons don't respect filter
 Referenced by issue #159203, EEVEE: Crash switching render method to `Blended` when using raycast node
+Referenced by issue #159208, Mask handles cannot be selected with box and circle selection modes
