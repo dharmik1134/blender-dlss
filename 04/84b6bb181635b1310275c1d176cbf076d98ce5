@@ -3,3 +3,4 @@ Referenced by issue #101709, NLA Editor - Proportional editing not working in th
 Referenced by issue #101694, Regression: Sculpting Faceset menu: SHOW_ALL not found error
 Referenced by issue #101591, mathutils.geometry.intersect_line_line does not behave consistently for 2D vectors on Linux
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
