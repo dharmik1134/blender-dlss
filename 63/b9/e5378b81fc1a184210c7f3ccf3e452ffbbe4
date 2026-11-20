@@ -2,3 +2,4 @@ Referenced by issue #96102, NVENC missing
 Referenced by issue #95264, Sculpt bug
 Referenced by issue #95124, Can't import FBX file from Mixamo Download
 Referenced by issue #94202, crash or error when using GPUFrameBuffer.read_color(... data=data)
+Referenced by issue #93479, 3.0 Potential candidates for corrective releases
