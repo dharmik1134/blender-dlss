@@ -9,3 +9,4 @@ Referenced by issue #148929, Regression: Eevee/Vulkan: Volume initialization slo
 Referenced by issue #148909, Cycles: Strange bump behavior will break the smooth faces
 Referenced by issue #148888, NLA Editor filters do not work
 Referenced by issue #148854, Triangulated wireframe visible on small scale meshes when X-Ray enabled
+Referenced by issue #148835, sculpt mode—Scrape/Fill—crash exit
