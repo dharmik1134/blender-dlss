@@ -12,3 +12,4 @@ Referenced by issue #64999, FBX export fails with empty material slot
 Referenced by issue #65000, Specific File with Dynamic paint hangs on render (but renders on deleting dynamic paint canvas object)
 Referenced by issue #65001, Artifacts when adding light (cycles)
 Referenced by issue #65002, crash: clicking in edit mode after wireframe object is disabled in viewport
+Referenced by issue #64991, Inactive Snap Icon whiile snap is active
