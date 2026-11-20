@@ -1,2 +1,3 @@
 Referenced by issue #103742, MacOS Metal GPU backend: slower viewport performance than OpenGL and flickering window animation when switching applications
 Referenced by issue #103681, Image texture visible in cycles but not in eevee when incorrectly recognised as udim tile
+Referenced by issue #103683, Volume scatter and absorption shaders do not work with mesh to volume modifier in eevee
