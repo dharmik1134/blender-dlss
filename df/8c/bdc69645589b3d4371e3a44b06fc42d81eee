@@ -1,1 +1,2 @@
 Referenced by issue #77632, [Bisected] Mesh: skip conversion from edit-mesh to mesh in edit-mode, breaks surface deform modifier live preview.
+Referenced by issue #77290, Crash on displaying Vertex Color in Edit mode
