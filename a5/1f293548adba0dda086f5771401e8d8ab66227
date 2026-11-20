@@ -30,3 +30,4 @@ Referenced by issue #131561, Status bar icon overlapping during mesh 'point_norm
 Referenced by issue #131213, Blender is taking awhile to load
 Referenced by issue #130411, Using Shader to RGB turns off raytracing.
 Referenced by issue #130364, White Noise Texture Vector Input Does Not use Position When Unconnected
+Referenced by issue #130134, Crash: Compositing with Double Edge Mask
