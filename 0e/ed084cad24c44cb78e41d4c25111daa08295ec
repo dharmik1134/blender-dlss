@@ -2,3 +2,4 @@ Referenced by commit 763df12db76, Fix #157072: Renaming Keyframed Shapekey resul
 Referenced by commit f88a7758d94, Fix: Value property in shape key tree rows
 Referenced by commit 53e172d97ed, Fix: Build warning due to unnecessary default constructor
 Referenced by issue #157109, Fix #157072: Renaming Keyframed Shapekey results in frozen Animation
+Referenced by issue #157072, Renaming Keyframed-Shapekey results in Apparently Frozen Animation
