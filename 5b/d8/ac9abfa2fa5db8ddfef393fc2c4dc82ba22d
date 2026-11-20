@@ -79,3 +79,4 @@ Referenced by issue #54037, User preferences show in blank
 Referenced by issue #54018,  Transformation orientation stays stuck in Global
 Referenced by issue #54019, Undefined behavior happen by copying objects with Ctrl+C with custom material nodes
 Referenced by issue #54025, Constant Crashing
+Referenced by issue #53994, Failed loading render kernel
