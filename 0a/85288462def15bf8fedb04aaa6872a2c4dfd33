@@ -3,3 +3,4 @@ Referenced by issue #104256, Regression: Geometry Nodes: Curve to Points node no
 Referenced by issue #103850, Regression: Geometry Node: Crash: Empty meshes -> Join Geometry -> Convex Hull
 Referenced by issue #103663, Regression: The Material Selection node in Geometry Nodes doesn't select any geometry
 Referenced by issue #103064, Realtime Compositor: Crash on undo after dissolve node
+Referenced by issue #102238, Geometry Node: Memory leak -> EXCEPTION_ACCESS_VIOLATION -> EXCEPTION_INT_DIVIDE_BY_ZERO.
