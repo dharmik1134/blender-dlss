@@ -1,3 +1,4 @@
 Referenced by commit 8076fa10e00, Fix: Cycles BVH2 issue causing Metal crashes, after recent cleanup
 Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual artifact with Region Overlap disabled (All 4.x builds)
 Referenced by issue #135650, 3D Viewport shading not updating instantly after changing viewport shading mode
+Referenced by issue #135634, Face Orientation Highlight only on back face side
