@@ -6,3 +6,4 @@ Referenced by issue #118981, Eevee Next error at render, gpu.shader gpu_BaseInst
 Referenced by issue #118956, GPv3: Separate by material creates new objects when material is not used
 Referenced by issue #118948, Blender 4.x: "Shade Smooth by Angle" doesn't work as exspected
 Referenced by issue #118952, VSE: Retiming freeze frame does not work for audio strips
+Referenced by issue #118954, Extend: If strip is longer than edit, moved strips will not be placed correct
