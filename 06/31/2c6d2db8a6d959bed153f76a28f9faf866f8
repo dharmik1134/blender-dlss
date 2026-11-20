@@ -96,3 +96,4 @@ Referenced by issue #67002, In Edit mode of almost any object, performing operat
 Referenced by issue #67003, Crash rendering RGB color to MP4 with PNG codec
 Referenced by issue #67005, Unable to add previously closed workspace from the menu bar
 Referenced by issue #67006, crash, using custom COMPAT_ENGINE in addon with bl_use_preview
+Referenced by issue #67008, Missing move handle and flickering in FileBrowser
