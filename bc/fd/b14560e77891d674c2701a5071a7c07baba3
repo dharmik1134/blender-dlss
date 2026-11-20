@@ -38,3 +38,4 @@ Referenced by issue #100830, Wrong transform "orient_matrix" after resize from c
 Referenced by issue #100838, Geometry node - setting lacunarity to 0 crashes Blender (musgrave texture) [fine in 4.1, request to ackport]
 Referenced by issue #100825, UI panels are blackedout and preference panel is bugged
 Referenced by issue #100803, Smoke artefacts when baking smoke simulation based on particles
+Referenced by issue #100818, Arrow keys work like tilde
