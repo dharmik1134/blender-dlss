@@ -10,3 +10,4 @@ Referenced by issue #64817, Active Tools (Gizmos) does not turn off through the 
 Referenced by issue #64820, grab abnormality
 Referenced by issue #64804, Blender crashes when clicking on falloff option while in edit mode
 Referenced by issue #64805, Can't generate particle hair edit 'comb cache' in blender 2.8
+Referenced by issue #64810, Wrong selection outline color for dupli-face instances
