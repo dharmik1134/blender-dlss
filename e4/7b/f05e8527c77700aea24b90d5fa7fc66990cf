@@ -2,3 +2,4 @@ Referenced by issue #101928, Info editor reports wrong transform options
 Referenced by issue #101917, User Interface: Float Curve: bug when control points has same X position
 Referenced by issue #101922, Regression: Nurbs surface extrude shows guiding lines at wrong position
 Referenced by issue #101907, Regression: Node Editor snapping to grid not working
+Referenced by issue #101896, Eevee: Custom object properties don't work in shader for Curves objects
