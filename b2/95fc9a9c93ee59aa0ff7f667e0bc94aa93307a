@@ -8,3 +8,4 @@ Referenced by issue #131134, EEVEE Next decreases in performance as a animation 
 Referenced by issue #131107, Hard Crash when doing Grease Pencil Surface Reproject
 Referenced by issue #131111, Vulkan: Clipping bounds (alt-b) overlay are not drawn/leads to black artifacts
 Referenced by issue #131105, Adding primitive from Extra curve objects addon crashes Blender
+Referenced by issue #130221, 4.3: Candidates for corrective releases
