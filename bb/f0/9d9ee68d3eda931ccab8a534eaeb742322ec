@@ -39,3 +39,4 @@ Referenced by issue #43839, martinsh watershader doesn't work like excepted
 Referenced by issue #43840, crash blender with render mode (with cycle only)
 Referenced by issue #43821, "Use Alpha" in Texture settings do not influence to Normal
 Referenced by issue #43817, UnicodeDecodeError (startup\bl_ui\space_filebrowser.py:144)
+Referenced by issue #43803, Crash playing smoke animation, when linked as group instance
