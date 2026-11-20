@@ -70,3 +70,4 @@ Referenced by issue #120885, OpenEXR MultiLayer does not save renderd frames whe
 Referenced by issue #120799, blender crashed while rendering the first time
 Referenced by issue #120761, Sculpt Hide Tool doesn't hide all adjacent faces when single vertex is selected
 Referenced by issue #120754, Blender crush with render on all pc of the studio
+Referenced by issue #120742, Second mask crash after ctrl+click
