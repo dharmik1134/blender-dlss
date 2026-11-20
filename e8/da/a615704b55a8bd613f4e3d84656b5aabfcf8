@@ -7,3 +7,4 @@ Referenced by issue #64042, Extrude is not working as it should
 Referenced by issue #64033, Extrude with proportional editing bug - always on by default, can't be turned off
 Referenced by issue #64036, Proportional Editing Turns On When Duplicating or Extruding.
 Referenced by issue #64039, CRITICAL: Proportional Mode is active when EXTRUDE
+Referenced by issue #64020, Outliner: Impossible hiding / unhiding whole hierarchy including children
