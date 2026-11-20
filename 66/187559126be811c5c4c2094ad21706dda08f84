@@ -2,3 +2,4 @@ Referenced by issue #120811, Loop cut crash on specific part of mesh
 Referenced by issue #119188, 4.2.0 broken on Intel Mac, it fails to compile library. Cycles > GPU Compute, Mac Pro, Monterey 12.7.3
 Referenced by issue #119190, Cursor stutter on Wayland, but not on XWayland
 Referenced by issue #119176, Error compiling library when switching to cycles rendered view on GPU (metal)
+Referenced by issue #119183, Popup re-size on activate/deactivate inputs
