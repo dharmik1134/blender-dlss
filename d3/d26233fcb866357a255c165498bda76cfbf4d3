@@ -5,3 +5,4 @@ Referenced by issue #130481, Nodes: Supported geometry types shown incorrectly f
 Referenced by issue #130465, Sculpt Pose brush Squash & Strech deformation sets mesh position to -nan(ind)
 Referenced by issue #130466, GPv3: Crash when adjusting points of bezier stroke with Proportional editing and Connected Only enabled
 Referenced by issue #130459, Select tool in weight paint mode is not working
+Referenced by issue #130462, en el apartado de añadir funciones matemáticas, (add x,y,z) solo añade una. Es el mismo error que apareció en Blender 4.2.0  y que se resolvió en 4.2.2
