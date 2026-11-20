@@ -2,3 +2,4 @@ Referenced by issue #161332, Windows: Registering Blender does not work if anoth
 Referenced by issue #161243, Ctrl+Z after adding packed data Corrupts & Crash node group references when linked assets of it is present
 Referenced by issue #161059, Grease penicil Fill Tool Delaunay mode does not work in some situations
 Referenced by issue #161028, Shrinkwrap modifier on a curve returns a mesh
+Referenced by issue #161018, Crash using Stencil mapping in Texture Paint
