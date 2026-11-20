@@ -5,3 +5,4 @@ Referenced by issue #150166, VSE: Rendering a still preview while using proxies 
 Referenced by issue #144254, VSE proxies for image sequences do not work (since 4.5)
 Referenced by issue #141778, Fix #141768: VSE: Tabbing in/out of metastrips does not update strip cache
 Referenced by issue #141768, VSE: Tabbing in/out of metastrips does not update strip cache
+Referenced by issue #141709, VSE: Retiming and Speed Control are not automatically updating Sene strip subframes while previewing
