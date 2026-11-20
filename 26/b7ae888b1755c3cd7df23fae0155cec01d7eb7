@@ -2,3 +2,4 @@ Referenced by issue #125925, UI: Scroll resets in asset catalog selector
 Referenced by issue #125679, Regression: GPv3: Sculpt Grab tool does not consider object rotation
 Referenced by issue #125680, Regression: GPv3: Theme vertex size and color not working correctly
 Referenced by issue #125681, Regression: GPv3: Fade inactive layer is inverted
+Referenced by issue #125590, Sampling colors does not work with negative values.
