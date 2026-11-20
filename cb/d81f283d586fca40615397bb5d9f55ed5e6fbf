@@ -5,3 +5,4 @@ Referenced by issue #132643, EEVEE & Shader Nodes: Deleting Color Ramp's penulti
 Referenced by issue #132630, Inverting mask while a face set is hidden ignores vertices on the face set boundary
 Referenced by issue #132373, OptiX, Cycles: Overlapping faces bleed lighting
 Referenced by issue #132367, Time-wasting denoising occurs when cancelling tiled render
+Referenced by issue #119424, Files missing from 'Open Recent'
