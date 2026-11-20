@@ -1,3 +1,4 @@
 Referenced by issue #60933, can't run blender 2.8 on my 32 bit windows 7 . It crashes
 Referenced by issue #60062, Memory leak on fluid simulation
 Referenced by issue #59947, Animated texture node (in Compositor) remains static in render
+Referenced by issue #59594, Crash when setting Surface Deform target & Dynamic Paint brush particle system
