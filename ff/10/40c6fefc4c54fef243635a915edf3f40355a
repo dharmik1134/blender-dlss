@@ -2,3 +2,4 @@ Referenced by issue #77246, Bump node results are affected by camera angle in Cy
 Referenced by issue #77240, GPUShader: error: too many samplers in shader.
 Referenced by issue #77203, Mantaflow Bake All cannot be resumed.
 Referenced by issue #77158, "Use nodes" in compositor tab making Blender process cancelling operation forever.
+Referenced by issue #77156, GPencil: Problem with assigning layers to view layers
