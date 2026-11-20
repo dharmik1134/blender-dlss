@@ -1,3 +1,4 @@
 Referenced by issue #71780, Outliner: Search box doesn't search in non-expanded sections in Data-API mode
 Referenced by issue #71648, Mesh showing what's behind even without wireframe activated
 Referenced by issue #71627, Linux wake from sleep the viewport shading window is messed up
+Referenced by issue #71603, Missing sculpt slider in multires modifier
