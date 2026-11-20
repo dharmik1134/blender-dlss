@@ -2,3 +2,4 @@ Referenced by issue #158019, Blender keeps crashing on startup
 Referenced by issue #156527, Creating New Material Crash
 Referenced by issue #149895, blender bake crash
 Referenced by issue #145644, blender import package crash
+Referenced by issue #143599, EEVEE: HDRI lighting does not illuminate correctly compared to previous version
