@@ -14,3 +14,4 @@ Referenced by issue #93085, Remove warning message: "The first group input must 
 Referenced by issue #93088, Load 2.93 settings does not properly load theme in 3.0
 Referenced by issue #93090, Blender 3.0 splash screen render crash with data transfer modifier and geometry nodes
 Referenced by issue #93069, Tablet Pen pressure not working
+Referenced by issue #93073, M1 Solid Shadow slows down
