@@ -85,3 +85,4 @@ Referenced by issue #97228, Crash in Edit Mode after left-clicking on object wit
 Referenced by issue #97177, Weird materials occurance with use of a few nodes.
 Referenced by issue #97178, Subdivision surfave modificator bug
 Referenced by issue #97151, Regression: Crash: Vertex Parent + SimpleDeform modifier with origin / Apply on Spline
+Referenced by issue #97146, Cycles GPU prioritizing CPU instead.
