@@ -13,3 +13,4 @@ Referenced by issue #66187, flipped normals not showing on parented object
 Referenced by issue #66189, Issue with box select and active object.
 Referenced by issue #66191, Cycles GPU render crash when denoising checked on
 Referenced by issue #66173, Gpencil Control points disappear when scale GP circle tool
+Referenced by issue #66165, Checker Texture + RGB Curve generate too bright color
