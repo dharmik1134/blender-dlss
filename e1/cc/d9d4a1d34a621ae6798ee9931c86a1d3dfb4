@@ -23,3 +23,4 @@ Referenced by issue #113778, Unlinked collections that are under another collect
 Referenced by issue #113647, Can't find the name of my Vertex Group
 Referenced by issue #113616, bpy.msgbus.subscribe_rna Cannot be triggered
 Referenced by issue #113209, Graph Editor: "Only selected keyframes Handles" option does not work
+Referenced by issue #112756, Blender won't open on mac
