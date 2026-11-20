@@ -1,2 +1,3 @@
 Referenced by commit 333fdae7d11, Fix: dbus_dynload & wayland_dynload signature validation never ran
 Referenced by commit 07948130928, Fix: dbus_dynload_init reports success after a missing symbol
+Referenced by commit f722c8fb8e1, Fix: CMake error when configuring/building for X11
