@@ -51,3 +51,4 @@ Referenced by issue #122617, Blender rendered EXR result in media texture frame 
 Referenced by issue #122601, "Set Curve Normal" > evaluation Mode "Free" unexpected result
 Referenced by issue #122605, Imported model or Roblox Avatar to Blender doenst import its texture
 Referenced by issue #122596, Strange artifacts as isocurves or isolated island over a smooth curved surface
+Referenced by issue #122388, Blender Crashing when switching to material preview or render preview
