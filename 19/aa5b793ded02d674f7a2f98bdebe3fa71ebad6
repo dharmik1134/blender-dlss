@@ -1,0 +1,1 @@
+Referenced by issue #122019, Undefined behavior using `bpy.ops.wm.call_panel(keep_open=False)`
