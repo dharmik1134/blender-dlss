@@ -1,1 +1,2 @@
 Referenced by issue #148755, Blender crashing on Intel PV (GPU) before rendering in Cycles (by initialization of Embree device)
+Referenced by issue #144435, Artifacts appear on dense meshes when using pointiness
