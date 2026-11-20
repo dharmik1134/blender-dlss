@@ -10,3 +10,4 @@ Referenced by issue #142285, 3D cursor placement ignores objects, which have the
 Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
 Referenced by issue #140396, bmesh.ops.dissolve_edges() - keeps verts even with use_verts arg set
 Referenced by issue #140001, When loading or updating a texture, the model displays blank until you interact with the viewport
+Referenced by issue #139903, Dragging an editor into a new window has broken regions
