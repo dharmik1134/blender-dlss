@@ -60,3 +60,4 @@ Referenced by issue #112476, object monitor and menu bar flickers when i move mo
 Referenced by issue #112479, Importing a Reference or Background Image & Changing the Depth
 Referenced by issue #112467, Blender Instantly Crashes When Rendering Cycles Or Clicking Wrong Setting
 Referenced by issue #112453, Addons in custom scripts path do not get loaded without restarting blender
+Referenced by issue #112457, Sphere/Cylinder Projection Pole Fan setting not applied if loops are not aligned
