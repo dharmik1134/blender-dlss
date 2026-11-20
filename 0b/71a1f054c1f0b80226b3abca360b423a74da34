@@ -4,3 +4,4 @@ Referenced by issue #113095, Regression: Geometry Nodes: Duplicated Named Attrib
 Referenced by issue #109300, Factory reset does not reset data for add-ons
 Referenced by issue #109168, Regression: Immediate Blender Crash in 4.0 when updating image data blocks during playback
 Referenced by issue #109130, Snap crashes blender
+Referenced by issue #107468, Regression: Cycles environment map rotation is much slower in 3.5.1
