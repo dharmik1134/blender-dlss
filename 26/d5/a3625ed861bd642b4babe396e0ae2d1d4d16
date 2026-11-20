@@ -48,3 +48,4 @@ Referenced by issue #58233, Crash selecting path as render as type in particle s
 Referenced by issue #58237, Exporters: Curve Modifier not applied when "apply modifiers" are selected
 Referenced by issue #58238, Blender 2.80 crash after changing slot on image editor
 Referenced by issue #58240, Random crashes with mathutils.Vector
+Referenced by issue #58242, Show whole scene transparent doesn't work correctly
