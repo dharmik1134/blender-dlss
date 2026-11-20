@@ -9,3 +9,4 @@ Referenced by issue #63067, Overriding context in rigidbody operations [override
 Referenced by issue #63049, "Shadow" collections not visible in the outliner
 Referenced by issue #63041, Eevee - crash when placing cursor during baking of indirect lighting
 Referenced by issue #63028, Transform constraints not working with rigid body simulation
+Referenced by issue #63033, Camera view pie menu bug
