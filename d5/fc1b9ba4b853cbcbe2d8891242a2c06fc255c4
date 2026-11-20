@@ -1,2 +1,3 @@
 Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on a Stroke affected by Subdivide Modifier will Crash Blender
 Referenced by issue #107603, Regression: Light tree stack overflow crash with emission materials
+Referenced by issue #107579, Light clamping from Normal or Bump maps near shadow terminator in Cycles
