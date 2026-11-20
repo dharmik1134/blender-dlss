@@ -83,3 +83,4 @@ Referenced by issue #96185, Crash when pressing Ctrl+S twice and then click "Can
 Referenced by issue #96166, Insufficient transform precision?
 Referenced by issue #96168, Objects made visible via outliner can't be deleted
 Referenced by issue #96151, Slow Blender Startup (Not responding + grey screen)
+Referenced by issue #96154, Baking ignore selected image/uv and bakes to wrong one. Bug? Old behavior?
