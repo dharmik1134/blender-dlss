@@ -93,3 +93,4 @@ Referenced by issue #132257, Geomtry Nodes: Cylinder Prim with no Fill Type stre
 Referenced by issue #132251, FBX Import Error When Bones are Scaled in specific files
 Referenced by issue #132225, -nan(ind) distance between bones with stretch to contraint and scale 0
 Referenced by issue #132215, EEVEE motion blur issues
+Referenced by issue #132205, Transform tool reporting inacurate dimmentions
