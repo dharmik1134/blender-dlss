@@ -1,0 +1,1 @@
+Referenced by issue #116577, GeometryNodes: CurveToMesh assumes radius=1, read radius assumes radius=0 if non-existing
