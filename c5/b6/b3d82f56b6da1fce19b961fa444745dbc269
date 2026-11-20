@@ -1,2 +1,3 @@
 Referenced by issue #79672, Motion blur steps value incorrectly changes shutter duration and affects AA quality
 Referenced by issue #79651, Grease Pencil: close shapes do Z-fighting (wrong overlapping) until stroke refreshment.
+Referenced by issue #79633, "Copy to selected" on cycles properties (e.g. "shadow terminator offset") asserts / is broken
