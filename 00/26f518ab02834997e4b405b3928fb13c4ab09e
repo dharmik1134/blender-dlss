@@ -1,2 +1,3 @@
 Referenced by issue #153459, EEVEE thumbnail generation uses EEVEE viewport render settings, which can lead to extremely long file save times
 Referenced by issue #153461, EEVEE render region in camera view does not work properly if the entire camera is selected.
+Referenced by issue #153395, UI: Join Area cause crash
