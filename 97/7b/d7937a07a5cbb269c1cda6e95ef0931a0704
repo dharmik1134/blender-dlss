@@ -7,3 +7,4 @@ Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
 Referenced by issue #83879, Crash when right clicking anything in asset browser context menu
 Referenced by issue #83859, Addon: 3d Viewport Pie Menus. Press-move-release behaviour inconsistency
 Referenced by issue #83860, Crash with any acction on blender 2.92 or Asset Browser branch
+Referenced by issue #83861, Snapping popover, called with Ctrl+Shift+Tab disappear after click
