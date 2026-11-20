@@ -8,3 +8,4 @@ Referenced by issue #142674, Evaluation of objects with shared mesh
 Referenced by issue #142296, Severe Performance Issues in Blender 4.5.0 LTS during Modeling with (Bevel) Modifiers
 Referenced by issue #142009, Preferences - Extensions/Addon Tags - Not showing as property is not found
 Referenced by issue #141885, Redo panel doesn't show the complete operator name
+Referenced by issue #141791, Bump not working in 5.0.0
