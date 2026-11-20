@@ -32,3 +32,4 @@ Referenced by issue #117606, Python documentation: matrix default is not all zer
 Referenced by issue #117377, it remind me that i lose the stencil brush,how to fix it ???
 Referenced by issue #117140, crashes when trying a python line in the console pane
 Referenced by issue #117107, Cannot command line render a frame as .png if the file format is set as webm
+Referenced by issue #116331, UV central face dot disappear (or change location) with Subdivision modifier (with On Cage enabled) and Normals Auto Smooth enabled
