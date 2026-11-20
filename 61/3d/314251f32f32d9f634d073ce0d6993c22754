@@ -1,2 +1,3 @@
 Referenced by issue #79147, Boolean modifier recalculates even with mesh selection
 Referenced by issue #79143, Sculpt brushes ignore some vertices
+Referenced by issue #78954, hair particles on linked objects cause visual glitch in Eevee when motion blur is on
