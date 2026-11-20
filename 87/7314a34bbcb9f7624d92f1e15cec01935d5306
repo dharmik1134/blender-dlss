@@ -1,2 +1,3 @@
 Referenced by issue #164853, New Hair Curves doesn't come with its radius attribute on its own and is interpreted as 0.01m by render
 Referenced by issue #164782, Grease Pencil: Strokes not responding to Erase and Sculpt adjustments
+Referenced by issue #164721, Comment node flickers with zoom level
