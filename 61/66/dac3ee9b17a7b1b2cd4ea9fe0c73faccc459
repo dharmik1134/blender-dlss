@@ -1,1 +1,2 @@
 Referenced by issue #105558, Subdivision Surface modifier ruins UV map's for 'Deform Curves on Surface'.
+Referenced by issue #105327, USD import fails to recognize UV map varname in USD files exported from Maya, causes incorrect result on export
