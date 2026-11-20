@@ -5,3 +5,4 @@ Referenced by commit 73e826fd333, Fix: Memory corruption realizing instances wit
 Referenced by issue #166869, WIP: Fix: Normal conversion from float3 to short2
 Referenced by issue #166557, Fix: Remove unnecessary conversion to the point domain
 Referenced by issue #166539, Fix: Convert free custom normals to tangent space when needed
+Referenced by issue #166136, Fix: Assert in XPBD solver with lambda attribute named like builtin
