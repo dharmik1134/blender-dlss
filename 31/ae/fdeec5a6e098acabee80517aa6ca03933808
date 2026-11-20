@@ -3,3 +3,4 @@ Referenced by issue #74907, undo very slow!
 Referenced by issue #74712, Workbench renders image with bad alignment when importing via Import Images as Plane
 Referenced by issue #74713, Image Texture unpredictable behavior in Workbench renderer when duplicating node
 Referenced by issue #74599, When renderer is Workbench, vieport shading "Bakground" option can't be set when in rendered mode
+Referenced by issue #74523, Moving cloth with bone in pose mode does not resets cache
