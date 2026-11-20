@@ -17,3 +17,4 @@ Referenced by issue #143885, Wrong generated coordinates on animated object with
 Referenced by issue #142162, nodes and shader graph connections missing in blender 4.1 and some below please help
 Referenced by issue #141482, Cycles: World Space Material Displacement doesn't update until refresh
 Referenced by issue #141415, Regression: ASAN `heap-use-after-free` crash when pasting node group after undoing or opening a new file
+Referenced by issue #140423, Green Reflections When Rendered
