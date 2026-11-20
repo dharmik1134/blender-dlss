@@ -16,3 +16,4 @@ Referenced by issue #112832, EEVEE - Render passes DOF linked to motion blur ste
 Referenced by issue #112815, Error when exporting to FS2020
 Referenced by issue #112817, Sculpt Mode - Draw Face Sets not working after choosing commands from Face Set menu
 Referenced by issue #112812, Don`t work the shortcut to jump between KeyFrame.
+Referenced by issue #112800, 上部から、「編集」>「プリファレンス」＞「システム」＞「Cyclesレンダーデバイス」にたどり着いたのですが、何故かなんにも表示されなく、レンダリングのエンジンもCyclesだけないというバグが発生してます。普通に困ってます。至急改善願います。
