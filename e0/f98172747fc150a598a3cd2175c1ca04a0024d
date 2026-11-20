@@ -1,3 +1,4 @@
 Referenced by issue #143657, macOS: Shift + Scroll no longer moves 2D editors vertically
 Referenced by issue #143510, Manifold Difference GeoNode breaks EEVEE Volumes with unset material.
 Referenced by issue #143450, Bevel & Join Geometry crash
+Referenced by issue #143455, Regression: Blender crashes when Modifier dependency cycle is detected
