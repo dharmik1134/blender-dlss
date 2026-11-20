@@ -1,0 +1,1 @@
+Referenced by commit 2d4329299e6, Fix: XR runtime name RNA getter writes past string buffer
