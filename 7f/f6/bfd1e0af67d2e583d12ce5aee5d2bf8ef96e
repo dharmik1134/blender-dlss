@@ -2,3 +2,4 @@ Referenced by commit 1bcdd1c54e6, Fix T91320: Support flipping sides in mesh bis
 Referenced by commit 503d79cd779, Fix straightline gesture snapping not working for modal tools
 Referenced by issue #82089, Boolean bug with operand type: collection
 Referenced by issue #81951, Add Cube new tool surface snaping not working
+Referenced by issue #81936, New Operators don't show up in the search bar
