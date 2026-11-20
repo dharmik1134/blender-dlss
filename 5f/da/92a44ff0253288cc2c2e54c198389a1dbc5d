@@ -13,3 +13,4 @@ Referenced by issue #123037, EEVEE Next: Non BSDF nodes don't output shadows to 
 Referenced by issue #123026, EEVEE Next, emissive materials casting shadow
 Referenced by issue #123010, Bizzare behaviour of the measure and annotation tool
 Referenced by issue #123014, Hundreds of empty folders in the %temp% directory
+Referenced by issue #123016, VSE: Gap between horizontal strips changes based on zoom level
