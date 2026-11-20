@@ -1,3 +1,4 @@
 Referenced by issue #165043, Geometry Nodes: Crash when connecting viewer node
 Referenced by issue #164469, Point Cloud editmode overlay vanishes with high radius attribute
 Referenced by issue #164106, Grease Pencil Fill tool (with auto-keying) always fails unless Additive Drawing is used
+Referenced by issue #164041, Outliner does not display certain modifier object references
