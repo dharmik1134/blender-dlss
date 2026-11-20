@@ -52,3 +52,4 @@ Referenced by issue #151044, LINEART - 4.5.5 crash when adding lineart collectio
 Referenced by issue #151045, FBX Export Fails with Integer Values in Vector Custom Properties
 Referenced by issue #151026, The Get Extensions window freezes when moving it
 Referenced by issue #151031, Perhaps Blender's viewport performance for render previews could be further improved?
+Referenced by issue #151021, Enabling pressure for randomize color causes crash when texture painting with attached file on Blender 5.0
