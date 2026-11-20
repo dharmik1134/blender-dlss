@@ -1,3 +1,4 @@
 Referenced by issue #131258, Regression: Collapsed sockets adds padding to nodes
 Referenced by issue #129076, Regression: Multiple missing UIs in weight paint mode
 Referenced by issue #128930, Resizing areas can be cancelled by pressing esc, but not right-click
+Referenced by issue #128817, Crash opening a `4.4` file with baked animations in early versions
