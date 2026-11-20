@@ -2,3 +2,4 @@ Referenced by issue #130134, Crash: Compositing with Double Edge Mask
 Referenced by issue #129611, render_init and render_pre handlers on scene data alteration.
 Referenced by issue #123666, Blender Crashes when moving the viewport around a rig
 Referenced by issue #123601, Array Err for hair plane
+Referenced by issue #123287, 2 actions not being registered to the undo/redo history
