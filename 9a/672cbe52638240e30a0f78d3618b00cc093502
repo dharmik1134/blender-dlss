@@ -4,3 +4,4 @@ Referenced by issue #157370, Anim Playback of certain scenes is slower in 5.1.1 
 Referenced by issue #156583, Fix #156552: Viewport display ignores attributes in edit mode
 Referenced by issue #156552, Blender 5.1: Attributes stored by a Geometry Nodes modifier are reflected in Object Mode, but are not reflected in Edit Mode even with "Display Modifier in Edit Mode" toggle enabled
 Referenced by issue #149674, Fix #149494: Performance regression with "orco tangents" and EEVEE
+Referenced by issue #149494, Regression: Workbench performance drop using Normal Map node and Curve Nodes
