@@ -5,3 +5,4 @@ Referenced by issue #100261, Crash at startup on Linux - all recent Blender vers
 Referenced by issue #100081, Crash when playing a .webm file with dynamically changing aspect ratio.
 Referenced by issue #100082, Geometry Node: New curve hair object does not correctly display arbitrary curves
 Referenced by issue #100085, Freeze on typing in name field of Named Attribute node
+Referenced by issue #100089, Geometry Node & Eevee Render: Incorrect display of volume created with volume cube
