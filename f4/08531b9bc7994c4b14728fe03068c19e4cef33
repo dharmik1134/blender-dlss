@@ -5,3 +5,4 @@ Referenced by issue #129889, Rebaking an eevee volume probe produces significant
 Referenced by issue #129550, Node Groups don't have their custom width when created with the drag-from-socket option
 Referenced by issue #129551, Assigning a shortcut a sculpt brush in the tools panel actually assigns a shortcut to the asset browser
 Referenced by issue #129539, Python: Active Layer and Active Layer Group do not always generate a callback message when changed
+Referenced by issue #129542, Python: Layers and Layer Groups properties never generate a callback message when changed
