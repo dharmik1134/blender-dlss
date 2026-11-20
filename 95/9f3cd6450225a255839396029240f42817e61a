@@ -3,3 +3,4 @@ Referenced by issue #102848, Crash when attempting to change parameters of "Mask
 Referenced by issue #102812, Length of color attribute incorrect when queried by index
 Referenced by issue #102786, Blender crash with Intel Metal rendering on macOS
 Referenced by issue #102778, Crash - Blender crashes if an assetbrowser editor has no asset library ref.
+Referenced by issue #102766, Crash when editing geometry node tree or curves in the graph editor
