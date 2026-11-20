@@ -6,3 +6,4 @@ Referenced by issue #61984, Nesting Scene make Blender trash
 Referenced by issue #61988, Bevel mitering doens't work on small objects
 Referenced by issue #61975, Backface culling is not working for mask in edit mode
 Referenced by issue #61959, Cannot join areas.
+Referenced by issue #61963, Node Editor: value stuck after setting a keyframe and clearing clearframes again
