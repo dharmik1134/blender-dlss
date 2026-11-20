@@ -22,3 +22,4 @@ Referenced by issue #59013, [bug] Incorrect vertex selection in combined selecti
 Referenced by issue #59021, Blender 2 80 Beta don’t show Surface/NURBS curve and NURBS circle
 Referenced by issue #59008, Black screen on View Animation window
 Referenced by issue #58994, Subdivision Surface modifier generates artifacts with Mean Crease=1
+Referenced by issue #58949, Wrong assert check for transfor mfeedback
