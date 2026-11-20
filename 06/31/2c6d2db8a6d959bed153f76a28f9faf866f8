@@ -13,3 +13,4 @@ Referenced by issue #67871, Gpencil Edit Mode - Selection mask for sculpting?
 Referenced by issue #67754, Curve "Fill Caps" checkbox
 Referenced by issue #67704, 3Dcoat applink is creating a group that is causing blender gltf texture export to fail.
 Referenced by issue #67606, Problems with Poly Build
+Referenced by issue #67589, Cursor init in rotate view has no effect
