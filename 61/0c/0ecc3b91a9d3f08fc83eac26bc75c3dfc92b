@@ -2,3 +2,4 @@ Referenced by issue #88594, Crash when assigning via python a collection to a Ge
 Referenced by issue #88323, OSL, Windows, external scripts are not compiled anymore
 Referenced by issue #88324, VSE playback doesn't works
 Referenced by issue #88204, EEVEE - Animated world light doesnt work during render
+Referenced by issue #85845, 2.93 DOF refactor - artifact
