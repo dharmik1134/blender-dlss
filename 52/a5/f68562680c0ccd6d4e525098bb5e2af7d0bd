@@ -5,3 +5,4 @@ Referenced by issue #99732, Regression: Crash when opening the F3 menu in the do
 Referenced by issue #98693, Regression: Issue with subdivision subsurface modifier and >= 8 levels
 Referenced by issue #97685, Attribute Statistic Node Outputting Weird Mean.
 Referenced by issue #97688, Deleting a scene with a scene strip causes the referenced scene to have zero users
+Referenced by issue #97677, Cursor's icon doesn't update correctly when going from panel to scene
