@@ -1,3 +1,4 @@
 Referenced by issue #74002, Interrupting Viewport Render Animation Crashes Blender
 Referenced by issue #73983, macOS: switching windows doesn't change cursor back to original
 Referenced by issue #73681, Python exception adding Empty objects via `object_data_add` with "Enter Edit Mode" enabled
+Referenced by issue #73682, Texture Paint colour sampling is broken on some image formats
