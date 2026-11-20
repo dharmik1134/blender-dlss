@@ -1,1 +1,2 @@
 Referenced by issue #92949, INSTANCE can't deal correct with MATERIAL space coordinate FOR OBJECT (maybe I wrong but I think that it's a bug)
+Referenced by issue #92743, Render border outside view OptiX denoising crash
