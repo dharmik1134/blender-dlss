@@ -5,3 +5,4 @@ Referenced by issue #85549, GPencil's draw tool has its strokes offset after usi
 Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
 Referenced by issue #85523, Dynamic Paint sub-steps doesn't work with particles
 Referenced by issue #85503, [Python] "bpy.ops.particle.copy_particle_systems" copies all particle systems, regardless of "use_active" being True or False
+Referenced by issue #85508, UV editor "Select Overlap" doesn't select identical faces
