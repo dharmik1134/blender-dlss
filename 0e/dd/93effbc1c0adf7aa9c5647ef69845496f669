@@ -1,2 +1,3 @@
 Referenced by issue #79202, 'Show Instancer' option for Viewport hides the mesh in edit mode
 Referenced by issue #59284, Object instancing won't render in Cycles
+Referenced by issue #58956, DupliVerts do not render in Cycles
