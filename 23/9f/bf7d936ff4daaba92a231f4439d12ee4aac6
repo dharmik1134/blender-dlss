@@ -14,3 +14,4 @@ Referenced by issue #79359, Crash on CPU render when "Open Shading Language" is 
 Referenced by issue #79360, Baking diffuse map generates black image if the UV is not on UDIM tile 1001
 Referenced by issue #79367, Blender mouse lags
 Referenced by issue #79349, Can't scale mesh vertices with Scale Gizmo
+Referenced by issue #79321, Large or better vissible cursor in all modes
