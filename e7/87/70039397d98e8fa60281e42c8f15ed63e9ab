@@ -3,3 +3,4 @@ Referenced by issue #65142, Smoke viewport problem
 Referenced by issue #65145, didn't show Correctly workspace settings in edit curve
 Referenced by issue #65099, Procedural texture doesnt follow an empty in Eevee
 Referenced by issue #65079, Camera causes Blender to crash when hitting render (Eevee and Cycles).
+Referenced by issue #65059, Shift Ctrl Alt LMB / Ctrl Alt LMB in an empty scene closes / crashes Blender
