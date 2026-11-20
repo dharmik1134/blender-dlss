@@ -3,3 +3,4 @@ Referenced by issue #72964, Binary Octal and Hexadecimal and Scientific Notation
 Referenced by issue #72679, Vertex Color on the Viewport Shading causes crash
 Referenced by issue #72647, Sculpt mode crash - Sampling detail size (DYNTOPO) while having dyntopo toggled off crashes blender
 Referenced by issue #72639, Vertex Paint mask selection turns off when using vertex paint levels tool
+Referenced by issue #72620, "Wireframe" of Solidify's cage is inconsistent
