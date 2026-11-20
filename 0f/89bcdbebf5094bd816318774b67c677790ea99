@@ -9,3 +9,4 @@ Referenced by issue #140130, Editing shared mesh with subdivision modifier crash
 Referenced by issue #102221, Regression: Entering editmode will invalidate the driver associated with that mesh
 Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
 Referenced by issue #96054, newly selected vertex group with lattices don't display weights in edit mode.
+Referenced by issue #95997, [3.1] Crash when entering edit mode
