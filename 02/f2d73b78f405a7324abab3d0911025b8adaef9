@@ -7,3 +7,4 @@ Referenced by issue #121936, Sculpt transform issue
 Referenced by issue #121700, Brush icons are missing in every editor in 4.2
 Referenced by issue #121549, Bone custom shape using mesh with loose edges can disappear
 Referenced by issue #121400, Invisible & Crashing bone widgets with GPU Subdivision
+Referenced by issue #121343, Regression: EEVEE - Next Raytraced refraction doesn't work correctly
