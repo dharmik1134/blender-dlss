@@ -1,1 +1,2 @@
 Referenced by issue #70534, crash when going from edit mode to vertex paint mode
+Referenced by issue #70517, Weight painting stroke undo also undoes stroke settings changes
