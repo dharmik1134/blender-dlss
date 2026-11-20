@@ -2,3 +2,4 @@ Referenced by issue #86676, All LTS download links on blender.org/download/lts/ 
 Referenced by issue #86449, Subsurface not working
 Referenced by issue #85577, Blender locks up if firefox is installed before reporting a bug
 Referenced by issue #85554, Collada exports without textures
+Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
