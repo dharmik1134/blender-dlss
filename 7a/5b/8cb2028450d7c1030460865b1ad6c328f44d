@@ -8,3 +8,4 @@ Referenced by issue #92910, Image texture in Geometry Nodes not working properly
 Referenced by issue #92912, vertex groups get lost when opening a 3.0 file in Blender 2.93
 Referenced by issue #92901, Viewport view resets after navigating within the Camera view
 Referenced by issue #92885, Instances of Edge-only objects do not appear in 3D viewport until Realised
+Referenced by issue #92886, Curve to Mesh node causes other objects to edge split when not shaded smooth
