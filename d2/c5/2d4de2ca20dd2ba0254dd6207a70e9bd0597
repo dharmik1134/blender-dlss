@@ -1,2 +1,3 @@
 Referenced by issue #80439, UI parts missing (e.g. icons in T-panel)
 Referenced by issue #80327, Glitches in UI drawing
+Referenced by issue #80330, Box with beveled vert will damage, if use multires modifier in simple mode.
