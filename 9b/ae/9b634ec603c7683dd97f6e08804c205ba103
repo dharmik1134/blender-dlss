@@ -28,3 +28,4 @@ Referenced by issue #65267, Changing the value in a slider with  a pen.
 Referenced by issue #65268, pan crash in wireframe
 Referenced by issue #65269, Bloom and Viwport render
 Referenced by issue #65272, Bug with keyframes related to copied strips.
+Referenced by issue #65253, Crash clicking checkbox and pressing Ctrl+Z simultaneously
