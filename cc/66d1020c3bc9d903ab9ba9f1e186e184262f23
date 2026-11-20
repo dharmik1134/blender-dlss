@@ -89,3 +89,4 @@ Referenced by issue #98546, Regression: Blender crash when baking Multires displ
 Referenced by issue #98530, activate_asset_by_id not work will at a new created asset
 Referenced by issue #98508, 'Optimal display' not working as expected in Sculpt Mode
 Referenced by issue #98513, Login Bug
+Referenced by issue #98496, Boolean with extruded single vert on mesh not working
