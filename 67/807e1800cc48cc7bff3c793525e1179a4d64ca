@@ -31,3 +31,4 @@ Referenced by issue #149829, Crash while rendering
 Referenced by issue #149790, Crash when beginning new frame during long animation render
 Referenced by issue #149778, Switching nodes in Blender doesn’t seem to work as expected or feels counterintuitive
 Referenced by issue #149753, Emit Baking: Selected to Active, but something else involved.
+Referenced by issue #149744, Shadow Catcher creates artifacts in Alpha Channel (Cycles)
