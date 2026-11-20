@@ -28,3 +28,4 @@ Referenced by issue #129533, Severe Banding or Noise on Eevee Shadows
 Referenced by issue #129459, Motion Blur causes Render Errors on Metal
 Referenced by issue #129440, Blender Crashing when using EEVEE rendered or material preview mode
 Referenced by issue #129374, Creating a material crashes Blender
+Referenced by issue #129230, Slow Cursor movement during transformation on WAYLAND with scale > 100%
