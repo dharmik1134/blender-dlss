@@ -8,3 +8,4 @@ Referenced by issue #65868, sculpting with exr background realtime refresh error
 Referenced by issue #65847, 2.79: Relationship Lines Not Visible for Stick/B-Bone/Envelope & Wire Bone Types
 Referenced by issue #65849, Eevee - Objects in front of SSS (Subsurface Scattering) shaded objects cause bluish dispersion
 Referenced by issue #65853, Render does not work
+Referenced by issue #65854, Viewort rotation lag in edit mode with hi poly meshes
