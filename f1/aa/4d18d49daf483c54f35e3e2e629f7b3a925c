@@ -97,3 +97,4 @@ Referenced by issue #73341, Wrong Texture Color Space assigned when opening 2.79
 Referenced by issue #73316, bpy.ops.wm.addon_enable error
 Referenced by issue #73321, bpy.ops.sculpt.brush_stroke fails with 'context is incorrect'
 Referenced by issue #73305, Import OBJ Error
+Referenced by issue #73312, Blender 2.81 crashes at startup
