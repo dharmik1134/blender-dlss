@@ -1,1 +1,2 @@
 Referenced by issue #107041, Changing geometry nodes modifier inputs with python does not trigger re-evaluation
+Referenced by issue #107031, Fix #106943: driver on inactive view layer doesn't work
