@@ -1,1 +1,2 @@
 Referenced by commit f90e448c6af, Cleanup: Use blender::Mutex for various static mutexes
+Referenced by issue #145654, Crash everytime on start, but file opens with no issue on 4.4
