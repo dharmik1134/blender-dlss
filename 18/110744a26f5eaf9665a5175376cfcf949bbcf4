@@ -9,3 +9,4 @@ Referenced by issue #142025, Unexpected Behavior on Closed Grease Pencil Curves 
 Referenced by issue #138666, Fix #138637: EXR Sequencer preview is broken
 Referenced by issue #138656, Cycles HIP RT: Rendering stalls on certain scenes with bevel shaders on RDNA4
 Referenced by issue #138646, Cycles HIP RT: Certian point cloud renders stall on RDNA4
+Referenced by issue #138637, EXR Sequencer preview broken
