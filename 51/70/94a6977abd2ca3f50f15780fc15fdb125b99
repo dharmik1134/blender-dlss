@@ -9,3 +9,4 @@ Referenced by issue #40534, Multi button editing impossible to tell with color s
 Referenced by issue #40520, Properties panel in properties region in 3D view does not go away
 Referenced by issue #40528, Graphics driver crash on baking
 Referenced by issue #40510, Grab brush is slowed in 2.71 testbuild2 than in 2.70
+Referenced by issue #40511, Multi button editing doesn't work on object dimensions.
