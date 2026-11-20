@@ -1,2 +1,3 @@
 Referenced by commit dbe8b7fda14, Fix #149463: Vulkan: Synchronization issues due to recent changes
 Referenced by commit 1d45bb4caeb, Vulkan: Disable shader texture atomic test
+Referenced by issue #149964, when marking a collection as asset, blender crashes
