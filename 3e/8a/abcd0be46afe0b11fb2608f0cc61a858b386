@@ -1,1 +1,2 @@
 Referenced by issue #144980, .glb file importing problem
+Referenced by issue #111648, GTLF always imports objects into root Scene Collection instead of active collection
