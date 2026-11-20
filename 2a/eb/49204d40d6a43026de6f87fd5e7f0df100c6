@@ -1,3 +1,4 @@
 Referenced by issue #38326, Only half face displayed
 Referenced by issue #38306, Dupliframes+Dupliverts is not working in Rendered Viewport Shading mode.
 Referenced by issue #38312, Snap During Transform | Crash
+Referenced by issue #38314, Negative rotation (With minus) after degree to reverse
