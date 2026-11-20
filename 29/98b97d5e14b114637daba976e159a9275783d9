@@ -10,3 +10,4 @@ Referenced by issue #147667, No modifer tab for strips in VSE
 Referenced by issue #147676, VSE template does not show 3D object properties
 Referenced by issue #147664, Cannot open edit mode or move assets imported from Asset library
 Referenced by issue #147647, 'Use As Pivot' Wobbly interpolation between Keyframes
+Referenced by issue #147653, Crash deleting scene while playing animation
