@@ -41,3 +41,4 @@ Referenced by issue #129779, Compositor transform operations don't render as exp
 Referenced by issue #129748, Video playback error in the image editor
 Referenced by issue #129743, EEVEE Paste Material - crash
 Referenced by issue #129663, Copying Render Changes Colours/Exposure
+Referenced by issue #129587, NLA modifiers not interacting with each other properly
