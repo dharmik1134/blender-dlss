@@ -11,3 +11,4 @@ Referenced by issue #121950, Crash when extension have non-English char in filen
 Referenced by issue #121954, Keyboard input is not working with HSV color
 Referenced by issue #121944, Text artifacts if theme text shadow size is 0
 Referenced by issue #121932, Rename object name crash when use F2
+Referenced by issue #121936, Sculpt transform issue
