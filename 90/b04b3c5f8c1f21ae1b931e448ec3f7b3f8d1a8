@@ -15,3 +15,4 @@ Referenced by issue #136183, Blender 4.4.0: Performance Slowdown with Complex Ge
 Referenced by issue #135163, Grease Pencil layer visibility animations don't work in NLA.
 Referenced by issue #135000, Inaccuracy with pattern in Proximity node
 Referenced by issue #134312, Shift + A is unresponsive after migrating preferences from 4.4
+Referenced by issue #134309, Blender 4.3 has incorrect SVG Export resolution
