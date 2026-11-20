@@ -1,3 +1,4 @@
 Referenced by issue #99237, Vertex groups of the same name cannot be used when working together in geometry nodes and shader nodes.
 Referenced by issue #99133, Regression: VSE Speed control - animating multiply factor on video strips crashe blender
 Referenced by issue #99066, VSE visible glitches in Sequencer edtor area
+Referenced by issue #99067, Node editor "Snap active onto target" actually snaps median
