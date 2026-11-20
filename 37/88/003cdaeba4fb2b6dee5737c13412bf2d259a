@@ -2,3 +2,4 @@ Referenced by commit 17e92711d3b, UI: Refactor path dropping so logic doesn't de
 Referenced by issue #93762, Running multiple instances of Cycles HIP ends in segfault
 Referenced by issue #93605, Cycles crash when setting Threads Mode to Auto-Detect
 Referenced by issue #93570, Transforming a sequencer strip with gizmos doesn't autokey its transform properties
+Referenced by issue #93555, Crash When Muting Group Nodes Containing Join Geometry Node
