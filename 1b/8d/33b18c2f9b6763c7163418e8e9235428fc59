@@ -20,3 +20,4 @@ Referenced by issue #91316, Fbx export shape keys not working when object has a 
 Referenced by issue #91232, Bad image quality in Image Editor
 Referenced by issue #91101, Apply scale on armature breaks position of child elements with relationship 'Bone'
 Referenced by issue #91043, Modifier self applying
+Referenced by issue #91026, Symmetry editing not working correctly
