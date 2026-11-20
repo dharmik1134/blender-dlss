@@ -1,3 +1,4 @@
 Referenced by issue #73675, rB0a95a0852eb1 tags all objects in a scene for depsgraph update when leaving edit mode, causing significant lag.
 Referenced by issue #73650, Particle system density factor doesn't adhere to vertex weight proximity modifier
 Referenced by issue #73635, vertex sliding along edges fails to apply while pressing the alt key
+Referenced by issue #73629, Eevee preview nodes with drivers performance drop Round 2
