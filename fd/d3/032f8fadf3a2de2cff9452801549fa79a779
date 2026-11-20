@@ -1,2 +1,3 @@
 Referenced by issue #85448, Side panel on the right side of file browser always closes after clicking on a file.
 Referenced by issue #85225, A.N.T. Landscape broken mesh generation
+Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
