@@ -4,3 +4,4 @@ Referenced by issue #101410, Regression: Missing update and false input of rerou
 Referenced by issue #101348, Regression: Smooth Brush leaves artifacts when face sets are hidden.
 Referenced by issue #101037, Material based on vertex attribute "velocity" fails in Cycles
 Referenced by issue #101042, Launch failed in CUDA queue copy_from_device (integrator_shade_surface_raytrace integrator_sorted_paths_array integrator_compact_shadow_states prefix_sum)
+Referenced by issue #98492, Geometry Nodes Evaluator 3.0
