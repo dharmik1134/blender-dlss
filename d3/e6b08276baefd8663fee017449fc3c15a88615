@@ -23,3 +23,4 @@ Referenced by issue #112755, Vertex Group Issues
 Referenced by issue #112750, Attribute lost after join in some case
 Referenced by issue #112697, Material Preview (EEVEE) crash switching to edit mode (Fixed in 4.x, not 3.6LTS)
 Referenced by issue #112673, "Jump to keyframe" grayed out. Unable to jump between keyframes.
+Referenced by issue #112681, Blender 3.6.3 SegFault Crash at startup on MacOS Ventura 13.5.2
