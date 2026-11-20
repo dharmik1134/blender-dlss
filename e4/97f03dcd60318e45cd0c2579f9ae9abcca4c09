@@ -1,1 +1,2 @@
 Referenced by commit 92ebb62a06a, Fix: Crash after drawing when copying Scene with cursor data
+Referenced by commit 944752620c6, Fix: Explicitly include header for `ENUM_OPERATORS`
