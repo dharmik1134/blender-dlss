@@ -2,3 +2,4 @@ Referenced by issue #137908, If an RBD object's animated property is True and it
 Referenced by issue #137877, rigid body is being affected by forcefield even when the forcefield strength is zero.
 Referenced by issue #137466, Unable to assign shortcuts to 'weight' operators in Weightpaint Mode
 Referenced by issue #137346, Typing in search menu loses keypresses when EEVEE is sampling (Linux + Wayland)
+Referenced by issue #137293, Blender crashing when changing the frame if the render resolution percentage has just been changed following a render, and there's an image editor open that's set to render result.
