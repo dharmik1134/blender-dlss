@@ -4,3 +4,4 @@ Referenced by issue #66161, Sequencer: Frame overlay marker is almost impossible
 Referenced by issue #66162, 2.80 Eevee crashing during render
 Referenced by issue #66145, Inconsistency in snapping options
 Referenced by issue #66151, Screw modifier merges only polar vertices, but not the seam
+Referenced by issue #66141, "find missing file" viewport update problem
