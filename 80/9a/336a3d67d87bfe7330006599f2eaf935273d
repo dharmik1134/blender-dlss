@@ -2,3 +2,4 @@ Referenced by issue #107577, Regression: Cycles: crash and CUDA error on renderi
 Referenced by issue #106792, Regression: Invert Visible from Pie menu is waiting for input
 Referenced by issue #105926, Sharp edge attribute gets cleared if all edges of mesh are sharp
 Referenced by issue #105766, Regression: Rigify Generation causes Segfault
+Referenced by issue #105726, Regression: Driver editing popover menu closes while still hovered
