@@ -2,3 +2,4 @@ Referenced by issue #134001, "In Front" causes Grease Pencil object to disappear
 Referenced by issue #132995, Empties not selectable through other object
 Referenced by issue #132975, Sculpt trimming does not take shape keys into account
 Referenced by issue #132965, Icons reloading on asset shelves whenever hitting 'undo'/ctrl-z
+Referenced by issue #132956, Grease Pencil: Align bezier handle type doesn't do anything
