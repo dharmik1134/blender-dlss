@@ -7,3 +7,4 @@ Referenced by issue #69939, Particles: Blender keeps crashing/Locking up my mach
 Referenced by issue #69944, Undo cause crash.
 Referenced by issue #69926, Sculpt Mode always shows triangles, also on quad-poly models
 Referenced by issue #69930, Workbench Transparent Film Anti-Aliasing White Contour
+Referenced by issue #69931, Materials with keyframes duplicated by 'make single user' are linked
