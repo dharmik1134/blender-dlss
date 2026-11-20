@@ -1,3 +1,4 @@
 Referenced by issue #148246, Select Lasso and Select Circle are not selecting an object against its geometry.
 Referenced by issue #148108, Shadow Orverlay broken on overlapping vertices.
 Referenced by issue #148100, Sequencer - Keyframing strip properties no-longer show in animation data (Dopesheet, Graph Editor, etc)
+Referenced by issue #147992, UI collapsing working imperfectly when area is ultra thin
