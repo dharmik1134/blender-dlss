@@ -2,3 +2,4 @@ Referenced by issue #89652, 16k HDRI Crash
 Referenced by issue #89636, Viewport: OptiX Denoising prevents Render Preview
 Referenced by issue #89624, Vertex painting causes mesh to flicker
 Referenced by issue #89632, Object information is lost when applying geometry nodes
+Referenced by issue #89621, Bendy bones saved in 3.0 break in older versions
