@@ -81,3 +81,4 @@ Referenced by issue #113023, Grease Pencil: Texture Brush Alpha Issue
 Referenced by issue #112993, Scene Strips do not prefetch
 Referenced by issue #112928, Blender taking wrong background color for View - > Viewport Render Image
 Referenced by issue #112914, Blender not letting me to import .dae files
+Referenced by issue #112634, Viewport rendering have no obvious way to cancel
