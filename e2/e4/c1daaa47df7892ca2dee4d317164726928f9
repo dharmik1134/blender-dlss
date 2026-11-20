@@ -4,3 +4,4 @@ Referenced by issue #96835, Regression: GPencil: In edit mode "Tweak Tool: Left 
 Referenced by issue #96839, HIP on Vega 64 crashes the graphics driver
 Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
 Referenced by issue #96816, Hair cards with alpha texture map produce weird black color under cycles.
+Referenced by issue #96740, Enable HIP on older devices
