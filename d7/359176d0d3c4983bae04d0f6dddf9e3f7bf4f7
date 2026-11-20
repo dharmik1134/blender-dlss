@@ -8,3 +8,4 @@ Referenced by issue #157318, Cycles sampling pattern default changed from Blue-N
 Referenced by issue #157313, Crash after not touching file for a while
 Referenced by issue #157168, Missing update when modifying an input which has an unconnected reroute socket
 Referenced by issue #156903, Weird Bug on Blender 4.5?
+Referenced by issue #156776, Grease pencil draw on surface : offset parameter not working on 4.5.8
