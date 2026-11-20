@@ -28,3 +28,4 @@ Referenced by issue #63523, Emission Particle Viewport Display Bugs
 Referenced by issue #63509, Crash when enter in Edit Mode and try to a vertice.
 Referenced by issue #63492, CTRL+click on an image in a UV or Image Editor crashes Blender
 Referenced by issue #63494, Linked Scene not appearing in Add->Scene Menu in Video Sequence Editor
+Referenced by issue #63472, Cursed blend file crashes on F12 render unless SSS is turned off.
