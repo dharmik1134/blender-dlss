@@ -15,3 +15,4 @@ Referenced by issue #160067, Assert passing an incorrect name to "poselib.create
 Referenced by issue #160055, Unsubdivide can create duplicate faces
 Referenced by issue #160058, Assert bisecting with stale normals
 Referenced by issue #160059, Assert from array size mismatch in paint.vert_reveal
+Referenced by issue #160061, Assert accessing the PBVH after linking data
