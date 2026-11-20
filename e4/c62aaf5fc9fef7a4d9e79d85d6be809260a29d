@@ -1,3 +1,4 @@
 Referenced by issue #155924, Theme: Major Grid Lines settings affects all grid lines
 Referenced by issue #155719, VSE: Frequent crashes after changing sound speed and playing/rendering audio
 Referenced by issue #155690, Video sequencer edit scene does not count as a scene user
+Referenced by issue #155683, VSE: in-preview text editing buggy if repainting the frame is slow & prefetch is on
