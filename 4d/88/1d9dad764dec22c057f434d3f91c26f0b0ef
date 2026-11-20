@@ -6,3 +6,4 @@ Referenced by issue #92053, Industry Compatible keymap: dragging doesn't engage 
 Referenced by issue #92008, Crash when saving file without active camera
 Referenced by issue #91894, Baking normal maps for transformed objects is broken (3.0)
 Referenced by issue #91624, 2021-9-21 3.0.0: Object Properties -> Ray Visibility -> Uncheck Volume Scatter has no effect on lights
+Referenced by issue #91625, Paint: Using a RenderResult as a clone image crashes
