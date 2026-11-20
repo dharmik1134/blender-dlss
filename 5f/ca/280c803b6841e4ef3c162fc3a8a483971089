@@ -1,0 +1,1 @@
+Referenced by issue #95168, Cycles: some reserved standard attribute names (such as "color") cannot be used for Attributes (render black)
