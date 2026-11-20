@@ -3,3 +3,4 @@ Referenced by issue #110674, 3.6.1 cycles light tree will cause normal map looks
 Referenced by issue #110170, `use spatial splits` does not display point cloud correctly on video card.
 Referenced by issue #108665, Regression : 3D Cursor Geometry Surface Project stopped working in X-Ray mode
 Referenced by issue #107603, Regression: Light tree stack overflow crash with emission materials
+Referenced by issue #106394, Strange shading when motion blur is on (fixed in 3.6, request for backport)
