@@ -1,2 +1,3 @@
 Referenced by issue #81770, Interface element half rendered.
 Referenced by issue #80795, emulate numpad disables modifier keys on smaller keyboards.
+Referenced by issue #79116, GPU Cycles (OpenCL) casting shadow where it should be transparent -- if hair is also rendered in the scene
