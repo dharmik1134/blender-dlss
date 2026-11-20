@@ -3,3 +3,4 @@ Referenced by issue #95536, GN: Delete Geometry node hides edges in some cases
 Referenced by issue #95524, Crash When Displaying Points in Workbench
 Referenced by issue #95528, Motion blur artifacts on certain frames EEVEE
 Referenced by issue #95509, Vertex crease dropdown option issue blender 3.1 / 3.2 macOS
+Referenced by issue #95513, Viewport shading - cavity doesn't work in 3.2a
