@@ -34,3 +34,4 @@ Referenced by issue #130134, Crash: Compositing with Double Edge Mask
 Referenced by issue #130124, Image changes from 8 to 16F then it used in geometry nodes.
 Referenced by issue #130073, Request for Improvement in Blender's EEVEE Rendering with Compositor
 Referenced by issue #129978, Aligning Images to Camera Frame in Compositor
+Referenced by issue #129950, Text offset in "File Output" nodes
