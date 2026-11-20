@@ -1,2 +1,3 @@
 Referenced by issue #64376, Module 'aud' has no attribute 'device'
 Referenced by issue #64378, Switching to Texture Paint crashes the application
+Referenced by issue #64381, Blender crash when selecting Texture Paint tab
