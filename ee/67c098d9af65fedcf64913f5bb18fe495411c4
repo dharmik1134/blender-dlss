@@ -7,3 +7,4 @@ Referenced by issue #140670, Vulkan issue, Blender fails to start using Vulkan a
 Referenced by issue #140562, crashes when switching render-modes in viewport while using custom camera in 4.5
 Referenced by issue #140489, Set curve radius node doesn't work.
 Referenced by issue #140424, 调整材质球，出现bug
+Referenced by issue #140425, 调整材质球，出现bug
