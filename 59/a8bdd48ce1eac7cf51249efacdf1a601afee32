@@ -1,1 +1,2 @@
 Referenced by issue #95884, Regression: Viewport selection outline is not 1px width when I set this size. It is very jagged and overlaps shape
+Referenced by issue #95672, Crash: baking normals from multires in 3.1 (fixed in 3.2)
