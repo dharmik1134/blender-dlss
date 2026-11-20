@@ -34,3 +34,4 @@ Referenced by issue #130829, Light tree + lighting linking in a specific scene c
 Referenced by issue #130766, Problems with starting
 Referenced by issue #130771, GPv3: Vertex Groups aren't transferred to frames generated with Interpolate Sequence
 Referenced by issue #130732, The new join system causing Blender to crash. (4.3)
+Referenced by issue #130696, Smooth brush in invert mode crashes blender only when pressure sensitivity is ON.
