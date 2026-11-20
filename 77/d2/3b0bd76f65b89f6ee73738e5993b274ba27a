@@ -54,3 +54,4 @@ Referenced by issue #76000, Bevel shader unwanted bevels on non-intersecting sur
 Referenced by issue #75965, Scale to Fit Text Box Option fails when using single word
 Referenced by issue #75936, Objects not exported to Alembic if disabled in render
 Referenced by issue #75920, Add object - Align to 3D cursor not working
+Referenced by issue #75911, Crash when switching to sculpt mode with multiresolution modifier is enabled
