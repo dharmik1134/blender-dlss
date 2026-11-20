@@ -1,3 +1,4 @@
 Referenced by issue #100421, OBJ importer in 3.3 does not keep the vertex order
 Referenced by issue #100302, New OBJ importer produces too many vertices when object faces don't span a continuous range
 Referenced by issue #100261, Crash at startup on Linux - all recent Blender versions
+Referenced by issue #100246, Ambient Occlusion crashes CUDA
