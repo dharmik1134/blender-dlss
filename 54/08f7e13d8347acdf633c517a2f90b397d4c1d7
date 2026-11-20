@@ -4,3 +4,4 @@ Referenced by issue #149371, Unexpected value inside SDF Grid
 Referenced by issue #149375, When driving Enable Output with Boolean Input the Output is nn
 Referenced by issue #149351, Blender crashes when resizing the viewport
 Referenced by issue #149341, Add operators remember scene unit scale from when it was first used
+Referenced by issue #149328, Geometry Nodes: NURBS curve meshing has discrepancy in curve tangent space sampling
