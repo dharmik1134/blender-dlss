@@ -4,3 +4,4 @@ Referenced by issue #131820, Regression: Sculpt: One more large brush
 Referenced by issue #131802, Vulkan: Sculpting on non front faces show some lines
 Referenced by issue #131785, Freestyle rendering is blurred by motion blur even if motion blur is turned off
 Referenced by issue #131773, HIP: RDNA1 on Linux has issues with MNEE
+Referenced by issue #131774, Linux HIP RDNA1 freezes using bevel shader
