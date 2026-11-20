@@ -1,3 +1,4 @@
 Referenced by commit f4af7d6851a, Fix #149604: Regression sub-classing mathutils types
 Referenced by commit dc3cad21d0a, Fix: error checking keyword arguments for mathutils types
 Referenced by issue #149685, Fix #149604: Regression sub-classing mathutils types
+Referenced by issue #149604, Regression: Cannot subclass Vector anymore
