@@ -6,3 +6,4 @@ Referenced by issue #135857, If grease pencil curve type set to anything exept P
 Referenced by issue #135847, New grease pencil materials don't show in the UI
 Referenced by issue #135848, 4.4 Beta Backface Culling Selected error
 Referenced by issue #135837, Blender crashes writing render metadata on cancelled render
+Referenced by issue #135788, Grease Pencil - Ctrl eraser delete strokes
