@@ -8,3 +8,4 @@ Referenced by issue #136730, Grease Pencil files from 4.1 opens weird in 4.4
 Referenced by issue #135398, panoramic camera projection martix error.
 Referenced by issue #135175, Curve object bounds don't match geometry nodes output
 Referenced by issue #135110, When exporting gltf files, texture coordinate's object is not displayed as it is in blender
+Referenced by issue #134158, X-Plane .OBJ files will not import into Blender
