@@ -1,2 +1,3 @@
 Referenced by issue #98253, Regression: Gpencil Lineart crashes Blender when undoing creation of linked copy
 Referenced by issue #98254, Experimental Tweak Select: Difficult tweaking of curve handles
+Referenced by issue #73250, Override Library will always return to Object Mode after saving file in Pose Mode
