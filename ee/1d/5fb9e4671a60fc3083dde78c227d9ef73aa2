@@ -1,3 +1,4 @@
 Referenced by issue #98779, UI: Reroutes not connecting as expected, always defaulting to "s" shape
 Referenced by issue #98230, Regression: Automatic Constraint doesn't work if cursor is not moving
 Referenced by issue #96891, Freeze when you add a Subdivision Surface modifier to an ngon with many sides
+Referenced by issue #96895, GPU Subdivision destroys vertex color in Eevee
