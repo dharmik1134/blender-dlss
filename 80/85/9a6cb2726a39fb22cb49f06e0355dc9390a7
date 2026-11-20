@@ -20,3 +20,4 @@ Referenced by issue #99019, EEVEE: Regression: Specular BSDF does not apply occl
 Referenced by issue #99018, EEVEE: Regression: Specular BSDF apply specular color input twice
 Referenced by issue #98989, Regression: Eevee bad performance when using procedural bump map.
 Referenced by issue #98940, Texture nodes CPU evaluation design
+Referenced by issue #98919, Regression: AOV passes doesn´t work on eevee
