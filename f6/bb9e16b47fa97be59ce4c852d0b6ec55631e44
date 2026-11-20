@@ -1,1 +1,2 @@
 Referenced by commit 54b04afe69f, Fix (LLM-reported): potential bug in handling of collection in link/append.
+Referenced by issue #155115, Nodes: Copy linked reroute + node doesn't copy the link between different type of editors
