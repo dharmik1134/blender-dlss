@@ -1,2 +1,3 @@
 Referenced by commit dfe936549b2, Fix: VSE: Restore missing `Go to Current Frame` in the tilde pie menu
 Referenced by issue #165654, Fix: VSE: Restore missing `Go to Current Frame` in the tilde pie menu
+Referenced by issue #93035, Viewport header menu, late/wrong responce to hover and click
