@@ -2,3 +2,4 @@ Referenced by commit 179f2a3cb11, PyGPU: Show error for unsupported POLYLINE sha
 Referenced by commit 19fee82b726, Fix #131236: 'batch_for_shader' not working with POLYLINE shaders
 Referenced by issue #136831, Blender 4.4 crash on Mac arm64 trying to draw an empty batch for shader
 Referenced by issue #131943, Python: GPUShader.format_calc not working for POLYLINE_FLAT_COLOR
+Referenced by issue #131236, Python: can't build btach for POLYLINE_FLAT_COLOR builtin shader
