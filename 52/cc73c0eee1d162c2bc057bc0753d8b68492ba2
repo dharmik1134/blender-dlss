@@ -1,0 +1,1 @@
+Referenced by issue #151909, OSL getmessage("trace", "geom:uv", trace_uv); not finding attribute
