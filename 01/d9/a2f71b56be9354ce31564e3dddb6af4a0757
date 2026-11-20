@@ -6,3 +6,4 @@ Referenced by issue #73055, Crash inserting keyframes for shapekeys
 Referenced by issue #73059, Object color is set to white when inside a linked collection
 Referenced by issue #73061, Selection tools interfere with the sidebar.
 Referenced by issue #73048, Crash when duplicating keyframes in the Graph Editor
+Referenced by issue #73031, snap cursor to selected ignores geometry position with modifiers
