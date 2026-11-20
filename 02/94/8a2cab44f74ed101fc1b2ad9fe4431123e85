@@ -34,3 +34,4 @@ Referenced by issue #89664, my work like this has disappeared, and I want it bro
 Referenced by issue #89606, adaptive sampling with progressive refine makes white artifacts
 Referenced by issue #89552, Crash!!! on rendering animation
 Referenced by issue #89464, When editing NLA strip that's cut, it reverts to orignal size
+Referenced by issue #89450, Slicing certain BMEditSelSeq objects crashes Blender
