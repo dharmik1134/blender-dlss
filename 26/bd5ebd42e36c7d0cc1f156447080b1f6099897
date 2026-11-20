@@ -24,3 +24,4 @@ Referenced by issue #73598, Pose options - Auto IK. Bones move on release
 Referenced by issue #73557, lattice doesn't update after ctrl+z'ing
 Referenced by issue #73459, Eevee Depth of Field - artifacts at the edges of the frame
 Referenced by issue #73430, Snap to cursor on a bone with Armature constraint snaps to wrong position
+Referenced by issue #73416, Blender crashes if you undo immediately after loading this file
