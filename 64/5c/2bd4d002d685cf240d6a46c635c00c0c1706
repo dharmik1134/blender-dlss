@@ -1,3 +1,4 @@
 Referenced by issue #83288, Crash when deleting objects
 Referenced by issue #83294, geometry nodes on mac
 Referenced by issue #83270, 3Dconnexion Space Mouse Enterprise not working macOS Big Sur
+Referenced by issue #83275, Excluding a collection crashes with viewport statistics enabled
