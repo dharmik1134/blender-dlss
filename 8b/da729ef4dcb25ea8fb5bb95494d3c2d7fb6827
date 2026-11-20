@@ -82,3 +82,4 @@ Referenced by issue #111125, 4.0A producing specular reflections of area lights 
 Referenced by issue #111116, Blender Cycles "Launch failed in CUDA queue copy from device
 Referenced by issue #111103, NLA editor: NLA strip disappears for linked armature
 Referenced by issue #111086, UI Region Doesn't Close Under Specific Conditions
+Referenced by issue #111077, Render finishes, then goes white
