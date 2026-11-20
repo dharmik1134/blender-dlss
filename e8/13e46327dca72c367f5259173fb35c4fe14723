@@ -9,3 +9,4 @@ Referenced by issue #139670, Regression: Cycles CPU+GPU Crash rendering hair
 Referenced by issue #136531, Cycles: Light not updating in viewport when emission sampling is None
 Referenced by issue #135575, Tests: Adjust shadow_link_transparency so it shows a recent Cycles regression
 Referenced by issue #135572, Cycles shadow linking through transparency is broken on GPU
+Referenced by issue #135440, Fix #135432: Cycles world light and shadow catcher bug after recent changes
