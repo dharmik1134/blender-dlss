@@ -2,3 +2,4 @@ Referenced by issue #140339, Crash with "Spin" tool in "Edit Mode" Toggle Maximi
 Referenced by issue #138909, Ctrl+Tab in graph editor does not send you back to the timeline anymore, but always in the dope sheet.
 Referenced by issue #131194, Crash when loading blend files with complicated geometry node setup
 Referenced by issue #127008, Geometry Nodes: Mixing instances rotation with Set Instance Transform node causing some instances to flicker
+Referenced by issue #126879, Crash on appending collection twice that contains a nested liboverride collection (request to backport, fixed in main)
