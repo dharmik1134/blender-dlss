@@ -1,1 +1,2 @@
 Referenced by commit 697b9aa3492, Fix: Remove outdated experimental option
+Referenced by issue #161762, Workbench shadows can temporarily disappear when toggling hardware ray tracing
