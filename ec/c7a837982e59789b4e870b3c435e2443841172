@@ -1,2 +1,3 @@
 Referenced by issue #88156, Geometry Node in World Shaderworkspace does not output the same coordinates in Eevee like in Cycles.
 Referenced by issue #87975, Mantaflow simulation stops and crashes at the end of the bake (or when closing blender): The CG solver diverged, residual norm > 1e30, stopping.
+Referenced by issue #82704, Polish Preview Creation
