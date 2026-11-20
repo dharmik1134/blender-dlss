@@ -1,3 +1,4 @@
 Referenced by issue #89982, Geometry Nodes: 'New' Button tries to create node_tree on active modifier, rather than button context
 Referenced by issue #89968, Regression: Strange crease when using proportional editing with the "connected only" option turned on (edge selected)
 Referenced by issue #89962, Crash on  newly created mesh when removing only faces
+Referenced by issue #89955, Blender crashing in Edit mode.
