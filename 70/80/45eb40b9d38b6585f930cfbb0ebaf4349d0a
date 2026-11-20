@@ -2,3 +2,4 @@ Referenced by issue #72658, ALT key does not work for multiple editing.
 Referenced by issue #72659, Making 'singleuser' for a group with too smart NodeCustomGroup breaks user counters of both source and target nodes
 Referenced by issue #63348, Use after free bug - file browser
 Referenced by issue #63185, Blender 2.8.  In edit mode when you have hard scene (slow down processing) all your actions will applyes not at right moment (not at click but at moment when blender finn. caclucations)
+Referenced by issue #63083, Burned Out Screen Space Reflections in Eevee Viewport - Nvidia GT 750M
