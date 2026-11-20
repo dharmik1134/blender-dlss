@@ -4,3 +4,4 @@ Referenced by issue #46369, mirror modifier rotates duplifaced objects 90 degree
 Referenced by issue #46341, OS X trackpad and magic mouse gestures not working
 Referenced by issue #46317, Using Material Node group make everything in the group not showing up at render time - Blender Render
 Referenced by issue #46306, continuous grab causes jumping behavior of mouse cursor while adjusting values in sliders
+Referenced by issue #46289, Smooth shading attribute on mesh has no effect when selected on mesh with subdivision modifier on top of a skin modifier.
