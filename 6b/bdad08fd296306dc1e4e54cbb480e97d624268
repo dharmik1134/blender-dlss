@@ -3,3 +3,4 @@ Referenced by commit 2dc2e0b0625, Fix #155171: Cycles renders flat faces with cu
 Referenced by commit d90cdc895ea, Fix: Cycles motion triangle wrong normal after recent changes
 Referenced by issue #162716, Regression: Custom normals render wrong with motion blur / velocity attribute
 Referenced by issue #156603, Sharp Edges No Longer Work Properly
+Referenced by issue #155951, Cycles smooth shading with sharp edges doesn't work properly with materials that use displacement
