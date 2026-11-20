@@ -62,3 +62,4 @@ Referenced by issue #73027, Point Density texture works wrong
 Referenced by issue #72990, Endless loopcut operation
 Referenced by issue #72887, Crash when issuing an undo operation immediately after linking a collection when an outliner's display mode is set to "Blender File"
 Referenced by issue #72891, Blender close after click material button
+Referenced by issue #72839, Texture Paint: Shortcut 'Shift + S' Does Not Save an Image
