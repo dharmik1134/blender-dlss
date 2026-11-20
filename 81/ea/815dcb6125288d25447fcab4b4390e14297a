@@ -9,3 +9,4 @@ Referenced by issue #59378, The grid and coordinate axes are destroyed
 Referenced by issue #59358, Wrong status bar keymap for release confirms and right click select
 Referenced by issue #59353, dead bookmarks cannot be deleted
 Referenced by issue #59338, Blender crashes immediately after loading attached file in ~80% of my attempts
+Referenced by issue #59305, Results from the compositor workspace doesn't apply to the render result
