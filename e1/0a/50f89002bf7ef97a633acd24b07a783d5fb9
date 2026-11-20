@@ -1,2 +1,3 @@
 Referenced by commit 5dddefc8d6d, Credits Script: Ignore rubbish at the end of co-author lines
 Referenced by commit 9958608d08b, Geometry Nodes: remove experimental option for hair dynamics
+Referenced by issue #160527, Author and credits scripts: Improve collation and deduplication
