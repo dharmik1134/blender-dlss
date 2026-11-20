@@ -32,3 +32,4 @@ Referenced by issue #128680, GPv3: Vertex color by default in paint mods
 Referenced by issue #128665, External drives not showing up
 Referenced by issue #128668, GP3 – Append brushes not loading 4.2 GP2 brushes
 Referenced by issue #128672, Brush Assets: Wrong catalogs in asset shelf by default
+Referenced by issue #128654, EEVEE Next light bug: At high power values, light intensity decreases.
