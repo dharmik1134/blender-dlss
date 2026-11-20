@@ -8,3 +8,4 @@ Referenced by issue #145353, Linear Cubic Volume interpolation not consistent (C
 Referenced by issue #145354, Cycles: Cubic volume interpolation light bleed compared to linear
 Referenced by issue #145355, Box cut outs of Volume (Cycles, Volume)
 Referenced by issue #145348, Cycles: At low voxel counts there are box artefacts in volumes
+Referenced by issue #145335, Switching from OpenGL to Vulkan change blender UI colors
