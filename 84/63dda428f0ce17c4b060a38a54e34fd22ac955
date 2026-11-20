@@ -5,3 +5,4 @@ Referenced by issue #154037, MacOS: Title Bar is no longer centered, but left al
 Referenced by issue #153029, Blender Render Window Is Lagging
 Referenced by issue #152965, EEVEE: Glare Node in Divide Node Is causing render to not fully composite in output
 Referenced by issue #152969, Compositor colour correction node has changed under specific situations
+Referenced by issue #152909, EEVEE: Raytracing Doesn't Render At 1 Sample (No Warm Up)
