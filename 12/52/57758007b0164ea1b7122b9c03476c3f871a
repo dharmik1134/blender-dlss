@@ -12,3 +12,4 @@ Referenced by issue #71517, Undo when sculpting with dyntopo ON, turns off dynto
 Referenced by issue #71519, rotating hdri images even very low res ones is really slow in this version
 Referenced by issue #71520, Custom brush icon file don´t work (Sculpt Mode)
 Referenced by issue #71524, Boolean Modifier - Difference (Subtract) Operation Broken
+Referenced by issue #71526, Cycles Play/Pause button: Render result disappears when changing window size
