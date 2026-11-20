@@ -19,3 +19,4 @@ Referenced by issue #66090, Properties and Outliner pane (and others?) do not au
 Referenced by issue #66071, 3dview axes navigation gizmo gets stuck on and tooltip shows up in outliner
 Referenced by issue #66075, Memory leak in Cycles render
 Referenced by issue #66079, All graphics corrupted as colourful gradients
+Referenced by issue #66070, Viewport render image not work in image editor mode
