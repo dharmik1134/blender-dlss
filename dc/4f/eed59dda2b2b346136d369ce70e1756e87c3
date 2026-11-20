@@ -1,3 +1,4 @@
 Referenced by issue #83452, Corrupt file crashes Blender, sometimes making blender not start again until the system is restarted
 Referenced by issue #83397, Drivers on hide_viewport and hide_render are not shown in the outliner
 Referenced by issue #83380, Audio sync issue with speed control and pitch in VSE
+Referenced by issue #83361, UV Editor does not draw pinned selected UVs as pinned
