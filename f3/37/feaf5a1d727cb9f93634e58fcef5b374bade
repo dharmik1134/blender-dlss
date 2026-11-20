@@ -92,3 +92,4 @@ Referenced by issue #47354, accented characteres
 Referenced by issue #47363, Numpy  complex numbers division bug on Win  10
 Referenced by issue #47350, Children hair particles not appearing on certain faces of subdivided cube
 Referenced by issue #47352, Crash in sculpting mode with dynamic topology
+Referenced by issue #47331, 3D view Display - bug with AO
