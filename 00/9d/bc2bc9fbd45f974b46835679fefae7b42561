@@ -7,3 +7,4 @@ Referenced by issue #63708, Texture painting - Tools Tab - Brush Panel - Brush C
 Referenced by issue #63709, Texture paint - Tools tab - Brush panel - Slider covers gradient marker
 Referenced by issue #63698, Selecting Materials after creating a new file throws EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #63676, Switching between animation editors - area.ui_type = 'Unknown Enum'
+Referenced by issue #63648, Lennard-Jones-Field Self Effect not working properly
