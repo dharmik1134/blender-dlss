@@ -55,3 +55,4 @@ Referenced by issue #112549, Mesh To Curve Node Is like merging edges to be one 
 Referenced by issue #112493, Frame select tool can't select all obj in 3d view
 Referenced by issue #112498, [winerror 233] .glb, .gltf
 Referenced by issue #112485, EXCEPTION_ACCESS_VIOLATION on Flamenco jobs
+Referenced by issue #112489, Regression, Edge split node doesn't split edges without faces anymore...
