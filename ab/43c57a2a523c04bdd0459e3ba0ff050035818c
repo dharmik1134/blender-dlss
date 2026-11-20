@@ -1,1 +1,2 @@
 Referenced by commit 60f90604a73, Fix: Timecode labels drawn at subframe level
+Referenced by commit e6552438251, Fix: infinite loop when region is too small
