@@ -4,3 +4,4 @@ Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when
 Referenced by issue #145896, Glare Node from 4.5.x LTS will immediately crash 4.2.x LTS once you switch to Compositor Editor.
 Referenced by issue #145877, Outliner > Data API mode, Shift+A Crash
 Referenced by issue #145676, Viewport render crashes under specific circumstances with compositing Blender 4.2
+Referenced by issue #145415, In 4.2 Python Tooltips or data paths related to most checkboxes in Video Sequencer Preview Overlays refer to the wrong path
