@@ -18,3 +18,4 @@ Referenced by issue #40664, build error
 Referenced by issue #40668, Node editor has gone
 Referenced by issue #40669, BHV cache is not freed, and Copy Previous Settings try to duplicate it.
 Referenced by issue #40671, two linked 'Child of - constraint' causes object to jump at 180 degree rotation
+Referenced by issue #40638, Crash in Particle System, Connect Hair
