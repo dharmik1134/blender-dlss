@@ -7,3 +7,4 @@ Referenced by issue #105923, User Tooltips shortcuts don't show when spacebar ac
 Referenced by issue #105654, Python: Large memory leak if an operator modifies certain properties during the "load_post" handler
 Referenced by issue #105363, Node editor. Scaling nodes, parented to frame gives weird result
 Referenced by issue #105338, PropertyGroup collection creation memory reference inconsistency
+Referenced by issue #105343, id.make_local() doesn't work for overridden data
