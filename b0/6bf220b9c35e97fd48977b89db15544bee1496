@@ -7,3 +7,4 @@ Referenced by issue #141430, Geometry Nodes: Crashes viewing curve tangent on in
 Referenced by issue #141406, Node Tools: Grease Pencil unchecked once Wait for Click is disabled
 Referenced by issue #141393, The transfer of settings from the previous version of Blender to the new Blender version 4.5 does not work
 Referenced by issue #141384, Anim Channel Pinning: object data pinning only accessible for cameras (leaves blank/empty space for other object data types)
+Referenced by issue #141387, Light Probes not integrated into Animation Editors
