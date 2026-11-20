@@ -4,3 +4,4 @@ Referenced by issue #122523, Crash on a faceless mesh if two viewports are showi
 Referenced by issue #122466, Underlines on default Text objects have overlapping (z-fighting) geometry
 Referenced by issue #122455, Display Wireframe crashes on edge wire mesh
 Referenced by issue #122221, Color picker HSV value not working keyboard input
+Referenced by issue #122189, Unused images do not appear in 'Unused Data' outliner, but can still be purged
