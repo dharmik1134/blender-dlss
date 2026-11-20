@@ -1,1 +1,2 @@
 Referenced by issue #86537, geometry nodes lose textures after apply curve modifier
+Referenced by issue #86510, Starting blender with redirection arguments is interpreted internally by blender as well
