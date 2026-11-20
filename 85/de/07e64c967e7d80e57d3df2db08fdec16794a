@@ -1,3 +1,4 @@
 Referenced by issue #76318, Preferences: Lower left button broken
 Referenced by issue #75715, Persistent Images causes crash while rendering animation
 Referenced by issue #75697, Multires modifier produces rounded corners with 'Simple' subdivision mode
+Referenced by issue #75687, Mesh artefacts when using Clay Strips and a high Tip Roundness value
