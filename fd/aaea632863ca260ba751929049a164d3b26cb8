@@ -1,1 +1,2 @@
 Referenced by commit 2683c876f07, Fix: Increase maximum collection name length for Collection Export
+Referenced by issue #152018, Crash at exit when setting long names to objects
