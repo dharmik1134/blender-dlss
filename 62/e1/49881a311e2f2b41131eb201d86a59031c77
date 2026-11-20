@@ -1,2 +1,3 @@
 Referenced by issue #44481, BGE crashes with Character Physics
 Referenced by issue #44464, Viewport mipmaps no longer toggle off
+Referenced by issue #44465, Blender Crashes when "OpenGL render active viewport" is pressed in VSE
