@@ -4,3 +4,4 @@ Referenced by issue #146347, Can't select bone collections in 5.0
 Referenced by issue #146293, Crash when relink context.workspace.sequencer_scene data block
 Referenced by issue #146281, Repeatedly toggling Paint Mask in Weight Paint, Vertex Paint, or Texture Paint Mode when no faces are selected causes viewport display issues
 Referenced by issue #146284, No Navigation Bar on some UserPref editors
+Referenced by issue #146288, Crash when open old video edit workspace
