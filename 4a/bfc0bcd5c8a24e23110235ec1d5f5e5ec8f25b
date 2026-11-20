@@ -4,3 +4,4 @@ Referenced by issue #85035, Grease pencil frames not rendered in background mode
 Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
 Referenced by issue #84258, Eevee not rendered properly
 Referenced by issue #83897, Select box and select lasso randomly include backfacing geometry
+Referenced by issue #83720, Selecting Grease Pencil object slows down the Blender (object mode)
