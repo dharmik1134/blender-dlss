@@ -15,3 +15,4 @@ Referenced by issue #98720, Blender 3.2: Missing Oscurant Tools Addon
 Referenced by issue #98695, Activating "Show Overlays" Button causes huge viewport performance drop, Blender 3.2
 Referenced by issue #98662, Blender 3.2. - Crash while loading production scene
 Referenced by issue #98663, Crash when rendering with cryptomatte enable
+Referenced by issue #98497, Optix fails to render an object scaled to zero with armature modifier and motion blur enabled
