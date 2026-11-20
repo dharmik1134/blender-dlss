@@ -1,1 +1,2 @@
 Referenced by issue #146724, Deleting node groups from the outliner's 'blend file' mode instantly crashes blender.
+Referenced by issue #146579, File output node doesn't convert hash to frame number on single frame renders
