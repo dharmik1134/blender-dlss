@@ -1,3 +1,4 @@
 Referenced by issue #100246, Ambient Occlusion crashes CUDA
 Referenced by issue #99785, Principled hair BSDF IOR slider inconsistency
 Referenced by issue #99786, Wrong Radius visuals when joining two hair curves
+Referenced by issue #99778, GeometryNodes: Straight points moving to corners when using 'Limit Radius' on fillet curve node
