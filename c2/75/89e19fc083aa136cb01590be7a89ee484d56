@@ -27,3 +27,4 @@ Referenced by issue #46217, Baked normal artifacts
 Referenced by issue #46221, Mixed shader Glass and Transparent displayed as solid in render, prerender as wished.
 Referenced by issue #46133, Units change to none after editing an added cylinder
 Referenced by issue #46136, Angle and Factor limits in SimpleDeform modifier do not always working.
+Referenced by issue #46110, Cycles: rays miss triangles
