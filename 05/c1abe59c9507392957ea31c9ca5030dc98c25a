@@ -4,3 +4,4 @@ Referenced by issue #120833, Preferences: Factory Defaults out of sync with RNA 
 Referenced by issue #120834, VSE: Retime doesn't work until Retime Keyframes are selected once
 Referenced by issue #120836, Armature Symmetrize: Damped Track constraint using X axis doesn't mirror correctly
 Referenced by issue #120808, The emissive material does not affect the volume in Eevee Next
+Referenced by issue #120809, Once holding Alt to add modifiers, it will keep performing batch adding even without holding Alt
