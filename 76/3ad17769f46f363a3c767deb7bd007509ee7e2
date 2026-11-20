@@ -6,3 +6,4 @@ Referenced by issue #102024, Malformed wired objects on Linux with Crocus driver
 Referenced by issue #102026, Cannot apply transformations for Point Clouds
 Referenced by issue #102027, Cannot change the origin of a Point Cloud
 Referenced by issue #102028, No colours on point cloud objects using solid mode with attribute shading.
+Referenced by issue #102014, File Browser: Move Bookmark buttons malfunction if no item is selected
