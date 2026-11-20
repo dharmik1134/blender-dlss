@@ -1,2 +1,3 @@
 Referenced by commit 14e3adcd7a6, Fix #151474: Incorrect preferences access in Node Wrangler add-on
 Referenced by issue #151881, Node wrangler error using Lazy connect with pick socket
+Referenced by issue #151535, Fix #151474: Incorrect preferences access in Node Wrangler add-on
