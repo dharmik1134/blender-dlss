@@ -5,3 +5,4 @@ Referenced by issue #138771, VSE: Strip scaling on the Preview view type is brok
 Referenced by issue #138775, Vulkan: F12 rendering rain_restaurant scene leads to crash
 Referenced by issue #138752, Sculpt Mode: Viewport Screenshot doesn't match the current mesh
 Referenced by issue #138740, No compatible GPUs found for Cycles Require NVIDIA GPU (SOLVED)
+Referenced by issue #138742, Knife tool not locking to axis
