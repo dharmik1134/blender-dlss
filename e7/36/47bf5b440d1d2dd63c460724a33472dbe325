@@ -4,3 +4,4 @@ Referenced by issue #65920, crash if I open this specific file
 Referenced by issue #65921, Access Violation Exception upon import the geometry via python
 Referenced by issue #65924, Cycles Render Crash Windows/AMD RX Vega
 Referenced by issue #65925, EEVEE displays different results inside and outside camera views
+Referenced by issue #65926, Compositor refresh on every 3D view edit and blocks UI
