@@ -1,0 +1,1 @@
+Referenced by issue #85050, Baking animation on 2s ( Frame Step = 2) and with 'Overwrite Current Action' enabled, still keeps old keyframes inbetween steps.
