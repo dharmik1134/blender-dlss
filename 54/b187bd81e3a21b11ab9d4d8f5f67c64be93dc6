@@ -6,3 +6,4 @@ Referenced by issue #161352, Screen Jitters with Temporal Reprojection
 Referenced by issue #161197, Regression: Auto IK tool isn't limiting to connected bones anymore
 Referenced by issue #161185, USD export of a rigged nurbs surface is empty
 Referenced by issue #161193, Grease Pencil：after separating Grease Pencil fill, the material remains linked
+Referenced by issue #161181, Curves Assets Generate Previews Broken
