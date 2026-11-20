@@ -1,0 +1,1 @@
+Referenced by commit d5f7b6ae53d, Fix: collection preview lost when writing via bpy.data.libraries.write()
