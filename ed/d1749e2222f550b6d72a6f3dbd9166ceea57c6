@@ -3,3 +3,4 @@ Referenced by issue #124630, QuickTime animation only saves keyframes
 Referenced by issue #124377, UI | HDRI preview
 Referenced by issue #124310, Regression: Crash when Override Node Group with Menu Switch
 Referenced by issue #124255, Eevee: Shadow mode versioning node setup causes Cycles discrepancy
+Referenced by issue #124241, Cycles: Light-linked objects render incorrectly in volumes
