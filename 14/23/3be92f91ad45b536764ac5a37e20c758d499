@@ -13,3 +13,4 @@ Referenced by issue #122023, Mesh Boolean Node and Store Named Attribute in Node
 Referenced by issue #122011, Access violation in python code during `shader_preview_render`
 Referenced by issue #122018, EEVEE Next crashes when switching to rendered or material preview views
 Referenced by issue #122001, Zoom inconsistency unable to zoom into details
+Referenced by issue #122005, Sunbeams node with "RayLength 0", breaks the composition
