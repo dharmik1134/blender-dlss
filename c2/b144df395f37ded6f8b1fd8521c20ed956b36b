@@ -19,3 +19,4 @@ Referenced by issue #80506, Crash Upon Creation of Hair Particles
 Referenced by issue #80475, bad topology after Bevel without Loop Slide
 Referenced by issue #80433, Incomplete liqud mesh using modular cache type
 Referenced by issue #80420, texture bug
+Referenced by issue #80421, Python API : Wrong color space with bpy.ops.image.save_as()
