@@ -7,3 +7,4 @@ Referenced by issue #123583, sculpt mode face sets no longer visible in material
 Referenced by issue #123406, Follow Active Quads broken in 4.0 onward
 Referenced by issue #123340, difference node doesn't work when the compositor is set to 'GPU'
 Referenced by issue #123327, Regression: ACCESS VIOLATION for operators using class properties
+Referenced by issue #123284, EEVEE Next: Holdout doesn't work at object level
