@@ -1,2 +1,3 @@
 Referenced by commit 5c951f2efee, Fix #162455: Geometry nodes bool attribute needs correct default input type
 Referenced by commit 0ef16753fef, Fix #159881: Auto Smooth operator redo UI broken
+Referenced by commit b68a2f3921f, Fix #158280: Node Tools: Menu inputs broken since recent refactor
