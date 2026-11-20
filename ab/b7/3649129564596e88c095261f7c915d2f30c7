@@ -6,3 +6,4 @@ Referenced by issue #74174, Eevee: Crash upon opening material properties
 Referenced by issue #74177, I can't get rid of Pink material
 Referenced by issue #74160, Switching between workspaces is glitching when using monitors with different dpi
 Referenced by issue #74161, Crash in rendered view in Cycles when bevel end is set to 0
+Referenced by issue #74168, Crash/Bugs with material's Surface dropdown + undo
