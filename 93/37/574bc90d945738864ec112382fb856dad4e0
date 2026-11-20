@@ -17,3 +17,4 @@ Referenced by issue #42318, 2.72(a) crash on unwrap of subdivided mesh
 Referenced by issue #42253, Ghosting is one frame short
 Referenced by issue #42167, Blender crashes when calling LibNew/LibFree multiple times on objects with materials
 Referenced by issue #42163, ctrl-clicking visibility keyframes only parent
+Referenced by issue #42103, BGE Create constraints from python crashes blender
