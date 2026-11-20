@@ -2,3 +2,4 @@ Referenced by issue #79484, SEGFAULT when viewing Movie Clip as a Background Ima
 Referenced by issue #79474, Grease pencil rendering inconsistency when lines are intersecting geometry
 Referenced by issue #79480, crashes every time try to render
 Referenced by issue #79465, unable to assign ctrl + shift + alt + f as the shortcut for select linked flat faces
+Referenced by issue #79454, immediate crash when baking
