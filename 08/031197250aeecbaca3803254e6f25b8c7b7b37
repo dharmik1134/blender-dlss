@@ -1,3 +1,4 @@
 Referenced by commit 6321dd3d400, Fix T92405: Emission Strength Animation of 2.93.5 inherited wrongly in 3.0
 Referenced by issue #139986, Cycles: Crashes When Unhiding Lights
 Referenced by issue #137804, Fix: Cycles adaptive kernel compilation
+Referenced by issue #102208, Odd texture mapping in Cycles viewport after viewing UV pass
