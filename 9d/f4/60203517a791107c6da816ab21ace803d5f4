@@ -1,2 +1,3 @@
 Referenced by issue #65548, Issue with Environment Texture Rendering
 Referenced by issue #61314, crash when drawing images, fonts etc using icon_value arg or template_icon_view function
+Referenced by issue #61259, macOS: CTRL+R and MagicMouse
