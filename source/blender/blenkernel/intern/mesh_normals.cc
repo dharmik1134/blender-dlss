@@ -1653,9 +1653,17 @@ static void mesh_set_custom_normals(Mesh &mesh,
                                     MutableSpan<float3> r_custom_nors,
                                     const bool use_vertices)
 {
+
   MutableAttributeAccessor attributes = mesh.attributes_for_write();
-  SpanAttributeWriter custom_normals = attributes.ensure_for_write_only_span<short2>(
+  const std::optional<AttributeMetaData> custom = attributes.lookup_meta_data("custom_normal");
+
+  if (custom.has_value() && custom->data_type == AttrType::Float3) {
+    return;
+  }
+
+  SpanAttributeWriter custom_normals = attributes.ensure_for_write_span<short2>(
       "custom_normal", AttrDomain::Corner);
+
   SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>("sharp_edge",
                                                                                  AttrDomain::Edge);
 
