@@ -1,3 +1,4 @@
 Referenced by issue #91022, Material properties surface selection UI does not filter out hidden node groups
 Referenced by issue #87400, Edit Mode: Select > Alternate does not select First or Last point ( recommend end point be selected as default)
 Referenced by issue #86936, UV Unwrap does not activate on an object
+Referenced by issue #86794, Custom color attribute vs. vertex color - difference in color managed render
