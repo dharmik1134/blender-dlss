@@ -15,3 +15,4 @@ Referenced by issue #91598, Cycles regression: Decreasing sample count below cur
 Referenced by issue #91570, CPU and GPU tiles do not have the same light rendering
 Referenced by issue #90734, Fully transparent material creates light bounces
 Referenced by issue #89353, 2.93 - Cycles Volumetrics - GPU and CPU results look inverted (Distance vs Equiangular sampling)
+Referenced by issue #87836, Cycles: GPU Performance
