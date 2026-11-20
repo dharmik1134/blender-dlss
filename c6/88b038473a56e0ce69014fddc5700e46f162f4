@@ -8,3 +8,4 @@ Referenced by issue #114778, Blender 4.0.0 (release candidate) crashes on ubuntu
 Referenced by issue #114781, Optix Cycles viewport denoising suddenly stops working
 Referenced by issue #114771, Boolean operation is persistent unless bool deleted in outliner or name in Geometry Node
 Referenced by issue #114761, High lag when dragging Preferences window
+Referenced by issue #114745, Putting a shortcut to "Show node group" in the modifiers panel doesn't work for all modifiers
