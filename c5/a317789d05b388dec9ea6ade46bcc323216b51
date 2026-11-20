@@ -12,3 +12,4 @@ Referenced by issue #147377, Glare Node kernel size depends on quality
 Referenced by issue #147378, Compositor: Scale node missing value name
 Referenced by issue #147381, VSE: Mask application transparency incorrect in preview (5.0 regression)
 Referenced by issue #147371, Opening 5.0 Alpha files in a specific version triggers the "Loading a pre-2.50 animation data" warning, despite having no animations at all
+Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
