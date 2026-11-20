@@ -7,3 +7,4 @@ Referenced by issue #44078, Little to no pressure sensitivity on tablet while dr
 Referenced by issue #44019, Crash with edge collapse
 Referenced by issue #43931, bevel only vertex doesn't subdivide
 Referenced by issue #43912, CUDA error: ILLEGAL_ADDRESS in cuCtxSynchronize() while attempting to use true displacement in Cycles
+Referenced by issue #43846, Compositor memory allocation bug
