@@ -63,3 +63,4 @@ Referenced by issue #49001, Blender crashes sometimes
 Referenced by issue #49005, Boolean operations, parenting, interface and documentation issues.
 Referenced by issue #49007, Image Empties Crashing Blender
 Referenced by issue #48971, Append creates linked image textures if object has shape keys
+Referenced by issue #48975, Custom Properties within PropertyGroups cannot be animated when attached to a PoseBone
