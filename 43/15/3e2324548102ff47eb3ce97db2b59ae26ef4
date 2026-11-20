@@ -3,3 +3,4 @@ Referenced by issue #88665, Impossible to weight paint certain vertices
 Referenced by issue #88594, Crash when assigning via python a collection to a GeometryNodes modifier.
 Referenced by issue #88526, Blender Crashes When Renaming a Linked Scene After Deletion
 Referenced by issue #88534, Unable to add a Geometry Node Tree on an Empty Volume object
+Referenced by issue #88466, VSE: If Movie strip is under a Sound strip it becomes invisible
