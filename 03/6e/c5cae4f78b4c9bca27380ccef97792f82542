@@ -8,3 +8,4 @@ Referenced by issue #61424, System context menu gone for taskbar icon
 Referenced by issue #61373, Often crashes in edit mode
 Referenced by issue #60984, Can't perform viewport navigation with left mouse button and active manipulator
 Referenced by issue #60637, Unable to select vert' faces and edges in edit mode,
+Referenced by issue #60585, 2.8 Builds are limited to 16 threads of processing
