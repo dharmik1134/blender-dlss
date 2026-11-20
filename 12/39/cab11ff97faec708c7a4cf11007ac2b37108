@@ -14,3 +14,4 @@ Referenced by issue #75558, Smoke Simulation Crashes when switching viewport sha
 Referenced by issue #75541, Modifiers added in edit mode are undone out of order if you go back to object mode
 Referenced by issue #75542, New undo speedup: Modifier viewport visibility is not completely undone (missing update)
 Referenced by issue #75546, Blender 2.83 white screen on startup
+Referenced by issue #75203, Crash when changing active keying set.
