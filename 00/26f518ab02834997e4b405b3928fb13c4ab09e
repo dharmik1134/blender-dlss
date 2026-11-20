@@ -1,0 +1,1 @@
+Referenced by issue #153459, EEVEE thumbnail generation uses EEVEE viewport render settings, which can lead to extremely long file save times
