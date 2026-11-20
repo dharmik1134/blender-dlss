@@ -1,2 +1,3 @@
 Referenced by commit f61fbc468ab, Attributes: Remove AttributeStorage legacy compatibility option
 Referenced by commit 0e737b23c55, Revert "Attributes: Remove AttributeStorage legacy compatibility option"
+Referenced by issue #154434, Undo/Redo for some actions takes a lot longer than 4.5
