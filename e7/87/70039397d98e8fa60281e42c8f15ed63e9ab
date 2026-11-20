@@ -39,3 +39,4 @@ Referenced by issue #64939, Nodes can't resize, anymore. Only move.
 Referenced by issue #64940, Glitches in LookDev Mode disappear after checking and then unchecking "Screen Space Reflection"
 Referenced by issue #64941, Ivy Generator broken
 Referenced by issue #64923, light shading looks different in eevee
+Referenced by issue #64924, New object problem
