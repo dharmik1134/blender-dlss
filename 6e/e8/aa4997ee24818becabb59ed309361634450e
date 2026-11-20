@@ -2,3 +2,4 @@ Referenced by issue #112909, Regression: Geometry Nodes: Merge by Distance node 
 Referenced by issue #110947, cycles bake normal error
 Referenced by issue #110819, theare un error no move the camera  blender 3.6 let the solution
 Referenced by issue #109100, Auto perspective doesn't work in "align to active"
+Referenced by issue #109065, Particle systems cannot read curve modifiers and geometry nodes ..
