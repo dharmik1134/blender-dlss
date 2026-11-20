@@ -57,3 +57,4 @@ Referenced by issue #90289, Blender 2.93 crashes randomly
 Referenced by issue #90291, Undo, Sculpt mode options  reverts back with wrong order and simultaneously
 Referenced by issue #90292, Scene corrupted after save
 Referenced by issue #90295, different behaviour in render layers output between cycles and eevee
+Referenced by issue #90273, Blender crashes every time I try to join Mesh
