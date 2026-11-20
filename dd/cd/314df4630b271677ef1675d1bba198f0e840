@@ -28,3 +28,4 @@ Referenced by issue #140105, crash after moving in viewport in Eevee with lot of
 Referenced by issue #140106, Vulkan: Mouse input lagging using X11
 Referenced by issue #140109, Grease Pencil - Lasso Erase does not delete single points
 Referenced by issue #140072, UV Stretch ANGLE Overlay always shows green in 4.5 beta (works correctly in 4.4)
+Referenced by issue #97887, Workbench: Strange anti-shadow when clipping cuts landscape
