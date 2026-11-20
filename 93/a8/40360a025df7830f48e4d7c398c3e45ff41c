@@ -2,3 +2,4 @@ Referenced by issue #104762, Triangulate node cancels geometry transforms of a S
 Referenced by issue #104322, viewport shading shadows overlay options displayed incorrectly on M1 Max Metal Backend
 Referenced by issue #104137, Broken HIP device detection in master
 Referenced by issue #104089, Removing greasepencil vertexgroups can leave no active
+Referenced by issue #104087, Cycles GPU crash when switching to Rendered 3DViewport --MacOS 13.1--   AMD Radeon RX 6900 XT
