@@ -1,0 +1,1 @@
+Referenced by issue #111160, Diffuse materials loose their specularity at IOR >=4 in certain situations.
