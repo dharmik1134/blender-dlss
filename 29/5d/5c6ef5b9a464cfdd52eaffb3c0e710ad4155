@@ -3,3 +3,4 @@ Referenced by issue #96790, Gpencil: Inverted Fill makes extra stroke at origin 
 Referenced by issue #96238, shrinking to zero doesn't actually scales the radius to zero
 Referenced by issue #96242, CRASH: conecting spline length to resample curve
 Referenced by issue #96199, GNodes: realized curve instances disappear
+Referenced by issue #96200, Fire not showing in saved PNG
