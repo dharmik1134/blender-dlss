@@ -61,3 +61,4 @@ Referenced by issue #81684, Node location not handled correctly
 Referenced by issue #81687, Python: new edit bone has corrupted name after switch to pose mode
 Referenced by issue #81661, BezierCurve Deforme/Hook not affecting the tilt of the curve point
 Referenced by issue #81644, Shape Key editing not working as expected.
+Referenced by issue #81645, Rebuilding multires subdivisions sometimes puts some vertices at the origin
