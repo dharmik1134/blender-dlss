@@ -1,1 +1,2 @@
 Referenced by issue #162939, "Grab Planar Cloth" brush mode crashes blender when clicking on viewport background
+Referenced by issue #158811, Regression: `Points to Curves` is non-deterministic above 1024 points
