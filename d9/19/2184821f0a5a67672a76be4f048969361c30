@@ -5,3 +5,4 @@ Referenced by issue #42045, the displacment of a ss plane are only rendered with
 Referenced by issue #41962, command-line without specified filename doesn't renders
 Referenced by issue #41932, SLI (x2) shows a large slow down in rendering
 Referenced by issue #41920, png color and alpha with unexpected behaviour in cycles
+Referenced by issue #41897, Keystroke doesn't detect Multi Window Focus.
