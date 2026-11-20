@@ -1,2 +1,3 @@
 Referenced by commit fb094cea2fd, Fix: Ensure brush automasking settings are properly initialized
 Referenced by issue #164817, Auto masking cavity Not working.
+Referenced by issue #163562, Memory leak with automasking
