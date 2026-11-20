@@ -9,3 +9,4 @@ Referenced by issue #66681, Blender 2.7x keymap inconsistancies
 Referenced by issue #66682, Color management is broken in the Sequencer
 Referenced by issue #66654, Vertex Paint crash selecting faces with showing wire & multi 3D viewports
 Referenced by issue #66584, Collada: Preview on Mac shows issues with transparency
+Referenced by issue #60043, macOS viewport lagging
