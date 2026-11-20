@@ -2,3 +2,4 @@ Referenced by commit d72cd84a9c4, Fix: Texture & Image paint doesn't work
 Referenced by commit 84791220d55, Fix #157213: Sculpt: Crash when stroke starts and ends in empty area
 Referenced by commit e3773e06908, Fix #157220: Crash when painting in image editor without image
 Referenced by issue #157248, Fix: Texture & Image paint doesn't work
+Referenced by issue #157240, Fix #157213: Sculpt: Crash when stroke starts and ends in empty area
