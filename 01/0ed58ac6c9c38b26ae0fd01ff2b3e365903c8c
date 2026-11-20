@@ -1,3 +1,4 @@
 Referenced by issue #155039, (5.1 regression) "Separate" may create a second Basis shape key
 Referenced by issue #154767, Active UV layer resets and is unable to be changed from Edit Mode
 Referenced by issue #153636, Click immediately triggers the confirmation dialog
+Referenced by issue #149243, Repeated crashes with make line tool
