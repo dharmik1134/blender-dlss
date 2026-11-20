@@ -4,3 +4,4 @@ Referenced by issue #106796, Sculpt brush Reverts to Default When Undoing
 Referenced by issue #106783, Regression: Recent MPoly refactor causes crash during FBX or 3DS import
 Referenced by issue #106757, Shift + Right click to change vertex group = instant crash
 Referenced by issue #106758, Compositor Render Layers node does not keep its hidden sockets hidden
+Referenced by issue #106762, Regression: Color sampling in texture paint mode crashes Blender
