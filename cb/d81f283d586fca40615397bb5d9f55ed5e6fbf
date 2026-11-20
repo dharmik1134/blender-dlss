@@ -22,3 +22,4 @@ Referenced by issue #116397, Steam version denoiser issue
 Referenced by issue #116399, Grease pencil randomly doesn't render pixels on (big) strokes
 Referenced by issue #116290, impossible to obtain perfect square tip with the "set curve radius" node
 Referenced by issue #116267, Cannot read file
+Referenced by issue #116262, Modal knife tool can crash if used on hidden object
