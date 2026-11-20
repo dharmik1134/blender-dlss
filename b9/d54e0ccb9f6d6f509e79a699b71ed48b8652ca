@@ -1,3 +1,4 @@
 Referenced by commit 07bea4662a4, Fix #158262: Incorrect scaling transform applied during IO
 Referenced by issue #158299, Fix #158262: Incorrect scaling transform applied on import
 Referenced by issue #158262, False camera view on transform caches with manual scaling
+Referenced by issue #154776, USD importer does not scale positions anymore
