@@ -3,3 +3,4 @@ Referenced by issue #159729, Crash adding a new collection with a sculpt mode ob
 Referenced by issue #159687, Adding a primitive in sculpt mode with a geometry-node modifier asserts
 Referenced by issue #159691, Assert inserting a keyframe after copying a mesh & shape-key
 Referenced by issue #159642, Export mesh with 'Apply Modifiers' enabled not working on Geonodes modifier using grease pencil to curves
+Referenced by issue #159609, BMesh: face-fill can create duplicate faces
