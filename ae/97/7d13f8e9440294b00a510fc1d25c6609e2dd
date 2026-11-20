@@ -6,3 +6,4 @@ Referenced by issue #62164, Vertex/Edge/Polygon selection with python not functi
 Referenced by issue #62168, Bone layer not update marker in Edit mode, when bone moved
 Referenced by issue #62169, Object hidden in Collection is visible in Collection-Instance
 Referenced by issue #62156, Hair particle only shows up in final render when visible in viewport
+Referenced by issue #62157, Volumetric density settings not visible on MacOs
