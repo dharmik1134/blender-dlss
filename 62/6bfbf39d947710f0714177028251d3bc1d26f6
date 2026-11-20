@@ -1,2 +1,3 @@
 Referenced by issue #166228, 3D Viewport performance regression when 20,000 objects in the scene
 Referenced by issue #161637, Crash drawing Brush.direction with expand=True in a pie menu
+Referenced by issue #157694, "Import SVG as Grease Pencil" not working correctly in 5.1 (file that worked in 5.0)
