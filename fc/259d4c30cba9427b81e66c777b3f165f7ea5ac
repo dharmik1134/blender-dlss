@@ -4,3 +4,4 @@ Referenced by issue #97069, Crash deleting a scene after moving object between c
 Referenced by issue #96511, New OBJ exporter no longer groups faces by material, causing issues with some other apps (e.g. Procreate)
 Referenced by issue #96499, Remesh modifier after a Geometry Nodes modifier destroys the material
 Referenced by issue #96502, [OCIO V2]: Shader emitted on macOS breaks.
+Referenced by issue #96490, Denoise + Pixel Size + Render Region = Artifacts in Viewport
