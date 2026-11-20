@@ -5,3 +5,4 @@ Referenced by issue #72186, Crash to desktop when trying to display meshes above
 Referenced by issue #72191, Bevel modifier segments crash
 Referenced by issue #72182, GPencil: Fade Layers Option does not work when activating a layer from Dope Sheet or Outliner
 Referenced by issue #72159, Topology brush active and using shift for smoothing crashes Blender.
+Referenced by issue #72138, Crashing when scene doesn't have meshes and using command searcher, 100% repro
