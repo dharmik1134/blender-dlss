@@ -7,3 +7,4 @@ Referenced by issue #85390, Blender 2.92 - Movie clip editor (Not showing graph 
 Referenced by issue #85311, Mantaflow Wavelet Noise Crash
 Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
 Referenced by issue #85261, Eevee AOV passes have inacurate colour and semi-transparent alpha channels that are set to 0.9844 instead of 1
+Referenced by issue #85244, Lock Interface toggle will not toggle
