@@ -2,3 +2,4 @@ Referenced by issue #161258, Performance drop with Voronoi Texture set in 4D wit
 Referenced by issue #159291, Joining GP strokes also moves strokes to selected layer, leading to strange behavior
 Referenced by issue #159292, Crash while joining strokes (backport request)
 Referenced by issue #155719, VSE: Frequent crashes after changing sound speed and playing/rendering audio
+Referenced by issue #154653, Blender crash with Volume to mesh set to Amount
