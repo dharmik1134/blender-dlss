@@ -6,3 +6,4 @@ Referenced by issue #61702, Mesh collapses when sculpting with dyntopo
 Referenced by issue #61644, System crash when mixing glass with principled shader
 Referenced by issue #61646, Grid not showing in orthographic views
 Referenced by issue #61623, EEVEE Viewport Texture Issues
+Referenced by issue #61590, Blender freeze when try to copy node
