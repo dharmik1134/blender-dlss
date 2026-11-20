@@ -75,3 +75,4 @@ Referenced by issue #67491, Add [Object] panel unusable in Object mode when Glob
 Referenced by issue #67475, Crash while uving
 Referenced by issue #67476, Image export is changing colors.
 Referenced by issue #67479, Crash during sculpture
+Referenced by issue #67482, Can't re-open an unchanged .blend (for example to load without UI)
