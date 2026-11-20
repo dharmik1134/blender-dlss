@@ -84,3 +84,4 @@ Referenced by issue #89918, Alembic crashes Blender at export on Mac
 Referenced by issue #89885, Blender crashes when using detail flood fill (dyntopo)
 Referenced by issue #89863, Pressure Sensitivity Not Working in Blender 2.93 LTS
 Referenced by issue #89865, Asset Browser header keeps flipping to top upon file reloading
+Referenced by issue #89852, Geometry nodes tree is not editable after adding modifier on top of it
