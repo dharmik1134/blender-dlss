@@ -9,3 +9,4 @@ Referenced by issue #155555, 5.1 Animation performance regression
 Referenced by issue #152277, Shading errors with harden normals in bevel operator
 Referenced by issue #150365, Fix: Dangling pointers in subdiv TLS
 Referenced by issue #150296, Malloc: double free for ptr
+Referenced by issue #149727, Fix #149689: Subdiv does not propagate skin modifier data
