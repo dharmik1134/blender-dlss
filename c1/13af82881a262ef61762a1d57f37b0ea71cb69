@@ -16,3 +16,4 @@ Referenced by issue #80610, I cant see my object
 Referenced by issue #80252, problem with copy and paste and colectio enable/disable
 Referenced by issue #80219, VSE: "Render Audio" is missing a progress indicator
 Referenced by issue #80218, Shader editor: nodes moved with G key added to frames based on cursor position
+Referenced by issue #80176, All versions since 2.82 crash anytime I render out an animation sequence
