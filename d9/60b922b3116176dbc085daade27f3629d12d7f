@@ -6,3 +6,4 @@ Referenced by issue #122305, Segmentation fault while generating Python API docu
 Referenced by issue #122241, "Apply selected as rest pose" not working
 Referenced by issue #122227, OSX crash report after manual Quit
 Referenced by issue #122211, Custom Properties: Datablock Pointers missing UI when created via Python
+Referenced by issue #122215, No response after saving rendered image
