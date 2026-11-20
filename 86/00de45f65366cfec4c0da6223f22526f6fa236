@@ -1,2 +1,3 @@
 Referenced by issue #161104, Sort list Crashes in certain cases
 Referenced by issue #159725, Weight Painting Auto Normalization doesn't work with disabled Armature modifier
+Referenced by issue #159730, Ambient Occlusion for Eevee broken in 5.2 on material that uses many textures
