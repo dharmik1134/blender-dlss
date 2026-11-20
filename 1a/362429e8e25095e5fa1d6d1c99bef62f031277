@@ -16,3 +16,4 @@ Referenced by issue #134043, Cycles render procedural frame offset doesn't match
 Referenced by issue #134047, Cycles render procedural does not update deforming meshes in viewport playback
 Referenced by issue #134039, Cycles render engine procedural results in unfreed memory
 Referenced by issue #134011, Regression: Nurb and Curve selection/color drawing broken
+Referenced by issue #133997, Nodes: Some socket subtypes have wrong or missing tooltips
