@@ -4,3 +4,4 @@ Referenced by issue #112786, Bool Tool slice option broken in 4.0
 Referenced by issue #112607, UI freezes, blender unresponsive, can only be closed by killing the process -but the render keeps going
 Referenced by issue #112610, PIE menu can't be selected
 Referenced by issue #112595, Intel Arc GPU reporting no SSBO support, only in GPU Workaround mode
+Referenced by issue #112549, Mesh To Curve Node Is like merging edges to be one spline
