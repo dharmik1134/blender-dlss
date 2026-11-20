@@ -1,2 +1,3 @@
 Referenced by issue #80644, undo no longer undos leaving local view.
 Referenced by issue #80618, immediate crash when converting from mesh to curve
+Referenced by issue #80353, when joining objects the custom normals are lost on all parts of the geometry apart from the active object at the time of joining.
