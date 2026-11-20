@@ -10,3 +10,4 @@ Referenced by issue #66372, Convert to mesh with subdivision breaks topology
 Referenced by issue #66373, Strange translation text behaviour
 Referenced by issue #66376, Problem with the Grease Pencil Fill Tool
 Referenced by issue #66377, Applying rotation/scale on a parent changes location of a child
+Referenced by issue #66360, Setting keyframes on bones with IK sets strange keyframes
