@@ -2,3 +2,4 @@ Referenced by commit b296cf2dac7, Fix #148766: Overlay: Wrong outline at small s
 Referenced by issue #149290, Fix: Backport outline fixes to 4.5
 Referenced by issue #148866, Fix #148766: Overlay: Wrong outline at small scales
 Referenced by issue #148766, In X-ray mode, viewport display of selected mesh shows triangulated outline at small scales
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
