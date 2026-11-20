@@ -1,3 +1,4 @@
 Referenced by issue #81584, Modeling Object --Mesh "breaks screen" and causes shaded wedges
 Referenced by issue #81589, Crash on Drag Collection color over to Collections
 Referenced by issue #81566, Glossy/Reflection Artifacts on Large Surfaces with OptiX
+Referenced by issue #81572, Viewport Shading Cavity Glitch
