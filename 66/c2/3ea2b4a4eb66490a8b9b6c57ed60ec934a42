@@ -2,3 +2,4 @@ Referenced by issue #61613, Entire computer locks up requiring hard reset whenev
 Referenced by issue #61603, Drivers Run Without Asking Permission 2.8
 Referenced by issue #61590, Blender freeze when try to copy node
 Referenced by issue #61449, Mouse pointer bug
+Referenced by issue #61391, MeshDeform Modifier does not work on a solidified planar mesh
