@@ -4,3 +4,4 @@ Referenced by commit 65288e4130d, Attempt to fix build error
 Referenced by issue #155625, Fix #155612: RNA colorspace settings incomplete for some types
 Referenced by issue #155612, Incomplete path to colorspace settings in Info Editor/tooltips.
 Referenced by issue #136415, Color management settings can't be animated in 4.4
+Referenced by issue #136423, Fix #136415: Regression: Color management settings can't be animated
