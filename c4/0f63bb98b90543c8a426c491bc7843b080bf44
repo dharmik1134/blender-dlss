@@ -3,3 +3,4 @@ Referenced by issue #118013, Cryptomatte Node in Compositor crashes Blender when
 Referenced by issue #116560, Seeing a lot of glitchy "hangs" and poor performance in Edit mode
 Referenced by issue #116385, Crash on Load factory settings
 Referenced by issue #116386, Crashes on Load factory settings
+Referenced by issue #116196, Cursor changes to resize asset shelf even when asset shelf is collapsed
