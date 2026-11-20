@@ -1,2 +1,3 @@
 Referenced by issue #60248, Pressing shift+D while in the outliner window when selecting an object causes Blender 2.8 to shut down immediately
 Referenced by issue #59914, Options for Select Linked in Edit mode aren't working
+Referenced by issue #59385, Cycles not woking when using EVEE scenes made with Blender 2.8 Alpha...
