@@ -7,3 +7,4 @@ Referenced by issue #65738, Blender 2.8 - No way of previewing the final render 
 Referenced by issue #65741, Removing a Grease Pencil Object's Material Slot deletes the strokes assigned to it
 Referenced by issue #65714, Blender Crashes when using Mac trackpad Pinching(zoom) in Node Editor
 Referenced by issue #64913, LookDev with environment texture starts washed out, until viewport moves
+Referenced by issue #64438, Collection Instance object highlight wrong
