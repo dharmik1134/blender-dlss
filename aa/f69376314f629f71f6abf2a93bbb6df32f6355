@@ -1,2 +1,3 @@
 Referenced by issue #114831, Blurring iteratively in compositor nodes introduces flickering
 Referenced by issue #114664, Node Tools append does not show the appended node tool
+Referenced by issue #114652, Assigning bones to collections doesnt work on the panel
