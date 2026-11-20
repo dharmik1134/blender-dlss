@@ -11,3 +11,4 @@ Referenced by issue #117348, function appended to bpy.app.handlers.load_post doe
 Referenced by issue #117118, Merging mirrored object with clipping checked
 Referenced by issue #117101, Hair Curve 'Add' brush initializes strands with 0 radius attr
 Referenced by issue #117063, Importing FBX exported from UE5 forces scene FPS to 25
+Referenced by issue #116765, X-Ray mode not working in Geometry Nodes tab.
