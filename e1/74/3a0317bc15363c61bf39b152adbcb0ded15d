@@ -35,3 +35,4 @@ Referenced by issue #134201, Scene.ray_cast(depsgraph, origin, direction, distan
 Referenced by issue #134208, Active spline is not identifiable in object mode while "Active Spline" panel is always shown in curve data
 Referenced by issue #133999, Unable to edit NLA start/end frame on library overridden armature
 Referenced by issue #133521, Can not add driver or paste driver
+Referenced by issue #133480, Grease Pencil: Missing animation data conversion from 4.1 to 4.3 on opacity modifier
