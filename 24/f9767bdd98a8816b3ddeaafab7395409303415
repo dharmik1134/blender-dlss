@@ -1,1 +1,2 @@
 Referenced by commit 4c520e6f9de, GPU: Bypass texture read tests on Metal
+Referenced by issue #166762, GPU: Bypass texture read tests on Metal
