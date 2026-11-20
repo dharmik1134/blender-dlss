@@ -1,0 +1,1 @@
+Referenced by issue #156678, When User defined and API defined custom properties have the same name, the user defined property is hidden from the UI
