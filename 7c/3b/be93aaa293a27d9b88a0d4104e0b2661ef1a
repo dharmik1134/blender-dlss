@@ -1,1 +1,2 @@
 Referenced by commit 3437fcf2f1d, BKE_bvhutils: implement hiden check
+Referenced by issue #70109, Crash with the Data Transfer Modifier (with any 'Edge Data' option)
