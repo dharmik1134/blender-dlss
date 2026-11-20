@@ -30,3 +30,4 @@ Referenced by issue #65310, Blender 2.8 Cycles Image Texture node missing Color/
 Referenced by issue #65311, Crash when right click on buttons
 Referenced by issue #65312, CTRL + Z (Undo) not working in object mode
 Referenced by issue #65314, Annotate tool
+Referenced by issue #65295, Regression: Converting a curve to mesh does not take the use of a bevel object into account when you have Keep Original checked in the Redo Panel.
