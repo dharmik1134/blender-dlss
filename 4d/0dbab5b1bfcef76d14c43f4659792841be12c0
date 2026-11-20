@@ -1,2 +1,3 @@
 Referenced by commit 820a0f72403, Fix #116239: Propagate to Shapes overwrites all vertices with mirroring
 Referenced by issue #116329, Fix #116239: Propagate to Shapes overwrites all vertices with mirroring
+Referenced by issue #116239, Propagate to shapes sometimes overwrites all mesh vertices when mirroring enabled
