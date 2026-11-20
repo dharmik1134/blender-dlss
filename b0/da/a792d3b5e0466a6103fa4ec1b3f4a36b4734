@@ -1,3 +1,4 @@
 Referenced by issue #125929, Add Brush: Added spline always misses one segment equivalent of a length in Blender 4.2
 Referenced by issue #124217, Blender crash when importing EXR from other DDC (e.g with Deep ID channels) and does not recognize passes.
 Referenced by issue #121265, Normals of faceless vertices are not displayed anymore
+Referenced by issue #119326, Drag-and-drop install of an extension without a manifest fails silently
