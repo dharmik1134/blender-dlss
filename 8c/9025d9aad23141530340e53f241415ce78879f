@@ -3,3 +3,4 @@ Referenced by commit 5c81ad2f170, Fix: macOS: Continuous grabbing window bounds 
 Referenced by commit b19b481f574, Fix #148980: macOS: Continuous grab wrapping fails when no custom bounds are provided
 Referenced by commit 6d87fcdaf5a, Fix #148695: Value slider UI dragging lag due to missing redraw
 Referenced by issue #155196, Fix #155119: UI: Inconsistent multi-value slider vertical drag behavior
+Referenced by issue #155119, macOS: Inconsistent multi-value drag behavior
