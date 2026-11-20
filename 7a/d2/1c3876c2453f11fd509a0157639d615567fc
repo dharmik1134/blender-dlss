@@ -7,3 +7,4 @@ Referenced by issue #66827, evvee crashing
 Referenced by issue #66754, macOS missing shortcuts and menu entries with 2.80 RC1
 Referenced by issue #66757, CUDA error: Misaligned address in cuCtxSynchronize(), line 1800
 Referenced by issue #66740, Cannot edit operator execution properties
+Referenced by issue #66742, Frame selected last weightpaint/vertexpaint stroke not working
