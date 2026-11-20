@@ -8,3 +8,4 @@ Referenced by issue #155596, Library override on material slot lost after save
 Referenced by issue #155592, Loose mesh vertices are all drawn in the origin when in Object Mode
 Referenced by issue #155594, Multiple Camera Issues
 Referenced by issue #155561, Adding a Texture Paint Slot does not create a working material nodetree
+Referenced by issue #155554, Compositing  adds extra nodes
