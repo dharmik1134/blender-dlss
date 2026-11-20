@@ -1,2 +1,3 @@
 Referenced by issue #145979, Cycles and Eevee differs on "Agx Base sRGB" under "linear 709" working space
 Referenced by issue #145961, Vulkan: Render Preview Error with Multiple 3D Viewports
+Referenced by issue #145957, UI: Outliner Indirect Only option is greyed out on sub collections
