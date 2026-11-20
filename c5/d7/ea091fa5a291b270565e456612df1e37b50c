@@ -1,1 +1,2 @@
 Referenced by issue #47641, Cycle is slowing down a lot with high def renders since Blender 2.68a in GPU _and_ CPU.
+Referenced by issue #39029, Blender Internal: Render tiles do not appear until render is finished if Save Buffers enabled
