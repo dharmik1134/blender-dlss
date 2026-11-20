@@ -16,3 +16,4 @@ Referenced by issue #47716, Cycles fresnel textures display texture normals wron
 Referenced by issue #47718, Too high default strength for hair particle brushes
 Referenced by issue #47720, First or second frame messes up in movie clip editor.
 Referenced by issue #47721, viewport preview bounding box dotted line moves near sculpt brush during sculpting with multiresolution modifier
+Referenced by issue #47702, Freestyle not fully drawing edge marked lines in Blender Render
