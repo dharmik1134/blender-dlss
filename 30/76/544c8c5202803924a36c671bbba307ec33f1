@@ -3,3 +3,4 @@ Referenced by issue #64771, Changing the default values create a new one at ever
 Referenced by issue #64739, Incorrect Auto Texture Space in both viewport and render, and with and w/o modifiers
 Referenced by issue #64725, Dragging in Lamp Power Field uses too small increments
 Referenced by issue #64730, FBX Export: Materials slots aren't exported when dealing with rigged meshes
+Referenced by issue #64731, Blender freezes on evaluated_depsgraph_get when Python API is used to add/remove modifiers on an object
