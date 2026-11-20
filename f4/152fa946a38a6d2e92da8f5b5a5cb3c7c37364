@@ -2,3 +2,4 @@ Referenced by issue #147834, Eevee: Reflections turn pink in Orthographic view w
 Referenced by issue #147824, Cycles Render Devices are not available
 Referenced by issue #147815, 5.0 Beta Vulkan Viewport Performance Issue
 Referenced by issue #147789, Regression: Cycles: Unable to compile OptiX kernels at runtime
+Referenced by issue #147777, Changing Frame Rate from 24 to 60 fps, e.g, will cause strip overlapping.
