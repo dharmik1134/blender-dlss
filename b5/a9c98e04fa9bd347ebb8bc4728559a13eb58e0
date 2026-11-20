@@ -4,3 +4,4 @@ Referenced by issue #117632, Regression: Crash when Using IME in the Fields Exis
 Referenced by issue #117480, Object dimensions does not use evaluated mesh
 Referenced by issue #117469, Unmanaged memory with box select with Grease Pencil 3.0 objects
 Referenced by issue #117452, gltf 2.0 terminate while exporting an object that use UV as attribute
+Referenced by issue #117438, Regression: Performance with the new Smooth by Angle is significantly slower then auto smooth in 4.0
