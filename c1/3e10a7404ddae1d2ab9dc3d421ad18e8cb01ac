@@ -7,3 +7,4 @@ Referenced by issue #65520, Assigning Material a second time crashes Blender
 Referenced by issue #65504, Point Density causes Crash
 Referenced by issue #65505, Crash  when apply subsurface modiffier in weight mode
 Referenced by issue #65511, Opening Blender's File Chooser from a Dialog Causes Blender to Crash
+Referenced by issue #65494, No glColor() in blg module
