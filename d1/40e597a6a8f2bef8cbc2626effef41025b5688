@@ -2,3 +2,4 @@ Referenced by issue #63432, Keyboard dot key not working to focus
 Referenced by issue #63433, Can't scroll between the object properties tabs
 Referenced by issue #63436, Can't choose different armatures in Pose Mode
 Referenced by issue #63349, Eevee Texture Time Out Causes Freezing
+Referenced by issue #63281, Drivers inside nodegroups inside nodegroups don't show up in Driver Editor
