@@ -7,3 +7,4 @@ Referenced by issue #92652, Attribute capture causes flickering in render (Geome
 Referenced by issue #92635, Sockets do not reregister their parent tree class
 Referenced by issue #92631, Solidify modifier with Complex mode and negative thickness not pointing normals outside
 Referenced by issue #92633, When move camera and render again the render is made with previous camera position
+Referenced by issue #92620, Crash with for loop in bm.face.loops: in edit mode
