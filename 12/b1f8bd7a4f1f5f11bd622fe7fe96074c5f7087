@@ -2,3 +2,4 @@ Referenced by commit f930b7a7312, Fix #135097: Wrap Text Lines Without Control C
 Referenced by issue #135421, Regression with control characters in text fields
 Referenced by issue #135196, Fix #135097: Wrap Text Lines Without Control Chars in Glyph Cache
 Referenced by issue #135134, Very long tooltip in all brush asset properties
+Referenced by issue #135097, Class multiline tooltip displayed in a single line
