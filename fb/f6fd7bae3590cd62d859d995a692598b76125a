@@ -1,0 +1,1 @@
+Referenced by issue #165425, File Output node: Non-Color 8-bit output gets color-transformed when "Save as Render" is off (regression of #124023)
