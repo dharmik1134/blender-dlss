@@ -76,3 +76,4 @@ Referenced by issue #97300, Scale gizmo impossible to click on (line is fine, bo
 Referenced by issue #97303, Image sequence as texture for particles density refresh issue
 Referenced by issue #97291, Flickering sculpting mode
 Referenced by issue #97280, Typo in tooltip of image texture node
+Referenced by issue #97256, Going into edit mode on the provided object crashes Blender
