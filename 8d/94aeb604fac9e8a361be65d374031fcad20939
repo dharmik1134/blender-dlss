@@ -8,3 +8,4 @@ Referenced by issue #105654, Python: Large memory leak if an operator modifies c
 Referenced by issue #105363, Node editor. Scaling nodes, parented to frame gives weird result
 Referenced by issue #105338, PropertyGroup collection creation memory reference inconsistency
 Referenced by issue #105343, id.make_local() doesn't work for overridden data
+Referenced by issue #105230, Regression: Blender crashes when you reload a linked library if the active scene is from that library
