@@ -86,3 +86,4 @@ Referenced by issue #88664, Normals in EEVEE appear inverted
 Referenced by issue #88667, Dot Glitch
 Referenced by issue #88648, Baking time on diffuse - color only is highly impacted by vertex count on other objects
 Referenced by issue #88657, DESELECT action python script does not work for outliner.
+Referenced by issue #88641, Blender crash.
