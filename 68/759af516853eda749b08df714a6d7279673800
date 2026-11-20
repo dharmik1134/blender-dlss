@@ -8,3 +8,4 @@ Referenced by issue #142327, Fix #141887: Crash/assert hit after reading Grease 
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
 Referenced by issue #141721, Nodes: 'Set Curve Resolution' broken with particular node setup
 Referenced by issue #141460, Fix #141430: Crash with viewer node on invalid domain
+Referenced by issue #141430, Geometry Nodes: Crashes viewing curve tangent on invalid domain
