@@ -4,3 +4,4 @@ Referenced by issue #114667, PyAPI/UI: List search UI broken when class name >32
 Referenced by issue #114651, EEVEE Next Subsurface Scattering Broken w/ Texture Input for Mask
 Referenced by issue #114630, VSE Retiming doesn't set keys correctly with framerate differences
 Referenced by issue #114618, EEVEE next: issue with lighting
+Referenced by issue #114609, When typing Compose sequences, continuation keys are also typed
