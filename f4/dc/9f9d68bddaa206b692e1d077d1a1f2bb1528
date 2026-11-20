@@ -55,3 +55,4 @@ Referenced by issue #66132, I can't rotate nor move bones of my rig in the viewp
 Referenced by issue #65978, Cycles Ray Visibility trick for motion blur on objects with animated render-ability is no longer working
 Referenced by issue #65847, 2.79: Relationship Lines Not Visible for Stick/B-Bone/Envelope & Wire Bone Types
 Referenced by issue #65853, Render does not work
+Referenced by issue #65772, Solidify Modifier produces rim surfaces with faces but no edges
