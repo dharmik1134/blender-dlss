@@ -61,3 +61,4 @@ Referenced by issue #96433, Math Domain Error in Driver (bke.fcurve)
 Referenced by issue #96405, Curve guide hook to mesh is ignored when mesh has cloth simulation
 Referenced by issue #96336, I'm not sure but saving file doesn't keep location and rotation of "fingers"
 Referenced by issue #96308, Regression: Script using bmesh.ops.wireframe and bmesh.ops.bevel does not work the same in 3.1 and in 3.01.
+Referenced by issue #96296, File corruption due to Electric shutdown
