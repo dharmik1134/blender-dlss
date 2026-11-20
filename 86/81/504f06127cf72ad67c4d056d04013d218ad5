@@ -6,3 +6,4 @@ Referenced by issue #87217, Poisson Disk Seed Repeats distribution every 125 val
 Referenced by issue #87195, Multi-input socket on boolean node only accepts single input
 Referenced by issue #87201, Blank file view when trying to save a file
 Referenced by issue #87202, EEVEE White Dots/Speckles/Artifacts
+Referenced by issue #87182, EEVEE: Volumetric shadows disappear when facing sun light
