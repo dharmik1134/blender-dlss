@@ -10,3 +10,4 @@ Referenced by issue #69089, glTF addon: libextern_draco.so is missing
 Referenced by issue #69041, 2.81 and 2.80 Dyntopo doesn't show pippete icon // Remesh doesn't show "Detail fool fil
 Referenced by issue #69043, 2.81 and 2.80 Dyntopo doesn't show pippete icon // Remesh doesn't show "Detail Flood Fill" button
 Referenced by issue #69012, Axis glitching
+Referenced by issue #69015, New Denoising feature in compositor is killing details
