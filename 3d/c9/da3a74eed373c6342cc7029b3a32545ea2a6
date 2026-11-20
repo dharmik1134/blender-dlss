@@ -22,3 +22,4 @@ Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated d
 Referenced by issue #64385, Shader Editor Zoom on MacOS with magic mouse zooms very fast
 Referenced by issue #64387, Crash:  Driver copy / paste between lights Energy property followed by frame change
 Referenced by issue #64380, Display Overlays in Cycles
+Referenced by issue #64382, show_ortho_grid not working in orthographic top and bottom view
