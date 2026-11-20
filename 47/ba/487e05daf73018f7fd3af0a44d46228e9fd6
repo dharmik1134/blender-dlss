@@ -7,3 +7,4 @@ Referenced by issue #62810, Workbench Anti-Aliasing behavior inverted
 Referenced by issue #62798, TEXTURE PAINT | MASK- display color
 Referenced by issue #62782, loop cut crash
 Referenced by issue #62778, Crash On weight Paint mode
+Referenced by issue #62768, Softbody cashe still not updated correctly in Blender 2.8
