@@ -1,3 +1,4 @@
 Referenced by commit e37f5616f57, Cleanup: Make depth naming variables consistent
 Referenced by commit 5cc7687a1a4, Cleanup: Silence gcc used uninitialized warning
 Referenced by issue #128636, Vulkan crashes on startup
+Referenced by issue #127928, GPv3: Resetting brush radius to default value sets it to 0
