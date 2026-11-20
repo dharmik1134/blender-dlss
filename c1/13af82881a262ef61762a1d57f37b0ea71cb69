@@ -7,3 +7,4 @@ Referenced by issue #82879, Keyframes in Driver editor not showing
 Referenced by issue #82227, Inconsistent Behavior T81299
 Referenced by issue #81546, slodify don't work and bevel modifier
 Referenced by issue #81511, Overlays broken on Curve Modifier (crazyspace with "On Cage" option)
+Referenced by issue #81425, Grease Pencil animation only renders out via View/Viewport Render Animation - not Render/Render Animation
