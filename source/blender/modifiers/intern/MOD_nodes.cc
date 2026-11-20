@@ -456,7 +456,6 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
         }
         break;
       }
-      case SOCK_TEXT_ID:
       case SOCK_COLLECTION:
       case SOCK_TEXTURE:
       case SOCK_MATERIAL:
@@ -473,6 +472,7 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
       case SOCK_MATRIX: {
         set_input_type_if_not(GeometryNodesInputType::Fallback);
       }
+      case SOCK_TEXT_ID:
       case SOCK_CUSTOM:
       case SOCK_SHADER:
       case SOCK_BUNDLE:
