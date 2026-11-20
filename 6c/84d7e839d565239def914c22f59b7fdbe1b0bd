@@ -3,3 +3,4 @@ Referenced by issue #158259, Wireframe display behaves weirdly while weightpaint
 Referenced by issue #156577, Fix: Vulkan: Disable vertex input dynamic state on legacy Intel iGPUs
 Referenced by issue #156496, Intel artifacting adjusting materials in Blender 5.1.0 with Vulkan
 Referenced by issue #154768, Duplicating object in camera view crashes X server
+Referenced by issue #151854, Rendering this Composite Results in Crash
