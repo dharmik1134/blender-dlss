@@ -4,3 +4,4 @@ Referenced by issue #99900, Segfault on Linux when running third party Python li
 Referenced by issue #99585, HIP Vega system freeze
 Referenced by issue #99313, Crash when importing a file using python from the command line with an asset browser open
 Referenced by issue #99271, Geometrynodes: New Curves object: Warning on modifier does not disappear (doesn't update)
+Referenced by issue #78394, Unwrap selected
