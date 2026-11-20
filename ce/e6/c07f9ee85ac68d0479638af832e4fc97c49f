@@ -3,3 +3,4 @@ Referenced by issue #101886, adding a second material to an imported usdc animat
 Referenced by issue #101814, Can't use box select after calculating motion path
 Referenced by issue #101797, Regression: Geometry Node: Assert and crash: Add new material on object with geometry nodes
 Referenced by issue #101729, Regression: Crash on using the Elastic Deform brush
+Referenced by issue #101714, Namespace SIGNAL, Code 11 Segmentation fault: 11 during render when path guiding is enabled.
