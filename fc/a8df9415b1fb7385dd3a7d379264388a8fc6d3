@@ -22,3 +22,4 @@ Referenced by issue #112486, VSE: Rendering transparent frames to mp4 produces e
 Referenced by issue #112477, Reading an attribute from `Capture Attribute` after simulation nodes does not work. Bug?
 Referenced by issue #112460, Empty object-linked material slots display as the material from the data at that same index
 Referenced by issue #112461, Regression: bpy.utils.register_class() "can't run in readonly state" error when run from Text Editor
+Referenced by issue #112445, Its possible to create Built-in attributes with wrong metadata
