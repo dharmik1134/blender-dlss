@@ -1,1 +1,2 @@
 Referenced by commit 6d9d839e39e, Fix: GPU: Shader Tool: Reference to runtime ternary subscript accepted
+Referenced by commit f0c065dc13f, Fix: GPU: Shader Tool: Hang after duplicate function template instance
