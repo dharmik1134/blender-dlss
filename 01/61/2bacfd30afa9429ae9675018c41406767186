@@ -10,3 +10,4 @@ Referenced by issue #113936, Extrude to the cursor doesn't work when 'Snap Indiv
 Referenced by issue #113914, Switch node type menu is broken
 Referenced by issue #113894, Crash in geometry nodes - tool
 Referenced by issue #113890, VSE: Random source info on new image sequence added
+Referenced by issue #113880, Hydra crashes with specific Blender scene
