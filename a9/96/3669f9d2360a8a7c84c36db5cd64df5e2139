@@ -1,3 +1,4 @@
 Referenced by issue #77280, Blender crashes when it's in the background
 Referenced by issue #75619, No scale cage for Irradiance volume probe
 Referenced by issue #75566, Wacom tablet's side switches don't work
+Referenced by issue #75518, Weight/Vertex paint brush: "Front Faces Only" not working with spherical falloff
