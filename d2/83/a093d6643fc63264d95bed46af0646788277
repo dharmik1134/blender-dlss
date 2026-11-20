@@ -6,3 +6,4 @@ Referenced by issue #84021, updating text object body from frame_change_post han
 Referenced by issue #83880, Blender crashes when using F3 (Edit->Menu Search) while no active object in scene?
 Referenced by issue #83817, Tablet API not working
 Referenced by issue #83679, Cloth collision with rigidbody object doesn't work
+Referenced by issue #82432, 2.92 Pen Pressure is broken
