@@ -2,3 +2,4 @@ Referenced by issue #125410, Regression: Shading seriously broken for flat N-gon
 Referenced by issue #118013, Cryptomatte Node in Compositor crashes Blender when changing node links before rendering
 Referenced by issue #116560, Seeing a lot of glitchy "hangs" and poor performance in Edit mode
 Referenced by issue #116385, Crash on Load factory settings
+Referenced by issue #116386, Crashes on Load factory settings
