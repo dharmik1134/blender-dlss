@@ -12,3 +12,4 @@ Referenced by issue #92174, Override Auto Resync breaks IK-FK switch in old blen
 Referenced by issue #92176, Instanced mesh geometry with no faces are not visible in viewport.
 Referenced by issue #92180, Subdivide Curve Node: Shifts First Point Position
 Referenced by issue #92183, Blender Crash when doing    Make Single User > Object Data Animation
+Referenced by issue #92169, Blender 3.0,  "View Selected" on Custom Boneshape will focus viewport on bone's origin instead of bone's geometry
