@@ -9,3 +9,4 @@ Referenced by issue #61186, Reference Images Disappearing
 Referenced by issue #61187, Fluid Particle settings UI elements missing / broken
 Referenced by issue #61190, Crash by scene change
 Referenced by issue #60893, Handler frame_change_post not working properly
+Referenced by issue #58112, Error loading file ( rigid body / soft body / hair dynamics )
