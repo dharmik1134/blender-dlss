@@ -1,2 +1,3 @@
 Referenced by issue #56818, Hair Dynamics does not work for all strands when hair has been cut
 Referenced by issue #56210, Blender 2.79, latest build - undo doesn't work in certain cases
+Referenced by issue #56197, OpenCL failed to load kernel_path_init
