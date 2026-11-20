@@ -79,3 +79,4 @@ Referenced by issue #72197, Effect of Collection order on Linking with scaled pr
 Referenced by issue #72201, Simple deform on curve treats vertex handles as vertices.
 Referenced by issue #72144, Solid >> wireframe crash.
 Referenced by issue #72106, Playback (FPS) dramatically slows down after making a semi-complex scene.
+Referenced by issue #72109, bpy.msgbus.subscribe_rna doesnt trigger with the transform system
