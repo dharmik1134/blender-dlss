@@ -1959,7 +1959,27 @@ static const EnumPropertyItem rna_enum_theme_blur_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-// TODO(Tri): Make sth similar for blur_* options? 
+static void rna_def_theme_blur_props(StructRNA *srna, const bool is_widget)
+{
+  struct Row { const char *wid, *bid, *name, *desc; float min, max, step, def; PropertySubType sub; };
+  static const Row rows[] = {
+      {"blur_radius", "radius", "Blur Radius", "Blur strength in pixels", 0.0f, 64.0f, 1.0f, 12.0f, PROP_PIXEL},
+      {"blur_saturation", "saturation", "Blur Saturation", "Saturation of the blurred backdrop", 0.0f, 5.0f, 0.1f, 1.5f, PROP_FACTOR},
+      {"blur_contrast", "contrast", "Blur Contrast", "Contrast of the blurred backdrop", -1.0f, 2.0f, 0.1f, 0.0f, PROP_FACTOR},
+      {"blur_brightness", "brightness", "Blur Brightness", "Brightness multiplier of the blurred backdrop", 0.0f, 2.0f, 0.1f, 1.0f, PROP_FACTOR},
+      {"blur_dispersion", "dispersion", "Blur Dispersion", "RGB-shift at the center of the blurred backdrop", 0.0f, 0.25f, 0.01f, 0.015f, PROP_FACTOR},
+      {"blur_bloom", "bloom", "Blur Bloom", "Glow of bright areas in the blurred backdrop", -1.0f, 5.0f, 0.1f, 0.5f, PROP_FACTOR},
+  };
+  for (const Row &r : rows) {
+    PropertyRNA *prop = RNA_def_property(srna, is_widget ? r.wid : r.bid, PROP_FLOAT, r.sub);
+    RNA_def_property_ui_text(prop, r.name, r.desc);
+    RNA_def_property_range(prop, r.min, r.max);
+    RNA_def_property_ui_range(prop, r.min, r.max, r.step, 2);
+    RNA_def_property_float_default(prop, r.def);
+    RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+  }
+}
+
 static void rna_def_theme_glass_props(StructRNA *srna)
 {
   PropertyRNA *prop;
@@ -1975,13 +1995,8 @@ static void rna_def_theme_glass_props(StructRNA *srna)
   for (const Item &it : items) {
     prop = RNA_def_property(srna, it.id, PROP_FLOAT, PROP_FACTOR);
     RNA_def_property_ui_text(prop, it.name, it.desc);
-// TODO(Tri): Uncomment >>>
-    // RNA_def_property_range(prop, 0.0f, it.max);
-    // RNA_def_property_ui_range(prop, 0.0f, it.max, 0.005f, 3);
-// >>> DEBUG ONLY
     RNA_def_property_range(prop, it.min, it.max);
     RNA_def_property_ui_range(prop, it.min, it.max, 0.005f, 3);
-// <<<
     RNA_def_property_float_default(prop, it.def);
     RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
   }
@@ -2045,7 +2060,7 @@ static void rna_def_userdef_theme_ui_style(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 }
 
-static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna) // TODO(Tri): All options below can be summerized in a helper
+static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
 {
   StructRNA *srna;
   PropertyRNA *prop;
@@ -2094,7 +2109,7 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna) // TODO(Tri): All op
   RNA_def_property_ui_text(prop, "Shaded", "");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
-  /* Blur. */ // !!!: Blur 1
+  /* Blur. */
   prop = RNA_def_property(srna, "show_blur", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "blur", 1);
   RNA_def_property_ui_text(
@@ -2109,44 +2124,7 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna) // TODO(Tri): All op
   RNA_def_property_ui_text(prop, "Blur Type", "Backdrop blur algorithm");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
-  prop = RNA_def_property(srna, "blur_radius", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_ui_text(prop, "Blur Radius", "Blur strength in pixels");
-  RNA_def_property_range(prop, 0.0f, 64.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 64.0f, 1.0f, 1);
-  RNA_def_property_float_default(prop, 12.0f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "blur_saturation", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Saturation", "Saturation of the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 5.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 5.0f, 0.1f, 2);
-  RNA_def_property_float_default(prop, 1.5f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "blur_contrast", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Contrast", "Contrast of the blurred backdrop");
-  RNA_def_property_range(prop, -1.0f, 2.0f);
-  RNA_def_property_ui_range(prop, -1.0f, 2.0f, 0.1f, 2);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "blur_brightness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Brightness", "Brightness multiplier of the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "blur_dispersion", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Dispersion", "RGB-shift at the center of the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 0.25f);
-  RNA_def_property_float_default(prop, 0.015f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "blur_bloom", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Bloom", "Glow of bright areas in the blurred backdrop");
-  RNA_def_property_range(prop, -1.0f, 5.0f);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+  rna_def_theme_blur_props(srna, true);
 
   /* Shaded. */
   prop = RNA_def_property(srna, "shadetop", PROP_INT, PROP_NONE);
@@ -3141,9 +3119,8 @@ static void rna_def_userdef_theme_space_gradient(BlenderRNA *brna)
   rna_def_userdef_theme_space_common(srna);
 }
 
-static void rna_def_userdef_theme_blur(BlenderRNA *brna) // TODO(Tri): All options below can be summerized in a helper
+static void rna_def_userdef_theme_blur(BlenderRNA *brna)
 {
-  // !!!: Blur 2
   StructRNA *srna = RNA_def_struct(brna, "ThemeBlur", nullptr);
   RNA_def_struct_sdna(srna, "ThemeBlur");
   RNA_def_struct_ui_text(srna, "Theme Backdrop Blur", "Backdrop blur for overlapping regions");
@@ -3160,43 +3137,7 @@ static void rna_def_userdef_theme_blur(BlenderRNA *brna) // TODO(Tri): All optio
   RNA_def_property_ui_text(prop, "Blur Type", "Backdrop blur algorithm");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
-  prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_PIXEL);
-  RNA_def_property_ui_text(prop, "Blur Radius", "Blur strength in pixels");
-  RNA_def_property_range(prop, 0.0f, 64.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 64.0f, 1.0f, 1);
-  RNA_def_property_float_default(prop, 12.0f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "saturation", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Saturation", "Saturation of the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 5.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 5.0f, 0.1f, 2);
-  RNA_def_property_float_default(prop, 1.5f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "contrast", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Contrast", "Contrast of the blurred backdrop");
-  RNA_def_property_range(prop, -1.0f, 2.0f);
-  RNA_def_property_float_default(prop, 0.0f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "brightness", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Brightness", "Brightness multiplier of the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 2.0f);
-  RNA_def_property_float_default(prop, 1.0f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "dispersion", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Dispersion", "RGB-shift at the center of the blurred backdrop");
-  RNA_def_property_range(prop, 0.0f, 0.25f);
-  RNA_def_property_float_default(prop, 0.015f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "bloom", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Bloom", "Glow of bright areas in the blurred backdrop");
-  RNA_def_property_range(prop, -1.0f, 5.0f);
-  RNA_def_property_float_default(prop, 0.5f);
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+  rna_def_theme_blur_props(srna, false);
 
   rna_def_theme_glass_props(srna);
 }
