@@ -1,2 +1,3 @@
 Referenced by issue #113028, Exposure and Gamma sliders don't work in Rendered viewport shading
 Referenced by issue #61334, Crash when loading .blend file saved after using Grease Pencil ellipse tool
+Referenced by issue #61022, sRGB default view transform settings use filmic for color picker
