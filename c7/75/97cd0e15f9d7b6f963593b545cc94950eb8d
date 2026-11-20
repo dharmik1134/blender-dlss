@@ -82,3 +82,4 @@ Referenced by issue #97248, Dependency cycle in drivers using api-defined custom
 Referenced by issue #97235, Weird Crash while sculpting
 Referenced by issue #97215, STRETCHED EDGE ON THE RIGHT SIDE OFF FOOTAGE
 Referenced by issue #97228, Crash in Edit Mode after left-clicking on object with Mirror and Subdivision modifier while X-Ray is enabled
+Referenced by issue #97177, Weird materials occurance with use of a few nodes.
