@@ -1,2 +1,3 @@
 Referenced by commit 44510662e9c, Fix #123541: VSE thumbnails in some cases are drawn outside of the strip
 Referenced by commit 9bdf3fa5f01, Fix T91724: Strip height is too limited
+Referenced by commit ba313f8a74f, Fix crash duplicating sequencer area
