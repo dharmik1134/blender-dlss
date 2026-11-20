@@ -21,3 +21,4 @@ Referenced by issue #97528, Regression: Data Transfer Projected Face Interpolate
 Referenced by issue #97520, Regression: Previous strokes appears when drawing after undo with layer brush
 Referenced by issue #97018, Meshes vertex normals changed via Python API are not used by dupli vert instances
 Referenced by issue #96999, Mesh.calc_normals() after Mesh.transform() does not recalculate normals
+Referenced by issue #96894, Regression: Exported sculpt details are missing till you press clear custom split normals (e.g. after FBX export/import roundtrip)
