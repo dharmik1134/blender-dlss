@@ -16,3 +16,4 @@ Referenced by issue #140151, 4.5 crashes while splitting viewports
 Referenced by issue #140153, Color Attributes data loss using Auto Masking with Face Sets.
 Referenced by issue #140155, Crashed moved view with Eveee rendering
 Referenced by issue #140159, Crash after rotating around a file a bit...
+Referenced by issue #140160, Shortcut does not trigger operator with keymap `Shift + Alt + R`
