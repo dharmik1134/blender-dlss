@@ -1,2 +1,3 @@
 Referenced by commit bdc7c8ff7b4, Tests: Register edit mesh snapping UI tests
 Referenced by commit 5d8151335b6, Fix: Transform: Snap base mid-transform uses moved edit mesh positions
+Referenced by issue #166352, Tests: Register edit mesh snapping UI tests
