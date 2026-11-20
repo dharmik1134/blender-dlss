@@ -1,1 +1,2 @@
 Referenced by issue #113358, Regression: EEVEE: Crash on extract UV from evaluated mesh with open UV Editor and selection
+Referenced by issue #109583, Regression: Crash on COW delete of shared custom data
