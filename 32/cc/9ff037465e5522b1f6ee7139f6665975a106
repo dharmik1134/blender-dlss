@@ -10,3 +10,4 @@ Referenced by issue #92514, Bone snapping to cursor in edit mode snaps to middle
 Referenced by issue #92500, Curve object: Dimensions Broken
 Referenced by issue #92501, Blender crashes when dragging Material-Assets into the 3D Viewport
 Referenced by issue #92503, OSL: Blender crashes when activating object with OSL material
+Referenced by issue #92308, OptiX denoising at high resolutions causes artifacts
