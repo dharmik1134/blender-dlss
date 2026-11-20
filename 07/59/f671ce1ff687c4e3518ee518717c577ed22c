@@ -78,3 +78,4 @@ Referenced by issue #101756, Curve edit mode normal overlay glitch
 Referenced by issue #101747, Random crashes with GPU subdivision on some NVidea GPUs
 Referenced by issue #101710, Bug with autosave in edit mode
 Referenced by issue #101679, Duplicate objects are created when a library overridden collection has new objects added that are then also overridden.
+Referenced by issue #101673, Cycles render causes rigged object offset
