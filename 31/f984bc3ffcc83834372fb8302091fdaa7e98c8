@@ -1,1 +1,2 @@
 Referenced by commit 2dfbf31a413, Display slot menu in Properties Region even if render slot is empty
+Referenced by commit 85e455b2458, Fix slot menu not displayed if render result slot is empty
