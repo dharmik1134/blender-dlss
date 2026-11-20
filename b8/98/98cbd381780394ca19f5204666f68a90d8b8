@@ -8,3 +8,4 @@ Referenced by issue #78265, Auto Render changes the workspace each time you edit
 Referenced by issue #78211, Zoom to Mouse Position is broken in Node Editor (with Trackpad, macOS)
 Referenced by issue #78099, Muting pair of specific Nodes in the Compositor results in crash
 Referenced by issue #78087, Information message
+Referenced by issue #78032, Artifacts around sun in Nishita sky texture at specific sun elevations.
