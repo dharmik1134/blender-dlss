@@ -1,1 +1,2 @@
 Referenced by issue #120478, EEVEE-Next: Mix and Add shaders create artifacts
+Referenced by issue #120405, Viewport Compositor: Image Repeat Tiling in viewport got broken (but in rendering works in both EEVEE and CYCLES, CPU and GPU)
