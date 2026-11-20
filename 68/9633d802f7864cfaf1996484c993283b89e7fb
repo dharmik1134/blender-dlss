@@ -1,2 +1,3 @@
 Referenced by commit fc686ff2576, Fix #139002: Cycles particle object instance appears in center of scene
 Referenced by issue #139238, Fix #139002: Cycles particle object instance appears in center of scene
+Referenced by issue #139002, Particle system object appears in center of scene during render (Blender 4.4.x)
