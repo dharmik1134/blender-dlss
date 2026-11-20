@@ -2,3 +2,4 @@ Referenced by issue #90887, PulseAudio breaks animation playback in new scene (n
 Referenced by issue #90122, Resetting viewport color causes visual artifacts
 Referenced by issue #89748, Render Animation Crash. Linux.
 Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
+Referenced by issue #88089, PulseAudio: Animation playback in viewport corrupts sound output on linux
