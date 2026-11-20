@@ -1,3 +1,4 @@
 Referenced by issue #127092, Regression: Node editor not accepting click-drag after opening file without loading UI
 Referenced by issue #126713, Sculpt spiking
 Referenced by issue #126632, Breakdowner doesn't work properly
+Referenced by issue #126624, Undo in Sculpt Mode crashes Blender
