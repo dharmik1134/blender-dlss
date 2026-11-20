@@ -1,2 +1,3 @@
 Referenced by issue #71982, "Make Single User" function breaks under specific circumstances
 Referenced by issue #71983, script_pyapi_idprop_datablock test fails
+Referenced by issue #71000, Scene statistics dont take hidden state into account (2.80 did)
