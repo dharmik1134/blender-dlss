@@ -3,3 +3,4 @@ Referenced by issue #164517, Fix #161827: Audio mixdown from scripts produces ba
 Referenced by issue #164503, VSE Audio Mixdown Depends on Current Scene Frame When Exporting from the command line with bpy.ops.sound.mixdown
 Referenced by issue #164505, Audio mixdown produces nothing in background mode
 Referenced by issue #163248, Render Audio Doesn't Work at All
+Referenced by issue #161827, "Render Audio" produces bad sound file (when called from scripts)
