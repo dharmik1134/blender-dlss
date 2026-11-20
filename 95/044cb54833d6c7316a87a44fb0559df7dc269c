@@ -1,2 +1,3 @@
 Referenced by commit b10cba70839, Fix: RNA definition errors print garbage instead of the struct name
 Referenced by issue #165820, Fix: RNA definition errors print garbage instead of the struct name
+Referenced by issue #165009, Crash when changing a node group's socket name to an empty string
