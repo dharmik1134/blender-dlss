@@ -64,3 +64,4 @@ Referenced by issue #131850, Group Socket list cannot be scrolled with the mouse
 Referenced by issue #131836, Texture paint - "Texture Mask" stencil is not drawing
 Referenced by issue #131839, Dope sheet crash
 Referenced by issue #131824, Changing the Select>Invert hotkey in Curves Sculpt Mode makes invert direction hotkey button "ctrl" not work for any of the sculpt brushes that have invert brush direction option available.
+Referenced by issue #131827, Choosing "Video Editing" in the Splash Screen causes a crash of the software
