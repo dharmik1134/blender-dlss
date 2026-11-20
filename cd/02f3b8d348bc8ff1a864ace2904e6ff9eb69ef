@@ -1,3 +1,4 @@
 Referenced by issue #162720, When switching selection to the Mesh object, Blender became very laggy
 Referenced by issue #162710, Regression: Canceling a transform (G + Esc) in Grease Pencil Edit Mode deletes the entire frame under specific conditions (post-5.0, Auto-Key on)
 Referenced by issue #162702, Vulkan crash upon adding new material
+Referenced by issue #162691, GPU subdivision: corner normals overlay in edit mode with "On Cage" option is corrupted
