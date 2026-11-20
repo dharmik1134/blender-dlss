@@ -1,1 +1,2 @@
 Referenced by commit b10cba70839, Fix: RNA definition errors print garbage instead of the struct name
+Referenced by issue #165820, Fix: RNA definition errors print garbage instead of the struct name
