@@ -1,3 +1,4 @@
 Referenced by issue #76871, Driver namespace not updated in persistent load handler
 Referenced by issue #76689, Armature layers not indicating the existence of bones
 Referenced by issue #76548, Motion Path Ends at 100 frames instead of set number.
+Referenced by issue #76411, Grease Pencil - Fill texture blending with material color, don't work as expected
