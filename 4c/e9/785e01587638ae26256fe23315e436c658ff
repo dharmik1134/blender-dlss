@@ -1,3 +1,4 @@
 Referenced by commit 4c3d486f693, Fix broken Cycles test build after recent commit.
 Referenced by issue #62134, duplicating a material won't update node group's node tree user count anymore
 Referenced by issue #61767, duplicate-move doesn't work on parented objects
+Referenced by issue #61712, crash when reloading texture
