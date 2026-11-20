@@ -1,2 +1,3 @@
 Referenced by issue #70611, Numerous problems with Eevee and new Bump Map
 Referenced by issue #69773, Blender 2.8/2.81 Sculpting mode do not have 3D cursor and View Lock control. (Paint modes lack of 3D cursor icon in tool shelf too, but have View lock control.)
+Referenced by issue #69739, Follow Path constrainted does not work with deformed pathes
