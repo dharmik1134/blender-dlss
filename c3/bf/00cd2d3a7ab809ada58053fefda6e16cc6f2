@@ -1,1 +1,2 @@
 Referenced by commit 2877d65ccc8, Fix error in pop menu key accelerators from recent commit
+Referenced by issue #110255, Cycles GPU + Light tree: Sun sampling does not work under certain conditions
