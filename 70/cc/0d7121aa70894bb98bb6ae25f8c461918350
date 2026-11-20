@@ -7,3 +7,4 @@ Referenced by issue #82137, Particle not render correctly at frame zero
 Referenced by issue #82111, Compositing not working with loaded images in the render window
 Referenced by issue #82076, boolean issues when extruding a square made by Make Line
 Referenced by issue #82043, Sculpting lasso Mask artefacts
+Referenced by issue #82047, Boolean issues when duplicating and rotating mesh or object
