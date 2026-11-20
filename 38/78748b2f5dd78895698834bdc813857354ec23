@@ -7,3 +7,4 @@ Referenced by issue #146080, Mask Editor: transform gizmos do not shown correctl
 Referenced by issue #146051, Shader: Repeat Zone index seems to be mixed in nested zone
 Referenced by issue #146057, GPU compositor: Convolve node crash
 Referenced by issue #146044, Unable to click node in the right column of GN editor.
+Referenced by issue #146003, Autosave keeps re-saving even if there are no changes and no asterisk in window title
