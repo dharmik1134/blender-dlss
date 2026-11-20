@@ -3,3 +3,4 @@ Referenced by issue #150010, VSE: Scene Synchronization does not update on Mutin
 Referenced by issue #150012, Asset Shelf visibility on Wheight Paint
 Referenced by issue #150015, VSE 5.0 - Audio pitch has trouble refreshing if any changes are made when using retiming keys
 Referenced by issue #150019, Compositor: AOV causes viewport to stop updating
+Referenced by issue #149981, Essential Assets: Chromatic Aberration "Center" vector type is wrong
