@@ -57,3 +57,4 @@ Referenced by issue #85231, Vertex Weight Edit Results are not being read by phy
 Referenced by issue #85212, Mantaflow instability
 Referenced by issue #85217, new boolean difference meshing issue with surfaces
 Referenced by issue #85196, Blender crashes on mesh from pydata with empty polygon
+Referenced by issue #85121, Bug: Shift + L is assigned to two functions in the VSE, so one of them fails.
