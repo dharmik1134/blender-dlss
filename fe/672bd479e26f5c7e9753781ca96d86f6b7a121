@@ -1,2 +1,3 @@
 Referenced by issue #132488, Regression: Sculping: Crash on entering into Sculpt mode while render of edge attribute
 Referenced by issue #131472, 4.2 LTS Dyntopo shape key crash
+Referenced by issue #126512, Regression: Certain icon is not pixel-perfect along Y
