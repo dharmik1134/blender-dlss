@@ -94,3 +94,4 @@ Referenced by issue #132251, FBX Import Error When Bones are Scaled in specific 
 Referenced by issue #132225, -nan(ind) distance between bones with stretch to contraint and scale 0
 Referenced by issue #132215, EEVEE motion blur issues
 Referenced by issue #132205, Transform tool reporting inacurate dimmentions
+Referenced by issue #132196, Intel OpenGL: Camera gizmo can not be shifted with gizmo while Drag Select box is active
