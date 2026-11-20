@@ -21,3 +21,4 @@ Referenced by issue #48546, Blender OOM at startup
 Referenced by issue #48427, Right Click (Object selection) within Linux Mint 17.3
 Referenced by issue #48371, Action Layers not working in newer Blender versions
 Referenced by issue #48274, F-Curve channel name doesn't appear
+Referenced by issue #48215, Linux crash - Right clicking on any mesh will instantly crash Blender
