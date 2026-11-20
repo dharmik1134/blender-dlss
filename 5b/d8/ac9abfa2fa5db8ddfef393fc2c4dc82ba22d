@@ -69,3 +69,4 @@ Referenced by issue #54157, Cycles GPU compute device doesn't work
 Referenced by issue #54132, RGB Curves Node missing the curve
 Referenced by issue #54133, Crash when baking normals with Cycles from object with dupli children
 Referenced by issue #54112, Curve resolution_u param is ignored when it's set before curve.splines.new()
+Referenced by issue #54089, Pass Index in Object Info node does not refresh in Node Tree on change for Object Index
