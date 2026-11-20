@@ -6,3 +6,4 @@ Referenced by issue #122046, Driver expressions only seem to work with integers
 Referenced by issue #121893, Custom Icons crash api `bpy.app.icons`
 Referenced by issue #121803, Workbench Render Fire With Transparent background but NOT Save the image
 Referenced by issue #121463, Graph Editor Keyframe jump operator causes keyframes to shift when invoke outside of the keyframes range in an NLA strip with time offset
+Referenced by issue #121301, 3611 Unlinked Duplicate of Armature Creates Linked Duplicate
