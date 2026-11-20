@@ -17,3 +17,4 @@ Referenced by issue #57755, view3d.select_box is not working properly (multisele
 Referenced by issue #57728, Can't install blender
 Referenced by issue #57677, Hardware acceleration in blender not working correctly while gizmos are present (noticeable lag)
 Referenced by issue #57653, Crash when i switch from edit mode to sculpt mode
+Referenced by issue #57595, UI-Glitch running a soft body animation
