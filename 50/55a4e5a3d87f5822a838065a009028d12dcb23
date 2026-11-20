@@ -10,3 +10,4 @@ Referenced by issue #138357, Vulkan: White Noise Texture Causes Outline Artifact
 Referenced by issue #138360, Batch-Generate Previews fails to save
 Referenced by issue #138364, Geometry Nodes: "Sample Index" on Point doesn't work for Grease Pencil
 Referenced by issue #138355, Switching to rotation during a transformation interprets input as radians instead of degrees.
+Referenced by issue #138340, Grease Pencil 3 strokes loses bone influence (vertex group weight) after deleting one or more vertices
