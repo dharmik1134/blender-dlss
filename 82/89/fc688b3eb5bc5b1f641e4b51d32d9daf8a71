@@ -35,3 +35,4 @@ Referenced by issue #78721, Crash and hang when opening the 2d animation templat
 Referenced by issue #78728, [Cycles] Render Layer only shadow and alpha problem
 Referenced by issue #78714, archimesh not working properly
 Referenced by issue #78688, Blender crashes/closes when clicking a workspace tab (that is in fullscreen in a second window)
+Referenced by issue #78689, UI unresponsive for long periods of time after a file size of 712KB on disk is reached
