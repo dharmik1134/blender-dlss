@@ -32,3 +32,4 @@ Referenced by issue #129230, Slow Cursor movement during transformation on WAYLA
 Referenced by issue #129231, Grless key not supported on WAYLAND UI
 Referenced by issue #129185, Missing contextual flag for Eevee probe behaviour
 Referenced by issue #129123, Slow performance of UIList with many items
+Referenced by issue #129081, 'Scene Time' Node cause lag when playing an animation (constant & unjustified update signal)
