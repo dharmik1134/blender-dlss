@@ -37,3 +37,4 @@ Referenced by issue #111241, Selecting vertex with x-ray toggled on & subdivisio
 Referenced by issue #111192, Intermittent: Shift + MMB unresponsive or very sluggish
 Referenced by issue #111191, Intermittent: Control + MMB to zoom non responsive or sluggish vs mouse speed
 Referenced by issue #111102, AMD radeon pro render not working with vbd
+Referenced by issue #110739, Blender crush while join meshes
