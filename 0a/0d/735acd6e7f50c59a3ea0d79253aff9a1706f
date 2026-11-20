@@ -6,3 +6,4 @@ Referenced by issue #71509, Rendering Workspace header has 2 row height
 Referenced by issue #71510, Rendered view not refreshing on GeForce RTX2080 after changing anything
 Referenced by issue #71498, Cycles renders multiple textures with transparency incorrectly
 Referenced by issue #71499, Linked scene share render property between different scenes
+Referenced by issue #71496, Voronoi Texture difference
