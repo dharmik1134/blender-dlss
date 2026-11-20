@@ -11,3 +11,4 @@ Referenced by issue #143892, Tabbing into Compositor NodeGroup is Crashing Blend
 Referenced by issue #143708, Broken Normals when realizing Instances with Geometry Nodes that have an Object with WeightedNormal Modifier (and mirrored)
 Referenced by issue #143516, Vulkan: ShaderC issue complex material node group
 Referenced by issue #142483, Regression: Incorrect subdivision surface interpolation with custom normals
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
