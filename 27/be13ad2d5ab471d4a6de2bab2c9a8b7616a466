@@ -9,3 +9,4 @@ Referenced by issue #134261, Shader node color wheel does not reset color wheel 
 Referenced by issue #134262, Different shader nodes have different whiteish default values
 Referenced by issue #134260, Shader node color wheel numeric values don't update when backspacing inside the color wheel to reset the color
 Referenced by issue #134248, Color wheel backspace issues on rgb shader node and others
+Referenced by issue #134071, Graph Editor Hide Unselected Curves doesn't work
