@@ -1,1 +1,2 @@
 Referenced by issue #77102, (v2.82+, CYCLES) Rendering with motion blur enabled causing unexpected, broken-looking result on specific frames
+Referenced by issue #77090, Generative modifiers (solidify, mirror) draw face normals from original face (wrong direction)
