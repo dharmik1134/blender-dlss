@@ -4,3 +4,4 @@ Referenced by issue #132080, Fix #132042: Wrong IDname handling when moving a lo
 Referenced by issue #130194, Blendfile corruption when loading a local Image which is already loaded through linked data
 Referenced by issue #130197, Fix #125787: Textures don't load for brushes when using "Use Relative Paths" option.
 Referenced by issue #125787, Textures don't load for brushes when using "Use Relative Paths" option
+Referenced by issue #122131, Crash on Undo after editing an Image from a Linked Library
