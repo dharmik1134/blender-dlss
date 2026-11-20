@@ -6,3 +6,4 @@ Referenced by issue #159489, Dopesheet: Scale zero does not work well with unsna
 Referenced by issue #93930, Dope Sheet shows absolute keyframe translation instead of delta
 Referenced by issue #91766, NLA Editor - Segmentation fault on strip resize
 Referenced by issue #91219, Crash canceling scale keyframes in dope sheet grease pencil
+Referenced by issue #90872, Dopesheet mangles keyframes
