@@ -1,3 +1,4 @@
 Referenced by issue #125551, Crash when attempting to render on Snapdragon X Elite
 Referenced by issue #123050, Eevee (next vs legacy), is almost 10 times slower
 Referenced by issue #122905, Line Mask toggles snapping mode to on when CTRL is released if operation is started via CTRL-Drag
+Referenced by issue #122883, GPv3: Crash when converting GPv3 with mesh output via geometry nodes to Curves object
