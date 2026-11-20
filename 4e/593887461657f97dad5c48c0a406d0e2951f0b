@@ -1,3 +1,4 @@
 Referenced by issue #151881, Node wrangler error using Lazy connect with pick socket
 Referenced by issue #151819, Reflection Plane Probe incorrectly shows the outside HDRI all the times
 Referenced by issue #151778, `template_popup_confirm`'s Cancel button requires two clicks to dismiss panel popup
+Referenced by issue #151764, python builtin shader `POLYLINE_UNIFORM_COLOR` problem
