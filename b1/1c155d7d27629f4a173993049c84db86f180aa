@@ -1,1 +1,2 @@
 Referenced by issue #166393, Compositor: Texture transforming does scaling instead of translating
+Referenced by issue #165561, 5.3 Regression: Compositor node previews do not work if node is only used in render output
