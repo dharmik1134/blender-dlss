@@ -6,3 +6,4 @@ Referenced by issue #99276, Semi transparent render results saved to tiff or png
 Referenced by issue #99087, Cycles fully transparent shader is brighter when a Clear Coat shader is behind it
 Referenced by issue #98848, particle info in  random doesn't work
 Referenced by issue #98631, Particle hair with density influenced by texture is (partially) invisible with cycles CUDA backend
+Referenced by issue #98620, Regression: Video sequencer screen corruption occurs when resizing
