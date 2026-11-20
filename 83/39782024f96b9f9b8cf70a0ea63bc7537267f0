@@ -1,1 +1,2 @@
 Referenced by commit 4b727d6ceff, Fix: Geometry Nodes: Building without OpenVDB broken due to hidden enums
+Referenced by issue #163274, Geometry Nodes: Rasterize Points (Quadratic/Cubic) and Sample Grid (Triquadratic/Tricubic) use mismatched kernel weights
