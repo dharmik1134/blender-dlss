@@ -1,2 +1,3 @@
 Referenced by commit e816b481e02, Fix #121004: bmesh.ops.dissolve_limit wrong in certain cases
 Referenced by commit fd234fe1ced, Fix #106745: Subdivision surface crash with more than 8 UV maps
+Referenced by commit 14efe700044, Fix #106128: OBJ exporter crash when a mesh only has loose vertices
