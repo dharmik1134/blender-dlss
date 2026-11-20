@@ -7,3 +7,4 @@ Referenced by issue #159572, Instancing meshes with shape keys still creates new
 Referenced by issue #159429, `Closure to List` uses incorrect output socket identifiers
 Referenced by issue #159323, Compact side bar tabs can be cut off
 Referenced by issue #159329, Mapping Node Location is broken
+Referenced by issue #159313, Get List Item Index Not Working With Field
