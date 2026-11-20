@@ -5,3 +5,4 @@ Referenced by issue #160332, EEVEE: Render motion blur with particles in 5.2 bet
 Referenced by issue #159205, Duplicate edge length overlays with instanced vertices from geometry nodes
 Referenced by issue #158282, draw_handle.hh:315 - Code marked as unreachable has been executed.
 Referenced by issue #157813, EEVEE: Blender crashes when disabling Camera Ray Visibility on an object that uses Volume material
+Referenced by issue #157814, Fix #157813: Segfault when Camera Ray Visibility is toggled
