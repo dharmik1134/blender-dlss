@@ -18,3 +18,4 @@ Referenced by issue #101491, Geometry Nodes: 3D Viewport Overlay Statistics don'
 Referenced by issue #101473, Cutter in Stroke Draw Mode Does not cut off part of the stroke
 Referenced by issue #101478, Regression: Crash when Sculpt Mode is selected.
 Referenced by issue #101458, Cycles: Changing volume density when path guiding is enabled causes crash
+Referenced by issue #101451, Geometry Nodes: Curve attribute overlay disappears when object origin is out of view
