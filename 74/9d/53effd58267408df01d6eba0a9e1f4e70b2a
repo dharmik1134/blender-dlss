@@ -1,2 +1,3 @@
 Referenced by issue #66109, Knife tool  creates unpredictable geometry.
 Referenced by issue #66015, Particle Frame Start can't be set bigger than 200
+Referenced by issue #65839, CL_INVALID_KERNEL_NAME Error on Radeon VII
