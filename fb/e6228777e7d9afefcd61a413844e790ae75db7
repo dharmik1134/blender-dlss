@@ -96,3 +96,4 @@ Referenced by issue #162991, EEVEE: Zero-Radius lights create a specular highlig
 Referenced by issue #162977, Shrinkwrap constraint custom space does not work as described
 Referenced by issue #162978, Node Editor: Add Node Search menu selection defaults to nearest cursor position not top of list
 Referenced by issue #162983, Geometry Nodes: 'Fillet Curve' in Bezier mode collapses to Poly/Linear at Limit Radius threshold
+Referenced by issue #162984, Retain Visibility Toggle if you hide and unhide Collection
