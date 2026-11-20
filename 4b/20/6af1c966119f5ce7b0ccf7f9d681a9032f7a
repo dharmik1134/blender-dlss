@@ -13,3 +13,4 @@ Referenced by issue #57819, Torus
 Referenced by issue #57802, crash
 Referenced by issue #57803, crash
 Referenced by issue #57764, Cycles Render Crash
+Referenced by issue #57755, view3d.select_box is not working properly (multiselection)
