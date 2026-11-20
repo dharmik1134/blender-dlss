@@ -1,3 +1,4 @@
 Referenced by issue #86555, Eevee: SSS with black scale results in overblown white color
 Referenced by issue #85820, False Color not available in color management
 Referenced by issue #85609, Viewport "vibrates" when mouse input is active
+Referenced by issue #85549, GPencil's draw tool has its strokes offset after using fill tool
