@@ -4,3 +4,4 @@ Referenced by issue #85378, Extrude along normals operator displays wrong status
 Referenced by issue #85379, Cube projection size parameter is wrong
 Referenced by issue #85194, Smart UV project produces wrong, stretched UVs regardless of "Correct Aspect" option state
 Referenced by issue #84715, Smart UV Project crashes
+Referenced by issue #84666, Boolean modifier defaults to Exact mode, causing Blender freeze with high poly meshes.
