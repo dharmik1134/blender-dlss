@@ -8,3 +8,4 @@ Referenced by issue #151128, Fix #150131: Selection state of edit bone root/tip 
 Referenced by issue #150892, Fix #150131: Selection state of edit bone root/tip not preserved
 Referenced by issue #150121, Fix #150081: Regression: Assign Automatic From Bones doesn't work
 Referenced by issue #150081, Assign Automatic From Bones doesn't work in 5.0
+Referenced by issue #148212, Regression: Auto IK doesn't work in 5.0
