@@ -2,3 +2,4 @@ Referenced by commit 08015e74014, Fix #141026: Degenerate Dissolve crashes Blend
 Referenced by commit a20f3673795, Fix #141026: Degenerate Dissolve crashes Blender.
 Referenced by issue #141713, Crash when switching rendering devices
 Referenced by issue #141400, Blender becomes unresponsive when adding a metaball under specific conditions
+Referenced by issue #141063, When a material's render method is set to "Blended", Cryptomatte does not work.
