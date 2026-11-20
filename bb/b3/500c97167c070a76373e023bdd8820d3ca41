@@ -11,3 +11,4 @@ Referenced by issue #66316, "Open on Mouse Over" does not work in all menus
 Referenced by issue #66319, Crash / Hang
 Referenced by issue #66310, child of / copy location slows the sstem
 Referenced by issue #66312, Undo don't restor proper geometry in sculpt mode
+Referenced by issue #66295, Collection instance duplicates don't have selection outline
