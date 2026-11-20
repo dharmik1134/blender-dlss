@@ -4,3 +4,4 @@ Referenced by issue #47815, Do not play in movie clip editor properly if I press
 Referenced by issue #47803, Progressive Render Crash
 Referenced by issue #47807, Alt+F9 shortcut doesn't hide the header
 Referenced by issue #47794, Point density sometime seems streched when rendered on GPU
+Referenced by issue #47796, 2.77 RC2 - Material preview won't update
