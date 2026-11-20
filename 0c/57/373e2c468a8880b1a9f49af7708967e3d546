@@ -1,2 +1,3 @@
 Referenced by issue #71236, Cloth and Mask Mesh Keyframed resets cloth simulation from the keypoint frame
 Referenced by issue #70936, Bug: Ubuntu Graphical Errors upon returning from pm-suspend
+Referenced by issue #70909, QuadriFlow Remesh in Object Mode uses symmetry options from Sculpt Mode
