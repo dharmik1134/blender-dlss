@@ -5,3 +5,4 @@ Referenced by issue #115326, Memory leak toggling dyntopo on and off with empty 
 Referenced by issue #115322, Emission + EEVEE = Crash (4.1)
 Referenced by issue #115304, Node Tools sometimes stop executing at all for no apparent reason
 Referenced by issue #115310, Bone collections can be added to system-overridden (i.e. non-user-editable) armatures
+Referenced by issue #115298, Sculpt mask gets removed with undo involving mode change
