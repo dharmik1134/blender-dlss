@@ -9,3 +9,4 @@ Referenced by issue #103195, Sculpting - Face Sets, Initialise Face Sets - By Ed
 Referenced by issue #103163, Sculpting - Box Masking - Front Face Only overdone to sides as well
 Referenced by issue #103166, Sculpting - Cavity - Create Mask on View Normal only do not work
 Referenced by issue #103142, Sculpting - Auto-masking (Alt+A) Cavity - does not work
+Referenced by issue #103137, Sculpting - Fast Navigate option for multires do not appear to work
