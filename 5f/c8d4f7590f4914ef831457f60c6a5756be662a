@@ -2,3 +2,4 @@ Referenced by issue #141709, VSE: Retiming and Speed Control are not automatical
 Referenced by issue #138896, Vulkan GPU Subdive: Crashes Blender after a while
 Referenced by issue #138904, Blender crashes while opening Blender 4.4.3 and Blender 5.0 Alpha
 Referenced by issue #138887, Clay Strips brush is ignoring all Auto-Masking settings
+Referenced by issue #138877, Inserting keyframes via auto-key when modifying a property button does not deselect
