@@ -21,3 +21,4 @@ Referenced by issue #64284, Mirroed Collection Intances have flipped normals/fac
 Referenced by issue #64270, Stereoscopy always renders anaglyph, regardless of settings
 Referenced by issue #64265, Right click on graph editor crash blender
 Referenced by issue #64245, Joining objects deletes UV map
+Referenced by issue #64237, 2.8 | dragging an mp4 in the video editor immediately crashes Blender
