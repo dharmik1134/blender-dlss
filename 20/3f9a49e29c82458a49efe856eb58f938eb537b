@@ -2,3 +2,4 @@ Referenced by commit 9b6233b27ce, Partial revert "Edit Mesh: Change color behavi
 Referenced by issue #65104, Wireframe Shading in Edit Mode is a Semi Transparent White Since Yesterday's Shading Update.
 Referenced by issue #65081, Sculpting workspace now starts in Studio lighting mode
 Referenced by issue #65082, New Workspaces created with the  /+\ tab do not replicate the initial state of the default ones.
+Referenced by issue #65084, Workspace tab behavior is buggy.
