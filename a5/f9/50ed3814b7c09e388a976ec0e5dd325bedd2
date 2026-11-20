@@ -1,3 +1,4 @@
 Referenced by issue #56684, 2.80 Crashes with 16K HDR Background World Images and Eevee Rendering
 Referenced by issue #56657, create a collection instance containing probes crash blender
 Referenced by issue #56647, Key Configuration - Unable to Save
+Referenced by issue #56639, [2.8] Crash when overwritting armature pose on Copy/Paste pose with same pose
