@@ -75,3 +75,4 @@ Referenced by issue #166651, Render engine swap, just on new scene
 Referenced by issue #166653, blender keeps crashing!!!
 Referenced by issue #166634, New Blender's bug
 Referenced by issue #166635, Integer vector intercepts color socket noodle after drag and drop
+Referenced by issue #166638, Editing meshes with a smooth corrective modifier can cause a crash
