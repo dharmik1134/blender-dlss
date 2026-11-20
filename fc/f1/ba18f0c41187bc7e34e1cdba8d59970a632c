@@ -4,3 +4,4 @@ Referenced by issue #92749, Metaballs geometry nodes instancing bug+workaround
 Referenced by issue #92745, Asset Browser breaking UI
 Referenced by issue #92682, Eevee Motion Blur crash
 Referenced by issue #92662, Geometry Nodes "Curve to Mesh" "Fill Cap" Option Crashes Blender
+Referenced by issue #92647, Some sculpting brushes work incorrectly on the Grease Pencil object with Armature.
