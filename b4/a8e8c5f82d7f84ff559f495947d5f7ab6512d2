@@ -1,3 +1,4 @@
 Referenced by commit 35f0bddce4f, Fix #151660: Crash from uninitialized anim_mirror_object field
 Referenced by issue #153002, Crash: opening a file with a mirror object set in the animation panel of the sidebar
 Referenced by issue #151752, Fix #151660: Crash from uninitialized anim_mirror_object field
+Referenced by issue #151660, Blender crashes suddenly when I open my file.
