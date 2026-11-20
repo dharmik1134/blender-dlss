@@ -66,3 +66,4 @@ Referenced by issue #121721, Blender Eevee Compositor Crash with Line Art & Moti
 Referenced by issue #121714, does not import mesh lines correctly from files .dae
 Referenced by issue #121677, Turning on a collection moves objects unexpectedly outside of undo history
 Referenced by issue #121628, Particle System and negative frames
+Referenced by issue #121501, Bad freezing on Mac
