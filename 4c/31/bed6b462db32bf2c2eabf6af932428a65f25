@@ -35,3 +35,4 @@ Referenced by issue #58351, Make Single User crashes
 Referenced by issue #58354, Rip Region Tool is unpredictable
 Referenced by issue #58339, Blender does not refresh modifier related animation (Dependency graph problem?)
 Referenced by issue #58340, Drivers Editor : Cannot pick object in other window
+Referenced by issue #58341, Add Driver : Clicking the pickers (object / input variable) dont work
