@@ -1,2 +1,3 @@
 Referenced by issue #156003, Benchmark: Bisecting performance regressions
 Referenced by issue #155452, Mesh to curve node does not convert faces anymore
+Referenced by issue #155439, No mesh export on some Geometry Nodes setup with instances
