@@ -1,1 +1,2 @@
 Referenced by commit 733e4d827ac, Refactor: Use asset representation from context instead of asset handle
+Referenced by commit d973cc7992e, Assets/BPY: Remove unnecessary asset handle related RNA members
