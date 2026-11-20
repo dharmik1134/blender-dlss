@@ -1,1 +1,2 @@
 Referenced by issue #143538, RNA: Fix bitflags enum properties writing outside of their defined bitmask
+Referenced by issue #143405, Fix #143360: Separate geometry flags RNA access from weight proximity modifier
