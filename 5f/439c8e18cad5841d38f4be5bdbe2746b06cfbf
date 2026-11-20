@@ -15,3 +15,4 @@ Referenced by issue #140075, Grease Pencil Softness Artifacts
 Referenced by issue #140076, Blender 4.5 beta crashes when entering Edit Mode and selecting vertices/edges/faces (Vulkan only)
 Referenced by issue #140078, Regression: Sculpt vertex paint brushes produce NaN values
 Referenced by issue #140056, Vulkan: Blender crashes in edit mode doing selections
+Referenced by issue #140059, Blender Crashes When Clicking on Default Cube in Edit Mode After Switching to Vulkan Backend
