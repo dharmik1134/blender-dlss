@@ -14,3 +14,4 @@ Referenced by issue #76075, Mantaflow replay length change doesn't take into acc
 Referenced by issue #76076, Mantaflow change origin fail
 Referenced by issue #76043, Select Edge Loop not working 2.83
 Referenced by issue #76045, Gizmo line_width does not work in latest version
+Referenced by issue #76053, Rigid Body properties disappears after deleting rigid body constraint object and undoing
