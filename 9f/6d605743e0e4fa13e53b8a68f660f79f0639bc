@@ -3,3 +3,4 @@ Referenced by issue #132893, Node Groups are completely broken
 Referenced by issue #132894, Overlay Next: Edit Mode Xray not working when set to 1.0
 Referenced by issue #132895, Dashed/flickering wireframe overlay on solid shading
 Referenced by issue #132897, Empty overlay is blocked by Floor and Axis overlays
+Referenced by issue #123012, Cycles: Improve the coverage of automated regression tests
