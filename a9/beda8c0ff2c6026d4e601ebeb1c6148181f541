@@ -6,3 +6,4 @@ Referenced by issue #163694, Compositor Crash when viewing certain nodes
 Referenced by issue #163673, Grease Pencil: Crazy Space for editing broken on Set Position node operation
 Referenced by issue #163648, Remote Asset Library never Append (always Pack)
 Referenced by issue #163647, Copy paste between blend files fails to resolve circular dependencies
+Referenced by issue #163637, Fix #150898: PyAPI: Avoid spurious warnings for menu enum defaults
