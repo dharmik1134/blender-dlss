@@ -75,3 +75,4 @@ Referenced by issue #163210, `GPUOffScreen` depth from `draw_view3d` does not wo
 Referenced by issue #163205, running `bpy.ops.grease_pencil.layer_move` many times causes user interface slowdown?
 Referenced by issue #163190, Blender 5.2 freeze with raycast node
 Referenced by issue #163181, Access violation crash in bake_object_check (BKE_reportf) when baking — reproducible across 5.2.0 and 5.2.1 LTS
+Referenced by issue #163163, Blender crashes when I try to copy driver from one project to another
