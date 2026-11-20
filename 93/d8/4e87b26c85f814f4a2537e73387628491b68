@@ -1,3 +1,4 @@
 Referenced by commit 09b68223c34, Fix #154462 : Mesh Data Transfer UI misses mapping options for colors
 Referenced by issue #154507, Fix #154462 : Mesh Data Transfer UI misses mapping options for colors
 Referenced by issue #103400, Regression: Not possible to transfer Color Attributs Layer with "Transfer Mesh Data Layout"
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
