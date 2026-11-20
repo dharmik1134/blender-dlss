@@ -3,3 +3,4 @@ Referenced by issue #160668, Blur is wrong when using camera compositor
 Referenced by issue #159205, Duplicate edge length overlays with instanced vertices from geometry nodes
 Referenced by issue #158222, Freestyle: can't render only edge marks
 Referenced by issue #158131, Shader to RGB output results in black when connected to Mix Shader
+Referenced by issue #157855, Property panel. Quick Ctrl+Wheel roll over the list/options rolls tabs instead list items.
