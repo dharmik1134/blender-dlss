@@ -11,3 +11,4 @@ Referenced by issue #69708, Shift + double LMB click to smooth mask deactivates 
 Referenced by issue #69711, Undo-related crash with custom Python operator
 Referenced by issue #69697, Toggle Bone Options: Can't toggle inherit scale
 Referenced by issue #69700, grease pencil & weight paint
+Referenced by issue #68586, Crash when hiding collection that contains a disabled collection
