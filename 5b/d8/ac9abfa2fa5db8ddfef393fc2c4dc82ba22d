@@ -28,3 +28,4 @@ Referenced by issue #57788, Rendering Still - Blender automatically appends Fram
 Referenced by issue #57699, Doubled Animation Render Output using only File Output Nodes
 Referenced by issue #57673, FBX lost custom vertex normals after import to 3dsMax
 Referenced by issue #57663, Exported FBX has broken hard edges in 3dsMax
+Referenced by issue #57658, Wrong vertex-per-face normal lines overlay
