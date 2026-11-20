@@ -1,2 +1,3 @@
 Referenced by commit 16e1b18dd88, Cleanup: Rename `scene.c`'s `FOREACHID_PROCESS` macro to `FOREACHID_PROCESS_IDSUPER`.
 Referenced by issue #92494, Node Snapping is scaled with Interface Resolution Scale
+Referenced by issue #92495, Geometry Nodes - Automatic realization ofPoint Distribute Node behaves different than explicit
