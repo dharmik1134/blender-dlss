@@ -10,3 +10,4 @@ Referenced by issue #62037, Collection still visible inside instance, despite op
 Referenced by issue #62040, Irradiance Volume broken
 Referenced by issue #62022, bendy bones segments animation crash
 Referenced by issue #62021, Wireframe input node doesn't work properly
+Referenced by issue #58209, 3D cursor not respecting orientation setting if other tools are active.
