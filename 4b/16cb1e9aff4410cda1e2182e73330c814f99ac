@@ -1,1 +1,2 @@
 Referenced by issue #86046, Bezier Curve handles stopped moving towards/away from Bezier Point with Scale
+Referenced by issue #85987, Grease Pencil selections fail when GP layer is parented to an animated object
