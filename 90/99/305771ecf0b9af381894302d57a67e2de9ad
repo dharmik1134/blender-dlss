@@ -14,3 +14,4 @@ Referenced by issue #62719, rendering face dots from the reverse side of mesh
 Referenced by issue #62720, Importing Alembic Mesh Causes Blender To Crash As Well As Alembic Sequences/Playback of Alembic sequences does not work
 Referenced by issue #62727, Split kernel error: failed to load kernel_path_init in 2.8 Cycles, Blender crashes.
 Referenced by issue #62706, Orphan Data : I have now to save a file, close and reopen it, only then I can purge previous deleted meshes
+Referenced by issue #62707, Blender crashes when opening file - Older beta opens the file normal
