@@ -5,3 +5,4 @@ Referenced by issue #123169, blender sculpt mode toggle inverse visible faceset 
 Referenced by issue #123078, Regression: Opening a file would crash in `OpenColorIO_v2_3`
 Referenced by issue #122707, blender sculpt Sampling grid density bug
 Referenced by issue #122607, Regression: Connecting deactivated viewer node via shortcut causes crash
+Referenced by issue #122581, Regression: Crash for flat mesh
