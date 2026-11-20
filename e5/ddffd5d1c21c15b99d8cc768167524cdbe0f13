@@ -1,3 +1,4 @@
 Referenced by issue #154244, Purging 'Unused Data' Causes Blender to Freeze/Crash
 Referenced by issue #141235, Unable to pick any brush from the Asset Popup
 Referenced by issue #140886, Reordering strokes in Grease Pencil object seemingly destroys vertex groups, despite being visibly unchanged
+Referenced by issue #140853, Crashes on slide operators
