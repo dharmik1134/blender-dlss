@@ -6,3 +6,4 @@ Referenced by issue #92787, Cursor jumping to edge of screen when lifting pen fr
 Referenced by issue #92751, Grease Pencil: Eraser Brush ends on maximum radius
 Referenced by issue #92436, Erratic pen pressure
 Referenced by issue #90952, Pen Tablet is inconstant/broken with WinTab.
+Referenced by issue #90889, Wintab temporarily lacks pressure when switching windows
