@@ -3,3 +3,4 @@ Referenced by issue #70809, 2D masks broken
 Referenced by issue #70737, Text Objects' Normals flipped and Topology broken between rB54a9649e2636 and rB40a55be82cf5
 Referenced by issue #70716, smooth shading doesn't appear work at all in both cycles and EEVEE
 Referenced by issue #70675, Grease Pencil Color Management inconsistencies
+Referenced by issue #70659, Warning, Regression, slow vertex selection
