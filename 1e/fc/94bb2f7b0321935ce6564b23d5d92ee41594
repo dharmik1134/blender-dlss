@@ -8,3 +8,4 @@ Referenced by issue #102778, Crash - Blender crashes if an assetbrowser editor h
 Referenced by issue #102610, Regression: Asset disappearing on refresh
 Referenced by issue #102481, GN: Crash with Shift+A when using asset files with node groups in them
 Referenced by issue #102482, GN: Crash with Shift+A when editing files containing node group assets
+Referenced by issue #68935, Unified object and geometry I/O handling
