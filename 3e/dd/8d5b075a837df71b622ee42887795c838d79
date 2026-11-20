@@ -4,3 +4,4 @@ Referenced by issue #73161, [Mantaflow] Particles not generated on Plane object
 Referenced by issue #73147, FBX vertex parent to curve export crash (python acces to matrix_local issue / 'give_parvert' misses curve_cache)
 Referenced by issue #73149, Adjust last operation menus
 Referenced by issue #73133,  I can only use 4 UDIM textures
+Referenced by issue #71388, Face turns transparent when adding a new material in Edit mode
