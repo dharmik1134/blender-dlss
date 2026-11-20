@@ -57,3 +57,4 @@ Referenced by issue #116033, mixamo addon 1.11.11 not workin in blander 4
 Referenced by issue #116014, Geometry node generates points with coordinates of -0
 Referenced by issue #116019, Regression: Solidify Crease Inner not working with edge crease attribute
 Referenced by issue #116007, Link external collection, linked collection position is incorrect
+Referenced by issue #116011, Sort Color Attributes by Name Does Not Work
