@@ -25,3 +25,4 @@ Referenced by issue #156867, blender crash
 Referenced by issue #156683, crash
 Referenced by issue #156574, Fluid simulation is only cached on 1st frame
 Referenced by issue #156537, Blender 5.1: No audio playback in VSE (Sequencer) while render output contains correct audio
+Referenced by issue #156425, Segmentation fault (core dumped)
