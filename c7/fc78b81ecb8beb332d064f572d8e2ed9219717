@@ -1,1 +1,2 @@
 Referenced by issue #162639, File Menu Hidden UI Issue
+Referenced by issue #150536, New windows (open file, save file, edit preferences,...) hang the app under Ubuntu 25.10 in a Wayland session
