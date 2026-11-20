@@ -2,3 +2,4 @@ Referenced by issue #124783, Blender save image glitch
 Referenced by issue #124764, Eevee light angle issue between viewport and render
 Referenced by issue #124765, Eevee Next doesn't work in Scenes for Mac
 Referenced by issue #124745, Voronoi Texture Smoothness Socket Input also is used as Lacunarity in Smooth F1
+Referenced by issue #124728, Screen Space Reflections cannot be found in render menu
