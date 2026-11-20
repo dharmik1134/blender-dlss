@@ -2,3 +2,4 @@ Referenced by issue #77335, Circle Select tool selects faces perpendicular to th
 Referenced by issue #77130, Visually broken/stepped wireframe in object mode (regression)
 Referenced by issue #77118, Negative numeric transforms are broken
 Referenced by issue #77067, GPencil: Object without materials cannot use Vertex Color mode
+Referenced by issue #77073, Collections: Exclude From ViewLayer toggle will leave the object in multiple modes (e.g. unable to set as active object)
