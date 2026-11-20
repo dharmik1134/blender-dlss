@@ -9,3 +9,4 @@ Referenced by issue #119841, Eevee: mipmaps only "kick in" at much larger distan
 Referenced by issue #119831, Vertex weights menu cannot be operated by mouse dragging
 Referenced by issue #119834, Curve with geometry nodes not visible in Edit Mode even though "Display modifier in Edit Mode" is off
 Referenced by issue #119817, Crash Blender 4.1 when opening a model from Blender 4.0
+Referenced by issue #119812, Anim: Add Child Collection adds a brother bone collection
