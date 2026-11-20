@@ -7,3 +7,4 @@ Referenced by issue #60696, Crash on Cycles render at end of render
 Referenced by issue #60699, EEVEE Diffuse ignores world material
 Referenced by issue #60683, Repeatable Software Crash during BAKE Ambient Occlusion operation in Cycles Render Mode
 Referenced by issue #60684, Fourth and subsequent vertex color / UV layers displayed black
+Referenced by issue #60685, Blender crashes when I switch form object mode to particle edit
