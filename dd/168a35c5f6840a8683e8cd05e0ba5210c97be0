@@ -1,1 +1,2 @@
 Referenced by commit 2900cfa50ab, MEM_guardedalloc: Add template 'type-safe' versions of MEM_mallocN.
+Referenced by issue #135531, MEM_guardedalloc: Add template 'type-safe' versions of MEM_mallocN.
