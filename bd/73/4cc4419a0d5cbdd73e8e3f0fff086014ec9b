@@ -23,3 +23,4 @@ Referenced by issue #93040, Optix Denoising seems not work properly in Blender 3
 Referenced by issue #92442, enabling motion blur in EEVEE stops cryptomatte object from working.
 Referenced by issue #91797, Weird volumetric artifacts in Cycles (X) rendering
 Referenced by issue #91358, Evee crashes when rendering
+Referenced by issue #87966, Mac with m1 chip faile to import any videos in video editing mode
