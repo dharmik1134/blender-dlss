@@ -61,3 +61,4 @@ Referenced by issue #163457, macOS: Color eye dropper doesn't sample the right c
 Referenced by issue #163456, macOS: Object eye dropper does not work across Blender windows
 Referenced by issue #163442, Plane-constrained translation accepts second numeric component but does not apply it
 Referenced by issue #163428, Remesh modifier "Scale" precision in UI inconsistent with arrow incrementing
+Referenced by issue #163410, Node frames can be muted, and it only impacts the colour of node timings
