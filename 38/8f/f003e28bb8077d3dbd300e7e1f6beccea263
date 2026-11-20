@@ -8,3 +8,4 @@ Referenced by issue #62628, explosions
 Referenced by issue #62622, Blender 2.8 - viewport does not show changes in animated vertex positions without clicking a viewport shading button every time
 Referenced by issue #62614, Eevee - adding new scene using 'Copy Settings' produces new scene but with the default settings
 Referenced by issue #62597, Torus - Crash when changing parameters
+Referenced by issue #62605, AddonBug
