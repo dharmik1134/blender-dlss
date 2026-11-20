@@ -11,3 +11,4 @@ Referenced by issue #65730, Excluding and then Including a collection in the Out
 Referenced by issue #65731, Unit conversion in data fields doesn't work
 Referenced by issue #65699, GPencil Weight Painting unresponsive
 Referenced by issue #65701, Point Density Emission GPU Render Error
+Referenced by issue #65702, load factory erasing all setting without any confirmation
