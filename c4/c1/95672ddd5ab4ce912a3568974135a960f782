@@ -1,2 +1,3 @@
 Referenced by issue #86805, Inconsistent Boolean Behavior (2.93 regression?)
 Referenced by issue #86799, 2.92 crashes when Duplicating Object inside Collection used for Boolean (set to "Fast" Solver)
+Referenced by issue #86788, Cycles Motion Blur disappears for Rotating object with speed 360˚/frame or its multiples
