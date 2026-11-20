@@ -5,3 +5,4 @@ Referenced by issue #122680, Search in Addons / Extensions doesnt seem to work
 Referenced by issue #122681, Hue slider jumping to zero position if saturation value equal to zero
 Referenced by issue #122685, Curve to mesh crashes Blender under certain cases
 Referenced by issue #122669, Compositor: Corrupted output and occasional crash
+Referenced by issue #122678, 3D-Coat Applink not working: No module named 'io_coat3D'
