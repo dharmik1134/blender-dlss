@@ -1,0 +1,1 @@
+Referenced by issue #145714, Assert running mesh.validate() editing layer that isn't mutable
