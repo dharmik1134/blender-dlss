@@ -42,3 +42,4 @@ Referenced by issue #166728, Exporting armature in Rest Position Toggle doesn't 
 Referenced by issue #166729, Ghost lines in edit mode with select mode: vertex
 Referenced by issue #166717, Voronoi distance to edge is broken when using the scale socket and a displaced coordinate
 Referenced by issue #166719, Snap Base ignores the instance transform when the base is set on the moved collection instance's own geometry
+Referenced by issue #166707, Glare node mute inconsistency
