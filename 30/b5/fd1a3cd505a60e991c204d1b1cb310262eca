@@ -1,3 +1,4 @@
 Referenced by issue #87418, Blender renders wrong in viewport
 Referenced by issue #86701, Geometry nodes Cube and UV Sphere mesh size
 Referenced by issue #86690, Eevee: Glossy shader witn 0 roughness become Emssive white
+Referenced by issue #86692, Line Art modifier animation screen refresh problem
