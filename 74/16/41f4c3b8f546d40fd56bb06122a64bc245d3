@@ -2,3 +2,4 @@ Referenced by issue #66101, Blender Cloud Addon Activation Error
 Referenced by issue #65951, Saving project right before rendering (Cycles) causes empty render-preview
 Referenced by issue #65953, Minimum Transparency Setting Missing
 Referenced by issue #65955, Grease Pencil: drawing shapes on surface causes intense viewport flickering
+Referenced by issue #65936, DOF bug in EEVEE when using apha blending on a princpled shader.
