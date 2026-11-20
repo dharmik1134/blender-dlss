@@ -4,3 +4,4 @@ Referenced by issue #88788, When selected a texture in the Properties panel show
 Referenced by issue #88774, Bookmarks in file manager doesn't allow to delete a folder removed from the system
 Referenced by issue #88768, 2.93 Render preview not working with previous 2.92 files...
 Referenced by issue #88755, Blender opens a new render window even when one is open already.
+Referenced by issue #88734, Geometry Nodes: Delete Geometry node crash when selection attribute field is empty
