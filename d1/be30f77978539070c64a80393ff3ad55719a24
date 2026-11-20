@@ -1,3 +1,4 @@
 Referenced by issue #62439, No particle position updates when rendering animation using cycles + motion blur + center on frame
 Referenced by issue #62420, Timeline cache behaves weird after rendering a frame (particles)
 Referenced by issue #54996, The bridge tool fails in a situation with multiple rows of faces facing each other
+Referenced by issue #54962, Material combination causing crash on CPU render or CUDA error on GPU render with modifier index offset
