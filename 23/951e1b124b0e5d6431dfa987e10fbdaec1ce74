@@ -6,3 +6,4 @@ Referenced by commit 44bfeb22147, Fix #140078: Sculpt Paint brushes can apply Na
 Referenced by commit 11312546449, Fix #139969: Clay Strips brush can corrupt mesh
 Referenced by issue #141016, Compositor: Image + Scale + Displace + Field breaks result
 Referenced by issue #140485, Breakdown tool not working in newer 4.5.0 builds
+Referenced by issue #140181, Sculpt: Revert recently introduced brush strength curve changes
