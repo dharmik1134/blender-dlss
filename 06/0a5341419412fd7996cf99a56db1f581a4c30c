@@ -1,2 +1,3 @@
 Referenced by commit f2bcd73bd25, Mesh: Move sculpt mask to a generic attribute
 Referenced by commit 1b46d57f67c, Fix: Invalid CustomData type map created for legacy mesh conversion
+Referenced by issue #115119, Mesh: Move sculpt mask to a generic attribute
