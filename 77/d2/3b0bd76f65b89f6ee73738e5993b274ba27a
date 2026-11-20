@@ -43,3 +43,4 @@ Referenced by issue #76448, grease pencil, fills cannot be deleted
 Referenced by issue #76360, Eevee doesn't render shadow
 Referenced by issue #76277, Enabling Viewer Border in Compositor Crashes Blender
 Referenced by issue #76222, VSE: Scene strip range changes doesn't update in the Sequencer.
+Referenced by issue #76210, Refactoring the blender lib math library
