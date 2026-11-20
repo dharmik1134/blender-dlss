@@ -4,3 +4,4 @@ Referenced by issue #73588, Blender doesn't respond while selecting system conso
 Referenced by issue #73567, Mantaflow adaptative domain takes objects with the flow turned off into account
 Referenced by issue #73568, Can't lasso select vertices on deformed mesh in Weight paint mode while in wireframe
 Referenced by issue #73574, Box mapping does not stick to the mesh when the object its deformed.
+Referenced by issue #73577, Faces selected in edit mode don't render and are Invisible in the viewport
