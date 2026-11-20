@@ -22,3 +22,4 @@ Referenced by issue #86716, Tecture Nodes turn Material Purple when connected pr
 Referenced by issue #86478, why every time I run the blender it always lags until it's not responding, even though I'm using RTX 2060?
 Referenced by issue #86385, Blender close when render in viewfinder
 Referenced by issue #86190, final image(or video) color is different.
+Referenced by issue #85628, OpenGL 3.3 issue with dual AMD GPUs with monitor setup
