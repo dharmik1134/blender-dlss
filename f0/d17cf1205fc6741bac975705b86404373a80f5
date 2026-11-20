@@ -1,1 +1,2 @@
 Referenced by commit 571e107c23d, Fix #157176: EEVEE: Wrong Camera Shift Y in viewport
+Referenced by issue #157176, Regression: Eevee: Camera Shift Y breaks alignment in viewport
