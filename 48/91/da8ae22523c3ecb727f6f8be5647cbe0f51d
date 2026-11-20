@@ -4,3 +4,4 @@ Referenced by issue #90847, Add cube/cone/etc. surface snapping is broken in edi
 Referenced by issue #90646, Sequencer hangs after transforming strips
 Referenced by issue #90339, Blender crashes in Rigid Body
 Referenced by issue #89268, LineArt renders choppy in Eevee
+Referenced by issue #89219, VSE is slow when using big numbers as framerate's base
