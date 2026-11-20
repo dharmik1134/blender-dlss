@@ -1,1 +1,2 @@
 Referenced by commit e781bd7e118, Fix #135439: Grease Pencil: Prevent deleting groups with animated visibility
+Referenced by issue #138733, The use of bone position as a driver to control GP layer visibility is invalid
