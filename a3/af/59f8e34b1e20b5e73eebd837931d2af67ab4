@@ -1,2 +1,3 @@
 Referenced by issue #79714, Wrong result when projecting texture from camera on object with modifier.
 Referenced by issue #79682, Crashing/unexpected results while rendering custom Node-defined volumetric materials
+Referenced by issue #79613, SSS with Evee, swapping slots in Mix Shader produces different result
