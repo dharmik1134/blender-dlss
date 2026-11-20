@@ -5,3 +5,4 @@ Referenced by issue #123947, ACCESS VIOLATION if an empty's render visibility is
 Referenced by issue #123595, EEVEE: Shadow terminator artifacts with custom normals
 Referenced by issue #123583, sculpt mode face sets no longer visible in material preview mode
 Referenced by issue #123406, Follow Active Quads broken in 4.0 onward
+Referenced by issue #123340, difference node doesn't work when the compositor is set to 'GPU'
