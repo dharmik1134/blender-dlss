@@ -1,1 +1,2 @@
 Referenced by issue #139191, Blender crashes on startup with addons that use gpu.types.GPUShader
+Referenced by issue #139132, Edit Mode UV's asserts in debug mode
