@@ -31,3 +31,4 @@ Referenced by issue #146158, I cannot exit/close render region
 Referenced by issue #145892, Snapping to face doesn't work as expected in a certain .blend file when "In Front" option is checked on an object.
 Referenced by issue #145873, Exporting fbx makes the top UV active
 Referenced by issue #145614, Blender app window always opens smaller on osx sequoia
+Referenced by issue #145429, Nested Linked Rig crashes Blender - Error: Cannot set slot without an assigned Action. - ACCESS VIOLATION
