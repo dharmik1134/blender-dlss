@@ -3,3 +3,4 @@ Referenced by issue #148985, Blender 5.0 crashes after adding a new Strip to Seq
 Referenced by issue #146433, Crash when running modal operator from a script
 Referenced by issue #141503, VSE: Double-click in file browser inserts strip at click-point
 Referenced by issue #141332, VSE API: movie_strip_add crashes Blender
+Referenced by issue #140260, Viewport: Move Tool Axis is aliased (Vulkan + OpenGL)
