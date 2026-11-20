@@ -12,3 +12,4 @@ Inbox
 Referenced by issue #42957, Problem in Blender 2.71 Cycle Rendering Engine, system error “A problem caused the program to stop working correctly”
 Referenced by issue #42854, Strange vertex paint behavior
 Referenced by issue #42448, Material ID pass from Cycles contains wrong samples (pixels)
+Referenced by issue #42356, Changing vertex color alpha has no effect on transparency when using GLSL shading
