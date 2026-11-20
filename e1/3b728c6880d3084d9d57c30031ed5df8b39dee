@@ -51,3 +51,4 @@ Referenced by issue #165674, Mouse cursor jumps to viewport-dependent position w
 Referenced by issue #165665, Metal crash when displaying materials with “•” in their names; replacing the character avoids the crash
 Referenced by issue #165657, 3d models after importing them don't show up on the menu
 Referenced by issue #165660, Cycles loads textures from excluded collections when referenced by Light Linking
+Referenced by issue #165637, The cursor moves when camera settings are changed
