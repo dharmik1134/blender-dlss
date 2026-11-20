@@ -2,3 +2,4 @@ Referenced by issue #155376, Overlay Grid visible around objects through other o
 Referenced by issue #155383, Sculpt with a texture with base shape key drops down the performance
 Referenced by issue #155374, Sculpting with Dyntopo in diferent Shape Keys results on a destroyed mesh
 Referenced by issue #155345, v5.1: environment texture is incorrectly reflected in the viewport
+Referenced by issue #155353, Geometry Nodes : Switch node boolean input does not evaluate fields
