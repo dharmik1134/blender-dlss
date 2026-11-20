@@ -10,3 +10,4 @@ Referenced by issue #106093, Regression: Geometry Nodes: Curve to Points node st
 Referenced by issue #105818, Crash changing material color (with ASAN enabled)
 Referenced by issue #105438, Grease Pencil TimeOffset modifier work incorrectly
 Referenced by issue #105262, Undeletable bookmarks on missing directory
+Referenced by issue #105224, Panning with NDOF device in Shader Editor changes colors in RGB node
