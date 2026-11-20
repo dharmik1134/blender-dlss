@@ -21,3 +21,4 @@ Referenced by issue #65289, 3d Cursor set to None still rotates in 3d space
 Referenced by issue #65279, Grease Pencil error in opacity values of layers with different Blend modes.
 Referenced by issue #65281, The viewport eevee does not update at some angles with Principled Volume in World
 Referenced by issue #65282, Left corner menu dosent work
+Referenced by issue #65283, Rainbow fuzz
