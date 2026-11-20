@@ -73,3 +73,4 @@ Referenced by issue #110972, Strange Cycles Area Light artifact when using Motio
 Referenced by issue #110977, Inconsistency in ordering of objects in the Outliner and Brush Collection under Dynamic Paint
 Referenced by issue #110961, User's layout is destroyed when a Maximized Area Render is called with the wrong area
 Referenced by issue #110925, mirror modifier and subdivision surface.on_cage enabled crashes blender
+Referenced by issue #110883, Index of Nearest geometry node outputs negative index values (-1).
