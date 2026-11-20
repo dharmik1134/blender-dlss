@@ -1,2 +1,3 @@
 Referenced by issue #72299, Unnecessary shader compilation in material mode
 Referenced by issue #72147, Blender crashes when Lock Object Modes off (Overlay engine refactor related ?)
+Referenced by issue #72112, Perpendicular snapping with closest does not working
