@@ -1,3 +1,4 @@
 Referenced by issue #92503, OSL: Blender crashes when activating object with OSL material
 Referenced by issue #92470, Eevee anomaly camera view clip start
 Referenced by issue #92457, Crash after saving new file without camera
+Referenced by issue #92380, Blender can't access the locally shared and mapped folders on Windows
