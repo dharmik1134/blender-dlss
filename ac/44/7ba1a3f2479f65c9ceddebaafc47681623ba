@@ -1,0 +1,1 @@
+Referenced by issue #93624, Color management affects passes such as glossdir, normal, AO, etc. This makes us unable to get an exact composition.
