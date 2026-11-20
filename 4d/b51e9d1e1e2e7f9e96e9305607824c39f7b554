@@ -3,3 +3,4 @@ Referenced by issue #162694, blender4.5lst的流体问题
 Referenced by issue #161847, Move Tool Doesn't Allow Box Selection with Vulkan
 Referenced by issue #161758, Random frame drop system wide
 Referenced by issue #161404, MacOS: an object named with long decimal numbers crash blender
+Referenced by issue #161345, Purge Unused Data operator is not added to Quick Favorite after clicking on "Add to Quick Favorite"
