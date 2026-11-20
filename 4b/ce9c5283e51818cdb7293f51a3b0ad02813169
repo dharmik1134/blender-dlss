@@ -3,3 +3,4 @@ Referenced by issue #87614, Grease pencil materials render as black
 Referenced by issue #87606, Blender 2.93 Beta: Different Tile Colors with OptiX Hybrid Rendering
 Referenced by issue #87607, Eevee crashes with motion blur and displacement modifier
 Referenced by issue #87608, Grease pencil strokes become unselectable
+Referenced by issue #87601, Volumetric emission object shines through solid objects in EEVEE
