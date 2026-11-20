@@ -1,1 +1,2 @@
 Referenced by commit 1030b22b0ae, Fix T46325: Armature: No more possible to rotate a bone with only its tip selected, in EditMode.
+Referenced by issue #46325, bone rotation
