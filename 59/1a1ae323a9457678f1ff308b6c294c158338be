@@ -1,1 +1,2 @@
 Referenced by commit d973cc7992e, Assets/BPY: Remove unnecessary asset handle related RNA members
+Referenced by issue #112536, Assets: Replace most asset handle usages in BPY with asset representation
