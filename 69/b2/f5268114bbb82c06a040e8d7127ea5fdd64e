@@ -7,3 +7,4 @@ Referenced by issue #61567, Objects lose physics attributes on moving to a New C
 Referenced by issue #61545, Armature Layers Display Error
 Referenced by issue #61454, Some shortcuts don't work
 Referenced by issue #61439, 16bit normal maps displayed wrong in eevee
+Referenced by issue #61451, Sometimes when clearing keyframes, the animation remains
