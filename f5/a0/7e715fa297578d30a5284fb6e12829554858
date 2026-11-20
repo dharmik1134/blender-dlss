@@ -4,3 +4,4 @@ Referenced by issue #133924, Adjust Last Operation only toggles in the 3D View o
 Referenced by issue #133912, Greyed out names in Outliner when "Object Contents" filter is disabled
 Referenced by issue #133902, Compositor: GPU vs CPU difference issue
 Referenced by issue #133869, Asset Library issue - broken material reference in linked libraries
+Referenced by issue #80087, Grease Pencil - Straight line at beginning of stroke
