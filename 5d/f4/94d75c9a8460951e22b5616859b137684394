@@ -7,3 +7,4 @@ Referenced by issue #73453, Sequencer: Selecting playhead deselects all selected
 Referenced by issue #73457, Mouse cursor doesnt change while in edit mode
 Referenced by issue #73445, Smooth vertex broken using shortcut
 Referenced by issue #64628, Grayed out UI layout makes custom icons brighter
+Referenced by issue #62473, Blender 2.80 Canceling  of visibility actions during opened panel with object default parameters.
