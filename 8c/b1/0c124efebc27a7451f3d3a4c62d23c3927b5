@@ -20,3 +20,4 @@ Referenced by issue #75818, Inconsistency in object mode when changing layouts
 Referenced by issue #75807, crash sculpt mode in multires modify
 Referenced by issue #75808, GP crashes - windows shuts down
 Referenced by issue #75811, GPencil: Sculpting with Subdivide modifier doesn't work correctly
+Referenced by issue #75813, Displace Modifier with global texture Coodinates i slow
