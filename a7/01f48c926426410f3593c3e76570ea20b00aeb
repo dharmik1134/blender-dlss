@@ -18,3 +18,4 @@ Referenced by commit 954e59d7162, Fix: GPU: Shader Tool: Out of bounds read whil
 Referenced by commit 995ed443990, Fix: GPU: Shader Tool: BSL compiler crash on an unknown struct field
 Referenced by commit 3a9c53fa74b, Fix: GPU: Shader Tool: Broken support for anonymous enum
 Referenced by issue #166428, Text rendering is broken on older Intel GPUs
+Referenced by issue #165582, Vulkan: Filmic view transform does not display certain colours properly on Qualcomm GPU
