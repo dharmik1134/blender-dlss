@@ -1,3 +1,4 @@
 Referenced by issue #79219, Cycles NLM denoiser: clean lighting pass is broken
 Referenced by issue #78310, Denoising panel in render settings is missing a gap
 Referenced by issue #78238, It is possible for a file to have viewport denoising enabled with no engine selected, which rapidly consumes all memory
+Referenced by issue #76259, Cycles OpenImageDenoise improvements
