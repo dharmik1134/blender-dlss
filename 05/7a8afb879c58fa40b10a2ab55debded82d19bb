@@ -1,3 +1,4 @@
 Referenced by issue #84733, Sculpt Slow Without Displaying Full Mesh
 Referenced by issue #84562, Cycles Bake Vertex Color uses experimental Sculpt Vertex Color values
 Referenced by issue #84368, Segmentation fault when changing size of added objects
+Referenced by issue #84024, Empty Image Opacity labeled Transparency
