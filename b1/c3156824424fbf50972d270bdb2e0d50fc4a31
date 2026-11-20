@@ -7,3 +7,4 @@ Referenced by issue #153724, Geometry nodes: Later inserting new nodes causing e
 Referenced by issue #153729, Spacebar key does not work when hovering over Playback Controls in Graph Editor
 Referenced by issue #153580, "Frame Selected" on small keyframe range zooms out too far
 Referenced by issue #153398, Crash when using threads in python (the supported way)
+Referenced by issue #153343, Video Editing , no audio listening
