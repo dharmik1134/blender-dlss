@@ -88,3 +88,4 @@ Referenced by issue #106149, Blender crashes when i try to smooth in sculpting m
 Referenced by issue #106153, some tearing issue
 Referenced by issue #106154, Mac OS with Apple M1 Max 64 gb CONSTANT crashing
 Referenced by issue #106137, Glitch
+Referenced by issue #106132, (Linux; AMD Radeon GPU) Rendering a complex scene with eevee crashes desktop environment / causes rendering and viewport artifacts
