@@ -2,3 +2,4 @@ Referenced by issue #114175, Add primitive tool pastes 1m size to adjustment pop
 Referenced by issue #114143, Cycles faster rendering when image is moved
 Referenced by issue #113762, Geometry Nodes: Weird Boolean-float Vs. Boolean-Boolean Result
 Referenced by issue #113728, Cycles: small light sources with multiple importance sampling enabled breaks the Huang BSDF
+Referenced by issue #113729, Editing armatures with In Front property set have visual artifacts
