@@ -65,3 +65,4 @@ Referenced by issue #47906, Speed pass wrong naming
 Referenced by issue #47908, Loop End action does not complete (behaves as Loop Stop)
 Referenced by issue #47909, Significant animation overhead remains after stopping animation playback
 Referenced by issue #47890, Masking vertices in weight paint doesn't work with subsurf
+Referenced by issue #47897, Segfault when selecting mesh object in blender 2.77 in ubuntu
