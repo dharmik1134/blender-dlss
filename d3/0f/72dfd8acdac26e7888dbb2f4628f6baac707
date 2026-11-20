@@ -11,3 +11,4 @@ Referenced by issue #66044, Cycles slows down and takes double time to render sa
 Referenced by issue #66032, UI Propertie Shortcut Bug
 Referenced by issue #66036, particle rotation bug
 Referenced by issue #66024, Blender just quits
+Referenced by issue #66005, Crash - delete render slot while rendering
