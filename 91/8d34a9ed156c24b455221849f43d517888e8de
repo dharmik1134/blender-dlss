@@ -1,2 +1,3 @@
 Referenced by commit a65df020317, Fix: Dont unpack resources that are packed in linked files (next round)
 Referenced by commit 9c534cda009, Fix: Still allow unpacking of editable linked datablocks
+Referenced by issue #122199, Fix: Still allow unpacking of editable linked datablocks
