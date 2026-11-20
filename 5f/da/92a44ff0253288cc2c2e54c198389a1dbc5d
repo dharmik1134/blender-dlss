@@ -6,3 +6,4 @@ Referenced by issue #123129, Sculpting: With Annotate tool the sculpt brush size
 Referenced by issue #123108, Interacting with grease pencil materials causes crash
 Referenced by issue #123089, Mesh seems to be duplicated in edit mode? And X-Ray enabled randomly when disabled
 Referenced by issue #123098, Bake Reference Failure Due to Rotation Socket in Simulation Zone
+Referenced by issue #123077, Collection exporter properties not displaying in Info Editor
