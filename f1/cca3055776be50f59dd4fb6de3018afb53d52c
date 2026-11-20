@@ -4,3 +4,4 @@ Referenced by issue #159460, Assert form invalid normals after resize in mesh ed
 Referenced by issue #159462, UV packing algorithm never finishes with the XATLAS algorithm
 Referenced by issue #159384, Debug builds crash in grease-pencil select more operator
 Referenced by issue #159349, crash logs
+Referenced by issue #159197, Continuous Grab broken.
