@@ -2,3 +2,4 @@ Referenced by issue #165281, Free memory used for Cycles GPU state growth is inc
 Referenced by issue #165285, Edit Mode Dimensions: Multi-axis scaling ignores current pivot point and selection jumps on cancel
 Referenced by issue #165276, Empties with geometry node instances can get jumbled in Cycles
 Referenced by issue #165263, Grease Pencil opacity modifier in "Hardness" mode crashes with "softness" attribute on the wrong domain
+Referenced by issue #165260, Regression: Cycles Non-Deterministic Motion Blur Results on Hair Curves that Changes Number over Time
