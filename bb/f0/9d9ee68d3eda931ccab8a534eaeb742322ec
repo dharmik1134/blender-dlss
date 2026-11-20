@@ -80,3 +80,4 @@ Referenced by issue #43431, Blender enviorment Map
 Referenced by issue #43435, Ctrl+Z Crash and file corruption while editing
 Referenced by issue #43436, Export and Import Keyconfig causes full screen
 Referenced by issue #43409, blender crashes during particle render
+Referenced by issue #43411, Draw other object UVs in edit mode does not work when edited object has no active face.
