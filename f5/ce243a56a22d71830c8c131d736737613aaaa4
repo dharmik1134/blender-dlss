@@ -2,3 +2,4 @@ Referenced by commit f17ea1f2a7b, Geometry Nodes: Remove realize instances legac
 Referenced by commit d960c786933, Fix T94545: support realizing instanced collections
 Referenced by issue #152181, Geometry Nodes: Random Value node produce wrong result due to custom ID on part of geometry
 Referenced by issue #95903, Geometry node don't expose materials to the solidify modifier
+Referenced by issue #94545, Realize node doesn’t work anymore for Instanced collections
