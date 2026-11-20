@@ -18,3 +18,4 @@ Referenced by issue #106469, Regression: Cycles: unstable triangulation of mesh 
 Referenced by issue #106387, Regression: Rendering (F12 in 3D Viewport) with Freestyle causes crash
 Referenced by issue #106225, Cycles HIP rendering doesn't work with Radeon RX 6800 XT
 Referenced by issue #106134, Regression: Different triangulation in Cycles
+Referenced by issue #105944, Sharp edges are removed when exiting edit mode if every edge is sharp
