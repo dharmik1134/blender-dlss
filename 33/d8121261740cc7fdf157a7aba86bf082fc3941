@@ -12,3 +12,4 @@ Referenced by issue #133079, blender > system > restart scripts is not working
 Referenced by issue #132967, Geometry Nodes 4.3.1 Named Atribute read fails between two meshes
 Referenced by issue #132942, Grease Pencil vertex groups don't show up in Geometry Nodes attributes
 Referenced by issue #132878, Changing color while holding ALT is inconsistent.
+Referenced by issue #132446, Keyframes not displaying
