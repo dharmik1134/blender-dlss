@@ -17,3 +17,4 @@ Referenced by issue #115486, Content from linked scenes disappears after reopeni
 Referenced by issue #114506, Fluid Simulation Creating More Fluid Out of Thin Air.
 Referenced by issue #114507, Camera field of view
 Referenced by issue #114387, Python: Traceback (most recent call last)
+Referenced by issue #114085, Projected sculpting deadzone around meshes while in orthographic views (fixed in main, request to backport to LTS)
