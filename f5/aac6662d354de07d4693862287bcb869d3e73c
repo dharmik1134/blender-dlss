@@ -1,1 +1,2 @@
 Referenced by issue #101353, Rip Vertices and Extend tearing the geomertry, leaving holes if the Axis Orthographic is not corresponding
+Referenced by issue #101323, Remove Hook doesn't also remove the modifier off the modifier stack
