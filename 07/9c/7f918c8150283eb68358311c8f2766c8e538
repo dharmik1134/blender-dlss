@@ -10,3 +10,4 @@ Referenced by issue #65437, Undo Function Malfunctioning with Dyntopo On
 Referenced by issue #65438, Blender 2.80 too thinner wire.
 Referenced by issue #65419, Change of parameter "Color space" of image texture node, caused change of parameter "Color space" of all image texture nodes based on same image.
 Referenced by issue #65420, Crashes on first click on model
+Referenced by issue #65422, EEVEE DOF on Mac broken in latest build
