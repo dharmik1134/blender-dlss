@@ -4,3 +4,4 @@ Referenced by issue #99655, VSE: fade in/ fade out effect in master is broken
 Referenced by issue #99577, Inactive Rigid Bodies still get affected by Force Fields
 Referenced by issue #99560, Assert with Array() in master
 Referenced by issue #99564, File Output Node can't support OpenEXR DWAA code
+Referenced by issue #99565, Discrepancy in Cycles rendering result appears when "Pack Resources" on tga file
