@@ -12,3 +12,4 @@ Referenced by issue #116520, OBJ exporter export animations without leading zero
 Referenced by issue #116422, Calling modal oparators (e.g. bpy.ops.mesh.bevel via INVOKE_DEFAULT), then switching to object mode crashes
 Referenced by issue #115726, Mac M1 Blender Hangs after trying to resize application window with maximized area
 Referenced by issue #115391, Blender crashes, when opening last autosave all creases in the subdivison surface modifier disappear.
+Referenced by issue #114085, Projected sculpting deadzone around meshes while in orthographic views (fixed in main, request to backport to LTS)
