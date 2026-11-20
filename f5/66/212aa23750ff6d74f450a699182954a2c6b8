@@ -4,3 +4,4 @@ Referenced by issue #66262, Extremely slow preview icon loading
 Referenced by issue #66256, Display Mode > New Window is crashing
 Referenced by issue #66259, Custom gizmos are lacking alpha and antialiasing
 Referenced by issue #66260, Compositor animated nodes won't update in the viewer
+Referenced by issue #66230, Material preview poor interactive response switching between Preview Render Types
