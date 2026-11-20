@@ -1,0 +1,1 @@
+Referenced by issue #103432, class SampleMeshBarycentricFunction assumes the types it is templated to has a default constructor initializing all members.
