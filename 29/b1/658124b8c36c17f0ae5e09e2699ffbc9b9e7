@@ -1,3 +1,4 @@
 Referenced by issue #116747, Brush Falloff normalized on many brushes
 Referenced by issue #116750, Geometry Nodes: Sample Curves node has all inputs visible, regardless of options
 Referenced by issue #116736, Brush rotation doesn't update as frequent as Spacing
+Referenced by issue #116737, Some addon can't load
