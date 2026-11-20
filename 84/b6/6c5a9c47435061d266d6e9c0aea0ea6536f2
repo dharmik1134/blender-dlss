@@ -1,2 +1,3 @@
 Referenced by issue #109043, Regression: Mask modifier's smoothing option is broken
 Referenced by issue #106929, Nodes: Broken noodle display with reroutes
+Referenced by issue #106876, Regression: LightTree failing with large number of emitters
