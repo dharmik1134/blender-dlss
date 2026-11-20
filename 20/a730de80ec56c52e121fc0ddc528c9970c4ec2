@@ -1,3 +1,4 @@
 Referenced by commit 5d59764810b, Fix #164455: Button text selection uses a hard-coded opacity
 Referenced by issue #164799, Fix #164455: Button text selection uses a hard-coded opacity
 Referenced by issue #164455, Text Selection Highlight Issues in 5.3
+Referenced by issue #164102, Grease Pencil: inconsistent behavior of selecting new auto-keyframes
