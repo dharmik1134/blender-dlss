@@ -84,3 +84,4 @@ Referenced by issue #132441, Python GPU shaders don't work with old preferences
 Referenced by issue #132442, Dragging Unused Float Custom Property Causes Vertex Distortion with Location Partial "Add Driver" Setup
 Referenced by issue #132404, Material Properties option Settings -> Backface Culling -> Camera does not do anything.
 Referenced by issue #132387, Blender crashes randomly on ig11icd64.dll
+Referenced by issue #132391, Saving texture images
