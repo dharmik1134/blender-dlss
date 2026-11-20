@@ -4,3 +4,4 @@ Referenced by issue #65952, 'Normalize' option in Graph Editor makes Y-axis key 
 Referenced by issue #65929, Can't reset vectors on multiple objects
 Referenced by issue #65881, Can't scrobble playhead during playback in animation editors if FPS is slow
 Referenced by issue #65842, Hair particles disappear forever from viewport when its name is clicked at the list of particle systems.
+Referenced by issue #65807, Axis are blurred when you make a big Zoom-In
