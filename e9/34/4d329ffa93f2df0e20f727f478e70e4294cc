@@ -5,3 +5,4 @@ Referenced by issue #101361, Regression: Collapsed multi-input sockets not colla
 Referenced by issue #101340, Regression: Crease values are lost after some modifiers
 Referenced by issue #101314, Sudden slow down in sculpt/edit mode after using UV project
 Referenced by issue #101301, shadow catcher shadows no longer present on diffuse passes if shadow catcher pass is disabled.
+Referenced by issue #101309, Opening a certain scene crashes Blender 3.4.0 nightly
