@@ -2,3 +2,4 @@ Referenced by issue #69017, Edge split modifier generating an error in backgroun
 Referenced by issue #61765, Thread-unsafe logging used
 Referenced by issue #61682, Selecting Collections on Outliner doesn't automatically select all the objects
 Referenced by issue #61129, Eevee alpha texture shadow bug
+Referenced by issue #61114, Pen Input Lag in 2.8 Beta on Windows Ink in first 2 seconds of touchdown.
