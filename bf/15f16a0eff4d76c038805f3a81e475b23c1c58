@@ -1,1 +1,2 @@
 Referenced by issue #160455, Crash building a rigid-body with NAN vertex coordinates
+Referenced by issue #160451, Crash: bridging pairs of loops in edit-mode with NAN values
