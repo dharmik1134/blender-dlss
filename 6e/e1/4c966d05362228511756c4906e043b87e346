@@ -10,3 +10,4 @@ Referenced by issue #90255, GeoNodes curve not created after applying the modifi
 Referenced by issue #90248, Geometry Nodes crashes when creating new Group Input parameter
 Referenced by issue #90234, Wrong undo/redo sequence with direct transform change (via Item/transform panel or addon)
 Referenced by issue #90237, Different results for select_all option in local view
+Referenced by issue #90221, Geometry Nodes Bug: "Viewer" node doesn't connect to geometry socket in the "Object Info" node
