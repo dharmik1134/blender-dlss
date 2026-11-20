@@ -3,3 +3,4 @@ Referenced by issue #70628, Collada Export  should set export file name  to sele
 Referenced by issue #70629, Collada imported objects lose  most UV mapping when joined
 Referenced by issue #70370, node not displaying image in node editor or on object in  3d view with rendering on.
 Referenced by issue #70263, Blender 2.8 (like 2.79) crashes when exporting to collada
+Referenced by issue #62760, Dragging incorrect object into reference field - Crashes Blender
