@@ -8,3 +8,4 @@ Referenced by issue #109024, Single-valued properties accessed with foreach_get/
 Referenced by issue #109011, OBJECT_OT_shape_key_clear ignores slider_min and slider_max
 Referenced by issue #108969, Blender FBX won't export Mesh Geometry converted from Curve with geometry nodes
 Referenced by issue #108640, Blender Crashes with Geometry Nodes (and probably Displace modifier) with SetPosition, using texture (Voronoi) in the Position and Offset sockets
+Referenced by issue #108617, VSE: Meta strip speed changes if the content length changes
