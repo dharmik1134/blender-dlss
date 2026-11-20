@@ -59,3 +59,4 @@ Referenced by issue #75892, Avastar addon being active while sculpting causes cr
 Referenced by issue #75849, Faces flickering when zoom or pan
 Referenced by issue #75806, Zoom and Move seem to be disabled when using this file. Looking at file may give indication of what caused issue.
 Referenced by issue #75804, Could not insert key frame due to zero NLA influence or base value
+Referenced by issue #75742, Cycles error no compatible Gpus for path tracing
