@@ -12,3 +12,4 @@ Referenced by issue #137564, 'Material Preview mode' doesn't update automaticall
 Referenced by issue #137565, `bpy.data.libraries.write()` ignores asset metadata
 Referenced by issue #137540, Serious rotation-based motion blur issue on Mac Studio M4 rendering with Cycles GPU
 Referenced by issue #137507, File path of collection exporter incorrectly says relative paths unsupported
+Referenced by issue #137509, Vulkan backend freezes, crashes, etc when I turn on shadows in eevee
