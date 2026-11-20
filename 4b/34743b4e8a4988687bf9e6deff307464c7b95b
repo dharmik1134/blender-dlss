@@ -1,2 +1,3 @@
 Referenced by commit 0391790e142, Fix: Cycles: Issues with emissive curves and shadow linking
 Referenced by commit 3a1ffd512f5, Fix #154892: Cycles CUDA error when disabling light tree
+Referenced by issue #164683, Fix: Cycles: Issues with emissive curves and shadow linking
