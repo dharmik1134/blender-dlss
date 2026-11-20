@@ -2,3 +2,4 @@ Referenced by issue #74722, The highlighted material in the material properties 
 Referenced by issue #74671, Grease Pencil 2.82 version file crashing Blender 2.83
 Referenced by issue #74667, Pressing "g" several times makes it crash.
 Referenced by issue #74669, Rendering this .blend file in Eevee produces transparency artifacts
+Referenced by issue #73626, Crash While Scrubbing Viewport render of fire sim
