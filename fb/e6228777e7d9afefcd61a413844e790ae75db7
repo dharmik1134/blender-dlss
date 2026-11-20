@@ -34,3 +34,4 @@ Referenced by issue #164426, Crash when changing the action of an armature objec
 Referenced by issue #164227, Update All removes wheel dependencies of extensions that are not being updated
 Referenced by issue #164168, Crash selecting bone in Armature Edit Mode when Mesh selectability is disabled
 Referenced by issue #164129, Blender  crashes when setting out of range point in custom bevel curve
+Referenced by issue #164078, new packed asset append keeps
