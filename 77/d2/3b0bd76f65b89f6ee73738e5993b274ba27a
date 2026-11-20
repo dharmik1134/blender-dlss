@@ -28,3 +28,4 @@ Referenced by issue #77728, A deleted default cube is back and is now sentient.
 Referenced by issue #77235, Eevee: Ghosting artifacts in volume object
 Referenced by issue #77188, Bevel modifier with an odd number of bevel segments along material border causes strange material assignment
 Referenced by issue #77174, Dope sheet getting cluttered while animating custom properties on a armature.
+Referenced by issue #77149, Relations and Extras are still visible when hiding object
