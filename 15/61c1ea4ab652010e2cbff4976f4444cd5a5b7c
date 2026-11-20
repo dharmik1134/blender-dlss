@@ -13,3 +13,4 @@ Referenced by issue #162998, Regression: Modifier Panel no longer allows Draggin
 Referenced by issue #163000, Geometry Nodes: materials linked through GN properties leak data owners on file save
 Referenced by issue #162455, Linked geometry nodes modifiers ignore "Default Attribute"
 Referenced by issue #162064, Regression: Geometry Nodes: "Layer Selection" using separate geometry node doesn't work in 5.2
+Referenced by issue #161652, Regression: Linking to group input does not set default value
