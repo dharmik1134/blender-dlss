@@ -1,3 +1,4 @@
 Referenced by commit 09c2b327d73, Fix #107283: Drag Box Selection While (e.g. Transform) Tool is on
 Referenced by issue #107283, Regression: Drag Box Selection While (e.g. Transform) Tool is on
 Referenced by issue #104088, Geonodes: Booelan input sockets in modifier invalid after undo into mode switch
+Referenced by issue #104090, Regression: Topology Auto-Masking no longer recognizing disconnected geometry
