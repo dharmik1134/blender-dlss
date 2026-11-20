@@ -1,1 +1,2 @@
 Referenced by issue #166336, Severe GPU Compositing Errors when using 'Render Layers' node in Scene Effect that references view layer other than root view layer
+Referenced by issue #164788, In Cycles viewport rendered mode, the mouse depth doesn't ignore unselectable objects
