@@ -1,2 +1,3 @@
 Referenced by issue #133084, Z-Axis Overlay Disappears In The Viewport
 Referenced by issue #130867, macOS: Crash on startup using Overlay-Next
+Referenced by issue #130863, compositor vector blur node only works in GPU mode.
