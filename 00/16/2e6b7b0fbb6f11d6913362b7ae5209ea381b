@@ -5,3 +5,4 @@ Referenced by issue #79692, Full copy of scene makes Blender freeze if there is 
 Referenced by issue #79693, Switched off mirror modifier still recalculates, if targeted to empty.
 Referenced by issue #79681, Eevee Film always opaque
 Referenced by issue #79682, Crashing/unexpected results while rendering custom Node-defined volumetric materials
+Referenced by issue #79651, Grease Pencil: close shapes do Z-fighting (wrong overlapping) until stroke refreshment.
