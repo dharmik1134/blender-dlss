@@ -1,0 +1,1 @@
+Referenced by issue #102451, Activating Adaptive Subdivision should automatically default to a Render subdivision setting of 0 to speed up render times and reduce memory usage
