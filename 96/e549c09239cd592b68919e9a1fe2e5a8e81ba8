@@ -21,3 +21,4 @@ Referenced by issue #139780, Transport buttons missing from dopesheet in 2D anim
 Referenced by issue #139738, View layer drag-n-drop collection highlight stay even when mouse leaves outliner
 Referenced by issue #139705, Undo Step Not Created When Canceling Join in Named Frame Operation (Press F Key ) via Right-Click or Esc Key
 Referenced by issue #139692, Crash when rendering using Grease Pencil Line Modifier
+Referenced by issue #139696, Compositor: Crop node doesn't show gizmos when 'Alpha Crop' is disabled
