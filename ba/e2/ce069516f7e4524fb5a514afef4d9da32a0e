@@ -1,3 +1,4 @@
 Referenced by issue #100558, Blender randomly crashes with use of custom Python operator.
 Referenced by issue #100361, bpy.ops.file.unpack_all only unpacks one file for similar filenames
 Referenced by issue #100265, Regression? - Old keymaps aren't read properly
+Referenced by issue #100221, Blender 3.3.0 Beta (and 3.4.0 Alpha) its top menu is way too much to the left, not allowing to enter the left most item
