@@ -13,3 +13,4 @@ Referenced by issue #156630, In Geometry Nodes, the same node gives different re
 Referenced by issue #156551, "Spacing Distance" set to "Scene" can not be saved [blender4.5.1-4.5.8]
 Referenced by issue #156540, [Crash] Subdivision Surface node access violation in layerInterp_propfloat3 / [崩溃] 细分曲面几何节点导致内存访问冲突
 Referenced by issue #156332, Data loss / visual corruption when converting Grease Pencil → Curves → Grease Pencil in Geometry nodes.
+Referenced by issue #156225, NLA strip blending can produce incorrect rotation when overlapping strips use different rotation modes and only one Action keys rotation_mode
