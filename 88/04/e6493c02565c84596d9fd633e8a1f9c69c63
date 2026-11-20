@@ -1,2 +1,3 @@
 Referenced by issue #44151, Dof incorrect work in orthographic view with a OpenGL render
 Referenced by issue #44145, Subsurface scattering is broken in Cycles
+Referenced by issue #44146, Ambiant Occlusion - Little circle in orthographic view
