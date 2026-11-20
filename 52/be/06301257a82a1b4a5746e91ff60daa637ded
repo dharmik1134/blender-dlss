@@ -10,3 +10,4 @@ Referenced by issue #95810, Eevee Attribute Rendering is Having Problem with Sce
 Referenced by issue #95797, Texture paint in viewport is not using the color space of the image.
 Referenced by issue #95787, Texture paint: Apply Camera Image crash when selecting a image
 Referenced by issue #95759, Crash iterating over collection that (1) contains an object and (2) contains a child collection that also contains an object and setting "is_holdout"
+Referenced by issue #95763, Cycles freeze with hologram shader
