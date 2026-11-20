@@ -1,3 +1,4 @@
 Referenced by issue #46143, faces missing with GPU render
 Referenced by issue #46142, blender crashes when switching to second layer containing object with subdivision and displacement modifier
 Referenced by issue #46022, Can not load PSD with Mask Feather
+Referenced by issue #46015, normals_split_custom_set_from_vertices doesn't work with zero vectors
