@@ -4,3 +4,4 @@ Referenced by commit 2e888b4ee3c, Fix #149217: LineArt: Stroke not showing at al
 Referenced by issue #150322, Blender 5  Crash When Loading 4.5.3 Project Containing Line Art/Grease Pencil Objects
 Referenced by issue #150191, Grease pencil crash opening a 4.5 file on 5.0
 Referenced by issue #149637, Fix #149567: LineArt: Stop always adding empty attributes
+Referenced by issue #149567, LineArt modifier: Simplify > Sample mode crashes blender (segmentation fault)
