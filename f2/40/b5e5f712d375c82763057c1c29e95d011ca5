@@ -1,2 +1,3 @@
 Referenced by issue #88031, [ Geometry nodes ] Weld modifier erases material from instances
 Referenced by issue #87767, Spreadsheet editor not updating when changing texture parameters of Attribute Sample Texture node
+Referenced by issue #87771, Immediate Crash on "Edit Source" in Compositor
