@@ -2,3 +2,4 @@ Referenced by commit 5e1e4de9d95, Mesh: Avoid name copy at the end of modifier s
 Referenced by commit 23a97dd965e, Fix #135520: Mesh edit mode "Frame Selected" crash in some cases
 Referenced by commit ee7f30a3713, Fix #131989: Mesh paint mode selection does not work
 Referenced by commit fd974775297, Fix: Incorrect assignment of original edit mesh to evaluated mesh
+Referenced by issue #155330, Mesh: Avoid name copy at the end of modifier stack
