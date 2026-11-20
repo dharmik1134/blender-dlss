@@ -1,1 +1,2 @@
 Referenced by issue #101562, 7 mod 7 in Eevee Math Node return an incorrect value
+Referenced by issue #101389, bpy.utils.resource_path() does not return the right paths with portable blender and environment variables
