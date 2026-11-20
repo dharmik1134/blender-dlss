@@ -1,3 +1,4 @@
 Referenced by issue #38295, repeatable crash in uploaded blend file on changing Screens.
 Referenced by issue #38225, (complete) System Freeze, Frequent
 Referenced by issue #38228, Grease Pencil curve creation issue
+Referenced by issue #38164, VSE keying opacity doesn't seem to stick.
