@@ -4,3 +4,4 @@ Referenced by issue #100321, Regression: Extrude Tool XYZ Handles overlap on ort
 Referenced by issue #97969, Some curve instances are not converted to mesh
 Referenced by issue #97965, Vertex weight visualization and selection possible issues
 Referenced by issue #97953, Float to Integer Rounding Error After Power and Logathirm
+Referenced by issue #97940, Bevel profile incorrect when using arc for inner miter
