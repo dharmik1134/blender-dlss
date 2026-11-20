@@ -1,2 +1,3 @@
 Referenced by issue #99704, Regression: Crash with boolean modifier
 Referenced by issue #99521, EEVEE float flooring issues with NVIDIA
+Referenced by issue #99499, Make Default operator fails to register Steam install vs Windows Store install
