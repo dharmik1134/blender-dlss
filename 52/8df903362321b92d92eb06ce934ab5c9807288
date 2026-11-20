@@ -7,3 +7,4 @@ Referenced by issue #129242, Camera background set to `View as render` renders a
 Referenced by issue #129216, Fake User tag removed when duplicating collection
 Referenced by issue #129186, EEVEE Next Max Roughness Setting turns off light probe lighting
 Referenced by issue #129190, GP Line Art crash on reload
+Referenced by issue #129145, GPv3: Stroke Placement is not working in Stroke mode
