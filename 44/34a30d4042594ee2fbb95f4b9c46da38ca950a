@@ -7,3 +7,4 @@ Referenced by commit a007c309b37, Fix: Grease Pencil Vertex Paint uses old path 
 Referenced by issue #154910, Fix: Image Paint keymap active in Image Editor outside of 'PAINT' mode
 Referenced by issue #150960, Fix #150862: Weight Paint gradient context menu missing/error
 Referenced by issue #144654, Fix: Grease Pencil panels / buttons not displaying
+Referenced by issue #144643, Missing buttons and Python errors for unified paint settings
