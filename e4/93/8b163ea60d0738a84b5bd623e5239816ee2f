@@ -1,3 +1,4 @@
 Referenced by issue #100434, Crash with certain file and settings
 Referenced by issue #100412, Regression: shift click on the modifier link button do not create override
 Referenced by issue #100280, Regression. Pressing GG should give the tracker an offset. Instead it moves the tracker
+Referenced by issue #100282, When OSL is activated Cycles doesn't render AOV anymore
