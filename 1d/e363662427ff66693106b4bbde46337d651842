@@ -1,1 +1,2 @@
 Referenced by issue #93797, Crash [or faulty eevee render] when opening UDIM_monster
+Referenced by issue #93798, Eevee: Group node shaders do not get compiled when using Mix Shader node
