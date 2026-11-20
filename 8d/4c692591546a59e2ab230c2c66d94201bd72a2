@@ -3,3 +3,4 @@ Referenced by commit 734261c50ea, Fix: Render: Pause issue with quad view and bl
 Referenced by issue #165914, Fix #165117: Can't add Pause Render to Quick Favorites or a shortcut
 Referenced by issue #165117, 5.3: Pause Preview menu regression
 Referenced by issue #162572, Fix: Render: Pause issue with quad view and blocking renders
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
