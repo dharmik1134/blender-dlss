@@ -2,3 +2,4 @@ Referenced by issue #126949, Regression: Geometry nodes - instances and boolean 
 Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashes in Blender 4.2 RC
 Referenced by issue #124235, Geometry Nodes setup breaks Vector render pass
 Referenced by issue #124192, Geometry Nodes point domain normals aren't normalized
+Referenced by issue #124185, Disabled object's keyframe doesn't update in viewport
