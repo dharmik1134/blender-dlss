@@ -1,3 +1,4 @@
 Referenced by issue #123943, "page_up"and"page_down" no longer sorts key frame channels in the dope sheet.
 Referenced by issue #123588, EEVEE Area light specular reflection is visible on unlit side of surface
 Referenced by issue #122194, tissue add-on
+Referenced by issue #122156, in the color picker, i can type numeric values for alpha, but not for value
