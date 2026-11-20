@@ -2,3 +2,4 @@ Referenced by issue #154561, No crash occurred; it only displays errors.
 Referenced by issue #152696, Nested object doesn't FBX export correctly when using bake_space_transform=True
 Referenced by issue #152600, Blender causes system to limp until restart
 Referenced by issue #151603, Importing custom settings will result in all text being translated.
+Referenced by issue #150500, Crash when deleting a material during unfinished preview icon render (use-after-free in icon_preview_endjob)
