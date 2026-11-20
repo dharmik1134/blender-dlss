@@ -85,3 +85,4 @@ Referenced by issue #148683, temp_data().images.load fails to handle relative pa
 Referenced by issue #148671, NO SE PUEDEN HACER TORNILLOS AUTOROSCANTES EN BLENDER 4.5.3
 Referenced by issue #148664, Compositor: Grouping a node with animation data (and removing sockets) leaves values without animation
 Referenced by issue #148634, Bug Report: Blender 4.5.3 Crash – EXCEPTION_ACCESS_VIOLATION in VCRUNTIME140.dll
+Referenced by issue #148622, In orthographic mode, the camera viewport operations become unstable.
