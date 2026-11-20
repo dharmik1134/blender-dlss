@@ -17,3 +17,4 @@ Referenced by issue #51153, VSE Interlaced Video FPS not being honored
 Referenced by issue #51147, Fluid simulation - inflow - export animated mesh bug
 Referenced by issue #51108, VIdeo Render Drops Channels
 Referenced by issue #50936, Crash
+Referenced by issue #50911, Broken user interface in render result window when image size matches screen resolution
