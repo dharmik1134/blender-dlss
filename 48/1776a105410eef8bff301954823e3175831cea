@@ -11,3 +11,4 @@ Referenced by issue #141825, Blender 4.5 LTS RC Vulkan crash when switch to X-Ra
 Referenced by issue #141827, Blender crashes switching to sculpt mode on a hidden mesh
 Referenced by issue #141828, Applying outdated PoseAssets crashes Blender
 Referenced by issue #141831, не входит в настройки после 2 запуска программы
+Referenced by issue #141819, No visible feedback in the render view with Lock Interface enabled.
