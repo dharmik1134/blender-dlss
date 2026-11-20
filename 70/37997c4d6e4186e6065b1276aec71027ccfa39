@@ -2,3 +2,4 @@ Referenced by commit 4554f9e8b0f, Fix: Outliner object data filter also hides ma
 Referenced by commit b7b90053d8c, Fix: Outliner content filters have no effect with All View Layers on
 Referenced by commit 3d827fc97a7, Fix: Remove duplcate outliner filter check for animdata
 Referenced by issue #163560, Fix: Outliner content filters have no effect with All View Layers on
+Referenced by issue #163508, Fix: Outliner object data filter also hides materials and instances
