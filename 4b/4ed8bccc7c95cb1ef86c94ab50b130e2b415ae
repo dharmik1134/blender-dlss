@@ -1,1 +1,2 @@
 Referenced by commit 6bb10e8412f, Cleanup: Remove unused variable in subdiv paint overlay shader
+Referenced by issue #162691, GPU subdivision: corner normals overlay in edit mode with "On Cage" option is corrupted
