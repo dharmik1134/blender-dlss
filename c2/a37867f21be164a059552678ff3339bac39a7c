@@ -17,3 +17,4 @@ Referenced by issue #72745, Sculpt Lag With Mirror Modifier On
 Referenced by issue #72524, Weight Painting intermittent issues with brush, not adding or subtracting weight, not influencing correct areas
 Referenced by issue #69259, Brick texture in Eeeve - crash when changing parameters
 Referenced by issue #68057, Wacom navigation is not working in Blender on macOS
+Referenced by issue #66704, Blender 2.8 crashing on 16bit 16K PNG textures
