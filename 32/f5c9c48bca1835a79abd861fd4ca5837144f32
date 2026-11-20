@@ -1,1 +1,2 @@
 Referenced by issue #166268, Vulkan backend causes 100% GPU utilization and system-wide cursor stutter when orbiting the Solid viewport on AMD RX 9070 XT (Linux)
+Referenced by issue #165676, Scrubbing doesn't get aborted after releasing the hotkey (shift+rmb)
