@@ -3,3 +3,4 @@ Referenced by issue #59472, Bezier curve object broken
 Referenced by issue #59474, Assign Shortcut bug
 Referenced by issue #59477, Crash when I render with gpu
 Referenced by issue #59446, Grease pencil mirror modifier with empty not mirroring over empty object
+Referenced by issue #58652, blender 2.8 - hard crash - editing shape keys weirdness with instances
