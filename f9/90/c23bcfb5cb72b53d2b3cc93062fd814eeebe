@@ -4,3 +4,4 @@ Referenced by issue #66673, Python: BLF does not provide a way to account for mo
 Referenced by issue #66536, undo grease pencil convert
 Referenced by issue #66511, cannot add curve
 Referenced by issue #66469, OBJ exports incorrectly in 2.8
+Referenced by issue #66430, Grease Pencil doesn't work
