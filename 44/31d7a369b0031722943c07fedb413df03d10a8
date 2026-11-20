@@ -1,2 +1,3 @@
 Referenced by issue #141858, Sculpting: The point representing the vertex moves and updates in an unexpected way with subdivision enabled
 Referenced by issue #141727, "Show Overlays" toggle does not update the viewport mesh visibility with retopology overlay enabled
+Referenced by issue #141728, Camera Frustum Triangle Obscures View — Suggest Transparency Option
