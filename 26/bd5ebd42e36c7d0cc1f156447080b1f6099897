@@ -45,3 +45,4 @@ Referenced by issue #73098, Eevee doesn't clamp decal texture from far away
 Referenced by issue #73090, Opening File
 Referenced by issue #73051, Multiple IK chains influencing the same bone don't work
 Referenced by issue #73044, Crash when changing UV selection modes after pinning UVs in a second UVMap while viewport shading is in solid mode and Color Type is Texture
+Referenced by issue #73020, "Assign Material Slot"-Shortcut is created in the wrong place
