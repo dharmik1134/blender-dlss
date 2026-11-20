@@ -1,2 +1,3 @@
 Referenced by commit 5996118447b, Fix #160212: 5.2 files with nodes with pixel subtype interface crash in 5.1
 Referenced by commit 3c1fa520179, Revert "Fix #160212: 5.2 files with nodes with pixel subtype interface crash in 5.1"
+Referenced by issue #161079, Fix #160212: 5.2 files with nodes with pixel subtype interface crash in 5.1
