@@ -1,1 +1,2 @@
 Referenced by issue #149057, When I add some collection from the browser's asser, the instance button does not work. The track just stays connected or disappears
+Referenced by issue #149039, Image data-block can not load images on EEVEE (but works in Cycles)
