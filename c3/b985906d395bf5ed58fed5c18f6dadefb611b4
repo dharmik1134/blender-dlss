@@ -13,3 +13,4 @@ Referenced by issue #122319, Single-Pixel-Wide Lines Fly out of Armature with Cu
 Referenced by issue #122309, Linux Build(from source) - GPU not detected
 Referenced by issue #122267, Cycles deforming curves disappear when using persistent data
 Referenced by issue #122250, CUTLASS error when rendering second image
+Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
