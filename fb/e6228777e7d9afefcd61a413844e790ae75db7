@@ -59,3 +59,4 @@ Referenced by issue #163503, Crash in BKE_view_layer_copy_data during partial li
 Referenced by issue #163478, File Explorer: main pane unresponsive to clicks, Ctrl+O sometimes doesn't open File View (intermittent)
 Referenced by issue #163457, macOS: Color eye dropper doesn't sample the right colour from secondary Blender window
 Referenced by issue #163456, macOS: Object eye dropper does not work across Blender windows
+Referenced by issue #163442, Plane-constrained translation accepts second numeric component but does not apply it
