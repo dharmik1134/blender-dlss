@@ -6,3 +6,4 @@ Referenced by issue #92760, Crash erasing GPencil when occlusion test is enabled
 Referenced by issue #92762, Geometry instances cannot mix with other instancing
 Referenced by issue #92748, Crash from Separating a Part cut from a Plane
 Referenced by issue #92727, Drag/Drop assets doesn't seem to work properly with instances
+Referenced by issue #92735, No audio in VSE or when exporting videos with sound
