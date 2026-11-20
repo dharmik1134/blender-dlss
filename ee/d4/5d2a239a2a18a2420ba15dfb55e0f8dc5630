@@ -10,3 +10,4 @@ Referenced by issue #94865, Crash when switching to texture paint workspace on m
 Referenced by issue #94871, Crash on production file due to OpenSubdiv OpenGL backend
 Referenced by issue #94671, Performance regression with subdivision modifier and enabled scene statistics
 Referenced by issue #94479, GPU Subdivision surface modifier does not apply to Cycles renders
+Referenced by issue #94433, Snapping + Sub-division surface modifier results in Blender freezing.
