@@ -3,3 +3,4 @@ Referenced by issue #99839, Rendering animation of point clouds generated with g
 Referenced by issue #99814, Trim Curve node sets hair curves radius to 1 when radius is unset
 Referenced by issue #99816, Renaming Atrribute in the data panel does not accont for using the original name or a blank space.
 Referenced by issue #99819, Edit Bone Name = Crash
+Referenced by issue #99820, Missing library / broken link warning does not go away when the broken link resolved and reloaded
