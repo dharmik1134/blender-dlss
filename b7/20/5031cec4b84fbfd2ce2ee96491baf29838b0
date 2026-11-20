@@ -34,3 +34,4 @@ Referenced by issue #92290, Linked Color Palette datablocks can not be used
 Referenced by issue #92230, Irreproducible frequent crashes when working with Eevee and material groups
 Referenced by issue #92209, Lag when drawing texture
 Referenced by issue #92201, Multires Modifier: Subdivide / Unsubdivide damages UV
+Referenced by issue #92187, UV Unwrap always crashes Blender
