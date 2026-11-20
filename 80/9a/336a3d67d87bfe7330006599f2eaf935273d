@@ -6,3 +6,4 @@ Referenced by issue #105726, Regression: Driver editing popover menu closes whil
 Referenced by issue #105734, Regression: Driver edit panel resets on cursor movement
 Referenced by issue #105721, Regression: Crash when changing driver variable name
 Referenced by issue #105681, Sculpt: trim generates new faces with smooth shading
+Referenced by issue #105557, Sculpt: issues with new menu operators
