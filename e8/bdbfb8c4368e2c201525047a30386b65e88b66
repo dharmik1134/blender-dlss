@@ -1,2 +1,3 @@
 Referenced by issue #154476, OSL camera renders blank
 Referenced by issue #154403, Wrong edit mode selection when applying subdivision surface modifier
+Referenced by issue #154377, Grease Pencil: Interpolate Sequence on Bezier strokes causes handle type to change on breakdown keyframes
