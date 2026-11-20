@@ -4,3 +4,4 @@ Referenced by issue #91480, Single mesh with two materials.
 Referenced by issue #91435, Blender 2.93.5 Denoising Bug
 Referenced by issue #91420, Menus Keep Disappearing
 Referenced by issue #91381, The gizmos dissapear and only appear after restart
+Referenced by issue #91352, Playback gets stuck when audio output device is connected/disconnected
