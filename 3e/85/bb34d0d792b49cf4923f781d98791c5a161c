@@ -77,3 +77,4 @@ Referenced by issue #82978, Bug on Meshes, Object Mode and Shading Mode
 Referenced by issue #82973, Strips overlap at channel 1 and 32
 Referenced by issue #82933, VSE: 'Reverse Frames' is reversing the source input and not the strip
 Referenced by issue #82938, Enabling Optix denoiser crashes Blender
+Referenced by issue #82942, Strip RNA pointer not invalidated after deletion
