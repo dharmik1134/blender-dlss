@@ -3,3 +3,4 @@ Referenced by issue #70379, Disabling combined RGBA pass for view layer does not
 Referenced by issue #70383, Bright Pink Material Preview
 Referenced by issue #70375, Wrong term
 Referenced by issue #70343, Object mode - Affect Only Origins checkbox is doing the reverse of what it should be doing
+Referenced by issue #70344, Adding image as reference is not working properly in latest nightly build.
