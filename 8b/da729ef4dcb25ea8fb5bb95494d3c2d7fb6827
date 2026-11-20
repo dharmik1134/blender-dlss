@@ -45,3 +45,4 @@ Referenced by issue #112465, Autosaves not written anymore, writting crash files
 Referenced by issue #112458, Theme > Shader Editor, Sidebar > Alpha value does not work
 Referenced by issue #112416, Can't setting camera.
 Referenced by issue #112361, Reloading movie in Image Editor looses Frame Start and Offset parameters upon reloading Blender.
+Referenced by issue #112201, 360 by 180 degree IES files don't work.
