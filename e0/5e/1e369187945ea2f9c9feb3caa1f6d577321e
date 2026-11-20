@@ -12,3 +12,4 @@ Referenced by issue #105218, "Repeat Last Command" crash Blender if the command 
 Referenced by issue #103972, Regression: Crash when setting cloth simulation rest shape key with subdivision modifier
 Referenced by issue #103850, Regression: Geometry Node: Crash: Empty meshes -> Join Geometry -> Convex Hull
 Referenced by issue #102682, Viewport - Numpad Hotkeys - Spinning an orthographic camera via numpad 4 / 6 does not work as intended
+Referenced by issue #102679, Copy Rotation Constraint unexpectedly have numerical instability
