@@ -1,2 +1,3 @@
 Referenced by issue #122542, Shader Nodes: Geometry->Pointiness socket produces glitchy specks when triangles are too small, ruins baked textures
 Referenced by issue #122526, Pie menu performs multiple actions at the same time if it appears near the edge of screen and hotkey is used
+Referenced by issue #122399, blender 4.2 crash when saving the rended picture
