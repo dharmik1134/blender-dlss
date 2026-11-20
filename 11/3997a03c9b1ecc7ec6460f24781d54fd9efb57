@@ -1,1 +1,2 @@
 Referenced by commit efe02a99434, Cleanup: function argument flags for UIList.draw_item
+Referenced by issue #134379, Fix incorrect function argument flags for UIList.draw_item
