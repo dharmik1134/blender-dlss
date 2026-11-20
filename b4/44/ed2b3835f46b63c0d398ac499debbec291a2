@@ -1,1 +1,2 @@
 Referenced by issue #96711, snap does not  work properly
+Referenced by issue #96511, New OBJ exporter no longer groups faces by material, causing issues with some other apps (e.g. Procreate)
