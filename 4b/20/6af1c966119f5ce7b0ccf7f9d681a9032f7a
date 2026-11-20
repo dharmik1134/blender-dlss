@@ -15,3 +15,4 @@ Referenced by issue #57803, crash
 Referenced by issue #57764, Cycles Render Crash
 Referenced by issue #57755, view3d.select_box is not working properly (multiselection)
 Referenced by issue #57728, Can't install blender
+Referenced by issue #57677, Hardware acceleration in blender not working correctly while gizmos are present (noticeable lag)
