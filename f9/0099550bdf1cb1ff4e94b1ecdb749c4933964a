@@ -7,3 +7,4 @@ Referenced by issue #134735, Widgets can be interact through nodes for the first
 Referenced by issue #134612, Memory leaks with Vulkan Backend
 Referenced by issue #134605, Crash when deleting view layer while rendering animation and canceling the render
 Referenced by issue #134592, Crash when merging a region with an unregistered tree type.
+Referenced by issue #134594, Low FPS status playback warning is now gray
