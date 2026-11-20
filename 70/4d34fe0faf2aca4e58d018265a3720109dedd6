@@ -10,3 +10,4 @@ Referenced by issue #130475, GP: Subdivision modifier need to be disabled/activa
 Referenced by issue #130471, Overlay Next: Edit mode "cage" drawing is broken with Subdivision Surface modifier
 Referenced by issue #130456, Crash on files with Grease Pencil
 Referenced by issue #130460, Al añadir x,y,z Math surface NO PERMITE INCLUIR OTRAS FIGURAS
+Referenced by issue #130463, VSE: Wrong font used when pre-fetching is active
