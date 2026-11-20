@@ -94,3 +94,4 @@ Referenced by issue #152790, FBX crashes Blender with new addon
 Referenced by issue #152763, Cycles texture color space conversion clips low values
 Referenced by issue #152667, Shade auto smooth (or new array) doesn't always work
 Referenced by issue #152671, "Only show selected" shows every object that's part of an action, even when not selected
+Referenced by issue #152644, Slide edge not accurate in extand mode and view changes
