@@ -6,3 +6,4 @@ Referenced by issue #94050, Bug Ambient Occlusion +Texture not working. Apple M1
 Referenced by issue #94041, Loading a new file gives crash while rendering in viewport
 Referenced by issue #94045, Selecting vertices and centering the model crashes Blender
 Referenced by issue #94014, Blender 3.0 crashes when choosing the workspace on splashscreen
+Referenced by issue #93996, Geometry Nodes: Switch node broken when boolean field has both true and false values
