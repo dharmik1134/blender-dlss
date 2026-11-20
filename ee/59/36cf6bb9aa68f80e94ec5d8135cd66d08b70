@@ -3,3 +3,4 @@ Referenced by issue #42338, issue with shortcuts
 Referenced by issue #42202, Bone Constraints: IK & Copy Scale
 Referenced by issue #42160, CUDA error: ILLEGAL_ADDRESS in cuCtxSynchronize()
 Referenced by issue #42166, Crash on exit (change in DPI size and/or using VBO)
+Referenced by issue #41754, Red dot appears when blurring sunbeams node
