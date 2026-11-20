@@ -20,3 +20,4 @@ Referenced by issue #133075, Blendshape Normals Appear Flat in Unity when set to
 Referenced by issue #131724, "Frame All" in nodes editor does not work
 Referenced by issue #131322, Area Lights causing "flickering" shadows
 Referenced by issue #131279, [Regression] `Compression` missing from GLTF export dialog
+Referenced by issue #131172, FBX Importer: Object hierarchies have wrong rotation if they use "geometric transform" in FBX file
