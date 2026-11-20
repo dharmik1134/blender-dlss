@@ -4,3 +4,4 @@ Referenced by issue #147606, Spin tool causes immediate crash
 Referenced by issue #147587, Double clicking permit to enter Custom Python node group
 Referenced by issue #147590, bpy tree.links.new cause crash
 Referenced by issue #147570, Covered strips are hidden by strips made non-opaque with compositing
+Referenced by issue #147573, Place 1000 GP strokes, hit render image, program crash
