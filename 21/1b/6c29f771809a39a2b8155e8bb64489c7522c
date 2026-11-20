@@ -41,3 +41,4 @@ Referenced by issue #78764, Wrong shape on mask feather
 Referenced by issue #78771, Background Image Transform Widget does NOT respect LOCKED transform channels
 Referenced by issue #78747, Sculpting Smooth brush unexpected result with vertices with two edges
 Referenced by issue #78687, Fluid Emission Image Sequence or Movie Texture Not Working
+Referenced by issue #78639, Bug report about rendered view
