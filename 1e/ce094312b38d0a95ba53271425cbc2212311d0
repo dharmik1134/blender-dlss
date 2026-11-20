@@ -1,1 +1,2 @@
 Referenced by commit 66b1a8356f1, Fix: BKE: icon buffer utility null check for ImBuf
+Referenced by issue #154761, Fix: BKE: icon buffer utility null check for ImBuf
