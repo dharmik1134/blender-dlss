@@ -2,3 +2,4 @@ Referenced by issue #88575, Geometry Nodes: spreadsheet preview does not work wh
 Referenced by issue #88569, UI VSE: Menu-based range change, doesn't update the Timeline scrollbar width
 Referenced by issue #88494, Geometry Nodes Drag & Drop Collection Info Node Does not Include SubSur Modifier if the Collection is Turned Off Before the Dragging
 Referenced by issue #88503, Geometry nodes: Crash when using attribute proximity on mesh primitives when moving/rotating/scaling object
+Referenced by issue #88506, Twitchy behavior in Eevee during walk/fly mode.
