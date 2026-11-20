@@ -14,3 +14,4 @@ Referenced by issue #78530, Current builds of Blender 2.9 have severe graphics g
 Referenced by issue #78539, This version broke my one-click open for folders (file browser)
 Referenced by issue #78520, EEVEE viewport isn't updating when adding or connecting new nodes to a material.
 Referenced by issue #78521, copy and paste drivers into item dimensions missing from menu.
+Referenced by issue #78525, Status bar not reset after Edit Voxel Size
