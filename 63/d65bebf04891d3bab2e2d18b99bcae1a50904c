@@ -12,3 +12,4 @@ Referenced by issue #148264, Bool Tool
 Referenced by issue #148129, Bone Collections "Select" button doesn't work in Pose Mode (Blender 5 beta)
 Referenced by issue #148101, Bad UX for node-groups: Changing a value twice opens the node-group
 Referenced by issue #148068, Texture painting brush at size 1 barely registers in 3D viewport
+Referenced by issue #148053, Sensor Noise 5.0 inclued compositing asset contains an unused node
