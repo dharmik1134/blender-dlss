@@ -1,1 +1,2 @@
 Referenced by issue #143841, Illegal Address in CUDA queu copy_from_device (integrator_shade surface_raytrace integrator_sorted_paths_arrays_prefix_sum)
+Referenced by issue #137417, fix: mismatch implementation when osl disabled
