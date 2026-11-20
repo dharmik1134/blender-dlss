@@ -2,3 +2,4 @@ Referenced by issue #80132, Metadata in Image Editor getting cropped
 Referenced by issue #63312, Alt+B crashes blender while in X-Ray mode
 Referenced by issue #61320, 2.8 test
 Referenced by issue #61291, Transform tool are not updated in time when use 3d cursor orientation
+Referenced by issue #61293, Render preview mode of 3D View doesn't work.
