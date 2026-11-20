@@ -1,3 +1,4 @@
 Referenced by issue #106844, 3.6.0 OpenGL GPU Backend broken on macOS Intel (Big Sur and Monterey)
 Referenced by issue #106743, Regression: Crash on saving mesh result of geometry nodes
 Referenced by issue #106702, 3.6.0 Metal GPU Backend broken on Mac Intel AMD FirePro D500 macOS Monterey
+Referenced by issue #106622, Geometry Nodes: changing fill segments of cone and cylinder causes crash and erorr
