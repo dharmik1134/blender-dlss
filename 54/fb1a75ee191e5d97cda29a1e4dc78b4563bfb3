@@ -4,3 +4,4 @@ Referenced by issue #95031, python display_shape don't work in GeometryNodeTree
 Referenced by issue #95002, Regression: link drag broken
 Referenced by issue #95003, Regression: Proper material shown as magenta
 Referenced by issue #94998, Can't Open Shader Editor Workspace or Pull-Down (Mac ARM)
+Referenced by issue #94987, Dragged node links are invisible
