@@ -70,3 +70,4 @@ Referenced by issue #152379, Ошибка
 Referenced by issue #152190, make a avatar
 Referenced by issue #152189, Arabic characters are broken apart
 Referenced by issue #151876, Blender Crashes when trying to join two grease pencil objects
+Referenced by issue #151813, Blender corrupts .blend files when saving directly to external drives (USB). No atomic save, no failure detection, results in unrecoverable files even with autosave and save versions enabled.
