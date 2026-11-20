@@ -1,3 +1,4 @@
 Referenced by issue #163277, Geometry Nodes: Bevel node inconsistently propagate edge attributes
 Referenced by issue #162786, AttributeError: 'SpaceProperties' object has no attribute 'show_properties_compositor'.
 Referenced by issue #162767, EEVEE: Temporal Reprojection makes artifacts on objects with volume and surface materials at the same time
+Referenced by issue #162760, Can't snap on curve control points if curve is generated inside Geometry Nodes.
