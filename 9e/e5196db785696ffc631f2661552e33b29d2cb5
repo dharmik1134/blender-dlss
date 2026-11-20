@@ -5,3 +5,4 @@ Referenced by issue #139553, EEVEE Vulkan raytracing denoising pink propagation
 Referenced by issue #138916, Edit mode and click 15mm or 18mm button on Item Push the 'n' key is bug.
 Referenced by issue #138857, Set Instance Transform resurrects ghost instances
 Referenced by issue #138849, Click Shading tab causes application crash
+Referenced by issue #138851, Assert on entering the Sculpt workspace
