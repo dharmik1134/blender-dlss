@@ -56,3 +56,4 @@ Referenced by issue #145584, Render statistic information doesn't persist making
 Referenced by issue #145474, fbx exporter "all animations" export option doesn't export some slotted animation
 Referenced by issue #145468, Viewing straight alpha image without it's alpha channel has a white fringe
 Referenced by issue #145427, Last entry in file browser may not be displayed
+Referenced by issue #145357, numpy causing error  when I load extension I'm working on
