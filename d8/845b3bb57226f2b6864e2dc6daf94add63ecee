@@ -34,3 +34,4 @@ Referenced by issue #138594, Blender either Crashes or Gets the blue screen erro
 Referenced by issue #138547, cannot export animation from .blend file into .glb model
 Referenced by issue #138527, Industry-compatible keymap error in Grease Pencil object's edit mode
 Referenced by issue #138471, Additive constraints and cumulative floating point rounding error
+Referenced by issue #138475, The decimal incremental/decremental grey out  after the first click to become non-clickable
