@@ -18,3 +18,4 @@ Referenced by issue #112817, Sculpt Mode - Draw Face Sets not working after choo
 Referenced by issue #112812, Don`t work the shortcut to jump between KeyFrame.
 Referenced by issue #112800, 上部から、「編集」>「プリファレンス」＞「システム」＞「Cyclesレンダーデバイス」にたどり着いたのですが、何故かなんにも表示されなく、レンダリングのエンジンもCyclesだけないというバグが発生してます。普通に困ってます。至急改善願います。
 Referenced by issue #112801, Vector Transform Material Node has Unexpected Behavior with Geometry Node Instances
+Referenced by issue #112784, Object moved on camera set to view
