@@ -1,2 +1,3 @@
 Referenced by issue #85722, Geometry Nodes Modifier-icon in Outliner does not appear immediately
 Referenced by issue #84701, Popup closes when dragging and letting RMB go while mouse is still moved
+Referenced by issue #84668, Particle system do not updates properly in viewport with dynamic painted weight
