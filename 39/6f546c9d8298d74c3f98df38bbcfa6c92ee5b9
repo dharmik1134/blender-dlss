@@ -66,3 +66,4 @@ Referenced by issue #128154, Grease Pencil: Fill tools fails with nested shapes
 Referenced by issue #128155, Pose Edit
 Referenced by issue #128134, Blender not listing connected SSDs correctly
 Referenced by issue #128141, Non functional Adjust Last Operation using 3D cursor tool
+Referenced by issue #128130, GN Mesh Boolean Modifier Fast solver is named "Float"
