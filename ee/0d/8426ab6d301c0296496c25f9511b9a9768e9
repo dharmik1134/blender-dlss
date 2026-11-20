@@ -1,3 +1,4 @@
 Referenced by commit 5aaa00ed555, Revert "UI: Dynamic region size for file browser options"
 Referenced by issue #67635, Video Card corrupted
 Referenced by issue #65643, Lack of selection methods for Outliner objects or collections
+Referenced by issue #65281, The viewport eevee does not update at some angles with Principled Volume in World
