@@ -9,3 +9,4 @@ Referenced by issue #81965, Library-Override Not able to edit Keyframe value in 
 Referenced by issue #81939, Crash when calling bmesh.utils.vert_separate()
 Referenced by issue #81820, difference in rendering of alpha material between 2.90 and 2.91 (Eevee)
 Referenced by issue #80522, New Boolean Exact fails with operand that has intersecting elements
+Referenced by issue #73793, Walk navigation crosshair gets hidden behind objects
