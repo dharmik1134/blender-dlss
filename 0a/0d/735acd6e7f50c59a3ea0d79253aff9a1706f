@@ -7,3 +7,4 @@ Referenced by issue #71510, Rendered view not refreshing on GeForce RTX2080 afte
 Referenced by issue #71498, Cycles renders multiple textures with transparency incorrectly
 Referenced by issue #71499, Linked scene share render property between different scenes
 Referenced by issue #71496, Voronoi Texture difference
+Referenced by issue #71483, "scale" using S doesn't work in the animation editors
