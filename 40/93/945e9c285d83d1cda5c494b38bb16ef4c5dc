@@ -2,3 +2,4 @@ Referenced by issue #126949, Regression: Geometry nodes - instances and boolean 
 Referenced by issue #123539, Geometry Nodes: Self Object Info gives dependency cycle error
 Referenced by issue #123380, Regression: Displacement Maps produce anomalous results
 Referenced by issue #123370, Identical Custom Pose Bone Shape causes selection issues
+Referenced by issue #123375, Animation actions are not linked from the asset browser
