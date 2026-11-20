@@ -5,3 +5,4 @@ Referenced by issue #98115, Node system - Alt-click won't unlink the nodes and r
 Referenced by issue #98088, Not camera objects can be set as active cameras
 Referenced by issue #98036, RGB Blackbody Node Still Broken After The Fix
 Referenced by issue #98026, Regression: Crash when rendering with Eevee and Cryptomatte passes enabled
+Referenced by issue #98028, Animated properties of View Layers are not updated when View Layer is not Active
