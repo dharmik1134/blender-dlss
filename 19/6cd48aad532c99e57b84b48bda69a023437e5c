@@ -1,2 +1,3 @@
 Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geometry with `shape_method='CONVEX'`
 Referenced by issue #119605, Hair curves artifacts
+Referenced by issue #119259, Area Light: Shadow offsets when using Shadow Normal Bias
