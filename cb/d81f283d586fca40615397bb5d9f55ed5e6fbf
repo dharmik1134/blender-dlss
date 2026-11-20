@@ -20,3 +20,4 @@ Referenced by issue #116578, Grease Pencil : color attribute not updating when c
 Referenced by issue #116475, delete shapekey
 Referenced by issue #116397, Steam version denoiser issue
 Referenced by issue #116399, Grease pencil randomly doesn't render pixels on (big) strokes
+Referenced by issue #116290, impossible to obtain perfect square tip with the "set curve radius" node
