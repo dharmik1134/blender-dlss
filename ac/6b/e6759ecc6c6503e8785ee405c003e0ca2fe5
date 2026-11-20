@@ -1,2 +1,3 @@
 Referenced by issue #76465, Total shutdown of my MAC (black screen) Second log
 Referenced by issue #76435, Total shutdown of my MAC (black screen)
+Referenced by issue #76378, Unable to select GPU rendering - terminal shows error related to _cycles.available_devices(self.compute_device_type)
