@@ -55,3 +55,4 @@ Referenced by issue #113544, Saved image does not follow scene color management
 Referenced by issue #113549, Hair curves can have zero points (leading to glitches and crashes)
 Referenced by issue #113538, "Copy Location" Constraint using "Vertex Group" seem to not work when Simulation Nodes are Cached to Disk.
 Referenced by issue #113530, Frame Rate Changes on Its Own
+Referenced by issue #113521, Cycles renderer only loads 1 texture when set to GPU compute
