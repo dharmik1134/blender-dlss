@@ -21,3 +21,4 @@ Referenced by issue #65200, Crash by hiting "tab" after sculpting with dyntopo.
 Referenced by issue #65203, Modifier Subdivision Surface Lag
 Referenced by issue #65205, "To sphere" operation unexpected behavior with proportional editing on
 Referenced by issue #65207, All Objecks turn white and black in lookdev mode and rendered after suspension.
+Referenced by issue #65186, Metaball dupliverts not rendered in Eevee
