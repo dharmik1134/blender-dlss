@@ -12,3 +12,4 @@ Referenced by issue #88981, Hook on curve glitch
 Referenced by issue #88949, Geometry Nodes: crash when using negative values in the "line mesh primitive" node
 Referenced by issue #88931, Crashing with cycle after shift from preview to rendered and image in unknow reason after move project form b.2.92 to 2.93
 Referenced by issue #88727, Boolean modifier difference not working properly on plane's with vertex
+Referenced by issue #77651, ChromeOS: Black screen/window on startup:
