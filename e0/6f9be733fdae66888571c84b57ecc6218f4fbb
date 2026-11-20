@@ -1,2 +1,3 @@
 Referenced by issue #145618, Crash on opening
 Referenced by issue #145112, python api cannot edit “frame_start“ attribute of fcurve modifier
+Referenced by issue #144614, When using the Vulkan backend, material compilation errors directly lead to Blender crashing
