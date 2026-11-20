@@ -4,3 +4,4 @@ Referenced by issue #140014, Nodes: The auto width of a node group is not limite
 Referenced by issue #140015, Nodes: Hidden sockets are inherited by new node group
 Referenced by issue #140018, Geometry Nodes: Bake button doesn't work in a zones but no UI for this
 Referenced by issue #140004, Geometry Nodes: Volume: Wrong Grid topology in result of boolean intersection
+Referenced by issue #139970, Vulkan: Crash when selecting a vertice
