@@ -1,2 +1,3 @@
 Referenced by issue #56722, Crash - Entering mesh Edit Mode
 Referenced by issue #56726, Binding a surface deform modifier on an object with a subdivision surface modifier crashes Blender 2.8
+Referenced by issue #56719, Crashing while adding objects + "Incorrect" scaling
