@@ -6,3 +6,4 @@ Referenced by issue #64725, Dragging in Lamp Power Field uses too small incremen
 Referenced by issue #64733, Error baking action
 Referenced by issue #64714, FIre invisible on Transparency
 Referenced by issue #64716, Sun changes don't update
+Referenced by issue #64722, Lamps do not update in Render Preview Mode (Cycles)
