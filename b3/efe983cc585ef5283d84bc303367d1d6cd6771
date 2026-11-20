@@ -77,3 +77,4 @@ Referenced by issue #149643, Render Result locks onto first render and does NOT 
 Referenced by issue #149646, exception_access_violation crash vulkan 4.5.1 and other 4.5 versions
 Referenced by issue #149616, Brush radius while in scene mode is dictated by object scale
 Referenced by issue #149618, Se me crashea cuando intento de intento usar la opcion de "Material Preview"
+Referenced by issue #149619, bug
