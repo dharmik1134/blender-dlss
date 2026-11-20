@@ -1,3 +1,4 @@
 Referenced by issue #65527, Color ramp for brush texture makes single color.
 Referenced by issue #65529, Sequencer Preview : area_join() doesn't join well
 Referenced by issue #65493, Duplicate-and-Rotate breaks Duplicate-and-Move redo panel
+Referenced by issue #65492, Slots select dropdown in shader editor is too narrow
