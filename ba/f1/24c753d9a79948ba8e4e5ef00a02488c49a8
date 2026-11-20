@@ -16,3 +16,4 @@ Referenced by issue #78704, B3D 2.9, Eevee: Normals Render pass polygons disappe
 Referenced by issue #78706, Crash doing certain modeling operations [customdata_typemap_is_valid] Part 2
 Referenced by issue #78691, Fly Navigation Walk Navigation : changes transforms of camera even when transforms are locked
 Referenced by issue #78692, The Optix denoiser is influencing Open Image Denoiser results even when it's disabled.
+Referenced by issue #78659, Blender crash when opening video sequence editor after save and reopen of file
