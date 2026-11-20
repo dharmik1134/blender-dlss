@@ -1,3 +1,4 @@
 Referenced by issue #116843, Regression: Crash when sculpting with Multires modifier
 Referenced by issue #116438, laplace diff between viewport comp and main comp
 Referenced by issue #116432, Compositor: Crash when changing source of image while viewport compositor is active
+Referenced by issue #116273, Snapping Rotation in 4.1Alpha
