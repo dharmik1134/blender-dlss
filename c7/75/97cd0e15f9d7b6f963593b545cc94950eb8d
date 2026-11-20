@@ -40,3 +40,4 @@ Referenced by issue #97947, USD will fail to export without file extension
 Referenced by issue #97958, Subdivision Surface Modifier causing Blender to Crash when applied to ANY mesh
 Referenced by issue #97926, RigidBody simulation creates ERRATIC motion between frames
 Referenced by issue #97880, On Windows, the preview thumbnail of the Blender file renders the background transparent
+Referenced by issue #97741, Blender 3.2.0 make crash April 30, 2022
