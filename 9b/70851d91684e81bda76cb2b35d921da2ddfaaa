@@ -2,3 +2,4 @@ Referenced by commit 36130d55849, Fix #136837: Mesh incorrectly renders smooth w
 Referenced by commit ebe7259c658, Fix #136670: Missing update after UV editor selection
 Referenced by commit ec2cdce657e, Fix #136625: Crash switching to Texture Paint workspace
 Referenced by commit 9b1a5a1c43d, Refactor: Draw: Further changes to mesh buffer extraction
+Referenced by issue #166647, Blender crashes randomly during UV editing
