@@ -1,3 +1,4 @@
 Referenced by issue #135354, Executing bpy.ops.render.opengl(animation=True) through python gives no indication
 Referenced by issue #135355, Running bpy.ops.render.opengl() through the Python console doesn't return {'FINISHED'}
 Referenced by issue #135356, Ref Image Depth To Front + Viewport Axis Snap Bug
+Referenced by issue #135357, Overlay Next: Reference images briefly disappear when entering orthographic view
