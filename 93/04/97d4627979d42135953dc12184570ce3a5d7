@@ -4,3 +4,4 @@ Referenced by issue #142302, Cycles bakes wrong normal from transparent area of 
 Referenced by issue #141849, Cycles shader node tree undo does unnecessary update while original operation did not
 Referenced by issue #141808, Crash when using a `FileHandler` with an operator without a `filepath`
 Referenced by issue #141677, Strength of bump depends of object scale
+Referenced by issue #140807, Default Cube or Primitive Are Messed up
