@@ -11,3 +11,4 @@ Referenced by issue #154123, Workbench Radial Tiling Render fails in background 
 Referenced by issue #152905, RTX 5070 TI OptiX OSL performance is abnormally poor
 Referenced by issue #152908, Crash when using the Transform Tools in Sculpt Mode
 Referenced by issue #152890, webm file fail to get correct fps when loaded in sequencer
+Referenced by issue #152876, Model with formerly custom normals causes Blender to crash when adding Weighted Normals modifier
