@@ -2,3 +2,4 @@ Referenced by issue #129647, Python API: Can to achieve the Grease Pencil Annota
 Referenced by issue #129635, Blender 4.3 not starting with Vulkan+Wayland
 Referenced by issue #129629, Crash when applying Geometry Nodes modifier on all keyframes on a Grease Pencil object
 Referenced by issue #129632, Editing Grease Pencil vertex group weights in the Data properties also edits selected points from other keyframes
+Referenced by issue #129621, The grease pencil will flash out directly when entering editing mode
