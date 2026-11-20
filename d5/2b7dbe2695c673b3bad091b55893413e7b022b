@@ -1,2 +1,3 @@
 Referenced by issue #89334, COLLADA inconsistent animation import/export with decomposed transform
 Referenced by issue #89269, Memory corruption during extrusions of overlapping edges (crashes 2.93 in one case)
+Referenced by issue #89261, addons cause an EXCEPTION_ACCESS_VIOLATION possibly from mesh edit optimizations.
