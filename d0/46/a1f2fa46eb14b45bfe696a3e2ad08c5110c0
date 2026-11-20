@@ -1,2 +1,3 @@
 Referenced by issue #111447, Regression: Global Viewport Visibility no longer readable when object is appended from another file
 Referenced by issue #103514, Regression: 3.0.0: The curve is not hidden in the Viewport if there is a Bevel value
+Referenced by issue #101481, Regression: Wingding type font doesn't load
