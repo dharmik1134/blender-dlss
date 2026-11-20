@@ -5,3 +5,4 @@ Referenced by commit 2afd946ba68, Refactor: Nodes: Move UI name out of NOD_stati
 Referenced by commit c01b7ff9ad8, Fix: Mistaken node legacy enum change in recent refactor
 Referenced by commit eb093640302, glTF: Update after recent Blender changes on b43e2168e3bc907e6d45d69010f6e5df6564c802
 Referenced by issue #136928, Fix #136891: changed legacy enum names for some compositor nodes
+Referenced by issue #136891, Blender 4.4 - changed legacy node types
