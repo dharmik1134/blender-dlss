@@ -1,3 +1,4 @@
 Referenced by issue #80694, bpy.ops.script.reload() seg fault
 Referenced by issue #79773, textured object renders view of object its self, like camera of scene projected to object
 Referenced by issue #79732, Wireframe of Optimal Display stays after Converting to Mesh/Meta/Surf/Text
+Referenced by issue #79737, ERROR ACCESS VIOLATION when switching to evee rendered view
