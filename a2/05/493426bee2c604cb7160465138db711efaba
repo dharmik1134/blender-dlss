@@ -7,3 +7,4 @@ Referenced by issue #58826, Smoke Adaptive Domain not working 2.80
 Referenced by issue #58806, Extrude Faces Along Normal Offset Even toggle not working properly
 Referenced by issue #58800, Mesh Options > X Mirror not working
 Referenced by issue #58738, FCurve modifier (generator) not updating correctly
+Referenced by issue #58739, Camera Location, keyframe Bug
