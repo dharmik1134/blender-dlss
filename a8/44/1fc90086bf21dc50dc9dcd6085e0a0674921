@@ -5,3 +5,4 @@ Referenced by issue #76107, Hair particle system instancing along paths gives in
 Referenced by issue #76092, The wireframe is not displayed by the mesh.
 Referenced by issue #76093, bone visibility driven by custom property not working with library override
 Referenced by issue #76100, File Browser Window Size Change
+Referenced by issue #74243, Workbench x-ray, wireframe and anti-aliasing artifacts on NVIDIA / Linux
