@@ -3,3 +3,4 @@ Referenced by issue #156506, Cycles texture cache causes much longer render time
 Referenced by issue #156480, Play-head gets stuck in the video sequencer editor after undoing an action.
 Referenced by issue #156481, A specific node combination can corrupt the Raycast node across the entire scene.
 Referenced by issue #156473, Cycles texture cache behaves differently between CPU and GPU after modifying node tree
+Referenced by issue #156474, Cycles texture cache uses the wrong mip level with certain materials
