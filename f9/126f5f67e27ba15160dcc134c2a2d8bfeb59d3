@@ -14,3 +14,4 @@ Referenced by issue #150050, EEVEE "Render animation" will render materials/ligh
 Referenced by issue #150051, When rendering with “Freestyle” set, an error message appears and Blender crashes.
 Referenced by issue #150021, Dropping Node Frame into Frame is no longer possible
 Referenced by issue #150027, Viewport performace degredation when displaying many curve objects with 5.0
+Referenced by issue #150028, UI glitches with 2 windows
