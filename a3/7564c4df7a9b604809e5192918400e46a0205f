@@ -81,3 +81,4 @@ Referenced by issue #153137, Odd lag with Grease Pencil Hook Modifier - dependen
 Referenced by issue #153106, Outliner input “reverts”: scroll snaps back + expand collapses instantly (intermittent)
 Referenced by issue #153054, New Array Modifier "Endpoint" cannot be used past 180 degree rotation.
 Referenced by issue #153059, Vertex groups fail on procedural geometry
+Referenced by issue #153061, GP Gradient Tool Will not automatically create new keyframes
