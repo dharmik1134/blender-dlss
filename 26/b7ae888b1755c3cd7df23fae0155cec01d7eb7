@@ -1,2 +1,3 @@
 Referenced by issue #125925, UI: Scroll resets in asset catalog selector
 Referenced by issue #125679, Regression: GPv3: Sculpt Grab tool does not consider object rotation
+Referenced by issue #125680, Regression: GPv3: Theme vertex size and color not working correctly
