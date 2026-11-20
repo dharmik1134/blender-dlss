@@ -6,3 +6,4 @@ Referenced by issue #155296, Shader Editor: "Make Group" deletes animation data 
 Referenced by issue #155293, v5.1: X/Y axes less legible in viewport
 Referenced by issue #155226, Switching Asset Libraries in asset shelf causes crash
 Referenced by issue #155230, Wireframe overlays are thicker than normal edit mode wires, while deforming modifiers are on the mesh, making vertices harder to see
+Referenced by issue #155217, NLA UI refresh issue
