@@ -3,3 +3,4 @@ Referenced by issue #136254, Assets Reload After each Save which makes it Invisi
 Referenced by issue #134220, Weightpainting: Undo first stroke causing a 'double undo'
 Referenced by issue #134174, Outliner Filter Icons Glitch on Collection entries
 Referenced by issue #134128, GP: error assigning brush through python
+Referenced by issue #134110, Geometry Nodes transforms on (bezier) Curves dont affect/update the handles
