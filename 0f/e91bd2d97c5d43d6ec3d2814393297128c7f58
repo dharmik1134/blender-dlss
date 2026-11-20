@@ -2,3 +2,4 @@ Referenced by issue #150858, Blender 5.0 freezes when opening file save dialog o
 Referenced by issue #150232, Freeze when open a file or menu with a popup
 Referenced by issue #150149, No window decoration on Preferences Window - Blender 5.0.0 Beta
 Referenced by issue #149383, Tree View: Cannot expand filter options in popup
+Referenced by issue #149288, Regression: Hair in linked collections are placed in the wrong location
