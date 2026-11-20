@@ -2,3 +2,4 @@ Referenced by issue #162188, Blender v5.2 release backports
 Referenced by issue #161776, Duplicated Assets are Shown from Remote Asset Library if Same Assets of Multiple versions are involved
 Referenced by issue #161780, Red Dots Appearing
 Referenced by issue #161686, Unable to show name of most CJK fonts in file browser
+Referenced by issue #161639, Ghosting with Fast Gi disabled on some shaders
