@@ -7,3 +7,4 @@ Referenced by issue #103621, Differences between a viewport view and a viewport 
 Referenced by issue #103186, Crash with Geometry Nodes
 Referenced by issue #102824, Regression: Crash when switching to Sculpt or Vertex/Weight Painting mode
 Referenced by issue #102804, Regression: Click & Drag on toggles no longer possible
+Referenced by issue #102782, Normal Baking Inconsistence
