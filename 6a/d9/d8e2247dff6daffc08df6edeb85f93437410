@@ -1,1 +1,2 @@
 Referenced by issue #99028, Crash on Removing File Output Node when Color Management
+Referenced by issue #98991, Geometry Nodes: Crash when setting voxel amount to 0 in Volume to Mesh node
