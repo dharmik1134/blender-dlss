@@ -1,3 +1,4 @@
 Referenced by issue #89278, Video editing preview in blender get frame by frame automatically and audio scrubbing also stop working.
 Referenced by issue #89206, Ray Visibility parameters in Object Properties (Cycles) are broken
 Referenced by issue #89024, Blender freezes the display at random on Linux, requiring a restart
+Referenced by issue #89014, Subdivision and Subdivision surface geometry nodes cause incorrect materials
