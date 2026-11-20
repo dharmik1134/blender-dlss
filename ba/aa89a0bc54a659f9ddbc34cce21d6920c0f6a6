@@ -1,1 +1,2 @@
 Referenced by commit 3e81c1c1d5f, Fix (unreported) crash after new mapping node commit.
+Referenced by commit 5d9c01c53fd, Fix T69663: 2.81 Cant open/append/link a blend file but 2.8 can
