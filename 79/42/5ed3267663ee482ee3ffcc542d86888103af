@@ -5,3 +5,4 @@ Referenced by issue #92182, Blender is crashing after pressing [ESCAPE] to close
 Referenced by issue #92140, VSE Preview - assigngin hotkeys to the toolshelf tools adds them to the Window category
 Referenced by issue #92131, Missing some texture input option in yellow color socket node in material properties
 Referenced by issue #92132, Sequencer Preview - hotkey conflict between sequencer context menu and Move
+Referenced by issue #92133, Geometry Nodes Vertex Color "Col" is not showing on show vertex color anymore
