@@ -11,3 +11,4 @@ Referenced by issue #95244, Compositing: Multiply node for Render + AO gives an 
 Referenced by issue #95230, Freezing viewport when adding ColorRamp
 Referenced by issue #95235, extrusion of cycled spline has 1 normal flipped
 Referenced by issue #95240, Scene last saved in 3.1 JAN 25th, is totally different layout in 3.1 JAN 26th daily Beta build.
+Referenced by issue #95222, Blender crash during transform
