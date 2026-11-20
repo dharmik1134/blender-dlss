@@ -5,3 +5,4 @@ Referenced by issue #70095, Quadriflow crash running on a messy mesh
 Referenced by issue #69893, Can't assign shortcuts to the Shader Editor Slots
 Referenced by issue #69868, failure to render eevee
 Referenced by issue #69875, Sculpt Scene Spacing Distance breaks brush strength with Adjust Strength for Spacing enabled
+Referenced by issue #69864, Crash - Shading Workspace
