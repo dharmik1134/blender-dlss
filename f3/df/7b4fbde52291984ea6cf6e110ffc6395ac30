@@ -1,2 +1,3 @@
 Referenced by issue #103753, Mask Slice & Extract operators don't work with parenting
 Referenced by issue #103764, Regression: Grease Pencil modes other than Draw use a wrong radial size operator
+Referenced by issue #103075, Regression: crash when resizing grayscale textures (eg. setting "Limit Size" to a small value)
