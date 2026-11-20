@@ -5,3 +5,4 @@ Referenced by issue #95282, Previous Key input carries over to text input fields
 Referenced by issue #95265, Geometry nodes. Recalculation during object transform
 Referenced by issue #95219, VSE, visual glitches over sequensors
 Referenced by issue #95207, Cyclic action creates two keys and they can`t be overwritten separately
+Referenced by issue #95196, Crash when modifing materials after using BMesh in Depsgraph-Pre event
