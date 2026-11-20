@@ -6,3 +6,4 @@ Referenced by issue #70343, Object mode - Affect Only Origins checkbox is doing 
 Referenced by issue #70344, Adding image as reference is not working properly in latest nightly build.
 Referenced by issue #70345, viewport display not showing the correct object transform (location & scale) with the lastest nightly build
 Referenced by issue #70334, Solid mode shadows have weird artifacts.
+Referenced by issue #70338, Memory Increased
