@@ -40,3 +40,4 @@ Referenced by issue #73258, Changing parameters of all selected objects with ALT
 Referenced by issue #73244, "Solid" Viewport Noise / Grain
 Referenced by issue #73194, Character with accent can't be assigned as a shortcut
 Referenced by issue #73177, Disabling boolean modifier in viewport still causes slowdown in animation playback
+Referenced by issue #73158, Blender 2.8 shut down while rendering
