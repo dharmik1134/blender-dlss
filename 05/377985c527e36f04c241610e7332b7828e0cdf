@@ -15,3 +15,4 @@ Referenced by issue #144758, Constructing bpy.types.GPUFrameBuffer with GPUTextu
 Referenced by issue #144586, Linux is less performant than windows which doesn't seem to be the situation in others' cases
 Referenced by issue #144494, Loading Image sequence on the tracking tab
 Referenced by issue #143674, Pose bone transform has much worse CPU performance compared to older versions
+Referenced by issue #143590, blender bug report.
