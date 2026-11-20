@@ -8,3 +8,4 @@ Referenced by issue #60013, backdrop missing in vse - sequencer editor
 Referenced by issue #60017, Eevee render display error in orthographic camera mode: Mesh material color changes during scaling
 Referenced by issue #60004, Menu icons use inconsistent colour
 Referenced by issue #59994, Blender 2.8 "No compatible GPUs found"
+Referenced by issue #58477, Mirror Modifier does not work with Bezier curves in Workbench, Eevee and partially Cycles
