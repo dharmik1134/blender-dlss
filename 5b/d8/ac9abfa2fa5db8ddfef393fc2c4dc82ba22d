@@ -3,3 +3,4 @@ Referenced by issue #82523, I can't move around in Blender 2.79
 Referenced by issue #77961, Error: EXCEPTION_ACCESS_VIOLATION with last and clean blender 2.79 on win 7 with last update
 Referenced by issue #72960, Different behavior deleting object in 3D view vs outliner when object is referenced by a PointerProperty
 Referenced by issue #71605, bpy.ops.sculpt.dynamic_topology_toggle causes a SegFault from Python in background mode
+Referenced by issue #71243, Fake spike artefacts after smoothing in sculpt mode
