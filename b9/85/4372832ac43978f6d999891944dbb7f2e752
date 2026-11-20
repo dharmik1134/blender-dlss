@@ -6,3 +6,4 @@ Referenced by issue #99761, New Empty hair curves object - crash to desktop with
 Referenced by issue #99763, Crash to desktop with an empty hair object at a circle mesh and using the Add brush
 Referenced by issue #99757, 每日编译版，重命名骨骼会导致崩溃。 Compiled daily, renaming bones will cause crashes.
 Referenced by issue #99759, Add curve hair, symmetry Often fails inexplicably
+Referenced by issue #99742, Crash blender when generate rig with Rigify.
