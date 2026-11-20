@@ -3,3 +3,4 @@ Referenced by issue #139939, Driver Timeout when switching to Material Preview
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
 Referenced by issue #139659, Cycles + motion blur randomly breaks the Simulation Nodes cache
 Referenced by issue #139663, Geometry Nodes : muted nodes can still change value types and affect the result
+Referenced by issue #139652, Motion blur not rendering sub-frame steps with Simulation nodes
