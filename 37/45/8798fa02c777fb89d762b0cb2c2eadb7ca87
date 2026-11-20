@@ -2,3 +2,4 @@ Referenced by commit 11be9edae26, Fix missing proper 'make local' call for libov
 Referenced by commit 578ccdf75bb, Fix T89516: Crash on append
 Referenced by issue #92793, File - > Append crashes every time on 2.93.6 (ARM)
 Referenced by issue #92234, Library Override Make Local - Shape Key Drivers Crash Blender
+Referenced by issue #91892, Library Overrides crashing when trying to localize geometry with "corrective" shapekeys.
