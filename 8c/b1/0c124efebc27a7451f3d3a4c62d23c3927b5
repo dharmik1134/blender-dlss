@@ -12,3 +12,4 @@ Referenced by issue #75846, undo in sculpt mode removes (delete) last edited mes
 Referenced by issue #75847, Removing item from quick favorites has no effect until menu is closed
 Referenced by issue #75826, outline for selected bug
 Referenced by issue #75827, Boolean operation generates additional edges
+Referenced by issue #75830, Layer brush in anchored stroke mode crashes blender
