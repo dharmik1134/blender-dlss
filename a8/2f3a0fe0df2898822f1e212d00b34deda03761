@@ -1,1 +1,2 @@
 Referenced by commit d2ad7c75b65, Fix #148295: Preset buttons have bad visibility in light theme
+Referenced by issue #148571, `layout.emboss='NONE'` doesn't work with `layout.popover` icons elements in 5.0
