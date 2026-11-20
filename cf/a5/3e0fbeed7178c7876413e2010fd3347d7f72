@@ -34,3 +34,4 @@ Referenced by issue #95334, Crash when baking normals when smooth shading is set
 Referenced by issue #95212, The mirror modifier crashes Blender
 Referenced by issue #94986, Inset Faces operator depth not affecting existing vertices
 Referenced by issue #94967, Sculpt mode crashes with missing normals
+Referenced by issue #94972, Sculpt: Crash when using Filter type inflate
