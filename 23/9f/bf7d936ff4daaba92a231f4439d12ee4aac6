@@ -8,3 +8,4 @@ Referenced by issue #79840, Loading backdrop does not change or update.
 Referenced by issue #79545, Opening Preferences drop down, then closing it while rendering, also closes rendering window
 Referenced by issue #79518, Render result drawing performance in Image Editor is extremely poor compared to image texture drawing performance.
 Referenced by issue #79432, Boolean modifier difference adds instead of subtracting
+Referenced by issue #79410, Mesh symmetrize isn't working right.
