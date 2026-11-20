@@ -20,3 +20,4 @@ Referenced by issue #132120, `bpy.types.VIEW3D_MT_empty_add` Error when appendin
 Referenced by issue #131747, Viewport Render Image does not show Viewport Overlays (Edge Length)
 Referenced by issue #131614, Blender freezes after object segmentation
 Referenced by issue #131264, closing toggle system console window closes blender entirely
+Referenced by issue #131178, themes
