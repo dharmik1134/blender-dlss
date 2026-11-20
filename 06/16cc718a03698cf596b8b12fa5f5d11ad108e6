@@ -3,3 +3,4 @@ Referenced by issue #155897, Crash when rendering specific object in Cycles (vie
 Referenced by issue #154073, Emissions volume and Displacement Material Surface setting in Material Preview cause crash on MacOS
 Referenced by issue #151993, Blender crashed after joining two meshes
 Referenced by issue #151711, Switching to the same work space in two different windows overwrites one of the workspaces
+Referenced by issue #151620, Volumetric artifacts with direct light clamping
