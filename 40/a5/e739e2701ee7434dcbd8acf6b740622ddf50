@@ -67,3 +67,4 @@ Referenced by issue #121714, does not import mesh lines correctly from files .da
 Referenced by issue #121677, Turning on a collection moves objects unexpectedly outside of undo history
 Referenced by issue #121628, Particle System and negative frames
 Referenced by issue #121501, Bad freezing on Mac
+Referenced by issue #121464, Link Material to object in geometry nodes with boolean
