@@ -1,1 +1,2 @@
 Referenced by issue #115780, Regression: Compositor Split node with only colors does not work (in 3DView, compositor backdrop is fine)
+Referenced by issue #115727, Node Editor: Image and Principled have missing Enums in properties inspector
