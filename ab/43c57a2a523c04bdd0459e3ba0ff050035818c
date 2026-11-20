@@ -3,3 +3,4 @@ Referenced by commit e6552438251, Fix: infinite loop when region is too small
 Referenced by commit b474325aa19, Fix #146288: Crash displaying frames without a scene
 Referenced by issue #150543, Graph editor crashes at high zoom levels
 Referenced by issue #148652, Fix: Timecode labels drawn at subframe level
+Referenced by issue #146560, Multires Crashes blender when the backend is set to vulkan
