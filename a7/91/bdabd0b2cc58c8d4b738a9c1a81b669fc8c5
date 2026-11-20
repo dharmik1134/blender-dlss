@@ -33,3 +33,4 @@ Referenced by issue #93096, Display Vertex Normals does not take weighted normal
 Referenced by issue #93081, Cycles rendering artefacts when camera placed inside volumetric material
 Referenced by issue #93087, Vertex groups with identical names can exist, and when they do, a lot of things break.
 Referenced by issue #93070, Corrupt Viewport with x-ray + in front display
+Referenced by issue #93075, Simple deform modifier does not work.
