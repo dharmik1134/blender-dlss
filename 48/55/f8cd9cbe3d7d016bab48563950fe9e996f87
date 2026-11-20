@@ -1,3 +1,4 @@
 Referenced by issue #128519, Regression: Pasting pose on liboverride armature produces warning about 'removing all override data'
 Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
 Referenced by issue #120145, new_from_object crash with mesh DepsgraphObjectInstance.object created from non-mesh instance_object
+Referenced by issue #103204, Crashing while viewing animation in Cycles
