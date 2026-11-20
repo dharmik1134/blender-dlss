@@ -1,3 +1,4 @@
 Referenced by issue #90637, Outliner: VSE context menu options are not working
 Referenced by issue #90619, VSE: The redundant Move/Extend is not working intuitively or in consistency with current editing concepts
 Referenced by issue #90615, Outliner: None of context menu options are working in Sequencer mode and d&d doesn't work either
+Referenced by issue #90617, VSE: Inconsistent Alt+Hide/Unhide behaviour
