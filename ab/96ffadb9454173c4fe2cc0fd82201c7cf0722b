@@ -2,3 +2,4 @@ Referenced by issue #141024, Vertex groups: Auto Normalize in Edit mode doesn't 
 Referenced by issue #140933, UI: "Group Socket Node" theme property is pure black in default themes
 Referenced by issue #140927, Annotating to surface placement broken
 Referenced by issue #140905, Brush assets broken
+Referenced by issue #139013, HIP RT crash when copying materials to multiple objects
