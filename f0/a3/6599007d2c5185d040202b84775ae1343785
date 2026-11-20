@@ -3,3 +3,4 @@ Referenced by issue #101188, Regression: Fluid Physics not working
 Referenced by issue #101185, Regression: Certain mesh cause crash on render
 Referenced by issue #100870, Blender Eraser tool gives me black line screen tearing and turns off my screen.
 Referenced by issue #100854, Regression: Crash when leaving a file after editing a mesh with shape keys
+Referenced by issue #100856, Regression: Creating a new shape keys creates from the current mix and not clean
