@@ -1,2 +1,3 @@
 Referenced by issue #137084, Image Editor shifts the displayed images when Pixel Aspect Ratio is not 1.0
 Referenced by issue #137082, Wrong Pixel Aspect Ratio written to EXRs
+Referenced by issue #135860, 4.4: Candidates for corrective releases
