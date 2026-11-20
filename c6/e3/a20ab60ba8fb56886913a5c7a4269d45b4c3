@@ -1,1 +1,2 @@
 Referenced by commit 7e3a395d867, Fix T61572: Crash when copy/pasting nodes
+Referenced by issue #61515, Crash when unloading a scene with pynodes and idprop of type id
