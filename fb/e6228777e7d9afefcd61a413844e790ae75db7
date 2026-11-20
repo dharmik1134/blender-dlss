@@ -70,3 +70,4 @@ Referenced by issue #163290, Windows: clicking any hyperlink terminates Blender 
 Referenced by issue #163279, Blender crashes opening asset manager blend file - unable to attach blend file as payload is to large
 Referenced by issue #163272, Crash on startup when MTLCreateSystemDefaultDevice() returns nil (sandboxed / non-GUI execution contexts)
 Referenced by issue #163275, Batch Editing
+Referenced by issue #163265, Error al exportar como paper model.
