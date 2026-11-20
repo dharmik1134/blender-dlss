@@ -1,2 +1,3 @@
 Referenced by issue #44316, Python data do not accord with the value that show_extra_face_area displays.
 Referenced by issue #44307, outliner window is displayed in stereo3D when I validate stereo3D.
+Referenced by issue #44296, python script not executing correctly
