@@ -4,3 +4,4 @@ Referenced by issue #90742, GPencil: Ghost point on selection
 Referenced by issue #87790, GPencil: GPencilStrokePoints.weight_get throws an "index out of range" error for Vertex groups IDs with no points assigned
 Referenced by issue #87758, GeoNodes: material shader ignored when generated primitive ist connect first in join geometry node
 Referenced by issue #87723, Persistent Data ignores Animation Data on rendering
+Referenced by issue #87726, Split kernel error: failed to load kernel_lamp_emission on 2.93+
