@@ -6,3 +6,4 @@ Referenced by issue #95700, GPU subdivision: Referencing object with subdivision
 Referenced by issue #95280, Applying Geometry Nodes modifier creates a new empty material slot on the resulting mesh
 Referenced by issue #95185, Invalid normals after undo in sculpt mode
 Referenced by issue #95187, Geometry Nodes: Realize Instances node created in Blender 3.0 doesn't copy instance attributes
+Referenced by issue #95176, Scaling non-main passes of Multi-Layer EXR in compositor results in artifacts.
