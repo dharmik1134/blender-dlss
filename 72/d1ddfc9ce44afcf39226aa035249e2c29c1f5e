@@ -1,1 +1,2 @@
 Referenced by commit ef99d1d8b35, Fix: BLI_delaunay_2d hole-detection slow with need_ids=false
+Referenced by issue #158044, Fix: BLI_delaunay_2d hole-detection slowdown with need_ids=false
