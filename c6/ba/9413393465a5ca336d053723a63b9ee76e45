@@ -5,3 +5,4 @@ Referenced by issue #72451, GPU rendering stops with "Cancel" in Preview / Crash
 Referenced by issue #72439, Eevee render and principled shader causes bright pixelation effects
 Referenced by issue #72441, lookdev preview lighting spheres rendering pitch black
 Referenced by issue #72447, Eevee and pixelated render
+Referenced by issue #72409, UnifiedPaintSettings.use_pressure_size errors reported in the terminal
