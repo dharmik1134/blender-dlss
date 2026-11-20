@@ -1,2 +1,3 @@
 Referenced by issue #79482, Triangulate faces with 'Beauty method' produces extra small triangles in certain cases
 Referenced by issue #79242, Blender 2.9  - Eevee camera Motion Blur issue
+Referenced by issue #79182, window_manager.progress_end() does not refresh cursor
