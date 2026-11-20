@@ -12,3 +12,4 @@ Referenced by issue #80226, Blender closes itself, When I click on "Render Image
 Referenced by issue #80149, Cycles: compiling OpenCL program bake...
 Referenced by issue #80123, Does not render a part of mesh in cycles
 Referenced by issue #79903, Appending object that is part of linked collection imports object as link
+Referenced by issue #79837, Cycles Optix cannot be brought back once AO node is added (does not recover removing the node or material)
