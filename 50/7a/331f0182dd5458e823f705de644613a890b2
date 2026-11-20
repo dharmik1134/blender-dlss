@@ -5,3 +5,4 @@ Referenced by issue #67552, Vector Curves node clamps maximum input value at 1.0
 Referenced by issue #63406, Blender 2.8. Edit mode (vertex) + X-ray mode + ortographic perspective + maximum zoom in = 'disapeared' vertexes
 Referenced by issue #62473, Blender 2.80 Canceling  of visibility actions during opened panel with object default parameters.
 Referenced by issue #62397, Particle System Orientation Axis set incorrectly after file load
+Referenced by issue #58363, Vector Curves node incorrect output after changing clip range
