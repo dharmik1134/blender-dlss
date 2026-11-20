@@ -2,3 +2,4 @@ Referenced by issue #166747, Fluid domains render incorrectly while a panel or e
 Referenced by issue #166701, Renaming Vertex Group Breaks Shapekey's Vertex Group Reference
 Referenced by issue #166307, Undoing a bone deletion in editmode deletes corresponding posebone custom properties
 Referenced by issue #166287, HyperFlow 3D Suite: Unified Modeling, Compositor & Cycles Core Enhancements
+Referenced by issue #166190, Geometry Nodes modifier on an Empty using the bundled "Array" asset hangs file loading (multithreaded depsgraph, 100% CPU)
