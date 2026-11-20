@@ -2,3 +2,4 @@ Referenced by issue #59650, Default color not saving/applying correctly (Texture
 Referenced by issue #59472, Bezier curve object broken
 Referenced by issue #59474, Assign Shortcut bug
 Referenced by issue #59477, Crash when I render with gpu
+Referenced by issue #59446, Grease pencil mirror modifier with empty not mirroring over empty object
