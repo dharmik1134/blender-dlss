@@ -1,2 +1,3 @@
 Referenced by issue #67309, Hair is very slow
 Referenced by issue #66929, 2.80 pre-rendering node will be very slow
+Referenced by issue #66710, An operator can not switch to modal mode if it was called from a timer
