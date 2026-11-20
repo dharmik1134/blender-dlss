@@ -1,2 +1,3 @@
 Referenced by issue #111451, Regression: Damaged normals in sculpting with Multires modifier
 Referenced by issue #111120, Regression: Attempt to move object with Copy Location (with Offset) crashes
+Referenced by issue #101796, Sculpting: Face Sets in files saved in 3.3 are deleted in 3.4 after switching to edit mode
