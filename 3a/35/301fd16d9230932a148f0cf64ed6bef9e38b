@@ -8,3 +8,4 @@ Referenced by issue #72971, [Mantaflow] FLIP particles not visible
 Referenced by issue #72972, [Mantaflow] Unable to disable secondary particles individually
 Referenced by issue #72975, [Mantaflow] Mesh generation bug
 Referenced by issue #72977, The keyboard shortcut editor panels close involuntarily
+Referenced by issue #72963, Boolean Modifier fails with closed meshes
