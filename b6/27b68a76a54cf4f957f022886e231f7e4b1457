@@ -2,3 +2,4 @@ Referenced by issue #125879, Regression: Instances cause blender so slow down wh
 Referenced by issue #125870, Smooth by Angle disables Cycles motion blur for small angles
 Referenced by issue #125872, EXCEPTION_ACCESS_VIOLATION when assigning shader to curve
 Referenced by issue #125865, Blender crashes when using bpy.ops.render.render("INVOKE_DEFAULT")
+Referenced by issue #125852, nodes don't auto connect to geometry type if top socket is not geometry
