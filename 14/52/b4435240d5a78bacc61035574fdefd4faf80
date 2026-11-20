@@ -1,2 +1,3 @@
 Referenced by issue #102741, GPencil: Uniform Fallof in Hook modifier doing nothing
 Referenced by issue #102386, Crash with EXCEPTION_ACCESS_VIOLATION When Shift+Alt+Clicking in Geonodes
+Referenced by issue #102337, Regression: Dragging move gizmo causes crash in sculpt mode
