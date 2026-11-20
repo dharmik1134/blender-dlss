@@ -3,3 +3,4 @@ Referenced by issue #119339, Translucence issue using SSS in EEVEE-next
 Referenced by issue #119307, Anchored stroke method creates artifacts when used with the mask brush (with multires)
 Referenced by issue #119309, Face Set from Visible crashes Blender
 Referenced by issue #119296, Image object data - opacity tooltips text make no sense
+Referenced by issue #119297, Sculpt brush radius and falloff circles around cursor not shown anymore
