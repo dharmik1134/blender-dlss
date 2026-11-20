@@ -1,2 +1,3 @@
 Referenced by issue #70689, Smooth brush is very slow while using MultiRes compared to other brushes
 Referenced by issue #70657, Anti-Aliasing problem
+Referenced by issue #70664, Viewport - infinite rendering loop
