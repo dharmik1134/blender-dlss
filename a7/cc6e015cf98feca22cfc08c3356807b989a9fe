@@ -3,3 +3,4 @@ Referenced by issue #103913, Triangulate faces sometimes produces degenerate tri
 Referenced by issue #103756, Regression: Geometry Node: Anonymous attribute tooltip display wrong dependencies names
 Referenced by issue #103734, Regression: Geometry Node: Deterministic anonymous attribute did not propagate for Reroute node
 Referenced by issue #103635, Metal backend shows everything in pink
+Referenced by issue #103424, Blender 3.5.0 crashes on Cycles when importing images, macOS Mojave 10.14.6 Intel
