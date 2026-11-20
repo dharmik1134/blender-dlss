@@ -2,3 +2,4 @@ Referenced by issue #102626, **SOLVED** [v3.0 and up] Program/computer crash whe
 Referenced by issue #101904, Keymap Option Tweak Missing
 Referenced by issue #100680, Push/Relax/Breakdown pose operators may flip rotation of quaternion bones
 Referenced by issue #96967, Cycles subsurface handled differently in the diffuse passes
+Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
