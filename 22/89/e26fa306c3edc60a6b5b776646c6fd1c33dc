@@ -1,2 +1,3 @@
 Referenced by issue #92454, Crashes when trying to change image type or size using python
 Referenced by issue #89880, overlay.show_paint_wire doesn't work anymore
+Referenced by issue #89831, When IME is On, passing key inputs excluding caret operation to IME. (Windows)
