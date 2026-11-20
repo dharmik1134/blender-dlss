@@ -1,1 +1,2 @@
 Referenced by issue #108456, Regressino: Geometry Node: Edge Path to Curves does not work with anonymous attributes
+Referenced by issue #103982, Bilinear interpolation works poorly when scaling down
