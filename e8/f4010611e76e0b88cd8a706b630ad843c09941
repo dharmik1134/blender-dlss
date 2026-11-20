@@ -5,3 +5,4 @@ Referenced by commit 511ac66dabf, Mesh: Use shared cache for derived triangulati
 Referenced by issue #113465, Refactor: Improve access to object data bounds
 Referenced by issue #110479, Mesh: Share normals caches by splitting vertex and face calculation
 Referenced by issue #105154, Fix #103387: Radius affects curves bounding box
+Referenced by issue #103566, Regression: Wrong bounding box for curve object
