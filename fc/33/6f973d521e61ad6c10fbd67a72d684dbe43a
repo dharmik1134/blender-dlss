@@ -1,1 +1,2 @@
 Referenced by issue #65357,  after applying a boolean mod, faces are initialized with a facemap index of 0 instead of -1
+Referenced by issue #65352, bpy.data.meshes.new_from_object() doesn't increment user count for materials referenced by the mesh
