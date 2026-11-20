@@ -11,3 +11,4 @@ Referenced by issue #161905, [Multiresolution] .btx file get silently packed whe
 Referenced by issue #161461, AO distance option in Fast GI Approximation affects AO render pass even when turned off
 Referenced by issue #161214, Undoing does not cause Blender to ask you to save the file if you try to close it
 Referenced by issue #161208, GRID error
+Referenced by issue #161210, The file is damaged and cannot be opened
