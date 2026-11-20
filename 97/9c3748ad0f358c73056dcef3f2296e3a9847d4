@@ -2,3 +2,4 @@ Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes s
 Referenced by issue #156003, Benchmark: Bisecting performance regressions
 Referenced by issue #155126, Bones with directional infixes do not mirror correctly with the Mirror modifier
 Referenced by issue #155121, Render: No error message if no file gets saved
+Referenced by issue #155105, Animation Regression Test: Slight issue with the keying part of the test.
