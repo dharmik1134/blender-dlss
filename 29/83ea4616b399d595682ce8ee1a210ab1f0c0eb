@@ -6,3 +6,4 @@ Referenced by issue #141901, White outline appears around objects overlapping wi
 Referenced by issue #141903, Blender doesn't show the rendering sampling status
 Referenced by issue #141874, Blender crashes on Start up
 Referenced by issue #141777, Blender crashes on exit closing a non-focused window (OpenGL backend + Wayland?)
+Referenced by issue #138137, Failed to load CUDA kernel from '/content/blender-4.4.0- on google colab A100
