@@ -4,3 +4,4 @@ Referenced by issue #69739, Follow Path constrainted does not work with deformed
 Referenced by issue #69730, Proportional editing creates unwanted edges
 Referenced by issue #69718, Particles: 'render as' collection does not render/display instances inside that collection
 Referenced by issue #69672, When the Bump node is placed in a node-group, bump is not working.
+Referenced by issue #69675, No undo in save menu text boxes
