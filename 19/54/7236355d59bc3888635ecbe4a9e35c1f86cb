@@ -1,3 +1,4 @@
 Referenced by commit b2f7056d1c9, Fix #95197: object.local_view_get & visible_in_viewport_get always fail
 Referenced by issue #95197, Regression: object.local_view_get and object.visible_in_viewport_get() always returns False
 Referenced by issue #69815, Blender 2.8/2.81 freezes after changing property in shader editor/material properties
+Referenced by issue #69816, Using Transform gizmos in Sculpt Mode while MultiRes is activated crashes Blender
