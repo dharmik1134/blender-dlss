@@ -7,3 +7,4 @@ Referenced by issue #100771, Incorrect strip length when timecodes are used
 Referenced by issue #100760, Regression: Paint initialize glitch color attribute
 Referenced by issue #100714, Banding-like effect in Cycles using OpenVDB volumes
 Referenced by issue #100707, Image Editor don't change to active texture if there is one texture node in material
+Referenced by issue #100708, Texture bake fills black when set clear texture
