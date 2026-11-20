@@ -93,3 +93,4 @@ Referenced by issue #115726, Mac M1 Blender Hangs after trying to resize applica
 Referenced by issue #115731, Manipulation pop-up menus that appear in the object viewport are locked to making changes to objects
 Referenced by issue #115732, Vertex Texture Paint
 Referenced by issue #115714, Dragging in Poly Haven HDRI w/ACES colorspace crashes (viewport render or full render)
+Referenced by issue #115716, WM_keymap_poll error hammering System Console when using Industry Compatible keymap
