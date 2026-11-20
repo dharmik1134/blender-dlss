@@ -3,3 +3,4 @@ Referenced by issue #84022, High Prioity Eevee Bug! Eevee is broken with Amd car
 Referenced by issue #83983, Asset browser camera data-block not visible
 Referenced by issue #83987, Material not showing in viewport (Eevee only)
 Referenced by issue #83989, Geometry Nodes: Attribute Math Node Always Adds Its Operands Regardless of the Operator Setting
+Referenced by issue #83974, Regression. Inconsistency of visual color and values
