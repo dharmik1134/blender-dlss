@@ -3,3 +3,4 @@ Referenced by issue #152050, Geometry Nodes "Enable output node" kills the "List
 Referenced by issue #152032, CUDA illegal address error switching workspaces during scene initialization
 Referenced by issue #152026, `EXCEPTION_ACCESS_VIOLATION` crashes on Windows with `rain` and `rain_restaurant` benchmarks
 Referenced by issue #152027, UI: ActionSlot.name_display is truncated for longer names
+Referenced by issue #152014, Geometry Wireframe visual glitch on grease pencil objects
