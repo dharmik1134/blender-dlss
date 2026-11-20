@@ -5,3 +5,4 @@ Referenced by issue #155345, v5.1: environment texture is incorrectly reflected 
 Referenced by issue #155353, Geometry Nodes : Switch node boolean input does not evaluate fields
 Referenced by issue #155340, v5.1: multiple light probes issue
 Referenced by issue #155334, Red line on grid doesn't draw in 5.1 beta
+Referenced by issue #153488, Cycles: OpenVDB tests fail on Metal M2 Max
