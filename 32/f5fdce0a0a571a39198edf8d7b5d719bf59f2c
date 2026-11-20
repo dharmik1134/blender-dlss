@@ -32,3 +32,4 @@ Referenced by issue #141718, Broken USD skeletal animation rotations because of 
 Referenced by issue #141723, macOS: Unwanted character ‘c’ inserted into Text Editor after mouse release selection
 Referenced by issue #141505, Modifying UVs in Geometry Nodes changes their order after applying the modifier
 Referenced by issue #141082, Crash During Overlap Check
+Referenced by issue #140947, Edge case copying error involving drivers and shape keys
