@@ -9,3 +9,4 @@ Referenced by issue #155401, GPU Denoising unavailable (greyed out) and falling 
 Referenced by issue #155376, Overlay Grid visible around objects through other objects (more noticeable in low light conditions)
 Referenced by issue #155296, Shader Editor: "Make Group" deletes animation data from NLA strips
 Referenced by issue #155217, NLA UI refresh issue
+Referenced by issue #155220, NLA filter issue: World shader display
