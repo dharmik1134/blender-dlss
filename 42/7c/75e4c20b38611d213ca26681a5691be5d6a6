@@ -14,3 +14,4 @@ Referenced by issue #64466, Eevee not working on Intel UHD 630 / HD 620 / Iris
 Referenced by issue #64439, Crash calling operators after invoke_props_dialog that opens a new window
 Referenced by issue #64441, Gpencil Texture Rotation issue when object is rotated.
 Referenced by issue #64445, Blender 2.8. Clip start minimum value bug
+Referenced by issue #64429, ColorRamp broken with non-standard display scales on Windows 10
