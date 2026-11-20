@@ -1,2 +1,3 @@
 Referenced by issue #166276, Redo panel size can be too small to properly display some node tool settings
 Referenced by issue #166208, Displaying attribute text on dense meshes consumes a lot of RAM on macOS and can crash Blender and the computer
+Referenced by issue #166087, Crash when Delete Hierarchy on a Collection referenced by Geometry Nodes Bake
