@@ -1,1 +1,2 @@
 Referenced by commit bc66810064f, Outliner: Fix crash for tooltips on ID operations
+Referenced by issue #71716, Blender 2.82 Alpha exits unexpectedly
