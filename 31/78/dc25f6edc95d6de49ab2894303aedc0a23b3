@@ -1,2 +1,3 @@
 Referenced by issue #82024, Adaptive subdivision offscreen dicing does not work correctly if the camera is shifted
 Referenced by issue #81658, Invisible Rigid Body objects when deleting hierarchies
+Referenced by issue #81574, Heavy performance regression on 2d-paint with default brush since 2.79
