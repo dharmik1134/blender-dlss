@@ -6,3 +6,4 @@ Referenced by issue #161018, Crash using Stencil mapping in Texture Paint
 Referenced by issue #160980, Area light using texture for color does not project texture.
 Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
 Referenced by issue #160964, `Instance Scale` and `Separate Transform` use different decompositions of the transform (was :Geometry Nodes: Instance Scale is never accurate)
+Referenced by issue #160956, Crash after linking object data in edit-mode
