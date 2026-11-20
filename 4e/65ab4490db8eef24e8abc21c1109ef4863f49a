@@ -1,1 +1,2 @@
 Referenced by issue #145354, Cycles: Cubic volume interpolation light bleed compared to linear
+Referenced by issue #145348, Cycles: At low voxel counts there are box artefacts in volumes
