@@ -6,3 +6,4 @@ Referenced by issue #74119, Preview render in Cycles becomes yellow tinted when 
 Referenced by issue #74101, Closing secondary full screen window destroys main Blender window too
 Referenced by issue #74102,  2.83.4 Immediate crash upon using splash screen to open Recent/ New files.
 Referenced by issue #74104, Splash Screen New File buttons crash Blender
+Referenced by issue #74105, Exit from Blender when opening a blend from the Splash Screen
