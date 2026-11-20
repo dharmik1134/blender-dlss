@@ -36,3 +36,4 @@ Referenced by issue #97366, Regression: Numbers are replaced in image file names
 Referenced by issue #97282, The Subdivide button causes the blender to close in the new update
 Referenced by issue #97260, Attribute capture do not work with second group input
 Referenced by issue #97154, Bit depth for TIFF output stops working if there's content in the VSE
+Referenced by issue #97124, Regression: Area lights. Size manipulators lost (WIN+NVidia)
