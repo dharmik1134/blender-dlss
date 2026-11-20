@@ -4,3 +4,4 @@ Referenced by issue #95752, blender crashes when editing two objects at once
 Referenced by issue #95617, 2.93.6 (LTS) - Dope Sheet Bug/Crash?
 Referenced by issue #94956, unable to download add-ons
 Referenced by issue #94827, Regression: Group Input/Output cannot connect to some custom sockets
+Referenced by issue #94446, Inconsistent color space baking to float and byte images
