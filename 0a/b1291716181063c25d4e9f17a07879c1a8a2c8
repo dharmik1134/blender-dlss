@@ -5,3 +5,4 @@ Referenced by issue #123207, Viewport Motion Blur bugs while camera switching an
 Referenced by issue #123194, Calling popup from modal causes crash
 Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #123179, Multiple select snap mode not work in UV editer
+Referenced by issue #123183, distribute points on faces node has broken memory useage in Eevee next
