@@ -4,3 +4,4 @@ Referenced by issue #137451, GPv3: GreasePencilDrawing.set_types BEZIER causes c
 Referenced by issue #137410, AMD MI210 (MI200) GPU not found in Cycles Render Devices
 Referenced by issue #137394, Crash when Vulkan is selected
 Referenced by issue #137365, Regression: Broken tabulation character
+Referenced by issue #137329, Vulkan: 3D Cursor incorrect on AMD drivers
