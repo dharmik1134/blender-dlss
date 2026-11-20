@@ -87,3 +87,4 @@ Referenced by issue #101612, Viewport switches needlessly to perspective mode, w
 Referenced by issue #101601, Regression: Cryptomatte doesn't show all objects available
 Referenced by issue #101602, Handle Type selector in the Graph Editor's sidebar sets different types than selected
 Referenced by issue #101603, Crash with Extrude Node with one vertex
+Referenced by issue #101581, Crash when loading any Png or Jpg as an Image Refrence or Background using Shift-A
