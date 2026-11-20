@@ -14,3 +14,4 @@ Referenced by issue #64904, Segfault on Bake Indirect Lighting with corrupt shad
 Referenced by issue #64907, Object texture coordinates not updating in EEVEE
 Referenced by issue #64896, Switching Grease Pencil material slot link to Object and back to Data corrupts material
 Referenced by issue #64898, The program being crashed after clicking on the "Material" tag
+Referenced by issue #64899, Creating a triangle in Mask with specific coordinates results in crash
