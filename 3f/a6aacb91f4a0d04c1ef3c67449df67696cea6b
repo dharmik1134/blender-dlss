@@ -2,3 +2,4 @@ Referenced by issue #107183, Disabled/Hidden Boolean Modifier still gets calcula
 Referenced by issue #102712, blender 3.4 and 3.5 hangs during compositing when rendering an animation
 Referenced by issue #102449, Regression: status/percentage indicator (progress bar) of shader compilation is lost
 Referenced by issue #102394, Drag and drop in Blender's file browser doesn't work when not in thumbnails view
+Referenced by issue #102400, Crash with Simplify's Texture limit in Material mode
