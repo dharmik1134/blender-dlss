@@ -1,3 +1,4 @@
 Referenced by issue #151541, Can not drag by move gizmo handles if there is operator in N-Panel with updated property
 Referenced by issue #146403, Segfault when using triangulate geometry node on 4.5.3 LTS
 Referenced by issue #141613, Artifacts when rendering in viewport with NVidia 5070
+Referenced by issue #140572, Mesh Boolean Difference resolution problem
