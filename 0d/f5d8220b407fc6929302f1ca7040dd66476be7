@@ -1,1 +1,2 @@
 Referenced by commit 61da6403beb, USD: Add new `get_prim_map` API for the `on_export` hook
+Referenced by commit db88381e753, Docs: Include `get_prim_map()` in `bpy.types.USDHook` example code
