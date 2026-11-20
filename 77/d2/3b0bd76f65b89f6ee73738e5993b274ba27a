@@ -34,3 +34,4 @@ Referenced by issue #76956, Keyframing VSE strip does not make FCurve active
 Referenced by issue #76912, Library override does not take "offset from origin" setting into account.
 Referenced by issue #76804, Blender does not import ASCII FBX files
 Referenced by issue #76784, Object properties In-front doesn't work in viewport shading
+Referenced by issue #76622, Curve / Geometry / Bevel Objects don't accept Mirror Curve
