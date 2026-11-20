@@ -1,3 +1,4 @@
 Referenced by issue #79615, UI: icons and widget emboss look different from earlier versions
 Referenced by issue #78912, Text object is invisible in viewport with "Fast Editing" option (fixed in 2.9x -- backport to LTS?)
 Referenced by issue #78658, Bug Hair Dynamics, stiffness hair vanishes in fast animation.
+Referenced by issue #78636, [Bug] Keymap filter crashed Blender
