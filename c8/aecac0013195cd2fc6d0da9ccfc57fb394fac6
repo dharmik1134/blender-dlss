@@ -1,3 +1,4 @@
 Referenced by issue #120875, Regression: Geometry Nodes: Crash if delete group output node
 Referenced by issue #120876, Regression: Smooth shading stop working on sharp mesh
 Referenced by issue #116843, Regression: Crash when sculpting with Multires modifier
+Referenced by issue #116384, Regression: Geometry Nodes: Can't rename repeat zone in/outputs
