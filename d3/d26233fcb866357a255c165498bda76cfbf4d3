@@ -8,3 +8,4 @@ Referenced by issue #130459, Select tool in weight paint mode is not working
 Referenced by issue #130462, en el apartado de añadir funciones matemáticas, (add x,y,z) solo añade una. Es el mismo error que apareció en Blender 4.2.0  y que se resolvió en 4.2.2
 Referenced by issue #130448, bug about model roughness rendering
 Referenced by issue #130439, blender kit no se activa
+Referenced by issue #130443, Changing in vieport Render Pass to UV breaks preview
