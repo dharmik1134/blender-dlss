@@ -21,3 +21,4 @@ Referenced by issue #160048, Assert in depsgraph mesh data update asserts after 
 Referenced by issue #160051, Assert running mesh inset on a non-manifold mesh
 Referenced by issue #160029, Crash when lightmap unpack adds a UV layer after converting attributes
 Referenced by issue #160015, Assert in mesh.point_normals
+Referenced by issue #160016, Nullopt dereference in `PointCloud::bounds_min_max`
