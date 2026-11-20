@@ -12,3 +12,4 @@ Referenced by issue #159105, Texture Cache will render different results
 Referenced by issue #159106, EEEVEE:  There is some shadow bias when thin wall is activated and set to a thickness of 0
 Referenced by issue #159108, Regression: Sample Position on Geometry Proximity Node Changed from Field to Single Value
 Referenced by issue #159109, Cycles crash/halt on Motion Blur
+Referenced by issue #159095, Asset thumbnails disappearing when thumbnail size is increased in the Asset Shelf
