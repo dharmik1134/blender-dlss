@@ -4,3 +4,4 @@ Referenced by issue #119239, Regression: Crash when using extrude mesh geometry 
 Referenced by issue #119202, Regression: Python API: 'bpy.ops.screen.area_close' crashes in Blender 4.1
 Referenced by issue #117022, Regression: Sculpt: Face Set glitch for Undo
 Referenced by issue #116843, Regression: Crash when sculpting with Multires modifier
+Referenced by issue #116214, Crash accessing ColorManagedSequencerColorspaceSettings.name property's enum_items with a Slice
