@@ -45,3 +45,4 @@ Referenced by issue #112678, Regression: Crashes when uses preview or final rend
 Referenced by issue #112653, The plus sign in the generated Blender uv grid is not perfectly centered.
 Referenced by issue #112642, When double clicking to selecting text the first characters aren't selected
 Referenced by issue #112629, Viewport animation renders take progressively longer if there is a split in the scene!
+Referenced by issue #112632, File->Data Preview->Batch Generate Preview    failed
