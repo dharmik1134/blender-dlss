@@ -3,3 +3,4 @@ Referenced by commit b9ec08b551d, Fix #132861: Proportional edit broken due to u
 Referenced by issue #139209, Fix: Scale/Rotate proportional editing for Grease Pencil / Curves
 Referenced by issue #139101, Curves: Edit Mode Proportional Editing not working properly with pivot around Individual Origins
 Referenced by issue #132913, Fix #132861: Proportional edit broken due to uninitialized transform data
+Referenced by issue #132861, Regression: Grease Pencil Proportional Editing not working
