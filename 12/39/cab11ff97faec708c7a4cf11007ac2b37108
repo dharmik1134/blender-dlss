@@ -12,3 +12,4 @@ Referenced by issue #75566, Wacom tablet's side switches don't work
 Referenced by issue #75567, Paint Mask Selection wireframe is broken when the mesh is subdivided by either `Subdivision` or `Multires` modifiers
 Referenced by issue #75558, Smoke Simulation Crashes when switching viewport shading mode
 Referenced by issue #75541, Modifiers added in edit mode are undone out of order if you go back to object mode
+Referenced by issue #75542, New undo speedup: Modifier viewport visibility is not completely undone (missing update)
