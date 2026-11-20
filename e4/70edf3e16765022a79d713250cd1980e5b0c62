@@ -1,3 +1,4 @@
 Referenced by issue #116469, 'Bone Collections' seem to freeze Blender when visibility layers are turned on/off
 Referenced by issue #116436, Unable to rename Bone Collections
 Referenced by issue #116438, laplace diff between viewport comp and main comp
+Referenced by issue #116432, Compositor: Crash when changing source of image while viewport compositor is active
