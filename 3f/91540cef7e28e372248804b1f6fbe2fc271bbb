@@ -5,3 +5,4 @@ Referenced by issue #157878, Fix #157838: Grease Pencil sculpting crashes using 
 Referenced by issue #153539, Fix #153517: Paint/Sculpt crashes with Stroke Method "Curve"
 Referenced by issue #102204, Curves sculptmode: paintcurve stroke points cannot be transformed
 Referenced by issue #102207, Doubleclick to select full words in textedit fields does not work using tablets
+Referenced by issue #101062, Curves sculptmode: crash when using curve stroke in any tool
