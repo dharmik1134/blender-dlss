@@ -27,3 +27,4 @@ Referenced by issue #75235, Freeze While Working
 Referenced by issue #75212, cycle render with partly super slow tiles - cuda and cpu enabled!
 Referenced by issue #75219, GPencil – Move to New Layer Does Not Move
 Referenced by issue #74864, macOS freezes while using Blender
+Referenced by issue #74802, Graph Editor - Proportional editing doesn't affect all the curves.
