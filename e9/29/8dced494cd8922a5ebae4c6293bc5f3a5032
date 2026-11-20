@@ -4,3 +4,4 @@ Referenced by issue #129776, Blender_theme_as_c creates a not compiling userdef_
 Referenced by issue #129782, Missing theming in the channels in dope sheet in action editor mode
 Referenced by issue #129494, Cryptomatte Output misaligned in viewport camera view
 Referenced by issue #129490, Anim: Action editor not longer shows invalids channels, only when all slot users are in error
+Referenced by issue #129461, Grease Pencil: Sample Index (Layer) raises an error and says Grease Pencil is an unsupported geometry type
