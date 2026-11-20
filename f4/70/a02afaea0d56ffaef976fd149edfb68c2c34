@@ -8,3 +8,4 @@ Referenced by issue #81003, First image drawn with the Python gpu module may be 
 Referenced by issue #81004, Images drawn with Python gpu module show darker in the Sequence Editor
 Referenced by issue #81005, Properties > Curve and Taper Object not work.
 Referenced by issue #80993, duplicate workspace results in instant crash
+Referenced by issue #80994, Blender 2.91 Alpha make crash guide still
