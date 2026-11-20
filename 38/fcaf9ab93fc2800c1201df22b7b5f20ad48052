@@ -7,3 +7,4 @@ Referenced by issue #121711, Dynamic BVH2 in Barbershop scene has long BVH const
 Referenced by issue #121713, isolated objects aren't receiving light from environment.
 Referenced by issue #121490, Assets: Unable to access asset from context via python in asset shelf
 Referenced by issue #121408, "Online Manual" button doesn't work with add-on preferences
+Referenced by issue #121409, "Online Manual" button doesn't work well with add-ons hosted here on p.b.o.
