@@ -1,2 +1,3 @@
 Referenced by issue #132285, Blender  3.6 crashes
 Referenced by issue #131944, Crash when using archimesh addon
+Referenced by issue #130489, Normals calculated incorrectly for multiple face selection
