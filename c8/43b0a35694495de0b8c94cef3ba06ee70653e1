@@ -1,1 +1,2 @@
 Referenced by commit 49ba8791e28, Fix: Link Object Data crash with destination object in edit-mode
+Referenced by issue #160957, Fix #160956: Crash after linking object data in edit-mode
