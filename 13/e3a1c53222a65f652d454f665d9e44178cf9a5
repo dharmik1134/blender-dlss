@@ -4,3 +4,4 @@ Referenced by issue #76591, Crash after initialization custom node group tree
 Referenced by issue #76538, Creating links to nowhere
 Referenced by issue #76539, Calling unregister function in custom_nodes.py example
 Referenced by issue #76130, Not possible to render smoke simulation in created view layer
+Referenced by issue #76070, Anti-Aliasing possibly making viewport buggy
