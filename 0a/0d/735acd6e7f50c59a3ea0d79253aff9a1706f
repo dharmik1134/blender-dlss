@@ -3,3 +3,4 @@ Referenced by issue #71539, With Playback 'All 3D viewport' disabled, playback s
 Referenced by issue #71533, Object material turns to Grease Pencil materials - Bug
 Referenced by issue #71521, GraphEditor does not focus on a channel properly
 Referenced by issue #71509, Rendering Workspace header has 2 row height
+Referenced by issue #71510, Rendered view not refreshing on GeForce RTX2080 after changing anything
