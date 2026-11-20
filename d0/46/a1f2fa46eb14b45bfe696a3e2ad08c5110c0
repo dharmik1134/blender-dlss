@@ -3,3 +3,4 @@ Referenced by issue #103514, Regression: 3.0.0: The curve is not hidden in the V
 Referenced by issue #101481, Regression: Wingding type font doesn't load
 Referenced by issue #99256, Regression: Meta balls segfaulting copy-to-selected
 Referenced by issue #92016, Crash when undo the operator which contains load img action
+Referenced by issue #91785, new Knife tool. Angle constraint stucks at «9» input
