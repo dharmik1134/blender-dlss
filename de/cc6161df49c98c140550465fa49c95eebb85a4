@@ -1,2 +1,3 @@
 Referenced by commit aaab6c7d413, Fix #164861: Copy custom_data when initializing a button from another one
 Referenced by commit a5cad39a655, Fix: UI: Missing undo pushes after recent template id refactor
+Referenced by issue #164912, Fix #164861: Copy custom_data when initializing a button from another one
