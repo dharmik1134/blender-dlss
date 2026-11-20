@@ -1,3 +1,4 @@
 Referenced by issue #138787, Regression: Space character appears as rectangle in specific font
 Referenced by issue #133356, Compositor: Crash when using RGBA (Legacy) node
 Referenced by issue #131589, Non-anti aliasing does not update object drawing
+Referenced by issue #131583, Weighted Normal Modifier Will Crash Blender to Desktop
