@@ -1,1 +1,2 @@
 Referenced by issue #149775, Deleting the Empty between two connected Rigid Bodies will cause Blender 5.0beta to crash consistently.
+Referenced by issue #149497, 5.0 with UV Sync enabled, Select Linked Operator does not expand from shared-vertex UVs
