@@ -5,3 +5,4 @@ Referenced by issue #69489, Crash on any FBX Export
 Referenced by issue #69493, Irradiance Size visible even when Volume is hidden
 Referenced by issue #69495, Crash after pressing ctrl+s in file view
 Referenced by issue #69481, Alpha blend mode settings missing in look dev when using cycles
+Referenced by issue #69482, Fbx export crashes blender
