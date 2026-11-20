@@ -7,3 +7,4 @@ Referenced by issue #93296, Raycast Node uses wrong domain for Face Corner attri
 Referenced by issue #93297, Eevee motion blur or Geometry node is bugging material
 Referenced by issue #93280, Sometimes, mark as Asset will cause the menu bar to disappear
 Referenced by issue #93274, Assigning asset catalog doesn't mark file as modified
+Referenced by issue #93279, The asset manager put all the .blend files together
