@@ -38,3 +38,4 @@ Referenced by issue #91056, GPencil: Merging Layers doesn't preserve Keyframe Ty
 Referenced by issue #91034, Unpinning Cloth sometimes not working (caching problem?)
 Referenced by issue #91018, GP: Slow performance with many points causes perpetual input delay.
 Referenced by issue #90991, A special character in .fbx files forbids to import blender animations on another software(s)
+Referenced by issue #90992, I am noticing alot of red that shouldn't be here in the view port. Doesn't appear to be tied to any mesh or other object.
