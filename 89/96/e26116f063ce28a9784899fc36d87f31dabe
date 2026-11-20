@@ -1,2 +1,3 @@
 Referenced by issue #61898, eevee , mix shader, high contrast black and white image affects colour of shader
 Referenced by issue #61368, Alpha overlay of texture brush is not rotating when rotating texture brush ( ctrl-f)
+Referenced by issue #61303, background shader material ( object ) acts as emission shader  ( cycles renderer )
