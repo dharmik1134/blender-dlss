@@ -7,3 +7,4 @@ Referenced by issue #73072, Outliner: Alt+disable is work for all selected, but 
 Referenced by issue #73067, InFront mode fighting with wireframe/face overlay in Edit mode (regression)
 Referenced by issue #73069, New studio light requires restart to show specular highlight in viewport
 Referenced by issue #73070, Pose  brush (Sculpt) do not show IK bones in projection faloff mode
+Referenced by issue #73071, Semitransparent grease pencil covers wireframe. Bug or limitation?
