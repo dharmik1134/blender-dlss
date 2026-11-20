@@ -15,3 +15,4 @@ Referenced by issue #77195, Crash with Viewport measurements turned on
 Referenced by issue #77180, Clipping region makes Blender crash (2.83 and 2.90)
 Referenced by issue #77181, Deleting rigid body deletes object that is not selected but leaves the one that you tried to delete
 Referenced by issue #77183, Axis moves with object when othro-locking movement and using local transform.
+Referenced by issue #77166, Transforming bone with constraint does not follow mouse position
