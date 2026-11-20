@@ -9,3 +9,4 @@ Referenced by issue #98355, Line Art: Crash when switching to editmode in curren
 Referenced by issue #98339, Regression: GPU subdivision - Mesh does not immediately count viewport statistics
 Referenced by issue #98342, Duplicate please delete this task.
 Referenced by issue #98343, Strange shading on Mixamo model in material preview render mode.
+Referenced by issue #98327, Eevee Next won't shade Viewport any more, 3.3.0 master on Intel Mac (Mojave and Big Sur)
