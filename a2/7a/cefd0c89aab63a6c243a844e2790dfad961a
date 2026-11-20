@@ -1,2 +1,3 @@
 Referenced by issue #49046, Big speed regression in the OpenCL kernel (between 50% and 6x slower)
 Referenced by issue #48951, Crash when invoking report after operator dialog
+Referenced by issue #48962, Even edge slide, random  switch of reference edge
