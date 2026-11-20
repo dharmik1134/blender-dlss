@@ -1,3 +1,4 @@
 Referenced by issue #76494, Selecting multipule edges then ctrl+LMB doesn't work
 Referenced by issue #72689, a bug "help" report would be useful in help pages.
 Referenced by issue #72282, Error GPU preview width AMD (OpenCL) on Ubuntu 18.04
+Referenced by issue #72284, Random Per Island working incorrectly with sharp edges and volumes
