@@ -4,3 +4,4 @@ Referenced by issue #90454, playback freezes when sync to audio is enabled and t
 Referenced by issue #90375, comp nodetree inputs, active input, outputs, and active outputs are not populated.
 Referenced by issue #90357, Compositor doesn't render if VSE contains strips
 Referenced by issue #90154, Regression: can`t select  beveled curves and they disappear on zoom
+Referenced by issue #90135, Geometry Nodes primitive "material_index" issues
