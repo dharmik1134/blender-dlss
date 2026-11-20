@@ -4,3 +4,4 @@ Referenced by issue #129825, Incorrect edges from Grease Pencil file conversion
 Referenced by issue #129819, GPv3: Call menu shortcut doesn't work with all tools
 Referenced by issue #129820, GPv3: Fill bucket doesn't right colors when color attributes are enabled
 Referenced by issue #129796, bpy.data.libraries.write() is no longer saving the asset_data associated with the ID-block.
+Referenced by issue #129797, bpy.data.libraries.write() is no longer saving the asset_data associated with the ID-block.
