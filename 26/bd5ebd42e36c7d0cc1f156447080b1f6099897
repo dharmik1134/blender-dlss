@@ -73,3 +73,4 @@ Referenced by issue #72545, CTD when selecting saved brushes to NEW scene
 Referenced by issue #72490, Collections: Exclude From View toggle causes segment violation.
 Referenced by issue #72479, Bake in Blender 2.81
 Referenced by issue #72481, Grease pencil can't be instanciated using collection instance
+Referenced by issue #72398, Blender 2.81
