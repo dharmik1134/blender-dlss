@@ -3,3 +3,4 @@ Referenced by issue #79200, Entering Edit Mode on an object with a particle syst
 Referenced by issue #79202, 'Show Instancer' option for Viewport hides the mesh in edit mode
 Referenced by issue #79128, Switching to edit mode on mesh object with viewport display "wire" or "bounds" causes crash.
 Referenced by issue #79066, Entering Edit Mode when Viewport Display set as Wire or Bounds leads to crash
+Referenced by issue #79069, Crash Entering Edit Mode
