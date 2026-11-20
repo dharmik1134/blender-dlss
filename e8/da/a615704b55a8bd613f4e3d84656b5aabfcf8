@@ -3,3 +3,4 @@ Referenced by issue #64611, Bone Size property is not copied when a bone is copi
 Referenced by issue #64612, Pose Bone data is lost when undoing an Edit Bone deletion.
 Referenced by issue #64091, Crash when changing BBone scale in pose mode.
 Referenced by issue #64063, Extrude tool and manual extrude are in Proportional Edit regardless of On or Off of Proportional Edit
+Referenced by issue #64042, Extrude is not working as it should
