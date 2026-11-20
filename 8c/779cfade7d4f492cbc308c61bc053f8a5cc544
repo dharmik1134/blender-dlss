@@ -2,3 +2,4 @@ Referenced by issue #126419, Blender 4.2 - Entering Grease Pencil 'Weight Paint'
 Referenced by issue #126108, Crash when EXR image is loaded in image list
 Referenced by issue #124967, Blender crash with custom material nodes
 Referenced by issue #124847, Cycles OSL: UDIM texture does not respect extrapolation setting
+Referenced by issue #124825, EEVEE-Next Regression: Color Banding
