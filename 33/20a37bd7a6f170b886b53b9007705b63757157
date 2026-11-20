@@ -2,3 +2,4 @@ Referenced by issue #159161, Windows NVidia Vulkan: some materials render black 
 Referenced by issue #158981, Crash when routing a Scale-Node into a Math-Node
 Referenced by issue #158917, Permission Denied When Removing and Adding a Remote Asset Library
 Referenced by issue #158900, Vulkan Validation Error: image layout and usage are not compatible.
+Referenced by issue #158901, Vulkan Validation Error: incorrect image layout transition.
