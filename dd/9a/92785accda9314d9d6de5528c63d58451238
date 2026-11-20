@@ -2,3 +2,4 @@ Referenced by issue #120380, Regression: The same glass shader works in differen
 Referenced by issue #118926, Regression: Geometry Nodes: No object updates for transformation of itself
 Referenced by issue #111592, Regression: Merge modifier crashes Blender in this scene
 Referenced by issue #111180, Regression: Instant crash when adding an AOV / Light Output
+Referenced by issue #111152, Wintab rarely gets into a bad state and prevents Blender startup
