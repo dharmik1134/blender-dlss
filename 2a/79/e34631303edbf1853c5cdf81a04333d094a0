@@ -6,3 +6,4 @@ Referenced by issue #63628, CTRL+Z in Object Mode goes to Edit Mode
 Referenced by issue #63451, Vieport theme differs in outliner window modes
 Referenced by issue #63443, tool 'builtin_brush.draw' not found for space 'IMAGE_EDITOR'
 Referenced by issue #63429, Random deselect function lost
+Referenced by issue #63431, Adding Driver to Keyframed Parameter Crashes Blender
