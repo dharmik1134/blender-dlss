@@ -4,3 +4,4 @@ Referenced by issue #88007, Instances lose their material upon applying geometry
 Referenced by issue #88010, Memory consumption beyond defined limit when entering-exiting Edit mode
 Referenced by issue #88011, Baking emissive still calculates all scene instead 1 object
 Referenced by issue #87983, Motion tracker tooltips identical for different buttons
+Referenced by issue #87989, Classroom scene crash when switching to Compositor Editor  - 2.93 beta
