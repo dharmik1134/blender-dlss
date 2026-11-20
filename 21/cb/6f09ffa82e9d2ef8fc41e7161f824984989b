@@ -15,3 +15,4 @@ Referenced by issue #80239, Clay brushes "Front Faces Only" still affecting back
 Referenced by issue #80211, Adding subdivision surface modifier freezes (or takes incredibly long) with a certain mesh
 Referenced by issue #80217, Crash when appending object using operator called from template icon view, followed by undo
 Referenced by issue #80206, Dark artifacts when overlapping alpha planes in cycles
+Referenced by issue #80178, Mesh circle is not shown in object mode
