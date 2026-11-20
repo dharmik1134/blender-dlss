@@ -1,2 +1,3 @@
 Referenced by issue #98321, Regression: Image Editor / UV window, image display no longer updates in view when image data is changed from script
 Referenced by issue #97368, Can't add 'Set Origin' menu to Quick Favourites with right click
+Referenced by issue #97260, Attribute capture do not work with second group input
