@@ -13,3 +13,4 @@ Referenced by issue #125383, Eevee: Unused nodes with time-dependent driver slow
 Referenced by issue #125268, Fix #125157: Sculpt multires crashes on box mask and duplicated stroke
 Referenced by issue #125061, VSE: Line between two strips draws as multiple pixels randomly although there is no gap
 Referenced by issue #124546, Node Tools: Using redo panel resets inputs after renaming
+Referenced by issue #124548, Node Tools: Redoing tool operation updates context inputs
