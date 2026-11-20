@@ -12,3 +12,4 @@ Referenced by issue #151414, Numpad 0 to enter camera view still enters into ini
 Referenced by issue #151402, Basic Pose Assests break and Liquid sim never exports.
 Referenced by issue #151290, FBX and glTF export throws error when linked material is missing
 Referenced by issue #151094, VSE: Strips rotates the other way around using R key
+Referenced by issue #151044, LINEART - 4.5.5 crash when adding lineart collection
