@@ -7,3 +7,4 @@ Referenced by issue #64883, Eevee principled BSDF SSS not mixing correctly with 
 Referenced by issue #64886, Wireframe viewport mode defaults to Xray value of 0.5 causing unnecessary dither noise
 Referenced by issue #64887, Blender Shuts down in rendered view
 Referenced by issue #64875, Crash in Armature edit mode
+Referenced by issue #64878, Eevee Artifact Shadow Cube Size < 256px
