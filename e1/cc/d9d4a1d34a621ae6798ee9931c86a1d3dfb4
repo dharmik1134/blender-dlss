@@ -68,3 +68,4 @@ Referenced by issue #109481, There can be infinite camera markers on one keyfram
 Referenced by issue #109483, NLA tracks become zombies (can't be killed nor edited) if you append data from a file where these Tracks were overides on a linked armature.
 Referenced by issue #109443, Cannot set the Color attribute to display an object through Geometry Nodes
 Referenced by issue #109432, Regression: Selection Fails to Highlight in Edit Mode (with restposition and modifier/shapekey displayed in editmode), also crash switching to wireframe or x-ray
+Referenced by issue #109435, Blender crashes when calling ArgumentParser.parse_args() if sys.argv is anything other than ["path/to/blender.exe"]
