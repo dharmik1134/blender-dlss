@@ -47,3 +47,4 @@ Referenced by issue #153200, crashes
 Referenced by issue #153141, bug
 Referenced by issue #153096, Blender crashes as I open different windows
 Referenced by issue #153089, Crash undoing in edit mode
+Referenced by issue #152901, Blender Stopped Working failures while adjusting Material Mix FAC sliders.   Has happened on other sliders in Node Graph
