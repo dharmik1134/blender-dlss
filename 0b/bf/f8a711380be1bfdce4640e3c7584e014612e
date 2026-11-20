@@ -10,3 +10,4 @@ Referenced by issue #62822, crash during inserting hair strands
 Referenced by issue #62826, blf.draw affects 2D_UNIFORM_COLOR shader
 Referenced by issue #62827, Prssing 'N'doesn't bring up the painting tools
 Referenced by issue #62810, Workbench Anti-Aliasing behavior inverted
+Referenced by issue #62811, Blender 2.80.51: Pen pointer snap-to sensitivity option
