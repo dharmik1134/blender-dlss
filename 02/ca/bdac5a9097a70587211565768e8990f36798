@@ -5,3 +5,4 @@ Referenced by issue #47833, view mapped grease pencil grab in edit mode
 Referenced by issue #47787, When performing operation 'Make single user' -> 'obj&data', object is removed from group.
 Referenced by issue #47772, Grease Pencil - Randomize strokes has preferred direction
 Referenced by issue #47760, Toggling GPencil's "Selection Mask" via Python does not update UI
+Referenced by issue #47753, [BI] 2.77 World texture has no reaction to parented camera rotation
