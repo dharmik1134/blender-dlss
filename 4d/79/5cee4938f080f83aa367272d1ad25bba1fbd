@@ -1,3 +1,4 @@
 Referenced by issue #60223, Onion skin not showing for multiple Grease pencil objects
 Referenced by issue #60214, Eevee: Flickering or black using random material
 Referenced by issue #60133, Using texture projection with external image editor does not work
+Referenced by issue #60080, Viewport not always updating material changes
