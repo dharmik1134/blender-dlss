@@ -90,3 +90,4 @@ Referenced by issue #111060, Back side of rotate gizmo appears when approaching 
 Referenced by issue #111039, Texture paint Backface culling option does not work if symmetry is enabled
 Referenced by issue #111024, Crash with unreachable code execution when loading specific .blend
 Referenced by issue #111031, viewport color anomalies/flickering with curves
+Referenced by issue #111013, Cloth simulation does not work for a basic plane, having some specific location values.
