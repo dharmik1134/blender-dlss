@@ -14,3 +14,4 @@ Referenced by issue #80236, UV islands sticking together even with Sticky Select
 Referenced by issue #80239, Clay brushes "Front Faces Only" still affecting backfaces
 Referenced by issue #80211, Adding subdivision surface modifier freezes (or takes incredibly long) with a certain mesh
 Referenced by issue #80217, Crash when appending object using operator called from template icon view, followed by undo
+Referenced by issue #80206, Dark artifacts when overlapping alpha planes in cycles
