@@ -63,3 +63,4 @@ Referenced by issue #79704, Channels in dopesheet editor can't be expanded via s
 Referenced by issue #79697, Hair particle system misbehaving on rigged mesh
 Referenced by issue #79689, Subdivide with smoothness not symmetrical (not deterministic, depends of order of vertices in face)
 Referenced by issue #79673, Jagged lines (grid) in 3D Viewport - Viewport Shading - Wireframe
+Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when: Save As... /3d/comp/comp.blend to /comp/comp.blend (Remap Relative is ON)
