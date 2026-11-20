@@ -3,3 +3,4 @@ Referenced by commit 2ef27684c56, Fix #108930: Mirror modifier handles custom no
 Referenced by issue #109599, Regression: Artifacts after importing fbx file
 Referenced by issue #108867, Regression: Modifiers: Crash when adding Weighted Normal to large mesh
 Referenced by issue #108788, Transfer Weights: unexpected result with "Nearest Face Interpolated"
+Referenced by issue #108483, Regression: DataTransfer Modifier is Broken
