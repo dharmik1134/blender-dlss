@@ -5,3 +5,4 @@ Referenced by issue #107186, Curve assets don't generate automatic thumbnail pic
 Referenced by issue #107008, "Open Cached Render" doesn't refresh Render Result or Compositor
 Referenced by issue #107005, Wrong link to manual: Add AOV
 Referenced by issue #106987, Regression: Turning off "Update Automatically" in Image Editor breaks painting in that editor
+Referenced by issue #106985, Crash when muting two nodes using chained boolean from primitive
