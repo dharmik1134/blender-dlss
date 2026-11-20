@@ -3,3 +3,4 @@ Referenced by issue #113872, NLA strips are glitching if one is made from an act
 Referenced by issue #113397, Overwriting asset library with newer version does not work
 Referenced by issue #112590, Regression: 'Split Edge' node can cause crash in blender 3.6.3
 Referenced by issue #112559, Texture Image node with "Extend" and Math "Wrap" creating artifacts.
+Referenced by issue #112448, Regression: Child hair particles set to "Interpolated" causes jittering when the based vertex changes position
