@@ -26,3 +26,4 @@ Referenced by issue #79899, viewport artifacts when sculpting with AA
 Referenced by issue #79837, Cycles Optix cannot be brought back once AO node is added (does not recover removing the node or material)
 Referenced by issue #79811, MacOS: Edit Mode - vertex/edge/face selection is missing
 Referenced by issue #79765, GPencil. Fills created in previous versions are missing when opened in new version
+Referenced by issue #77910, Sometimes the Viewport is damaged.
