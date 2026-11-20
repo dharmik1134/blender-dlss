@@ -1,3 +1,4 @@
 Referenced by issue #165990, Grease Pencil stroke thickness follows the XR navigation scale
 Referenced by issue #165911, Clicking on the gear icon in the asset browser library crashes blender.
 Referenced by issue #165013, EEVEE Regression: Intel Alchemist does not render lights in specular reflections on smooth surfaces
+Referenced by issue #165014, GPU Compositor Regression: Some compositor setups produces the wrong result on Intel Alchemist with OpenGL
