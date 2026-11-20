@@ -1,1 +1,2 @@
 Referenced by issue #73173, The ctrl + L click command for rotating with the IK Pose brush does not override custom made commands by the user
+Referenced by issue #73172, Just selecting the IK Pose brush with more than one segment and/or smooth iterations heavily slows down Blender when working with high poly sculpts
