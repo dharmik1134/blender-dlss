@@ -8,3 +8,4 @@ Referenced by issue #75636, OptiX shading artifacts with large simple objects
 Referenced by issue #75623, tablet is offset
 Referenced by issue #75627, tablet key remapping
 Referenced by issue #75610, Outliner select hierarchy parent and children drag'n'drop into another collection works incorrectly
+Referenced by issue #75612, Keying menu drawing causes crash
