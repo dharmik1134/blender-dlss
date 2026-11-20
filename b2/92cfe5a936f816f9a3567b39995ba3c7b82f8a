@@ -43,3 +43,4 @@ Referenced by issue #103259, render passes does not match like viweport
 Referenced by issue #103210, The execution time of blf.dimension is slow on Dope Sheet Editor
 Referenced by issue #103182, Blender does not recall what i set my renderlayers to.
 Referenced by issue #103147, blender closing suddenly
+Referenced by issue #103124, Crashing after a few frames into animation rendering... no error displayed.
