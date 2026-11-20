@@ -13,3 +13,4 @@ Referenced by issue #45052, Compositing-Masks are not editable with new DepsGrap
 Referenced by issue #45037, Cycles doesn't work at all
 Referenced by issue #45038, Cannot access to the system properties panel
 Referenced by issue #45034, MirrorBall rendering on wrong camera axis
+Referenced by issue #45035, Blender crashes when trying to open the right (+) properties panel. i just get the <-> sign when i hover over the "+" sign top-right, blender crashes
