@@ -46,3 +46,4 @@ Referenced by issue #82364, Keyframe indicator in location menu stays yellow whe
 Referenced by issue #82307, Blender 2.9 render crash using rx480 (OpenCL)
 Referenced by issue #82265, Crash on grease pencil interpolate all layers
 Referenced by issue #82215, Incorrect Face orientation in Screw modifier.
+Referenced by issue #82206, Switching Directly from Edit mode with hidden faces to sculpt mode causes vertices from the hidden faces to appear.
