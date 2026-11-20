@@ -6,3 +6,4 @@ Referenced by issue #63414, compositor -- image node -- wrong colours (images ar
 Referenced by issue #63415, Cycles -- OSL Script -- Displacement does not update when pressing "Script Node Update"
 Referenced by issue #63403, Toolbar and Sidebar empty space obstructs 3d navigation
 Referenced by issue #63345, changing scene and applying modifiers
+Referenced by issue #63310, 2.8 - cycles disabled after opening from video editor through splash
