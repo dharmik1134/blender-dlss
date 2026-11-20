@@ -1,3 +1,4 @@
 Referenced by issue #102659, Regression: Point Cloud object is not selectable by clicking points
 Referenced by issue #102076, Material can't read integer properties
 Referenced by issue #102067, Regression: Sculpt mode shows entire mesh using only the first material
+Referenced by issue #102060, Smooth modifier does not work in spline curve mode
