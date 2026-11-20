@@ -66,3 +66,4 @@ Referenced by issue #114736, Crash from bpy.context.temp_override and bpy.ops.co
 Referenced by issue #114717, Viewport Optix Denoise not working Blender 3.6.5
 Referenced by issue #114701, camera does not stay where i put it and camera view does not work
 Referenced by issue #114677, BUG
+Referenced by issue #114655, Unparenting a mesh object from a curve removes Curve modifier.
