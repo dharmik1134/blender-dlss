@@ -63,3 +63,4 @@ Referenced by issue #128230, "Compiling EEVEE engine shaders" takes a long time
 Referenced by issue #128203, HSV picker lost hue and saturation info when it reaches the black value
 Referenced by issue #128175, WIN32: Extension update failed and removed the addon instead
 Referenced by issue #128154, Grease Pencil: Fill tools fails with nested shapes
+Referenced by issue #128155, Pose Edit
