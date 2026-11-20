@@ -1,2 +1,3 @@
 Referenced by issue #72448, Rigid Body System / Outliner inconsistency with Memory?
 Referenced by issue #72379, Bug in scuplt mod. Brushes do not work.
+Referenced by issue #71971, Inset with depth and offset relative has weird geometry and assert crash
