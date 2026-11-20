@@ -2,3 +2,4 @@ Referenced by issue #117115, Accumulate Field is not working on Points
 Referenced by issue #116179, Blender 4.1 Alpha doesn't load icon
 Referenced by issue #116167, Urgent: Program freezes when using sculpt mode, smooth or fill, after about a minute of sculpting and Blender is unusable.
 Referenced by issue #116168, Double clicking a file in Windows 11 opens Blender but it crashes before it starts.
+Referenced by issue #116169, Blender doesn't save the File View window's size after pressing shift when closing the window if I close Blender.
