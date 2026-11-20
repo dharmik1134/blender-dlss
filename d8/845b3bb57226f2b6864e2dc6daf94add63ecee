@@ -27,3 +27,4 @@ Referenced by issue #139176, sculpt asset brushes not loading in shelf, likely c
 Referenced by issue #139042, proportional editing in graph editor creates loads of glitched (reset to zero) keyframes on the whole action.
 Referenced by issue #138909, Ctrl+Tab in graph editor does not send you back to the timeline anymore, but always in the dope sheet.
 Referenced by issue #138716, Texture Image Colorspace Automatic Switch
+Referenced by issue #138717, Orthographic camera movement while auto depth is enabled is odd
