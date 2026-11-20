@@ -5,3 +5,4 @@ Referenced by commit c737da41173, Fix #163829: Cycles: Crash with bump from disp
 Referenced by commit bd83a4506c2, Cycles: Tune inlining to fix oneAPI performance regression
 Referenced by issue #164019, Fix #163829: Cycles: Crash with bump from displacement and emission
 Referenced by issue #163829, Cycles: Crash rendering a certain material with bump mapping
+Referenced by issue #158949, Cycles: Tune inlining to fix oneAPI performance regression
