@@ -13,3 +13,4 @@ Referenced by issue #111583, Reopening a file doesn't keep 3D viewport header "t
 Referenced by issue #111576, Unnecessary write operations on blender_assets.cats.txt
 Referenced by issue #111578, 4.0 alpha: Cycles Principled fresnel gloss component unaffected by specular control
 Referenced by issue #111562, Solid View is Glitchy
+Referenced by issue #111563, Regression: Crash in sculpt mode
