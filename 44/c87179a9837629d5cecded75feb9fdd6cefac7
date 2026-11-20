@@ -1,2 +1,3 @@
 Referenced by commit c6d7bbbea66, Fix #149095: Instanced GP objects rendered in wrong order
 Referenced by issue #160077, Assert failed in GPU_indexbuf_add_line_adj_verts when adding collection instance
+Referenced by issue #149139, Fix #149095: Instanced GP objects rendered in wrong order
