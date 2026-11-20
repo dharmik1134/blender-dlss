@@ -48,3 +48,4 @@ Referenced by issue #100249, Render with "linked" object N times slower then wit
 Referenced by issue #100227, Smooth Shaded Mesh parallel to light blocking mesh allows light "through"
 Referenced by issue #100239, EEVEE bug in Rendering
 Referenced by issue #100188, crease value has no effect between 0.55 and 0.99
+Referenced by issue #100190, Black Squares are formed by the Blur node in the Compositor
