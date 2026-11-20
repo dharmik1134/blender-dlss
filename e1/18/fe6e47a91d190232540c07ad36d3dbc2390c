@@ -3,3 +3,4 @@ Referenced by issue #123292, Switch to EEVEE is toooo slow
 Referenced by issue #123295, Eevee-Next Shadow Bias Difference
 Referenced by issue #123284, EEVEE Next: Holdout doesn't work at object level
 Referenced by issue #123285, EEVEE Next: Ray Visibility > Camera weird behavior
+Referenced by issue #123270, Blender Crash during Optix Denoise
