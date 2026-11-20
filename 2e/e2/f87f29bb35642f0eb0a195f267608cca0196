@@ -3,3 +3,4 @@ Referenced by issue #84942, viewport rendered shading sometimes not working
 Referenced by issue #84910, Intermitted shutdown on specific part of model.
 Referenced by issue #84833, Blender interface not respond with huion Drivers (Kamvas 16)
 Referenced by issue #84834, Bevel modifier doesn't bevel the edge around the cap of a curve with geometry/depth because the cap is made of tris and not an ngon
+Referenced by issue #84823, Adding more inputs to the File Output node and then hit render crashes Blender
