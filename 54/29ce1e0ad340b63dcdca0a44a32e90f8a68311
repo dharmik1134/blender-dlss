@@ -5,3 +5,4 @@ Referenced by issue #106055, Render Passes - Button Combined don't work
 Referenced by issue #105910, Unwanted right orthographic to perspective
 Referenced by issue #105625, Regression: Grease Pencil Sculpting on a Stroke affected by Subdivide and Offset modifier will crash Blender.
 Referenced by issue #105624, missing x-Mirror option in blender 3.3.4
+Referenced by issue #105470, Translate gizmo and scale gizmo do not work with camera
