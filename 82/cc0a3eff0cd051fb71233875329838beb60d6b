@@ -6,3 +6,4 @@ Referenced by issue #133570, Regression:Version 4.4 Translation files are invali
 Referenced by issue #133564, No Dependency Cycle detected ( obj01.Z -> obj02["prop"] -> obj02.Z -> obj01.X )
 Referenced by issue #133550, UI: Status Bar suggests wrong actions with cursor close to border of window
 Referenced by issue #133513, Blender crashing with GPU subdivision on specific meshes - OpenGL TDR error in the windows event manager
+Referenced by issue #133519, Curve Sculpting: Tools on the T toolbar do not work in Blender 4.4
