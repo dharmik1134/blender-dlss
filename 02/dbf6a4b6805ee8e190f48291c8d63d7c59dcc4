@@ -1,2 +1,3 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #153710, 5.1.0a Linux. Orthographic View Navigation Gizmo shows incorrect X/Y/Z orientation and viewport cross flickers
+Referenced by issue #153671, Vulkan: Crash on startup on older NVIDIA GPUs
