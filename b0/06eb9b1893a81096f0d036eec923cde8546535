@@ -1,3 +1,4 @@
 Referenced by commit a9f5313bfc2, Nodes: Use multi-line textbox for Menu Switch item descriptions
 Referenced by commit 5fc09ce6d4a, Fix #165611: Node panel interface description textbox is not multi-line
 Referenced by issue #166188, Nodes: Use multi-line textbox for Menu Switch item descriptions
+Referenced by issue #165646, Fix #165611: Node panel interface description textbox is not multi-line
