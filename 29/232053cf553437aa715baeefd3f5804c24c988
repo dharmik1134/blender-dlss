@@ -10,3 +10,4 @@ Referenced by issue #159660, Compositor: Crashes when previewing
 Referenced by issue #159661, Freestyle Edge Marks Removed on Saving and Reloading .blend File
 Referenced by issue #159630, Thin wall transmission doesn't pass furnace test when roughness > 0
 Referenced by issue #159615, Window.screenshot crashes Blender on Windows
+Referenced by issue #150049, Cycles BVH2 + Subsurface Scattering + Motion Blur + Armature Animation + Spatial Splits = Blocky, Partially Transparent Render
