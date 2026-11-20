@@ -5,3 +5,4 @@ Referenced by issue #59738, Buggy GUI
 Referenced by issue #59732, It's impossible to delete a Ruler
 Referenced by issue #59720, Blender Crash
 Referenced by issue #59505, Knife tool cut preview line becomes black.
+Referenced by issue #58888, Crash on toggling "hide object" if "disable object" is driver controlled.
