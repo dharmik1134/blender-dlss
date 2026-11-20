@@ -3,3 +3,4 @@ Referenced by issue #118360, 4.1 Problem with paint.mask_flood_fill when faces a
 Referenced by issue #115614, 'Local View' and 'View Frame Selected' on Armatures are broken
 Referenced by issue #115618, Eevee Next - Lights/materials not working?
 Referenced by issue #115607, All armature dimensions are infinity meters
+Referenced by issue #115601, Color picker handle in Color Balance node go out of bound with high value
