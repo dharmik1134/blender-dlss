@@ -3,3 +3,4 @@ Referenced by issue #106795, 3.6 optix OSL compile error
 Referenced by issue #106773, GPencil Fill tool is broken on all builds after April 07
 Referenced by issue #106748, Cycles: Rendering fails with OPTIX_ERROR_PIPELINE_LINK_ERROR
 Referenced by issue #106720, Graph Editor - View Only Selected Keyframe Handles
+Referenced by issue #106706, Regression: Cycles Nishita Sky Texture causes fireflies under certain conditions
