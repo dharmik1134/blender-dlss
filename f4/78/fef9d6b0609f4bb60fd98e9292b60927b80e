@@ -1,3 +1,4 @@
 Referenced by issue #72515, When the soft Body simulates baking, the CPU only works in a single thread
 Referenced by issue #72396, Wire color shift (too dark, too bright, never the same as tuned)
 Referenced by issue #72391, When using bound bones with automatic weights, weight assignments can be confusing.
+Referenced by issue #72216, Copied Particles not refreshing in the viewport.
