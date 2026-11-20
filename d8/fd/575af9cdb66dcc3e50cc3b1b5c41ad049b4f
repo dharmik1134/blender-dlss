@@ -1,2 +1,3 @@
 Referenced by issue #93187, Problem mixing Hair shader using color ramp and Hair Info Intercept value
 Referenced by issue #93154, VSE: Crash when importing multiple movie clips that include one without audio
+Referenced by issue #92743, Render border outside view OptiX denoising crash
