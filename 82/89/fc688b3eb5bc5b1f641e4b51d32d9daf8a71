@@ -62,3 +62,4 @@ Referenced by issue #78550, Some commands (Loop Select, Center View to Mouse) co
 Referenced by issue #78529, Blend file corrupted during save caused by high Cubemap Size
 Referenced by issue #78524, Application Template: Cannot get rid of "Metadata" panel
 Referenced by issue #78526, Blender 2.83 crashes on startup
+Referenced by issue #78509, CRYPTOMATTE has missing with compression
