@@ -2,3 +2,4 @@ Referenced by issue #92454, Crashes when trying to change image type or size usi
 Referenced by issue #92016, Crash when undo the operator which contains load img action
 Referenced by issue #91501, Crash using Undo after Append a file
 Referenced by issue #91294, Draw: Crash on undo after adding new texture
+Referenced by issue #90825, Viewport Texture Size Limit causes lags when uv editing with textured viewport on the side
