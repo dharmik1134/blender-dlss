@@ -7,3 +7,4 @@ Referenced by issue #62417, Poorly visible mouse cursor in Edit Mode when activa
 Referenced by issue #62420, Timeline cache behaves weird after rendering a frame (particles)
 Referenced by issue #62422, Baking ray distance do not work.
 Referenced by issue #62403, Particles in Hidden Collection Do Not Show in Render
+Referenced by issue #62410, eevee not rendering height map
