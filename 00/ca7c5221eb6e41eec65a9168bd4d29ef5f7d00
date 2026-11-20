@@ -2,3 +2,4 @@ Referenced by issue #105430, Curves: pick select with multi-object edit selects 
 Referenced by issue #105411, Box Selection Freeze
 Referenced by issue #105412, Box Select selects curves with geometry applied to them outside the box itself.
 Referenced by issue #105280, Clipping region fails in 3.5 Beta using Metal backend
+Referenced by issue #105148, Regression: Memory leak during rendering
