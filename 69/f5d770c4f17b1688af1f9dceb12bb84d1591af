@@ -3,3 +3,4 @@ Referenced by commit 22264abfb58, Mesh: remove object geometry tag when reading 
 Referenced by issue #165461, Fix #165097: Assert changing other-data blocks in point-cloud edit-mode
 Referenced by issue #165097, Hitting `BLI_assert` when changing viewport samples in particular scene
 Referenced by issue #162826, Mesh: remove object geometry tag when reading edit-mesh undo data
+Referenced by issue #162811, Regression: Redoing add mesh in edit mode can change it's position
