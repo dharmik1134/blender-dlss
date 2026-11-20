@@ -3,3 +3,4 @@ Referenced by issue #166795, Cycles: materials render black with persistent data
 Referenced by issue #166735, Tool Settings visibility state fails to persist during file load when hidden with Region Toggle
 Referenced by issue #166525, Collection glTF exporter fails to export instanced collections
 Referenced by issue #166497, Hair particles with Display As "Rendered" are selected when far from cursor
+Referenced by issue #166503, Visual Keying prevents pose.rot_clear from inserting correct keys on a child bone while Auto Keying
