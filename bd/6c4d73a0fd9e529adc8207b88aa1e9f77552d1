@@ -1,2 +1,3 @@
 Referenced by issue #151017, Blender 5.0 segfaults when switching to HIP while HIP runtime 5.X is installed
 Referenced by issue #146463, MeasureIt addon broken
+Referenced by issue #145261, Vulkan: screen sometimes flickers or gets dark when Blender is not focused
