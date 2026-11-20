@@ -1,3 +1,4 @@
 Referenced by issue #113562, Regression: Error adding new socket to group
 Referenced by issue #113463, VSE Hold-Split has no visual indication where the hold starts anymore
 Referenced by issue #113449, Cycles OSL Scripts use wrong Tangent
+Referenced by issue #113379, Regression: UV: Automatic constraint (MMB to constrain to an axis) no longer works in the UV editor
