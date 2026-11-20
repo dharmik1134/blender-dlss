@@ -5,3 +5,4 @@ Referenced by issue #90693, Blender crashes when rendering
 Referenced by issue #90697, Eevee crash when change hair length [resolved in 2.93.3]
 Referenced by issue #90654, Instanced geometry nodes curve data crashes rendering
 Referenced by issue #90647, Viewport is tilted initially
+Referenced by issue #90652, Material preview freezes
