@@ -42,3 +42,4 @@ Referenced by issue #159783, Archimesh
 Referenced by issue #159726, Material Properties - Material icon : turns black when Color Attribute applied in Shader
 Referenced by issue #159727, Material Properties - Color not adjustable while input node is muted
 Referenced by issue #159728, Material Properties - Number of users: include 'Set Material' when 'Set Material' node is muted in Geometry Nodes
+Referenced by issue #159714, Alembic with packed geometry from Houdini and face sets enabled crashes randomly on import
