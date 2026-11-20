@@ -47,3 +47,4 @@ Referenced by issue #90700, blender 2.93.2 can't auto refresh the scene world
 Referenced by issue #90702, Viewport, Cycles Render Preview, Scene Lights, Scene World
 Referenced by issue #90691, Eevee camera clipping inconsistent when using child of constraint on an armature.
 Referenced by issue #90697, Eevee crash when change hair length [resolved in 2.93.3]
+Referenced by issue #90685, Geometry nodes: No viewport updates after changed inputs
