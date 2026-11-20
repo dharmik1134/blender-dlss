@@ -82,3 +82,4 @@ Referenced by issue #78186, dyntopo tab disappears when specific brush selected
 Referenced by issue #78181, Texture Paint: Color Palette operator issues with Undo/Redo -- Vertex Paint is fine though
 Referenced by issue #78182, Subdivision Behaves differently on rigged Mesh
 Referenced by issue #78165, Refracting objects in Eevee ignore background and base color
+Referenced by issue #78172, Crash When Undoing Library Override of Armature Data
