@@ -39,3 +39,4 @@ Referenced by issue #154993, Fix #154974: impossible to set UV maps in modifiers
 Referenced by issue #154974, The UV Project and the UV Warp modifiers don't allow to select UV Maps in blender 5.1.0 Beta
 Referenced by issue #154938, Performance regression in 2.90 splash screen scene
 Referenced by issue #154775, Fix: Mesh: Active/default color attribute and UV map not set when created via Python
+Referenced by issue #154600, Deleting UV layers reorders UV layers lower in the list
