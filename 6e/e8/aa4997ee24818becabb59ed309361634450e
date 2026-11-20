@@ -24,3 +24,4 @@ Referenced by issue #107906, sculpt box hide missing update with non-deform modi
 Referenced by issue #107860, Interactions with timeline after undo makes Blender crash
 Referenced by issue #107852, GPU Subdivision Causes Artifacts in Mesh Analysis Overlay
 Referenced by issue #107797, Resizing window causes crash on Wayland (libdecor)
+Referenced by issue #107773, Crash when rendering Cycles
