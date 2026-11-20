@@ -1,1 +1,2 @@
 Referenced by commit 1cb373e980e, Fix: EEVEE: Reversed condition in metallic BSDF optimization
+Referenced by issue #146896, Shader Nodes: support Menu Switch node
