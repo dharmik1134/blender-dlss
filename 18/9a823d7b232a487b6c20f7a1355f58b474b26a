@@ -1,3 +1,4 @@
 Referenced by issue #139750, Crash when open an old blend file with missing linked Geometry nodes group
 Referenced by issue #138185, Cycles OptiX OSL camera errors with basic camera example
 Referenced by issue #138038, Geomtry node gizmo does not follow Rotation Increments
+Referenced by issue #138032, Vulkan: Crash when opening files with minimized windows (NVIDIA Windows only)
