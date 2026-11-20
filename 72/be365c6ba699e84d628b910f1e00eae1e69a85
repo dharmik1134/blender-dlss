@@ -17,3 +17,4 @@ Referenced by issue #128972, UI: Linking external Scene then switching to it cov
 Referenced by issue #128945, Crash on switching from Particle mode to Object mode
 Referenced by issue #128946, GPv3: can't select Materials in Modifier
 Referenced by issue #128949, VSE fade in/out do not follow system setting with default interpolation type
+Referenced by issue #128903, Key duplication in the dopesheet editor enables snapping in 3D viewport
