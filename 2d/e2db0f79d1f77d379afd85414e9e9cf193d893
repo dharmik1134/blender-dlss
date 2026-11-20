@@ -1,3 +1,4 @@
 Referenced by issue #116232, EEVEE Final render compositor glare node glitching out
 Referenced by issue #110674, 3.6.1 cycles light tree will cause normal map looks not right
 Referenced by issue #107603, Regression: Light tree stack overflow crash with emission materials
+Referenced by issue #106064, Frame Selected does not respect GN output if it has different type from input
