@@ -6,3 +6,4 @@ Referenced by issue #84531, pressing f down continuously only runs fill operator
 Referenced by issue #84501, Grease Pencil Lag when using stylus in Sculpt mode
 Referenced by issue #84495, The File>Cleanup feature
 Referenced by issue #84434, Adding an array modifier on one object changes appearance of a different object in cycles rendered view
+Referenced by issue #84416, Cycles: can't bake to vertex colors unless there is 1 Uv Map ("No active Uv Layer found")
