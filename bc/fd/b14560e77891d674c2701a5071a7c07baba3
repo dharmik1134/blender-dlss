@@ -48,3 +48,4 @@ Referenced by issue #100772, Incorrect UI state after joining a narrow editor
 Referenced by issue #100774, Material node input fields always reset to 0  by Reset to Default Value operation even when it's not the default value.
 Referenced by issue #100766, blender is very laggy and slow, basically unusable
 Referenced by issue #100748, Material can be assigned to overridden linked object but doesn't save with file
+Referenced by issue #100752, blender still Same bug from 2.91 it did not resolve because i did not report it .
