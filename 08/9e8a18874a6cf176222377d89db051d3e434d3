@@ -1,2 +1,3 @@
 Referenced by issue #105856, Blender 3.5 - Pose library clones
 Referenced by issue #105803, Regression: rendering takes long time to initialize
+Referenced by issue #105782, Mesh, Color & Cloth Filter crashes when Topology Auto-Masking enabled
