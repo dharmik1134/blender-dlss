@@ -7,3 +7,4 @@ Referenced by issue #113603, Blender 4.0.0 Beta do not save addons keymap prefer
 Referenced by issue #113564, Custom Socket not updating after links.new()
 Referenced by issue #113558, Wayland: unable to position newly created windows
 Referenced by issue #113546, GPU rendering not working in latest build of 4.0 beta on macOS
+Referenced by issue #113528, Cannot search in modifier
