@@ -1,0 +1,1 @@
+Referenced by commit 735260e8ef1, Fix: shape_key_lock_exec uses incorrect context to get active object
