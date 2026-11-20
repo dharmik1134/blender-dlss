@@ -1,1 +1,2 @@
 Referenced by commit 27a613d9eaf, Fix: BPY props: broken custom set function for strings.
+Referenced by commit 59201ddc289, BPY props: Fix own mistake in recent refactor.
