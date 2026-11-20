@@ -1,2 +1,3 @@
 Referenced by commit 1a8b5bcd43c, Fix #114841: Sculpt Multires drawing broken with no mask
 Referenced by issue #115977, Regression: Sculpt: Clay Thumb brush extra offset
+Referenced by issue #114846, Fix #114841: Sculpt Multires drawing broken with no mask
