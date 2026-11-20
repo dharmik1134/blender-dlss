@@ -6,3 +6,4 @@ Referenced by issue #129820, GPv3: Fill bucket doesn't right colors when color a
 Referenced by issue #129796, bpy.data.libraries.write() is no longer saving the asset_data associated with the ID-block.
 Referenced by issue #129797, bpy.data.libraries.write() is no longer saving the asset_data associated with the ID-block.
 Referenced by issue #129798, Grease Pencil - Using "Selection to Cursor"-operator on non-poly type strokes doesn't immediately update geometry
+Referenced by issue #129781, Grease Pencil leaking memory with various stroke operations
