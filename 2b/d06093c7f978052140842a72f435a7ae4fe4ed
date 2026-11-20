@@ -1,3 +1,4 @@
 Referenced by issue #150282, Cycles render time doubled on 'heavy' scenes in Blender 5.0
 Referenced by issue #149904, Strange/Wrong SSS Christensen-Burley results
 Referenced by issue #148891, Cycles OSL: Surface becomes black in the viewport when updating shader
+Referenced by issue #148024, Cycles: AMD RX 5700XT/6700XT Linux renders slower than 4.5
