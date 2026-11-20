@@ -6,3 +6,4 @@ Referenced by issue #94556, Continuous grab stuck at left edge of viewport/scree
 Referenced by issue #94558, Sculpt Box Mask Projects Where It Shouldn't
 Referenced by issue #94545, Realize node doesn’t work anymore for Instanced collections
 Referenced by issue #94546, Math node clamp scrolls value between 0 (soft min) and 1 (soft max) instead scrolling between values, that set as min/max
+Referenced by issue #94534, Geometry nodes. Deleting one free input crashes blender (only this file)
