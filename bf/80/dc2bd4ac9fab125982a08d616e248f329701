@@ -4,3 +4,4 @@ Referenced by issue #97666, 3.2.0 alpha won't start on macOS Mojave since 2022-0
 Referenced by issue #97642, OBJ/MTL export: problems with map_d imfchan, d
 Referenced by issue #97644, Regression: OBJ/MTL import: new 3.2 importer does not set EEVEE blend mode for illum values
 Referenced by issue #97522, seed is always animated even when disabled.
+Referenced by issue #97417, Regression: new OBJ importer fails to load geometry using TAB character as delimiter
