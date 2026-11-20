@@ -94,3 +94,4 @@ Referenced by issue #74930, CUDA Error at cuCtxCreate: Illegal Adrress
 Referenced by issue #74905, Transform gizmos having low opacity behind meshes.
 Referenced by issue #74883, Cycles crashes with Windows GPU Scheduling and 2 or more GPUs [driver bug]
 Referenced by issue #74848, Vertex group do not link with object data but can be deleted
+Referenced by issue #74838, Crash when typing certain keys in search bar
