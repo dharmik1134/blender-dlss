@@ -4,3 +4,4 @@ Referenced by issue #91506, does not process the composer
 Referenced by issue #91444, Edge Loop Preview fails with two Mirror Modifiers
 Referenced by issue #91325, tablet mouse mousemove events are firing when should not
 Referenced by issue #91241, Texture Switch node crashes blender when connected
+Referenced by issue #91242, Asset Browser: crash when the Object Info node is connected to the Group Output with certain types of objects
