@@ -1,1 +1,2 @@
 Referenced by issue #104126, Remove unavailable sockets and links
+Referenced by issue #101214, Regression: unused node cause the node graph to not evaluate
