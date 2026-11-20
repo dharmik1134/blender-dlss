@@ -3,3 +3,4 @@ Referenced by issue #124702, Blender 4.2 RC - Pasting a material onto itself con
 Referenced by issue #123940, Khronos PBR Neutral has unexpectedly bright shadows
 Referenced by issue #123327, Regression: ACCESS VIOLATION for operators using class properties
 Referenced by issue #123253, EEVEE Next - Sudden change in refractive properties based on viewing angle
+Referenced by issue #121936, Sculpt transform issue
