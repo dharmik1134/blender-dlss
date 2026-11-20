@@ -1,2 +1,3 @@
 Referenced by issue #88476, CSW file writer output incorrect in 2.93 after PYTHONUTF8/Py_UTF8Mode on all platforms
 Referenced by issue #85426, VSE: Speed Strip - Stretch to Input Strip Length has no effect
+Referenced by issue #85330, Crash when duplicating image-empty when image in shader
