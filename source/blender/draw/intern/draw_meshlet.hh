@@ -112,10 +112,10 @@ struct Batch {
   }
 
   /**
-   * (Re)fill #whole_mesh_ from #gpu_batch()'s draw parameters.
+   * Fill #whole_mesh_ from #gpu_batch()'s draw parameters.
    *
    * The batch may be in the #DRW_batch_request state (no geometry yet); the meshlet is then
-   * left empty, and the cache owner calls this again after the batch has been filled.
+   * left empty. #Manager::meshlet_register refills it once the batch carries geometry.
    */
   void meshlet_resync();
 

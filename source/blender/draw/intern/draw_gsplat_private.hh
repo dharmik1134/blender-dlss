@@ -135,13 +135,6 @@ struct GSplatEvalCache {
   Batch *dots_get();
   Batch *edit_dots_get();
   Batch *surface_get(const PointCloud &pointcloud);
-  /**
-   * Fill the meshlets of the requested dot batches from their draw parameters.
-   *
-   * Call after ensure_requested() has filled the batches.
-   */
-  void meshlets_resync();
-
   /** Fill and build all requested buffers/batches. */
   void ensure_requested(PointCloud &pointcloud);
 

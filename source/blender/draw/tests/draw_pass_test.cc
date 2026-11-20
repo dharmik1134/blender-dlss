@@ -437,6 +437,57 @@ static void test_meshlet_register_dedup()
   DRW_shaders_free();
 }
 DRAW_TEST(meshlet_register_dedup)
+static void test_meshlet_register_lazy_resync()
+{
+  GPU_render_begin();
+  Texture color_attachment;
+  Framebuffer framebuffer;
+  color_attachment.ensure_2d(gpu::TextureFormat::SFLOAT_32_32_32, int2(1));
+  framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
+  framebuffer.bind();
+
+  float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
+
+  GPUVertFormat format = {0};
+  GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+  gpu::VertBuf *vbo = GPU_vertbuf_create_with_format(format);
+  GPU_vertbuf_data_alloc(*vbo, 8);
+  GPUIndexBufBuilder ibo_builder;
+  GPU_indexbuf_init(&ibo_builder, GPU_PRIM_TRIS, 2, 8);
+  for (uint i = 0; i < 6; i++) {
+    GPU_indexbuf_add_generic_vert(&ibo_builder, i);
+  }
+  gpu::IndexBuf *ibo = GPU_indexbuf_build(&ibo_builder);
+
+  /* Wrap an empty batch: the whole-mesh meshlet stays empty. */
+  gpu::Batch *batch = GPU_batch_calloc();
+  Batch mesh(batch);
+  EXPECT_EQ(mesh.meshlets()[0].vertex_count, 0);
+
+  /* Fill the batch after wrapping, without calling #meshlet_resync(). */
+  GPU_batch_init_ex(batch, GPU_PRIM_TRIS, vbo, ibo, GPU_BATCH_OWNS_VBO | GPU_BATCH_OWNS_INDEX);
+
+  Manager drw;
+  gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_3D_UNIFORM_COLOR);
+
+  drw.begin_sync();
+  ResourceHandleRange handle = drw.resource_handle(obmat);
+  drw.end_sync();
+
+  PassSimple pass = {"test.meshlet_lazy_resync"};
+  pass.init();
+  pass.shader_set(sh);
+  pass.draw(&mesh, handle);
+  drw.submit(pass);
+
+  /* Registration filled the meshlet from the batch's draw parameters. */
+  Manager::DataDebugOutput data = drw.data_debug();
+  EXPECT_EQ(data.meshlets.size(), 1);
+  EXPECT_EQ(data.meshlets[0].vertex_count, 6);
+  EXPECT_EQ(data.meshlets[0].packed_bounds, DRW_MESHLET_BOUNDS_FULL);
+  DRW_shaders_free();
+}
+DRAW_TEST(meshlet_register_lazy_resync)
 static void test_draw_resource_id_gen()
 {
   GPU_render_begin();

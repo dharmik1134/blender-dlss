@@ -531,6 +531,9 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
     return 0;
   }
   if (batch->meshlet_registered_sync_ != sync_counter_) {
+    /* Registration runs after all caches are created, so the batch geometry is complete:
+     * (re)fill the whole-mesh meshlet here instead of asking every cache owner to do it. */
+    batch->meshlet_resync();
     /* Not registered in the current sync yet: copy the meshlets into the dense array once; the
      * instance map was cleared in #begin_sync, so the next sync re-appends. */
     batch->meshlet_registered_sync_ = sync_counter_;

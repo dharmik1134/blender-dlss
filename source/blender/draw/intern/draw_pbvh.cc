@@ -3665,7 +3665,6 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
         for (gpu::VertBuf *vbo : attr_vbos) {
           GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), vbo, false);
         }
-        batches[node_index]->meshlet_resync();
       },
       exec_mode::grain_size(64));
   /* Clear the tags in a separate serial loop, since neighboring bits share the same word. */
@@ -3729,7 +3728,6 @@ Span<Batch *> DrawCacheImpl::ensure_lines_batches(const Object &object,
           GPU_batch_init(
               batches[node_index]->gpu_batch(), GPU_PRIM_LINES, nullptr, lines[node_index].get());
           GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), position.vbo.get(), false);
-          batches[node_index]->meshlet_resync();
         }
       },
       exec_mode::grain_size(64));
