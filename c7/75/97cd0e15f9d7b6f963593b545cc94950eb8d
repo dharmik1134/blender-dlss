@@ -19,3 +19,4 @@ Referenced by issue #99184, When applying or exporting an object with geometry n
 Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
 Referenced by issue #99123, GeoNodes Strings converted to cruves won't have the modifier applied
 Referenced by issue #99014, WHY?
+Referenced by issue #98847, Regression: Blender 3.2 crashes when opening scene which worked in 3.1
