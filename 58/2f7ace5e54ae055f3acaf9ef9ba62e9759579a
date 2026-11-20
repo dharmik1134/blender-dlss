@@ -1,3 +1,4 @@
 Referenced by commit 7adffd9b731, Cleanup: Geometry Nodes: Remove redundant socket versioning code
 Referenced by commit 386d0ccb3db, Fix: Geometry Nodes: Missing compatibility code for Grease Pencil nodes
 Referenced by issue #166026, Cleanup: Geometry Nodes: Remove redundant socket versioning code
+Referenced by issue #161573, Fix: Geometry Nodes: Missing compatibility code for Grease Pencil nodes
