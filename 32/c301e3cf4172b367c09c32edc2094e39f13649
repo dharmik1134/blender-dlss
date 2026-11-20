@@ -9,3 +9,4 @@ Referenced by issue #151909, OSL getmessage("trace", "geom:uv", trace_uv); not f
 Referenced by issue #150373, Material Output inside nested groups no longer overrides main material output in 5.0
 Referenced by issue #150306, EEVEE recompiling shaders for every minor adjustment
 Referenced by issue #149965, Tangent problems in Blender 5.0
+Referenced by issue #149334, Fix #149154: Shader Nodes: treat unlinked inputs of muted nodes as dangling
