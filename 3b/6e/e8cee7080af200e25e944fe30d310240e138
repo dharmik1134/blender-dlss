@@ -21,3 +21,4 @@ Referenced by issue #93778, Blender 3.0 doesn't save vertex groups from linked o
 Referenced by issue #93728, When seperating a grease pencil stroke to its own object it will lose all vertex groups
 Referenced by issue #93704, gltf2 not exporting animations in 3.0
 Referenced by issue #93611, Crash on edit mesh with a curve modifier with both a vertex group assigned and the edit mode display option enabled
+Referenced by issue #92912, vertex groups get lost when opening a 3.0 file in Blender 2.93
