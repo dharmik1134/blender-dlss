@@ -1,2 +1,3 @@
 Referenced by issue #153770, Blender Vulkan activates NVIDIA G-Sync when it's not supposed too
 Referenced by issue #146429, Timeline Theme seems to be changed & even disrupted
+Referenced by issue #146204, Compositor Tree will not refer to the New Linked Scene for its View Layer
