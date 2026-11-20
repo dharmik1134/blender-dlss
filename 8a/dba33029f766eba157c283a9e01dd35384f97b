@@ -17,3 +17,4 @@ Referenced by issue #166875, Fix: Data transfer can't select specific color attr
 Referenced by issue #162979, Fix #162943: Crash loading Mesh to BMesh when attribute exists with a different domain
 Referenced by issue #162943, Crash with Float Mesh Boolean Solver in Geometry Nodes
 Referenced by issue #162110, Fix #161905: External Multires data cleared when exiting Edit Mode
+Referenced by issue #161905, [Multiresolution] .btx file get silently packed when switching to Edit mode and back
