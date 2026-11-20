@@ -7,3 +7,4 @@ Referenced by issue #96692, 3.2Alpha: shader keys not showing when SHOW ONLY SEL
 Referenced by issue #96694, 3.2 Alpha : Eevee crashes when enabling Bloom
 Referenced by issue #96686, Possible Bug; Parent Assignment Reversed, March 21st Build
 Referenced by issue #96665, Subdivision modifier is broken in this AMD card
+Referenced by issue #96668, latest 3.2 alpha quits right after start without a message
