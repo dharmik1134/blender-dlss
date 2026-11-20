@@ -15,3 +15,4 @@ Referenced by issue #66361, Blender crash in default scene when change shading t
 Referenced by issue #66362, Does not work when collection 'holdout' is set to 'indirect only'
 Referenced by issue #66366, multi object edit makes blender crash
 Referenced by issue #66367, "View" settings not refreshing when going out of camera view
+Referenced by issue #66358, Adding texture to particle emission density breaks particle simulation
