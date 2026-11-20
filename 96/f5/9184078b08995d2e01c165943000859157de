@@ -1,2 +1,3 @@
 Referenced by issue #66994, Tris info is false
 Referenced by issue #66587, Can't bake second dynamic paint canvas to image sequence
+Referenced by issue #66589, trying to reach a slider extremity, it's often getting back after releasing the mouse button
