@@ -8,3 +8,4 @@ Referenced by issue #146123, hair curves shading issue in "Control Point" select
 Referenced by issue #145996, Rigid body ignores modifiers when using Collision modifier
 Referenced by issue #145830, Regression: Tabbing into Edit Mode of Curve with Geo Nodes Crashes Blender 5.0 in Specific Workspaces
 Referenced by issue #145703, Vertex Slide - Limited to one "edge direction"
+Referenced by issue #145691, Captured attribute not propagated to Set Mesh Normal
