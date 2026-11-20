@@ -3,3 +3,4 @@ Referenced by issue #124234, setting up texture coordinate node for a bumb map a
 Referenced by issue #124190, EEVEE: Artifacts in the 3D-viewport with the realtime compositor with armature animated objects - AMD RDNA3 Linux
 Referenced by issue #124183, Wanderer scene does not display and render properly in 4.2 compared to 4.1.1
 Referenced by issue #124171, Tree Creature scene cannot be displayed/rendered in 4.2 properly.
+Referenced by issue #124174, Blender 2.90 scene does not display properly in 4.2 compared to 4.1.1
