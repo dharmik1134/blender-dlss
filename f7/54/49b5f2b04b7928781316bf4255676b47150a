@@ -1,2 +1,3 @@
 Referenced by commit 59a8bdd48ce, Fix: Displaying any point cloud in the viewport causes crash
 Referenced by issue #95517, Crash When Adding Volume Object While in Workbench
+Referenced by issue #95467, Textures disappear when going to Edit Mesh on Solid Texture mode.
