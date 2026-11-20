@@ -7,3 +7,4 @@ Referenced by issue #66219, Fast clicking button crash blender
 Referenced by issue #66202, Particle edit select linked not working from menus
 Referenced by issue #66206, Mesh Selection Problem
 Referenced by issue #66208, bpy.context.object.to_mesh() doesn't work
+Referenced by issue #66209, Compositor - "Fit" backdrop broken when Resolution Scale is non 1
