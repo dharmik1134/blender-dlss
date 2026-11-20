@@ -4,3 +4,4 @@ Referenced by issue #149599, VSE: Blender crashes when a locked strip are being 
 Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
 Referenced by issue #142300, Import Wavefront Object Not Working - File Size: 0 Bytes; Date Modified: 01 Jan 1970 09:00
 Referenced by issue #138840, All in Blender looks like in RGB colours. this. Please help me
+Referenced by issue #138511, Cannot drag and drop external assets onto material sockets
