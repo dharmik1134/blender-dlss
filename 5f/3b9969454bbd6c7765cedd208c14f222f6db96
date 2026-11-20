@@ -4,3 +4,4 @@ Referenced by issue #155345, v5.1: environment texture is incorrectly reflected 
 Referenced by issue #155340, v5.1: multiple light probes issue
 Referenced by issue #155296, Shader Editor: "Make Group" deletes animation data from NLA strips
 Referenced by issue #155293, v5.1: X/Y axes less legible in viewport
+Referenced by issue #155226, Switching Asset Libraries in asset shelf causes crash
