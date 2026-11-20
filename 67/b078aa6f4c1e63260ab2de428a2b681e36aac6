@@ -3,3 +3,4 @@ Referenced by issue #114711, Fill Curve works better on geonodes.
 Referenced by issue #114567, Increments by `0.1` contain a precision error
 Referenced by issue #114404, EEVEE Next: render region enforced in camera view, even when disabled
 Referenced by issue #114310, Geometry Nodes: Split to Instance issues
+Referenced by issue #114302, EEVEE Next: Generated texture coordinate for curves renders magenta
