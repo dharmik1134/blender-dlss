@@ -9,3 +9,4 @@ Referenced by issue #76320, Video Editor: seq_prefetch_cache_is_full while undoi
 Referenced by issue #76274, Program crashes when editing a video file, corrupted it.
 Referenced by issue #76113, Crash closing file browsers with AMD GPUs
 Referenced by issue #74416, Background image and Xray mode produces checkered pattern
+Referenced by issue #73837, Mantaflow: Effect of forces increases over time.
