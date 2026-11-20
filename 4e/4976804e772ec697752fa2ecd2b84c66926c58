@@ -1,3 +1,4 @@
 Referenced by commit 758fa11e7f7, Fix #155185: asset "PACK" import method lost on file read
 Referenced by commit ae56ac2cea9, UI: Nodes: Indicate packed status in node editor context path
 Referenced by issue #157474, Blender crash when using undo while editing pose
+Referenced by issue #155339, Fix #155185: asset "PACK" import method lost on file read
