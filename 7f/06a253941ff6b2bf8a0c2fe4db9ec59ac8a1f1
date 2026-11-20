@@ -1,2 +1,3 @@
 Referenced by commit 3716442bdb3, Cleanup: UI: Remove extra space when using panels as layout panels in popups
 Referenced by issue #155588, Out of GPU Memory error on file that renders in 5.0.1
+Referenced by issue #154951, Cleanup: UI: Remove extra space when using panels as layout panels in popups
