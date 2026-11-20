@@ -1,2 +1,3 @@
 Referenced by issue #149734, Python API docs: backport fixes for Enum values
 Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
+Referenced by issue #141853, enum values are not correctly generated
