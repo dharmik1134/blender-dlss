@@ -1,2 +1,3 @@
 Referenced by issue #114841, Masks broken on Multires
 Referenced by issue #114462, RGB COLOR PICKER RESETS ZERO, IF VALUE SET TO ZERO
+Referenced by issue #114428, Blender 4.0 creates many invalid materials, corrupts file, Eevee crashes
