@@ -67,3 +67,4 @@ Referenced by issue #85006, Solid Wireframe not working
 Referenced by issue #84993, "affect only parent" doesn't work with transform panel
 Referenced by issue #84996, Blender crashes when rightclick on a keyframe in graph editor (keyframes are baked to audio files)
 Referenced by issue #84962, sculpt mode SHIFT+R shortcut and unit incosistentcy
+Referenced by issue #84954, OptiX render engine on an RTX 3060TI producing erroneous shadows in full transparency.
