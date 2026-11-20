@@ -16,3 +16,4 @@ Referenced by issue #78242, Sculpt - smear brush crash
 Referenced by issue #78246, Blender will not save enabled Normal, Color, and Emission passes
 Referenced by issue #78248, Vertex color rendering freezes Blender and doesn't look right in Cycles
 Referenced by issue #78238, It is possible for a file to have viewport denoising enabled with no engine selected, which rapidly consumes all memory
+Referenced by issue #78239, Sculpt Vertex color doesnt paint
