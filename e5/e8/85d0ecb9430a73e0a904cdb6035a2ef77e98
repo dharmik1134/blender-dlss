@@ -8,3 +8,4 @@ Referenced by issue #59836, Touch on Gizmos can return invalid cursor coordinate
 Referenced by issue #59824, Multi-resolution modifier does not save data when btx file and mesh do not match face/vertex count
 Referenced by issue #59799, Texture paint mode crash
 Referenced by issue #59800, Crash when unwrapping UV on object imported from .stl and entering texture paint mode.
+Referenced by issue #59802, Preferences window opening behind main window when in fullscreen mode
