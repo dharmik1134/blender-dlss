@@ -1,3 +1,4 @@
 Referenced by commit a181b156399, Tests: use environment variable for leak sanitizer
 Referenced by issue #68628, Subdiv Modifier and Blender Crashes (and others)
 Referenced by issue #68336, Bevel modifier breaks texture space settings
+Referenced by issue #67924, Using arrow keys to do single-pixel nudge transforms fails with hiDPI
