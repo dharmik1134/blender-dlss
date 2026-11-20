@@ -1,1 +1,2 @@
 Referenced by issue #48667, Bisect -> Fill segfault in latest builds.
+Referenced by issue #48657, Incorrect render with Cycles (CPU) using texture
