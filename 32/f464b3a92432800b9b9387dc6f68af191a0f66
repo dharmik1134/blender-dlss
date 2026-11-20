@@ -12,3 +12,4 @@ Referenced by issue #140028, Vulkan: Random crash when viewport render mode is O
 Referenced by issue #140029, Crash in pose mode
 Referenced by issue #140019, SCULPT : Clay Strip Brush corrupts model when used
 Referenced by issue #140001, When loading or updating a texture, the model displays blank until you interact with the viewport
+Referenced by issue #140008, Sculpt bug
