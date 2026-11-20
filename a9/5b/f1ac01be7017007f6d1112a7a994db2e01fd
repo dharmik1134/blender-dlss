@@ -34,3 +34,4 @@ Referenced by issue #105231, Group trees with custom trees
 Referenced by issue #105074, Import/Export FBX - Animated Custom properties
 Referenced by issue #104853, Warning: property 'delta' not found in item 'OperatorProperties'  (also property 'mode', 'invoke_mode', 'toggle')
 Referenced by issue #104790, Graphical glitches
+Referenced by issue #104593, Importing attached OBJ file without Validate option crashes later when deleting vertices
