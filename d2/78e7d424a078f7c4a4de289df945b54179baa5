@@ -1,2 +1,3 @@
 Referenced by commit 494bb557fb8, Fix: error referencing a temporary variable
 Referenced by issue #144781, Assert fail in Eevee ShadowModule at close zoom
+Referenced by issue #144562, Bundle passed through Simulation Zone loses field items
