@@ -1,1 +1,2 @@
 Referenced by issue #72097, Using undo after adding an object in edit mode to an object hidden in viewport causes a crash
+Referenced by issue #72066, Cursor frozen when switching to walk/fly navigation while moving the mouse
