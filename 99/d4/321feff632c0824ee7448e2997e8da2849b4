@@ -17,3 +17,4 @@ Referenced by issue #63075, Blender crashing in «Edit Mode» when for Modifiers
 Referenced by issue #63063, Solidify modifier crashing
 Referenced by issue #62999, Blender 2.8, Selection tool crashes blender in editmode. Only in Vertex and/or Edge Select.
 Referenced by issue #60841, Different texture generated scale between  eevee and cycles.
+Referenced by issue #59759, EEVEE Has Glitch on Startup
