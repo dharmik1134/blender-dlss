@@ -4,3 +4,4 @@ Referenced by issue #61654, [Eevee] Point lights shine through walls
 Referenced by issue #61625, Exported Collada has texture issue for macOS, for Blender 2.8
 Referenced by issue #61546, No button to collapse sidebar
 Referenced by issue #61518, Normal map isn't working correctly (wrong Roughness and SSR, even light)
+Referenced by issue #61502, Object Texture Coordinates do not work with OSL enabled
