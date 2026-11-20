@@ -19,3 +19,4 @@ Referenced by issue #134309, Blender 4.3 has incorrect SVG Export resolution
 Referenced by issue #134283, Blender 4.4 Crash when disabling plugins creating custom nodes
 Referenced by issue #134284, Modifier build natural drawing speed in grease pensil does not work properly blender 4.3.2
 Referenced by issue #134289, Export -> Grease Pencil as SVG crashes Blender with procedurally generated GP object
+Referenced by issue #134290, 4.5 Crash to desktop when applying shadowcatcher to multiple objects
