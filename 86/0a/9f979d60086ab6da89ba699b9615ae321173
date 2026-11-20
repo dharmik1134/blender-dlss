@@ -11,3 +11,4 @@ Referenced by issue #63636, The performance is ridiculously slow with ROCm 2.3, 
 Referenced by issue #63642, Light Probe object.data defined as UNKNOWN
 Referenced by issue #63643, 4\15 release   Scale
 Referenced by issue #63644, Grease Pencil editing while parented is not rotating correctly
+Referenced by issue #63627, Light Leak between normal shadows and contact shadows in Eevee
