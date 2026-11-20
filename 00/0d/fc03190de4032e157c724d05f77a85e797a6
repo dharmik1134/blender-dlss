@@ -43,3 +43,4 @@ Referenced by issue #45055, Move to layer doesn't accept number key input
 Referenced by issue #45045, Decimate does not work with ngons
 Referenced by issue #45024, Failure in mesh interpretation bug
 Referenced by issue #45032, Setting decimal value in Rotation angle step in User Preferences results in rounding
+Referenced by issue #45013, Sculpt curve with negative y worked in 2.73, not in 2.74 onward
