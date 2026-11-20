@@ -2,3 +2,4 @@ Referenced by issue #90955, Bone rotates on locked axis with IK
 Referenced by issue #90655, Incorrect Icon Displayed when Certain Bool Properties are True in Custom Panel
 Referenced by issue #90635, After deleting all animation keys and creating new keys is created new ArmatureAction
 Referenced by issue #90639, Blender crashes upon opening video file.
+Referenced by issue #90626, Blender animation player not looping audio
