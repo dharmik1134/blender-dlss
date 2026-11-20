@@ -3,3 +3,4 @@ Referenced by issue #40896, Major shading errors when mixing a rough refractive 
 Referenced by issue #40887, Can't build on OSX after some recent commits.
 Referenced by issue #40864, Cycles; use of color ramp node in latest builds will always crash after save and reload.
 Referenced by issue #40868, issue when scaling mesh using vertex in mirror mode
+Referenced by issue #40873, Copy Scale constraint ignores negative values
