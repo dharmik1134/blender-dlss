@@ -3,3 +3,4 @@ Referenced by issue #73701, Stereo render display significantly slows down rende
 Referenced by issue #73638, Handle of 'depsgraph_update_post' requires 3 arguments
 Referenced by issue #73604, Using undo after resizing a reference image resets previously changed settings as well
 Referenced by issue #73581, Since Blender 2.81a alpha and up, Blender cannot be run on Mac with System Console, Crashing on Startup
+Referenced by issue #72193, Adaptive Subdivision - Stray vertex / Spikes
