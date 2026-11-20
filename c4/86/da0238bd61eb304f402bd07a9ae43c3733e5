@@ -8,3 +8,4 @@ Referenced by issue #97681, Last version of Blender 3.2.0 Alpha Intel doesn't op
 Referenced by issue #97648, Set parent (keep transform without inverse) has no effect on scale
 Referenced by issue #97639, Node editors: inconsistent behaviors (fast connection with Ctrl (or Alt) + Shift + Click)
 Referenced by issue #97617, Regression: Missing light on macOS in recent versions
+Referenced by issue #97608, Crash. Vertex painting. Picking vertex color  with S crashes Blender.
