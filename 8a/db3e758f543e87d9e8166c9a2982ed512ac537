@@ -5,3 +5,4 @@ Referenced by commit 18b7b64dd4d, Fix #145396: Selection doesn't consider viewpo
 Referenced by commit 928e654b9a3, Fix: Draw: Attribute Viewer doesn't work
 Referenced by issue #165027, Viewport: improve object visibility/selectability behavior
 Referenced by issue #154075, Instances of active sculpt object are invisible
+Referenced by issue #149139, Fix #149095: Instanced GP objects rendered in wrong order
