@@ -1,2 +1,3 @@
 Referenced by commit 0606adceb3b, UI: String Search: Add an optional weight parameter
 Referenced by issue #158725, Fuzzy Search breaks/changes order in Asset Browser "Sort By: Name" with numbers (prefers short items)
+Referenced by issue #157920, Fuzzy Search breaks/changes order in Pop-over searchable menu (prefers short items)
