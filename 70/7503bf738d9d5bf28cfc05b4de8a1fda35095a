@@ -6,3 +6,4 @@ Referenced by issue #123078, Regression: Opening a file would crash in `OpenColo
 Referenced by issue #122707, blender sculpt Sampling grid density bug
 Referenced by issue #122607, Regression: Connecting deactivated viewer node via shortcut causes crash
 Referenced by issue #122581, Regression: Crash for flat mesh
+Referenced by issue #122501, 4.2 VDM Baker Extension Bugged
