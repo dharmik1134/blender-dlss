@@ -3,3 +3,4 @@ Referenced by issue #159293, Fix #159290: Outliner object "Unlink" does not work
 Referenced by issue #104701, Unlinking a collection in Blender File view crashes Blender.
 Referenced by issue #103997, Blender 3.5.0 alpha: segmentation fault on restart after enabling Metal GPU backend.
 Referenced by issue #103881, Regression: Blender Crash when unlinking a Collection from Blender File
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
