@@ -1,3 +1,4 @@
 Referenced by issue #158996, Image Editor and 3D view have different textures loaded when selecting a different node in "Single Image" mode
 Referenced by issue #158088, Grease pencil hole drawing does not work properly when Fill ID is set through geometry nodes
 Referenced by issue #158017, Infinite scale instances can cause rendering artifacts or freezes
+Referenced by issue #157985, Vertex weights do not transfer from base object to lineart object properly if instances are used
