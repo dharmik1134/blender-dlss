@@ -14,3 +14,4 @@ Referenced by issue #92609, Default Compositing tab shows red overlay when stere
 Referenced by issue #92610, File selector dialog: long file extension filtering does not work
 Referenced by issue #92592, Using Stereoscopy with panoramic camera generates a blank image for the right side (cycles)
 Referenced by issue #92593, Asset browser doesn't update previews
+Referenced by issue #92594, Cycles preview Optix denoiser is broken
