@@ -52,3 +52,4 @@ Referenced by issue #116173, Extremely slow performance on hair simulations
 Referenced by issue #116151, STL and OBJ not exporting correctly
 Referenced by issue #116138, Hidden Bones cant be active (thus cant be accessed in Outliner)
 Referenced by issue #116113, Thickness brush in Grease Pencil keeps reverting to add effect
+Referenced by issue #116063, Blender 4.0.1 still crashes and freezes when I use depth of field in EEVEE and Cycles
