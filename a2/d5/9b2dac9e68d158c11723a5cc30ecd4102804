@@ -17,3 +17,4 @@ Referenced by issue #102596, Viewport display of multiple Dupli-Collections when
 Referenced by issue #102104, when i add a subdivision modifier in an obeject it disappears
 Referenced by issue #101654, Cycles Volumetric Group Nodes Math
 Referenced by issue #101543, Grid lines showing up when origin is far from mesh
+Referenced by issue #101449, Alembic animation cache disappear after rendering frame number 1
