@@ -8,3 +8,4 @@ Referenced by issue #60612, Blender 2.8 Beta, Motion Blur Flag disables soft sha
 Referenced by issue #60296, Window Sleep Issue
 Referenced by issue #60247, app.handlers.undo_post calls undo_pre's function
 Referenced by issue #60232, Blender crashes while rendering on Ryzen CPU
+Referenced by issue #60219, 2.8 UV snap to pixel distortion
