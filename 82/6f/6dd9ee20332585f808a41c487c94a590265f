@@ -10,3 +10,4 @@ Referenced by issue #76203, Viewport: Auto-Depth rotation ignore transparent ima
 Referenced by issue #76094, keymap search by key-binding doesnt find existing mapped operations if searching for  numpad . or numpad -
 Referenced by issue #76095, Liquid cache of type "Replay" doesn't get invalidated when moving participating objects
 Referenced by issue #76080, Glitches Workbench and Screen Cavity
+Referenced by issue #76066, Jittering when rendering image sequence
