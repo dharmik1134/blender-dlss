@@ -1,1 +1,2 @@
 Referenced by issue #101496, RE_engine_gpu_context_destroy(), at 'BLI_thread_is_main()'
+Referenced by issue #100999, GPencil: Copy paste stroke(s) does not respect autokeying value
