@@ -66,3 +66,4 @@ Referenced by issue #111250, Geometry Nodes: Crashes when the curve resampling n
 Referenced by issue #111161, Camera object display weirdly broken
 Referenced by issue #111092, Segmentation fault then trying to select vertex in wireframe shading with on cage enabled
 Referenced by issue #111098, When "orbit around selection" is enabled, the camera orbits around world origin instead of selected object's origin while nothing is selected in edit mode
+Referenced by issue #111090, Regression: Selection is broken in edit mode with on cage enabled when using armature modifier
