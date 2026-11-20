@@ -1,1 +1,2 @@
 Referenced by issue #101613, Nodes: Muting/ctrl+x deleting the new mix node in Float mode passes through the wrong input
+Referenced by issue #101595, Regression: Crash when using "Mask From Cavity"
