@@ -2,3 +2,4 @@ Referenced by commit c9c9c472e35, Fix #155561: New Texture Paint Slot does not c
 Referenced by commit 825098268eb, Cleanup: unused statement after recent commit
 Referenced by issue #155561, Adding a Texture Paint Slot does not create a working material nodetree
 Referenced by issue #155562, Fix #155561: New Texture Paint Slot does not create a working nodetree
+Referenced by issue #152961, Cleanup: unused statement after recent commit
