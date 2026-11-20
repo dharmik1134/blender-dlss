@@ -4,3 +4,4 @@ Referenced by issue #93308, Selecting and removing of self intersection geometry
 Referenced by issue #93071, Boolean modifier using intersection causing parts of object to disappear also tried it using the geometry nodes and the intersecting option and the issue still occurs.
 Referenced by issue #93053, Windows crashes when I change anything in a large blender scene in 3.0 beta
 Referenced by issue #92983, Get strange result in geometry nodes
+Referenced by issue #92962, Mesh Boolean node changes vertex indices randomly
