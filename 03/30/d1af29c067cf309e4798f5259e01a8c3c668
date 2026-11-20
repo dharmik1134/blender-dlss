@@ -40,3 +40,4 @@ Referenced by issue #82759, Weight painting: Gradient tool does not have its own
 Referenced by issue #82729, Crash in rna_EffectorWeight_path when object has fluid and dynamic paint modifiers
 Referenced by issue #82492, Can't type tilde (~) in text editing mode - Blender enters fly/walk navigation immediately
 Referenced by issue #82462, Eevee's AO shades even outside of the distance
+Referenced by issue #82409, Sculpted models in Solid or Wireframe viewports do not update in other Material or Rendered viewports when changes are undone (Undo). This can cause a desync that the artist may not notice until it's too late.
