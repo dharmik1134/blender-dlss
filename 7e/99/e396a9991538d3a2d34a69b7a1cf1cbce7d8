@@ -1,0 +1,1 @@
+Referenced by issue #74403, ior affecting roughness if transmission enabled, but not affecting roughness if transmission disabled.
