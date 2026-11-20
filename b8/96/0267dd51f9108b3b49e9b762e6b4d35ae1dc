@@ -4,3 +4,4 @@ Referenced by commit 0327a464ba4, Fix dragging items in the outliner
 Referenced by commit 1f9d85f56aa, Fix cursor drag failing to use click-start
 Referenced by issue #100277, Regression: Grease pencil lines don't start where i click
 Referenced by issue #99368, Regression: Annotation lines doesn't start where clicked
+Referenced by issue #93599, Smooth Drag Threshold for Tweak Events
