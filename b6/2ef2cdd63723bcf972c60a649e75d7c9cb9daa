@@ -1,1 +1,2 @@
 Referenced by commit 62e0a9105af, Fix #141864: Crash opening files with Alpha Over node
+Referenced by commit 976efdcac9c, Compositor: Remove storage of Alpha Over node
