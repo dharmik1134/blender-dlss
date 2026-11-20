@@ -1,3 +1,4 @@
 Referenced by issue #102181, Integer type attribute not passed from GN to Attribute node material
 Referenced by issue #102042, GN small color pick bug
 Referenced by issue #101980,  Unstable mesh boolean behavior
+Referenced by issue #101981, The video sequencer does not correctly decode an AVI file
