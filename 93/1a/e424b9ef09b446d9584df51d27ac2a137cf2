@@ -5,3 +5,4 @@ Referenced by issue #97183, Regression: Vertex paint mode (old style) work only 
 Referenced by issue #97185, Regression: Data transfer modifier do not see vertex color layers
 Referenced by issue #97165, Backward Compatibility 2.79 Proxy -->  3.2 Library Override Custom Property Lock
 Referenced by issue #97131, Tweak or the selection box can't select the middle of a curve from either side of a plane just the edge handles
+Referenced by issue #97132, Sculpt mode. Color filter brush moves all geometry when there is no color attribute
