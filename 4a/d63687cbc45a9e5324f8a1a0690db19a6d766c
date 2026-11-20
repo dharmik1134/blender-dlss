@@ -1,3 +1,4 @@
 Referenced by issue #111905, Error deleting an object with shape keys
 Referenced by issue #111907, Crash loading file with library overrides and object-linked materials
 Referenced by issue #111713, Crash when library overriding specific object (related to `bNodeTreeInterfacePanel`)
+Referenced by issue #111627, Bones are invisible, unless when viewed in Eevee
