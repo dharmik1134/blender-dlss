@@ -3,3 +3,4 @@ Referenced by issue #122932, EEVEE: Changing light probes volume pool messes up 
 Referenced by issue #122913, EEVEE | invisible mask
 Referenced by issue #122893, Extensions: error when dragging extension to install
 Referenced by issue #122896, Knife inverts snaping position on edges when mesh is close
+Referenced by issue #122877, EEVEE-Next: Crashes when setting extreme values to Clip Start/End
