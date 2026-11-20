@@ -1,1 +1,2 @@
 Referenced by commit 44946935fec, Fix: GPU: Shader Tool: Missing redefinition error for template instance
+Referenced by commit 43fe0ff3cd0, Fix: GPU: Shader Tool: False redefinition error for template overloads
