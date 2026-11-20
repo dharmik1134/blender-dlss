@@ -1,3 +1,4 @@
 Referenced by issue #129295, Grease Pencil - Selections from locked layers affect Cursor To Selection operator
 Referenced by issue #129297, Grease Pencil - Unlocking layer leads to no selection gizmo drawn while Autolock Inactive Layer is enabled
 Referenced by issue #129276, GPv3: Smooth selected points of a closed stroke leads to wrong results
+Referenced by issue #129265, Vulkan: EEVEE Rendering artifacts on AMD GPU
