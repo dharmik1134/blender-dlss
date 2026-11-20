@@ -1,1 +1,2 @@
 Referenced by issue #166294, UI elements like radio buttons subtly overlap with each other, causing outlines to render incorrectly
+Referenced by issue #166071, Regression: Alt click tool prompt causes an error
