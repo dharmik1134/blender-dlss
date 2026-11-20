@@ -1,3 +1,4 @@
 Referenced by issue #94113, Local view + Geometry Nodes is broken for instances
 Referenced by issue #93418, Shadow Terminator Geometry Offset causes artifacts for translucent shader (Cycles)
 Referenced by issue #93379, Nested collections in geometry nodes are treated as combined mesh!
+Referenced by issue #93345, Segmentation Fault When Initiating Render of Geometry-Nodes-Generated Geometry
