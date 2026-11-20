@@ -1,2 +1,3 @@
 Referenced by issue #106480, VSE range drawing off by one for endframe, Set Frame Range to Strips off by one for endframe
 Referenced by issue #45201, 'Selection to cursor' generates wrong face.
+Referenced by issue #45192, Inconsistent/wrong frame range display in timeline and VSE windows
