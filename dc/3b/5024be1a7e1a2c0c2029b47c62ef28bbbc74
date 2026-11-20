@@ -1,2 +1,3 @@
 Referenced by issue #61147, [BUG] uv sphere with scale greater than 1, does not compute properly with rigid dynamics.
 Referenced by issue #60973, Normal baking craches Blender
+Referenced by issue #60974, Dyntopo craches Blender in Object Mode
