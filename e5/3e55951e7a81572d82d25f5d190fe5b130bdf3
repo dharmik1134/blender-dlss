@@ -96,3 +96,4 @@ Referenced by issue #112266, zoom in/out and move buttons not working
 Referenced by issue #112240, Cycles Renderpasses cycling causes Image Texture Errors
 Referenced by issue #112216, crash on rendering
 Referenced by issue #112203, project automatically turning purple after closing and opening again.
+Referenced by issue #112204, Object Info node random output doesn't work properly
