@@ -44,3 +44,4 @@ Referenced by issue #155596, Library override on material slot lost after save
 Referenced by issue #155538, Crashing when scrolling through the timeline in the video sequencer
 Referenced by issue #155484, When i clicked in the viewport shading material preview, blender crashed
 Referenced by issue #155433, File Browser back button fails when opened directly into subfolder (regression)
+Referenced by issue #155241, Replacing builtin operator through python
