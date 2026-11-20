@@ -11,3 +11,4 @@ Referenced by issue #95127, GreasePencil
 Referenced by issue #95007, opening a 3.0 file in 3.1 breaks all shader editor frames
 Referenced by issue #94969, Crash. Volume to mesh with 0 amount of voxels
 Referenced by issue #94924, Washed out texture colors in 3D view with Filmic Enabled
+Referenced by issue #94911, object.ray_cast func is invalid
