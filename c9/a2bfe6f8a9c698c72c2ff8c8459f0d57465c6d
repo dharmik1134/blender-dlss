@@ -1,2 +1,3 @@
 Referenced by issue #160638, UI: Asan report when delete node while moving over its properties
 Referenced by issue #160521, Empty object type cannot transfer modifiers
+Referenced by issue #160523, Vulkan: the command builder doesn't store image layouts correctly for depth images.
