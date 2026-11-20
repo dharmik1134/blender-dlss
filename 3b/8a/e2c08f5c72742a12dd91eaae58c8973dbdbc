@@ -4,3 +4,4 @@ Referenced by issue #64822, Blender on retina displays needs UX improvements
 Referenced by issue #64823, Minor - Subsurf Modifier - Optimal Display seems opposite from 2.79
 Referenced by issue #64791, Use aliased names for file versioning checks
 Referenced by issue #64792, OBJ export fail on latest Blender 2.80 builds
+Referenced by issue #64794, since the recent depsgraph changes, applying array mods using new_from_object() clears vertex groups
