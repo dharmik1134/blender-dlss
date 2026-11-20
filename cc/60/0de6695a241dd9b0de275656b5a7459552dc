@@ -17,3 +17,4 @@ Referenced by issue #65381, EEVEE/Workbench: Broken hair system during F12-rende
 Referenced by issue #65382, Bones can not be selected in Pose Mode
 Referenced by issue #65383, UI graphics glitches on macOS with Intel HD 4000
 Referenced by issue #65386, Blender crashes after baking indirect lights or cubemap on eevee
+Referenced by issue #65218, Crash during Weight Paint mode when switching view modes after zoom
