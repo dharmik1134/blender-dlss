@@ -6,3 +6,4 @@ Referenced by issue #80534, Tree-IK and IK-Tree
 Referenced by issue #80514, UV editor Proportinal editing indicator drawn at wrong location
 Referenced by issue #80360, Make Instance Face doesn't appear to work as described
 Referenced by issue #80290, Typo in the manual
+Referenced by issue #80267, Large scale volumetric object with large step size causes rendering artifacts on CPUs in Cycles.
