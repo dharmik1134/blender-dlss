@@ -3,3 +3,4 @@ Referenced by issue #76479, MantaFlow Smoke simulation "breaks" after 110 frames
 Referenced by issue #76468, VDB cache not updated overtime when you use F12 to render. But fine in viewport.  (2.83 beta)
 Referenced by issue #76443, flickering display image reference in X-Ray mode
 Referenced by issue #76449, Crash on saving rendered image if you close the child window which shows the rendered image
+Referenced by issue #76430, Quick smoke not rendering   Cycles and Eevee
