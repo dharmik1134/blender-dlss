@@ -1,3 +1,4 @@
 Referenced by issue #100760, Regression: Paint initialize glitch color attribute
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
 Referenced by issue #100754, Hidden objects still affect viewport performance when they are hidden as collection
+Referenced by issue #96933, Cryptomatte layers saved incorrectly with EXR DWA compression
