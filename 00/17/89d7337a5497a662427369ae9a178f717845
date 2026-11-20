@@ -1,2 +1,3 @@
 Referenced by commit 2c5ee7418c2, Fix T63697: correct stuck R_NO_CAMERA_SWITCH in scene->r.mode.
 Referenced by issue #53852, Draw other objects in uv/Image editor does not work  - (due to different textures or cycles)
+Referenced by issue #53833, Particle Info node and Displacement Crash
