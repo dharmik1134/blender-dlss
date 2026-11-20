@@ -1,2 +1,3 @@
 Referenced by issue #158082, UI: Crash due to context menu referencing freed data
 Referenced by issue #152022, Pinned UV color is not in theme settings
+Referenced by issue #150036, Graph Editor goes blank if Preview Range and Normalize are enabled
