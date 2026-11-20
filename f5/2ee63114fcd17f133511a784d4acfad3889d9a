@@ -5,3 +5,4 @@ Referenced by issue #129632, Editing Grease Pencil vertex group weights in the D
 Referenced by issue #129621, The grease pencil will flash out directly when entering editing mode
 Referenced by issue #129613, Partial make local when using 'Make Instances Real' on collection instances that contain nested linked libraries
 Referenced by issue #129597, Brush assets popup does not update on catalog change
+Referenced by issue #129592, Vulkan: Line and Point Size Not Applying in GPU Module
