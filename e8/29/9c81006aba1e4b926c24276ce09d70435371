@@ -58,3 +58,4 @@ Referenced by issue #50450, Breakdowner doesn't work in Tweak Mode on translated
 Referenced by issue #50432, Crash with texture node
 Referenced by issue #50435, Material viewport crashes
 Referenced by issue #50422, Blender stops working when I minimize it
+Referenced by issue #50406, Blender shutdown when use scale with shrinkwrapped objects
