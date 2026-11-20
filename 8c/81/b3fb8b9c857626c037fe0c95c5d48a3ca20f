@@ -2,3 +2,4 @@ Referenced by issue #81411, Film panel - missing decorator for Overscan
 Referenced by issue #81380, Playback set start/end operators can set rendering range fields to negative frames
 Referenced by issue #81351, GPencil. Layer visibility doesn't respect masks affecting masking layers
 Referenced by issue #81286, Negative frames not being played in current project
+Referenced by issue #81268, Crash on Undo from Sculpt mode to Edit mode
