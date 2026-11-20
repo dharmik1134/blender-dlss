@@ -3,3 +3,4 @@ Referenced by issue #166336, Severe GPU Compositing Errors when using 'Render La
 Referenced by issue #164907, Shader compilation error when swapping Add Shader outside LightAccumulation with RepeatZone and Light nodes
 Referenced by issue #164433, Crash using bake in viewport from quick favorites if selected object is disabled
 Referenced by issue #164339, Some videos are incorrectly imported into the video sequencer as Rec.1886
+Referenced by issue #164260, [Regression] copied or appended `glTF Material Output` groups with `.001` suffixes are ignored by the GLTF Exporter
