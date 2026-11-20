@@ -18,3 +18,4 @@ Referenced by issue #67567, Moving with Topology mirror makes specific vertices 
 Referenced by issue #67543, Intersect Knife: options 'self intersect' + 'cut' result in too many loose parts
 Referenced by issue #67544, AttributeError: 'SpaceView3D' object has no attribute 'context'
 Referenced by issue #67528, UI mismatch
+Referenced by issue #67521, Blender crashes on Viewport Shading with  Intel(R) HD Graphics 4600 Intel 4.2.0
