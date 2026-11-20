@@ -2,3 +2,4 @@ Referenced by commit 8bbe0bc838a, Fix #129947: VSE: B to box-select on strips
 Referenced by issue #130015, Fix #129947: VSE: B to box-select on strips
 Referenced by issue #129947, VSE: Box select not working when cursor hovering a strip
 Referenced by issue #128694, Blender doesn't save the active collection if disable in the viewport
+Referenced by issue #128606, GP: Envelope modifier crash as soon you add it  to object
