@@ -1,3 +1,4 @@
 Referenced by issue #150296, Malloc: double free for ptr
 Referenced by issue #149522, Texture Properties Preview Artefacts & Software Crash
 Referenced by issue #149492, New Colour Picker Popover:  Linear and Perceptual (Opposite Way?)
+Referenced by issue #149493, UI/UX: Tooltips in Sculpt Mode are obsolete since 4.3
