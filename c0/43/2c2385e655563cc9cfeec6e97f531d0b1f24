@@ -1,3 +1,4 @@
 Referenced by issue #64537, Unable to add driver to Viewport visibility in Outliner
 Referenced by issue #64455, Texture extension mode 'clip' defaults to 'extend'
 Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated dupli instances
+Referenced by issue #64275, Child origin lost after export to obj
