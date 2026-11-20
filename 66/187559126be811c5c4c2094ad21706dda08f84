@@ -4,3 +4,4 @@ Referenced by issue #119190, Cursor stutter on Wayland, but not on XWayland
 Referenced by issue #119176, Error compiling library when switching to cycles rendered view on GPU (metal)
 Referenced by issue #119183, Popup re-size on activate/deactivate inputs
 Referenced by issue #119184, 4.2 alpha: crash on file open with linked lib objects
+Referenced by issue #119141, macOS GPU render falled
