@@ -9,3 +9,4 @@ Referenced by issue #78486, Blender crashes on keymap->poll
 Referenced by issue #78489, Crash on Offset Edge Slide
 Referenced by issue #78490, Copy parented objects not working as expected
 Referenced by issue #78494, Pressing "G" twice in edit mode and sliding past the edge with snapping set to increment crashes blender.
+Referenced by issue #78483, EEVEE animation render crashes periodically
