@@ -1,1 +1,2 @@
 Referenced by issue #129741, Crash using `gpu.types.GPUShader()`
+Referenced by issue #129715, Crash: SubDiv with wireframe enabled
