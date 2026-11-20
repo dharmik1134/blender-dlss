@@ -65,3 +65,4 @@ Referenced by issue #161062, After migration, lights have emission node by defau
 Referenced by issue #161063, Aborting Timeline scrubbing doesn't reset the active frame
 Referenced by issue #161043, # Blender 5.1.2, Commit date: 2026-05-18 13:43, Hash ec6e62d40fa9  # backtrace Exception Record:  ExceptionCode         : EXCEPTION_ACCESS_VIOLATION (0xc0000005) Exception Address     : 0x00007FF7DA731878 Exception Module      : blender.exe Exception Flag
 Referenced by issue #161029, Compositor - frame slip bug using \{camera_name}\ Vairable in File Output Node when switching cameras.
+Referenced by issue #160989, Missing Vulkan Hgi presentation in Hydra Delegate
