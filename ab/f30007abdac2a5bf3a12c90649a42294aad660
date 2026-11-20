@@ -4,3 +4,4 @@ Referenced by issue #96289, Regression: Crash when accessing animated 'object.da
 Referenced by issue #95997, [3.1] Crash when entering edit mode
 Referenced by issue #95700, GPU subdivision: Referencing object with subdivision surface with Object info node does not work
 Referenced by issue #95280, Applying Geometry Nodes modifier creates a new empty material slot on the resulting mesh
+Referenced by issue #95185, Invalid normals after undo in sculpt mode
