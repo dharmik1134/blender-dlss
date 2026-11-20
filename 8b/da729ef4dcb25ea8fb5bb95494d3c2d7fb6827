@@ -65,3 +65,4 @@ Referenced by issue #111326, line art modifier visibility(updating) issue.
 Referenced by issue #111331, Cycles- Strange results and exceptionally long render time that affects only a few frames if motion blur is enabled in combination with geo node particles.
 Referenced by issue #111305, blender not detected my amd gpu rx580
 Referenced by issue #111308, crash on render/viewport render
+Referenced by issue #111274, Blender 3.6 CRASH on shaded/rendered preview while editing.
