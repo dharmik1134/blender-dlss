@@ -1,3 +1,4 @@
 Referenced by issue #66474, When I exit edit mode and move the object, pressing undo reverts to edit mode and undos that, rather than the object mode actions. In effect, object mode looses the ability to undo.
 Referenced by issue #65538, Color Management - Film and RRT presets and ALL film looks missing
 Referenced by issue #65535, Keyframes Auto-Move upon selection (Timeline /  Dopesheet)
+Referenced by issue #64912, Right clicking color picker crashes blender
