@@ -1,3 +1,4 @@
 Referenced by issue #109361, Regression: Bevel issue when its percent/absolute mode is operated on edge loop along sharp angle
 Referenced by issue #84465, Bevel Modifiers limit method "Weight" is buggy with certain width types
 Referenced by issue #82299, Внтфьшс зфште
+Referenced by issue #82302, dynamic paint don`t rendered in final render animation
