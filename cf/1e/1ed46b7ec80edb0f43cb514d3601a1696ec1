@@ -45,3 +45,4 @@ Referenced by issue #115341, Mixing with a value produces a different result dep
 Referenced by issue #115259, Property state colors do not respond to changes from keyframed values
 Referenced by issue #115231, All interface colours are desaturated
 Referenced by issue #115205, Blender often shuts down without giving an error
+Referenced by issue #115208, Sudden and weird sculpt brush behavior in the certain file. Spikes on the stamp`s boundary.
