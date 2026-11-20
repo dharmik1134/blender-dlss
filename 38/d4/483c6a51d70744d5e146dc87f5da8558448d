@@ -95,3 +95,4 @@ Referenced by issue #67441, User Interface (Hitbox mis-aligned)
 Referenced by issue #67442, Modifier re-evaluation makes editing dimensions unreliable
 Referenced by issue #67422, Video hardware is no longer recognized after rendering a video.
 Referenced by issue #67423, Sculpt mode to Modeling mode crash
+Referenced by issue #67424, Blender crashes when entering edit mode from sculpting mode
