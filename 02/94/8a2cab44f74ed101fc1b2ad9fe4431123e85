@@ -50,3 +50,4 @@ Referenced by issue #89068, Quirky behavior when objects have random colours - c
 Referenced by issue #89055, Jump/Scroll to selected object in the outliner not working
 Referenced by issue #89056, Movement in Outliner data-blocks on dragging properties tab
 Referenced by issue #89045, VSE playback periodically refuses to work (Pulseaudio, OpenAL seems fine)
+Referenced by issue #89011, Bake fluid domain simulation crashes when using a depsgraph poll
