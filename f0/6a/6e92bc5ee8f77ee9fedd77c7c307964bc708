@@ -11,3 +11,4 @@ Referenced by issue #74817, Sculpt Mode: Resizing brush influences mask color.
 Referenced by issue #74803, Crash when adding Environment Texture in Rendered mode Cycles
 Referenced by issue #74804, Edges in Blender 2.83 too thin
 Referenced by issue #74805, Back faces flicker when Auto Depth and Backface Culling is enabled
+Referenced by issue #74689, Open Document make Blender 2.83 Alpha crash too fast
