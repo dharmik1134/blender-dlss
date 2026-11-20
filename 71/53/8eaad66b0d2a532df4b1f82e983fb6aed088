@@ -5,3 +5,4 @@ Referenced by issue #71062, Holdout shader is broken in 2.81 Eevee
 Referenced by issue #71005, Blender 2.81 crashes frequently on assigning material
 Referenced by issue #70992, Blender2.81 fail to edit multiple Objects UVs
 Referenced by issue #70995, Collections folder does not appear in file browser when linking or appending
+Referenced by issue #71000, Scene statistics dont take hidden state into account (2.80 did)
