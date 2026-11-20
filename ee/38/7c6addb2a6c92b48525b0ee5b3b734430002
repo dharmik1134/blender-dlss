@@ -1,1 +1,2 @@
 Referenced by commit 16443b1ae0f, Fix T39874: Bone roll resets if bones are moved in edit mode
+Referenced by issue #39750, Bones disappearing with strange transforms
