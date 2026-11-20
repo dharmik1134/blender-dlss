@@ -1,3 +1,4 @@
 Referenced by issue #120835, GPU Subdivision causes noticeable sharp edge differences from Cycle
 Referenced by issue #114212, Shape Key vertex normal calculation is non-deterministic in meshes with more than 1024 faces
 Referenced by issue #114081, Auto Smooth Node Group's sockets have invalid enum property values
+Referenced by issue #114082, Disabling Geometry Nodes is_tool also disables is_modifier
