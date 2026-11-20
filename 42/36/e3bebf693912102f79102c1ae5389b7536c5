@@ -1,1 +1,2 @@
 Referenced by issue #40954, Object using hair particles to emit other objects disappear
+Referenced by issue #40850, object emitter of particles not visible in viewport when GLSL and "only render" checked
