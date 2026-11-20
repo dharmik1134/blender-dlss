@@ -6,3 +6,4 @@ Referenced by issue #132007, Sculpt Mode: Mask overlay flashes when using 'Cente
 Referenced by issue #131977, Memory leak after remeshing in sculpt mode
 Referenced by issue #131967, Eevee: Wireframe objects not visible through transparent object, "In Front" also not working
 Referenced by issue #131959, VSE: Clicking in timeline frame scrubber range resets frame to beginning [4.4, Mac)
+Referenced by issue #131943, Python: GPUShader.format_calc not working for POLYLINE_FLAT_COLOR
