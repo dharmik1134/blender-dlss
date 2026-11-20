@@ -5,3 +5,4 @@ Referenced by issue #93071, Boolean modifier using intersection causing parts of
 Referenced by issue #93053, Windows crashes when I change anything in a large blender scene in 3.0 beta
 Referenced by issue #92983, Get strange result in geometry nodes
 Referenced by issue #92962, Mesh Boolean node changes vertex indices randomly
+Referenced by issue #92958, realize instances node will cause problems with motion blur
