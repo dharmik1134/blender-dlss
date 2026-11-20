@@ -2,3 +2,4 @@ Referenced by issue #114315, Outliner Selection gets messed up when unlinking ob
 Referenced by issue #114316, Outliner Selection is passed onto all linked outliner items on undo
 Referenced by issue #114309, Pinned Scenes don't remember active View Layer
 Referenced by issue #114312, Double click to rename attributes unreliable on heavy scenes
+Referenced by issue #114313, UI: Renaming UIList items within a popover not working
