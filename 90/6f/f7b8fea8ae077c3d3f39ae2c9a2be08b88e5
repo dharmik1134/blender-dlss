@@ -1,2 +1,3 @@
 Referenced by issue #82793, problem with parenting GreasePencil Layer to armature Bone
 Referenced by issue #82798, Switch Object doesn't work in Sculpt Mode
+Referenced by issue #82775, Wacom tablet (Intuos Pro Medium) support is broken in 2.92.0 Alpha but works fine in 2.91.0 Beta (builds from Nov 16)
