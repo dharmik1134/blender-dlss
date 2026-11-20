@@ -1,3 +1,4 @@
 Referenced by commit 003fe681c1d, Refactor: use PointerRNA ancestor info for RNA path of Action Groups
 Referenced by commit aee7dc2fa7e, Refactor: use PointerRNA ancestor info for RNA path of FCurves
 Referenced by issue #163527, Refactor: use PointerRNA ancestor info for RNA path of Action Groups
+Referenced by issue #163482, Refactor: use PointerRNA ancestor info for RNA path of FCurves
