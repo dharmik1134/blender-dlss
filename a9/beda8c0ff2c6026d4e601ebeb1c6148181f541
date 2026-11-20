@@ -1,3 +1,4 @@
 Referenced by issue #164334, EEVEE: Vulkan Worse Performance With Shadows Off
 Referenced by issue #164141, EEVEE: Using Camera data node to mix shadow transparency doesn't work
 Referenced by issue #164103, middle mouse scrolling teleports cursor
+Referenced by issue #163771, Text object has a radius label in redo panel for size parameter
