@@ -1,1 +1,2 @@
 Referenced by issue #114811, Adaptive SubDiv is recalculated when using persistent data.
+Referenced by issue #114135, EEVEE Next: Instanced lights do not update immediately
