@@ -3,3 +3,4 @@ Referenced by issue #44485, Wrong Border, CTRL+LMB or RMB+Drag vertex selection 
 Referenced by issue #44488, Hook modifier does not show a right result when I stop the operation of the parent object for hook in RMB.
 Referenced by issue #44489, A result is not reflected definitely when I move a parent object for hook in curve object.
 Referenced by issue #44473, Blender crashes immediately after opening a saved file an klicking on a corner of a plane track
+Referenced by issue #32292, Add move buttons for game properties
