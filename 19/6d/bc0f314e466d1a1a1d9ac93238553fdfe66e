@@ -5,3 +5,4 @@ Referenced by issue #64497, Boolean modifier clears Bevel Weights in the entier 
 Referenced by issue #64472, Surface Deform Modifier Not Rendering Properly in Cycles
 Referenced by issue #64459, Array Modifier in reverse on Z axis?
 Referenced by issue #64447, (Vertex) Remove Doubles disappeared
+Referenced by issue #64449, Crash when clicking bones in pose mode with specific custom shapes
