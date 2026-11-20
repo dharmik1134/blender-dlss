@@ -4,3 +4,4 @@ Referenced by issue #78755, Dyntopo: detail flood fill with smoothed mask expand
 Referenced by issue #78750, Cycles viewport render black on second monitor after tweaking shader
 Referenced by issue #78708, Symmetry in sculpt mode weird behavior with mask and face set
 Referenced by issue #78711, deselecting a keyframe in the graph editor doesnt deselect its handles.
+Referenced by issue #78713, graph editor fcurve only highlighted if selecting individual keyframes with left click, but not when box selecting same keyframe.
