@@ -53,3 +53,4 @@ Referenced by issue #73733, subdivision surface hangs on mesh converted from svg
 Referenced by issue #73736, Grease Pencil disappears when Animating  Pose mode
 Referenced by issue #73726, Artifacts appear on textures with 'Closest' interpolation set in Solid viewport renderer.
 Referenced by issue #73728, Save window glitch
+Referenced by issue #73709, Grease Pencil Depth order
