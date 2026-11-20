@@ -1,1 +1,2 @@
 Referenced by commit 299ec26fd95, Fix: IME receives key presses meant for popups
+Referenced by commit 63fa40151e3, UI: IME preview composition text while editing
