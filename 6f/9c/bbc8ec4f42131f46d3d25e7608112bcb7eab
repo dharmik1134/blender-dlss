@@ -1,1 +1,2 @@
 Referenced by issue #68760, "Reload Scripts" disable all addons with error : 'bpy.utils' has no attribute '_sys_path_ensure'
+Referenced by issue #68667, Artifacts when render Grease Pencil on top of Mesh 3d object on top of another Grease Pencil
