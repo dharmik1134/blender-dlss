@@ -50,3 +50,4 @@ Referenced by issue #64162, 2.8 | Reload and relocate break linked rigs with pro
 Referenced by issue #64142, Bevel
 Referenced by issue #64144, crashes when try to display audio waveforms in video sequence editor
 Referenced by issue #64131, Crashes immediately after startup EXCEPTION_ACCESS_VIOLATION
+Referenced by issue #64134, CRASH - Workbench render in sculpting mode (Workspace)
