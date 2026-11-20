@@ -2,3 +2,4 @@ Referenced by issue #87527, ABC retiming
 Referenced by issue #85910, Grease pencil fills don't work
 Referenced by issue #85814, Bezier curve, editmode, free hand drawing with glitches. Regression.
 Referenced by issue #85788, Blender sculpt glitch
+Referenced by issue #85793, Transformation Constraint Bug, Target: local space, Map from: rotation - does not work, Target: local space, Map form: location - if I rotate the cube it still works
