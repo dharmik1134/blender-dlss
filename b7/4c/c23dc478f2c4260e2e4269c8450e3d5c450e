@@ -7,3 +7,4 @@ Referenced by issue #77531, Crash on accessing an empty's properties after addin
 Referenced by issue #77516, visual artifacts in 2.90 on a mesh imported from 2.83 with subdivision
 Referenced by issue #77517, holdout doesn't work in Eeeve in 2.90
 Referenced by issue #77501, Mantaflow: changing render resolution % in Cycles messes up everything
+Referenced by issue #77495, dropdown menus freeze blender for between 10 seconds and 1 minute
