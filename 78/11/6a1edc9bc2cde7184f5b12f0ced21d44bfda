@@ -5,3 +5,4 @@ Referenced by issue #85788, Blender sculpt glitch
 Referenced by issue #85793, Transformation Constraint Bug, Target: local space, Map from: rotation - does not work, Target: local space, Map form: location - if I rotate the cube it still works
 Referenced by issue #85795, cycles: after changing active camera during viewport rendering, the renderer must be restarted for material changes to take effect.
 Referenced by issue #85776, Textures blur when moving objects or navigate in viewport
+Referenced by issue #85777, Viewport jittering in Eevee
