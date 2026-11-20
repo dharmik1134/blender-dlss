@@ -3,3 +3,4 @@ Referenced by issue #79418, Blender Crash on opening specific .blend file (creat
 Referenced by issue #79228, Geometry is completely broken and unusable in Viewport
 Referenced by issue #79175, Driver Editor object picker problem
 Referenced by issue #79106, Blender crash on loop cut
+Referenced by issue #79082, Softbody self-collision does not work when applied to Lattice
