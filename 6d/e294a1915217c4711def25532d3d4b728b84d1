@@ -1,3 +1,4 @@
 Referenced by commit cdbde7d9413, Fix #113603: User modified key-map preferences for add-ons don't load
 Referenced by commit 8d62b7c01c5, Fix fast-path addon_utils._initialize_once not being used on startup
 Referenced by commit 3f9a15bc307, Fix #112052: Theme access asserts on startup
+Referenced by issue #113603, Blender 4.0.0 Beta do not save addons keymap preferences state
