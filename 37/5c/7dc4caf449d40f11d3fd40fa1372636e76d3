@@ -90,3 +90,4 @@ Referenced by issue #77014, Computer crash when discovering huge image sequence 
 Referenced by issue #77019, smoke cache path can not contain umlauts or similar language-specific characters (äöüßé)
 Referenced by issue #77002, Graphics Bug
 Referenced by issue #76998, Not obeying my cuts
+Referenced by issue #76999, Shading of linked collection doesn't update
