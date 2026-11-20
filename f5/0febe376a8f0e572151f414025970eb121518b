@@ -6,3 +6,4 @@ Referenced by issue #151435, Core: Assert when merging two mains
 Referenced by issue #151406, Hydra Storm: Connecting an image node to principled BSDF crashes Blender
 Referenced by issue #151359, Stepping through frames triggers twice on heavy scenes
 Referenced by issue #150890, Crash when join mesh from old version
+Referenced by issue #146410, Animation FPS Progressively Slower From Blender 4.3.2 to 4.5.3 LTS (second case)
