@@ -10,3 +10,4 @@ Referenced by issue #80620, Island margin for Smart UV unwrap and pack islands g
 Referenced by issue #80472, Problems with FBX Exporter - When exported unreal animations viewport showing model scaled down by 100x times
 Referenced by issue #80226, Blender closes itself, When I click on "Render Image" !
 Referenced by issue #80149, Cycles: compiling OpenCL program bake...
+Referenced by issue #80123, Does not render a part of mesh in cycles
