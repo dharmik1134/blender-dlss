@@ -4,3 +4,4 @@ Referenced by issue #98733, Scene statistic late update with GPU subdiv
 Referenced by issue #98602, creating a new scene copies over the compositor to the 'new' scene, but the node_tree is missing from the new scene's datablock
 Referenced by issue #98591, Blender crash guide during appear video. June 4, 2022
 Referenced by issue #98535, Measurements don't refresh when changing Scene
+Referenced by issue #98522, Regression: Geometry Nodes - Setting curve_type, nurbs_order and knots_mode through Named Attributes is broken in latest 3.2/3.3 builds
