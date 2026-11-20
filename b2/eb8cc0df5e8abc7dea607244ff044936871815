@@ -3,3 +3,4 @@ Referenced by issue #128401, VSE strip connection breaks when splitting strips w
 Referenced by issue #128275, Some in keymap commands crash blender when selected in operator field
 Referenced by issue #128265, Regression: Studio light previews all black
 Referenced by issue #128268, GPv3: Primitive tool sometimes draws only points, messes up other tools as well
+Referenced by issue #128269, Regression: Sculpt: Grab brush performance
