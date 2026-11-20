@@ -10,3 +10,4 @@ Referenced by issue #58902, "Texture Paint" Workspace causes Traceback Error Pop
 Referenced by issue #58894, Textures not showing when in edit mode solid shaded
 Referenced by issue #58890, Sculpt Mode not updating in LookDev or Rendered
 Referenced by issue #58879, Outliner Bug (maybe)
+Referenced by issue #58860, transform orientation setting (pivot point) has no effect in 2.80
