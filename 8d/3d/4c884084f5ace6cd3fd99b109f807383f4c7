@@ -2,3 +2,4 @@ Referenced by issue #84221, Edit Dyntopo Detail Size grid randomly broken
 Referenced by issue #84222, Edit Dyntopo Detail Size unreliable for small scales
 Referenced by issue #84091, Crash when going to Properties Editor object properties with Custom Property containing nested dictionary [named "asset_data"]
 Referenced by issue #84075, Show Emitter toggle still hides object after Particle System has been deleted.
+Referenced by issue #84076, Crash with new sculpt brush multires displacement smear
