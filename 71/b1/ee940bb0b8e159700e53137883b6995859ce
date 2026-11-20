@@ -1,2 +1,3 @@
 Referenced by issue #76559, Crash after deleting material leaves invalid pointer in node editor
 Referenced by issue #75487, Crash on loading specific .blend file
+Referenced by issue #75357, USD Export not working - unable to find suitable USD Plugin
