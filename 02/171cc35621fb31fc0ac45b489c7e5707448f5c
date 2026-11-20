@@ -1,2 +1,3 @@
 Referenced by commit cb2479ad5b9, Fix #162582: Cycles crash vith small render on multiple devices
 Referenced by issue #162588, Fix #162582: Cycles crash rendering small images on multiple devices
+Referenced by issue #162582, Crash rendering at very small resolution using Cycles with both GPU & CPU
