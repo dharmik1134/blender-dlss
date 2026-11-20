@@ -1,2 +1,3 @@
 Referenced by commit 5b2cebf49bc, Fix T69752: Texture paint sampling colors always 'merged down'
 Referenced by issue #69752, Texture paint bug 2.81- Eyedropper always samples merged down in 3D view
+Referenced by issue #67987, Crash on importing .obj including "é"  (os.py line 823 : UnicodeDecodeError :'utf-8' codec can't decode byte 0xe9)
