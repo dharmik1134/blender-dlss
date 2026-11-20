@@ -2,3 +2,4 @@ Referenced by issue #85722, Geometry Nodes Modifier-icon in Outliner does not ap
 Referenced by issue #84701, Popup closes when dragging and letting RMB go while mouse is still moved
 Referenced by issue #84668, Particle system do not updates properly in viewport with dynamic painted weight
 Referenced by issue #84657, Subsurface Scattering Node - Radius not using connected values (Eevee)
+Referenced by issue #84623, Regression: Curve force with hair system late update
