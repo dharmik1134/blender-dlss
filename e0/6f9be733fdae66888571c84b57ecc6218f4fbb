@@ -6,3 +6,4 @@ Referenced by issue #144554, Sculpt Mode: Area Auto-Masking broken when painting
 Referenced by issue #144521, glthub mirror clones consistently get into a bad state
 Referenced by issue #144528, Cycles renders volumes incorrectly when used with the Transform Geometry node's Rotation input
 Referenced by issue #139070, Cycles HIP RT: Bevel renders with artifacts on RDNA2
+Referenced by issue #139071, Cycles HIP: Volumes render with tile artifacts on RDNA2
