@@ -4,3 +4,4 @@ Referenced by issue #157701, Cycles texture cache tests do not work reliably on 
 Referenced by issue #157707, Clipped tab drawing when switching to compact tabs
 Referenced by issue #157687, Image editor shows image with an incorrect pixel offset
 Referenced by issue #157670, Local repositories construct the addon ID incorrectly
+Referenced by issue #157671, VSE: Camera View is Reset During Undo
