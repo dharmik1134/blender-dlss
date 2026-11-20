@@ -6,3 +6,4 @@ Referenced by issue #113232, Align snap symbols to the edge tangent
 Referenced by issue #113221, Regression in Menu Items theming in Blender 4.0.0 Beta
 Referenced by issue #113202, Regression: Axis constraint in node editors is broken since the addition of "navigate while transforming"
 Referenced by issue #113173, Path too long on extraction of 4.0.0 archive.
+Referenced by issue #113174, Active UV Map affects Render although a specific UV Map is set in Material
