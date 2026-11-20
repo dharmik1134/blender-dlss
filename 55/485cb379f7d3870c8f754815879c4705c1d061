@@ -45,3 +45,4 @@ Referenced by issue #107209, issue in texture paint
 Referenced by issue #107182, Vertex parenting (non-uniformly scaled parent) leads to skewing/streching on children
 Referenced by issue #107134, Inconsistency: GN modifier have button «Assign new GN tree» but icon is same as «Make Copy»
 Referenced by issue #107117, In Image Editor > Paint Mode > Advanced Menu > Alpha is not working as expected
+Referenced by issue #107112, Blender Crash while using soft body and collision animation.
