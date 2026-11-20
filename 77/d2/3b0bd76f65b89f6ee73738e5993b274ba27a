@@ -19,3 +19,4 @@ Referenced by issue #79619, Sequencer window not updating whilst playing animati
 Referenced by issue #79621, Region Overlap does not work on VSE editors
 Referenced by issue #79217, Loop selection issue
 Referenced by issue #79063, Moving VSE transform strip moves keyframes to click location rather than new strip location
+Referenced by issue #79024, 2.83.2 and 2.9.0 problem with bone selection inside another bone
