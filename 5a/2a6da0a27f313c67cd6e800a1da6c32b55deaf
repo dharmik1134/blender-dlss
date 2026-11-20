@@ -4,3 +4,4 @@ Referenced by issue #137707, GPv3: Sculpting Tools Not Working
 Referenced by issue #137700, Switching Lattice to Edit Mode Crashes Blender
 Referenced by issue #137703, GPv3: Dimensions Return Zero on Operator Redo
 Referenced by issue #137637, GPv3: Cannot move Bézier Handles when converting from Curve Type "POLY"
+Referenced by issue #137639, GPv3: Missing API for Selecting Bézier Handles
