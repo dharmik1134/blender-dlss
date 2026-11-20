@@ -2,3 +2,4 @@ Referenced by issue #133246, Python - Runtime error - could not create instance 
 Referenced by issue #133112, UNABLE TO SELECT OBJECT IN XRAY MODE
 Referenced by issue #133116, Grease Pencil 3 - Toggle selection mode selects all strokes with next selection
 Referenced by issue #133084, Z-Axis Overlay Disappears In The Viewport
+Referenced by issue #130077, Fix #129404: (node wrangler) existing layout hierarchy is lost after using Shift P
