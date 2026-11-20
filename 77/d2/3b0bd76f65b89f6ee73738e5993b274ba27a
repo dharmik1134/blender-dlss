@@ -18,3 +18,4 @@ Referenced by issue #80250, "Deform" toggle for bones turns all bones off, does 
 Referenced by issue #79619, Sequencer window not updating whilst playing animation
 Referenced by issue #79621, Region Overlap does not work on VSE editors
 Referenced by issue #79217, Loop selection issue
+Referenced by issue #79063, Moving VSE transform strip moves keyframes to click location rather than new strip location
