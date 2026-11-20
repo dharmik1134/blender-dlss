@@ -1,2 +1,3 @@
 Referenced by commit 832f16d27bc, Fix: Cycles race condition in node type registration
 Referenced by commit 7ba4733fe60, Cleanup: Cycles: Remove unused function declaration
+Referenced by issue #154005, Fix: Cycles race condition in node type registration
