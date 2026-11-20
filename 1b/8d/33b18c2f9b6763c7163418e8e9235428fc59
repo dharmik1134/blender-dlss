@@ -93,3 +93,4 @@ Referenced by issue #90053, Cycles rendering world origin extremely slow when us
 Referenced by issue #90054, Multiresolution turns off textures in Sculpt mode
 Referenced by issue #90057, blender hangs without letting anything act and stays with the black preferences editing screen
 Referenced by issue #90047, Enabling Environment pass corrupts view layer in 2.93.1 (regression)
+Referenced by issue #90049, Vertex groups deleting / clearing (2.93 +)
