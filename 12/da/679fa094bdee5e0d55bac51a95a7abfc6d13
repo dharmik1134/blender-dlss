@@ -13,3 +13,4 @@ Referenced by issue #65882, Blender 2.8. FALLING, after moving one collection in
 Referenced by issue #65886, Crash when deleting a scene when "New Main Window" is open
 Referenced by issue #65889, Hair Particles not updating in Viewport when using image sequence textures to drive Hair Size
 Referenced by issue #65890, To activating "Emulate numeric keypad" It does not work for me the shortcut of "Object Edit Mode", to select: Edge, point and face of objects.
+Referenced by issue #65872, X-mirror activated in Edit Mode missleadingly affects symmetry in Weight Paint Mode
