@@ -1,3 +1,4 @@
 Referenced by commit f7b79941ffb, Fix #161257: Camera background Movie Clip missing update on reload
 Referenced by issue #161264, Fix #161257: Camera background Movie Clip missing update on reload
 Referenced by issue #117817, Problems working with extreamly long image sequences (30k+ frames)
+Referenced by issue #66872, Changing the Colorspace settings of a Movieclip is not properly updating Camera Background Images
