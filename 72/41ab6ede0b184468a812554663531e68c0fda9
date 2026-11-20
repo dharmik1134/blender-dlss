@@ -2,3 +2,4 @@ Referenced by issue #103952, Geometry Nodes Mesh Boolean unexpected difference r
 Referenced by issue #103955, Unexpected/unintuitive behaviour of Mix node connection when data type changed (GN and Shader Editor)
 Referenced by issue #103932, Select object invisible line with GPU Back End METAL January 16, 2023
 Referenced by issue #103652, Crash when Rendering Hair in EEVEE
+Referenced by issue #103072, Crash on Geometry Nodes Mesh Boolean
