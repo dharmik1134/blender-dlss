@@ -1,2 +1,3 @@
 Referenced by issue #97238, Prefatch frames in VSE crashes Blender
 Referenced by issue #97182, Adding a subdivision surface modifier with GPU subdivision on slower than off on Linux vs Windows
+Referenced by issue #97161, Copy Global Transform: Two bugs when copying transforms with two ChildOf constraints
