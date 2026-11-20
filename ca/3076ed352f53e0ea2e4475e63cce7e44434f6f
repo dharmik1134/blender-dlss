@@ -1,3 +1,4 @@
 Referenced by commit eed8683234b, Fix #141885: Do Not Clip Panel Title If No Drag Widget
 Referenced by commit 13c9ac9de92, Fix #140372: Draw Block Contents at Negative Position
 Referenced by issue #145000, Node sockets are missing when the editer is thin
+Referenced by issue #141979, Fix #141885: Do Not Clip Panel Title If No Drag Widget
