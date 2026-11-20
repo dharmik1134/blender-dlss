@@ -90,3 +90,4 @@ Referenced by issue #41361, Video Sequencer Editor freeze in preview.
 Referenced by issue #41346, No Snap During Vertex Slide
 Referenced by issue #41349, M-node crash
 Referenced by issue #41341, Sort Elements& Build modifier no work.
+Referenced by issue #41316, FBX exporter in Blender cause artifacts to appear on meshes with Shape Keys
