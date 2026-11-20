@@ -27,3 +27,4 @@ Referenced by issue #146829, Vertices not maintaining their normals when duplica
 Referenced by issue #146682, VSE: "Swap Data" breaks strip alignment, then crashes
 Referenced by issue #146671, Weight painting can easily create NaN
 Referenced by issue #146555, Issue with rendering image
+Referenced by issue #146522, When I use Blender’s annotation tool for some time (mainly for manual retopology line planning, with a relatively large number of strokes), the program inevitably crashes and becomes unresponsive. It prompts me to close or restart.
