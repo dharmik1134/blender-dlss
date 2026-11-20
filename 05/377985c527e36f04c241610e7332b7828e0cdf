@@ -41,3 +41,4 @@ Referenced by issue #139931, Clay strips deforms surface with grid like clusters
 Referenced by issue #139860, Crash when selecting oneAPI while using both a old and new Intel GPU
 Referenced by issue #139697, Cycles SSS Random Walk Skin shows mesh edges
 Referenced by issue #139698, The minimum size of a Grease Pencil stroke point can't be less than 0.001.
+Referenced by issue #139580, Proxy Generator doesn't create last frame
