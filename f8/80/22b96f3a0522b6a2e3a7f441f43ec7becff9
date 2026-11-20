@@ -13,3 +13,4 @@ Referenced by issue #69209, Snap does not work properly with "Surface" object
 Referenced by issue #68843, Invalid (pink) shader when using wireframe node [ Eevee ]
 Referenced by issue #68763, Smooth Brush not working in LookDev or Rendered Mode
 Referenced by issue #68751, Blender crashes in uv unwrap and texture paint
+Referenced by issue #65138, Intel HD Graphics bone selection problems in edit mode/pose mode
