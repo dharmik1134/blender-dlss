@@ -15,3 +15,4 @@ Referenced by issue #130960, Overlay Next: Curve control points are missing
 Referenced by issue #130950, Crash: Hiding/deleting an object parented to an armature.
 Referenced by issue #130940, Overlay Next: Crash when deleting light
 Referenced by issue #130942, Vulkan: Visual artifacts while resizing areas
+Referenced by issue #130934, Vulkan: assert when switching principal BSDF normal input
