@@ -3,3 +3,4 @@ Referenced by issue #131820, Regression: Sculpt: One more large brush
 Referenced by issue #131749, "Close Area" and "Duplicate Area into New Window" text missing from Header menu
 Referenced by issue #131513, Vulkan: Image Editor artifacts
 Referenced by issue #131494, Editor merging can crash Blender
+Referenced by issue #131474, Image editor background is not drawn correctly
