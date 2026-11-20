@@ -49,3 +49,4 @@ Referenced by issue #50527, Blender crashed right after add texture node in comp
 Referenced by issue #50529, Invalid curves from exported alembic cache
 Referenced by issue #50531, Blender closes when reduced to icon, Windows 10
 Referenced by issue #50524, Basis shapekey editing while rendering bug
+Referenced by issue #50504, Blender's renderer provides partially blackened images on this .blend file
