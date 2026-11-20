@@ -4,3 +4,4 @@ Referenced by issue #129856, EEVEE: Activating AOVs creates wireframes in render
 Referenced by issue #129795, Regression: Sidebar covers the viewport
 Referenced by issue #129801, Undo in Sculpt Mode also undoes color attribute switching
 Referenced by issue #129802, Hair Curves: Snap operator does not affect bezier handles
+Referenced by issue #129778, Smear brush type in sculpt mode switches to Brush tool instead of Paint tool
