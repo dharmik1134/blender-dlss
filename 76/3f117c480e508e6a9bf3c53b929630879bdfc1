@@ -1,2 +1,3 @@
 Referenced by issue #75971, Text Object Overlays disappear when Fill Mode is set to None (regression from 2.81a)
 Referenced by issue #73705, Crash on undo (possible due broken custom workspace)
+Referenced by issue #73682, Texture Paint colour sampling is broken on some image formats
