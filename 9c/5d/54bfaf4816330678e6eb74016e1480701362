@@ -2,3 +2,4 @@ Referenced by issue #66613, Adding large number of objects much slower in 2.80
 Referenced by issue #66388, Bones animated in Pose mode snap back to previous position while animating with Autokey on
 Referenced by issue #66345, Some data doesn't remove from scene.
 Referenced by issue #66254, NLA Strip's Extrapolation set to 'Hold' often reverts to 'Hold Forward'
+Referenced by issue #66183, Shading Artifacts Appear When Mirror Object is Used
