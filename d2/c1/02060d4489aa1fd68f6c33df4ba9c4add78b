@@ -6,3 +6,4 @@ Referenced by issue #82497, Cycles - the new tile stealing has problems in conju
 Referenced by issue #82498, Strange rendering results
 Referenced by issue #82480, Can't undo in sculpt project
 Referenced by issue #82488, Mantaflow - force fields have very low influence compare to 2.90.1
+Referenced by issue #81827, MacOS lines that should be thick are green instead
