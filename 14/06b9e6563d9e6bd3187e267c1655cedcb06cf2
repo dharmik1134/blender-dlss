@@ -1,2 +1,3 @@
 Referenced by commit 0a72db9f948, Fix #133198: Overlay-Next: Texture Paint workspace crash
 Referenced by issue #138200, Regression: UV doesn't appear in UV editor
+Referenced by issue #133198, Crash when opening Texture Paint workspace
