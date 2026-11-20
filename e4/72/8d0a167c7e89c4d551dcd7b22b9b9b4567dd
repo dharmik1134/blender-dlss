@@ -7,3 +7,4 @@ Referenced by issue #82027, Crash on Cycles render preview playing & stopping an
 Referenced by issue #82016, Crash on Cycles render preview when using Volume objects
 Referenced by issue #81861, 2.9x: Crash when editing curves with Cycles (Embree related?)
 Referenced by issue #80736, Cycles CPU Preview Artifact
+Referenced by issue #80306, Blender Crash when toggling object visibility Holdout.
