@@ -4,3 +4,4 @@ Referenced by issue #149866, Hotkeys do not work in the editor while the cursor 
 Referenced by issue #149785, Animation player does not transform Linear EXRs to Scene referred.
 Referenced by issue #149604, Regression: Cannot subclass Vector anymore
 Referenced by issue #149591, Using the Ambient Occlusion Node Triggers a Console Warning
+Referenced by issue #149593, 5.0 Varnoi Texture Bump Error
