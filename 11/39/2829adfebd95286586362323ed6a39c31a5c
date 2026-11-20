@@ -6,3 +6,4 @@ Referenced by issue #92829, Addon install, can't open shortcut folders
 Referenced by issue #92818, passing load_ui=True to read_homefile() or open_mainfile() crashes Blender
 Referenced by issue #92812, Default Startup Has "Standard" As View Transform Instead of "Filmic"
 Referenced by issue #92794, texture-paint 3d-view-error
+Referenced by issue #92795, Python API: created property is not recognized
