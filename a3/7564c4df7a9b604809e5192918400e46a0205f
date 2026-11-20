@@ -87,3 +87,4 @@ Referenced by issue #153032, VSE Sequencer “Sync Scene Time” does not update
 Referenced by issue #152995, Outliner not updating when adding certain object types to linked scene
 Referenced by issue #152998, VSE playback regression: Esc acts as Pause when active scene differs from sequencer scene
 Referenced by issue #152950, Smoke simulation fine in EEVEE but not rendering in Cycles viewport or Cycles renders
+Referenced by issue #152939, Crash of unknown origin? After "copy render settings", "save", "render"?
