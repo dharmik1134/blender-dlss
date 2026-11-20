@@ -1,1 +1,2 @@
 Referenced by issue #148612, Crash using 'Purge Unused Data' with packed scene active
+Referenced by issue #148575, AOVs are not masked by holdout objects anymore
