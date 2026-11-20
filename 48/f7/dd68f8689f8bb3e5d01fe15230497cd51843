@@ -49,3 +49,4 @@ Referenced by issue #46620, Using 'correct uvs' option in edge or vertex slide c
 Referenced by issue #46621, Undo doesn't work on unparenting an object in armature-edit-mode.
 Referenced by issue #46628, Strips overlapping in VSE
 Referenced by issue #46605, Compositing causes access violation when rendering from command line
+Referenced by issue #46596, OpenGL display problems with submenus on OSX
