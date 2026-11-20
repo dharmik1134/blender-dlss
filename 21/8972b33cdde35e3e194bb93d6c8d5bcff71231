@@ -2,3 +2,4 @@ Referenced by commit 67ec3b439fb, Fix: Use-after-free in mask rasterization
 Referenced by commit 96ae7ff32d6, Fix: out-of-bounds read in mathutils.geometry.delaunay_2d_cdt
 Referenced by commit b555da64bbb, Fix: Use after free in Grease Pencil fill after recent refactor
 Referenced by issue #162017, Fix: Use-after-free in mask rasterization
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
