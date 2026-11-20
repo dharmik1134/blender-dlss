@@ -1,1 +1,2 @@
 Referenced by commit 4baf3964aee, Revert 87aa514611b9: Removal of Lock Camera Gizmo Button
+Referenced by issue #87617, render apear black lines when object is far away from the world center(cycles)
