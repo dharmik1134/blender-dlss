@@ -21,3 +21,4 @@ Referenced by issue #132302, Grease Pencil: The R shortcut to rotate the Box or 
 Referenced by issue #132243, module bpy.utils has no attribute 'register_module' when enabling addon "mb lab"
 Referenced by issue #132230, Limit Distance Constraint - Distance bug
 Referenced by issue #132231, Dope Sheet become laggy when turn off the Only selected.
+Referenced by issue #132213, small issue in UI while saving file
