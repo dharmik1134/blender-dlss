@@ -62,3 +62,4 @@ Referenced by issue #79423, Fluid Domain (Liquid mode) - changing "Frame Start" 
 Referenced by issue #79404, Bug when using boolean intersect on simple primitives.
 Referenced by issue #79413, Metaballs as particles vanish on animation
 Referenced by issue #79402, redo_post & redo_pre handlers get called after operator property changed
+Referenced by issue #79403, Bake All Physics skips frames when baking particle systems.
