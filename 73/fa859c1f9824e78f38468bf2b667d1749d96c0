@@ -1,3 +1,4 @@
 Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
 Referenced by issue #157406, 5.2 Regression: 1:1 image editor is slightly off, causing artifacts
 Referenced by issue #157366, New Auto Scroll feature doesn't always work
+Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
