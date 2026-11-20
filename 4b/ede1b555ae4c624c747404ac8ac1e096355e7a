@@ -1,2 +1,3 @@
 Referenced by commit 77819d77d2d, Fix #146251: Moving masks via transform system does not update gizmos
 Referenced by issue #146292, Fix #146251: Moving masks via transform system does not update gizmos
+Referenced by issue #146080, Mask Editor: transform gizmos do not shown correctly
