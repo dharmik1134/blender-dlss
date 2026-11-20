@@ -7,3 +7,4 @@ Referenced by issue #161953, Entering edit-mode with a shape-key asserts
 Referenced by issue #161837, Mesh with shapekey does not display in editmode
 Referenced by issue #161785, Multires viewport display toggle deletes sculpt deformation
 Referenced by issue #161363, Crash when switching to Weight Paint on a mesh with a geometry nodes modifier
+Referenced by issue #161224, Fix #161196: Modifier edit and cage visibility issues
