@@ -1,3 +1,4 @@
 Referenced by commit ea93e5df6c4, Asset: Merge asset library/list refresh operators
 Referenced by commit 9e5aae4215d, Asset: Merge asset library/list refresh operators
 Referenced by issue #92850, Geometry nodes Curve Profile (node: Curve to Mesh) Translates curve insted of giving Profile if a Curve with no conected Points is used as Profile
+Referenced by issue #92815, Geometry Nodes "Set Material" and Cuve to Mesh
