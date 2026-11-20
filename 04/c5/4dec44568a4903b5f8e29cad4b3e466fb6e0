@@ -1,2 +1,3 @@
 Referenced by issue #66274, Object Texture Coordinate mode not updating in Lookdev / Eevee
 Referenced by issue #65714, Blender Crashes when using Mac trackpad Pinching(zoom) in Node Editor
+Referenced by issue #64913, LookDev with environment texture starts washed out, until viewport moves
