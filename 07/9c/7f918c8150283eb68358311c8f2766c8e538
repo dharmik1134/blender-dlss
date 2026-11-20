@@ -4,3 +4,4 @@ Referenced by issue #65771, Volumetric emission no longer works if density of re
 Referenced by issue #65572, Spin tool
 Referenced by issue #65459, Deselect vertex groups has a strange behavior compared to the selection
 Referenced by issue #65430, Boolean+bevel glitch behaviour (width of bevel flickering)
+Referenced by issue #65431, Crash loading JPG with invalid metadata in Cycles
