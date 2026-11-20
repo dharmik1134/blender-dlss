@@ -41,3 +41,4 @@ Referenced by issue #50601, File Browser open  to slowly
 Referenced by issue #50578, Image Preview for Scene strips in the Video Sequence Editor doesn't update accurately when Scenes use Linked Libraries
 Referenced by issue #50579, OpenCL compilation fail
 Referenced by issue #50565, Transform: Planar constraints don't work properly with non-Blender key configurations
+Referenced by issue #50567, Blender 2.78a crashes when using environment texture (GPU)
