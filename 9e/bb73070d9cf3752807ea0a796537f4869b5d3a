@@ -1,2 +1,3 @@
 Referenced by issue #132373, OptiX, Cycles: Overlapping faces bleed lighting
 Referenced by issue #132367, Time-wasting denoising occurs when cancelling tiled render
+Referenced by issue #132293, Paint Mode UI annoyance: moving cursor over brush icon closes context menu
