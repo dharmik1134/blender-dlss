@@ -1,1 +1,2 @@
 Referenced by issue #89393, Crash blender in edit mode(edges) if geometry node have "On cage"
+Referenced by issue #89397, The geometry nodes aren't updating the animation render. Everything else is.
