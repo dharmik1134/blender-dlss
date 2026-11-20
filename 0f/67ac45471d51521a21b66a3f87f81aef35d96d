@@ -1,3 +1,4 @@
 Referenced by commit 24ca886ac04, Revert "Animation: Update NLA "TAB" tweak mode to be full stack evaluation"
 Referenced by issue #108327, Mismatch between nodetrees when creating a link does not throw error
 Referenced by issue #108170, Regression: Imported FBX has wrong vertex normals/sharp edges in 3.6 Beta
+Referenced by issue #108099, Render Error using the HIP backend
