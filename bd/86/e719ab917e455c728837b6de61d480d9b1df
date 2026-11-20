@@ -3,3 +3,4 @@ Referenced by issue #110471, Regression: Normal Edit modifier screws up UVs
 Referenced by issue #109432, Regression: Selection Fails to Highlight in Edit Mode (with restposition and modifier/shapekey displayed in editmode), also crash switching to wireframe or x-ray
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
 Referenced by issue #107060, Regression: Curves sculpt mode does not select default tool
+Referenced by issue #107050, Regression: Dragging Colorramp in shader with emission crashes (Cycles LightTree)
