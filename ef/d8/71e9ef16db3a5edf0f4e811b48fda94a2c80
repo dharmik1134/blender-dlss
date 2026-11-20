@@ -2,3 +2,4 @@ Referenced by issue #139939, Driver Timeout when switching to Material Preview
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
 Referenced by issue #139679, Vulkan crash on startup
 Referenced by issue #139670, Regression: Cycles CPU+GPU Crash rendering hair
+Referenced by issue #139675, Mesh analysis crashes blender when there are instances
