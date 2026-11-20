@@ -3,3 +3,4 @@ Referenced by issue #141087, bug
 Referenced by issue #140866, Blender crashes with adding edge rings or edge sliding.
 Referenced by issue #140831, rotate incremental crashes the blender
 Referenced by issue #140839, Crash using g+g vertex slide
+Referenced by issue #140828, Crash when using Vertex/Edge slide or Loop Cut and Slide
