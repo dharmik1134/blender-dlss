@@ -1,1 +1,2 @@
 Referenced by issue #62833, Commandline Rendering keeps synchronizing and doesn't start rendering
+Referenced by issue #61857, Eevee dephth of field not working if the camera is in orthographic mode.
