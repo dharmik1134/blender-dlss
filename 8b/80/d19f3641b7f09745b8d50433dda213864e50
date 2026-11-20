@@ -47,3 +47,4 @@ Referenced by issue #90989, Annotations: Opacity must not be animatable
 Referenced by issue #90970, Motion blur lost when rendering multiple copies of an alembic
 Referenced by issue #90971, Python not updating the texture image node.
 Referenced by issue #90968, Excessive RAM usage with instances that have emission material
+Referenced by issue #90933, Viewport Solid with artifacts
