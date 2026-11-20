@@ -9,3 +9,4 @@ Referenced by issue #155217, NLA UI refresh issue
 Referenced by issue #155220, NLA filter issue: World shader display
 Referenced by issue #155202, Blender crashes desktop environment when displaying point cloud
 Referenced by issue #155185, Saving .blend file with PACK as the import method in an Asset Browser does reset it to Follow Prefs on file (re)load
+Referenced by issue #155186, Code marked as unreachable has been executed. Please report this as a bug. Error found at source/blender/blenlib/BLI_cpp_type.hh:716 in to_static_type.
