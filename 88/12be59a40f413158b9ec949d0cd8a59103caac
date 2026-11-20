@@ -1,2 +1,3 @@
 Referenced by commit a1b489ec711, Fix #129670: Curves not drawn outside of clip range
 Referenced by issue #129777, Fix #129670: Curves not drawn outside of clip range
+Referenced by issue #129670, Shader: Points of curve float node are remapped incorrectly when set with custom max x,y range
