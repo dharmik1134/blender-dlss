@@ -27,3 +27,4 @@ Referenced by issue #49955, "Make Vertex Parent" missing from Mesh->Vertex Menu
 Referenced by issue #49935, Mesh deform modifier binding took forever
 Referenced by issue #49941, UV/Image editor unloads image when modifying a new mesh's parameters
 Referenced by issue #49942, Unable to render texture.
+Referenced by issue #49924, Grease Pencil (GP) not working on Video Sequencer Editor (VSE)
