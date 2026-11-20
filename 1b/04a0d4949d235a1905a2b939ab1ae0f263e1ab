@@ -1,2 +1,3 @@
 Referenced by issue #126524, Meshes or Curves with just "wire" edges disappear in the viewport if SubD is used while in Viewport "Wireframe" mode
 Referenced by issue #124211, Float Curve node generates NAN's if the handle type is Vector
+Referenced by issue #121936, Sculpt transform issue
