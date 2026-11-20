@@ -1,2 +1,3 @@
 Referenced by commit b8bd7627145, Fix #112618: many Outliner operators crash running without a region
 Referenced by issue #119696, Fix #112618: many Outliner operators crash running without a region
+Referenced by issue #118942, Fix #98491: Crashes with node view operators running without a region
