@@ -55,3 +55,4 @@ Referenced by issue #85249, Curve converted to mesh and Diff boolean modifier
 Referenced by issue #85253, Reproducible Crash when Projecting UVs after Merging by Distance ("Removing Doubles") from Live Home 3D Export
 Referenced by issue #85231, Vertex Weight Edit Results are not being read by physics modifers
 Referenced by issue #85212, Mantaflow instability
+Referenced by issue #85217, new boolean difference meshing issue with surfaces
