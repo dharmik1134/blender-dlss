@@ -3,3 +3,4 @@ Referenced by issue #106602, Regression: Geometry Nodes: Crash
 Referenced by issue #104376, Regression: Incorrect wireframe overlay with subdivision surface modifier
 Referenced by issue #103657, Vertex Painting with data type "Color": Painting pure Red or Green creating non Zero in Blue Channel
 Referenced by issue #103186, Crash with Geometry Nodes
+Referenced by issue #102875, Crash when Undo after Removing color attribute
