@@ -90,3 +90,4 @@ Referenced by issue #144843, Extrude Mesh Node inconsitency in Faces Mode
 Referenced by issue #144846, Triangulate node in Geo Nodes cuasing Crash when using Merge by Distance
 Referenced by issue #144832, OSL Camera & AO shader node crashes Blender
 Referenced by issue #144834, graphical errors in EEVEE. blender 4.5.1 LTS
+Referenced by issue #144814, OSL call for "geom:name" stopped working in Blender 4.5 LTS
