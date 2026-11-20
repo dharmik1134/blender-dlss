@@ -27,3 +27,4 @@ Referenced by issue #79598, Blender crashes when editing Properties of New Objec
 Referenced by issue #79586, Viewport's "Rendering Paused" is missing sometimes, making it very confusing
 Referenced by issue #79577, NLA Strips reverting their Extrapolation from "hold" to "hold forward"
 Referenced by issue #79564, Moving object with modifier "Curve". Deformation after moving and cancel.
+Referenced by issue #79553, StretchTo constraint: Apply Pose as Rest Pose changes bone length
