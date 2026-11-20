@@ -60,3 +60,4 @@ Referenced by issue #158057, Geometry Nodes: Z Translation on Transform Geometry
 Referenced by issue #158031, Corruption of multires data + occasional crash (repro file included)
 Referenced by issue #158032, Multires crash on unsubdivide if a mesh has mirror modifier applied
 Referenced by issue #158033, bpy: Instant crash on setting active mesh attribute of an object to None
+Referenced by issue #158017, Infinite scale instances can cause rendering artifacts or freezes
