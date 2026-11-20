@@ -71,3 +71,4 @@ Referenced by issue #83045, Blender crashes and throwed error: EXCEPTION_ACCESS_
 Referenced by issue #83037, Blender hangs on a white screen on startup
 Referenced by issue #83000, TDR Crash
 Referenced by issue #83004, Grease Pencil Onion skin overlay not showing up in Rendered Viewport Shading
+Referenced by issue #82989, Crash when Hair Button in the Particle Properties is pressed.
