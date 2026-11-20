@@ -1,1 +1,2 @@
 Referenced by commit 05dddb71b09, Revert "Info Editor: move to c++"
+Referenced by issue #87786, GeometryNodes, render engines does not properly reads "material_index" attribute in object mode
