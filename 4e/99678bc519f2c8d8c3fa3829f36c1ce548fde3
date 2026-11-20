@@ -1,2 +1,3 @@
 Referenced by issue #144873, WIP: Bisecting buildbot failure for camera_zoom_blur_perspective
 Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
+Referenced by issue #137604, Shadows doesn't update correctly when frame_current drives shader animation.
