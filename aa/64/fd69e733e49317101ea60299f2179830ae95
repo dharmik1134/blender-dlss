@@ -10,3 +10,4 @@ Referenced by issue #84218, Scaling object with wrapping the mouse snaps object 
 Referenced by issue #84224, Sliding image transparency to 1 jumps it to 0
 Referenced by issue #84206, With certain old graphics drivers cards Center View to Mouse no longer respects depth of object (since Blender 2.91)
 Referenced by issue #84202, Sculpt crash after remesh (mask operators, cloth brush, ...)
+Referenced by issue #73318, Library overrides
