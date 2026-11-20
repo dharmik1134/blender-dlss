@@ -9,3 +9,4 @@ Referenced by issue #165110, Crash (use after free) removing a view layer while 
 Referenced by issue #165006, Subdivision Surface: UV maps of the result differ from evaluation to evaluation (data race when UVs at a vertex are nearly, but not exactly, equal)
 Referenced by issue #164569, Unused For Each Element is generating warnings as a Regression
 Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, screen=None) crashes Blender
+Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
