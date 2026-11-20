@@ -53,3 +53,4 @@ Referenced by issue #67798, Viewport Vertex Color
 Referenced by issue #67772, Grease Pencil object with shadow effect applies a horizontal wave effect when rendered even though the check box is not clicked.
 Referenced by issue #67777, Linked rig crashes Blender 2.8 RC3 on File|New
 Referenced by issue #67758, Flashing menu icons and items.
+Referenced by issue #67762, workbench engine crash
