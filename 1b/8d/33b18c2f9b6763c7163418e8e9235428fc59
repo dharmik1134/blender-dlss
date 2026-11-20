@@ -98,3 +98,4 @@ Referenced by issue #90016, Sudden Blender crashes on complex files
 Referenced by issue #90020, artifacts in viewport-render when screen-space-reflection is enabled
 Referenced by issue #90028, Performance issues with interaction with Grease Pencil objects
 Referenced by issue #90011, RTX 3080 GPU Memory Leak
+Maximum number of references exceeded
