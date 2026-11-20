@@ -4,3 +4,4 @@ Referenced by issue #91629, Blender crashing with "Open Cached Render" function
 Referenced by issue #90965, Transformation display doesn't change when move object along axis
 Referenced by issue #90952, Pen Tablet is inconstant/broken with WinTab.
 Referenced by issue #90958, Left click selection through outliner unexpectedly adds objects to selection
+Referenced by issue #90911, Edit Mode - Move along axis while mouse dragging does not correctly display distance units
