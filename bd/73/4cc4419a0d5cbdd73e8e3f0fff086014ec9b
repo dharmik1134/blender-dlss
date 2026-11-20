@@ -11,3 +11,4 @@ Referenced by issue #93102, Principled hair BSDF shading incorrect when input is
 Referenced by issue #93106, Cycles: Christensen-Burley subsurface scattering with inverted normals turns object black
 Referenced by issue #93095, EEVEE motion blur in cryptomatte
 Referenced by issue #93085, Remove warning message: "The first group input must be a geometry"
+Referenced by issue #93088, Load 2.93 settings does not properly load theme in 3.0
