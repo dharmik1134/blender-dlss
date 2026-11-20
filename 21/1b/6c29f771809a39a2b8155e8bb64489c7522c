@@ -80,3 +80,4 @@ Referenced by issue #78203, Eevee render passes error
 Referenced by issue #78205, Material preview with eevee render engine shows pink color regardless of material settings.
 Referenced by issue #78186, dyntopo tab disappears when specific brush selected
 Referenced by issue #78181, Texture Paint: Color Palette operator issues with Undo/Redo -- Vertex Paint is fine though
+Referenced by issue #78182, Subdivision Behaves differently on rigged Mesh
