@@ -2,3 +2,4 @@ Referenced by issue #69924, Video Editor: Prefetch stops when moving playhead an
 Referenced by issue #69927, Video Editor: Opening several Sequencer area instances will cause bad playback rate
 Referenced by issue #69929, Video Editor: When playhead catches up with prefetch cache, playback chokes.
 Referenced by issue #69883, Deleting keyframe crashes blender (Grease Pencil)
+Referenced by issue #69886, Operator Search results instant crash with certain first characters
