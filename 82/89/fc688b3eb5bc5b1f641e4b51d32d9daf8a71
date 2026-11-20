@@ -73,3 +73,4 @@ Referenced by issue #78449, Crash (Seg Fault) When Rendering Grease Pencil Strok
 Referenced by issue #78439, Blender 2.83.1 on MacOSX 10.12.6 quits when switching the viewport shading to Material preview or Render preview
 Referenced by issue #78422, 'Child of' constraint for bones.
 Referenced by issue #78429, Ctrl + G creates a new collection but does not link it to the active scene. The collection does not show up in the outliner
+Referenced by issue #78412, Ctrl + Spacebar does not maximize Python Console
