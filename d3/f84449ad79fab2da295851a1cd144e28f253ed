@@ -1,1 +1,2 @@
 Referenced by commit 9ea9d3b7777, Fix #142087: Use true normals in solidify modifier
+Referenced by commit 63beb6afb3f, Fix #137145: Crash when enabling Auto Normalize in Weight Paint mode
