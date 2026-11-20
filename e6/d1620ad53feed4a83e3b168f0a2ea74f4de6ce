@@ -1,3 +1,4 @@
 Referenced by issue #166428, Text rendering is broken on older Intel GPUs
 Referenced by issue #163275, Batch Editing
 Referenced by issue #163068, VSE: Blank Image node seems not to work properly
+Referenced by issue #163011, Blocky shadow artifacts following recent change in transparent shadows
