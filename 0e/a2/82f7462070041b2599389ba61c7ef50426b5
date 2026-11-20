@@ -1,3 +1,4 @@
 Referenced by issue #99340, IMB_anim_get_duration no valid after undo if animation is playing
 Referenced by issue #99332, Regression: Resize video in image editor does not update correctly
 Referenced by issue #99295, Blender 3.30 seems to default to using integrated graphics card by default
+Referenced by issue #99284, uv unwrap node, weird values
