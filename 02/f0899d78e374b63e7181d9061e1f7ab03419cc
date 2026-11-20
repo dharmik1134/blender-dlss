@@ -45,3 +45,4 @@ Referenced by issue #166719, Snap Base ignores the instance transform when the b
 Referenced by issue #166707, Glare node mute inconsistency
 Referenced by issue #166708, "View in Graph Editor" does not frame keyframes when the last keyframe is on the scene end frame
 Referenced by issue #166711, gltf texture broken
+Referenced by issue #166713, <blender has stopped working when i open a specific work
