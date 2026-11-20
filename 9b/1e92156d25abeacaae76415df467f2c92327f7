@@ -2,3 +2,4 @@ Referenced by issue #157506, Raycast Incoming Glitchiness
 Referenced by issue #157215, Mix node: Color Burn & Dodge is automatically clamping Result
 Referenced by issue #157114, Ambient Occlusion node plugged into Alpha produces bugs
 Referenced by issue #156833, EEVEE Glossy direct pass produces the wrong result when mixing two materials
+Referenced by issue #155354, Grease Pencil over a reference image causes onion skin to not work
