@@ -2,3 +2,4 @@ Referenced by issue #101995, Regression: Bisect: Unstable display when UV editor
 Referenced by issue #79894, Wireframe viewport mode with color set to single do not show color picker widget.
 Referenced by issue #79855, Segmentation 11 fault on macOS Catalina
 Referenced by issue #79792, Eevee Not Rendering with Transparent Background
+Referenced by issue #79780, Texture baking from multiple objects doesn't work.
