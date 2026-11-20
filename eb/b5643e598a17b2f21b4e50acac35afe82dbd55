@@ -6,3 +6,4 @@ Referenced by commit 32bbfbb06ed, Fix #108643: Blender window does not open to f
 Referenced by issue #125636, Active camera context issue
 Referenced by issue #121457, Crash on Undo after appending multiple collections that share data through the Asset Browser
 Referenced by issue #118693, Regression: Crash on linking collection, then undoing and re-doing operation
+Referenced by issue #116734, Measure Tool Undo crash
