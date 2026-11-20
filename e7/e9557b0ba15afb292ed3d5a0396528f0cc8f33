@@ -2,3 +2,4 @@ Referenced by issue #131977, Memory leak after remeshing in sculpt mode
 Referenced by issue #131749, "Close Area" and "Duplicate Area into New Window" text missing from Header menu
 Referenced by issue #131553, Crash when activating `Q` quick menu after putting Overlay operators in it.
 Referenced by issue #131534, Adding Items To "Add To Quick Favorites" From The "Overlays" Pulldown And Then Invoking Crashes Blender To Desktop
+Referenced by issue #130221, 4.3: Candidates for corrective releases
