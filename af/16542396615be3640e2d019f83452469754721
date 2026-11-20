@@ -1,3 +1,4 @@
 Referenced by commit 74ac2de2727, Fix: Use-after-free in link/append code.
 Referenced by issue #161652, Regression: Linking to group input does not set default value
 Referenced by issue #161397, Default Materials for Geometry Nodes Don't Populate In Modifier Panel (5.2)
+Referenced by issue #161403, Fix: Use-after-free in link/append code.
