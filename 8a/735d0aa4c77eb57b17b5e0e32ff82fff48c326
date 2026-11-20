@@ -2,3 +2,4 @@ Referenced by issue #114096, Asset Browser thumbnail has a weird shadow when cre
 Referenced by issue #113752, The explode modifier edge cut  option is completely broken in 4.0
 Referenced by issue #112231, Regression: Workbench does not display sculpt texture paint canvas
 Referenced by issue #112014, Regression: Crash when creating compositor node group
+Referenced by issue #112009, Regression: Mesh boolean node with difference not working like it did in Blender 3.5
