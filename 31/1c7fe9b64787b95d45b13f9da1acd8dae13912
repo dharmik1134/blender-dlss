@@ -1,2 +1,3 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #155100, Revert "Linux: replace JEMALLOC with TBB_MALLOC_PROXY"
+Referenced by issue #154798, Crash cancelling .blend registration on Linux
