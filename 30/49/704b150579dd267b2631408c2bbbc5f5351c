@@ -1,1 +1,2 @@
 Referenced by issue #82401, Properties now always revert to the "Object properties"
+Referenced by issue #82393, Volume to Mesh modifier on vdb sequence fails when rendering (F12 or animation ctrl-F12)
