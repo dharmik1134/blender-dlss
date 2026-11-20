@@ -14,3 +14,4 @@ Referenced by issue #65422, EEVEE DOF on Mac broken in latest build
 Referenced by issue #65426, Mirror modifier on grease pencil object doesn't work correctly
 Referenced by issue #65427, Video sequencer
 Referenced by issue #65409, I recommend setting the default user interface Resolution Scale to 1.2
+Referenced by issue #65410, Sculpting using node texture brush and 'Threaded Sculpt' will produce noise
