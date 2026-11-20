@@ -1,3 +1,4 @@
 Referenced by issue #119936, !!Crash!! when left-clicking in masking tab with no selected points in MovieClipEditor/ImageEditor
 Referenced by issue #119934, 4.1.0 Principled BSDF broken on Intel Mac Pro: Viewport > Material Preview. AMD D500 GPU
 Referenced by issue #117520, Data Transfer modifier not working with Vertex Groups in 4.1 Alpha
+Referenced by issue #117499, in 3d viewport selected object is not outlined ( orange outline )
