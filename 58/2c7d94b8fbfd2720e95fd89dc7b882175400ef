@@ -4,3 +4,4 @@ Referenced by issue #145113, Regression: Menu Error is not automatically resolve
 Referenced by issue #140775, Fix: Incorrect UnifiedPaintSettings compatibility writing
 Referenced by issue #139913, Regression: Grease pencil: Sculpt brush size keeps growing
 Referenced by issue #139914, Fix #139913: Brush size doubles each time you draw
+Referenced by issue #139900, Data Set Region in Spreadsheet Expands Collapsed Tree
