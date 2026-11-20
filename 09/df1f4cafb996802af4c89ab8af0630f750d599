@@ -1,1 +1,2 @@
 Referenced by commit c4cf399755e, Cycles: oneAPI: Re-enable -ffast-math
+Referenced by commit 40a39c2976d, Cycles: oneAPI: cleanup: drop __spirv_ocl_cos workaround
