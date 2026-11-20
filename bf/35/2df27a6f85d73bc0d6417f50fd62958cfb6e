@@ -3,3 +3,4 @@ Referenced by issue #98324, VDB inside a Volume shows cubic artifacts
 Referenced by issue #98310, Alembic export is duplicating a frame every two frames when exporting fluid sims at high starting frame
 Referenced by issue #98315, Gpencil: Build modifier stop woking iwhen we use dot Dash modiifer with Dash=1
 Referenced by issue #98316, Regression: Geometry Node Tree Stop Update Upon Duplication
+Referenced by issue #98317, Equal Vs. Not Equal does not have opposite effect.
