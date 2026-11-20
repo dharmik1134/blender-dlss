@@ -1,2 +1,3 @@
 Referenced by issue #150123, Curve Editing: Trackball rotation operator does not auto-convert spline handle type
 Referenced by issue #150124, VSE: The audio speed is displayed incorrectly.
+Referenced by issue #150109, Significant viewport performance degradation in Blender 5.0.0 compared to 3.5.1
