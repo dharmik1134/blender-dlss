@@ -1,2 +1,3 @@
 Referenced by issue #112110, Fix #111978: Passthrough if there is no simulation state (backport to 3.6)
 Referenced by issue #111978, Geometry disappearing when using simulation zone
+Referenced by issue #108194, Geometry Nodes: Going back to frame before simulation cache returns no geometry if frame is out of scene frame range
