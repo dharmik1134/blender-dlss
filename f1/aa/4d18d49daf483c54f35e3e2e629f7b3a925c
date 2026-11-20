@@ -38,3 +38,4 @@ Referenced by issue #74250, Viewport Shading (Look Dev) & Rendered mode doesn't 
 Referenced by issue #74237, 'Join' does not preserve face orientation for negative scales
 Referenced by issue #74103, Crash when Snap (vertex) enabled and Auto Merge enabled
 Referenced by issue #74079, G hotkey not working correctly
+Referenced by issue #74072, Having Global Undo enabled causes freezes while editing objects in huge files
