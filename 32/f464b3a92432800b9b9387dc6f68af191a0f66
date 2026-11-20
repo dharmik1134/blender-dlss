@@ -8,3 +8,4 @@ Referenced by issue #140030, 姿态模式1
 Referenced by issue #140021, EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #140023, Blender crashed while adjusting materials
 Referenced by issue #140025, Vulkan Edit Mode Crash
+Referenced by issue #140028, Vulkan: Random crash when viewport render mode is ON
