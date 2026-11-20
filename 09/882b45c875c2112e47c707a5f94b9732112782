@@ -2,3 +2,4 @@ Referenced by issue #150061, HIP RT Crash on Render in Linux
 Referenced by issue #150055, Cycles HIP RT + Subsurface Scattering + Motion Blur + Object Animation = Dark, Oversaturated, Partially Transparent Render
 Referenced by issue #150042, Boolean operations are applied also to hidden objects, slowing the scene down
 Referenced by issue #150047, Does not animate
+Referenced by issue #150049, Cycles BVH2 + Subsurface Scattering + Motion Blur + Armature Animation + Spatial Splits = Blocky, Partially Transparent Render
