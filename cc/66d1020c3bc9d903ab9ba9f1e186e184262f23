@@ -74,3 +74,4 @@ Referenced by issue #98629, Float curve
 Referenced by issue #98613, Adding a Greace Pencil Object Object Line Art crashes blender
 Referenced by issue #98617, Setting material.cycles.displacement_method with Python is missing an update
 Referenced by issue #98618, Drivers don't automatically update when changing active camera
+Referenced by issue #98599, Dynamic Hair doesn't properly render from cached sim.
