@@ -7,3 +7,4 @@ Referenced by issue #148820, 5.0 Beta, After enabling “New Data” in the Tran
 Referenced by issue #148761, VSE: Retiming keys can be moved when time transforms for the strip are locked
 Referenced by issue #148566, Warnings in console when open overlay popover in UV Editor
 Referenced by issue #148476, Python Error when using "Jump Operators" under Preferences > Animation
+Referenced by issue #148460, Mute node_group.nodes via script, freeze blender
