@@ -1,2 +1,3 @@
 Referenced by issue #127400, Sculpt Mode: Painting is not updated
 Referenced by issue #127174, GPv3 misses ID selector in Properties Editor Data tab
+Referenced by issue #127073, Grease Pencil 3: Changing individual points don't create a new keyframe with Auto-keying turned on.
