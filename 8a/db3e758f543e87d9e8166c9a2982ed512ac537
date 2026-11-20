@@ -1,2 +1,3 @@
 Referenced by commit c6d7bbbea66, Fix #149095: Instanced GP objects rendered in wrong order
 Referenced by commit 0ddf51daa5d, Fix #148254: Broken negative scale instances
+Referenced by commit f8303efd573, Revert "Draw: Use ResourceHandleRange"
