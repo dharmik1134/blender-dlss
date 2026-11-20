@@ -1,3 +1,4 @@
 Referenced by commit faea8d16d26, Fix #162305: Multires unsubdivide regression restoring multi-res data
 Referenced by commit a690120c464, Fix #158858: Multires modifier unsubdivide is broken
 Referenced by issue #162396, Fix #162305: Multires unsubdivide regression restoring multi-res data
+Referenced by issue #162305, Multires unsubdivide operation produces mesh errors in Blender 5.2.0, but works fine in 5.1.1
