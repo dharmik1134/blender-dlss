@@ -10,3 +10,4 @@ Referenced by issue #111001, Fix #109460: vertex weight slider not working corre
 Referenced by issue #110737, The slider option when clicking on the weight paint side menu "vertex weights" does not work.
 Referenced by issue #110694, Edit bones draw as if they were groupless pose bones
 Referenced by issue #110698, Rigify: Assert on 2 of the Action space types
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
