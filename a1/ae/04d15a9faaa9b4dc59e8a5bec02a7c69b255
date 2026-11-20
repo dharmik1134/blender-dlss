@@ -8,3 +8,4 @@ Referenced by issue #61039, Crash switching to wire shading with smoke simulatio
 Referenced by issue #61043, Blender crashes on VSE zoom / scroll timeline sometimes
 Referenced by issue #61024, Degraded texture shading on dense meshes
 Referenced by issue #61025, (2.8) Low Clip Start value improperly allows obscured wires to become visible in edit mode.
+Referenced by issue #61028, Solid View not displayed and crash in wireframe view
