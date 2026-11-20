@@ -68,3 +68,4 @@ Referenced by issue #45742, Drivers in Game Engine don't work for Spawned object
 Referenced by issue #45714, Animated texture UVs do not update in 3d view during playback
 Referenced by issue #45716, Can't open images after Purge Orphan Datablocks. Opened images are not zeroed user.
 Referenced by issue #45680, vertex weight modifier texture params doesn't accept driver input
+Referenced by issue #45682, Motion Blur in Cycles Prevents GPU from Flushing Memory
