@@ -1,2 +1,3 @@
 Referenced by commit ba71402e246, Fix: Undefined behavior when using UI list or tree-view scrollbar
 Referenced by commit f86c0427247, Fix: Undefined behavior when using UI list or tree-view scrollbar
+Referenced by issue #118550, Vertical Scrollbar sensitivity and difference to Horizontal Scrollbar
