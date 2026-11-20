@@ -1,1 +1,2 @@
 Referenced by commit 5892ad8703f, Fix #150431: String properties of subtype "BYTE_STRING" insert extra null terminator.
+Referenced by commit 1c64e403c4c, Fix #146802: Py-defined property min/max handling is broken.
