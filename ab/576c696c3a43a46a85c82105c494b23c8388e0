@@ -1,1 +1,2 @@
 Referenced by issue #154592, Crash in `test_workspace.sanity_check` tests
+Referenced by issue #154549, WIP: Fix #152914, #154373: VKTexturePool: Add alias flag to VkImageCreateInfo
