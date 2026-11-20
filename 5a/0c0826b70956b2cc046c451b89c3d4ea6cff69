@@ -4,3 +4,4 @@ Referenced by issue #156442, VSE can't read image files with more than 11 consec
 Referenced by issue #155176, VSE: Dragging image from blender's file browser into timeline uses absolute path (5.0+ regression)
 Referenced by issue #150903, VSE: Crash when adding Image ID Data Block
 Referenced by issue #148969, Sequencer - Impossible to add Image/sequence with many png's
+Referenced by issue #148212, Regression: Auto IK doesn't work in 5.0
