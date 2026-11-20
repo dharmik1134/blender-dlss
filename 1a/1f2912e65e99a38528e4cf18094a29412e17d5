@@ -6,3 +6,4 @@ Referenced by issue #74271, Undo history does not seem to accessible or availabl
 Referenced by issue #74252, Blender Crashes When Opening Recent Files
 Referenced by issue #74256, Crash using bmesh.ops.bevel
 Referenced by issue #74244, Blender crash February 26, 2020
+Referenced by issue #74248, Crash when setting a movie clip as a Camera background image.
