@@ -1,1 +1,2 @@
 Referenced by issue #151001, Grid Fill Incorrectly Reports Overlapping Edges
+Referenced by issue #150500, Crash when deleting a material during unfinished preview icon render (use-after-free in icon_preview_endjob)
