@@ -2,3 +2,4 @@ Referenced by issue #60050, Alembic sequence import crash
 Referenced by issue #59366, Erase cursor fixed
 Referenced by issue #59357, bmesh boolean solver doesn't match carve behavior with open plane
 Referenced by issue #59323, Display As Solid doesn't work in Texture Paint Mode
+Referenced by issue #59168, Blender 2.8 (9a8b6d51c12) - Crash when going in Edit Mode with Multiresolution modifier
