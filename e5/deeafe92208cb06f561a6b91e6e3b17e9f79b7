@@ -4,3 +4,4 @@ Referenced by issue #139364, Regression: FileHandler example for the Shader edit
 Referenced by issue #139317, GPUShader create crash
 Referenced by issue #139304, Opening Blender Immediatly Crashes
 Referenced by issue #139284, Vulkan: Garbage collection doesn't happen when main thread is blocked
+Referenced by issue #139224, Regression: geometry nodes: viewer doesn't show properly curves
