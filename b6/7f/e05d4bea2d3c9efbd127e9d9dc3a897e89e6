@@ -2,3 +2,4 @@ Referenced by commit 3a454beae73, Fix T91094: missing update after collection ch
 Referenced by commit a10e41b02e6, Cleanup: Remove completed "TODO" comment
 Referenced by commit 49b3d00c10b, Fix: crash after recent commit
 Referenced by issue #87666, Geometry Nodes: Point Instance Node crashing after deleting instancer from Collections
+Referenced by issue #83252, Boolean with collection does not update immediately after objects are added to or removed from the collection
