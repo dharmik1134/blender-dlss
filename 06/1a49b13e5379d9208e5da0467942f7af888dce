@@ -1,1 +1,2 @@
 Referenced by issue #158386, Access violation if certain node groups are deleted after rendering
+Referenced by issue #158372, Crash when changing image properties while material preview is generating
