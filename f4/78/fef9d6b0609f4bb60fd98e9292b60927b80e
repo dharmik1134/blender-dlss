@@ -4,3 +4,4 @@ Referenced by issue #72391, When using bound bones with automatic weights, weigh
 Referenced by issue #72216, Copied Particles not refreshing in the viewport.
 Referenced by issue #72076, Blender 2.8x edit mode circle selection inconsistency with animation
 Referenced by issue #72068, Blender crash
+Referenced by issue #72072, Continuous Grab getting stuck on multi-monitor setup
