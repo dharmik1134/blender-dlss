@@ -12,3 +12,4 @@ Referenced by issue #76894, Mesh cage appears outside of Clipping Region in Edit
 Referenced by issue #76860, Where are BAKE buttons in Fluid FLIP Simulation?
 Referenced by issue #76863, Entering edit mode on a hidden object causes a crash.
 Referenced by issue #76851, Grease Pencil Behavior changes Brush when going in and out of Drawing mode
+Referenced by issue #76853, UI Lists Filtering can have non-visible items active (e.g. after deletion) which lets you act on non-visible items
