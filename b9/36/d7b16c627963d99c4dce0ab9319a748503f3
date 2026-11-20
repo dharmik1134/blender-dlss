@@ -1,2 +1,3 @@
 Referenced by issue #64335, Weighted Normal modifer treat Bevel Weighted edge also as a Sharp Edge when "Keep sharp" edge is turned ON
 Referenced by issue #63791, Subsurface modifier new "OpenSubdiv" method Issue
+Referenced by issue #63425, EEVEE: Dot Product of two objects' "object" texture  coordinate results in crash
