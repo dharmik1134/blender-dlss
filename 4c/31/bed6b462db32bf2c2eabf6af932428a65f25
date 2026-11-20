@@ -54,3 +54,4 @@ Referenced by issue #58268, Eevee does not black out the world background on the
 Referenced by issue #58273, Subdivision Surface modifier is not taken to account when rendering while in edit mode
 Referenced by issue #58126, Blender 2.8 crash when switch to sculpting
 Referenced by issue #57981, Blender crash entering sculpt mode
+Referenced by issue #56185, Changing color of material of grease pencil crashes blender 2.8
