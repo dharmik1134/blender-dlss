@@ -1,1 +1,2 @@
 Referenced by commit fab9993ca8f, Fix: Improper duplicate material handling in USD import
+Referenced by issue #157145, Add Image Mesh Plane weird behavior when adding same image twice
