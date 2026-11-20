@@ -12,3 +12,4 @@ Referenced by issue #66092, Outliner: shift-drag only parents first selected obj
 Referenced by issue #66095, Graph editor curve display ignores scene's Unit System for X/Y/Z position and gravity value
 Referenced by issue #66097, Viewport shading type is changed from "Rendered" to "Solid" when saving/reverting project
 Referenced by issue #66083, Hair Info -> Tangent Normal still not working properly in Eevee
+Referenced by issue #66087, OBJ file import does not show edges until entering edit mode
