@@ -13,3 +13,4 @@ Referenced by issue #38906, Scroll bars in all panels
 Referenced by issue #38884, UI lists missing item edit text field in v2.70 test build
 Referenced by issue #38859, Laplacian Deform Crash When Parent With Automatic Weight
 Referenced by issue #38848, Volume rendering: Changing color of a volume changes the color of the lightsource
+Referenced by issue #38854, crash adding new image in uv editor
