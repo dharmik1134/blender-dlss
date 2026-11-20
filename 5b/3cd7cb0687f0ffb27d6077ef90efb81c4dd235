@@ -1,3 +1,4 @@
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #153093, Adaptive subdivision ignores viewport display option
 Referenced by issue #152235, Crash deleting curve spline with driven point properties
+Referenced by issue #152229, Regression: EEVEE: Distance property removed from Volume Probes, causing previously preventable artifacts
