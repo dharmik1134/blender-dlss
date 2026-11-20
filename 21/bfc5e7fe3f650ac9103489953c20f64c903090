@@ -13,3 +13,4 @@ Referenced by issue #114643, Remove target shear not working or not implemented
 Referenced by issue #114546, Bad logic of origin for objects as wrong logic or lack/missed functions
 Referenced by issue #114541, [Geometry Nodes] Can not input some negative float values like '-595128234'
 Referenced by issue #114496, clump hair node system create random variations on a rigged model
+Referenced by issue #114366, my blender is keep stopping after selecting Evee in material preview as well as render preview but its working properly in cycles enginee
