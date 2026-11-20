@@ -26,3 +26,4 @@ Referenced by issue #139229, lasso mask not woking
 Referenced by issue #139176, sculpt asset brushes not loading in shelf, likely caused by Python Tooltip (Also shame they're not functional from asset browser, as there they pop)
 Referenced by issue #139042, proportional editing in graph editor creates loads of glitched (reset to zero) keyframes on the whole action.
 Referenced by issue #138909, Ctrl+Tab in graph editor does not send you back to the timeline anymore, but always in the dope sheet.
+Referenced by issue #138716, Texture Image Colorspace Automatic Switch
