@@ -1,2 +1,3 @@
 Referenced by commit 88213c2e102, Fix #149046: Setting a keyframe handle ignoring user choice
 Referenced by issue #149069, Fix #149046: Setting a keyframe handle ignoring user choice
+Referenced by issue #101602, Handle Type selector in the Graph Editor's sidebar sets different types than selected
