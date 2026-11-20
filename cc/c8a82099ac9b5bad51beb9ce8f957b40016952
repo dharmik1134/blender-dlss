@@ -4,3 +4,4 @@ Referenced by issue #155295, The outline width does not match the value of 1 pix
 Referenced by issue #155298, Missing Composite node
 Referenced by issue #155294, Incorrect wireframe line thickness in object mode
 Referenced by issue #155256, Regression: Viewport Compositor: Offset when in camera view and all camera edges are out of bounds
+Referenced by issue #155250, Blender crash when checking "Use Duplicates" on the Spin Tool
