@@ -10,3 +10,4 @@ Referenced by issue #129373, Default sculpt asset shelf has a non-existant `Clot
 Referenced by issue #129346, Grease Pencil - Applying modifier makes layers hierarchy lose track of group - layer relations
 Referenced by issue #129353, GPv3: Catmull-Rom Spline Type Causes Crash when points moved
 Referenced by issue #129335, FBX exports incorrect normals when Use Custom Normals is enabled on Subdivion Modifer
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
