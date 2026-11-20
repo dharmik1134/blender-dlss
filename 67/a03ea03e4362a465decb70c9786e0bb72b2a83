@@ -1,2 +1,3 @@
 Referenced by commit 9bd3e301984, Fix: Metal: Out of bounds write when binding a high storage buffer slot
 Referenced by commit 046cf43eace, Fix: Metal: Out of bounds read for shaders with high buffer slots
+Referenced by commit 7d3cfd5337f, Fix #155865: Metal: Workbench performance regression
