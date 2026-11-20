@@ -1,2 +1,3 @@
 Referenced by commit a831fd5349a, Fix #157687: Image overlay is off by half a pixel
 Referenced by issue #157709, Fix #157687: Image overlay is off by half a pixel
+Referenced by issue #157540, Image Texture: incorrect image positioning in the editor
