@@ -2,3 +2,4 @@ Referenced by issue #109543, Eevee: Occasional render glitches when using attrib
 Referenced by issue #109048, RE_layer_load_from_file don't support EXR multilayer format
 Referenced by issue #109038, Broken personal keybinds in 4.0
 Referenced by issue #109043, Regression: Mask modifier's smoothing option is broken
+Referenced by issue #109047, Regression: Screw modifier's smooth shading option does not work
