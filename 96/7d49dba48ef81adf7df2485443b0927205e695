@@ -1,3 +1,4 @@
 Referenced by issue #113736, Add modifier list is empty on nurb surface objects
 Referenced by issue #113206, Regression: Function unregister() is not called during shutdown of Blender 4.0
 Referenced by issue #112412, Dolly camera rig doesn't work
+Referenced by issue #112202, Memory leak when using blender::Vector class with GTest
