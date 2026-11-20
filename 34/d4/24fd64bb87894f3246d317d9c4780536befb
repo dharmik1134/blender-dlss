@@ -1,2 +1,3 @@
 Referenced by issue #97524, Visibility differences when hiding from layer and object level properties
 Referenced by issue #97484, Outline from object under menus
+Referenced by issue #96699, Regression: Cutting a strip with keyframes in the VSE deletes the keyframes from the original (left) strip.
