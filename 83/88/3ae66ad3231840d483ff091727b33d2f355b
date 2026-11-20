@@ -1,3 +1,4 @@
 Referenced by issue #90537, Problems when Appending or Linking rigged Grease Pencil.
 Referenced by issue #90226, Selection in Edit Mode crashes
 Referenced by issue #89963, crash when library override is applied to an object
+Referenced by issue #89954, Relocating linked blend file unhides hidden collection when Library override is used
