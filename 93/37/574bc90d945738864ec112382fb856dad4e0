@@ -23,3 +23,4 @@ Referenced by issue #42063, UV layout face orientation adversely effects how the
 Referenced by issue #42048, Keyframes missing when animating particle system blend texture parameters
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
 Referenced by issue #42016, link render layer with visible bug
+Referenced by issue #42020, BGE crashes when LibLoading multiple files asynchronously
