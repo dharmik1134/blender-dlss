@@ -33,3 +33,4 @@ Referenced by issue #58469, Crash when applying modifier
 Referenced by issue #58470, Can't do anything with mouse
 Referenced by issue #58455, Mirror modifier curves
 Referenced by issue #58457, Subdivision Surface Modifier in "Simple" mode creates incorrect UVs
+Referenced by issue #58459, Bug: In "view" orientation mode, tool widgets don't track view when viewer is rotated
