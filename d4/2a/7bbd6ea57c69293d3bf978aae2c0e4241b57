@@ -3,3 +3,4 @@ Referenced by commit 96339c4cef1, Fix T73304: Crash using force fields and hair 
 Referenced by issue #73745, Particle Hair - brused hair segments can penetrate object despite Deflect Emitter option keeping the hair keys outside (causing trouble with dynamics)
 Referenced by issue #73304, Crash using force fields and hair dynamics
 Referenced by issue #73170, New Scene -> "Full Copy" Crashes Blender
+Referenced by issue #67958, Hair Dynamics: collision doesn't work (exploding)
