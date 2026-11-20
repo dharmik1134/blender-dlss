@@ -1,2 +1,3 @@
 Referenced by commit 2b6452ae041, Fix: Mesh: Possible arbitrary active face when applying modifiers
 Referenced by commit 9d206f7f0cc, Fix: Mesh: Incorrect copying in recently added selection validation
+Referenced by issue #166359, Fix: Mesh: Incorrect copying in recently added selection validation
