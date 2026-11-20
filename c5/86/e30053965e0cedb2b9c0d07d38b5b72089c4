@@ -10,3 +10,4 @@ Referenced by issue #46260, BI + Object Color + Shadeless = not rendering.
 Referenced by issue #46223, Open EXR multiview image sequences crash Blender 2.75a and 2.76rc
 Referenced by issue #46215, Explode modifier on texured object
 Referenced by issue #46217, Baked normal artifacts
+Referenced by issue #46221, Mixed shader Glass and Transparent displayed as solid in render, prerender as wished.
