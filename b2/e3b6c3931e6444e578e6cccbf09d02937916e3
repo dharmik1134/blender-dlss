@@ -7,3 +7,4 @@ Referenced by issue #124584, VSE: Mute + Unmute will draw thumbnails transparent
 Referenced by issue #124526, VSE: Crash when rendering Scene strip
 Referenced by issue #124518, Crash when modifying material and marking it as an asset in quick succession
 Referenced by issue #124502, VSE: Scene Strip w. Sequencer as input causes audio error
+Referenced by issue #124504, Collection exporter uses preset properties that the user can not change
