@@ -1,3 +1,4 @@
 Referenced by commit 69828679800, Fix #155018: Crash when activating dyntopo on mesh with shape key
 Referenced by commit 54ca418c03d, Fix #155018: Crash when activating dyntopo on mesh with shape key
 Referenced by issue #155046, Fix #155018: Crash when activating dyntopo on mesh with shape key
+Referenced by issue #155018, Dyntopo crash with shape keys activated
