@@ -11,3 +11,4 @@ Referenced by issue #64532, ColorRamp
 Referenced by issue #64533, Using "X-Axis Mirror" while posing with auto keyframe on does not keyframe the mirrored bone
 Referenced by issue #64536, Texture coordinates Reflection no longer works well .
 Referenced by issue #64524, GPU Cycles Render Devices Error
+Referenced by issue #64525, Allow negative frames cant push the start frame negatively
