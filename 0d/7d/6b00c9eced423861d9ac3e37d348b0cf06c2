@@ -6,3 +6,4 @@ Referenced by issue #122609, Regression: Child objects also Dimmed at Outliner I
 Referenced by issue #122611, Geometry Nodes: `Store Named Grid` experimental volume node shows up in link-drag search for `Texture` sockets
 Referenced by issue #122612, Hiding viewport overlays also hides the camera passepartout
 Referenced by issue #122614, EEVEE-Next: Area and spot light artifact in reflection plane probe
+Referenced by issue #122615, Extension: Error when re-importing extension how have been removed from disk
