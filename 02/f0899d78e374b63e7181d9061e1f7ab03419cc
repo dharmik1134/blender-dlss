@@ -47,3 +47,4 @@ Referenced by issue #166708, "View in Graph Editor" does not frame keyframes whe
 Referenced by issue #166711, gltf texture broken
 Referenced by issue #166713, <blender has stopped working when i open a specific work
 Referenced by issue #166688, Vulkan: device loss and black/stale window after maximizing factory-startup Blender on dual RTX 3090/NVLink
+Referenced by issue #166689, Skin Modifier: Root vertex mark cleared when cancel skin-resize on root vertex.
