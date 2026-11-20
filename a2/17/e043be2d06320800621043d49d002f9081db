@@ -14,3 +14,4 @@ Referenced by issue #90826, VSE: No simultaneous strip snapping on left & right 
 Referenced by issue #90812, VSE: UI suggests greater than 32 channels are usable
 Referenced by issue #90814, VSE: Scrubbing/Markers region default colour does not contrast with darker channel colour
 Referenced by issue #90789, Video editor doesn't playback.
+Referenced by issue #90785, VSE placement of some elements is off by 1 px
