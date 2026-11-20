@@ -86,3 +86,4 @@ Referenced by issue #163568, Grid snapping interacts poorly with gradual grid op
 Referenced by issue #163562, Memory leak with automasking
 Referenced by issue #163563, Texture Paint Undo (Ctrl+Z) revert unpainted image chunks on baked textures
 Referenced by issue #163556, Regression: Switch Node Linkage is showing a Solid Line for Field data flow
+Referenced by issue #163536, STL export does not work since 5.2LTS
