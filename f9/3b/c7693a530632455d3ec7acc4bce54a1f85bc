@@ -25,3 +25,4 @@ Referenced by issue #40979, group instances render wrong with 1 of the instances
 Referenced by issue #40920, Linear Interpolation settings in user preferences does not work
 Referenced by issue #40884, Blender crashes on render when OSL script uses more than two textures
 Referenced by issue #40893, 3D View>Grab/Transform Operator on y-Achsis >> Grab value flipps to -1x10^9
+Referenced by issue #40877, Bezier Hook to New Object does not work properly
