@@ -5,3 +5,4 @@ Referenced by issue #82129, Cycles "Persistent Images" incorrectly retains light
 Referenced by issue #80477, Viewport Optix Denoiser is available when Cycles Render Device is set to None/CUDA, leading to a crash
 Referenced by issue #80367, Blender 2.91: macOS UI issues
 Referenced by issue #80286, Seemingly random objects in project have become corrupted and cause Blender to crash
+Referenced by issue #80275, Smoke Simulation: Enabling Noise causes Distortions; Crashes when Baking
