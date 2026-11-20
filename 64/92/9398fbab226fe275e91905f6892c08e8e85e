@@ -2,3 +2,4 @@ Referenced by issue #84609, Automatic weights fails with small-scale mesh faces 
 Referenced by issue #84593, Cannot create new material on linked mesh, even though material_slot input is set to object instead of data.
 Referenced by issue #84568, UV loop selection marks edges sharp
 Referenced by issue #84569, Crash when trying to bake an object with no faces
+Referenced by issue #84556, Blend file crashed and won't open
