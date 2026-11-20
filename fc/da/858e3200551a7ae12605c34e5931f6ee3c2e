@@ -5,3 +5,4 @@ Referenced by issue #96401, Bake normals for multi-resolution object is broken
 Referenced by issue #96109, Geometry Node: Recursive field re-evaluation
 Referenced by issue #96073, Geometry Nodes: Removing connections when using points of another types
 Referenced by issue #96006, The Replacement of Outliner Histories on use of Redo panel
+Referenced by issue #95982, Geometry Nodes do not respect seams in UVMap
