@@ -5,3 +5,4 @@ Referenced by issue #42049, Crash on exit when running over remote desktop on wi
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
 Referenced by issue #42041, Cycles: Camera’s focus point can be set to itself proving out of focus image.
 Referenced by issue #42026, Unit scale affects camera focal length
+Referenced by issue #42020, BGE crashes when LibLoading multiple files asynchronously
