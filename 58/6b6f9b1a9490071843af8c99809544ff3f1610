@@ -1,2 +1,3 @@
 Referenced by commit 9c9cd5d2d0f, Fix #161196: Modifier edit and cage visibility issues
 Referenced by issue #161224, Fix #161196: Modifier edit and cage visibility issues
+Referenced by issue #161196, Lattice Modifier doesn't display the deformed mesh in Edit Mode Visibility of the modifier and no cage visible with On Cage.
