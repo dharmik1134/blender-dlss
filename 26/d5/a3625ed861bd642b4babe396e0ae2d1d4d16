@@ -46,3 +46,4 @@ Referenced by issue #58253, Blender 2.8 Cycles Render Crashes W/ GPU CPU
 Referenced by issue #58254, Crash report
 Referenced by issue #58233, Crash selecting path as render as type in particle system.
 Referenced by issue #58237, Exporters: Curve Modifier not applied when "apply modifiers" are selected
+Referenced by issue #58238, Blender 2.80 crash after changing slot on image editor
