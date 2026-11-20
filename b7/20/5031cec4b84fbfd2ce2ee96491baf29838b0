@@ -18,3 +18,4 @@ Referenced by issue #92861, Selection bug when multi-editing different armature 
 Referenced by issue #92777, Applying deforming modifiers to geo-generated objects glitches "material random index"
 Referenced by issue #92688, It is not possible to append objects which are part of linked collection
 Referenced by issue #92641, Undoing texture paint stroke randomly undoes one additional operation
+Referenced by issue #92619, ERROR - Arabic letters
