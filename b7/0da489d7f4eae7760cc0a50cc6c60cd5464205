@@ -95,3 +95,4 @@ Referenced by issue #158686, Seams are not loaded into Edit Mode if files of pre
 Referenced by issue #158687, Grease Pencil 'Delete Duplacate frame' deletes non-duplicate frames
 Referenced by issue #158688, blender crash when entering x-ray mode
 Referenced by issue #158665, Crash when editing armature by script
+Referenced by issue #158667, Immediate crash when changing Fill Opacity
