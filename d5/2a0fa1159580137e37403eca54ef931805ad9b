@@ -6,3 +6,4 @@ Referenced by issue #102086, blender isn't saving  mesh objects  properly
 Referenced by issue #102088, blender is not saving mesh properly
 Referenced by issue #102074, not able to save materials
 Referenced by issue #102079, there are problems with saving the mesh objects that i have sculpted
+Referenced by issue #102065, crash on making sculpting materials  zero uuser
