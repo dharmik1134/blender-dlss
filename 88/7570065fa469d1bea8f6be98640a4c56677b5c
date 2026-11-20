@@ -4,3 +4,4 @@ Referenced by issue #113762, Geometry Nodes: Weird Boolean-float Vs. Boolean-Boo
 Referenced by issue #113728, Cycles: small light sources with multiple importance sampling enabled breaks the Huang BSDF
 Referenced by issue #113729, Editing armatures with In Front property set have visual artifacts
 Referenced by issue #113733, Cycles: increasing max bounces along with insufficient indirect clamping breaks white hair in the Huang BSDF
+Referenced by issue #113623, goZ goB
