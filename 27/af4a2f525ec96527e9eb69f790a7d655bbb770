@@ -1,3 +1,4 @@
 Referenced by issue #142539, Cursor doesn't follow selected object in GP
 Referenced by issue #142492, Sync on Separate Bundle not working with Closure threw index switch
 Referenced by issue #142473, Failure to Enable Vulkan on NixOS 25.05
+Referenced by issue #142450, GN socket names get stripped of the panel's name they fall under from the front
