@@ -5,3 +5,4 @@ Referenced by issue #164433, Crash using bake in viewport from quick favorites i
 Referenced by issue #164339, Some videos are incorrectly imported into the video sequencer as Rec.1886
 Referenced by issue #164260, [Regression] copied or appended `glTF Material Output` groups with `.001` suffixes are ignored by the GLTF Exporter
 Referenced by issue #164225, Rendering artifacts with certain textures with texture cache and cubic interpolation on RTX 5000 (Blackwell) series
+Referenced by issue #164153, Geometry Nodes: Exponential overhead in Sample Index node in repeat zone
