@@ -2,3 +2,4 @@ Referenced by issue #126692, Hard Crash while baking Line Art Modifier for Geome
 Referenced by issue #126565, Regression: Corrupted output when changing render regions in script with cycles without denoising
 Referenced by issue #121342, Alt + H unhides bones with drivers
 Referenced by issue #119452, selecting OPTIX or CUDA crashes blender
+Referenced by issue #117633, Geometry Nodes: Bake node adds time dependency too eagerly
