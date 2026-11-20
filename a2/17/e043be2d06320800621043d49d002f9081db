@@ -13,3 +13,4 @@ Referenced by issue #90822, VSE: Sound strips without valid source shrink to 0 l
 Referenced by issue #90826, VSE: No simultaneous strip snapping on left & right side [and right side favoured]
 Referenced by issue #90812, VSE: UI suggests greater than 32 channels are usable
 Referenced by issue #90814, VSE: Scrubbing/Markers region default colour does not contrast with darker channel colour
+Referenced by issue #90789, Video editor doesn't playback.
