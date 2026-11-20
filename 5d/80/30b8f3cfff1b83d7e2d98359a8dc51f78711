@@ -12,3 +12,4 @@ Referenced by issue #63698, Selecting Materials after creating a new file throws
 Referenced by issue #63699, 2.8 Grease pencil. 'Pen up' event seems delayed relative to pen movement.
 Referenced by issue #63681, Report a Bug popup
 Referenced by issue #63683, Fire physics break when high resolution smoke activated (2.8)
+Referenced by issue #63684, Emission Shader Light Does Not Reflect Correctly in Glossy Surface
