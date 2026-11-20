@@ -7,3 +7,4 @@ Referenced by issue #94826, Face Normals display as NOT mirrored when Mirror Mod
 Referenced by issue #82715, Using another Mesh for Texture Indices (Texture Space / Generated Texture Coordinates)
 Referenced by issue #81573, Users refcount not incremented when creating a proxy but decremented when deleting it
 Referenced by issue #80903, Texturing with anchored type stroke
+Referenced by issue #80060, Sequencer Render does not render overlays and always uses original media
