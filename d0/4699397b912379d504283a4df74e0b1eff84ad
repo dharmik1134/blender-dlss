@@ -4,3 +4,4 @@ Referenced by issue #139101, Curves: Edit Mode Proportional Editing not working 
 Referenced by issue #139103, Geometry Nodes: Spreadsheet row filter not working
 Referenced by issue #139068, Cycles HIP: MNEE renders with artifacts on RDNA2
 Referenced by issue #139070, Cycles HIP RT: Bevel renders with artifacts on RDNA2
+Referenced by issue #139071, Cycles HIP: Volumes render with tile artifacts on RDNA2
