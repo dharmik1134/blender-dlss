@@ -26,3 +26,4 @@ Referenced by issue #78795, GPencil: Texture Image Alpha pass through grease pen
 Referenced by issue #78769, Blender closing after rendering several PNGs from animation sequence
 Referenced by issue #78774, Blender Crashed Every Time I Tried to Render Animation
 Referenced by issue #78753, Black Screen Render with Cycles
+Referenced by issue #78744, OpenGL driver support error
