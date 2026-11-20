@@ -22,3 +22,4 @@ Referenced by issue #99014, WHY?
 Referenced by issue #98847, Regression: Blender 3.2 crashes when opening scene which worked in 3.1
 Referenced by issue #98759, Blender freezes after script and select shortest path
 Referenced by issue #98628, No manual entry for "Pass index"
+Referenced by issue #98540, Scripting workspace: Info header is hidden
