@@ -95,3 +95,4 @@ Referenced by issue #88593, Blender Crashes without creating a debug log file
 Referenced by issue #88600, No compatible GPUs found for path tracing
 Referenced by issue #88582, Problem : addon dont shows after installing it
 Referenced by issue #88583, BLENDDER NO RENDER, NO TEXTURES
+Referenced by issue #88587, Socket.node is None
