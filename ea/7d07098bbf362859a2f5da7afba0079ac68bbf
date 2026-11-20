@@ -1,2 +1,3 @@
 Referenced by commit ce4722a954d, Cleanup: Use RenderReport variation in Cycles render tests
 Referenced by commit 2e7db9c167d, Fix: Remove missed device parameter
+Referenced by issue #133813, Cleanup: Use RenderReport variation in Cycles render tests
