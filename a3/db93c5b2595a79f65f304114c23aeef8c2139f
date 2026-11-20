@@ -1,0 +1,1 @@
+Referenced by issue #165831, Crash in seq::cache_settings_changed when setting SequenceEditor cache options while the context scene has no sequence editor
