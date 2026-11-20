@@ -4,3 +4,4 @@ Referenced by issue #86171, Cycles freeze on render and texture baking (with pac
 Referenced by issue #82483, Blender freezes when repeating baking textures
 Referenced by issue #79313, GPencil: Select Last unexpectedly selects the oldest point (instead of the newest) with strokes extruded from a single Gpencil point
 Referenced by issue #79256, GPencil: When cancel a extrude point, the point is not removed and creates two points on same location
+Referenced by issue #79132, GPencil: Select Circle misses points when dragging fast over strokes in material preview or rendered viewing modes
