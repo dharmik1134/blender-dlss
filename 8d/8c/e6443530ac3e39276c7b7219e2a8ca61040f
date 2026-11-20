@@ -3,3 +3,4 @@ Referenced by issue #93321, Blender 3.0 splash screen scene will rendered incorr
 Referenced by issue #93310, Compositor: Crash due to broken image paths
 Referenced by issue #93092, Incomplete Animation Rendering of MultiLayer EXR composition
 Referenced by issue #92907, geometrical node(transform node) is working very differently.
+Referenced by issue #92750, Regression: Sculpt Vertex Colors shown as black
