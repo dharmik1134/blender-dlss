@@ -1,2 +1,3 @@
 Referenced by issue #109717, Regression: Selecting a face selects the one behind it when zoomed in
 Referenced by issue #106876, Regression: LightTree failing with large number of emitters
+Referenced by issue #106624, When the Asset Browser exists in the window, pose assets cannot be created
