@@ -16,3 +16,4 @@ Referenced by issue #94888, LineArt: Modifier is creating extra strokes in an ex
 Referenced by issue #94894, noise texture on scale skips first instance
 Referenced by issue #94883, Using the rip options in the toolbar cancels the rip
 Referenced by issue #94884, Scale and rotate using individual origins as the transform pivot point is useless on poly and NURBS spline types
+Referenced by issue #94865, Crash when switching to texture paint workspace on models with a subdivision modifier
