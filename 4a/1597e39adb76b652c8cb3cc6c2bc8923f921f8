@@ -6,3 +6,4 @@ Referenced by issue #123146, EEVEE-Next: Mesh see-through in edit mode with orth
 Referenced by issue #122035, Disabling gizmo makes outliner text shadow flash on UI change.
 Referenced by issue #121916, EEVEE-Next: Large objects crash light cache baking
 Referenced by issue #121903, Mirror in editmode messes up custom normals
+Referenced by issue #121905, Spacebar action "Tools" freezes and crashes Blender
