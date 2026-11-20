@@ -1,2 +1,3 @@
 Referenced by commit 4831affec6e, Fix #166740: Particles: Slow hair distribution with few faces
 Referenced by commit 2b77cd726db, Cleanup: wrap definitions across multiple lines, add struct identifiers
+Referenced by commit 39a94e370cd, I18n: restore unit messages after c++ migration broke extraction
