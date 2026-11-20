@@ -47,3 +47,4 @@ Referenced by issue #139753, Normal mapping in tangent space without UVs have we
 Referenced by issue #139577, Grease pencil Relations-->View layer not work as expected and keep disappear from viewport
 Referenced by issue #139459, Initializing error and program freezing during rendering phase
 Referenced by issue #139419, I have recently been having trouble with the move/grab tool. The gizmo is moving, but they layout/model isn't.
+Referenced by issue #139420, Updated asset catalog name does is not reflected in shelf immediately
