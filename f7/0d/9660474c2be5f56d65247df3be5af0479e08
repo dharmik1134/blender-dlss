@@ -2,3 +2,4 @@ Referenced by commit ac27a1a0f68, Scons: Some tweaks for f70d9660474c, we don't 
 Referenced by issue #38529, Blur size can't be set to 0
 Referenced by issue #38505, Moving mouse while scrolling a sub menu makes it to lose focus
 Referenced by issue #38500, Audio of a scene strip can't be muted
+Referenced by issue #38469, Strip delimiter handlers don't move strip correctly with keyboard input
