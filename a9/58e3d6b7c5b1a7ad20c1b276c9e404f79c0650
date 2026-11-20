@@ -29,3 +29,4 @@ Referenced by issue #154133, UVs from Store Named Attributes node cannot be prev
 Referenced by issue #154126, Fix #154020: Renaming a UV Map loses its active state
 Referenced by issue #154127, Fix #154020: Renaming a UV Map loses its active state
 Referenced by issue #152527, Fix #152517: FBX import Blender 5.1 UV maps are not active
+Referenced by issue #152517, FBX import Blender 5.1 UV maps are not active
