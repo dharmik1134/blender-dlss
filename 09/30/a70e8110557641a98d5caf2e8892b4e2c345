@@ -1,3 +1,4 @@
 Referenced by issue #100778, Snap cursor gets too small sometimes
 Referenced by issue #92739, Hang when using OptiX - Denoising is off
 Referenced by issue #92621, foreach_get/set doesn't work for enum
+Referenced by issue #92623, Wipe opacity change doesn't invalidate current frame prefetch
