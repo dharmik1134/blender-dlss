@@ -11,3 +11,4 @@ Referenced by issue #86088, Jittered DOF produces wrong results, uniform blur. E
 Referenced by issue #86041, OPTIX_ERROR_INVALID_VALUE error
 Referenced by issue #86046, Bezier Curve handles stopped moving towards/away from Bezier Point with Scale
 Referenced by issue #86032, Regression: Viewport cycles render: all lines disappear
+Referenced by issue #86012, Random Point Distribution method create obvious distribution pattern relative to emitter mesh
