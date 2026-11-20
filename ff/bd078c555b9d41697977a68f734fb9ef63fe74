@@ -1,3 +1,4 @@
 Referenced by commit 41b2ab6b405, Cleanup: check the blend-file path isn't empty before comparing
 Referenced by issue #145029, The painted color differs significantly from the selected color in texture paint mode.
 Referenced by issue #144958, Python: Modifying Workspaces via Python and 'Reporting an Error' Crashes Blender
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
