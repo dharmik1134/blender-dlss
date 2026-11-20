@@ -16,3 +16,4 @@ Referenced by issue #130950, Crash: Hiding/deleting an object parented to an arm
 Referenced by issue #130940, Overlay Next: Crash when deleting light
 Referenced by issue #130942, Vulkan: Visual artifacts while resizing areas
 Referenced by issue #130934, Vulkan: assert when switching principal BSDF normal input
+Referenced by issue #130922, Geometry Nodes: Hiding empty panels in modifier UI does not consider socket visibility properly
