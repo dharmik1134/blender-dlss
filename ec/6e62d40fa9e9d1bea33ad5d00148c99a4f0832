@@ -28,3 +28,4 @@ Referenced by issue #161975, Cycles GPU Compute Stuck at 0/1024 Samples
 Referenced by issue #161836, Curves: STRING attributes are lost after bpy.ops.curves.delete() while INT attributes survive
 Referenced by issue #161658, Regression: Invalid STL export
 Referenced by issue #161619, Diffuse texture baking behaves incorrectly when diffuse color has 0 in any channel
+Referenced by issue #161541, Grease Pencil Mirror modifier misses the "Vertex Groups" option
