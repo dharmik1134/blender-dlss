@@ -1,0 +1,1 @@
+Referenced by issue #90861, Black blocks will appear on the edges of transparent materials in the AO channel. The higher the sample, the larger the range
