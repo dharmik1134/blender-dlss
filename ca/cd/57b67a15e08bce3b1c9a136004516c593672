@@ -3,3 +3,4 @@ Referenced by issue #82709, Faces with no vertex bug.
 Referenced by issue #81111, Imagem Texture in viewerPort Shading
 Referenced by issue #80943, Blender 2.91 crash when you select Grid Display > 'Obstacle Levelset' or 'Outflow Levelset' in Fluid Simulation
 Referenced by issue #80915, Image editor only displays the first frame during 'Viewport render animation'
+Referenced by issue #80771, Mode switching hides vertices in Edit mode (Weight paint / Sculpt mode --> Edit mode)
