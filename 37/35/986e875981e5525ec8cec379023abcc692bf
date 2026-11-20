@@ -4,3 +4,4 @@ Referenced by issue #87686, Persitent Data option does not update hair particles
 Referenced by issue #87677, "Add Cone, UV Sphere, Cylinder, Ico Sphere" tools produces wrong sized objects after changing Radius in "Adjust Last Operation"
 Referenced by issue #87681, UI bugs in NLA Editor and Action Editor
 Referenced by issue #87682, Boolean Modifier on Exact mode crashes blender
+Referenced by issue #87683, Context menus for Grease Pencil layer visibility/lock icons are inconsistent between editors
