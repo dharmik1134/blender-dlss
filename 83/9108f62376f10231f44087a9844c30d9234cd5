@@ -8,3 +8,4 @@ Referenced by issue #137098, Crash when saving file in edit mode from python `lo
 Referenced by issue #136873, Crash while using knife + GN setup
 Referenced by issue #131989, Vertex / Weight Paint: Vertex / Face Selection does not work
 Referenced by issue #130869, Crash when enabling "Modified Edges" in UV overlays
+Referenced by issue #130842, Adding Curve To Mesh Node Then Switching To Edit Mode Crash Blender
