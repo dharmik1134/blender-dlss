@@ -1,2 +1,3 @@
 Referenced by issue #92764, Global axis scaling incorrectly constrained if object is rotated
 Referenced by issue #92728, Cycles GPU rendering: System freeze or Blender crash while rendering animation with persistent data on
+Referenced by issue #92731, Missing Point Instance Node In 3.0
