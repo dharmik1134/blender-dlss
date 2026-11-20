@@ -1,3 +1,4 @@
 Referenced by issue #98545, When the geometric proximity node has no input, the output distance is 0
 Referenced by issue #98532, Node Noodles are getting weird in Blender 3.2
 Referenced by issue #98522, Regression: Geometry Nodes - Setting curve_type, nurbs_order and knots_mode through Named Attributes is broken in latest 3.2/3.3 builds
+Referenced by issue #98523, GN: Missing curve fill with when they are overlapping
