@@ -4,3 +4,4 @@ Referenced by issue #99165, X-Ray mode shows flickering edges of planar mesh
 Referenced by issue #99166, Regression: Append/Link of Object can create extra Scene
 Referenced by issue #99171, Regression: crash in BKE_mesh_tag_coords_changed when modifying vertex coods of appended item via script
 Referenced by issue #99066, VSE visible glitches in Sequencer edtor area
+Referenced by issue #98949, Deleting an attribute node affects other attributes.
