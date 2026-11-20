@@ -1,2 +1,3 @@
 Referenced by issue #138262, Can't set color space for "mov" video files
 Referenced by issue #138264, Node wrangler: Mix nodes doesn't work with the Object info node
+Referenced by issue #138265, Ctrl+shift+left click to Preview behavior inconsistency between shader editor and geonodes editor
