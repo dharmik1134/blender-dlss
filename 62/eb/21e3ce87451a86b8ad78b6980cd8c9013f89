@@ -1,1 +1,2 @@
 Referenced by commit 423c1366b05, Fix T101618: Freeze when reloading a library in certain situation
+Referenced by issue #101618, Freeze when reloading a library while having an Object property with a custom getter function defined in Python
