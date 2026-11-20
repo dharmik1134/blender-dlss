@@ -1,0 +1,1 @@
+Referenced by issue #141846, Calling wm.progress_update causes Blender to close on Wayland
