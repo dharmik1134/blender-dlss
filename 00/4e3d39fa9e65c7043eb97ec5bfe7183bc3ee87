@@ -1,2 +1,3 @@
 Referenced by commit b92a6eab3a0, Compositor: Normalize Bloom output
 Referenced by commit a2fffd88525, Compositor: Update tests for Glare node
+Referenced by issue #133037, Compositor: Normalize Bloom output
