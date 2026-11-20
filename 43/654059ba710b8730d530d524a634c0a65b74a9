@@ -21,3 +21,4 @@ Referenced by issue #147707, Disabling `show_outline_selected` won't affect obje
 Referenced by issue #147709, Selection Sets: trying to select a selection set causes an error now and seems broken.
 Referenced by issue #147698, TreeView allows drag&drop in packed nodegroups
 Referenced by issue #147702, Statistic display issue with curve object selected
+Referenced by issue #147704, SDF Union Boolean is malfunctioning if it contains Grid 0 input
