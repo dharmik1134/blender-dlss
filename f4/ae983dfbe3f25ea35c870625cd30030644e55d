@@ -1,3 +1,4 @@
 Referenced by issue #155670, Duplicated scenes are marked as unused data, leading to a crash
 Referenced by issue #154627, Assertion failure when unsetting Object.instance_collection property from a collection instance
 Referenced by issue #143906, Assert: Opening image in image editor
+Referenced by issue #143844, Assert when loading an image in Image Editor (debug build)
