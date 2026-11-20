@@ -57,3 +57,4 @@ Referenced by issue #158152, Cannot set custom property value with certain numpy
 Referenced by issue #158095, BlenderCrash
 Referenced by issue #158096, Blender Crash
 Referenced by issue #158057, Geometry Nodes: Z Translation on Transform Geometry node has no effect
+Referenced by issue #158031, Corruption of multires data + occasional crash (repro file included)
