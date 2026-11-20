@@ -5,3 +5,4 @@ Referenced by issue #142840, Fix #142811: UV edit cage no longer has corner scal
 Referenced by issue #142811, Regression: UV edit cage no longer has corner scale points
 Referenced by issue #137496, Sculpt: Weird behavior with mask and undo in Dyntopo
 Referenced by issue #137449, Crash when drawing face sets in sculpt mode with dyntopo
+Referenced by issue #137434, Collada export ignoring textures
