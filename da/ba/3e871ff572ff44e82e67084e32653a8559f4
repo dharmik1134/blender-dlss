@@ -12,3 +12,4 @@ Referenced by issue #69043, 2.81 and 2.80 Dyntopo doesn't show pippete icon // R
 Referenced by issue #69012, Axis glitching
 Referenced by issue #69015, New Denoising feature in compositor is killing details
 Referenced by issue #69002, Startup.blend file is not loaded on startup if userpref.blend does not exist.
+Referenced by issue #68969, current value '0' matches no enum in 'ToolSettings', '(null)', 'snap_node_element'
