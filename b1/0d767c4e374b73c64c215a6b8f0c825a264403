@@ -1,0 +1,1 @@
+Referenced by commit bd1a617539f, Fix: bpy.ops.render.render(write_still=True) has empty filename
