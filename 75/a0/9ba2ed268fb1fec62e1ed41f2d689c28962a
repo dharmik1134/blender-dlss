@@ -6,3 +6,4 @@ Referenced by issue #78994, Armature, pose mode, Clear user transforms reset all
 Referenced by issue #78981, Broken mesh/file: AO fails on certain mesh if it is elevated above floor.
 Referenced by issue #78983, Holdout Restriction toggle not working
 Referenced by issue #78984, Deleting a bone crashes blender.
+Referenced by issue #78970, Xray in Armature pose mode acts like In Front.
