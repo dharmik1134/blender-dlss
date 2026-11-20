@@ -14,3 +14,4 @@ Referenced by issue #67211, Bevel modifier overrides compleatly the generated te
 Referenced by issue #67214, Confirmation is not working during Edge/Vert Slide Clamp with Alt
 Referenced by issue #67195, denoising or using denoise passes on multiple GPUs is very slow
 Referenced by issue #64843, Particle Edit mode for non hair particles - 2 Crashes
+Referenced by issue #57936, Mesh modeling performance regressions
