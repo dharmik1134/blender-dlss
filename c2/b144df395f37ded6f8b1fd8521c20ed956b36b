@@ -54,3 +54,4 @@ Referenced by issue #80129, Cycles - Shadow catcher error in viewport rendering 
 Referenced by issue #80101, Texture Paint
 Referenced by issue #80093, Viewport Render renders empty image when Use Nodes is enabled in the Compositor
 Referenced by issue #80077, Joining with an object scaled to zero on one axis will make geometry disappear
+Referenced by issue #80083, Ambient Occlusion shader Max samples value can be set above 16
