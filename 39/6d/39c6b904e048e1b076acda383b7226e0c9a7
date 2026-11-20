@@ -1,2 +1,3 @@
 Referenced by issue #81615, Eevee screen space reflection artifacts (pattern of lines across surface)
 Referenced by issue #81065, Applying Subdivision/Multires Modifier De-merges UV's
+Referenced by issue #80858, when you snap using CTRL, you can't use multiple snap points
