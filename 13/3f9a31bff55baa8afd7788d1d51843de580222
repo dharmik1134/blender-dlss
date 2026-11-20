@@ -1,2 +1,3 @@
 Referenced by issue #129567, GPv3: Incorrect Wireframe for Strokes
 Referenced by issue #129571, EEVEE Lights Disappear with Shadows on Apple Silicon M1/macOS 13
+Referenced by issue #129572, Cycles crashes Blender 4.4 Apple Silicon M1, does start 4.2+
