@@ -60,3 +60,4 @@ Referenced by issue #78423, Option to bring back old undo behavior
 Referenced by issue #78364, mirror selecting it does not select all the vertices on the opposite side
 Referenced by issue #78343, Many properties of Ocean Modifier are animatable when they should not (e.g. Wind Velocity).
 Referenced by issue #78347, strong emission leaks in fresnel-like manner in Eevee, even if emissive texture part is not actually covered by UVs
+Referenced by issue #78314, Mantaflow: Fire (without smoke) will not render if using transparent film, EEVEE & Cycles
