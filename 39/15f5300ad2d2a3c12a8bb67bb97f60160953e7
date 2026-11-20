@@ -4,3 +4,4 @@ Referenced by issue #101999, Nodes: Assert and crash: Editing nodes through the 
 Referenced by issue #101995, Regression: Bisect: Unstable display when UV editor is open
 Referenced by issue #101954, Regression: Geometry Node: Delete hair curves from end and set radius form sample nearest surface create incorrect shifting of radius on viewport render
 Referenced by issue #101952, Curve Hair Geometry nodes - Transfer Attributes + Set Curve Radius working only in cycles
+Referenced by issue #99151, Regression: cycles not updated when off object types in "View object Types" menu
