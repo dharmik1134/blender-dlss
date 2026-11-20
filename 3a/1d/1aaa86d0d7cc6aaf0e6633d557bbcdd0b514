@@ -12,3 +12,4 @@ Referenced by issue #83880, Blender crashes when using F3 (Edit->Menu Search) wh
 Referenced by issue #83884, Image of asset disappears in the asset browser when linked
 Referenced by issue #83888, Ctrl F in Asset Browser crashes blender
 Referenced by issue #83875, Converting Proxy to override crashes blender
+Referenced by issue #83878, Crash when right-click in Asset Browser
