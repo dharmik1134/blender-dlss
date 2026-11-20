@@ -4,3 +4,4 @@ Referenced by issue #166719, Snap Base ignores the instance transform when the b
 Referenced by issue #166443, Poll methods involving library overrides aren't correct
 Referenced by issue #166367, Crash running script that sets up semi-complex scene
 Referenced by issue #166356, Cycles: Lamp with MIS Breaks Transparency when Inside a Shared Volume
+Referenced by issue #166357, Byte Color attribute is not transferred correctly, through 'Curve to Mesh' node.
