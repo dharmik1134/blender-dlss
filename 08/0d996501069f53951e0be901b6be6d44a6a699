@@ -3,3 +3,4 @@ Referenced by issue #146213, Vulkan+Qualcomm: Meshes with exact 5 vertices show 
 Referenced by issue #146192, Blender 5.0.0 Alpha exports FFmpeg encoded HDR videos with incorrect metadata
 Referenced by issue #146187, Blender 5.0.0 Alpha exports FFmpeg encoded HDR videos in SDR format.
 Referenced by issue #146139, 5.0 new crash today in `rna_CorrectiveSmoothModifier_rest_source_update`
+Referenced by issue #146128, Error message gets clipped in Blender 5.0.0 Alpha, for example in the "Output Properties" - panel
