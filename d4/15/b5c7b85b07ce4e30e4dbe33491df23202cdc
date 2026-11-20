@@ -1,2 +1,3 @@
 Referenced by issue #59625, Blender crash when change to edit mode with current mesh in scene. Subdiv modifier with Adjust edit cage option.
 Referenced by issue #59381, UV editor - Pinned vertex turns red only after another action
+Referenced by issue #59266, Hard to select a single face when set to display as wireframe
