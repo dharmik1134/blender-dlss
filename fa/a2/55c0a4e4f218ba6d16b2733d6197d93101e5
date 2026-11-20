@@ -5,3 +5,4 @@ Referenced by issue #61725, Edge selection wrong with Intel HD 3000 on macOS
 Referenced by issue #61715, Materials not being displayed
 Referenced by issue #61699, Background doesn't render in EEVEE in the rendered mode
 Referenced by issue #61573, Annotation thickness doesn't work with 3D cursor option
+Referenced by issue #60611, LookDev mode not changing colors of object
