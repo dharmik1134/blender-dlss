@@ -9,3 +9,4 @@ Referenced by issue #86900, LineArt; Crahes when I reopen a file
 Referenced by issue #86885, Multi-input node socket activation distance is larger than regular input socket
 Referenced by issue #86889, Rotation with top plane view glitches
 Referenced by issue #86871, Crash with to_mesh() on tapered bezier curve
+Referenced by issue #86874, Geometry node Plane primitive does not show wireframe in viewport
