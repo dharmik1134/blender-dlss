@@ -8,3 +8,4 @@ Referenced by issue #64017, Eevee not updating shader properly when going into l
 Referenced by issue #64000, Particle edit mode, mirror X option does not work
 Referenced by issue #64001, Support dragging to change tabs in the side-bar
 Referenced by issue #64006, change in Edit mode
+Referenced by issue #59848, Bone won't deform mesh
