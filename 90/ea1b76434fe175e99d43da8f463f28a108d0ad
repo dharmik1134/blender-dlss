@@ -2,3 +2,4 @@ Referenced by commit d76a0e98bae, Fix: Avoid node reevaluations for selection an
 Referenced by commit f613614fceb, Fix T103136: Cannot activate viewer node in group
 Referenced by commit 5b8e2ebd97b, Cleanup: Use Span to iterate over nodes instead of ListBase
 Referenced by commit 587b213fe16, Fix: Node sorting broken after node identifier commit
+Referenced by issue #104233, Regression: Crash if in one node editor create node group but in other one delete this node
