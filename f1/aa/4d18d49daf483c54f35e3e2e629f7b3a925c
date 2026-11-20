@@ -9,3 +9,4 @@ Referenced by issue #79296, Sculpting: + becomes - while using inflate/deflate
 Referenced by issue #79227, This render Crashes instantly when I click render
 Referenced by issue #79024, 2.83.2 and 2.9.0 problem with bone selection inside another bone
 Referenced by issue #78595, 2nd time works layer not deletd and rendering isssue
+Referenced by issue #77553, Holding Ctrl+Alt+Left Mouse Button Crashes Blender
