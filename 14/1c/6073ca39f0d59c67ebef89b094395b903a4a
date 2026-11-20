@@ -1,2 +1,3 @@
 Referenced by issue #61326, Curves not displaying properly with "In Front" ticked in EDIT mode going through meshes.
 Referenced by issue #61251, Weight painting not painting on back faces when "Show whole scene transparent" on
+Referenced by issue #61231, Undo -ing during weight painting reverts (temporarily set) pose to keyframed pose
