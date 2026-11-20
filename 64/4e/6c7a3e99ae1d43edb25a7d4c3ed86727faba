@@ -1,1 +1,2 @@
 Referenced by commit 6e926e9b567, Fix T94852: Geometry Proximity crash when unsuccessful
+Referenced by issue #93941, Geometry Proximity Node breaks with high resolution mesh in 3.1.0
