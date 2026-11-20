@@ -1,1 +1,2 @@
 Referenced by commit 5eaf197b3db, Fix: Camera background image ignores disabled Auto Refresh
+Referenced by commit 40a58085c77, Fix: Image frame reset to 0 when changing settings without Auto Refresh
