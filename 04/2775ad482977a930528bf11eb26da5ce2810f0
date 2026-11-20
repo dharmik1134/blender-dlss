@@ -6,3 +6,4 @@ Referenced by issue #104241, 2D Fill issue with intersecting curves
 Referenced by issue #104219, Regression: Node Editor: Node links are sometimes created from the wrong socket
 Referenced by issue #104216, Blender 3.5 Alpha: GPU + OSL crash
 Referenced by issue #104068, Regression: Trim Tools: "Use Cursor for Depth" uses wrong depth when using extrude mode "Fixed" (which is default now)
+Referenced by issue #104006, Regression: Sculpt Trim difference does not work with new fixed extrude setting
