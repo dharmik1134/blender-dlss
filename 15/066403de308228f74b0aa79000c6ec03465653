@@ -7,3 +7,4 @@ Referenced by issue #137098, Crash when saving file in edit mode from python `lo
 Referenced by issue #137100, Crash popup adds second 'version: ' to 'broken' field in report when using the 'Report a Bug' button
 Referenced by issue #137101, Tooltip jumps if the pen is not longer close to the tablet
 Referenced by issue #137103, Blender crashes on startup in the newest daily build
+Referenced by issue #137077, Bmesh in 4.4.0: Significant performance loss (~ 40%)
