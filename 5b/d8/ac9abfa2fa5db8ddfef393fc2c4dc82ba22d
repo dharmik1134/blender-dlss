@@ -13,3 +13,4 @@ Referenced by issue #61772, Particle system crash during animation after switchi
 Referenced by issue #61699, Background doesn't render in EEVEE in the rendered mode
 Referenced by issue #61043, Blender crashes on VSE zoom / scroll timeline sometimes
 Referenced by issue #60646, Texture Coordinate node, From Instancer option do not work as expected in 2.8
+Referenced by issue #60648, Cylinder without Cap Fill not visible nor selectable in Top Ortho View
