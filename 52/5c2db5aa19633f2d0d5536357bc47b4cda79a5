@@ -1,1 +1,2 @@
 Referenced by commit 819576f2b23, Fix: Images: EXR writing software metadata preserved
+Referenced by issue #161163, Mesh Bevel Node fails to recalculate & transfer Anonymous Face Corner Attributes
