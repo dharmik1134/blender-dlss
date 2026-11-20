@@ -8,3 +8,4 @@ Referenced by issue #109243, Crash when enabling Material Preview viewport shadi
 Referenced by issue #109231, In custom trees socket type in group input nodes is not changing.
 Referenced by issue #109129, Crash on selecting GPencil object
 Referenced by issue #108119, Exporting DAE of FBX with Textures don't work at all on mac.
+Referenced by issue #107806, Make Instances Real Inconsistency
