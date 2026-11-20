@@ -52,3 +52,4 @@ Referenced by issue #96552, Blender 3.01 crashes during baking - reproducible
 Referenced by issue #96550, Project opened on windows looses vertex groups on Linux.
 Referenced by issue #96534, Crash after Disk Cache Particle bake while set to render as path
 Referenced by issue #96518, GPencil: Fill freezes when use invert and click inside areas
+Referenced by issue #96521, Volume shading incorrect when using Random per Island node, UV's or Vertex Colors
