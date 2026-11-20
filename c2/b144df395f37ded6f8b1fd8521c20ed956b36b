@@ -30,3 +30,4 @@ Referenced by issue #80264, Cycles crash
 Referenced by issue #80269, The material in the Complex mode in the Solidify modifier is wrong
 Referenced by issue #80271, Very slow viewport shading with procedural bump map
 Referenced by issue #80259, edge perpendicular snapping to an offset
+Referenced by issue #80241, went from 2.79 to 2.83 and its really slow for modelling
