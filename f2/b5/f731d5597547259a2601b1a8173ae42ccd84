@@ -4,3 +4,4 @@ Referenced by issue #82483, Blender freezes when repeating baking textures
 Referenced by issue #80125, Constraint missing after save and reopen the blend file (fixed in 2.90 - request to backport to LTS)
 Referenced by issue #78308, Weight Transfer Operator "Deform Pose Bones" destination setting doesn't work
 Referenced by issue #78312, Right Click->Assign Shortcut fails for Tab key
+Referenced by issue #78306, Weight Transfer Operator target mesh doesn't update when transforming bones
