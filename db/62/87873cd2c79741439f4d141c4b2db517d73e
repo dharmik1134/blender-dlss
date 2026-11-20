@@ -1,2 +1,3 @@
 Referenced by commit 891eb4938cd, UI: add parenting (Keep Transform Without Inverse) to menu
 Referenced by issue #105301, UI: add parenting (Keep Transform Without Inverse) to menu
+Referenced by issue #95001, Parent behaviour: Parent to Object without Inverse needs an option to keep transform
