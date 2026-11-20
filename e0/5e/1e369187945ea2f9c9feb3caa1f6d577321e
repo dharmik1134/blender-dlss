@@ -88,3 +88,4 @@ Referenced by issue #99537, Edit Mode Bug- Geometry Nodes
 Referenced by issue #99524, Python: Grease Pencil frame not updating when frame number is changed
 Referenced by issue #99511, Typing minus after number is invalid
 Referenced by issue #99513, if you hide a bone in python, you cannot unhide the bone in the UI
+Referenced by issue #99517, UV Loss after appying Geometry Nodes
