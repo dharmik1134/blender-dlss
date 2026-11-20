@@ -5,3 +5,4 @@ Referenced by issue #95428, Regression: 3.1 & 3.2 Image/UV Editor poor performan
 Referenced by issue #95419, sculpt mode: invert visible hides all faces with Multires modifier
 Referenced by issue #95424, CN translation lost in operator button
 Referenced by issue #95393, Sculpting, hovering registers as pressing the pen
+Referenced by issue #95399, [3.1.0 Beta] Viewport Cavity Issue + Flickering
