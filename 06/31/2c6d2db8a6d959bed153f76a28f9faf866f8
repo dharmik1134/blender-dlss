@@ -27,3 +27,4 @@ Referenced by issue #67301, Hair particles: rekeying resets particles weight.
 Referenced by issue #67279, VSE "show all" zooms out to void when preview is used as backdrop
 Referenced by issue #67243, frequently stops working on rendering.
 Referenced by issue #67230, Lost Pixels at the edges
+Referenced by issue #67221, Auto-offset in VSE doesn't refresh audio
