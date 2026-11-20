@@ -5,3 +5,4 @@ Referenced by commit dd4df13e384, Fix #150081: Regression: Assign Automatic From
 Referenced by issue #166429, Fix #166389: Pose mode "Select Mirror" mirrors more than selection flags
 Referenced by issue #157039, Fix #156995: Pose library applies to bones hidden by collection
 Referenced by issue #151128, Fix #150131: Selection state of edit bone root/tip not preserved
+Referenced by issue #150892, Fix #150131: Selection state of edit bone root/tip not preserved
