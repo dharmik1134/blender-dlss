@@ -15,3 +15,4 @@ Referenced by issue #69993, instanceing does not work on the vertex made of subd
 Referenced by issue #69984, Sculpt Mode: Display ➔ Curve Alpha doesn't display curves other than Custom
 Referenced by issue #69969, Eevee Shadow under the default point light is different from a new point light in same place same settings
 Referenced by issue #69971, Bump does not work using a UVMap node as input
+Referenced by issue #69972, [OpenGL Driver Bug] X-ray causes viewport artifacts in Edit Mode when using Solid rendering
