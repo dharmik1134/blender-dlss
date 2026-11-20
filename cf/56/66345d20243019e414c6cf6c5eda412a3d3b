@@ -3,3 +3,4 @@ Referenced by issue #112234, Fix: USD export: revert renaming active UV maps
 Referenced by issue #111088, knife tool broken in orthographic view
 Referenced by issue #111091, Incorrect calculation of Point Light Radius on a surface
 Referenced by issue #111073, Regression: Crash when F3 is pressed
+Referenced by issue #111067, NLA tracks cannot be renamed from outliner
