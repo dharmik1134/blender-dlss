@@ -4,3 +4,4 @@ Referenced by issue #139750, Crash when open an old blend file with missing link
 Referenced by issue #139590, Crash on Edit Mode selection
 Referenced by issue #139550, Grease Pencil - Transfer Mesh Data not working (Essential for Weight Transfer)
 Referenced by issue #139553, EEVEE Vulkan raytracing denoising pink propagation
+Referenced by issue #139521, UIList filtering
