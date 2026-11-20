@@ -56,3 +56,4 @@ Referenced by issue #103927, Sculpt mode pivot ignores object transform when piv
 Referenced by issue #103825, Cant select faces with mask selection before first selecting a face while weight painting.
 Referenced by issue #103798, Snap to grid  in edit mode with cursor not working.
 Referenced by issue #103740, Blender crash when trying apply screw to circle (octagon extruded)
+Referenced by issue #103723, The Select Hierarchy keyboard shortcut fails to select nested meshes
