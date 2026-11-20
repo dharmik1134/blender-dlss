@@ -82,3 +82,4 @@ Referenced by issue #100597, Mantaflow VDB export no noise
 Referenced by issue #100598, Blender keeps forgetting some custom shortcuts until I restart my PC
 Referenced by issue #100599, Reselect the same parent type'object' from Object properties->Relations, make the child object transform unexpectedly.
 Referenced by issue #100600, Crashing when using snapping with Ctrl
+Referenced by issue #100583, Library Override breaks materials dependent on armature
