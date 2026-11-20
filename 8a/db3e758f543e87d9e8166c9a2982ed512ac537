@@ -11,3 +11,4 @@ Referenced by issue #148253, Collection Instance shows inverted Cavity when Inst
 Referenced by issue #148254, Collection Instance shows inverted Faces when Instance Empty is scaled negatively and Backface Culling is disabled in Solid Shading
 Referenced by issue #145758, Regression: EEVEE: Volume is just white bounding box
 Referenced by issue #145661, Geometry Nodes output not visible in viewport，can render
+Referenced by issue #145446, Regression: Instance bounds not drawn
