@@ -8,3 +8,4 @@ Referenced by issue #70886, File Browser rename does not work
 Referenced by issue #70887, GPencil: Edit lines are not displayed in the right place when the drawing plane is View or Cursor
 Referenced by issue #70888, GPencil: Sculpt tools don't work properly in a particular situation
 Referenced by issue #70872, Cannot rotate scene in 3D viewport, 2.81
+Referenced by issue #70866, Masking tools was a bug after Undo
