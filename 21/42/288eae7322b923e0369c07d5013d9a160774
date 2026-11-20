@@ -3,3 +3,4 @@ Referenced by issue #73544, Bump map isn't generating bump from ambient occlusio
 Referenced by issue #73524, Autokey keys disabled driver values
 Referenced by issue #73515, alt click issue after invert selection
 Referenced by issue #73516, Evaluated_depsgraph_get() freeze when curve deform present
+Referenced by issue #73502, Themes don't work on Windows
