@@ -1,3 +1,4 @@
 Referenced by issue #97015, Undo incorrectly frees all the ImBufs of tiled images
 Referenced by issue #91794, Keymap priorities are different
 Referenced by issue #91085, Voronoi smooth f1 3d high CPU
+Referenced by issue #90917, Grease Pencil: File-specific crash when trying to add Line Art object.
