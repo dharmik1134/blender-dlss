@@ -1,0 +1,1 @@
+Referenced by issue #162884, `bpy.data.node_groups["Geometry Nodes"].interface.items_tree[1].name = ''` cause crash
