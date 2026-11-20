@@ -3,3 +3,4 @@ Referenced by issue #44380, Auto Smooth angle entry greyed out.
 Referenced by issue #44348, blender crashes when I click armature bone in outliner.
 Referenced by issue #44350, Object of invisible layer is displayed by a view.
 Referenced by issue #43800, KX_Camera.getScreenVect() returns incorrect results if called after camera has been moved on the same frame.
+Referenced by issue #36617, Camera model_viewmatrix update from Python
