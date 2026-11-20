@@ -57,3 +57,4 @@ Referenced by issue #128966, Frames Not Updated in Separate Dopesheet Window
 Referenced by issue #128838, Skipping wheel for other system (macosx_10_9_universal2 != macosx_11.2_arm64)
 Referenced by issue #128816, Linked soft body object simulation end keeps resetting to the library reference
 Referenced by issue #128797, Custom property Data-Block Type only has Object ID Type
+Referenced by issue #128767, Regression: Batch Rename failed to rename bones
