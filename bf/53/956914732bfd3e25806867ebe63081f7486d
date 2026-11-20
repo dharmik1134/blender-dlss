@@ -2,3 +2,4 @@ Referenced by issue #98930, Area Light Leave light border traces on surfaces (le
 Referenced by issue #98874, Wavefront (.OBJ) Experimental ignoring polygroup/vertex group attributes
 Referenced by issue #98558, Regression: Crash when using island selection in UV editor
 Referenced by issue #98504, material preview crop in template_ID_preview (crash in popwindow)
+Referenced by issue #98491, Certain operators (relying on context region) crash when called with `INVOKE_AREA` / `EXEC_AREA`
