@@ -3,3 +3,4 @@ Referenced by issue #81065, Applying Subdivision/Multires Modifier De-merges UV'
 Referenced by issue #81068, Blender crashes on file open
 Referenced by issue #81069, Can`t lock axis with move anymore, using Shift+MMB
 Referenced by issue #81060, Vertex Slide and Loop Cut and Slide tools breaks the UVs and Vertex Colors after topology changes [new or deleted] (if CustomSplitNormals are present)
+Referenced by issue #81062, Sculpt Trim tools don't work properly on objects with edited transforms.
