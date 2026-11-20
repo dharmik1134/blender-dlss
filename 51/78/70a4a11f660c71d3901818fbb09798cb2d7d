@@ -3,3 +3,4 @@ Referenced by issue #73471, Black Shading Material View/Rendered View
 Referenced by issue #73349, X-Ray Mode - snapping through object stop working on value = 1
 Referenced by issue #73155, Current Mantaflow build hideously unstable when baking gas sim with adaptive domain
 Referenced by issue #72214, Noise seems to break / negate pre-roll on smoke sim
+Referenced by issue #72015, Crash on startup with hackintosh and TBB
