@@ -11,3 +11,4 @@ Referenced by issue #69809, Sculpting changes are gone after rendering
 Referenced by issue #69810, Crash: Sculpting + Rendering + Try to sculpt -> Crash
 Referenced by issue #69798, Pinning the 'object data properties' doesn't work in the properties editor with empty image objects
 Referenced by issue #69802, border select is viewscale sensitiv, objects do not get selected
+Referenced by issue #69804, New transform tools in sculpt mode works weird if origin is not in world center 0,0,0.
