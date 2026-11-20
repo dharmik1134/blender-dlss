@@ -5,3 +5,4 @@ Referenced by issue #74726, Renaming Vertex Group Breaks Modifier's Vertex Group
 Referenced by issue #74670, copy paste objects from one instance of blender to another instance results in immediate crash of instance being pasted into.
 Referenced by issue #74572, Adaptive sampling breaks value Shader AOV's
 Referenced by issue #74568, sun shadow problem in orthographic view
+Referenced by issue #74550, node editors are not remembering their own position
