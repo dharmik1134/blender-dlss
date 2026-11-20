@@ -2,3 +2,4 @@ Referenced by issue #82118, Library Override: can't add to Collection properties
 Referenced by issue #81081, Grease pencil object in materials tab in surface panel. Presets throws an error
 Referenced by issue #81056, GPencil. Fill operation corrupts artwork in my project
 Referenced by issue #81057, PoseBone Constraints are displayed in Object Constraints tab
+Referenced by issue #81043, blender 2.91 alpha crashes while it is opening
