@@ -34,3 +34,4 @@ Referenced by issue #150096, Problems with the compositor in Blender 4.5.4
 Referenced by issue #150080, Sculpting mesh deformed by bendy bones behaves unpredictably.
 Referenced by issue #150087, Blender freezes when you call the operator Select Overlap in UV Editor
 Referenced by issue #150077, I have an issue when I go to the materials section
+Referenced by issue #150061, HIP RT Crash on Render in Linux
