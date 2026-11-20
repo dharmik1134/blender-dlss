@@ -29,3 +29,4 @@ Referenced by issue #79411, Simple scene is almost all white in Eevee using High
 Referenced by issue #79386, Crash on Sierra after rendering & switching render engines.
 Referenced by issue #79282, Importing some video files into Video Sequencer causes a crash
 Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable dyntopo with zoom
+Referenced by issue #79029, 2.83 Mantaflow Smoke Simulation doesn't match 2.82 with Same Object Size when it's smaller than a particular value
