@@ -2,3 +2,4 @@ Referenced by issue #134505, Bevel - CTRL + B: Options box closes when defining 
 Referenced by issue #133060, Grease Pencil: Cannot change default eraser anymore
 Referenced by issue #133039, Blender crashes when selecting an object via wireframe mode
 Referenced by issue #133013, GP: Texture Brush 'Randomize Value' Wrong Behavior
+Referenced by issue #132991, Array modifier + X-Ray crash on meshes with generated geometry but no own vertices
