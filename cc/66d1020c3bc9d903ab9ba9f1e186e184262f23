@@ -80,3 +80,4 @@ Referenced by issue #98594, Changing UV smoothing mode in Subdivision Surface in
 Referenced by issue #98575, Issues with HDRIs and render result pixel values that exceed half float limits
 Referenced by issue #98565, Regression: Error in console for unknown/unused BRUSH_PAINT icon
 Referenced by issue #98569, A disaperring trick
+Referenced by issue #98572, UsdPreviewSurface import is missing UV transformations
