@@ -7,3 +7,4 @@ Referenced by issue #148536, New feature sync select in uv editor results in "uv
 Referenced by issue #148520, Edit mode with multires modifier keeps allocating system memory
 Referenced by issue #148517, Bundle data not synced when passing through Menu Switch node
 Referenced by issue #148501, Temporary pop-up interface menus do not automatically close when the cursor moves outside of it
+Referenced by issue #148503, Color values change incorrectly when adjusting shader parameters.
