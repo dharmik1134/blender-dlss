@@ -4,3 +4,4 @@ Referenced by issue #70475, Optix: no lights visible + Blender-crash when switch
 Referenced by issue #70478, 2.81 eevee/viewport -⚠️ Objects only display 1st material, all others are rendered invisible
 Referenced by issue #70479, Solidify modifier is broken
 Referenced by issue #70484, Blender glitches, then crashes with GP object as particle instance
+Referenced by issue #70474, Optix not working on RTX 2080Ti newest versions Win10 pro
