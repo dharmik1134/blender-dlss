@@ -3,3 +3,4 @@ Referenced by issue #78752, Proportional Editing: 'Connected Only' option can ca
 Referenced by issue #78755, Dyntopo: detail flood fill with smoothed mask expands too much
 Referenced by issue #78750, Cycles viewport render black on second monitor after tweaking shader
 Referenced by issue #78708, Symmetry in sculpt mode weird behavior with mask and face set
+Referenced by issue #78711, deselecting a keyframe in the graph editor doesnt deselect its handles.
