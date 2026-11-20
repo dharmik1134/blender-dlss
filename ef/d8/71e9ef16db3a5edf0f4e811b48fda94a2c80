@@ -7,3 +7,4 @@ Referenced by issue #139665, Switching solid lighting mode causes crash.
 Referenced by issue #139666, Weight Painting Auto Normalize doesn't work on Grease Pencil
 Referenced by issue #139653, "Save As Asset" cancels with "No asset found at path..." when duplicating essentials asset
 Referenced by issue #139643, Cycles: Koro benchmark slowdown with SDK 6.4
+Referenced by issue #139645, Asset Browser: Incorrect rendering of preview if it is made with Capture Screenshot Preview
