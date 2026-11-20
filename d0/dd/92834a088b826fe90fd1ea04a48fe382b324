@@ -6,3 +6,4 @@ Referenced by issue #129997, problems with eel mesh when wanting to animate.
 Referenced by issue #123976, Compositing node "Crop" creates an empty image
 Referenced by issue #122539, FBX export problem
 Referenced by issue #121842, Object Gizmos ofter disappear, the only way to make the visible again is to restart Blender
+Referenced by issue #121406, DataTransfer Face-Corner-Data UVs using Nearest Corner and Best Matching Normal make blender crash.
