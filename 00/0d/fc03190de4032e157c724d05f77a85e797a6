@@ -82,3 +82,4 @@ Referenced by issue #44634, Slide edge (ops.transform.edge_slide()) not respondi
 Referenced by issue #44635, Cannot open multiple panels at once by LMB-drag over them as stated in the manual.
 Referenced by issue #44621, Convert Hair Particules (Whole Group) doesn't respect duplicated Group Hierarchy
 Referenced by issue #44622, Offsetting image sequence with driver on displace modifier texture does not work.
+Referenced by issue #44626, Windows crash when CLOSING User Preferences window with ATI graphics card
