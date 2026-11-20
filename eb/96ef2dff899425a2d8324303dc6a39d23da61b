@@ -1,0 +1,1 @@
+Referenced by issue #152377, FBX (new C++ importer): FBX LODs create duplicate faces and crashes (regression vs python)
