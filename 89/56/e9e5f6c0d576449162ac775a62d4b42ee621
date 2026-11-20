@@ -9,3 +9,4 @@ Referenced by issue #76691, [Mantaflow] the number of particles increases over t
 Referenced by issue #76694, [Mantaflow] cache is deleted at changing upres factor
 Referenced by issue #76697, [Mantaflow] mesh generation does not account for some particles
 Referenced by issue #76685, Force field can't expand smoke evenly.
+Referenced by issue #76687, [Mantaflow] low domain transformation performance
