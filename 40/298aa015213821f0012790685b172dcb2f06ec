@@ -12,3 +12,4 @@ Referenced by issue #154077, String to Curves: Word output increments incorrectl
 Referenced by issue #154063, Texture Paint Crash When Ctrl+Z
 Referenced by issue #154069, Error rendering file, kernel won't compile
 Referenced by issue #154058, [Grease Pencil] - Fill with Surface Stroke Placement no longer ignores unselectable objects, possible regression
+Referenced by issue #154049, Blender Crashes When Adjusting “Triangles to Quads” Redo Panel Settings with All Faces Selected on a Specific Mesh
