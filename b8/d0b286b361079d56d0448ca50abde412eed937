@@ -3,3 +3,4 @@ Referenced by issue #157043, Geometry Node Float Divide Floating-Point Error
 Referenced by issue #156952, Error if Brushstroke Tools add-on is enabled
 Referenced by issue #156955, Node tools menu cannot find tools marked as assets anymore
 Referenced by issue #156703, Blender doesn't detect different image format on duplicated name import.
+Referenced by issue #156682, Vulkan causes artifacting in the Blender GUI on Intel Arc
