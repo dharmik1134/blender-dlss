@@ -8,3 +8,4 @@ Referenced by issue #72544, UI utils not drawing, error when trying to press "re
 Referenced by issue #72546, Video Sequencer: Select grouped 'OVERLAP' operator wrong selection
 Referenced by issue #72549, Cycles not really excluding lights from volume MIS calculation
 Referenced by issue #72535, 'Set Offset from Cursor' does not work through Quick Favorites.
+Referenced by issue #72444, Crash when ctrl-selecting vertices
