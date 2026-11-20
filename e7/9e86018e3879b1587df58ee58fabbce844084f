@@ -3,3 +3,4 @@ Referenced by issue #92397, blender 3.0 Alpha build, HIP does not detect AMD GPU
 Referenced by issue #92398, Renaming a new object before adjusting the parameters resets the object name
 Referenced by issue #92399, Flipped Hit normal in RayCast Node
 Referenced by issue #92387, Crash with Geometry Nodes 2.93 file
+Referenced by issue #92390, Object modifiers (Geometry Node modifier) doesn't work with custom shortcut keys in Blender 3 alpha
