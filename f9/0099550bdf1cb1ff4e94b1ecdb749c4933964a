@@ -1,2 +1,3 @@
 Referenced by issue #135742, The presence of a hidden panels affects the text weight of sided tabs.
 Referenced by issue #135617, Bug? The layout in invoke_popup behaves differently than a regular layout.
+Referenced by issue #135022, `TypeError: EnumProperty ...` when re-registering the addon.
