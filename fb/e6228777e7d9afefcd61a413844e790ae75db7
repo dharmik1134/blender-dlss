@@ -33,3 +33,4 @@ Referenced by issue #164432, VSE Mask modifier has incorrect result due to modif
 Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
 Referenced by issue #164227, Update All removes wheel dependencies of extensions that are not being updated
 Referenced by issue #164168, Crash selecting bone in Armature Edit Mode when Mesh selectability is disabled
+Referenced by issue #164129, Blender  crashes when setting out of range point in custom bevel curve
