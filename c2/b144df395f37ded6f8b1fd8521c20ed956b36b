@@ -66,3 +66,4 @@ Referenced by issue #80037, [2.83.5/2.90 beta] Artifacts and invisible faces whe
 Referenced by issue #80039, Blender crashes when in the Multresolution modifier we increase the number of subdivisions
 Referenced by issue #80023, Invisible objects or glitches with object 'in front' + 'X-ray'
 Referenced by issue #80025, Blender crash in sculpt mode when I set multiresolution modifier
+Referenced by issue #80027, All UI text vanishes when abusively changing themes presets and opening windows in full screen mode
