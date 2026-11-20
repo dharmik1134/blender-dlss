@@ -7,3 +7,4 @@ Referenced by issue #111073, Regression: Crash when F3 is pressed
 Referenced by issue #110914, Bevel modifier generates overlapping polygons
 Referenced by issue #110910, Geometry Nodes: Simulation and Repeat nodes work even though they are muted
 Referenced by issue #110879, Multires: Subdivision Set Relative is subdividing the object
+Referenced by issue #110841, Crash using Cycles GPU Compute on AMD Radeon RX 6950 XT Blender 3.6, 3.5.1, 3.0.1 (startup.blend, totally reproducible)
