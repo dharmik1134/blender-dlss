@@ -90,3 +90,4 @@ Referenced by issue #129988, UI 1 pixel jump
 Referenced by issue #129976, Cryptomate saved from blender compositor doesn't work in Nuke
 Referenced by issue #129950, Text offset in "File Output" nodes
 Referenced by issue #129932, Glitching Screen Window
+Referenced by issue #129921, Sync to Audio on Playback menu breaks the shortcut for Jump to Keyframe on Graph Editor
