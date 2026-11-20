@@ -4,3 +4,4 @@ Referenced by issue #89323, Ctrl-R loop cut and LMB click doesn't always slide
 Referenced by issue #89306, Grease Pencil: Point selection doesn't work correctly with modifiers
 Referenced by issue #89302, Curve profile is broken after converting mesh to curves
 Referenced by issue #89303, UVs do not always show up in UV editor
+Referenced by issue #89234, Grease Pencil: Layer Settings does not copy on "Separate Selected Points"
