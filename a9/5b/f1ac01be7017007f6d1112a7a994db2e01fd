@@ -84,3 +84,4 @@ Referenced by issue #103355, Black Viewport when in Camera View (NUMPAD 0)
 Referenced by issue #103360, Blender on Linux is wierd..
 Referenced by issue #103352, Crash on Cycles render for scene using background scene
 Referenced by issue #103353, Blender is crashing
+Referenced by issue #103333, Doesn't find "mix rgb" node in shader nodes
