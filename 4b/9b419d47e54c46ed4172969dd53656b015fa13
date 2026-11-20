@@ -1,3 +1,4 @@
 Referenced by commit 320aba99685, Revert "Release: Bump to 5.2 LTS Beta."
 Referenced by issue #160623, Label of Typed Bundle node is incorrect and missing the translation msgid.
 Referenced by issue #160162, The Redo panel in the UV Editor is not displayed
+Referenced by issue #159905, Regression: button styled with layout.alert drawn too dark
