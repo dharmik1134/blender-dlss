@@ -18,3 +18,4 @@ Referenced by issue #124527, RNA paths from python tooltip/operator for viewport
 Referenced by issue #124531, New drivers don't propagate to library override if object is made local
 Referenced by issue #124496, Blender 4.2.0 Beta Eevee transmission refraction cutout/culling in backdrop objects
 Referenced by issue #124437, Separated object doesn't inherit the material (if material is linked to the object instead of its mesh)
+Referenced by issue #124425, Geometry nodes instancing on armature is broken, unstable point distribution when animated
