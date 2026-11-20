@@ -1,0 +1,1 @@
+Referenced by commit 854db343851, Fix (unreported) `RNA_pointer_is_null` returning `true` on no-ID pointers.
