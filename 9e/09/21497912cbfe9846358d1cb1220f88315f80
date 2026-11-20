@@ -1,1 +1,2 @@
 Referenced by commit 9b217bcbd65, Fix: crash using the temp_data() target after the context exits
+Referenced by issue #86431, Heap buffer overflow when removing keymap entries on add-on unregister
