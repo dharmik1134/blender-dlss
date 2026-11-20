@@ -1,2 +1,3 @@
 Referenced by issue #111907, Crash loading file with library overrides and object-linked materials
 Referenced by issue #110217, Failed to add relation "Sequence Scene Audio -> Sequencer"
+Referenced by issue #110107, Blender 3.6 immediately crashes loading a GN hair model created in 3.5
