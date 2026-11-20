@@ -7,3 +7,4 @@ Referenced by issue #76774, VSE crash when moving playhead into a "sequence" sce
 Referenced by issue #76755, texture paint on udims crash
 Referenced by issue #76732, Alt+Scroll scrubbing activates Alt+ Viewport menu in some cases
 Referenced by issue #76612, [Interface] Blender crashes when trying to split areas
+Referenced by issue #76277, Enabling Viewer Border in Compositor Crashes Blender
