@@ -46,3 +46,4 @@ Referenced by issue #64154, Immediate crash when changing the current frame on t
 Referenced by issue #64158, Mixed EEVEE SSS shader becomes brighter and brighter.
 Referenced by issue #64159, Crash on frame move in timeline
 Referenced by issue #64161, Crashing using undo and multiple windows
+Referenced by issue #64162, 2.8 | Reload and relocate break linked rigs with proxies
