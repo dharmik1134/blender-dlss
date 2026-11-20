@@ -1,2 +1,3 @@
 Referenced by issue #140129, Vulkan: Crash when rendering animation with EEVEE
 Referenced by issue #140106, Vulkan: Mouse input lagging using X11
+Referenced by issue #133513, Blender crashing with GPU subdivision on specific meshes - OpenGL TDR error in the windows event manager
