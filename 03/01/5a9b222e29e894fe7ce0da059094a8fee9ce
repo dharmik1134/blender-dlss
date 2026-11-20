@@ -5,3 +5,4 @@ Referenced by issue #94042, Blender crashing every once in a while, when renderi
 Referenced by issue #94045, Selecting vertices and centering the model crashes Blender
 Referenced by issue #94033, Line Art - intersection lines do not receive weight transfers
 Referenced by issue #94016, Pose Library: Clicking through the interface
+Referenced by issue #94009, Instance on Points can't output attribute
