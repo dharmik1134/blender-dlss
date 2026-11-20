@@ -1,1 +1,2 @@
 Referenced by issue #59800, Crash when unwrapping UV on object imported from .stl and entering texture paint mode.
+Referenced by issue #59797, alt+LMB is Reserved on Linux Mint, can't loop select
