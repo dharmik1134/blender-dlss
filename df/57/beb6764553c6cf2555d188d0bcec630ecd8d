@@ -13,3 +13,4 @@ Referenced by issue #132660, Overlay Next: Multires sculpt mask is not visible
 Referenced by issue #132663, Object selection in viewport is broken on select platforms
 Referenced by issue #132665, Transfer Mode: Some objects cannot be picked to switch to
 Referenced by issue #132666, Wireframes not transparent in sculpt & painting modes
+Referenced by issue #132649, Debug build: Memory leak of GLShader due to Cycles render
