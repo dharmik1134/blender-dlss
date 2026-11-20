@@ -1,1 +1,2 @@
 Referenced by commit e16e43dcde0, Anim: Make `experimental.use_animation_baklava` read-only when non-exp
+Referenced by issue #133333, Crash with Object Info node importing object with geometry nodes
