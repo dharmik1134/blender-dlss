@@ -7,3 +7,4 @@ Referenced by issue #128126, Nodes: Hidden Node Groups Not Searchable In Add Nod
 Referenced by issue #128131, Pointer stays locked in "Move" mode even when showing the "Select" box.
 Referenced by issue #128071, GP3: Fill Tool Incorrect or missing UV's.
 Referenced by issue #128034, Grease Pencil: Active material does not switch back properly after pinned material
+Referenced by issue #128027, Brush Assets: Erase tool in GP draw mode remember non-eraser brushes as active when switching
