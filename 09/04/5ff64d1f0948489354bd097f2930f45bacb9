@@ -2,3 +2,4 @@ Referenced by issue #82962, Crash when changing lattice resolution with Vertex G
 Referenced by issue #82964, Lattice Vertex Group (isolation) broken
 Referenced by issue #82797, Cascaded shadows produced with EEVEE with orthographic camera loose resolution.
 Referenced by issue #82799, Viewport controls are broken in 2.92 for tablets
+Referenced by issue #82783, Number keys cannot be mapped in the 3D viewport
