@@ -37,3 +37,4 @@ Referenced by issue #80249, Bug in rotation of mesh multiple times in multiple a
 Referenced by issue #80240, went from 2.79 to 2.83 and its really slow for modelling
 Referenced by issue #80228, upon splitting window, "Tool settings" disappears completely
 Referenced by issue #80212, looping through curve points error
+Referenced by issue #80217, Crash when appending object using operator called from template icon view, followed by undo
