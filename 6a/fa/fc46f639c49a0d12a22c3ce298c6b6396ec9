@@ -4,3 +4,4 @@ Referenced by issue #90646, Sequencer hangs after transforming strips
 Referenced by issue #90423, Cycles - Render Pass contains black pixels with no values
 Referenced by issue #89630, FBX/OBJ Import - Show Backfaces makes object look wrong and is ON by default.
 Referenced by issue #89487, Crash adding Rigid Body to object with shared mesh data
+Referenced by issue #89417, Only one instance shown if object being instanced consists only of verts and edges
