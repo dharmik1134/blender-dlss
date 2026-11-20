@@ -2,3 +2,4 @@ Referenced by issue #138827, Sculpt Mode: Line Project tool not working on scale
 Referenced by issue #138790, Point Cloud: Applying empty Geometry Nodes modifier crashes Blender 4.5.0 Alpha
 Referenced by issue #138767, [EEVEE] - Cast Shadows lose quality and resolution when viewed from afar even when using Cameras with high Focal Length
 Referenced by issue #138771, VSE: Strip scaling on the Preview view type is broken
+Referenced by issue #138775, Vulkan: F12 rendering rain_restaurant scene leads to crash
