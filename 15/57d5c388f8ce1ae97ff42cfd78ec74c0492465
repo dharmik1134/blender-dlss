@@ -3,3 +3,4 @@ Referenced by issue #143674, Pose bone transform has much worse CPU performance 
 Referenced by issue #143599, EEVEE: HDRI lighting does not illuminate correctly compared to previous version
 Referenced by issue #143600, Regression: Library overrides on custom properties are not automatically created and do not persist
 Referenced by issue #143551, Crash when setting default_value for a color socket on a material node group
+Referenced by issue #143542, Missing Media Type when saving render from VSE template
