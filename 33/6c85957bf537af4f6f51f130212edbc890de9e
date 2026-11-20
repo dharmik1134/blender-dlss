@@ -7,3 +7,4 @@ Referenced by issue #142968, 4.5.0 LTS ~ Generated coordinates shifting when def
 Referenced by issue #142956, VSE: Retiming keys are broken
 Referenced by issue #142963, Image Texture painting 3D color sampling broken + Crash
 Referenced by issue #142909, Python collection methods items() & keys() cause a system-error with non UTF8 keys
+Referenced by issue #142871, Regression: Two cursors visible when panning area header while hovering over input field
