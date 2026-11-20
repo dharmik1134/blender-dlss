@@ -1,1 +1,2 @@
 Referenced by commit 5d5cf530812, Fix T89484: NLA "Remove Empty Animation Data" missing Outliner refresh
+Referenced by issue #84586, Use-after-free when expanding hierarchy in Outliner after deleting NLA track
