@@ -5,3 +5,4 @@ Referenced by issue #71031, box selecting small items in all draw modes (wirefra
 Referenced by issue #70916, UV editor overlays not working properly on MacOS
 Referenced by issue #70899, Looptools circle fails when new plane created aligned to view
 Referenced by issue #70886, File Browser rename does not work
+Referenced by issue #70887, GPencil: Edit lines are not displayed in the right place when the drawing plane is View or Cursor
