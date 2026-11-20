@@ -11,3 +11,4 @@ Referenced by issue #64105, Ctrl, Shift, Alt keys not working or stuck at presse
 Referenced by issue #64107, Bevel Tool / Vertex Only : width/depth value is wrong.
 Referenced by issue #64081, Eevee glitching [Linux, Radeon GPU]
 Referenced by issue #64084, Particle emitter doesnt hide
+Referenced by issue #64064, Weight paint doesn't display on meshes with subdivision modifier
