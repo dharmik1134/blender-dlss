@@ -10,3 +10,4 @@ Referenced by issue #71767, crash , blender 2.82, with the new splash screen ble
 Referenced by issue #71749, Shrink Wrap Modifier: Default shrink wrap surface constraint option yield inert results on objects with overlapping vertices and same topology
 Referenced by issue #71752, Error Render + FreeStyle
 Referenced by issue #71716, Blender 2.82 Alpha exits unexpectedly
+Referenced by issue #71722, Alembic speed decrease for deforming geometry
