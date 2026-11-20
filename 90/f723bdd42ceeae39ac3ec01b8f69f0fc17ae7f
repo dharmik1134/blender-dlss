@@ -1,3 +1,4 @@
 Referenced by commit 65922189470, Fix #150712: UI: Tree View: select state disappear
 Referenced by commit bc26e3c654e, Fix #149578: Failing modifier_set_active() poll
 Referenced by issue #150748, Fix #150712: UI: Tree View: select state disappear
+Referenced by issue #149623, Fix #149578: Failing modifier_set_active() poll
