@@ -1,0 +1,1 @@
+Referenced by issue #82818, Bump map texture painting in 3d viewport applies gamma correction to 32-bit float noncolor image data.
