@@ -1,2 +1,3 @@
 Referenced by commit fbf6fd7bae3, Fix: Images: Image buffer color space lost in some cases
 Referenced by commit 6d1273270e3, Fix #161709: Crash when saving an image while painting
+Referenced by commit 2a1ca5553ba, Fix #159873: Potential crash in 2D image painting
