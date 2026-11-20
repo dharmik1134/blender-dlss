@@ -2,3 +2,4 @@ Referenced by commit 7108320a65b, Fix #152121: Blender 5.0 dependency cycle on p
 Referenced by commit baafbd8e952, Anim: Remove `PBONE_SELECTABLE` macro
 Referenced by commit 0c36ed91dbe, Refactor: Remove usage of std::deque
 Referenced by commit 809f7abfb6c, Fix #144364: Incorrect RNA update function called for Bones
+Referenced by issue #153229, Driver for bone property disappears when pose bone is renamed
