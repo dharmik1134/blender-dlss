@@ -24,3 +24,4 @@ Referenced by issue #64499, Edit Mode - Intel HD 4x00 display glitch on Windows 
 Referenced by issue #64483, Blender crash when we close the render window if we have selected Blener File in Outliner.
 Referenced by issue #64484, Loop in Outliner, Data API (Images/Any image/Oiginal ID).
 Referenced by issue #64486, Blender 2.8 FBX Import/Export Broken
+Referenced by issue #64489, Texture Paint Crash
