@@ -1,2 +1,3 @@
 Referenced by commit 5681d41ca59, Fix: GPU: Wrong default size for compute local group size
 Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
+Referenced by issue #124984, HDRi lighting does not correctly apply in EEVEE Next on older AMD GPU drivers
