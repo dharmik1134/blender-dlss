@@ -8,3 +8,4 @@ Referenced by issue #159338, `blender_factory_startup_vulkan.cmd` does not use V
 Referenced by issue #159340, Cycles: Hair particles artifact and mesh deformation during animation playback
 Referenced by issue #159341, Simulation Node Contained by Node Group inside Closure Will Cause Error
 Referenced by issue #159327, String To Image: CJK characters (e.g. Chinese) characters render as tofu (missing glyphs) with default font
+Referenced by issue #159330, Online asset browser icons fail to load after having two asset browsers open at the same time
