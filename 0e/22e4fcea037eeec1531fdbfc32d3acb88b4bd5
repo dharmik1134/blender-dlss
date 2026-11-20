@@ -4,3 +4,4 @@ Referenced by issue #139415, Copy and paste betwen blenders not working in video
 Referenced by issue #134309, Blender 4.3 has incorrect SVG Export resolution
 Referenced by issue #133776, Automatic weights inacurate and no way to fix it in weight painter
 Referenced by issue #133642, Cycles incorrect Adaptative Sampling or wrong Debug Sample Count aov values
+Referenced by issue #133549, during render - Error reading pixels from the tile file Failed OpenEXR read: Error reading pixel data from image file Data decompression failed.
