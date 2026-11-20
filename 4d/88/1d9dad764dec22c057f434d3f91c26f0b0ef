@@ -12,3 +12,4 @@ Referenced by issue #91615, Instant crash when dragging video file into video ed
 Referenced by issue #91603, Cycles crash hiding/unhiding volumes
 Referenced by issue #91604, Geometry nodes: object disabled for render but used in geometry nodes not working
 Referenced by issue #91590, Baking specular does not use smooth normal for view direction
+Referenced by issue #91593, Black shapes on geometry when using Shade Smooth and Cycles.
