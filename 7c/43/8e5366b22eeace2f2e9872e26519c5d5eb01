@@ -21,3 +21,4 @@ Referenced by issue #59982, EEVEE - Distance Bump/Normal's Spec dancing - animat
 Referenced by issue #59985, Crash after selecting default material for brush in default 2D Animation setup
 Referenced by issue #59968, Shrink/Flatten broken
 Referenced by issue #59969, Blender 2.8 triggers GPU lockup when entering Edit Mode
+Referenced by issue #59970, Blender crashing when opening file without blender being opened
