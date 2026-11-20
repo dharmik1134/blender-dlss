@@ -1,3 +1,4 @@
 Referenced by issue #88566, Mantaflow inflow with shapekeys is not working anymore (regression)
 Referenced by issue #74954, Segmentation fault: 11 while opening addon preferences panel OSX
 Referenced by issue #74858, Grease Pencil Linked to other Scene will lose data
+Referenced by issue #74847, "In Front" in Edit Mode Visual Glitches
