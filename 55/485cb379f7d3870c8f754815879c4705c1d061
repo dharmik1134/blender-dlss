@@ -37,3 +37,4 @@ Referenced by issue #107564, Eevee. Second transparent layer is disappearing at 
 Referenced by issue #107490, gltf export fail; parent_bone not being ignored when Parent Type is "Object"
 Referenced by issue #107432, At the beginning of rendering, has been stopping at building 0ptiX acceleration structure
 Referenced by issue #107420, Blender Crashes when I click on Bake
+Referenced by issue #107359, Lineart modifier UVs rotate randomly when combined with Subdivision modifier (request to backport to 3.3 LTS)
