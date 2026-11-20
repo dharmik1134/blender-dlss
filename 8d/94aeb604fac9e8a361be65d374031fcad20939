@@ -17,3 +17,4 @@ Referenced by issue #104823, Crash with GPU and OpenCL on Linux
 Referenced by issue #104779, Alembic Export Selection exports entire Hierarchy
 Referenced by issue #104731, Library-Override Not able to edit "Strip time Keyframe" value in sidebar panel in graph-editor
 Referenced by issue #104576, Action assigned to an object is unlinked when performing user_remap()
+Referenced by issue #104562, LineArt wrong intersection detection on scene collections containing intersecting object
