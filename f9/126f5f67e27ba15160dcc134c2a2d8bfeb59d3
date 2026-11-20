@@ -1,3 +1,4 @@
 Referenced by issue #157570, Crash undoing SVG as grease pencil import after renaming a object
 Referenced by issue #151162, "Bounding Box" viewport display mode doesn't show all instances when scattering large numbers of instances
 Referenced by issue #150328, File Output Node doesn't accept slashes
+Referenced by issue #150138, Inaccurate conversion of neutral color normal map to Rec.2020 in Node Group
