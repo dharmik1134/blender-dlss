@@ -6,3 +6,4 @@ Referenced by issue #76312, Liquid simulation Particle/Mesh vanishes - Only Doma
 Referenced by issue #76313, Redo in Multires doesn't bring back stroke made after a subdivide
 Referenced by issue #76300, Blender crash when using layer brush with stroke method set to "anchored"
 Referenced by issue #76302, Multires Rebuild Subdivision shrinks shape
+Referenced by issue #76291, 2.83 multires modify broken Bug
