@@ -12,3 +12,4 @@ Referenced by issue #111594, Objects for Workbench render don't showing in Viewp
 Referenced by issue #111583, Reopening a file doesn't keep 3D viewport header "tool settings" section hidden
 Referenced by issue #111576, Unnecessary write operations on blender_assets.cats.txt
 Referenced by issue #111578, 4.0 alpha: Cycles Principled fresnel gloss component unaffected by specular control
+Referenced by issue #111562, Solid View is Glitchy
