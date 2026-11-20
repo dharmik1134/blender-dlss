@@ -11,6 +11,7 @@
 
 #include "BKE_paint_bvh_pixels.hh"
 
+#include "../../../../../../../../../Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSControl.h"
 #include "PRF_profile.hh"
 
 namespace blender::bke::pbvh::pixels {
@@ -76,22 +77,22 @@ static inline float4 lerp(const float4 &v0, const float4 &v1, const float t)
   return math::interpolate(v0, v1, t);
 }
 
-float3 PaintHashGrid::calc_factors(const float3 position, std::pair<int3, int3> min_max) const
+float3 PaintHashGrid::calc_uvw(const float3 position, std::pair<int3, int3> cell_0_and_1) const
 {
-  const int3 cell_min = min_max.first;
-  const int3 cell_max = min_max.second;
+  const int3 cell_0 = cell_0_and_1.first;
+  const int3 cell_1 = cell_0_and_1.second;
 
   const float3 base_offset = position - bounds_.min;
-  const float3 cell_min_center_pos = float3(cell_min) * dim_ + dim_ / 2.0f;
+  const float3 cell_0_center_pos = float3(cell_0) * dim_ + dim_ / 2.0f;
 
-  const float3 cell_max_center_pos = float3(cell_max) * dim_ + dim_ / 2.0f;
-  const float3 divisor = cell_max_center_pos - cell_min_center_pos;
+  const float3 cell_1_center_pos = float3(cell_1) * dim_ + dim_ / 2.0f;
+  const float3 divisor = cell_1_center_pos - cell_0_center_pos;
 
-  BLI_assert(cell_max_center_pos.x >= cell_min_center_pos.x);
-  BLI_assert(cell_max_center_pos.y >= cell_min_center_pos.y);
-  BLI_assert(cell_max_center_pos.z >= cell_min_center_pos.z);
-  const float3 clamped = math::clamp(base_offset, cell_min_center_pos, cell_max_center_pos);
-  const float3 relative = clamped - cell_min_center_pos;
+  BLI_assert(cell_1_center_pos.x >= cell_0_center_pos.x);
+  BLI_assert(cell_1_center_pos.y >= cell_0_center_pos.y);
+  BLI_assert(cell_1_center_pos.z >= cell_0_center_pos.z);
+  const float3 clamped = math::clamp(base_offset, cell_0_center_pos, cell_1_center_pos);
+  const float3 relative = clamped - cell_0_center_pos;
 
   const float3 factors = math::safe_divide(relative, divisor);
   BLI_assert(factors.x >= 0.0f && factors.x <= 1.0f);
@@ -101,7 +102,7 @@ float3 PaintHashGrid::calc_factors(const float3 position, std::pair<int3, int3> 
   return factors;
 }
 
-float4 PaintHashGrid::interpolate_color_at(const float3 position) const
+float4 PaintHashGrid::trilinear_interpolate_color_at(const float3 position) const
 {
   PRF_scope(ProfileCategory::Editor);
   /* Calculate the 8 NN cells, floor the offset to find the lower bound, add 1 to find the upper
@@ -109,35 +110,42 @@ float4 PaintHashGrid::interpolate_color_at(const float3 position) const
   const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
   const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
 
-  Array<float4, 8> neighbor_colors = get_neighbor_colors(std::make_pair(cell_min, cell_max));
-  return interpolate_color_at(position, std::make_pair(cell_min, cell_max), neighbor_colors);
+  Array<float4, 8> neighbor_colors = get_trilinear_neighbor_colors(
+      std::make_pair(cell_min, cell_max));
+  return trilinear_interpolate_color_at(
+      position, std::make_pair(cell_min, cell_max), neighbor_colors);
 }
 
-float4 PaintHashGrid::interpolate_color_at(const float3 position,
-                                           const std::pair<int3, int3> min_max,
-                                           const Array<float4, 8> &neighbor_colors) const
+float4 PaintHashGrid::trilinear_interpolate_color_at(const float3 position,
+                                                     const std::pair<int3, int3> cell_0_and_1,
+                                                     const Array<float4, 8> &neighbor_colors) const
 {
   PRF_scope(ProfileCategory::Editor);
-  const int3 cell_min = min_max.first;
-  const int3 cell_max = min_max.second;
-  const float3 factors = calc_factors(position, std::make_pair(cell_min, cell_max));
+  const float3 uvw = calc_uvw(position, cell_0_and_1);
 
-  const float4 v_00 = lerp(neighbor_colors[0], neighbor_colors[1], factors.x);
+  const float4 v_00 = lerp(neighbor_colors[0], neighbor_colors[1], uvw.x);
 
-  const float4 v_01 = lerp(neighbor_colors[2], neighbor_colors[3], factors.x);
-  const float4 v_0 = lerp(v_00, v_01, factors.y);
+  const float4 v_01 = lerp(neighbor_colors[2], neighbor_colors[3], uvw.x);
+  const float4 v_0 = lerp(v_00, v_01, uvw.y);
 
-  const float4 v_10 = lerp(neighbor_colors[4], neighbor_colors[5], factors.x);
+  const float4 v_10 = lerp(neighbor_colors[4], neighbor_colors[5], uvw.x);
 
-  const float4 v_11 = lerp(neighbor_colors[6], neighbor_colors[7], factors.x);
-  const float4 v_1 = lerp(v_10, v_11, factors.y);
+  const float4 v_11 = lerp(neighbor_colors[6], neighbor_colors[7], uvw.x);
+  const float4 v_1 = lerp(v_10, v_11, uvw.y);
 
-  const float4 v = lerp(v_0, v_1, factors.z);
+  const float4 v = lerp(v_0, v_1, uvw.z);
 
   if (v == float4(-1.0f)) {
     BLI_assert(0);
     return float4(0.0f);
   }
   return v;
+}
+
+float4 PaintHashGrid::tricubic_interpolate_color_at(const float3 position,
+                                                    const std::pair<int3, int3> min_max,
+                                                    const Array<float4, 64> &neighbor_colors) const
+{
+
 }
 }  // namespace blender::bke::pbvh::pixels

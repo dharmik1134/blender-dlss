@@ -1621,7 +1621,7 @@ static void calc_average_color(ImageData &image_data,
         VectorSet<std::pair<int3, int3>> cell_min_maxes;
         Array<int> pixel_groups(pixels_to_fill.size());
         pixels_to_fill.foreach_index([&](const int tile_pixel_i, const int pos) {
-          const std::pair<int3, int3> cell_min_max = color_grid.get_neighbor_min_max(
+          const std::pair<int3, int3> cell_min_max = color_grid.get_trilinear_neighbor_min_max(
               scratch_tile_positions[tile_pixel_i]);
           pixel_groups[pos] = cell_min_maxes.index_of_or_add(cell_min_max);
         });
@@ -1638,12 +1638,12 @@ static void calc_average_color(ImageData &image_data,
         threading::parallel_for(groups.index_range(), 64, [&](const IndexRange range) {
           for (const int group_i : range) {
             const std::pair<int3, int3> cell_min_max = cell_min_maxes[group_i];
-            const Array<float4, 8> neighbor_colors = color_grid.get_neighbor_colors(cell_min_max);
+            const Array<float4, 8> neighbor_colors = color_grid.get_trilinear_neighbor_colors(cell_min_max);
             groups[group_i].foreach_index(
                 [&](const int tile_pixel_i) {
                   const float3 sample_position = scratch_tile_positions[tile_pixel_i];
 
-                  scratch_tile_colors[tile_pixel_i] = color_grid.interpolate_color_at(
+                  scratch_tile_colors[tile_pixel_i] = color_grid.trilinear_interpolate_color_at(
                       sample_position, cell_min_max, neighbor_colors);
                   color_grid.tag(sample_position);
                 },
