@@ -1,2 +1,3 @@
 Referenced by issue #131640, modulo math in shader editor puts out wrong values in Eevee
 Referenced by issue #131633, Add Object Tool gizmo does not show correct bounds
+Referenced by issue #131611, Viewport Rendering: Materials randomly missing color and roughness information
