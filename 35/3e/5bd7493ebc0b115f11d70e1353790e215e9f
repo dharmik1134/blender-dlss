@@ -64,3 +64,4 @@ Referenced by issue #79413, Metaballs as particles vanish on animation
 Referenced by issue #79402, redo_post & redo_pre handlers get called after operator property changed
 Referenced by issue #79403, Bake All Physics skips frames when baking particle systems.
 Referenced by issue #79376, Apple Magic Mouse returns event.value NOTHING instead of NORTH or SOUTH
+Referenced by issue #79379, Magenta / Pink noise on rendering
