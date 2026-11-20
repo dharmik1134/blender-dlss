@@ -1,1 +1,2 @@
 Referenced by commit 4919f331f90, Fix: Shader C++ compilation build error
+Referenced by issue #155345, v5.1: environment texture is incorrectly reflected in the viewport
