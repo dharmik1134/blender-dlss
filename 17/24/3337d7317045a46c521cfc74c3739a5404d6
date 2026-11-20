@@ -4,3 +4,4 @@ Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up
 Referenced by issue #90447, Blender 3.0 Drivers on transform locks aren't driver colored
 Referenced by issue #90393, Why are the curve sampling vertices not on the curve, on the mesh?
 Referenced by issue #90374, Blender doesn't start, probably after 'GHOST/X11: enable EGL' commit
+Referenced by issue #90344, eevee random faces and objects render as transparent in final render as animation
