@@ -77,3 +77,4 @@ Referenced by issue #109395, light and camara won't move (further more, if you s
 Referenced by issue #109396, Desktop Shows in Blender Viewport
 Referenced by issue #109372, Crash when selecting line art
 Referenced by issue #109376, Generated Texture Coordinates for geometry nodes may be wrong depending on join order
+Referenced by issue #109363, GP Fill Tool not working on Mac with Metal GPU Backend
