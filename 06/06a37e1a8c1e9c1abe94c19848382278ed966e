@@ -6,3 +6,4 @@ Referenced by issue #88572, Blender Crashes when I double the resolution in Eeve
 Referenced by issue #88565, sharp edges on bump map despite 32-bit bump image
 Referenced by issue #88566, Mantaflow inflow with shapekeys is not working anymore (regression)
 Referenced by issue #88552, Cycles changing Render Passes in viewport does not work
+Referenced by issue #88557, Geometry Nodes result looks a lot different in viewport vs. render
