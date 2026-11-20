@@ -3,3 +3,4 @@ Referenced by issue #137426, Density input in "mesh to volume" gives error when 
 Referenced by issue #137319, import FBX issue
 Referenced by issue #137289, add on installation problem
 Referenced by issue #136931, 4.2.8 LTS Does not recognize my GPU
+Referenced by issue #136784, `wireframe_color_type` in a new window
