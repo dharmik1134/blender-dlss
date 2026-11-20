@@ -45,3 +45,4 @@ Referenced by issue #104307, Blender completely crashing while rotating camera i
 Referenced by issue #104313, Custom nodes appear in search results for tree types that don't support them
 Referenced by issue #104277, Глюки при работе с объектами, при созданном материале.
 Referenced by issue #104208, Origin on collection can't be changed
+Referenced by issue #104209, Layers working bad - restriction toogles are not stored and reseting
