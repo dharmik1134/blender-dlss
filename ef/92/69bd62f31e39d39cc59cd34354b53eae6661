@@ -2,3 +2,4 @@ Referenced by issue #92480, geo nodes group hide value doesnt work on modifier i
 Referenced by issue #92438, EEVEE is ghosting with viewport denoising enabled.
 Referenced by issue #92442, enabling motion blur in EEVEE stops cryptomatte object from working.
 Referenced by issue #92406, It is not possible to set a hotkey to Transfer Sculpt Mode
+Referenced by issue #92387, Crash with Geometry Nodes 2.93 file
