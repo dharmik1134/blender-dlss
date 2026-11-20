@@ -1,3 +1,4 @@
 Referenced by issue #104073, Unable to add more than two sequence strips in one channel
 Referenced by issue #103632, Regression: Trim Curve at 100% Causing Jumping of vertices away from the original position
 Referenced by issue #103520, Regression: Using Bright/Contrast option on selected faces (paintmask) in Vertex Paint mode broken
+Referenced by issue #103146, Vertex select select won't
