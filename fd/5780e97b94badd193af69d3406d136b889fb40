@@ -1,0 +1,1 @@
+Referenced by issue #153253, bpy.utils.preset_find doesn't work for extensions
