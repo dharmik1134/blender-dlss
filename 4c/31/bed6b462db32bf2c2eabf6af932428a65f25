@@ -23,3 +23,4 @@ Referenced by issue #58511, Mesh displacement update in eevee/cycles
 Referenced by issue #58471, Crash when rendering smoke in cycles
 Referenced by issue #58453, Crash when rendering with stereoscopy->Multi-View
 Referenced by issue #58445, Can`t re open prevusly saved file
+Referenced by issue #58432, Crashing when animating any property in the Grease Pencil material properties
