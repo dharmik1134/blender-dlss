@@ -84,3 +84,4 @@ Referenced by issue #157714, IK Pole Target assignment renders IK rotation limit
 Referenced by issue #157717, KHR_lights_punctual exports point light color as [1,1,1] regardless of Light properties color in Blender 5.1.0
 Referenced by issue #157690, Grease Pencil: Selection in stroke selection mode is unpredictible with curves
 Referenced by issue #157694, "Import SVG as Grease Pencil" not working correctly in 5.1 (file that worked in 5.0)
+Referenced by issue #157668, Grease Pencil: Transform center ignores layer transform
