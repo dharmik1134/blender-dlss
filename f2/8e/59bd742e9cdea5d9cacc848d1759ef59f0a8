@@ -2,3 +2,4 @@ Referenced by issue #78570, Vert/Edge slide doesn't preserve UVs
 Referenced by issue #78498, Text cursor not visible on Text Object editing (SOLVED)
 Referenced by issue #78503, Disabled layout portion passes mouse through.
 Referenced by issue #78487, EEVEE Motion Blur defocus static armature parented to a non defocused object.
+Referenced by issue #78482, Selection is covered by unselected geometry in ortho display in wireframe mode
