@@ -2,3 +2,4 @@ Referenced by issue #82384, Custom Properties for ShaderNodeTree do not save in 
 Referenced by issue #82277, Poor Boolean Performance 2.91 Beta
 Referenced by issue #82002, Default button in File Browser does not always listen to the Return / Enter key (regression)
 Referenced by issue #82014, Backface culling not working when exact boolean is applied
+Referenced by issue #81991, Viewport, option Scene Ligts and Scene world influence to color management.
