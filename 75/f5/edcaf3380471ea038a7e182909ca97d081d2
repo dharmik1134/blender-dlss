@@ -4,3 +4,4 @@ Referenced by issue #94382, Blender ignoring BW in animation render, alwawys col
 Referenced by issue #94103, Opening context menu deselects everything with Industry Compatible keymap
 Referenced by issue #94064, Empty with images as jpg and png not working in final render Cycles and Eve from camera
 Referenced by issue #93078, Changing rotation axis in operator panel has no effect
+Referenced by issue #92934, Crash rendering with wrong image path in image node [Compositor, Shader Editor]
