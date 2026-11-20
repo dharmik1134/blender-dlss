@@ -1,1 +1,2 @@
 Referenced by commit 780b8ee4156, Fix #144592: FBX exporter: Invalid memory access when exporting tangents.
+Referenced by issue #141885, Redo panel doesn't show the complete operator name
