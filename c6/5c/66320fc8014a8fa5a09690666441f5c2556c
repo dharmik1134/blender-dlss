@@ -5,3 +5,4 @@ Referenced by issue #79929, Cycles OpenImageDenoise makes Blender crash on MacOS
 Referenced by issue #79933, EEVEE Glowing Shadow between Two Objects with SSS
 Referenced by issue #79938, EEVEE: Volumetric simulation show ghosting in playback
 Referenced by issue #79924, Sculpt: Can't orbit around a defined / unmasked area when you set the pivot point in sculpt mode
+Referenced by issue #79925, It seems that the option to expand the workspace to full screen does not work
