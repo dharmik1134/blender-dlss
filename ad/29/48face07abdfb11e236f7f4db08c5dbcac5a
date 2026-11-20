@@ -1,2 +1,3 @@
 Referenced by issue #96210, [Cycles] Energy Conservation broken with Principled BSDF when using Albedo over 0.9, no clamping and no filter glossy
 Referenced by issue #96212, bpy.data.libraries.load returns bpy_lib and not 2 objects
+Referenced by issue #96216, GPencil: Crash when opening a file that has a gpencil data block with layer transforms
