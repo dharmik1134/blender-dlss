@@ -13,3 +13,4 @@ Referenced by issue #111486, Knife Project
 Referenced by issue #110227, model disappears in solid and structure mode
 Referenced by issue #110143, dope sheet handle separated
 Referenced by issue #109721, Alembic animation import missing dynamically spawned objects
+Referenced by issue #108631, `node.dimensions[:] == (0.0, 0.0)` when creating the nodes with python without shader editor space
