@@ -7,3 +7,4 @@ Referenced by issue #97868, MNEE shadow/caustic do not respect transparency (dar
 Referenced by issue #97869, MNEE no respect to volumetric inside glass
 Referenced by issue #97853, Crash upon entering Edit Mode and toggling X-Ray
 Referenced by issue #97854, overlay_shader_shared.h:XX:0: Error: C7011: implicit cast from "int" to "uint"
+Referenced by issue #97849, Blender 3.2 gpu shader overlay crash
