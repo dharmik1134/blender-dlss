@@ -91,3 +91,4 @@ Referenced by issue #78157, Scrolling in any windows or panel using the right si
 Referenced by issue #78161, Workbench refactor causes significant performance regression with workbench shadows
 Referenced by issue #78146, Scroll bar use crashes blender
 Referenced by issue #78135, "Cursor to selected" give wrong cursor position
+Referenced by issue #78137, F3 search related bug.
