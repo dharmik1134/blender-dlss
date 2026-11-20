@@ -5,3 +5,4 @@ Referenced by issue #99940, Lag and buggy after hours of working
 Referenced by issue #99061, Variable triangulation causes popping of vertex data (like UV) on deforming meshes
 Referenced by issue #94826, Face Normals display as NOT mirrored when Mirror Modifier is used
 Referenced by issue #82715, Using another Mesh for Texture Indices (Texture Space / Generated Texture Coordinates)
+Referenced by issue #81573, Users refcount not incremented when creating a proxy but decremented when deleting it
