@@ -23,3 +23,4 @@ Referenced by issue #147728, bmesh.ops duplicate & split does not accept a 'dest
 Referenced by issue #147609, Vector properties in the user interface, cannot have multi-input interaction, when a driver is used
 Referenced by issue #147479, Curve Radius - Spline Parameter not working
 Referenced by issue #146932, Scale Interface behavior does apply to Text Editor, Outliner
+Referenced by issue #146829, Vertices not maintaining their normals when duplicated or separated
