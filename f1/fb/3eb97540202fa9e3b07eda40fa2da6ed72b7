@@ -1,2 +1,3 @@
 Referenced by issue #75405, Crash when increasing text object bevel depth
 Referenced by issue #75231, Cloth physics cache gets reset by changing object materials
+Referenced by issue #75233, Tooltips for multiple bake options are identical
