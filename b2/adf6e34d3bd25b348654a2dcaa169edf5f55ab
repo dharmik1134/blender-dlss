@@ -1,2 +1,3 @@
 Referenced by commit 3e9bfb97cc4, Fix: Vulkan: Image views of pooled textures leak during redraw
 Referenced by issue #165233, Fix: Vulkan: Image views of pooled textures leak during redraw
+Referenced by issue #165098, Blender randomly hang , crash, or freeze OS when using transform node in the node backdrop viewer...
