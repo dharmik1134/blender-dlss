@@ -4,3 +4,4 @@ Referenced by issue #131630, Geometry Nodes: Attribute viewport overlay artifact
 Referenced by issue #128381, Grease Pencil: Minimum radius clamping for rendering not working as intended
 Referenced by issue #127249, Missing update tags for geometry node input IDProperties
 Referenced by issue #126515, GPv3: Brush radius sensitivity does not consider zoom level
+Referenced by issue #126050, Fix #125157: Sculpt multires crashes on box mask and duplicated stroke
