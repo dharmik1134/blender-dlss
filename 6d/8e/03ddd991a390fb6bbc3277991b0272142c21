@@ -6,3 +6,4 @@ Referenced by issue #81102, Blender crashing a lot randomly in the rendered view
 Referenced by issue #80736, Cycles CPU Preview Artifact
 Referenced by issue #80306, Blender Crash when toggling object visibility Holdout.
 Referenced by issue #80265, Cycles ray visibility broken in render/viewport
+Referenced by issue #80227, Segmentation fault when adding material slot in cycles rendered view
