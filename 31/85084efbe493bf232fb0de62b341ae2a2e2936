@@ -1,3 +1,4 @@
 Referenced by issue #88126, Geometry Nodes: Resample curve node, crash when duplicating spline point
 Referenced by issue #88128, Displacement in a shader on volumetrics starts to work only after connecting a shader into the surface output socket
 Referenced by issue #88123, Crash when setting clipping region
+Referenced by issue #87429, Curve evaluation / to points for instancing
