@@ -1,2 +1,3 @@
 Referenced by commit d825545217b, Fix: Materials: Potential crashes with unsanitized material slots
 Referenced by commit 3fc3186bfb0, Fix #160789: Crashes due to invalid active material indices
+Referenced by issue #161139, Fix #160789: Crashes due to invalid active material indices
