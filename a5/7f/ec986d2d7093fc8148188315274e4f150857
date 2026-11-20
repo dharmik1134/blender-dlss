@@ -1,3 +1,4 @@
 Referenced by issue #67000, Mistaken bug report, please delete.
 Referenced by issue #64453, Blender 2.8. Critical bug. Workbench shadows broken from today. [mainly with instances]
 Referenced by issue #64031, UV Sculpting doesn't work in 2.8
+Referenced by issue #64005, Grease Pencil: Clamping pixels does not always work
