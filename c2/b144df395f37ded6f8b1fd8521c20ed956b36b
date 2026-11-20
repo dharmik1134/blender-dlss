@@ -6,3 +6,4 @@ Referenced by issue #84201, Blender import obj from Marvelous Designer error
 Referenced by issue #84121, Graphical Bug Rx580
 Referenced by issue #81397, crush by moving a object
 Referenced by issue #81312, Cycles motion blur have only 1 substep
+Referenced by issue #81213, Blender freezes whole OS when trying to change size of the windows in the Shading tab
