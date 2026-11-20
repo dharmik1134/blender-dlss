@@ -2,3 +2,4 @@ Referenced by commit 109721cf00b, Fix: Errors in python test helper script
 Referenced by issue #155719, VSE: Frequent crashes after changing sound speed and playing/rendering audio
 Referenced by issue #154927, Crash dialog: "Restart" does not recover autosave properly
 Referenced by issue #154928, Corrupt file browser thumbnails if changing size during generation
+Referenced by issue #154779, Fix: Errors in python test helper script
