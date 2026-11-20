@@ -67,3 +67,4 @@ Referenced by issue #130250, Copy to selected modifier crash using Quick Favorit
 Referenced by issue #130237, Blender Crash
 Referenced by issue #130230, Mesh Artifacts when switching to Ortho Mode
 Referenced by issue #130207, the compositing's corp node is not work
+Referenced by issue #130152, Geometry Nodes: Should Realize Instances Node flip normals if scale is negative?
