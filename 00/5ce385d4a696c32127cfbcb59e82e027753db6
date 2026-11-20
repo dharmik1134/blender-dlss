@@ -6,3 +6,4 @@ Referenced by issue #147776, Cropping misaligned when proxy_render_size is not 1
 Referenced by issue #142784, Grease Pencil's NURBS stroke is rendered incorrectly
 Referenced by issue #142674, Evaluation of objects with shared mesh
 Referenced by issue #142296, Severe Performance Issues in Blender 4.5.0 LTS during Modeling with (Bevel) Modifiers
+Referenced by issue #142009, Preferences - Extensions/Addon Tags - Not showing as property is not found
