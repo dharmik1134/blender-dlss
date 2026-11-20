@@ -1,3 +1,4 @@
 Referenced by issue #158499, Asset Library Thumbnails broken in a bizarre way when images aren't 256x256
 Referenced by issue #158474, Crash - 5.2 Merge Point Cluster Node
 Referenced by issue #158464, Background-mode crash in supports_barycentric_whitelist on macOS 26 + Apple Silicon
+Referenced by issue #158457, Retiming keys grabbed even when invisible
