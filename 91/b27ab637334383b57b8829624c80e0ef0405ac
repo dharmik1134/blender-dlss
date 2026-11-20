@@ -1,2 +1,3 @@
 Referenced by commit ddcfc46ee65, Fix #119544: Cage modifier deformation ignored in next modifier
 Referenced by commit 2824e456781, Fix #115510: Poly Build does not update snapped geometry
+Referenced by commit 29a338811cf, Fix #110411: Mesh loop cut preview uses final instead of cage positions
