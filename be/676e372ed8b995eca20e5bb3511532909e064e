@@ -1,2 +1,3 @@
 Referenced by commit 1ecb6318230, Fix: VSE: Crash when setting speed where retiming key is not clamped properly
 Referenced by commit ccaadc266d5, Fix: VSE: Retiming movement jumps back and forth for different FPS media
+Referenced by issue #163208, Fix: VSE: Crash when setting speed where retiming key is not clamped properly
