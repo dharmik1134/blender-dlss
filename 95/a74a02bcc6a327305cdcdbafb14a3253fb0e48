@@ -5,3 +5,4 @@ Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #122805, Blender crashes when creating an object without any faces (e.g. Circle) while "Show Overlays" is off, then Overlays are turned on
 Referenced by issue #122786, Multiresolution > Apply Base produces garbled meshes
 Referenced by issue #121911, macOS: Interference with sound in other applications
+Referenced by issue #121905, Spacebar action "Tools" freezes and crashes Blender
