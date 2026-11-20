@@ -73,3 +73,4 @@ Referenced by issue #91617, eevee with motion blur and time remapping fail rende
 Referenced by issue #91607, GPencil:  Tint modifier "apply" removes the effect
 Referenced by issue #91568, Hair particle distribution can be extremely slow
 Referenced by issue #91569, Hair Particle Viewport Display on Amount settings look like in the final render in EEVEE. (Cycles work fine)
+Referenced by issue #91570, CPU and GPU tiles do not have the same light rendering
