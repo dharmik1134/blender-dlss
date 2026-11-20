@@ -1,2 +1,3 @@
 Referenced by issue #78269, Mirror modifier lost UV offset only
 Referenced by issue #76446, Quaternions at 0,0,0,0 locks rotation.
+Referenced by issue #76281, The Cycles viewport stats has poor spacing alongside the new general viewport stats
