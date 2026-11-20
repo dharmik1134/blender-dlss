@@ -9,3 +9,4 @@ Referenced by issue #74872, Clipping Region delay
 Referenced by issue #74874, Deselect all keep something selected
 Referenced by issue #74876, geometry extrude crash
 Referenced by issue #74877, Parenting a force field to a rigid body no longer functions as expected
+Referenced by issue #74292, Dope sheet (Mask mode): Adjusting keyframes doesn't tag for update
