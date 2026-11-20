@@ -69,3 +69,4 @@ Referenced by issue #90214, dropping object from outlinder from linked library  
 Referenced by issue #90179, Lights in collection are not added corectly and other related issues around Spot and Evee with Cycles
 Referenced by issue #90109, Exact boolean diff does not work for particular case
 Referenced by issue #90116, Blender messes up with framebuffers in custom OpenGL renderer
+Referenced by issue #90096, Lost all preferences and addons assigned in an external .blend file
