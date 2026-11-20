@@ -26,3 +26,4 @@ Referenced by issue #138181, EEVEE: White halo around objects in front of Grease
 Referenced by issue #136997, Geometry Nodes Don't reevaluate Vertex group information
 Referenced by issue #136329, Indent eror preset operator [bl4.1]
 Referenced by issue #136000, 4.3.2 Grease Pencil strokes floating above surface with 0 offset
+Referenced by issue #135663, EEVEE: HDRI Preview is not displayed correctly
