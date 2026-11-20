@@ -1,2 +1,3 @@
 Referenced by issue #102414, BLI_assert While Splitting File Browser
 Referenced by issue #97142, Regression: When Exporting Grease Pencil, File Dialog Shows No Subfolders
+Referenced by issue #96070, File browser crashes blender when closing the window
