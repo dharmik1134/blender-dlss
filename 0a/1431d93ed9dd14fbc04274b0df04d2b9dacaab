@@ -2,3 +2,4 @@ Referenced by commit c686fad2093, Draw: Mesh: Use default color with no active c
 Referenced by commit 14981c74c43, #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
 Referenced by issue #157879, Draw: Mesh: Use default color with no active color attribute
 Referenced by issue #157695, #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
+Referenced by issue #157662, Fix #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
