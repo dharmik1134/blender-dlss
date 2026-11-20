@@ -1,1 +1,2 @@
 Referenced by commit 7137d7929cc, Fix: Wrong view transform in Video Editing template
+Referenced by issue #166738, Blender crashes when I go from the shader tab in material preview to layout tab in rendered view (After editing shaders in shader tab).
