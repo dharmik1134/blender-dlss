@@ -9,3 +9,4 @@ Referenced by issue #148752, 5.0 OSL Camera Depth of Field artifacts
 Referenced by issue #148754, UI workspace sanity tests corrupt memory and crash
 Referenced by issue #148735, Vulkan crash on render while in rendered mode
 Referenced by issue #148715, Viewport lagging when moving boolean obejct on a mesh that has multiple booleans
+Referenced by issue #148716, Blender 5.0 Beta rendering crashes when opening multiple Blenders
