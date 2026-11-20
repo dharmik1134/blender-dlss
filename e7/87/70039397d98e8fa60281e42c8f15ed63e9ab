@@ -1,3 +1,4 @@
 Referenced by issue #65189, import video reference but didn't play it
 Referenced by issue #65142, Smoke viewport problem
 Referenced by issue #65145, didn't show Correctly workspace settings in edit curve
+Referenced by issue #65099, Procedural texture doesnt follow an empty in Eevee
