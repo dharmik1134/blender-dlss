@@ -1,3 +1,4 @@
 Referenced by commit 79875e37fe2, Cleanup: remove redundant assignment in SCULPT_brush_test_init
 Referenced by commit 078fcc62534, Fix paint cursor drawing asserts
 Referenced by commit 41d6d1463f8, Fix paint cursor crash
+Referenced by issue #69333, Sculpt: New brush cursor Crashes on MacOS
