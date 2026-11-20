@@ -1,2 +1,3 @@
 Referenced by issue #99464, Curves Sculpting: Symmetry + Front Faces Only issue with Add Brush
 Referenced by issue #99272, Regression: location override ignored when used in a shadertree (Texture Coordinates node, object coordinates)
+Referenced by issue #98812, Library Override does not retain the state over the session for materials
