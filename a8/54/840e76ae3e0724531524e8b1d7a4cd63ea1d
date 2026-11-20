@@ -1,2 +1,3 @@
 Referenced by issue #72897, Move Channels operator moves Grease Pencil Layers, causing keymap conflict
 Referenced by issue #72898, Blender lock when selecting viewport render
+Referenced by issue #72872, Grease Pencil Layer Opacity not respected in some Viewport Shading Color Types
