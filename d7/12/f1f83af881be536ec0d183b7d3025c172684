@@ -2,3 +2,4 @@ Referenced by issue #80073, Random System Freezes while using Blender
 Referenced by issue #79523, Weight Paint hard to see red circle too thinner
 Referenced by issue #77466, Blender 2.83 crashing and lagging when rendering the viewport (cycles).
 Referenced by issue #77455, Scale gizmos cause complete freezes in Blender 2.83 on Intel graphics
+Referenced by issue #76393, Crash on assert(batch->program_in_use == 0)
