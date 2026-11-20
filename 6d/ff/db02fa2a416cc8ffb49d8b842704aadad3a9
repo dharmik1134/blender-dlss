@@ -6,3 +6,4 @@ Referenced by issue #87831, blender crash
 Referenced by issue #87801, Eevee ambient occlusion is incorrect on M1 macMini
 Referenced by issue #87773, Compiling shaders for Eevee locks up the viewport until the process is complete (MacOS)
 Referenced by issue #87699, Intel OpenImage Denoiser bogs down interactivity with blender when being used interactively on Mac
+Referenced by issue #87650, Eevee AO glowing in material preview, short range at default trace precision.
