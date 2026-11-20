@@ -12,3 +12,4 @@ Referenced by issue #70706, cycle render become extremely slow
 Referenced by issue #70707, Crashing modes round 3: Sculpt to Vertex Paint
 Referenced by issue #70692, Perpendicular planes are not selected with Box Select tool
 Referenced by issue #70695, Scene crashes Blender on open.
+Referenced by issue #70614, Texture won't display or won't do correctly on eevee when used as bump and other input
