@@ -3,3 +3,4 @@ Referenced by issue #148065, Hiding collection with SHIFT+2 does not work
 Referenced by issue #147978, Custom properties for child bones in parent-child relationships created in Blender 4.5 disappear in Blender 5.0 Beta
 Referenced by issue #147973, Optix render doesn't work
 Referenced by issue #147976, 5.0 Cycles no longer detects RTX 3080
+Referenced by issue #147815, 5.0 Beta Vulkan Viewport Performance Issue
