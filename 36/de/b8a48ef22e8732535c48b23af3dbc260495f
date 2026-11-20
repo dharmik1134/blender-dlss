@@ -7,3 +7,4 @@ Referenced by issue #86722, Missing updates after geometry nodes drag and drop
 Referenced by issue #86730, Grease Pencil Line Art trouble with overlapping edges in orthographic views
 Referenced by issue #86732, Instanced wire objects are hidden in solid mode instead wire appearance
 Referenced by issue #86733, Hidden user for Geometry node group
+Referenced by issue #86721, Dither does not apply to PNG and TIFF output
