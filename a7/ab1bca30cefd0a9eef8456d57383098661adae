@@ -1,1 +1,2 @@
 Referenced by issue #130981, Undo or restarting Blender will clear the open state of the Data API fold lists and restore the socket name to its default value.
+Referenced by issue #129930, Vulkan Limitation - Depth Navigation Broken
