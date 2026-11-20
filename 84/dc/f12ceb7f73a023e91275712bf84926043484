@@ -9,3 +9,4 @@ Referenced by issue #91873, Video editing crash
 Referenced by issue #91860, No preferences tab in keymap
 Referenced by issue #91859, Blend file thumbnail shows the file browser
 Referenced by issue #91833, 'Alt Click Tool Prompt' inverse effect when the Tool Keys is 'Active Tool'
+Referenced by issue #85373, Texture Paint N-Panel error in click detection on right-aligned buttons because margin to scroll bar is too small
