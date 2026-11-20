@@ -3,3 +3,4 @@ Referenced by issue #69538, Texture Paint - External editor using only 8bit PNG 
 Referenced by issue #68730, Grab Brush will not grab. Box select unselects after selecting. Depends on distance.
 Referenced by issue #68700, Incorrect timing of animated masks in the Video Sequence Editor
 Referenced by issue #68706, Text Editor: file type crash
+Referenced by issue #68707, macOS: Close File Dialog is not displayed when opening file from Finder
