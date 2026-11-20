@@ -45,3 +45,4 @@ Referenced by issue #122568, EEVEE massively slower in command line rendering fo
 Referenced by issue #122451, Crash on animated viewport visibility + animated mesh positions
 Referenced by issue #122443, Renders and images are not displayed in compositing
 Referenced by issue #122356, Geometry Nodes: Crash in link-drag search involving missing `Texture` subtype in `Switch` Node
+Referenced by issue #122310, Can't rename ID to a name if there's another ID of the same name
