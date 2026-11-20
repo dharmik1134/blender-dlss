@@ -63,3 +63,4 @@ Referenced by issue #80062, cycles not rendering image sequence
 Referenced by issue #80043, Output switching in Separate XYZ node fails to update Displacement without going in and out of edit mode.
 Referenced by issue #80048, Buggy floor grid when using a micrometer unit scale
 Referenced by issue #80037, [2.83.5/2.90 beta] Artifacts and invisible faces when assigning multiple materials
+Referenced by issue #80039, Blender crashes when in the Multresolution modifier we increase the number of subdivisions
