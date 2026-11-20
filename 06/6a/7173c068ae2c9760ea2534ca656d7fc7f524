@@ -1,2 +1,3 @@
 Referenced by issue #68124, alpha crashes in edit mode
 Referenced by issue #68126, Blender can't find Cycles render
+Referenced by issue #68118, Custom keymaps: changing a keymap/shortcup in any keymap layout changes it for all keymap layouts
