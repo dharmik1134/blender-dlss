@@ -41,3 +41,4 @@ Referenced by issue #90360, ops.paint.image_paint() crashes blender with brush t
 Referenced by issue #90344, eevee random faces and objects render as transparent in final render as animation
 Referenced by issue #90347, Curve hooks don't work correctly when Force Field opened
 Referenced by issue #90349, bevel modifier under mirror won't work
+Referenced by issue #90350, Video speed is incorrect when proxies are used
