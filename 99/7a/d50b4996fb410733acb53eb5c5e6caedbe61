@@ -1,1 +1,2 @@
 Referenced by issue #108720, Geometry Nodes: Baked simulation is not evaluated for render if not in depsgraph on load
+Referenced by issue #108704, Viewport/Eevee: Scrubbing the timeline does not do proper sampling like regular frame-change does
