@@ -50,3 +50,4 @@ Referenced by issue #115141, Copy-pasting an object with disabled collection dep
 Referenced by issue #115099, View range Clip start and end not working when perpendicularly
 Referenced by issue #115068, Preferences are not saved when Blender Crashes or force closed
 Referenced by issue #115070, ALT+Z for X-Ray in 3D view not working since updating to Blender 4.0+
+Referenced by issue #115012, Blur node is not evaluating when ran through attribute socket of Raycast node
