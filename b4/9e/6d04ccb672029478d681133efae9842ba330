@@ -5,3 +5,4 @@ Referenced by issue #40766, Python fails on startup with UnicodeDecodeError
 Referenced by issue #40730, Branched Path Tracing crashes openGL driver
 Referenced by issue #40722, Triangle fan bevel behavior
 Referenced by issue #37653, Specular material hardness influence for texture maps not working correctly or at all with certain specular types
+Referenced by issue #35176, Fix for Python failure with .blend files loaded from paths including non-ASCII characters
