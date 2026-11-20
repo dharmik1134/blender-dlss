@@ -1,3 +1,4 @@
 Referenced by issue #105409, Issue in displaying alembic
 Referenced by issue #105003, sound not in sync on heavy scenes
 Referenced by issue #103832, noise in depth pass from transparency
+Referenced by issue #102349, Sculpt Mode: Inverted Box Masking inverts mask instead of clearing mask
