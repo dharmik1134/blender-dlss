@@ -2,3 +2,4 @@ Referenced by issue #98646, crash in preview mode with volume shader
 Referenced by issue #98647, Blender 3.2.0 Camera Data Node's View Vector Broken in Eevee
 Referenced by issue #98648, EEVEE shading normals are affected by displacement in 3.2
 Referenced by issue #98631, Particle hair with density influenced by texture is (partially) invisible with cycles CUDA backend
+Referenced by issue #98168, VSE meta strips do not copy animation over to another scene
