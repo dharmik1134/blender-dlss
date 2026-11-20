@@ -1,1 +1,2 @@
 Referenced by issue #86087, Assert when changing compositor node value or invoking tooltip
+Referenced by issue #85997, No UVs after unwrap of extruded circle in "follow active quads"mode
