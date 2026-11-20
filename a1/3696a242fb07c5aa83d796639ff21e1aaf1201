@@ -8,3 +8,4 @@ Referenced by issue #115310, Bone collections can be added to system-overridden 
 Referenced by issue #115298, Sculpt mask gets removed with undo involving mode change
 Referenced by issue #115303, Node Tools: Reverting file results in missing tools
 Referenced by issue #115288, EEVEE Next: SSGI illuminates occluded space
+Referenced by issue #115289, EEVEE Next: some lights from old file do not work
