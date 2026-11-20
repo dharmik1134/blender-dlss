@@ -1,0 +1,1 @@
+Referenced by issue #75204, Viewport redraws unnecessarily after each selection when using Eevee in look-dev or rendered modes
