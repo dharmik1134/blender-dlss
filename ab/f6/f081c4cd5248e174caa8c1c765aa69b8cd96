@@ -56,3 +56,4 @@ Referenced by issue #49085, screen UI redraw bad characters
 Referenced by issue #49077, Collada exporter does not respect 'shadeless' flag
 Referenced by issue #49059, CUDA error: Launch failed in cuCtxSynchronize()
 Referenced by issue #49062, "Rotate" compositor node units inconsistent
+Referenced by issue #49064, Crash on Graphics Driver issue, macOS with Intel HD Graphics 515 GPU
