@@ -4,3 +4,4 @@ Referenced by issue #145261, Vulkan: screen sometimes flickers or gets dark when
 Referenced by issue #145246, Crash of Blender 4.5.2 and 5.0.0 Alpha during rendering in EEVEE.
 Referenced by issue #145043, All of Blender Darker on Vulkan
 Referenced by issue #145045, Odd lines with the experimental brush projection feature
+Referenced by issue #145031, Workbench render with matcap lighting becomes whitened after one frame
