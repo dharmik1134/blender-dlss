@@ -24,3 +24,4 @@ Referenced by issue #65067, Missing refresh when changing color space from image
 Referenced by issue #65049, rotate/pan the viewport makes blender crash (in very specific case)
 Referenced by issue #65052, "convert to mesh from curve" fail if the curve has a bevel.
 Referenced by issue #65053, unhide curve does not refresh the viewport properly.
+Referenced by issue #65054, Blender 2.80 crashes when opening a scene created by blender 2.7x with hierarchy duplication set to "group"
