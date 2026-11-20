@@ -3,3 +3,4 @@ Referenced by issue #74665, Ungrouping destroys NodeCustomGroups
 Referenced by issue #73342, Cycles viewport gets overexposed every time a sample is calculated
 Referenced by issue #73035, Eevee crashes when rendering a completely empty scene with just an animated camera
 Referenced by issue #72955, Changing the Hotkey for Set 3D Cursor(view3d.cursor3d) causes the cursor to lose functionality
+Referenced by issue #72936, wrong direction of gizmo displays in the viewport for bones in the world space
