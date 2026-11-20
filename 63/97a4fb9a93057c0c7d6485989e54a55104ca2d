@@ -2,3 +2,4 @@ Referenced by issue #150610, VSE / Animation Editors: audio getting out of sync 
 Referenced by issue #136811, HIP-RT performance regression in 4.5
 Referenced by issue #136812, NVIDIA Compositor: Visible glitching in viewport compositor with White Noise Color output
 Referenced by issue #136788, 4.4.0 doesn't start at all
+Referenced by issue #136755, "Merge Group" on empty grease pencil layer group will crash
