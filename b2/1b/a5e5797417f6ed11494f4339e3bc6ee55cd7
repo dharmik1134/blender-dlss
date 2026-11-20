@@ -11,3 +11,4 @@ Referenced by issue #78634, 'Reset to default value' sets all values in the phys
 Referenced by issue #78635, Extrude manifold on multiple non-adjacent faces gives wrong results
 Referenced by issue #78588, Material preview not visible in selection list
 Referenced by issue #78433, VSE: Adding Fade Generates Python Exception
+Referenced by issue #78425, New Add Object tool: Size parameter in the Redo panel does not match the real size of the object
