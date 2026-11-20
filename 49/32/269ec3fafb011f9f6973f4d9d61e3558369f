@@ -2,3 +2,4 @@ Referenced by issue #96217, Blender FBX Exporter does not export FocusDistance c
 Referenced by issue #96116, Image editor does not update when you add additional UDIM tiles
 Referenced by issue #95428, Regression: 3.1 & 3.2 Image/UV Editor poor performance (Byte textures, window dragging, maximizing area)
 Referenced by issue #94952, When GPU subdivision is enabled, normal maps don't render correctly in Eevee
+Referenced by issue #81809, Compositor sometimes fails to composite (Image Editor involved)
