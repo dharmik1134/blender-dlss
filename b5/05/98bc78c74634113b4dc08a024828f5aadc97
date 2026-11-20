@@ -9,3 +9,4 @@ Referenced by issue #84553, Sculpt mode undoes texture color space when undoing 
 Referenced by issue #84314, Fluid simulation fails to update after changing Flow Type
 Referenced by issue #83914, Duplicating materials that use drivers on its inputs break driver reference to corresponding input on the duplicated materials
 Referenced by issue #83842, Blender applies color management to AOVs, effectively destroying them
+Referenced by issue #83602, Quick Explode operator messes with user materials
