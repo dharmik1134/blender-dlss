@@ -1,2 +1,3 @@
 Referenced by issue #101553, Geometry Nodes: viewer node and output geometries are shown together in Cycles render preview
 Referenced by issue #101554, Geometry Nodes: Modifier's visibility settings do not affect viewport preview
+Referenced by issue #101537, Regression: Crash render Cycles & Volume + Sky Texture on world shader
