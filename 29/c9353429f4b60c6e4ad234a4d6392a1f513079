@@ -1,3 +1,4 @@
 Referenced by commit d1ef43cb8ec, Fix #154877: Stabilize Stroke can draw with Line stroke method
 Referenced by commit 1e34da88038, Fix: Invalid bitwise check for enum value
 Referenced by issue #154877, Stabilize Stroke Issue
+Referenced by issue #154883, Fix #154877: Stabilize Stroke can draw with Line stroke method
