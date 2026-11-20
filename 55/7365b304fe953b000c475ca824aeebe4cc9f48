@@ -1,2 +1,3 @@
 Referenced by issue #156022, Menu auto scroll can stop at submenus buttons
 Referenced by issue #155897, Crash when rendering specific object in Cycles (viewport and final render)
+Referenced by issue #155816, Geometry Nodes Modifier Input doesn't show existing attributes
