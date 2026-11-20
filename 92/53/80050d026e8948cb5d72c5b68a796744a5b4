@@ -13,3 +13,4 @@ Referenced by issue #58528, Materials don't get assigned to objects other than t
 Referenced by issue #58535, blender crashes when loading the file
 Referenced by issue #58517, Multiview not working with OpenGL render using scene settings
 Referenced by issue #58518, Make single user crashes blender
+Referenced by issue #58519, Cycle render crashes when using multiview
