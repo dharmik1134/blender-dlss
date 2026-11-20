@@ -1,1 +1,2 @@
 Referenced by commit 3ed4e51437f, Fix #117338: Texture paint sampling broken with modifiers
+Referenced by issue #152337, Fix #152067: Apply Subdivision Surface modifier when converting Mesh to Curve
