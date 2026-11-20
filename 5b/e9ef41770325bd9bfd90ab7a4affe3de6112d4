@@ -40,3 +40,4 @@ Referenced by issue #85965, Time of undoing an object move increases based on nu
 Referenced by issue #85951, Blender 2.91.2 VSE MPEG-4 video outputs are being rejected by YouTube
 Referenced by issue #85927, WRONG edge lenght after SCALE in object mode
 Referenced by issue #85933, Object masking via Boolean Difference leads to damaged object.
+Referenced by issue #85935, Crash on Tracking Footage
