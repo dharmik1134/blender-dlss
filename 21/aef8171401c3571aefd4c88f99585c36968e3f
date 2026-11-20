@@ -6,3 +6,4 @@ Referenced by issue #151729, Can't hide `template_popup_confirm`'s cancel button
 Referenced by issue #138073, Crash in Blender 4.4.1 related to custom properties and drivers
 Referenced by issue #135621, Fix #135601: prop_tabs_enum No Longer Displays Text of Enum
 Referenced by issue #135601, prop_tabs_enum No Longer Displays Text of Enum
+Referenced by issue #132852, Fix: don't use nullptr for std::optional<StringRefNull>
