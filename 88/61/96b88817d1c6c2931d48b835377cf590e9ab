@@ -3,3 +3,4 @@ Referenced by issue #92073, Cycles: Viewport flashes when moving in the camera v
 Referenced by issue #92064, Light Orientation dot locked
 Referenced by issue #92052, Grease pencil over geometry occlussion problems
 Referenced by issue #92056, Opening a Pre-Cycles-X file with "Progressive Multi-Jitter" selected results in that UI appearing blank upon file load in master
+Referenced by issue #92037, Custom Properties Soft Limit reset v 3.0 Alpha
