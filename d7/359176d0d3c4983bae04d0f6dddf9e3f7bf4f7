@@ -14,3 +14,4 @@ Referenced by issue #156551, "Spacing Distance" set to "Scene" can not be saved 
 Referenced by issue #156540, [Crash] Subdivision Surface node access violation in layerInterp_propfloat3 / [崩溃] 细分曲面几何节点导致内存访问冲突
 Referenced by issue #156332, Data loss / visual corruption when converting Grease Pencil → Curves → Grease Pencil in Geometry nodes.
 Referenced by issue #156225, NLA strip blending can produce incorrect rotation when overlapping strips use different rotation modes and only one Action keys rotation_mode
+Referenced by issue #156127, Crash after marking one specific asset in Outliner (Vulkan, reproducible in attached file)
