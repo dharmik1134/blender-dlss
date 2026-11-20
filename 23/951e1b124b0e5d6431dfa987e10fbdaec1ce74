@@ -19,3 +19,4 @@ Referenced by issue #139984, Python - Delay in UI if emboss is used
 Referenced by issue #139988, Position Render Pass does not match geometry position
 Referenced by issue #139970, Vulkan: Crash when selecting a vertice
 Referenced by issue #139971, Crash with vulkan when trying to select a mesh with geonode's edge in edit mode
+Referenced by issue #139977, Fix: Silence warning in `BKE_brush_calc_curve_factors`
