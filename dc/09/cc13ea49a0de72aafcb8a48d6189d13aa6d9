@@ -1,3 +1,4 @@
 Referenced by issue #102058, Make instances real creates more geometry than there are as instances
 Referenced by issue #101989, The merge node gets weird results when the curve size is 0
 Referenced by issue #101991, "Absolute Grid Snap" not working
+Referenced by issue #101976, batch_for_shader fails with empty positions list on 3.4
