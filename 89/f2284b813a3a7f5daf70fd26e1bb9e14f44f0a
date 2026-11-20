@@ -1,1 +1,2 @@
 Referenced by commit da0af6ab337, Fix: Projects: Saving brush asset to project library fails
+Referenced by commit e99522baa73, Fix: Projects: Buffer overflow expanding asset library paths
