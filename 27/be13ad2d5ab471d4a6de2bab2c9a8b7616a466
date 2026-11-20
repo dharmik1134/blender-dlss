@@ -13,3 +13,4 @@ Referenced by issue #134071, Graph Editor Hide Unselected Curves doesn't work
 Referenced by issue #133865, UV Packer occasionally refusing to pack larger quantities of meshes when run from script
 Referenced by issue #133869, Asset Library issue - broken material reference in linked libraries
 Referenced by issue #133757, EEVEE sphere reflection probe reflecting objects that are hidden from the probe
+Referenced by issue #133703, Geometry Nodes: Geometry Proximity node not working when moving the proximity mesh in object mode
