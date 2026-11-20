@@ -9,3 +9,4 @@ Referenced by issue #101341, Node editor: Add driver to socket slots list?
 Referenced by issue #101316, Workbench texture mode does not work if the material was set by Geometry Nodes
 Referenced by issue #101273, Shortcut for window recursions doesn't work
 Referenced by issue #101236, Steam gives a day late alpha build on Windows
+Referenced by issue #101238, LuxCore nodes are exposed in search menus of other node systems
