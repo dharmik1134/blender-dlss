@@ -58,3 +58,4 @@ Referenced by issue #121705, modifier is disabled skipping apply
 Referenced by issue #121707, Delete not working
 Referenced by issue #121631, Textures do not reload when changed in photoshop or Gimp etc
 Referenced by issue #121575, Erratic behavior with particle lifetime randomness and motion blur when rendering in stereo 3D
+Referenced by issue #121493, Support for HDR video in VSE seems limited
