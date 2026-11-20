@@ -1,0 +1,1 @@
+Referenced by issue #90276, ShapeKey does not "see" modified Vertex Group (e.g. proximity modifier, dynamic paint)
