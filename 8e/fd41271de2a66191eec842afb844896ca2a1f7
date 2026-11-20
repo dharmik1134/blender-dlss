@@ -1,3 +1,4 @@
 Referenced by issue #132941, Regression: Geometry Nodes: At some point the Point Cloud simulation disappears
 Referenced by issue #132488, Regression: Sculping: Crash on entering into Sculpt mode while render of edge attribute
 Referenced by issue #132418, Joining two Grease Pencil Objects breaks Layers, Adjustments, and can cause crashes
+Referenced by issue #132396, Misbehaving Orbit Gizmo navigation
