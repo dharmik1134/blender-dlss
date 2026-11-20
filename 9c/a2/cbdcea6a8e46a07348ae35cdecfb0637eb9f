@@ -2,3 +2,4 @@ Referenced by commit bc66810064f, Outliner: Fix crash for tooltips on ID operati
 Referenced by issue #71716, Blender 2.82 Alpha exits unexpectedly
 Referenced by issue #71706, Cycles Viewport Render Image shows a gray picture
 Referenced by issue #71702, Support expanded operator menus in the right click button context menu
+Referenced by issue #71673, Making action single user from Blender File -menu crashes blender
