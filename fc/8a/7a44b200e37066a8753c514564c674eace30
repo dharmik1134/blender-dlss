@@ -1,1 +1,2 @@
 Referenced by commit e3b49bb8500, Fix T81200: Crash on certain armature select operators when OpenGL Depth
+Referenced by issue #77733, Shapekey Multires issue when toggling mirror options via shortcut after undo
