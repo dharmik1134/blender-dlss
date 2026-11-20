@@ -10,3 +10,4 @@ Referenced by issue #112826, shift g layer and group options no longer work afte
 Referenced by issue #112768, Handles of the first keyframes is not visible
 Referenced by issue #112761, Regression: Box select no longer works with tweak tool in VSE
 Referenced by issue #112734, Sequencer: Enabling Preview as Backdrop gives errors and crashes Blender
+Referenced by issue #112735, Quick Favourites in Image Editor aren't universal for all workspaces
