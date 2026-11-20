@@ -23,3 +23,4 @@ Referenced by issue #88428, Draw mode - separation in Grease Pencil coping layer
 Referenced by issue #88416, Transfer UV-Maps failed with error message
 Referenced by issue #88046, crash on startup 2.92
 Referenced by issue #87963, Scale cage by axes x,y,z without locking (Proportional and Non-Proportional scaling)
+Referenced by issue #87964, Focus Selected Objects in Outliner in Blender not working in right way if exist many collections with depth tree or depth linked parents/childs as colapsed
