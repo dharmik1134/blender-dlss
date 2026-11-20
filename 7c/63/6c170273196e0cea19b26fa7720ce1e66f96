@@ -5,3 +5,4 @@ Referenced by issue #112802, EEVEE Next mixing shader issue
 Referenced by issue #112790, Error in refs counting
 Referenced by issue #112791, Override mesh datablock add/remove/edit attributes
 Referenced by issue #112782, Developer Extras/Experimental crashes 4.0.0
+Referenced by issue #112769, When Render Single Layer is enabled, switching to another View Layer and rendering a different frame range, Compositing File Output saves a frame of the previous (unwanted) layer
