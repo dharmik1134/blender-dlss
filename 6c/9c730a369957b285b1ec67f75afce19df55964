@@ -1,2 +1,3 @@
 Referenced by issue #154020, Renaming a UV Map loses its active state in the UV Maps panel
 Referenced by issue #153927, Blender alpha seems to be randomly crashing under load.
+Referenced by issue #153859, EEVEE produces a black reflection at 1 sample
