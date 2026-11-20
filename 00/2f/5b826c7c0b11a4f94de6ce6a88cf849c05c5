@@ -1,2 +1,3 @@
 Referenced by issue #73006, Blender Hang with Opencl GPU Compute
 Referenced by issue #73009, The checkbox for flip fluids is "fakely" enabled when the domain is manually created
+Referenced by issue #73000, Particle System on a Rigid Body object spawns incorrectly under specific conditions: with small particle number and different start frame.
