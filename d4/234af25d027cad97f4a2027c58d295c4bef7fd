@@ -9,3 +9,4 @@ Referenced by issue #159125, Render crash in 5.2
 Referenced by issue #159130, GeoNodes Switch Not Working With Boolean List Input
 Referenced by issue #159102, Pose bone selection cycling order dictated by creation order instead of view distance
 Referenced by issue #159105, Texture Cache will render different results
+Referenced by issue #159106, EEEVEE:  There is some shadow bias when thin wall is activated and set to a thickness of 0
