@@ -1,1 +1,2 @@
 Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
+Referenced by issue #96894, Regression: Exported sculpt details are missing till you press clear custom split normals (e.g. after FBX export/import roundtrip)
