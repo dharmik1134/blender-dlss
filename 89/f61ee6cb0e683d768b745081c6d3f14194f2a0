@@ -3,3 +3,4 @@ Referenced by issue #135236, Legacy slot not assigned automatically when assigni
 Referenced by issue #135134, Very long tooltip in all brush asset properties
 Referenced by issue #135122, Blender crashes applying 3.6 Pose library assets
 Referenced by issue #135071, Vertex Parenting Not Maintained After Geometry Nodes Evaluation in Some Cases
+Referenced by issue #135052, `Convert to` option is missing from Grease Pencil context menu
