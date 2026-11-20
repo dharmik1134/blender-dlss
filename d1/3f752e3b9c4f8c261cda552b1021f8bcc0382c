@@ -64,3 +64,4 @@ Referenced by issue #165006, Subdivision Surface: UV maps of the result differ f
 Referenced by issue #165009, Crash when changing a node group's socket name to an empty string
 Referenced by issue #164991, [EEVEE] Crashes with no crash log when render scene with semi-transparent surface and many instances
 Referenced by issue #165000, Blender randomly slows down entire laptop for no apparent reason, especially on grease pencil
+Referenced by issue #164985, [Regression] "In-Betweens" tools fail to insert keyframes for unchanged channels (properties with identical start/end values)
