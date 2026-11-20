@@ -2,3 +2,4 @@ Referenced by issue #127715, Creating NLA Strips crashes blender
 Referenced by issue #127502, Popup resizes few times after closing a layout panel
 Referenced by issue #127504, Layout panel missaligned in `UI_DIR_UP` popups
 Referenced by issue #127471, Crash switching to Sculpt mode with hidden geometry
+Referenced by issue #127464, 4.3: HIP-RT performance regression
