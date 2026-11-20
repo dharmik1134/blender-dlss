@@ -6,3 +6,4 @@ Referenced by issue #43558, Brush fails in some perspectives and in certain dist
 Referenced by issue #42764, Cycles GPU rendering - Significant slowdown since 2.71
 Referenced by issue #42505, Orto bug
 Referenced by issue #42167, Blender crashes when calling LibNew/LibFree multiple times on objects with materials
+Referenced by issue #42020, BGE crashes when LibLoading multiple files asynchronously
