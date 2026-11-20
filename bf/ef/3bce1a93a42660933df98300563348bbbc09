@@ -5,3 +5,4 @@ Referenced by issue #64395, Saving images
 Referenced by issue #64351, crash on attempt to open a specific file
 Referenced by issue #64343, Blender 2.8 sudden crash when exporting FFmpeg video with audio codec
 Referenced by issue #64311, Bump map showing in LookDev, but not in render.
+Referenced by issue #64297, Lights: Rightclick → Energy Operator not working in Eevee if Light has used Cycles Nodes at some point
