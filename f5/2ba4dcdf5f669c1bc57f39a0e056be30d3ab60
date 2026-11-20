@@ -1,3 +1,4 @@
 Referenced by issue #152745, Crash when changing the Jitter of Stroke of the Bend/Twist Cloth brush in sculpture mode.
 Referenced by issue #151371, User Interface: ID name selection passes though click on completion
 Referenced by issue #151359, Stepping through frames triggers twice on heavy scenes
+Referenced by issue #151353, Duplicating a Brush Asset to make a new one when the File Path is invalid doesn't bring up an error
