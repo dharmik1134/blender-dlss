@@ -3,3 +3,4 @@ Referenced by issue #61665, Hiding curve in edit mode does not hide its bevel
 Referenced by issue #60732, Blender 2.8 close randomly when modeling
 Referenced by issue #59756, Blender 2.8 crashes when opening file
 Referenced by issue #59739, Blender crash/close after some time using Eevee rendered view
+Referenced by issue #59442, Blender 2.8 crashes when adding a plane mesh in object mode
