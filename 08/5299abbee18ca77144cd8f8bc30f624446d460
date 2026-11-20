@@ -5,3 +5,4 @@ Referenced by issue #144500, Opening Blender in command line with `--app-templat
 Referenced by issue #139578, Texture Paint brush does not affect faces partially behind viewport clipping plane
 Referenced by issue #139361, Inconsistent Output from Glare Node in Compositor when Zooming Viewport
 Referenced by issue #139357, Z-fighting between objects with shared material using custom property for alpha transparency
+Referenced by issue #139148, Brush assets does not have proper icon display
