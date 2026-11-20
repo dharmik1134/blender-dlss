@@ -3,3 +3,4 @@ Referenced by commit bd319f65612, Texture Paint: always respect edit mode hiding
 Referenced by issue #157054, Fix #157000: Vertex paint operations also affect hidden geometry
 Referenced by issue #106544, Texture Paint: always respect edit mode hiding
 Referenced by issue #106354, Operators in vertexpaint and weightpaint (incl. the gradient tool) affect hidden (in editmode) parts of the mesh
+Referenced by issue #99032, Faces unhide when switching from Edit mode to Weight Paint mode while vertex selection is enabled
