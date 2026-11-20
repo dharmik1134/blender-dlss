@@ -2,3 +2,4 @@ Referenced by issue #58839, Adjust Last Operation UI might get in conflict with 
 Referenced by issue #58827, Freestyle not working
 Referenced by issue #58824, Subsurf modifier does not adjust edit cage to modifier result
 Referenced by issue #58750, Missing tooltip for forcefield setting "Falloff/Power"
+Referenced by issue #58745, Blender 2.8 beta crash on startup on Linux
