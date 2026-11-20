@@ -1,2 +1,3 @@
 Referenced by issue #125033, Border rendering an image into pieces generates color differences in the background
 Referenced by issue #124377, UI | HDRI preview
+Referenced by issue #124379, EEVEE: Soft virtual Sun shadows suddenly sharpen when emulating bokeh shadows
