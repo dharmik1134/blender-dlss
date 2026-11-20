@@ -4,3 +4,4 @@ Referenced by issue #113358, Regression: EEVEE: Crash on extract UV from evaluat
 Referenced by issue #109583, Regression: Crash on COW delete of shared custom data
 Referenced by issue #107151, Regression: Multires data is not loaded if it comes from an external file
 Referenced by issue #104947, Regression: Attributes: Delete UV map doesn't cause update as delete uv attribute
+Referenced by issue #104920, Regessin: Crash when creating node group from script node
