@@ -9,3 +9,4 @@ Referenced by issue #58557, Bug: Blender 2.80 Beta Windows 64 bit. Sculpt Mode: 
 Referenced by issue #58538, Blender will not UV Unwrap
 Referenced by issue #58542, Mouse cursor does not update correctly when switching from annotate via popup toolbar
 Referenced by issue #58527, Crash on switching to material tab in properties editor
+Referenced by issue #58528, Materials don't get assigned to objects other than the active object in multi edit mode
