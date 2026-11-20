@@ -1,1 +1,2 @@
 Referenced by issue #141777, Blender crashes on exit closing a non-focused window (OpenGL backend + Wayland?)
+Referenced by issue #141746, AMD Vulkan: Crash switching to material preview in select scenes
