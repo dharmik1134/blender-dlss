@@ -1,3 +1,4 @@
 Referenced by issue #111898, Regression: Custom normals data transfer modifier does not work
 Referenced by issue #111899, Regression: Transfer Mesh Data operator set to Custom Normals does not work or crashes
 Referenced by issue #110429, Geometry Nodes: Realize Instances node does not take size into account for radius
+Referenced by issue #110426, Regression: Deadlock on render start
