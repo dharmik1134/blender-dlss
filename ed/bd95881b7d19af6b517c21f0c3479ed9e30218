@@ -3,3 +3,4 @@ Referenced by issue #132028, Missing search field in Outliner > Library Override
 Referenced by issue #131981, Unable to select armature that's behind a mesh in Object Mode
 Referenced by issue #131952, Light linking behaviour with instanced collections is inconsistent and doesn't update/refresh correctly
 Referenced by issue #131943, Python: GPUShader.format_calc not working for POLYLINE_FLAT_COLOR
+Referenced by issue #131947, Closing preferences window while installing extension emits error and prevents installing extensions until Blender is restarted
