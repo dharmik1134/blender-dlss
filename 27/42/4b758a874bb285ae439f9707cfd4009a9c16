@@ -4,3 +4,4 @@ Referenced by issue #96868, LineArt; Crash after press play in a scene with Line
 Referenced by issue #96871, Blender 3.2 alpha HIP on vega 64 glitch and crash
 Referenced by issue #96874, New haircurves brush adds them with zero radius, radius not taken into account by Eevee (when rendered as strips)
 Referenced by issue #96875, Grease pencil, envelope modifier. Can`t select points (edit mode), when modifier enabled.
+Referenced by issue #96876, Geometry nodes. Extrude node offset scale have multiply soft limits  below zero
