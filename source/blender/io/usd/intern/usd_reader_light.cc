@@ -19,7 +19,39 @@
 #include <pxr/usd/usdLux/shapingAPI.h>
 #include <pxr/usd/usdLux/sphereLight.h>
 
+#include <optional>
+
 namespace blender::io::usd {
+
+struct UsdShapingData {
+  std::optional<float> cone_angle;
+  std::optional<float> cone_softness;
+};
+
+static bool get_shaping_data(const pxr::UsdPrim &prim,
+                             const pxr::UsdTimeCode time,
+                             UsdShapingData &r_shaping_data)
+{
+  pxr::UsdLuxShapingAPI shaping_api = pxr::UsdLuxShapingAPI(prim);
+  if (!shaping_api) {
+    return false;
+  }
+
+  if (pxr::UsdAttribute cone_angle_attr = shaping_api.GetShapingConeAngleAttr()) {
+    float cone_angle = 0.0f;
+    if (cone_angle_attr.IsAuthored() && cone_angle_attr.Get(&cone_angle, time)) {
+      r_shaping_data.cone_angle = cone_angle;
+    }
+  }
+
+  if (pxr::UsdAttribute cone_softness_attr = shaping_api.GetShapingConeSoftnessAttr()) {
+    float cone_softness = 0.0f;
+    if (cone_softness_attr.IsAuthored() && cone_softness_attr.Get(&cone_softness, time)) {
+      r_shaping_data.cone_softness = cone_softness;
+    }
+  }
+  return true;
+}
 
 void USDLightReader::create_object(Main *bmain)
 {
@@ -56,6 +88,13 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
         }
       }
     }
+
+    UsdShapingData shaping_data;
+    if (get_shaping_data(prim_, time, shaping_data)) {
+      if (shaping_data.cone_angle) {
+        blight->area_spread = DEG2RADF(*shaping_data.cone_angle) * 2.0f;
+      }
+    }
   }
   else if (prim_.IsA<pxr::UsdLuxRectLight>()) {
     /* Rectangular area light. */
@@ -78,6 +117,13 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
         }
       }
     }
+
+    UsdShapingData shaping_data;
+    if (get_shaping_data(prim_, time, shaping_data)) {
+      if (shaping_data.cone_angle) {
+        blight->area_spread = DEG2RADF(*shaping_data.cone_angle) * 2.0f;
+      }
+    }
   }
   else if (prim_.IsA<pxr::UsdLuxSphereLight>()) {
     /* Point and spot light. */
@@ -98,22 +144,13 @@ void USDLightReader::read_object_data(Main *bmain, const pxr::UsdTimeCode time)
       }
     }
 
-    pxr::UsdLuxShapingAPI shaping_api = pxr::UsdLuxShapingAPI(prim_);
-    if (shaping_api && shaping_api.GetShapingConeAngleAttr().IsAuthored()) {
+    UsdShapingData shaping_data;
+    if (get_shaping_data(prim_, time, shaping_data) && shaping_data.cone_angle) {
       blight->type = LA_SPOT;
+      blight->spotsize = DEG2RADF(*shaping_data.cone_angle) * 2.0f;
 
-      if (pxr::UsdAttribute cone_angle_attr = shaping_api.GetShapingConeAngleAttr()) {
-        float cone_angle = 0.0f;
-        if (cone_angle_attr.Get(&cone_angle, time)) {
-          blight->spotsize = DEG2RADF(cone_angle) * 2.0f;
-        }
-      }
-
-      if (pxr::UsdAttribute cone_softness_attr = shaping_api.GetShapingConeSoftnessAttr()) {
-        float cone_softness = 0.0f;
-        if (cone_softness_attr.Get(&cone_softness, time)) {
-          blight->spotblend = cone_softness;
-        }
+      if (shaping_data.cone_softness) {
+        blight->spotblend = *shaping_data.cone_softness;
       }
     }
   }
