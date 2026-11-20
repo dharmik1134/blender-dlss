@@ -9,3 +9,4 @@ Referenced by issue #62302, Frequent crashes during modeling with current 2.8 bu
 Referenced by issue #62305, Unconnected node group vector inputs map [X,Y,Z] to [Y,Z,-]
 Referenced by issue #62306, Blender 2.8 crash
 Referenced by issue #62311, Metaball animation playback crash
+Referenced by issue #62293, Parent relationships not kept when duplicating collections (linked only)
