@@ -13,3 +13,4 @@ Referenced by commit 284cef473fe, Fix T95919: Apply Pose as Rest Pose Operator c
 Referenced by commit c0674aa1450, Fix T95334: Crash with no vertex normals in multires bake
 Referenced by commit 2f591adc1a9, Fix T95334: Crash with no vertex normals in multires bake
 Referenced by commit 68aa35ae742, Fix T94967: Sculpt mode crashes with missing normals
+Referenced by commit b7a27efd781, Cleanup: Remove unused subdiv functions
