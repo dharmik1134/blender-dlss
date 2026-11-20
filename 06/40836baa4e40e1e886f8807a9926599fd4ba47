@@ -1,2 +1,3 @@
 Referenced by commit 108755a79cd, PyDoc: fix error in recent example re-numbering
 Referenced by issue #154515, AMD OpenGL Linux fails EEVEE Camera and Texture tests
+Referenced by issue #154516, Old AMD GPUs fail EEVEE raycast test on Linux with OpenGL
