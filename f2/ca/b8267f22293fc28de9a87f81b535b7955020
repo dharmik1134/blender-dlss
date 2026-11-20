@@ -2,3 +2,4 @@ Referenced by issue #72991, Error: Not freed memory blocks (2.81a)/ Invalid, ple
 Referenced by issue #69015, New Denoising feature in compositor is killing details
 Referenced by issue #68969, current value '0' matches no enum in 'ToolSettings', '(null)', 'snap_node_element'
 Referenced by issue #68952, Blender crashes when trying to add loopcut with ctrl-r
+Referenced by issue #68943, GP time offset modifier, frame offset value changes to -2147483647 when using the inc/dec icons
