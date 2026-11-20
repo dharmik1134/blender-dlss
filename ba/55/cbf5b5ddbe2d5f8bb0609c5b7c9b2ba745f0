@@ -1,1 +1,2 @@
 Referenced by issue #163789, Abkhaz letters Ԥ ԥ Ҟ ҟ draw as the missing-glyph box in the UI since the switch to Inter (regression of #62009)
+Referenced by issue #62009, ԥ abkhazian letter shows as a square in Blender
