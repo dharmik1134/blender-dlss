@@ -1,3 +1,4 @@
 Referenced by issue #86623, Blender crashes when going into edit mode
 Referenced by issue #86598, Eevee: material transparency show up as a white glow in preview and render
 Referenced by issue #86578, white artifacts in EEVEE
+Referenced by issue #86457, Add "Attribute Remove" node
