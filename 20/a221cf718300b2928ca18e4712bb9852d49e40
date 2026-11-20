@@ -1,1 +1,2 @@
 Referenced by commit 7dcdd6f0518, Fix #156077: Single-value attributes not propagated by Mesh to Points node
+Referenced by issue #156085, Fix #156077: Single-value attributes are not propagated by Mesh to Points node
