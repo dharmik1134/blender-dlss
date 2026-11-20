@@ -3,3 +3,4 @@ Referenced by issue #118926, Regression: Geometry Nodes: No object updates for t
 Referenced by issue #111592, Regression: Merge modifier crashes Blender in this scene
 Referenced by issue #111180, Regression: Instant crash when adding an AOV / Light Output
 Referenced by issue #111152, Wintab rarely gets into a bad state and prevents Blender startup
+Referenced by issue #111142, Regression: Node group property 'bl_static_type' returns empty string
