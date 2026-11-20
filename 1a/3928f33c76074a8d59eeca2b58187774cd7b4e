@@ -10,3 +10,4 @@ Referenced by issue #75591, Cycles, point lamp can`t recieve variable colors fro
 Referenced by issue #75592, curves displayed incorrectly
 Referenced by issue #75593, Collection instances greyed out in wireframe mode
 Referenced by issue #75575, Crash when modifying Eevee volumetric settings while in rendered mode
+Referenced by issue #75577, Crash in Sculpt Mode
