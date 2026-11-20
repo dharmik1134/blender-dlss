@@ -7,3 +7,4 @@ Referenced by issue #71506, Handler save_pre doesn't get called for session reco
 Referenced by issue #71209, Startup File doesn't save Rendered Viewport Display
 Referenced by issue #68840, 2.8 Metaballs update 'NEVER' is not working, seems to *always* update even with NEVER selected
 Referenced by issue #68543, Navigation controls with continuous grab issue
+Referenced by issue #68336, Bevel modifier breaks texture space settings
