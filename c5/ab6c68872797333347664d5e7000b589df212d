@@ -1,1 +1,2 @@
 Referenced by commit b388107313d, Mesh: Draw: Use GPU flattening for viewer node data
+Referenced by commit 7936055a1e5, Mesh: Draw: Specialize shaders for flattening attribute sizes
