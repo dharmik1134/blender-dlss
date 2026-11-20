@@ -35,3 +35,4 @@ Referenced by issue #67616, Seemingly random crashes with a noticeable pattern
 Referenced by issue #67595, Bevel curvature incorrect on concave poles.
 Referenced by issue #67600, Workspace "Filter Add-ons" filters out things like the .fbx exporter with no way to enable them.
 Referenced by issue #67585, "add mesh" return deleted geometry
+Referenced by issue #67586, Grid Fill - Span doesn't work
