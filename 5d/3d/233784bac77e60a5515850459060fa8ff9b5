@@ -3,3 +3,4 @@ Referenced by issue #119102, 4.2 alpha: try/except no longer has red reserved-wo
 Referenced by issue #119061, Eevee: Face attribute precision issue
 Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
 Referenced by issue #118981, Eevee Next error at render, gpu.shader gpu_BaseInstance - code marked as unreachable has been executed
+Referenced by issue #118956, GPv3: Separate by material creates new objects when material is not used
