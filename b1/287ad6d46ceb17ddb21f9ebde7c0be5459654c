@@ -5,3 +5,4 @@ Referenced by issue #123659, Smooth Curve tool does not respect the Use Sculpt C
 Referenced by issue #123663, EEVEE Next: Spotlight output decreases at high power levels
 Referenced by issue #123654, Blender crashes with default startup file when switching over to Rendered View mode
 Referenced by issue #123640, UIList overflows when layout is too narrow
+Referenced by issue #123647, Blender freez after adding mesh in evee next (Rendered view)
