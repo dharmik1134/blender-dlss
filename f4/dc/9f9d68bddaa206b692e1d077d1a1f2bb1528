@@ -48,3 +48,4 @@ Referenced by issue #67099, Setting Shader Color to #B3FF4A causes Value + Alpha
 Referenced by issue #66936, blender se cerro inesperadamente
 Referenced by issue #66859, Incorrectly displayed colors, Cycles render.
 Referenced by issue #66717, Cannot undo transform changes
+Referenced by issue #66529, [Cycles] Motion Blur of fast rotating objects "randomly" glitches
