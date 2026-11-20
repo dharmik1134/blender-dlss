@@ -87,3 +87,4 @@ Referenced by issue #97178, Subdivision surfave modificator bug
 Referenced by issue #97151, Regression: Crash: Vertex Parent + SimpleDeform modifier with origin / Apply on Spline
 Referenced by issue #97146, Cycles GPU prioritizing CPU instead.
 Referenced by issue #97128, Closing
+Referenced by issue #97130, Crash by selecting a vertex with wireframe shading, mirror and subdivision modifier
