@@ -11,3 +11,4 @@ Referenced by issue #65770, Filebrowser is missing the view Sidebar option in th
 Referenced by issue #65753, Blender Crashes on material Tab
 Referenced by issue #65759, Crashes with Principled BSDF in Prerrendering  View
 Referenced by issue #65762, Graph editor, curves messed around if more than one bone selected
+Referenced by issue #65743, Video Editor sound file loses sync and shortly after Blender closes
