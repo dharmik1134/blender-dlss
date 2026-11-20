@@ -23,3 +23,4 @@ Referenced by issue #91354, Boolean modifier crash
 Referenced by issue #91298, Alignment issue on IK-Rig - "Apply pose as rest pose" does not work either
 Referenced by issue #91099, Spline IK constraint (Y Scale Mode: Bone Original) behaves erratically when the spline gets moved away from it's origin
 Referenced by issue #90742, GPencil: Ghost point on selection
+Referenced by issue #90635, After deleting all animation keys and creating new keys is created new ArmatureAction
