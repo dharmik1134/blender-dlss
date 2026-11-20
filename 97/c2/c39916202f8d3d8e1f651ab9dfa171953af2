@@ -19,3 +19,4 @@ Referenced by issue #94884, Scale and rotate using individual origins as the tra
 Referenced by issue #94865, Crash when switching to texture paint workspace on models with a subdivision modifier
 Referenced by issue #94866, Sculpt mode: deformatons work much slower with Dyndopo mode
 Referenced by issue #94868, [Windows] With Microsoft IME PinYin, when it input "0" with fullwidth at text edit, it gets "0０".
+Referenced by issue #94862, Cycles regession: CPU+GPU only properly utilizes the GPU.
