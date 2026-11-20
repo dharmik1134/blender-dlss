@@ -4,3 +4,4 @@ Referenced by issue #160373, Spreadsheet: Vector column auto fit width issue whe
 Referenced by issue #159731, Regression: Node: incorrect cursor insertion position when clicking number input fields
 Referenced by issue #159643, "Rake" toggle doesn't work unless a texture is assigned
 Referenced by issue #159605, Proportional editing does not influence some vertices within range depending on mesh
+Referenced by issue #159612, The output name disappears when zooming out
