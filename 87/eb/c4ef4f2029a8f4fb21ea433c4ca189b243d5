@@ -2,3 +2,4 @@ Referenced by issue #70109, Crash with the Data Transfer Modifier (with any 'Edg
 Referenced by issue #70070, Path always absolute when importing Alembic
 Referenced by issue #70072, Selection Outline Clipping not match with Camera Clipping
 Referenced by issue #70074, File Browser in Fullscreen crashes Blender
+Referenced by issue #70060, glVertexAttribIPointer is missing from bgl
