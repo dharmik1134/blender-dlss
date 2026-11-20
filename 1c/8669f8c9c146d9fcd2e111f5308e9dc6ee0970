@@ -1,2 +1,3 @@
 Referenced by issue #131215, snapping to grid disabled when toogle x-ray
 Referenced by issue #130134, Crash: Compositing with Double Edge Mask
+Referenced by issue #130106, Vulkan: Significant Cycles performance regression
