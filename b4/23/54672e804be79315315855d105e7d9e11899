@@ -1,2 +1,3 @@
 Referenced by issue #93911, Regression: Multires Unsubdivide destroys the vertex groups
 Referenced by issue #92549, Keyframes Freak Out While Tweaking NLA Strip
+Referenced by issue #91619, Selected object color is weird in wireframe mode if the object color isn't single.
