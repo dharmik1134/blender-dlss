@@ -1,3 +1,4 @@
 Referenced by issue #136662, Missing texture icon in right panel
 Referenced by issue #129871, Convert a text object sharing data with another one into mesh give empty mesh
 Referenced by issue #129840, Sculpt: Various Mesh Filter modes do not work with hidden elements
+Referenced by issue #129617, Inconsistencies with Industry Compatible in UV editor with Loop and Ring Select operations
