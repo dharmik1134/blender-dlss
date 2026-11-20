@@ -7,3 +7,4 @@ Referenced by issue #76967, Liquid simulation mesh shifted, if domain`s origin n
 Referenced by issue #76973, Vertex paint. Brush mode Color gives only black.
 Referenced by issue #76960, Can`t bake if domain properties pinned but domain not active
 Referenced by issue #76965, Normal arrows float out of subdivided curve
+Referenced by issue #76921, Location and rotation of individual origins not always work properly
