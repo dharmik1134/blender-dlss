@@ -6,3 +6,4 @@ Referenced by issue #132792, Geometry node groups with both Usages unchecked bec
 Referenced by issue #132732, Carver doesn't work on Blender 4.4
 Referenced by issue #132711, Fix #130455 breaks import of .MOV movie clips with rotation in VSE
 Referenced by issue #132705, Convert to Grease Pencil operator is not working
+Referenced by issue #132695, "Mirror Editing" option of Loop Cut tool does nothing
