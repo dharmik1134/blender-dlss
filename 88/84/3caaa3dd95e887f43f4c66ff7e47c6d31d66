@@ -3,3 +3,4 @@ Referenced by issue #38521, blender crashes when scaling all vertex radii to zer
 Referenced by issue #38503, Blender crash : sengmentation fault (core dumped)
 Referenced by issue #38507, Inset Faces tool, offset even option doesn't work anymore
 Referenced by issue #38496, Nurbs Circle not a perfect circle
+Referenced by issue #38501, blender crashes right after adding image texture to material in cycles
