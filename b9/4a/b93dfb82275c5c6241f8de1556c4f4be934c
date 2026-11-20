@@ -1,2 +1,3 @@
 Referenced by commit 583f6948266, Fix T90817: Object Picker Doesn't Work on Second window
 Referenced by issue #77796, Curve handles can no longer be rotated when handle type is automatic
+Referenced by issue #77549, Blender 2.90 dailies crash on startup since Thursday 4 June
