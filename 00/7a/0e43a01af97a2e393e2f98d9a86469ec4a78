@@ -3,3 +3,4 @@ Referenced by issue #83624, Bump map node is doing something strange which is ca
 Referenced by issue #83599, noise texture node is outputting random min and max values dependant on settings instead of always being 0 - 1
 Referenced by issue #83290, Walk navigation issues with tablet users 2.92
 Referenced by issue #83293, Crash when selecting Bone
+Referenced by issue #83272, Evee does not show textures in view port  or render properly
