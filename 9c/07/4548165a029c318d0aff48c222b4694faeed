@@ -1,2 +1,3 @@
 Referenced by issue #84566, ERROR: Python context internal state bug. this should not happen
 Referenced by issue #84561, sculpting a multires with a armature modifier  in a pose is broken
+Referenced by issue #84544, Artifcats with adaptive sampling while using optix/cuda on both cpu and gpu | Daily build: 9c074548165a
