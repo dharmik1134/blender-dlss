@@ -8,3 +8,4 @@ Referenced by issue #102322, Crash on exiting VR session when using DirectX back
 Referenced by issue #102324, Reverse curve geometry node affects hair sculpting negatively
 Referenced by issue #102308, Grease Pencil depth merge is broken when multiple GP objects are displayed in viewport
 Referenced by issue #102287, Ghost Wayland: Unhandled Numpad Separator on QWERTZ
+Referenced by issue #102290, Expand face sets crashes blender when mesh has no faces
