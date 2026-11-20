@@ -1,1 +1,2 @@
 Referenced by commit 849c01e6b81, Tests: fix bl_keymap_completeness.py test for keymap_hierarchy.py
+Referenced by issue #65963, Tests: fix script_load_keymap hierarchy test
