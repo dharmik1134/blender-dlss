@@ -1,2 +1,3 @@
 Referenced by issue #137220, Sculpt: Rebuild BVH causes mesh to appear visually corrupted in Object mode
 Referenced by issue #137040, Blender crashing on startup: Blender 4.5.0 Alpha, Commit date: 2025-04-04 20:58, hash: `40cbc09d567c`
+Referenced by issue #136994, CTRL+T on Gabor Noise Texture Node in the Shader Editor Brings Up an Image Texture
