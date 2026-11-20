@@ -1,1 +1,2 @@
 Referenced by issue #68227, Pinning the particles system data-block causes error
+Referenced by issue #68052, Segfault when accessing Cycles Render Devices preferences with two OpenCL platforms, AMD Mesa Clover and Intel Gen9 NEO
