@@ -16,3 +16,4 @@ Referenced by issue #147875, Vulkan: All of Blender runs incredibly slow in a ev
 Referenced by issue #147862, Blender viewport slows down to low frame rate (lagging)
 Referenced by issue #147865, Windows AMD (With older GPU drivers): Crash rendering EEVEE repeat zone test file
 Referenced by issue #147866, Windows AMD Vega: Color Key node does not work properly with float textures in GPU compositor
+Referenced by issue #147848, 5.0 beta's Viewport manupulation is lagging and slow
