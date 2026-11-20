@@ -87,3 +87,4 @@ Referenced by issue #110736, Curve Furs newly created hair splines do not pull U
 Referenced by issue #110727, Linking Scenes in the Sequencer does not work if the linked file uses relative paths.
 Referenced by issue #110721, UV editor: show_gizmo does not switch off gizmos
 Referenced by issue #110646, Magic UV: Pack UV crashes Blender
+Referenced by issue #110632, `with context.temp_override(area=context.area)` doesn't restore original `area` or `region` after `with` scope.
