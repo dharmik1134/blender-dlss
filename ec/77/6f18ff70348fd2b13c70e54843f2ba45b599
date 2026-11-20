@@ -20,3 +20,4 @@ Referenced by issue #78239, Sculpt Vertex color doesnt paint
 Referenced by issue #78165, Refracting objects in Eevee ignore background and base color
 Referenced by issue #78043, VR not working with Steam anymore because no supported swapchain formats found
 Referenced by issue #77516, visual artifacts in 2.90 on a mesh imported from 2.83 with subdivision
+Referenced by issue #72214, Noise seems to break / negate pre-roll on smoke sim
