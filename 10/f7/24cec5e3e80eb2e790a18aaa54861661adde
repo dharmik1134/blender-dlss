@@ -1,2 +1,3 @@
 Referenced by issue #63706, Crash on undo
 Referenced by issue #63565, Coloramp defect
+Referenced by issue #63545, Particle cache does not update in blender 2.79 (latest build)
