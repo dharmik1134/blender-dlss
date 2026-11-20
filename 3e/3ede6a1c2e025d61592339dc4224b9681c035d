@@ -1,1 +1,2 @@
 Referenced by commit b26a74e0655, Fix: fallback view layer when active scene is not local
+Referenced by issue #162015, Crash when trying to relocate linked file
