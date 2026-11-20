@@ -22,3 +22,4 @@ Referenced by issue #143148, Material attributes referencing custom properties n
 Referenced by issue #142009, Preferences - Extensions/Addon Tags - Not showing as property is not found
 Referenced by issue #140983, Blender Doesn't Use Object Color Properties in Materials
 Referenced by issue #140905, Brush assets broken
+Referenced by issue #140881, Node tool inputs broken after recent change
