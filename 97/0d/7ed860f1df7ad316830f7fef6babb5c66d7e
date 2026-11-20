@@ -14,3 +14,4 @@ Referenced by issue #70944, Texture Map goes blank
 Referenced by issue #70945, Missing : Only origins menu item in Pivot point menu in 3D view port
 Referenced by issue #70946, texture normal map works wrong 2.81
 Referenced by issue #70790, crash in sculpt mode switching from two meshes after reload saved file
+Referenced by issue #67718, Point density texture crashes
