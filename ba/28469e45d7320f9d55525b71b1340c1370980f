@@ -1,2 +1,3 @@
 Referenced by commit 72fd267024f, Fix #130110: Fill tool crashes when extension lines are enabled
 Referenced by commit 9c6488ca42b, Fix: GPv3: Crash in evelope modifier
+Referenced by commit 057a6c3efd0, Fix: GPv3: Clone tool crashes due to index range regression
