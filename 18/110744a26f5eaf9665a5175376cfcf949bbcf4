@@ -1,2 +1,3 @@
 Referenced by commit 218317b8b9b, Fix #147381: VSE preview shows incorrect transparency for masks
 Referenced by commit 6d1c30fad7c, Fix: VSE preview wrong ImBuf variable used
+Referenced by commit 47925fcb694, Cleanup: VSE scopes drawing number typo
