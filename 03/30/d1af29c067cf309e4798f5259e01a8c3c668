@@ -59,3 +59,4 @@ Referenced by issue #81712, Nodes Object field still contains object after actua
 Referenced by issue #81701, The socket type of a reroute node in custom tree editor
 Referenced by issue #81684, Node location not handled correctly
 Referenced by issue #81687, Python: new edit bone has corrupted name after switch to pose mode
+Referenced by issue #81661, BezierCurve Deforme/Hook not affecting the tilt of the curve point
