@@ -1,2 +1,3 @@
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #121153, Crashes When Opening Specific File
+Referenced by issue #120446, UI: bool props toggled only once when double-clicked inside popup dialogs
