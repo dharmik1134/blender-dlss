@@ -2,3 +2,4 @@ Referenced by issue #124527, RNA paths from python tooltip/operator for viewport
 Referenced by issue #112369, Incorrect full data path copying viewport shading parameters ('Screen' object has no attribute 'shading')
 Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
 Referenced by issue #109284, Workbench render settings displays incorrectly in info window and python tooltips.
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
