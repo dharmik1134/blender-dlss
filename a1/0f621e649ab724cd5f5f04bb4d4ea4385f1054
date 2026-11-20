@@ -15,3 +15,4 @@ Referenced by issue #138369, Texture paint. Color picker take color from hidden 
 Referenced by issue #138337, Geometry node tool do not force creating menu, when Tool is appended
 Referenced by issue #138286, Addon Bsurfaces causes crash in all cases
 Referenced by issue #138148, Curve interpolation produces hair with wrong length and shape
+Referenced by issue #138143, If current/active object disabled in viewport, you can`t switch object or mode
