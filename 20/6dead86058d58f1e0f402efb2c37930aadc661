@@ -9,3 +9,4 @@ Referenced by issue #101550, Transfer Mode operator doesn't update outliner sele
 Referenced by issue #101535, Inverted vertex group is unusable with Geometry Nodes
 Referenced by issue #101537, Regression: Crash render Cycles & Volume + Sky Texture on world shader
 Referenced by issue #101529, Blender crashes when using Path Guiding
+Referenced by issue #101467, Regression: Sculpt Mode: Hiding Face Sets will cause glitches
