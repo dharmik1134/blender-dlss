@@ -6,3 +6,4 @@ Referenced by issue #91788, adding a movie strip to the video sequence editor ch
 Referenced by issue #91709, Blender 3.0 Append Bug
 Referenced by issue #91687, Build 3.0 Sept 22 release
 Referenced by issue #91689, shape keys animation lost when append
+Referenced by issue #91685, Sockets for attributes in glare node (compositor) are missing
