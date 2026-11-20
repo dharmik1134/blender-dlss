@@ -3,3 +3,4 @@ Referenced by issue #66621, Grease pencil effect "shadow" is always wavy
 Referenced by issue #66606, Blender crashes in LookDev/EEVEE but not in Solid/Cycles
 Referenced by issue #66594, Multiple add-ons with the same name found
 Referenced by issue #66603, Can't increase the number of loop cuts on macOS in Blender 2.8
+Referenced by issue #66584, Collada: Preview on Mac shows issues with transparency
