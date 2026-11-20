@@ -1,2 +1,3 @@
 Referenced by commit 6dfb1cdf220, Fix: Crash/Assert in the pusleaudio lib when pausing playback
 Referenced by issue #125011, Scrubbing on Video Sequencer does not produce sound if scrbbing spans only a few frames
+Referenced by issue #120072, Fix: Crash/Assert in the pusleaudio lib when pausing playback
