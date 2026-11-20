@@ -3,3 +3,4 @@ Referenced by issue #78060, Blender 2.83: Cannot properly transform 3 vertices o
 Referenced by issue #77256, Full copy does not preserve collections checkboxes
 Referenced by issue #77255, Full copy of a scene does not duplicate particle settings
 Referenced by issue #77236, Incremental Transformation Does Not Match Grid.
+Referenced by issue #77213, Python script- snap cursor to selected
