@@ -11,3 +11,4 @@ Referenced by issue #146288, Crash when open old video edit workspace
 Referenced by issue #146262, Transform constraint hints disappears from second viewport is overlays are disabled
 Referenced by issue #146266, Grease pencil: Cannot draw in copied scene
 Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when other face sets are hidden
+Referenced by issue #146255, Frame numbers flicker in graph editor
