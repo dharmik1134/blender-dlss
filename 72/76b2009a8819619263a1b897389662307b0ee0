@@ -6,3 +6,4 @@ Referenced by commit d15e7b17aa4, Fix #142009: Extensions/Addon Tags not showing
 Referenced by commit 9be98586759, Fix (studio-reported) missing handling of new system properties for VSE Strips.
 Referenced by commit 301d4212344, Fix missing brushes in UI after IDProps split commit.
 Referenced by commit 82534672d4c, Fix broken Node Tools after IDProps storage split.
+Referenced by issue #156535, API defined custom properties do not update Attribute Shader node
