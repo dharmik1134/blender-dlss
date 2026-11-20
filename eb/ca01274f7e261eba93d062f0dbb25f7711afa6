@@ -7,3 +7,4 @@ Referenced by issue #139614, Vulkan Backend: Cycles OptiX does not work on NVIDI
 Referenced by issue #139601, Blender 4.5.0 - crashed during render
 Referenced by issue #139603, Vulkan API preventing Blender from launching and hogging all system memory.
 Referenced by issue #139598, Vulkan: does not work on Nvidia RTX 3080 Windows 10
+Referenced by issue #139585, Nuked my C: drive accidentally using Blender
