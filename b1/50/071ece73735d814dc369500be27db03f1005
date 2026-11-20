@@ -1,0 +1,1 @@
+Referenced by issue #81406, auto line width is changing the transform lines to be massive with resolution scales larger than one.
