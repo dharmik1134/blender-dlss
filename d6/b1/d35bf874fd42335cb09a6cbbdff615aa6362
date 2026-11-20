@@ -1,3 +1,4 @@
 Referenced by issue #90084, Blender resetting view with drawing tablet
 Referenced by issue #90087, data copy is ommitting vgroups
 Referenced by issue #89857, Active tab theme gradient is flipped
+Referenced by issue #89829, Geometry Nodes: Crash when selecting attribute name
