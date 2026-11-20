@@ -2,3 +2,4 @@ Referenced by commit 1514298cc25, Revert "Tests: Temporarily disable test_undo.c
 Referenced by issue #154248, Can’t drop asset from custom asset shelf if view scrolled
 Referenced by issue #150980, Drag and drop colour does not work if dropped in region of transparent side bar
 Referenced by issue #148535, Tests: ui_test_undo.compositor_make_group fails on macOS
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
