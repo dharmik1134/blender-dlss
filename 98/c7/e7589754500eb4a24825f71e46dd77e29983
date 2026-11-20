@@ -3,3 +3,4 @@ Referenced by issue #141396, Fix #141384: Anim Channel Pinning: object data pin 
 Referenced by issue #141268, WIP: Fix: Graph and Dopesheet Editor Channel Pinning issues
 Referenced by issue #141224, Graph and Dopesheet Editor Channel Pinning issues
 Referenced by issue #141092, Graph Editor 'channel pinning' not working
+Referenced by issue #83479, Inconsitency in channel pinning mechanic (animation/drivers)
