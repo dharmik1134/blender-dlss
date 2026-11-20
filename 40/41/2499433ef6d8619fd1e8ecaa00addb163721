@@ -9,3 +9,4 @@ Referenced by issue #62434, EEVEE not using correct World Output node
 Referenced by issue #62419, Auto DPI not working on Linux / MATE
 Referenced by issue #62423, Can only sculpt vertices in Second shapekey clickling from their position in Basis shapekey
 Referenced by issue #62406, Crash after manipulating Object.hide_viewport while iterating Collection.all_objects
+Referenced by issue #62390, Blender 2.8 Crashes when I Undo changes and press the left mouse button while working in weight paint
