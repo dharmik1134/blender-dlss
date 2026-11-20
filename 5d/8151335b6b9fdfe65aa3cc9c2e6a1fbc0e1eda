@@ -1,3 +1,4 @@
 Referenced by issue #165281, Free memory used for Cycles GPU state growth is incorrect, leading to high VRAM usage and poor performance when rendering with two Blender instances
 Referenced by issue #165285, Edit Mode Dimensions: Multi-axis scaling ignores current pivot point and selection jumps on cancel
 Referenced by issue #165276, Empties with geometry node instances can get jumbled in Cycles
+Referenced by issue #165263, Grease Pencil opacity modifier in "Hardness" mode crashes with "softness" attribute on the wrong domain
