@@ -5,3 +5,4 @@ Referenced by issue #97571, Motion blur create wierd artifacts on certain frames
 Referenced by issue #97085, GPU subdivision breaks when another modifier and another material slot is used in edit mode
 Referenced by issue #96845, Regression: GPU Subdivision with mirror/Array modifier shows artifacts
 Referenced by issue #96124, Cloth Filter Doesn't respect collision outer surface thickness
+Referenced by issue #95852, Layout shows wrong colors
