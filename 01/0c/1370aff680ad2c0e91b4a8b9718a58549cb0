@@ -2,3 +2,4 @@ Referenced by issue #80318, crash on selecting shading tab,selecting materials t
 Referenced by issue #80054, Blender 2.91 Eevee crash (preview / render)
 Referenced by issue #80058, Can't access "Select non-manifold" via search bar
 Referenced by issue #80044, UI: Menus are clipped by the status bar and the topbar
+Referenced by issue #80033, Crash when switching to other scene IF there are 2 view layers (2.91 Alpha regression, compared to the latest 2.90 Beta)
