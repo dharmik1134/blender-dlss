@@ -1,2 +1,3 @@
 Referenced by issue #157704, Blender crashes when attempting to edit a mesh that has a Geometry Nodes modifier.
 Referenced by issue #157340, Compositor: variable size blur difference between CPU & GPU at some specific values
+Referenced by issue #157333, Stroke mode set to both, with transpaerent fill, strokes draw on closed
