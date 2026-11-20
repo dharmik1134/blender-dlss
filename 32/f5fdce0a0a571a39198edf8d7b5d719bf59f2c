@@ -25,3 +25,4 @@ Referenced by issue #143969, Moving issue
 Referenced by issue #143674, Pose bone transform has much worse CPU performance compared to older versions
 Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect results for certain coordinates
 Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
+Referenced by issue #141907, Bug on basic commands
