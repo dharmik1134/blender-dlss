@@ -2,3 +2,4 @@ Referenced by commit a63e32fabf8, Fix #121187: Sculpt dynamic topology crash wit
 Referenced by commit ea1cfdbf83f, Fix #120400: Remove cyclic dependency of pbvh type when building bmesh pbvh
 Referenced by issue #121187, Regression: Dyntopo with manual detail crash if resolution is too low
 Referenced by issue #120445, Fix #120400: Remove cyclic dependency of pbvh type when building bmesh pbvh
+Referenced by issue #120400, dyntopo crash
