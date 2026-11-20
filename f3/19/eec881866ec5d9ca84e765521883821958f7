@@ -15,3 +15,4 @@ Referenced by issue #78917, Cuda out of memory on a simple walk cycle
 Referenced by issue #78908, Sampling and Integrator Presets show updates only when you left popup window
 Referenced by issue #78892, Crash/unresponsive on attempting to select image texture while Blender is full-screened
 Referenced by issue #78881, OIDN in render properties results in blurry images compared to Denoise node
+Referenced by issue #78886, flickering of glossy material in Eevee
