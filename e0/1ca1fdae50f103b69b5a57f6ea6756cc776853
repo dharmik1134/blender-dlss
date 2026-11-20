@@ -2,3 +2,4 @@ Referenced by issue #141336, Crash when using poly build while animation is play
 Referenced by issue #141313, ASAN `heap-use-after-free` crash when swapping areas between windows
 Referenced by issue #141305, Vulkan: Animation Player uses up all available VRAM
 Referenced by issue #141302, Assert when undoing transferring sculpt mode to another object
+Referenced by issue #141277, Assert when undoing after deleting an object in sculpt mode
