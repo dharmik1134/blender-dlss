@@ -6,3 +6,4 @@ Referenced by issue #65996, metaballs converted to meshes appear to render at an
 Referenced by issue #65744, Blender 2.8 for Macbook Air 2: Edge Loop
 Referenced by issue #65752, limit contraint modifier rendering bug
 Referenced by issue #65734, No alpha transparency in shader.uniform_float
+Referenced by issue #65737, Main window header doesn't hide
