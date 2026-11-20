@@ -25,3 +25,4 @@ Referenced by issue #46923, motion paths setting - armature calculate heads/tail
 Referenced by issue #46929, error exporting Key configuration
 Referenced by issue #46861, Separate part of mesh / shares animation data with original / Is not independent copy. Editing data on new object changes data on orginal object
 Referenced by issue #46798, Pose mode: Alt+I removes keyframes from all bones, not only selected
+Referenced by issue #46753, Scripted driver expressions not working in material nodes
