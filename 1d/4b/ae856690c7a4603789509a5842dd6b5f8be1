@@ -5,3 +5,4 @@ Referenced by issue #78199, Reload scripts breaks ui if toolsystem icons are mis
 Referenced by issue #78173, Crush when interning edit mode with vertex color shading
 Referenced by issue #77425, multilayer exr mage node doesnt work inside a group, outputs are lost and replace by image and alpha outputs only
 Referenced by issue #77340, Nested frame nodes alpha issue
+Referenced by issue #77290, Crash on displaying Vertex Color in Edit mode
