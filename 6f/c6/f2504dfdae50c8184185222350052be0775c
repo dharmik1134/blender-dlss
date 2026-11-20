@@ -2,3 +2,4 @@ Referenced by issue #69581, Error popups spawned from new FileBrowser are "swall
 Referenced by issue #69582, Empties no longer support Rigid Body Constraints
 Referenced by issue #69533, Crashes In Eevee Render Engine When Opening the Material Tab
 Referenced by issue #69522, Render Region not refreshing Output Properties
+Referenced by issue #69530, Lag in "File View"
