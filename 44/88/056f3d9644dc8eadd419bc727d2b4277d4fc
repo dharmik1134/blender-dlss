@@ -5,3 +5,4 @@ Referenced by issue #59461, Follow Active Quads not working, ignoring selected F
 Referenced by issue #59464, Irradiance volume baking with bezier curve present in volume crashes blender
 Referenced by issue #59465, Pie menu doesn't work with armature objects
 Referenced by issue #59466, Rendering with present bezier curve in scene crashes Blender
+Referenced by issue #59448, Eevee broken Area Light shadows for square and rectange shape
