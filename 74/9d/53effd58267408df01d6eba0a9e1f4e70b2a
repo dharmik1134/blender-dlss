@@ -5,3 +5,4 @@ Referenced by issue #65692, Out file format 'Irradiance HDR' is not automatic up
 Referenced by issue #65673, Involuntary movement of meshes when clicking outside of it
 Referenced by issue #65657, blender crash when painting close to edge of 32 bit texture in 3d view
 Referenced by issue #65660, Bevel modifier  harden normals Weird when add mirror modifier
+Referenced by issue #65636, Crash using blender_debug_log.cmd and "Reload Scripts" in Cycles preview render
