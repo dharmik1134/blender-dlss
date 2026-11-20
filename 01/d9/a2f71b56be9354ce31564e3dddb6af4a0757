@@ -1,3 +1,4 @@
 Referenced by issue #73170, New Scene -> "Full Copy" Crashes Blender
 Referenced by issue #73083, (Crash) Adding a curve and modifying it causes unexpected interference to the other primitives, and resulting a crash [Blender versions: 2.82a, 2.82b, 2.83a]
 Referenced by issue #73086, Eevee: strange discrepancy in handling of 32 bit floating point textures
+Referenced by issue #73062, Custom properties misaligned.
