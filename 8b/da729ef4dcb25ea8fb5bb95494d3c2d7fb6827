@@ -95,3 +95,4 @@ Referenced by issue #111017, Gap between color square and frame of slider in the
 Referenced by issue #111021, Changing "Disable in Viewports" of a viewlayer-disabled collection would affect animation playback speed
 Referenced by issue #110967, 3.6 FBX exporter loses material data on meshes which share linked object data
 Referenced by issue #110942, Can't open .blend file with 3.6.1
+Referenced by issue #110951, Geometry node Mesh to Curve removes active state of active Color Attribute
