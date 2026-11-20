@@ -3,3 +3,4 @@ Referenced by issue #92085, particle hair edit hangs blender 3 alpha
 Referenced by issue #91443, Multiple image files imported as animation are strangely linked with another imported subsets of these images
 Referenced by issue #91392, ASSETS BROWSER - Mark Asset is MIA
 Referenced by issue #91039, Crash Blender bpy.ops.object.duplicate_move used in Gizmo Modal with return {'RUNNING_MODAL'}
+Referenced by issue #91019, Random Input of Object Info Node not working with Geormetry Nodes and Displacement Modifier
