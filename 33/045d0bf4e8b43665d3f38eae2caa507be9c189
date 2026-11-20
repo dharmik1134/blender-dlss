@@ -4,3 +4,4 @@ Referenced by issue #159489, Dopesheet: Scale zero does not work well with unsna
 Referenced by issue #159415, No-op math (x+0, x*1) on a Grid causes different results
 Referenced by issue #159411, Use float curve will make bump node get weird result
 Referenced by issue #159337, Cycles doesn't render animations unless I move my mouse
+Referenced by issue #159338, `blender_factory_startup_vulkan.cmd` does not use Vulkan
