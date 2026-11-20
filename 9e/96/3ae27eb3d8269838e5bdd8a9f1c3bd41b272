@@ -5,3 +5,4 @@ Referenced by issue #47040, faces disappeared and could not be created
 Referenced by issue #44134, Weight paint colourization scheme not being displayed in  "Weight Paint" mode
 Referenced by issue #44069, Calling LibLoad and LibFree multiple times on a file that plays an Action crashes Blender
 Referenced by issue #43800, KX_Camera.getScreenVect() returns incorrect results if called after camera has been moved on the same frame.
+Referenced by issue #43558, Brush fails in some perspectives and in certain distances from the object.
