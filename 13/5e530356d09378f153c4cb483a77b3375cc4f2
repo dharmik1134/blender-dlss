@@ -5,3 +5,4 @@ Referenced by issue #99841, Themes: Spreadsheet Editor "Region Text Highlight" s
 Referenced by issue #99842, Themes: Number of elements label in Spreadsheet Editor is not themable
 Referenced by issue #99845, Fluid particles don't move when baked
 Referenced by issue #99835, Geometrynodes: Captialized T for 'Mesh to Volume' and 'Align Euler to Vector' in Add-menu
+Referenced by issue #99781, UV Minimize Stretch ignores flipped faces
