@@ -54,3 +54,4 @@ Referenced by issue #100012, Some bone animations break upon performing unrelate
 Referenced by issue #99994, 'BLOCKING' operator option on multiple windows
 Referenced by issue #99955, Regression: Crash when trying to 'Cache Result' of render when 'all render layers are disabled'
 Referenced by issue #99918, Video Editor bug
+Referenced by issue #99903, Nodes scaling and rotating is wrong once nodes have been added inside frames
