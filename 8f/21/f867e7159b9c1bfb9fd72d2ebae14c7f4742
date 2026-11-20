@@ -1,2 +1,3 @@
 Referenced by issue #78179, Library Overrides - Additional geometry not updating without reloading scene.
 Referenced by issue #77422, blender 2.9 denoiser node not recognized. (versioning problem??)
+Referenced by issue #77194, Force global orientation on select constraint (Shift MMB) not working
