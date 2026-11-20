@@ -62,3 +62,4 @@ Referenced by issue #43594, Some modifier keys fail on X11
 Referenced by issue #43584, Massive render performance drop with "T-key" panel open in UV/Image Editor at render time
 Referenced by issue #43585, GLSL viewport broken redraw with xray+transparency
 Referenced by issue #43588, transform not respecting mirror in object editmode
+Referenced by issue #43568, 3D View navigation bug - zoom stops working
