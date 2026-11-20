@@ -7,3 +7,4 @@ Referenced by issue #77942, Add Cube scales immediately upon creation after chan
 Referenced by issue #77907, Box tool in Ortho does not behave as expected.
 Referenced by issue #77887, Shader: bump-node causes renderfailur
 Referenced by issue #77896, Objects without faces are invisible
+Referenced by issue #77881, GPencil: Type of stroke line not equal as expected
