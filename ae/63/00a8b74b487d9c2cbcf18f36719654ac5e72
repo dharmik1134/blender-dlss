@@ -3,3 +3,4 @@ Referenced by issue #66047, Crash if after changing subdivision surface quality
 Referenced by issue #66026, CTest/Cycles subdiv related failures
 Referenced by issue #66027, crash with 2 modifier
 Referenced by issue #66035, {Crash} Blender 2.8 Beta FBX Import Subdivision Crash
+Referenced by issue #66018, Blender 2.80 Crashes when adding Loop cut and sliding while sub surf modifier is present.
