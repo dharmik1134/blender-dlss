@@ -19,3 +19,4 @@ Referenced by issue #88979, Awkward material  preview
 Referenced by issue #86312, Drivers driven by hide_viewport (Disable in Viewports) objects in the outliner require a dependency update.
 Referenced by issue #86020, Blender 2.8 crashes while startup
 Referenced by issue #85547, Blender crashing
+Referenced by issue #85434, Copy Rotation [world -> world] dosen't work properly with Spline IK chain
