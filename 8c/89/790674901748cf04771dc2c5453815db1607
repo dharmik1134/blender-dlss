@@ -11,3 +11,4 @@ Referenced by issue #61085, Undo action closes Blender
 Referenced by issue #61069, Console warning "ToolSettings"/ "snap_node_element"
 Referenced by issue #61073, Undo after exiting edit mode crashes blender
 Referenced by issue #61046, Cloth from Blender 2.79 project file doesn't bake properly in blender 2.80 (Object Constraint Problem?)
+Referenced by issue #61054, Smokesim deletes all cache without new baking
