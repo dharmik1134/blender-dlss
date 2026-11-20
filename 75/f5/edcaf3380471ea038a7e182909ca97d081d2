@@ -1,1 +1,2 @@
 Referenced by issue #94923, When moving rendering image in new window then restarting render process.
+Referenced by issue #94403, Clipboard is empty - ctr+c/v betwen blenders in compositing (nodes) not working
