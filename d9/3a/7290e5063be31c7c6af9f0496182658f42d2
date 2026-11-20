@@ -1,3 +1,4 @@
 Referenced by issue #65756, Weird transparency bug Alpha Blend [EEVEE]
 Referenced by issue #65757, Blender 2.80 collada (dae) error PART 1
 Referenced by issue #65758, Eevee screenspace reflections disabling AO
+Referenced by issue #65761, Eevee render inconsistency between 3D View, Viewport render, and F12 Render
