@@ -6,3 +6,4 @@ Referenced by issue #111934, Regression: Geometry Nodes: Crash on sculpting mesh
 Referenced by issue #111936, Regression: Nodes: Memory leaks
 Referenced by issue #111896, Regression: Crash for entering into Armature Edit Mode
 Referenced by issue #111832, Nodes: Overlapping of Icons in a Node Group header
+Referenced by issue #111841, Nodes: Node Name are overlap Icons in header
