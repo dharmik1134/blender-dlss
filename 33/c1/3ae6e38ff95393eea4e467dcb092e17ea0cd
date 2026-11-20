@@ -1,3 +1,4 @@
 Referenced by issue #108669, Snap Polishing
 Referenced by issue #108115, Failed to create HIPRT context despite HIPRT not being enabled or even possible on the specific card
 Referenced by issue #108101, "Save System Info" crashes Blender
+Referenced by issue #106008, Design: Support navigation for transform operators
