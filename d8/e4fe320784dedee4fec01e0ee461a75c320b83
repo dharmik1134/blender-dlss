@@ -1,3 +1,4 @@
 Referenced by issue #112062, World aov output nodes dont work unless background node's colour is   >= 0.0001
 Referenced by issue #111955, The render animation viewer no longer responds to mouse press/drag input
 Referenced by issue #111890, Blender 4 Alpha Won't Open
+Referenced by issue #111083, Metal Support for Intel Mac in 4.0.0 alpha
