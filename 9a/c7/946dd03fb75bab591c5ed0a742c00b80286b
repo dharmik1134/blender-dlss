@@ -4,3 +4,4 @@ Referenced by issue #87219, Limit scale bone constraint: "affect transform" does
 Referenced by issue #87091, "Mark Asset" meshobject with Softbody causes Blender to crash
 Referenced by issue #86944, Regression: artefacts in video between Keyframes in VSE
 Referenced by issue #86937, Storing Vertex colors  doubles values and change color
+Referenced by issue #86939, Cycles rendered view refresh on GPU
