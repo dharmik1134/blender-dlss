@@ -2,3 +2,4 @@ Referenced by issue #85144, Crash in Blender 2.93 when changing render propertie
 Referenced by issue #85023, Cycles OptiX portal area light toggle error
 Referenced by issue #84855, Cursor jumps to edge of screen when stylus leaves tracking area
 Referenced by issue #84852, Object picker not working in driver pop up menu
+Referenced by issue #84824, Add Object Tool : When Base Origin and Height Origin Are Different, Fixed Aspect Is Uncorrect.
