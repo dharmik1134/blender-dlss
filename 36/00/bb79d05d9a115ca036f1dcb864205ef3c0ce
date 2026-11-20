@@ -4,3 +4,4 @@ Referenced by issue #62694, 3D View - precise scaling are shifting scaling origi
 Referenced by issue #62660, Pb curseur
 Referenced by issue #62661, Pb curseur
 Referenced by issue #62666, bpy.context.scene.update() causes erratic object selections
+Referenced by issue #62655, Cycles Motion Blur 'explodes'
