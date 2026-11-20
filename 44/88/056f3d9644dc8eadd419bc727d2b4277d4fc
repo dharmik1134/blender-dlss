@@ -9,3 +9,4 @@ Referenced by issue #59448, Eevee broken Area Light shadows for square and recta
 Referenced by issue #59449, adding particle system creates error in rigid body
 Referenced by issue #59451,  Startup File: Header Collapse Menu not restored after restarting blender
 Referenced by issue #59454, [object mode] circle/ lasso select only works on object origins
+Referenced by issue #59440, blender 2.8 when use Text Object，EEVEE render crash
