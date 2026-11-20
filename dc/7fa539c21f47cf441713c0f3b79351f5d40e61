@@ -3,3 +3,4 @@ Referenced by issue #149087, Render Info is often not showed during rendering of
 Referenced by issue #148582, Missing option to store text path as relative
 Referenced by issue #148561, VSE text bounds badly placed for non-center anchor modes
 Referenced by issue #148530, "Apply Pose" from asset browser context menu gives "ERROR Invalid operator call 'POSELIB_OT_apply_pose_asset'"
+Referenced by issue #148536, New feature sync select in uv editor results in "uv rip" of selected faces
