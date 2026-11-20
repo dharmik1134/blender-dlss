@@ -8,3 +8,4 @@ Referenced by issue #85067, Crash on viewport shading pie menu with loop cut too
 Referenced by issue #85033, Blender 2.83 crashes opening a file saved in 2.93alpha
 Referenced by issue #85043, importing vroid
 Referenced by issue #85028, importing vroid
+Referenced by issue #84943, EEVEE reflection artifact. When light is behind a glass
