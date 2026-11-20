@@ -48,3 +48,4 @@ Referenced by issue #78596, Weird lines and white dots when using gpu to render
 Referenced by issue #78556, Inconsistent behavior in Dynamic Paint when moving Canvas towards Brush (keyed vs unkeyed)
 Referenced by issue #78560, Cloth Brush Bug in 2.83+
 Referenced by issue #78492, Application Template: Without userpref.blend provided saving preferences overrides main preferences
+Referenced by issue #78495, 2.83 shader editor mouse wheel zoom performance regression
