@@ -49,3 +49,4 @@ Referenced by issue #79474, Grease pencil rendering inconsistency when lines are
 Referenced by issue #79476, Mantaflow gas under 2.9 renders very different than 2.83
 Referenced by issue #79481, Pan tool not working in simple scene.
 Referenced by issue #79462, faces with zero area don't show up in paint mode of image editor
+Referenced by issue #79471, quick favorites option missing
