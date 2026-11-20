@@ -16,3 +16,4 @@ Referenced by issue #65233, Playback is slower, when Normal Map Node with Tangen
 Referenced by issue #65219, Objects don't become active object if they are selected by a box
 Referenced by issue #65223, EEVEE: Crash if computation is too heavy for the system (TDR issue)
 Referenced by issue #65228, Quick Fur particles enter in infinite loop and crash
+Referenced by issue #64875, Crash in Armature edit mode
