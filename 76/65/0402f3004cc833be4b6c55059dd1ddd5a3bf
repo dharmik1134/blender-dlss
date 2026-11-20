@@ -7,3 +7,4 @@ Referenced by issue #70208, Viewport, EEVEE, Look Dev breaks mesh.
 Referenced by issue #70059, Outliner hotkey for 'Delete' does nothing.
 Referenced by issue #70068, Sculpt mode 'Hide Masked' non-functional
 Referenced by issue #70037, View animation flickering when paused and mouse cursor moves Radeon pro 5500m
+Referenced by issue #70039, Blender does not react to a file being opened from finder on a different desktop (MacOS)
