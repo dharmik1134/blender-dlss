@@ -1,1 +1,2 @@
 Referenced by issue #56184, Dynamic Paint generated Vertex Influence affects Size of Particle system but nothing else.
+Referenced by issue #56120, Crash on "Import ..."  any light type (matcap, world hdri, env hdri)
