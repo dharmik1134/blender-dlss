@@ -1,1 +1,2 @@
 Referenced by commit 70b956ba539, Fix: Nodes: memory leak in extra info tooltips
+Referenced by issue #143043, Fix: Nodes: memory leak in extra info tooltips
