@@ -1,1 +1,2 @@
 Referenced by commit fa4026f2bf9, Revert "Fix #130372: Implements memory of the previous state of eSpace_Types."
+Referenced by issue #134642, Fix #134630: Do Not Set Area Subtype For Previously Stored Editors
