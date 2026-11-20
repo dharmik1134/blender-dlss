@@ -2,3 +2,4 @@ Referenced by commit bcce2d20309, Fix: Incorrect HIP library load path on Linux
 Referenced by issue #151017, Blender 5.0 segfaults when switching to HIP while HIP runtime 5.X is installed
 Referenced by issue #150321, Fix: Incorrect HIP load path on Linux
 Referenced by issue #149443, HIP RT or OIDN leads to crashing on newer AMD GPU drivers
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
