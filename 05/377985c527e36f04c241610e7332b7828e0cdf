@@ -49,3 +49,4 @@ Referenced by issue #139400, Number of objects shown in statistics does not matc
 Referenced by issue #139374, レンダリング中に落ちてしまう
 Referenced by issue #139327, Movie Distortion Node Does Not Redistort Properly with Overscan Renders
 Referenced by issue #139193, blender_manifest.toml missing "location" option
+Referenced by issue #139195, Preferences are not automatically saved after using bpy.ops.preferences.keyitem_restore
