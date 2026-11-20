@@ -8,3 +8,4 @@ Referenced by issue #112935, New windows in Blender being added with wrong depth
 Referenced by issue #112799, Apple menubar menus not working properly
 Referenced by issue #112770, Creating New Material Crashes
 Referenced by issue #112695, UI inconsistency
+Referenced by issue #112646, Geometry Nodes input subtype changes on assign
