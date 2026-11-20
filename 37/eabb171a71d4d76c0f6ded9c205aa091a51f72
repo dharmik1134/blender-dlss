@@ -3,3 +3,4 @@ Referenced by issue #109475, VSE: Crash using Retime-Tool on extended Movie-Clip
 Referenced by issue #109465, Transparent visual bug
 Referenced by issue #109454, Measure tool snapping does not work
 Referenced by issue #109434, Object jumps to follow the cursor in "Transform: Allow navigation" feature
+Referenced by issue #105895, Wayland: tiny mouse cursor with 125% fractional scaling
