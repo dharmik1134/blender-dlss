@@ -53,6 +53,8 @@ Image *ED_space_image(const SpaceImage *sima);
 void ED_space_image_set(Main *bmain, SpaceImage *sima, Image *ima, bool automatic);
 /** Switch between Image Editor and Render View. */
 void ED_space_image_render_view_set(SpaceImage *sima, bool render_view);
+/** Show the viewer in one Render View er window, if non shows it yet. */
+void ED_space_image_viewer_activate(Main *bmain);
 void ED_space_image_sync(Main *bmain, Image *image, bool ignore_render_viewer);
 void ED_space_image_auto_set(const bContext *C, SpaceImage *sima);
 Mask *ED_space_image_get_mask(const SpaceImage *sima);
