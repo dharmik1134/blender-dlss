@@ -4,3 +4,4 @@ Referenced by issue #132430, Rigging
 Referenced by issue #129019, Crash when switching from EEVEE to Cycles while rendering animation
 Referenced by issue #111805, Discontinuous shading with (continuous) custom or mapped normals
 Referenced by issue #110899, my whole scene is nowhere to be found. Everything kind of disappeared and became unreachable. I don't even know how describe what I'm seeing. please help me
+Referenced by issue #106166, Ocean Modifier is not working on rendering.
