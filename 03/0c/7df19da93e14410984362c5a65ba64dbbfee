@@ -5,3 +5,4 @@ Referenced by issue #65862, inversing the inputs entries in a node group generat
 Referenced by issue #65813, Problema con modificador subdivision
 Referenced by issue #65784, Meta Strip (cmd+G) still crashes Blender in Mac
 Referenced by issue #65769, Knife tool always cutting through, precision bug.
+Referenced by issue #65754, imported .obj file fails to show if it contains no faces
