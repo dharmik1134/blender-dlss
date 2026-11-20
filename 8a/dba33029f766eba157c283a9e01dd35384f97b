@@ -7,3 +7,4 @@ Referenced by commit 9826d87955c, Fix #157219: Bevel modifier weight attribute s
 Referenced by commit 9d45274305d, Fix #155611: Crash when using position node tool in Sculpt Mode
 Referenced by commit b7a41512f8c, Fix: Wrong UV layer name conflict detection in customdata versioning
 Referenced by commit c0bdb9509d2, Fix #155021: attributes.new() can create attributes with empty name
+Referenced by commit 5ec945e363c, Fix #154974: impossible to set UV maps in modifiers via UI
