@@ -1,1 +1,2 @@
 Referenced by issue #100993, Selection to Active doesn't work when the selected object is a child of the active object
+Referenced by issue #100801, Artifacts when composing render passes with SSS, EEVEE and SSR
