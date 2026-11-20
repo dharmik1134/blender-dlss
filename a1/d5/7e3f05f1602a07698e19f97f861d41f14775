@@ -1,2 +1,3 @@
 Referenced by issue #79823, Typo in cloth filter type options
 Referenced by issue #79636, Text Editor: Issues with ALT key
+Referenced by issue #79557, EEVEE normalize node gives infinity for a zero length vector, EMIT pass color is (NaN, NaN, NaN)
