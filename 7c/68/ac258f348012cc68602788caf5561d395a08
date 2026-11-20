@@ -8,3 +8,4 @@ Referenced by issue #126792, Extensions - fail to install extension from cli
 Referenced by issue #126583, Inconsistent texture sampling and gamma correction between EEVEE and Cycles
 Referenced by issue #126557, 4.3 Alpha builds contain `addons` and `addons_contrib` folders
 Referenced by issue #126541, bpy.props.EnumProperty dynamic enum items tooltip appears to be broken?
+Referenced by issue #126468, Mesh Symmetry broken in Sculpt Mode with Grab/Elastic deform brushes
