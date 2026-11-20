@@ -12,3 +12,4 @@ Referenced by issue #60660, TEXTURE PAINT tab BUG- Undo a simple PAINT operation
 Referenced by issue #60642, Cannot animate "Disable object in renders" property
 Referenced by issue #60180, Can't select plane objects after changing Display As setting to Wire.
 Referenced by issue #59713, Armature layer dots not updated on changes
+Referenced by issue #58793, Volumetric Clouds in Eevee not working | MacOs
