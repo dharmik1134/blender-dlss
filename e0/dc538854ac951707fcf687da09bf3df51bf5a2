@@ -3,3 +3,4 @@ Referenced by issue #138790, Point Cloud: Applying empty Geometry Nodes modifier
 Referenced by issue #138767, [EEVEE] - Cast Shadows lose quality and resolution when viewed from afar even when using Cameras with high Focal Length
 Referenced by issue #138771, VSE: Strip scaling on the Preview view type is broken
 Referenced by issue #138775, Vulkan: F12 rendering rain_restaurant scene leads to crash
+Referenced by issue #138752, Sculpt Mode: Viewport Screenshot doesn't match the current mesh
