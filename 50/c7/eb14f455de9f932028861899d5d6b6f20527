@@ -2,3 +2,4 @@ Referenced by issue #108141, Regression: Group Insert operator creates invalid l
 Referenced by issue #104061, Custom render engine is unable to create gpu context
 Referenced by issue #103413, Removal of an attribute with same name as Vertex Group removes the Vertex Group instead of the Attribute
 Referenced by issue #103405, Regression: Some modifiers not working
+Referenced by issue #103408, Regression: Blender crash when moving camera immediately after opening the project (OPTIX)
