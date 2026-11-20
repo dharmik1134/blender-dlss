@@ -63,3 +63,4 @@ Referenced by issue #128660, Cycles CUDA Illegal address error
 Referenced by issue #128589, Group panels visible in custom node editor that can't use them
 Referenced by issue #128517, Automatically closing
 Referenced by issue #128465, RAndom squiggly line surrounding object
+Referenced by issue #128404, Random displacement for each instance in materials tab does not work in Cycles
