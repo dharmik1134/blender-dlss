@@ -1,1 +1,2 @@
 Referenced by issue #162889, Geometry Nodes: uninterruptible hang in Realize Instances (VectorSet::index_of never terminates)
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
