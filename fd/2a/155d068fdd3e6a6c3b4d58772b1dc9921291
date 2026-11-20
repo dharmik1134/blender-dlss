@@ -3,3 +3,4 @@ Referenced by issue #93251, Scale rotate and translate instances nodes aren't wo
 Referenced by issue #93255, wireframe object shows face orientation when other close to it
 Referenced by issue #93231, geometry nodes, crash when attribute domain set to 'edge' when outputting to vertex weights
 Referenced by issue #93207, UI - Different behavior of multi-parameter tweaking
+Referenced by issue #91797, Weird volumetric artifacts in Cycles (X) rendering
