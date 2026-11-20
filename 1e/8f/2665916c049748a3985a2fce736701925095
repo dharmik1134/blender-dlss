@@ -8,3 +8,4 @@ Referenced by issue #84495, The File>Cleanup feature
 Referenced by issue #84434, Adding an array modifier on one object changes appearance of a different object in cycles rendered view
 Referenced by issue #84416, Cycles: can't bake to vertex colors unless there is 1 Uv Map ("No active Uv Layer found")
 Referenced by issue #84387, Crash Changing Size of Cube
+Referenced by issue #84393, Sculpt: Activate Expand Mask on mesh w/ Voxel Remesh Crashes
