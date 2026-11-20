@@ -1,2 +1,3 @@
 Referenced by commit 89f70855e06, Cycles: oneAPI: Enable kernels compression
 Referenced by issue #134049, Cycles: oneAPI: Enable kernels compression
+Referenced by issue #124509, undo wouldn't clear the recently drawn annotation
