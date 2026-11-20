@@ -4,3 +4,4 @@ Referenced by issue #110490, GPU: Fix signed/unsigned mismatches in shader code
 Referenced by issue #96575, Vertex Color in UV Editor
 Referenced by issue #84398, Multiview images show only one view
 Referenced by issue #83187, Linked meshes: Unselected UVs stay orange instead of gray, cannot deselect all UVs
+Referenced by issue #81575, Vectorscope in Image Editor is not working correctly
