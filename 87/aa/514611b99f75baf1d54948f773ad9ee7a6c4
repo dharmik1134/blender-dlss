@@ -1,3 +1,4 @@
 Referenced by commit 4baf3964aee, Revert 87aa514611b9: Removal of Lock Camera Gizmo Button
 Referenced by issue #87617, render apear black lines when object is far away from the world center(cycles)
 Referenced by issue #87460, Decide on Camera Lock Gizmo Design
+Referenced by issue #87386, Crash on "Lock Camera to View" gizmo after Reload Scripts
