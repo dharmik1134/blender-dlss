@@ -1,1 +1,2 @@
 Referenced by commit 449fbc6b394, Compositor: Alt+LMB to connect to Group Output
+Referenced by issue #164540, Alt+Shift+LMB on Compositor Nodes won't link it to the Group Output as in Other Editor
