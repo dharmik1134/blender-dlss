@@ -1,3 +1,4 @@
 Referenced by issue #116401, EEVEE Next: Rendering the 3D View into a Texture with GPUOffScreen glitches due 'Temporal Reprojection'
 Referenced by issue #116116, `NodeSocketString` can not be added directly to `ShaderNodeTree`
 Referenced by issue #116082, Changing the broken group results in a crash.
+Referenced by issue #115981, Error with stripes when using edge pan(?)
