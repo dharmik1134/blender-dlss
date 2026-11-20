@@ -9,3 +9,4 @@ Referenced by issue #60757, The normal map node does not work by connecting it t
 Referenced by issue #60759, EEVEE Camera transformation bug with : camera view + motion blur + (Lookdev / Rendered)
 Referenced by issue #60763, Workbrench render enginer + F12 = rapidly closed Blender
 Referenced by issue #60746, Eevee Material Editing Lag/Jerkiness
+Referenced by issue #60748, Grease Pencil. "Move extremes" problem.
