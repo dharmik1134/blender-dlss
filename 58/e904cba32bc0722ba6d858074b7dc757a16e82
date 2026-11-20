@@ -1,2 +1,3 @@
 Referenced by issue #157067, Regression: VSE: Working Color Space ignores settings
 Referenced by issue #157036, EEVEE: GPU test fails (eevee_lib)
+Referenced by issue #156904, Video Sequencer: Metastrips render cropped when resolution is scaled down
