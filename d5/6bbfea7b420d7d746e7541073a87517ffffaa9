@@ -1,2 +1,3 @@
 Referenced by commit d15d512a68f, Fix T94173: Missing update for frame node size
 Referenced by issue #100627, Regression: Nodes UI: Node Frame updating after draw causes artifacts
+Referenced by issue #94173, Node editor frames don't immediately update to "Toggle Hidden Sockets"
