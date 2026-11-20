@@ -1,2 +1,3 @@
 Referenced by issue #77106, Crash when baking diffuse map. (EXCEPTION_ACCESS_VIOLATION)
 Referenced by issue #73970, losing symmetry when using dyntopo
+Referenced by issue #73952, Bug while moving vertices with mirror & subdivision modifier
