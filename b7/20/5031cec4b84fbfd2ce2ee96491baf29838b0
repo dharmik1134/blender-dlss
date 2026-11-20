@@ -51,3 +51,4 @@ Referenced by issue #91887, "Long Hair" children pulled to world origin when usi
 Referenced by issue #91891, Viewer node pixels do not update when running blender in background-mode
 Referenced by issue #91875, Polybuild: shouldn't catch backface vertices when x-ray is off
 Referenced by issue #91865, loading kernels take forever while using optix
+Referenced by issue #91869, Persistent Data doesn't work
