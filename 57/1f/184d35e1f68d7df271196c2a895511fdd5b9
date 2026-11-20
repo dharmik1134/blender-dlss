@@ -2,3 +2,4 @@ Referenced by issue #39034, sculpt mode show brush.
 Referenced by issue #39018, Node dirver bug in Material and Texture
 Referenced by issue #39023, No motion blur with scaling object
 Referenced by issue #39027, Click and dag "synchronized editing" on "Transform>Dimensions" parameter on 3D view properties shelf has strange behavior
+Referenced by issue #39000, Align Objects Axis button is not redraw
