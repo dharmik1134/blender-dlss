@@ -125,17 +125,24 @@ static wmOperatorStatus tool_event_add_exec(bContext *C, wmOperator *op)
   traits.active_modal_event_index = traits.modal_events_num - 1;
   traits.modal_event_binding_is_active = false;
 
-  if (event.type == GeometryNodeToolEventType::Value) {
-    /* Value events are mostly meant for inputs like these, so they are a helpful default. */
-    const std::array<std::pair<wmEventType, GeometryNodeToolEventValueMapping>, 3> defaults = {{
-        {WHEELUPMOUSE, GeometryNodeToolEventValueMapping::Increase},
-        {WHEELDOWNMOUSE, GeometryNodeToolEventValueMapping::Decrease},
-        {MOUSEPAN, GeometryNodeToolEventValueMapping::AxisY},
-    }};
-    for (const auto &[type, mapping] : defaults) {
-      GeometryNodeToolEventBinding &binding = append_item(event.bindings, event.bindings_num);
-      binding.type = type;
-      binding.value_mapping = mapping;
+  switch (event.type) {
+    case GeometryNodeToolEventType::Button: {
+      append_item(event.bindings, event.bindings_num);
+      break;
+    }
+    case GeometryNodeToolEventType::Value: {
+      /* Value events are mostly meant for inputs like these, so they are a helpful default. */
+      const std::array<std::pair<wmEventType, GeometryNodeToolEventValueMapping>, 3> defaults = {{
+          {WHEELUPMOUSE, GeometryNodeToolEventValueMapping::Increase},
+          {WHEELDOWNMOUSE, GeometryNodeToolEventValueMapping::Decrease},
+          {MOUSEPAN, GeometryNodeToolEventValueMapping::AxisY},
+      }};
+      for (const auto &[type, mapping] : defaults) {
+        GeometryNodeToolEventBinding &binding = append_item(event.bindings, event.bindings_num);
+        binding.type = type;
+        binding.value_mapping = mapping;
+      }
+      break;
     }
   }
 
