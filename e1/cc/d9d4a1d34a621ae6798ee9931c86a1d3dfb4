@@ -2,3 +2,4 @@ Referenced by issue #150109, Significant viewport performance degradation in Ble
 Referenced by issue #136732, Python API: GPU module modifying gl_FragDepth has no effect
 Referenced by issue #133999, Unable to edit NLA start/end frame on library overridden armature
 Referenced by issue #130749, repeat doesn't work
+Referenced by issue #121310, Setting "Fake User" status cannot be undone (e.g. undonig "Mark Asset" leaves behind "Fake User" status)
