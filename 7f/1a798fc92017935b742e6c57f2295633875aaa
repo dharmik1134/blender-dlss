@@ -5,3 +5,4 @@ Referenced by issue #160952, GP: Hiding One Material Hides Others & Creates Visu
 Referenced by issue #160062, GP: Select Fill operator broken
 Referenced by issue #157428, Blender 5.1.1 crash when opening the attached file
 Referenced by issue #155452, Mesh to curve node does not convert faces anymore
+Referenced by issue #155323, Grease Pencil Vertex Paint does not work as expected with joined fills islands
