@@ -43,3 +43,4 @@ Referenced by issue #90993, I am noticing red and green haze over in viewport. I
 Referenced by issue #90870, VSE UI: Overlay Source text displays nothing & default Overlay text design considerations
 Referenced by issue #90856, 'Copy to Selected' is disabled for Font making batch changing font impossible
 Referenced by issue #90823, VSE: Invisible and reversed transitions
+Referenced by issue #90824, VSE: Handles covering ex. waveforms makes editing imprecise
