@@ -9,3 +9,4 @@ Referenced by issue #160360, Sidebar panels do not expand when clicking tab butt
 Referenced by issue #160249, Blender crashes when removing a file node with active file selector
 Referenced by issue #159495, Compositor hangs at "Cancelling..."
 Referenced by issue #159496, Crash when selecting a specific language with Scene Duration on
+Referenced by issue #159123, Crash When Removing Socket From Index Switch Node
