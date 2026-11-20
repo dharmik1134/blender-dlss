@@ -18,3 +18,4 @@ Referenced by issue #112257, Viewport render image - gives bad size
 Referenced by issue #112187, SurfPath don't have implement the magnet like vert inside object after edit
 Referenced by issue #112125, The version over 3.5 (3.6 and 3.6.2) crashes for me after using control of view.
 Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
+Referenced by issue #111705, more and more armatures after import
