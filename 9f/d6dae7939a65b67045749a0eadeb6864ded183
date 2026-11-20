@@ -2,3 +2,4 @@ Referenced by commit 79a34758f52, Fix T103253: Infinite drag of number buttons i
 Referenced by commit 0240b895994, Fix T102346: Mouse escapes window during walk navigation
 Referenced by commit 230744d6fd9, Revert "Fix T102346: Mouse escapes window during walk navigation"
 Referenced by issue #115386, Mouse cursor move to center when adjusting vaules on WIN32
+Referenced by issue #111327, Mouse cursor jumps to the center of 3D View (Redo Panel: Add Object Operators)
