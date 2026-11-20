@@ -1,2 +1,3 @@
 Referenced by commit 10b04fa3162, Revert "VSE: Add option to select handles with box selection"
 Referenced by issue #73700, Crash when joining objects in a loop
+Referenced by issue #67697, 3dview header fails to update in second main window showing linked scene
