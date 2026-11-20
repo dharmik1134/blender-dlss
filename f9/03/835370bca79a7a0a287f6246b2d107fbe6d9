@@ -4,3 +4,4 @@ Referenced by issue #72006, Sculpt size pressure corrupts mesh when using a tabl
 Referenced by issue #71988, 2.82 - Weird bulge with new bevel in simple cases.
 Referenced by issue #71819, Checker texture/white noise distortion with eevee
 Referenced by issue #71797, not able to use webm in Video Editor
+Referenced by issue #71770, Object> Mirror - not working correctly
