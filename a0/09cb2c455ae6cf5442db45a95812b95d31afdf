@@ -1,0 +1,1 @@
+Referenced by issue #156914, Canceling a bpy.ops.node.link modal removes existing connections instead of restoring them.
