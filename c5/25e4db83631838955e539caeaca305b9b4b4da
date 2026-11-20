@@ -2,3 +2,4 @@ Referenced by commit 7d33cd9877d, GHOST/Wayland: reference the stable tablet-v2 
 Referenced by issue #124049, Geometry Nodes: Objects losing user count
 Referenced by issue #123856, Regression: Convert Visual Geometry to Mesh deletes all mesh components
 Referenced by issue #123801, EEVEE-NEXT crashes on AMD GCN 2
+Referenced by issue #123787, EEVEE-NEXT - Shadows Break with Subdivision Surface (RDNA2 only?)
