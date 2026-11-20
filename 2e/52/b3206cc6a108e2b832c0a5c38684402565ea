@@ -6,3 +6,4 @@ Referenced by issue #77315, Selection Highlighting (Outline Selected) not workin
 Referenced by issue #77318, preferences - themes - node editor - wire colour is rgb instead of rgba
 Referenced by issue #77302, 2.9 Copy/Pasting value in Armature Edit mode crashes blender
 Referenced by issue #77289, Crash when typing negative numbers.
+Referenced by issue #77293, nodes are darker than node background when both are set to the same value
