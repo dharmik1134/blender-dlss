@@ -47,3 +47,4 @@ Referenced by issue #92986, Cycles: UV render pass corrupted in viewport
 Referenced by issue #92970, Insufficient Memory and Crashing While in Cycles Render View or Rendering
 Referenced by issue #92951, "Child of" bone constraint behaving incorrect when Apply Transform is done on armature
 Referenced by issue #92938, Color Space in Material Slot resets to sRGB when updating the texture
+Referenced by issue #92947, 2D curve bevel ignores direction if the curve is cyclic
