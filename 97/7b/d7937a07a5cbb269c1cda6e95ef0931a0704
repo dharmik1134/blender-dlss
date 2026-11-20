@@ -1,2 +1,3 @@
 Referenced by issue #85448, Side panel on the right side of file browser always closes after clicking on a file.
 Referenced by issue #84734, Denoising Data with large tiles causes instant crash and exit.
+Referenced by issue #84529, Crash when having a scene strip in VSE that references a scene that has been deleted
