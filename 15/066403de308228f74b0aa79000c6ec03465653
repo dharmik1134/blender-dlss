@@ -4,3 +4,4 @@ Referenced by issue #137147, The "In-Betweens" fail to account for "X mirror" be
 Referenced by issue #137125, BRUSH TEXTURE PRVIEW AIN'T AVAILABLE
 Referenced by issue #137120, 'Current File' asset library catalogs are overwritten by pre-existing `blender_assets.cats.txt` instead of merged
 Referenced by issue #137098, Crash when saving file in edit mode from python `load_post` handler
+Referenced by issue #137100, Crash popup adds second 'version: ' to 'broken' field in report when using the 'Report a Bug' button
