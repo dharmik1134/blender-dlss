@@ -12,3 +12,4 @@ Referenced by issue #93411, Windows 11 Terminal Bug
 Referenced by issue #93415, Grease pencil object renders always in front
 Referenced by issue #93408, Snap performance regression at high poll rate
 Referenced by issue #93394, Movie Clip Editor failed to load video on 3.0.0 RC
+Referenced by issue #91944, Switching in and out of local view in rendered mode in Cycles can cause a crash in heavy scenes
