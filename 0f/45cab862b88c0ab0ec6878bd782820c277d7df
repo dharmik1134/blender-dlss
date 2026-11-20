@@ -56,3 +56,4 @@ Referenced by issue #85253, Reproducible Crash when Projecting UVs after Merging
 Referenced by issue #85231, Vertex Weight Edit Results are not being read by physics modifers
 Referenced by issue #85212, Mantaflow instability
 Referenced by issue #85217, new boolean difference meshing issue with surfaces
+Referenced by issue #85196, Blender crashes on mesh from pydata with empty polygon
