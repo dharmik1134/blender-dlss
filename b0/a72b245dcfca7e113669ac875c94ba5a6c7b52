@@ -84,3 +84,4 @@ Referenced by issue #144863, Double-clicking with Pro Pen not working in 4.5
 Referenced by issue #144868, Blender 4.5.1 get broken using AO Node (Cycles)
 Referenced by issue #144854, Rendering issues with curves when using the "In Front" option on the Vulkan backend in a particular scene
 Referenced by issue #144856, Random 100% CPU usage
+Referenced by issue #144857, Since update to 4.50-LTS and then 4.5.1-LTS Blender crushes regularly. This file crushes every time I run Render set to Eevee
