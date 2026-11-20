@@ -1,3 +1,4 @@
 Referenced by issue #92059, Clicking on image nodes is very slow when Cycles render preview is enabled
 Referenced by issue #92069, Draw curve over surface does not work
 Referenced by issue #92048, Geometry Nodes: Crash after changing the input value
+Referenced by issue #92044, Geo-Nodes Fields Prim objects attribute in shader nodes not working
