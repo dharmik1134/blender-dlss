@@ -1,1 +1,2 @@
 Referenced by commit 074a84b64a5, Fix: file browser entries keep a stale glob if it changes while reading
+Referenced by commit 6fe5f2ea080, Fix #162355: Installing lights does not update filter when changing type
