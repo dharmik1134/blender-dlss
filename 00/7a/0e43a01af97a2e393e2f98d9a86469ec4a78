@@ -2,3 +2,4 @@ Referenced by issue #83672, adding a new frame around existing frames in the nod
 Referenced by issue #83624, Bump map node is doing something strange which is causing unusable viewport performance.
 Referenced by issue #83599, noise texture node is outputting random min and max values dependant on settings instead of always being 0 - 1
 Referenced by issue #83290, Walk navigation issues with tablet users 2.92
+Referenced by issue #83293, Crash when selecting Bone
