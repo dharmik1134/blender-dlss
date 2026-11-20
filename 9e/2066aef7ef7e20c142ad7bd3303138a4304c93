@@ -74,3 +74,4 @@ Referenced by issue #163709, Crash in orphan purge: ACCESS_VIOLATION in `BKE_lib
 Referenced by issue #163701, Crash: viewport garbage collector reads a freed object through an inactive-scene depsgraph
 Referenced by issue #163691, blender crash
 Referenced by issue #163679, Crash after less than a minute
+Referenced by issue #163662, Blender cli: asset_listing download fails with a python AttributeError
