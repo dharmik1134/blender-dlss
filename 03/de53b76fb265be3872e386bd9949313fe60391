@@ -1,2 +1,3 @@
 Referenced by issue #157854, Liquid simulation visible in viewport sometimes do not rendered in F12
 Referenced by issue #157813, EEVEE: Blender crashes when disabling Camera Ray Visibility on an object that uses Volume material
+Referenced by issue #157755, Vulkan Validation Error: access out of bounds in the barbershop_interior scene.
