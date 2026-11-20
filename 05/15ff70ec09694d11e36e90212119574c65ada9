@@ -9,3 +9,4 @@ Referenced by issue #87378, Persistent data doesnt work with animation
 Referenced by issue #87383, For some reasons file output node does not save file, when i want save cryptomattes at level 6 with object, material, asset check
 Referenced by issue #87384, For some reasons file output node does not save file, when i want save cryptomattes at level 6 with object, material, asset check
 Referenced by issue #87369, Firefly caused by Ambient Oclussion and Custom Split Normals
+Referenced by issue #87371, Point distribute does not generate points on boolean or joined geometry unless the geometry is also joined.
