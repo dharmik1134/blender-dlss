@@ -1,1 +1,2 @@
 Referenced by commit 374a84e10e3, Fix #121944: Overlay Text Shadow not disabled after use
+Referenced by issue #122035, Disabling gizmo makes outliner text shadow flash on UI change.
