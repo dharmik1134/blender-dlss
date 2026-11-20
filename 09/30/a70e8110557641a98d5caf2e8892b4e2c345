@@ -7,3 +7,4 @@ Referenced by issue #92331, Creating a detached window makes the main window irr
 Referenced by issue #92266, Any kind of baking makes Blender crash
 Referenced by issue #92207, Animating/keyframing 'disable in viewports' crash - 2.93.2
 Referenced by issue #92161, Glitch with cursor and annotate (blender 2.93.5)
+Referenced by issue #92051, Coloured pixelated artifacts when using refraction in eevee
