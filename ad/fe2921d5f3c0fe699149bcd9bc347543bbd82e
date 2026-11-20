@@ -30,3 +30,4 @@ Referenced by issue #158927, Crash during rendering
 Referenced by issue #158813, Banding and other glitches appear when multiplying density grid by field or grid.
 Referenced by issue #158814, Intel Linux: GL_INVALID_VALUE error due to missing check of glGetUniformBlockIndex for GL_INVALID_INDEX
 Referenced by issue #158808, Blender 5.1 Sculpt Straight Line Issue
+Referenced by issue #158781, Camera Background Image (Reference Empty) ignores custom OCIO View Transform (ACES)
