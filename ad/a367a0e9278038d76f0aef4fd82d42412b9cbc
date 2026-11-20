@@ -11,3 +11,4 @@ Referenced by issue #129871, Convert a text object sharing data with another one
 Referenced by issue #127143, Fix #126949: Regression: Geometry nodes - instances and boolean operation bug
 Referenced by issue #126949, Regression: Geometry nodes - instances and boolean operation bug
 Referenced by issue #126880, SurfaceDeform does not work as expected in 4.2.1
+Referenced by issue #126391, Blender Viewport Speed Regression
