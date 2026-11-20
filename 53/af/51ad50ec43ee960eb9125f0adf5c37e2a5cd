@@ -9,3 +9,4 @@ Referenced by issue #92184, Manipulating area light size with widget is not work
 Referenced by issue #92188, Geometry Node - Volume To Mesh Node destroys UV
 Referenced by issue #92192, Geometry Nodes: Curve Circle primitive inconsistent direction
 Referenced by issue #92174, Override Auto Resync breaks IK-FK switch in old blend files
+Referenced by issue #92176, Instanced mesh geometry with no faces are not visible in viewport.
