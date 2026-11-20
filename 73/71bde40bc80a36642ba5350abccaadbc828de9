@@ -1,2 +1,3 @@
 Referenced by issue #131977, Memory leak after remeshing in sculpt mode
 Referenced by issue #131942, Regression: Add Mesh Settings Menu is Hidden by Deafult!
+Referenced by issue #131227, Intel GPU: Blender 4.4.0 Alpha crashes when VSE Editor activated
