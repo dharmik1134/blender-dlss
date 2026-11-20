@@ -4,3 +4,4 @@ Referenced by issue #161059, Grease penicil Fill Tool Delaunay mode does not wor
 Referenced by issue #161028, Shrinkwrap modifier on a curve returns a mesh
 Referenced by issue #161018, Crash using Stencil mapping in Texture Paint
 Referenced by issue #160980, Area light using texture for color does not project texture.
+Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
