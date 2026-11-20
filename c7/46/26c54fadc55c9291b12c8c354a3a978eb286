@@ -1,1 +1,2 @@
 Referenced by issue #66290, User Count / Depsgraph update issues when creating Render Layer nodes in the Compositor
+Referenced by issue #65629, Modifying keymap won't tag prefs dirty
