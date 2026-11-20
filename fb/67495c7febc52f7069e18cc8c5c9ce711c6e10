@@ -6,3 +6,4 @@ Referenced by issue #91518, Remesh Function Crashes Blender after Reconstructing
 Referenced by issue #91393, Duplicating an action with python crashes Blender
 Referenced by issue #90732, crash when alt+LMB  to change custom properties of different bones
 Referenced by issue #90544, Diffuse color pass - faded color due to Principled BSDF sheen
+Referenced by issue #87973, Solid mode in EEVEE looks pixelated (NEW)/ CYCLES in GPU 3D AMD driver problem (OLD KNOWN Problem)
