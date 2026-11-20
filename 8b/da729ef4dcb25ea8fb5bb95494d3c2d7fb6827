@@ -83,3 +83,4 @@ Referenced by issue #111116, Blender Cycles "Launch failed in CUDA queue copy fr
 Referenced by issue #111103, NLA editor: NLA strip disappears for linked armature
 Referenced by issue #111086, UI Region Doesn't Close Under Specific Conditions
 Referenced by issue #111077, Render finishes, then goes white
+Referenced by issue #111064, Things moving out of place on rendering animation, fixed upon re-rendering
