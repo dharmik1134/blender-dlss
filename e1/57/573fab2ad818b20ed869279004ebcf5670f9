@@ -6,3 +6,4 @@ Referenced by issue #79931, Infinite loop in scene "Full Copy" in 2.90
 Referenced by issue #79910, Blender shuts down when playing a Rigid Body animation in a (full copy) scene
 Referenced by issue #79915, Crash when changing the Color Surface to White Noise Texture
 Referenced by issue #79896, Awful performance with Dyntopo on
+Referenced by issue #79889, "RENDER_OT_render" called with "EXEC_DEFAULT" freezes Blender with Eevee motion blur enabled
