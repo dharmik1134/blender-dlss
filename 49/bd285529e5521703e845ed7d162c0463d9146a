@@ -1,1 +1,2 @@
 Referenced by commit 1e61cf7cf40, Fix #120958: Redundant Operations Tips in Status Bar when Transforming
+Referenced by issue #122395, Unresolved external symbols building Blender with target "headless"
