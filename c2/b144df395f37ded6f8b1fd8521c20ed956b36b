@@ -81,3 +81,4 @@ Referenced by issue #79942, Unable to render AOVs with Open Shading Language act
 Referenced by issue #79922, Sequencer: Prefetched cache first image not refreshed when image path is changed by script
 Referenced by issue #79915, Crash when changing the Color Surface to White Noise Texture
 Referenced by issue #79864, In August, upgrade the latest win10 home version blender to open any window software crash
+Referenced by issue #78970, Xray in Armature pose mode acts like In Front.
