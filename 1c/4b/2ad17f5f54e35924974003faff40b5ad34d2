@@ -3,3 +3,4 @@ Referenced by issue #113871, CYCLES :  in the final render, objects and smoke do
 Referenced by issue #113801, "Snap to Same Target" don't work as expected
 Referenced by issue #113782, Crash (or Barbie pink hue) after adding empty background as a surface in world properties
 Referenced by issue #113745, No PointerProperty for the bpy.types.NodeTreeInterfacePanel into Blender 4.0
+Referenced by issue #113734, UVMap Socket of Mesh Primitive Nodes not detected as UVMap when Stored
