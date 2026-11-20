@@ -1,3 +1,4 @@
 Referenced by issue #101802, Library Override on Data-Block via Python produces different results than GUI
 Referenced by issue #100609, Crash when dragging in an image into the shader editor
 Referenced by issue #100586, Bug: Materials using Object coordinates causes "Override Auto Resync" to remove data-blocks
+Referenced by issue #100582, Regression: Windows-10 Switching Desktops locks Ctrl Key
