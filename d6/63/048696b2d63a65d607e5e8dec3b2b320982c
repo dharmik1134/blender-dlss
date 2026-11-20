@@ -12,3 +12,4 @@ Referenced by issue #66732, CRASH when click "Viewport Shading - Rendered" icon
 Referenced by issue #66737, CRASH when "Metallic" property is set to maximum (anything above 0.999~)
 Referenced by issue #66738, CRASH when any imported HDRI is clicked in "Dev Look" viewport shading
 Referenced by issue #66716, XP-Pen tablet's "mid and right click" stop working when opening blender with admin privileges
+Referenced by issue #66718, The Shrinkwrap modifier is not displayed correctly
