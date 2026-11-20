@@ -11,3 +11,4 @@ Referenced by issue #71749, Shrink Wrap Modifier: Default shrink wrap surface co
 Referenced by issue #71752, Error Render + FreeStyle
 Referenced by issue #71716, Blender 2.82 Alpha exits unexpectedly
 Referenced by issue #71722, Alembic speed decrease for deforming geometry
+Referenced by issue #71707, Crash snapping edge to edge
