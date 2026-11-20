@@ -1,1 +1,2 @@
 Referenced by issue #87373, Custom attributes created in GN do not override the built-in attributes
+Referenced by issue #87236, Crash on opening specific file
