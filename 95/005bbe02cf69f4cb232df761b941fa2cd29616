@@ -2,3 +2,4 @@ Referenced by issue #102144, Regression: Specific Geometry Nodes tree (involving
 Referenced by issue #99921, Eevee, bump node seems to be ignored when using Shader to RGB node
 Referenced by issue #97790, Regression: Crash when setting Outliner to "Blender File" with old files (IPO IDs)
 Referenced by issue #95683, FFmpeg seeking is broken
+Referenced by issue #95499, Regression. Nurbs path: Active point do not show proper (active) color after adding path
