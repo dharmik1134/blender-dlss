@@ -1,2 +1,3 @@
 Referenced by issue #132214, VSE cannot render audio correctly when exporting to MKV format
 Referenced by issue #132216, VSE cannot render video correctly when exporting as No Video (Audio only)
+Referenced by issue #98644, Command "bpy.ops.render.render(use_viewport=True)" does not open render window
