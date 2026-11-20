@@ -36,3 +36,4 @@ Referenced by issue #65260, Particle caching with gaps while playing the animati
 Referenced by issue #65261, Blender starts dragging file with no reason when opening file browser
 Referenced by issue #65244, Can't add Emission shader in World shaders even though it is supported for Volumetrics
 Referenced by issue #64994, 2.80 - Py API: Exporters: applied modifiers geometry looses most of orig custom data layers
+Referenced by issue #64346, Old added Quick Favorites items cant be removed
