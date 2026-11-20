@@ -3,3 +3,4 @@ Referenced by issue #85820, False Color not available in color management
 Referenced by issue #85814, Bezier curve, editmode, free hand drawing with glitches. Regression.
 Referenced by issue #85771, Geometry Node boolean with empty collection
 Referenced by issue #85761, Driver vanishing with Ctrl + Z
+Referenced by issue #85707, Color Management is broken when a "look" is selected
