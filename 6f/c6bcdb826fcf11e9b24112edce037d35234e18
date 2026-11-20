@@ -1,3 +1,4 @@
 Referenced by issue #124144, Regression: EEVEE shadow artifacts on some meshes
 Referenced by issue #120698, GPv3: Start of stroke gets pulled along
 Referenced by issue #120701, Overrides: Running Make Override operator in viewport without a selection created duplicate
+Referenced by issue #120703, Overrides: Color overlay for drawing the overridden state of viewport/render visibility not working in outliner
