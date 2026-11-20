@@ -20,3 +20,4 @@ Referenced by issue #130134, Crash: Compositing with Double Edge Mask
 Referenced by issue #129981, Shade Auto Smooth Broken with Linked Duplicates in 4.2
 Referenced by issue #129627, When I wanted to model a tiger
 Referenced by issue #129317, STL import always merges co-located vertices, need option to turn that off
+Referenced by issue #129163, Camera Background Image doesn't follow Color management's Viewer Transform
