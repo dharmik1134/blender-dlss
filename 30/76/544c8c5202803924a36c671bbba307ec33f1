@@ -1,3 +1,4 @@
 Referenced by issue #64983, EEVEE viewport smudging / crash with volumes
 Referenced by issue #64771, Changing the default values create a new one at every time i move the value with mouse.
 Referenced by issue #64739, Incorrect Auto Texture Space in both viewport and render, and with and w/o modifiers
+Referenced by issue #64725, Dragging in Lamp Power Field uses too small increments
