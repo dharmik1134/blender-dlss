@@ -2,3 +2,4 @@ Referenced by commit 9e049a5aa3a, UI: Focus active element with period key in vi
 Referenced by issue #152136, Geometry Nodes: Page jumps/scrolls unexpectedly when rearranging or renaming input sockets
 Referenced by issue #150897, Fix #150823: Don't scroll when active is in view
 Referenced by issue #150823, UI: Tree View: selection jumps erratically when the contains many items
+Referenced by issue #147964, UI: Focus active element with period key in views
