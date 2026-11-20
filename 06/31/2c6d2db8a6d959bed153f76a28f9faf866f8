@@ -44,3 +44,4 @@ Referenced by issue #67157, Camera does not align to view with shortcut or butto
 Referenced by issue #67159, Blender shuts down in rendered method to display
 Referenced by issue #67161, Missing Hotkeys (Particle Edit Mode)
 Referenced by issue #67140, bone transform value doesn´t updating
+Referenced by issue #67141, Make local (collection) does not work (no error)
