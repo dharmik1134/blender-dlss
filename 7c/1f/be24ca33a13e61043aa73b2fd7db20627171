@@ -7,3 +7,4 @@ Referenced by issue #71200, Beveled curves geometry contains duplicate vertices
 Referenced by issue #71187, Voronoi Texture not Showing in LookDev
 Referenced by issue #71188, built-in HDRI preview causes choppy viewport navigation
 Referenced by issue #71191, EEVEE Motion Blur is applied also to textures of object(s) parented to the camera
+Referenced by issue #71192, Forcefield impact on hair without hair dynamics checked
