@@ -2,3 +2,4 @@ Referenced by issue #73284, 3D curson disappear in Sculpt mode despite it is on 
 Referenced by issue #73285, Mantaflow - strange shadows (?) from domain objects in Cycles & Viewport rendered mode
 Referenced by issue #73232,  Mantaflow: Adaptive Domain breaks Dissolve if 'slow' is checked
 Referenced by issue #73155, Current Mantaflow build hideously unstable when baking gas sim with adaptive domain
+Referenced by issue #73043, Principled BSDF denoising albedo not working well for sheen and metal
