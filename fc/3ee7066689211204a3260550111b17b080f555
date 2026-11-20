@@ -1,3 +1,4 @@
 Referenced by commit 1f3b63169dc, Fix #164155: Annotations do not show up in viewport renders/playblasts
 Referenced by commit 9de335ab764, Fix #159503: XR: Crash on WM error report when no OpenXR runtime is setup
 Referenced by commit fc5943bf752, Fix: Assert/UB when downloading online asset library
+Referenced by issue #164169, Fix #164155: Annotations do not show up in viewport renders/playblasts
