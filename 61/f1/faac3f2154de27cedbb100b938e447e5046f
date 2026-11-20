@@ -10,3 +10,4 @@ Referenced by issue #84512, Crash - Compositor. Depth pass in the "size" input s
 Referenced by issue #84513, Adding Skin to Single Vert in editmode object causes black vertices
 Referenced by issue #84508, Find missing files doesn't allow fixing files individually so it takes a very long time in a shallow directory and never finds the file.
 Referenced by issue #83868, UI: disabled items are still drawn in white instead of grayed-out
+Referenced by issue #83835, CUDA Error when entering Local View (2.92)
