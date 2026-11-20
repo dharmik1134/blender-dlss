@@ -52,3 +52,4 @@ Referenced by issue #41707, Select Linked behavior inconsistent. Sometimes doesn
 Referenced by issue #41713, Lattice - Influence vertexgroup in curve modifier gets ignored
 Referenced by issue #41684, Auto Smooth produce shadow (shading) problems
 Referenced by issue #41686, Material Slot Bug
+Referenced by issue #41677, Skin modifier dont work with 0 face objects
