@@ -73,3 +73,4 @@ Referenced by issue #156167, Blender 5.1 no window at launch (with GNOME 49.5 & 
 Referenced by issue #156122, Tablet Pressure and Input Break After Freeze (Fixed by Resetting Input Mode)
 Referenced by issue #156068, Skin Modifier has different result in 5.1.0ff than in 5.0.1
 Referenced by issue #156004, Bug in theme customization in Blender 5.x.x
+Referenced by issue #155895, Splash Screen workspaces crashes blender (except the "General")
