@@ -1,1 +1,2 @@
 Referenced by issue #126550, Crash when opening save dialog from an image editor in paint mode in a non-main window
+Referenced by issue #124918, When launching Blender via CLI with --python flag, if the provided script has import watchfiles or import uvicorn statements, Blender will crash to desktop when going to "Preferences" and clicking on "Get Extensions" or "Add-ons" in the sidebar.
