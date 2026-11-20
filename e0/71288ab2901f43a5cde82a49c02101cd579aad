@@ -25,3 +25,4 @@ Referenced by issue #111817, "Move to Nodes" operator broken after node group in
 Referenced by issue #111763, Crash when save file after appending (Interpolate Hair Curves) from Asset Browser
 Referenced by issue #111769, Curves Sculpt Tool menu appears in UV Sculpt Brush Specials menu after entering Curves Sculpt mode for the first time
 Referenced by issue #111732, Split Edges node not working on non face meshes
+Referenced by issue #111713, Crash when library overriding specific object (related to `bNodeTreeInterfacePanel`)
