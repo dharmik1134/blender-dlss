@@ -8,3 +8,4 @@ Referenced by issue #85685, messy curves, everytime i go to edit mode they chang
 Referenced by issue #85641, Freeze when using Object.ray_cast in a driver script
 Referenced by issue #85647, curves from dxf with artifacts
 Referenced by issue #85633, Typoe in Neighbor Rejection tooltip in Eeevee Depth of Field panel in Properties Editor
+Referenced by issue #85587, Grease Pencil crash selecting multiple frames with Multiframe enabled
