@@ -3,3 +3,4 @@ Referenced by issue #70766, eevee performance drop with node tree in 2.81
 Referenced by issue #70731, optix doesn't recognize grpahic card
 Referenced by issue #70735, Zoom into Vertex Paint mode and symmetry activated, it focuses the camera on the opposite side.
 Referenced by issue #70737, Text Objects' Normals flipped and Topology broken between rB54a9649e2636 and rB40a55be82cf5
+Referenced by issue #70723, Pose Mode: Manipulator still visible for locked channels
