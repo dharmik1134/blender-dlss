@@ -1,1 +1,2 @@
 Referenced by commit 1342c22ac9b, Build: macOS: Use modern linker flag to silence common symbols warning
+Referenced by issue #156224, Build: macOS: Use modern linker flag to silence common symbols warning
