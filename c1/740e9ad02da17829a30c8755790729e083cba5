@@ -6,3 +6,4 @@ Referenced by issue #84276, Asset Browser: Sidebar is hidden when clicking to ad
 Referenced by issue #84278, Asset Browser: Sidebar doesn't hide when clicking the gear icon once
 Referenced by issue #84260, NURBS Surface Edit Mode: Spline Cage of Unselected Surface Is Not Fully Rendered
 Referenced by issue #84052, Sound stops playing after undo
+Referenced by issue #83991, Copy and paste of audio strip in VSE affects all the pasted and original strips
