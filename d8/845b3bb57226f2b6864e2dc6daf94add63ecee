@@ -94,3 +94,4 @@ Referenced by issue #137888, curve to point node won't output tangent and normal
 Referenced by issue #137866, ctrl j join
 Referenced by issue #137867, HIP RT crash with motion blur in Blender 4.5
 Referenced by issue #137868, Vulkan: Videos as camera backgrounds have various artifacts
+Referenced by issue #137864, Action Constraint without Action produces invalid result
