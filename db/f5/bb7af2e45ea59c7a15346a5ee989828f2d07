@@ -1,3 +1,4 @@
 Referenced by issue #79797, Compositing: backdrop gizmo doesn't update with V/Alt-V zoom
 Referenced by issue #79738, Double Click does not opening folders in File Browser
 Referenced by issue #79651, Grease Pencil: close shapes do Z-fighting (wrong overlapping) until stroke refreshment.
+Referenced by issue #79640, "Assign Shortcut" doesn't work for "View 2D Zoom"
