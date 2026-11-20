@@ -7,3 +7,4 @@ Referenced by issue #69670, Grease pencil seems to ignore clipping planes
 Referenced by issue #68767, Crash on loading File
 Referenced by issue #68632, No Noodles in Node Editor
 Referenced by issue #68539, transferring uv does not update in object mode
+Referenced by issue #68379, Theme settings affect viewport lighting
