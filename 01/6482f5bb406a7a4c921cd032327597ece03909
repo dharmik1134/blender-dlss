@@ -1,2 +1,3 @@
 Referenced by commit 48ecbc3e156, Fix: Leak in icon preview render when Blender quits while rendering
 Referenced by issue #154165, Fix: Leak in icon preview render when Blender quits while rendering
+Referenced by issue #154063, Texture Paint Crash When Ctrl+Z
