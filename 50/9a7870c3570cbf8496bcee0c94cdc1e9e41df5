@@ -1,2 +1,3 @@
 Referenced by issue #120502, 90° rotation on Object Texture Mapping not working on Cycles, Eevee or Eevee next.
 Referenced by issue #120478, EEVEE-Next: Mix and Add shaders create artifacts
+Referenced by issue #120439, Local View is lost when using the 'Swap Areas' operator
