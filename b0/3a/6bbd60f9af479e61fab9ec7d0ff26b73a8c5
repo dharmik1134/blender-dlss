@@ -1,1 +1,2 @@
 Referenced by issue #123253, EEVEE Next - Sudden change in refractive properties based on viewing angle
+Referenced by issue #123214, Compositor "File Output" Node attempts to export JPG alongside OpenEXR Multilayer file, causing crash
