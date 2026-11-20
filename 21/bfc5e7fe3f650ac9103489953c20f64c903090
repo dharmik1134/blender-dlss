@@ -70,3 +70,4 @@ Referenced by issue #113304, Regression: 3.6.4 VSE hotkey K cuts all strips inst
 Referenced by issue #113300, grease pencil sculpt tool doesn't work properly when layers are attached to bones
 Referenced by issue #113264, sculpt bug
 Referenced by issue #113250, Display stretch by angle on UV Editor showing messy results on iMac
+Referenced by issue #113226, Crash when baking texture (with GN modifier) - fixed in 4.0, request to backport to 3.6 LTS
