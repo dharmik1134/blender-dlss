@@ -1,1 +1,2 @@
 Referenced by issue #106233, In Node Editor or Shader Editor, the frame keeps shaking when dragging it.
+Referenced by issue #106211, Regression: Nodes can't be moved when duplicated via menu
