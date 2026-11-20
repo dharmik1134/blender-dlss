@@ -2,3 +2,4 @@ Referenced by commit dde8aadfd96, Fix #160310: VSE: Strip animations don't play 
 Referenced by issue #161117, Fix #160310: VSE: Strip animations don't play in sequencer-type scene strips
 Referenced by issue #160310, VSE: Strip Keyframe animations in nested scenes don't play
 Referenced by issue #146077, Compositor nodes: Full copy of the scene references the original scene
+Referenced by issue #145936, Opening an old project makes Blender crash
