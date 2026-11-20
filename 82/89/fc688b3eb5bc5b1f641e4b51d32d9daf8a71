@@ -53,3 +53,4 @@ Referenced by issue #78611, Making a "Full Copy" of a scene still links "object 
 Referenced by issue #78597, Pop Up Windows Appear on the Wrong Screen
 Referenced by issue #78577, GPencil: Dopesheet: Sliders don't show up
 Referenced by issue #78578, Blender does not save the alpha channel correctly for volumetric flames / fire with no smoke
+Referenced by issue #78583, Missing viewport shortcut to flip panels
