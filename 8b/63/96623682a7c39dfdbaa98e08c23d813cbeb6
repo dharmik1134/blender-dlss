@@ -1,2 +1,3 @@
 Referenced by issue #105229, Operator tooltips are cut short (doesn't affect properties)
 Referenced by issue #105198, Regression: Node Editor: Search doesn't find the Frame or Reroute nodes
+Referenced by issue #105118, Regression: Curves: Sculpt mode density overlay looks different
