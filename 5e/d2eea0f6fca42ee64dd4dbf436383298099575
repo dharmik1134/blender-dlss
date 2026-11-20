@@ -1,3 +1,4 @@
 Referenced by commit 13400d351f7, Fix #152405: Texture Color sampling in 3DView is offset half a pixel
 Referenced by issue #152422, Fix #152405: Texture Color sampling in 3DView is offset half a pixel
 Referenced by issue #117509, Grease Pencil canvas shortcut change not registering and saving.
+Referenced by issue #117510, OBJ Export crash
