@@ -1,3 +1,4 @@
 Referenced by issue #95175, Moving reroute nodes with click-drag behaves unpredictably
 Referenced by issue #95162, GPU subdivision renders flat faces if there are other modifiers in the stack
 Referenced by issue #95164, Math nodes output incorrect results. Unstable calculation
+Referenced by issue #95150, Light object use nodes issue :  "Texture coordinate - Normal" doesn't work in 3.0.1 and 3.1, while works well in 3.0
