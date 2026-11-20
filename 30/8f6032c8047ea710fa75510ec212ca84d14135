@@ -1,2 +1,3 @@
 Referenced by issue #148959, Python crash on `bpy` module cleanup
 Referenced by issue #146640, Linux: Freeze when force cancelling a CLI render
+Referenced by issue #146244, Severe bug: Blender freezes on cancelling a Terminal invoked animation render.
