@@ -5,3 +5,4 @@ Referenced by issue #66446, UV Editor: "Deselect on Nothing" property not workin
 Referenced by issue #66436, EEVEE: User preference settings (anisotropy, texture size limit) affect rendering
 Referenced by issue #66375, Principled Hair differences with Embree ON
 Referenced by issue #66359, Face dot display in UV editor is incorrectly linked to vertex size in theme settings.
+Referenced by issue #66355, select another UV set in UV editor works only on highlited object, when you multi edit different objects with same uv sets
