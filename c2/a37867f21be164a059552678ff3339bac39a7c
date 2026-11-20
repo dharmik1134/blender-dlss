@@ -4,3 +4,4 @@ Referenced by issue #72895, Weight Painting + Vertex Painting - Show Wire option
 Referenced by issue #72888, Random artifacts during Eevee Rendered view
 Referenced by issue #72822, Cycles Artefact / Never ending loop on prev. Multi lvl instancing.
 Referenced by issue #72788, Crash when enter on edit mode of a bone's custom object
+Referenced by issue #72789, Mantaflow cache doesn't work with non-latin cache directory
