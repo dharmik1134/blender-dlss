@@ -59,3 +59,4 @@ Referenced by issue #111781, VSE Continuous Grab not working when transforming c
 Referenced by issue #111644, Floating windows switch focus with delay and only if cursor stops moving
 Referenced by issue #111648, GTLF always imports objects into root Scene Collection instead of active collection
 Referenced by issue #111560, Node appearance needs full output names to be intuitively functional, see image
+Referenced by issue #111546, Cant Use hardware HIP acceleration on Radeon RX 6800XT
