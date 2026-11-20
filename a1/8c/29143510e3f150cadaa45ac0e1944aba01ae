@@ -5,3 +5,4 @@ Referenced by issue #99067, Node editor "Snap active onto target" actually snaps
 Referenced by issue #99070, Apply transform fails to clear delta transform values
 Referenced by issue #99058, Regression: Geometry nodes: Object info does not care if referenced obejcts subdivision surface modifier is disabled
 Referenced by issue #99061, Variable triangulation causes popping of vertex data (like UV) on deforming meshes
+Referenced by issue #99034, Non animatable properties
