@@ -62,3 +62,4 @@ Referenced by issue #109569, EXCEPTION_ACCESS_VIOLATION  - v3.5.1
 Referenced by issue #109566, magic uv addon
 Referenced by issue #109528, Bake actions operator converting F-curves to linear
 Referenced by issue #109532, Regression: Blender creates unexpected selection areas when using Select Box or Select Lasso which can lead to crashes
+Referenced by issue #109515, Doesn't let me import certain fbx file
