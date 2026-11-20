@@ -1,3 +1,4 @@
 Referenced by issue #96133, MacOS desktop freeze and crash on 3.1 beta up to 3.2.2 when moving mesh in Cycles Rendered view (Cycles CPU mode)
 Referenced by issue #93979, Knife tool issue : create duplicate vertex  unexpectedly.
 Referenced by issue #93674, Glitched render in Eevee viewport
+Referenced by issue #93676, Light 'normal' texture coordinates in nodes for spotlight not working anymore like it does in blender 3.00 as expected.
