@@ -1,2 +1,3 @@
 Referenced by issue #85244, Lock Interface toggle will not toggle
 Referenced by issue #85248, Blender 2.92/3: Cycles crash with older 2.9 scene (see log files)
+Referenced by issue #84465, Bevel Modifiers limit method "Weight" is buggy with certain width types
