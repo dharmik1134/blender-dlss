@@ -54,3 +54,4 @@ Referenced by issue #128357, Can't find Blender Mode & Shadow Mode in Blender 4.
 Referenced by issue #128361, Instant Crash when exporting Alembic
 Referenced by issue #128309, emission particles - lifetime stays at original automated 50 frames no matter if changed and  rebaked.
 Referenced by issue #128293, Sub Panel has the wrong offset in the N Panel
+Referenced by issue #128294, Modifing Some Keymaps in Phyton will not save even after saving prefrences
