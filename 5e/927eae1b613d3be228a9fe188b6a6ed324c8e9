@@ -7,3 +7,4 @@ Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
 Referenced by issue #141568, Compositor Levels Node Bug
 Referenced by issue #141253, Crash rendering a scene multiple times
+Referenced by issue #141172, Setting curve radius does not take effect
