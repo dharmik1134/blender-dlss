@@ -2,3 +2,4 @@ Referenced by issue #76898, Render baking panel disappears when GPU rendering an
 Referenced by issue #76890, Performace regression in Blender 2.83 and Blender 2.90 compared with Blender 2.82a
 Referenced by issue #76876, Anaglyph 3D not showing in backdrop of compositor.
 Referenced by issue #76881, Selecting Fluid>Mesh>"Use Speed Vectors" deletes all existing cache without warning
+Referenced by issue #76883, Zero users scenes after undo
