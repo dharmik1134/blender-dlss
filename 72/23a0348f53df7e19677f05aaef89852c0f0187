@@ -1,2 +1,3 @@
 Referenced by issue #97828, Regression: Custom split normals of hidden faces/vertices remain visible (AMD GPU)
 Referenced by issue #91977, Cycles: Light artifact on backlit transmissive material in viewport render
+Referenced by issue #91835, Adding animation data on instanced objects crashes the blender
