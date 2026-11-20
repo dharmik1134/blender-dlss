@@ -7,3 +7,4 @@ Referenced by issue #61842, Scaling: does not show actual scale factors when con
 Referenced by issue #61843, The move/rotate/scale gizmos not representing the actual transform directions
 Referenced by issue #61824, Missing "Select With" and "Select All Toggles" shortcuts
 Referenced by issue #61814, Cube metaball are broken
+Referenced by issue #61817, 2.8 shader editor Bug
