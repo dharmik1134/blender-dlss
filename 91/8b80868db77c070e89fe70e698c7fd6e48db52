@@ -1,3 +1,4 @@
 Referenced by issue #164053, Fillet curve in Geometry Nodes has changed
 Referenced by issue #160899, Color Sampling (Shift+X) Retains Color from Previous Image Texture
 Referenced by issue #160837, Geometry Nodes: Curves to Grease Pencil node fails to render in background mode (-b) in Cycles
+Referenced by issue #160840, Drivers are corrupted by unit parsing when attempting to edit inline
