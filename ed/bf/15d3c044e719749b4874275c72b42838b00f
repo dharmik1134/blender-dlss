@@ -3,3 +3,4 @@ Referenced by issue #114258, Blender crashes every time i try to add some materi
 Referenced by issue #113556, UV data is corrupted
 Referenced by issue #106489, Rendering image issue
 Referenced by issue #69089, glTF addon: libextern_draco.so is missing
+Referenced by issue #58112, Error loading file ( rigid body / soft body / hair dynamics )
