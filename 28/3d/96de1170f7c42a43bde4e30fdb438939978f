@@ -5,3 +5,4 @@ Referenced by issue #69452, Hair particles: 'Use modifier Stack' option removes 
 Referenced by issue #69423, Crash interacting with object with Vertex Weight Proximity modifier using geometry edges
 Referenced by issue #69425, Eevee Motion Blur Bug (Mess with Background)
 Referenced by issue #69427, Surface Deform - unable to bind
+Referenced by issue #69429, Cut operation does not respect custom normals (Loop cut, Knife tool)
