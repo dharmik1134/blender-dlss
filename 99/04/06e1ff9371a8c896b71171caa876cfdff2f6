@@ -2,3 +2,4 @@ Referenced by issue #83986, Blender crashing when adding new mesh by shift A or 
 Referenced by issue #83832, Blender 2.92 crashes on startup
 Referenced by issue #83834, Grease Pencil: Visual glitches in viewport when using guides
 Referenced by issue #83819, Tool shelf in 3d view misses part of tooltip with custom keymap
+Referenced by issue #83825, VSE Sequencer view shows artifacts on macOS
