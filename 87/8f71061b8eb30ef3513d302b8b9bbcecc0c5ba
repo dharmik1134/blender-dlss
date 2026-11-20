@@ -48,3 +48,4 @@ Referenced by issue #116403, Sculpt: Viewport drawing problem with clip and brus
 Referenced by issue #116307, Regression: Crash with data transfer modifier in 4.0
 Referenced by issue #116259, Node Assets that have driver with active scene context property are importing entire scene from asset source file
 Referenced by issue #116248, Blender crashes when dragging node sockets and using scrollwheel
+Referenced by issue #116217, Dissolve Faces can result in invalid geometry (leading to crashes on further modeling operators such as Subdivide Edges)
