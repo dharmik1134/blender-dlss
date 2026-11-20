@@ -2,3 +2,4 @@ Referenced by issue #117570, Memory leak loading tooltips from f3 search menu it
 Referenced by issue #115942, Eevee-Next Intel Arc: Switching to Eevee-next causes Blender to stop redrawing
 Referenced by issue #114614, Unmanaged memory on `Reload Script`
 Referenced by issue #114597, EEVEE Next: Blender freezing when render mode is selected
+Referenced by issue #113627, Walk Navigation: Cannot turn left
