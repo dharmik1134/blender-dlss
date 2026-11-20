@@ -4,3 +4,4 @@ Referenced by issue #81550, Blender 2.91 alpha :The move and rotate tool axis li
 Referenced by issue #81526, Modeling Object --Scale coordinate erratic behavior
 Referenced by issue #81529, Impossible to move object in single axis local coordinate when one of the scales is 0
 Referenced by issue #81509, Rendering lossless animations fails in most of my players
+Referenced by issue #81518, Clay strips and clay thumb brush glitchy behavior
