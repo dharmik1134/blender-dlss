@@ -17,3 +17,4 @@ Referenced by issue #77574, Mono-channel EXR files are unreadable
 Referenced by issue #77554, Blender Crashes When Wireframe Mode Is Initiated
 Referenced by issue #77556, Blender hangs and closes after remesh modifier
 Referenced by issue #77557, Python Operators that add/remove ID data without an undo step crash Blender
+Referenced by issue #77558, Crash: OpenCL error (-6): CL_OUT_OF_HOST_MEMORY
