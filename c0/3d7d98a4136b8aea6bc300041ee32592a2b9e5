@@ -71,3 +71,4 @@ Referenced by issue #128788, use_recompute_usercount_on_save_debug - Breaks bpy.
 Referenced by issue #128778, Updating 3D Viewport Pie Menus from Get Extensions broke my key Toolbox shortcut Shift+Spacebar
 Referenced by issue #128782, Blender 4.2.2 LTS crashes when selecting 2D animation mode on Mac with macos Sequoia 15.0.1
 Referenced by issue #128768, Slight Deviation in When Baking an Animation
+Referenced by issue #128731, File Output node EXR output for passes displays differently in different applications
