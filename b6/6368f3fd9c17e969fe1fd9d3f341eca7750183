@@ -1,1 +1,2 @@
 Referenced by commit ccf0d22e92c, Fix T98626: Mesh Deform modifier stops working on a linked collection upon undo.
+Referenced by issue #98626, Regression: Mesh Deform modifier stops working on a linked collection upon undo
