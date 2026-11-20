@@ -90,3 +90,4 @@ Referenced by issue #158737, 44x increase in memory usage for geometry nodes + m
 Referenced by issue #158727, sun animation with error
 Referenced by issue #158711, Display UVs overlay in Image Editor missing
 Referenced by issue #158706, Metallic tint writes wrong data to Cycles glossy data passes
+Referenced by issue #158684, Entire PC starts lagging at 1fps only if working in Blender
