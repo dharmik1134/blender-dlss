@@ -1,2 +1,3 @@
 Referenced by issue #71111, Dynamic Paint Displace Glitching
 Referenced by issue #70543, Rigid Body Collision Shape Not Displayed In Viewport
+Referenced by issue #70506, Multiple output nodes in a group produce "undefined behaviour"
