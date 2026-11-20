@@ -22,3 +22,4 @@ Referenced by issue #138598, Geometry Nodes: Instance Bounds Node Not working
 Referenced by issue #138600, Curve Geometry Output Causes Instant Crash
 Referenced by issue #138593, Armature modifier fake dependency on non-deforming bone
 Referenced by issue #138584, Vulkan: Realtime Compositer Glitching
+Referenced by issue #138585, Cycles: Intel GPUs can fail test kernel execution while two GPUs are installed
