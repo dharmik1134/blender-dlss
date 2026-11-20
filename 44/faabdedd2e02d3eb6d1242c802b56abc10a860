@@ -15,3 +15,4 @@ Referenced by issue #141779, Cycles OSL custom camera not used for adaptive subd
 Referenced by issue #141781, Material preview lighting changed between 4.5 and 4.4.3 on old Intel hardware
 Referenced by issue #141771, blender 4.5 release candidate Vulkan read file crash with many objects
 Referenced by issue #141746, AMD Vulkan: Crash switching to material preview in select scenes
+Referenced by issue #141736, Cycles GPU denoising shows artifacts in viewport when Vulkan is enabled (dual GPU)
