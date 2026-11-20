@@ -1,2 +1,3 @@
 Referenced by commit 1611dc2fb38, GPU: Rever mass renaming removing GPUTexture type from python
 Referenced by commit 1f42ca9be3e, Cleanup: GPU: Avoid warning in switch statement
+Referenced by issue #147767, Occasional crash when trying to render with EEVEE
