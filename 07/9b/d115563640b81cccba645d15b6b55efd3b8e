@@ -4,3 +4,4 @@ Referenced by issue #91239, can't type Chinese in
 Referenced by issue #91195, the resolution of metaball has be limited
 Referenced by issue #91190, VSE: Out-of-bounds metastrip contents block operation of "Remove Gaps" function on main timeline
 Referenced by issue #91191, VSE: "Swap Strip" function should act on selected strips instead of active strip
+Referenced by issue #91193, blender crashes on linux when adding a particle system to a mesh object and switching the type to Hair
