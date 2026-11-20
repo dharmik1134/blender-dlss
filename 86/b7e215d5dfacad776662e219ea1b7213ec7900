@@ -1,2 +1,3 @@
 Referenced by commit f34f93c13ff, Cleanup: Remove unused function declaration
 Referenced by commit 1fa3d413b25, Fix: Compile error in recent commit
+Referenced by issue #152957, Cleanup: Remove unused function declaration
