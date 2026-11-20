@@ -7,3 +7,4 @@ Referenced by issue #92403, Crashing after making boolean to objects with a stac
 Referenced by issue #92404, Default cylinders uneven or "select sharp edges" works wrong
 Referenced by issue #92385, Rendered Viewport does not update Scene Lights or World Lights.
 Referenced by issue #92320, selcting all objects has active objects
+Referenced by issue #92269, I cant Render or have a View point in rendered mode
