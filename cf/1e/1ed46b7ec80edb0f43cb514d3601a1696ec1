@@ -34,3 +34,4 @@ Referenced by issue #117140, crashes when trying a python line in the console pa
 Referenced by issue #117107, Cannot command line render a frame as .png if the file format is set as webm
 Referenced by issue #116331, UV central face dot disappear (or change location) with Subdivision modifier (with On Cage enabled) and Normals Auto Smooth enabled
 Referenced by issue #116195, Crash – Switching from cycles to viewport shading.
+Referenced by issue #115957, Cycles GPU rendering with AMD card: very dark world/bounce lighting
