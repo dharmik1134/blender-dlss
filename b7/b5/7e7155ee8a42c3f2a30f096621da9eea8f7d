@@ -16,3 +16,4 @@ Referenced by issue #78352, Proportional edit mode stucks from edit mode to obje
 Referenced by issue #78331, NLA [Channels] colors black and broken
 Referenced by issue #78341, Regression - Merge by distance causes edges to sharpen
 Referenced by issue #78324, Different results between CPU and GPU with new Nishita Sky Texture
+Referenced by issue #78329, Crash when rendering animation with new Eevee Object Motion blur
