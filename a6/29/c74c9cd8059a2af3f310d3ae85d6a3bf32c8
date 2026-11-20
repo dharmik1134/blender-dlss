@@ -3,3 +3,4 @@ Referenced by issue #65131, EEVEE Bake indirect light with a volumetric object a
 Referenced by issue #65117, Background plate is not visible in  viewport when x-ray mode is enabled.
 Referenced by issue #65118, Eevee: ludicrous high value fireflys AO+Bent normals
 Referenced by issue #65098, Rigify MetaRig Armature - "Bird" Error
+Referenced by issue #65106, Grease Pencil Sculpt Mode - Ctl + C does not work for Clone Tool
