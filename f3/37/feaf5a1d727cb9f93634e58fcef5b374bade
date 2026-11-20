@@ -55,3 +55,4 @@ Referenced by issue #47742, Blender cannot remember last used name and path whil
 Referenced by issue #47722, FBX export interpolation is not accurate
 Referenced by issue #47716, Cycles fresnel textures display texture normals wrong in viewport
 Referenced by issue #47720, First or second frame messes up in movie clip editor.
+Referenced by issue #47699, VSE - FLAC stips play continuously instead of seeking from cursor
