@@ -1,1 +1,2 @@
 Referenced by commit 3684e2612d9, Fix: UV Select More cannot fill holes in UV face mode
+Referenced by issue #162016, Fix #161419: uv.select_less broken on face selection
