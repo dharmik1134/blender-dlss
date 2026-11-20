@@ -12,3 +12,4 @@ Referenced by issue #147555, crash: changing shade auto smooth angle in the redo
 Referenced by issue #147539, Ctrl middle mouse up/down on string search button causes crash
 Referenced by issue #147540, OSL Camera Failed to load OptiX OSL shadeops kernel
 Referenced by issue #147541, node groups created in 5.0 is Broken when imported as a modifier
+Referenced by issue #147542, Curve Sculpt Mode: Cage overlay is Z-fighting with the curve
