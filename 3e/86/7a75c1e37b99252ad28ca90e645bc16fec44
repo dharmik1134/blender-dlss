@@ -2,3 +2,4 @@ Referenced by issue #130707, Gradient Brush - Weight Paint Mode Behaviour Change
 Referenced by issue #128272, Regression: Sculpt: Clay Strip brush's Plane Trim is broken
 Referenced by issue #128027, Brush Assets: Erase tool in GP draw mode remember non-eraser brushes as active when switching
 Referenced by issue #124290, Nodes: Frames become invisible while an invalid Link exists
+Referenced by issue #124291, Nodes: Links that are not technically a loop get flagged as invalid, but still work
