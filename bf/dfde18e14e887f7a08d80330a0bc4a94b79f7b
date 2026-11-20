@@ -1,1 +1,2 @@
 Referenced by commit 2698dbd6a4c, Also pass relevant filedata to versioning code in linking code.
+Referenced by issue #111793, Fix #111776: Bone Collections with linked file from 3.6
