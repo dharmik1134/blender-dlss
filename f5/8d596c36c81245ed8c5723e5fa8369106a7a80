@@ -1,1 +1,2 @@
 Referenced by commit 51e3cd16034, Fix Wayland error message displaying when running on X11
+Referenced by issue #111551, Object info node bug covers all versions
