@@ -38,3 +38,4 @@ Referenced by issue #90745, Error when rendering animation
 Referenced by issue #90746, Vertex Group Missing When opening blend file saved in 3.0, on a lower blender version
 Referenced by issue #90749, Cycles : Viewport passes do not change automatically in viewport upon selection in dropdown list
 Referenced by issue #90734, Fully transparent material creates light bounces
+Referenced by issue #90736, Curve: Apply Scale Problems with Dimensions & Shape
