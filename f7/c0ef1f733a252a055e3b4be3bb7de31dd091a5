@@ -3,3 +3,4 @@ Referenced by commit 43667b807e0, Nodes: move more geometry nodes rna code to no
 Referenced by commit 868ae1092cd, Cleanup: move some node rna definitions to node files
 Referenced by issue #111004, Nodes: Move more geometry nodes rna code to node files
 Referenced by issue #111000, Nodes: move more rna code to node files
+Referenced by issue #110987, Cleanup: move some node rna definitions to node files
