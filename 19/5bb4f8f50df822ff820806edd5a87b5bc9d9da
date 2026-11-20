@@ -5,3 +5,4 @@ Referenced by issue #120196, Fix #120058: Undoing a rename while in edit mode cr
 Referenced by issue #120099, Fix #120058: Crash on undo rename in edit mode
 Referenced by issue #120058, Regression: Undoing a rename while in edit mode crashes Blender
 Referenced by issue #119955, Blender 4.1 changed behaviour for renaming objects when name already is used
+Referenced by issue #119139, Allow name-swapping in some cases when renaming IDs from the UI
