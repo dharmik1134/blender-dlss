@@ -28,3 +28,4 @@ Referenced by issue #158999, Any viewport "Local camera" will override render an
 Referenced by issue #158943, Line art modifier does not produce fill in 5.1
 Referenced by issue #158927, Crash during rendering
 Referenced by issue #158813, Banding and other glitches appear when multiplying density grid by field or grid.
+Referenced by issue #158814, Intel Linux: GL_INVALID_VALUE error due to missing check of glGetUniformBlockIndex for GL_INVALID_INDEX
