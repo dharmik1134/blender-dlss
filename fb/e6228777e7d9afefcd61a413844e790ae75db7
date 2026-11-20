@@ -24,3 +24,4 @@ Referenced by issue #165041, BMLoop.uv_select_edge_set() has no visible effect w
 Referenced by issue #165040, 5.2.2 LTS - OPTIX_ERROR_INTERNAL_COMPILER_ERROR
 Referenced by issue #164998, Dynamic Cloth stretching when posed with armature
 Referenced by issue #164636, HDR not working on Ubuntu 26 LTS
+Referenced by issue #164629, UI: Scrolling is broken when preferences are opened by keyboard shortcut
