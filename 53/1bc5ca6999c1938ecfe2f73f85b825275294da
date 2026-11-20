@@ -1,2 +1,3 @@
 Referenced by commit bdad5325a75, Fix #141112: Plane Probe is cut off in camera view if Shift X/Y in certain way
 Referenced by commit b30938a15fc, Fix #141112: Plane Probe is cut off in camera view if Shift X/Y in certain way
+Referenced by issue #141847, RGB and Value nodes settings are missing in properties menus
