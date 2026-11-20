@@ -7,3 +7,4 @@ Referenced by issue #103364, Blender 3.5.0 Crash guide during open file. Decembe
 Referenced by issue #103349, Cannot paginate shape key list
 Referenced by issue #103336, Blender animation render crashed
 Referenced by issue #103337, Regression: Infinite drag in the 3D viewport sometimes gets stuck on the edge of the screen.
+Referenced by issue #103321, Regression: NodeSocket.node is None on Node.copy
