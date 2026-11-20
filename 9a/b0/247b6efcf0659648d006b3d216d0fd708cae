@@ -4,3 +4,4 @@ Referenced by issue #66228, Object Mode Bright White With Orange Cube
 Referenced by issue #66156, ctest: script_load_addons fails (again)
 Referenced by issue #66148, gpu, shader, points have no longer correct depth
 Referenced by issue #66150, Freestyle Rendering Issue
+Referenced by issue #53498, baking normal map using cycles does not support custom vertex normals on the baking target mesh
