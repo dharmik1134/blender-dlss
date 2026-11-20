@@ -60,3 +60,4 @@ Referenced by issue #65642, Selecting the "State" Actuator Dropdown in the logic
 Referenced by issue #65516, Mesh Analysis and Measurement does not work when modifiers.show_in_editmode is true
 Referenced by issue #65511, Opening Blender's File Chooser from a Dialog Causes Blender to Crash
 Referenced by issue #65394, Disk Cache combined with Cache Step does not work
+Referenced by issue #65136, Blender crashes after tabbing out and back in
