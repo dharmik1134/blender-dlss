@@ -96,3 +96,4 @@ Referenced by issue #136271, Blender 4.4.0 - Using a very low-resolution image w
 Referenced by issue #136160, Version 4.4+ Crashes on Startup
 Referenced by issue #136120, Blender refusing to work with intel arc a750 GPU
 Referenced by issue #136100, instance collection assets with objects in child collections go haywire
+Referenced by issue #136091, Broken wireframe of Grease Pencil object
