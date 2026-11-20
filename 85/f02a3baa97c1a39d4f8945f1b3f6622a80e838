@@ -1,3 +1,4 @@
 Referenced by issue #160620, Normal Attribute stored from GN when used as normal  in Cycles leads to very dark render
 Referenced by issue #160549, Bl 5.2B - Python - Unexpected intrusive warning message while looping on Sequencer area regions
 Referenced by issue #160533, VSE: Scene strips set to "Camera" input only include audio if corresponding "Sequencer" strip present
+Referenced by issue #160523, Vulkan: the command builder doesn't store image layouts correctly for depth images.
