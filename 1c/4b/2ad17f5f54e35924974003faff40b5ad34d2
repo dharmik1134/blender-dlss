@@ -1,3 +1,4 @@
 Referenced by issue #114173, Cannot undo python opeartor that writes to curve attribute - if
 Referenced by issue #113871, CYCLES :  in the final render, objects and smoke domains render black if the material output node's volume input is the only one in use and there are custom aov nodes in the node _tree
 Referenced by issue #113801, "Snap to Same Target" don't work as expected
+Referenced by issue #113782, Crash (or Barbie pink hue) after adding empty background as a surface in world properties
