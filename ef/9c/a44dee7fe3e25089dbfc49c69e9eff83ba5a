@@ -9,3 +9,4 @@ Referenced by issue #106112, 3.4.1 vertex color adjustment by mask
 Referenced by issue #106093, Regression: Geometry Nodes: Curve to Points node stopped inherit data captured by spline domain
 Referenced by issue #105818, Crash changing material color (with ASAN enabled)
 Referenced by issue #105438, Grease Pencil TimeOffset modifier work incorrectly
+Referenced by issue #105262, Undeletable bookmarks on missing directory
