@@ -5,3 +5,4 @@ Referenced by issue #73923, Freestyle > "Render Animation" uses only the widest 
 Referenced by issue #73926, Shader draws on the wrong face
 Referenced by issue #73928, "Scene world strength" slider works even with unchecked "scene world"
 Referenced by issue #73931, Stereoscopy shows nothing in the render window
+Referenced by issue #73903, Grainy Viewport in 2.83 Alpha
