@@ -1,0 +1,1 @@
+Referenced by commit 5cde024fc9e, Fix #146413: Truncate socket names only if space is present after prefix
