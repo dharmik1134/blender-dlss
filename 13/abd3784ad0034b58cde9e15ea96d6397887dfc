@@ -2,3 +2,4 @@ Referenced by issue #78424, Individual Origins + Normal = Broken Again (works in
 Referenced by issue #76221, Drag Toggle Not Working | Viewport Local Collection
 Referenced by issue #76169, Workbench makes Addons icons disappear!
 Referenced by issue #76159, Missing Vertices, Faces, Triangle Info on startup Blender 2.90 Alpha
+Referenced by issue #76168, Workbench shadows behind a culled backface are inverted.
