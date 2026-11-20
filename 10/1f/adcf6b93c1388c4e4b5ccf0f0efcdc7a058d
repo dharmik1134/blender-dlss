@@ -1,2 +1,3 @@
 Referenced by commit 7306417ae46, Revert "Animation: Sensible frame range for motion paths"
 Referenced by issue #94791, GizmoAPI: Lines appear between triangles using "DEPTH_3D" option.
+Referenced by issue #94792, GizmoAPI: No depth culling on mouse hover
