@@ -20,3 +20,4 @@ Referenced by issue #76837, Blender closing when clicking TAB after I hide objec
 Referenced by issue #76813, Edge Center Snapping Does Not Respect 'Align Rotation to Target'
 Referenced by issue #76799, Crash from undoing the copy-pasting of multiple data blocks
 Referenced by issue #76734, Changing Envelope FModifier controlpoints missing update
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
