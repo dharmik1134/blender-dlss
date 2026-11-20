@@ -1,2 +1,3 @@
 Referenced by issue #166010, Effects produce incorrect result when timeline is moved outside of the active frame range and back.
 Referenced by issue #165857, Overlays dramatically reduce Cycles viewport performance even when all overlay options are disabled
+Referenced by issue #165594, Geo nodes 'sample sound frequency' can output NAN's at end of audio strip
