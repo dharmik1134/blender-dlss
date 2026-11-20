@@ -4,3 +4,4 @@ Referenced by issue #129346, Grease Pencil - Applying modifier makes layers hier
 Referenced by issue #129324, Grease Pencil - Merge Down operator causes layer order to change
 Referenced by issue #129333, [Grease Pencil] Crash when swithing modes or trying to separate objects
 Referenced by issue #129308, Saving cryptomatte pass to file output node (EXR) via GPU compositor not keeping metadata.
+Referenced by issue #129311, 4.2 ~ 4.3 ~ F2 ADDON / EXTENSION FORCES EDIT MODE UNDER CERTAINS CIRCUNSTANCES.
