@@ -14,3 +14,4 @@ Referenced by issue #157627, Right mouse drag keybindings no longer work in the 
 Referenced by issue #157630, Regression: Context menus not working
 Referenced by issue #157631, F3 Search Menu crashes Blender
 Referenced by issue #157617, 5.2a Cant Handle The Lighting Setup Made In 5.1
+Referenced by issue #157620, Alembic color attribute does not export correctly if object has dynamic topology and first frame does not contain geometry
