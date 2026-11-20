@@ -1,1 +1,2 @@
 Referenced by commit 698d3cbbc76, Fix: Vulkan clip distance emulation breaks with injected geometry shader
+Referenced by issue #165683, Fix: Vulkan clip distance emulation discards random fragments
