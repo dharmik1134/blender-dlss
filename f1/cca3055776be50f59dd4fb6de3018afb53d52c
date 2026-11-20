@@ -9,3 +9,4 @@ Referenced by issue #159057, Blender stopped working on updating to newer versio
 Referenced by issue #158375, Edges become impossible to dissolve or delete for an unknown reason
 Referenced by issue #158324, Blender Hip is not compatible with Adrenalin 26.5.1
 Referenced by issue #158310, display of colors crash -- render with f12 or pressing the local render colors at top of window
+Referenced by issue #158283, Viewport focus not working correctly.
