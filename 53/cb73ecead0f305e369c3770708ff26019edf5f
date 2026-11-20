@@ -8,3 +8,4 @@ Referenced by issue #123976, Compositing node "Crop" creates an empty image
 Referenced by issue #123959, EEVEE: Environment Shadows broken
 Referenced by issue #123960, EEVEE: Volume Render Result vs. Viewport are very inconsistent in some conditions
 Referenced by issue #123964, EEVEE: Jittered shadows not working
+Referenced by issue #123965, EEVEE Next: wrong world shadow
