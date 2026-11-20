@@ -2,3 +2,4 @@ Referenced by issue #162998, Regression: Modifier Panel no longer allows Draggin
 Referenced by issue #159451, Depending on the import method, the shape key driver may not function correctly
 Referenced by issue #154882, My Blender crashes and I don't know why
 Referenced by issue #153793, MacOS: Material Preview in 3D Viewport displays Warning message with Eevee Volume Resolution set at 1:1 in Blender 4.5.4 LTS
+Referenced by issue #153727, Grease pencil objects away from origin are unexpectantly impacted by view clipping
