@@ -15,3 +15,4 @@ Referenced by issue #161210, The file is damaged and cannot be opened
 Referenced by issue #161064, Subdivision Modifier renames mesh data name of exported mesh object unless is has certain other modifiers in the stack
 Referenced by issue #160949, The driver did not drive the values correctly after obtaining them
 Referenced by issue #160951, Bone symmetry can cause the values of bone constraints action target to reverse
+Referenced by issue #160935, Grease Pencil disappears when it overlaps with another one with a holdout material
