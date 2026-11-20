@@ -2,3 +2,4 @@ Referenced by issue #166735, Tool Settings visibility state fails to persist dur
 Referenced by issue #166715, Deleting a linked object from a local collection also removes it from its original linked collection
 Referenced by issue #166716, Non-Editable Library Override objects can be modified by transform operators
 Referenced by issue #166697, VSE: adding a text strip crashes Blender
+Referenced by issue #166699, Adding a strip to the VSE crashes Blender
