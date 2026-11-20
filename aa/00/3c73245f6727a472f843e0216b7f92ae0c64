@@ -3,3 +3,4 @@ Referenced by issue #65684, Screen Space Reflections are over-saturated
 Referenced by issue #65631, Translucent shader broken in Eevee when AO is enabled
 Referenced by issue #65632, Connected Proportional Editing is affected by Curve Object's Local Scale
 Referenced by issue #65633, Vertex Weight Assignment on Lattices cannot be undone
+Referenced by issue #65617, Crash using Quixel Bridge to Export Material Assets
