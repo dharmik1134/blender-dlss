@@ -98,3 +98,4 @@ Referenced by issue #67423, Sculpt mode to Modeling mode crash
 Referenced by issue #67424, Blender crashes when entering edit mode from sculpting mode
 Referenced by issue #67425, Blender freezing during GPU preview render.
 Referenced by issue #67429, Complex scenes cause node editor interactions to be very laggy
+Maximum number of references exceeded
