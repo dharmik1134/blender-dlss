@@ -1,2 +1,3 @@
 Referenced by commit d055f176ddf, Fix: Preview icons stuck loading after a render or editor operator
 Referenced by issue #163110, Selecting a linked object as driver input object asserts
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
