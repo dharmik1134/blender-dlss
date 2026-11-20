@@ -45,3 +45,4 @@ Referenced by issue #155538, Crashing when scrolling through the timeline in the
 Referenced by issue #155484, When i clicked in the viewport shading material preview, blender crashed
 Referenced by issue #155433, File Browser back button fails when opened directly into subfolder (regression)
 Referenced by issue #155241, Replacing builtin operator through python
+Referenced by issue #155049, Particle system ignoring vertex weight proximity modifier even with "modifier stack" enabled in source.
