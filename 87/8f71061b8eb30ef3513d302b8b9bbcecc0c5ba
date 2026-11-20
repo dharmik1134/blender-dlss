@@ -33,3 +33,4 @@ Referenced by issue #117792, The color attribute of Vertex Domain can't access d
 Referenced by issue #117708, Crash when scrolling through animation
 Referenced by issue #117699, Segfault after opening
 Referenced by issue #117595, Boid particle simulation crashes on scene load
+Referenced by issue #117537, Blander causes an error in the video card driver
