@@ -7,3 +7,4 @@ Referenced by issue #139032, bug during fluid simulation (while playback in soli
 Referenced by issue #139033, Crash during fluid simulation
 Referenced by issue #138953, Smoke simulation appearing in domain while emitter is in different scene
 Referenced by issue #138942, Vulkan: Black line under title bar on startup
+Referenced by issue #138933, `Move to Nodes` operator fails when using menu switch in modifier node-group interface
