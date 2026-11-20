@@ -14,3 +14,4 @@ Referenced by issue #65701, Point Density Emission GPU Render Error
 Referenced by issue #65702, load factory erasing all setting without any confirmation
 Referenced by issue #65691, GPencil: Drawing long strokes turn invisible
 Referenced by issue #65677, creating a scene sequencer strip with python crash blender
+Referenced by issue #65680, can't keep orthographic projection, can't use the new object little properties window.
