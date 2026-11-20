@@ -6,3 +6,4 @@ Referenced by issue #96109, Geometry Node: Recursive field re-evaluation
 Referenced by issue #96073, Geometry Nodes: Removing connections when using points of another types
 Referenced by issue #96006, The Replacement of Outliner Histories on use of Redo panel
 Referenced by issue #95982, Geometry Nodes do not respect seams in UVMap
+Referenced by issue #95956, Editing in or switching to EEVEE causes freeze/crash. (possible link to nodes)
