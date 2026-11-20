@@ -33,3 +33,4 @@ Referenced by issue #65254, Keyframes on node are not visible in the timeline if
 Referenced by issue #65256, Pie Menus with More Than 8 Operators Result in Overlapping UI Elements
 Referenced by issue #65257, Very Glitchy Armature
 Referenced by issue #65260, Particle caching with gaps while playing the animation
+Referenced by issue #65261, Blender starts dragging file with no reason when opening file browser
