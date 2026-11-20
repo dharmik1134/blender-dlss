@@ -35,3 +35,4 @@ Referenced by issue #58271, Blender 2.8 Beta Crash when pressing some toggles
 Referenced by issue #58255, "Set Spline Type" not present in CURVE menu options, only available in search
 Referenced by issue #58256, "Tool `Select Box` not found for space `IMAGE_EDITOR`." message is often displayed
 Referenced by issue #58260, alt clicking to apply modifier to multiple objects doesn't work
+Referenced by issue #58261, Bug: Blender 2.80 Beta, X and Z-Axes of objects moves in a Front Orthographic rotation.
