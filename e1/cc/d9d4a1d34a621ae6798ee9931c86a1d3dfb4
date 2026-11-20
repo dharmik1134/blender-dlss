@@ -50,3 +50,4 @@ Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on
 Referenced by issue #109887, Using python to add a driver to rigid body properties causes a crash
 Referenced by issue #109872, Edit mode overlay: showing too many edges
 Referenced by issue #109848, Applying Any “Modify” Modifier to a Mesh With Shape Keys Will Crash Blender
+Referenced by issue #109778, [Python API] Not working `alert` property of 'bpy.types.UILayout' that contains 'popover'
