@@ -1,2 +1,3 @@
 Referenced by commit a3a3b1989d6, Revert "Fix #144919: Opening windows hangs on GNOME-49 with Wayland"
 Referenced by issue #148274, Regression, Wayland: Window decorations are broken when un-maximizing a Blender window
+Referenced by issue #148142, Cannot interact with the Blender File View window (GNOME Shell 48.4)
