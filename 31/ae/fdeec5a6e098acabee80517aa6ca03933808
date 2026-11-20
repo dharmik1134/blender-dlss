@@ -14,3 +14,4 @@ Referenced by issue #74431, Eevee Ambient Occlusion Pass not working
 Referenced by issue #74414, Wrong description in the property of the Cube Projection Mapping
 Referenced by issue #74424, Crash rendering animation
 Referenced by issue #74274, Blender 2.82a proposed revisions
+Referenced by issue #72028, Crash switching to vertex paint (from editmode, mesh with modifier, after adding/removing geometry in editmode)
