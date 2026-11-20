@@ -3,3 +3,4 @@ Referenced by issue #76509, Decimate modifier "Collapse mode" destroying mesh in
 Referenced by issue #76511, Screen flickering when G-sync is enabled in Nvidia settings
 Referenced by issue #76504, Extrusion doesn't take in account the current transform orientation
 Referenced by issue #76480, Proportional Editing Color too Shallow on 2.9a
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
