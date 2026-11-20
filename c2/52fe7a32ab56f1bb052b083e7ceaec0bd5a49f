@@ -1,3 +1,4 @@
 Referenced by commit ab71991a788, Fix T66433: skin resize (Ctrl+A) crashes non-mesh objects
 Referenced by issue #68829, Blender crashes each time I switch to rendered mode in shading viewport
 Referenced by issue #66454, BLENDER 2.8 BETA Latest Build crashes after opening a scene with 'lights' in Eevee
+Referenced by issue #66440, Empty with Vertex Parent moves to origin when mask modifier hides parent vertex
