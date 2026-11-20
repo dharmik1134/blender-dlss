@@ -4,3 +4,4 @@ Referenced by issue #101412, many problems with move and rotation
 Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fight with underlying mesh
 Referenced by issue #89474, problem whеn setting material
 Referenced by issue #89136, GPUOffscreen missing update when deforming geometry in Sculpt mode
+Referenced by issue #88632, Random Crash with no seen issue
