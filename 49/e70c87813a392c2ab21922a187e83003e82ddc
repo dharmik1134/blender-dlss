@@ -3,3 +3,4 @@ Referenced by issue #142022, Blender 4.5 shader nodes is no longer able to read 
 Referenced by issue #139126, Undo in Texture Paint mode does not redraw object
 Referenced by issue #137869, Mesh statistics are reported incorrectly when GPU Subdivision is Disabled
 Referenced by issue #136142, "TOPBAR_HT_upper_bar.draw_left", "timers.register" and "scene.name".
+Referenced by issue #135866, Regression: GeometryNodeSwitch refuses to acknowledge its Texture type.
