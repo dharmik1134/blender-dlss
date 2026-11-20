@@ -17,3 +17,4 @@ Referenced by issue #157474, Blender crash when using undo while editing pose
 Referenced by issue #157233, Geometry Nodes: Crash when enabling "Input Attribute Toggle" on string socket
 Referenced by issue #157135, Target sockets remain hidden from Group Node links but not from Built-in Nodes
 Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
+Referenced by issue #157018, Vulkan device loss (VK_ERROR_DEVICE_LOST) when editing Easy Tree geometry in Blender-v5.1-release
