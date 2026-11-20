@@ -1,2 +1,3 @@
 Referenced by commit 6db09197242, Fix T94191: correct (time) translation headers not showing DeltaX
 Referenced by commit 0d36439f95c, Fix T90911: Move along axis does not display real distance units
+Referenced by issue #90911, Edit Mode - Move along axis while mouse dragging does not correctly display distance units
