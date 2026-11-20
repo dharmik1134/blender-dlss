@@ -9,3 +9,4 @@ Referenced by issue #108199, Sculpt "Comb" doesn't work on curves made from "Gen
 Referenced by issue #108204, Viewport Selection is getting slow depending on Scene Hierarchy depth / amount of objects
 Referenced by issue #108171, Operator bpy.ops.uv.pack_islands call leads to Blender crash
 Referenced by issue #108131, 3.6.0 crashes on Mac Pro Intel with AMD GPUs on Cycles / GPU Compute (macOS Monterey)
+Referenced by issue #107605, Blender 3.6.0 Alpha crashes upon rendering on Apple M1 MacBook Air
