@@ -2,3 +2,4 @@ Referenced by issue #130096, Grease Pencil Tools -Box deform- not functioning pr
 Referenced by issue #130074, Stored Views Broken
 Referenced by issue #129735, 4.3.Beta Bone Collections UI Window resetting to default size
 Referenced by issue #129737, Visual issue with the asset shelf when you turn off region overlap
+Referenced by issue #129738, GPv3: Build modifier does not respect keyframe positions
