@@ -22,3 +22,4 @@ Referenced by issue #150341, UI: Can not select UIList item by clicking in reado
 Referenced by issue #150276, Python API: Call of 'bpy.app.is_job_running' function in background crashes Blender 5.0
 Referenced by issue #150207, Curves don't update properly when they're adjusted through Python
 Referenced by issue #150150, scene.ray_cast in 5.0 no longer considers scene when in mesh edit mode
+Referenced by issue #150042, Boolean operations are applied also to hidden objects, slowing the scene down
