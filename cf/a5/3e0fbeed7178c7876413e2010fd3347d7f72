@@ -27,3 +27,4 @@ Referenced by issue #96294, Regression: Crash when executing bpy.types.ShapeKey.
 Referenced by issue #96041, Memory usage of linked duplicates is extremely high (regression from 3.0)
 Referenced by issue #95971, Strange artifacting with subsurface scattering objects
 Referenced by issue #95917, Boolean modifiers creates odd shading when used in 'Exact' mode
+Referenced by issue #95919, Apply Pose as Rest Pose Operator crashes Blender 3.1 Beta
