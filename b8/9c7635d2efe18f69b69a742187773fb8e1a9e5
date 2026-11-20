@@ -1,2 +1,3 @@
 Referenced by issue #123595, EEVEE: Shadow terminator artifacts with custom normals
 Referenced by issue #123574, Regression: Mesh Filter with Area Automasking causes odd artifacts
+Referenced by issue #123539, Geometry Nodes: Self Object Info gives dependency cycle error
