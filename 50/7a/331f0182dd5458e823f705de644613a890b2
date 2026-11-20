@@ -1,3 +1,4 @@
 Referenced by issue #73474, Mantaflow: Liquid simulation appears to be unaffected by scale or "Real World Size" parameters.
 Referenced by issue #73466, Unable to set particle rotation
 Referenced by issue #73460, OpenCL performance on Linux / Radeon VII extremely poor
+Referenced by issue #67552, Vector Curves node clamps maximum input value at 1.0 in Eevee
