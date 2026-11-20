@@ -8,3 +8,4 @@ Referenced by issue #75313, Append or link objects form a blend file does not wo
 Referenced by issue #75318, Error spam in console when opening file from 2.7x
 Referenced by issue #75302, Grease Pencil: fill does not work on python generated strokes
 Referenced by issue #75297, Apply Base heavily inflates meshes with very low geometry.
+Referenced by issue #75283, GPencil: Stroke created by `Merge points` can't have fill meterial
