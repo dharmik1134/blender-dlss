@@ -3,3 +3,4 @@ Referenced by issue #126565, Regression: Corrupted output when changing render r
 Referenced by issue #123325, Regression: Curve selection more does not highlight curves
 Referenced by issue #119635, File Browser: Date and Size info overlapping in 'Horizontal List' Display Mode
 Referenced by issue #119617, Geometry Nodes: Crash when opening file
+Referenced by issue #119624, Eevee Next: glitched shadows when opening a file, resolved by updating lights or shadows
