@@ -84,3 +84,4 @@ Referenced by issue #107876, Blender Mantaflow gas fire and smoke simulation - A
 Referenced by issue #107805, Wrong context override crashes Blender
 Referenced by issue #107792, Diffuse Direct, Indirect Bake to Vertex Color Artefacts
 Referenced by issue #107759, Regression: Crash when running modal operator in load_post handler
+Referenced by issue #107696, USD Import Fails To Import Normals And Hard Splits Faces
