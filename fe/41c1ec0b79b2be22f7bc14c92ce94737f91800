@@ -1,1 +1,2 @@
 Referenced by issue #74243, Workbench x-ray, wireframe and anti-aliasing artifacts on NVIDIA / Linux
+Referenced by issue #74246, Widget Label Textsize is broken if you change the size(bigger or smaller than 11px)
