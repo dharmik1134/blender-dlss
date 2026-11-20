@@ -6,3 +6,4 @@ Referenced by issue #100864, spherical gradient doesn't respect rotation of obje
 Referenced by issue #100157, 3d viewport cycles rendered mode doesn't render the uv pass
 Referenced by issue #100107, All data passes are broken when occluded by an volume
 Referenced by issue #100091, nodes downstream of a mix node are still processed if the socket they are downstream is inactive based on the factor.
+Referenced by issue #100056, The values of the diffuse direct and indirect passes are pre-multiplied with the diffuse colour making it impossible to swap textures in post.
