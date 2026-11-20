@@ -15,3 +15,4 @@ Referenced by issue #62842, Grease Pencil Xray strokes appear as mask
 Referenced by issue #62844, Blender forcibly exits when rendering images using CPU+GPU.
 Referenced by issue #62847, Grease pencil active material highlighting is weird
 Referenced by issue #62832, Eevee separate window light (or bump/normals?) mess up
+Referenced by issue #62837, Cannot access particles through Python API
