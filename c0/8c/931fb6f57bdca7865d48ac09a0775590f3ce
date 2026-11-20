@@ -2,3 +2,4 @@ Referenced by issue #40379, Cycles : CUDA Rendering : Environment with MIS uses 
 Referenced by issue #40278, Bevel Bug - Weird Geometry Position
 Referenced by issue #40258, Bevel Bug - Bevel doesn't respect edge direction
 Referenced by issue #40182, BGE crash
+Referenced by issue #40172, LibFree() crashes Blender
