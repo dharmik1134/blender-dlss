@@ -18,3 +18,4 @@ Referenced by issue #103761, Regression: Creating the first vertex color on a me
 Referenced by issue #103551, Regression: Stored Attributes appear black in the viewport
 Referenced by issue #103394, Sculpt: Color attribute lose selected status after remesh
 Referenced by issue #103250, Store active UV map with string
+Referenced by issue #98366, Active Attributes
