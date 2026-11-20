@@ -3,3 +3,4 @@ Referenced by issue #89260, Eevee instant crash with a custom node from template
 Referenced by issue #88755, Blender opens a new render window even when one is open already.
 Referenced by issue #88349, Darkening in borders of specular cubemap when using Ambient Oclussion - Eevee
 Referenced by issue #88251, "Operator Cheat Sheet" Crash 2.93.0
+Referenced by issue #86728, Blender freezes when playhead is dragged in this .blend
