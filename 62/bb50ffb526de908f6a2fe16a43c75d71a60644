@@ -3,3 +3,4 @@ Referenced by commit a4a1c4bbe52, Fix #166544: Cycles: Metal crash when volume s
 Referenced by commit 584bfa79c93, Fix: Cycles: GPU path state out of bounds after kernel features change
 Referenced by issue #166776, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
 Referenced by issue #166724, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
+Referenced by issue #166679, Fix #166544: Cycles: Metal crash when volume stack size shrinks
