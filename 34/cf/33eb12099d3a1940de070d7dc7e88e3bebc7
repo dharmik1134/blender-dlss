@@ -1,2 +1,3 @@
 Referenced by issue #91942, RTX4000 not recognized as optix-capable
 Referenced by issue #91926, Geometry Nodes: Attribute Capture crash in specific circumstances
+Referenced by issue #91927, Eevee/Cycles motion blur not taking into account Time Remamaping in VSE
