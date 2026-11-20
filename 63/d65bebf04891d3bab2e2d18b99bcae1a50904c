@@ -20,3 +20,4 @@ Referenced by issue #148030, Split screen crosshair interferes with buttons when
 Referenced by issue #148032, Vertex / Weight Paint: Undo broken on first file load
 Referenced by issue #148025, UV Overlap Select doesn't work after new UV Sync
 Referenced by issue #148026, Select Pinned selects vertices without pins with sync selection ON
+Referenced by issue #148000, Open BlendFile Asset button is disabled.
