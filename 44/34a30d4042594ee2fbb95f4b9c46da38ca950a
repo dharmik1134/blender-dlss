@@ -1,3 +1,4 @@
 Referenced by commit 7c7215d320f, Fix: Image Paint keymap active in Image Editor outside of 'PAINT' mode
 Referenced by commit 48df8120bc1, Fix #150862: Weight Paint gradient context menu missing/error
 Referenced by commit 1c8bee7da2a, Fix: Grease Pencil panels / buttons not displaying
+Referenced by commit 63cee268147, Fix #144135: Weight Paint gradient toolbar missing
