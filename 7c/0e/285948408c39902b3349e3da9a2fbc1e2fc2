@@ -2,3 +2,4 @@ Referenced by issue #75418, Outliner view_mode = "Blender File": Armatures UNKNO
 Referenced by issue #75389, Example file in 2.83 manual crashes blender versions newer than 2.79
 Referenced by issue #75398, Repeat (Shift R) scaling vertex (two or more) to the selected vertex (scale x 0) on axis does not work correctly.
 Referenced by issue #75374, Crash rendering particle system + motion blur
+Referenced by issue #75375, Empty Image + X-Ray -> produce gliches
