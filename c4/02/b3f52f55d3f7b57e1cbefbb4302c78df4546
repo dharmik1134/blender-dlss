@@ -1,1 +1,2 @@
 Referenced by commit 050e08e5f0d, Cleanup: Remove unused UI handlers function
+Referenced by issue #105148, Regression: Memory leak during rendering
