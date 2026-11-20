@@ -1,2 +1,3 @@
 Referenced by issue #116585, Hook to new object Crash Blender
 Referenced by issue #113942, Regression: Blender 4.0 Beta - Bump Node Issue
+Referenced by issue #109570, Error when collection visibility property is used in driver expression (fixed in main, backport request)
