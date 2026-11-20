@@ -3,3 +3,4 @@ Referenced by issue #152983, ERROR: GPU_material_batch_compile Linking, too many
 Referenced by issue #151114, whenever i try to apply Shade Autosmooth, Blenders shows error as shown below
 Referenced by issue #148105, FBX Exporter emits the wrong number of normals for meshes with multiple islands.
 Referenced by issue #143599, EEVEE: HDRI lighting does not illuminate correctly compared to previous version
+Referenced by issue #141501, Transparency of Marker/Scrubbing regions - unexpected behaviour
