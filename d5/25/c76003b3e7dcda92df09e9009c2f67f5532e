@@ -3,3 +3,4 @@ Referenced by issue #65546, Weierd faces after painting normaly
 Referenced by issue #65464, Blender 2.8 run away memory usage - crash
 Referenced by issue #65290, Ctrl+(number) for adding subdivisions not working in edit mode
 Referenced by issue #65291, Incorrect text when installing matcap or HDRI
+Referenced by issue #65273, Blender 2.8 Crash while connecting Shader (Eevee)
