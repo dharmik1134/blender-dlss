@@ -9,3 +9,4 @@ Referenced by issue #65734, No alpha transparency in shader.uniform_float
 Referenced by issue #65737, Main window header doesn't hide
 Referenced by issue #65711, Blender 2.8 crashes when grouping in video sequencer
 Referenced by issue #65688, Linked armatures are visible whereas they should be hidden
+Referenced by issue #65696, Sequencer fails to create a new sound sequence strip via Python
