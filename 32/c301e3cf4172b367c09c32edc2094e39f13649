@@ -14,3 +14,4 @@ Referenced by issue #149219, reroute nodes affect node output + muting mix node 
 Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and is affected by unconnected input)
 Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
 Referenced by issue #147340, Blender crashes when using a volume shader as a input for the world background
+Referenced by issue #146983, Fix #146409: nested shader node outputs are ignored
