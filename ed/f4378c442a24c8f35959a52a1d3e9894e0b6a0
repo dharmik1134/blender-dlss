@@ -1,1 +1,2 @@
 Referenced by issue #82544, Poor performance for "Remove duplicate vertices" for some models
+Referenced by issue #82155, Overlay setting "Fade Inactive Geometry" does not work with instance collections.
