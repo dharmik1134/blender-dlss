@@ -87,3 +87,4 @@ Referenced by issue #109322, Grease pencil stroke preview does not render correc
 Referenced by issue #109325, short freeze after zooming in some editors
 Referenced by issue #109312, Object has jagged outline
 Referenced by issue #109317, FBX exporter `OSError: [WinError 233] No hay ningún proceso en el otro extremo de la canalización`
+Referenced by issue #109302, Baking in multi-Tiles textures (Udim) from MultiRes only use the height of the last tile as reference
