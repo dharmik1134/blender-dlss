@@ -7,3 +7,4 @@ Referenced by issue #114564, Can not search GP modifiers
 Referenced by issue #114566, Tool Settings bar re-appears after restart despite the Header being off.
 Referenced by issue #114559, Blender 4.0 crashes when sculpting
 Referenced by issue #114552, Copy material to selected causes crash when receiving object doesn't have a material slot
+Referenced by issue #114515, AGAIN:  Lights type of Mesh lights (emission) presents artifacts.
