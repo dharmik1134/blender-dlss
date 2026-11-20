@@ -10,3 +10,4 @@ Referenced by issue #65801, Cycles GPU - Viewport rendering not working
 Referenced by issue #65802, F-curves modifiers in nodes doesn't updates properly
 Referenced by issue #65785, EEVEE - Object Motion Blur not working
 Referenced by issue #65790, error when removing an addon and installing an updated version in the same Blender session
+Referenced by issue #65775, UV projection is dependant of the object position
