@@ -1,1 +1,2 @@
 Referenced by issue #121761, Access violation crash when updating image datablock during playback and using render.render to force playhead to wait for compositor to complete.
+Referenced by issue #121742, Access violation when updating an image datablock's filepath from a frame change handler during playback.
