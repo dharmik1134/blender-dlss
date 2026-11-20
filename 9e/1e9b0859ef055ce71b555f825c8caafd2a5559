@@ -15,3 +15,4 @@ Referenced by issue #139031, 4.5 Armature Edit mode can't reveal hidden bones
 Referenced by issue #139034, USD Import - Empties Scaling Chaos
 Referenced by issue #139007, Instant Crash When Inputting non-English Language to the Keymap Search
 Referenced by issue #139012, Unexpected crashes
+Referenced by issue #139014, In the armature editing mode, `alt q` cannot be used
