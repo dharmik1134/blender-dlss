@@ -12,3 +12,4 @@ Referenced by issue #153634, pose markers dont show in graph editor
 Referenced by issue #153637, Failed to load HIP kernel for Cycles rendering on Linux with RX 6750 XT (No binary for GPU)
 Referenced by issue #152959, it wont update
 Referenced by issue #152309, Geometry node's viewer node leaves afterimage in solid view when selecting other object
+Referenced by issue #150942, Occlude and backface culling paint texture bug with mirror paint
