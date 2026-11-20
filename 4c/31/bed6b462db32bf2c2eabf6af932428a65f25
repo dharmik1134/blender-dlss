@@ -19,3 +19,4 @@ Referenced by issue #58572, Restrict Viewport Render keyframes from 2.79b do not
 Referenced by issue #58549, Color input adjusts more than one HSV field
 Referenced by issue #58522, Extrem ugly bump map drawing in Eevee
 Referenced by issue #58507, Creating a NEW scene causes issues when assigning a new material with colors. Solid red,(ff0000) blue and green
+Referenced by issue #58511, Mesh displacement update in eevee/cycles
