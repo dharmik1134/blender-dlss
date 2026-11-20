@@ -193,10 +193,10 @@ OLDER_VERION = "OLDER"
 NEWER_VERION = "NEWER"
 SAME_VERION = "SAME"
 
-# Add recent Blender versions to this list, including in-development versions.
 # This list is used to identify if a version number found in a report is a valid version number.
 # This is to help eliminate dates and other weird information people put
 # in their reports in the format of a version number.
+# Blender version 4.0 and higher are generated and added to the list in generate_list_of_official_blender_versions.
 
 LIST_OF_OFFICIAL_BLENDER_VERSIONS = [
     # 1.x.
@@ -1107,11 +1107,12 @@ def generate_list_of_official_blender_versions(current_version: str) -> None:
     global LIST_OF_OFFICIAL_BLENDER_VERSIONS
 
     # Stop = major_version + 2 is done to accomidate:
-    # +1 So the range is inclusive of the current.
+    # +1 So the range is inclusive of the current verion.
     # +1 So the range covers the next major version.
-    # This is because during the Beta stage of Blender's development, the next version is in it's alpha stage of development.
-    # This results in some bugs being fixed in the current version (E.g. 4.5) being reported from the next release (E.g. 5.0).
-    # To not discard these reports, we need to include the next Blender version in the LIST_OF_OFFICIAL_BLENDER_VERSIONS
+    # This is because during the Beta stage of Blender's development, the next version is in it's Alpha stage of development.
+    # This results in some bugs being fixed in the current version (E.g. 4.5) being reported from the next version (E.g. 5.0).
+    # To not discard/misclassify these reports, we need to include the next Blender version
+    # in the LIST_OF_OFFICIAL_BLENDER_VERSIONS.
 
     for major in range(4, major_version + 2):
         for minor in range(6):
