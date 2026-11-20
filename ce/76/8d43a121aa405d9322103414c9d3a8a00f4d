@@ -1,2 +1,3 @@
 Referenced by issue #121314, Curves: Enter edit mode crashes on macOS
 Referenced by issue #121015, macOS: Abnormal termination on exit after playback
+Referenced by issue #121003, OPTIX_ERROR_INVALID_VALUE
