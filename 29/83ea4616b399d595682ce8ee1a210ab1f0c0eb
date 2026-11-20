@@ -2,3 +2,4 @@ Referenced by issue #142156, Blender 4.5 Stalls when set to Vulkan
 Referenced by issue #141911, Geo Nodes Input Panel crashing when name is deleted
 Referenced by issue #141897, scroll of display tablet not working in this versions of blender this is xp 15.6 pro tablet
 Referenced by issue #141899, Crash in 'VKResourceStateTracker::get_buffer_and_increase_stamp'
+Referenced by issue #141901, White outline appears around objects overlapping with Empty Image background
