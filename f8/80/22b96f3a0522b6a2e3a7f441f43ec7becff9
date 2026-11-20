@@ -5,3 +5,4 @@ Referenced by issue #69284, Bevel on mesh ( CTRL + B) not working as expected
 Referenced by issue #69257, Crash when adding hook to curve with vertex parenting
 Referenced by issue #69259, Brick texture in Eeeve - crash when changing parameters
 Referenced by issue #69262, VIEWPORT RENDER IMAGE dont render quad view images
+Referenced by issue #69266, [ Material > Viewport Display > Color ] no longer saved with the scene
