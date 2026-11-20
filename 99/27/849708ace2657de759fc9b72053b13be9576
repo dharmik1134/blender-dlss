@@ -1,1 +1,2 @@
 Referenced by issue #44979, Blender 2.75 test build crashes on render - Blender internal - 2.74 renders this scene ok
+Referenced by issue #44984, Clamping in 'texture context -> colors panel' doesn't work under some extreme circumstances.
