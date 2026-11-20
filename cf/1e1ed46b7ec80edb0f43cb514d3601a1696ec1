@@ -7,3 +7,4 @@ Referenced by issue #145308, B4D Ibar is stupid
 Referenced by issue #141002, Nurbs sphere is broken - not visible after edit
 Referenced by issue #139631, Открывается один и тот же проект
 Referenced by issue #139415, Copy and paste betwen blenders not working in video edit
+Referenced by issue #136344, Unable to render super large images as it crash at the end of rendering when it compose tiles.
