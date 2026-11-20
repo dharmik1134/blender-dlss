@@ -47,3 +47,4 @@ Referenced by issue #150020, Unable to change the name of destination files
 Referenced by issue #150025, Unable to save model, weird flickering, unable to rename file for saving
 Referenced by issue #149960, Blender Bug Report: Sculpt Mode Crash with Missing Icon Brushes
 Referenced by issue #149964, when marking a collection as asset, blender crashes
+Referenced by issue #149945, Can't type file name in the save window
