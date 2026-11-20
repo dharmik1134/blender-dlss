@@ -5,3 +5,4 @@ Referenced by issue #66678, Alt+Wheel mouse doesn't work in the slide operators 
 Referenced by issue #66668, Blender not focusing on bone with period key in weight paint mode
 Referenced by issue #66649, X-Ray still active after changing from wireframe to solid
 Referenced by issue #66652, multi object editing make blender crahs in some cases
+Referenced by issue #66653, normal map shading artifacts if the mesh is not 100% triangulated.
