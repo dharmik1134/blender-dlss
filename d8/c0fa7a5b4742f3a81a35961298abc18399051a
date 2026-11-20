@@ -3,3 +3,4 @@ Referenced by issue #156556, Scopes lose data beyond the 0 to 100 range.
 Referenced by issue #156290, Adaptive subdivision breaks link between geometry nodes store named attributes and shader editor
 Referenced by issue #154253, Vulkan: VK_ERROR_OUT_OF_POOL_MEMORY warning and performance degradation on Intel CPU
 Referenced by issue #154189, Transfer Mesh Data UVs are not set active
+Referenced by issue #154170, EEVEE: Missing image causes unhelpful ERROR message
