@@ -4,3 +4,4 @@ Referenced by commit 0168c4b893d, Cleanup: remove unused "dds" directory
 Referenced by issue #137122, Fix: regression storing density in the BMP image format
 Referenced by issue #123620, Rendered PNGs have EXIF chunks after IDAT chunks, causing validation failure
 Referenced by issue #120234, 0,0 PNG offsets are useless + undocumented(?)
+Referenced by issue #115987, Creator: update image formats shown in the CLI help
