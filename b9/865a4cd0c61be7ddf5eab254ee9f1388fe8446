@@ -4,3 +4,4 @@ Referenced by issue #152036, Poke Faces "Offset" is limited to [-1m, 1m] for no 
 Referenced by issue #151974, Strange material slot synchronization behavior between linked objects (Object vs Data link)
 Referenced by issue #151961, Regression: Axes corrupt when Grid overlay is disabled in orthographic front/top/side views
 Referenced by issue #151967, "New Edge/Face from Vertices" doesn't always dissolve faces when it should
+Referenced by issue #151951, Crossfade sounds in VSE zeroes out the audio, when VSE edit scene is different from active scene
