@@ -33,3 +33,4 @@ Referenced by issue #160136, Large-value sliders are too sensitive to use proper
 Referenced by issue #160056, GP output image edge color abnormality
 Referenced by issue #160060, Links incorrectly go red in geometry nodes
 Referenced by issue #160063, Holdout is shown as white
+Referenced by issue #160011, Incorrect normals calculated from displacements in Cycles when objects are scaled by their transforms.
