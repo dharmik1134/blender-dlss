@@ -4,3 +4,4 @@ Referenced by issue #101402, Regression: when the scene has multiple volumes, so
 Referenced by issue #100530, Regression: EEVEE: AMD driver 22.7.1 - 22.8.2: Volumes created from VDB and Geometry Nodes show artifacts
 Referenced by issue #99528, Regression: Faulty shaders in EEVEE when using Volume Info node
 Referenced by issue #98697, Regression: EEVEE volumetrics animated custom property
+Referenced by issue #98091, Volume: Crash on switching viewport shading mode
