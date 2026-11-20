@@ -3,3 +3,4 @@ Referenced by commit b30938a15fc, Fix #141112: Plane Probe is cut off in camera 
 Referenced by issue #141847, RGB and Value nodes settings are missing in properties menus
 Referenced by issue #141766, Why is the default Angle Threshold for Dissolve Edges not set to 180 to maintain consistency with the behavior of the old version like 4.2LTS?
 Referenced by issue #141407, Face Orientation is bug
+Referenced by issue #141349, Fix #141112: Plane Probe is cut off in camera view if Shift X/Y in certain way
