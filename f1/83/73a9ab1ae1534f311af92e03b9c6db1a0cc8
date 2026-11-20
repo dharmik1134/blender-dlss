@@ -7,3 +7,4 @@ Referenced by issue #65166, Difficult to paint weights when Subdivision modifier
 Referenced by issue #65169, View render (F11) don work
 Referenced by issue #65159, Reflection Plane cause crash if used with any Particle Simulation
 Referenced by issue #65160, Collection Instance Origin starts at world origin and only updates once project is reloaded
+Referenced by issue #65161, 2.8 World "Background," node missing manual color adjustment
