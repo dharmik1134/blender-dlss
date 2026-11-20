@@ -34,3 +34,4 @@ Referenced by issue #41899, Driver to node tree not working
 Referenced by issue #41903, cycles renders slow with viewport multi-sampling
 Referenced by issue #41870, Cycles OSL - Changing rotation value in anisotropic shader crashes Blender
 Referenced by issue #41872, Snap increment always ON in NURBS and no vertex snap
+Referenced by issue #41857, Movie Clip Editor's timeline allows scrubbing beyond the editor area
