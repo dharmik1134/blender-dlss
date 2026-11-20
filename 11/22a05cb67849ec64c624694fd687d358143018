@@ -1,2 +1,3 @@
 Referenced by commit 53e408b649a, Fix #152998: Cancel animation in VSE does not restore start frame
 Referenced by commit bb3f0f54014, Fix #147182: Duplicating workspace sequencer_scene based on window scene
+Referenced by commit 7147227a401, Python API: Make context.tool_settings never null
