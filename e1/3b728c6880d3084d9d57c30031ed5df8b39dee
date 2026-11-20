@@ -15,3 +15,4 @@ Referenced by issue #166273, "Math Add" Default Values Are 0.5, but New Nodes In
 Referenced by issue #166255, auto-keyframing issue
 Referenced by issue #166256, Crash (ACCESS_VIOLATION in GLSharedOrphanLists::OrphanList::append) on cold launch when a GPUShader Python object is deallocated during --python startup script execution
 Referenced by issue #166259, Blender 5.2.3 crashes during animation rendering in GUI, but background rendering succeeds
+Referenced by issue #166261, Floating point imprecision on cursor move to selection
