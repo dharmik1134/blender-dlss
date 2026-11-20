@@ -89,3 +89,4 @@ Referenced by issue #103338, Blender reported "CommandBuffer Failed: cycles_meta
 Referenced by issue #103342, Animation timeline restart
 Referenced by issue #103323, Corrupted custom split normals data leads to crush when entering edit mode.
 Referenced by issue #103330, The gradient tool does not work in weight paint mode when paint mask is open
+Referenced by issue #103310, Blender 3.4.0 crashes / closes when accessing 2D template from main screen.
