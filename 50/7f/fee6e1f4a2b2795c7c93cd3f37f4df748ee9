@@ -66,3 +66,4 @@ Referenced by issue #67717, "Select All Toggles" option broken
 Referenced by issue #67718, Point density texture crashes
 Referenced by issue #67707, RENDER
 Referenced by issue #67714, UV EDITOR can not select Edge, Vertex, Poly & crash with Grab tool
+Referenced by issue #67693, alpha blend bug
