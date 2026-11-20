@@ -2,3 +2,4 @@ Referenced by issue #98471, cycles render preview fail when changing material co
 Referenced by issue #95889, Alembic crashes on Linux
 Referenced by issue #94825, bpy.data.libraries.load did not return a right collecition (geo nodes are bad too)
 Referenced by issue #94785, Additional "Falloff" tab in Brushes UI
+Referenced by issue #94774, New random walk subsurface (with anisotropy) looks incorrectly strong
