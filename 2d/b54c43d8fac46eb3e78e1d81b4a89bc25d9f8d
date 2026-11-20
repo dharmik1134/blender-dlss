@@ -1,3 +1,4 @@
 Referenced by commit eb4e3a056f4, Revert "Fix #147246: Translate with absolute increment snap fails"
 Referenced by issue #151016, Fix #150787: Absolute Increment Snapping snaps to 2D grid
 Referenced by issue #150787, Absolute Increment Snapping snaps to 2D grid
+Referenced by issue #147927, Grease pencil curve resolution can be directly set to 0, which leads to crashes
