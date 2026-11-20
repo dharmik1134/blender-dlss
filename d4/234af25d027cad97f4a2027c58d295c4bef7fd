@@ -5,3 +5,4 @@ Referenced by issue #159136, Cycles: Illegal address error or crash when removin
 Referenced by issue #159138, Statistics do not show mesh statistics if a non mesh object is selected
 Referenced by issue #159139, Linked duplicates break scene stats
 Referenced by issue #159123, Crash When Removing Socket From Index Switch Node
+Referenced by issue #159125, Render crash in 5.2
