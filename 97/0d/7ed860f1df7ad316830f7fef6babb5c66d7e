@@ -1,3 +1,4 @@
 Referenced by issue #71045, Brush Custom Icons do not work with PSD files
 Referenced by issue #70974, Pause preview button doesn't change from pause symbol to play symbol only highlights blue.
 Referenced by issue #70975, Cycles renders black while Eevee and material preview work fine.
+Referenced by issue #70976, Black / Empty AOVs
