@@ -2,3 +2,4 @@ Referenced by commit 71af74622f7, Fix #115432: UV Follow Active Quads operator m
 Referenced by issue #123406, Follow Active Quads broken in 4.0 onward
 Referenced by issue #116914, Removed propagation of UV changes across boundary of selection
 Referenced by issue #115432, Regression: UV Follow Active Quads operator moves unselected vertices in UV editor
+Referenced by issue #115075, Follow Active Quads AssertionError if used via the UV Editor
