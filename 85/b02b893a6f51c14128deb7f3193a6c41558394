@@ -10,3 +10,4 @@ Referenced by issue #111627, Bones are invisible, unless when viewed in Eevee
 Referenced by issue #111555, Regression: VSE scene strips not working in 4.0 alpha?
 Referenced by issue #111532, Viewport: Texture limit size generates artifacts during painting
 Referenced by issue #111466, EEVEE: viewport drawing and assert hit with GPv3 object
+Referenced by issue #110998, Sphere is does not showing color in solid mode from material
