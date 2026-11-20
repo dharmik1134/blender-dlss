@@ -1,0 +1,1 @@
+Referenced by issue #66318, copy rotation in copy attribute should keep the same type of rotation (as quaternion)
