@@ -1,2 +1,3 @@
 Referenced by issue #100632, Regression: Node border snap guide line not drawing properly
 Referenced by issue #100633, Node Editor: Edge scrolling breaks node snapping
+Referenced by issue #100639, Metaball particles are handled inconsistently in Geometry Nodes
