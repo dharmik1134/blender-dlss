@@ -12,3 +12,4 @@ Referenced by issue #159472, Solid/Workbench texture view no longer reads geomet
 Referenced by issue #159369, Weight paint face mask not work as expected
 Referenced by issue #159372, EXCEPTION_ACCESS_VIOLATION happening repeatedly
 Referenced by issue #159345, X ray don't work in Pose Mode
+Referenced by issue #159347, Blender 5.0 crashing like crazy
