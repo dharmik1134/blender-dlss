@@ -15,3 +15,4 @@ Referenced by issue #86357, Eevee Shadow Caster has exponential performance degr
 Referenced by issue #86348, Regression. Preferences: save and load button do not react until window wasn`t moved
 Referenced by issue #86342, (Delayed) Laggy Viewport, and slow Grease Pencil undo (Resolved on restart, then gets worse again)
 Referenced by issue #86329, Cycles glass BSDF: Differences between CPU, CUDA and OptiX for contact cases
+Referenced by issue #86331, Preferences window needs to be dragged or resized before you can activate its save menu
