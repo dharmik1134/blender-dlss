@@ -6,3 +6,4 @@ Referenced by issue #166207, Bevel Weight and Crease "Edge Data" UI element does
 Referenced by issue #166210, Crash in DepsgraphNodeBuilder::build_materials on the preview job thread when the scene is mutated while asset_generate_preview() jobs are in flight
 Referenced by issue #166094, Input sockets connected to muted nodes don't work properly in Geometry nodes
 Referenced by issue #166096, Animated geometry nodes exposed values get an empty f-curve parenthesis
+Referenced by issue #165956, macOS (Metal): top bar drawn black after creating a compositor node group with a Render Layers node from Python
