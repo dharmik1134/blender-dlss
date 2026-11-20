@@ -77,3 +77,4 @@ Referenced by issue #99628, Dirty Vertex Colors affects wrong layer/channel
 Referenced by issue #99619, Blender Crash when deleting images too fast
 Referenced by issue #99610, Smooth Crash
 Referenced by issue #99589, spikes keep appearing
+Referenced by issue #99590, Strange shadow when rendering with GPU device
