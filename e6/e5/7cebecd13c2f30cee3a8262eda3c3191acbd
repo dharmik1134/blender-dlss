@@ -1,2 +1,3 @@
 Referenced by issue #108517, Regression: Cycles render crash
 Referenced by issue #107494, GPU debug mode creates excessive log, causing lack
+Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
