@@ -3,3 +3,4 @@ Referenced by commit 960a0b892c0, Fix T84101: Duplicate operator not available f
 Referenced by commit 27fcaa61733, Cleanup: Move functions to new ED (editor) operators file & general cleanup
 Referenced by issue #163622, ID loses Fake User after Shift+Unlink in the ID template
 Referenced by issue #84587, Node editor unlinking issue with duplicate nodes
+Referenced by issue #84570, No "Make Single User Copy" option in ID template menu for multi-user datablocks, "Duplicate" greyed out
