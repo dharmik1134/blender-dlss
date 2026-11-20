@@ -10,3 +10,4 @@ Referenced by issue #160206, "Simulation Zone in Closure" Warning doesn't apply 
 Referenced by issue #160208, Blender crashes after adding noise modifier to an imported SVG
 Referenced by issue #160174, Remesh vertex corner interperlation not correctly working with UV data
 Referenced by issue #160144, Strips names duplicate in VSE get formatted and incremented incorrectly in some cases
+Referenced by issue #160143, Weight Paint Issue: Ctrl + Shift select bone in weight paint mode selects the bones but doesn't show it's weight paint
