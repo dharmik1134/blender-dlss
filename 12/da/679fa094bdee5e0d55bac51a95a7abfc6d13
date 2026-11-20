@@ -17,3 +17,4 @@ Referenced by issue #65872, X-mirror activated in Edit Mode missleadingly affect
 Referenced by issue #65873, Eevee - no volume density textures when using Vega 64 external gpu on macOS Mojave
 Referenced by issue #65875, Disconnect the noodles with Ctrl + drag LMB to  not work
 Referenced by issue #65877, Crash on normal map bake when 3D Viewport is sculpt mode.
+Referenced by issue #65120, Cycles crashes while rendering animation in video file
