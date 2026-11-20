@@ -3,3 +3,4 @@ Referenced by issue #90287, Bevel tool - Dysfunctional segments slider in the he
 Referenced by issue #90175, Properties Editor - Materials Tab -  Lineart Panel - dysfunctional decorators
 Referenced by issue #90158, Can't open blendfile
 Referenced by issue #90143, Failed to build OptiX acceleration structure when using Image Sequence instead of Single Image with Geometry Nodes (with Motion Blur)
+Referenced by issue #90118, Crash when trying to add a new Group input in a group that is already instanced(used in other node tree)
