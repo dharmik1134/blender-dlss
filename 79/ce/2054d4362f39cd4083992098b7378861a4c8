@@ -6,3 +6,4 @@ Referenced by issue #67829, Cycles shaders show up in EEVEE list (Properties > M
 Referenced by issue #67803, EEvEE rendered color error
 Referenced by issue #67806, Outliner displays non existing Screens.
 Referenced by issue #67811, GPencil Weights shift when the Points are changed in Edit Mode
+Referenced by issue #67789, Create new collection Ctrl G creates orphaned data with fake user
