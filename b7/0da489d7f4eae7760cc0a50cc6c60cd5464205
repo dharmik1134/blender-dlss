@@ -45,3 +45,4 @@ Referenced by issue #159728, Material Properties - Number of users: include 'Set
 Referenced by issue #159714, Alembic with packed geometry from Houdini and face sets enabled crashes randomly on import
 Referenced by issue #159618, GP Opacity modifier and layer opacity effects are not consistent
 Referenced by issue #159620, GP Masks cannot influence each other
+Referenced by issue #159544, Viewport Shading X-ray Resets After Deactivation.
