@@ -9,3 +9,4 @@ Referenced by issue #85957, when I create a Material it doesn't change the base 
 Referenced by issue #84890, The red part turned into shocking pink
 Referenced by issue #84891, The red part turned into shocking pink
 Referenced by issue #84892, The color of the mesh has changed.
+Referenced by issue #84895, テクスチャの色がメッシュの色に反映されなくなった
