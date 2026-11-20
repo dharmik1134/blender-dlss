@@ -1,2 +1,3 @@
 Referenced by commit f1fbe9a6912, Cleanup: Remove redundant selection center calculation
 Referenced by issue #111715, VSE: "Bounding Box Center" pivot point is the same as "Median Point"
+Referenced by issue #110863, VSE: "Speed Factor" property for Sound strips should presumably be removed
