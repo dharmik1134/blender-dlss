@@ -1,3 +1,4 @@
 Referenced by issue #88012, boolean node in geometry nodes seems to work wrong
 Referenced by issue #87898, Alembic constraint fails with library overrides
 Referenced by issue #87727, Geometry Nodes: Boolean Node crashes computer
+Referenced by issue #87693, Setting render path defaults to absolute even if relative paths are set in prefs
