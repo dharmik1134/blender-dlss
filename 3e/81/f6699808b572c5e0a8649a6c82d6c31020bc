@@ -1,2 +1,3 @@
 Referenced by commit cdf5265f69c, Fix #117971: wrong indices in sculpt undo/restore colors
 Referenced by commit f2627a55eee, Fix #114053: Sculpt visibility broken after undo
+Referenced by issue #121008, sculpt mode | paint/undo/color attribute
