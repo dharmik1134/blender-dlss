@@ -94,3 +94,4 @@ Referenced by issue #107568, The node connection disappears when switching the t
 Referenced by issue #107574, Crashes during rendering
 Referenced by issue #107553, Applying screw modifier doesn't respect hide status of edges from edit mode.
 Referenced by issue #107554, Error Import GLB file
+Referenced by issue #107539, MantaFlow (liquid fluids) Crash on Bake All
