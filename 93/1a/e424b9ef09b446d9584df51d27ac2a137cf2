@@ -14,3 +14,4 @@ Referenced by issue #97098, Sculpt Painting: Color Filter smooth causes artefact
 Referenced by issue #97100, Color Attribute tab: Type and domain don't scale correctly
 Referenced by issue #97102, Bloom not visible after saving on transparent areas
 Referenced by issue #97103, Bevel when part of mesh is hidden results sometimes in wrong selection of vertices
+Referenced by issue #97092, LightGroups & big render resolution results in Hardware failure & macOS crash incl. reboot
