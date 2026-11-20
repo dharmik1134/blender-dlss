@@ -29,3 +29,4 @@ Referenced by issue #165549, Individual node previews do not show unless Viewer 
 Referenced by issue #165525, Blender 5.2.2 LTS crashes when using Ctrl+Z (Undo) in Outliner or DMX Panel
 Referenced by issue #165511, Minor Bug: Loop Cut Delimiter can vanish without warning.
 Referenced by issue #165507, Blender 5.2.2 Crashes on StartUp
+Referenced by issue #165492, Permanent 3D-Viewport FPS-drop when opening a separate Preferences Window
