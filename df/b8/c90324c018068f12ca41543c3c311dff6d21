@@ -1,1 +1,2 @@
 Referenced by issue #98956, Geometry Nodes crash when using "Store Named Attribute" with name "id"
+Referenced by issue #98920, Collada import/export: transparent textures don't work
