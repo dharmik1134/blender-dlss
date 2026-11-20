@@ -1,2 +1,3 @@
 Referenced by commit 3a454beae73, Fix T91094: missing update after collection changed
 Referenced by commit a10e41b02e6, Cleanup: Remove completed "TODO" comment
+Referenced by commit 49b3d00c10b, Fix: crash after recent commit
