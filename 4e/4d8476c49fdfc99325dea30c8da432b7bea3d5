@@ -8,3 +8,4 @@ Referenced by issue #123938, Extensions: Dragging extension URLs to install an e
 Referenced by issue #123924, A Group Node is not shown in the dropdown list for Unknown Reason
 Referenced by issue #123873, Lineart modifier doesn't work with geometry nodes instances
 Referenced by issue #123822, EEVEE-Next Large Pixelation artifacts in some scenes
+Referenced by issue #123807, Regression: Layout panels can't be collapsed on scaled regions
