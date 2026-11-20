@@ -5,3 +5,4 @@ Referenced by issue #157412, Textbox in popup panel does not update immediately
 Referenced by issue #157400, Vulkan backend: Crash when opening user preferences
 Referenced by issue #157395, Incorrect cursor offset at the end of each line in the text box
 Referenced by issue #157384, Avoiding buffer allocation for single value attributes can break attribute retrieval
+Referenced by issue #150382, Ctrl+mouse wheel to scroll through drop downs in properties editor will sometimes scroll through properties editor tabs
