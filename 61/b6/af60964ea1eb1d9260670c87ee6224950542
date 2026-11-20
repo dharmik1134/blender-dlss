@@ -1,3 +1,4 @@
 Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
 Referenced by issue #141780, Images rotate bacwards
 Referenced by issue #109579, VSE: Changes in F-curve noise modifier are not shown
+Referenced by issue #98432, VSE unkeyed transforms in preview persist in cache
