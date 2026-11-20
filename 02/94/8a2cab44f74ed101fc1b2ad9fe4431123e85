@@ -60,3 +60,4 @@ Referenced by issue #88917, Blender crashes when opening demo file "Procedural b
 Referenced by issue #88893, Blender freeze while working on mesh with texture
 Referenced by issue #88869, Rotation order cant override
 Referenced by issue #88835, crash while sculpting
+Referenced by issue #88837, Pre load update is after a node tree update
