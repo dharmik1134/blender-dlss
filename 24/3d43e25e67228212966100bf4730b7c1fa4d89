@@ -1,2 +1,3 @@
 Referenced by commit 2d273c772ed, Fix: Compositor: New node group operator description
 Referenced by commit d894e3060f9, Fix: Compositor: Duplicate node group uses the wrong effect
+Referenced by issue #165191, Fix: Compositor: Duplicate node group uses the wrong effect
