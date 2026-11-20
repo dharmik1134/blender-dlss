@@ -85,3 +85,4 @@ Referenced by issue #72335, File output's inputs naming are not kept when switch
 Referenced by issue #72316, Undos dont work well as 2.80v
 Referenced by issue #72324, UV Editor Straighten Options not working
 Referenced by issue #72325, UV Editor Individual Origins not working for Edges, Vertices and Faces
+Referenced by issue #72295, Strange fail message - A camera connected to a rigid body with parenting
