@@ -5,3 +5,4 @@ Referenced by issue #128528, 3D cursor orientation setting broken
 Referenced by issue #128414, Compositor: Crash on file reopen
 Referenced by issue #128415, Geometry Nodes: Realize Instances operator not working properly with geometry nodes instancing
 Referenced by issue #128406, Space Editor's Windows ain't perfectly round (regression)
+Referenced by issue #128409, Cycles: Named attribute with the name "color" written from Geometry nodes does not work in materials
