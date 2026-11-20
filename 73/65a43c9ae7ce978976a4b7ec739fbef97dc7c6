@@ -6,3 +6,4 @@ Referenced by issue #139189, Vulkan: UV Display Issues When Selecting Specific M
 Referenced by issue #139191, Blender crashes on startup with addons that use gpu.types.GPUShader
 Referenced by issue #139177, Realize Instances Node regression
 Referenced by issue #139181, crash when selecting oneAPI
+Referenced by issue #139183, Stuck in Draw Mode after converting Grease Pencil to Mesh
