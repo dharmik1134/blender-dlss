@@ -9,3 +9,4 @@ Referenced by issue #160958, Fix #160076: GP: New Deselect Linked missing from t
 Referenced by issue #160126, Fix #160071: Select linked doesn't work on curves
 Referenced by issue #160076, GP: New Deselect Linked missing from the menus
 Referenced by issue #160071, Select linked doesn't work on curves
+Referenced by issue #157647, Unfortunate cyclic dependency
