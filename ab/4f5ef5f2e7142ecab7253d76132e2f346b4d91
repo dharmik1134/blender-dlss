@@ -8,3 +8,4 @@ Referenced by issue #140511, Blender crash upon going to material preview or ren
 Referenced by issue #140493, Sculpting curve hair with a tablet has noticeably worse performance
 Referenced by issue #140482, duplicate addon section in preferences
 Referenced by issue #140490, EEVEE: Broken hair motion vectors
+Referenced by issue #140465, bmesh.ops.delete() - no longer works
