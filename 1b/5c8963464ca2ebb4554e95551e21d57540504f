@@ -1,2 +1,3 @@
 Referenced by issue #149404, Fail to insert/replace keyframes after setting the focal length property on the camera data override
 Referenced by issue #148490, Python template "ui_tool_simple.py" attempts to show property "mode" that doesn't exist for "transform.translate"
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
