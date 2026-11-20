@@ -3,3 +3,4 @@ Referenced by issue #84701, Popup closes when dragging and letting RMB go while 
 Referenced by issue #84668, Particle system do not updates properly in viewport with dynamic painted weight
 Referenced by issue #84657, Subsurface Scattering Node - Radius not using connected values (Eevee)
 Referenced by issue #84623, Regression: Curve force with hair system late update
+Referenced by issue #84164, Regression: Dragging  header with MMB and continous drag ends with header jumps
