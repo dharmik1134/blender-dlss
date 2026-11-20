@@ -5,3 +5,4 @@ Referenced by issue #123190, EEVEE-Next animation render TDR crash
 Referenced by issue #123011, 4.2 - Sun, Poor Quality Shadow
 Referenced by issue #122976, Light linking is broken for volumes.
 Referenced by issue #122951, 4.2 - Shader visual shows magenta (missing image), no image is missing (Error: C7612: profile doesn't support more than 32 samplers)
+Referenced by issue #122928, 4.2 Crashing when Opening File(s)
