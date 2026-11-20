@@ -1,1 +1,2 @@
 Referenced by issue #130115, Document Operator.bl_options undo flag issues #77557
+Referenced by issue #77557, Python Operators that add/remove ID data without an undo step crash Blender
