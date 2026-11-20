@@ -4,3 +4,4 @@ Referenced by issue #61337, Shift +F1 append not working
 Referenced by issue #61035, Draw manager crash opening file with curves
 Referenced by issue #61002, Changing Mode
 Referenced by issue #60858, Shape Keys stoped working
+Referenced by issue #60848, Unit Broken between scene loaded from 2.79 to 2.8
