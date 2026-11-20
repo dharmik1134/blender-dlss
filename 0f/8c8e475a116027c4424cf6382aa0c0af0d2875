@@ -1,3 +1,4 @@
 Referenced by issue #117851, Switch to Camera with Background image in LocalView causes to Blender crash
 Referenced by issue #117370, Refraction BSDF broken with completely black
 Referenced by issue #117168, Crash when the new layout panel is in popover
+Referenced by issue #117161, Detectable geometry for the brush doesn't update after Undo
