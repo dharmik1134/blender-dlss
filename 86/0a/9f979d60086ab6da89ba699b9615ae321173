@@ -20,3 +20,4 @@ Referenced by issue #63619, Fill Tool is misaligned when 'Gradient' is enabled
 Referenced by issue #63620, UV editing is very unstable even on low poly model
 Referenced by issue #63622, Cannot import PNG image with filename "Package"
 Referenced by issue #63605, Assert error squeezing a template_curve_mapping in a panel to almost zero horizontally
+Referenced by issue #63453, CUDA error when baking normalmap
