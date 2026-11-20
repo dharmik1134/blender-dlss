@@ -1,1 +1,2 @@
 Referenced by issue #95499, Regression. Nurbs path: Active point do not show proper (active) color after adding path
+Referenced by issue #95379, Cloth Simulation becoming unstable with high Pressure Scale and high XYZ coordinates.
