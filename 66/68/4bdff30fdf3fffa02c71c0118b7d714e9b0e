@@ -6,3 +6,4 @@ Referenced by issue #66561, Eevee render bug
 Referenced by issue #66552, Bugs and usability of the Add Driver workflow
 Referenced by issue #66515, Loaded OpenEXR file is displayed all black in 2.80. Looks fine in 2.79
 Referenced by issue #66480, OSL Attribute "geom:generated" only working when Texture Coordinate Node exists in Node Graph
+Referenced by issue #66481, Apply transfor is breaking Normals on object
