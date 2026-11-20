@@ -1,1 +1,2 @@
 Referenced by commit 001a2b3f4df, Fix #144383: Limited dissolve creates duplicate faces
+Referenced by issue #137539, Sculpt overlays turn mesh solid white when masking or face sets are used
