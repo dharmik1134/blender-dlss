@@ -4,3 +4,4 @@ Referenced by issue #139172, Geometry Nodes: Group outputs show up in link-drag-
 Referenced by issue #139126, Undo in Texture Paint mode does not redraw object
 Referenced by issue #139131, Windows input methods would cause blender 4.5.0 crashing
 Referenced by issue #139100, dropped filetypes on blender icon does not work
+Referenced by issue #139076, Vulkan and OpenGL different reactions to hitting Attribute Limit
