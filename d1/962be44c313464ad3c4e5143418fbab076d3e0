@@ -1,2 +1,3 @@
 Referenced by commit 4132c7338a8, Cleanup: remove unnecessary code from dopesheet editor RNA
 Referenced by issue #145977, Cleanup: remove unnecessary code from dopesheet editor RNA
+Referenced by issue #145959, Hiding from the outliner triggers an assert
