@@ -2,3 +2,4 @@ Referenced by issue #130981, Undo or restarting Blender will clear the open stat
 Referenced by issue #129930, Vulkan Limitation - Depth Navigation Broken
 Referenced by issue #129856, EEVEE: Activating AOVs creates wireframes in render
 Referenced by issue #129795, Regression: Sidebar covers the viewport
+Referenced by issue #129801, Undo in Sculpt Mode also undoes color attribute switching
