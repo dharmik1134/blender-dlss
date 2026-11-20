@@ -3,3 +3,4 @@ Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #123102, Blender 4.2 builds not starting using EXE
 Referenced by issue #122581, Regression: Crash for flat mesh
 Referenced by issue #122584, OpenImageDenoise CUTLASS error after rendering image
+Referenced by issue #122523, Crash on a faceless mesh if two viewports are showing it (one with Overlays disabled)
