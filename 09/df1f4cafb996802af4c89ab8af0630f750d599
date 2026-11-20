@@ -2,3 +2,4 @@ Referenced by commit c4cf399755e, Cycles: oneAPI: Re-enable -ffast-math
 Referenced by commit 40a39c2976d, Cycles: oneAPI: cleanup: drop __spirv_ocl_cos workaround
 Referenced by issue #111162, Overlay drawing issues on Intel HD4400/4600 (Only?)
 Referenced by issue #109780, Overlays not displayed for UV seams, freestyle edges and sharp edges
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
