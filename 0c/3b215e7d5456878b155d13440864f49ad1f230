@@ -3,3 +3,4 @@ Referenced by commit 45bd98d4cff, Fix T92934: crash rendering with wrong image p
 Referenced by commit b1bf8848895, Images: fix error in previous refactor
 Referenced by issue #93310, Compositor: Crash due to broken image paths
 Referenced by issue #93092, Incomplete Animation Rendering of MultiLayer EXR composition
+Referenced by issue #92934, Crash rendering with wrong image path in image node [Compositor, Shader Editor]
