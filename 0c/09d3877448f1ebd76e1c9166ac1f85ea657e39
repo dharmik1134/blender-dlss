@@ -3,3 +3,4 @@ Referenced by issue #125720, Regression: Geometry nodes simulation crash when pa
 Referenced by issue #125706, can't undo quadriflow remesh.
 Referenced by issue #125669, 4.3 Regrssion: Assigning existing material to new object crashes
 Referenced by issue #125654, XY plane is not flat
+Referenced by issue #125638, GPv3: Crash creating primitives in Stroke placement mode
