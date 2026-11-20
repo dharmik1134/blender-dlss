@@ -1,3 +1,4 @@
 Referenced by issue #101823, Curves sculptmode: sculpting in deformed space breaks when using Duplicate Elements node (followed by Set Position)
 Referenced by issue #101764, Hair particles missing viewport update after "Rekey"
 Referenced by issue #101765, Curves sculptmode: object origin and 3D cursor are visible
+Referenced by issue #101766, Curves sculptmode: orbit around selection does not orbit around last stroke
