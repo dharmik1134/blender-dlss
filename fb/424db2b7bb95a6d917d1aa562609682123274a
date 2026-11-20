@@ -1,3 +1,4 @@
 Referenced by commit 16acd7e473b, Fix: set more UI colors to PROP_COLOR_GAMMA
 Referenced by issue #102052, Grease Pencil stroke outline glitches in object mode
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
+Referenced by issue #99603, Node color is different from color panel
