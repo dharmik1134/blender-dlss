@@ -7,3 +7,4 @@ Referenced by issue #80100, "To Sphere" function's tooltip is refering to vertic
 Referenced by issue #80089, joining objects together stops the resulting object from being exported as fbx due to uv issues, and materials get assigned incorrectly during export
 Referenced by issue #80076, Cycles Alembic Motion Blur Problem
 Referenced by issue #80084, Eevee previews behave differently (shadowy effect)
+Referenced by issue #80057, Area resizing sometimes activates neighboring area scrolling
