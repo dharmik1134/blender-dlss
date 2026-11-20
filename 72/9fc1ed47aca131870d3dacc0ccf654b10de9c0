@@ -9,3 +9,4 @@ Referenced by issue #141523, GP layer opacity doesn't work against an Empty obje
 Referenced by issue #141501, Transparency of Marker/Scrubbing regions - unexpected behaviour
 Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
 Referenced by issue #141481, 4.5 Eevee Motion Blur Cloth Simulation inconsistency
+Referenced by issue #141238, Vulkan: Crash with 9 lvl of multiresolution on default sphere
