@@ -1,2 +1,3 @@
 Referenced by issue #95729, cycles normal shading issue with normalmaps and heightmaps
 Referenced by issue #95699, Compositing Tab - Blender does not make changes in real time
+Referenced by issue #95700, GPU subdivision: Referencing object with subdivision surface with Object info node does not work
