@@ -6,3 +6,4 @@ Referenced by issue #161938, Blender Auto Save and Session Recovery Issue
 Referenced by issue #140898, Autosave not saving
 Referenced by issue #132685, Fix #115697: Allow compression on auto-save files
 Referenced by issue #132644, Autosave keeps re-saving even if user does nothing
+Referenced by issue #126821, Blender 4.2 - Compress Saving option gets removed when recovering from AutoSave
