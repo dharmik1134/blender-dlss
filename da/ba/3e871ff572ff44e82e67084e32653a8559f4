@@ -14,3 +14,4 @@ Referenced by issue #69015, New Denoising feature in compositor is killing detai
 Referenced by issue #69002, Startup.blend file is not loaded on startup if userpref.blend does not exist.
 Referenced by issue #68969, current value '0' matches no enum in 'ToolSettings', '(null)', 'snap_node_element'
 Referenced by issue #68971, problem saving/loading driver on shader node
+Referenced by issue #68954, Auto Smooth option conflicts with uvs
