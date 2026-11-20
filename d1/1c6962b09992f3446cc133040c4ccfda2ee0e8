@@ -1,2 +1,3 @@
 Referenced by issue #124391, Blender Crash with Complex Geometry Nodes Group
 Referenced by issue #121169, Geometry Nodes: Assertion for too subdivided curve
+Referenced by issue #121155, Regression: Weight paint with brush tool does not work
