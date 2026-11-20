@@ -15,3 +15,4 @@ Referenced by issue #147323, Adding Smooth By Angle Node Triggers A Warning That
 Referenced by issue #147288, UV Editing: Copy Mirrored UV Operator
 Referenced by issue #147292, UV Editing: Shortest Path Selection - Topology Distance broken with sync selection on
 Referenced by issue #147277, Modeling: Symmetrize operator unexpected behavior
+Referenced by issue #147282, Double click on changing value arrows automagicaly gets you into node group.
