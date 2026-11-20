@@ -1,0 +1,1 @@
+Referenced by issue #108074, dragging a wire from one node input to an occupied node input, no longer swaps them over.
