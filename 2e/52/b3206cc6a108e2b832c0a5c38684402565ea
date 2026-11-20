@@ -7,3 +7,4 @@ Referenced by issue #77318, preferences - themes - node editor - wire colour is 
 Referenced by issue #77302, 2.9 Copy/Pasting value in Armature Edit mode crashes blender
 Referenced by issue #77289, Crash when typing negative numbers.
 Referenced by issue #77293, nodes are darker than node background when both are set to the same value
+Referenced by issue #77294, annotation association is lost more than one level down in nested groups.
