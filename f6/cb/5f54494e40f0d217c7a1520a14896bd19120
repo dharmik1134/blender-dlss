@@ -35,3 +35,4 @@ Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable
 Referenced by issue #78694, Hair Particles Do Not show in Viewport or Renders when Hair Shape Type under the Render Properties Tab is Set to Strip
 Referenced by issue #77973, "Hide" of objects inside instance collection not respected
 Referenced by issue #77888, hang problem
+Referenced by issue #77758, hang problem
