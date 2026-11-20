@@ -5,3 +5,4 @@ Referenced by issue #42600, sequencer is sourcing wrong frame
 Referenced by issue #42586, Error when attempting to export FBX
 Referenced by issue #42567, ColorBalanceNode doesn't use Autokey correctly
 Referenced by issue #42570, VSE image animation is added in incorrect format (linear vs bezier) and when changed to bezier does not have a bezier curve
+Referenced by issue #42577, Crash when animating cloth
