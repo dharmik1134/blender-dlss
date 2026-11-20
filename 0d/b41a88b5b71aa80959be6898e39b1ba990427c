@@ -1,1 +1,2 @@
 Referenced by issue #133314, Grease Pencil - Moving strokes to the same layer their already on leads to another stroke vanishing
+Referenced by issue #133318, Grease Pencil - Extruding single Align/Free bezier control point with all handles selected leads to odd handle behaviour
