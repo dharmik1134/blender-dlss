@@ -60,3 +60,4 @@ Referenced by issue #98754, undo bug deletes surface randomly
 Referenced by issue #98740, Quick Liquid Causes access violation
 Referenced by issue #98746, Crash when undoing
 Referenced by issue #98702, Seeing Geometry triangles in render and odd behaviour on objects far away from world origin
+Referenced by issue #98708, Blender 3.2.0 crashes on start on Ubuntu 22.04
