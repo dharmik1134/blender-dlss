@@ -1,1 +1,2 @@
 Referenced by issue #81806, Error getting Cycles GPU devices if device_type is set to NONE
+Referenced by issue #81729, Object Color change doesn't update the rendering in 2.90+ for instanced collections (both linked and local)
