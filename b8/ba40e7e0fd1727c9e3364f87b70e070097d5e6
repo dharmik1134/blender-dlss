@@ -5,3 +5,4 @@ Referenced by issue #160257, Crash editing Grease Pencil stroke after setting `c
 Referenced by issue #160238, Sculpt Mode: Tip Roundness doesn't work with symmetry
 Referenced by issue #160144, Strips names duplicate in VSE get formatted and incremented incorrectly in some cases
 Referenced by issue #160150, Tip Roundness causes paint brush issues
+Referenced by issue #160134, Fix: Silence unused variables warning
