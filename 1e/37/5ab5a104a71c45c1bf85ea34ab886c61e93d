@@ -7,3 +7,4 @@ Referenced by issue #69786, Sculpt Tools (not brushes) treated like brushes
 Referenced by issue #69794, "Bake Cubemap Only" resets Irradiance Volume in reopened scenes
 Referenced by issue #69776, Eevee noise texture bug when there are 4 or more other noise textures being used in the bump node
 Referenced by issue #69779, Pivot point menu broken
+Referenced by issue #69783, crash - Offset Edge Loop Cut on a single polygon
