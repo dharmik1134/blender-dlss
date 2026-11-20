@@ -9,3 +9,4 @@ Referenced by issue #63210, Glow points appear during the use of "bloom" in eeve
 Referenced by issue #63185, Blender 2.8.  In edit mode when you have hard scene (slow down processing) all your actions will applyes not at right moment (not at click but at moment when blender finn. caclucations)
 Referenced by issue #63166, Particle systems emitting in grid-like patterns when vertex groups are used
 Referenced by issue #63150, Texture coordinate object output error
+Referenced by issue #63151, Blender 2.8.  Drag & drop collections with objects at same time into new Collection folder - don't work properly.
