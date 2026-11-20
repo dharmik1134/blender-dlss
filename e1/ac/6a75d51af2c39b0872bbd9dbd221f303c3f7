@@ -1,2 +1,3 @@
 Referenced by issue #140716, Crash in UV Editor with Grid snapping
 Referenced by issue #140718, UV Incremental snapping with non-square grid (e.g. Grid set to "Pixel" for non sqaure images) incorrect on the Y axis
+Referenced by issue #139172, Geometry Nodes: Group outputs show up in link-drag-search under group input node
