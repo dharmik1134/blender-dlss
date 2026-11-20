@@ -5,3 +5,4 @@ Referenced by issue #165014, GPU Compositor Regression: Some compositor setups p
 Referenced by issue #165015, GPU Compositor: Integer math nodes do not work properly on Intel Alchemist with OpenGL
 Referenced by issue #164982, Regression: Skin modifier after subdivision surface modifier behaves differently in 5.3
 Referenced by issue #164962, Cycles regression: CPU OSL Spring benchmark is slower in 5.3 than 5.2
+Referenced by issue #164952, Cycles: Mutli-GPU OSL texture cache renders may load textures incorrectly
