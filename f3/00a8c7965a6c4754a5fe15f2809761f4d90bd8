@@ -1,2 +1,3 @@
 Referenced by issue #149112, Difference boolean using exact solver crashes if resulting mesh is empty
 Referenced by issue #148772, Sculpt mode Grab Active Vertex overlay does not show up with OpenGL on some devices.
+Referenced by issue #148767, Playhead breaks when using Time Stretching
