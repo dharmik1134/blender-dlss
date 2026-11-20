@@ -5,3 +5,4 @@ Referenced by issue #65955, Grease Pencil: drawing shapes on surface causes inte
 Referenced by issue #65936, DOF bug in EEVEE when using apha blending on a princpled shader.
 Referenced by issue #65912, The picture disappears inside image Editor window. When i do mouse scroll,
 Referenced by issue #65916, Mesh displaced in render with multiple modifiers, fine in viewport
+Referenced by issue #65899, Crash on add workspace via /+\ tab
