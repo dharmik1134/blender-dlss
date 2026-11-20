@@ -1,1 +1,2 @@
 Referenced by issue #96590, OpenColorIO-Config-ACES 0.2.0 breaks in sRGB view transform
+Referenced by issue #96417, Multiscatter GGX regression with non-zero roughness and a bump texture on a non-manifold object
