@@ -59,3 +59,4 @@ Referenced by issue #128816, Linked soft body object simulation end keeps resett
 Referenced by issue #128797, Custom property Data-Block Type only has Object ID Type
 Referenced by issue #128767, Regression: Batch Rename failed to rename bones
 Referenced by issue #128655, bug nodo no aparece : glare , compisite . render laryet
+Referenced by issue #128660, Cycles CUDA Illegal address error
