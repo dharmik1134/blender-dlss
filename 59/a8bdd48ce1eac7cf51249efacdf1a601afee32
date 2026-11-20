@@ -3,3 +3,4 @@ Referenced by issue #95672, Crash: baking normals from multires in 3.1 (fixed in
 Referenced by issue #95570, Blender Freezes When Scrolling Values in Geometry Nodes
 Referenced by issue #95557, Multiresolution sculpting broken after change in base geometry
 Referenced by issue #95539, Crash when use "distribute points on faces" node
+Referenced by issue #95526, "Instances to Points" crashes Blender
