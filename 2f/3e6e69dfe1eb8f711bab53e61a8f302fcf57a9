@@ -12,3 +12,4 @@ Referenced by issue #146787, Assets in .asset.blend files cannot be edited in th
 Referenced by issue #146792, Image Paint: Color blending isn't correct on 8-bit textures
 Referenced by issue #146793, Sculpt Mode: Boundary brush breaks when brush is bigger than available geometry
 Referenced by issue #146784, Multires Apply Base doesn't apply onto Base Shapekey
+Referenced by issue #146745, EEVEE: Vector displacement node without connected input causes shader error
