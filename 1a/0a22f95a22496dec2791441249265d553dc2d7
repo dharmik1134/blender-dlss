@@ -3,3 +3,4 @@ Referenced by issue #96135, The last edited shape key  is being used over the ba
 Referenced by issue #96009, Baking AO to vertex colours creates a nonsensical mess
 Referenced by issue #95945, Alembic not importing velocity
 Referenced by issue #95926, Brush keyboard Shortcuts in sculptmode are not working until I click on the brush icon
+Referenced by issue #95413, Blur node Size input crash under certain condition.
