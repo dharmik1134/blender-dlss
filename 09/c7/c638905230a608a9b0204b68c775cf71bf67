@@ -6,3 +6,4 @@ Referenced by issue #84985, Experimental Sculpt Vertex Colors: Sample Color bloc
 Referenced by issue #84930, Pressing Tab while renaming in UI List doesn't scroll past the end
 Referenced by issue #84875, Sculpt: Remesh: Voxel Size Edit Keymap conflicts with Redo Keymap
 Referenced by issue #84872, Blender 2.92/2.93 Adaptive Sampling: Hybrid GPU+CPU (OptiX/RTX) is using hidden CPU Branched Path Tracing samples and not the Path Tracing samples
+Referenced by issue #84847, Splitting effect strip and grabbing crashes (regression in 2.92)
