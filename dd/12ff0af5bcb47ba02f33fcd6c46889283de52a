@@ -1,1 +1,2 @@
 Referenced by issue #155926, Certain materials don't render correctly in Blender 5.1
+Referenced by issue #154207, `BLI_assert_unreachable` in Vulkan backend using "shader to RGB" node with "blended render"
