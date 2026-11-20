@@ -1,2 +1,3 @@
 Referenced by issue #71199, Child-parent relationships arent kept after you make instances real
 Referenced by issue #66689, Viewport isn't updating Children hair particle on particle edit
+Referenced by issue #66622, Extrude faces along normals not workking as expected
