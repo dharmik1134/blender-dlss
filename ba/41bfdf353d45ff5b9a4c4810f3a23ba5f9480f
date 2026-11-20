@@ -1,0 +1,1 @@
+Referenced by issue #156415, UVMaps from `Store Named Attribute` are not active when applying modifier (can break some exporters)
