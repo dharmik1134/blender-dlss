@@ -1,0 +1,1 @@
+Referenced by issue #43031, vertex group list doesnt update on all clones - vertex groups are shared, but vertex group names do not get updated on all instances
