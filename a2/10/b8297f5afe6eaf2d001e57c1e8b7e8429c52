@@ -3,3 +3,4 @@ Referenced by issue #75087, Crash: Divide By Zero with workbench depth of field 
 Referenced by issue #75050, GPencil: Strokes get darker while drawing in SOLID mode
 Referenced by issue #74780, Parts of the mesh disappear in Sculpt and in Edit mode but not in objec
 Referenced by issue #74783, Vertex paint opacity slider broken
+Referenced by issue #74785, Image reference artefacts with x-ray on
