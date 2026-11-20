@@ -1,2 +1,3 @@
 Referenced by issue #139372, Flip Quad Triangulation ignore certain faces
 Referenced by issue #106469, Regression: Cycles: unstable triangulation of mesh in viewport
+Referenced by issue #53999, Incorrect geometry with boolean operator
