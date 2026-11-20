@@ -3,3 +3,4 @@ Referenced by issue #60952, Assign material to faces in python segmentation faul
 Referenced by issue #60867, Light Bounces in 2.8 producing worse results
 Referenced by issue #60854, EEVEE viewport extremely slow and chopping
 Referenced by issue #60818, Blender crashes when deleting curve from alembic
+Referenced by issue #60043, macOS viewport lagging
