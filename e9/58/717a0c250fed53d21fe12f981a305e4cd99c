@@ -7,3 +7,4 @@ Referenced by issue #129695, Node Wrangler Color Space for Normal Map
 Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
 Referenced by issue #126391, Blender Viewport Speed Regression
 Referenced by issue #119313, startup default not saving all render passes
+Referenced by issue #119167, Cycles on AMD GPU has high CPU usage while it has low usage on NVIDIA GPUs
