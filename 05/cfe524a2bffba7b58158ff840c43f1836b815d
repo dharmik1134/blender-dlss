@@ -4,3 +4,4 @@ Referenced by issue #155846, regression: mesh attributes are not initialized to 
 Referenced by issue #155798, subdiv broken
 Referenced by issue #153406, Nodes: undo after make group lose view center
 Referenced by issue #153395, UI: Join Area cause crash
+Referenced by issue #153401, Node: make group cause crash
