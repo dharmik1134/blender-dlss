@@ -34,3 +34,4 @@ Referenced by issue #85854, MERGE
 Referenced by issue #85701, Incorrect exact Union Boolean Modifier
 Referenced by issue #85594, Dyanmic Paint for Vertex Weights for particle sytems
 Referenced by issue #85580, Inconsistent local camera viewport
+Referenced by issue #85566, Surface deform modifier doesn't work in render
