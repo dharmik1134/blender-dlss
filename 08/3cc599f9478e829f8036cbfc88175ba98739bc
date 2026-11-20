@@ -10,3 +10,4 @@ Referenced by issue #147073, New Menu Labeling Changes Presentation of Old File 
 Referenced by issue #147055, bug of easy auto smooth shader in 5.0
 Referenced by issue #147057, Crash when Asset Library Pack-Importing a Missing Data Block
 Referenced by issue #147062, Cycles: OSL Camera: Depth of field depends on focal length, although unused
+Referenced by issue #147064, Vulkan+QualComm: Menus and dropdowns can become transparent with 31.0.121.1 drivers
