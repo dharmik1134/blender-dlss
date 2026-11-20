@@ -1,3 +1,4 @@
 Referenced by commit 3f833fbb177, Cleanup: Texture Paint: Avoid potential future null dereference
 Referenced by issue #162159, bug with with combining separate geometry proximities
 Referenced by issue #160341, Viewport compositing: image dimensions from Image Info limited by viewport size
+Referenced by issue #160212, Crash in 5.1 with node group input with new "pixel" subtype (no Forward compatibility)
