@@ -10,3 +10,4 @@ Referenced by issue #166313, Strange rendering of noise grain in object coordina
 Referenced by issue #166290, HDR luminance values appears to get clamped to SDR values under kde plasma
 Referenced by issue #166293, Blender stops responding randomly when editing text in video sequencer.
 Referenced by issue #166278, Lightmap Pack: UV layout differs between runs with multiple objects (meshes collected in a set)
+Referenced by issue #166282, "Pin Scene to Workspace" breaks if there's another window.
