@@ -1,2 +1,3 @@
 Referenced by issue #45226, Memory leak and freeze when opening the properties panel
 Referenced by issue #45236, Der "Fortschritt" Blaken lädt nicht obwohl die Szene gerendert wird
+Referenced by issue #45165, Quickime/OSX: render output path with diacritic signs produces no video file
