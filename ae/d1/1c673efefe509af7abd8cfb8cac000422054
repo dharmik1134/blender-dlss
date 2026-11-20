@@ -12,3 +12,4 @@ Referenced by issue #77590, Apply button not present in Boolean Modifier
 Referenced by issue #77576, Sculp: voxel size edit mode, wrong value
 Referenced by issue #77577, Sculpt: voxel size visual edit very slow
 Referenced by issue #77565, GPencil: Fill tool doesn't respect internal closed areas
+Referenced by issue #77566, Mantaflow > Translating / Rotating / Scaling a fluid Domain is laggy
