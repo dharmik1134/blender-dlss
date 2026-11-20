@@ -2,3 +2,4 @@ Referenced by commit 1a58caacb26, Fix #159167: File Output node "Output Paths" w
 Referenced by issue #159274, Fix #159167: File Output node "Output Paths" wrong for multi-views
 Referenced by issue #150328, File Output Node doesn't accept slashes
 Referenced by issue #150274, Cant specify subfolders in file output node in 5.0 anymore - slashes get autocorrected to underscores!
+Referenced by issue #148805, Can't specify subfolder for file outputs using slash '\' in File Output node
