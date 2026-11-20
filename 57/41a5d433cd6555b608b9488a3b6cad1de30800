@@ -3,3 +3,4 @@ Referenced by issue #117081, Baking roughness affected by base color (Principled
 Referenced by issue #116985, Regression: Smoke is not visible in XRAY anymore
 Referenced by issue #115776, BMesh data copy with many layers is extremelly slow (100x slower) compared to blender 3.6
 Referenced by issue #115024, Regression: Weird details on custom brushes in sculpt mode
+Referenced by issue #112463, USD: Crash when loading the Intel Moore Lane demo asset (related to Color Attributes)
