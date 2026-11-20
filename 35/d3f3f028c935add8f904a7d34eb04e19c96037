@@ -7,3 +7,4 @@ Referenced by issue #145312, Eevee displacement shading is flat shaded
 Referenced by issue #145230, Blender 5.0 - Crash when switching to material preview mode.
 Referenced by issue #145231, Blender 5.0 - Crash when using Nishita Sky
 Referenced by issue #145182, Bone shape not displayed properly with subdivision surface modifier if GPU subdivision is disabled
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
