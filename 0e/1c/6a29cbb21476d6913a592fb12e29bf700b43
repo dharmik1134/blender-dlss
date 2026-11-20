@@ -13,3 +13,4 @@ Referenced by issue #86046, Bezier Curve handles stopped moving towards/away fro
 Referenced by issue #86032, Regression: Viewport cycles render: all lines disappear
 Referenced by issue #86012, Random Point Distribution method create obvious distribution pattern relative to emitter mesh
 Referenced by issue #85984,  Transformvalues with Constrains stays Unchanged
+Referenced by issue #85980, Eevee diffuse colour pass goes white before showing result
