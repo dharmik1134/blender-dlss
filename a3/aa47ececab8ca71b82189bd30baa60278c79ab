@@ -1,3 +1,4 @@
 Referenced by issue #147665, blender has stopped working
 Referenced by issue #147666, Blender has stopped working ☑ A problem has caused the program to stop functioning correctly. If you .know the steps to reproduce this issue, please submit a bug report :The crash log can be found at C:\Users\User\AppData\Local\Temp\blender.crash.txt
 Referenced by issue #144477, Switching transparent mode or moving causes crashes
+Referenced by issue #143579, crash when scrolling timeline past end of liquid simulation
