@@ -12,3 +12,4 @@ Referenced by issue #62739, Bevel Weight not affecting Bevel modifier correctly
 Referenced by issue #62741, Large point cache saved in blend file causes Blender to exit when opened
 Referenced by issue #62742, Eevee - Baking Indirect Lighting - partcle emitter + complex shader produce dark spots
 Referenced by issue #62743, Empty grease pencil objects have infinite dimensions
+Referenced by issue #62748, Blender won't let me choose any object for editing
