@@ -92,3 +92,4 @@ Referenced by issue #109290, Freezing with Scale tool
 Referenced by issue #109296, hi blender wont let me undo or change segments on newly added shapes
 Referenced by issue #109278, Wrong UV after Vertex Slide or moving mesh with Correct Face Attributes
 Referenced by issue #109279, Volume shader not working right with geometry nodes and curves
+Referenced by issue #109285, Surface Deform before a Hair Guide node (e.g. Clump/Curl) jitters when surface is animated (placing the Surface Deform after seems fine)
