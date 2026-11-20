@@ -4,3 +4,4 @@ Referenced by issue #105758, selecting vertices through mesh
 Referenced by issue #104726, Blender crashes on opening BLENDER-v248REND file
 Referenced by issue #99184, When applying or exporting an object with geometry nodes the Instance on Points disappear
 Referenced by issue #98617, Setting material.cycles.displacement_method with Python is missing an update
+Referenced by issue #98501, Regression: Setting node socket default_value is significantly slower in Blender 3.1.2
