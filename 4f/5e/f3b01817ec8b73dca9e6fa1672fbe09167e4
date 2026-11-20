@@ -3,3 +3,4 @@ Referenced by issue #92197, VSE: 2D cursor is missing a overlay checkbox.
 Referenced by issue #92198, VSE UI To Do: Hide the Tool Header
 Referenced by issue #92200, VSE: 2D Cursor position do not update, when changing values in sidebar and is missing unit
 Referenced by issue #92202, UI: Drag Tool option is misaligned and should not use colon
+Referenced by issue #92203, Drag options doesn't have any effect on Annotation Tool
