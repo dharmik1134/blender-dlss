@@ -2,3 +2,4 @@ Referenced by commit 60772baebf6, Fix T97709: Compositor: Scenes are being set t
 Referenced by issue #98444, Regression: image.save_render() command changes color profile and file type when saving.
 Referenced by issue #98374, Assert fails in some tests
 Referenced by issue #97981, Blender 3.2.0 and 3.3.0 could not be startet
+Referenced by issue #97688, Deleting a scene with a scene strip causes the referenced scene to have zero users
