@@ -3,3 +3,4 @@ Referenced by issue #102425, Blender documentation - where is the node 'Socket I
 Referenced by issue #102399, Blender documentation - image - where is the node 'Equal' (integer)
 Referenced by issue #102310, Typo in the manual's text
 Referenced by issue #102030, Some Spanish translation issues
+Referenced by issue #102008, Realtime compositor: images will be shrinked at X axis, when they are wider than ~2000px or so
