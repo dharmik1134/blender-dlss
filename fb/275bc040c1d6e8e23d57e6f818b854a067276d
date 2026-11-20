@@ -3,3 +3,4 @@ Referenced by issue #127479, Regression: 'Sequence Render Animation' not working
 Referenced by issue #119969, Rendering from sculpt mode causes a segfault
 Referenced by issue #115686, Crash when switching to Sculpt mode in unevenly shaded mesh
 Referenced by issue #115682, cannot replace mesh with volume (geonodes + EEVEE)
+Referenced by issue #115667, Sculpt Mode: Face Sets not working with modifiers
