@@ -1,3 +1,4 @@
 Referenced by issue #88820, boolean difference not working
 Referenced by issue #88806, Inaccurate Lasso Selection in Perspective View, more Accurate in Orthographic
 Referenced by issue #88788, When selected a texture in the Properties panel shows another texture in the 3D Viewport.
+Referenced by issue #88774, Bookmarks in file manager doesn't allow to delete a folder removed from the system
