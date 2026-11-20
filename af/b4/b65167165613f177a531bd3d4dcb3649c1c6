@@ -1,1 +1,2 @@
 Referenced by commit 4893780d9f3, PIL_time is no longer used in BLI_random.
+Referenced by issue #40844, Noise textures not renewed when used in composite nodes
