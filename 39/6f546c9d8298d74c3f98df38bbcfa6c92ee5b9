@@ -59,3 +59,4 @@ Referenced by issue #128296, Disabling object on view layer still evaluates the 
 Referenced by issue #128284, Pivot point is offset on objects with some types of constraints
 Referenced by issue #128285, "Enhance Details" while smoothing in sculpt mode crashes Blender.
 Referenced by issue #128236, Blender 4.2.1 crashing when trying to render
+Referenced by issue #128230, "Compiling EEVEE engine shaders" takes a long time
