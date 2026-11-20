@@ -15,3 +15,4 @@ Referenced by issue #61043, Blender crashes on VSE zoom / scroll timeline someti
 Referenced by issue #60646, Texture Coordinate node, From Instancer option do not work as expected in 2.8
 Referenced by issue #60648, Cylinder without Cap Fill not visible nor selectable in Top Ortho View
 Referenced by issue #60254, Rendered view (Cycles) in edit mode shows bugged materials
+Referenced by issue #60237, "Smoke Adaptive Domain" functioning improperly
