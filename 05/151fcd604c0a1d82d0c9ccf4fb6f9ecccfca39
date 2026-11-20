@@ -1,3 +1,4 @@
 Referenced by issue #133751, Viewport compositor render passes warning shows up in unexpected situtations
 Referenced by issue #133729, Crash when appending previous glare node
 Referenced by issue #133719, Vulkan GPU compositing produces inconsistent results
+Referenced by issue #131493, Animation: When switching from high FPS to low FPS at the end of an animation can result into showing not wanted frames
