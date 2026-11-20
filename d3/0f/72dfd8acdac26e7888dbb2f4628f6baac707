@@ -2,3 +2,4 @@ Referenced by issue #66843, gizmo_tweak() does not return 'FINISHED' when invoke
 Referenced by issue #66403, Dynotopology Sculpting Bug
 Referenced by issue #66394, Blender crash on edit path with solidify modifier
 Referenced by issue #66205, Importing Alembic (.abc) file crashes Blender 2.8
+Referenced by issue #66174, Blender crashing tweaking shaders
