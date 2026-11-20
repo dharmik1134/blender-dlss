@@ -88,3 +88,4 @@ Referenced by issue #160692, Crash when creating NodeGroup including a Viewer no
 Referenced by issue #160693, crashing
 Referenced by issue #160646, Problema con el modo esculpir
 Referenced by issue #160652, Crash switching to Wireframe with imported mesh
+Referenced by issue #160612, GeometryNodes: List of materials not properly propagated (was : Set Material breaks at rendering)
