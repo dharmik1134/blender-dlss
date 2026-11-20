@@ -9,3 +9,4 @@ Referenced by issue #94877, Bevel modifier/tool expands vertex groups into surro
 Referenced by issue #94858, Blender 3.1a sticks and doesn't render when rendering with Metal GPU on Mac
 Referenced by issue #94815, Drag to add node search prioritizes wrong node type
 Referenced by issue #94810, Blender 3.1.0 crashes on startup
+Referenced by issue #94812, "Passes" disappear in "Render Layers" node in compositor
