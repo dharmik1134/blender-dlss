@@ -61,3 +61,4 @@ Referenced by issue #100709, Baking normals produces incorrect result
 Referenced by issue #100692, Freeze when selecting "Scale" tool
 Referenced by issue #100693, Freeze when selecting "Scale" tool (only with Intel GPU)
 Referenced by issue #100694, Color Ramp gives wrong results
+Referenced by issue #100696, "GPU SUBDIVISION" error in dimensions
