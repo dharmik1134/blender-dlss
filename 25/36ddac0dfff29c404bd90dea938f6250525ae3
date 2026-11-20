@@ -1,1 +1,2 @@
 Referenced by commit 569003f70bb, Fix: Apply correct versioning for prior FCurve change
+Referenced by issue #142106, Critical error when importing animation data from previous versions
