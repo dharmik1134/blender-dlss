@@ -7,3 +7,4 @@ Referenced by issue #124704, EEVEE and Material Viewport cause Blender 4.2 to CL
 Referenced by issue #124705, OptiX OSL uses incorrect SSS render method
 Referenced by issue #124690, Keep Custom Normals Missing - Triangulate Modifier
 Referenced by issue #124624, Viewport flickrs when the Fade Inactive Geometry option enabled
+Referenced by issue #124581, Error when I export Collection in 4.2 release candidate
