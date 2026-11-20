@@ -4,3 +4,4 @@ Referenced by issue #112247, Regression: Socket subtype do not work for node gro
 Referenced by issue #112183, Selecting a policy element does not take into account the prefix
 Referenced by issue #111934, Regression: Geometry Nodes: Crash on sculpting mesh with geometry nodes
 Referenced by issue #111936, Regression: Nodes: Memory leaks
+Referenced by issue #111896, Regression: Crash for entering into Armature Edit Mode
