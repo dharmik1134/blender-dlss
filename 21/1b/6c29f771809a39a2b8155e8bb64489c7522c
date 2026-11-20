@@ -6,3 +6,4 @@ Referenced by issue #93087, Vertex groups with identical names can exist, and wh
 Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fight with underlying mesh
 Referenced by issue #87393, Blender crashes immediately after startup or after a few minutes
 Referenced by issue #85957, when I create a Material it doesn't change the base color unless I render the image
+Referenced by issue #84890, The red part turned into shocking pink
