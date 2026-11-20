@@ -2,3 +2,4 @@ Referenced by issue #66318, copy rotation in copy attribute should keep the same
 Referenced by issue #66309, select circle tool not working correctly
 Referenced by issue #66248, Crashes after a few seconds of sculpting
 Referenced by issue #66260, Compositor animated nodes won't update in the viewer
+Referenced by issue #66226, 2.8 bevel + subdivision = lag
