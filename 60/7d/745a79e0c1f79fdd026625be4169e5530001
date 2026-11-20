@@ -3,3 +3,4 @@ Referenced by commit 727a744e3c3, Fix broken behavior on active VR Landmark chan
 Referenced by commit 954aa441bf3, Fix: Incorrect VR pose after changing landmark
 Referenced by issue #79476, Mantaflow gas under 2.9 renders very different than 2.83
 Referenced by issue #79157, mouse misalignment
+Referenced by issue #78997, Review updates to VR Scene Inspection Add-on
