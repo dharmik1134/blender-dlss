@@ -3,3 +3,4 @@ Referenced by issue #112463, USD: Crash when loading the Intel Moore Lane demo a
 Referenced by issue #111955, The render animation viewer no longer responds to mouse press/drag input
 Referenced by issue #110616, Sculpt Pivot Position is Reset when Exiting the Sculpt Mode
 Referenced by issue #110602, MacOS build fails to launch since ac708cb33ae998dd75b49ecf92b90c3d61d4c6d4
+Referenced by issue #110608, Solidify in complex mode doesn't work properly in 4.0
