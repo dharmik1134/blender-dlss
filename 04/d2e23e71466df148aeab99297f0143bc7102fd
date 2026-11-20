@@ -1,1 +1,2 @@
 Referenced by commit f1634bb7ad1, Fix #165676: Timeline scrubbing doesn't stop after releasing Shift + RMB
+Referenced by issue #165676, Scrubbing doesn't get aborted after releasing the hotkey (shift+rmb)
