@@ -30,3 +30,4 @@ Referenced by issue #90640, Mouse cursor is virtually invisible
 Referenced by issue #90593, Undo takes several seconds just to move default cube within scene containing panorama if viewport shows materials
 Referenced by issue #90560, Rendering out image sequences crashes program on specific frames in video editing
 Referenced by issue #90516, Area light portal crash
+Referenced by issue #90518, Blender Crashes when I add a clip to VSE
