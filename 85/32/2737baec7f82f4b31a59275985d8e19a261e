@@ -15,3 +15,4 @@ Referenced by issue #65002, crash: clicking in edit mode after wireframe object 
 Referenced by issue #64991, Inactive Snap Icon whiile snap is active
 Referenced by issue #64993, Sculpting: ctrl+z not properly reversing Rotate modifier
 Referenced by issue #64984, Preferences window is missing
+Referenced by issue #64986, Broken file browser in render window
