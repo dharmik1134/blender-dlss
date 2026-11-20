@@ -27,3 +27,4 @@ Referenced by issue #160733, can not create collection with selected objects
 Referenced by issue #160667, Selection completely breaks in Edit Mode when X-Ray is enabled (reproducible bug/UI freeze)
 Referenced by issue #160613, Sculpt Filters Pause When Press Right Mouth Button
 Referenced by issue #160355, Vector Math node input value unexpectedly jumps to 15.12 when changing frames
+Referenced by issue #160361, Background textures display incorrectly if ray portal BSDF input is not normalized
