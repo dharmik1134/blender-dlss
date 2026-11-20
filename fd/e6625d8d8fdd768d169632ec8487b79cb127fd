@@ -6,3 +6,4 @@ Referenced by issue #146246, Compositor: Undistort followed by Distort does not 
 Referenced by issue #146250, Linear Gizmos cause continual geometry node evaluation
 Referenced by issue #146231, Bundles don't support single values (geometry nodes)
 Referenced by issue #146211, Crash when attaching viewer node in geometry nodes
+Referenced by issue #146205, keyframing hide_viewport and vertex coords leads to assert-fail
