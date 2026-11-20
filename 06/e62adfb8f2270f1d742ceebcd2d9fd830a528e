@@ -4,3 +4,4 @@ Referenced by issue #88396, parent with automatic weights didnt do anything
 Referenced by issue #88264, Newest Build May 13, Mouse Wheel began running Animation track, could not click on scene items
 Referenced by issue #88261, Colorpicker: Hue is not saved if Saturation is on 0
 Referenced by issue #88262, Crash on using Converted Text to Curve in Geometry Nodes
+Referenced by issue #88219, Regression: Massive drops in Animation playback (fps) in the viewport
