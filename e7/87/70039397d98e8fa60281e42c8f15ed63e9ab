@@ -24,3 +24,4 @@ Referenced by issue #64959, 1px Outline Width same as 2px for selections in obje
 Referenced by issue #64962, Eevee: Transparent material black parts
 Referenced by issue #64963, Scene fails to render if object is deleted
 Referenced by issue #64965, Crash in texture paint mode !
+Referenced by issue #64943, I can't select some gpencil objects.
