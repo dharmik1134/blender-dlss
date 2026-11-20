@@ -8,3 +8,4 @@ Referenced by issue #46314, German translation
 Referenced by issue #46315, Blender 2.76 64 bit crashes on Debian Wheezy when trying to access "User Preferences"
 Referenced by issue #46296, Rigify: Bone Heat Weighting: failed to find solution for one or more bones
 Referenced by issue #46298, Cannot access user preferences Blender crashes
+Referenced by issue #46299, File Browser Crash while listing big folders in preview mode (fonts, images...).
