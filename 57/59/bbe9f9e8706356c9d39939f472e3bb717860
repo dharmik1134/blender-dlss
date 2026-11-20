@@ -6,3 +6,4 @@ Referenced by issue #89462, Reroute node can not be moved with mouse after creat
 Referenced by issue #89465, Mouse loose control after switching window. Windows Ink
 Referenced by issue #89470, Any GN node after Point Instance destroys UVs on all GN geometry
 Referenced by issue #89449, UI: File Browser Preview Image not responsive to click
+Referenced by issue #88727, Boolean modifier difference not working properly on plane's with vertex
