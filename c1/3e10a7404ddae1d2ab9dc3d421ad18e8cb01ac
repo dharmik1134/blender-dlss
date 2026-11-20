@@ -11,3 +11,4 @@ Referenced by issue #65494, No glColor() in blg module
 Referenced by issue #65499, Crash: on add new material to text object
 Referenced by issue #65503, Parented object's transform has inconsistent coordinates (Global/Local)
 Referenced by issue #65483, Relocating linked armatures removes bone modifiers!
+Referenced by issue #65484, Circle Select Gizmo Bug
