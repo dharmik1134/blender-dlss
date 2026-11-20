@@ -1,2 +1,3 @@
 Referenced by issue #107212, Regression: Image thumbnails in file browser sometimes do not show up
 Referenced by issue #106965, viewport compositor - color change when disabling Hue correction node with no adjustments
+Referenced by issue #106874, EXCEPTION_ACCESS_VIOLATION at 'CustomData_blend_read' when trying to open blend file
