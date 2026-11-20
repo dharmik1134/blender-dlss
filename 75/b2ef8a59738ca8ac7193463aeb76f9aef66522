@@ -7,3 +7,4 @@ Referenced by issue #160397, Shadows no longer render properly with Cycles Metal
 Referenced by issue #160296, Unknown Bounce of Cloth Dynamics of Unknown Cause
 Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
 Referenced by issue #160206, "Simulation Zone in Closure" Warning doesn't apply to Experimental Dynamics
+Referenced by issue #160208, Blender crashes after adding noise modifier to an imported SVG
