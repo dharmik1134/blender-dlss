@@ -17,3 +17,4 @@ Referenced by issue #108631, `node.dimensions[:] == (0.0, 0.0)` when creating th
 Referenced by issue #108296, Regression: Cannot Overwrite Pose in Pose Library
 Referenced by issue #107852, GPU Subdivision Causes Artifacts in Mesh Analysis Overlay
 Referenced by issue #107604, Crash when shading
+Referenced by issue #105788, Light show wireframe on alembic animation, and light pass throught some places of the mesh
