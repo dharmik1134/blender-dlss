@@ -5,3 +5,4 @@ Referenced by issue #131161, Overlay Next: Buggy Viewport Rotation Gizmo
 Referenced by issue #131131, Overlay Next: Clip view crashes Blender
 Referenced by issue #131133, Viewport Navigation Gizmo sometimes doesn't display the axis lines.
 Referenced by issue #131134, EEVEE Next decreases in performance as a animation is played on repeat
+Referenced by issue #131107, Hard Crash when doing Grease Pencil Surface Reproject
