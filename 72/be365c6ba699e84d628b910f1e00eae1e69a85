@@ -15,3 +15,4 @@ Referenced by issue #129013, Sculpt: Grab brush with mirror modifier causes arti
 Referenced by issue #128999, Smooth brush with deformation set to Surface doesn't show results until Rebuild BVH is run
 Referenced by issue #128972, UI: Linking external Scene then switching to it covers up Header bar
 Referenced by issue #128945, Crash on switching from Particle mode to Object mode
+Referenced by issue #128946, GPv3: can't select Materials in Modifier
