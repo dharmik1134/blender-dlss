@@ -1,3 +1,4 @@
 Referenced by issue #115203, Shading/texturing error when mesh is separated
 Referenced by issue #114747, Geometry Nodes Add Menu Opens Exponentially Slower And Fills RAM
 Referenced by issue #114066, While I am on Viewport shading mode, on Cycles render when I hit denoise on Viewport, blender instantly crashes. I tried with both optix and cuda  but it crashes every single time
+Referenced by issue #113806, Motion blur velocity attribute doesn't work on instanced geometry
