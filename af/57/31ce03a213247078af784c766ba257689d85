@@ -1,0 +1,1 @@
+Referenced by issue #117386, Intermittent crash EXCEPTION_ACCESS_VIOLATION on frame_change_post handler modifying object scales only during render/bake.
