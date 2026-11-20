@@ -10,3 +10,4 @@ Referenced by issue #72009, Blender crashes when solving motion tracking with ne
 Referenced by issue #71993, Tiny white/black squares appear on the object, in 3D viewer, in "Rendered" viewport shading.
 Referenced by issue #71994, Failed to cmake on x64 with MSVC
 Referenced by issue #71995, Texture Paint workspace crash with new (empty) scene
+Referenced by issue #71986, Alembic: object constraints animation no longer exported
