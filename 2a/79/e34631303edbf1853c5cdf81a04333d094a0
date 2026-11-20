@@ -1,2 +1,3 @@
 Referenced by issue #65870, GPU not working/Blender recognising wrong GPU
 Referenced by issue #63997, Weird z-fight during weight paint
+Referenced by issue #63808, Image sequence node in material does not update via keyframes correctly in Eevee rendered animation.
