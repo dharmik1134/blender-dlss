@@ -4,3 +4,4 @@ Referenced by issue #119290, Blender Crashed when naming file in Node Editor
 Referenced by issue #119133, 4.1 beta shade smooth geonode ingores all edge mark sharp both from manual marking or modifiers
 Referenced by issue #119090, UI Popover hides in favor of EnumProperty when aligned
 Referenced by issue #119070, Lasso Trim / Lasso Add crash when clicking after accessing through Sculpt menu
+Referenced by issue #119043, Realtime Compositor crash with an intricate node setup
