@@ -1,3 +1,4 @@
 Referenced by issue #119897, Redrawing the layout (?) from menu stops accepting key pressing (?)
 Referenced by issue #119648, Colorramp elements are not updated when changed via layout.prop()
 Referenced by issue #119596, NodeCurve -- Strange behavior when selecting multiple points.
+Referenced by issue #119584, Entering sculpting mode forces smooth normals when no active modifier is present
