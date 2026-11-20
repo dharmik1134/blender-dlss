@@ -2,3 +2,4 @@ Referenced by issue #129428, Sculpt: Crash after reverting `Voxel Remesh` with a
 Referenced by issue #128433, Regression: Tooltip text in light themes get outline/drop shadow
 Referenced by issue #128430, GPv3: Crash when using radius (shrink/fatten) opeartor
 Referenced by issue #128407, Blender crashes with a large Light Probe Volume Pool on Intel Arc
+Referenced by issue #128386, Grease Pencil: Lineart intersection does not respect collection context
