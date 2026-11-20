@@ -30,3 +30,4 @@ Referenced by issue #132109, Grease Pencil to Curves node selection input does n
 Referenced by issue #132085, API: `bpy.data.meshes.new_from_object` does not work for hair curves
 Referenced by issue #132079, Python error when adding modifier on Surface object
 Referenced by issue #132066, Blender crash when importing OpenTimelineIO Python module with EXCEPTION_ACCESS_VIOLATION
+Referenced by issue #132055, Array not working with plane in z direction
