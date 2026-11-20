@@ -1,1 +1,2 @@
 Referenced by issue #77839, Context menu for button does not display shortcuts with default value of properties
+Referenced by issue #77593, OptiX viewport denoising does not work when preferences are set to CUDA (works with final render however)
