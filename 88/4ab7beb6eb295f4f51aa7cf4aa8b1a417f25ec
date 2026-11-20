@@ -1,2 +1,3 @@
 Referenced by issue #147310, Crash when closing from Video Editing
 Referenced by issue #145007, Various GeoNodes Missing Node Title Tooltip
+Referenced by issue #144910, Cycles OptiX: When adjusting material properties that enables shader ray tracing, the material will momentarily render incorrectly
