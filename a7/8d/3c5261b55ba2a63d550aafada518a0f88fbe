@@ -2,3 +2,4 @@ Referenced by issue #92636, Procedural texture "Camo" not rendering correctly in
 Referenced by issue #91933, data transfer breaks if more than one remesh is above it in the stack.
 Referenced by issue #91861, shadowcatcher objects appear black in the environment pass, makes it impossible to comp in the environment without rendering a second time with only the environment visible.
 Referenced by issue #91831, Denoising incomplete render tiles
+Referenced by issue #91788, adding a movie strip to the video sequence editor changes the scene frame rate, this breaks all alembic currrently in use by the scene if they have a different framerate
