@@ -6,3 +6,4 @@ Referenced by issue #66438, Bake's Ray Distance only considers one side of the f
 Referenced by issue #66435,  blender crash when evaluated depsgraph object is created in invoke and referenced while redoing
 Referenced by issue #66392, Keyframes and drivers on custom nodes properties seem not working
 Referenced by issue #66371, 2.80 FBX Tail bone locations incorrect.
+Referenced by issue #66372, Convert to mesh with subdivision breaks topology
