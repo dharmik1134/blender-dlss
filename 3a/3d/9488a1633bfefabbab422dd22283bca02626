@@ -2,3 +2,4 @@ Referenced by commit 34e29440f7a, Fix #107151: Multires data from external file 
 Referenced by commit 5a97b282e99, Fix (unreported) crash when importing data with custom normals.
 Referenced by issue #113358, Regression: EEVEE: Crash on extract UV from evaluated mesh with open UV Editor and selection
 Referenced by issue #109583, Regression: Crash on COW delete of shared custom data
+Referenced by issue #107151, Regression: Multires data is not loaded if it comes from an external file
