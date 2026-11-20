@@ -25,3 +25,4 @@ Referenced by issue #43322, Crash
 Referenced by issue #43323, Moving bone tail with snapping on results in undesired positioning
 Referenced by issue #43334, Object's viewport color changes when editing in Full Screen Mode
 Referenced by issue #43309, Strange behavior during blend file save
+Referenced by issue #43310, GPU memory explode since version 2.73
