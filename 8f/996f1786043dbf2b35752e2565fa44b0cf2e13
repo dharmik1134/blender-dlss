@@ -5,3 +5,4 @@ Referenced by issue #127166, Undoing dyntopo stroke causes affected vertices to 
 Referenced by issue #126865, Regression: Added movie has incorrect length
 Referenced by issue #126826, VSE: Video rendering extremely slow with effects in 4.3
 Referenced by issue #126586, Grease Pencil: Vertex and edge sizes don't respect theme settings
+Referenced by issue #126587, GPv3: Select less not working if all points in stroke selected
