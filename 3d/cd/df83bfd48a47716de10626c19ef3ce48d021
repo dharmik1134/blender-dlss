@@ -1,3 +1,4 @@
 Referenced by issue #73765, Workbench's X-ray not showing correctly
 Referenced by issue #73767, ambient occlusion and shade smooth
 Referenced by issue #73748,  Viewport display issue, Infront disappearing/glitched while in Xray mode
+Referenced by issue #73675, rB0a95a0852eb1 tags all objects in a scene for depsgraph update when leaving edit mode, causing significant lag.
