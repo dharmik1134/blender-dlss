@@ -2,3 +2,4 @@ Referenced by issue #88497, VSE UI Regression: Text of transformed strips is col
 Referenced by issue #88500, Maximize button in the header is broken
 Referenced by issue #88466, VSE: If Movie strip is under a Sound strip it becomes invisible
 Referenced by issue #88452, Geometry Node: Point Separate crash on curves/splines
+Referenced by issue #88444, Macos 10.13.6 High Sierra cannot run new built of 2.93 beta and 3.0.0 alpha
