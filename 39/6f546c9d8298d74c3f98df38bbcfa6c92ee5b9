@@ -16,3 +16,4 @@ Referenced by issue #134320, Crashes when leaving camera view back to orthograph
 Referenced by issue #133920, Texture image not automatically changing to on object with multiple materials
 Referenced by issue #133348, Viewport Shading Crashes the Program
 Referenced by issue #133122, Adaptive Subdivision introduces shading artifacts
+Referenced by issue #133075, Blendshape Normals Appear Flat in Unity when set to Import
