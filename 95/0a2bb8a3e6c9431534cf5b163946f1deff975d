@@ -1,1 +1,2 @@
 Referenced by commit d75808fdf09, Fix: Node editor drawing stack use after scope
+Referenced by issue #146985, Fix: Node editor drawing stack use after scope
