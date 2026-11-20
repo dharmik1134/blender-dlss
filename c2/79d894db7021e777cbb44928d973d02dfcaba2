@@ -1,3 +1,4 @@
 Referenced by commit 218317b8b9b, Fix #147381: VSE preview shows incorrect transparency for masks
 Referenced by issue #150156, VSE: Preview artifacts when images have non-zero RGB in transparencies (e.g. some WebP)
 Referenced by issue #147892, Fix #147381: VSE preview shows incorrect transparency for masks
+Referenced by issue #147381, VSE: Mask application transparency incorrect in preview (5.0 regression)
