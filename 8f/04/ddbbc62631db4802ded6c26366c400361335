@@ -1,1 +1,2 @@
 Referenced by commit ac97893dfc7, Fix T88411: Draw frame node text when label is empty
+Referenced by issue #88411, Text in Frame's node won't render if Label is empty
