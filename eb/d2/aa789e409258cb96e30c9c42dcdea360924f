@@ -1,2 +1,3 @@
 Referenced by issue #85930, Custom Property Error : Wrong Subtype
 Referenced by issue #85688, ExportHelper: filename_ext change is appended to the previous name + ext instead of changing ext
+Referenced by issue #85591, Particles not distributed properly in a mesh with shape keys or displacement modifier.
