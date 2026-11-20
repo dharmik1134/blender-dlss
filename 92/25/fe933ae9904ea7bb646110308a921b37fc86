@@ -3,3 +3,4 @@ Referenced by issue #88684, Regression: Workbench, shading blinking when object 
 Referenced by issue #88685, Crash 3.0: blender crashes on file open (2.92 file with geometry nodes)
 Referenced by issue #88659, Geometry Nodes Curve to Mesh shows wrong twisting
 Referenced by issue #88660, Geometry Nodes Crash - Render Instances with Attribute Transfer applied in Cycles
+Referenced by issue #88663, VSE UI: Operators missing "Wait for input" so they can be exposed in the menus
