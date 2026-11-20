@@ -6,3 +6,4 @@ Referenced by issue #75898, The UI text font in 2.90 with anti-aliasing off look
 Referenced by issue #75902, Workbench render crash
 Referenced by issue #75882, Blender crashes when click on shading tab
 Referenced by issue #75885, Mesh deform modifier not updating when rotating modified object in viewport
+Referenced by issue #75886, Blender Crash when open file from 2.82a
