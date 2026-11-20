@@ -15,3 +15,4 @@ Referenced by issue #159876, Significant performance regression in EEVEE benchma
 Referenced by issue #159877, Principled BSDF thinfilm test looks different between OptiX OSL and other backends
 Referenced by issue #159879, Denoising albedo for rough metals is different with OptiX OSL
 Referenced by issue #159880, Vulkan AMD Windows: Crash rendering implicit volume scene
+Referenced by issue #159873, 5.3.0 a: Crash when trying to draw
