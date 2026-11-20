@@ -1,2 +1,3 @@
 Referenced by commit 88b335aa0fa, Fix #98572: handle the 'mirror' texture wrap mode for USD materials
 Referenced by issue #118947, Fix #98572: handle the 'mirror' texture wrap mode
+Referenced by issue #96458, USD Importer - not respecting output channels
