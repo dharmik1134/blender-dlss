@@ -12,3 +12,4 @@ Referenced by issue #77338, June 3 2020 (today's) 2.90 Alpha version crashing co
 Referenced by issue #77315, Selection Highlighting (Outline Selected) not working in complex scene
 Referenced by issue #77296, Image viewer shows colour banding when the denoise node is used.
 Referenced by issue #77226, Eyedropper does not work from another blender instance
+Referenced by issue #76301, Crash when selecting face sets in vertex paint mode on macos
