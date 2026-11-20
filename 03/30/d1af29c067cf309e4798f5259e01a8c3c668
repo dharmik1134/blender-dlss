@@ -48,3 +48,4 @@ Referenced by issue #82265, Crash on grease pencil interpolate all layers
 Referenced by issue #82215, Incorrect Face orientation in Screw modifier.
 Referenced by issue #82206, Switching Directly from Edit mode with hidden faces to sculpt mode causes vertices from the hidden faces to appear.
 Referenced by issue #82077, Tools popup error in the image editor.
+Referenced by issue #82081, Color Management render view only has 'standard'
