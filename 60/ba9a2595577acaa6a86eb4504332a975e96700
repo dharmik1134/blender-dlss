@@ -7,3 +7,4 @@ Referenced by issue #141507, The shadow resolution of Eevee's sunlight performs 
 Referenced by issue #141486, Geometry Nodes: Different result depends on the fact if nodes is in zone or not
 Referenced by issue #141488, Cycles and Workbench: There is extra volume voxel
 Referenced by issue #141234, Snake Hook brush rake doesn't work correctly with radial symmetry
+Referenced by issue #141235, Unable to pick any brush from the Asset Popup
