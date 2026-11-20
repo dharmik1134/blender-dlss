@@ -1,3 +1,4 @@
 Referenced by commit de4d783ff64, Fix #160549: warning when listing the region types of a Sequencer editor
 Referenced by commit dbed07c316d, Fix #158713: VSE: Shortcut conflict during text editing
 Referenced by issue #160573, Fix #160549: warning when listing the region types of a Sequencer editor
+Referenced by issue #160549, Bl 5.2B - Python - Unexpected intrusive warning message while looping on Sequencer area regions
