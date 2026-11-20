@@ -11,3 +11,4 @@ Referenced by issue #75610, Outliner select hierarchy parent and children drag'n
 Referenced by issue #75612, Keying menu drawing causes crash
 Referenced by issue #75613, In front setting not working at the Viewport Display (Multiple versions of Blender)
 Referenced by issue #75614, Crash when Navigation Controls are off
+Referenced by issue #75599, Face Selection bug in Vertex, Weight and Texture Paint mode with Subdivision modifier
