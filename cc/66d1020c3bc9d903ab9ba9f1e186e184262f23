@@ -41,3 +41,4 @@ Referenced by issue #99479, Brush paints texture incorrectly on uv map while pai
 Referenced by issue #99364, Regression: Unable to select bones with custom shape and custom shape transform override, while shape display is turned off
 Referenced by issue #99336, Can't weight paint on the other side of mirrored meshes
 Referenced by issue #99261, Driver relationship is broken in linked scenes, when override is done in wrong order
+Referenced by issue #99269, first pan/zoom doesn't get recognized when window isn't active
