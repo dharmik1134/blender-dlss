@@ -1,3 +1,4 @@
 Referenced by issue #70303, join objects produces buggy results in materials
 Referenced by issue #70300, Eevee and Cycles - Subparticles not rendering
 Referenced by issue #70056, sculpting in solid-mode doesnt update shrinkwrap modifier
+Referenced by issue #70057, shrinkwrap curve points creates spikes in curve
