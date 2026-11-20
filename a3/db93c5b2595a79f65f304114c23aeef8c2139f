@@ -77,3 +77,4 @@ Referenced by issue #155895, Splash Screen workspaces crashes blender (except th
 Referenced by issue #155896, Erro no comando EDIT MODE
 Referenced by issue #155892, 3D viewport: Orbit with Alt key does not work until second mouse click (with Blender Keymap and with Emulate 3 Button Mouse)
 Referenced by issue #155850, Image Coordinates issue when cropped by viewport area in active camera view
+Referenced by issue #155844, Orbit direction in the 3d-viewport using touchpad is sensitive to factors like compiler, CPU architecture, and trackpad model
