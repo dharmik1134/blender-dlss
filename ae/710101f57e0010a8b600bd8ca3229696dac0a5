@@ -1,3 +1,4 @@
 Referenced by issue #145311, Cycles: Switch to HIP SDK 6.4.2 on Windows
 Referenced by issue #139836, Cycles: Revert non-essential kernel changes to fix HIP bugs
 Referenced by issue #139071, Cycles HIP: Volumes render with tile artifacts on RDNA2
+Referenced by issue #136521, Vulkan: There is too much delay in 3d viewport
