@@ -50,3 +50,4 @@ Referenced by issue #45005, RGB Curves in Cycles Shaders Fac not working properl
 Referenced by issue #45006, curve imported  bug
 Referenced by issue #45001, Unexpected results when exporting from Blender as an ,obj .  When importing back into a blender file.
 Referenced by issue #44958, Changing library path
+Referenced by issue #44964, Bisect tool
