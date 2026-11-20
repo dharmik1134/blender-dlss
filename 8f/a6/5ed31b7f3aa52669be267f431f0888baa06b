@@ -4,3 +4,4 @@ Referenced by issue #65615, Old/inconsistent behaviour for select tool (press/dr
 Referenced by issue #65620, Sculpting brush size jumping
 Referenced by issue #65621, Wireframe partially disappear with shrinking camera limit in ortho-view
 Referenced by issue #65580, Current Grease Pencil Noise Modifier is broken, or does not appear to be useful
+Referenced by issue #65584, OpenGL render bugs with JACK
