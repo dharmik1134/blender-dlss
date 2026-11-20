@@ -34,3 +34,4 @@ Referenced by issue #100879, Bake Action fails with "Nothing to Bake" if the Arm
 Referenced by issue #100869, cycles white pixels
 Referenced by issue #100871, Blender crash on resizing and adjusting the icing laye
 Referenced by issue #100849, Having one Blender instance open prevents a second instance from opening
+Referenced by issue #100830, Wrong transform "orient_matrix" after resize from console
