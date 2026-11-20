@@ -1,3 +1,4 @@
 Referenced by issue #87337, Video editing (outline on the border of white text strip on a white background)
 Referenced by issue #87131, SVG as Grease Pencil import: SVG Elements with both Stroke and Fill render incorrectly
 Referenced by issue #87118, 3D_POLYLINE_UNIFORM_COLOR shader not displaying
+Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
