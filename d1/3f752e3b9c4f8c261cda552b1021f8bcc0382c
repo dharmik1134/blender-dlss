@@ -12,3 +12,4 @@ Referenced by issue #165831, Crash in seq::cache_settings_changed when setting S
 Referenced by issue #165814, Sculpt: Many brushes with View Plane & Projected Falloff have no effect
 Referenced by issue #165817, Undo / redo across the first undo step after opening a file re-evaluates every Geometry Nodes object, even unchanged ones
 Referenced by issue #165794, AOV alpha coupled to Surface alpha in EEVEE and viewport
+Referenced by issue #165778, Crashes when selected armature bone enters edit mode
