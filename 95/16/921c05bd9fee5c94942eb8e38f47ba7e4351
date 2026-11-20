@@ -9,3 +9,4 @@ Referenced by issue #75971, Text Object Overlays disappear when Fill Mode is set
 Referenced by issue #74096, Texture paint. Masking overlay can`t be hidden (regression bug)
 Referenced by issue #73406, Navigating 3D Viewport while Armature is selected, causes AMDGPU crash
 Referenced by issue #72957, Crash using Eye dropper in Edit mode with X-ray
+Referenced by issue #72871, Overlay: 'Show Cone' for Spotlights is much smaller than before
