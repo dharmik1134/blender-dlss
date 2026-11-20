@@ -22,3 +22,4 @@ Referenced by issue #73723, Motion path not updating
 Referenced by issue #73637, Alembic Normals Should Not Be Recalculated
 Referenced by issue #73598, Pose options - Auto IK. Bones move on release
 Referenced by issue #73557, lattice doesn't update after ctrl+z'ing
+Referenced by issue #73459, Eevee Depth of Field - artifacts at the edges of the frame
