@@ -2,3 +2,4 @@ Referenced by issue #87174, Inconsistency between two vertex extrusion methods (
 Referenced by issue #87175, Vertex duplication with skin modifier, Late visual update
 Referenced by issue #87165, EEVEE Geometry nodes Point Separate node causes motion blur glitches
 Referenced by issue #87149, Color picker value not working as expected
+Referenced by issue #87150, Points’ appearance in orthographic mode
