@@ -1,2 +1,3 @@
 Referenced by issue #148914, GPU: Curve out of bound read
 Referenced by issue #148890, Spin Tool Imprecise at High Step Count
+Referenced by issue #148896, Crash in blender::workbench::mesh_has_color_attribute
