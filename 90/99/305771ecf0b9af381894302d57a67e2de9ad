@@ -12,3 +12,4 @@ Referenced by issue #62746, Blender 2.8. Autosnapping to vertexes doesn't work w
 Referenced by issue #62737, 'Snap during transform' enabled doesn't work with Scale and Rotate
 Referenced by issue #62719, rendering face dots from the reverse side of mesh
 Referenced by issue #62720, Importing Alembic Mesh Causes Blender To Crash As Well As Alembic Sequences/Playback of Alembic sequences does not work
+Referenced by issue #62727, Split kernel error: failed to load kernel_path_init in 2.8 Cycles, Blender crashes.
