@@ -32,3 +32,4 @@ Referenced by issue #155792, Complex Solidify from previous version crashes 5.1.
 Referenced by issue #155641, Fix #155611: Crash when using position node tool in Sculpt Mode
 Referenced by issue #155611, Crash Node Tool In Sculpt mode
 Referenced by issue #155555, 5.1 Animation performance regression
+Referenced by issue #155289, Fix: Wrong UV layer name conflict detection in customdata versioning
