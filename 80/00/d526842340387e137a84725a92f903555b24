@@ -1,1 +1,2 @@
 Referenced by issue #100872, Crash when creating geometry nodes in a for-loop with Python
+Referenced by issue #100796, Curve to mesh wont work depending on transform for Bezier type
