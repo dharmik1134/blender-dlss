@@ -90,3 +90,4 @@ Referenced by issue #155692, Packed Node Group gets rid of its output after prev
 Referenced by issue #155694, render
 Referenced by issue #155675, Cloud Rig : Curve With Hooks - Hooks duplications.
 Referenced by issue #155678, Disappearing and corrupted icons in Blender UI with Mesa 26.0.2
+Referenced by issue #155683, VSE: in-preview text editing buggy if repainting the frame is slow & prefetch is on
