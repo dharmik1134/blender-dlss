@@ -9,3 +9,4 @@ Referenced by issue #86779, Displacement not using correct information for insta
 Referenced by issue #86782, OpenCL blender crash on linux
 Referenced by issue #86785, Shading Artefacts 2.93 Alpha M1 Mac
 Referenced by issue #86660, Undefined behaviour in specular_occlusion is visible on Apple M1
+Referenced by issue #86615, Eevee glitches in latest update
