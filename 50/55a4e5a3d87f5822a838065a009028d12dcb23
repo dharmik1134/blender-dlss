@@ -8,3 +8,4 @@ Referenced by issue #138391, Fbx freezes/crashes? on Export
 Referenced by issue #138368, Vulkan. Code marked as unreachable has been executed.
 Referenced by issue #138357, Vulkan: White Noise Texture Causes Outline Artifact
 Referenced by issue #138360, Batch-Generate Previews fails to save
+Referenced by issue #138364, Geometry Nodes: "Sample Index" on Point doesn't work for Grease Pencil
