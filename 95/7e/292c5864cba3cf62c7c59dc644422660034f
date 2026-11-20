@@ -3,3 +3,4 @@ Referenced by issue #87252, 2.93 file output node broken with more than 4 inputs
 Referenced by issue #84823, Adding more inputs to the File Output node and then hit render crashes Blender
 Referenced by issue #84649, Quick liquid causing crash on scale operation
 Referenced by issue #84651, Weight Paint Gradient Tool doesn't consider Auto-Normalize
+Referenced by issue #84642, VSE: Reassigning transform strip with keyframed properties does not move keyframes
