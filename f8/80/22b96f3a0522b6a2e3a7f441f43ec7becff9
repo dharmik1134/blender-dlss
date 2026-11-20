@@ -11,3 +11,4 @@ Referenced by issue #69251, Subdivision Surface- Edge Crease - BUG
 Referenced by issue #69244, color space turns back to default preset sRGB when changing texture in shader editor
 Referenced by issue #69209, Snap does not work properly with "Surface" object
 Referenced by issue #68843, Invalid (pink) shader when using wireframe node [ Eevee ]
+Referenced by issue #68763, Smooth Brush not working in LookDev or Rendered Mode
