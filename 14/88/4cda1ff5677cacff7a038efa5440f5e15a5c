@@ -8,3 +8,4 @@ Referenced by issue #63600, VSE strip modifiers constantly segfaults on a .blend
 Referenced by issue #63601, Eevee does not respect Alpha Transparent setting in Rendered Viewport shading mode with an Environment Texture (HDRI) as the background
 Referenced by issue #63602, Alpha Blend Mode closes the software
 Referenced by issue #63583, Grease Pencil Blend Modes Generate a thin line with BG color
+Referenced by issue #63587, Clipping region (Alt B) crashes
