@@ -11,3 +11,4 @@ Referenced by issue #64093, Look Dev Preview's balls are huge!
 Referenced by issue #64096, Z-Fighting when undoing a weight paint
 Referenced by issue #64073, Incorrect outline in object mode
 Referenced by issue #64075, Blender crashes if you add a motion path to the bones
+Referenced by issue #64072, Blender 2.8 DynamicPaint: Bake failed: Canvas mesh not updated
