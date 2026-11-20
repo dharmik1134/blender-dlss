@@ -4,3 +4,4 @@ Referenced by issue #158853, pyGPU: Crash on switching between rendered and mate
 Referenced by issue #156958, 5.2 tooltip typo: Converting curve types' tooltip for "Threshold" has an extra "for".
 Referenced by issue #156952, Error if Brushstroke Tools add-on is enabled
 Referenced by issue #156938, Cycles volume generated texture coordinate is broken
+Referenced by issue #155844, Orbit direction in the 3d-viewport using touchpad is sensitive to factors like compiler, CPU architecture, and trackpad model
