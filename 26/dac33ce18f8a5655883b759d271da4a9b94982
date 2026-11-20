@@ -2,3 +2,4 @@ Referenced by issue #92949, INSTANCE can't deal correct with MATERIAL space coor
 Referenced by issue #92743, Render border outside view OptiX denoising crash
 Referenced by issue #92250, Eevee Render crash with Motion Blur and Overscan
 Referenced by issue #92189, Illegal address in CUDA queue copy_from_device (integrator_shade_surface integrator_sorted_paths_array prefix_sum)
+Referenced by issue #92030, Geometry Nodes: Crash when hovering over socket.
