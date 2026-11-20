@@ -1,2 +1,3 @@
 Referenced by issue #86056, Blender not opening
 Referenced by issue #85980, Eevee diffuse colour pass goes white before showing result
+Referenced by issue #85549, GPencil's draw tool has its strokes offset after using fill tool
