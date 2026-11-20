@@ -3,3 +3,4 @@ Referenced by issue #74775, Blender stopped rendering animations
 Referenced by issue #73472, Saving After Relocating a Linked Blend File Crashes
 Referenced by issue #73296, Blender starts on slower GPU, interface and 3D viewport laggy
 Referenced by issue #73277, Alt-Drag (multi-editing) fails for HSV color buttons
+Referenced by issue #73251, EEVEE Indirect Baking Crash
