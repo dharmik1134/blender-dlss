@@ -3,3 +3,4 @@ Referenced by commit 7acd7e1246c, UI: Rewrite asset shelf preview loading
 Referenced by commit 5055adc1c0b, Fix: Preview images didn't load progressively as intended
 Referenced by issue #154079, Fix #150500: Crash deleting material with unfinished icon preview render
 Referenced by issue #131871, UI: Rewrite asset shelf preview loading
+Referenced by issue #95653, Split Asset and File Browser frontend, implement Grid View
