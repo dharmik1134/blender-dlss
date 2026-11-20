@@ -4,3 +4,4 @@ Referenced by issue #108571, Regression: OBJ Import crashes
 Referenced by issue #108538, quaternion rotation values changing to inverse of what's needed when rotating beyond limits of current quaternion segment
 Referenced by issue #106845, Geometry Nodes: Extrude Mesh node with individual mode disabled to watertight mesh causes crash
 Referenced by issue #106828, Regression: Geometry Nodes: Extrude Mesh node to faceless mesh causes crash
+Referenced by issue #106786, Eevee: MacOS/ATI doesn't work.
