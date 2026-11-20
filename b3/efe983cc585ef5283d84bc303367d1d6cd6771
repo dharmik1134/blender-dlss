@@ -62,3 +62,4 @@ Referenced by issue #149834, Keyframes reverse/scale incorrectly in 2D animation
 Referenced by issue #149815, Crash When Opening Preferences  v4.5.4 (more specs below)
 Referenced by issue #149819, CPU vs GPU - different render result in Cycles
 Referenced by issue #149795, Sculpt Mode Crash With Grab 2D Brush While "Grab Active Vertex" Enabled
+Referenced by issue #149765, VSE: Preview doesn’t update when editing "Frame Number" in Speed Control
