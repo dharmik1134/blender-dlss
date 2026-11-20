@@ -9,3 +9,4 @@ Referenced by issue #134788, Selecting a custom node editor for the first time s
 Referenced by issue #134767, 4.4 Pose Assets saved to library don't appear under the library's "current file" library
 Referenced by issue #134731, NDOF zooming stops far from the model
 Referenced by issue #134732, NDOF zooming stops far away from the object
+Referenced by issue #134737, Nodes: Parenting a panel to one of its children deletes panel and all its children
