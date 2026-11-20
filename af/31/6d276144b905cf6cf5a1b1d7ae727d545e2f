@@ -8,3 +8,4 @@ Referenced by issue #84134, Blender 2.92 crashing when editing fractured mesh
 Referenced by issue #84136, 2.92 blender, grease pencil custom brushes data is not being saved
 Referenced by issue #84124, Weird cursor offset  with wintab enabled on Wacom Intuos S tablet
 Referenced by issue #84128, Alpha slider on a node's color input acts buggy if a value greater than 1 is given
+Referenced by issue #84091, Crash when going to Properties Editor object properties with Custom Property containing nested dictionary [named "asset_data"]
