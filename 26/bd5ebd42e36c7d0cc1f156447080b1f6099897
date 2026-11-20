@@ -62,3 +62,4 @@ Referenced by issue #72751, Timeline crash from overridden scene
 Referenced by issue #72735, Missing developer extras
 Referenced by issue #72739, Error instantiating bpy.types.VertexStringProperties
 Referenced by issue #72731, Viewport icons dissapering, picking in 3D view not possible
+Referenced by issue #72718, [ SOLVED ! ] Grease pencil layers suddenly not editable anymore. Eraser, Sculpt and stroke edit tools have no effects.
