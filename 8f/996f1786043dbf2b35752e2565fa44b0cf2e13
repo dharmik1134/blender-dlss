@@ -2,3 +2,4 @@ Referenced by issue #131194, Crash when loading blend files with complicated geo
 Referenced by issue #128143, Sculpt: Face Set Paint brush does not relax the borders with Shift key anymore.
 Referenced by issue #127356, Sculpt Mode: Mask Expand doesn't snap to Face Sets
 Referenced by issue #127166, Undoing dyntopo stroke causes affected vertices to disappear
+Referenced by issue #126865, Regression: Added movie has incorrect length
