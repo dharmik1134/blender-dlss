@@ -4,3 +4,4 @@ Referenced by issue #112348, Removing a quick favorite leaves sub-levels of enum
 Referenced by issue #112310, NodeSocketInterfaces are not created via Api. Bug?
 Referenced by issue #112302, Unexpected space between enum in pie.
 Referenced by issue #112211, X-Ray with MatCap and layered geometry gives strange distortion.
+Referenced by issue #111688, Overlays do not work properly
