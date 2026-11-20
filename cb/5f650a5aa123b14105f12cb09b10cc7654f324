@@ -4,3 +4,4 @@ Referenced by issue #116082, Changing the broken group results in a crash.
 Referenced by issue #115981, Error with stripes when using edge pan(?)
 Referenced by issue #115625, Syntax highlighting for `@` stops at a point.
 Referenced by issue #115395, Regression: Custom category for custom node is not available for the rest. Bug?
+Referenced by issue #115118, Can't undo annotation strokes in edit mode
