@@ -1,1 +1,2 @@
 Referenced by commit c51cfbbc7f7, Fix own mistake in recent rB8b2a45052093, broke saving render results as images in some cases.
+Referenced by issue #49815, Blender always reverts to RGBA when using Save As Image
