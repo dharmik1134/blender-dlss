@@ -7,3 +7,4 @@ Referenced by issue #148147, [4.5.0α-5.1α] Information Text No Longer Visible
 Referenced by issue #148092, Spin function
 Referenced by issue #147880, Multiresolution on spheres and subdivide then shrinkwrap works weird
 Referenced by issue #147738, Video sequencer RENDER - animation
+Referenced by issue #147719, Dopesheet snapping can not be toggled with `Shift + Tab`
