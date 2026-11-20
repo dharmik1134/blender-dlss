@@ -1,1 +1,2 @@
 Referenced by commit 691f9218b5e, Fix #161197: Auto IK regression
+Referenced by commit a28091feec7, Fix #157474: Blender crash when using undo while editing pose
