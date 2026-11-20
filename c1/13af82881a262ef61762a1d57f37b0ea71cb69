@@ -46,3 +46,4 @@ Referenced by issue #79812, Quadriflow Remesh: Undoing the next operator also re
 Referenced by issue #79798, Loading render kernels takes eternity
 Referenced by issue #79802, Box Selection with Backface Culling ON does not select Objects backfaced to view
 Referenced by issue #79789, Performance regression, macOS viewport FPS slower in 2.83 than on 2.82
+Referenced by issue #79793, Blender crashing on Mac OS Catalina when changing scenes + crashing upon startup when opening certain .blend files
