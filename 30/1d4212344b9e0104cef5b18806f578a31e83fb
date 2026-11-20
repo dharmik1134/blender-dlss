@@ -1,1 +1,2 @@
 Referenced by issue #150713, Assets: Add second IDProps to MetaData, to support py-defined RNA data.
+Referenced by issue #150416, Can no longer save PointerProperty to AssetMetaData in Blender 5.0
