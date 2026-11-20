@@ -1,2 +1,3 @@
 Referenced by issue #38515, Menu tooltip description taking over other menus
 Referenced by issue #38521, blender crashes when scaling all vertex radii to zero when skin modifier present
+Referenced by issue #38503, Blender crash : sengmentation fault (core dumped)
