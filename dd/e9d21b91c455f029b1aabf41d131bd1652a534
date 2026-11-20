@@ -6,3 +6,4 @@ Referenced by issue #155483, Fix: XR: Missing view smooth turning analog interpo
 Referenced by issue #154155, Fix: XR: Ineffective vignette default versioning due to previously mismatched defaults
 Referenced by issue #152630, XR: Movement Vignette logic refactor and improvements
 Referenced by issue #151927, VR Vingette can not be disabled
+Referenced by issue #147155, 5.0: Crash opening a file created with recent build
