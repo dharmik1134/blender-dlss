@@ -11,3 +11,4 @@ Referenced by issue #85780, Boolean (Exact) Issue w/ overlapping geometry
 Referenced by issue #85766, Lookdev wireframe glitches
 Referenced by issue #85775, Workbench. Viewport anti-aliasing (AA) on solid surface became blurry
 Referenced by issue #85760, Sculpt pressure sometimes start too big
+Referenced by issue #85753, Default UVs for Icosphere are flipped horizontally
