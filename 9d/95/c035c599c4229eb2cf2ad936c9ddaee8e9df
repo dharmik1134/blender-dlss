@@ -1,2 +1,3 @@
 Referenced by issue #73081, Overlay Engine: Outline AA quality regression
 Referenced by issue #73028, bevel modifier not working really well with bevel weights
+Referenced by issue #73014, Marker sync does not work correctly if moving strip so it overlaps another strip
