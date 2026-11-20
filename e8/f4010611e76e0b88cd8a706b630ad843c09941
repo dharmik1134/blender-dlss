@@ -1,2 +1,3 @@
 Referenced by commit 1cbd0f5a858, Refactor: Improve access to object data bounds
 Referenced by commit 383a145a190, Mesh: Share normals caches by splitting vertex and face calculation
+Referenced by commit 97a8bb450cd, Fix #103387: Radius affects curves bounding box
