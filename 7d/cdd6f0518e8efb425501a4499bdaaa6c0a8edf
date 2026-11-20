@@ -3,3 +3,4 @@ Referenced by issue #165588, libraries.write crashes copying a newly created sce
 Referenced by issue #164105, GLTF Export - Crash exporting Unlit material with UDIM texture
 Referenced by issue #162582, Crash rendering at very small resolution using Cycles with both GPU & CPU
 Referenced by issue #162455, Linked geometry nodes modifiers ignore "Default Attribute"
+Referenced by issue #162462, STL export is extremely slow in complex scenes in Blender 5.2
