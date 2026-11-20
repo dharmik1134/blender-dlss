@@ -2,3 +2,4 @@ Referenced by issue #123508, Shade Auto Smooth returns No Asset Found at Path
 Referenced by issue #122691, NameError: name 'bl_info' is not defined
 Referenced by issue #122679, Adding Mesh Circle and tapping the "Z" hotkey causes a crash
 Referenced by issue #122680, Search in Addons / Extensions doesnt seem to work
+Referenced by issue #122681, Hue slider jumping to zero position if saturation value equal to zero
