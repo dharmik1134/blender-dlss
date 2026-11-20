@@ -3,3 +3,4 @@ Referenced by issue #75216, switching from dynotopo to regular sculpt makes face
 Referenced by issue #75111, Crash | Mataflow Liquid Sim | when using Obstacle with Armature and Sampling Substeps > 0
 Referenced by issue #75102, Anti-Aliasing settings don't affect GPencil
 Referenced by issue #75103, Fluid: Crash with quick smoke volume in lookdev mode with scene world
+Referenced by issue #75093, GPencil: The box-erase tool deletes vertices outside the selected area
