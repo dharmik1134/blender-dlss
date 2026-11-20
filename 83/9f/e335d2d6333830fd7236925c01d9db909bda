@@ -7,3 +7,4 @@ Referenced by issue #76271, GG slide clamp in adjust operation popup work wrong
 Referenced by issue #76229, Face Sets and Masking in Sculpt Mode Not Visible on Meshes Using 'In Front'
 Referenced by issue #76230, Skin modifier is unstable if combined with other modifiers
 Referenced by issue #76223, 2.83 Crash using compositing nodes
+Referenced by issue #76214, Compositor crash in Blender 2.83 latest build
