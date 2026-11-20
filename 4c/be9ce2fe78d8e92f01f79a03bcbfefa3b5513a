@@ -1,2 +1,3 @@
 Referenced by issue #155376, Overlay Grid visible around objects through other objects (more noticeable in low light conditions)
 Referenced by issue #155383, Sculpt with a texture with base shape key drops down the performance
+Referenced by issue #155374, Sculpting with Dyntopo in diferent Shape Keys results on a destroyed mesh
