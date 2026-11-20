@@ -9,3 +9,4 @@ Referenced by issue #140485, Breakdown tool not working in newer 4.5.0 builds
 Referenced by issue #140181, Sculpt: Revert recently introduced brush strength curve changes
 Referenced by issue #140188, Vulkan right clicking while in edit mode causes crash
 Referenced by issue #140167, Fix #140162: Root and Sphere strength curves corrupt mesh
+Referenced by issue #140143, Fix #140120: Multiplane Scrape behaves incorrectly
