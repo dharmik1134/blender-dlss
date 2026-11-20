@@ -10,3 +10,4 @@ Referenced by issue #72092, Clay Strips Brush stroke crash Blender 2.82
 Referenced by issue #72093, UI of Dropdown Menus : long list of EnumProperty Items (ColorSpace, Language, RemapUser ID) is partially hidden
 Referenced by issue #72082, Chooses coordinate axes does not affect on location transformation at sidebar
 Referenced by issue #72069, Smooth Vertices called from the F3 operator search will put you in a modal without knowing [doesnt execute immediately]
+Referenced by issue #72071, Blender crashes upon moving extruded vertices/edges with edge snapping enabled
