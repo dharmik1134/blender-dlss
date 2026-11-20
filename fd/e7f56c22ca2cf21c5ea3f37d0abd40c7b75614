@@ -1,1 +1,2 @@
 Referenced by issue #157116, Exporting STL uses render modifier settings instead of viewport
+Referenced by issue #156506, Cycles texture cache causes much longer render times.
