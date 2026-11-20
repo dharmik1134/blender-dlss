@@ -16,3 +16,4 @@ Referenced by issue #44143, Objects created at the same point move together, but
 Referenced by issue #44146, Ambiant Occlusion - Little circle in orthographic view
 Referenced by issue #44120, hard Crach during Soliving a motion Track
 Referenced by issue #44069, Calling LibLoad and LibFree multiple times on a file that plays an Action crashes Blender
+Referenced by issue #44071, very important bug you should fix it quickly
