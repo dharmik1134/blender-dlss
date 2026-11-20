@@ -3,3 +3,4 @@ Referenced by issue #135140, Regression: keyframes not initialized for video seq
 Referenced by issue #135003, Open Shading Language Image Texture node Alpha mode except "None" does not render images without an Alpha channel
 Referenced by issue #134980, Crash when enter in Draw Mode in Grease Pencil
 Referenced by issue #134879, GLTF Export Ignores Metallic and Roughness When Not Directly Set on Principled BSDF
+Referenced by issue #134840, linking of object or collection from inside an already linked collection does not work
