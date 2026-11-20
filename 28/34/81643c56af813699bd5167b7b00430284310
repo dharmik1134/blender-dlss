@@ -1,0 +1,1 @@
+Referenced by issue #90147, Object with surface deform modifier and particle system on alembic leads to halt if mblur is enabled (fix needs backporting to 2.93 LTS)
