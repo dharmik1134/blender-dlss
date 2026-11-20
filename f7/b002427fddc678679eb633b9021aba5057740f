@@ -4,3 +4,4 @@ Referenced by issue #141721, Nodes: 'Set Curve Resolution' broken with particula
 Referenced by issue #141377, 5.0 Suggest restoring the bump node to the original default settings parameters in 4.2
 Referenced by issue #141325, Convert Attribute operator not working
 Referenced by issue #141332, VSE API: movie_strip_add crashes Blender
+Referenced by issue #141293, UV Editor: Lock Pinned Islands in UV packing not working with UDIMs
