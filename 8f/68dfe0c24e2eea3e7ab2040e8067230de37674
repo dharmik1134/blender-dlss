@@ -2,3 +2,4 @@ Referenced by issue #119564, Blender Freezes
 Referenced by issue #119540, Moving Material nodes Crashed Blender
 Referenced by issue #119290, Blender Crashed when naming file in Node Editor
 Referenced by issue #119133, 4.1 beta shade smooth geonode ingores all edge mark sharp both from manual marking or modifiers
+Referenced by issue #119090, UI Popover hides in favor of EnumProperty when aligned
