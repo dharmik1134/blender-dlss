@@ -2,3 +2,4 @@ Referenced by commit 6abc6e7f0e6, Fix: resizing bottom-right corner of the windo
 Referenced by issue #156167, Blender 5.1 no window at launch (with GNOME 49.5 & Dash to Dock extension)
 Referenced by issue #155507, incorrect header decoration in gnome wayland
 Referenced by issue #153796, Wayland: Fullscreen startup files start in the wrong position with the wrong size on dual monitor setups.
+Referenced by issue #144742, Vulkan: Window resize is wobbly
