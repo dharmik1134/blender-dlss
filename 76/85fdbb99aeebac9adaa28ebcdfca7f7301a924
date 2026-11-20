@@ -6,3 +6,4 @@ Referenced by issue #136931, 4.2.8 LTS Does not recognize my GPU
 Referenced by issue #136784, `wireframe_color_type` in a new window
 Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
 Referenced by issue #136646, Crashed while using Interpolate tool in Grease Pencil
+Referenced by issue #136538, Blender 4.2.8 Grease Pencil draw mode "Sample Color" Shortcut key do not work.
