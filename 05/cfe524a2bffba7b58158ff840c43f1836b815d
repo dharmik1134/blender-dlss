@@ -14,3 +14,4 @@ Referenced by issue #153242, One viewport has a lower frame rate/responsiveness 
 Referenced by issue #153223, Blender 5.0.1 Freeze crash on shapekey drag & drop move
 Referenced by issue #153226, Regression: Sculpting: Shapekey Solo breaks undo steps.
 Referenced by issue #153215, Asset Shelf is missing its header in "Focus Mode"
+Referenced by issue #153203, Shape Keys: Gizmo not updated to evaluated position when selecting vertices (edit mode)
