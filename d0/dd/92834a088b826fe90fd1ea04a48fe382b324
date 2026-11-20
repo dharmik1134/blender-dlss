@@ -15,3 +15,4 @@ Referenced by issue #119289, Using node tools refreshes asset browser thumbnails
 Referenced by issue #118998, Blender Crash from 2 monitor setup
 Referenced by issue #118822, blender keeps crashing after rendering a few frames
 Referenced by issue #118689, Grease Pencil surface projection attaches to UI elements
+Referenced by issue #118617, Eyedropper hotkey in texture paint doesn't work.
