@@ -1,3 +1,4 @@
 Referenced by issue #61522, Eevee: Point lights can cause rendering artifacts that resemble halftone screen
 Referenced by issue #61487, crash when hitting quick favorites key outside of open preferences window
 Referenced by issue #61482, Warning: "Error: not freed memory blocks: 2"
+Referenced by issue #60999, Duplifaced objects are not drawn in edit mode
