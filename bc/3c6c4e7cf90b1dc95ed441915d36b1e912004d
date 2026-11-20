@@ -1,1 +1,2 @@
 Referenced by commit 5e873ee3ec2, Fix: Canceling sculpt transform tool leads to invalid display of mesh
+Referenced by issue #136580, Fix: Canceling sculpt transform tool leads to invalid display of mesh
