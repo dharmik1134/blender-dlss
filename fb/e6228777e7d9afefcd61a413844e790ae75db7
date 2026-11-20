@@ -94,3 +94,4 @@ Referenced by issue #163004, regression: numpy.array(Matrix) is no longer c-cont
 Referenced by issue #162989, shift+click on a folder icon doesnt open the OS file browser when you have suffix for the file name in the address (ex: "S:\WIP\client\vid1" )
 Referenced by issue #162991, EEVEE: Zero-Radius lights create a specular highlight on Zero-Roughness surfaces
 Referenced by issue #162977, Shrinkwrap constraint custom space does not work as described
+Referenced by issue #162978, Node Editor: Add Node Search menu selection defaults to nearest cursor position not top of list
