@@ -1,2 +1,3 @@
 Referenced by issue #134404, WIP: Fix #134402: Weight paint sampling fails with certain modifiers
 Referenced by issue #69822, Undo is making objects to disappear in sculpt mode
+Referenced by issue #69752, Texture paint bug 2.81- Eyedropper always samples merged down in 3D view
