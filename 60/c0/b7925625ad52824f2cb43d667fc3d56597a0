@@ -7,3 +7,4 @@ Referenced by issue #92751, Grease Pencil: Eraser Brush ends on maximum radius
 Referenced by issue #92436, Erratic pen pressure
 Referenced by issue #90952, Pen Tablet is inconstant/broken with WinTab.
 Referenced by issue #90889, Wintab temporarily lacks pressure when switching windows
+Referenced by issue #90491, Walk navigation with pen tablet fails in 2.93.2 (continous rotation)
