@@ -72,3 +72,4 @@ Referenced by issue #138434, crash on quit with handler
 Referenced by issue #138358, Grease Pencil: Random Noise doesn't work after realize instance
 Referenced by issue #138304, Vulkan: Crash changing area size
 Referenced by issue #138258, Video sequencer cache doesn't updating when editing a scene in the video
+Referenced by issue #138163, Auto Keying isn't working with Lock Camera to View when using trackpad
