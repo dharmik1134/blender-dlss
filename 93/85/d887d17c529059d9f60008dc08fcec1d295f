@@ -1,0 +1,1 @@
+Referenced by issue #77756, Going to editmode on a mesh that is target for a [shrinkwrap, mesh deform] modifier (Crash in Debug builds, wrong result in Release builds)
