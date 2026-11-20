@@ -12,3 +12,4 @@ Referenced by issue #122032, Blender Crash on Startup in Blender 4.2 Alpha (exte
 Referenced by issue #122023, Mesh Boolean Node and Store Named Attribute in Node Group Causing Crash
 Referenced by issue #122011, Access violation in python code during `shader_preview_render`
 Referenced by issue #122018, EEVEE Next crashes when switching to rendered or material preview views
+Referenced by issue #122001, Zoom inconsistency unable to zoom into details
