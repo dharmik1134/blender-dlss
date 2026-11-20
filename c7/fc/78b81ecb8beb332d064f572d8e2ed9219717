@@ -82,3 +82,4 @@ Referenced by issue #110782, Rigigy not show up in 3.6
 Referenced by issue #110772, Z-rotation keyframes w/ non-constant interpolation spins object ~360 degrees
 Referenced by issue #110778, Bevel Shader
 Referenced by issue #110763, NLA: Add sound clip closes blender
+Referenced by issue #110748, Edges are visible through mesh when viewed from certain angles.
