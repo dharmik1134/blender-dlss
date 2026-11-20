@@ -82,3 +82,4 @@ Referenced by issue #115324, GPencil: Material Hidden/Locked still receives inpu
 Referenced by issue #115327, Deleting a ShapeKey set "Key, Key.001, key.002" from the outliner crashes blender
 Referenced by issue #115261, Shader Nodes: 'frame_current' ViewLayer Attribute Doesn't Update in Rendered Mode
 Referenced by issue #115214, vertex paint with image texture
+Referenced by issue #115188, Right click tweak don't select vert/ege/face when all selected
