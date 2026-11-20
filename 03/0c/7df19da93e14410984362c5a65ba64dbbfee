@@ -8,3 +8,4 @@ Referenced by issue #65769, Knife tool always cutting through, precision bug.
 Referenced by issue #65754, imported .obj file fails to show if it contains no faces
 Referenced by issue #65725, crash during multiple undo
 Referenced by issue #65730, Excluding and then Including a collection in the Outliner resets object visibility
+Referenced by issue #65731, Unit conversion in data fields doesn't work
