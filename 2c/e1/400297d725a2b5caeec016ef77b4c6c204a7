@@ -8,3 +8,4 @@ Referenced by issue #85418, Materials/slots context menu. Copy to selected do no
 Referenced by issue #85419, Material slots menu: copy material and copy to selected work different
 Referenced by issue #85393, Eevee: Specular artifacts on edges
 Referenced by issue #85357, Outliner: Can only set collection color in view layer mode
+Referenced by issue #85335, Screen Space Reflections missing at close to parralel angles.
