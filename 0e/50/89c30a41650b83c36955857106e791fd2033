@@ -12,3 +12,4 @@ Referenced by issue #49336, The Outline Editor problem for the linked object
 Referenced by issue #49322, Export UV Layout not working
 Referenced by issue #49300, Displacement fail with image texture
 Referenced by issue #49304, Incorrect Custom Float Property Value Readout
+Referenced by issue #49288, Ease drivers don't migrate to new Bendy Bones (datapath change, backwards-compatibility broken)
