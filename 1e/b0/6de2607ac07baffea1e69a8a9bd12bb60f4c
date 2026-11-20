@@ -68,3 +68,4 @@ Referenced by issue #90599, Cycles viewport Render doesn't update studiolights
 Referenced by issue #90578, Animations only play for a frame
 Referenced by issue #90583, Image/Reference Background Opacity
 Referenced by issue #90561, Blender crashes on random frame during rendering animation
+Referenced by issue #90564, Crash when linking 2 node inputs
