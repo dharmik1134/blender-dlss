@@ -1,3 +1,4 @@
 Referenced by commit 15beded4097, Fix #154959: Output Stereo Playblast as video in Stereo 3D broken
 Referenced by commit 5d4574ea0e7, Fix T99340: Image.frame_duration returning wrong value when image not loaded
 Referenced by commit ec28fe2e6b4, Fix T47985: VSE GL-render scene strip hangs
+Referenced by commit 8c1b805f872, Freestyle: Partial fix for a crash with Save Buffers option enabled.
