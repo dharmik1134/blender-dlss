@@ -11,3 +11,4 @@ Referenced by issue #86670, Regression: viewport, camera image movement late upd
 Referenced by issue #86673, Object info node make scattering randomly disappear
 Referenced by issue #86655, Cylinder node, incorrect work of location parameter
 Referenced by issue #86657, Incorrect link drawing after link cutting tool
+Referenced by issue #86664, Attr don't show up in spreadsheet if attr coming from object info node
