@@ -1,3 +1,4 @@
 Referenced by commit b69195dd139, Fix memory leak in cursor snap deactivation
 Referenced by issue #111447, Regression: Global Viewport Visibility no longer readable when object is appended from another file
 Referenced by issue #109839, Rename mesh crashes
+Referenced by issue #92730, ray cast hit position and attribute position return different results
