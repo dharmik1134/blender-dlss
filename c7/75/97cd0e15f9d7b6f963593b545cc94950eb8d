@@ -13,3 +13,4 @@ Referenced by issue #100751, msgbus - active_material not fired when changing ma
 Referenced by issue #100261, Crash at startup on Linux - all recent Blender versions
 Referenced by issue #100025, Blendere Crash when Exporting file
 Referenced by issue #99772, Shader color affects Shadow Pass in Cycles
+Referenced by issue #99468, One of the rigs won't export in a .gltf file
