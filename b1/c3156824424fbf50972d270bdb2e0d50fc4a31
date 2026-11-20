@@ -1,0 +1,1 @@
+Referenced by issue #155094, Multiple copies of groups nodes with animated values will all show up in the graph editor, even though they're the same datablock
