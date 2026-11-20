@@ -3,3 +3,4 @@ Referenced by issue #75372, When adding a mesh in edit mode, it is not visible i
 Referenced by issue #75330, Bone Edit: Select Linked Crashes
 Referenced by issue #75312, Workspace duplicate resets my tweak tool back to default select box
 Referenced by issue #75283, GPencil: Stroke created by `Merge points` can't have fill meterial
+Referenced by issue #75271, GPencil: Segment select mode doesn't work
