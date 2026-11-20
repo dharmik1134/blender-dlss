@@ -3,3 +3,4 @@ Referenced by issue #127479, Regression: 'Sequence Render Animation' not working
 Referenced by issue #119969, Rendering from sculpt mode causes a segfault
 Referenced by issue #115489, Frame Attribute doesn't update per frame in Cycles/Eevee Next
 Referenced by issue #115350, Text width need to fix everything without miss.
+Referenced by issue #115352, EEVEE -VS- EEVEE (Legacy)
