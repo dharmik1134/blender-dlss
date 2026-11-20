@@ -1,1 +1,2 @@
 Referenced by commit 532536bf52d, Fix T61559: show object constraints also when in pose mode, remove warning.
+Referenced by issue #61559, Hide Object Constraints Properties when in Pose Mode
