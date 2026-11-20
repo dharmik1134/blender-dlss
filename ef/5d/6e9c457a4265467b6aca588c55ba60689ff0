@@ -5,3 +5,4 @@ Referenced by issue #81993, Sculpty for Mac not work for me.
 Referenced by issue #81982, Boolean modifier exact mode only works for part of an object
 Referenced by issue #81970, Theme - Green Grids and Outlines
 Referenced by issue #81974, Boolean Difference not work
+Referenced by issue #81939, Crash when calling bmesh.utils.vert_separate()
