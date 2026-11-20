@@ -4,3 +4,4 @@ Referenced by issue #111713, Crash when library overriding specific object (rela
 Referenced by issue #111627, Bones are invisible, unless when viewed in Eevee
 Referenced by issue #111024, Crash with unreachable code execution when loading specific .blend
 Referenced by issue #111027, viewport shading > color > texture, textures not affected by transformation
+Referenced by issue #111011, Subdivision modifier breaking custom normals.
