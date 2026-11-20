@@ -1,2 +1,3 @@
 Referenced by commit 0e824c5f8d3, Fix: blender-softwaregl on Linux not working
 Referenced by commit deb4aa88b04, CMake/CPack: Fix windows distribution
+Referenced by issue #122868, CMake: Use CMAKE_INSTALL_PREFIX for non-WIN32 targets.
