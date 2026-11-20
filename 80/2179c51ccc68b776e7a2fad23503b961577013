@@ -56,3 +56,4 @@ Referenced by issue #143551, Crash when setting default_value for a color socket
 Referenced by issue #143545, Point cloud missing on some frames with Persistent Data enabled
 Referenced by issue #143450, Bevel & Join Geometry crash
 Referenced by issue #143399, Vertex Paint: Subtract blending mode is broken
+Referenced by issue #143342, Multiple AMD GPU build - unable to use Blender after opening software
