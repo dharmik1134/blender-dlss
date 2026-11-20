@@ -4,3 +4,4 @@ Referenced by issue #135559, GP ( Selection mode : stroke ) not showing in  edit
 Referenced by issue #135497, "Center View to Mouse" Operation takes Retopology shading offset into account.
 Referenced by issue #135432, Problem with Shadow Catcher and World Importance Sampling
 Referenced by issue #135386, Color Picker works outside Blender but changes cursor and switches window focus
+Referenced by issue #135119, Ctrl + Tab on new timeline results in black channelbox
