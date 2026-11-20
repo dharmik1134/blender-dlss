@@ -81,3 +81,4 @@ Referenced by issue #155844, Orbit direction in the 3d-viewport using touchpad i
 Referenced by issue #155797, Crash when undoing in shader editor if node values/connections have changed
 Referenced by issue #155785, Wireframe display in weight paint overlays stops working
 Referenced by issue #155788, Hard Ops wonts install .
+Referenced by issue #155771, Unpack Image -> Image Name parameter is ignored
