@@ -55,3 +55,4 @@ Referenced by issue #153805, White Balance Temperature Slider Inverted in Color 
 Referenced by issue #153792, when trying to save content  says report errorcouldnt open file  C
 Referenced by issue #153740, Uv tool kit align tool is broken
 Referenced by issue #153629, the worldport view
+Referenced by issue #153398, Crash when using threads in python (the supported way)
