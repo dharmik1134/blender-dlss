@@ -13,3 +13,4 @@ Referenced by issue #60992, Can't choose an object when trying to bevel a bezier
 Referenced by issue #60994, Seperate albedo is always enabled in the render
 Referenced by issue #60996, Object mesh data is deleted when applying Detail Flood Fill using Constant Detail in Dyntopo sculpt mode.
 Referenced by issue #60977, Alembic vertex color export does not work in maya
+Referenced by issue #60984, Can't perform viewport navigation with left mouse button and active manipulator
