@@ -7,3 +7,4 @@ Referenced by issue #71871, Quadriflow remesh operator don't stack operations
 Referenced by issue #71844, Outliner: show_active doesn't expand armature to show active bone
 Referenced by issue #71769, The plus icon is on the left and no effect when you click
 Referenced by issue #71767, crash , blender 2.82, with the new splash screen blend file : The Junk shop.
+Referenced by issue #71749, Shrink Wrap Modifier: Default shrink wrap surface constraint option yield inert results on objects with overlapping vertices and same topology
