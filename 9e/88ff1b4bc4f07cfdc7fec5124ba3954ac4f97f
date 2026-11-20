@@ -4,3 +4,4 @@ Referenced by issue #126226, Regression: Crash after bake completed
 Referenced by issue #125945, Eevee Next:  Incorrect Global Diffuse when using Background Strength >10 (ex. Sky Texture)
 Referenced by issue #125747, Regression: Previewing Instance on Points node causes crash.
 Referenced by issue #125669, 4.3 Regrssion: Assigning existing material to new object crashes
+Referenced by issue #125670, Regression: Setting parent to triangle changes object location
