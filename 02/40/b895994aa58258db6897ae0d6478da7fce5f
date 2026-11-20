@@ -6,3 +6,4 @@ Referenced by issue #103463, Regression: Repeating last (shift + r) in node edit
 Referenced by issue #103372, Memory leak when adjusting material properties in Rendered view
 Referenced by issue #103301, Crash with Blender Studio's stretching visualization file
 Referenced by issue #103294, Regression: Render crash if add another modifier after geometry node on object on cycles render
+Referenced by issue #103253, Regression: Infinite drag of number buttons is broken
