@@ -78,3 +78,4 @@ Referenced by issue #141970, CompositorNodeVecBlur's `use_curved` property crash
 Referenced by issue #141933, Background Acitrity
 Referenced by issue #141894, icon missing in taskbar (Microsoft Store)
 Referenced by issue #141878, Bendybone segment number influences octahedral rigging
+Referenced by issue #141845, Bevel modifier produces incorrect results at small scales
