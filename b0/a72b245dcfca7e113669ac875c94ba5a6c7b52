@@ -71,3 +71,4 @@ Referenced by issue #144980, .glb file importing problem
 Referenced by issue #144983, Geometry nodes triangulate and armature modifier on a mesh with UV map vertex group name collision crashes Blender
 Referenced by issue #144973, Random pixels are not affected by texture painting
 Referenced by issue #144975, Text outline cropped in VSE
+Referenced by issue #144957, STMAP EXR channels are not recognized correctly
