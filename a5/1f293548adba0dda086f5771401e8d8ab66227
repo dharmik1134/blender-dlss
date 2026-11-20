@@ -85,3 +85,4 @@ Referenced by issue #127615, Freeze during modelling when modifier keys are pres
 Referenced by issue #127511, Geometry Nodes: Bezier curves tangent inconsistent behavior
 Referenced by issue #127486, Attribute with name "color" doesn't work in Cycles, while works in EEVEE
 Referenced by issue #127464, 4.3: HIP-RT performance regression
+Referenced by issue #127440, blender eevee next shadow fliker bug
