@@ -1,1 +1,2 @@
 Referenced by commit a8668ddbd5f, Fix: Use correct thin-film setup for MaterialX glass bsdf
+Referenced by commit b0d7e6d15fb, Fix: EEVEE glass BSDF broken after recent thin film addition
