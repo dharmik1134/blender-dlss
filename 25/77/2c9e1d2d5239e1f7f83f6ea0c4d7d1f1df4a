@@ -2,3 +2,4 @@ Referenced by issue #62175, Crash on Undo
 Referenced by issue #61046, Cloth from Blender 2.79 project file doesn't bake properly in blender 2.80 (Object Constraint Problem?)
 Referenced by issue #60935, Poly Build tool is not detecting verts/edges properly
 Referenced by issue #60936, alembic results in hair with "random position per frame" in render time
+Referenced by issue #60937, Fail to animate Disable Obejct from Preview or Render from Collection list
