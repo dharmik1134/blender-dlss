@@ -3,3 +3,4 @@ Referenced by issue #133953, Cycles oneAPI renders textures blank
 Referenced by issue #133941, Grease Pencil - Selecting strokes with Python is not updated in 3D View
 Referenced by issue #133942, Grease Pencil - Selecting a stroke when duplicated in same position
 Referenced by issue #133948, grease pencil Interpolate Sequence on Bézier curves type
+Referenced by issue #133927, Sync image editor and shader editor does not work with previously synced image
