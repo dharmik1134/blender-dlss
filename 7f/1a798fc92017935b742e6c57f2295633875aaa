@@ -4,3 +4,4 @@ Referenced by issue #161356, Fix #160952: Grease Pencil: Hiding material causes 
 Referenced by issue #160952, GP: Hiding One Material Hides Others & Creates Visual Artifacts
 Referenced by issue #160062, GP: Select Fill operator broken
 Referenced by issue #157428, Blender 5.1.1 crash when opening the attached file
+Referenced by issue #155452, Mesh to curve node does not convert faces anymore
