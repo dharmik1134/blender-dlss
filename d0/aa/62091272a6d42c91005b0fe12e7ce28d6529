@@ -1,0 +1,1 @@
+Referenced by issue #52108, Boolean modifier doing nothing after load/undo when an (object) parameter is a descendant of the modified object
