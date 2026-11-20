@@ -27,3 +27,4 @@ Referenced by issue #49470, Left/Right views are labelled incorrectly
 Referenced by issue #49471, Vertex Connect
 Referenced by issue #49458, FBX and Alembic export does not support instances anymore
 Referenced by issue #49449, Neither world nor local position is displayed on panel
+Referenced by issue #49452, Viewport transpancy for glass transp and refraction material
