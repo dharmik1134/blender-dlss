@@ -6,3 +6,4 @@ Referenced by issue #139382, Frag Shaders Crashing 4.5a
 Referenced by issue #139373, knife tool crash blender with multiresolution modifier
 Referenced by issue #139363, Newest Build crashes on Startup
 Referenced by issue #139330, Geometry Nodes: Frame layout causes big offset inside new node group
+Referenced by issue #139319, Failure of auto-hide unused inputs if usage depends on menu
