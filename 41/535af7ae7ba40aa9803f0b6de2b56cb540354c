@@ -3,3 +3,4 @@ Referenced by issue #161097, VSE compositor effect does not update Scene Time wh
 Referenced by issue #161001, Splash screen has wrong size if startup file has 2 windows with different DPI
 Referenced by issue #160966, Online brushes are marked as outdated after every Blender restart
 Referenced by issue #160972, Reload Factory Settings does not affect online essentials assets
+Referenced by issue #160956, Crash after linking object data in edit-mode
