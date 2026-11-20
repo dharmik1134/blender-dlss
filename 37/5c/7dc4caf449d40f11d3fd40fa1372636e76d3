@@ -32,3 +32,4 @@ Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable
 Referenced by issue #79029, 2.83 Mantaflow Smoke Simulation doesn't match 2.82 with Same Object Size when it's smaller than a particular value
 Referenced by issue #78942, Area light motion autosetting issue
 Referenced by issue #78888, When i try to render my animation it says "error initializing video stream"
+Referenced by issue #78782, Blender crashed in cycles' rendered mode
