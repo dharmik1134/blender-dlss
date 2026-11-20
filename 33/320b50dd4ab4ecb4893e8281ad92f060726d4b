@@ -2,3 +2,4 @@ Referenced by issue #129428, Sculpt: Crash after reverting `Voxel Remesh` with a
 Referenced by issue #129161, Snap turning on after transform.
 Referenced by issue #129069, Regression: Sculpt: Various paint stroke methods do not work (Anchored, Drag Dot)
 Referenced by issue #129070, Regression: Sculpt: Paint brushes with "Anchored" stroke method can't be resized properly.
+Referenced by issue #128867, Geometry Nodes: Warning Node doesn't work inside a group.
