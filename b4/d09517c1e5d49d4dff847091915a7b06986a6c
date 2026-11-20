@@ -5,3 +5,4 @@ Referenced by issue #137410, AMD MI210 (MI200) GPU not found in Cycles Render De
 Referenced by issue #137394, Crash when Vulkan is selected
 Referenced by issue #137365, Regression: Broken tabulation character
 Referenced by issue #137329, Vulkan: 3D Cursor incorrect on AMD drivers
+Referenced by issue #137332, Vulkan: The video memory consumption of final renders keeps increasing
