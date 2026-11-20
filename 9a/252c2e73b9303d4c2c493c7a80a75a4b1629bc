@@ -3,3 +3,4 @@ Referenced by issue #129584, Compositor: Alpha over unpredictable behavior after
 Referenced by issue #129591, Camera View / Render Preview looks very strange with Cycles vs Eevee
 Referenced by issue #129453, Add Mesh > Editing Values > reseting to default closes the popup.
 Referenced by issue #129386, Cannot Consistently Drag Extrude Handle
+Referenced by issue #129379, Updated OpenVDB file will not / can not be reloaded from disk
