@@ -3,3 +3,4 @@ Referenced by issue #162710, Regression: Canceling a transform (G + Esc) in Grea
 Referenced by issue #162702, Vulkan crash upon adding new material
 Referenced by issue #162691, GPU subdivision: corner normals overlay in edit mode with "On Cage" option is corrupted
 Referenced by issue #162066, Crash accessing armature data from a different scene (in the outliner)
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
