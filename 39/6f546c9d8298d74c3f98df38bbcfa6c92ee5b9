@@ -70,3 +70,4 @@ Referenced by issue #128130, GN Mesh Boolean Modifier Fast solver is named "Floa
 Referenced by issue #128117, Add Primitive tool settings inconsistently shared between viewports/workspaces
 Referenced by issue #128118, Error messages get truncated in the modifiers stack
 Referenced by issue #128105, Geonodes boolean modifier added via python script does not update automatically as expected
+Referenced by issue #128096, viewport renders can't be canceled
