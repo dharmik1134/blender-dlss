@@ -83,3 +83,4 @@ Referenced by issue #77057, the call to update the Surface Deform modifier is no
 Referenced by issue #77063, Extreme poor performance 2.82 Screen flashes and low framerates
 Referenced by issue #77047, Dyntopo Sample detail size on hidden mesh causes crash
 Referenced by issue #77049, VSE Image cache is not refreshed when strip are muted/unmuted in metastrip
+Referenced by issue #77039, Crash when rendering animation on cycle
