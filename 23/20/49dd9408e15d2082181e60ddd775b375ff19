@@ -2,3 +2,4 @@ Referenced by issue #71990, When applying Transforms to Armatures, Bone Orientat
 Referenced by issue #69164, Area light resize gizmo (amongst other gizmos) missing undo step?
 Referenced by issue #69122, bpy.ops.screen.area_join() crash
 Referenced by issue #69123, Text Editor (python) - st.top reports unclamped values with word-wrap enabled
+Referenced by issue #69088, Assert entering editmode with a UVEditor open
