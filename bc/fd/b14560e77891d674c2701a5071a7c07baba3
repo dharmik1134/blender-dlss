@@ -79,3 +79,4 @@ Referenced by issue #100594, IK constraints that are disabled or have influence 
 Referenced by issue #100595, Line Art Thickness doesn't consider Render Resolution Percentage
 Referenced by issue #100596, Line Art doesn't render from Sequencer Perspective
 Referenced by issue #100597, Mantaflow VDB export no noise
+Referenced by issue #100598, Blender keeps forgetting some custom shortcuts until I restart my PC
