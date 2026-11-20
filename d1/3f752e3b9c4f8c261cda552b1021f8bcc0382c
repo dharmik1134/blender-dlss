@@ -71,3 +71,4 @@ Referenced by issue #164927, screen.frame_offset (alt+wheel up/down) is not resp
 Referenced by issue #164899, Export Grease Pencil as SVG has wrong colors
 Referenced by issue #164884, Misaligned normals on Curves with Bevel (+ Workaround solution)
 Referenced by issue #164873, make deps: jobs option ignored when variables are passed (make_deps_wrapper.sh appends -j after "--" in MAKEFLAGS)
+Referenced by issue #164861, Crash when deleting workspaces without moving the mouse further
