@@ -1,3 +1,4 @@
 Referenced by commit b3bf8a4e053, EEVEE-Next: Add back data passes UI and missing passes
 Referenced by commit 678dc456e3a, Cleanup: remove duplicate class
 Referenced by issue #112162, EEVEE-Next: Add back data passes UI and missing passes
+Referenced by issue #104132, Regression: Vertex colors/attributes no longer displaying in Solid shading
