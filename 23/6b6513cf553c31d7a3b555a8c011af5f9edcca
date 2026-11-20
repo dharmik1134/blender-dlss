@@ -1,1 +1,2 @@
 Referenced by commit 8bf975325b0, bf_imbuf_movie: Fix warnings building with MSVC 2019
+Referenced by issue #144164, bf_imbuf_movie: Fix warnings building with MSVC 2019
