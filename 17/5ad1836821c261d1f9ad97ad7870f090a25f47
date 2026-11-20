@@ -1,2 +1,3 @@
 Referenced by issue #132333, GN: Triangulate Node Destroys Normals
 Referenced by issue #132178, ASAN Crash (`heap-use-after-free`) when hovering movie in image search box
+Referenced by issue #130759, Code Quality Project: USD
