@@ -13,3 +13,4 @@ Referenced by issue #135713, Cant change modus, closes when clicking on "layout"
 Referenced by issue #134749, Remote Repository does not Check for Updates on Startup
 Referenced by issue #134608, Issue with render view
 Referenced by issue #134530, alembic point cloud object not scaling in render - only in viewport in 4.2 and 4.3. - works if scaled in geometry nodes
+Referenced by issue #134475, sendInput Win32API cannot be used in blender
