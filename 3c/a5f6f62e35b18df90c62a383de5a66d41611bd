@@ -2,3 +2,4 @@ Referenced by commit 667c8a914f7, Revert "Cleanup: GPU: Reduce compilation warni
 Referenced by issue #137983, Release note tools: List of bug fixes per release override
 Referenced by issue #135215, GPU printf support is pegging the CPU/GPU even while idle
 Referenced by issue #135026, Fix #134941: GPU: Performance regression
+Referenced by issue #134941, Performances regression 4.5 alpha
