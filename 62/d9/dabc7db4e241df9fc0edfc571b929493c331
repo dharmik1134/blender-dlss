@@ -4,3 +4,4 @@ Referenced by issue #91507, Blender crashes if user right clicks on confirm butt
 Referenced by issue #89907, Simple way to make Blender crash........
 Referenced by issue #89881, Geometry Nodes: Switch Node gives ERROR (bke.modifier): ........Node group has cycles
 Referenced by issue #89863, Pressure Sensitivity Not Working in Blender 2.93 LTS
+Referenced by issue #89864, Adding an asset referencing other objects adds it to scene but only adds data-blocks of referenced objects
