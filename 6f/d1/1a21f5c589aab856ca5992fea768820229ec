@@ -5,3 +5,4 @@ Referenced by issue #62558, certain ies files causes crash when trying to render
 Referenced by issue #62509, 2.8 beta sculpting brush append
 Referenced by issue #62496, 2.8 crashing on icon click
 Referenced by issue #62460, Undo doesn't work in this file in particular
+Referenced by issue #62461, Mirror select doesn't select appropriate vertices where there are overlapping verts
