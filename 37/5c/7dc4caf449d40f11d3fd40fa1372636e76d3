@@ -81,3 +81,4 @@ Referenced by issue #77070, Blender keeps crashing even with small projects and 
 Referenced by issue #77056, MantaFlow Smoke Domains not longer work in Modular setting unless data is baked first
 Referenced by issue #77057, the call to update the Surface Deform modifier is not tied to a frame change
 Referenced by issue #77063, Extreme poor performance 2.82 Screen flashes and low framerates
+Referenced by issue #77047, Dyntopo Sample detail size on hidden mesh causes crash
