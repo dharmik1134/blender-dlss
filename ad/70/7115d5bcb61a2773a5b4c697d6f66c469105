@@ -1,3 +1,4 @@
 Referenced by commit 5364e62b053, UI: add back Data-block 'show_hidden_files_datablocks' name
 Referenced by issue #60730, Multi resolution modifier makes erratic geometry changes just by toggling between sculpt mode and edit mode
 Referenced by issue #60669, Freestyle loading unneeded collections
+Referenced by issue #60646, Texture Coordinate node, From Instancer option do not work as expected in 2.8
