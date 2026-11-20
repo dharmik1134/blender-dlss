@@ -8,3 +8,4 @@ Referenced by issue #67806, Outliner displays non existing Screens.
 Referenced by issue #67811, GPencil Weights shift when the Points are changed in Edit Mode
 Referenced by issue #67789, Create new collection Ctrl G creates orphaned data with fake user
 Referenced by issue #67800, Simple Subdivision Surface modifier on loose edges behaves strangely
+Referenced by issue #67753, Alpha BLEND and SHADOW together cause crash
