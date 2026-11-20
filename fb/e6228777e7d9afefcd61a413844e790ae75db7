@@ -13,3 +13,4 @@ Referenced by issue #165682, Exponent characters, like ², raises an exception w
 Referenced by issue #165666, crash when moving keyframe of color management "display" dropdown setting beyond range in graph editor
 Referenced by issue #165578, Light gizmos remain visible when Show Overlays is disabled
 Referenced by issue #165353, Blender fatal Crash/Infinite freeze with specific setup with Curve to Tube node
+Referenced by issue #165354, Cycles: Shader Float Curve Node outputs slightly wrong values
