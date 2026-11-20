@@ -9,3 +9,4 @@ Referenced by issue #77201, Small movements of the mouse while dragging a shapek
 Referenced by issue #77192, Crash when opening bunny.blend file
 Referenced by issue #77197, No valid cage error, when cage object isn`t selected
 Referenced by issue #77179, Low Clip Start values cause shading artifacts.
+Referenced by issue #77181, Deleting rigid body deletes object that is not selected but leaves the one that you tried to delete
