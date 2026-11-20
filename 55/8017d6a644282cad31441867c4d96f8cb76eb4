@@ -4,3 +4,4 @@ Referenced by issue #64552, GP Draw Mode - Predefined Forms after click in fill 
 Referenced by issue #64345, [2.8] Remove Doubles
 Referenced by issue #64336, Switching to a Camera which is hidden, does not evaluate the animation data.
 Referenced by issue #64338, Blender 2.7x keymap has pie menus
+Referenced by issue #64340, Sculpt Mode doesn't show the actual draw on the model
