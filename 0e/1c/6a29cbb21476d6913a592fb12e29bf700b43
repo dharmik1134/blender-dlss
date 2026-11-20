@@ -3,3 +3,4 @@ Referenced by issue #86375, bump node ignores height input (with certain inouts 
 Referenced by issue #86324, Viewport render image renders black when in cycles mode.
 Referenced by issue #86326, Default material values are ignored on creation and when resetting to default value from the right click menu.
 Referenced by issue #86294, Group parameters marked as hidden, still appear in the properties panel's material section.
+Referenced by issue #86221, Crash when loading with "--app-template" command when the template has spaces in the name
