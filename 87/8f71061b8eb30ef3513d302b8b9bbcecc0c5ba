@@ -54,3 +54,4 @@ Referenced by issue #116076, Object Properties / Visibility buttons output true 
 Referenced by issue #115896, Attribute colour issue in sculpt mode and using remesh.
 Referenced by issue #115874, Boolean
 Referenced by issue #115881, Rendering: Blender "silently" switches to the wrong color management if config is missing
+Referenced by issue #115866, 3D viewport transform handles and undo suddenly stop working
