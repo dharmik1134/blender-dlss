@@ -90,3 +90,4 @@ Referenced by issue #47394, Explode Modifier: Particle UV setting
 Referenced by issue #47368, Crash: Re-linking Object to Different Scene
 Referenced by issue #47354, accented characteres
 Referenced by issue #47363, Numpy  complex numbers division bug on Win  10
+Referenced by issue #47350, Children hair particles not appearing on certain faces of subdivided cube
