@@ -59,3 +59,4 @@ Referenced by issue #114858, Crash in nvcuda64.dll - "Freeing memory after the l
 Referenced by issue #114852, GP Offset Modifier doesn't update properly with multiple linked animations
 Referenced by issue #114801, scene.use_audio parameter's boolean seems to function wrong way round in Blender 3.6.5
 Referenced by issue #114790, Rigid Body in Camera Tracking
+Referenced by issue #114769, %appdata% in Windows Store Blender
