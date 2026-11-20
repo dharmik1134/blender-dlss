@@ -8,3 +8,4 @@ Referenced by issue #162684, Generate Coordinate Cause Texture Mapping Issue Whi
 Referenced by issue #162305, Multires unsubdivide operation produces mesh errors in Blender 5.2.0, but works fine in 5.1.1
 Referenced by issue #162104, Children from duplicated linked objects with overrides disappear when reloading file
 Referenced by issue #161905, [Multiresolution] .btx file get silently packed when switching to Edit mode and back
+Referenced by issue #161461, AO distance option in Fast GI Approximation affects AO render pass even when turned off
