@@ -4,3 +4,4 @@ Referenced by issue #91263, Crash when selecting a folder in folder browser
 Referenced by issue #90443, EEVEE viewport rendering loop bug when using walk or fly navigation
 Referenced by issue #90343, Weight paint issue with brush Accumulate option
 Referenced by issue #90332, Convex Hull crash blender
+Referenced by issue #90328, Geometry Nodes crashes when adding a new Group Input parameter in the properties panel
