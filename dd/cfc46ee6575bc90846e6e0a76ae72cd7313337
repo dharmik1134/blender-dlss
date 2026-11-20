@@ -1,3 +1,4 @@
 Referenced by commit b9ef66693ad, Fix #119754: Edit mode modifier deform data copy crash
 Referenced by issue #119771, Regression: GPv2 material preview looks different in UIList
 Referenced by issue #119754, Regression: Crash enabling 'display in edit mode' on boolean mod
+Referenced by issue #119755, Fix #119754: Edit mode modifier deform data copy crash
