@@ -1,2 +1,3 @@
 Referenced by commit 25eef6469a3, Fix #156552: Viewport display ignores attributes in edit mode
 Referenced by commit 195d508042d, Fix #149494: Performance regression with "orco tangents" and EEVEE
+Referenced by issue #157370, Anim Playback of certain scenes is slower in 5.1.1 vs 4.5.7
