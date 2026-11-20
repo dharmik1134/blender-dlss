@@ -1,1 +1,2 @@
 Referenced by issue #108636, Crash while unpluging noodle from socket.
+Referenced by issue #108590, Crash while detaching a noodle curve from a Node Socket inside a Node editor
