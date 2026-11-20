@@ -1,2 +1,3 @@
 Referenced by commit 1ecc9f7d935, Fix: GPU: Lasso fill and mask alpha overlay drawn with the wrong color
 Referenced by commit d6ae48a6b12, Fix: stereo 3D viewport display compositing the wrong buffers
+Referenced by issue #164452, Assert in stereo viewport composite with Stereoscopy enabled (Metal)
