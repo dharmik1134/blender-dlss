@@ -10,3 +10,4 @@ Referenced by issue #92795, Python API: created property is not recognized
 Referenced by issue #92799, File Can't be Opened at all When the Linked File Can't be Found.
 Referenced by issue #92783, light size controller not update position
 Referenced by issue #92773, Realize Instances node looses almost all information from Collection Instance node.
+Referenced by issue #92778, Cloth Point Cache Name disappears after Make Library Override
