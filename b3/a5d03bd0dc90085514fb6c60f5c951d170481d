@@ -9,3 +9,4 @@ Referenced by issue #137434, Collada export ignoring textures
 Referenced by issue #137436, Vulkan: bright HDRI seams
 Referenced by issue #137439, Vulkan causes GPU to reset
 Referenced by issue #137419, Fading only works on first Sqeuencer Scene strip
+Referenced by issue #137411, Node Change Curve Radius not support when with Curve to Mesh node
