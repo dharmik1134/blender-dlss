@@ -14,3 +14,4 @@ Referenced by issue #66393, Blender quit when I create any Curve - Shift + A = C
 Referenced by issue #66400, Creating a Lattice crashes Blender 2.80 Beta
 Referenced by issue #66401, Creating a Metaball crashes Blender 2.80 Beta
 Referenced by issue #66402, Creating a Curve crashes Blender 2.80 Beta
+Referenced by issue #66380, Adding objects crashes blender
