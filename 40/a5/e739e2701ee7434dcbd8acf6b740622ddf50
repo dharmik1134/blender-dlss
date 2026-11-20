@@ -43,3 +43,4 @@ Referenced by issue #123334, Sample nearest surface node ignores smooth normals.
 Referenced by issue #123276, shading.show_xray doesn't update when in wireframe shading
 Referenced by issue #123201, Regression: Cycles: OSL misses Bump (from Material > Settings > Surface > Displacement > Displacement and Bump)
 Referenced by issue #123176, Vertices not appearing in mesh mode
+Referenced by issue #123125, Blender keyboard hotkeys stop working after AltTab
