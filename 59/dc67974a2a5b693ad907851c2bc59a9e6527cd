@@ -1,3 +1,4 @@
 Referenced by commit 2a9b3573f54, Fix #131830: context.property missing prefix to struct
 Referenced by issue #133977, Fix #131830: context.property missing prefix to struct
 Referenced by issue #131830, Python: bpy.context.property returns incorrect values
+Referenced by issue #116981, PyAPI: support returning non ID types when accessing Context.property
