@@ -1,2 +1,3 @@
 Referenced by issue #104045, Geometry Node: Strange overhead on access to curve normals
 Referenced by issue #102110, Baad smoothing artifacts using bump
+Referenced by issue #102114, Startup EXCEPTION_ACCESS_VIOLATION crash on Windows 10 with newer NVidia drivers
