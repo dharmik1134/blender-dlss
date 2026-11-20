@@ -6,3 +6,4 @@ Referenced by issue #65031, Crash entering editmode with Cycles viewport, edited
 Referenced by issue #65014, Face dots invisible on some non-planar faces
 Referenced by issue #65016, Opening file browser by clicking a button initiates drag operation
 Referenced by issue #65002, crash: clicking in edit mode after wireframe object is disabled in viewport
+Referenced by issue #64935, Nodes in any node editor are not resizable
