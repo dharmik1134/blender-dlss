@@ -8,3 +8,4 @@ Referenced by issue #102318, Regression: Smoothing a Mesh in Edit Mode Causes Se
 Referenced by issue #102319, An empty window appears on the left-bottom corner of the screen when sculpting
 Referenced by issue #102311, Regression: Crash when opening a file from a directory that is part of the asset library
 Referenced by issue #102292, Regression: Crash when connecting certain sockets in Geometry Nodes 3.4
+Referenced by issue #101972, Regression: GN: Crashes when setting Spline Type from NURBS to Bezier in a row.
