@@ -29,3 +29,4 @@ Referenced by issue #124477, Grease Pencil: Vertex color not visible in `Geometr
 Referenced by issue #124233, appending adds all collections (ignoring the selection)
 Referenced by issue #124023, Compositor File Output node destroys non-color data when saving into non-EXR formats
 Referenced by issue #123970, Rotating with Mouse Wheel Stopped working
+Referenced by issue #123963, Armature bones with Selectability disabled prevent click selection through them
