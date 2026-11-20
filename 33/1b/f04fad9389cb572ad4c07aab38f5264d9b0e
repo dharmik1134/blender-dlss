@@ -1,0 +1,1 @@
+Referenced by issue #76993, user site-packages path no longer in sys.path, resulting in modules installed there can no longer be imported any more by Blender's python
