@@ -3,3 +3,4 @@ Referenced by issue #138541, Grease Pencil Geometry on the Default Cube is not V
 Referenced by issue #138509, Cycles BVH2: Point clouds do not render properly when using `spatial splits`
 Referenced by issue #138513, Alt-S saves the text but continues typing.
 Referenced by issue #138515, Cursor icon flickers while hovering of a repeated popup
+Referenced by issue #138439, Stabilize Stroke and Annotation cursor eraser glitches.
