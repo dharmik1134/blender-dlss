@@ -7,3 +7,4 @@ Referenced by issue #156525, VSE: Strip isolated preview is missing in 5.1
 Referenced by issue #156370, Broken render in Offscreen.draw_view3d()
 Referenced by issue #156290, Adaptive subdivision breaks link between geometry nodes store named attributes and shader editor
 Referenced by issue #156177, Regression, Modeling: When edge loop terminates in a triangle, the yellow line can loop to the start sometimes
+Referenced by issue #153722, Store Named Attribute ignores Selection input when attribute already exists
