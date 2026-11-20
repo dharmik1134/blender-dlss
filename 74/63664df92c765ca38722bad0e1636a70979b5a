@@ -1,1 +1,2 @@
 Referenced by commit d198eaf32fc, Fix: glTF: Blender data still referenced by cache after export
+Referenced by issue #166855, Fix: glTF: Blender data still referenced by cache after export
