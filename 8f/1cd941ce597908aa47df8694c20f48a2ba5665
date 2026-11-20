@@ -12,3 +12,4 @@ Referenced by issue #139218, Regression: Geometry nodes: Group Inputs that are o
 Referenced by issue #139199, Grease Pencil Data Pass is Not Available in Compositor until actual rendering it once
 Referenced by issue #139188, Uninitialized memory use in EEVEE
 Referenced by issue #139191, Blender crashes on startup with addons that use gpu.types.GPUShader
+Referenced by issue #139172, Geometry Nodes: Group outputs show up in link-drag-search under group input node
