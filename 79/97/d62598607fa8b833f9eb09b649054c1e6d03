@@ -5,3 +5,4 @@ Referenced by issue #123624, No geometry after applying Visual Geometry to Mesh 
 Referenced by issue #123612, Sculpt: Undo ignoring the action of the tools
 Referenced by issue #123602, Sculpt mesh filter crash
 Referenced by issue #123509, Eevee Next: Shadow Sharpness
+Referenced by issue #123517, GPv3 drawing a continuous stroke slows down everything
