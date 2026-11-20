@@ -1,2 +1,3 @@
 Referenced by commit eb2937282b7, Fix error mixing old/new buffer selection API's
 Referenced by issue #64821, Viewport gizmos in selection tools not updating.
+Referenced by issue #54686, Multi-Object-Mode: EditMesh GL selection objects don't occlude eachother
