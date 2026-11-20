@@ -3,3 +3,4 @@ Referenced by issue #137391, UI: Bind Camera to Marker is disabled at default ti
 Referenced by issue #137112, The input map at the bottom of the screen doesn't indicate you can write Δxyz directly in Move operation (nothing else does, either, but this is where you'd expect it)
 Referenced by issue #137113, Impossible to tab backward when writing Δxyz directly in Move operation
 Referenced by issue #137044, Coordinates are evaluated after Displacement or Vector Displacement
+Referenced by issue #137040, Blender crashing on startup: Blender 4.5.0 Alpha, Commit date: 2025-04-04 20:58, hash: `40cbc09d567c`
