@@ -20,3 +20,4 @@ Referenced by issue #60713, EEVEE crashes during shader compilation
 Referenced by issue #60660, TEXTURE PAINT tab BUG- Undo a simple PAINT operation using CTRL-Z and it removes entire TEXTURE IMAGE-Workarounds and Thorough Steps to Repeatability BELOW.
 Referenced by issue #60536, Crashes after 2nd time rendering scene with GPU Compute
 Referenced by issue #59713, Armature layer dots not updated on changes
+Referenced by issue #59066, Undo ignores changes made in object mode.
