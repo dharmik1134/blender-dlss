@@ -5,3 +5,4 @@ Referenced by issue #74379, Composite. Giant corners of backdrop image, when vie
 Referenced by issue #74364, Rigid Body System stops working when particle system added
 Referenced by issue #74369, Weld modifier collapses even grid into 1 point
 Referenced by issue #74370, Empty image widgets are too big
+Referenced by issue #74354, Sculpt Clay brush and Hardness = 1 destroys faces.
