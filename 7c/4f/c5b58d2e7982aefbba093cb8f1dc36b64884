@@ -1,3 +1,4 @@
 Referenced by issue #94138, FBX files that can be imported in 2.93 fail to import in 3.0
 Referenced by issue #94007, FBX Import fails in 3.0
 Referenced by issue #93798, Eevee: Group node shaders do not get compiled when using Mix Shader node
+Referenced by issue #93479, 3.0 Potential candidates for corrective releases
