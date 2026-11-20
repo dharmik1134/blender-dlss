@@ -1,3 +1,4 @@
 Referenced by issue #165595, Headless glTF export crashes the process at exit (0xC0000005) when a file-loaded material links a Value node into Material Output.Thickness
 Referenced by issue #155987, GP: Brush radius in view mode is not constant
 Referenced by issue #155988, Blender window gets bigger when not maximized
+Referenced by issue #155963, Odd entries in the Keymap dropdown
