@@ -5,3 +5,4 @@ Referenced by issue #88010, Memory consumption beyond defined limit when enterin
 Referenced by issue #88011, Baking emissive still calculates all scene instead 1 object
 Referenced by issue #87983, Motion tracker tooltips identical for different buttons
 Referenced by issue #87989, Classroom scene crash when switching to Compositor Editor  - 2.93 beta
+Referenced by issue #87982, Crash when switching render slots while render is in progress
