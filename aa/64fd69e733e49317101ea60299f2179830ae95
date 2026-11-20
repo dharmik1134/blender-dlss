@@ -1,3 +1,4 @@
 Referenced by commit e271d777b70, Fix #153752: Outliner causes performance drop in Pose Mode
 Referenced by issue #153774, Fix #153752: Outliner causes performance drop in Pose Mode
 Referenced by issue #87907, Blender 2.92/2.93/3.0.0 Image editor crashing on loading 16K 16bit TIFF files
+Referenced by issue #84848, Specific Rig Crashes blender when going into pose mode
