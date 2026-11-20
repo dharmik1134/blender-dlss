@@ -80,3 +80,4 @@ Referenced by issue #85631, App automaticaly closing when auto saving the app or
 Referenced by issue #85632, Problem with quickeffect cell fracture
 Referenced by issue #85634, OpenCL error crashes GPU rendering in Cycles
 Referenced by issue #85614, Armature modifier taking a performance impact, even when set to not be visible.
+Referenced by issue #85615, on Mac: while doing "Blender 2.9 Beginner Tutorial - Part 1" on YouTube I get "segmentation fault"
