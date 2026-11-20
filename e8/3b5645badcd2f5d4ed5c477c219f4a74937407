@@ -2,3 +2,4 @@ Referenced by commit 0319a9d231d, Fix #154706: OBJ import UV maps are not active
 Referenced by commit 8c0b9aefe2a, Fix: FBX import sets last UV map as active instead of first
 Referenced by issue #154735, Fix #154706: OBJ import UV maps are not active
 Referenced by issue #154706, Imported OBJs will have their UV maps disabled in 5.1
+Referenced by issue #154374, Fix: FBX import sets last UV map as active instead of first
