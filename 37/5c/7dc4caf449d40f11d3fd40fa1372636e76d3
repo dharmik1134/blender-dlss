@@ -66,3 +66,4 @@ Referenced by issue #77182, Apparently incorrect behaviour with OSL displacement
 Referenced by issue #77186, The edges are shown in solid mode but disappeared in material preview mode.
 Referenced by issue #77176, Can't install lights
 Referenced by issue #77163, Crash Fluid Simulation Mantaflow Domain
+Referenced by issue #77148, Sequencer crashes when changing the value of multiple strips
