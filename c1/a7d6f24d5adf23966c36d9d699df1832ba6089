@@ -16,3 +16,4 @@ Referenced by issue #148258, Specific Othographic Camera and Viewport setup cras
 Referenced by issue #148249, UV No Sync Selection: Vertices of not selected Face in UV Face element mode are display selected and are transformable
 Referenced by issue #148250, Alt-Shift node to Group output seems to mal-function
 Referenced by issue #148253, Collection Instance shows inverted Cavity when Instance Empty is scaled negatively in Solid Shading
+Referenced by issue #148254, Collection Instance shows inverted Faces when Instance Empty is scaled negatively and Backface Culling is disabled in Solid Shading
