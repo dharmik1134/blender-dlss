@@ -13,3 +13,4 @@ Referenced by issue #66745, Eevee rendered viewport asserts if a sunlights shado
 Referenced by issue #66731, Translated texts remain original english
 Referenced by issue #66733, OUTLINER / No sorting by the selected object in complex projects with multiple collections within the collections
 Referenced by issue #66736, Sculpting while face orientation is turned on removes the red/blue color of the sculpted area
+Referenced by issue #66604, Cycles crash when baking and Pricipled Volume materials are in the scene
