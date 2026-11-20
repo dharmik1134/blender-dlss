@@ -90,3 +90,4 @@ Referenced by issue #101603, Crash with Extrude Node with one vertex
 Referenced by issue #101581, Crash when loading any Png or Jpg as an Image Refrence or Background using Shift-A
 Referenced by issue #101583, Regression: apply data transfer crash
 Referenced by issue #101587, CUDA ERROR AT RAMDOM TIMES
+Referenced by issue #101590, Geo Node - Creating input socket via script crashes Blender
