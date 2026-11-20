@@ -3,3 +3,4 @@ Referenced by issue #166365, Cleanup: Mesh: Remove unused EditMeshSymmetryHelper
 Referenced by issue #149661, Cycles viewport does not update while sculpting with dyntopo
 Referenced by issue #149541, User count corruption by bpy.ops.object.make_single_user
 Referenced by issue #149230, Cycles Caustics Ignore Smooth Shading and Reveal Quad Topology Shadows
+Referenced by issue #149096, Blender 5.0 crashes when import Alembic
