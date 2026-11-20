@@ -19,3 +19,4 @@ Referenced by issue #147756, Random Crashes When Joining Grease Pencil Curves in
 Referenced by issue #147746, draw_background is not working in the gpu.types.GPUOffScreen.draw_view3d()
 Referenced by issue #147707, Disabling `show_outline_selected` won't affect objects with certain wire properties.
 Referenced by issue #147709, Selection Sets: trying to select a selection set causes an error now and seems broken.
+Referenced by issue #147698, TreeView allows drag&drop in packed nodegroups
