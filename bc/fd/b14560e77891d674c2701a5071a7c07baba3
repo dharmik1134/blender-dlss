@@ -36,3 +36,4 @@ Referenced by issue #100871, Blender crash on resizing and adjusting the icing l
 Referenced by issue #100849, Having one Blender instance open prevents a second instance from opening
 Referenced by issue #100830, Wrong transform "orient_matrix" after resize from console
 Referenced by issue #100838, Geometry node - setting lacunarity to 0 crashes Blender (musgrave texture) [fine in 4.1, request to ackport]
+Referenced by issue #100825, UI panels are blackedout and preference panel is bugged
