@@ -1,2 +1,3 @@
 Referenced by issue #148031, Build issue on Windows x64
 Referenced by issue #147994, Buildbot: Use Visual Studio 2022 with `clang-cl` on Windows x64
+Referenced by issue #147296, Fix build issue on Windows x64 with missing include
