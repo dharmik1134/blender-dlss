@@ -31,3 +31,4 @@ Referenced by issue #166128, it's impossible (or difficult) to un-fullscreen a f
 Referenced by issue #166102, Remote Asset Library ignoring all the hash information
 Referenced by issue #166076, Geometry Nodes break scene shadows
 Referenced by issue #166062, Nodes: Ungrouping with multiple group outputs creates wrong links
+Referenced by issue #166066, Hair Dynamics  glitch with shape keys
