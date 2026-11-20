@@ -1,2 +1,3 @@
 Referenced by issue #157233, Geometry Nodes: Crash when enabling "Input Attribute Toggle" on string socket
 Referenced by issue #157236, Python error on opening the navigation pie menu on the asset browser
+Referenced by issue #157225, Playhead shows wrong frame number with time stretching
