@@ -50,3 +50,4 @@ Referenced by issue #104149, Sample Index Node has wrong input sockets
 Referenced by issue #104142, crashes when changing a shape key and other
 Referenced by issue #104122, UVs are broken after applying the bevel modifier
 Referenced by issue #104065, Hide by face set and switch between objects not working in SCULPT Mode INDUSTRY COMPATIBLE
+Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
