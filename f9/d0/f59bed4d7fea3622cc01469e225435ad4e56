@@ -9,3 +9,4 @@ Referenced by issue #76725, Elastic Deform brush becomes extremely slow when Dyn
 Referenced by issue #76712, Texture with alpha renders differently in Eevee and Cycles
 Referenced by issue #76691, [Mantaflow] the number of particles increases over time
 Referenced by issue #76113, Crash closing file browsers with AMD GPUs
+Referenced by issue #74416, Background image and Xray mode produces checkered pattern
