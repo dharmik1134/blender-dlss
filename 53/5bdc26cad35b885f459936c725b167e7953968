@@ -1,3 +1,4 @@
 Referenced by issue #118756, Cycles: Optix OSL: Texture Coordinates Node not Working Properly
 Referenced by issue #116064, Particle System can`t recognized vertex group after generate it in geometry nodes.
 Referenced by issue #115424, Refraction broken with object space normals
+Referenced by issue #115271, Raycast node doesn't work properly
