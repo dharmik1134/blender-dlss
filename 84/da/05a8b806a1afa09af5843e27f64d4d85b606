@@ -52,3 +52,4 @@ Referenced by issue #90477, Cursor vertex snapping not working in UV editor
 Referenced by issue #90412, VSE: Inconsistency in Mask strip color
 Referenced by issue #90376, VSE: Unselected handle & f-curve disappears on dark background
 Referenced by issue #90377, floating windows working ? (on Windows)
+Referenced by issue #90381, Boundary brush does not work correctly
