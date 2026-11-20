@@ -1,3 +1,4 @@
 Referenced by commit 4dba0113fdf, Fix #140396: bmesh.ops.dissolve_edges fails to dissolve vertices
 Referenced by commit c605c71a96d, Fix #140451: Revert "Fix #140396: bmesh.ops.dissolve_edges fails to dissolve vertices"
 Referenced by issue #140451, BMesh operators called from python are fully broken.
+Referenced by issue #137983, Release note tools: List of bug fixes per release override
