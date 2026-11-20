@@ -1,3 +1,4 @@
 Referenced by issue #138593, Armature modifier fake dependency on non-deforming bone
 Referenced by issue #64153, RenderEngine update_result() not showing intermediate result anymore
 Referenced by issue #64078, BoxCutter Add-on error Blender 2.8
+Referenced by issue #64021, Video Editing Sequencer Playback, Cache and Workflow Quirks
