@@ -3,3 +3,4 @@ Referenced by issue #127596, Sculpt mode: Crash when using hide tools
 Referenced by issue #127551, Material in Object slot cannot be the same material as in the Data slot, if the object is library overridden
 Referenced by issue #127531, GPv3: Object > Join unavailable
 Referenced by issue #127526, GPv3: Shift modifier key not switching to Smooth in Sculpt Mode
+Referenced by issue #127519, Regression: GreasePencilDrawing.remove_strokes very slow
