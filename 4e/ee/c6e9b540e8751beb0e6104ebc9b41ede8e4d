@@ -7,3 +7,4 @@ Referenced by issue #89829, Geometry Nodes: Crash when selecting attribute name
 Referenced by issue #89694, EEVEE AO Shader ignores scene AO settings
 Referenced by issue #89697, Blender crash when try to preview in cycles
 Referenced by issue #89701, Asset Browser - Child object is not imported
+Referenced by issue #89687, Inside out face orientation of GN Curve-to-mesh-objects
