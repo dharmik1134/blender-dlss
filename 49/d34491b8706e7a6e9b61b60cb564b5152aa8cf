@@ -1,2 +1,3 @@
 Referenced by commit ed80b742092, Fix #155817: Cycles transparent curve shadows disappear on scene update
 Referenced by issue #155857, Fix #155817: Cycles transparent curve shadows disappear on scene update
+Referenced by issue #155817, Cycles: Transparent curve shadows disappear when the scene is updated
