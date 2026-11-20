@@ -9,3 +9,4 @@ Referenced by issue #69716, Can't select geometry hidden by faces created by mod
 Referenced by issue #69705, Memory leak starting new scene
 Referenced by issue #69708, Shift + double LMB click to smooth mask deactivates Dyntopo
 Referenced by issue #69711, Undo-related crash with custom Python operator
+Referenced by issue #69697, Toggle Bone Options: Can't toggle inherit scale
