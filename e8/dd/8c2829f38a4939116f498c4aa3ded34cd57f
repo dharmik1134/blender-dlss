@@ -5,3 +5,4 @@ Referenced by issue #77004, Adjust Last Operation will change selection after ru
 Referenced by issue #76990, Blender crashes: shortest path selection with «face stepping» when there no faces
 Referenced by issue #76991, Grease Pencil, Draw mode, Inconsistent shortcuts
 Referenced by issue #76995, GPencil: Noise Modifier does not work on straight line along axis.
+Referenced by issue #76997, Could not link object because the collection 'Master Collection'(of appended scene) is linked
