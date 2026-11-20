@@ -5,3 +5,4 @@ Referenced by issue #83290, Walk navigation issues with tablet users 2.92
 Referenced by issue #83293, Crash when selecting Bone
 Referenced by issue #83272, Evee does not show textures in view port  or render properly
 Referenced by issue #83022, Transparency in Solid View Causes Glitch Artifacts
+Referenced by issue #82904, [Cycles] Smoke Domain : Fire rendering depends on flow source visibility, whereas smoke visibility doesn't
