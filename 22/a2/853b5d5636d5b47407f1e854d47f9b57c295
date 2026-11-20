@@ -59,3 +59,4 @@ Referenced by issue #47913, Crash on right click in rendered mode
 Referenced by issue #47917, Edit Mode Boolean Fails completely in some situations
 Referenced by issue #47918, Array and Curve modifiers cause graphic card to crash
 Referenced by issue #47920, cycles video textures do not update in textured viewport with alt + a playback
+Referenced by issue #47901, CUDA error at cuCtxCreate: Already Mapped
