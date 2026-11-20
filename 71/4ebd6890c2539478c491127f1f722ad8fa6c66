@@ -6,3 +6,4 @@ Referenced by issue #119748, Blender closes when the computer hibernates
 Referenced by issue #119715, Curve sculpt puff brush causes hairs to move erratically
 Referenced by issue #119703, Geometry Nodes: Quaternion to Axis Angle: There is always shift on 90 degree
 Referenced by issue #119682, Pose / Asset Shelf UI area glitch
+Referenced by issue #119658, Copy Transforms Constraint Cause Bone Offset
