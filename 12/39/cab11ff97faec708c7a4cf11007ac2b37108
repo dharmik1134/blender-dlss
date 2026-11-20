@@ -1,1 +1,2 @@
 Referenced by issue #77249, Operators that create library data without being flaged to UNDO crash when undoing
+Referenced by issue #76993, user site-packages path no longer in sys.path, resulting in modules installed there can no longer be imported any more by Blender's python
