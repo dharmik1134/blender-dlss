@@ -8,3 +8,4 @@ Referenced by issue #70206, 2.81 - On Texture Paint the UV Map doesnt show up on
 Referenced by issue #69051, Vertex / Weight Paint. Blender does not show if vertex is selected.
 Referenced by issue #68954, Auto Smooth option conflicts with uvs
 Referenced by issue #68715, Hidden polygon Edit mode are hidden in Object level
+Referenced by issue #68675, particle edit mode makes blender crash
