@@ -2,3 +2,4 @@ Referenced by issue #114648, The compositor in an another scene is tiggered when
 Referenced by issue #114595, Subpixel Anti Alising Preference can be activated while being inactive and grayed out
 Referenced by issue #114596, Face Nearest snapping broken
 Referenced by issue #114597, EEVEE Next: Blender freezing when render mode is selected
+Referenced by issue #111909, VSE: use c++ container for strip iterator
