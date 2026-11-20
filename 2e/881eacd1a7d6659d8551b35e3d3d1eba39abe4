@@ -3,3 +3,4 @@ Referenced by issue #129076, Regression: Multiple missing UIs in weight paint mo
 Referenced by issue #128997, Index of nearest node evaultes GroupID input incorrectly
 Referenced by issue #128764, Moving keys in dopesheet/action editor enables 'snap' transform in viewport
 Referenced by issue #128766, Crash when dragging a file into Blender with Wayland
+Referenced by issue #128751, Assets: asset library not loaded properly after creating it with python
