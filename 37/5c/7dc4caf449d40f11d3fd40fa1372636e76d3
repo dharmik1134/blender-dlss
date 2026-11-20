@@ -59,3 +59,4 @@ Referenced by issue #77220, Blender Denoise node in Compositing results in black
 Referenced by issue #77208, Tablet - Huion : pen pressure working for texture paint but not working for scult mode
 Referenced by issue #77189, Join Malfunction
 Referenced by issue #77190, cloth object connected to 2 rigid bodies does not animate correctly
+Referenced by issue #77193, Blender crashes, shading
