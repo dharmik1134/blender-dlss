@@ -4,3 +4,4 @@ Referenced by issue #129217, Geometry Nodes: Crash when switching a modifier tha
 Referenced by issue #129134, When creating a new file, the software crashes 新建文件的时候会崩溃
 Referenced by issue #129135, Sculpt: Automask topology option affecting outside vertices
 Referenced by issue #129140, Editing mesh through Corrective Smooth results in distortion after exiting Edit Mode
+Referenced by issue #129128, I cannot use a material named "red" in geometry nodes "set material" node
