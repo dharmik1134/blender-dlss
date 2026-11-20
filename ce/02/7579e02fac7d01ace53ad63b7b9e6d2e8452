@@ -1,0 +1,1 @@
+Referenced by issue #115715, Boolean Modifier works like as if object is in original transform when bool object is also in original transform.
