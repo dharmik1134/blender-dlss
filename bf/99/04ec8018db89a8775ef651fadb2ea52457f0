@@ -15,3 +15,4 @@ Referenced by issue #62529, Jerky animation in viewport
 Referenced by issue #62522, switch between edit and object mode is very slow when subsurface modifier is active.
 Referenced by issue #62526, Cannot scroll down in tool options.
 Referenced by issue #62528, data transfer modifier error
+Referenced by issue #59501, Eevee doesn't use integer node sockets
