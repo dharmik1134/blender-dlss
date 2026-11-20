@@ -2,3 +2,4 @@ Referenced by issue #95168, Cycles: some reserved standard attribute names (such
 Referenced by issue #95139, Right-click reroute node opens "Edit Source" menu
 Referenced by issue #95115, Object Mode Properties Panel Tool Settings Options seems to have an unnecessary nested Transform section
 Referenced by issue #95119, Layout and Shading
+Referenced by issue #95123, Blender crashes when box masking in Sculpt Mode
