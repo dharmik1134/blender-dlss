@@ -7,3 +7,4 @@ Referenced by issue #108156, VSE: Scene strips don't match frame format
 Referenced by issue #108157, Regression: VSE: Copy-Paste of strips from one scene to another offsets the data
 Referenced by issue #108160, VSE: Retime Tool misinterprets the length of image sequences
 Referenced by issue #108161, Transform Operator affected by disabled bone constraint
+Referenced by issue #108136, Regression : Texture paint is broken
