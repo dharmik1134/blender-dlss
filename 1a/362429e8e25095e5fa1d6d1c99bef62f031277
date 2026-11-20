@@ -8,3 +8,4 @@ Referenced by issue #134107, Node resizing snapping doesn't work as intented bec
 Referenced by issue #134080, Deleting an attribute deletes the vgroup of the same name when there is name collision
 Referenced by issue #134081, Grease Pencil:  "Delete Breakdowns" Option Absent from Dope Sheet
 Referenced by issue #134070, UI: rendering progress bar is not working
+Referenced by issue #134061, UI: Icon in Viewer node header in compositor gets resized by zoom level
