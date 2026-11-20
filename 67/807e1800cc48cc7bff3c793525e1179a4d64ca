@@ -81,3 +81,4 @@ Referenced by issue #148775, Depth of Field in Eevee becomes pixelated using vie
 Referenced by issue #148732, When switch to matirial preview and render preview always got crash
 Referenced by issue #148723, Geometry Nodes String "File Path" socket does not support blend-relative paths
 Referenced by issue #148696, Since 4.5 I have a bug that returened when I render in the viewport the system reboots randombly.
+Referenced by issue #148683, temp_data().images.load fails to handle relative paths
