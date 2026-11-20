@@ -14,3 +14,4 @@ Referenced by issue #64541, Color EXR in bump node crash Cycles
 Referenced by issue #64543, Viewport render doesn't apply AA from Workbench
 Referenced by issue #64544, Boolean modifier difference not working properly, when plane's vertex is on the other mesh's edge.
 Referenced by issue #64545, Texture Paint mode color picker hotkey crash when object has UV
+Referenced by issue #64438, Collection Instance object highlight wrong
