@@ -7,3 +7,4 @@ Referenced by issue #134434, Compositor Switch processing deactivated input
 Referenced by issue #134436, Compositor: Blur in new CPU Compositor is significantly slower on Windows
 Referenced by issue #134430, Regression: Geometry tools crashes when using a duplicated tool.
 Referenced by issue #134375, object creation/deletion time creeps upward when there are outliners
+Referenced by issue #134362, Grease Pencil canvas settings don't do anything.
