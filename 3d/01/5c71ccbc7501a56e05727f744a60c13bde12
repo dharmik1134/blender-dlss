@@ -1,3 +1,4 @@
 Referenced by issue #71809, Alt_gr(Ctrl+Alt) is not working in the Text Editor
 Referenced by issue #71810, UI: Flipping a Sidebar with more tabs isn't aligned correct
 Referenced by issue #71811, Scroll handle is twice as wide on UIlists
+Referenced by issue #71813, UI: .box() overwrites align=True
