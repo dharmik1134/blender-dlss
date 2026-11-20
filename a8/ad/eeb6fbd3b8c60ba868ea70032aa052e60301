@@ -1,2 +1,3 @@
 Referenced by issue #44484, Tris to quad crash blender with non manifold edge in model.
 Referenced by issue #44485, Wrong Border, CTRL+LMB or RMB+Drag vertex selection in mesh edit mode
+Referenced by issue #44488, Hook modifier does not show a right result when I stop the operation of the parent object for hook in RMB.
