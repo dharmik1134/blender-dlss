@@ -2,3 +2,4 @@ Referenced by issue #103959, Cycles understands the attribute from the View GN a
 Referenced by issue #103848, In the Array modifier, Caps Start and Caps End are not compatible at the same time
 Referenced by issue #103688, Modifier Subdivision Simple bug
 Referenced by issue #103679, Set Origin operation is missing in object context menu for point cloud and curves
+Referenced by issue #103680, Affects only origins does not work for Text objects
