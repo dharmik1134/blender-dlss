@@ -6,3 +6,4 @@ Referenced by issue #96105, Simple Hair Children's *count doesn't get affected b
 Referenced by issue #95983, Video sequence editor crashes blender, when using cut tool on a nested meta strip.
 Referenced by issue #94584, 16-bit palette TIFF images crash Blender due to OIIO divide by zero error.
 Referenced by issue #94288, Subdivision surface modifier creates self-overlapping geometry on coplanar non-triangulated face
+Referenced by issue #93349, Eevee shader compilation completely freezes user interface.
