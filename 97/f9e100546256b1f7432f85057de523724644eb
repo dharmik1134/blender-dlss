@@ -1,3 +1,4 @@
 Referenced by issue #129255, GPv3: Hue/saturation  modifier makes fill black
 Referenced by issue #129247, GPv3: removing material changes matertial of existing strokes
 Referenced by issue #129210, After removing a shape key with animated value and creating a new one, the animation keyframes are copied to the new one
+Referenced by issue #129211, Volumes: OpenVDB with velocity scale > 0 increases RAM drastically
