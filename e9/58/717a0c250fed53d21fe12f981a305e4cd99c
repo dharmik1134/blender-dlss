@@ -9,3 +9,4 @@ Referenced by issue #126391, Blender Viewport Speed Regression
 Referenced by issue #119313, startup default not saving all render passes
 Referenced by issue #119167, Cycles on AMD GPU has high CPU usage while it has low usage on NVIDIA GPUs
 Referenced by issue #119068, crash to desktop when rendering an animation
+Referenced by issue #119071, "Add > Armature > Single Bone" not available
