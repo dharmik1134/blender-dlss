@@ -71,3 +71,4 @@ Referenced by issue #45680, vertex weight modifier texture params doesn't accept
 Referenced by issue #45682, Motion Blur in Cycles Prevents GPU from Flushing Memory
 Referenced by issue #45683, The "Composite" compositor node does not take affect unless the Render Result is open in another window
 Referenced by issue #45686, freeze sculpt
+Referenced by issue #45669, Skin modifier root exploit
