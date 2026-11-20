@@ -9,3 +9,4 @@ Referenced by issue #69776, Eevee noise texture bug when there are 4 or more oth
 Referenced by issue #69779, Pivot point menu broken
 Referenced by issue #69783, crash - Offset Edge Loop Cut on a single polygon
 Referenced by issue #69785, Crash - select + drag on empty space
+Referenced by issue #69769, Crash when selecting/middle mouse multi mesh object
