@@ -6,3 +6,4 @@ Referenced by issue #59464, Irradiance volume baking with bezier curve present i
 Referenced by issue #59465, Pie menu doesn't work with armature objects
 Referenced by issue #59466, Rendering with present bezier curve in scene crashes Blender
 Referenced by issue #59448, Eevee broken Area Light shadows for square and rectange shape
+Referenced by issue #59449, adding particle system creates error in rigid body
