@@ -87,3 +87,4 @@ Referenced by issue #164749, Compositor: the Image Coordinates node now yields i
 Referenced by issue #164718, Bundle Error Warning only appears when the Node Group is directly used as the Modifier
 Referenced by issue #164682, EEVEE: Large area light shadows crash GPU when lit surfaces are close to camera
 Referenced by issue #164678, Font input data users increases when .blend file is saved
+Referenced by issue #164664, In VSE status bar shows modifier keys do not not work when running "Transform Time Extend"
