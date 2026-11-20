@@ -1,3 +1,4 @@
 Referenced by commit 729e86d5a3d, Cycles: oneAPI: fix perf regression by inlining svm_node_closure_bsdf
 Referenced by issue #114351, Cycles 4.0 about 25% slower than 3.6
 Referenced by issue #112878, Cycles: oneAPI: fix perf regression by inlining svm_node_closure_bsdf
+Referenced by issue #112423, Recover Autosave breaks library paths
