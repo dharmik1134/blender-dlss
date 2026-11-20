@@ -5,3 +5,4 @@ Referenced by issue #62083, 3D-Cursor do not snap face orientation with X and Y
 Referenced by issue #62056, Painting brushes stops to work with zoom
 Referenced by issue #62045, Viewport options for collection instance do not work or work not as expected
 Referenced by issue #62047, New wireframes missing fresnel effect
+Referenced by issue #62033, Can't access bpy.data.screens by name.
