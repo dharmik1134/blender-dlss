@@ -1,0 +1,1 @@
+Referenced by issue #79862, bpy.ops.console.insert() cant be used with 'INVOKE_DEFAULT'
