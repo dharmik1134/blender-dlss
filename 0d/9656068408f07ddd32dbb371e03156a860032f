@@ -6,3 +6,4 @@ Referenced by issue #161639, Ghosting with Fast Gi disabled on some shaders
 Referenced by issue #161629, 5.3  Worse Compositor Performance
 Referenced by issue #161601, Not Equal node in geonodes is missing a field to compare
 Referenced by issue #161583, Could not read asset listing 'Online Essentials' after update from Blender 5.1.2
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
