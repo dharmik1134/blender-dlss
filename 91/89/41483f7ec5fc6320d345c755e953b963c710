@@ -4,3 +4,4 @@ Referenced by issue #62016, Outliner visibility icons drag behaviour broken
 Referenced by issue #62002, Orange tile boxes appear in the wrong place when using border render and viewing a different slot than the one being rendered in
 Referenced by issue #62007, Rotation via hotkey looks differently depends on where your mouse cursor is
 Referenced by issue #61978,  in wireframe mode text objects are unselectable
+Referenced by issue #61924, 2D-curves are solid in wireframe mode
