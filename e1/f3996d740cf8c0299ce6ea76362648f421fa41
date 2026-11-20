@@ -1,1 +1,2 @@
 Referenced by commit 41c0c79e312, VSE: Fix meta strip boundary can not be changed
+Referenced by commit b3886c1f2ad, Fix crash on NULL dereference
