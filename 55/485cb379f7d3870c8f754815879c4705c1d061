@@ -72,3 +72,4 @@ Referenced by issue #106306, Addons from Alternate script path (script_directory
 Referenced by issue #106282, Can't do anything with objects before blender crashes.
 Referenced by issue #106269, blender stops unexpectedly
 Referenced by issue #106259, Blender 3.x wont open with USB-HDMI display adapter, works on 2.9x version.
+Referenced by issue #106260, Blender closes immediately after opening: EXCEPTION_ACCESS_VIOLATION Windows11 + Parallels Desktop
