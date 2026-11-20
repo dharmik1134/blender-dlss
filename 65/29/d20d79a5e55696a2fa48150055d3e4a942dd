@@ -14,3 +14,4 @@ Referenced by issue #65762, Graph editor, curves messed around if more than one 
 Referenced by issue #65743, Video Editor sound file loses sync and shortly after Blender closes
 Referenced by issue #65746, VSE: Missing import settings in the workspace file browser can cause slow playback and a/v duration mismatch
 Referenced by issue #65747, Dopesheet: Annotations' keys don't show up with python keyframe_insert()
+Referenced by issue #65749, Theme will not save
