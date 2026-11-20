@@ -14,3 +14,4 @@ Referenced by issue #61986, Removing fcurves with python code does not work
 Referenced by issue #61970, Broken: NDOF (space navigator feedback, when Lock Camera to View is selected)
 Referenced by issue #61972, Blender Greasepencil paint bucket options not showing up
 Referenced by issue #61976, 2.8 - Particles in multi-level nested collections not visible
+Referenced by issue #61961, Blender 2.8: Sculpting Tools Working Incosistently on MultiResolutioned Meshes
