@@ -1,2 +1,3 @@
 Referenced by issue #75676, [Grease Pencil] Inconsistent "Only selected" GP layers in Dope Sheet
 Referenced by issue #75649, (Crash Report) Using "Auto IK" on FK controls with Rigify will crash Blender. (MacOS)
+Referenced by issue #75432, Progressive refine performance regression with denoising data (Cycles)
