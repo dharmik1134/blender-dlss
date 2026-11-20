@@ -1,2 +1,3 @@
 Referenced by issue #80444, Triangle-Triangle intersection regression in 2.90
 Referenced by issue #80432, New Boolean crash at joining two objects
+Referenced by issue #80297, 2.91 texture alpha is not transparent
