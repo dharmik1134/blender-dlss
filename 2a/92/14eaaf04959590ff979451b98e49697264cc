@@ -8,3 +8,4 @@ Referenced by issue #64753, Can't load a BC7 DDS texture
 Referenced by issue #64756, Edit options and Save Startup
 Referenced by issue #64744, FBX do not export sharp edges
 Referenced by issue #64745, Smoke simulation on viewport displays inaccurately if domain is edited
+Referenced by issue #64454, glitchy pixels over objects in viewport for look-dev mode
