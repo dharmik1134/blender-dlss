@@ -5,3 +5,4 @@ Referenced by issue #165761, Operator material_slot_remove_unused() fails poll o
 Referenced by issue #165623, Extensions: a locked wheel's `.libs` folder is queued as stale under its real name, so the re-extracted copy is deleted on the next start (Windows)
 Referenced by issue #165310, Sudden Lags and Crashes
 Referenced by issue #165260, Regression: Cycles Non-Deterministic Motion Blur Results on Hair Curves that Changes Number over Time
+Referenced by issue #165110, Crash (use after free) removing a view layer while a compositor job for it is pending
