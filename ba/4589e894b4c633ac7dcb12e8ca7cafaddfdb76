@@ -6,3 +6,4 @@ Referenced by issue #149671, Curves resolution attribute causes trimming when ch
 Referenced by issue #149288, Regression: Hair in linked collections are placed in the wrong location
 Referenced by issue #148436, Usd hair import displaced from original position
 Referenced by issue #148312, Blender 5.0 3D Viewport Hair Preview Bug
+Referenced by issue #147542, Curve Sculpt Mode: Cage overlay is Z-fighting with the curve
