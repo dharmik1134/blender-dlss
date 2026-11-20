@@ -10,3 +10,4 @@ Referenced by issue #66699, Material Preview "World" option doesn't work in Eeve
 Referenced by issue #66704, Blender 2.8 crashing on 16bit 16K PNG textures
 Referenced by issue #66683, Edge slide with X-mirror and Topology mirror crashes
 Referenced by issue #66691, Assert trying to render the 2.80 splash image
+Referenced by issue #66693, Generated texture coordinates reset to 'Auto texture space' with modifiers
