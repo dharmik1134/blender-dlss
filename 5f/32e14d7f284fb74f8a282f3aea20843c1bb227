@@ -2,3 +2,4 @@ Referenced by commit cab24d57857, Fix: Failing test_workspace.sanity_check_story
 Referenced by issue #149745, Panel Toggle Names Extend Beyond Node
 Referenced by issue #149709, Fix: `test_workspace.sanity_check_storyboarding`
 Referenced by issue #149695, Cant edit old node group asset when added to new project
+Referenced by issue #149698, Dimensions for curve are not in sync in geometry nodes
