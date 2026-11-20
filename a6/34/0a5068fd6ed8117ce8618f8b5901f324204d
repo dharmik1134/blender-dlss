@@ -10,3 +10,4 @@ Referenced by issue #55820, crash on "maximize window" (win32)
 Referenced by issue #55822, [2.8]  Crash when selecting materials
 Referenced by issue #55823, [2.8] Crash with Curve modifier
 Referenced by issue #55824, [2.8] Crash when opening files.
+Referenced by issue #55826, Crash when add any type object in new scene link
