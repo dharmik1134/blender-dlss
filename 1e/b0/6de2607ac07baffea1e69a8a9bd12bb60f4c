@@ -80,3 +80,4 @@ Referenced by issue #90491, Walk navigation with pen tablet fails in 2.93.2 (con
 Referenced by issue #90501, Delete all bakes in physics tab does not work.
 Referenced by issue #90478, Nodes Not Connecting 2.93.2
 Referenced by issue #90463, OpenCL cannot be used on Intel graphics card.
+Referenced by issue #90469, Blend file with NLA tracks crashes Blender upon opening in 2.93.2, but not 2.92.
