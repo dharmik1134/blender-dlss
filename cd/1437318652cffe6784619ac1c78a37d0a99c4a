@@ -3,3 +3,4 @@ Referenced by issue #163660, UI: Show translated labels in tooltips when interfa
 Referenced by issue #162231, Crash after coloring mesh
 Referenced by issue #162010, Fix #161972: Texture Paint bleed does not work
 Referenced by issue #161972, Regression: Texture Paint: Bleed not working
+Referenced by issue #161921, Regression: Cycles scene initialization time is longer in 5.3
