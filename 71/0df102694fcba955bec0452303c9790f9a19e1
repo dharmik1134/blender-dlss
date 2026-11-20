@@ -6,3 +6,4 @@ Referenced by issue #161418, UI: Some enum tooltips have a period and colon at t
 Referenced by issue #161397, Default Materials for Geometry Nodes Don't Populate In Modifier Panel (5.2)
 Referenced by issue #161338, Crash when mesh has no vertices/edges/faces and Subdivision modifier is set to Adaptive Subdivision with Simple algorithm type in Cycles
 Referenced by issue #161331, Simulation, Cloth Dynamics: Torn pieces from objects that used pinned vertices can float
+Referenced by issue #161315, Incorrect UV rotation when rotating about cursor axis with vertex snapping (5.1.2)
