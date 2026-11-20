@@ -14,3 +14,4 @@ Referenced by issue #63019, can't lasso select multiple vertices when see trough
 Referenced by issue #63005, EEVEE: Reflection probe breaks transparent background
 Referenced by issue #63010, Face selection mask (wireframe) is not presented in Overlays popover.
 Referenced by issue #63015, Blender crashes when selecting lattice points with the select circle tool
+Referenced by issue #62997, Eevee - visual artifacts during irradiance volume baking
