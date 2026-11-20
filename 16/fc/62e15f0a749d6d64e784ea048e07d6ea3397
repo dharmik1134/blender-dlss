@@ -8,3 +8,4 @@ Referenced by issue #59279, Blender crashes due to errors making materials singl
 Referenced by issue #59280, Crash
 Referenced by issue #59284, Object instancing won't render in Cycles
 Referenced by issue #59269, Grease Pencil Connected Proportional Editing works like Enabled.
+Referenced by issue #59274, Sculpt brush circle disappears after saving in Sculpt workspace
