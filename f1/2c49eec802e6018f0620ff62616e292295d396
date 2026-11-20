@@ -5,3 +5,4 @@ Referenced by issue #136384, Splitting by material on linked duplicates can resu
 Referenced by issue #135804, Crop node in compositor is broken.
 Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual artifact with Region Overlap disabled (All 4.x builds)
 Referenced by issue #135407, GP Line Art modifier doesn't render if object is in Edit Mode
+Referenced by issue #135391, Blender LTS 4.2.7 error when trying to load addon with bl_info.blender set to a version higher then current blender version
