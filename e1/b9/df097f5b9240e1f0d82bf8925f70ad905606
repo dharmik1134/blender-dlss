@@ -1,2 +1,3 @@
 Referenced by commit 77e23cb97e5, Fix #156118: LineArt: Copy defgroup names before generating curves
 Referenced by issue #156189, Fix #156118: LineArt: Copy defgroup names before generating curves
+Referenced by issue #156118, Lineart modifer vertex weight transfer does not function in 5.1
