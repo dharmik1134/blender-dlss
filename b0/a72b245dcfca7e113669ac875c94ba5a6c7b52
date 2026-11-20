@@ -18,3 +18,4 @@ Referenced by issue #148509, Crashes while rendering
 Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
 Referenced by issue #148270, RTX 50 series: When using Subsurface Scattering (SSS) and increasing the Subsurface Weight float value to be close to 1, numerous small light spots will appear.
 Referenced by issue #148224, Fast Gaussian type of the Blur Node ignores the Transformation.
+Referenced by issue #148051, Duplicate wheels when extension build using "paths" instead of "paths_exclude_pattern"
