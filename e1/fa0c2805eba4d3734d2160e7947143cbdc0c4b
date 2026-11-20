@@ -1,2 +1,3 @@
 Referenced by commit a1301178ff4, Fix #164919: Cycles: Viewport stalls when navigating with denoising
 Referenced by commit bc07e5c47fb, Fix: Cycles: Crash in DLSS on Linux system without en_US.UTF-8
+Referenced by issue #164951, Fix #164919: Cycles: Viewport stalls when navigating with denoising
