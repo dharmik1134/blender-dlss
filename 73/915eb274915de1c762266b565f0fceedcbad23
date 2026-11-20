@@ -1,1 +1,2 @@
 Referenced by commit db9ca467bb0, Fix: Project crash due to nullptr dereferencing
+Referenced by issue #164049, Fix: Project crash due to nullptr dereferencing
