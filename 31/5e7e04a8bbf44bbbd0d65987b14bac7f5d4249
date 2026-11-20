@@ -1,3 +1,4 @@
 Referenced by commit 7acd7e1246c, UI: Rewrite asset shelf preview loading
 Referenced by commit 9d83061ed4f, UI: Don't re-query invalid preview images from disk
 Referenced by issue #133679, UI: Don't re-query invalid preview images from disk
+Referenced by issue #133617, Regression: Preview broken image is extremly slow (Vulkan)
