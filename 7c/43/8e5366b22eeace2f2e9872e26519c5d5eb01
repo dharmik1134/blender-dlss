@@ -32,3 +32,4 @@ Referenced by issue #59944, Python template operator_mesh_uv.py fails with an er
 Referenced by issue #59945, Redundant whitespace in prop_search()
 Referenced by issue #59946, Multiple quit dialogs possible
 Referenced by issue #59845, Blender crash on startup
+Referenced by issue #58887, Arbitrary crashes showing "Not enough Video Memory.Error: EXCEPTION_ACCESS_VIOLATION"
