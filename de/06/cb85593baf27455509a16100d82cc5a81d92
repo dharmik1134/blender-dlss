@@ -5,3 +5,4 @@ Referenced by issue #88349, Darkening in borders of specular cubemap when using 
 Referenced by issue #88251, "Operator Cheat Sheet" Crash 2.93.0
 Referenced by issue #86728, Blender freezes when playhead is dragged in this .blend
 Referenced by issue #86681, White Pixels in Render in Eevee
+Referenced by issue #86683, Nonfunctional "Vertex Weight Proximity" Modifier's Influence Mask Inversion
