@@ -6,3 +6,4 @@ Referenced by issue #81552, Solidify "Thickness" value snaps when scene Units se
 Referenced by issue #81507, Missing tooltips at Stretch-to-constraint
 Referenced by issue #81365, Not being able to render on OpenCl GPU
 Referenced by issue #81347, Not all settings of new Subd Modifier are exposed in hotkey settings and tool settings
+Referenced by issue #81352, Scale mismatch when importing / exporting .obj
