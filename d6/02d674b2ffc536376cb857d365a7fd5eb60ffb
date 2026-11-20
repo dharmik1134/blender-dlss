@@ -1,1 +1,2 @@
 Referenced by issue #161732, Blender 5.2 Mesh Level Exact Boolean Difference causing inverted faces
+Referenced by issue #160437, Assertion/hang in debug builds when radial loops exceed `BM_LOOP_RADIAL_MAX`
