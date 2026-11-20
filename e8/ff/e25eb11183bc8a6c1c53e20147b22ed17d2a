@@ -9,3 +9,4 @@ Referenced by issue #68756, duplicating an eevee scene and then changing the ren
 Referenced by issue #68757, Annotate and TimeLine too thin for Mac.
 Referenced by issue #68758, png files which are saves as  8 bit indexed color mode take around 20 times longer to load than rgb mode images.
 Referenced by issue #68760, "Reload Scripts" disable all addons with error : 'bpy.utils' has no attribute '_sys_path_ensure'
+Referenced by issue #66689, Viewport isn't updating Children hair particle on particle edit
