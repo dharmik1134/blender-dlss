@@ -20,3 +20,4 @@ Referenced by issue #70088, Failed GPU render using 2.81.12
 Referenced by issue #70089, Vector Mapping Node in 2.81 not working. It works in 2.80
 Referenced by issue #70091, volumetric broken, not refresh
 Referenced by issue #70092, Blender freezes my PC in edit mode help T-T
+Referenced by issue #69484, Some Passes turn off when reopening a file despite saving
