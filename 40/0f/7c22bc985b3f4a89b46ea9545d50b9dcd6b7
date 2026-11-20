@@ -3,3 +3,4 @@ Referenced by issue #116477, Regression: Warning in Consol when adding Frizz Hai
 Referenced by issue #112247, Regression: Socket subtype do not work for node groups
 Referenced by issue #112183, Selecting a policy element does not take into account the prefix
 Referenced by issue #111934, Regression: Geometry Nodes: Crash on sculpting mesh with geometry nodes
+Referenced by issue #111936, Regression: Nodes: Memory leaks
