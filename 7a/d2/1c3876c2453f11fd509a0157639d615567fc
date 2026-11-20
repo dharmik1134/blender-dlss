@@ -11,3 +11,4 @@ Referenced by issue #66742, Frame selected last weightpaint/vertexpaint stroke n
 Referenced by issue #66743, Particle Systems keep reacting to a Force Field even though the Force Field's already been deleted
 Referenced by issue #66745, Eevee rendered viewport asserts if a sunlights shadow 'clip end' is set lower than 'clip start'
 Referenced by issue #66731, Translated texts remain original english
+Referenced by issue #66733, OUTLINER / No sorting by the selected object in complex projects with multiple collections within the collections
