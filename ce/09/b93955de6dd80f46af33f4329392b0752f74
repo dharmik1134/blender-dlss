@@ -1,3 +1,4 @@
 Referenced by issue #77885, GPencil: Compositing different sized scenes with grease pencil crushes Blender
 Referenced by issue #62800, Particle edit mode - Hide hairs doesn't work
 Referenced by issue #62729, hide geometry does not work, editing geometry continues to be slooooow
+Referenced by issue #62730, Subdivide a hair segment causes the high light to appear at the wrong place
