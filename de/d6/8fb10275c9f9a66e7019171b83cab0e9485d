@@ -1,2 +1,3 @@
 Referenced by commit 83094d9a0d4, Fix T94149: Incorrect sound strip length
 Referenced by commit 81514b0e913, Fix T91012: Scene strip doesn't play audio
+Referenced by issue #97750, Audio scrubbing sounds glitchy
