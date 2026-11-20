@@ -1,2 +1,3 @@
 Referenced by issue #56613, C shortcut for clamp doesn't work anymore during vertex slide
 Referenced by issue #55488, Crash in render-mode while texture painting
+Referenced by issue #55481, Crash with particle system when Object/Group selected
