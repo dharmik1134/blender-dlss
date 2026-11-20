@@ -1,1 +1,2 @@
 Referenced by commit e4fd76c335c, Refactor: Cycles: Remove custom Python thread save/restore
+Referenced by issue #163574, Fix: Cycles: Random ui_test_render.animation_rendering_and_player hangs
