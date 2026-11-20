@@ -2,3 +2,4 @@ Referenced by issue #61952, Crash when selecting vertex
 Referenced by issue #61070, Blender 2.80 renaming parent directory of .blend files to "New Folder"
 Referenced by issue #60832, Blender 2.8 crashes after applying explode modifier on objects.
 Referenced by issue #60792, Possible bug in "bpy.data.libraries.write()"
+Referenced by issue #60722, Decimate modifier not working in operator settings
