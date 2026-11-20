@@ -5,3 +5,4 @@ Referenced by issue #62336, object info random to control random colours ( colou
 Referenced by issue #62292, multires + sculpt does not update when object is set to smooth shading and viewport overlay is turned off
 Referenced by issue #62290, strange sculpting bug with multires , only updates when ovelay tab is turned off
 Referenced by issue #62291, strange sculpting bug with multires , only updates when ovelay tab is turned on
+Referenced by issue #62160, Bone naming issue after using "Flip Names" command.
