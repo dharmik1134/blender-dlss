@@ -9,3 +9,4 @@ Referenced by issue #69656, Can't change property values in "Add new object" pop
 Referenced by issue #69658, VSE: Preview in Video Sequencer window sometimes displays wrong frame
 Referenced by issue #69663, 2.81 Cant open/append/link a blend file but 2.8 can
 Referenced by issue #61745, Cycles Terminator Effect
+Referenced by issue #37814, Artifacts in Cycles render for lowpoly models.
