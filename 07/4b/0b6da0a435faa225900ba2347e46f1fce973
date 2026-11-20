@@ -2,3 +2,4 @@ Referenced by issue #119268, Lattice with modifier (show in editmode enabled) do
 Referenced by issue #87469, Ambient occlusion produces black outline on metallic materials if roughness is used.
 Referenced by issue #87324, Arealight spread and parametric coordinates can't play with each other
 Referenced by issue #87295, Persistent Data ignores animation
+Referenced by issue #87264, Physics (Collision, Cloth, Dynamic Paint, Soft Body, Fluid) cannot be removed (X button disfunctional)
