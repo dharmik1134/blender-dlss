@@ -5,3 +5,4 @@ Referenced by issue #159905, Regression: button styled with layout.alert drawn t
 Referenced by issue #159753, NLA: Filter breaks when moving strips
 Referenced by issue #159721, Crash after undoing `bpy.ops.nla.duplicate()`
 Referenced by issue #159701, original mesh is not visible in edit mode under geonodes modifier
+Referenced by issue #159683, Cloth doesn't work in the beta version
