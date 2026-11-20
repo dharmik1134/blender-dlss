@@ -1,0 +1,1 @@
+Referenced by issue #67126, Blender start up screen scene crashes during render "CUDA error: Illegal address in cuCtxSynchronize(), line 1605"
