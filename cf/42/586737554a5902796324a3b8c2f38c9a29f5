@@ -1,2 +1,3 @@
 Referenced by commit 157081069d3, Fix (studio reported) crash on Undo in some cases.
 Referenced by issue #89850, gLTF export crash after material Group deletion
+Referenced by issue #85752, Collection Instance Crash when instancing collections with disabled subcollections
