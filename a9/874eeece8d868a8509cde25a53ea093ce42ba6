@@ -4,3 +4,4 @@ Referenced by issue #155781, Blender crashing on PC when trying to render a WEBM
 Referenced by issue #155744, ParticleSystem Hair Crash with a Mask Modifier on Vulkan
 Referenced by issue #155595, UI Blender 5.1 properties editor bug
 Referenced by issue #155511, EEVEE: Rendered Motion Blur is shorter than Viewport
+Referenced by issue #155498, Alpha channel behaves differently with Mix node when connected from other Image Texture node
