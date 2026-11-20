@@ -73,3 +73,4 @@ Referenced by issue #149694, Program crash
 Referenced by issue #149697, Geometry Nodes: Transform Gizmo has poor performance when geometry nodes is shared between objects
 Referenced by issue #149652, Crash when exiting Geometry Node Editor fullscreen (Ctrl+Space) after node linking
 Referenced by issue #149642, Blender crash
+Referenced by issue #149643, Render Result locks onto first render and does NOT update with subsequent renders
