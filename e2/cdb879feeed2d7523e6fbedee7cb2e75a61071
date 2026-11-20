@@ -3,3 +3,4 @@ Referenced by issue #161243, Ctrl+Z after adding packed data Corrupts & Crash no
 Referenced by issue #161059, Grease penicil Fill Tool Delaunay mode does not work in some situations
 Referenced by issue #161028, Shrinkwrap modifier on a curve returns a mesh
 Referenced by issue #161018, Crash using Stencil mapping in Texture Paint
+Referenced by issue #160980, Area light using texture for color does not project texture.
