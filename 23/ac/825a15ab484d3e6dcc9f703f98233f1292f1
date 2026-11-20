@@ -3,3 +3,4 @@ Referenced by issue #130867, macOS: Crash on startup using Overlay-Next
 Referenced by issue #130863, compositor vector blur node only works in GPU mode.
 Referenced by issue #130846, Workbench: Invalid shading in Xray mode and orthographic
 Referenced by issue #130848, When the default startup file with more passes is opened, the passes will be displayed incompletely.
+Referenced by issue #130802, Overlay Next: Crashes when selecting with Intel GPU
