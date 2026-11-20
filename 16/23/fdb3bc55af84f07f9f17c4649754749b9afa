@@ -11,3 +11,4 @@ Referenced by issue #76366, GPencil: Canvas Plane Is Hidden By Objects / is no l
 Referenced by issue #76362, Flipped matcaps in workbench render engine don't show up in viewport rendered preview
 Referenced by issue #76343, UV editor's Edge/Face deselect inconsistency.
 Referenced by issue #76351, UV editor tools not selecting edges when click drag.
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
