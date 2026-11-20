@@ -1,2 +1,3 @@
 Referenced by issue #95494, Blender gets crash while clicking on geometry node new tab
 Referenced by issue #95480, Blender crashes with relocating libraries in some cases.
+Referenced by issue #95427, Crash during dragging a link in a node editor
