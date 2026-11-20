@@ -2,3 +2,4 @@ Referenced by issue #82024, Adaptive subdivision offscreen dicing does not work 
 Referenced by issue #81658, Invisible Rigid Body objects when deleting hierarchies
 Referenced by issue #81574, Heavy performance regression on 2d-paint with default brush since 2.79
 Referenced by issue #81523, Scene-related size do not work with 2D Grab brush (regression)
+Referenced by issue #81489, Object Switch in Sculpt: Brush changes when you switch to another object
