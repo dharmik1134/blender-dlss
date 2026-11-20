@@ -1,2 +1,3 @@
 Referenced by commit a0600debda8, Fix T41541: Cuda renders objects in black with MIS enabled in world setting
 Referenced by issue #41541, Cuda renders objects in black with MIS enabled in world setting
+Referenced by issue #41471, Cycles Bake: Setting small tile size results in wrong bake with 'stripes' rather than the expected noise pattern
