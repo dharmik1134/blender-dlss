@@ -54,3 +54,4 @@ Referenced by issue #165238, UV editor grid display error
 Referenced by issue #165223, Additive Shaders provide an alpha of 0 and results in inconsitency between render result and exported images
 Referenced by issue #165174, render_write handler doesn't fire when cancelled
 Referenced by issue #165111, Cycles Metal: data race in `path_cache_get()` crashes kernel compile threads (SIGABRT / heap corruption)
+Referenced by issue #165119, F key for facing not working properly
