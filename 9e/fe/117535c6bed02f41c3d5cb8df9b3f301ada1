@@ -1,2 +1,3 @@
 Referenced by issue #65941, Crash when undoing
 Referenced by issue #65153, Agree with T61725: Edge Select in object edit mode does not select the targeted edge
+Referenced by issue #65103, Face select mode with x-ray enabled shows Subdivision modifier's face selection points
