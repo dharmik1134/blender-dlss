@@ -47,3 +47,4 @@ Referenced by issue #80157, The view_settings.look value show strange on differe
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
 Referenced by issue #80161, Particles apears in preview but DO NOT apear in the final render
 Referenced by issue #80163, Magenta (Pink) color in Eevee
+Referenced by issue #80140, Blender 2.83.5 Circular Image Reference error when you bake
