@@ -1,2 +1,3 @@
 Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
 Referenced by issue #159881, Regression: Auto Smooth operator broken
+Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
