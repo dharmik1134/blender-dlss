@@ -68,3 +68,4 @@ Referenced by issue #128324, Depth value for background is different in viewport
 Referenced by issue #128311, Viewport does not render mesh
 Referenced by issue #128169, Memory leak when exporting object(s) with subdivision modifier to FBX
 Referenced by issue #128127, Modeling: Dissolve Edge produces wrong result.
+Referenced by issue #128082, Shading: VAT texture per instance animation offset not working
