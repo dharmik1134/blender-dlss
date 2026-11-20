@@ -10,3 +10,4 @@ Referenced by issue #141795, broken view
 Referenced by issue #141798, Vertex color information for an object is inaccessible in the shader when adaptive subdivision is on.
 Referenced by issue #141800, Regression: ASAN `heap-use-after-free` when showing node warning tooltip in geometry nodes while playing animation
 Referenced by issue #141785, Crash on bake after import CSV node
+Referenced by issue #141776, Box projection does not work with UDIM tiles
