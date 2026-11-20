@@ -2,3 +2,4 @@ Referenced by issue #95834, SpaceView3D.draw_handler_add with PRE_VIEW draw type
 Referenced by issue #74633, Can't keyframe material attribute when image sequence involved
 Referenced by issue #74274, Blender 2.82a proposed revisions
 Referenced by issue #74265, Using the colorchooser crashes blender
+Referenced by issue #74206, Crashes when selecting Material Properties tab.
