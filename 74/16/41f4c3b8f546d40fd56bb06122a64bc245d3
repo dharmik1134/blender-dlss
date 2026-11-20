@@ -7,3 +7,4 @@ Referenced by issue #65912, The picture disappears inside image Editor window. W
 Referenced by issue #65916, Mesh displaced in render with multiple modifiers, fine in viewport
 Referenced by issue #65899, Crash on add workspace via /+\ tab
 Referenced by issue #65900, Apply Scale on object parented to empty applied only to empty
+Referenced by issue #65901, Alembic crash
