@@ -1,2 +1,3 @@
 Referenced by issue #152745, Crash when changing the Jitter of Stroke of the Bend/Twist Cloth brush in sculpture mode.
 Referenced by issue #151371, User Interface: ID name selection passes though click on completion
+Referenced by issue #151359, Stepping through frames triggers twice on heavy scenes
