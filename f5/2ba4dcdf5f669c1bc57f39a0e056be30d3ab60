@@ -4,3 +4,4 @@ Referenced by issue #151359, Stepping through frames triggers twice on heavy sce
 Referenced by issue #151353, Duplicating a Brush Asset to make a new one when the File Path is invalid doesn't bring up an error
 Referenced by issue #151355, Updating the File Path for an Asset Library doesn't refresh the libary in the Asset Shelf + a crash
 Referenced by issue #151083, Normals become broken after Separate By Material operation
+Referenced by issue #149784, 5.0: Candidates for corrective releases
