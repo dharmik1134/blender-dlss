@@ -1,1 +1,2 @@
 Referenced by issue #91286, Blender 3.0 fails to load, hangs on reading from the user prefs
+Referenced by issue #91251, Appending an object does not keep the filter state for this object in the outliner
