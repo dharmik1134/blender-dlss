@@ -49,3 +49,4 @@ Referenced by issue #112632, File->Data Preview->Batch Generate Preview    faile
 Referenced by issue #112617, Intel GPUs: Crash on initializing Eevee rendered view
 Referenced by issue #112620, Comb Issue in Hair Sculpting mode
 Referenced by issue #112574, Duplicate Curve Object created a Duplicate Linked Instance instead.
+Referenced by issue #112557, DAE "Import Units" option not working properly
