@@ -1,3 +1,4 @@
 Referenced by issue #114557, Massive lag in Spreadsheet editor when scrolling
 Referenced by issue #114494, Broken drawing with viewer node + wireframe mode
 Referenced by issue #114377, Workbench ignore "Channel packed" and "None" Alpha option on texture
+Referenced by issue #114214, Crash when I activate Motion Blur with Light Linking
