@@ -7,3 +7,4 @@ Referenced by issue #162297, Modeling: Topology Mirror causes face along wrong a
 Referenced by issue #162252, Tests: Add collection import tests
 Referenced by issue #162084, Regression: Texture Paint: Smear Brush only affects red channel
 Referenced by issue #162055, Select Shortest Path behave differently on different sides of a grid object
+Referenced by issue #162028, Blender 5.3 Vulkan - Default Cube Scene runs at 12-14fps
