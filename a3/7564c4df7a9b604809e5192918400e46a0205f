@@ -41,3 +41,4 @@ Referenced by issue #155719, VSE: Frequent crashes after changing sound speed an
 Referenced by issue #155700, Vulkan: Crash and corruption (black blocks) on Linux ARM64 Adreno 650 (Xiaomi Pad 6)
 Referenced by issue #155702, Vulkan: Segfault and artifacts (black blocks) on Adreno 650 (ARM64)
 Referenced by issue #155596, Library override on material slot lost after save
+Referenced by issue #155538, Crashing when scrolling through the timeline in the video sequencer
