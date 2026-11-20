@@ -14,3 +14,4 @@ Referenced by issue #159895, Barbershop interior renders differently with OSL en
 Referenced by issue #159876, Significant performance regression in EEVEE benchmarks
 Referenced by issue #159877, Principled BSDF thinfilm test looks different between OptiX OSL and other backends
 Referenced by issue #159879, Denoising albedo for rough metals is different with OptiX OSL
+Referenced by issue #159880, Vulkan AMD Windows: Crash rendering implicit volume scene
