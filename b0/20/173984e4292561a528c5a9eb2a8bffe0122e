@@ -1,3 +1,4 @@
 Referenced by issue #119938, Geometry Nodes drop in performance when adding an output attribute
 Referenced by issue #119643, Blender crashes when adding geo node group asset
 Referenced by issue #119350, Viewport: Attribute Text shifts
+Referenced by issue #119316, Regression: Geometry Nodes: Instancing lamps not working
