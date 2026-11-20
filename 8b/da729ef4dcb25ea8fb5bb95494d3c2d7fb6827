@@ -63,3 +63,4 @@ Referenced by issue #111546, Cant Use hardware HIP acceleration on Radeon RX 680
 Referenced by issue #111467, Asset Browser only lets you search for one tag
 Referenced by issue #111326, line art modifier visibility(updating) issue.
 Referenced by issue #111331, Cycles- Strange results and exceptionally long render time that affects only a few frames if motion blur is enabled in combination with geo node particles.
+Referenced by issue #111305, blender not detected my amd gpu rx580
