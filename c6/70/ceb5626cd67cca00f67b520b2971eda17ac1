@@ -3,3 +3,4 @@ Referenced by issue #41840, bpy.context.object.collision.thickness_inner has no 
 Referenced by issue #41713, Lattice - Influence vertexgroup in curve modifier gets ignored
 Referenced by issue #41714, Maya and 3DS keymaps throw error when
 Referenced by issue #41715, Fill tool bug
+Referenced by issue #41716, image mode crash
