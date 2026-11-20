@@ -1,2 +1,3 @@
 Referenced by commit ec77228f0f6, Fix T92402: copy_particle_systems use_active fails outside the
 Referenced by issue #90264, Blender crashes with custom normals
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
