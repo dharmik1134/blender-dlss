@@ -15,3 +15,4 @@ Referenced by issue #130420, Sculpt Redo Broken with transfer mode operator
 Referenced by issue #130423, 4.3 rc: Vertex locations in shape keys corrupted and spurious extra vertices added during model editing
 Referenced by issue #130385, API blf.dimensions of monospaced font
 Referenced by issue #130387, Cycles: CPU/GPU difference
+Referenced by issue #130389, Cycles: CPU / GPU difference
