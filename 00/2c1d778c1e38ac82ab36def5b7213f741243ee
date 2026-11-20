@@ -1,2 +1,3 @@
 Referenced by issue #164323, UV Editor: Edge Ring Select (Ctrl+Alt+Click) freezes Blender with UV Sync Selection in vertex select mode
 Referenced by issue #161263, Geometry Nodes: Evaluating Empty Bundle List Crashes
+Referenced by issue #161247, "Toggle System Console" functioning unexpectedly in Blender 5.2.0 RC
