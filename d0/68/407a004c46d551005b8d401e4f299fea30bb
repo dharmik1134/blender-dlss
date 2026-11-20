@@ -4,3 +4,4 @@ Referenced by issue #119936, !!Crash!! when left-clicking in masking tab with no
 Referenced by issue #118223, Regression: Crash if you use the measure tool while changing certain user preferences in a 'depsgraph_update_post' handler
 Referenced by issue #117456, GPv3 with GeoNode: Set Mesh Line's Resolution to 0 - lags out completely and memory eats up a lot
 Referenced by issue #117459, smooth shading isn't working in edit mode unless saving to custom split normals
+Referenced by issue #117328, GPU Rendering Issue
