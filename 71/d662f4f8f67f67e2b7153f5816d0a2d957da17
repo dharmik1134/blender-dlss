@@ -1,3 +1,4 @@
 Referenced by issue #148860, Blender 5.1 crashes when rendering and selecting
 Referenced by issue #148820, 5.0 Beta, After enabling “New Data” in the Translation settings, the “Group Input” node in the Compositor produces an error.
 Referenced by issue #148822, Crash when undoing with sequencer preview and image editor open
+Referenced by issue #148823, Crash deleting library from which the current scene was packed
