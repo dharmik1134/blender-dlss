@@ -7,3 +7,4 @@ Referenced by issue #130998, Crash When Clicking Custom Color Palette in Object/
 Referenced by issue #129655, Brush settings reset after closing Blender
 Referenced by issue #127259, Regression: Sculpt: Hovering with pose brush on dense mesh freezes Blender
 Referenced by issue #125787, Textures don't load for brushes when using "Use Relative Paths" option
+Referenced by issue #124762, Fix #124647: UV editing console error due to missing enum
