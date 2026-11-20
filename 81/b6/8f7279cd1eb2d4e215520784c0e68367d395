@@ -5,3 +5,4 @@ Referenced by issue #65736, Can not animate the children object.
 Referenced by issue #65723, Sequencer: Invalid timecode values makes strip drawing a mess.
 Referenced by issue #65703, Shift K in sequence editor
 Referenced by issue #65695, Blender does not allow to cut middle of polygon face
+Referenced by issue #65687, 8 bit PNG not compressing properly
