@@ -7,3 +7,4 @@ Referenced by issue #58971, Blender 2.80: Loop select shortcuts missing in lates
 Referenced by issue #58953, IES Light texture not working for Opencl GPU render
 Referenced by issue #58945, Editmode Tool in topbar not updated after deleting object from the outliner
 Referenced by issue #58935, 2D window text info shows camera as active while it's not
+Referenced by issue #58325, Local view Bug
