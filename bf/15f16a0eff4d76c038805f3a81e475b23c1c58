@@ -3,3 +3,4 @@ Referenced by issue #160451, Crash: bridging pairs of loops in edit-mode with NA
 Referenced by issue #160435, Crash setting a lattice parent type to a non-lattice
 Referenced by issue #160437, Assertion/hang in debug builds when radial loops exceed `BM_LOOP_RADIAL_MAX`
 Referenced by issue #160438, Crash: in node.field_to_list_item_remove without a compatible node
+Referenced by issue #160442, Crash selecting linked particles
