@@ -43,3 +43,4 @@ Referenced by issue #131963, Splash Screen Error video editing section, unexpect
 Referenced by issue #131968, Regression between 4.2 and 4.3: changing the painting color in VertexPaint mode from python script
 Referenced by issue #131970, There is no effect when trying to convert a mesh object into Grease Pencil.
 Referenced by issue #131949, Redo and undo commands do not work
+Referenced by issue #131931, Sometimes mesh faces can be assigned a non-existant material slot
