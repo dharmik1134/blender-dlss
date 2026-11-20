@@ -4,3 +4,4 @@ Referenced by issue #133862, Incorrect normals without putting Smooth by Angle m
 Referenced by issue #133773, Tooltips for custom sockets are cut off at 63 characters
 Referenced by issue #133775, Geometry Nodes: curve attribute is not showing any color in viewport
 Referenced by issue #133754, Geometry Nodes: viewer displays blue color for instances in 4.4
+Referenced by issue #133729, Crash when appending previous glare node
