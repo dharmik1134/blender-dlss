@@ -3,3 +3,4 @@ Referenced by issue #148527, Light Linking
 Referenced by issue #148382, EEVEE: Specular color input causes roughness to stop working
 Referenced by issue #148285, Weird viewport shading problem
 Referenced by issue #148270, RTX 50 series: When using Subsurface Scattering (SSS) and increasing the Subsurface Weight float value to be close to 1, numerous small light spots will appear.
+Referenced by issue #148257, Crash on viewport display
