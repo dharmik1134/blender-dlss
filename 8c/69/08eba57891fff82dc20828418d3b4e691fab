@@ -3,3 +3,4 @@ Referenced by issue #113942, Regression: Blender 4.0 Beta - Bump Node Issue
 Referenced by issue #109570, Error when collection visibility property is used in driver expression (fixed in main, backport request)
 Referenced by issue #108386, New 'window focus' issue
 Referenced by issue #108188, CommandBuffer Failed: cycles metal integrator_ shade_volume --MacOS--
+Referenced by issue #108156, VSE: Scene strips don't match frame format
