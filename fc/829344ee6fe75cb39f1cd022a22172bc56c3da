@@ -1,0 +1,1 @@
+Referenced by commit e85b38e3ea4, Fix: out-of-bounds read in Mesh.uv_layers.new() in edit-mode
