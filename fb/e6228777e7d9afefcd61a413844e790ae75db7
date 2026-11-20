@@ -42,3 +42,4 @@ Referenced by issue #163982, Mesh Bevel Node give wrong result
 Referenced by issue #163984, Crash during animation render: ACCESS_VIOLATION in blender::nodes::eval_log::NodeTreeLogger
 Referenced by issue #163964, Blender crash when texture painting circle primitive with a face created with 'F' in edit mode
 Referenced by issue #163931, Blender gp crashes on stroke drawn
+Referenced by issue #163866, OptiX_ERROR_INTERNAL_ERROR during optixDeviceContextCreate on RTX 3080 (Windows 11)
