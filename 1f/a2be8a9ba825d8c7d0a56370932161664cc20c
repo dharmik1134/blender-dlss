@@ -2,3 +2,4 @@ Referenced by commit d7555b50648, Fix: Grease Pencil: UI: Wrong usage of contain
 Referenced by issue #148271, Shader Menu Switch Node -- 'Unsupported Menu Socket' in Material Properties Panel
 Referenced by issue #147946, Curve to Tube Blender Essentials pinching at sharp corners
 Referenced by issue #147934, VSE: Reset Retiming never active
+Referenced by issue #147919, The problem of rapid decline in frame rate performance during playback
