@@ -2,3 +2,4 @@ Referenced by commit 2d152db090d, GHOST/Wayland: use XDG_CURRENT_DESKTOP to dete
 Referenced by commit e8de8ee85a0, Fix hang on startup under Wayland with the WayFire compositor (#2)
 Referenced by commit 3a2fafba738, Revert "Fix hang on startup under Wayland with the WayFire compositor"
 Referenced by issue #136919, Screw modifier edge doesn't appear sometimes
+Referenced by issue #126419, Blender 4.2 - Entering Grease Pencil 'Weight Paint' mode (in a new scene) crashes Blender
