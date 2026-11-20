@@ -17,3 +17,4 @@ Referenced by issue #102265, Freezing upon shaders compiling
 Referenced by issue #102114, Startup EXCEPTION_ACCESS_VIOLATION crash on Windows 10 with newer NVidia drivers
 Referenced by issue #101669, Regression: Normal baking strange artifacts in texture bake
 Referenced by issue #101144, paint.sample_color operator options no longer accessible by default due to undo flag removal
+Referenced by issue #101130, Regression: Scaling of NLA Strip Via S Hotkey Not Working
