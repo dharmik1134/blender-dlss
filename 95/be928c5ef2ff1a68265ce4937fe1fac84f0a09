@@ -3,3 +3,4 @@ Referenced by issue #132743, Grease Pencil 3 - Drawing with Basic shapes ignores
 Referenced by issue #132698, Startup
 Referenced by issue #132692, Grease Pencil 3 API - Stroke Points' select attribute not set correctly
 Referenced by issue #132528, Sculpt: Crash when using Mask by Color and clicking outside the mesh in the viewport.
+Referenced by issue #132530, Regression: Sculpt: Multires Apply Base
