@@ -6,3 +6,4 @@ Referenced by issue #75283, GPencil: Stroke created by `Merge points` can't have
 Referenced by issue #75271, GPencil: Segment select mode doesn't work
 Referenced by issue #75251, Crash on adding screw modifier
 Referenced by issue #75239, Fluid collision does't react with other objects during gravitation 0
+Referenced by issue #75244, Screw modifier crashes blender
