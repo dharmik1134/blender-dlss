@@ -11,3 +11,4 @@ Referenced by issue #59549, Loading VFX template file crashes blender
 Referenced by issue #59535, Select Linked All operator not refreshing when changing delimit mode
 Referenced by issue #59537, Blender Crashes when opening the VFX workspace
 Referenced by issue #59538, Crash when deleting cube in default scene
+Referenced by issue #59541, Blender 2.8 4fceaf3848b 64bit crash when deleting object from the first startup file
