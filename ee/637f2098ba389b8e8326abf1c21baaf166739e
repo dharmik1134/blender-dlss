@@ -1,1 +1,2 @@
 Referenced by commit 545194ec8a1, Fix: Mask To SDF nearest pixel wrong with single-value input
+Referenced by issue #153333, Fix: Mask To SDF nearest pixel wrong with single-value input
