@@ -1,3 +1,4 @@
 Referenced by issue #89655, Regression: Cycles. Total bounces do not limit bounces at all
 Referenced by issue #66642, The rendering result of hair is diffirent in the diffirent version!!!
 Referenced by issue #66230, Material preview poor interactive response switching between Preview Render Types
+Referenced by issue #66234, Display does not initially update on switching material mode between Object and Data
