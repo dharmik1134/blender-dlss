@@ -10,3 +10,4 @@ Referenced by issue #147841, Assert when creating brush and switching to sculpt 
 Referenced by issue #147818, Unable to deselect items in the Shape Keys list
 Referenced by issue #147797, Blender 5.0 Beta FREEZE or CRASH when import USD file
 Referenced by issue #147804, Weird frame indicator in latest 5.0 Beta
+Referenced by issue #147784, `screen.area_join` doesn't darken the starting area for move/replace
