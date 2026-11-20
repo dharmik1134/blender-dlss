@@ -8,3 +8,4 @@ Referenced by issue #96305, Applying Wireframe modifier does not apply correctly
 Referenced by issue #96291, 'Emulate 3 Buttom Mouse' doesn't work properly
 Referenced by issue #96294, Regression: Crash when executing bpy.types.ShapeKey.normals_vertex_get
 Referenced by issue #96279, 'Emulate 3 button mouse' fails to emulate MMB
+Referenced by issue #96274, Deleting Material appeared to delete UV mapping
