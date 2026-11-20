@@ -3,3 +3,4 @@ Referenced by issue #66613, Adding large number of objects much slower in 2.80
 Referenced by issue #66586, Workbench transparency rendering issue: "jump" to alpha 1.0 from .999
 Referenced by issue #66572, Orbiting Around a Selection With MiddleMouseButton Pressed Displaces the Selection/the View
 Referenced by issue #66569, Multires: adding subdivision brakes the mesh
+Referenced by issue #66554, Measuring Tool doesn't snap with CTRL
