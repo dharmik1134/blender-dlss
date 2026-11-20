@@ -59,3 +59,4 @@ Referenced by issue #138181, EEVEE: White halo around objects in front of Grease
 Referenced by issue #138182, -object constraint- select bone using the picker doesn't work.
 Referenced by issue #138167, Motion blurred VDBs configured to be indirect only leave large regions where they do not emit light
 Referenced by issue #138175, EEVEE crash when sculpting a multiresolution mesh with multiple materials
+Referenced by issue #138158, Vulkan total crash of NVidia (nvlddmkm Error ID 153)
