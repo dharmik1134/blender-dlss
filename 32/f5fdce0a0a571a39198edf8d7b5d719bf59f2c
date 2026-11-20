@@ -80,3 +80,4 @@ Referenced by issue #137085, Differences in normal interpolation between Cycles 
 Referenced by issue #137021, HI! i am new to reporting the bugs or issues, please excuse me if i am not clear or anything, i am a film maker, not well versed with things here, but i learn fast... so here is the issue
 Referenced by issue #136914, Sliding vertices overlay at wrong location when parented to an armature
 Referenced by issue #136868, Collection Line Art is distorted
+Referenced by issue #136835, Crazyspace Sculpting (with deform modifiers such as lattice, cast, curve, displace, ...) only considers the unmodified object
