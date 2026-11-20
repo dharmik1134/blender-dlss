@@ -95,3 +95,4 @@ Referenced by issue #119997, Regression: Baked Normal Map From Multiresolution P
 Referenced by issue #119932, weight paint loop selection fails when bones are rotated
 Referenced by issue #119935, Regression: 4.1 & 4.2 Alpha - bpy.ops.mesh.attribute_set() does not support 2D Integer Vector and Quaternion data types
 Referenced by issue #119907, Active curve vertex/spline not visualizing properly
+Referenced by issue #119901, OpenXR runtime returns XR_ERROR_GRAPHICS_DEVICE_INVALID when starting VR Scene Inspection on Wayland
