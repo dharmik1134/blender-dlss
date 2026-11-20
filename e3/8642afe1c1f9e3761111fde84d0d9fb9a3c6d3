@@ -1,1 +1,2 @@
 Referenced by issue #158798, Undoing an action on a strip type then trying to access a python variable referencing it causes crash
+Referenced by issue #158765, `move_to_meta` doesn't update sequence editor render correctly
