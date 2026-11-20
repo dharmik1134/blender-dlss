@@ -1,3 +1,4 @@
 Referenced by issue #86938, Blender crashes when I switch to rendered mode
 Referenced by issue #86235, Importing objects gets around log(n) slower the more objects are in the scene
 Referenced by issue #82182, Solidify cause wrong vertex selection in edit mode
+Referenced by issue #82082, Particle system Rendered result different from viewport
