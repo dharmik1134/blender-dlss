@@ -4,3 +4,4 @@ Referenced by issue #88940, Cycles not rendering mesh deformations from Geometry
 Referenced by issue #88918, Blender 2.93 Crash with OpenGL 3.3 error.
 Referenced by issue #88887, Audio causes issues with Playback when PC put to Sleep, Hibernate or when Screensaver appears
 Referenced by issue #88851, UNKNOWN EXCEPTION:  BKE_animsys_rna_path_resolve: Animato: Invalid path. ID = 'Figure_Weights'
+Referenced by issue #88856, Eevee and Workbench wrong object height in rendering
