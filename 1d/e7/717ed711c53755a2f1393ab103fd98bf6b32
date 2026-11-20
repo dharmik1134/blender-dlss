@@ -4,3 +4,4 @@ Referenced by issue #69143, Properties don't sync in workbench
 Referenced by issue #69127, Node sockets location bug after a keyframe is inserted
 Referenced by issue #69104, colorramp, choose active color stop
 Referenced by issue #69105, NLA - Action baking broken
+Referenced by issue #69106, White outline around alpha in texture paint (when using multiple layers)
