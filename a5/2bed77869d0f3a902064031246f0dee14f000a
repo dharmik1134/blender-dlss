@@ -2,3 +2,4 @@ Referenced by commit af76e68a743, Fix: VSE: Stereoscopy rendering in VSE preview
 Referenced by commit ac56dd428a3, Fix #148302: VSE Preview Channel not working
 Referenced by issue #162616, Fix: VSE: Various stereoscopy rendering fixes
 Referenced by issue #154470, VSE: Changing proxy display percentage also scales the luma waveform display
+Referenced by issue #148373, Fix #148302: VSE Preview Channel not working
