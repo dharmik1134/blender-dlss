@@ -32,3 +32,4 @@ Referenced by issue #141030, Object matrix_world is unset to Identity as operato
 Referenced by issue #140886, Reordering strokes in Grease Pencil object seemingly destroys vertex groups, despite being visibly unchanged
 Referenced by issue #140798, Paint Stroke Modal Cancel not working
 Referenced by issue #140546, Rgb to Bw node inaccurate.
+Referenced by issue #140322, Possible to break Slot target type
