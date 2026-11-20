@@ -1,1 +1,2 @@
 Referenced by commit 77734b69d7b, Cleanup: Add missing nullptr check to before accessing id
+Referenced by issue #162778, Cleanup: Add missing nullptr check to before accessing id
