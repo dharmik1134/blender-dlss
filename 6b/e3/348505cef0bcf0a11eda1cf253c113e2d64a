@@ -3,3 +3,4 @@ Referenced by issue #70252, BL 2.81 Instant crash OSX 10.11.6
 Referenced by issue #69998, Inconsistency between "Lock on Object" and "Lock on 3D Cursor"
 Referenced by issue #69938, shortcut not actualised and setting not homogenized
 Referenced by issue #69762, Blender 2.81 — Shadow glitches with Workbench render-engine (in viewport and same at render)
+Referenced by issue #69738, "Forces for growing hair" doesn't preserve hair length
