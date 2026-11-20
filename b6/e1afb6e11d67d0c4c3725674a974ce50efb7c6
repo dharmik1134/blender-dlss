@@ -1,1 +1,2 @@
 Referenced by commit 549e4c62748, Fix #139079: crash switching scene due to double depsgraph rebuild
+Referenced by issue #141199, Fix #139079: crash switching scene due to double depsgraph rebuild
