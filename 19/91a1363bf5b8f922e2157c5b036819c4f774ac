@@ -1,3 +1,4 @@
 Referenced by issue #158956, FBX Export : animation data crossover between two objects (data loss !)
 Referenced by issue #158929, Bake Action : Camera Focal Length isn't baked
 Referenced by issue #158870, Camera Info node : incorrect "Sensor Size" data
+Referenced by issue #131314, FBX: Animation of an unrelated Empty object is applied to Mesh
