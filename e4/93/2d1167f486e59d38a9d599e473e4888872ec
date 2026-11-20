@@ -3,3 +3,4 @@ Referenced by issue #81334, viewport drawing with gpu module
 Referenced by issue #80297, 2.91 texture alpha is not transparent
 Referenced by issue #80081, Viewport glitch when draw Face Set
 Referenced by issue #80071, Bad at selecting objects - in Wireframe - on 'old' files.
+Referenced by issue #80053, Vertices in Edit mode are gone?
