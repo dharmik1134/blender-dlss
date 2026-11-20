@@ -1,1 +1,2 @@
 Referenced by issue #101484, Blocky artifacts in various render passes when rendering overlapping VDB volumes in Cycles
+Referenced by issue #101453, Regression: Immediate crash when switching to sculpt mode
