@@ -1,3 +1,4 @@
 Referenced by commit 4c8c5d2395a, Fix #161119: Cycles: Wrong colorspace with Exif and texture cache
 Referenced by commit 274afa5e365, Fix: Cycles: Build error without OpenColorIO
 Referenced by commit ec0d32541ed, Cleanup: Cycles: Avoid potentially dangling XYZ-to-scene-linear reference
+Referenced by issue #161135, Fix #161119: Cycles: Wrong colorspace with Exif and texture cache
