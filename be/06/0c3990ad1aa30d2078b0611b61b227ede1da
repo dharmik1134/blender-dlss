@@ -6,3 +6,4 @@ Referenced by issue #66298, custom icons(stored in preview collections) load ext
 Referenced by issue #66273, Section missing from Edge menu in Edit mode
 Referenced by issue #66274, Object Texture Coordinate mode not updating in Lookdev / Eevee
 Referenced by issue #66275, Cannot edit some grease pencil strokes anymore
+Referenced by issue #66276, Make Single User doesn't work correctly between Linked Scenes
