@@ -1,1 +1,2 @@
 Referenced by issue #68286, EEVEE (and Workbench) engine show too much clipping errors in render.
+Referenced by issue #67597, Texture painting: Texture slots that correspond to nodes inside node_groups don't remain active
