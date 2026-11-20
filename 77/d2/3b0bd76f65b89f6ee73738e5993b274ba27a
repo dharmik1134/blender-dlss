@@ -88,3 +88,4 @@ Referenced by issue #75107, Naming Inconsistency - Frame Selected / View Selecte
 Referenced by issue #75091, Crash-
 Referenced by issue #75065, UV unwrap on multiple objects overwrites all UVmaps
 Referenced by issue #75047, Number input advanced mode is not working in JP keyboard
+Referenced by issue #75019, Frame Offset does not apply to scopes
