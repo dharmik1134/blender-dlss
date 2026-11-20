@@ -3,3 +3,4 @@ Referenced by issue #101185, Regression: Certain mesh cause crash on render
 Referenced by issue #100986, Materials are not locked to faces during edits
 Referenced by issue #100957, Dyntopo finding non-existent vertex data
 Referenced by issue #100952, Geometry nodes lets users create negative material indices
+Referenced by issue #100881, bug to open project
