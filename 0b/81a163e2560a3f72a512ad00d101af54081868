@@ -3,3 +3,4 @@ Referenced by issue #114439, b 4.0 Regression: selection through 1st object in t
 Referenced by issue #114430, UI: Blender no longer displays a warning for too new .blends
 Referenced by issue #114432, Regression: After clean 4.0 unpack Blender did not grab my theme from 3.6
 Referenced by issue #114409, Blender 4 Font rendering inconsistencies
+Referenced by issue #114389, Node input and output "bpy_prop_collection[key]" key is dropped after enabled=False in 4.0
