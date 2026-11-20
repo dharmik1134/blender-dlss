@@ -63,3 +63,4 @@ Referenced by issue #163820, Cycles: Objects may render incorrectly after changi
 Referenced by issue #163821, Burned-in text in the text editor while scrolling and having text selection on Gnome
 Referenced by issue #163808, Video sequencer should lock in with scene change
 Referenced by issue #163811, Crash on the next XR event after Global Undo rebuilds Main
+Referenced by issue #163816, Various motion blur issues
