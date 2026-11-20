@@ -7,3 +7,4 @@ Referenced by issue #71130, Alembic split normal export issue
 Referenced by issue #71112, UI: support 'activate_init' for popups which refresh
 Referenced by issue #71102, Missing - "Import X3D Extensible 3D (.x3d/.wrl)"
 Referenced by issue #71090, Collections cannot be linked (do not appear in file browser)
+Referenced by issue #71054, Driver Animation Rendering anomaly
