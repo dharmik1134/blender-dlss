@@ -1,2 +1,3 @@
 Referenced by commit 61da6403beb, USD: Add new `get_prim_map` API for the `on_export` hook
 Referenced by commit db88381e753, Docs: Include `get_prim_map()` in `bpy.types.USDHook` example code
+Referenced by commit eac1ade9566, Fix #132077: Prevent stack-use-after-return inside USD_create_handle
