@@ -5,3 +5,4 @@ Referenced by issue #65908, Loop cut and slide with tweak action on right mouse 
 Referenced by issue #65325, Sub surface scattering yields incorrect results with bevel shader node.
 Referenced by issue #65221, armature selection bug
 Referenced by issue #65035, when rendering in texture mode with workbench, material alpha values default to 0.5 regardless of actual alpha value
+Referenced by issue #64888, Fullscreen Area Button conflicts with Sidebar.
