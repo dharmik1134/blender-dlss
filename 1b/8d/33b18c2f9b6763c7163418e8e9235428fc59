@@ -6,3 +6,4 @@ Referenced by issue #99184, When applying or exporting an object with geometry n
 Referenced by issue #98617, Setting material.cycles.displacement_method with Python is missing an update
 Referenced by issue #98501, Regression: Setting node socket default_value is significantly slower in Blender 3.1.2
 Referenced by issue #96181, Audio not working
+Referenced by issue #93563, Subdividing with overlapping tri and quad crashes Blender
