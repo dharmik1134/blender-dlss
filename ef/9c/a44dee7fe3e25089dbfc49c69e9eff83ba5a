@@ -29,3 +29,4 @@ Referenced by issue #104343, Blender crashes on Wayland (SwayWM) if the window h
 Referenced by issue #104247, GPencil: W shortcut in Draw mode not working and displays error
 Referenced by issue #104222, glTF 2.0 Export leads to python recursion error
 Referenced by issue #104179, Crashes when rotating with union brush on Apple Silicon
+Referenced by issue #104149, Sample Index Node has wrong input sockets
