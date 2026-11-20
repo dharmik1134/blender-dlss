@@ -1,0 +1,1 @@
+Referenced by issue #165392, VSE crash: `RetimingKey.timeline_frame` reads/writes the wrong strip when another strip without retiming keys exists
