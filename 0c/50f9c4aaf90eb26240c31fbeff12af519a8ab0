@@ -1,3 +1,4 @@
 Referenced by issue #111451, Regression: Damaged normals in sculpting with Multires modifier
 Referenced by issue #101918, Bloom in EEVEE doesn't work in the final exported png image with transparency
 Referenced by issue #101868, Geometry Node: Incorrect interpolation of edge attributes when subdivide
+Referenced by issue #101871, Regression: Realize instances losing materials
