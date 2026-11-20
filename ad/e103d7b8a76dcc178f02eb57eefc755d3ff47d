@@ -1,0 +1,1 @@
+Referenced by issue #106661, Depsgraph: Fix 'use after free' error in some cases during undo step
