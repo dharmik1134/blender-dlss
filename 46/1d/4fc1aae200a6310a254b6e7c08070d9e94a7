@@ -3,3 +3,4 @@ Referenced by issue #85742, Show error messages in the info editor
 Referenced by issue #85725, when you convert to curve from mesh or import curves the curves are mesy
 Referenced by issue #85732, Splintetype POLY leads to glitch.
 Referenced by issue #85718, Crash when Baking Eevee Indirect Lighting
+Referenced by issue #83237, Add error messages to nodes
