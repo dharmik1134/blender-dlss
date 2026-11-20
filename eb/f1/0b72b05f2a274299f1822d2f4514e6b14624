@@ -4,3 +4,4 @@ Referenced by issue #80041, Crash when switching the viewport shading mode to wi
 Referenced by issue #80049, Multires cannot display texture in Sculpting
 Referenced by issue #80033, Crash when switching to other scene IF there are 2 view layers (2.91 Alpha regression, compared to the latest 2.90 Beta)
 Referenced by issue #80029, Crash on Preview as Backdrop in Video Sequencer
+Referenced by issue #79998, Edge-slide seems to highlight an edge now (visually noisy and inconsistent)
