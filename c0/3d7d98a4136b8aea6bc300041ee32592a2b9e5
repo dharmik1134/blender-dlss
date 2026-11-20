@@ -94,3 +94,4 @@ Referenced by issue #128511, Wacom tablet bug on sliding properties
 Referenced by issue #128497, 2d animation shows up highly-aliased (just on PopOS)
 Referenced by issue #128484, Regression: Eevee, artifacts / imprecisions in rendered image
 Referenced by issue #128482, Motion Tracking: Bug with Aply Scale
+Referenced by issue #128463, Dyntopo stroke causes artifacts through mesh
