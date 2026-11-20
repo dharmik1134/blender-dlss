@@ -3,3 +3,4 @@ Referenced by issue #157236, Python error on opening the navigation pie menu on 
 Referenced by issue #157225, Playhead shows wrong frame number with time stretching
 Referenced by issue #157210, Blender 5.1.0 Hangs or crashes while rendering (stuck on "compositing" or "finishing") using denoise nodes on some render passes in the compositor.
 Referenced by issue #157213, Crash on sculpting brush stroke
+Referenced by issue #157206, Crash: VR Scene Inspection on Virtual Desktop + PC with Intel iGPU.
