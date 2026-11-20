@@ -19,3 +19,4 @@ Referenced by issue #48263, Crash on Armature Deform Parenting without an Armatu
 Referenced by issue #48237, COLLADA: Secondlife / Sort by Object name not sorting
 Referenced by issue #48170, Sort Mesh Elements has no effect in vertex mode
 Referenced by issue #48174, Bevel Tool with "Clamp Overlap" Leave Degenerate Geometry
+Referenced by issue #48164, Switching from non-retina to a retina display messes up the whole interface.
