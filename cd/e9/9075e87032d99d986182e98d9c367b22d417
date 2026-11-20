@@ -6,3 +6,4 @@ Referenced by issue #106409, Cannot select Grease Pencil Layers with Python
 Referenced by issue #106387, Regression: Rendering (F12 in 3D Viewport) with Freestyle causes crash
 Referenced by issue #106366, Missing exceptions in Quick Fur operator
 Referenced by issue #106358, Switching to Sculpt mode crashes Blender
+Referenced by issue #106363, Object scaling not fluid
