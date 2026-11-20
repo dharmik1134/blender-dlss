@@ -2,3 +2,4 @@ Referenced by commit 7134070cfb8, Fix: Cycles: Adaptive linear subdivision poten
 Referenced by issue #162433, Fix: Cycles: Various small issues
 Referenced by issue #160221, Meta Quest Passthrough no longer works in Blender 5.1
 Referenced by issue #155935, Blender 5.1 crashes when using mask quick toggle in Sculpt Mode
+Referenced by issue #155680, Rotation in axis-aligned view mode without an axis constraint rotates around the other axes
