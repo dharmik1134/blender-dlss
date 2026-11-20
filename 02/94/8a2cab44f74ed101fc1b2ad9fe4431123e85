@@ -79,3 +79,4 @@ Referenced by issue #88691, Multiple objects - mirror shape keys don't work prop
 Referenced by issue #88680, bpy.types.Panel, draw(self, context): self.layout.column(heading="Some Heading") doesn't work as expected
 Referenced by issue #88688, GLTF export mishandles shape keys that are relative to a non-basis shape key
 Referenced by issue #88672, Problem with axis colors
+Referenced by issue #88675, Freestyle fails to render some contours when using an orthographic camera
