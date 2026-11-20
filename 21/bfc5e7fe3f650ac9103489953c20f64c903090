@@ -65,3 +65,4 @@ Referenced by issue #113389, Separation for vertex group from object separating 
 Referenced by issue #113391, Modificator curve and array deforming cylinder in wrong way
 Referenced by issue #113355, id mask not working for viewport compositor
 Referenced by issue #113328, Regression: Startup Window Size Automatic Scaling does not take into account desktop scale
+Referenced by issue #113316, Ctrl + 3 shortcut only adds subdivision levels to viewport but not render
