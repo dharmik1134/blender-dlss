@@ -2,3 +2,4 @@ Referenced by issue #80224, Crash after duplicating and hiding vertices while us
 Referenced by issue #79374, Render audio produces random clipping
 Referenced by issue #78447, Vertex Paint not showing on hair in Cycles and Viewport Vertex Color missing
 Referenced by issue #78370, OIDN Viewport Denoiser start sample behaviour differs depending on number of viewport samples
+Referenced by issue #78354, Importing 2.82 settings with custom keymap to 2.83 or 2.90 breaks Outliner
