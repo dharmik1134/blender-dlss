@@ -6,3 +6,4 @@ Referenced by issue #132275, Please reactivate the Contact Shadow option in the 
 Referenced by issue #132210, Compositor: Cryptomatte not working when using image sequence
 Referenced by issue #132211, Drag and Drop Assets (materials) not working on recent Blender 4.40 experimental builds
 Referenced by issue #132175, Grease Pencil Point Handle Type Aligned not working as expected
+Referenced by issue #131380, Fix: Regression playing animation after FBX import in 4.4x
