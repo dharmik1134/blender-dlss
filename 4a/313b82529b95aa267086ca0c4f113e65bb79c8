@@ -9,3 +9,4 @@ Referenced by issue #102324, Reverse curve geometry node affects hair sculpting 
 Referenced by issue #102308, Grease Pencil depth merge is broken when multiple GP objects are displayed in viewport
 Referenced by issue #102287, Ghost Wayland: Unhandled Numpad Separator on QWERTZ
 Referenced by issue #102290, Expand face sets crashes blender when mesh has no faces
+Referenced by issue #101972, Regression: GN: Crashes when setting Spline Type from NURBS to Bezier in a row.
