@@ -8,3 +8,4 @@ Referenced by issue #81974, Boolean Difference not work
 Referenced by issue #81939, Crash when calling bmesh.utils.vert_separate()
 Referenced by issue #81943, ColorRamp constant is not working.
 Referenced by issue #81925, Splash Screen can not be closed
+Referenced by issue #79113, Artifacts with Screen Space Reflections in Eevee Viewport
