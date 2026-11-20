@@ -1,1 +1,2 @@
 Referenced by commit 71daf0a8272, Fix #166451: Face snapping an object with children goes awry
+Referenced by commit 6494df57555, Fix #165575: Remove filtering out non-mesh objects from snapping.
