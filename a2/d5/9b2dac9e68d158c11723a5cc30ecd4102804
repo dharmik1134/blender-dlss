@@ -12,3 +12,4 @@ Referenced by issue #106826, File saved error
 Referenced by issue #106106, .blend file crashing
 Referenced by issue #104773, Particles disappear, motion blur not showing properly
 Referenced by issue #103965, losing geometry after joining parts
+Referenced by issue #102875, Crash when Undo after Removing color attribute
