@@ -1,3 +1,4 @@
 Referenced by issue #60650, Blender UI not taking full screen on launch
 Referenced by issue #59339, Particle render without baking issues
 Referenced by issue #59150, 2.8 Crashing on select after alternate shading method to wireframe on Mac OsX 64
+Referenced by issue #59092, Setting Dynamic Paint brush as particle crashes when selecting a particle system
