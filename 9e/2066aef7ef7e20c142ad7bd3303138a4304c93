@@ -81,3 +81,4 @@ Referenced by issue #163635, Most text strip properties are set to zero when res
 Referenced by issue #163623, segfault when loading default cube in wireframe mode
 Referenced by issue #163616, Rendering audio Bug
 Referenced by issue #163617, Nodegroup crashes Blender when being edited
+Referenced by issue #163599, Screens from the Workspace will be accumulated and there seem no ways to manage them
