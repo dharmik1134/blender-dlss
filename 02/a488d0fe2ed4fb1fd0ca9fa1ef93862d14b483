@@ -5,3 +5,4 @@ Referenced by issue #121025, Edge slide its not picking the right reference edge
 Referenced by issue #121003, OPTIX_ERROR_INVALID_VALUE
 Referenced by issue #120046, 4.2.0 broken on Intel Mac Pro, AMD D500 GPU. Cycles > GPU Compute
 Referenced by issue #119901, OpenXR runtime returns XR_ERROR_GRAPHICS_DEVICE_INVALID when starting VR Scene Inspection on Wayland
+Referenced by issue #119903, 4.2.0 broken on Intel Mac, it fails to compile library. Cycles > GPU Compute, Mac Pro, Monterey 12.7.4
