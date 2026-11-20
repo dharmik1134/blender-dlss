@@ -13,3 +13,4 @@ Referenced by issue #65455, Hair particle gone wild
 Referenced by issue #65456, Cycles Passes - The Combined pass is allways written to file, even though Combined is unchecked in the View Layer Passes Data tab.
 Referenced by issue #65441, Problem with import obj
 Referenced by issue #65445, Can't scale or rotate mask in movie clip editor
+Referenced by issue #65447, mask doesn't update in compositor unless there's motion blur on
