@@ -1,1 +1,2 @@
 Referenced by commit d918c22fcc8, Revert "CMake: suppress warnings building with mold on Linux"
+Referenced by issue #127968, 3D View with grease pencil object, no name for the overlay grease pencil options panel in header
