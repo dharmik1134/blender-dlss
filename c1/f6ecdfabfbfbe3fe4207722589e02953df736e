@@ -5,3 +5,4 @@ Referenced by issue #59048, Reflection Plane Probe: Unexpected smearing/offset u
 Referenced by issue #58993, Duplicating after setting a rigid body world crashes Blender
 Referenced by issue #58962, Transparent x-ray artifacts
 Referenced by issue #58902, "Texture Paint" Workspace causes Traceback Error Popup
+Referenced by issue #58887, Arbitrary crashes showing "Not enough Video Memory.Error: EXCEPTION_ACCESS_VIOLATION"
