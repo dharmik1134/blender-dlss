@@ -5,3 +5,4 @@ Referenced by issue #69900, Simple deform modifier - bend seems broken 2.80, 2.8
 Referenced by issue #69902, Point Density Node crashes the Blender 2.81/2.80
 Referenced by issue #69891, Blender 2.81 crashes after undo the Quadriflow Remesh operation in Sculpt Mode
 Referenced by issue #69892, Blender exits whenever the file browser appear
+Referenced by issue #69899, Blender 2.81 baking soft body physics crashes in weight/vertex paint or sculpt mode
