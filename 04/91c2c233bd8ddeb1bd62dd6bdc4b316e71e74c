@@ -4,3 +4,4 @@ Referenced by issue #138320, EEVEE: Moving an object while rendering, has incons
 Referenced by issue #138304, Vulkan: Crash changing area size
 Referenced by issue #138291, Python API: 3D cursor draws behind triangles drawn by GPU module
 Referenced by issue #138279, Geometry Nodes: Realize Instance on nested Collections / Instances with vertex groups causes freeze
+Referenced by issue #138273, Python API: GPU module always draws in front of overlays
