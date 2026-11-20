@@ -12,3 +12,4 @@ Referenced by issue #158055, Box selecting origin in pose mode selects first bon
 Referenced by issue #158057, Geometry Nodes: Z Translation on Transform Geometry node has no effect
 Referenced by issue #158045, 5.2 daily: can't select bones in weight paint mode
 Referenced by issue #158029, Crash when opening Scopes in image editor
+Referenced by issue #158034, Assertion failure when deleting an open parenthesis next to a close parenthesis
