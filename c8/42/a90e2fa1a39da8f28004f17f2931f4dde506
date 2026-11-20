@@ -52,3 +52,4 @@ Referenced by issue #93191, Im having a problem conform a object
 Referenced by issue #93196, Sculpt crash in certain scenario (PBVH vert number does not match)
 Referenced by issue #93186, shutdown error
 Referenced by issue #93187, Problem mixing Hair shader using color ramp and Hair Info Intercept value
+Referenced by issue #93176, Exported GLB file has incorrect albedo colors (linear/gamma issue)
