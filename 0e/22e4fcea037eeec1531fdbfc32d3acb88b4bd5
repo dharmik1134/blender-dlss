@@ -8,3 +8,4 @@ Referenced by issue #133549, during render - Error reading pixels from the tile 
 Referenced by issue #133518, There is a bug in animating geometry nodes
 Referenced by issue #133171, Gradient Weight Painting with auto normalize and vertex masking and produce artifacts in other vertex groups
 Referenced by issue #133126, 4.2.3 LTS - Weight painting tool options lack persistence when swapping between modes
+Referenced by issue #133100, Unable to Install Add-on: No Feedback Provided
