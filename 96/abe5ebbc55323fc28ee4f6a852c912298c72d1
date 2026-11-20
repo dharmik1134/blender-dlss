@@ -3,3 +3,4 @@ Referenced by issue #88383, Blender 2.93 and 3.0 both say they " No Compatible G
 Referenced by issue #88160, Grease Pencil Keyframe moves to the right in the dope sheet on stroke and simultaneously selecting Brush tool using custom shortcut.
 Referenced by issue #88125, Timestamps in timeline header overlap when "Show Seconds" is on
 Referenced by issue #88068, Alt-I in 3D Viewport doesn't respect active keying set
+Referenced by issue #88058, Editing a value with hover+return does not accept 0 as input
