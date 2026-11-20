@@ -7,3 +7,4 @@ Referenced by issue #101175, Eevee displacement behavior changed
 Referenced by issue #100904, SSS effect disappears when Mix Shader Node includes Shader To RGB Node
 Referenced by issue #100649, Regression: Environment texture is stretched when added to mesh
 Referenced by issue #100377, 3.2 normalmap node broken in eevee
+Referenced by issue #100278, EEVEE AOV blank if not attached or too distantly connected to material output node
