@@ -3,3 +3,4 @@ Referenced by commit c0fb8375f66, Fix T89515: Clicking on Favorites in File Brow
 Referenced by issue #83964, Eevee performance issue: calculating shader tree despite it is off with mix.
 Referenced by issue #83948, Active Spline SubPanel Disappears when editing Bezier Curve (when deleting vertex)
 Referenced by issue #83943, Blender 2.92 Daily Crashes on calling the Search Menu with Empty Scene
+Referenced by issue #83355, Driven or keyed states no longer visible on shapekey sliders
