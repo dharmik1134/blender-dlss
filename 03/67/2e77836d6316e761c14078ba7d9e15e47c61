@@ -1,0 +1,1 @@
+Referenced by issue #66474, When I exit edit mode and move the object, pressing undo reverts to edit mode and undos that, rather than the object mode actions. In effect, object mode looses the ability to undo.
