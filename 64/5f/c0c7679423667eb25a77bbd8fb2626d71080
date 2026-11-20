@@ -3,3 +3,4 @@ Referenced by issue #87210, bevel node is making entire material appear rough ev
 Referenced by issue #87211, fresnel and layer weight are producing inverted output on bump/normal
 Referenced by issue #87215, connecting a normal into the displacement node removes any displacement.
 Referenced by issue #87132, Annotation tool
+Referenced by issue #87102, Attribute Compare node is writing vertex-groups with no weight.
