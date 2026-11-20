@@ -1,2 +1,3 @@
 Referenced by issue #72352, LookDev Spheres are flat
 Referenced by issue #72336, [Shading Workspace] 2.82. Light Probe is broken.
+Referenced by issue #72317, Cloning materials with too smart ShaderNodeCustomGroup breaks user counters of both source and target nodes
