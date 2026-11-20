@@ -85,3 +85,4 @@ Referenced by issue #141807, keyMapItem.show_expanded can deactivate keymapItems
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
 Referenced by issue #141800, Regression: ASAN `heap-use-after-free` when showing node warning tooltip in geometry nodes while playing animation
 Referenced by issue #141786, Mesh to Volume Modifier Crash
+Referenced by issue #141777, Blender crashes on exit closing a non-focused window (OpenGL backend + Wayland?)
