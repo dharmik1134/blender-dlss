@@ -38,3 +38,4 @@ Referenced by issue #123820, USD Import Renames Prim above Mesh
 Referenced by issue #123653, Editing keymap collapses panel
 Referenced by issue #123628, Shift+ctrl+n doesn't recalculate normals outside
 Referenced by issue #123474, damped track dont work
+Referenced by issue #123441, Geometry nodes unexpected scaling of units
