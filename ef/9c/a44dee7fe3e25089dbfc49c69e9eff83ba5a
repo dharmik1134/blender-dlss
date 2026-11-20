@@ -51,3 +51,4 @@ Referenced by issue #103473, Blender 3.4.1 OBJ 100X scale issue while export/imp
 Referenced by issue #103396, Regression: Crash when extruding a creased vertex in GPU subdivision
 Referenced by issue #103385, Regression: Asset Browser Thumbnails take long time to load
 Referenced by issue #103019, Wayland: High GPU usage
+Referenced by issue #85830, Theme's "Active Modifier Outline" gives error whilst saving theme
