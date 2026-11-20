@@ -3,3 +3,4 @@ Referenced by issue #121008, sculpt mode | paint/undo/color attribute
 Referenced by issue #120628, Transfer Sculpt Mode flickering artefacts
 Referenced by issue #120354, Image not tiling in viewport compositor using translate node set to wrap both axes
 Referenced by issue #117706, Cycles SVM Stack full with relatively few nodes
+Referenced by issue #116498, Vector Pass and Motion Blur don't register objects with certain combination of modifiers and auto-smooth shading
