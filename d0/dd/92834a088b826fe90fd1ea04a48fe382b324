@@ -82,3 +82,4 @@ Referenced by issue #115787, Crash when switching to Edit mode in a specific mes
 Referenced by issue #115776, BMesh data copy with many layers is extremelly slow (100x slower) compared to blender 3.6
 Referenced by issue #115778, Unable to load coreclr from Pythonnet in blender 4.0
 Referenced by issue #115764, my blender grid background is transparent, i can see my own desktop trough the app.
+Referenced by issue #115766, Blender 4.0.1 keeps crashing during Cycles animation renders
