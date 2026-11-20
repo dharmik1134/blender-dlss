@@ -6,3 +6,4 @@ Referenced by issue #131731, Strip length is not preserved correctly when changi
 Referenced by issue #131732, Selecting in wireframe shading is broken
 Referenced by issue #131728, Going in and out of wireframe causes weird dark artefacts
 Referenced by issue #102922, Mesh flickers in edit mode if shapekey added
+Referenced by issue #95428, Regression: 3.1 & 3.2 Image/UV Editor poor performance (Byte textures, window dragging, maximizing area)
