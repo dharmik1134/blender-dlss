@@ -49,3 +49,4 @@ Referenced by issue #58237, Exporters: Curve Modifier not applied when "apply mo
 Referenced by issue #58238, Blender 2.80 crash after changing slot on image editor
 Referenced by issue #58240, Random crashes with mathutils.Vector
 Referenced by issue #58242, Show whole scene transparent doesn't work correctly
+Referenced by issue #58243, Flickering of viewport when rotating and zooming
