@@ -24,3 +24,4 @@ Referenced by issue #98352, Grouped objects made situation that blender working 
 Referenced by issue #98234, AMD pro render crashes when selected in the render list.
 Referenced by issue #98198, Blender Broken: version: 3.0.1 - crashing unknown reason when rendering
 Referenced by issue #98062, Particle Hair Physics - 30 fps vs 60 fps produces very different physics
+Referenced by issue #97994,  I wanted to import the model into CSGO and got an error in the blender info log
