@@ -3,3 +3,4 @@ Referenced by issue #144758, Constructing bpy.types.GPUFrameBuffer with GPUTextu
 Referenced by issue #134661, Noise does not introduce animation changes if the scale is exactly 0.1
 Referenced by issue #134488, DeFocus node - 4.3.1 - Does not work with mist pass and crashes system.
 Referenced by issue #134356, can someone tell me how to fix this glitch
+Referenced by issue #134311, Crash when reading `context.selected_objects` after deleting some objects while running modal
