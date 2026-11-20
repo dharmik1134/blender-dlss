@@ -4,3 +4,4 @@ Referenced by issue #145753, Crash deleting a keyframe for another slot when twe
 Referenced by issue #145740, Blender hangs when quitting from GPU compositor
 Referenced by issue #145732, Selection Outline disappears in Xray shading
 Referenced by issue #145733, Sculpt: undo doesn't work with multires modifier
+Referenced by issue #145735, Blender freezes when trying to render with Vulkan on a Qualcomm device
