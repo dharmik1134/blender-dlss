@@ -1,1 +1,2 @@
 Referenced by commit 5cde024fc9e, Fix #146413: Truncate socket names only if space is present after prefix
+Referenced by commit 154195eeb0e, Fix #141911: Geo Nodes Input Panel crashing when name is deleted
