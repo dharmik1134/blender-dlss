@@ -13,3 +13,4 @@ Referenced by issue #66532, Crash at  startup
 Referenced by issue #66535, Issue with operating panel when primitive is added in object mode
 Referenced by issue #66516, Crash when select bone in weight paint with face paint mask and showing overlay wire frames
 Referenced by issue #66522, AMD pro render don't enable traceback error
+Referenced by issue #66523, Multiobject editing UV stretching overlay doesn´t work
