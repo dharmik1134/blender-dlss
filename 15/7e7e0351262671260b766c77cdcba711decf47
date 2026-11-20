@@ -5,3 +5,4 @@ Referenced by commit 2deba209121, Fix: Mesh boolean redundant transfer of edge a
 Referenced by commit bfb0d2ad20a, Fix #144846: Mesh triangulation can generate duplicate faces and edges
 Referenced by issue #158307, I/O: Harden geometry import for invalid data
 Referenced by issue #153899, Edge Vertices node returning wrong values after Fill Curve node (Geometry Nodes)
+Referenced by issue #153375, Fix: Attribute type for edge select attribute
