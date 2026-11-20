@@ -1,3 +1,4 @@
 Referenced by commit ef181b49134, Fix build warning
 Referenced by issue #109339, Unable to import keymap
 Referenced by issue #108893, (Design flaw, maybe) Vertex groups in outliner are displayed on same level as mesh
+Referenced by issue #108878, Annonymous Attributes and Simulation Nodes - propagation issue
