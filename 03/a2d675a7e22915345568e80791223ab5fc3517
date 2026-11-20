@@ -13,3 +13,4 @@ Referenced by issue #134746, Action Editor Action Slot "summary" shows keyframes
 Referenced by issue #134681, Minor attention required in the interface
 Referenced by issue #134665, Broken "File -> External Data -> Pack Linked Libraries"
 Referenced by issue #134616, Cycles: Render artifacts in volume shadow
+Referenced by issue #134619, Muted node group and mix color, not working properly in cycles
