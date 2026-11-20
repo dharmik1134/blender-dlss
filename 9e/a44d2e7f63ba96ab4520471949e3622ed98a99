@@ -16,3 +16,4 @@ Referenced by issue #155603, Some gizmos don't show their current value in the 3
 Referenced by issue #155604, Some gizmos have a snap option that doesn't appear to do anything
 Referenced by issue #155533, 5.1: Candidates for corrective releases
 Referenced by issue #155500, Fix #154739: Crash When Editing Mesh with Geometry Nodes and Armature
+Referenced by issue #155477, Blender Crash with 4.5.7 scene (using linked scenes)
