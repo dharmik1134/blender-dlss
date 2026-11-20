@@ -35,3 +35,4 @@ Referenced by issue #43894, Wrong alpha with bilateral blur node
 Referenced by issue #43890, Crash, when using Alt-D with mouse over input field
 Referenced by issue #43859, Texture baking crashes blender
 Referenced by issue #43846, Compositor memory allocation bug
+Referenced by issue #43839, martinsh watershader doesn't work like excepted
