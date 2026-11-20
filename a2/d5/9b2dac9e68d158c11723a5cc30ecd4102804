@@ -85,3 +85,4 @@ Referenced by issue #100079, Encoding with DNxHD fails due to bad parameters
 Referenced by issue #100058, Sculpting with shape keys very slow
 Referenced by issue #100065, For Security Reason, automatic execution of python scripts in this file was disabled :
 Referenced by issue #100046, Mantaflow liquid surface tension doesn't work
+Referenced by issue #100034, Glitches with new AMD drivers (Adrenalin 22.7.1 or 22.8.2) when overlay has transparent images
