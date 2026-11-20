@@ -1,2 +1,3 @@
 Referenced by commit ab215965c62, Fix: python textformatting ASAN overflow
 Referenced by issue #109441, Fix: python textformatting ASAN overflow
+Referenced by issue #108775, Cleanup: simplify keyword recognition in text editor
