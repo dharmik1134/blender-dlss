@@ -2,3 +2,4 @@ Referenced by issue #80444, Triangle-Triangle intersection regression in 2.90
 Referenced by issue #80432, New Boolean crash at joining two objects
 Referenced by issue #80297, 2.91 texture alpha is not transparent
 Referenced by issue #80301, Title: CTRL-Z from edit into sculpt mode causes crash if mesh has shape-keys
+Referenced by issue #80277, Exact Boolean Sometimes Fails With Coplanar Faces
