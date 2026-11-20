@@ -5,3 +5,4 @@ Referenced by issue #46323, Crash right after BVH build completes when hair part
 Referenced by issue #46325, bone rotation
 Referenced by issue #46305, The viewport artifacts associated with the use of normal maps.
 Referenced by issue #46314, German translation
+Referenced by issue #46315, Blender 2.76 64 bit crashes on Debian Wheezy when trying to access "User Preferences"
