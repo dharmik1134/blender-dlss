@@ -19,3 +19,4 @@ Referenced by issue #38825, Missing "Mixdown" Button: compare 2.69.0 to 2.69.11
 Referenced by issue #38831, shadow pass makes differences when using material node
 Referenced by issue #38818, crashed when adding new image in UV editor
 Referenced by issue #38810, Tabs and Ctrl+LMB unclear behaviour
+Referenced by issue #38812, color picker not saving input when clicked away
