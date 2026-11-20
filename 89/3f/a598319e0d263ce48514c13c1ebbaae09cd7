@@ -10,3 +10,4 @@ Referenced by issue #61963, Node Editor: value stuck after setting a keyframe an
 Referenced by issue #61947, Edge slide changes edge when you type in the edge slide popup box
 Referenced by issue #61948, Undo steps created for non-paint operations (brush size)
 Referenced by issue #61956, Errors when instancing collection containing multiple grease pencil objects
+Referenced by issue #61930, Holding Tab in the Properties Editor only scrolls tabs during mouse cursor movement.
