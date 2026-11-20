@@ -11,3 +11,4 @@ Referenced by issue #151262, "Alt+Mouse Wheel Scroll" timeline navigation perfor
 Referenced by issue #151108, Fix #151088: Undo: Assert in pointer stability code after recent change.
 Referenced by issue #151088, Debug builds assert leaving edit-mode after adding a hook
 Referenced by issue #150393, Slowdown/Lagging Armature Object/Data caused by huge Custom Property
+Referenced by issue #150350, Selection of geometry and materials unusually slow in 5.0
