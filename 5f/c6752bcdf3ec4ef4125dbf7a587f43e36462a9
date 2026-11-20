@@ -1,2 +1,3 @@
 Referenced by issue #163694, Compositor Crash when viewing certain nodes
 Referenced by issue #161058, Ctrl+K discards Japanese input and destroys the object name
+Referenced by issue #161049, Vulkan assertion failure when closing/hiding the splash screen
