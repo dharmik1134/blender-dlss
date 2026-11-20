@@ -65,3 +65,4 @@ Referenced by issue #90865, Eevee crash when change viewport size (MacOS/Intel)
 Referenced by issue #90860, Crashes and now cannot open file
 Referenced by issue #90789, Video editor doesn't playback.
 Referenced by issue #90774, Move still previous Collection related
+Referenced by issue #90749, Cycles : Viewport passes do not change automatically in viewport upon selection in dropdown list
