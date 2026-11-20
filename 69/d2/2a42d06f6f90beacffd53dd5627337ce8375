@@ -5,3 +5,4 @@ Referenced by issue #116489, Blender crashing when switching to the shading tab
 Referenced by issue #116386, Crashes on Load factory settings
 Referenced by issue #116388, Same crash as 4.0.3 previously submitted, works on empty Startup file
 Referenced by issue #116368, Geometry Nodes: Change of geometry with Bake node is delayed in viewport
+Referenced by issue #116369, Geometry Nodes: Baked animation no longer works after Scene Time node is removed
