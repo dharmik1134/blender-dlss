@@ -4,3 +4,4 @@ Referenced by issue #93454, blender 3.0 Line art rendering is very slow.
 Referenced by issue #93192, Distribute Points on Faces (in Random Mode) distributes points in a indexed face pattern and not randomly on all the faces of input geometry.
 Referenced by issue #93170, Continuous Grab does not work if Blender is launched with `--debug`
 Referenced by issue #93155, Rendering window is displaying wrongly result during rendering.
+Referenced by issue #93159, Particle don't emit curves/text in 3.0 beta
