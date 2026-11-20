@@ -1,1 +1,2 @@
 Referenced by commit 978fa597c0a, Fix: `SculptSession#last_active_vert` uses incorrect value
+Referenced by issue #143672, Fix: `SculptSession#last_active_vert` uses incorrect value
