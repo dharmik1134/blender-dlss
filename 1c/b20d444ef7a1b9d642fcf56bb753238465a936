@@ -1,2 +1,3 @@
 Referenced by commit d980cea3796, Fix #146252: Grease Pencil: Tag ID update after convert from text
 Referenced by issue #153750, Fix #153418: Outliner: Tag geometry update for `id_local_fn`
+Referenced by issue #146314, Fix #146252: Grease Pencil: Tag ID update after convert from text
