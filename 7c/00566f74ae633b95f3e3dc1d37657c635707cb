@@ -3,3 +3,4 @@ Referenced by issue #160956, Crash after linking object data in edit-mode
 Referenced by issue #160897, GLTF separate export creates invalid GLTF file after some amount of time
 Referenced by issue #160861, Crash accessing edit-mesh objects after adding a nurbs curve
 Referenced by issue #160758, Crash from invalid selection/hidden state caused by edit-mesh tools
+Referenced by issue #160762, Crash subdividing a mesh after toggling edit-mode
