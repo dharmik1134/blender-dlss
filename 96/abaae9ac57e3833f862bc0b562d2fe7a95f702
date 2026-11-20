@@ -1,1 +1,2 @@
 Referenced by commit baa27d0aef6, Fix: Explode modifier cycles test failure after recent cleanup
+Referenced by issue #105260, NLA is editable even when the animation data is linked
