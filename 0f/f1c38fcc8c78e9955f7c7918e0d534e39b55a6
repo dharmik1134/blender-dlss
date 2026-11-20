@@ -1,3 +1,4 @@
 Referenced by issue #89604, Booleans don't work if there is an empty object in the collection.
 Referenced by issue #89583, Particles do not react to collision objects anymore
 Referenced by issue #89587, Marking objects as assets makes the top bar disappear
+Referenced by issue #89431, mantaflow instability on high timesteps
