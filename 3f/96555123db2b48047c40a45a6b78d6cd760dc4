@@ -1,1 +1,2 @@
 Referenced by issue #94022, Both options GPU/CPU checked under preferences cause viewport render crash. (ARM/Metal)
+Referenced by issue #92212, Cycles Metal device
