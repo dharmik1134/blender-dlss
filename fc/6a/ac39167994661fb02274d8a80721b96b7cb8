@@ -3,3 +3,4 @@ Referenced by issue #60736, Crash when trying to select vertex while using a sub
 Referenced by issue #60662, Crash when going into 3D view: Rendered or by hitting render F12 for certain blend file.
 Referenced by issue #60640, Undo/redo affects brush options in vertex paint mode.
 Referenced by issue #60648, Cylinder without Cap Fill not visible nor selectable in Top Ortho View
+Referenced by issue #60630, 2.8 crash - does not complete cycles texture bake
