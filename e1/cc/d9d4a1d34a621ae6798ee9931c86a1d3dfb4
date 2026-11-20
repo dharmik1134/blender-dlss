@@ -70,3 +70,4 @@ Referenced by issue #109443, Cannot set the Color attribute to display an object
 Referenced by issue #109432, Regression: Selection Fails to Highlight in Edit Mode (with restposition and modifier/shapekey displayed in editmode), also crash switching to wireframe or x-ray
 Referenced by issue #109435, Blender crashes when calling ArgumentParser.parse_args() if sys.argv is anything other than ["path/to/blender.exe"]
 Referenced by issue #109398, Enabling Surface Rest Position in the Interpolate Hair Curves Modifier Disconnects Hair from Surface Mesh
+Referenced by issue #109401, Surface Deform Modifier invokes "Invalid surface UVs" error when applied to Hair
