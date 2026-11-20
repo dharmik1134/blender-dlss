@@ -1,1 +1,2 @@
 Referenced by commit ba4e6e59b2e, Depsgraph: Don't tag original IDs for recalc
+Referenced by issue #61575, 2.8 Cycles viewport Ray Visibility is not updated in viewport when changed by Python
