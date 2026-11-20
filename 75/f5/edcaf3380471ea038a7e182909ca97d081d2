@@ -14,3 +14,4 @@ Referenced by issue #92791, Collapsed nodes are not scaling correctly.
 Referenced by issue #92750, Regression: Sculpt Vertex Colors shown as black
 Referenced by issue #92751, Grease Pencil: Eraser Brush ends on maximum radius
 Referenced by issue #92699, White Noise(shader)  with GN attributes issue
+Referenced by issue #92677, VSE do not hear audio when playing in edit mode
