@@ -3,3 +3,4 @@ Referenced by issue #148387, Viewer node with No input Should be automaticly Set
 Referenced by issue #147807, BBlender 5.0 -  Crash: 2d animation switch to object mode and render an object as image
 Referenced by issue #147640, Blender will crash immediately if Vulkan is selected as backed.
 Referenced by issue #147631, Blender 5.0 beta - Can't drag and drop video file to Video sequencer
+Referenced by issue #147633, Blender 5.0 beta - Video editing workspace: PC freeze when browsing video files and resizing the workspace
