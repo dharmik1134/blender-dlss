@@ -8,3 +8,4 @@ Referenced by issue #113736, Add modifier list is empty on nurb surface objects
 Referenced by issue #113729, Editing armatures with In Front property set have visual artifacts
 Referenced by issue #113710, Certain shader nodes are inaccessible
 Referenced by issue #113684, Wayland and Xwayland mouse pointer stuttering
+Referenced by issue #113661, Node Tools in sculpt mode act weird when you join geometry
