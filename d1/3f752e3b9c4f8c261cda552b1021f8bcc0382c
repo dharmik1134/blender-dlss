@@ -68,3 +68,4 @@ Referenced by issue #164985, [Regression] "In-Betweens" tools fail to insert key
 Referenced by issue #164964, Regression: Node Tool Options shows for Legacy Curve in Object Mode Regardless while it's not working
 Referenced by issue #164969, Cycles: crash in OpenImageIO read_tiles (ImageCache::load_tile) when Texture Cache is enabled
 Referenced by issue #164927, screen.frame_offset (alt+wheel up/down) is not respected to the default of 1 on kubuntu 26lts
+Referenced by issue #164899, Export Grease Pencil as SVG has wrong colors
