@@ -1,2 +1,3 @@
 Referenced by issue #87024, Bright white dots appear on the edges of the geometry in Eevee render
 Referenced by issue #87026, No anti-aliasing during viewport animation in workbench/eevee
+Referenced by issue #87014, Very frequent crashes in ubuntu 20.04 with blender 2.92 and 2.93. System becomes unresponsive.
