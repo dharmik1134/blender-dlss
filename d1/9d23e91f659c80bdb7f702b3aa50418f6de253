@@ -1,3 +1,4 @@
 Referenced by issue #123500, EEVEE Next Shadow Mode does not update Ray Visibility
 Referenced by issue #123436, EEVEE Next Shadow Mode does not update Ray Visibility
 Referenced by issue #123218, PSD images (e.g. in Displacement modifier) behavior differences in recent versions
+Referenced by issue #123190, EEVEE-Next animation render TDR crash
