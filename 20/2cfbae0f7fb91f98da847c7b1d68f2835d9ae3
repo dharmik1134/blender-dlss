@@ -1,3 +1,4 @@
 Referenced by issue #163746, Overlay: Black dots are drawn over PointCloud objects when wireframe overlay is enabled.
 Referenced by issue #155564, Wireframe is drawn on Points, which cause "extra" dot inside a point
 Referenced by issue #155530, Fix: Draw: Missing mesh vertices in object mode
+Referenced by issue #155520, Lone verts are no longer visible in object mode
