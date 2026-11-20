@@ -10,3 +10,4 @@ Referenced by issue #119520, Different bevel shading with Auto Smooth GN modifie
 Referenced by issue #119508, Shade Flat has no effect on object with custom normals, until mode change
 Referenced by issue #119513, The name cannot be obtained after Menu Switch nodes are grouped.
 Referenced by issue #119493, VSE: Duplicated text strip does not immediately update in preview when edited
+Referenced by issue #119455, Regression: dropping ANY asset into this file crashes Blender 4.1 release candidate
