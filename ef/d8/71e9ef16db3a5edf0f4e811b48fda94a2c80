@@ -5,3 +5,4 @@ Referenced by issue #139670, Regression: Cycles CPU+GPU Crash rendering hair
 Referenced by issue #139675, Mesh analysis crashes blender when there are instances
 Referenced by issue #139665, Switching solid lighting mode causes crash.
 Referenced by issue #139666, Weight Painting Auto Normalize doesn't work on Grease Pencil
+Referenced by issue #139653, "Save As Asset" cancels with "No asset found at path..." when duplicating essentials asset
