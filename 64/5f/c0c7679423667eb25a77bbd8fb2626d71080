@@ -1,2 +1,3 @@
 Referenced by issue #87207, bevel node introduces a cartoonish black border
 Referenced by issue #87210, bevel node is making entire material appear rough even when roughness == 0
+Referenced by issue #87211, fresnel and layer weight are producing inverted output on bump/normal
