@@ -1,2 +1,3 @@
 Referenced by issue #132500, Fix #132460: Win32 Add File Browser Locations Without Validation
 Referenced by issue #63748, Long startups after network drives are disconnected
+Referenced by issue #43684, File Browser is unusable on Windows Machines
