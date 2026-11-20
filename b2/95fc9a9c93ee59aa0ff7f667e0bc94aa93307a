@@ -9,3 +9,4 @@ Referenced by issue #131107, Hard Crash when doing Grease Pencil Surface Reproje
 Referenced by issue #131111, Vulkan: Clipping bounds (alt-b) overlay are not drawn/leads to black artifacts
 Referenced by issue #131105, Adding primitive from Extra curve objects addon crashes Blender
 Referenced by issue #130221, 4.3: Candidates for corrective releases
+Referenced by issue #127619, Vulkan: NVIDIA Artefacts in viewport and graph editor gizmo/overlay
