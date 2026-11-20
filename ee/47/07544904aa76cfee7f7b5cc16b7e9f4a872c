@@ -6,3 +6,4 @@ Referenced by issue #70279, crash, Helicopter, blender 2.74 demo file
 Referenced by issue #70282, Visual artifacts only on this computer
 Referenced by issue #70283, Python: broken access of the parent of a proxy object
 Referenced by issue #70271, Shader Node Links (Noodles) disappearing
+Referenced by issue #70273, Keyframes not applied when using Auto Keying with certain Gizmos (camera, forcefield, lamp, ...)
