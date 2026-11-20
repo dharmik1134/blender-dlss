@@ -2,3 +2,4 @@ Referenced by issue #109361, Regression: Bevel issue when its percent/absolute m
 Referenced by issue #84465, Bevel Modifiers limit method "Weight" is buggy with certain width types
 Referenced by issue #82299, Внтфьшс зфште
 Referenced by issue #82302, dynamic paint don`t rendered in final render animation
+Referenced by issue #82242, Particle System Influence procedural textures [e.g. on hair length] dont update in realtime immediately [depsgraph relation will work only after certain updates]
