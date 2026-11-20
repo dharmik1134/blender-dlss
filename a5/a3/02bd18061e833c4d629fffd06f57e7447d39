@@ -3,3 +3,4 @@ Referenced by issue #84010, Image size changes when opening in new version
 Referenced by issue #83995, Change of layout of the strips after a copy/paste between scenes
 Referenced by issue #83997, Duplicated audio does not sound the same
 Referenced by issue #83970, 2.91.0 and 2.92.0 Alpha crashes 100% opening file.
+Referenced by issue #83967, Unable to Import a PNG image texture, but the very same image can be used in Maya without problems
