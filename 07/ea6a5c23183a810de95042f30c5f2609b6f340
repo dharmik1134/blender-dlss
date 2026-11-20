@@ -1,3 +1,4 @@
 Referenced by commit b756b72bfe5, Fix: Vulkan: Depth only layouts used without enabling feature
 Referenced by issue #165678, Fix: Vulkan: Depth only layouts used without enabling feature
 Referenced by issue #123216, "Outline Selected" not drawing
+Referenced by issue #114385, Blender doesn't run with --gpu-backend vulkan flag on linux (ubuntu)
