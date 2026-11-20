@@ -92,3 +92,4 @@ Referenced by issue #79221, Brush cursor stuck on the edge of sidebar and toolba
 Referenced by issue #79211, Mirror threshold too high, values less than 0.00002 are snapped to center
 Referenced by issue #79192, Wrong black shading on cube with cycles
 Referenced by issue #79197, View Render is not working
+Referenced by issue #79185, 3D Render Bug
