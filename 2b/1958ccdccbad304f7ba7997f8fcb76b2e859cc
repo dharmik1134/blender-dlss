@@ -14,3 +14,4 @@ Referenced by issue #159827, Bug Report: Subdivide Face incorrectly executes Sub
 Referenced by issue #159815, Menu switch boolean outputs hide inputs on downstream mix nodes
 Referenced by issue #159820, Geometry Nodes mesh not visible in edit mode
 Referenced by issue #159821, EEVEE: Irradiance-Volume displays flat-shading on blended shaders
+Referenced by issue #159774, The filenames in the texture cache exceed the character limit
