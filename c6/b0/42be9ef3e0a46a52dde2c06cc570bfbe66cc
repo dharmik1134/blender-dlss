@@ -43,3 +43,4 @@ Referenced by issue #45264, UI Theme Changes don't update automatically on value
 Referenced by issue #45267, Disabling 'Use Material Caching' causes Blender to crash when calling LibLoad
 Referenced by issue #45269, Blender 2.75 crashes when I run my the game
 Referenced by issue #45218, Blender 2.75 RC2  is closed when trying to open "System" in the "user preferences
+Referenced by issue #29710, Toggle blender to fullscreen and back again corrupts windows xp taskbar
