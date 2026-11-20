@@ -53,3 +53,4 @@ Referenced by issue #44958, Changing library path
 Referenced by issue #44964, Bisect tool
 Referenced by issue #44948, Changing animation frame before exiting Local View results in outdated scene after leaving Local View.
 Referenced by issue #44949, Object Mode (global) Undo deletes Edit Mode undo steps of all objects
+Referenced by issue #44941, Ctrl+Alt+U crash while in fullscreen (F11)
