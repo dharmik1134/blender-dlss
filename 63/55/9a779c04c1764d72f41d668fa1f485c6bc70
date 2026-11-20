@@ -6,3 +6,4 @@ Referenced by issue #90926, Scale-cage detects wrong drag points at small object
 Referenced by issue #90841, Texture painting: Brush and fill miss some pixels.
 Referenced by issue #90848, Cycles-X: render difference (visual surface imperfections)
 Referenced by issue #90825, Viewport Texture Size Limit causes lags when uv editing with textured viewport on the side
+Referenced by issue #90787, Geometry nodes editor: attribute search do not appear if object is not active (but nodetree is pinned)
