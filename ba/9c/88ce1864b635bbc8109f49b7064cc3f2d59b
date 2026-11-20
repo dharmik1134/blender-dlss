@@ -5,3 +5,4 @@ Referenced by issue #79413, Metaballs as particles vanish on animation
 Referenced by issue #79339, Particle Emission from Vertices non-random emission sequence
 Referenced by issue #79328, Sculpt vertex color render mode issue when a 2nd layer is used in a shader (crash, artifacts)
 Referenced by issue #79303, Image texture node crashes EEVEE when connected to a shader output
+Referenced by issue #79311, Random crash
