@@ -12,3 +12,4 @@ Referenced by issue #105230, Regression: Blender crashes when you reload a linke
 Referenced by issue #105008, Custom Properties on Collections from Asset Library not Carried Over
 Referenced by issue #105002, GPencil: Parented Layers will not work when its parent that has its Viewport visibility set to hidden.
 Referenced by issue #104927, OptimalDisplayWon'tTurnOffBUG
+Referenced by issue #104834, GLB Exports with keyframes on static objects
