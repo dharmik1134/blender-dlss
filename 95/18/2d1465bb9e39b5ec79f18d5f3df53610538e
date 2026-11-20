@@ -30,3 +30,4 @@ Referenced by issue #42214, Musgrave Texture gives different results when render
 Referenced by issue #42216, New DXF Importer in 2.72 struggles with "minimal DXF" (by Paul Bourke) - was OK before.
 Referenced by issue #42217, Cannot select objects in wireframe view in object mode.
 Referenced by issue #42201, Rigid Body Collisions - Surface Response parameter values can be specified outside of expected bounds
+Referenced by issue #42202, Bone Constraints: IK & Copy Scale
