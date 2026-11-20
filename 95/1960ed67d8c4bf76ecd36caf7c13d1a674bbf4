@@ -1,2 +1,3 @@
 Referenced by commit c4b293649f5, Fix: Unnecessary recalculation of face propagation map in dual mesh node
 Referenced by commit 534d94fa2b3, Fix: Unnecessary recalculation of face propagation map in dual mesh node
+Referenced by issue #163348, Geometry Nodes: Assertion trigger on Dual Mesh Keep Boundaries option with attribute on faces
