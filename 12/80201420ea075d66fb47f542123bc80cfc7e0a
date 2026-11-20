@@ -1,1 +1,2 @@
 Referenced by issue #157552, AMD card blurs large textures but Nvidia shows fine
+Referenced by issue #154841, Box Mapping (Image Texture Node) breaks projection on any deformation type of modifier.
