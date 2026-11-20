@@ -1,3 +1,4 @@
 Referenced by issue #88635, Video Sequencer: Select Linked gives unpredictable results
 Referenced by issue #86375, bump node ignores height input (with certain inouts used as mapping vectors in the tree, seems to require `SOCKET_OUT_POINT`as opposed to `SOCKET_OUT_NORMAL`)
 Referenced by issue #86324, Viewport render image renders black when in cycles mode.
+Referenced by issue #86326, Default material values are ignored on creation and when resetting to default value from the right click menu.
