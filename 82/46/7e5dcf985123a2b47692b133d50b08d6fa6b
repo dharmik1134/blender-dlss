@@ -1,3 +1,4 @@
 Referenced by issue #99936, Regression: Unable to add curve hair on the left side of the model.
 Referenced by issue #99926, Curve is not visible in Edit Mode when it's generating mesh
 Referenced by issue #99932, Regression: Video in node group doesn't play
+Referenced by issue #99921, Eevee, bump node seems to be ignored when using Shader to RGB node
