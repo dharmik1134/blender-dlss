@@ -13,3 +13,4 @@ Referenced by issue #102118, Mix Color Node removed from search menu. T101700 fo
 Referenced by issue #101424, Regression: Node search menu exposes an empty node group
 Referenced by issue #101359, Search menu slow to load
 Referenced by issue #101249, Regression: Nodegroups don't show up in node search anymore
+Referenced by issue #101259, Geometry Nodes in searching pulls nodes from other node add-ons
