@@ -1,2 +1,3 @@
 Referenced by commit 7926e8ea4c1, Revert "Modifiers: every modifier now copies mesh settings, fixing texture space issues"
 Referenced by commit 658d7eeed27, Clean-up/safety check in new BKE_mesh_copy_settings().
+Referenced by issue #70103, Can't select extruded Vertex.
