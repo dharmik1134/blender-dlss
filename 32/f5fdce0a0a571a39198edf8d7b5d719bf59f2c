@@ -88,3 +88,4 @@ Referenced by issue #136721, Autosave is broken
 Referenced by issue #136560, Grease Pencil: Darkened outline on texture stamp brush when layer use multiply blending mode
 Referenced by issue #136541, Blender bug report
 Referenced by issue #136543, Report message from previous run persists in successive run of the same operator
+Referenced by issue #136525, Intel iGPU - Blender freeze when switching to Material Preview in viewport
