@@ -72,3 +72,4 @@ Referenced by issue #108294, metaballs broken instancing
 Referenced by issue #108242, Displacement works incorrect
 Referenced by issue #108103, File Output Node does not save Metadata
 Referenced by issue #108033, Poor anti-aliasing when baking textures
+Referenced by issue #108012, Fabric Simulator Post GN. Same settings - different results
