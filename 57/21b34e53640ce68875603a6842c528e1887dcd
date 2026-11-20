@@ -1,0 +1,1 @@
+Referenced by issue #107228, Crash creating reserved-name attributes with the wrong domain/type with `AttributeGroup.new`
