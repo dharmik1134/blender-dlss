@@ -5,3 +5,4 @@ Referenced by issue #96836, UV verts dont draw if certain modifiers are present 
 Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
 Referenced by issue #96817, VSE: effect Strip 'Iris' and 'clock' are not working
 Referenced by issue #96810, Regression: Shading artefacts in sculpt mode
+Referenced by issue #96789, Slow Response Rotation Gizmo in edit mode
