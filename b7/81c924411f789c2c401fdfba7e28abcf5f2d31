@@ -2,3 +2,4 @@ Referenced by issue #150487, Every single UI color settings have their default s
 Referenced by issue #150382, Ctrl+mouse wheel to scroll through drop downs in properties editor will sometimes scroll through properties editor tabs
 Referenced by issue #150360, BMesh float boolean creates duplicate edges, causing crash
 Referenced by issue #150334, middle-mouse-drag rotate/pan goes crazy when pointer leaves 3d viewport Area
+Referenced by issue #150322, Blender 5  Crash When Loading 4.5.3 Project Containing Line Art/Grease Pencil Objects
