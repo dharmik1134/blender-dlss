@@ -36,3 +36,4 @@ Referenced by issue #40168, A big crash
 Referenced by issue #40166, Dupligroup made out of a linked file object do not render on network.
 Referenced by issue #40052, Grid Particles Crash
 Referenced by issue #40053, cloth simulation, rest shape key does not function.
+Referenced by issue #40057, invisible hair particles slowing down mesh edits
