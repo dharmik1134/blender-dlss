@@ -74,3 +74,4 @@ Referenced by issue #102979, Crash when you select the render tab, on the engine
 Referenced by issue #102960, Annotations UI List have no Alphabetic Sorting
 Referenced by issue #102963, Compositor decodes DWAA/DWAB OpenEXR files improperly.
 Referenced by issue #102968, Normal Map - Tanget Space - Baking Issue
+Referenced by issue #102946, Undo History shortcut via Edit menù not assignable
