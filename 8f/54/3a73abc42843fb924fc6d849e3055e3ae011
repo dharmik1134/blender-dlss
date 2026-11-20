@@ -5,3 +5,4 @@ Referenced by issue #106493, Fix #106396: UV stitch crash with hidden faces
 Referenced by issue #106396, UV editing Stitch crashes Blender with UV sync selection turned on (and hidden faces present))
 Referenced by issue #100075, OBJ import: images loaded multiple times instead of being reused
 Referenced by issue #100076, OBJ import: new importer doesn't use //relative/image/paths
+Referenced by issue #100017, OBJ: new importer does not import vertices that aren't part of any face
