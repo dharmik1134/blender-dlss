@@ -1,1 +1,2 @@
 Referenced by commit 9af4b5ca0e6, Fix: cmake_qtcreator_project.py error missing "sys" import
+Referenced by issue #153521, Fix: cmake_qtcreator_project.py error missing "sys" import
