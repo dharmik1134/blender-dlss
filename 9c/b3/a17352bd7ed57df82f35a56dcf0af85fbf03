@@ -3,3 +3,4 @@ Referenced by issue #120841, Stored Name Attributes in Repeat Zone not displayed
 Referenced by issue #120800, Linux oneAPI Cycles renderer stuck on loading render kernel
 Referenced by issue #120806, Vector scope would crash blender if Color Management > Gamma is set too low
 Referenced by issue #120791, EEVEE-Next: Subsurface Scattering breaks when passed through Shader to RGB
+Referenced by issue #120781, 3D Viewport wireframes can anti-alias in a wonky way
