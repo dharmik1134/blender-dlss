@@ -5,3 +5,4 @@ Referenced by issue #79128, Switching to edit mode on mesh object with viewport 
 Referenced by issue #79066, Entering Edit Mode when Viewport Display set as Wire or Bounds leads to crash
 Referenced by issue #79069, Crash Entering Edit Mode
 Referenced by issue #79054, Cloth Brush with Stroke Method set to Anchored leads to crash
+Referenced by issue #79055, importing any fbx file results in immediate crash with no logs
