@@ -3,3 +3,4 @@ Referenced by issue #166170, GreasePencil: Hide 'Duration' parameter from "Inser
 Referenced by issue #166171, GreasePencil: Hide 'Duration' parameter from "Insert Blank Frame" operator.
 Referenced by issue #166173, GreasePencil: Hide 'Duration' parameter from "Insert Blank Frame" operator.
 Referenced by issue #166144, Backport several fixes in Curves & Grease Pencil code.
+Referenced by issue #166147, Backport several fixes in Curves & Grease Pencil code.
