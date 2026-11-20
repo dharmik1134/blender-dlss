@@ -2,3 +2,4 @@ Referenced by issue #88764, Control Save brought up different menu after working
 Referenced by issue #88734, Geometry Nodes: Delete Geometry node crash when selection attribute field is empty
 Referenced by issue #88743, Geometry Nodes: Delete Geometry Node crash with empty "selection" string
 Referenced by issue #88746, Geometry Delete Node Crash
+Referenced by issue #88732, crash when zero float value in selection field of the mesh to curve node
