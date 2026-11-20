@@ -1,3 +1,4 @@
 Referenced by issue #155334, Red line on grid doesn't draw in 5.1 beta
 Referenced by issue #153083, Fix: XR: Ensure correct Python XR modal operator is called on XR action
 Referenced by issue #151395, Blender 5.1 Alpha Physical Conductor conversion issue with Extinction Coefficient
+Referenced by issue #151083, Normals become broken after Separate By Material operation
