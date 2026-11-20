@@ -1,0 +1,1 @@
+Referenced by commit 3228720e1d5, Fix: ImBuf.with_buffer() out-of-bounds access after resize or crop
