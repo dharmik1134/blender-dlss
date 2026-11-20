@@ -1,3 +1,4 @@
 Referenced by issue #73866, Mantaflow Fails to bake liquid particles with plane shaped flow objects
 Referenced by issue #73371, Appending Collections to a new empty file and trying to save that file causes Blender to crash [cause identified!]
 Referenced by issue #73337, Constant errors during the Render Preview.
+Referenced by issue #73314, Mantaflow: Activating Initial Velocity in Flow as Liquid emisor closes Blender
