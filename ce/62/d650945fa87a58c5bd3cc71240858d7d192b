@@ -1,3 +1,4 @@
 Referenced by issue #88475, use after free Fluid sim seg fault
 Referenced by issue #88204, EEVEE - Animated world light doesnt work during render
 Referenced by issue #88205, Crash in any scene after noise texture node is added to Principled-BSDF 'Normal' input complex
+Referenced by issue #82155, Overlay setting "Fade Inactive Geometry" does not work with instance collections.
