@@ -94,3 +94,4 @@ Referenced by issue #53942, Boolean modifier still processed when bypassed (when
 Referenced by issue #53909, Joining armatures - Problems with same name on the bones
 Referenced by issue #53882, Video Sound Crash 2.78c and 2.79
 Referenced by issue #53891, Performance issue: Active Object (with a group) drops viewport fps
+Referenced by issue #53892, Vertex groups selection in Edit mode is not working as expected
