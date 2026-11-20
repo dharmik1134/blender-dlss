@@ -2,3 +2,4 @@ Referenced by issue #92019, Error rendering with GPU
 Referenced by issue #91953, Setting a curve to Cyclic causes the Geometry Nodes to evaluate the Normal direction of the curve incorrectly.
 Referenced by issue #91956, Tangent node used as a vector on Texture Nodes yields nothing through a Bump Node
 Referenced by issue #91943, Crashing when adding 'Instance on Points' node with Geometry Nodes
+Referenced by issue #43295, Translation disambiguation requests
