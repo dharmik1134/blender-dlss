@@ -1,2 +1,3 @@
 Referenced by issue #161768, Fix #160745: tessellate_polygon returns degenerate triangles
 Referenced by issue #122347, SVG failed import (filled holes in letters)
+Referenced by issue #106715, Holes converted to grease pencil are not holes after conversion
