@@ -10,3 +10,4 @@ Referenced by issue #90063, Regression: Set curve radius does not work
 Referenced by issue #90065, Geometry Nodes: crash using attribute search on a 'Attribute Sample Texture' node (in the Properties Editor)
 Referenced by issue #89900, Geometry Nodes: Copied reroutes revert to default type, prompting "Node group cycles" error
 Referenced by issue #89027, After applying the Pose Breakdowner, the Factor in the popup menu does not work.
+Referenced by issue #81785, Implementation: Modal Key Manipulation Operators
