@@ -73,3 +73,4 @@ Referenced by issue #137176, Bone collection window size resets when switching w
 Referenced by issue #137179, Instead of doing nothing can hitting up go to the next available keyframe?
 Referenced by issue #137135, GPv3: Join and Copy and Join operating on hidden layer
 Referenced by issue #137120, 'Current File' asset library catalogs are overwritten by pre-existing `blender_assets.cats.txt` instead of merged
+Referenced by issue #137112, The input map at the bottom of the screen doesn't indicate you can write Δxyz directly in Move operation (nothing else does, either, but this is where you'd expect it)
