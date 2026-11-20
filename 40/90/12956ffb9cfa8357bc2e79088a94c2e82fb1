@@ -10,3 +10,4 @@ Referenced by issue #134808, Blender Crash using Grease Pencil Interpolation
 Referenced by issue #134784, Regression: Object 'bounds' & 'wire' behavior changed while in cycles render preview
 Referenced by issue #130897, Adding an action constraint to an object crashes Blender
 Referenced by issue #130867, macOS: Crash on startup using Overlay-Next
+Referenced by issue #120985, Cannot change the wireframe color of Curves
