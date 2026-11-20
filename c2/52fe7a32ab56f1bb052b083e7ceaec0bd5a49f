@@ -8,3 +8,4 @@ Referenced by issue #66433, Pressing the 'Ctrl + A' while in edit mode of curve 
 Referenced by issue #66414, Brush Color Flip from keyboard (X) does not update color picker panel
 Referenced by issue #66412, Cycles displacement crashes blender when Material output displacement is influenced by AO node
 Referenced by issue #66387, EEVEE doesn't cast shadow on PNG images with transparent background.
+Referenced by issue #61474, Laggy interaction with gizmos, does not happen when running other 3D apps at the same time
