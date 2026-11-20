@@ -8,3 +8,4 @@ Referenced by issue #86086, Setting curves to another spline type makes them sho
 Referenced by issue #86072, Remeshing object with subdivision modifier hangs Blender
 Referenced by issue #86057, Crash when editing color ramp animation  decorator in property editor
 Referenced by issue #86050, Seg Fault when adding a point distribute node
+Referenced by issue #86038, Mac: Copy & Paste in Outliner copies unselected second object
