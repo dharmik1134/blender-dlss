@@ -2,3 +2,4 @@ Referenced by commit d98b38f97aa, USD Exporter: removed exclusion of 'Holdout' c
 Referenced by issue #90519, USD Exporter Error: metersPerUnit does not match retrieved type float
 Referenced by issue #80320, USD: remove library initialisation hack
 Referenced by issue #74262, Cycles render hangs on Linux and AMD Radeon RX 5700 XT
+Referenced by issue #72416, Bevel tool settings fail to apply to next operation, when using the Bevel gizmo
