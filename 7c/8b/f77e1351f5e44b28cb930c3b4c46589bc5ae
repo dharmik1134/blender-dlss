@@ -1,2 +1,3 @@
 Referenced by issue #66327, Outliner: Empty keeps being symbolized as a collection instance after the "Make Instances Real" operation.
 Referenced by issue #66282, Make Instances Real: Keep Hierarchy option has no effect when duplicates are collection instances
+Referenced by issue #66204, bevel numeric input not working correctly with scene units
