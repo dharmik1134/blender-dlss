@@ -60,3 +60,4 @@ Referenced by issue #80066, Dyntopo menu disappears after using "box hide" brush
 Referenced by issue #80069, crashing and lagging
 Referenced by issue #80056, Crashes when saving any kind of files (.blender files, texture paint images)
 Referenced by issue #80062, cycles not rendering image sequence
+Referenced by issue #80043, Output switching in Separate XYZ node fails to update Displacement without going in and out of edit mode.
