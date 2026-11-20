@@ -2,3 +2,4 @@ Referenced by commit 7f5367eaae8, Windows: Fix RelWithDebInfo missing symbol inf
 Referenced by issue #83271, Displace modifier with Image Texture causes scene slowdown
 Referenced by issue #76246, "Paste Objects" doesn't copy source objects' collection heirarchy
 Referenced by issue #76017, Image Pin=false , but Image Editor not refresh to the selected image node in Shader Editor
+Referenced by issue #75958, Blender Crashes when an Object is selected after unchecking OpenGL Depth Picking
