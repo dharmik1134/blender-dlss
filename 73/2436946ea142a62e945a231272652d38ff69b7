@@ -1,2 +1,3 @@
 Referenced by issue #142843, message of error and Blender closed
 Referenced by issue #142630, Regression: Custom Node Socket Types in Node Tree Interface Not Possible in Blender 4.5.0 LTS
+Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
