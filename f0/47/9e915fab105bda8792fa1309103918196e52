@@ -7,3 +7,4 @@ Referenced by issue #122635, Precision mode does not work with grid snap
 Referenced by issue #120109, Snap to grid crash when locking axis before selecting snap base
 Referenced by issue #119556, Grid Snap Does not work when Snap Base is Used
 Referenced by issue #69342, Snapping: Make 'Absolute Grid Snapping' a new Snap Mode
+Referenced by issue #66427, Snap to Grid in Perspective View performed only at ground level
