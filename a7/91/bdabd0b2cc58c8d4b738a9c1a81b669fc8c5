@@ -6,3 +6,4 @@ Referenced by issue #97732, The Transfer shapekey function for shapekeys does no
 Referenced by issue #97551, e communication channels.
 Referenced by issue #96192, Vetice group assignments scrambled
 Referenced by issue #96038, Undo is not working properly
+Referenced by issue #95246, Undo bone rotation after previous frame/keyframe jump operators undoes frame jump as well (frame in UI is still the same though)
