@@ -1,1 +1,2 @@
 Referenced by commit 1f121917052, Fix: Alembic: Geometry nodes applied materials ignored on export
+Referenced by commit c1259c26320, Fix: USD: Geometry nodes applied materials ignored on curves export
