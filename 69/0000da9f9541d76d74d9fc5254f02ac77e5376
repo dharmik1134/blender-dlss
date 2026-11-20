@@ -5,3 +5,4 @@ Referenced by issue #142812, Rendering: Load failed for file "kernel_sm_61.cubin
 Referenced by issue #142814, Object mode UV overlay incorrect with subdivision modifier
 Referenced by issue #142791, Transfer Mesh Data Layout is inconsistent
 Referenced by issue #142769, Window resizing broken with Vulkan+Wayland+Nvidia
+Referenced by issue #142746, Crashes at start
