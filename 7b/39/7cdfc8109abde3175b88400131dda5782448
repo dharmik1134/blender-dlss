@@ -7,3 +7,4 @@ Referenced by issue #52671, Flipped names don't weight properly with Mirror Modi
 Referenced by issue #52678, Blender crashes rotating grease pencil strokes when the frame is locked
 Referenced by issue #52660, CUDA error: Not found in cuModuleGetTexRef(&texref, cuModule, bind_name.c_str()). line 710
 Referenced by issue #52643, Rendered Viewport after Quick Smoke crashes Blender
+Referenced by issue #52651, Drop Down Menu's Glitch while Render Preview
