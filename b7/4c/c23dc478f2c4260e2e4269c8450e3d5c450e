@@ -4,3 +4,4 @@ Referenced by issue #77548, Crash when using Interactive Mesh Tool with Normal O
 Referenced by issue #77550, Blender 2.90 randomly crashes when interacting with add-ons
 Referenced by issue #77540, Maxwell Optix Denoise not with other Renderpass e.g. "Ambient Occlusion" on Viewport
 Referenced by issue #77531, Crash on accessing an empty's properties after adding a modifier on another mesh object
+Referenced by issue #77516, visual artifacts in 2.90 on a mesh imported from 2.83 with subdivision
