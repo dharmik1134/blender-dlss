@@ -25,3 +25,4 @@ Referenced by issue #66494, NLA Alt+changing value works for selected object but
 Referenced by issue #66501, Grease Pencil Eraser performance drops when guides are enabled
 Referenced by issue #66502, point light won't emit light after duplicate of 128
 Referenced by issue #66482, Render->View Animation gives error
+Referenced by issue #66489, Camera Background Image interferes with object selection
