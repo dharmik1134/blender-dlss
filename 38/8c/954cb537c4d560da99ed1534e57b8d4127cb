@@ -1,3 +1,4 @@
 Referenced by issue #71334, Changing Render Slots Breaks Render View Window
 Referenced by issue #71325, Odd Eevee performance issue
 Referenced by issue #71156, Backface culling and selection buffer consistency
+Referenced by issue #71029, animation nodes close blender when you render animation
