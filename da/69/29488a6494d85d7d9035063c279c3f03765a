@@ -7,3 +7,4 @@ Referenced by issue #72599, "Material preview" shows always eevee mat branch / n
 Referenced by issue #72600, Export to file doesn't respect the active material output node / current renderer
 Referenced by issue #72577, View rotates not around of the point of interaction. (Vertex paint mode and weight paint mode)
 Referenced by issue #72579, Copypasting material is broken for `NodeCustomGroup` nodes
+Referenced by issue #72583, Sun Beams Node artifacts
