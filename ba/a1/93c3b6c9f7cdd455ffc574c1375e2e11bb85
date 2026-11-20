@@ -1,3 +1,4 @@
 Referenced by issue #130322, Grease Pencil 3 Stroke Placement not snapping on strokes as in GP2
 Referenced by issue #130246, Rigid Body is bug Properties and 3D Viewport 1.0.0
 Referenced by issue #130238, Viewport Shading - HDRI Environment becomes gray when Blur is used and World Sun Threshold is low
+Referenced by issue #130223, Blender Python doesn't support long paths on Windows (FileNotFoundError / DLL load failed while importing: The filename or extension is too long.)
