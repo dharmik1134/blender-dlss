@@ -1,3 +1,4 @@
 Referenced by issue #131210, Software crashing instantly on Texture Paint
 Referenced by issue #131014, Remind you please fix keymap and push the R key on sculpting
 Referenced by issue #130991, Crash when rendering a animation of a specific rigid body setup (without baking dynamics first)
+Referenced by issue #130969, Wavefront OBJ import with vertex normals causes shading artifacts in some duplicate vertex positions
