@@ -90,3 +90,4 @@ Referenced by issue #102890, Camera selection disabled in outliner, doesn't come
 Referenced by issue #102892, Cursor Euler Rotation Rounding Error
 Referenced by issue #102895, Typo in an error message when applying transforms of text objects
 Referenced by issue #102898, GPU rendering not working.
+Referenced by issue #102880, Select hierarchy on outliner with multiple objects
