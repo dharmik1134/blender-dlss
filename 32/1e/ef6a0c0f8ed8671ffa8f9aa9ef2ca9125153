@@ -8,3 +8,4 @@ Referenced by issue #87169, Attribute Lookup empty on Group Nodes
 Referenced by issue #87170, Multi-Input socket activation zone error with lots of inputs
 Referenced by issue #87171, Splicing a Join Geometry node will adopt the multi-input connection position from the following socket
 Referenced by issue #87159, Crash when changing input passes for viewport denoising
+Referenced by issue #87160, "Clean Keyframes" in Dope Sheet only works if channels are selected
