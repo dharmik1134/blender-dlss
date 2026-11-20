@@ -15,3 +15,4 @@ Referenced by issue #47416, openGL renders do not have render slots
 Referenced by issue #47322, Cloth simulation + motion blur = rendering slower 100x and driver crush.
 Referenced by issue #47281, Blender crashes randomly on freshly installed windows 10 (OpenGL)
 Referenced by issue #47268, Product does not launch
+Referenced by issue #47217, Crash when adding tracking new tracker
