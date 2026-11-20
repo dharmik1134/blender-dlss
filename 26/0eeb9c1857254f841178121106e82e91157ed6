@@ -4,3 +4,4 @@ Referenced by issue #161398, it crash while selecting use 5.2 preferences in the
 Referenced by issue #161375, Sculpt mode invert mask does not dismiss old redo panels
 Referenced by issue #161364, Symmetrical sculpt mode paint brushes are not truely symmetrical with a small tip scale X
 Referenced by issue #161369, EEVEE hardware ray query tests fail locally
+Referenced by issue #161359, Blender Windows ARM Vulkan Crash When Adding A New Material
