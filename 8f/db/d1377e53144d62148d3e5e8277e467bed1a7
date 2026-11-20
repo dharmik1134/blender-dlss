@@ -1,3 +1,4 @@
 Referenced by issue #65088, Image Editor operator popup overlaps with info bar
 Referenced by issue #65007, Linked curves with curve modifiers are not deformed correctly
 Referenced by issue #65011, I'm getting a glitch with smoke simulation
+Referenced by issue #65012, Flip matcap doesn't work in workbench rendered display mode
