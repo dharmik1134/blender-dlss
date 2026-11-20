@@ -10,3 +10,4 @@ Referenced by issue #91775, Work of Attribute statistic with Object info node
 Referenced by issue #91784, Crash on undo
 Referenced by issue #91767, Instance on points crash when link instance geo to src
 Referenced by issue #91729, Cycles Illegal address on CUDA/OptiX GPU when overclocking GPU Core Clock
+Referenced by issue #91680, Selection in the 3d view is broken in build from Xcode 13
