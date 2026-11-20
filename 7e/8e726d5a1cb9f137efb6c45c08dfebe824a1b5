@@ -3,3 +3,4 @@ Referenced by issue #154123, Workbench Radial Tiling Render fails in background 
 Referenced by issue #153496, Fix: Potential crash with certain pose brush settings
 Referenced by issue #152929, Node Group Scroll Bar Resets after dropping Item into the Node Panel
 Referenced by issue #152931, Blender crashes on startup with Vulkan on AMD GPUs
+Referenced by issue #152919, Linking fails to create a Collection instance in some cases
