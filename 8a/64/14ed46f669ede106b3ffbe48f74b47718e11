@@ -7,3 +7,4 @@ Referenced by issue #65050, knife tool snapping indicator not visible
 Referenced by issue #64779, Vertex Selection broken
 Referenced by issue #64702, Cannot Loop Select faces
 Referenced by issue #64686, GameLogic tab workspace instead of Compositing and Sculpting in MacOS
+Referenced by issue #54686, Multi-Object-Mode: EditMesh GL selection objects don't occlude eachother
