@@ -21,3 +21,4 @@ Referenced by issue #62280, Driver expressions that use functions injected by an
 Referenced by issue #62259, RGB Curves behave differently in Cycles  and Eevee
 Referenced by issue #62260, edges display bug on big geometries when looked up close
 Referenced by issue #62253, unnecessary cubemap reflections on glass when reflection plane is used
+Referenced by issue #62257, Remove double vertices crash
