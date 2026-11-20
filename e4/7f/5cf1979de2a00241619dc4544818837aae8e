@@ -4,3 +4,4 @@ Referenced by issue #87412, White artifacts in Blender EEVEE 2.93Alpha
 Referenced by issue #87178, Sculpt brush with texture breaks sculpt tiling
 Referenced by issue #87034, Bushing under the Displace modifier will change the primitive mesh
 Referenced by issue #87019, UVMap attributes unstable when using object info node.
+Referenced by issue #87010, VSE: Crash When Trying to add Image Sequence / Movie [if based on file opened from pre 2.8]
