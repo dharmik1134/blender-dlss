@@ -4,3 +4,4 @@ Referenced by issue #67667, animated children don't follow parent coordinates if
 Referenced by issue #67354, EEVEE SSS producing odd results
 Referenced by issue #67235, !!Crash!! when Masking Picture in MovieClip Editor
 Referenced by issue #67202, Stretched Shading On Metallic Low Roughness Surfaces In EEVEE
+Referenced by issue #67185, Shape Keys Behaving Like a Duplicate of Previous Key
