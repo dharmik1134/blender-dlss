@@ -1,2 +1,3 @@
 Referenced by commit 3bd2f9a64ea, Fix: Missing versioning for anisotropic glass
 Referenced by issue #163523, Fix: Missing versioning for anisotropic glass
+Referenced by issue #163516, Cycles: Anisotropic Glass not passing the furnace test
