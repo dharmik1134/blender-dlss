@@ -20,3 +20,4 @@ Referenced by issue #132050, Viewport selection overlay broken for non mesh obje
 Referenced by issue #131962, LIGHT LINKING : Lights can't illuminate object inside an other
 Referenced by issue #131934, Color Ramp: Color value flips when both sliders at same pos
 Referenced by issue #131935, GLTF export of Undefined node throws python error `AttributeError: 'Node' object has no attribute 'data_type'. Did you mean: 'rna_type'?`
+Referenced by issue #131888, Text `Fast editing` overrides `Fill Mode` in object mode
