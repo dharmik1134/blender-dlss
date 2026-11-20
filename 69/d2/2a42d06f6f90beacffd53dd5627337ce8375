@@ -2,3 +2,4 @@ Referenced by issue #116737, Some addon can't load
 Referenced by issue #116649, Smoothness property of Edge > Subdivide has twice the effectiveness when the mesh has shape keys
 Referenced by issue #116532, Sculpt: Performance regression when using Cloth Filter
 Referenced by issue #116489, Blender crashing when switching to the shading tab
+Referenced by issue #116386, Crashes on Load factory settings
