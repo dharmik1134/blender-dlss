@@ -51,3 +51,4 @@ Referenced by issue #116248, Blender crashes when dragging node sockets and usin
 Referenced by issue #116217, Dissolve Faces can result in invalid geometry (leading to crashes on further modeling operators such as Subdivide Edges)
 Referenced by issue #116213, Cycles: Caustics issue
 Referenced by issue #116076, Object Properties / Visibility buttons output true as false and false as true. Checked in the console.
+Referenced by issue #115896, Attribute colour issue in sculpt mode and using remesh.
