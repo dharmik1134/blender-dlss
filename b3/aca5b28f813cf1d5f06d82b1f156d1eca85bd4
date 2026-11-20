@@ -1,1 +1,2 @@
 Referenced by commit a63e32fabf8, Fix #121187: Sculpt dynamic topology crash with empty mesh
+Referenced by commit ea1cfdbf83f, Fix #120400: Remove cyclic dependency of pbvh type when building bmesh pbvh
