@@ -14,3 +14,4 @@ Referenced by issue #70602, Cycles failed to compiling kernal for baking with AM
 Referenced by issue #70606, 3D cursor with orientation by geometry projects on object displays as bounds box / wire
 Referenced by issue #70609, Complex node setup: Longer render times in experimental build vs. stable release
 Referenced by issue #70611, Numerous problems with Eevee and new Bump Map
+Referenced by issue #70598, Unable to select mesh objects in viewport, and edit mode not displaying overlays
