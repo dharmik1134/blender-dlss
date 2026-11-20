@@ -7,3 +7,4 @@ Referenced by issue #44656, Blender crashes when duplicating strips in the VSE
 Referenced by issue #44665, Blender v.2.73 and 2.74 --> No Antialiasing in Viewport and performance down
 Referenced by issue #44570, blender crashes when I generate new texture in texture tab.
 Referenced by issue #44417, Typing "[" in the Python console disables backspace
+Referenced by issue #44420, segfault on startup
