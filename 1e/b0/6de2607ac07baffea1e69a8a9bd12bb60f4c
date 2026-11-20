@@ -3,3 +3,4 @@ Referenced by issue #97263, Texture Paint does not paint in 3D Viewport if the c
 Referenced by issue #93646, Fluid simulation anim problem
 Referenced by issue #92591, Baked image turns black when I try to save
 Referenced by issue #92541, Blender command line does not secpect spaces in file path
+Referenced by issue #92464, RuntimeError on bpy.ops.object.mode_set if executed from terminal but works in blender's text editor
