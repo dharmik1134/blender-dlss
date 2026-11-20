@@ -1,2 +1,3 @@
 Referenced by issue #93163, Scaling Grease Pencil Strokes in Edit Mode Scales Thickness
 Referenced by issue #91197, Crash when setting asset preview image from python (ASAN heap-use-after-free in render_preview.c)
+Referenced by issue #91188, Can't create a working shortcut for Extract Face Set
