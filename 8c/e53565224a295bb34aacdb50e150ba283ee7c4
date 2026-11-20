@@ -2,3 +2,4 @@ Referenced by commit 2f228fb0f68, Fix: VSE: Play/stop animation in preview windo
 Referenced by issue #144741, VSE: Some fonts have incorrectly rendered outline/shadow/box
 Referenced by issue #132972, Fix: VSE: Play/stop animation in preview window
 Referenced by issue #132148, Assert when using View Animation
+Referenced by issue #127239, VSE: Text editing in preview
