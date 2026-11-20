@@ -6,3 +6,4 @@ Referenced by issue #71005, Blender 2.81 crashes frequently on assigning materia
 Referenced by issue #70992, Blender2.81 fail to edit multiple Objects UVs
 Referenced by issue #70995, Collections folder does not appear in file browser when linking or appending
 Referenced by issue #71000, Scene statistics dont take hidden state into account (2.80 did)
+Referenced by issue #70983, multiresolution modifier artifacts at 4 subdivision level
