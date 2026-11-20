@@ -1,3 +1,4 @@
 Referenced by issue #93913, Mist pass bug with subsurface scattering material
 Referenced by issue #92431, Knife Project not working
 Referenced by issue #92419, Render metadata does not display number of samples reached within time limit
+Referenced by issue #92421, Opening a Blender file in 3.0 and then re-opening it in 2.93 causes bug in header bar
