@@ -4,3 +4,4 @@ Referenced by issue #151265, USDZ export suddenly broken? Empty/black files on m
 Referenced by issue #150824, Undo or operations causes weight paint mode and animation issues.
 Referenced by issue #148258, Specific Othographic Camera and Viewport setup crashes Blender
 Referenced by issue #146392, Set Material Index Node behavior inconsistency.
+Referenced by issue #144850, Display jitters when moving keyframes
