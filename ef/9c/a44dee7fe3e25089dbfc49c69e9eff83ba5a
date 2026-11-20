@@ -32,3 +32,4 @@ Referenced by issue #104179, Crashes when rotating with union brush on Apple Sil
 Referenced by issue #104149, Sample Index Node has wrong input sockets
 Referenced by issue #104133, sudden crash to a meatball model after its textured on-top
 Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
+Referenced by issue #104031, Save a project without an active camera crash Blender
