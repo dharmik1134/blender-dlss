@@ -1,3 +1,4 @@
 Referenced by commit a5f079f12e7, Fix #148284, #147714: Render GPU context assert after recent fix
 Referenced by issue #149327, Assert when rendering a Cycles scene via a scene strip in the sequencer
 Referenced by issue #148468, Fix #148284, #147714: Render GPU context assert after recent fix
+Referenced by issue #148284, Crash: RE_engine_gpu_context_create(), at 'BLI_thread_is_main()'
