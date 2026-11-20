@@ -8,3 +8,4 @@ Referenced by issue #159125, Render crash in 5.2
 Referenced by issue #158075, Crash when freeing ImBuf cache of an image sequence with a missing image
 Referenced by issue #158067, Unable to switch certain enum properties in UI
 Referenced by issue #158053, Annotation doesn't allow color selection when there is no layer
+Referenced by issue #158055, Box selecting origin in pose mode selects first bone in armature
