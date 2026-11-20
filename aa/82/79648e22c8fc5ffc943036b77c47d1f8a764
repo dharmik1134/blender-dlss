@@ -7,3 +7,4 @@ Referenced by issue #79069, Crash Entering Edit Mode
 Referenced by issue #79054, Cloth Brush with Stroke Method set to Anchored leads to crash
 Referenced by issue #79055, importing any fbx file results in immediate crash with no logs
 Referenced by issue #79056, Grab brush used on Multires with Auto-Masking Topology enabled are breaking the mesh
+Referenced by issue #79057, Preferences > Add-ons click Import -VS- File > Open
