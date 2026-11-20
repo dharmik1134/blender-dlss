@@ -28,3 +28,4 @@ Referenced by issue #100578, Regression: Surface Deform Modifier does not displa
 Referenced by issue #100379, Regression: Sculpting using alpha brushes is slower in 3.2 than 3.1
 Referenced by issue #100193, Inconsistency between cycles and eevee when using face corner attribute with name "color" along side emitter usage.
 Referenced by issue #100180, Blender cant start
+Referenced by issue #100131, Bug? Overriden collections become non-editable
