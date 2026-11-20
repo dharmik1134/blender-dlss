@@ -1,1 +1,2 @@
 Referenced by issue #87912, Dragging objects/collections into geometry nodes references the wrong datablock for duplicate names
+Referenced by issue #87919, State of hidden geometry not synced between edit mode and vertex paint/weight paint mode
