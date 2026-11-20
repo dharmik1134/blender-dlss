@@ -1,1 +1,2 @@
 Referenced by issue #101076, Clearing a CollectionProperty of ID pointers will dereference duplicate IDs below zero
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
