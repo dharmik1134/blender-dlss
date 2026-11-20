@@ -85,3 +85,4 @@ Referenced by issue #54004, GPU Denoising turning tiles pure black, resulting in
 Referenced by issue #53991, Drivers don't read Cycles Material nodes
 Referenced by issue #53977, Severe problem with multiple instances of a library (save and reload)
 Referenced by issue #53979, Blender back-to-desktop on Cycles render
+Referenced by issue #53955, Issue in changing Radar Sensor Parameters with python dynamically
