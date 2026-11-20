@@ -4,3 +4,4 @@ Referenced by issue #79672, Motion blur steps value incorrectly changes shutter 
 Referenced by issue #79629, It's impossible to set key frames on the new Sky texture (Nishita)
 Referenced by issue #79630, Crop and transparent in render
 Referenced by issue #79533, Crash when opening file
+Referenced by issue #78452, crash while switching camera in animation rendering (only when motion blur is on in eevee render settings )
