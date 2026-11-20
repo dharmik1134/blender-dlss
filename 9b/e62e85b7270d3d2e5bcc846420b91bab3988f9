@@ -10,3 +10,4 @@ Referenced by issue #137530, Adding single bone turns it black
 Referenced by issue #136792, Illegal address in CUDA queue copy_from_device (Integrator_init_from_bake integrator_shade_surface integrator_sorted_paths_array)
 Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual artifact with Region Overlap disabled (All 4.x builds)
 Referenced by issue #135011, Bug in Select and Deselect
+Referenced by issue #134378, Blender completely freezes while in weight paint mode
