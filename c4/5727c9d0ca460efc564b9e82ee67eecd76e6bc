@@ -8,3 +8,4 @@ Referenced by issue #141305, Vulkan: Animation Player uses up all available VRAM
 Referenced by issue #141293, UV Editor: Lock Pinned Islands in UV packing not working with UDIMs
 Referenced by issue #141282, VSE: rendering image at low resolution scale makes color strips in preview area have wrong image (4.5)
 Referenced by issue #141258, hide_viewport property cannot be used to drive properties on other objects (the way hide_render can).
+Referenced by issue #141238, Vulkan: Crash with 9 lvl of multiresolution on default sphere
