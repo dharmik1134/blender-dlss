@@ -5,3 +5,4 @@ Referenced by issue #96894, Regression: Exported sculpt details are missing till
 Referenced by issue #96880, Regression: 'Viewport Render Animation' stuck and crashes
 Referenced by issue #95887, Sequencer: Memory leak after duplicating a strip
 Referenced by issue #95661, Stereoscopy crash on Cycles when tiling is on
+Referenced by issue #95591, Crash on drawing with measure tool
