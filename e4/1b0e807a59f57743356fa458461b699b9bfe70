@@ -24,3 +24,4 @@ Referenced by issue #131888, Text `Fast editing` overrides `Fill Mode` in object
 Referenced by issue #131826, Playback of a added sound file to a speaker objects via python only works after another object gets added and sound datablock of first object gets reselected in the UI
 Referenced by issue #131779, UI: `inf` displayed as large number after click into textfield
 Referenced by issue #131781, Speaker: With Volume 0 toggling Mute results in short playback artifacts in the viewport
+Referenced by issue #131787, Industry compatible keymaps cannot select bones in weight paint mode
