@@ -31,3 +31,4 @@ Referenced by issue #138717, Orthographic camera movement while auto depth is en
 Referenced by issue #138669, Face dots visible outside Clipped Region
 Referenced by issue #138618, Cannot change color of flame using Attribute Color and Color Ramp into Principled Volume of Smoke Domain Material of fire emitter
 Referenced by issue #138594, Blender either Crashes or Gets the blue screen error while using Characters with Armature or Rigs
+Referenced by issue #138547, cannot export animation from .blend file into .glb model
