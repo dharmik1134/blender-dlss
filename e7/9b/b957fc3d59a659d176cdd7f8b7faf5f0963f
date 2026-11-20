@@ -10,3 +10,4 @@ Referenced by issue #59087, [home] Key (or [Pos1]-Key ) zooms to nothing...
 Referenced by issue #59091, Bendy bone duplicate got wrong handles
 Referenced by issue #59092, Setting Dynamic Paint brush as particle crashes when selecting a particle system
 Referenced by issue #59077, Poor hair editing performance
+Referenced by issue #59079, Cycles Stereoscopic Render dies
