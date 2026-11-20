@@ -27,3 +27,4 @@ Referenced by issue #157219, The Bevel Modifier cannot find attributes while in 
 Referenced by issue #157226, Fix #157219: Bevel modifier weight attribute search broken
 Referenced by issue #156801, Screw Modifier crashing scene
 Referenced by issue #155846, regression: mesh attributes are not initialized to zeros
+Referenced by issue #155830, Freestyle Edge Types Not Working Correctly
