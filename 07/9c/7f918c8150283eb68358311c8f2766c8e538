@@ -20,3 +20,4 @@ Referenced by issue #65414, install_deps.sh script fails to download boost from 
 Referenced by issue #65415, Material preview noise
 Referenced by issue #65383, UI graphics glitches on macOS with Intel HD 4000
 Referenced by issue #65357,  after applying a boolean mod, faces are initialized with a facemap index of 0 instead of -1
+Referenced by issue #65288, Blender crashes when adding a Reflection Plane and set to Render shading mode at Eevee
