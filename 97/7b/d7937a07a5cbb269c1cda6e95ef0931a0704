@@ -19,3 +19,4 @@ Referenced by issue #83829, Crash when opening the Add > Mesh menu or pressing S
 Referenced by issue #83831, Knife tool stops working when camera clip range is high
 Referenced by issue #83832, Blender 2.92 crashes on startup
 Referenced by issue #83835, CUDA Error when entering Local View (2.92)
+Referenced by issue #83837, No pen pressure with Windows Ink as Tablet API
