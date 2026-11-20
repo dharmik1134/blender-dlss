@@ -1,2 +1,3 @@
 Referenced by issue #140574, Manifold boolean leaves redundant 2-edged vertices
 Referenced by issue #139986, Cycles: Crashes When Unhiding Lights
+Referenced by issue #139887, Regression: Outliner crash after excluding collection
