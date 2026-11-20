@@ -4,3 +4,4 @@ Referenced by commit 56cbde568ba, Fix #120046: Broken render on AMD Metal GPUs
 Referenced by commit 891d71a4d48, Cycles: Drop noinline keyword for oneAPI device
 Referenced by issue #130299, Cycles: Reintroduce noinline keyword for oneAPI device
 Referenced by issue #125025, Bad sampling in volume with sky texture as the light source.
+Referenced by issue #123537, Fix: Cycles Light Tree gives low weight to distant lights in large volume
