@@ -5,3 +5,4 @@ Referenced by issue #122057, Blender crashes in Sculpt mode when invoking the sc
 Referenced by issue #122042, Crash on load in preview image code
 Referenced by issue #122047, Regression: Text selection highlight not drawn in the right place when text is scrolled in text box
 Referenced by issue #122032, Blender Crash on Startup in Blender 4.2 Alpha (extensions platform crash)
+Referenced by issue #122036, Blender 4.2 Crashes when opening the Asset Browser.
