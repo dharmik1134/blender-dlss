@@ -3,3 +3,4 @@ Referenced by issue #166353, VSE: Blade tool over a cut shows playhead frame
 Referenced by issue #166336, Severe GPU Compositing Errors when using 'Render Layers' node in Scene Effect that references view layer other than root view layer
 Referenced by issue #166338, Unified Brush Size Keeps Turning Back On in Sculpt Mode
 Referenced by issue #166329, Render results of non-active view layer is cached in compositor when "Render Single Layer" is enabled
+Referenced by issue #166320, Crash when invoking menu search in window title bar
