@@ -3,3 +3,4 @@ Referenced by issue #79159, Optix denoising fails after loading render kernels (
 Referenced by issue #79144, Snapping doesn't work when looking through another object with backface culling
 Referenced by issue #79133, Optix viewport denoise error with Quadro M2000
 Referenced by issue #79142, Crash when switching to Edit mode on a mesh with viewport display set to "Bounds"
+Referenced by issue #79143, Sculpt brushes ignore some vertices
