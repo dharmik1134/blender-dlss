@@ -3,3 +3,4 @@ Referenced by issue #77025, force falloff indicator not direction sensitive
 Referenced by issue #77030, flow simulation element viewport size indicator strange after applying resize
 Referenced by issue #76996, No baking occurs if domain is in edit mode
 Referenced by issue #76938, smoke not rendered in viewport after rebaking
+Referenced by issue #76923, flow debugging tools seem a bit broken
