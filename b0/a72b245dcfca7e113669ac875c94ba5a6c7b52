@@ -68,3 +68,4 @@ Referenced by issue #145068, Grease Pencil: Cannot set radius below 1mm by typin
 Referenced by issue #145042, Annotate Unlink operator doesn't delete keyframes anymore
 Referenced by issue #145026, Error with Vulkan
 Referenced by issue #144980, .glb file importing problem
+Referenced by issue #144983, Geometry nodes triangulate and armature modifier on a mesh with UV map vertex group name collision crashes Blender
