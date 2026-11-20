@@ -2,3 +2,4 @@ Referenced by commit 44adf58c6d0, Cleanup: Rename KDTreeNew to KDTree
 Referenced by commit 1b0f77882e7, Cleanup: Remove now unused old KDTree code
 Referenced by commit 65e7b93054f, Particles: Use new KDTree for boids
 Referenced by commit 59f3e3f7dc5, BMesh: Use new KDTree for merge by distance
+Referenced by commit d76b60e63c2, Grease Pencil: Use new KDTree for merging points by distance
