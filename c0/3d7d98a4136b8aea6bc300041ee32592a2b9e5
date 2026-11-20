@@ -85,3 +85,4 @@ Referenced by issue #128584, Dyntopo will always turn itself off when exiting to
 Referenced by issue #128569, Blender keeps freezing in Ubuntu 24.04 LTS / Linux Mint 22
 Referenced by issue #128551, render view  with Cropped render region result in line offset / distortion with GPU compositor set to GPU
 Referenced by issue #128552, X-Ray Option (for Skeletons) has no effect, if Toggled while on Pose, and if the Armature (Properties Editor > Object Tab > Viewport Display Panel >) is Display As: Solid/Textured
+Referenced by issue #128537, Error when entering Cycles rendered mode - OptiX OSL
