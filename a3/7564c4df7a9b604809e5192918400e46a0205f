@@ -38,3 +38,4 @@ Referenced by issue #155943, Crash when pressing Rotate hotkey (R) during Rotate
 Referenced by issue #155929, v5.0 lagging dramatically without high RAM usage
 Referenced by issue #155934, normals
 Referenced by issue #155719, VSE: Frequent crashes after changing sound speed and playing/rendering audio
+Referenced by issue #155700, Vulkan: Crash and corruption (black blocks) on Linux ARM64 Adreno 650 (Xiaomi Pad 6)
