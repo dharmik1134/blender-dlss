@@ -1,3 +1,4 @@
 Referenced by issue #104272, Wayland: Inverted (natural) option ignored on (resolved upstream)
 Referenced by issue #102375, Grease Pencil Outline Modifier not showing with duplicated camera in outliner
 Referenced by issue #102373, Grease Pencil Outline Modifier not showing when created with no camera in scene
+Referenced by issue #102351, blender_theme_as_c.py, recreation of userdef_default_theme.c fails
