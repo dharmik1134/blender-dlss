@@ -3,3 +3,4 @@ Referenced by commit f9df73b8754, Fix #134621: Only Update Face Orientation Alph
 Referenced by issue #135262, Fix #134621: Only Update Face Orientation Alpha if Using Old Colors
 Referenced by issue #134621, Front Face Orientation Color overrides previous theme color on preference copy
 Referenced by issue #134505, Bevel - CTRL + B: Options box closes when defining a profil.
+Referenced by issue #134492, menu accelerators affecting properties breaks existing workflows
