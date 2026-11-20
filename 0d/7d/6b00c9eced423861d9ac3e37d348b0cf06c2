@@ -1,3 +1,4 @@
 Referenced by issue #122915, Eevee-Next: Normal Input for Shader Nodes aren't Normalized Automatically
 Referenced by issue #122748, Eevee Next Light Trace Difference at Different Angles
 Referenced by issue #122724, EEVEE-Next: Jittered shadow creates banding in viewport render preview
+Referenced by issue #122683, Capture Attribute not passing through connections correctly when muted
