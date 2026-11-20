@@ -13,3 +13,4 @@ Referenced by issue #139055, Geometry Nodes: Muted Group Node is mal-functioning
 Referenced by issue #139039, EEVEE: Denoise Node only works with one sample
 Referenced by issue #139031, 4.5 Armature Edit mode can't reveal hidden bones
 Referenced by issue #139034, USD Import - Empties Scaling Chaos
+Referenced by issue #139007, Instant Crash When Inputting non-English Language to the Keymap Search
