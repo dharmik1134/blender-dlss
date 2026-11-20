@@ -3,3 +3,4 @@ Referenced by issue #62473, Blender 2.80 Canceling  of visibility actions during
 Referenced by issue #62442, move action "confirm on release" shortcut doesn't work
 Referenced by issue #62443, Custom modifiers in shortcuts not working as intended
 Referenced by issue #62444, GreasePencil lasso acts as eraser in draw mode
+Referenced by issue #62330, Physics Crash With Source: Final Collision Setting
