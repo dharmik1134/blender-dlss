@@ -1,2 +1,3 @@
 Referenced by commit ae9a3f28d5d, Cleanup: Remove unused `active_vert_co` from `CursorGeometryInfo`
 Referenced by issue #141923, Cleanup: Remove unused `active_vert_co` from `CursorGeometryInfo`
+Referenced by issue #79597, Crash when sculpting on geometry and dyntopo enabled
