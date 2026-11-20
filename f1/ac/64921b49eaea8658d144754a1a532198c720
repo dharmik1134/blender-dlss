@@ -3,3 +3,4 @@ Referenced by issue #72141, Cycles noise texture with high distortion difference
 Referenced by issue #72121, Measurements are being drawn incorrectly if one end is off screen
 Referenced by issue #72113, PyAPI: Object.ray_cast returns wrong face indices with some modifier combinations
 Referenced by issue #72096, dissolve edges and then uncheck dissolve verts no undo problem
+Referenced by issue #72101, texture coordinate "from instancer" option does not work for verts
