@@ -1,3 +1,4 @@
 Referenced by issue #165011, Cycles: Performance regressions and GPU timeouts in Blender 5.3 on Titan X Maxwell with OptiX
 Referenced by issue #164580, Geometry Nodes: Realize Instances fails to apply the negative scale flipped normals correction
 Referenced by issue #164570, Cycles: Generate Texture Cache crashes (null write in make_tx) instead of failing when memory runs out; all images converted in parallel as full float copies
+Referenced by issue #164578, Outliner: custom sort reordering children of a linked parent writes sort indices into a linked collection
