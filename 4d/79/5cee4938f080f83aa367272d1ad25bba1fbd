@@ -11,3 +11,4 @@ Referenced by issue #60034, broken mesh view while using bendy bones with deform
 Referenced by issue #60043, macOS viewport lagging
 Referenced by issue #60028, Inconsistent alpha on toolbar/properties regions
 Referenced by issue #60030, select pattern fails in some type/mode combinations
+Referenced by issue #60015, snap to grid - snaps only to largest increment
