@@ -1,2 +1,3 @@
 Referenced by issue #128636, Vulkan crashes on startup
 Referenced by issue #127684, Some toolbars dragging/unfolding are displaced when Resized
+Referenced by issue #127633, EEVEE Next material preview, has aliasing and outlines when a mesh is infront of a reference image
