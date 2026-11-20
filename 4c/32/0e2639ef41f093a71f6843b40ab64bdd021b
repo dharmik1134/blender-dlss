@@ -1,1 +1,2 @@
 Referenced by issue #101797, Regression: Geometry Node: Assert and crash: Add new material on object with geometry nodes
+Referenced by issue #101394, Importing file after making a new collection active hits an assert (View Layer Object Base out of sync)
