@@ -2,3 +2,4 @@ Referenced by issue #140574, Manifold boolean leaves redundant 2-edged vertices
 Referenced by issue #139986, Cycles: Crashes When Unhiding Lights
 Referenced by issue #139887, Regression: Outliner crash after excluding collection
 Referenced by issue #139815, Vulkan AMD: Blender is unable to open files that contain minimized windows
+Referenced by issue #139808, Image node doesn't show image preview unless viewer node is connected to it and backdrop is enabled
