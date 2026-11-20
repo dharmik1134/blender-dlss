@@ -7,3 +7,4 @@ Referenced by issue #59371, Make Single User Crashes Blender
 Referenced by issue #59363, Matcap display trouble, cavity. Screenshots for compare at different 2.8 beta builds.
 Referenced by issue #59349, Cycles render flickers black while "Text Info" is disabled
 Referenced by issue #59354, Reference Image locking not working
+Referenced by issue #58982, Edit mesh path select doesn't update gizmo location
