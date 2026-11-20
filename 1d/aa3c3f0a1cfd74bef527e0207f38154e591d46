@@ -1,1 +1,2 @@
 Referenced by commit 9762a0992b3, CMake: configue_file() to pass strings for build-info
+Referenced by commit 19dec6c8a7c, Turn off WITH_COMPILER_SHORT_FILE_MACRO temporarily.
