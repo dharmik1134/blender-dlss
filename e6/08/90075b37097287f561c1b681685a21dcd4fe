@@ -3,3 +3,4 @@ Referenced by issue #64763, Linked Armatures without 'Instance Collections': 'Ma
 Referenced by issue #64764, 'Reload' on linked libraries disconnects proxy armature datablocks
 Referenced by issue #64724, No User Preferences in Edit Menu
 Referenced by issue #64725, Dragging in Lamp Power Field uses too small increments
+Referenced by issue #64733, Error baking action
