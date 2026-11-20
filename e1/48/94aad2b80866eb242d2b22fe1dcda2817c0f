@@ -1,3 +1,4 @@
 Referenced by issue #90455, Transparent Object intersecting shows artefacts in Render, but not in VP preview render
 Referenced by issue #81282, Crash on instance to scene of a collection of a linked scene
 Referenced by issue #81160, Left Mouse Selection seems unstable
+Referenced by issue #81108, Incorrect Fresnel layer weight shading on backfacing geometry
