@@ -91,3 +91,4 @@ Referenced by issue #111039, Texture paint Backface culling option does not work
 Referenced by issue #111024, Crash with unreachable code execution when loading specific .blend
 Referenced by issue #111031, viewport color anomalies/flickering with curves
 Referenced by issue #111013, Cloth simulation does not work for a basic plane, having some specific location values.
+Referenced by issue #111017, Gap between color square and frame of slider in the color ramp
