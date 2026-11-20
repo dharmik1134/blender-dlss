@@ -1,2 +1,3 @@
 Referenced by issue #127697, Drag & drop collection instance's source collection fails when source collection under instance object is selected first
 Referenced by issue #127671, Sculpt: using scrape multiplane brush causes part of the mesh to disappear
+Referenced by issue #127611, Linked material's node tree can be modified by Copy/Paste Material
