@@ -2,3 +2,4 @@ Referenced by commit f3ef6318c95, Fix #154848: Python Gizmo.target_set_prop() mi
 Referenced by issue #154869, Fix #154848: Python Gizmo.target_set_prop() misses undo
 Referenced by issue #154848, Python Gizmo.target_set_prop() Doesn't Support Undo
 Referenced by issue #131700, Cursor not updated after undoing light radius
+Referenced by issue #127548, 4.2: Gizmo undo (back-ported fixes)
