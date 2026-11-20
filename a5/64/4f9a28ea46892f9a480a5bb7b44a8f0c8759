@@ -3,3 +3,4 @@ Referenced by issue #98270, Regression: Nishita Sky - Black Sun Disc(Cycles)
 Referenced by issue #97871, No experimental options since the beta has been released
 Referenced by issue #97771, Regression: light gizmos not working (Windows + NVidia)
 Referenced by issue #97773, Inconsistent behavior of the Subdivide Edge Ring and Subdivide actions on meshes with shape keys
+Referenced by issue #97774, Hair Curves crash if no tool is selected
