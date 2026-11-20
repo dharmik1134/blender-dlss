@@ -2,3 +2,4 @@ Referenced by commit f082decf641, Fix #156370: Broken render in Offscreen.draw_v
 Referenced by issue #156389, Fix #156370: Broken render in Offscreen.draw_view3d()
 Referenced by issue #156370, Broken render in Offscreen.draw_view3d()
 Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
