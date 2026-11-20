@@ -35,3 +35,4 @@ Referenced by issue #69840, curve handle colors viewport display inconsistent wi
 Referenced by issue #69315, Selecting User Preferences Crashes Blender
 Referenced by issue #68803, 3D Viewport Performance
 Referenced by issue #68351, Blender Eevee Crash, radeonsi/si_descriptors.c
+Referenced by issue #68110, 2.80 Cycles CPU and GPU Different and Wrong Results
