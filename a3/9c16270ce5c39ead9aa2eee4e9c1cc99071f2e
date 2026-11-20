@@ -1,2 +1,3 @@
 Referenced by commit fc6975e218a, Unbreak build with WITH_IMAGE_OPENEXR disabled on macOS/ARM
 Referenced by issue #118929, Fix make lite build fail on macOS ARM
+Referenced by issue #117002, Eevee (Legacy) crash in Blender 4.1.0 Alpha when rendering
