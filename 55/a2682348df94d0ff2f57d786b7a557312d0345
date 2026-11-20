@@ -4,3 +4,4 @@ Referenced by issue #76246, "Paste Objects" doesn't copy source objects' collect
 Referenced by issue #76017, Image Pin=false , but Image Editor not refresh to the selected image node in Shader Editor
 Referenced by issue #75958, Blender Crashes when an Object is selected after unchecking OpenGL Depth Picking
 Referenced by issue #75962, After opening File explorer with export shortcut the window doesn't ignore the first click from selecting something behind it
+Referenced by issue #75967, visual artifacts with GPU but not CPU using cycles
