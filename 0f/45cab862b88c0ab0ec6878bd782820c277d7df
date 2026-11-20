@@ -60,3 +60,4 @@ Referenced by issue #85196, Blender crashes on mesh from pydata with empty polyg
 Referenced by issue #85121, Bug: Shift + L is assigned to two functions in the VSE, so one of them fails.
 Referenced by issue #85062, sculpt mode: clicking on empty space in T panel moves objects
 Referenced by issue #85042, "Key Modifier" key-binds send single event trigger along with the expected modified event trigger.
+Referenced by issue #85023, Cycles OptiX portal area light toggle error
