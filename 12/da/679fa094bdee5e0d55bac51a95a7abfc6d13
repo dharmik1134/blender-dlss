@@ -9,3 +9,4 @@ Referenced by issue #65947, Crash on uv editing tab
 Referenced by issue #65927, Cycles denoise tile display on Windows 10 after recent change
 Referenced by issue #65893, Object edit cage disappears whenever the deformed object is out of view area
 Referenced by issue #65894, Extrude missing underside face
+Referenced by issue #65882, Blender 2.8. FALLING, after moving one collection into another one (that in excluded mode)
