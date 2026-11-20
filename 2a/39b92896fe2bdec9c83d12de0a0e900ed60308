@@ -1,3 +1,4 @@
 Referenced by issue #154033, Undo related crashes
 Referenced by issue #153966, EXCEPTION_ACCESS_VIOLATION: Crash in edit mode
 Referenced by issue #153861, Geo nodes: Circle radius unresponsive to inputs in Versions 5+
+Referenced by issue #153862, Error traces on shutdown (Win32 Error# (5): Access is denied.)
