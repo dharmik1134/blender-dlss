@@ -1,3 +1,4 @@
 Referenced by issue #88570, Regression: Crash when saving after pressing ctrl+S twice.
 Referenced by issue #63036, Eevee Shading Corrupted in Scene (Non corrupt when loading an old scene)
 Referenced by issue #62801, EEVEE shows no transparency of a glass shader (Principled BDSF - transmission) except enviroment texture.
+Referenced by issue #62618, Sculpt brush size not accurate in perspective sculpting
