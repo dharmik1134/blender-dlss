@@ -1,2 +1,3 @@
 Referenced by issue #102491, Blender crashes frequently when rendering Smoke Simulation (Manta Flow) with Cycles using GPU
 Referenced by issue #102238, Geometry Node: Memory leak -> EXCEPTION_ACCESS_VIOLATION -> EXCEPTION_INT_DIVIDE_BY_ZERO.
+Referenced by issue #102142, Bug baking objects with COMBINED and active objects error.
