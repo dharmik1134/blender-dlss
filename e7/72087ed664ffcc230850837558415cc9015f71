@@ -3,3 +3,4 @@ Referenced by commit a3c38667f0f, Fix T103881: Unlink operation crash in Blender
 Referenced by commit e97443478e3, Fix T102797: Unlinking an Orphan Action crashes
 Referenced by issue #159293, Fix #159290: Outliner object "Unlink" does not work in Blender File view
 Referenced by issue #98753, Regression: Outliner Unlink material crash Blender 3.2
+Referenced by issue #98661, 3.2: Potential candidates for corrective releases
