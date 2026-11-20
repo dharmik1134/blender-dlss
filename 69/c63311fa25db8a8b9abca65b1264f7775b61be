@@ -1,1 +1,2 @@
 Referenced by commit da7e7a0e80e, Fix: Handle null Action during armature export
+Referenced by issue #139079, Crash when changing scene
