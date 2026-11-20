@@ -7,3 +7,4 @@ Referenced by issue #63309, Vertex snap malfunction with small dimensions
 Referenced by issue #63314, Crash at adding mesh to invisible object
 Referenced by issue #63300, Solid + Texture crash Blender
 Referenced by issue #63301, Surface deform doesn't works
+Referenced by issue #63302, Crash when baking normals from selected to active without cage
