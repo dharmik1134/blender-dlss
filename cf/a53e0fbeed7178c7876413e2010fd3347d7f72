@@ -5,3 +5,4 @@ Referenced by commit bf0180d2060, Sculpt: Remove some normal calculation with de
 Referenced by commit 5b8c07dc50e, Cleanup: Remove outdated code for mesh normals
 Referenced by commit 9c279723da7, Fix Data Transfer Projected Face/Edge Interpolated mode is wrong
 Referenced by commit 64cd9275197, Fix T96308: Mesh to BMesh conversion doesn't calculate vertex normals
+Referenced by commit 44b0c70919e, Fix T92288, T96041: instancing of shared mesh objects without modifiers broken
