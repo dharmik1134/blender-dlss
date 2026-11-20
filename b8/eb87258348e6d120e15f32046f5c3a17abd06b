@@ -4,3 +4,4 @@ Referenced by issue #125456, VR not showing when using 'Rendered' or 'Material p
 Referenced by issue #125144, Sculpt: changing clay strips normal radius affect brush accumulation strength
 Referenced by issue #124978, (4.3) Crash in wm_handler_ui_call() (no repro yet)
 Referenced by issue #124961, Eevee Next: Viewport Pixel sizes other than 1x doesn't take overscan into account
+Referenced by issue #124906, Drawing with Eraser in Grease Pencil crashes program
