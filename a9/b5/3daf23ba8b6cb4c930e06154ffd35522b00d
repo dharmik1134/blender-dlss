@@ -6,3 +6,4 @@ Referenced by issue #85389, Blender 2.92 - Theme - Movie clip editor (Warning me
 Referenced by issue #85390, Blender 2.92 - Movie clip editor (Not showing graph for trackers)
 Referenced by issue #85311, Mantaflow Wavelet Noise Crash
 Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
+Referenced by issue #85261, Eevee AOV passes have inacurate colour and semi-transparent alpha channels that are set to 0.9844 instead of 1
