@@ -1,1 +1,2 @@
 Referenced by issue #125687, Grease Pencil shapes don't show preview before committing
+Referenced by issue #121459, STL / Alembic / PLY export empty meshes in editmode (also assert)
