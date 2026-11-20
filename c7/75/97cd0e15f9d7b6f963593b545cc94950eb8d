@@ -29,3 +29,4 @@ Referenced by issue #98436, RENDERING NOT BEGINNING
 Referenced by issue #98406, Integer selection workflow doesn't work in Geometry Nodes
 Referenced by issue #98369, Keyframes not visible
 Referenced by issue #98268, Replace String geometry node does not handle empty strings correctly
+Referenced by issue #98259, Distribute Point on faces outputs different result in viewport and in final render
