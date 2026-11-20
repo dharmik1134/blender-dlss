@@ -8,3 +8,4 @@ Referenced by issue #88570, Regression: Crash when saving after pressing ctrl+S 
 Referenced by issue #88551, Blender crahses when I add an Image/Sequence in the VSE
 Referenced by issue #88557, Geometry Nodes result looks a lot different in viewport vs. render
 Referenced by issue #88478, Camera zoom not working with G+MMB
+Referenced by issue #87821, Sculpt mode: annotation and unhide conflicts with Multiresolution modifier
