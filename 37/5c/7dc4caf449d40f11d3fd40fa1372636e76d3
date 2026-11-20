@@ -85,3 +85,4 @@ Referenced by issue #77047, Dyntopo Sample detail size on hidden mesh causes cra
 Referenced by issue #77049, VSE Image cache is not refreshed when strip are muted/unmuted in metastrip
 Referenced by issue #77039, Crash when rendering animation on cycle
 Referenced by issue #77040, Cycles crash on specific frame render with motion blur enabled
+Referenced by issue #77012, Eevee reflection plane glitching
