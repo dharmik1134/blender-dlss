@@ -32,3 +32,4 @@ Referenced by issue #130876, Repository: "Extensions.blender.org" remote data un
 Referenced by issue #130857, Missing some parts of text with certain outline shapes in fonts
 Referenced by issue #130827, Shadow catcher doesn't work
 Referenced by issue #130767, The PointCacheItem.index of the active cache differs from PointCacheItems.active_index
+Referenced by issue #130642, Blender stops responding when using boolean modifier
