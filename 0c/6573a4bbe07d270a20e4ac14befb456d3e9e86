@@ -1,2 +1,3 @@
 Referenced by issue #163378, EEVEE AOV of type float render nothing when placed before an AOV of type Color
 Referenced by issue #150820, UI: Tree View: Multi-select doesn't support Ctrl-click deselect (inconsistent with Outliner)
+Referenced by issue #150823, UI: Tree View: selection jumps erratically when the contains many items
