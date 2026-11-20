@@ -1,2 +1,3 @@
 Referenced by issue #165831, Crash in seq::cache_settings_changed when setting SequenceEditor cache options while the context scene has no sequence editor
 Referenced by issue #165761, Operator material_slot_remove_unused() fails poll on objects with no material slots (regression since 5.0)
+Referenced by issue #165230, Regression: rendering to the current directory (filename-only) broken
