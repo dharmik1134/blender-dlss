@@ -3,3 +3,4 @@ Referenced by issue #123078, Regression: Opening a file would crash in `OpenColo
 Referenced by issue #122872, Blender doesn't start
 Referenced by issue #122770, Blender crashes when I add an array modifier to a curved circle
 Referenced by issue #122757, Camera placement is undone when changing Pose Asset properties from redo panel
+Referenced by issue #122489, EEVEE-Next: Handle conversion of Alpha Clip materials
