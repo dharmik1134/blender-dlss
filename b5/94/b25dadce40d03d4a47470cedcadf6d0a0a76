@@ -9,3 +9,4 @@ Referenced by issue #47667, Uneven width of colors in ColorRamp with constant se
 Referenced by issue #47655, OpenVDB cache files have extra "_00" at end.
 Referenced by issue #47658, Crashes with rendering extremely huge image
 Referenced by issue #47639, OpenGL render with smoke and fire incorrect when using transparency
+Referenced by issue #47642, 2.77 hash 509270e Crash when Cycles Baking
