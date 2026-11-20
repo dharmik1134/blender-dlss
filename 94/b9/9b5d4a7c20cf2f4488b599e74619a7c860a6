@@ -1,1 +1,2 @@
 Referenced by commit 64583f3e8d0, Animation: set Action `idroot` at assignment instead of just at evaluation
+Referenced by issue #80986, Scripted Action has no ID Root (Cannot be assigned to Action Constraint)
