@@ -8,3 +8,4 @@ Referenced by issue #60073,  Cannot remove input of Light Falloff node
 Referenced by issue #60074, Eevee: Material not displayed
 Referenced by issue #60051, Grease Pencil Stroke on Stroke Placement and Viewport Display Front
 Referenced by issue #60034, broken mesh view while using bendy bones with deformed mesh
+Referenced by issue #60043, macOS viewport lagging
