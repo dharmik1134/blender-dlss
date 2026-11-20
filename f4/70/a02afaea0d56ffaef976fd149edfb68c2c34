@@ -6,3 +6,4 @@ Referenced by issue #80995, Axis constraint guides are too big - graphical glitc
 Referenced by issue #81002, Images drawn with the Python gpu module no longer draw on top in the Image Editor
 Referenced by issue #81003, First image drawn with the Python gpu module may be black
 Referenced by issue #81004, Images drawn with Python gpu module show darker in the Sequence Editor
+Referenced by issue #81005, Properties > Curve and Taper Object not work.
