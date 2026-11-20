@@ -1,2 +1,3 @@
 Referenced by issue #165667, If you drag the “Install” button from the Blender Extension into Blender from any browser, both Blender and the browser will crash.
 Referenced by issue #165603, macOS: GPU compositor memory leak
+Referenced by issue #165600, "Adapt to Render Scale" does not apply to "Relative to Pixel" values in the viewport
