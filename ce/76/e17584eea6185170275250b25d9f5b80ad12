@@ -8,3 +8,4 @@ Referenced by issue #76614, In Pose mode cannot switch to 2 differents poses (Po
 Referenced by issue #76617, Blender crashes when spliting the viewport
 Referenced by issue #76595, No indication of active keyframe
 Referenced by issue #76596, Cursor to selected missing in snap pie menu on the graph editor.
+Referenced by issue #76597, Active Keyframe Properties can't be "copied to selected"
