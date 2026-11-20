@@ -5,3 +5,4 @@ Referenced by issue #133376, (Windows) Application repeatedly keeps opening and 
 Referenced by issue #133356, Compositor: Crash when using RGBA (Legacy) node
 Referenced by issue #133339, GP Crash after applying geometry node to keyframe.
 Referenced by issue #133324, Grease Pencil - Interpolate Sequence missing "Only selected"
+Referenced by issue #133291, Cycles : Blue-noise : Noise artifacts at 0 and high samples count (Blue noise Problems)
