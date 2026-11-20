@@ -7,3 +7,4 @@ Referenced by issue #139429, Fix: Viewport: Assert when drawing fly navigation a
 Referenced by issue #138873, GPU: Remove int float fetch mode combination
 Referenced by issue #138851, Assert on entering the Sculpt workspace
 Referenced by issue #138852, Fix #138851: Assert on entering Sculpting workspace
+Referenced by issue #138855, GPU: Replace U32/I32 combination with GPU_FETCH_INT_TO_FLOAT in UI code
