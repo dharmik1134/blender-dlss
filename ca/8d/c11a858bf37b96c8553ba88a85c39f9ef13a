@@ -1,2 +1,3 @@
 Referenced by commit 4b114861c0f, Fix: CMake LIBDIR check not working as intended after cleanup
 Referenced by commit c3d3528280d, Fix broken CMake file after recent refactor.
+Referenced by issue #118975, Fix: CMake LIBDIR check not working as intended after cleanup
