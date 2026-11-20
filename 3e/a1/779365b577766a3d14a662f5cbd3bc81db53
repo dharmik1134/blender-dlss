@@ -6,3 +6,4 @@ Referenced by issue #86895, Crash! (2.83—2.93): bpy.ops.curve.select_all(actio
 Referenced by issue #86896, Regression: Applied subdivision or bevel modifier breaks UV islands to pieces
 Referenced by issue #86898, Regression: Eevee + Reflection plane + Roughness = fireflies
 Referenced by issue #86900, LineArt; Crahes when I reopen a file
+Referenced by issue #86885, Multi-input node socket activation distance is larger than regular input socket
