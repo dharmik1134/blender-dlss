@@ -1,3 +1,4 @@
 Referenced by issue #132072, Regression: GP: Interpolate Sequence is not smooth
 Referenced by issue #132056, Regression: Edit mode X-Ray doesn't work in Material Preview
 Referenced by issue #132057, Regression: 3D View Grid not visible in Edit Mode with X-ray in Wireframe or Solid shading
+Referenced by issue #132050, Viewport selection overlay broken for non mesh objects if multiple overlapped in the same place
