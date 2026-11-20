@@ -2,3 +2,4 @@ Referenced by commit ed0d01c5afd, UI: Remember scroll offset for tree-views
 Referenced by commit e2b1f1f818f, UI: Remember scroll offset for tree-views
 Referenced by issue #137176, Bone collection window size resets when switching windows in the Properties
 Referenced by issue #135426, UI: Increase default rows of tree view
+Referenced by issue #133606, Bone Collections menu refresh every time you click some where else
