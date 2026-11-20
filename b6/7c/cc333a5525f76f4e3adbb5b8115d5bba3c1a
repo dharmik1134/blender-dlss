@@ -3,3 +3,4 @@ Referenced by issue #97595, Regression: GeoNode attribute output passing does no
 Referenced by issue #97517, Blender crashes when changing Preview Render Type in Material Properties
 Referenced by issue #97519, Creating texture with canvas menu (sculpt mode, paint tool) leading to shader fail (fuchsia)
 Referenced by issue #97502, color attributes crashes blender when they are not on domain vertex or face corner
+Referenced by issue #97449, GPU subdivision: Crash on adding subdivision surface modifier
