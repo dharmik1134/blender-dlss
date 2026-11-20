@@ -1,1 +1,2 @@
 Referenced by issue #45357, blender crashed for EXCEPTION_ACCESS_VIOLATION.
+Referenced by issue #45331, Limited bevel causes edges to move incorrectly (2.75 regression)
