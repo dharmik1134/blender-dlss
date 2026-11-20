@@ -6,3 +6,4 @@ Referenced by issue #66247, NURBS to Spline No Conversion Possible Error
 Referenced by issue #66225, 2d animation crashes when opening
 Referenced by issue #66222, Viewport
 Referenced by issue #66182, VSE strip audio track not updating when cutting and moving a portion of it
+Referenced by issue #66184, Bevel edge wight interpolation do not work properly
