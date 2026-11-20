@@ -2,3 +2,4 @@ Referenced by issue #97204, Regression: Eevee & Cycles motion blur doesn't work 
 Referenced by issue #95489, Write to Vertex Groups from Geometry Nodes is not working anymore
 Referenced by issue #95324, Wireframe Overlay does not work in 3.1.0 beta or 3.2.0 Alpha
 Referenced by issue #95315, Crash when clicking on Override Layers subpanel of Mesh Sequence Cache when no cache file is selected
+Referenced by issue #95320, PyAPI: Crash when using template_cache_file_* if no cache file is selected
