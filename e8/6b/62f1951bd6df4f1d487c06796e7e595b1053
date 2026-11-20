@@ -13,3 +13,4 @@ Referenced by issue #97833, "Object Custom Properties" Drivers don't work while 
 Referenced by issue #97835, Apple Silicon: crash when creating hair particle system
 Referenced by issue #97837, Texture coordinate node doesn't work
 Referenced by issue #97824, Geometry Nodes editor, nodes click and drag area broken in Blender 3.2 Beta
+Referenced by issue #97812, Blender 3.2 Beta Area & Spot Light gizmos not working as expected
