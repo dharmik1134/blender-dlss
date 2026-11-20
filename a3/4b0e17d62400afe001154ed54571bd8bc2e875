@@ -10,3 +10,4 @@ Referenced by issue #128034, Grease Pencil: Active material does not switch back
 Referenced by issue #128027, Brush Assets: Erase tool in GP draw mode remember non-eraser brushes as active when switching
 Referenced by issue #128032, Grease Pencil 3: 'Texture mapping' modifier is called 'Time Offset' modifier when added in the modifier stack
 Referenced by issue #128012, Uncheck "Load UI" causes failure in direct manipulation of nodes with certain files
+Referenced by issue #128020, Asset Shelf: Thumbnails keep loading
