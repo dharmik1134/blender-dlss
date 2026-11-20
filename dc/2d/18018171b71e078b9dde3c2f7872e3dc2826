@@ -77,3 +77,4 @@ Referenced by issue #96209, Smear tool painting vertex colors  corrupts color in
 Referenced by issue #96188, Joining curves does not keep materials
 Referenced by issue #96195, generator modifier  : factorized polynomial don't work properly
 Referenced by issue #96175, Blender 3.0.1 crashing very frequently
+Referenced by issue #96178, screen problems
