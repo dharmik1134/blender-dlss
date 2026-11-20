@@ -48,3 +48,4 @@ Referenced by issue #79802, Box Selection with Backface Culling ON does not sele
 Referenced by issue #79789, Performance regression, macOS viewport FPS slower in 2.83 than on 2.82
 Referenced by issue #79793, Blender crashing on Mac OS Catalina when changing scenes + crashing upon startup when opening certain .blend files
 Referenced by issue #79794, Shader to RGB node is ignoring shading and just using color socket data directly
+Referenced by issue #79762, Overlapping objects of different sizes with volumetric materials render incorrectly
