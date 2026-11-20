@@ -1,3 +1,4 @@
 Referenced by commit b8673bfbe28, Fix spreadsheet tree-view icons too close to collapse icon
 Referenced by commit 84be741329b, Fix T92654: missing padding in spreadsheet cells
 Referenced by issue #92476, Geometry Nodes: Spreadsheet Editor when maximized shows no active Viewer node
+Referenced by issue #92293, Graph Editor Modifiers UI Bug
