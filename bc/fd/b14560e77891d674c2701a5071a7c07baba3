@@ -60,3 +60,4 @@ Referenced by issue #100705, my blender alwyas closed when i'm at view mode ex, 
 Referenced by issue #100709, Baking normals produces incorrect result
 Referenced by issue #100692, Freeze when selecting "Scale" tool
 Referenced by issue #100693, Freeze when selecting "Scale" tool (only with Intel GPU)
+Referenced by issue #100694, Color Ramp gives wrong results
