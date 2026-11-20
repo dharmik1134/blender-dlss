@@ -50,3 +50,4 @@ Referenced by issue #166688, Vulkan: device loss and black/stale window after ma
 Referenced by issue #166689, Skin Modifier: Root vertex mark cleared when cancel skin-resize on root vertex.
 Referenced by issue #166690, VSE: Blender freezes at trying to load big m2t-file
 Referenced by issue #166693, Blender 5.3 can't use the undo feature, and some parts don't display Chinese correctly in the Chinese interface.（Blender 5.3 无法使用撤回功能、中文界面下部分地方未正确显示中文）
+Referenced by issue #166674, mochila o no se
