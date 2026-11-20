@@ -3,3 +3,4 @@ Referenced by issue #128601, Crash to desktop when in sculpt mode user moves an 
 Referenced by issue #128272, Regression: Sculpt: Clay Strip brush's Plane Trim is broken
 Referenced by issue #124802, Eevee 2.0 has very broken shadows.
 Referenced by issue #124401, Colorspace inconsistency between color sampling operators
+Referenced by issue #124070, Crash when accessing screen from depsgraph_update_pre
