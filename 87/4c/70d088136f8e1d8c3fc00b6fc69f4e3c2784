@@ -1,2 +1,3 @@
 Referenced by issue #88399, Cycles rendering - Missing CUDA kernal (??)
 Referenced by issue #88050, Geo nodes, mesh after 'volume to mesh' node doesn't have any material
+Referenced by issue #88026, Repeated switch to Rendered viewport mode causes crash
