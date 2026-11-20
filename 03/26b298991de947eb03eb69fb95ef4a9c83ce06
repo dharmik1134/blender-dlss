@@ -1,2 +1,3 @@
 Referenced by issue #118519, Linux: Don't always enable the CPU checker
 Referenced by issue #118489, GPv3 Offset modifier wrong initial scale values
+Referenced by issue #118492, GPv3: Noise modifier vertex group has no effect
