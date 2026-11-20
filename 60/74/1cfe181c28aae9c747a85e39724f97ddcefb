@@ -3,3 +3,4 @@ Referenced by issue #76344, "Save Preferences" Button frozen till you move the P
 Referenced by issue #76353, Keyframes with stereoscopy button doesn't work in animation, individual frame works
 Referenced by issue #76311, Redo causes pointy mesh artifacts in Multires
 Referenced by issue #76312, Liquid simulation Particle/Mesh vanishes - Only Domain is rendered
+Referenced by issue #76313, Redo in Multires doesn't bring back stroke made after a subdivide
