@@ -1,3 +1,4 @@
 Referenced by issue #90339, Blender crashes in Rigid Body
 Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fight with underlying mesh
 Referenced by issue #90018, Composite Scale not consistent in render layers and image input
+Referenced by issue #90015, Blender crashes in subdivision surface modifier and becomes lagy if doesn't crashes
