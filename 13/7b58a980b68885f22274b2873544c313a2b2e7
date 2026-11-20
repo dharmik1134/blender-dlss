@@ -1,3 +1,4 @@
 Referenced by issue #151609, Repeated duplicate & rotate operation rotates in opposite direction
 Referenced by issue #151611, Some grid lines missing in top/side/front views
 Referenced by issue #151616, Blender crashes when adding a modifier to a mesh
+Referenced by issue #151617, Wind and cloth animation crash
