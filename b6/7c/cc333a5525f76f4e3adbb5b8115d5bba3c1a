@@ -1,2 +1,3 @@
 Referenced by issue #98646, crash in preview mode with volume shader
 Referenced by issue #97595, Regression: GeoNode attribute output passing does not work in the latest nightly
+Referenced by issue #97517, Blender crashes when changing Preview Render Type in Material Properties
