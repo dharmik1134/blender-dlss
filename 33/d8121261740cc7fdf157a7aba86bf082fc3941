@@ -1,2 +1,3 @@
 Referenced by issue #159213, Loading saved file , texture path is missed
 Referenced by issue #144758, Constructing bpy.types.GPUFrameBuffer with GPUTexture as value in dict produces type error.
+Referenced by issue #134661, Noise does not introduce animation changes if the scale is exactly 0.1
