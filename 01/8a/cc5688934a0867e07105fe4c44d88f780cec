@@ -6,3 +6,4 @@ Referenced by issue #98135, Blender 3.2 beta crash when adding material slot on 
 Referenced by issue #98119, Color attributes difference between vertexpaint and sculpt modes
 Referenced by issue #98121, VDB Intersection will cause a blocky (voxel) result when setting the VDB object to indirect
 Referenced by issue #98126, `Generated` texture coords change after disable/enable a modifier [which is than reset on file save and reload].
+Referenced by issue #98113, Shadow (Catcher) Bug: Black dots
