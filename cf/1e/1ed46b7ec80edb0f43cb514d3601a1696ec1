@@ -71,3 +71,4 @@ Referenced by issue #114645, Blender Raytracing Crash - RTX4090
 Referenced by issue #114626, EXCEPTION_ACCESS_VIOLATION, Seemingly random crash
 Referenced by issue #114616, Viewport Optix denoiser not working
 Referenced by issue #114606, Rendering multiple random frames causes crash (smoke sim)
+Referenced by issue #114599, Asset Browser: Curve objects append with an offset
