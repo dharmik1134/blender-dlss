@@ -2,3 +2,4 @@ Referenced by issue #159975, Unreachable code error when using Essentials 'Film 
 Referenced by issue #159410, Changing scene framerate causes strips to overlap in a glitchy and messy way
 Referenced by issue #159095, Asset thumbnails disappearing when thumbnail size is increased in the Asset Shelf
 Referenced by issue #159066, HDR Display Not Supported Warning
+Referenced by issue #159049, Audaspace: sound.data() crash on non-existing file
