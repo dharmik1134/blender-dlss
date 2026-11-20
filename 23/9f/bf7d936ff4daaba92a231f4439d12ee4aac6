@@ -74,3 +74,4 @@ Referenced by issue #78857, Alembic export crashes Blender when an object is imp
 Referenced by issue #78863, can't export udim tile embeded in fbx or obj
 Referenced by issue #78847, Text disappears on theme change
 Referenced by issue #78841, Removing a quick favorit
+Referenced by issue #78823, Slash in custom property name does not work
