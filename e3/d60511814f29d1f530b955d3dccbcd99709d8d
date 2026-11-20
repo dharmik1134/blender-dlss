@@ -1,1 +1,2 @@
 Referenced by issue #140234, "Offset Corner In Face" node used on a mesh with unfilled faces makes blender crash when trying to use point or edge domain
+Referenced by issue #137423, Geometry Nodes: ASAN global-buffer-overflow in reference lifetimes due to wrong socket id name
