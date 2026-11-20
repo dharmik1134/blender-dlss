@@ -10,3 +10,4 @@ Referenced by issue #64369, crashes on opening files
 Referenced by issue #64374, textures are broken, eevee displays everything or almost pink
 Referenced by issue #64358, The grid does not appear in the Top Orthographic View
 Referenced by issue #64359, Blender not reconizing the AMD GPU's after adding an NVIDIA card on the same system
+Referenced by issue #64363, Texture node in EEVEE makes shader pink in lookDev and render view mode
