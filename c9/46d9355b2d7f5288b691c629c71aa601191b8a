@@ -2,3 +2,4 @@ Referenced by commit d9e14f75735, Fix #156458: Custom paint keymap broken
 Referenced by commit 3ebdbb1ddeb, Sculpt: Add keybind for quick mask erase toggle
 Referenced by issue #157207, Fix #156458: Custom paint keymap broken
 Referenced by issue #156458, Broken Sculpt keymap when importing 5.0 preferences
+Referenced by issue #153233, Sculpt: Add keybind for quick mask erase toggle
