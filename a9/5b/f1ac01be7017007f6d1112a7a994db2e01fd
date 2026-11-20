@@ -6,3 +6,4 @@ Referenced by issue #113378, Regression: Deleting Objects in a View Layer leaves
 Referenced by issue #112452, Bounding Box Center should use the bounding box and not the pivot
 Referenced by issue #109243, Crash when enabling Material Preview viewport shading for model with many materials and PNG textures
 Referenced by issue #109231, In custom trees socket type in group input nodes is not changing.
+Referenced by issue #109129, Crash on selecting GPencil object
