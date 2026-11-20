@@ -27,3 +27,4 @@ Referenced by issue #58432, Crashing when animating any property in the Grease P
 Referenced by issue #58429, Fullscreen causes stutters and flickering in viewport
 Referenced by issue #58412, Weight Paint mode crash
 Referenced by issue #58414, Select linked delimits not working
+Referenced by issue #58378, UnboundLocalError raised clicking in 3D view during text edit
