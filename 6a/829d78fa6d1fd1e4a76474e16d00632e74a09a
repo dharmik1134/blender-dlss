@@ -2,3 +2,4 @@ Referenced by commit 67a27a52361, Fix: Mesh: Memory leak of multires data when r
 Referenced by commit ac4ac585cd5, Fix: Mesh validation doesn't recalculate edges after refactor
 Referenced by issue #164605, Refactor: Changes to reduce reliance on untyped allocator functions
 Referenced by issue #149429, The Mesh Validate API removes unexpected pieces of mesh in 5.1
+Referenced by issue #148315, Regression of mesh validation: glTF / glb Import only loads vertices / points
