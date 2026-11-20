@@ -49,3 +49,4 @@ Referenced by issue #139459, Initializing error and program freezing during rend
 Referenced by issue #139419, I have recently been having trouble with the move/grab tool. The gizmo is moving, but they layout/model isn't.
 Referenced by issue #139420, Updated asset catalog name does is not reflected in shelf immediately
 Referenced by issue #139415, Copy and paste betwen blenders not working in video edit
+Referenced by issue #139296, Missing Connections in Geometry Nodes and Shader Editor
