@@ -6,3 +6,4 @@ Referenced by issue #65585, Knife Tool fail if camera is too close to the object
 Referenced by issue #65569, Material with blend mode «alpha blend» ignores volumetric depth when rendering (Eevee)
 Referenced by issue #65557, Delay refresh option in armatures is broken
 Referenced by issue #65558, Crash on adding linked scene to Video Sequence Editor
+Referenced by issue #65548, Issue with Environment Texture Rendering
