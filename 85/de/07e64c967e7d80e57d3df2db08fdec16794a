@@ -14,3 +14,4 @@ Referenced by issue #75642, Linked rig is missing animation frames only when I r
 Referenced by issue #75630, blender crashes on start + random
 Referenced by issue #75640, If "Auto IK" is checked FK arm and leg controls become locked if moving. (Rigify) (Windows)
 Referenced by issue #75625, MacOS: Blender quits but with Problem Error Report: "Blender quit unexpectedly"
+Referenced by issue #75626, Changing properties of an object from a frame_change_post handler blocks animation
