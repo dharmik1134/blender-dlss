@@ -4,3 +4,4 @@ Referenced by issue #120360, VSE UI: Order of VSE Modifier options
 Referenced by issue #120361, VSE: Image Scale/Stretch to Fit/Fill doesn't work on Clip, Mask and Scene Strips
 Referenced by issue #118014, Sculpt: Some brushes dont work when dyntopo is enabled
 Referenced by issue #117161, Detectable geometry for the brush doesn't update after Undo
+Referenced by issue #117038, cant drag new wires from re-route nodes.
