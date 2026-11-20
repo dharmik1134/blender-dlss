@@ -8,3 +8,4 @@ Referenced by issue #116368, Geometry Nodes: Change of geometry with Bake node i
 Referenced by issue #116369, Geometry Nodes: Baked animation no longer works after Scene Time node is removed
 Referenced by issue #116371, EEVEE Legacy: Alpha blend and Backface Culling causing objects to disappear at certain angles
 Referenced by issue #116373, Regression 4.1 alpha: foreach_get crash
+Referenced by issue #116347, GP3: Grease Pencil 3 geometry is not considered for viewport selection in object mode
