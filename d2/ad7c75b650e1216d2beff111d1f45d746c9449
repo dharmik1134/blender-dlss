@@ -1,1 +1,2 @@
 Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and is affected by unconnected input)
+Referenced by issue #149121, Overrides: Modifier bake path on overridden object is automatically overridden and cleared
