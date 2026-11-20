@@ -1,2 +1,3 @@
 Referenced by issue #118999, Render output is corrupted with a specific compositor nodes setup
 Referenced by issue #118905, Geometry Nodes: Separate Geometry shows GPv3 'Layer' domain even when experimental setting is disabled
+Referenced by issue #118883, Geometry Nodes: Delete Geometry has Face Corner domain option that deletes everything
