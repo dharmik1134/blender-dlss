@@ -1,2 +1,3 @@
 Referenced by issue #161788, Importing videos that contains additional data streams can cause additional strips to be added alongside the video
 Referenced by issue #161761, Eraser end of pen functions like drawing end of pen
+Referenced by issue #161468, B 5.2.0 LTS - VSE regression - color strips are width,height = 1,1 when added via .new_effect(...)
