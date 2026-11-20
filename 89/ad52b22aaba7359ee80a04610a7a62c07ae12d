@@ -6,3 +6,4 @@ Referenced by issue #138328, Vulkan - Crashes when trying to load heavy nodegrou
 Referenced by issue #138293, Bevelled Curve Self Intersection Render Issues
 Referenced by issue #138295, Vulkan test ....slowed Blender 4.4.3/4.5alpha
 Referenced by issue #138279, Geometry Nodes: Realize Instance on nested Collections / Instances with vertex groups causes freeze
+Referenced by issue #138273, Python API: GPU module always draws in front of overlays
