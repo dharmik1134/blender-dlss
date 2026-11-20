@@ -35,3 +35,4 @@ Referenced by issue #74555, Blender crash after set custom normals rotation
 Referenced by issue #74535, Joining meshes erases UV maps of all but last object selected
 Referenced by issue #74519, Switching to eevee turns all materials into white
 Referenced by issue #74250, Viewport Shading (Look Dev) & Rendered mode doesn't work in 2.80. Object is completely black. Rendered mode works in 2.82 though.
+Referenced by issue #74237, 'Join' does not preserve face orientation for negative scales
