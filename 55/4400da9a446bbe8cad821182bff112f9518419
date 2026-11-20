@@ -1,1 +1,2 @@
 Referenced by issue #124070, Crash when accessing screen from depsgraph_update_pre
+Referenced by issue #123528, Cycles: Incorrect denoising UI on NVIDIA GPU system with CPU viewport rendering
