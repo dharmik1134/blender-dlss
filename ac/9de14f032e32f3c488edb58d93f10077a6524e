@@ -3,3 +3,4 @@ Referenced by issue #148807, #146383 Recurring
 Referenced by issue #148377, Connect to output on an evaluate closure node adds a new output
 Referenced by issue #148238, Reporting a bug sets the wrong operating system
 Referenced by issue #148236, Geometry Nodes subdivide and Edit Mode subdivide do not match
+Referenced by issue #148042, Creating a loop connection in the Node Editor causes all node output sockets to disappear
