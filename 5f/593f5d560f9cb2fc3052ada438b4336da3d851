@@ -1,1 +1,2 @@
 Referenced by commit 08c74eef3fc, Fix: delaunay_2d_cdt returns negative ids on Windows
+Referenced by commit f5912b8c48d, Fix: Delaunay CDT asserts on empty faces without edges
