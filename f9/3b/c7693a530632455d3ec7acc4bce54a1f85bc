@@ -4,3 +4,4 @@ Referenced by issue #50850, Blender crash with cycles rendered viewport shading 
 Referenced by issue #46296, Rigify: Bone Heat Weighting: failed to find solution for one or more bones
 Referenced by issue #44028, Vertex Colors Bakinng error
 Referenced by issue #43558, Brush fails in some perspectives and in certain distances from the object.
+Referenced by issue #43471, Can't dynamically set particle birth time any more
