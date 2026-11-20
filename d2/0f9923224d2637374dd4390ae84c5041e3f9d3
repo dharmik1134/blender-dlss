@@ -1,2 +1,3 @@
 Referenced by commit d7e501ce3bf, Fix #112448: Leading deform modifiers skip adding original coordinates
 Referenced by commit 9b0188db03c, Fix #112448: Leading deform modifiers skip adding original coordinates
+Referenced by commit 99c630cd9cb, Fix #106802: Incorrect modifier deform evaluation result
