@@ -1,3 +1,4 @@
 Referenced by commit c14706e5c90, Fix #135647: Compositor viewer doesn't update on render
 Referenced by issue #156852, Compositor does not update render result if render is not visible
 Referenced by issue #135723, Fix #135647: Compositor viewer doesn't update on render
+Referenced by issue #135647, Backdrop in Compositing does not update automatically after re-render
