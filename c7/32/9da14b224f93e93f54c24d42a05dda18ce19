@@ -1,2 +1,3 @@
 Referenced by commit 7d32a259bf9, Installdeps: make embree use TBB.
 Referenced by issue #77798, adding new camera with explicit rotations are not rotated properly
+Referenced by issue #77549, Blender 2.90 dailies crash on startup since Thursday 4 June
