@@ -1,2 +1,3 @@
 Referenced by commit 0a9720a2280, Fix #142871: Two cursors visible when panning over a number button
 Referenced by issue #157138, Wayland: Cursor disappears when interacting with 3D viewport directly after launch
+Referenced by issue #144225, Fix #144345: Don't put the cursor into modal mode when hovering buttons
