@@ -19,3 +19,4 @@ Referenced by issue #64410, viewport visibility can't be animated
 Referenced by issue #64414, Deleting Collection crashes Blender when hair system renders with collection & 'Use Count'
 Referenced by issue #64400, x-axis mirror for edit mode and pose mode is the same
 Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated dupli instances
+Referenced by issue #64385, Shader Editor Zoom on MacOS with magic mouse zooms very fast
