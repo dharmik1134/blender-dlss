@@ -3,3 +3,4 @@ Referenced by issue #73282, Simplify brush collapses faces despite «subdivide o
 Referenced by issue #73272, Fire + Smoke broken in Linux
 Referenced by issue #73273, Selecting pose brush (sculpt mode) in given file crashes blender
 Referenced by issue #73280, Weight paint expands far from brush radius to another vertexes (regression)
+Referenced by issue #73265, Grease Pencil Delete Active Frame operator throws error to console when first frame
