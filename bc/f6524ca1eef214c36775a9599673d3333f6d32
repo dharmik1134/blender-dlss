@@ -3,3 +3,4 @@ Referenced by issue #128935, Crash on setting preview range to selected with no 
 Referenced by issue #128940, Crease Sharp Brush move topology when draw back toward view
 Referenced by issue #128929, Regression: Face Sets Automasking prevents sculpting on Multires meshes
 Referenced by issue #128933, Dyntopo Density Brush - console error spam (4.3 beta)
+Referenced by issue #128917, Sculpt: Crash or artifacts when using Scale Tool with multires
