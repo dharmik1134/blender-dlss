@@ -9,3 +9,4 @@ Referenced by issue #160952, GP: Hiding One Material Hides Others & Creates Visu
 Referenced by issue #160937, Bevel Shader node with Optix Render Device crashing
 Referenced by issue #160780, Rigify Finger scale bad behaviour when constrained by a "Transformation Constrain"
 Referenced by issue #160753, Perspective view snapping fails on loose mesh edges / loose vertices
+Referenced by issue #160723, Blender Shade Auto Smooth gives "No Asset Found at Path" error
