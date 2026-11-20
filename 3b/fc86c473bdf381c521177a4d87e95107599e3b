@@ -1,1 +1,2 @@
 Referenced by commit e970f7aa943, Fix: crash converting empty font to curves and grease pencil
+Referenced by issue #160416, Fix: crash converting empty font to curves and grease pencil
