@@ -81,3 +81,4 @@ Referenced by issue #100084, puting rendered and material preview make blender c
 Referenced by issue #100070, when baking a simulation Blender crashes
 Referenced by issue #100072, Rendering colour glitch
 Referenced by issue #100073, Regression: Broken library overrides in 3.2+
+Referenced by issue #100079, Encoding with DNxHD fails due to bad parameters
