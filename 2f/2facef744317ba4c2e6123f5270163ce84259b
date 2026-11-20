@@ -1,1 +1,2 @@
 Referenced by commit 6c3a2a033aa, Fix: wrong parameter order in BKE_action_frame_range_calc
+Referenced by issue #109979, Fix:  wrong parameter order in BKE_action_frame_range_calc
