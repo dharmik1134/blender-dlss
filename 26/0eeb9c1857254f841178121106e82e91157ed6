@@ -1,2 +1,3 @@
 Referenced by issue #162391, Crash creating Playblast from Range in VSE
 Referenced by issue #161575, EEVEE OpenGL: Invalid image bindings when using texture pool
+Referenced by issue #161398, it crash while selecting use 5.2 preferences in the begining of install
