@@ -5,3 +5,4 @@ Referenced by issue #59670, Blender Crashes when you click the Material selectio
 Referenced by issue #59596, Weighted Normal Modifier Not Working
 Referenced by issue #59568, Cycles particle motion blur spans over whole particle life (when not cached)
 Referenced by issue #59543, Grease Pencil Overlap problem
+Referenced by issue #59523, Blender crashes when tracking large trackers
