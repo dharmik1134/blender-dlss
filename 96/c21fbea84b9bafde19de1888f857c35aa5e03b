@@ -3,3 +3,4 @@ Referenced by issue #160767, Crash expanding linked mesh with shape key in outli
 Referenced by issue #159328, Evaluate Closure inside another Evaluate Closure won't trigger sockets sync
 Referenced by issue #159306, A single undo does not remove assets dragged into the 3D Viewport
 Referenced by issue #158955, Geometry Nodes: "Move to Nodes" operator throws TypeError
+Referenced by issue #158939, Image editor clone brush doesn't work
