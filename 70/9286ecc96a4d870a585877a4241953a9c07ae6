@@ -1,2 +1,3 @@
 Referenced by commit 344d173afa8, Fix #153280: UV Sculpt Brush visual vs effective size discrepancy
 Referenced by issue #155060, Crash when using Vulkan and adding a subdivision surface modifier that produces a lot of geometry
+Referenced by issue #153646, Fix #153280: UV Sculpt Brush visual vs effective size discrepancy
