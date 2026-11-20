@@ -33,3 +33,4 @@ Referenced by issue #161473, ARRAY BROKEN Z-Y
 Referenced by issue #161424, When using asset append files, a non-existent Suzanne will be added
 Referenced by issue #161426, Clump modifier/hair interpolation issue
 Referenced by issue #161416, EEVEE causing drawing issues on OpenGL backend (Linux, Wayland).
+Referenced by issue #161404, MacOS: an object named with long decimal numbers crash blender
