@@ -12,3 +12,4 @@ Referenced by issue #78635, Extrude manifold on multiple non-adjacent faces give
 Referenced by issue #78588, Material preview not visible in selection list
 Referenced by issue #78433, VSE: Adding Fade Generates Python Exception
 Referenced by issue #78425, New Add Object tool: Size parameter in the Redo panel does not match the real size of the object
+Referenced by issue #78426, Header in 3D View flip from bottom to top if change when changing editor
