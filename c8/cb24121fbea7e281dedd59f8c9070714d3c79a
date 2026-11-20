@@ -5,3 +5,4 @@ Referenced by issue #141262, Undo speed regression 4.5.0b in large scenes
 Referenced by issue #141187, Blender 4.5, latest Beta Release, Fails to start after install
 Referenced by issue #141177, Blender crashs when press a path button at geometry nodes.
 Referenced by issue #141158, White fullscreen boot on vulkan
+Referenced by issue #141149, Nodes: Bake node output disappears on mute / unmute
