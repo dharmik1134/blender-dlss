@@ -1,2 +1,3 @@
 Referenced by commit 36f0a1ead7c, Fix T84823: crash rendering with unconnected input socket in File Output node
 Referenced by issue #87252, 2.93 file output node broken with more than 4 inputs
+Referenced by issue #84823, Adding more inputs to the File Output node and then hit render crashes Blender
