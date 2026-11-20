@@ -5,3 +5,4 @@ Referenced by issue #148571, `layout.emboss='NONE'` doesn't work with `layout.po
 Referenced by issue #148129, Bone Collections "Select" button doesn't work in Pose Mode (Blender 5 beta)
 Referenced by issue #147772, Blender 5.0 beta is not bundled with GPU kernels
 Referenced by issue #147720, Jump to Keyframe inverted
+Referenced by issue #147617, Rigging: "Hide" driver reset
