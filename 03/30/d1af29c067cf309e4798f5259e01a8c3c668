@@ -36,3 +36,4 @@ Referenced by issue #82941, Pie Menus re-call when using operator bound key that
 Referenced by issue #82885, Nurb hooked to bones leads to incorrect deformations
 Referenced by issue #82823, no shadow on geo plane
 Referenced by issue #82803, no contact shadows
+Referenced by issue #82759, Weight painting: Gradient tool does not have its own settings such as falloff adjustment or blend mode settings
