@@ -1,1 +1,2 @@
 Referenced by commit 75f82d28e38, Fix T72235: crash entering particle editmode with non-valid PTCacheEdit psys pointer
+Referenced by issue #72235, Crash when trying to enter in "Particle Edit" mode of an object with Cloth physics and baked cloth data
