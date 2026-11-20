@@ -31,3 +31,4 @@ Referenced by issue #91102, Objects with clampto constraint change their positio
 Referenced by issue #91103, Chinese input error when archiving…
 Referenced by issue #91094, Geometry nodes crash
 Referenced by issue #91080, 3d print toolbox export: scale of .stl is 1000 lower than in blende
+Referenced by issue #91082, Problem with Intel graphics card drivers and Blender
