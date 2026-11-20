@@ -14,3 +14,4 @@ Referenced by issue #65456, Cycles Passes - The Combined pass is allways written
 Referenced by issue #65441, Problem with import obj
 Referenced by issue #65445, Can't scale or rotate mask in movie clip editor
 Referenced by issue #65447, mask doesn't update in compositor unless there's motion blur on
+Referenced by issue #65449, Blender 2.8 - rip vertices shows error message when more than one vertex is selected, function still work
