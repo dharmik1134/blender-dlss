@@ -1,3 +1,4 @@
 Referenced by issue #113885, Other object's material color reverts back to previous if a new object is created and its settings are changed
 Referenced by issue #113461, SSS polygon boundary artifacts with volume absorption
 Referenced by issue #113436, Blender freezes when using transform operations
+Referenced by issue #113438, Node Tools  ,Set Selection Node Crash
