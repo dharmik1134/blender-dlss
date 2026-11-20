@@ -44,3 +44,4 @@ Referenced by issue #90870, VSE UI: Overlay Source text displays nothing & defau
 Referenced by issue #90856, 'Copy to Selected' is disabled for Font making batch changing font impossible
 Referenced by issue #90823, VSE: Invisible and reversed transitions
 Referenced by issue #90824, VSE: Handles covering ex. waveforms makes editing imprecise
+Referenced by issue #90819, Curve extrude offset default value is 1 (instead of 0)
