@@ -1,1 +1,2 @@
 Referenced by issue #154651, Blender suddenly crashed when trying to join a rig into another a rig that is parented into another a rig
+Referenced by issue #154624, Scale Elements node may occasionally fail to function correctly
