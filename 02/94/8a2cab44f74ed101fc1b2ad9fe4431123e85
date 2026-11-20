@@ -48,3 +48,4 @@ Referenced by issue #89090, Inaccuracies in the subdivision surface modifier (ve
 Referenced by issue #89073, blender sudden crash
 Referenced by issue #89068, Quirky behavior when objects have random colours - coloured artefacts
 Referenced by issue #89055, Jump/Scroll to selected object in the outliner not working
+Referenced by issue #89056, Movement in Outliner data-blocks on dragging properties tab
