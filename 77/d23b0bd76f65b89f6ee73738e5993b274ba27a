@@ -1,3 +1,4 @@
 Referenced by issue #153398, Crash when using threads in python (the supported way)
 Referenced by issue #121893, Custom Icons crash api `bpy.app.icons`
 Referenced by issue #107473, Regression: Nodes: Selection of node affected on sorting -> correctness validation of links
+Referenced by issue #105224, Panning with NDOF device in Shader Editor changes colors in RGB node
