@@ -4,3 +4,4 @@ Referenced by issue #74956, Merging vertex with custom normals ends with a angle
 Referenced by issue #74888, Python curve hook operators mess with selection (Probably only on Windows)
 Referenced by issue #74836, CUDA error at cuCtxCreate, Failure to Render
 Referenced by issue #74823, Baking pixel-perfect maps is extremely inaccurate
+Referenced by issue #74831, Crash in sculpting while undoing hide action with mask data
