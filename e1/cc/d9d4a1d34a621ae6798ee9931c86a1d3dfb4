@@ -19,3 +19,4 @@ Referenced by issue #114507, Camera field of view
 Referenced by issue #114387, Python: Traceback (most recent call last)
 Referenced by issue #114085, Projected sculpting deadzone around meshes while in orthographic views (fixed in main, request to backport to LTS)
 Referenced by issue #113802, Very long error message when rendering with optix
+Referenced by issue #113778, Unlinked collections that are under another collection reappear when loading a scene
