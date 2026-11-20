@@ -4,3 +4,4 @@ Referenced by issue #160075, Minor Geometry Nodes bug with "Curves to Grease Pen
 Referenced by issue #160079, Mesh Bevel node instant crash if theres no faces
 Referenced by issue #160081, Blender looses keyboard input after some time
 Referenced by issue #160066, CloudRig do not let Link a Collection
+Referenced by issue #160073, Some new nodes can't be added to compositing NodeTree
