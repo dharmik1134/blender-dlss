@@ -1,1 +1,2 @@
 Referenced by commit e486139d412, Fix: Silence unused variables warning
+Referenced by issue #164335, Memory leak during animation rendering in Vulkan
