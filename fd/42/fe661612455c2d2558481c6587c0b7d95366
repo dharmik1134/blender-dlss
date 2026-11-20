@@ -3,3 +3,4 @@ Referenced by issue #60948, Turning off add to palette in texture paint mode
 Referenced by issue #59631, Crash in Surface Deform modifier Bind when Dynamic Paint is included
 Referenced by issue #59621, Blender 2.8: Applying more than one material on a mesh object Blender instantly crashes (Build: a2466049376 windows64)
 Referenced by issue #59602, set  NVIDIA   “Anisotropic filtering”  on ， EEVEE render get  wrong reflection
+Referenced by issue #59603, Snapping broken for Rotation and Scaling
