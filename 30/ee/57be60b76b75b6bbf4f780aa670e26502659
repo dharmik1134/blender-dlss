@@ -1,2 +1,3 @@
 Referenced by issue #87566, Trouble with Fluid Simulation
 Referenced by issue #87516, Grease pencil. Mask not working when masking layer has more than one keyframe
+Referenced by issue #87502, Reducing the area light spread can produce a hard cutoff in the reflection.
