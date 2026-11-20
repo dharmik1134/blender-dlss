@@ -21,3 +21,4 @@ Referenced by issue #66108, Toggle Window Fullscreen crashes Blender (and machin
 Referenced by issue #66110, 2.8 3D cursor move REDO acts as if it adds on top of original move
 Referenced by issue #66096, Blender crashes when I try to open this file
 Referenced by issue #66100, Vertex color banding
+Referenced by issue #66089, "i" hotkey to insert keyframe doesn't work in color picker
