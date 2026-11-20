@@ -1,1 +1,2 @@
 Referenced by commit aeb103fb501, Cycles: Pack uint3/int3 structs for oneAPI
+Referenced by issue #145593, Cycles: Pack uint3/int3 structs for oneAPI
