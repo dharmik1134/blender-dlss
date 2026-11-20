@@ -92,3 +92,4 @@ Referenced by issue #157591, Modifying Grease Pencil UV attributes (e.g. for gra
 Referenced by issue #157566, Import Grease Pencil as SVG doesn't work properly with undo
 Referenced by issue #157542, blender freezes constantly
 Referenced by issue #157527, VSE: video sequencer memory cache does not get cleared when switching sequencer scenes, leads to memory overload
+Referenced by issue #157518, Blender VSE: Copying strip with compositor modifier to another sequencer scene "looses" compositor node tree
