@@ -20,3 +20,4 @@ Referenced by issue #62999, Blender 2.8, Selection tool crashes blender in editm
 Referenced by issue #63001, Can't pick anything with mouse click (Mac only?)
 Referenced by issue #63003, Switch to other collection deselected all objects
 Referenced by issue #62989, ctrl-tab pie menu shortcut is broken.
+Referenced by issue #62991, Blender 2.7 keymap: inconsistent pivot shortcuts
