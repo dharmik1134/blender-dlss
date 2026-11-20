@@ -4,3 +4,4 @@ Referenced by issue #111831, UI: Search items are only partially highlighted
 Referenced by issue #111804, Hidden sockets add padding to group nodes.
 Referenced by issue #111782, Fix #111713: Nodes crash when library overriding
 Referenced by issue #111786, Node panel title interrupts node resize
+Referenced by issue #111771, Mouse click coordinates in shader editor are very inaccurate if you have a 2nd shader editor open in another window on another monitor that is at a different screen resolution.
