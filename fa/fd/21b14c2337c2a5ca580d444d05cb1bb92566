@@ -7,3 +7,4 @@ Referenced by issue #90154, Regression: can`t select  beveled curves and they di
 Referenced by issue #90135, Geometry Nodes primitive "material_index" issues
 Referenced by issue #90087, data copy is ommitting vgroups
 Referenced by issue #90063, Regression: Set curve radius does not work
+Referenced by issue #90065, Geometry Nodes: crash using attribute search on a 'Attribute Sample Texture' node (in the Properties Editor)
