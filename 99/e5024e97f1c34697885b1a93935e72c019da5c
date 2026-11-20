@@ -5,3 +5,4 @@ Referenced by commit 1f3be45f1fb, Fix T102242: Underline shortcut keys not worki
 Referenced by commit 09b9e1e95ee, Fix T102225: Crash opening menus
 Referenced by commit 518d7dbebbd, UI/Nodes: Update node add menu as assets get loaded
 Referenced by commit 78a7d5cfccd, UI: Support C defined menu types to listen to notifiers
+Referenced by issue #165382, Fix #150446: VSE: Change Path/File broken if Input menu bound to hotkey
