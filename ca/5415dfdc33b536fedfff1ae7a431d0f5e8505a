@@ -1,1 +1,2 @@
 Referenced by issue #163049, Alt clicking a file icon when the path is set to `//` does not open windows file explorer to the correct location
+Referenced by issue #162948, Vulkan: Self‑division of non‑constant Vector and Color via Vector Divide node causes Blender to hang/crash in GPU compute (Shader & Compositor)
