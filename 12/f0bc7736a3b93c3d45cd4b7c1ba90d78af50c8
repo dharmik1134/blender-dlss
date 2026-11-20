@@ -5,3 +5,4 @@ Referenced by issue #156318, Smoke simulation volume offset from emitter object 
 Referenced by issue #150579, Points to Volume and Points to SDF Grid Nodes introduce positional offset
 Referenced by issue #149299, Geometry Nodes: White dots inside SDF due to math node
 Referenced by issue #147495, Fix #147465: Distribute Points in Volume node has inaccurate offset
+Referenced by issue #85736, Incorrect volume rendering when enabling NanoVDB.
