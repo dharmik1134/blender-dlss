@@ -4,3 +4,4 @@ Referenced by issue #84473, Duplicating an object or mesh geometry quickly follo
 Referenced by issue #81925, Splash Screen can not be closed
 Referenced by issue #81532, Timeline, Dope sheet, NLA Editor - slider covers button to reveal the sidebar
 Referenced by issue #81443, Curve too thin line wire
+Referenced by issue #74510, Various Addons using filesystem properties (PROP_FILEPATH etc): UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 24: invalid continuation byte
