@@ -2,3 +2,4 @@ Referenced by issue #106611, EXCEPTION_ACCESS_VIOLATION geometry Nodes
 Referenced by issue #105995, Viewport Compositing - Lens Distortion Fit is not working as expected.
 Referenced by issue #105953, Regression: QuadriFlow Remesh Crash
 Referenced by issue #105926, Sharp edge attribute gets cleared if all edges of mesh are sharp
+Referenced by issue #105923, User Tooltips shortcuts don't show when spacebar action is set to "Search"
