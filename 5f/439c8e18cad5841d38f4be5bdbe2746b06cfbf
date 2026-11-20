@@ -8,3 +8,4 @@ Referenced by issue #140133, In the timeline there is no difference if I Hold Sh
 Referenced by issue #140091, Vulkan: Blender has stopped working
 Referenced by issue #140096, Glass is bug on Blender 4.5 Beta
 Referenced by issue #140081, blender 4.5 cycle render bug
+Referenced by issue #140083, Crash on closing due to custom socket (assert in debug build)
