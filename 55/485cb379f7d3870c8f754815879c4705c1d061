@@ -78,3 +78,4 @@ Referenced by issue #106223, Blender crashes randomly when trying to render. Thi
 Referenced by issue #106205, collection's visibility gets turned off whenever i use middle mouse button to orbit view
 Referenced by issue #106197, Extra face dots in UV Layout editor (GPU subdivision OFF, On Cage OFF in Subdivision modifier make a difference)
 Referenced by issue #106198, Realize instances node affects UVs (texture coordinate)
+Referenced by issue #106192, Connecting weight paint vertex group into "Density Max" crashes Blender.
