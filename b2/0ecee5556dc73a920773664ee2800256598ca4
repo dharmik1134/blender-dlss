@@ -1,2 +1,3 @@
 Referenced by commit e76454a4fb9, Fix #145141: Crash on "Mark Freestyle Face" operator
 Referenced by issue #147260, marking freestyle face isnt being saved
+Referenced by issue #145164, Fix #145141: Crash on "Mark Freestyle Face" operator
