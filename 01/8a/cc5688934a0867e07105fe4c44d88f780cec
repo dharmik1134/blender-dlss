@@ -8,3 +8,4 @@ Referenced by issue #98121, VDB Intersection will cause a blocky (voxel) result 
 Referenced by issue #98126, `Generated` texture coords change after disable/enable a modifier [which is than reset on file save and reload].
 Referenced by issue #98113, Shadow (Catcher) Bug: Black dots
 Referenced by issue #97950, Crash on startup on older CPUs, due to unsupported instruction in USD libraries
+Referenced by issue #97782, Crash in Shader Tab connecting Bump Nodes
