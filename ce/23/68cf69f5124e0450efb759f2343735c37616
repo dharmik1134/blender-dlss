@@ -1,3 +1,4 @@
 Referenced by issue #69239, Bones locked when use_connect is enabled, despite no parent
 Referenced by issue #69202, Blender 2.81 crashes when i import fbx-obj from 2.8
 Referenced by issue #69207, "Add Menu" anomaly with Surface Object
+Referenced by issue #69209, Snap does not work properly with "Surface" object
