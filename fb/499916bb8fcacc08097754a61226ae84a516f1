@@ -1,0 +1,1 @@
+Referenced by issue #101646, Geometry nodes "set position" node offset doesn't work if vertices are exactly at a metric grid coordinate
