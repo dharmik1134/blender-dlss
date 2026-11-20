@@ -2,3 +2,4 @@ Referenced by issue #136662, Missing texture icon in right panel
 Referenced by issue #129871, Convert a text object sharing data with another one into mesh give empty mesh
 Referenced by issue #123766, Video Editor Crash
 Referenced by issue #123624, No geometry after applying Visual Geometry to Mesh operator
+Referenced by issue #123612, Sculpt: Undo ignoring the action of the tools
