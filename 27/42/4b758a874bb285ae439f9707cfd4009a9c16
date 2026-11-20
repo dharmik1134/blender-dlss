@@ -6,3 +6,4 @@ Referenced by issue #96874, New haircurves brush adds them with zero radius, rad
 Referenced by issue #96875, Grease pencil, envelope modifier. Can`t select points (edit mode), when modifier enabled.
 Referenced by issue #96876, Geometry nodes. Extrude node offset scale have multiply soft limits  below zero
 Referenced by issue #96844, Crash when trying to switch between workspaces and outliner modes
+Referenced by issue #85689, Start up hangs when a disconnected mapped network drive is present on Windows
