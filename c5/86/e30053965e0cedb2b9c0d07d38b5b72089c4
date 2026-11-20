@@ -7,3 +7,4 @@ Referenced by issue #46306, continuous grab causes jumping behavior of mouse cur
 Referenced by issue #46289, Smooth shading attribute on mesh has no effect when selected on mesh with subdivision modifier on top of a skin modifier.
 Referenced by issue #46271, switching between texture maps doesn't update the preview of the texture
 Referenced by issue #46260, BI + Object Color + Shadeless = not rendering.
+Referenced by issue #46223, Open EXR multiview image sequences crash Blender 2.75a and 2.76rc
