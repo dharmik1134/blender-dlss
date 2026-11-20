@@ -20,3 +20,4 @@ Referenced by issue #148897, Starting point of curve is inconsistent between dif
 Referenced by issue #148815, Node Can Not Be Dragged Away When Overlapping with Other Nodes‘ Socket
 Referenced by issue #148786, Curve dimensions incorrect display
 Referenced by issue #148695, macOS: UI lag when dragging value slider
+Referenced by issue #148683, temp_data().images.load fails to handle relative paths
