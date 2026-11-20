@@ -12,3 +12,4 @@ Referenced by issue #147147, Grease Pencil: Hardness property doesn't affect Squ
 Referenced by issue #147015, EEVEE: Inpaint issues (flicker, paints black pixels from the bottom left corner) when working with cryptomatte
 Referenced by issue #146995, Light Linking cannot be created on overridden data
 Referenced by issue #146989, Can't start blender on Ubuntu with Vulkan backend
+Referenced by issue #146993, Grease Pencil - Draw Mode - Layer selector - Cannot select layers
