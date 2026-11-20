@@ -83,3 +83,4 @@ Referenced by issue #81370, DIssapearing object while working with Sappling tree
 Referenced by issue #81346, Crash: Python Operator Create New Object Then Undo
 Referenced by issue #81356, active_layer_collection is unreadable when excluded
 Referenced by issue #81337, Blender 2.9 crashes while editing object with many meshes(used Sppling tree gen addon)
+Referenced by issue #81319, Cannot hide/unhide objects properly
