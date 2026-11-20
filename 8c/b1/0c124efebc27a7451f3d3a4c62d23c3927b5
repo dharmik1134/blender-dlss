@@ -5,3 +5,4 @@ Referenced by issue #75849, Faces flickering when zoom or pan
 Referenced by issue #75850, Liquid simulation, cache type "Replay", doesn't recognize objects created after Domain creation, doesn't update
 Referenced by issue #75851, Liquid simulation, cache type "Modular", forgets effectors after "Stop" and "Resume"
 Referenced by issue #75855, Blender 2.83 beta OSX Hair Crash
+Referenced by issue #75840, Solidify modifier - Only Rim crash in Complex mode
