@@ -1,1 +1,2 @@
 Referenced by issue #161729, Geometry Nodes: Joining Volume with a copy of itself deletes the volume
+Referenced by issue #161718, out of bounds read in interp_weights_poly_v2/v3
