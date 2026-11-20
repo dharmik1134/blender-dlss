@@ -1,2 +1,3 @@
 Referenced by issue #73661, Image as Plane in Grease Penccil
 Referenced by issue #73563, closest_point_on_mesh() freezes Blender when called from a driver
+Referenced by issue #73276, Grease Pencil: Erase Tool Erase Mode "Hard" should be called "Point"
