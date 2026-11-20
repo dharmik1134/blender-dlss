@@ -95,3 +95,4 @@ Referenced by issue #73343, Collada exporter not exporting selected child
 Referenced by issue #73346, Dont'se Blenderkit materials in Blender 2.81
 Referenced by issue #73341, Wrong Texture Color Space assigned when opening 2.79 into 2.8x
 Referenced by issue #73316, bpy.ops.wm.addon_enable error
+Referenced by issue #73321, bpy.ops.sculpt.brush_stroke fails with 'context is incorrect'
