@@ -1,2 +1,3 @@
 Referenced by issue #124584, VSE: Mute + Unmute will draw thumbnails transparent
 Referenced by issue #123078, Regression: Opening a file would crash in `OpenColorIO_v2_3`
+Referenced by issue #122872, Blender doesn't start
