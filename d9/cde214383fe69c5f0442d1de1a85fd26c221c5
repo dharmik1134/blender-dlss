@@ -1,1 +1,2 @@
 Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
+Referenced by issue #157980, Node Wrangler: Lazy mix does not work in certain cases under Geometry Nodes
