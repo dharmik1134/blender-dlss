@@ -7,3 +7,4 @@ Referenced by issue #128780, Cycles Not Updating Texture Painting
 Referenced by issue #128680, GPv3: Vertex color by default in paint mods
 Referenced by issue #128654, EEVEE Next light bug: At high power values, light intensity decreases.
 Referenced by issue #128644, File saved not confirmed in status bar via hotkey compared to when using menu item
+Referenced by issue #128645, GPv3 : API error - Index out of range when checking point.select
