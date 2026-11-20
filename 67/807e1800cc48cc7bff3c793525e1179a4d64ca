@@ -93,3 +93,4 @@ Referenced by issue #148601, Blender generated an illegal memory access when acc
 Referenced by issue #148608, With Overlay-Next, opaque "in front" images hide edit mode geometry
 Referenced by issue #148591, Blender 4.5.3 Random crashes without warning in a VERY simple scene
 Referenced by issue #148569, USD Imports with duplicate blend shape names inside the same skeleton root prim crash
+Referenced by issue #148573, FBX -> USD conversion incorrect material export
