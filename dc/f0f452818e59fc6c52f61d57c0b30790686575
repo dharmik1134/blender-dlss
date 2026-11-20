@@ -1,3 +1,4 @@
 Referenced by issue #108653, Selection in File Browser
 Referenced by issue #105911, Sketchfab deleted revival
 Referenced by issue #104943, Blender 2.93 LTS Render Bug
+Referenced by issue #104541, GPU rendering initialization freeze during loading multiple generated images (race condition)
