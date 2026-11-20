@@ -45,3 +45,4 @@ Referenced by issue #85924, Viewport fail to draw object with transparent materi
 Referenced by issue #85906, bevel modifier cracks UVs
 Referenced by issue #85899, Blender crash when selecting and moving vertex using API
 Referenced by issue #85900, Unable to copy version information from splash screen for bugreporting
+Referenced by issue #85890, When I close a window Blender crashes.
