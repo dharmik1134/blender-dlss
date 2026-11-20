@@ -1,2 +1,3 @@
 Referenced by issue #138200, Regression: UV doesn't appear in UV editor
 Referenced by issue #133225, Compositor: File Output inside a group node does not work with GPU compositor
+Referenced by issue #133226, Storm USD sometimes doesn't output objects
