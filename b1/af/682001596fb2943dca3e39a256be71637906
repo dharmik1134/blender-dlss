@@ -33,3 +33,4 @@ Referenced by issue #64479, Reloading the script breaks the interface
 Referenced by issue #64460, Applying cloth modifier moves object without simulation
 Referenced by issue #64461, 3dview 'N' panel allows pinning of sub-panels to no effect.
 Referenced by issue #64463, strange visual effect appears with ColorRamp node at Shader Editor.
+Referenced by issue #64464, App crashes when navigating between UV Editor and Viewport and selecting via A or Alt-A or clicking.
