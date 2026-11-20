@@ -5,3 +5,4 @@ Referenced by issue #64823, Minor - Subsurf Modifier - Optimal Display seems opp
 Referenced by issue #64791, Use aliased names for file versioning checks
 Referenced by issue #64792, OBJ export fail on latest Blender 2.80 builds
 Referenced by issue #64794, since the recent depsgraph changes, applying array mods using new_from_object() clears vertex groups
+Referenced by issue #64800, Vertex selection does not work unless x-ray mode is enabled
