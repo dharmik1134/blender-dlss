@@ -10,3 +10,4 @@ Referenced by issue #65588, Artifacts Texture Painting on float textures when te
 Referenced by issue #65566, Loop Problem in Data api , original id, it expends endlessly
 Referenced by issue #65567, Blender Lags
 Referenced by issue #65568, Cloth sim: Sewing and Self Collision issue
+Referenced by issue #65570, Driver not interpreted correctly during (eevee) render
