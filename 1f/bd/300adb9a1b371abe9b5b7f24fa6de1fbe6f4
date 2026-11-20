@@ -3,3 +3,4 @@ Referenced by issue #101858, Edge of Vertex + Instance on Points = Error   : EXC
 Referenced by issue #101824, Line Art light/shadow glitch if the light object has non-uniform z axis scale
 Referenced by issue #101828, Crash in GN when severing a connection before a 'Reroute' node going to a 'Join Geometry' node.
 Referenced by issue #101805, Blender (Linux) does not use its icon anymore in GNOME 43, since Wayland went public
+Referenced by issue #101797, Regression: Geometry Node: Assert and crash: Add new material on object with geometry nodes
