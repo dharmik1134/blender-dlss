@@ -80,3 +80,4 @@ Referenced by issue #128037, Add Primitive tools have wrong size parameter value
 Referenced by issue #128028, Shadows in EEVEE are not refreshing during playback of Image Sequences
 Referenced by issue #128014, Library override Render with a mask (only on viewport) doesn't have to render the mask
 Referenced by issue #127987, EEVEE some times turn the principled BSDF shaders in black
+Referenced by issue #127975, Asset browser append is broken
