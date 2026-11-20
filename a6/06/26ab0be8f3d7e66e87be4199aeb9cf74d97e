@@ -1,0 +1,1 @@
+Referenced by issue #105638, image.pixels.foreach_set() does not update displayed image
