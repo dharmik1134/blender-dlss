@@ -1,2 +1,3 @@
 Referenced by issue #153835, Shape Key Edit Mode not refreshing
 Referenced by issue #153253, bpy.utils.preset_find doesn't work for extensions
+Referenced by issue #153167, UI: Pop-over size is too small when its content change dynamically (Extensions)
