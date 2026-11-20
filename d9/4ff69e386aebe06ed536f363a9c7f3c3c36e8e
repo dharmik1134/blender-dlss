@@ -19,3 +19,4 @@ Referenced by commit eb93f44d7ff, Particles: Use new KDTree in hair edit mode
 Referenced by commit bae9bd569d3, Mesh: Use new KDTree for spatial mirror lookups
 Referenced by commit c2ae08933de, Mesh: Use new KDTree for edit mode mirror table
 Referenced by commit efd3a752cf5, Object: Use new KDTree for vertex parenting
+Referenced by commit 30596f9c209, Particles: Use new KDTree to find child parents
