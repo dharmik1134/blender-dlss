@@ -65,3 +65,4 @@ Referenced by issue #83183, GUI - Background of clickable menu items are cut off
 Referenced by issue #83186, Wrong (and unfixable) automatic face orientation calculating with high focal lenght
 Referenced by issue #83158, a simple UI suggestion makes all the difference
 Referenced by issue #83165, "`" (tilde) key won't open 3D pie view menu but will register when searching for the key binding
+Referenced by issue #83092, Rotate with "R" key or using bpy.ops.transform.rotate produces inverted rotation. Effects Object, Mesh Edit and Pose Mode
