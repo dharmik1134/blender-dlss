@@ -1,3 +1,4 @@
 Referenced by issue #135903, Rich thumbnail support for macOS - unable to turn off system extension?
 Referenced by issue #135894, Merge Animation shows properly in UI but does not animate properly until manually reset.
 Referenced by issue #135898, 4.4 Beta object selection in orthographic view has changed
+Referenced by issue #135892, Grease Pencil - Clipping issue when between another GPencil object with layer transforms
