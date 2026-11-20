@@ -9,3 +9,4 @@ Referenced by issue #87291, Assert on exit (related to persistent data)
 Referenced by issue #87295, Persistent Data ignores animation
 Referenced by issue #87296, When object set to 'Disable selection' mode, graph editor 'Only Show Selected' doesn't work
 Referenced by issue #87297, Grease Pencil Build Modifier: 'Frames' and 'Start Delay' values should be ignored when 'Use Factor' is checked.
+Referenced by issue #87274, Curve 2D resets to 3D on reload
