@@ -1,3 +1,4 @@
 Referenced by issue #113596, UV Editor: Almost Whole Header Missing
 Referenced by issue #113523, Issue when joining offset markers
 Referenced by issue #113378, Regression: Deleting Objects in a View Layer leaves None in the View Layer's .objects for the script duration
+Referenced by issue #113361, Blender open recent crashes
