@@ -83,3 +83,4 @@ Referenced by issue #90151, Blender keeps freezing whenever i get on it
 Referenced by issue #90132, Development: Converting Grease Pencil to Curve errors
 Referenced by issue #90144, Radial repeat not work with front face only
 Referenced by issue #90121, Report - Multiple bright spot artifacts appear in Eevee viewport, followed by crash
+Referenced by issue #90125, Some Bones get slightly offset from Binding/Edit pose in Pose/Object mode
