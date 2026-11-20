@@ -1,3 +1,4 @@
 Referenced by issue #116639, Regression: Long Rendering Initialization after disabling Geometry Nodes (with a weird fix!)
 Referenced by issue #103186, Crash with Geometry Nodes
 Referenced by issue #102944, Cycles Viewport broken on 3.5.0 Alpha Master since 2022-12-01 build (MacBook Pro 15.4 Intel)
+Referenced by issue #102924, Some editors don't have shortcut assigned for overlay popover
