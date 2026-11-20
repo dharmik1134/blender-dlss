@@ -1,2 +1,3 @@
 Referenced by issue #139114, Regression: Auto-offset Not working in a case where the node is inside a Frame
 Referenced by issue #139079, Crash when changing scene
+Referenced by issue #137427, Regression: Curve sculpt overlay viewport shading issue
