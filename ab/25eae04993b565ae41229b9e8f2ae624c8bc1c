@@ -78,3 +78,4 @@ Referenced by issue #145818, Python API: GPU module compute shader local group s
 Referenced by issue #145801, Scene pinning doesn't work if you have any popped up window (Shift + Drag)
 Referenced by issue #145806, "Add Retiming Key" on scene strip cause crash
 Referenced by issue #145796, Cycles persistent data is not freed when switching to rendered viewport mode
+Referenced by issue #145798, VSE: 4.5 Dragging over strip for preview play doesn't work
