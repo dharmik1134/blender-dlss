@@ -3,3 +3,4 @@ Referenced by issue #69202, Blender 2.81 crashes when i import fbx-obj from 2.8
 Referenced by issue #69207, "Add Menu" anomaly with Surface Object
 Referenced by issue #69209, Snap does not work properly with "Surface" object
 Referenced by issue #69211, Outliner doesnt preserve selected or active state when clicking mesh twice (objectmode -> editmode -> objectmode)
+Referenced by issue #69191, Alembic Import: Visibility
