@@ -3,3 +3,4 @@ Referenced by issue #106792, Regression: Invert Visible from Pie menu is waiting
 Referenced by issue #105766, Regression: Rigify Generation causes Segfault
 Referenced by issue #105721, Regression: Crash when changing driver variable name
 Referenced by issue #105688, Geometry Node: Crash While using the Viewer node
+Referenced by issue #105467, Curves sculpt glitch with collision
