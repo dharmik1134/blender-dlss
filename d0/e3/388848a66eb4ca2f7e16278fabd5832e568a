@@ -1,3 +1,4 @@
 Referenced by issue #99349, Crash after apply of boolean modifier and going in sculpt mode
 Referenced by issue #99351, objects become invisible with subdivision modifier before it is applied
 Referenced by issue #99356, Regression: Repeating resizing image and undoing causes view in image editor strange state, and editing it causes crash.
+Referenced by issue #99346, editor type for asset
