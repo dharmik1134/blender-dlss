@@ -6,3 +6,4 @@ Referenced by issue #92205, Using ctrl Z to undo pasting into the image editor w
 Referenced by issue #92141, optix render issue when using an alpha based video render with persistent data turn on
 Referenced by issue #92131, Missing some texture input option in yellow color socket node in material properties
 Referenced by issue #92026, If you delete a vertex group in edit mode, you won't be able to undo it until you switch to object mode.
+Referenced by issue #92035, axis shows wrong when closer to it
