@@ -2,3 +2,4 @@ Referenced by issue #76121, Driver depending on animated modifier property does 
 Referenced by issue #76117, Smooth Modifer Crash - TDR
 Referenced by issue #75931, Crash when trying to sculpt geometry in Multires modifier
 Referenced by issue #75920, Add object - Align to 3D cursor not working
+Referenced by issue #75908, Making changes to your vertex painted sculpt in Sculpt Mode creates rendering artefacts in the colours relative to your camera position
