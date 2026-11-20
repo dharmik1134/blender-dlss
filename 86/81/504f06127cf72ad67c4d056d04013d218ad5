@@ -8,3 +8,4 @@ Referenced by issue #87201, Blank file view when trying to save a file
 Referenced by issue #87202, EEVEE White Dots/Speckles/Artifacts
 Referenced by issue #87182, EEVEE: Volumetric shadows disappear when facing sun light
 Referenced by issue #87192, Keymap Active/De-active do not work
+Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
