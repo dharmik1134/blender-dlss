@@ -16,3 +16,4 @@ Referenced by issue #149887, Cycles: Old files opened in 5.0 have biased turned 
 Referenced by issue #149889, when i switch to rec 2020 or aces the diamond looks pink
 Referenced by issue #149870, View aligned rotation gizmo seems to be inverted
 Referenced by issue #149871, Scatter on Surface Modifier causes Vulkan storage buffer allocation error and full system RAM usage
+Referenced by issue #149872, New multi scatter sky not working properly in EEVEE
