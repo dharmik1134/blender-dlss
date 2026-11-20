@@ -2,3 +2,4 @@ Referenced by issue #62074, 2.8: Python API: crash due to missing window context
 Referenced by issue #62078, 2.8: Python API: Application Timer: enter_editmode=False ignored in bpy.ops.mesh.primitive_cylinder_add
 Referenced by issue #62050, 2.8: Python API: Application Timers do not work in registered scripts
 Referenced by issue #62051, 2.8: Python API: bpy.context.object not available in Application Timers
+Referenced by issue #62034, wrong rotation in perspective and ortographic view's
