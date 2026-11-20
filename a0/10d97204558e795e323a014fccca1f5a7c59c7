@@ -6,3 +6,4 @@ Referenced by issue #73683, Memory leak when linking Grease Pencil objects to sc
 Referenced by issue #73686, Motion Paths not working with BlenRig armatures
 Referenced by issue #73689, VSE's proxy doesn't show up anymore
 Referenced by issue #73679, Goes black when rendering
+Referenced by issue #73655, Eevee black screen on first frame
