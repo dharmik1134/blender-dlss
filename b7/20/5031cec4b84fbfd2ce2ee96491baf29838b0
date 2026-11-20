@@ -80,3 +80,4 @@ Referenced by issue #91528, Geo nodes joining point scatters and mesh makes uvs 
 Referenced by issue #91530, Sync to Audio not working.
 Referenced by issue #91504, Bridge Edge Loops is broken
 Referenced by issue #91506, does not process the composer
+Referenced by issue #91487, Persistent Data & Motion Blur cause some frames to look weird when rendering animation in Cycles
