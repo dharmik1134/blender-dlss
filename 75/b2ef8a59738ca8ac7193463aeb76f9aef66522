@@ -5,3 +5,4 @@ Referenced by issue #160716, can't open daily built 5.2.0 beta since June 16
 Referenced by issue #160501, Regressions in Link Drag Search for Assets
 Referenced by issue #160397, Shadows no longer render properly with Cycles Metal GPU rendering on macOS 14
 Referenced by issue #160296, Unknown Bounce of Cloth Dynamics of Unknown Cause
+Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
