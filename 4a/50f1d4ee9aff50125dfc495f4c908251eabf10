@@ -8,3 +8,4 @@ Referenced by issue #118022, N-Panel UI aesthetic Remarks
 Referenced by issue #118005, Where are the dimensions on Render ?. Blender 4.1 Beta Mac OS
 Referenced by issue #118012, Bake Node unnecessary calculations
 Referenced by issue #117998, Apparent mesh artifacts in shadow areas with EEVEE-Next Viewport and Renders
+Referenced by issue #117981, Cycles: Wrong denoising device reporting
