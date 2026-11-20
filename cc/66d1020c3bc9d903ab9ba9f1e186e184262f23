@@ -87,3 +87,4 @@ Referenced by issue #98539, Sorry everything is okay, it wasnt a bug
 Referenced by issue #98543, Screen flickering
 Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
 Referenced by issue #98530, activate_asset_by_id not work will at a new created asset
+Referenced by issue #98508, 'Optimal display' not working as expected in Sculpt Mode
