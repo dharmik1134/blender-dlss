@@ -6,3 +6,4 @@ Referenced by issue #64014, Shift D enabled proportional move
 Referenced by issue #64015, Metaball selection problem
 Referenced by issue #64016, latest build of 2.8 the proportional circle
 Referenced by issue #64019, Proportional editing BUG
+Referenced by issue #64007, Simple deform (Bend mode) does not work when the target mesh is not rotated
