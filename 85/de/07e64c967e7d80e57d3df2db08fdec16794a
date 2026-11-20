@@ -3,3 +3,4 @@ Referenced by issue #75715, Persistent Images causes crash while rendering anima
 Referenced by issue #75697, Multires modifier produces rounded corners with 'Simple' subdivision mode
 Referenced by issue #75687, Mesh artefacts when using Clay Strips and a high Tip Roundness value
 Referenced by issue #75677, Annotation in compositor/shading tabs loose AA after drawing stroke.
+Referenced by issue #75679, Switching collections when an object is still in local view is behaving unexpectedly.
