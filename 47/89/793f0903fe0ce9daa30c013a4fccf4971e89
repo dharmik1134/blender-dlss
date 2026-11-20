@@ -7,3 +7,4 @@ Referenced by issue #38960, Sub-divide edge and pressing F6 key crashes blender.
 Referenced by issue #38941, Laplacian Deform crashes on OSX
 Referenced by issue #38939, Bevel in edit mode.
 Referenced by issue #38940, Hyperactive rigid bodies
+Referenced by issue #38913, Game engine crash with Arraymod + cap-object
