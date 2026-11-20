@@ -2,3 +2,4 @@ Referenced by issue #95049, Simple transparent shader behaves entirely different
 Referenced by issue #94947, "Split Edges" + "On Cage" + Edit Mode immediately crashes Blender
 Referenced by issue #94934, "Curve To Mesh" crashes Blender under conditions seen in the attached file
 Referenced by issue #94936, GPU subdivision option with subdivision surface modifier collapses geometry (AMD GPU)
+Referenced by issue #94921, Subdivision: GPU option does not take into account Auto smooth angle
