@@ -5,3 +5,4 @@ Referenced by issue #67043, can't add more then 4 custom keymap
 Referenced by issue #67010, Crashes when attempting to Render, most of the time.
 Referenced by issue #67001, Studio and Flat lightning in single color do not respect clipping region.
 Referenced by issue #67007, Bake of the second particle system after duplication and making it unique makes mess.
+Referenced by issue #66995, Lock camera to View - does not work correctly when camera parented
