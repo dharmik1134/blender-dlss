@@ -56,3 +56,4 @@ Referenced by issue #97516, Blender crashes suddenly when add-on is invoked seco
 Referenced by issue #97524, Visibility differences when hiding from layer and object level properties
 Referenced by issue #97484, Outline from object under menus
 Referenced by issue #97478, unexpected closing
+Referenced by issue #97480, Keying set failed to insert any keyframes
