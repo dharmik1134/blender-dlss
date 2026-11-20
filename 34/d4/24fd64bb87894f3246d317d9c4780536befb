@@ -2,3 +2,4 @@ Referenced by issue #97524, Visibility differences when hiding from layer and ob
 Referenced by issue #97484, Outline from object under menus
 Referenced by issue #96699, Regression: Cutting a strip with keyframes in the VSE deletes the keyframes from the original (left) strip.
 Referenced by issue #95927, Blender Media Viewer doesn't work
+Referenced by issue #95800, Regression: Crash after discarding texture paint changes
