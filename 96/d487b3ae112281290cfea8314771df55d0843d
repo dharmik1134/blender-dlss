@@ -1,0 +1,1 @@
+Referenced by issue #89599, DepsGraph: Disabled objects referenced by other disabled object still get evaluated
