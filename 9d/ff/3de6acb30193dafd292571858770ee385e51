@@ -3,3 +3,4 @@ Referenced by issue #92226, Any project that turns on EEVEE AO and mesh edit mod
 Referenced by issue #92233, Slow camera view navigation in Cycles rendered shading mode with many instances
 Referenced by issue #92215, Blinking in grid edit mode
 Referenced by issue #92213, Blender 3.0 - rendering with shadow catcher is giving error message "Illegal address in CUDA queue copy_from_device (integrator_shade_surface_raytrace integrator_sorted_paths_array prefix_sum)"
+Referenced by issue #91360, internal error: modal gizmo-map handler has invalid area
