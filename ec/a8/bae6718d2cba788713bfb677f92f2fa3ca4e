@@ -1,1 +1,2 @@
 Referenced by issue #73159, Crash when switching from 1 hidden Grease Pencil object to another
+Referenced by issue #71490, All modifiers are recalculated because of one that is disabled.
