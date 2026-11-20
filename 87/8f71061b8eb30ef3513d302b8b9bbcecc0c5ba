@@ -12,3 +12,4 @@ Referenced by issue #126200, Render is empty at the last step - Caused by persit
 Referenced by issue #123780, Object Axis Issue
 Referenced by issue #122008, Miniature view of the scene appears at specific viewport camera angle, clip start/end and with Shadows active
 Referenced by issue #121294, Geometry Node: Appended node group not visible in Add Modifier menu
+Referenced by issue #120990, EXCEPTION_ACCESS_VIOLATION
