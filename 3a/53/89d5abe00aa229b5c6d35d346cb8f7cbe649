@@ -5,3 +5,4 @@ Referenced by issue #136919, Screw modifier edge doesn't appear sometimes
 Referenced by issue #126419, Blender 4.2 - Entering Grease Pencil 'Weight Paint' mode (in a new scene) crashes Blender
 Referenced by issue #121241, Missing titlebar under Wayland
 Referenced by issue #121235, Regression: File browser shows all folders as empty if opened too soon
+Referenced by issue #121209, Geometry Nodes: Menu Switch node doesn't have 4x4 Matrix as selectable data type
