@@ -9,3 +9,4 @@ Referenced by issue #62160, Bone naming issue after using "Flip Names" command.
 Referenced by issue #62141, zero length or missing line segment with predefined grease pencil line stroke
 Referenced by issue #62142, 2 incorrect line segments with predefined grease pencil line stroke
 Referenced by issue #62145, Blender V2.80 does not render Geometry/Backfacing - Shader Editor
+Referenced by issue #62131, Painting mode stencil doesn`t move until Alt+RMB
