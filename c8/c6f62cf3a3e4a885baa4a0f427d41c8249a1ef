@@ -4,3 +4,4 @@ Referenced by issue #113397, Overwriting asset library with newer version does n
 Referenced by issue #112590, Regression: 'Split Edge' node can cause crash in blender 3.6.3
 Referenced by issue #112559, Texture Image node with "Extend" and Math "Wrap" creating artifacts.
 Referenced by issue #112448, Regression: Child hair particles set to "Interpolated" causes jittering when the based vertex changes position
+Referenced by issue #112123, Only some vertex weights can be modified via the UI panel
