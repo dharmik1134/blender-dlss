@@ -13,3 +13,4 @@ Referenced by issue #112734, Sequencer: Enabling Preview as Backdrop gives error
 Referenced by issue #112735, Quick Favourites in Image Editor aren't universal for all workspaces
 Referenced by issue #112630, Should grave quotations be selecting by double-clicking as part of a word? Bug?
 Referenced by issue #112554, Principal BSDF Specular gives an incorrect result
+Referenced by issue #112555, changing to wireframe immediate crash.  Seems related to autosave
