@@ -7,3 +7,4 @@ Referenced by issue #140828, Crash when using Vertex/Edge slide or Loop Cut and 
 Referenced by issue #140812, [Instant Crash] - Most Snapping Modes crash Blender without a crash log
 Referenced by issue #140813, Scene crashes when Mirror and Bevel modifiers are used in tandem
 Referenced by issue #140816, Creating edge loops with CTL-R crashes blender
+Referenced by issue #140818, Crash while moving object with snapping on
