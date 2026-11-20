@@ -11,3 +11,4 @@ Referenced by issue #160259, Edge slide acts differently when camera is inside a
 Referenced by issue #160224, Default children collection color when created by the "Move to Collection" menu.
 Referenced by issue #160208, Blender crashes after adding noise modifier to an imported SVG
 Referenced by issue #160194, Cycles: Switching to denoising backward motion render pass in viewport causes error
+Referenced by issue #160200, Geometry Nodes Repeat Zone Performance Regression in 5.2
