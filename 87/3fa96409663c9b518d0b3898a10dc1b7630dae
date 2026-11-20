@@ -1,2 +1,3 @@
 Referenced by issue #165508, Edit mode: Faces shear when scaling along normal and typing in numbers
 Referenced by issue #165509, Shear 90° shears to the infinity
+Referenced by issue #165496, Compositor: Texture node edges misalign when panning or zooming viewport in Camera View
