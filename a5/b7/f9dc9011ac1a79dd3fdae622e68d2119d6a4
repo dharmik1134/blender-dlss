@@ -8,3 +8,4 @@ Referenced by issue #96077, Extrude manifold do not work and did not work ever
 Referenced by issue #95415, Camera with 'track to' target yields unexpected navigational behavior when target is moved.
 Referenced by issue #94961, The inverted mask expand in sculpt mode doesn't work properly
 Referenced by issue #94925, Blender crashes when exporting uv layout
+Referenced by issue #94751, The ground created by Setup Tracking Scene is no longer marked as a Shadow Catcher
