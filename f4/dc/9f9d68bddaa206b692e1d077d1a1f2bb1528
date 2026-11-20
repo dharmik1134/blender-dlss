@@ -83,3 +83,4 @@ Referenced by issue #62689, Model shown in black in 3D view
 Referenced by issue #62677, Blender 2.8. REPEAT LAST action doesn't work properly for editing mode [FOR EXTRUSION]
 Referenced by issue #62622, Blender 2.8 - viewport does not show changes in animated vertex positions without clicking a viewport shading button every time
 Referenced by issue #62415, inconsistency in shader nodes when opening .blend vs. append in 2.8. Node conversion skipped when object is appended.
+Referenced by issue #62408, opensubdiv crash in rendered viewport
