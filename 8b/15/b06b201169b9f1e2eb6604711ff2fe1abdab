@@ -1,1 +1,2 @@
 Referenced by issue #92527, Regression: unhide now is global even in local mode
+Referenced by issue #92511, Geometry Nodes: tilt still ignored on resampled curve offset by normal
