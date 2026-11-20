@@ -1,2 +1,3 @@
 Referenced by commit a673db0a56a, Fix #152342: Incorrect image size in preview when changing render size
 Referenced by issue #154280, Fix #152342: Incorrect image size in preview when changing render size
+Referenced by issue #152626, Raw cache doesn't update for metastrips when changing render resolution
