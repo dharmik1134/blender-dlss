@@ -25,3 +25,4 @@ Referenced by issue #48095, Animating sequencer speed affects itself
 Referenced by issue #48087, "Add" menu restrictions while in Pose Mode
 Referenced by issue #48088, Reproducible crash: Edges + Array Mod + Hair Particles
 Referenced by issue #48049, Compositing 'Glare:Fog Glow' horrible distorted output
+Referenced by issue #48050, No antialiasing in Direct/Indirect passes
