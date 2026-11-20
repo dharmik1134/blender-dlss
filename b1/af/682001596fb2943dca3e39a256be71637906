@@ -28,3 +28,4 @@ Referenced by issue #64489, Texture Paint Crash
 Referenced by issue #64473, Metarig does not generate the Rig
 Referenced by issue #64474, FBX broken with the latest visibility changes commit 'b1af682 - Outliner Visibility Update'
 Referenced by issue #64476, Average Islands Scale not work for multiple objects
+Referenced by issue #64478, Wrong location Snap Selection to Cursor after set camera Follow the path.
