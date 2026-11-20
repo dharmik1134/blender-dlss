@@ -63,3 +63,4 @@ Referenced by issue #149815, Crash When Opening Preferences  v4.5.4 (more specs 
 Referenced by issue #149819, CPU vs GPU - different render result in Cycles
 Referenced by issue #149795, Sculpt Mode Crash With Grab 2D Brush While "Grab Active Vertex" Enabled
 Referenced by issue #149765, VSE: Preview doesn’t update when editing "Frame Number" in Speed Control
+Referenced by issue #149750, Armature animation/pose location not adjusted after applying object scale
