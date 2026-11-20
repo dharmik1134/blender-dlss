@@ -8,3 +8,4 @@ Referenced by issue #153474, Blender crash on combining meshes w/ shape keys
 Referenced by issue #153398, Crash when using threads in python (the supported way)
 Referenced by issue #151075, Vertical orientation line from light draws on top of grid even when set to fully transparent
 Referenced by issue #148676, EEVEE Material Preview and Icon Generation cause MAJOR freezing
+Referenced by issue #148199, VSE: Retiming applies before Reverse Frames
