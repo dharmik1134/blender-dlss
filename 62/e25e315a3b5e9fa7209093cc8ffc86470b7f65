@@ -1,1 +1,2 @@
 Referenced by commit f29b4985d0f, Fix #155775: mov_av_codec_id_get reaches unreachable code
+Referenced by issue #155804, Fix #155775: mov_av_codec_id_get reaches unreachable code
