@@ -20,3 +20,4 @@ Referenced by issue #78903, Case where Blender crashes when entering edit mode f
 Referenced by issue #78870, Volume Absorption hangs RenderPreview w Cycles in Viewport when GPU Compute AMD
 Referenced by issue #78843, Unable to select Move/Rotate/Scale Tools manipulator
 Referenced by issue #78852, Bevel Custom profile becomes unmodifiable after opening a new window
+Referenced by issue #78819, zoom in and zoom out
