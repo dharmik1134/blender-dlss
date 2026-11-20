@@ -96,3 +96,4 @@ Referenced by issue #82826, Mesh to Volume modifier is not there -- Please remov
 Referenced by issue #82814, White hash mark thing in viewport
 Referenced by issue #82817, Cloth+RigidBody limitation
 Referenced by issue #82805, Undo in Sculpt Mode
+Referenced by issue #82809, Blender crash when viewport render start with OSL and Viewport denoising (Optix) enables.
