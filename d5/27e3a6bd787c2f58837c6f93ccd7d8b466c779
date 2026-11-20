@@ -10,3 +10,4 @@ Referenced by issue #125758, Geometry Nodes: Duplicate warnings accumulate in re
 Referenced by issue #125396, Fix #125375: Sculpt undo with duplicate object causes crash
 Referenced by issue #125380, Viewport Compositor: Noticeable performance impact when enabling viewport compositor
 Referenced by issue #125383, Eevee: Unused nodes with time-dependent driver slow down playback performance
+Referenced by issue #125268, Fix #125157: Sculpt multires crashes on box mask and duplicated stroke
