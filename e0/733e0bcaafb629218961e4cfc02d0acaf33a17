@@ -1,2 +1,3 @@
 Referenced by issue #126940, Spreadsheet Editor Does Not Auto-Refresh During Animation Playback
 Referenced by issue #126948, White Balance menu visibility issue
+Referenced by issue #126920, gltf2 files have a too long filepath and cannot be unzipped (by default) on Windows
