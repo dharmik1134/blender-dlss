@@ -1,1 +1,2 @@
 Referenced by issue #120835, GPU Subdivision causes noticeable sharp edge differences from Cycle
+Referenced by issue #114212, Shape Key vertex normal calculation is non-deterministic in meshes with more than 1024 faces
