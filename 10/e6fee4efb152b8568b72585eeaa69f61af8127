@@ -4,3 +4,4 @@ Referenced by issue #129998, glb export not working
 Referenced by issue #129989, Brush Thumbnail refreshes after every undo
 Referenced by issue #129967, GP keyframes invisible in dopesheet in VSE/node/image editor
 Referenced by issue #129876, Text in playhead gets dropshadow when animation is playing (Only in Video Editing tab)
+Referenced by issue #129883, GPv3: Build modifier does not finish drawing before next key
