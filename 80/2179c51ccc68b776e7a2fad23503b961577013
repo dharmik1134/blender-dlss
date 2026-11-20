@@ -63,3 +63,4 @@ Referenced by issue #143129, The model turns black in Material preview and in re
 Referenced by issue #142968, 4.5.0 LTS ~ Generated coordinates shifting when deforming a mesh with custom normals and subdivision surface.
 Referenced by issue #142827, Preset selection do not reflect selected preset
 Referenced by issue #142823, Viewport in 4.5LTS does not show the defauls cube nor the grid after the startup.
+Referenced by issue #142693, Using EXR for displacement map renders with "stair stepping" artifact. PNG displacement has smooth interpolation.
