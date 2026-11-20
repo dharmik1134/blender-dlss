@@ -5,3 +5,4 @@ Referenced by issue #102587, Append project bug
 Referenced by issue #102578, Properties disappear on pinned tabs
 Referenced by issue #102579, Regresion: Wireframe overlay not displayed on objects (with geometry nodes modifier using mesh primitives) with particle systems
 Referenced by issue #102580, Collision does not work on objects with a particle system
+Referenced by issue #102581, Particle system not correctly allocating instances
