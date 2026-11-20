@@ -1,2 +1,3 @@
 Referenced by issue #113377, Regression: Geometry Nodes: Access Violation Exception when copying from Mesh with GPU Subdivision Surface Modifier
 Referenced by issue #102450, Some refractive materials no longer work in OSL
+Referenced by issue #102453, Blender 3.4 & 3.5 Cycles crashes constantly after rendering +-10 animation frames -- MacOS 13 & 13.0.1 Ventura --
