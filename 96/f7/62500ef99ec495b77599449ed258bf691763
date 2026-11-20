@@ -6,3 +6,4 @@ Referenced by issue #60297, Eevee Movie Texture
 Referenced by issue #60282, 2.8 Can't Export to OBJ with Smoothing Groups
 Referenced by issue #60265, Cycles - World Preview shows only a part of the environment texture
 Referenced by issue #60266, Cycles - No viewport rendering update, when changing shader parameters in World Texture Group Node
+Referenced by issue #60254, Rendered view (Cycles) in edit mode shows bugged materials
