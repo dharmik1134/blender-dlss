@@ -22,3 +22,4 @@ Referenced by issue #64436, Weightpainting doesn't work anymore
 Referenced by issue #64417, New Viewport Anti-Aliasing preference conversion selects wrong AA level.
 Referenced by issue #64419, "Set normal from faces" operator does not work in a sensible way, needs decision on what is expected behavior here.
 Referenced by issue #64422, Inconsistent cursor icon changes
+Referenced by issue #64425, Weight Painting Broken, and Eyedropper Crashes
