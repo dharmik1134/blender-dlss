@@ -8,3 +8,4 @@ Referenced by issue #81797, Render turns black
 Referenced by issue #81719, Hair: changing children related settings in objectmode dont show when switching to particle editmode
 Referenced by issue #81656, Crash when trying to make the actual .blend file a relocated linked library into itself
 Referenced by issue #81653, Blender still keeps crashing in the Rendered View of the Shading tab (Third time posting this problem...)
+Referenced by issue #81573, Users refcount not incremented when creating a proxy but decremented when deleting it
