@@ -1,1 +1,2 @@
 Referenced by issue #98994, Sculpt mode with Multires  does not respect the shade smooth property.
+Referenced by issue #98976, Crash with new `Volume Cube`+ `Volume to Mesh` node if `Volume to Mesh` node is set to 0 Voxel Amount
