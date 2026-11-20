@@ -1,3 +1,4 @@
 Referenced by issue #76542, Crash with OpenGl Depth Picking turned off
 Referenced by issue #76509, Decimate modifier "Collapse mode" destroying mesh in 2.90
 Referenced by issue #76511, Screen flickering when G-sync is enabled in Nvidia settings
+Referenced by issue #76504, Extrusion doesn't take in account the current transform orientation
