@@ -1,2 +1,3 @@
 Referenced by commit 981e06f3bd2, Fix #134758: renaming a node breaks animation
 Referenced by issue #134936, Fix #134758: renaming a node breaks animation
+Referenced by issue #134758, Renaming a compositing node breaks that node's drivers
