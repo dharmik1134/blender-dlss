@@ -35,3 +35,4 @@ Referenced by issue #112944, UV Editor Extend Loop Select is broken when using d
 Referenced by issue #112899, Distribute points in Volume has different results on different machines.
 Referenced by issue #112887, EXCEPTION_ACCESS_VIOLATION when running Blender for a long time
 Referenced by issue #112843, Error when editing displacement values: Illegal address in CUDA queue copy_from_device
+Referenced by issue #112835, Exploding mesh in render
