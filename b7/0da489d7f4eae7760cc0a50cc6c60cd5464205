@@ -47,3 +47,4 @@ Referenced by issue #159618, GP Opacity modifier and layer opacity effects are n
 Referenced by issue #159620, GP Masks cannot influence each other
 Referenced by issue #159544, Viewport Shading X-ray Resets After Deactivation.
 Referenced by issue #159546, Creating a group from nodes that are linked to Join Geometry creates forbidden connections
+Referenced by issue #159512, Rigify: Toggle And Keyframe Extra Control fails with reference to removed property
