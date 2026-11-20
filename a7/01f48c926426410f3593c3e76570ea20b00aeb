@@ -10,3 +10,4 @@ Referenced by commit ce2fd2437fe, Fix: GPU: Shader Tool: BSL descendants iterati
 Referenced by commit a2f906c24c4, Fix: GPU: Shader Tool: BSL misplaced static keyword silently truncates
 Referenced by commit b347c2cef04, Fix: GPU: Shader Tool: BSL declares smoothstep with the wrong signature
 Referenced by commit bc1de4fe1f9, Fix: GPU: Shader Tool: BSL attribute lint never runs
+Referenced by commit ea683a36563, Fix: GPU: Shader Tool: BSL member call with only default arguments loses
