@@ -41,3 +41,4 @@ Referenced by issue #112702, Having Multiple Blender texture previews is broken
 Referenced by issue #112576, Incorrect render pass color with overlapping geometry using Eevee
 Referenced by issue #112581, The stoypencil addon "Edit" and "Back to VSE" buttons and red/green markers don't work correctly when a strip has a Time Speed Factor different than 1
 Referenced by issue #112493, Frame select tool can't select all obj in 3d view
+Referenced by issue #112465, Autosaves not written anymore, writting crash files instead
