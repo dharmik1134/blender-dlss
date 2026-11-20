@@ -1,2 +1,3 @@
 Referenced by issue #118953, blender gets buggy when animating a greasepecil object's show in front property
 Referenced by issue #118931, Shape key icons are squished
+Referenced by issue #118344, Compositor: File Output node crash if format is OpenExr and image soket is empty.
