@@ -11,3 +11,4 @@ Referenced by issue #66112, Sequencer Annotation Tool(in the Sequencer Timeline 
 Referenced by issue #66092, Outliner: shift-drag only parents first selected object instead of all selected
 Referenced by issue #66095, Graph editor curve display ignores scene's Unit System for X/Y/Z position and gravity value
 Referenced by issue #66097, Viewport shading type is changed from "Rendered" to "Solid" when saving/reverting project
+Referenced by issue #66083, Hair Info -> Tangent Normal still not working properly in Eevee
