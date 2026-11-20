@@ -15,3 +15,4 @@ Referenced by issue #41962, command-line without specified filename doesn't rend
 Referenced by issue #41964, 2.72 Freestyle renders two times longer on Linux
 Referenced by issue #41965, Background Images
 Referenced by issue #41951, Velocity vector is incorrect with Cycles.
+Referenced by issue #41933, Node Editor: Crash occurs with Select by Suffix
