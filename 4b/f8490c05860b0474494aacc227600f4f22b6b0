@@ -2,3 +2,4 @@ Referenced by issue #155582, shortcut key for view render is F11, but it is not 
 Referenced by issue #155323, Grease Pencil Vertex Paint does not work as expected with joined fills islands
 Referenced by issue #154895, EEVEE Transparent Render Pass glitched on 5.1
 Referenced by issue #154896, Addon using folder picker crashes with EXCEPTION_STACK_OVERFLOW on 4.5 and newer
+Referenced by issue #154892, CUDA error when disabling light tree
