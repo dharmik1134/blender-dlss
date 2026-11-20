@@ -34,3 +34,4 @@ Referenced by issue #93081, Cycles rendering artefacts when camera placed inside
 Referenced by issue #93087, Vertex groups with identical names can exist, and when they do, a lot of things break.
 Referenced by issue #93070, Corrupt Viewport with x-ray + in front display
 Referenced by issue #93075, Simple deform modifier does not work.
+Referenced by issue #93063, Crash on Material Properties Tab and on Different Viewport Shading Displays
