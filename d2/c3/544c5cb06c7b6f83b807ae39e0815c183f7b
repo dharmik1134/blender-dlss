@@ -10,3 +10,4 @@ Referenced by issue #74984, Curve cache not created - crash with production file
 Referenced by issue #74964, Stereo 3D anaglyph and interlace not working
 Referenced by issue #74974, Grease Pencil problem in drawing short lines
 Referenced by issue #74975, Gprease Pencil "Active Smooth"
+Referenced by issue #74958, Infinite loop on using strip as modifier mask
