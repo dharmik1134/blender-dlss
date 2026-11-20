@@ -1,1 +1,2 @@
 Referenced by issue #106740, Sequencer, Python bug in scene.sequence_editor.sequences.new_image()
+Referenced by issue #106146, Cycles destroys an existing texture image while baking to a new image
