@@ -16,3 +16,4 @@ Referenced by issue #65222, proportional editing causing program to freeze while
 Referenced by issue #65211, Keyframes that won't deselect or delete.
 Referenced by issue #65213, Shader Editor has a significant delay after opening Translation.
 Referenced by issue #65218, Crash during Weight Paint mode when switching view modes after zoom
+Referenced by issue #65199, Hair render not working with Mirror and Particle Edit
