@@ -3,3 +3,4 @@ Referenced by issue #59929, Blender 2.8 command line
 Referenced by issue #59643, Clicking on Armature in Scene Collection causes hard crash
 Referenced by issue #59644, FPS doesn't show in VSE
 Referenced by issue #59633, Impossible to show only x/y axis in ortho front/side view
+Referenced by issue #59637, Crash report - Overlays -> Face Orientation causes crash.
