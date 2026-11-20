@@ -1,1 +1,2 @@
 Referenced by issue #88570, Regression: Crash when saving after pressing ctrl+S twice.
+Referenced by issue #63036, Eevee Shading Corrupted in Scene (Non corrupt when loading an old scene)
