@@ -11,3 +11,4 @@ Referenced by commit 6009f9cbd93, Metaball: Use new KDTree for select similar ro
 Referenced by commit ccace5926dc, Curve: Use new KDTree for select similar direction
 Referenced by commit a20a1d408f8, UV: Use new KDTree for merging UVs by distance
 Referenced by commit 9175f9fd406, Modifiers: Use new KDTree in Explode modifier
+Referenced by commit 11faaa551a2, Transform: Use new KDTree for proportional editing distances
