@@ -58,3 +58,4 @@ Referenced by issue #138690, Scaling a vertex along an axis to zero does not cor
 Referenced by issue #138527, Industry-compatible keymap error in Grease Pencil object's edit mode
 Referenced by issue #138356, After reopening a file the following day all of the scaling and location data for my objects were completely messed up, and other data in a grease pencil file was lost. Backup saves now have same issue, work cannot be recovered
 Referenced by issue #138335, Various Translated Python messages will error when using a custom dual language file
+Referenced by issue #138278, The selected object (Plane.001) is visibly offset (to the right).  But the orange outline and origin are still at the original location. can select only in outliner
