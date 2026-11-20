@@ -2,3 +2,4 @@ Referenced by issue #100247, Illegal address in CUDA queue copy_from_device (int
 Referenced by issue #93531, Cycles doesn't read "uv" attribute from Geometry Nodes (Stage Fright Depth Denoise scene)
 Referenced by issue #93521, Single point NURBS crash in resample node
 Referenced by issue #93500, sequence.fps returns 0.0 when proxy is used
+Referenced by issue #93487, Geometry nodes: Empty frame node
