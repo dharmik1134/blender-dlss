@@ -97,3 +97,4 @@ Referenced by issue #132205, Transform tool reporting inacurate dimmentions
 Referenced by issue #132196, Intel OpenGL: Camera gizmo can not be shifted with gizmo while Drag Select box is active
 Referenced by issue #132112, Grease Pencil: vertex paint mode erroneously selects all GP objects vertices
 Referenced by issue #132111, Desktop Background and Taskbar Turn Black During Transformations in Blender 4.3.0
+Referenced by issue #132053, Python mathutils.Quaternion Multiply Incorrect
