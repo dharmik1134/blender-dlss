@@ -1,2 +1,3 @@
 Referenced by issue #92241, Geometry Node: Set Tilt and Set Curve Radius node behave inconsistently when a Resample Curve node is used right after and its count set to 1.
 Referenced by issue #92226, Any project that turns on EEVEE AO and mesh edit mode will flash when selected
+Referenced by issue #92233, Slow camera view navigation in Cycles rendered shading mode with many instances
