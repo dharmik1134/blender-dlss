@@ -13,3 +13,4 @@ Referenced by issue #115594, EEVEE Next: Crash with VDB
 Referenced by issue #115368, Auto smooth node group is generated every time if the file has a linked object
 Referenced by issue #115371, EEVEE Next: lighting breaks / background darkens when using "Transparent Shadows"
 Referenced by issue #115356, EEVEE Next: glitch with certain material
+Referenced by issue #115344, EEVEE Next: Generated mapping for particle hair outputs random coordinates
