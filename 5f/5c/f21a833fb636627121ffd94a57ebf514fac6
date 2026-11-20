@@ -4,3 +4,4 @@ Referenced by issue #89624, Vertex painting causes mesh to flicker
 Referenced by issue #89632, Object information is lost when applying geometry nodes
 Referenced by issue #89621, Bendy bones saved in 3.0 break in older versions
 Referenced by issue #89165, Disappearing buttons in pie menu, depending on button text length and use of align=True
+Referenced by issue #87962, "Toggle Window Fullscreen" on the new Fedora 34 (Wayland mode) makes mouse cursor disappear.
