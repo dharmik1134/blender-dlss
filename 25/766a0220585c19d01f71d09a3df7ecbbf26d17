@@ -1,2 +1,3 @@
 Referenced by issue #148317, Node editor: moving a node far enough from center causes editor unable to interact
 Referenced by issue #148266, autokeying does not work
+Referenced by issue #148167, Geometry nodes: Catmull Rom curve doesn't have default "curve_type" attribute
