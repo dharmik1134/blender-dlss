@@ -1,2 +1,3 @@
 Referenced by commit 3bfd4c83f6b, Core: Rename ID name and plural_name for annotations
 Referenced by commit b2140771eae, Fix #142706: Batch Rename doesn't work
+Referenced by issue #143179, Core: Rename ID name and plural_name for annotations
