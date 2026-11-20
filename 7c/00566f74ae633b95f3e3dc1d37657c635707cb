@@ -5,3 +5,4 @@ Referenced by issue #160861, Crash accessing edit-mesh objects after adding a nu
 Referenced by issue #160758, Crash from invalid selection/hidden state caused by edit-mesh tools
 Referenced by issue #160762, Crash subdividing a mesh after toggling edit-mode
 Referenced by issue #160700, Memory leak adding a freestyle thickness modifier
+Referenced by issue #160656, Crash calling mesh.offset_edge_loops_slide in the wrong context
