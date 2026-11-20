@@ -6,3 +6,4 @@ Referenced by issue #102336, Regression: Enabling Dynamic Topology Causes Crash 
 Referenced by issue #102339, Distribute points in volume node causes lock-up with low spacing values
 Referenced by issue #102318, Regression: Smoothing a Mesh in Edit Mode Causes Segmentation Fault
 Referenced by issue #102319, An empty window appears on the left-bottom corner of the screen when sculpting
+Referenced by issue #102311, Regression: Crash when opening a file from a directory that is part of the asset library
