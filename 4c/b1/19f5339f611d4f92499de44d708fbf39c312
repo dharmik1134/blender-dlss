@@ -2,3 +2,4 @@ Referenced by issue #104931, Gpencil: Concurent mode of build modifier dont buil
 Referenced by issue #104933, GPencil: envelope, Multiplestrokes, Array modifiers missing with the orders of strokes.
 Referenced by issue #104898, Gpencil: Rotation in texture Mapping modifier don't work by adding simplify modifier with sample mode
 Referenced by issue #104899, Gpencil: rotation of dots or square line type (stroke  material) act weird if we add subdivision modifier
+Referenced by issue #104864, GPencil: Sculpt Automasking broken
