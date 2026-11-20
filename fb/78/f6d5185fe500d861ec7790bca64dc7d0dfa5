@@ -3,3 +3,4 @@ Referenced by issue #46684, As of 2.76 Cycles matcap materials no longer work
 Referenced by issue #46437, obj export ZeroDivisionError
 Referenced by issue #46439, Difference between viewport and render, caused by transparent background.
 Referenced by issue #46421, Blender close when I try to launch "User preferences" option
+Referenced by issue #46424, Defocus Node in Blender 2.76 Not Working
