@@ -96,3 +96,4 @@ Referenced by issue #48683, Knife create a hole in the face cutted.
 Referenced by issue #48685, RGB Curves node having an effect on components that they shouldn't.
 Referenced by issue #48667, Bisect -> Fill segfault in latest builds.
 Referenced by issue #48668, Bevel fails in this case
+Referenced by issue #48670, Undo in the 3D view also performs an undo in the text editor.
