@@ -1,3 +1,4 @@
 Referenced by commit 898bfdf8432, Fix: Duplicating VSE strip remaps drivers to duplicate
 Referenced by issue #163649, Fix: Duplicating VSE strip remaps drivers to duplicate
 Referenced by issue #162135, Anim: node socket versioning code incorrectly deals with embedded node trees
+Referenced by issue #162139, Fix #162135: Anim: node socket versioning error with embedded node trees
