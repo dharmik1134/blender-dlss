@@ -1,1 +1,2 @@
 Referenced by commit 37bf71ad047, Fix T83588: Crash with Shrink/Fatten and Offset Even
+Referenced by issue #83528, Point cloud receives large dimension when using geometry nodes instancing.
