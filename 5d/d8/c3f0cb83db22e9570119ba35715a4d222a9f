@@ -1,1 +1,2 @@
 Referenced by issue #66263, bloom alpha in the final render is not working.
+Referenced by issue #66270, Toggling translations in preferences changes font aliasing/hinting algorithm.
