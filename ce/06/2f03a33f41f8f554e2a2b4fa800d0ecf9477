@@ -3,3 +3,4 @@ Referenced by issue #122607, Regression: Connecting deactivated viewer node via 
 Referenced by issue #122569, Reload Scripts crashes until Extensions add-on is disabled
 Referenced by issue #122544, Node Group Assets don't show up in modifier add menu until poking the asset browser explicitly
 Referenced by issue #122503, GPv3: some points are created with random vertex color if `vertex_color` attibute exists
+Referenced by issue #122491, DOF pick in context menu grayed out
