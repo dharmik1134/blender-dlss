@@ -17,3 +17,4 @@ Referenced by issue #62125, snapping not working if invisible object is between 
 Referenced by issue #62111, Blender hangs switching to Edit Mode with Material Panel visible
 Referenced by issue #62112, Blender miscounts object faces
 Referenced by issue #62114, Wireframe mode selection: selects backside objects when clicking frontside object in 3d-window
+Referenced by issue #62107, Proportional editing menu disappears after I delete object
