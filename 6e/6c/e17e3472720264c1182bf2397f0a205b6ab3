@@ -2,3 +2,4 @@ Referenced by issue #122081, 4.2 Extensions Platform Slow Download Times
 Referenced by issue #122082, 4.2 Can't Type Values Into Shader Node Popups
 Referenced by issue #122003, EEVEE Next: Magenta lights when area light size set to 0
 Referenced by issue #121943, b4.2 alpha - py scripting - import external library / module - not working as expected
+Referenced by issue #121892, solve camera motion -> error
