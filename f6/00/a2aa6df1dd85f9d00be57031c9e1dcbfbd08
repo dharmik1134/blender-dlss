@@ -1,2 +1,3 @@
 Referenced by issue #98298, Regression: Attribute capture yields broken results
 Referenced by issue #98306, Convex Hull drops verts when done on a circle
+Referenced by issue #98283, Regression: crash when opening file that has (physics) modifier on library override object
