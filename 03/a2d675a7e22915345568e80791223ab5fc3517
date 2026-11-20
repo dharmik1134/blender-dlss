@@ -9,3 +9,4 @@ Referenced by issue #134810, Grease Pencil - Keyframing Layer "Hide" option does
 Referenced by issue #134784, Regression: Object 'bounds' & 'wire' behavior changed while in cycles render preview
 Referenced by issue #134774, Converting camera doesn't do anything
 Referenced by issue #134764, New node placement is inaccurate on very large nodetree
+Referenced by issue #134746, Action Editor Action Slot "summary" shows keyframes of hidden bones [that cannot be interacted with properly]
