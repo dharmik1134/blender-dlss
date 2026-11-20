@@ -1,2 +1,3 @@
 Referenced by issue #134478, WIP: Fix #127767: bpy.app.handlers could run in a read-only state
 Referenced by issue #131268, Python: Property error on rendering when using set/get, update and handlers on interdependent props
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
