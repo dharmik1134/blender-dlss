@@ -4,3 +4,4 @@ Referenced by issue #88160, Grease Pencil Keyframe moves to the right in the dop
 Referenced by issue #88125, Timestamps in timeline header overlap when "Show Seconds" is on
 Referenced by issue #88068, Alt-I in 3D Viewport doesn't respect active keying set
 Referenced by issue #88058, Editing a value with hover+return does not accept 0 as input
+Referenced by issue #88051, Context override of bpy.ops.object.mode_set does not work
