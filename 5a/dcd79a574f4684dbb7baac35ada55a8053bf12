@@ -1,2 +1,3 @@
 Referenced by issue #163481, Cycles: OptiX OSL can not handle 12 or more closures
 Referenced by issue #163047, Revert "Compositor: Optimize pixel operations by folding single inputs"
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
