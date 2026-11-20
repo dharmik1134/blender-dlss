@@ -8,3 +8,4 @@ Referenced by issue #66714, Face center dots appear in X-ray mode despite settin
 Referenced by issue #66694, Pick camera focus distance not work in 2.8
 Referenced by issue #66699, Material Preview "World" option doesn't work in Eevee
 Referenced by issue #66704, Blender 2.8 crashing on 16bit 16K PNG textures
+Referenced by issue #66683, Edge slide with X-mirror and Topology mirror crashes
