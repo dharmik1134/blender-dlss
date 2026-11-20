@@ -1,1 +1,2 @@
 Referenced by issue #103616, Shader nodes are out of view when opening files from elsewhere
+Referenced by issue #103605, MacOS Metal GPU backend: geometry - parametric shader node has no output
