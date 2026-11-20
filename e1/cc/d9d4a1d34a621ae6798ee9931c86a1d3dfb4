@@ -22,3 +22,4 @@ Referenced by issue #113802, Very long error message when rendering with optix
 Referenced by issue #113778, Unlinked collections that are under another collection reappear when loading a scene
 Referenced by issue #113647, Can't find the name of my Vertex Group
 Referenced by issue #113616, bpy.msgbus.subscribe_rna Cannot be triggered
+Referenced by issue #113209, Graph Editor: "Only selected keyframes Handles" option does not work
