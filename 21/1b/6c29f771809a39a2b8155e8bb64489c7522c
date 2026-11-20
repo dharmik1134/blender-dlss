@@ -69,3 +69,4 @@ Referenced by issue #78273, "Make Single User -> Object" does not do anything to
 Referenced by issue #78251, cut geometry to create new, error
 Referenced by issue #78258, Custom Navigation is not working in Sculpt Mode
 Referenced by issue #78261, GPencil: Keyframes Merging create wrong result
+Referenced by issue #78243, Mantaflow: changing 'upres' value for noise destroys sim bake (using 'modular' cache)
