@@ -42,3 +42,4 @@ Referenced by issue #110466, Crashing in `draw_subdiv_create_requested_buffers`
 Referenced by issue #110414, All sculpting brush had jagged influence on this particular mesh.
 Referenced by issue #110367, Regression: Grease Pencil Sculpt Grab with Subdivision Modifier moves points outside of brush influence.
 Referenced by issue #110336, Regression: Speaker ignoring of the starting position in NLA track
+Referenced by issue #110246, Cannot create visible link to/from mix shader node via API
