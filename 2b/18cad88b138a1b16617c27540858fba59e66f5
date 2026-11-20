@@ -60,3 +60,4 @@ Referenced by issue #133578, Smooth by Angle node group gets duplicated on every
 Referenced by issue #133415, context.property does not return correct bpy.types.ID
 Referenced by issue #133401, Setting tooltips on sockets via Python doesn't work
 Referenced by issue #133290, "Origin to Center of Mass" keeps changing origin
+Referenced by issue #133202, greasepencil
