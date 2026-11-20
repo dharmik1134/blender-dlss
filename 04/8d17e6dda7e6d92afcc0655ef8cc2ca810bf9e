@@ -2,3 +2,4 @@ Referenced by commit d0504a9fbbe, Fix: Assert in Object.ray_cast for meshes with
 Referenced by commit 1643f864825, Fix: missing sycl8.dll when compiling without Cycles on Windows
 Referenced by issue #166880, Fix: Assert in Object.ray_cast for meshes without faces
 Referenced by issue #166586, Ray cast node artifacts. differs from 5.2
+Referenced by issue #164409, Hair Curves on edges resist grooming
