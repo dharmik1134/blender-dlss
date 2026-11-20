@@ -1,3 +1,4 @@
 Referenced by issue #115977, Regression: Sculpt: Clay Thumb brush extra offset
 Referenced by issue #115024, Regression: Weird details on custom brushes in sculpt mode
 Referenced by issue #111563, Regression: Crash in sculpt mode
+Referenced by issue #111536, EEVEE: Shader error for incorrect type connected to a AOV Output
