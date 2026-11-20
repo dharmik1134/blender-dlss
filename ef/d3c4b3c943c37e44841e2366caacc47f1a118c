@@ -1,1 +1,2 @@
 Referenced by commit 5b2771cd0c3, Cleanup: replace copy-by-value with const reference
+Referenced by commit 7249b78b6b6, Fix #124545: Axis constraints in knife failing
