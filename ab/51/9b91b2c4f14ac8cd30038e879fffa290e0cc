@@ -1,3 +1,4 @@
 Referenced by issue #70616, Mix shader bug
 Referenced by issue #70584, Heavy EXR images use too much memory when loading them (e.g. multi-threaded thumbnail generation causes swapping)
 Referenced by issue #70586, principled shader alpha bleeding issues in Eevee
+Referenced by issue #70571, Mask brush freezes with "Topology Automasking"
