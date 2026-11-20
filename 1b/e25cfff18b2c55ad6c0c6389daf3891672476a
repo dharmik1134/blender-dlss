@@ -66,3 +66,4 @@ Referenced by issue #108395, remesh
 Referenced by issue #108379, Object Names not Displaying
 Referenced by issue #108355, Problems with edit and object mode
 Referenced by issue #108334, Normal map node worked is not correct
+Referenced by issue #108300, Random rectangles 'missing' when rendering with optix + motion blur
