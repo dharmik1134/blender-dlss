@@ -5,3 +5,4 @@ Referenced by issue #159717, Blender's Cloth Dynamics node causes crash if colli
 Referenced by issue #159710, Opening/closing panels reevaluates geometry nodes modifier
 Referenced by issue #159684, Blender 5.2.0 Freezes when opening Grease Pencil file unless I saved in Object Mode
 Referenced by issue #159689, Grease Pencil: Auto Normalization option in weight paint mode doesn't work
+Referenced by issue #159643, "Rake" toggle doesn't work unless a texture is assigned
