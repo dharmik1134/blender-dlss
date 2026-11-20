@@ -15,3 +15,4 @@ Referenced by issue #82776, Sequencer: Driver on any strip property does not inv
 Referenced by issue #82780, Blender crash when I use AMD 5700XT opencl render victor test.
 Referenced by issue #82740, Drivers on movie clip datablock crash on file open
 Referenced by issue #82744, UV unwrap margins with «smart uv project» are not even.
+Referenced by issue #82721, Strange black crack appear on small scale object. Transparent BSDF have issue.
