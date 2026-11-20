@@ -4,3 +4,4 @@ Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on
 Referenced by issue #109218, Frame change handler no longer entered when playback stops
 Referenced by issue #108348, Magic UV : smooth uv tool error
 Referenced by issue #107608, Changing color for simulation zone doesn't save.
+Referenced by issue #107613, Different rounding the same dimension in Viewport Num Panel
