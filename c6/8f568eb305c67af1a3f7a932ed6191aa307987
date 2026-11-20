@@ -2,3 +2,4 @@ Referenced by issue #119191, Unable to snap to curve if the curve object has a d
 Referenced by issue #115906, Regression: Freeze bug when changing a frame attribute in the geo node editor
 Referenced by issue #114349, Switch type to not showing any menu inside shador editor
 Referenced by issue #114251, Regression: Compare Node Angle gets auto disconnected on reload
+Referenced by issue #113993, Bevel: Cutoff intersection type crashes Blender
