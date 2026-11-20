@@ -4,3 +4,4 @@ Referenced by issue #124335, Compositor (?) Crash in Rendered Mode when Using An
 Referenced by issue #124307, EEVEE NEXT make blender not responding
 Referenced by issue #124311, Toggling overlays on/off triggers EEVEE viewport update
 Referenced by issue #124312, Jagged DOF blurred edges in EEVEE Next
+Referenced by issue #124298, Compositor: Cryptomatte node lagging UI in certain cases
