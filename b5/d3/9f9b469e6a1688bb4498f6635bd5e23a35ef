@@ -1,3 +1,4 @@
 Referenced by issue #86087, Assert when changing compositor node value or invoking tooltip
 Referenced by issue #85997, No UVs after unwrap of extruded circle in "follow active quads"mode
 Referenced by issue #85979, Geometry nodes warning of missing attributes even when the geometry contains no data
+Referenced by issue #85981, Undo on linked rig with overrides loses custom shapes
