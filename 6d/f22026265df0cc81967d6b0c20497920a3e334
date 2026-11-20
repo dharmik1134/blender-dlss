@@ -1,0 +1,1 @@
+Referenced by issue #158798, Undoing an action on a strip type then trying to access a python variable referencing it causes crash
