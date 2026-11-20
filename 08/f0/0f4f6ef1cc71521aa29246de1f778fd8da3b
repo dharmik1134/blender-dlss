@@ -1,2 +1,3 @@
 Referenced by issue #84392, Mirroring object causes cloth sim collision detection error.
 Referenced by issue #84399, Blender is crashed when the properties are dynamically created by bpy.types.CollectionProperty
+Referenced by issue #84370, Sculpt: Line Project doesn't work with Shape Keys
