@@ -8,3 +8,4 @@ Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orth
 Referenced by issue #115194, Deleting Basis Shape Key reverts to previous deleted Shape Key
 Referenced by issue #115199, 3D Viewport -> View -> Asset Shelf appears in unsupported modes and does nothing
 Referenced by issue #115202, Crash when using node tool with Set Selection node in object mode
+Referenced by issue #115155, Pressing a key over the pie operator results in a double execution.
