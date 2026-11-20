@@ -16,3 +16,4 @@ Referenced by issue #64544, Boolean modifier difference not working properly, wh
 Referenced by issue #64545, Texture Paint mode color picker hotkey crash when object has UV
 Referenced by issue #64438, Collection Instance object highlight wrong
 Referenced by issue #64391, Adding a "generate" modifier to a curve object leads to a crash
+Referenced by issue #64371, Debug Build - crash when switching to Video Editing workspace
