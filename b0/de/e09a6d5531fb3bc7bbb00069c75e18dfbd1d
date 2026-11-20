@@ -3,3 +3,4 @@ Referenced by issue #61039, Crash switching to wire shading with smoke simulatio
 Referenced by issue #60840, Multires modifier memory leak
 Referenced by issue #60728, Eevee doesn't render sequenced textures
 Referenced by issue #60693, Messy Shading of Multiple-Faced Flat Surfaces in Workbench Matcap Rendered View
+Referenced by issue #60696, Crash on Cycles render at end of render
