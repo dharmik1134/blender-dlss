@@ -2,3 +2,4 @@ Referenced by issue #71138, cube volumetric shader in eevee
 Referenced by issue #71105, Crash undoing cut hairs in particle edit with interpolated hairs enabled
 Referenced by issue #71106, Library Override: crash when adding a mesh to an overriden collection (after save/reload of the blend file)
 Referenced by issue #71069, Material users stays at multiple users after joining multiple objects to be only one object
+Referenced by issue #71053, Poly Build tool crashes blender when deleting vertices
