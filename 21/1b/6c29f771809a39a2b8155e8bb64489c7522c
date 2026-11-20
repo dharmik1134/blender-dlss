@@ -92,3 +92,4 @@ Referenced by issue #78161, Workbench refactor causes significant performance re
 Referenced by issue #78146, Scroll bar use crashes blender
 Referenced by issue #78135, "Cursor to selected" give wrong cursor position
 Referenced by issue #78137, F3 search related bug.
+Referenced by issue #78141, Child (text) of a parent (uv sphere) influenced by physics (ball roll on a slope) follows the parent on the 3D viewport but not on the final rendering (.png)
