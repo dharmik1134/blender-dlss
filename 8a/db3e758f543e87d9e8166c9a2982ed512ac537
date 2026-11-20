@@ -6,3 +6,4 @@ Referenced by commit 928e654b9a3, Fix: Draw: Attribute Viewer doesn't work
 Referenced by issue #165027, Viewport: improve object visibility/selectability behavior
 Referenced by issue #154075, Instances of active sculpt object are invisible
 Referenced by issue #149139, Fix #149095: Instanced GP objects rendered in wrong order
+Referenced by issue #148411, Fix #148254: Broken negative scale instances
