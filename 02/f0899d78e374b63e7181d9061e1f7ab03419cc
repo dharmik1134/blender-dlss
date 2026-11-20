@@ -78,3 +78,4 @@ Referenced by issue #166635, Integer vector intercepts color socket noodle after
 Referenced by issue #166638, Editing meshes with a smooth corrective modifier can cause a crash
 Referenced by issue #166640, Vulkan: Compiling EEVEE shaders for blender-5.3-splash.blend uses a lot of RAM, can can lead to a crash
 Referenced by issue #166624, Text jitter when Zooming on Newly added "Comment" in Geometry Nodes
+Referenced by issue #166625, Blender 5.3 crashes when rendering
