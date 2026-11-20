@@ -2,3 +2,4 @@ Referenced by commit 791b0745fd3, Fix: `ID_CHECK_UNDO` macro has operator preced
 Referenced by commit 45ff1619f31, Fix: Editor changes to tool-settings push unnecessary undo steps
 Referenced by issue #138413, Changes to local Brush AssetMetaData from Asset Browser doesn't push undo step
 Referenced by issue #135754, Fix: `ID_CHECK_UNDO` macro has operator precedence issues
+Referenced by issue #134836, Fix: Editor changes to tool-settings push unnecessary undo steps
