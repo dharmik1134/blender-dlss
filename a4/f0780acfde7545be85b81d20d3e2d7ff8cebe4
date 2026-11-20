@@ -1,3 +1,4 @@
 Referenced by issue #91112, Newer version of the Blender 3 Alpha runing problems in my computer
 Referenced by issue #88318, Scene locking up, minimal activity, no big work, 3 parts in the scene total.
 Referenced by issue #88320, Alpha Blend 50% Opacity has a very odd reaction
+Referenced by issue #88288, Eevee clamping color values when viewport rendering and using viewport HDRI
