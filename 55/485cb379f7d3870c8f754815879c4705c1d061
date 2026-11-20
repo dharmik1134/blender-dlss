@@ -91,3 +91,4 @@ Referenced by issue #106137, Glitch
 Referenced by issue #106132, (Linux; AMD Radeon GPU) Rendering a complex scene with eevee crashes desktop environment / causes rendering and viewport artifacts
 Referenced by issue #106106, .blend file crashing
 Referenced by issue #106108, No longer possible to grab & move strips frame by frame by clicking on the arrows left and right of the displayed time
+Referenced by issue #106111, Sub-division modifier is not displaying anything
