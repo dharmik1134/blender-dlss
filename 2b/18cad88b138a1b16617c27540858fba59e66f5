@@ -57,3 +57,4 @@ Referenced by issue #133999, Unable to edit NLA start/end frame on library overr
 Referenced by issue #133789, Freestyle edges of objects from collections are not retained when realizing instances with geometry nodes
 Referenced by issue #133627, rotating from the front view, also affects X and Z rotation
 Referenced by issue #133578, Smooth by Angle node group gets duplicated on every object append
+Referenced by issue #133415, context.property does not return correct bpy.types.ID
