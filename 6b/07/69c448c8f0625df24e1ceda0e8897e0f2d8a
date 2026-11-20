@@ -1,2 +1,3 @@
 Referenced by issue #125506, GP Objects Flicker in Video Sequencer when Material Preview mode.
 Referenced by issue #114193, Blender adds Auto smooth to various objects and makes undo very slow
+Referenced by issue #113860, Crash if you assign an empty name to the node group interface.
