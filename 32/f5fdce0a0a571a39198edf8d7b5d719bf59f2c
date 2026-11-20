@@ -33,3 +33,4 @@ Referenced by issue #141723, macOS: Unwanted character ‘c’ inserted into Tex
 Referenced by issue #141505, Modifying UVs in Geometry Nodes changes their order after applying the modifier
 Referenced by issue #141082, Crash During Overlap Check
 Referenced by issue #140947, Edge case copying error involving drivers and shape keys
+Referenced by issue #140757, Cycles loads unused packaged textures when using material overrides
