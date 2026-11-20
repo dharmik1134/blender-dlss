@@ -61,3 +61,4 @@ Referenced by issue #67739, Freezed when resize new added metaball
 Referenced by issue #67741, World Editor Mapping node does not update if one of viewports is in Look Dev Mode
 Referenced by issue #67728, Blender 2.8 rc3 - eevee kepps crashing
 Referenced by issue #67730, Control behaviour to deselect objects
+Referenced by issue #67716, After changing grid scale to custom value added plane has wrong scale and don't match grid
