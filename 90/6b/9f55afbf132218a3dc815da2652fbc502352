@@ -6,3 +6,4 @@ Referenced by issue #98153, Regression: fail to save image through python using 
 Referenced by issue #98142, Bevel modifier still pinching with arc miter
 Referenced by issue #98128, Regression: EEVEE: Default Cube is black on Intel
 Referenced by issue #98108, The alembic exporter does not export edges
+Referenced by issue #98115, Node system - Alt-click won't unlink the nodes and reconnect the node tree
