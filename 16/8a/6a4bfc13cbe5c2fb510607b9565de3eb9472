@@ -12,3 +12,4 @@ Referenced by issue #59129, Hue/saturation change in Shader editor- Hue value ch
 Referenced by issue #59136, Crash whenever subsurface modifier is applied
 Referenced by issue #59111, "Disable collection in renders" can't be controlled individually by View layers (Render layers)
 Referenced by issue #59112, Pinning data block display changes window content
+Referenced by issue #59117, minor UI positioning issue with the side menu
