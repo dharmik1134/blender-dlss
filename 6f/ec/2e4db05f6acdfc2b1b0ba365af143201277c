@@ -1,2 +1,3 @@
 Referenced by issue #78237, NLA colors black and broken
 Referenced by issue #78225, Viewport vertex color mode: now it uses only sculpt vertex colors, even if datablock do not exist
+Referenced by issue #78215, 2.9 Eevee shadow pass give incorrect results when motion blur steps more then 1
