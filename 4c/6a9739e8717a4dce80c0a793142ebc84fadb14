@@ -1,2 +1,3 @@
 Referenced by commit d7f13b07716, Fix: Theme update script writing wrong data to theme presets
 Referenced by issue #166138, Fix: Theme update script writing wrong data to theme presets
+Referenced by issue #166071, Regression: Alt click tool prompt causes an error
