@@ -1,3 +1,4 @@
 Referenced by issue #157315, Regression: Gradient Texture Control Works Differently on Positive and Negative Mesh Positions
 Referenced by issue #149938, The difference between the display of CPU and GPU in VSE
 Referenced by issue #149866, Hotkeys do not work in the editor while the cursor is over the header
+Referenced by issue #149785, Animation player does not transform Linear EXRs to Scene referred.
