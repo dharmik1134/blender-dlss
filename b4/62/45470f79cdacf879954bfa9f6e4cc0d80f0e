@@ -17,3 +17,4 @@ Referenced by issue #63809, Self-intersection knife ignores some self-intersecti
 Referenced by issue #63812, bpy.ops.object.transform_apply no working after physics simulation
 Referenced by issue #63801, Blender 2.80 - Intel HD Graphics Glitch: Reference Image "cover" objects instead of appearing under them.
 Referenced by issue #63803, Toggle Fullscreen Area: Shortcut and Search not functional
+Referenced by issue #63784, Diffuse becomes black when connecting a transmissive Principled BSDF to a Mix Shader node in EEVEE
