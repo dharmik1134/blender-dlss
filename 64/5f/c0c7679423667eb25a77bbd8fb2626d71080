@@ -7,3 +7,4 @@ Referenced by issue #87102, Attribute Compare node is writing vertex-groups with
 Referenced by issue #87091, "Mark Asset" meshobject with Softbody causes Blender to crash
 Referenced by issue #87094, Transform node after Point Instance causes issues
 Referenced by issue #87096, BUG attribute mis-match when writting vertex-colors layers
+Referenced by issue #87082, Smooth Stroke function in Grease Pencil not affecting Thickness of stroke when Repeat has value of 1
