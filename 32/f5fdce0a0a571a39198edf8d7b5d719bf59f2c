@@ -52,3 +52,4 @@ Referenced by issue #139415, Copy and paste betwen blenders not working in video
 Referenced by issue #139296, Missing Connections in Geometry Nodes and Shader Editor
 Referenced by issue #139037, Struggling to find the Dimension in the Noise texture in Shade editor
 Referenced by issue #138965, FunctionNodeSeparateTransform nodes does not support negative scale
+Referenced by issue #138913, Inconsistency in Light Sample Spread Timing
