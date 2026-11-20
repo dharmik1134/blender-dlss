@@ -18,3 +18,4 @@ Referenced by issue #47720, First or second frame messes up in movie clip editor
 Referenced by issue #47721, viewport preview bounding box dotted line moves near sculpt brush during sculpting with multiresolution modifier
 Referenced by issue #47702, Freestyle not fully drawing edge marked lines in Blender Render
 Referenced by issue #47711, Cloth simulation bug
+Referenced by issue #47695, shows purple (pink) if I connect .exr images to background shader. Cycles.
