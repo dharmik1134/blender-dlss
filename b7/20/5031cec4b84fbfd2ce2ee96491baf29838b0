@@ -20,3 +20,4 @@ Referenced by issue #92688, It is not possible to append objects which are part 
 Referenced by issue #92641, Undoing texture paint stroke randomly undoes one additional operation
 Referenced by issue #92619, ERROR - Arabic letters
 Referenced by issue #92600, Ctrl+B is making red Dots instead
+Referenced by issue #92543, cycles GPU render failure. error 46 invalid kernel name
