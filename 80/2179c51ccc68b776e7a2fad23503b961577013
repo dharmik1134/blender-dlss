@@ -34,3 +34,4 @@ Referenced by issue #145614, Blender app window always opens smaller on osx sequ
 Referenced by issue #145429, Nested Linked Rig crashes Blender - Error: Cannot set slot without an assigned Action. - ACCESS VIOLATION
 Referenced by issue #145339, Blender 4.5.1 crashes on startup with SharedMemory : handle_: File exists (Linux Mint 22.1)
 Referenced by issue #145203, Switching armatures in pose mode fails when behind mesh
+Referenced by issue #145031, Workbench render with matcap lighting becomes whitened after one frame
