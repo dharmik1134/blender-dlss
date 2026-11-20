@@ -10,3 +10,4 @@ Referenced by issue #140096, Glass is bug on Blender 4.5 Beta
 Referenced by issue #140081, blender 4.5 cycle render bug
 Referenced by issue #140083, Crash on closing due to custom socket (assert in debug build)
 Referenced by issue #140085, Blender 4.5 Tooltip Bug or UI Mistake In Blender 4.5, the tooltip for:  🧹 Clean Channels
+Referenced by issue #140072, UV Stretch ANGLE Overlay always shows green in 4.5 beta (works correctly in 4.4)
