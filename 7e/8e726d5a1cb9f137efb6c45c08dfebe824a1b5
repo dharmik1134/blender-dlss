@@ -1,2 +1,3 @@
 Referenced by commit a0432d4ec25, Fix: Potential crash with certain pose brush settings
 Referenced by issue #154123, Workbench Radial Tiling Render fails in background mode with Vulkan on Intel Arc
+Referenced by issue #153496, Fix: Potential crash with certain pose brush settings
