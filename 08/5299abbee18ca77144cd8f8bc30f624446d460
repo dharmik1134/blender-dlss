@@ -4,3 +4,4 @@ Referenced by issue #144586, Linux is less performant than windows which doesn't
 Referenced by issue #144500, Opening Blender in command line with `--app-template` sets the channel names in a different langage
 Referenced by issue #139578, Texture Paint brush does not affect faces partially behind viewport clipping plane
 Referenced by issue #139361, Inconsistent Output from Glare Node in Compositor when Zooming Viewport
+Referenced by issue #139357, Z-fighting between objects with shared material using custom property for alpha transparency
