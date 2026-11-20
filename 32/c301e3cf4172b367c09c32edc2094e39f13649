@@ -11,3 +11,4 @@ Referenced by issue #150306, EEVEE recompiling shaders for every minor adjustmen
 Referenced by issue #149965, Tangent problems in Blender 5.0
 Referenced by issue #149334, Fix #149154: Shader Nodes: treat unlinked inputs of muted nodes as dangling
 Referenced by issue #149219, reroute nodes affect node output + muting mix node regression
+Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and is affected by unconnected input)
