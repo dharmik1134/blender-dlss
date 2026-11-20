@@ -42,3 +42,4 @@ Referenced by issue #100288, Dragging  NLA strips on the same track crashes
 Referenced by issue #100289, Base color as Single Image after changes is not restored after change to other (eg. generated)
 Referenced by issue #100272, Edit mode has two different knife tools
 Referenced by issue #100258, Regression: Geometry Nodes > Spline Parameter > Factor Output
+Referenced by issue #100229, Auto keyframe icon not update highlight icon in UI when press a shotcut key
