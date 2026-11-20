@@ -1,2 +1,3 @@
 Referenced by issue #69973, TexBlendNode Python property tooltip incorrect
 Referenced by issue #69259, Brick texture in Eeeve - crash when changing parameters
+Referenced by issue #68971, problem saving/loading driver on shader node
