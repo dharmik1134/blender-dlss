@@ -10,3 +10,4 @@ Referenced by issue #47519, Cycles GPU Render
 Referenced by issue #47520, Compositor Node "Filter" Outputs clear image
 Referenced by issue #47506, Crash when right click (selection) - intel driver
 Referenced by issue #47507, Blender crashes when OpenSubdiv is enabled upon deselect+reselect of subdivided object
+Referenced by issue #47510, GPU Smoke crashes NVIDIA Driver
