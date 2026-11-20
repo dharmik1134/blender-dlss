@@ -6,3 +6,4 @@ Referenced by issue #86944, Regression: artefacts in video between Keyframes in 
 Referenced by issue #86937, Storing Vertex colors  doubles values and change color
 Referenced by issue #86939, Cycles rendered view refresh on GPU
 Referenced by issue #86940, Crash with certain file. Sculpt mode. Vertex color fill + edge.
+Referenced by issue #86941, Recursive cleanup clears all opened texts
