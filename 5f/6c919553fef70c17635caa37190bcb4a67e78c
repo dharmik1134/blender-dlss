@@ -1,3 +1,4 @@
 Referenced by issue #146349, 3D cursor does not snap to locations behind viewport
 Referenced by issue #136360, Blender 4.4 can crash with certain compositor setups
 Referenced by issue #135071, Vertex Parenting Not Maintained After Geometry Nodes Evaluation in Some Cases
+Referenced by issue #135068, Blender Crashes while adding camera or going to camera mode
