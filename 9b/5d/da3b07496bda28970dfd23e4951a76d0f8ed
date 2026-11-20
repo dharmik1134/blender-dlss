@@ -1,1 +1,2 @@
 Referenced by commit 381fe684e20, GHOST: only use GHOST_PRINT when WITH_GHOST_DEBUG is enabled
+Referenced by issue #99268, Geometry Node + Lines Art causes memory leak and crash
