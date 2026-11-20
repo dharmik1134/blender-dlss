@@ -19,3 +19,4 @@ Referenced by issue #80603, Inverted alpha when rendering in workbench
 Referenced by issue #80589, Translations in python scripts are missing.
 Referenced by issue #80238, Crash on Node Tree Custom Property Update function
 Referenced by issue #80187, Right click crash
+Referenced by issue #80186, Right click crash(only in shading viewport)
