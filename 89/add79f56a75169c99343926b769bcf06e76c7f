@@ -1,2 +1,3 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #152746, Copy Paste From Float Curve to RGB Curve Crashes Blender.
+Referenced by issue #152668, UI and shader visual artifacts on blender 5.0.x w/ Vulkan and Intel Integrated Arc graphics
