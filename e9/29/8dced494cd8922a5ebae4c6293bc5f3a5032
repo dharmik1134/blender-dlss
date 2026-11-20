@@ -5,3 +5,4 @@ Referenced by issue #129782, Missing theming in the channels in dope sheet in ac
 Referenced by issue #129494, Cryptomatte Output misaligned in viewport camera view
 Referenced by issue #129490, Anim: Action editor not longer shows invalids channels, only when all slot users are in error
 Referenced by issue #129461, Grease Pencil: Sample Index (Layer) raises an error and says Grease Pencil is an unsupported geometry type
+Referenced by issue #129423, Library override can't override geometry nodes field socket name
