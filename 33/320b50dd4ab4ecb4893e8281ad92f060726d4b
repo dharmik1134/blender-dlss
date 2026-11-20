@@ -6,3 +6,4 @@ Referenced by issue #128867, Geometry Nodes: Warning Node doesn't work inside a 
 Referenced by issue #128839, Regression: Converting to mesh doesn't apply shape keys anymore
 Referenced by issue #128820, Regression: Sculpt: Mask filters are bugged when used on partially hidden mesh
 Referenced by issue #128810, Brush Assets Popover: selecting a library from the menu, also selects whatever is underneath the menu in the catalog tree
+Referenced by issue #128797, Custom property Data-Block Type only has Object ID Type
