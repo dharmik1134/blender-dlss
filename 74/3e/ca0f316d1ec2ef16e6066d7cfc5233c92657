@@ -1,2 +1,3 @@
 Referenced by issue #81431, Optix corrupt render (incomplete scene translated)
 Referenced by issue #81414, FADE INNACTIVE GEOMETRY MODE doesn't work properly with COLLECTION INSTANCES
+Referenced by issue #81422, Converting object to mesh removes disabled modifiers
