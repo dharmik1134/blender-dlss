@@ -7,3 +7,4 @@ Referenced by issue #146250, Linear Gizmos cause continual geometry node evaluat
 Referenced by issue #146231, Bundles don't support single values (geometry nodes)
 Referenced by issue #146211, Crash when attaching viewer node in geometry nodes
 Referenced by issue #146205, keyframing hide_viewport and vertex coords leads to assert-fail
+Referenced by issue #146143, macOS: UI test failures after upgrade to macOS 15.6
