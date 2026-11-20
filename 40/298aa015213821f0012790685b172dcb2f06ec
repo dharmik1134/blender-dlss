@@ -6,3 +6,4 @@ Referenced by issue #154095, Border Cropping + walk navigation causes EEVEE came
 Referenced by issue #154084, Reference Spheres are not shown in camera view if the passpartout is 1
 Referenced by issue #154086, Unknown geometry node causes Blender to crash when opening file in 5.0+
 Referenced by issue #154073, Emissions volume and Displacement Material Surface setting in Material Preview cause crash on MacOS
+Referenced by issue #154075, Instances of active sculpt object are invisible
