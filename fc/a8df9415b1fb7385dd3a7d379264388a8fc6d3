@@ -17,3 +17,4 @@ Referenced by issue #112555, changing to wireframe immediate crash.  Seems relat
 Referenced by issue #112541, Crash when hovering "Set Tool by Name" in popup menu
 Referenced by issue #112526, compositor performance issue when larger empty area surrounding the image
 Referenced by issue #112532, Objects become hidden when navigating the viewport
+Referenced by issue #112510, Unmasked by changing the parameter of smooth in weight paint.
