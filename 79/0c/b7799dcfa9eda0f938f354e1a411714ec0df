@@ -1,3 +1,4 @@
 Referenced by issue #62833, Commandline Rendering keeps synchronizing and doesn't start rendering
 Referenced by issue #61857, Eevee dephth of field not working if the camera is in orthographic mode.
 Referenced by issue #61769, Zooming to 'max' ends up disabling Zooming & Panning
+Referenced by issue #61741, motion tracking backwards slower
