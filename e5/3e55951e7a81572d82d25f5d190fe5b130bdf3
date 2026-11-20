@@ -72,3 +72,4 @@ Referenced by issue #112381, Blender deleted my entire projects folder
 Referenced by issue #112368, 90 degree rotation break attribute statistics min max reading.
 Referenced by issue #112372, Set Material Index node does not work on some GN-created geometry
 Referenced by issue #112354, Problem with the display of vertex weight values in Blender 3.6.2
+Referenced by issue #112356, HIP doesn't work
