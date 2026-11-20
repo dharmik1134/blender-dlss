@@ -1,1 +1,2 @@
 Referenced by issue #150187, Selection Highlighting is Broken for Grease Pencil Strokes
+Referenced by issue #143856, Data Race condition: Editing selection of multiple curves provocate parallel depsgraph tag
