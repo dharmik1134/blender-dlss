@@ -1,1 +1,2 @@
 Referenced by issue #106366, Missing exceptions in Quick Fur operator
+Referenced by issue #104789, uv_layers.remove() always raises error
