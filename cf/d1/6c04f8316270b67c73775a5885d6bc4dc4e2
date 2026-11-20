@@ -3,3 +3,4 @@ Referenced by issue #100214, Change in distribution seed for some faces when the
 Referenced by issue #100172, Drawing bug, Display color of the new point cloud type propagate & corrupt display color of other objects
 Referenced by issue #99900, Segfault on Linux when running third party Python library function with multithreading enabled
 Referenced by issue #89725, Crash for scipy.interpolate.Rbf
+Referenced by issue #76442, Hide Blender symbols by default on all platforms
