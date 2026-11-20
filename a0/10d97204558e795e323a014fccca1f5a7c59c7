@@ -7,3 +7,4 @@ Referenced by issue #73686, Motion Paths not working with BlenRig armatures
 Referenced by issue #73689, VSE's proxy doesn't show up anymore
 Referenced by issue #73679, Goes black when rendering
 Referenced by issue #73655, Eevee black screen on first frame
+Referenced by issue #73584, Toggle X-ray has no warning and isn't connected to the (Armature Pose Mode)
