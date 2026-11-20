@@ -2,3 +2,4 @@ Referenced by commit 99d4e7e3307, Fix: Incorrect file version for brush forward 
 Referenced by commit 1eadfb1fbf3, Fix: UnifiedPaintSetting converting values incorrectly
 Referenced by issue #141472, weight paint mode crashes
 Referenced by issue #140777, Fix: Incorrect file version for brush forward compatibility code
+Referenced by issue #140215, Vulkan: Playback speed regression.
