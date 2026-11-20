@@ -17,3 +17,4 @@ Referenced by issue #60679, Blender became crashed if try to render the scene (C
 Referenced by issue #60680, Visualization problems in 3D view with macbook air 2012
 Referenced by issue #60661, Grease Pencil displays strange dark areas on my lines when I draw using a tablet
 Referenced by issue #60662, Crash when going into 3D view: Rendered or by hitting render F12 for certain blend file.
+Referenced by issue #60667, reflection plane bug in rendered view. EEVEE
