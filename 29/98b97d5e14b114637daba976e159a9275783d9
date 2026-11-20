@@ -3,3 +3,4 @@ Referenced by issue #147843, Blender crashes in the VSE a lot
 Referenced by issue #147820, In Group Node, Arrows in Number field are not excluded from "Double Click > Open Group" Functionality.
 Referenced by issue #147810, Theme setting for Nodes outline color and visibility is missing
 Referenced by issue #147771, Noisy volumetrics
+Referenced by issue #147729, Crash scrubbing with seconds snapping if FPS is smaller than 1/2
