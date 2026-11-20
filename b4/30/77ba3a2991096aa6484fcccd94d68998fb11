@@ -5,3 +5,4 @@ Referenced by issue #92626, Snapping is Global instead of Relative
 Referenced by issue #92628, File explorer thumbnail renders as a black image when using cycles rendered preview 3.0
 Referenced by issue #92632, Linked Scenes disappear from the listing
 Referenced by issue #92618, No anti-aliasing if the object is in front of an image
+Referenced by issue #92598, Cycles Strange Light Falloff Behavior in CPU Viewport
