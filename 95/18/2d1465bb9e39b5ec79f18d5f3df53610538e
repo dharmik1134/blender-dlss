@@ -8,3 +8,4 @@ Referenced by issue #43073, 2.72 Hair render in Cycles always crashes
 Referenced by issue #42803, GPU Rendering - EARLY Out of Memory
 Referenced by issue #42566, Sending one message triggers MessageSensor twice when received
 Referenced by issue #42558, Incorrect Baking with cycles when using Cuda in Ubuntu Trusty 64bit
+Referenced by issue #42547, Seg Fault calling "wm.open_mainfile" inside a handler
