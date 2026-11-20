@@ -1,2 +1,3 @@
 Referenced by commit b02c83386bc, Fix #136061: Modeling: Always update status bar on shear/edge slide.
 Referenced by issue #136063, Fix #136061: Modeling: Always update status bar on shear/edge slide.
+Referenced by issue #136061, UI: Edge slide and Mesh Shear Status Bars Incorrectly Overridden
