@@ -10,3 +10,4 @@ Referenced by issue #63985, NLA ["COMBINE"] blend_type can't set single keys (qu
 Referenced by issue #63973, Grease Pencil Alt key to close gaps not working as expected.
 Referenced by issue #63974, View Transform settings: Filmic color management not appearing.
 Referenced by issue #63959, Selecting/deselecting with A in Edit mode
+Referenced by issue #63960, Blender video editing: Moving video / audio strips doesn't move keyframes
