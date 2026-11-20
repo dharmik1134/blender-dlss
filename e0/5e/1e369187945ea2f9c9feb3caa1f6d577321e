@@ -91,3 +91,4 @@ Referenced by issue #99513, if you hide a bone in python, you cannot unhide the 
 Referenced by issue #99517, UV Loss after appying Geometry Nodes
 Referenced by issue #99506, Crash when editing a sprinkle with geometry nodes/sub modifier
 Referenced by issue #99492, GPencil: Cached grease pencil objects renders up to 5 times faster when LineArt Modifiers are deleted after baking
+Referenced by issue #99472, Geonode: Join kills uv map
