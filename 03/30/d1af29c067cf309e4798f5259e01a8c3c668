@@ -57,3 +57,4 @@ Referenced by issue #81756, Relinking input group node
 Referenced by issue #81731, Texture paint bump map in 3D viewport banding
 Referenced by issue #81712, Nodes Object field still contains object after actual object is deleted
 Referenced by issue #81701, The socket type of a reroute node in custom tree editor
+Referenced by issue #81684, Node location not handled correctly
