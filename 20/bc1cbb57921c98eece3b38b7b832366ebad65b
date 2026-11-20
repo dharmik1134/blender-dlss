@@ -1,1 +1,2 @@
 Referenced by issue #120594, Regression: Mesh deformed through keyframes does not update normals on frame change
+Referenced by issue #120446, UI: bool props toggled only once when double-clicked inside popup dialogs
