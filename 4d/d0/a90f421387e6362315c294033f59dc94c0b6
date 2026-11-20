@@ -6,3 +6,4 @@ Referenced by issue #60132, convert hair particles to mesh
 Referenced by issue #60123, Memory leak and crash when playing with X-ray value in Wireframe mode
 Referenced by issue #60126, Weight Painting affects hidden part of mesh
 Referenced by issue #60109, Transform tool - Gizmo mode not updated in viewport
+Referenced by issue #60099, Bevel works incorrectly after spin in 2.8
