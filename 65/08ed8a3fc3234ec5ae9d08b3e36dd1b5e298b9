@@ -1,1 +1,2 @@
 Referenced by issue #119551, Crash with MetalRT when canceling a tiled render with OIDN GPU denoising
+Referenced by issue #118426, Subsurface Scattering not contibuting to lighting in the scene - CYCLES
