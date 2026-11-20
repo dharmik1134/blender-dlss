@@ -2,3 +2,4 @@ Referenced by issue #109642, Regression: Solidify crash when selecting in x-ray 
 Referenced by issue #109461, Regression: Rest Position option cause missing selection for modified mesh
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
 Referenced by issue #107573, Purging orphan data deletes used mesh
+Referenced by issue #107191, Node Search Omits Standard Nodes
