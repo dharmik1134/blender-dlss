@@ -10,3 +10,4 @@ Referenced by issue #75592, curves displayed incorrectly
 Referenced by issue #75581, Object offset doesn't work properly with Fit-curve option | Array Modifier
 Referenced by issue #75566, Wacom tablet's side switches don't work
 Referenced by issue #75567, Paint Mask Selection wireframe is broken when the mesh is subdivided by either `Subdivision` or `Multires` modifiers
+Referenced by issue #75558, Smoke Simulation Crashes when switching viewport shading mode
