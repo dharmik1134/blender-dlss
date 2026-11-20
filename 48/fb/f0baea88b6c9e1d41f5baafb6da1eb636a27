@@ -2,3 +2,4 @@ Referenced by issue #101685, c++ obj importer has wrong materials on objects
 Referenced by issue #99364, Regression: Unable to select bones with custom shape and custom shape transform override, while shape display is turned off
 Referenced by issue #95912, Crash
 Referenced by issue #95693, No updates when changing the texture mapping of texture nodes
+Referenced by issue #95694, Curve primitives build mesh can't export uv_map attribute
