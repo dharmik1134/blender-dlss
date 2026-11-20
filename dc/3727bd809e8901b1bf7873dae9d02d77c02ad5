@@ -1,1 +1,2 @@
 Referenced by commit bce21b47ba3, Fix #151639: VSE memory leak when sound strips have Preserve Pitch on and there are animations
+Referenced by commit 6e085555b6a, Fix: Lite build link error
