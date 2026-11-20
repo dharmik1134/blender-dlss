@@ -22,3 +22,4 @@ Referenced by issue #101102, Regression : Python command bpy.context.object.data
 Referenced by issue #100997, EnumProp not showing in order
 Referenced by issue #100861, Blender Shadow Caustics Produces A Black Spot
 Referenced by issue #100798, eevee takes too long to start
+Referenced by issue #100770, Crash when creating Geometry Nodes group input with Python
