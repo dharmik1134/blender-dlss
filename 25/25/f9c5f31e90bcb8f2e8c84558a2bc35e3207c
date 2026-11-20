@@ -5,3 +5,4 @@ Referenced by issue #39261, high resolution smoke doesn't collide properly with 
 Referenced by issue #39249, import key config
 Referenced by issue #39253, Fluids are broken (completely?)
 Referenced by issue #39254, Cycles GPU fails
+Referenced by issue #39242, Backface culling in sculpt mode with dynamic topology
