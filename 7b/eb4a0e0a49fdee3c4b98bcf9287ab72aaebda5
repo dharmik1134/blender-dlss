@@ -1,3 +1,4 @@
 Referenced by issue #91508, Automatic cache change in dynamic hair
 Referenced by issue #91263, Crash when selecting a folder in folder browser
 Referenced by issue #91269, invisible object renders in cycles viewport
+Referenced by issue #91255, Setting custom property value through python resets the default value
