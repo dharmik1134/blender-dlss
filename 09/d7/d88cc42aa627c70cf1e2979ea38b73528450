@@ -2,3 +2,4 @@ Referenced by issue #87558, Create only one input socket for each opposite socke
 Referenced by issue #87522, Frame selected does not take into account instanced objects
 Referenced by issue #87457, Blender crashes on printing a list
 Referenced by issue #87461, Grease Pencil: Stroke subdivide doesn't work correctly on closed shapes
+Referenced by issue #87464, EEVEE Animation crashes with Motion Blur and Displacement modifier
