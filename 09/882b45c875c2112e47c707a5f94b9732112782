@@ -3,3 +3,4 @@ Referenced by issue #150055, Cycles HIP RT + Subsurface Scattering + Motion Blur
 Referenced by issue #150042, Boolean operations are applied also to hidden objects, slowing the scene down
 Referenced by issue #150047, Does not animate
 Referenced by issue #150049, Cycles BVH2 + Subsurface Scattering + Motion Blur + Armature Animation + Spatial Splits = Blocky, Partially Transparent Render
+Referenced by issue #150021, Dropping Node Frame into Frame is no longer possible
