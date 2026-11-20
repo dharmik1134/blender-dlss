@@ -96,3 +96,4 @@ Referenced by issue #111021, Changing "Disable in Viewports" of a viewlayer-disa
 Referenced by issue #110967, 3.6 FBX exporter loses material data on meshes which share linked object data
 Referenced by issue #110942, Can't open .blend file with 3.6.1
 Referenced by issue #110951, Geometry node Mesh to Curve removes active state of active Color Attribute
+Referenced by issue #110934, There is no "vertex color" node
