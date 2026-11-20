@@ -19,3 +19,4 @@ Referenced by issue #91358, Evee crashes when rendering
 Referenced by issue #91351, force close when rendering
 Referenced by issue #91334, Vertex Connect Errors
 Referenced by issue #91338, Mouse input captured but keyboard input not on MacOS when Blender window is not focused.
+Referenced by issue #91317, Overridden properties colors (teal blue) is quite close to the blue color of enabled boolean properties.
