@@ -5,3 +5,4 @@ Referenced by issue #84002, Sculpt: Masking operations crash if multires is in p
 Referenced by issue #82187, Sculpt: Line project brush error
 Referenced by issue #82188, Sculpt: Grag Silhouette and mirror error
 Referenced by issue #81854, Crash in undoing switch from sculpt to edit mode and back.
+Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
