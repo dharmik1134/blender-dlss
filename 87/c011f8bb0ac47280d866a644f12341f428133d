@@ -1,3 +1,4 @@
 Referenced by commit d7fa455e666, Fix #144760: Some (Input) Nodes not changeable in Properties Editor
 Referenced by commit 7f07124d30f, Fix #141847: Input node properties missing in sidebar
 Referenced by issue #144993, Fix #144760: Some (Input) Nodes not changeable in Properties Editor
+Referenced by issue #144760, Value Node not changeable in Properties Window
