@@ -70,3 +70,4 @@ Referenced by issue #79355, Image editor switches to another image when going to
 Referenced by issue #79356, Windows 10 Start Menu and Taskbar Visual Appearance Issues for Microsoft Store Installations
 Referenced by issue #79357, Blender VES crashing when performing cuts in Video/Audio strips
 Referenced by issue #79361, Child only respects rotation of parent if driver expression driving Z rotation of parent is not multiplied by -1 (or otherwise made negative)
+Referenced by issue #79363, 2 macOS issues:  grease pencil fast draw and snake hook brush
