@@ -7,3 +7,4 @@ Referenced by issue #91241, Texture Switch node crashes blender when connected
 Referenced by issue #91242, Asset Browser: crash when the Object Info node is connected to the Group Output with certain types of objects
 Referenced by issue #91230, Crash on canceling move of GPencil Frame in Dopesheet
 Referenced by issue #91236, Asset Browser: crash when linking/appending an asset made from a collection containing certain types of objects like a camera, a light...
+Referenced by issue #91238, Geometry Nodes Point instance Geometry Crashes When Connecting Group Input to the Instance Geometry Socket
