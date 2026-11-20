@@ -1,2 +1,3 @@
 Referenced by issue #158737, 44x increase in memory usage for geometry nodes + mesh unions
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
+Referenced by issue #155798, subdiv broken
