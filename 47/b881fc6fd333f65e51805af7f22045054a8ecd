@@ -10,3 +10,4 @@ Referenced by issue #139643, Cycles: Koro benchmark slowdown with SDK 6.4
 Referenced by issue #139645, Asset Browser: Incorrect rendering of preview if it is made with Capture Screenshot Preview
 Referenced by issue #139646, gpu.state.scissor_test_set does not work properly
 Referenced by issue #139648, Crash when capturing screenshot preview with selection over window edges
+Referenced by issue #139629, ProRes 4444 export with an alpha channel doesnt render properly in Adobe Premiere, After Effects, and Davinci Resolve
