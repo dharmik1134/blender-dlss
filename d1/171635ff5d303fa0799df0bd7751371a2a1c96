@@ -3,3 +3,4 @@ Referenced by issue #130501, GPv3: Stroke primitive creates extra Black material
 Referenced by issue #130421, Grease pencil Airbrush & Soft Pencil preset brushes automatically create new greyed out material when used at startup.
 Referenced by issue #130382, Unexpected geometry deletion during on sculpt mode
 Referenced by issue #130357, Select by a non-boolean attribute.
+Referenced by issue #130339, setting "Max Shader Compilation Subprocesses" to anything above 0 leads to NDOF navigation to fail a few seconds after loading a file
