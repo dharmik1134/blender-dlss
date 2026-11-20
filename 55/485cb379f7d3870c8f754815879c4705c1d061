@@ -75,3 +75,4 @@ Referenced by issue #106259, Blender 3.x wont open with USB-HDMI display adapter
 Referenced by issue #106260, Blender closes immediately after opening: EXCEPTION_ACCESS_VIOLATION Windows11 + Parallels Desktop
 Referenced by issue #106244, Cloth Brush makes holes in mesh (with Multires Modifier)
 Referenced by issue #106223, Blender crashes randomly when trying to render. This started after a win 11 update.
+Referenced by issue #106205, collection's visibility gets turned off whenever i use middle mouse button to orbit view
