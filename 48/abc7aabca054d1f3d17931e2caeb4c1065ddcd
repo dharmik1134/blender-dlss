@@ -1,1 +1,2 @@
 Referenced by commit c7cde524fbb, Revert "PyAPI: document never none pointer/collection properties"
+Referenced by issue #135009, Python: Can't Set PointerProperty to None
