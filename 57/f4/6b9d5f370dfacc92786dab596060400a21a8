@@ -1,2 +1,3 @@
 Referenced by commit 577d93f2834, Fix: Cycles magic texture differs from OSL and EEVEE
 Referenced by issue #157532, Fix: Cycles magic texture differs from OSL and EEVEE
+Referenced by issue #92036, Cycles: `Magic Texture` in Volumetric World Shaders render differently with the CPU and GPU
