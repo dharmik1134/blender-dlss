@@ -15,3 +15,4 @@ Referenced by issue #63267, array modifier
 Referenced by issue #63268, I see grid and axes when I go in orthographic front-top right view , but I have disable its in Overview
 Referenced by issue #63275, real-unit edge lengths are not inclusive of object scale
 Referenced by issue #63276, Crash when deleting a parent object after Alembic import
+Referenced by issue #57397, in video editor, clips get blurred
