@@ -1,1 +1,2 @@
 Referenced by commit c6aac323883, Fix: EEVEE SlotAllocator
+Referenced by commit 6f0fe9329cc, Fix #156892: EEVEE: Regression in max allowed number of samplers
