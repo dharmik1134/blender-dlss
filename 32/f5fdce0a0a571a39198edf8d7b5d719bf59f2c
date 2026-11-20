@@ -10,3 +10,4 @@ Referenced by issue #148863, Orientation Switching not working
 Referenced by issue #148832, Opening Video Sequencer Instantly Crashes Blender, Disabled all add-ons and still crashes
 Referenced by issue #148833, Opening Video Sequencer Window Instantly Crashes Blender
 Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any value causes Steam to Segfault. Blender hard locks when relaunching Steam.
+Referenced by issue #147935, VSE: Retiming keys can be moved while inactive
