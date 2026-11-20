@@ -77,3 +77,4 @@ Referenced by issue #78412, Ctrl + Spacebar does not maximize Python Console
 Referenced by issue #78418, Particle System + Emit from Verts + Random Order does not randomize order; it chooses some things multiple times and some not at all
 Referenced by issue #78419, Not responding
 Referenced by issue #78390, Assign Materials on Faces of an object
+Referenced by issue #78392, [2.83.5, 2.90, 2.91] Crash on undo/ redo after changing modes
