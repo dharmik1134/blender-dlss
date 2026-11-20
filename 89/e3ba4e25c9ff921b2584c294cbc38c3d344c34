@@ -1,1 +1,2 @@
 Referenced by commit 62dbef895bb, Mesh: Add missing sharing of cached face corner normals
+Referenced by commit 78c3253553f, Fix #116069: Incorrect data transfer custom normals behavior
