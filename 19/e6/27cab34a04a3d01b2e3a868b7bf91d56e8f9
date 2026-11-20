@@ -50,3 +50,4 @@ Referenced by issue #39837, Collada Export writes Material Alpha Chanel data, bu
 Referenced by issue #39809, Number of Tris not correct
 Referenced by issue #39796, Wyłączenie się blendera
 Referenced by issue #39800, Material residue internal to cycles
+Referenced by issue #39773, Reset Default button fail
