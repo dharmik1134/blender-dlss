@@ -1,2 +1,3 @@
 Referenced by issue #131987, 4.3 NLA Editor Causes Consistent Crash to Desktop with Stashed Shader Keyframes
 Referenced by issue #127165, Regression: Crash if `cls.bl_rna` after unregister_class().
+Referenced by issue #127127, `bpy.types.Library`==ID if access through subclasses. Bug?
