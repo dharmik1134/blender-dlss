@@ -1,1 +1,2 @@
 Referenced by issue #119897, Redrawing the layout (?) from menu stops accepting key pressing (?)
+Referenced by issue #119648, Colorramp elements are not updated when changed via layout.prop()
