@@ -3,3 +3,4 @@ Referenced by commit 24330f679e3, Fix T56875: Auto Render not working after rend
 Referenced by commit 04800ed4343, Fix T52113: Compositor doesnt mix unrendered render layers well
 Referenced by issue #132717, Cleanup: Compositor: Ghost data of a node storage
 Referenced by issue #114629, WIP: Refractor: Compositor: Render layer node to dynamic declaration
+Referenced by issue #80789, duplicate node in compositor unhide other node
