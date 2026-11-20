@@ -78,3 +78,4 @@ Referenced by issue #85639, blender 经常使我的电脑死机,鼠标也无法�
 Referenced by issue #85641, Freeze when using Object.ray_cast in a driver script
 Referenced by issue #85631, App automaticaly closing when auto saving the app or exporting any file
 Referenced by issue #85632, Problem with quickeffect cell fracture
+Referenced by issue #85634, OpenCL error crashes GPU rendering in Cycles
