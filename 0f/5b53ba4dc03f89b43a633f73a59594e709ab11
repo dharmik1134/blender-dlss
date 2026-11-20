@@ -25,3 +25,4 @@ Referenced by issue #58492, smoke flow jitters around flow source when using ada
 Referenced by issue #58475, Multiresolution Modifier. Apply Base malfunction.
 Referenced by issue #58477, Mirror Modifier does not work with Bezier curves in Workbench, Eevee and partially Cycles
 Referenced by issue #58478, Hair dynamics do not update when the number of hairs are increased unless hair is baked.
+Referenced by issue #58484, Bendy bones
