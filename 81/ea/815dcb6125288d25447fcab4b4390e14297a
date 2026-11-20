@@ -12,3 +12,4 @@ Referenced by issue #59338, Blender crashes immediately after loading attached f
 Referenced by issue #59305, Results from the compositor workspace doesn't apply to the render result
 Referenced by issue #59308, Edges are almost indistinguishable.
 Referenced by issue #59303, crash when clicking "change shortcut" on the contextual menu
+Referenced by issue #59304, Booleans and textures with UV coordinate
