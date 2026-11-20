@@ -1,1 +1,2 @@
 Referenced by commit e95732bced2, Fix broken "force setting multisamples only once", introduced in b5b359b48f7f
+Referenced by commit ac26a613855, Attempt to fix BGE build on windows.
