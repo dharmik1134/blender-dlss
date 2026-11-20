@@ -86,3 +86,4 @@ Referenced by issue #102913, Freestyle does not produce any result on sufficient
 Referenced by issue #102917, M1 + mac os Ventura- Subsurface scattering Bug
 Referenced by issue #102920, Muted node only passes through on last connected ouput of type
 Referenced by issue #102899, Export glTF fails with a particular material node setup (zero division)
+Referenced by issue #102890, Camera selection disabled in outliner, doesn't come through append
