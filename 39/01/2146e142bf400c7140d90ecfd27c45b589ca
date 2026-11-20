@@ -1,3 +1,4 @@
 Referenced by issue #82783, Number keys cannot be mapped in the 3D viewport
 Referenced by issue #82555, Segfault when applying modifier to object copy from python
 Referenced by issue #82516, Volume Object crash is back... this time with NanoVDB
+Referenced by issue #82519, Adding a second driver does not recalculate driven value
