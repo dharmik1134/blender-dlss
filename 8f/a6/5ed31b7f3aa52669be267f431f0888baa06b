@@ -1,2 +1,3 @@
 Referenced by issue #65705, No cascade shadows in Eevee in orthographic view.
 Referenced by issue #65707, Adding any shader to world other than "Background" causes HOM (hall of mirrors) effect/depth buffer to not be cleared
+Referenced by issue #65615, Old/inconsistent behaviour for select tool (press/drag acts as click)
