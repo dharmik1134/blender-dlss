@@ -1,3 +1,4 @@
 Referenced by issue #79871, Liquid Emission unlimited
 Referenced by issue #73866, Mantaflow Fails to bake liquid particles with plane shaped flow objects
 Referenced by issue #73161, [Mantaflow] Particles not generated on Plane object
+Referenced by issue #72949, [Mantaflow] initial velocity ignored in the emission object
