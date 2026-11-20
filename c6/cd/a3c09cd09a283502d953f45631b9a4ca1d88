@@ -3,3 +3,4 @@ Referenced by issue #76643, Object coordinates in driver script not updated on a
 Referenced by issue #76618, Adjust Last Operation panel is grayed out
 Referenced by issue #76558, Decreasing Viewport Anti-Aliasing levels makes cube whiter
 Referenced by issue #76563, Attempting to rotate curve points with Automatic handle type doesn't switch them to Aligned handle type
+Referenced by issue #76530, Hide masked + undo producing visual artifacts
