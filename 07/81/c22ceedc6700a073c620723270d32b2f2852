@@ -3,3 +3,4 @@ Referenced by issue #96531, Slow EEVEE timeline scrubbing when using Scene World
 Referenced by issue #96358, EEVEE Ambient Occlusion on Custom Normals has visible faces
 Referenced by issue #96030, Image Editor doesn't update when image is changed unless user moves the view
 Referenced by issue #96033, going full screen deletes persistent render data.
+Referenced by issue #96036, Crash when duplicating and "Use Clump Curve" is turned on for hair particles
