@@ -1,2 +1,3 @@
 Referenced by issue #119544, Regression: On Cage display mode of Armature modifier doesn't work correct
 Referenced by issue #110426, Regression: Deadlock on render start
+Referenced by issue #109904, Hair curves have incorrect deformation for NURBS type
