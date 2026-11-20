@@ -3,3 +3,4 @@ Referenced by issue #111933, GeoNodes behaviour differences between 3.6.3 RC, 4.
 Referenced by issue #111340, Ambient Occlusion Node freezes Viewport
 Referenced by issue #111326, line art modifier visibility(updating) issue.
 Referenced by issue #111304, Edges created by a bevel modifier are visible even for hidden items in edit mode (in wireframe display)
+Referenced by issue #111286, Freestyle render make crash without create folder. Part 2
