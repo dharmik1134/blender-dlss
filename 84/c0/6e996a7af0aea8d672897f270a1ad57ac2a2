@@ -3,3 +3,4 @@ Referenced by issue #60805, Blender Grease Pencil Rim Effect Problem
 Referenced by issue #60737, Crash when rendering with Workbench engine
 Referenced by issue #60590, Crash applying explode modifier
 Referenced by issue #60584, Texture Painting feature currently bugged, Add Texture Slot clearing.?
+Referenced by issue #60569, EEVEE eats up huge amounts of memory with grayscale textures.
