@@ -1,1 +1,2 @@
 Referenced by issue #89332, Grease pencil. Blender crashes when setting a masking layer to scale=0 via transform properties
+Referenced by issue #88787, Grease Pencil. Draw tool pressure - curve widget button missing?
