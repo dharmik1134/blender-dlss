@@ -4,3 +4,4 @@ Referenced by issue #72121, Measurements are being drawn incorrectly if one end 
 Referenced by issue #72113, PyAPI: Object.ray_cast returns wrong face indices with some modifier combinations
 Referenced by issue #72096, dissolve edges and then uncheck dissolve verts no undo problem
 Referenced by issue #72101, texture coordinate "from instancer" option does not work for verts
+Referenced by issue #72104, Blender selects faces outside of Clipping Region if X-Ray is off
