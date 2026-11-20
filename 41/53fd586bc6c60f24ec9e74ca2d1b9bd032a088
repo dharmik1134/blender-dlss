@@ -9,3 +9,4 @@ Referenced by issue #156361, Crash on load svg to grease pencil
 Referenced by issue #156177, Regression, Modeling: When edge loop terminates in a triangle, the yellow line can loop to the start sometimes
 Referenced by issue #154123, Workbench Radial Tiling Render fails in background mode with Vulkan on Intel Arc
 Referenced by issue #152905, RTX 5070 TI OptiX OSL performance is abnormally poor
+Referenced by issue #152908, Crash when using the Transform Tools in Sculpt Mode
