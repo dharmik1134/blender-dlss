@@ -1,3 +1,4 @@
 Referenced by issue #140876, Node Tree Interface Settings are not fully propagated if it's created by Link-Drag Search
 Referenced by issue #140559, blender crash
 Referenced by issue #140333, Blender crashes out of the blue
+Referenced by issue #140300, Blender 4.5 Crash When Double-Clicking to Select Poly Loop (Vulkan Mode + Emulate 3 Button Mouse)
