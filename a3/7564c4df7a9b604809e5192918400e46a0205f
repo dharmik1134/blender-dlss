@@ -47,3 +47,4 @@ Referenced by issue #155433, File Browser back button fails when opened directly
 Referenced by issue #155241, Replacing builtin operator through python
 Referenced by issue #155049, Particle system ignoring vertex weight proximity modifier even with "modifier stack" enabled in source.
 Referenced by issue #154911, Linked duplicate shortcut ALT + D keeps on making Blender go full screen
+Referenced by issue #154670, Error writing tile to file"
