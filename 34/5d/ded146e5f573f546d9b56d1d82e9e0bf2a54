@@ -1,3 +1,4 @@
 Referenced by issue #106705, Regression: Glossy Direct pass produce different results than it did in previous versions of Blender.
 Referenced by issue #104435, Regression: create strip by Blender API - crash
 Referenced by issue #104304, OPTIX OSL Group size error
+Referenced by issue #104274, The execution time of blf.dimension is slow on Node Editor
