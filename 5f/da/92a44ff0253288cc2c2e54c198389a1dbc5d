@@ -17,3 +17,4 @@ Referenced by issue #123016, VSE: Gap between horizontal strips changes based on
 Referenced by issue #123007, Rendering a scene strip in VSE when Compositor is set to GPU Compositing crashes Blender
 Referenced by issue #122986, Asset library crash
 Referenced by issue #122960, Multiple geometry outputs connect to a single input on Viewer
+Referenced by issue #122924, EEVEE-Next: Files randomly crash when entering rendered view
