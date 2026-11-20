@@ -1,2 +1,3 @@
 Referenced by issue #77202, Flicker Volume Artifacts in EEVEE on RTX Cards by increasing samples
 Referenced by issue #77102, (v2.82+, CYCLES) Rendering with motion blur enabled causing unexpected, broken-looking result on specific frames
+Referenced by issue #76990, Blender crashes: shortest path selection with «face stepping» when there no faces
