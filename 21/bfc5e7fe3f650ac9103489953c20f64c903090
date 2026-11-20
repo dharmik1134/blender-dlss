@@ -12,3 +12,4 @@ Referenced by issue #114799, in current file, Asset browser Append does reuse da
 Referenced by issue #114643, Remove target shear not working or not implemented
 Referenced by issue #114546, Bad logic of origin for objects as wrong logic or lack/missed functions
 Referenced by issue #114541, [Geometry Nodes] Can not input some negative float values like '-595128234'
+Referenced by issue #114496, clump hair node system create random variations on a rigged model
