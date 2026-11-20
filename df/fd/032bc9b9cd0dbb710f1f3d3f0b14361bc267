@@ -1,2 +1,3 @@
 Referenced by issue #93996, Geometry Nodes: Switch node broken when boolean field has both true and false values
 Referenced by issue #93969, Geometry Nodes: Performance regression and node tree evaluation difference
+Referenced by issue #93946, Multires Sculpting changes Object's Material appearance
