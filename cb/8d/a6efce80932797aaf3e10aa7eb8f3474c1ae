@@ -9,3 +9,4 @@ Referenced by issue #80076, Cycles Alembic Motion Blur Problem
 Referenced by issue #80084, Eevee previews behave differently (shadowy effect)
 Referenced by issue #80057, Area resizing sometimes activates neighboring area scrolling
 Referenced by issue #79957, Viewport freeze or glitch, when using Transform tools in Sculpt Mode
+Referenced by issue #79899, viewport artifacts when sculpting with AA
