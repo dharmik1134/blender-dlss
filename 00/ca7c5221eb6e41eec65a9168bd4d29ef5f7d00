@@ -1,2 +1,3 @@
 Referenced by issue #105430, Curves: pick select with multi-object edit selects multiple elements
 Referenced by issue #105411, Box Selection Freeze
+Referenced by issue #105412, Box Select selects curves with geometry applied to them outside the box itself.
