@@ -3,3 +3,4 @@ Referenced by issue #125257, Grease Pencil: Brush "Stroke" panel does not show O
 Referenced by issue #125258, GPv3: Using in Drawing mode Stroke placement, put all strokes in the drawing plane selected and not in the 3D space
 Referenced by issue #125259, GPv3: Fill Tool not working if Placement Stroke Mode is selected
 Referenced by issue #125261, GPv3: Animation Menu (I keymap) is missing
+Referenced by issue #125262, GPv3: The close operator does not add subdivisions in the close section as GPv2 does
