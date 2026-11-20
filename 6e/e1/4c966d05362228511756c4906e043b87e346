@@ -8,3 +8,4 @@ Referenced by issue #90328, Geometry Nodes crashes when adding a new Group Input
 Referenced by issue #90254, blender does not  response (Crash) after click in  "Toggle System Console" window
 Referenced by issue #90255, GeoNodes curve not created after applying the modifier
 Referenced by issue #90248, Geometry Nodes crashes when creating new Group Input parameter
+Referenced by issue #90234, Wrong undo/redo sequence with direct transform change (via Item/transform panel or addon)
