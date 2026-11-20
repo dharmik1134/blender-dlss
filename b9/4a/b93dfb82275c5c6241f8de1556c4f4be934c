@@ -5,3 +5,4 @@ Referenced by issue #77394, Crash modifying geometry of a custom bone
 Referenced by issue #77396, 2.90 full crash with not output error after duplicating an object several times
 Referenced by issue #77382, Scaling the "redo-last" panel will not adjust its boundaries,
 Referenced by issue #77369, This Edge Loop cannot be duplicated and moved
+Referenced by issue #77370, Redundant anti aliasing/blur effect
