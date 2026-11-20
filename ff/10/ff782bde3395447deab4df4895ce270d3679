@@ -5,3 +5,4 @@ Referenced by issue #70423, Pixelated Texture
 Referenced by issue #70407, Blender 2.81 Alpha on macOS 10.14.6 crashes upon launch starting with ff10ff782bde
 Referenced by issue #70377, Drivers lack precision at evaluation time
 Referenced by issue #70378, Grease pencil armature modifier not normalizing weights as expected.
+Referenced by issue #70385, Pose brush breaks when using pose origin offset
