@@ -5,3 +5,4 @@ Referenced by commit f134341e03b, Fix T94671: performance regression with subsur
 Referenced by issue #131857, Fix #107882: subdivided mesh not available on curve
 Referenced by issue #104441, Subdivision Surface: fix a serious performance hit when mixing CPU & GPU.
 Referenced by issue #95470, GP Lineart ignores subdivision modifier with GPU subdivisions on
+Referenced by issue #94939, Crash upon showing rig in 3D-viewport
