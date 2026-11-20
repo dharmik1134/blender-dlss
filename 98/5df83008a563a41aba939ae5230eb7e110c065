@@ -1,2 +1,3 @@
 Referenced by issue #150435, Texture Paint - 3D Viewport visual corruption on 32bit image
 Referenced by issue #148618, Normal pass from principled hair bsdf broken
+Referenced by issue #148553, macOS: Viewport Navigation Gizmo doesn’t respond to click-drag actions
