@@ -1,2 +1,3 @@
 Referenced by commit 5744e7d2478, Fix GPUIndexBuf not working in python
 Referenced by issue #98058, Gizmos do not work with cameras in 3D viewport
+Referenced by issue #98049, Crash when saving as Multilayer EXR with certain Color Spaces on Windows
