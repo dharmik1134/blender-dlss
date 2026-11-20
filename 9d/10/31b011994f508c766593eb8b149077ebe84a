@@ -1,2 +1,3 @@
 Referenced by issue #71443, Camera in ortographic mode ignore  "Lock camera to View" mode when you are zooming in viewport.
 Referenced by issue #71413, Reference Image Size Breaks when part of a Collection Instance
+Referenced by issue #71401, WEBM/VP9 Render Performance Issues
