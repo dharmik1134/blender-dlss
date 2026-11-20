@@ -8,3 +8,4 @@ Referenced by issue #88566, Mantaflow inflow with shapekeys is not working anymo
 Referenced by issue #88552, Cycles changing Render Passes in viewport does not work
 Referenced by issue #88557, Geometry Nodes result looks a lot different in viewport vs. render
 Referenced by issue #88545, Unable to set the input values of geometry nodes modifier through python
+Referenced by issue #88546, Breakdowner value input with typing numbers displayed in the info bar but not working
