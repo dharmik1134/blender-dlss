@@ -1,2 +1,3 @@
 Referenced by commit ee8b9a37993, Fix: Adding new objects in HIP-RT rendered viewport errors out
 Referenced by issue #134516, Fix: Adding new objects in HIP-RT rendered viewport errors out
+Referenced by issue #133953, Cycles oneAPI renders textures blank
