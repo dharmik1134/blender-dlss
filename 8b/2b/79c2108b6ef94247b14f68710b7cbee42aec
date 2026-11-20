@@ -17,3 +17,4 @@ Referenced by issue #65562, EEVEE Hair Render Problem
 Referenced by issue #65563, A.N.T. Landscape Add-On
 Referenced by issue #65554, Sequencer OpenGL Render : Annotations don't scale with resolution scale
 Referenced by issue #65118, Eevee: ludicrous high value fireflys AO+Bent normals
+Referenced by issue #63931, Eevee: Refractive materials appear with checkerboard pattern in Render Result (Intel graphics only)
