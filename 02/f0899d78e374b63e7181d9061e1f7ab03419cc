@@ -71,3 +71,4 @@ Referenced by issue #166646, Blender 5.3 crashing
 Referenced by issue #166647, Blender crashes randomly during UV editing
 Referenced by issue #166649, Can't open Blender
 Referenced by issue #166650, Compositor: Scale node produces resolution mismatch
+Referenced by issue #166651, Render engine swap, just on new scene
