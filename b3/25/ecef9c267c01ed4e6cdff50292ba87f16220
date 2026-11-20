@@ -5,3 +5,4 @@ Referenced by issue #77948, Operator macros [e.g. ARMATURE_OT_duplicate_move] ha
 Referenced by issue #77900, Closing secondary full screen window destroys main Blender window too Part 2
 Referenced by issue #77893, Crash doing certain modeling operations [customdata_typemap_is_valid]
 Referenced by issue #77846, Deps: Python 3.7.7
+Referenced by issue #77848, Rendering animation with Eevee spends 77% of time in color management
