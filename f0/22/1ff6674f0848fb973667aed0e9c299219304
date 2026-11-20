@@ -4,3 +4,4 @@ Referenced by issue #76747, favorites in browser files after deleted a folder
 Referenced by issue #76463, text editor operator error
 Referenced by issue #76077, crash when opening a save file with a script inside
 Referenced by issue #76034, cursor tool on surface+geom
+Referenced by issue #75921, Graph editor: cannot see key values using box select; shift select works.
