@@ -1,1 +1,2 @@
 Referenced by issue #85801, Any addon installation from zip will fail in Blender 2.93 (using Python 3.9.1)
+Referenced by issue #85786, 3d cursor with snap to vertex enabled will not snap to grease pencil points/vertex.
