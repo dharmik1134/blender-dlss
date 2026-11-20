@@ -2,3 +2,4 @@ Referenced by issue #120071, Blender 4.1.0 takes a very long time loading a geom
 Referenced by issue #119787, Regression: Crash when hair curve shader uses attributes in Eevee and hair object animated
 Referenced by issue #119611, Optimal Display on Multi-resolution does not work in Sculpt mode
 Referenced by issue #119347, F12 render all 3000 frames complete cause crash. Part 2 Blender 4.1.0
+Referenced by issue #119341, Most Settings of a Group Input is not passed to its upper Group Input Upon Socket Creation
