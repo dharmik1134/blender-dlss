@@ -70,3 +70,4 @@ Referenced by issue #163764, Geometry Nodes: Matrix SVD result is non-determinis
 Referenced by issue #163748, GP When merging two layers, strokes with fill settings will become unfilled
 Referenced by issue #163718, Crash in pyrna_struct_getattro during MCP timer poll with heavy Geometry Nodes modifier active
 Referenced by issue #163708, Sculpt Brushes grab entire geometry with migrated keymap
+Referenced by issue #163709, Crash in orphan purge: ACCESS_VIOLATION in `BKE_libblock_runtime_reset_remapping_status` (library overrides / remapping)
