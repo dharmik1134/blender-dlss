@@ -6,3 +6,4 @@ Referenced by issue #109065, Particle systems cannot read curve modifiers and ge
 Referenced by issue #109053, File Append with recursions leads to crash
 Referenced by issue #108963, No compatible GPU found for cycles in HIP despite AMD R5 5600G / RX 6700xt on Linux
 Referenced by issue #108860, Probleme with Subdivision Surface in edit Mode
+Referenced by issue #108841, Blender 3.5.1, 3.6.0, 4.0.0 upload to SecondLife DAE
