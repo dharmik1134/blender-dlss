@@ -15,3 +15,4 @@ Referenced by issue #46274, primitives & grid snap  on RC2
 Referenced by issue #46275, IK problem
 Referenced by issue #46277, Boolean modifier not working in renders
 Referenced by issue #46278, Various Freestyle glitches, likely due to errors in edge detection
+Referenced by issue #46266, the user preference window will be black after re-open blend files
