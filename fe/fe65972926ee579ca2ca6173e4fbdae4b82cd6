@@ -1,0 +1,1 @@
+Referenced by issue #153627, 16bit integer images are automatically loaded as half float images, losing data.
