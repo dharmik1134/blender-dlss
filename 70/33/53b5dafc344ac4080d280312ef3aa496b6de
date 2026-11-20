@@ -11,3 +11,4 @@ Referenced by issue #119316, Regression: Geometry Nodes: Instancing lamps not wo
 Referenced by issue #119297, Sculpt brush radius and falloff circles around cursor not shown anymore
 Referenced by issue #119295, Image objects: fractional opacity values show as fully opaque
 Referenced by issue #119266, 4.2 regression: Some editors render black
+Referenced by issue #82337, 3D viewport Grid in does not adapt to Cycles mesh displacement
