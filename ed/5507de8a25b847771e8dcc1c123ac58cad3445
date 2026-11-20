@@ -1,2 +1,3 @@
 Referenced by issue #87432, Snapping: surface snapping with cursor as pivot works only when individual snapping is off.
 Referenced by issue #87440, EEVEE -  Specular Light Viewport Render Pass Behavior (AO and Screenspace Reflection - Over-Darkening Effect on Metallic Object)
+Referenced by issue #87395, Materials: Copy to selected does not do anything
