@@ -1,3 +1,4 @@
 Referenced by commit 4d7c9901800, Fix T98061: uv resize with individual origins could break constrain to bounds
 Referenced by issue #101130, Regression: Scaling of NLA Strip Via S Hotkey Not Working
 Referenced by issue #100279, Data Block Menu's behaviour doesn't match the description in the Manual
+Referenced by issue #100246, Ambient Occlusion crashes CUDA
