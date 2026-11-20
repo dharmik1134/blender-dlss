@@ -5,3 +5,4 @@ Referenced by issue #152976, UI: Crash Ctrl middle mouse wheel cycling certain p
 Referenced by issue #151799, VSE: Snap line does not draw
 Referenced by issue #149088, Fix #148891: Cycles OSL shader update issues
 Referenced by issue #148891, Cycles OSL: Surface becomes black in the viewport when updating shader
+Referenced by issue #148554, Normals of linked objects get messed up when reloading
