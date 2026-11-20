@@ -6,3 +6,4 @@ Referenced by issue #128876, Crashing in Render Cycles Mode with Active Vulkan a
 Referenced by issue #128855, 'builtin-brush' not found for space 'VIEW_3D'
 Referenced by issue #128859, Sculpting on a mesh with a deform modifier & shape key cannot be undone under certain circumstances
 Referenced by issue #128831, GPv3: Crash when adding action track
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
