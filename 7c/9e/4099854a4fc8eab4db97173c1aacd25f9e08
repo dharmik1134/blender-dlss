@@ -1,2 +1,3 @@
 Referenced by commit 1abf2f3c7c0, Cleanup: clang format
 Referenced by issue #93814, Outliner: Remap Users spawns multiple dialogs on top of each other
+Referenced by issue #93799, Outliner: Remap Users crash (for `ID Type` `Object`)
