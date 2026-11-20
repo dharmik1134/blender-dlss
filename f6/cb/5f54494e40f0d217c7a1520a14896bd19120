@@ -55,3 +55,4 @@ Referenced by issue #74674, Importing .wrl file gives error
 Referenced by issue #74657, Grease Pencil - Proportional Editing Doesn't Work if "Transform Pivot Point" is Set to "Individual Origins"
 Referenced by issue #74658, mapping nodes have been changed and opening old files (weeks old) results in an undefined node.
 Referenced by issue #74250, Viewport Shading (Look Dev) & Rendered mode doesn't work in 2.80. Object is completely black. Rendered mode works in 2.82 though.
+Referenced by issue #73625, Array offset with multiple shapes
