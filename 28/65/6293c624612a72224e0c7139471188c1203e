@@ -1,1 +1,2 @@
 Referenced by issue #95532, merge by distance node deletes everything when selection is all false
+Referenced by issue #95536, GN: Delete Geometry node hides edges in some cases
