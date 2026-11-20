@@ -1,2 +1,3 @@
 Referenced by issue #93845, Blender now freezes when long  (loop-like) geometry nodes chains are evaluated
 Referenced by issue #92826, Ctrl+Z to undo, after adding an image reference, crashes Blender.
+Referenced by issue #92759, Noise texture repeats it`s value each 1 meter
