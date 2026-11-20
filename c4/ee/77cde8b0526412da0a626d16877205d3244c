@@ -1,3 +1,4 @@
 Referenced by issue #59748, Edge loop select/deselect in UV mode won't work with left click select and 3 button emulation on
 Referenced by issue #59646, Weird Sub-division results when used in conjunction with creases
 Referenced by issue #59649, Eevee in command-line batch mode is slow with particles/duplis
+Referenced by issue #59650, Default color not saving/applying correctly (Texture Slots)
