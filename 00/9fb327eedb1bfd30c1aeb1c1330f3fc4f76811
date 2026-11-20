@@ -5,3 +5,4 @@ Referenced by issue #130180, Geometry Nodes: Dial gizmo radius using world space
 Referenced by issue #130182, Grease pencil 3: When making new layers .001 isn't added to the name in the creation box automatically
 Referenced by issue #130169, Color Management: Different result between Viewport and Final Render (worse with Intel UHD Graphics)
 Referenced by issue #130170, convert to grease pencil not working in blender 4.3 latest beta
+Referenced by issue #130159, User Interface: Disable development extras doesn't disable related options
