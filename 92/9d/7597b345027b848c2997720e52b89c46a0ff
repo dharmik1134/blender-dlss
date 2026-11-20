@@ -1,1 +1,2 @@
 Referenced by commit b08ab49ccea, Fix T90988: Incorrect speed effect strip math
+Referenced by issue #90920, VSE: In Speed strip's multiply mode is the last frame getting "stuck".
