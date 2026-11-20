@@ -1,2 +1,3 @@
 Referenced by commit e486139d412, Fix: Silence unused variables warning
 Referenced by issue #164335, Memory leak during animation rendering in Vulkan
+Referenced by issue #160413, Crash when selecting OneAPI device
