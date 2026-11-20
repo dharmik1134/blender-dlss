@@ -3,3 +3,4 @@ Referenced by issue #44464, Viewport mipmaps no longer toggle off
 Referenced by issue #44465, Blender Crashes when "OpenGL render active viewport" is pressed in VSE
 Referenced by issue #44472, Stereo 3D save options missing from save image (F3)
 Referenced by issue #44463, Crash on "Full Sample"
+Referenced by issue #44307, outliner window is displayed in stereo3D when I validate stereo3D.
