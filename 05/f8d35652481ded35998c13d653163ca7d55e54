@@ -1,3 +1,4 @@
 Referenced by issue #122849, Crash when using "Mesh to Curve" node on mesh with "cyclic" attribute
 Referenced by issue #122707, blender sculpt Sampling grid density bug
 Referenced by issue #122660, Curve: `Add Rest Position` checkbox does nothing
+Referenced by issue #122654, GPU Compositor: Cryptomatte node crashes blender
