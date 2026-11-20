@@ -73,3 +73,4 @@ Referenced by issue #115448, Graph editor selects keyframe on click down instead
 Referenced by issue #115435, Extremely high VRAM/RAM usage in viewport Cycles render preview [Blender 3.65, 4.0]
 Referenced by issue #115429, nonresponsive
 Referenced by issue #115408, Filter Compositor nodes don't have input sockets
+Referenced by issue #115396, Blender 4.0 crashes on Intel Arc A770
