@@ -10,3 +10,4 @@ Referenced by issue #134592, Crash when merging a region with an unregistered tr
 Referenced by issue #134594, Low FPS status playback warning is now gray
 Referenced by issue #134596, Crash when baking light probe volume while rendering animation
 Referenced by issue #134567, Compositor: Memory leak when tweaking parameters.
+Referenced by issue #134537, Crash accessing colors from RNA properties with more than 4 elements
