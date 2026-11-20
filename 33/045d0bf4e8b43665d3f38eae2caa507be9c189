@@ -7,3 +7,4 @@ Referenced by issue #159337, Cycles doesn't render animations unless I move my m
 Referenced by issue #159338, `blender_factory_startup_vulkan.cmd` does not use Vulkan
 Referenced by issue #159340, Cycles: Hair particles artifact and mesh deformation during animation playback
 Referenced by issue #159341, Simulation Node Contained by Node Group inside Closure Will Cause Error
+Referenced by issue #159327, String To Image: CJK characters (e.g. Chinese) characters render as tofu (missing glyphs) with default font
