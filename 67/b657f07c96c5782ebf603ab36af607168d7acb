@@ -1,3 +1,4 @@
 Referenced by issue #94152, Cursor doesn't change to the Edit Mode cursor when you use a tablet in some cases.
 Referenced by issue #94142, Cycles Metal crash with simultaneous viewport and final render
 Referenced by issue #94082, Crash on changing curve type from Bezier to NURBS in Geometry Nodes
+Referenced by issue #93479, 3.0 Potential candidates for corrective releases
