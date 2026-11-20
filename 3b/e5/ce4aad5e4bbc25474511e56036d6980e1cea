@@ -7,3 +7,4 @@ Referenced by issue #93190, Appending grease pencil brushes creates "fake user" 
 Referenced by issue #92688, It is not possible to append objects which are part of linked collection
 Referenced by issue #92347, Append function excludes Collections that do not contain Objects directly
 Referenced by issue #92224, Handling of appending collections that contain linked materials has changed from 2.93 to 3.0, no longer works as expected
+Referenced by issue #91834, Appending objects with shape keys into new file is broken.
