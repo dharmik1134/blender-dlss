@@ -14,3 +14,4 @@ Referenced by issue #86032, Regression: Viewport cycles render: all lines disapp
 Referenced by issue #86012, Random Point Distribution method create obvious distribution pattern relative to emitter mesh
 Referenced by issue #85984,  Transformvalues with Constrains stays Unchanged
 Referenced by issue #85980, Eevee diffuse colour pass goes white before showing result
+Referenced by issue #85628, OpenGL 3.3 issue with dual AMD GPUs with monitor setup
