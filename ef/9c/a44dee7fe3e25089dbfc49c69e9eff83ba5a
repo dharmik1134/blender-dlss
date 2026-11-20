@@ -49,3 +49,4 @@ Referenced by issue #103549, incorrect viewport representation of collision shap
 Referenced by issue #103537, Crash when texture painting
 Referenced by issue #103473, Blender 3.4.1 OBJ 100X scale issue while export/import to/from other applications
 Referenced by issue #103396, Regression: Crash when extruding a creased vertex in GPU subdivision
+Referenced by issue #103385, Regression: Asset Browser Thumbnails take long time to load
