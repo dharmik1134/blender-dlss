@@ -1,3 +1,4 @@
 Referenced by commit f7c01e80762, Fix (unreported) Invalid clearing handling in `IDP_ResizeIDPArray`.
 Referenced by commit ad27211b77e, Refactor: Geometry Nodes: use faster IDProperty group lookup instead of custom VectorSet
 Referenced by commit 8d985f38dec, Fix broken build.
+Referenced by issue #146326, Fix (unreported) Invalid clearing handling in `IDP_ResizeIDPArray`.
