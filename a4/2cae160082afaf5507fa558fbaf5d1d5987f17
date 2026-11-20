@@ -1,2 +1,3 @@
 Referenced by issue #66650, Exclude option shows collection even if parent collection excluded
 Referenced by issue #66621, Grease pencil effect "shadow" is always wavy
+Referenced by issue #66606, Blender crashes in LookDev/EEVEE but not in Solid/Cycles
