@@ -3,3 +3,4 @@ Referenced by issue #77575, collection instance rotates 90 degrees automatically
 Referenced by issue #77072, Instant crash in ubuntu 18 when adding material or rendering. Error GLXBadDrawable
 Referenced by issue #77035, Deps: ffmpeg 4.2.3
 Referenced by issue #77038, Crash during render with frame_change_post handler updating materials
+Referenced by issue #77043, Video sequencer memory leak while changing the resolution when a preview window is open.
