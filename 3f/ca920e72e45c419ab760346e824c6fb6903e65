@@ -1,3 +1,4 @@
 Referenced by issue #135552, EEVEE Next fails to bake light probes in the background
 Referenced by issue #135312, Crash while adding a stroke to a playing Grease Pencil animation
 Referenced by issue #135277, Active Camera Geometry Node Fails to Update
+Referenced by issue #135260, Blender acts as if the control key is held on timeline in certain cases
