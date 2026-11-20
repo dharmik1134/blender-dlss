@@ -4,3 +4,4 @@ Referenced by issue #98890, Modifying Basis shape key .co via script in Object m
 Referenced by issue #98867, GPU memory full issues with RTX 3090 when there is plenty of memory free
 Referenced by issue #98765, Regression: Unable to select mask points in clip editor
 Referenced by issue #98751, Applying Vertex Weight Mix modifier invalidates existing references to Vertex Groups
+Referenced by issue #98715, Regression: Crash drag-dropping collection from outliner to ID property
