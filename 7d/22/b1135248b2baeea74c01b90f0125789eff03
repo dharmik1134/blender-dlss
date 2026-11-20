@@ -1,1 +1,2 @@
 Referenced by issue #105757, Resizing textures is not marking them as changed and no warning on file close
+Referenced by issue #105701, Compositor node tree `.links.new` does not create group input/output in Blender 3.5 beta
