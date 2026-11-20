@@ -1,3 +1,4 @@
 Referenced by issue #126205, Regression: Toggle Maximize Area slower with geometry nodes
 Referenced by issue #116918, Auto smooth operator and modifier give two different results on same Angle input
 Referenced by issue #116866, Regression: Crash when volume object is added
+Referenced by issue #116871, Eevee Next - Crash in Preview.
