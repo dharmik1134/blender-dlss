@@ -10,3 +10,4 @@ Referenced by issue #140915, fix workbench glass mesh, because cycles render eng
 Referenced by issue #140880, Does not clear memory use
 Referenced by issue #140831, rotate incremental crashes the blender
 Referenced by issue #140731, Snap while Changing the Origins causes to crash
+Referenced by issue #140197, Crash adding a loop cut to a mesh
