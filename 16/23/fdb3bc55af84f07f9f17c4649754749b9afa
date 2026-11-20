@@ -8,3 +8,4 @@ Referenced by issue #76385, GPencil: Strokes Are Hidden by some kind of clipping
 Referenced by issue #76364, GPencil: Stroke Placement: Canvas Is No Longer Following Cursor - 2D Animations Tab
 Referenced by issue #76365, EEVEE Volume higher quality settings crash
 Referenced by issue #76366, GPencil: Canvas Plane Is Hidden By Objects / is no longer X-Ray
+Referenced by issue #76362, Flipped matcaps in workbench render engine don't show up in viewport rendered preview
