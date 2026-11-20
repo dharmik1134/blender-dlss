@@ -8,3 +8,4 @@ Referenced by issue #70708, Transform Orientation - Normal and Pivot Point - Ind
 Referenced by issue #70710, Alembic cache of Cloth Sim unaffected by Smooth/Flat shading.
 Referenced by issue #70699, Select Edge Ring not found in search menu
 Referenced by issue #70703, Render Preview showing disabled colllection
+Referenced by issue #70706, cycle render become extremely slow
