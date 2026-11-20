@@ -6,3 +6,4 @@ Referenced by issue #147497, Color Node Can not Sample Linear Color for Example 
 Referenced by issue #147465, Distribute Points in Volume node has inaccurate  offset
 Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
 Referenced by issue #147327, When the illuminated area is too large (such as over 1000m), insufficient shadow accuracy will occur
+Referenced by issue #147076, Crash when changing object dimensions
