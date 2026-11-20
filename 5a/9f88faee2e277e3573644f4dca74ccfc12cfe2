@@ -1,1 +1,2 @@
 Referenced by issue #147767, Occasional crash when trying to render with EEVEE
+Referenced by issue #147765, Tooltip direction decision making does not take into consideration the full size of the tooltip
