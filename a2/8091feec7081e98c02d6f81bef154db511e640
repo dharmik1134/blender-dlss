@@ -3,3 +3,4 @@ Referenced by issue #162066, Crash accessing armature data from a different scen
 Referenced by issue #162046, rig crashes blender
 Referenced by issue #158757, Fix #158644: Crash on operator redo
 Referenced by issue #158716, Crash in Weight Paint when Clean → Deform Pose Bones
+Referenced by issue #158567, Crash when re-evaluating `context.selected_pose_bones` in redo panel
