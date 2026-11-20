@@ -44,3 +44,4 @@ Referenced by issue #90728, Scale object with Transform Orientation - Cursor: in
 Referenced by issue #90730, Viewport render (cycles or Eevee) not showing texture when sculpting with multiresolution modifier
 Referenced by issue #90699, missing textures
 Referenced by issue #90700, blender 2.93.2 can't auto refresh the scene world
+Referenced by issue #90702, Viewport, Cycles Render Preview, Scene Lights, Scene World
