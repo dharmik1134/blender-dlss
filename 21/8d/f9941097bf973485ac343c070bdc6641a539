@@ -1,1 +1,2 @@
 Referenced by commit d9a530c55e8, Fix compile error without `WITH_OCEANSIM` enabled
+Referenced by issue #90427, Center View to Mouse broken
