@@ -3,3 +3,4 @@ Referenced by issue #64699, Pose Mode Semi-freeze or Lag with selective characte
 Referenced by issue #64553, (EEVEE) Emission material not lighting other objects when blend mode set to alpha blend
 Referenced by issue #64513, Blender 2.80 Hair particles
 Referenced by issue #64443, No Cycles GPU rendering available using current Debian Buster nvidia driver (GeForce GTX 1050 Ti)
+Referenced by issue #64238, Scene Full Copy:  Cameras bound to markers does not update
