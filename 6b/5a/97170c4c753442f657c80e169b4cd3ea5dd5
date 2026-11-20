@@ -2,3 +2,4 @@ Referenced by issue #120061, Error when cancelling the deletion of a file from t
 Referenced by issue #120063, The File browser creates an OS delete file dialogue per deleted file instead of grouping them
 Referenced by issue #120017, Loop cut preview is wrong if the mesh has a Mask modifier
 Referenced by issue #119937, UI: wrong tooltip for Cycles Denoiser 'Automatic' setting
+Referenced by issue #119891, Subsurf modifier distorting mirrored UVs if connected face's UVs are very narrow
