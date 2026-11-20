@@ -1,3 +1,4 @@
 Referenced by issue #78751, UV rip gives strange results on some faces
 Referenced by issue #78664, Mesh Boundary and Face Sets Boundary automasking not working in sculpt mode with Multires
 Referenced by issue #78665, Face Set visibility is reverted when toggling local view or face set overlay while working with Multires subdivisions
+Referenced by issue #37880, Rip Tool for UV editing
