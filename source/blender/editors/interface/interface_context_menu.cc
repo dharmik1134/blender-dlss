@@ -1321,7 +1321,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
       });
     }
 
-    if (kmi) {
+    if (kmi && (kmi->flag & KMI_USER_MODIFIED)) {
       Button *but3 = uiDefIconTextBut(
           block,
           ButtonType::But,
