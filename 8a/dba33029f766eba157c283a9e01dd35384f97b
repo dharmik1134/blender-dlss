@@ -33,3 +33,4 @@ Referenced by issue #155641, Fix #155611: Crash when using position node tool in
 Referenced by issue #155611, Crash Node Tool In Sculpt mode
 Referenced by issue #155555, 5.1 Animation performance regression
 Referenced by issue #155289, Fix: Wrong UV layer name conflict detection in customdata versioning
+Referenced by issue #155108, Fix #155021: attributes.new() can create attributes with empty name
