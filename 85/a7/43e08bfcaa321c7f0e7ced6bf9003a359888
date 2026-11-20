@@ -1,2 +1,3 @@
 Referenced by issue #107810, Grease pencil to svg export incorrect line thickness in 3.5.1
 Referenced by issue #103193, Keymap arrow keys only work on especific button
+Referenced by issue #103061, GPencil: SVG exporter generates wrong stroke thickness
