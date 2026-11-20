@@ -6,3 +6,4 @@ Referenced by issue #147590, bpy tree.links.new cause crash
 Referenced by issue #147570, Covered strips are hidden by strips made non-opaque with compositing
 Referenced by issue #147573, Place 1000 GP strokes, hit render image, program crash
 Referenced by issue #147574, UI: Visible Tabs: Collection icon brightness is incorrectly tied to collection color
+Referenced by issue #147565, Crash on performing "Library override" on a linked collection within scene with more then one "View Layer".
