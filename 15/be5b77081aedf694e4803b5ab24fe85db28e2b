@@ -10,3 +10,4 @@ Referenced by issue #129262, Vulkan NVIDIA: Inserting 300 Keyframes on the Defau
 Referenced by issue #129263, Geometry Node Group Output Time Contradicts Repeat Zone Reported Time
 Referenced by issue #129247, GPv3: removing material changes matertial of existing strokes
 Referenced by issue #129252, Grease Pencil: Drawing with Brush tool with below 1.0 Strength results in all following boxes drawn with Box tool not having a fill
+Referenced by issue #129253, GPv3: Convert to Curve not working
