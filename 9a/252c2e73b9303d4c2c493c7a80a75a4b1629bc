@@ -1,1 +1,2 @@
 Referenced by issue #129670, Shader: Points of curve float node are remapped incorrectly when set with custom max x,y range
+Referenced by issue #129584, Compositor: Alpha over unpredictable behavior after a scale node
