@@ -5,3 +5,4 @@ Referenced by issue #136011, The Glare Ghost's result in Camera View does not re
 Referenced by issue #135962, List Views in Blender File View resets their user set size every time user opens Blender File View
 Referenced by issue #135945, (Grease Pencil) The "Use Selection" option after applying Interpolate Sequence is always ON.
 Referenced by issue #135946, Viewport flicker when switching to Position Data pass (EEVEE)
+Referenced by issue #135947, Viewport Shading, XRay Opacity always resets to 0.5
