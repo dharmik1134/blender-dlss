@@ -1,3 +1,4 @@
 Referenced by issue #84938, Black Artifacts/blocks when panning viewport with certain 3D models or blend files
 Referenced by issue #82259, VSE: Empty sequence plays 100+ fps in 2.90 and only 20+ in 2.91
 Referenced by issue #79868, Regression: Non closed surfaces will trigger see through on transform operations in editmode
+Referenced by issue #79761, VSE - Theme space>Window color is hard coded
