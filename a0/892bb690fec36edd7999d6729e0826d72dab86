@@ -1,2 +1,3 @@
 Referenced by issue #72665, Eevee bump problem when using more than three 4D noise textures to the bump node
 Referenced by issue #72645, "Quick Smoke" not working in viewport
+Referenced by issue #72647, Sculpt mode crash - Sampling detail size (DYNTOPO) while having dyntopo toggled off crashes blender
