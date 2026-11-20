@@ -1,1 +1,2 @@
 Referenced by commit dcaa9452934, Fix: Renderdoc sessions crash on startup (WGL)
+Referenced by commit a27b2c5f493, Fix #135552, #135783: DRW: Crash when creating DRW context in background mode
