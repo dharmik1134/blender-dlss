@@ -34,3 +34,4 @@ Referenced by issue #102713, Saved blend file has a different hash when re-saved
 Referenced by issue #102714, Preferences: `Interface Font` doesn't open path set in `File Paths`
 Referenced by issue #102682, Viewport - Numpad Hotkeys - Spinning an orthographic camera via numpad 4 / 6 does not work as intended
 Referenced by issue #102687, Unnecessary truncation of parameter names in nodes
+Referenced by issue #102674, Renders saved in 16bit have color banding artifacts
