@@ -4,3 +4,4 @@ Referenced by issue #157879, Draw: Mesh: Use default color with no active color 
 Referenced by issue #157695, #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
 Referenced by issue #157662, Fix #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
 Referenced by issue #157592, Regression: Mesh generated from Geometry nodes do not display texture in Solid Mode
+Referenced by issue #156097, Crash during texture painting while all UV maps are disabled (caused by applying certain modifiers)
