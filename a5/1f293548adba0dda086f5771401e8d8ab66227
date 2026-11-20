@@ -73,3 +73,4 @@ Referenced by issue #127937, Extensions should provide and option to list requir
 Referenced by issue #127874, Disabling Render causes Rigid Body passive object to render unexpected result
 Referenced by issue #127862, Driver's Breaking from 4.1 to 4.2
 Referenced by issue #127855, Crashes after changing bl_socket_idname for interface socket
+Referenced by issue #127803, Parent to triangle changes child location
