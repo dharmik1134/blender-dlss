@@ -84,3 +84,4 @@ Referenced by issue #82916, Blender 2.90.1 crashes after rendering the first few
 Referenced by issue #82917, Rendering time increasing when Viewport Shading in Rendered mode after it stop to compute
 Referenced by issue #82896, artefacts (dark tiles on CPU and vertical lines) when area light is too small - Cycles
 Referenced by issue #82904, [Cycles] Smoke Domain : Fire rendering depends on flow source visibility, whereas smoke visibility doesn't
+Referenced by issue #82889, Objects Shader/Texture/Faces remains in same Place when move object
