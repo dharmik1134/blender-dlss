@@ -5,3 +5,4 @@ Referenced by issue #146297, file output node vector socket dimensions don't aut
 Referenced by issue #146246, Compositor: Undistort followed by Distort does not return original clip
 Referenced by issue #146250, Linear Gizmos cause continual geometry node evaluation
 Referenced by issue #146231, Bundles don't support single values (geometry nodes)
+Referenced by issue #146211, Crash when attaching viewer node in geometry nodes
