@@ -8,3 +8,4 @@ Referenced by issue #164155, Annotations do not show up in viewport renders/play
 Referenced by issue #164138, DLSS "Requires … driver version 590 or newer" hint shown although the driver is newer
 Referenced by issue #164139, Geometry Nodes: The Transform Geometry Node rotates the entire geometry, but GSplat retains its own rotation
 Referenced by issue #164143, Appending assets does not offer an option to not use "Localize All"
+Referenced by issue #164144, Moving an object to another Collection also links all it's indirect children to the Collection
