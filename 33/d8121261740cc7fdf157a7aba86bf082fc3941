@@ -36,3 +36,4 @@ Referenced by issue #132043, Hitting video editing on the splash screen crashes 
 Referenced by issue #132039, Shape keys mirror does not work well
 Referenced by issue #132029, Clean Up temporarily affects (deletes) certain linked objects when they are in different collections
 Referenced by issue #132016, Possible Relax vertices in UV crash (wrong uv_sculpt size, missing defaults)
+Referenced by issue #132002, Sphere light probe reflections do not update in the viewport.
