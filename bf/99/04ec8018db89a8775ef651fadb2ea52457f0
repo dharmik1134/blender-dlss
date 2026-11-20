@@ -10,3 +10,4 @@ Referenced by issue #62560, Blender 2.8 macOS Mojave - viewport lag in Eevee
 Referenced by issue #62544, When using edit mode, win10 & HDR, it does not show white cross cursor!
 Referenced by issue #62546, Linked collections loose linking when duplicating parent collection
 Referenced by issue #62547, Linked collections are deleted globally when the parent collection is deleted
+Referenced by issue #62548, Reflection cubemap doesn't bake from objects, displayed as box.
