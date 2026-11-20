@@ -6,3 +6,4 @@ Referenced by issue #123893, Fix #123882: Ocean Modifier not updating normals in
 Referenced by issue #98727, Regression: Dynamic Paint displacement do not update normals in 3.2
 Referenced by issue #97981, Blender 3.2.0 and 3.3.0 could not be startet
 Referenced by issue #97542, Regression: Hair Particles Freeze Entire MacOS!
+Referenced by issue #97469, Sculpt paint tool crash to desktop with multiresolution modifier
