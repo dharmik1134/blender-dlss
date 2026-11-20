@@ -26,3 +26,4 @@ Referenced by issue #164638, UV Editing: Pixel grid incorrect
 Referenced by issue #164508, Opening projects carshes blender 5.2.2
 Referenced by issue #164371, USD export omits scene playback FPS metadata; a 30 fps scene imports as a 24 fps animation in Unreal Engine
 Referenced by issue #164330, VSE: handle trim cursor appears when hovering over start of a clip, but clicking selects instead of trims with lasso and circle select tools
+Referenced by issue #164308, Crash during autosave restoration
