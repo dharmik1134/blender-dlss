@@ -1,3 +1,4 @@
 Referenced by issue #79314, Crash when rendering with image texture in Eevee
 Referenced by issue #79315, Normals Overlays broken with hidden geometry
 Referenced by issue #79317, Hidden Face Set Boundaries unmasked after inverting the mask on Multires Modifier
+Referenced by issue #79319, Transform Tools influence on Hidden Face Sets with Multires Modifier
