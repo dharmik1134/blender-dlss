@@ -8,3 +8,4 @@ Referenced by issue #153729, Spacebar key does not work when hovering over Playb
 Referenced by issue #153580, "Frame Selected" on small keyframe range zooms out too far
 Referenced by issue #153398, Crash when using threads in python (the supported way)
 Referenced by issue #153343, Video Editing , no audio listening
+Referenced by issue #153347, Regression: Voxel Remesh crash with specific mesh
