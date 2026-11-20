@@ -1,2 +1,3 @@
 Referenced by commit 6f38ce5a406, Fix T103679: Add missing operators in object context menu for point cloud and curves
 Referenced by issue #103679, Set Origin operation is missing in object context menu for point cloud and curves
+Referenced by issue #102026, Cannot apply transformations for Point Clouds
