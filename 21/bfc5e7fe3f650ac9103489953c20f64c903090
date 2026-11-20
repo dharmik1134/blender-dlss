@@ -42,3 +42,4 @@ Referenced by issue #113754, Principled BSDF Shader, Subsurface Radius [default 
 Referenced by issue #113712, Volume-type geometries always seem to use the object material while mesh primitives are unpredictable
 Referenced by issue #113684, Wayland and Xwayland mouse pointer stuttering
 Referenced by issue #113691, Interpolate Curves node crashes blender when zero input curves
+Referenced by issue #113664, N-panel tabs scrolling
