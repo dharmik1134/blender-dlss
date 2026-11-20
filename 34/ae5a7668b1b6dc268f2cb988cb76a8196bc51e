@@ -1,2 +1,3 @@
 Referenced by issue #159268, Pausing and replaying animation from a newly created main window crashes Blender
 Referenced by issue #149124, Support copying of Workspace and Screen IDTypes
+Referenced by issue #149082, Crash when trying to copy a workspace
