@@ -19,3 +19,4 @@ Referenced by issue #166826, Blender Crashes and Viewport Turns Completely Gray 
 Referenced by issue #166829, EEVEE: Visible triangle mesh lines on lit surfaces when Sun light shadows are enabled (5.3, Radeon RX Vega, OpenGL and Vulkan)
 Referenced by issue #166830, Right-clicking shape key extends selection
 Referenced by issue #166815, Data Transfer modifier loses legacy vertex color transfer setting when opening Blender 2.93 or older files in Blender 5.3
+Referenced by issue #166800, Grease Pencil: SVG export broken for non-uniform stroke widths
