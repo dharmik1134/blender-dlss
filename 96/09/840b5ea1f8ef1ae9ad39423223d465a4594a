@@ -8,3 +8,4 @@ Referenced by issue #70004, EEVEE: Texture Coordinate Node in world shader rende
 Referenced by issue #70006, Crash when using Curve as Stroke Method for Crease or Pinch in sculpt mode
 Referenced by issue #70008, Many issues around the visibility of an empty object
 Referenced by issue #70009, GPencil: A copied GP layer is linked to its original layer
+Referenced by issue #69989, New Mapping Node -> Min and Max Vector Math Nodes don't work as they should compared to previous state
