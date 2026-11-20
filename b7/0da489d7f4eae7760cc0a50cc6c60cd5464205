@@ -50,3 +50,4 @@ Referenced by issue #159546, Creating a group from nodes that are linked to Join
 Referenced by issue #159512, Rigify: Toggle And Keyframe Extra Control fails with reference to removed property
 Referenced by issue #159463, 3D Viewport Object Color Texture rendering ignores image nodes in groups
 Referenced by issue #159433, UI: Changing interpolation theme colors doesn't update icon colors
+Referenced by issue #159418, Anim: Scaling keyframes with snapping incorrectly updates handles
