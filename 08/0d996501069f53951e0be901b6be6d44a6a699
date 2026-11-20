@@ -1,1 +1,2 @@
 Referenced by issue #153770, Blender Vulkan activates NVIDIA G-Sync when it's not supposed too
+Referenced by issue #146213, Vulkan+Qualcomm: Meshes with exact 5 vertices show 4 vertex face normals
