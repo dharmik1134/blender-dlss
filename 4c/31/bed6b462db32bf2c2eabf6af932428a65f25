@@ -44,3 +44,4 @@ Referenced by issue #58313, Imagetexture lost when skinned mesh is deforming on 
 Referenced by issue #58302, Metaballs Objects Appear to be sharing internal data
 Referenced by issue #58304, Metaballs appended as orphan
 Referenced by issue #58305, 3D View shading style preview's duplicates
+Referenced by issue #58291, unable to select Vert/edge/face after moving them in Wireframemode(Eevee)
