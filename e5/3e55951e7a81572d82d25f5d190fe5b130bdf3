@@ -70,3 +70,4 @@ Referenced by issue #112383, Clicking Viewer Node in Node View resets the 3D Vie
 Referenced by issue #112375, Crash when rendering (Apple M2)
 Referenced by issue #112381, Blender deleted my entire projects folder
 Referenced by issue #112368, 90 degree rotation break attribute statistics min max reading.
+Referenced by issue #112372, Set Material Index node does not work on some GN-created geometry
