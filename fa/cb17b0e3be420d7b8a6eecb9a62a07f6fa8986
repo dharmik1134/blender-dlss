@@ -1,1 +1,2 @@
 Referenced by commit c0c21ccfbed, Refactor: Fix ubsan warnings related to enum bitwise not
+Referenced by issue #150249, Refactor: Fix ubsan warnings related to enum bitwise not
