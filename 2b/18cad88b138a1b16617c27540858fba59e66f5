@@ -76,3 +76,4 @@ Referenced by issue #132741, Modifying hotkey in one keymap preset modifies in a
 Referenced by issue #132679, geo nodes mix color. Only Alpha from input A gets used
 Referenced by issue #132632, Error showing vector units in geometry node
 Referenced by issue #132621, Snapping does not work with Geometry Nodes Gizmos
+Referenced by issue #132551, Dyntopo - can't hide facesets
