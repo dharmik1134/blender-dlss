@@ -94,3 +94,4 @@ Referenced by issue #71724, Overwrite checkbox in output don't work
 Referenced by issue #71709, Shortcut key "Alt+E" not working properly in face mode
 Referenced by issue #71693, Move origin
 Referenced by issue #71694, "Only origin" option does not seem to be doing anything.
+Referenced by issue #71697, Pose Bone body becomes not selectable when negative scale
