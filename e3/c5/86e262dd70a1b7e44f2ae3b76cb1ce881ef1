@@ -9,3 +9,4 @@ Referenced by issue #66946, NLA strip unexpectedly auto-switching from Hold to H
 Referenced by issue #66934, "Outline Selected" overlay doesnt affect armatures
 Referenced by issue #66894, Cell Fracture not finishing booleans
 Referenced by issue #66901, Cell Fracture using only Bounding Box
+Referenced by issue #66870, AutoIK-Len stops working after releasing the mouse
