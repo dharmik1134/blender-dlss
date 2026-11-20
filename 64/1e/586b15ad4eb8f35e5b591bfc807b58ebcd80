@@ -2,3 +2,4 @@ Referenced by issue #49918, Make duplicates real crash on clicking operator togg
 Referenced by issue #49585, Linking subsurf modifier with adaptive checked
 Referenced by issue #49576, Cycles hangs with normal map node
 Referenced by issue #49529, Vertex color not work in GLSL game mode ver 2.78
+Referenced by issue #49520, Vertex Colour Broken in GLSL mode
