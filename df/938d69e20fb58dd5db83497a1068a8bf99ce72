@@ -2,3 +2,4 @@ Referenced by issue #161943, Rendering with HIP causes pthread_create crash when
 Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
 Referenced by issue #155850, Image Coordinates issue when cropped by viewport area in active camera view
 Referenced by issue #155794, Cycles: Add inlining hint back on shader_setup_from_ray
+Referenced by issue #155766, Blender crashes when rendering
