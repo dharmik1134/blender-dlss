@@ -70,3 +70,4 @@ Referenced by issue #90751, Grease Pencil [crash]
 Referenced by issue #90752, Blender popup windows open on the wrong screen
 Referenced by issue #90599, Cycles viewport Render doesn't update studiolights
 Referenced by issue #88754, Intel HD graphics: Changing Roughness Value to 0 causes mesh to be black
+Referenced by issue #88552, Cycles changing Render Passes in viewport does not work
