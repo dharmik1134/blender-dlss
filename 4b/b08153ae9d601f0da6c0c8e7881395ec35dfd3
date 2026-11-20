@@ -1,1 +1,2 @@
 Referenced by commit 527328c6eab, Fix: GPU: Shader Tool: Address-of operator asserts in type checker
+Referenced by commit 7d316b9e12c, Fix: GPU: Shader Tool: Wrong type checking of arrays of pointers
