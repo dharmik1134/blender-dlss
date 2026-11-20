@@ -15,3 +15,4 @@ Referenced by issue #61931, Grease pencil 2.8 AMD bug
 Referenced by issue #61937, Image sequence offset driver has no effect without node editor
 Referenced by issue #61939, Newly opened 'UV Editor' won't reflect previously created Annotation data-blocks
 Referenced by issue #61924, 2D-curves are solid in wireframe mode
+Referenced by issue #61648, Smoke bake: A/V sync breaks simulation baking
