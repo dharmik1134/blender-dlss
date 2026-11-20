@@ -1,2 +1,3 @@
 Referenced by issue #141808, Crash when using a `FileHandler` with an operator without a `filepath`
 Referenced by issue #141621, Point cloud particles ignore lifetime range from USD file
+Referenced by issue #141415, Regression: ASAN `heap-use-after-free` crash when pasting node group after undoing or opening a new file
