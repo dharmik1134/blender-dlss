@@ -2,3 +2,4 @@ Referenced by issue #103514, Regression: 3.0.0: The curve is not hidden in the V
 Referenced by issue #94239, Z Buffer so many years BUG
 Referenced by issue #94240, Z Buffer so many years BUG
 Referenced by issue #90693, Blender crashes when rendering
+Referenced by issue #90697, Eevee crash when change hair length [resolved in 2.93.3]
