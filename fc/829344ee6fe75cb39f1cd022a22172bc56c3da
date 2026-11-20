@@ -1,3 +1,4 @@
 Referenced by commit e85b38e3ea4, Fix: out-of-bounds read in Mesh.uv_layers.new() in edit-mode
 Referenced by commit 862cc2dcc5c, Fix: error where Mesh.vertex_colors.new() returned the wrong layer
 Referenced by commit b3ce0e33b85, Fix #151327: Crash accessing MeshUVLoopLayer pin property
+Referenced by issue #151340, Fix #151327: Crash accessing MeshUVLoopLayer pin property
