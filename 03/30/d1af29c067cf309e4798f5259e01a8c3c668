@@ -89,3 +89,4 @@ Referenced by issue #81261, Viewport render better than final render
 Referenced by issue #81255, Face Set Based on Masking in Multires Modifier Unexpected Results.
 Referenced by issue #81244, 3D Cursor Orientation modes don't work correctly
 Referenced by issue #81220, Linked object data doesn't link new vertex groups
+Referenced by issue #81187, Assigning more than one material messes object up
