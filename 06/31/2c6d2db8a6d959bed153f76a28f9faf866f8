@@ -72,3 +72,4 @@ Referenced by issue #67069, Hair particle  disconnect and then reconnect results
 Referenced by issue #67070, Particle Texture Mapping Coordinates
 Referenced by issue #67072, uv sphere turned block?
 Referenced by issue #67075, API/BPY: visible_get() throws an exception if the object is Excluded from View Layer
+Referenced by issue #67076, Crash when playback preview rendering volume in cycles possibly due to overload
