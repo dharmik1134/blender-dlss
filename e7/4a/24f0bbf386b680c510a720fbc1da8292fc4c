@@ -1,2 +1,3 @@
 Referenced by issue #80168, Crash if shader compilation fails
 Referenced by issue #80169, Node wrangler highlighting artifacts
+Referenced by issue #77382, Scaling the "redo-last" panel will not adjust its boundaries,
