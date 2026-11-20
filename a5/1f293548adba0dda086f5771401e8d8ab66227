@@ -48,3 +48,4 @@ Referenced by issue #129437, Hair system + Array
 Referenced by issue #129432, The selection highlight (Orange silhoutte) disappears if objects are inside wire(viewport display) object.
 Referenced by issue #129421, FBX importer fails to import certain meshes
 Referenced by issue #129249, Unable to skip/disable combined render pass
+Referenced by issue #129225, Crash when add a driver to Axis property in SimpleDeform Modifier
