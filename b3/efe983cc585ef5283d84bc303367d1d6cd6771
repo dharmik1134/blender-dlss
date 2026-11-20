@@ -71,3 +71,4 @@ Referenced by issue #149703, scene and data rendertime missmatch with python
 Referenced by issue #149705, compositor rendertime missmatch with python
 Referenced by issue #149694, Program crash
 Referenced by issue #149697, Geometry Nodes: Transform Gizmo has poor performance when geometry nodes is shared between objects
+Referenced by issue #149652, Crash when exiting Geometry Node Editor fullscreen (Ctrl+Space) after node linking
