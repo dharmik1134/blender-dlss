@@ -6,3 +6,4 @@ Referenced by issue #61002, Changing Mode
 Referenced by issue #60858, Shape Keys stoped working
 Referenced by issue #60848, Unit Broken between scene loaded from 2.79 to 2.8
 Referenced by issue #60830, Keyframes don't allow changing
+Referenced by issue #60755, Eevee render and area light rotation = freezed shadow
