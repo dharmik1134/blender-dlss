@@ -1,2 +1,3 @@
 Referenced by issue #88578, Geometry Nodes : Empty string input to Attribute Remove causes Error
 Referenced by issue #88500, Maximize button in the header is broken
+Referenced by issue #88503, Geometry nodes: Crash when using attribute proximity on mesh primitives when moving/rotating/scaling object
