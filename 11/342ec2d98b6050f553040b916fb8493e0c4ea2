@@ -1,0 +1,1 @@
+Referenced by issue #163096, Assertion: activate(), at 'ghost_context_ == GHOST_IContext::getActiveDrawingContext()'
