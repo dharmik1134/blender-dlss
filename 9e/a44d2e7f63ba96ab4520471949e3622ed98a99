@@ -4,3 +4,4 @@ Referenced by issue #157333, Stroke mode set to both, with transpaerent fill, st
 Referenced by issue #156381, Crash when Axes to Rotation node has equal axes input
 Referenced by issue #156003, Benchmark: Bisecting performance regressions
 Referenced by issue #155963, Odd entries in the Keymap dropdown
+Referenced by issue #155764, Regression: CPU Subdivision Surface mangles color attributes
