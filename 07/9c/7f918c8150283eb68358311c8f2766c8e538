@@ -8,3 +8,4 @@ Referenced by issue #65431, Crash loading JPG with invalid metadata in Cycles
 Referenced by issue #65434, axial gizmos not working while in texture paint mode
 Referenced by issue #65437, Undo Function Malfunctioning with Dyntopo On
 Referenced by issue #65438, Blender 2.80 too thinner wire.
+Referenced by issue #65419, Change of parameter "Color space" of image texture node, caused change of parameter "Color space" of all image texture nodes based on same image.
