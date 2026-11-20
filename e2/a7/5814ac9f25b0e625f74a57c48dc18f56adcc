@@ -2,3 +2,4 @@ Referenced by issue #109005, Tweak tool doesn't drag the point
 Referenced by issue #108817, Geometry Nodes: Extrude Mesh node set to "Vertices" crashes Blender when appended into another file
 Referenced by issue #108534, Maximum number of attributes that can be used with eevee shading needs to be documented
 Referenced by issue #108376, Diamond socket when copy pasting nodes from Geometry Nodes Editor to Shader Editor
+Referenced by issue #108384, Regression: Normal issue when using weighted normal modifier with keep sharp option on.
