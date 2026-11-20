@@ -7,3 +7,4 @@ Referenced by issue #60630, 2.8 crash - does not complete cycles texture bake
 Referenced by issue #60633, Sculpting does not display correctly in Eevee under specific circumstances
 Referenced by issue #60636, Tapping Alt while Emulate 3 Button Mouse is enabled bugs left click input
 Referenced by issue #60639, Sampling color in vertex paint
+Referenced by issue #58477, Mirror Modifier does not work with Bezier curves in Workbench, Eevee and partially Cycles
