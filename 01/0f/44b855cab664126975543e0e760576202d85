@@ -13,3 +13,4 @@ Referenced by issue #83817, Tablet API not working
 Referenced by issue #83777, Mantaflow - Crash when enabling guides
 Referenced by issue #83782, Invisible wireframe
 Referenced by issue #83768, Crash in icon_preview_startjob_all_sizes()
+Referenced by issue #83623, Dyntopo detail size drawing with Shift + D seems broken
