@@ -18,3 +18,4 @@ Referenced by issue #77680, Object's wires disappear when using split orthograph
 Referenced by issue #77683, Crash when trying to bake texture
 Referenced by issue #77643, Volume renders differently on GPU vs CPU
 Referenced by issue #77481, Blender v2.90 crashes. Multiple objects using "Infront", an Object setting.
+Referenced by issue #77325, Crash when moving to Shading workspace
