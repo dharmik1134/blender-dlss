@@ -2,3 +2,4 @@ Referenced by issue #153022, Texture Painting : Active paint slot being changed 
 Referenced by issue #150603, 4.5LTS Large geometry node graphs cause slow modifier updates
 Referenced by issue #148792, Blender Crashes in Potrace library
 Referenced by issue #148416, Blender Crashes when importing EXR image texture
+Referenced by issue #148393, Blender crash pop-up dialog appears when closing the program
