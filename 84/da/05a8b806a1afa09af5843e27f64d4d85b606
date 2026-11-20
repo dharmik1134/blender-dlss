@@ -36,3 +36,4 @@ Referenced by issue #91350, VSE UI: Change Path/Files is over exposed
 Referenced by issue #91244, Cant Create and delete constraints with python (override)
 Referenced by issue #91056, GPencil: Merging Layers doesn't preserve Keyframe Type.
 Referenced by issue #91034, Unpinning Cloth sometimes not working (caching problem?)
+Referenced by issue #91018, GP: Slow performance with many points causes perpetual input delay.
