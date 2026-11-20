@@ -9,3 +9,4 @@ Referenced by issue #147469, Hard Crash when Modifying Addon Keymaps
 Referenced by issue #147464, 'Curve to Tube' node from the 'Essentials Library' assumes curves have a radius attribute, resulting in infinitely thin curves
 Referenced by issue #147452, Blender 5.0 segfault when assigning shortcut in geometry nodes
 Referenced by issue #147437, VSE: Story tools scene selector makes fades work inconsistently
+Referenced by issue #147442, Manifold boolean crashes when duplicating cutter [4.5x only]
