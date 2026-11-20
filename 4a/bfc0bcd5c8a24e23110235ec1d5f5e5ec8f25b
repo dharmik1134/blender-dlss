@@ -1,3 +1,4 @@
 Referenced by issue #120446, UI: bool props toggled only once when double-clicked inside popup dialogs
 Referenced by issue #89321, axes of rotation disappear when models are viewed from certain angles
 Referenced by issue #85035, Grease pencil frames not rendered in background mode
+Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
