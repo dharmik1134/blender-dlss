@@ -1,2 +1,3 @@
 Referenced by issue #85875, Crash Audio
 Referenced by issue #85788, Blender sculpt glitch
+Referenced by issue #85762, 2.92 crashes when opening 2.83 files containing VSE strips created using Python API
