@@ -13,3 +13,4 @@ Referenced by issue #71159, missing python3.dll on windows
 Referenced by issue #71160, File browser: Filter Blender IDs default selection always has Collections, Images and Lights unselected
 Referenced by issue #71162, Odd artifact in Eevee rendering
 Referenced by issue #71146, Blender File View / Browser not maximizing properly
+Referenced by issue #71147, 2.81 & 2.82 Eevee stops rendering in Rendered and Look Dev modes in viewports (macOS)
