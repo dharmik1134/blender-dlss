@@ -5,3 +5,4 @@ Referenced by issue #103143, Regression: Cycles doesn't use default color attrib
 Referenced by issue #103136, Regression: Geometry Nodes: Viewer node permanently disabled inside node group
 Referenced by issue #103107, Filmic sRGB in material textures broken/wrong calculated with overdriven values
 Referenced by issue #103064, Realtime Compositor: Crash on undo after dissolve node
+Referenced by issue #102992, GPencil: Array modifier relative offset don't respect restriction by layer
