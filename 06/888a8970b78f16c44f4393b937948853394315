@@ -1,2 +1,3 @@
 Referenced by issue #87685, My Navigation is bonkers, will not zoom or move around as normal
 Referenced by issue #87615, Snapping to objects instanced by Geometry nodes
+Referenced by issue #85977, NVidia: Random crashes in 'DrvPresentBuffers'
