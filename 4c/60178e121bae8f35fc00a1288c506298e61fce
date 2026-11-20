@@ -6,3 +6,4 @@ Referenced by issue #149604, Regression: Cannot subclass Vector anymore
 Referenced by issue #149591, Using the Ambient Occlusion Node Triggers a Console Warning
 Referenced by issue #149593, 5.0 Varnoi Texture Bump Error
 Referenced by issue #149599, VSE: Blender crashes when a locked strip are being overwritten in the middle
+Referenced by issue #149578, Operator (object.modifier_set_active) now fails context poll in 5.0
