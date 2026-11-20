@@ -1,2 +1,3 @@
 Referenced by commit cc28df955ae, Fix #153651: Memory leak when running sanitizer tests
 Referenced by issue #153789, Fix #153651: Memory leak when running sanitizer tests
+Referenced by issue #153651, Switch to C++20 broke Linux sanitizer builds in CI/CD tests
