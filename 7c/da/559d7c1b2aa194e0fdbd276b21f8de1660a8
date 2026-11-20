@@ -1,2 +1,3 @@
 Referenced by issue #106611, EXCEPTION_ACCESS_VIOLATION geometry Nodes
 Referenced by issue #105995, Viewport Compositing - Lens Distortion Fit is not working as expected.
+Referenced by issue #105953, Regression: QuadriFlow Remesh Crash
