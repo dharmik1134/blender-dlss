@@ -3,3 +3,4 @@ Referenced by issue #81096, G X and type in numbers modifies the z axis as well
 Referenced by issue #81097, Moving object (or whatever) on some axis produces a graphical glitch
 Referenced by issue #81089, Pointiness - wrong results with dense mesh and small scale
 Referenced by issue #81070, Eevee: Specular Light: The sepecular light contribution should be limited to samples with a normal pointing toward the camera
+Referenced by issue #80458, Reliable GPU hang on common Intel cards (Linux)
