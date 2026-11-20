@@ -58,3 +58,4 @@ Referenced by issue #122247, Custom Properties:  (embedded) NodeTree (such as ma
 Referenced by issue #122145, Inverted X values in vector pass with panoramic fisheye lenses (cycles)
 Referenced by issue #122106, tis keep crasses
 Referenced by issue #121841, Image Separate/Combine XYZ to File Output with EXR leads to incorrect result
+Referenced by issue #121819, OCIO error in gpu.shader when using a custom OCIO configuration that uses `ocio_profile_version: 2`
