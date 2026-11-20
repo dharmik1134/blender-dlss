@@ -3,3 +3,4 @@ Referenced by commit 9b1e92156d2, Fix: `modifiers_multires` test broken
 Referenced by issue #155452, Mesh to curve node does not convert faces anymore
 Referenced by issue #154778, Fix: Syntax error in test logic
 Referenced by issue #154642, Workspaces are translated into the non-default language when loading factory settings
+Referenced by issue #154631, Fix: `modifiers_multires` test broken
