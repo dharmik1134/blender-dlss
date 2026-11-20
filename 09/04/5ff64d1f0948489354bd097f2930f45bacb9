@@ -1,2 +1,3 @@
 Referenced by issue #82962, Crash when changing lattice resolution with Vertex Group
 Referenced by issue #82964, Lattice Vertex Group (isolation) broken
+Referenced by issue #82797, Cascaded shadows produced with EEVEE with orthographic camera loose resolution.
