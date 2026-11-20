@@ -5,3 +5,4 @@ Referenced by issue #74015, Disabled Modifiers still influencing drastically the
 Referenced by issue #73956, Viewport Render (and Render Animation) color looks completely off from the Viewport
 Referenced by issue #73788, Zooming in the shader editor is 3 times slower than zooming out
 Referenced by issue #73798, Splash Load Settings should quite gracefully on symbolic links (Windows)
+Referenced by issue #73780, Python throws exception when opening Online Manual / Python Reference for anything in the Preferences section of Prefs > Keymap
