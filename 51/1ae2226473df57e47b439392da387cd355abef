@@ -1,1 +1,2 @@
 Referenced by commit a16ef95ff6c, Fix T102914: bpy.ops.wm.append no longer supports / in paths for  WIN32
+Referenced by issue #102333, Regression: Context based keyboard shortcuts missing in enum menus
