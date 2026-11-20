@@ -3,3 +3,4 @@ Referenced by issue #66054, Create New Collection operator not working
 Referenced by issue #66039, Hair hidden when material is added/removed
 Referenced by issue #66010, Enabling object  disables subsurf modifier from other one
 Referenced by issue #66011, Some Grease Pencil Sculpt tools break if GP object is transformed
+Referenced by issue #65996, metaballs converted to meshes appear to render at an incorrect isosurface
