@@ -3,3 +3,4 @@ Referenced by issue #81223, FFmpeg can't export VP9 on "Lowest quality"
 Referenced by issue #81191, EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #81183, Crash during rendering of animation
 Referenced by issue #81157, Eevee MotionBlur steps setting make  ao pass darker
+Referenced by issue #80856, Cycles ray tracing precision issue with effective coordinates near 0
