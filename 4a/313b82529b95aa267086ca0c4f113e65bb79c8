@@ -3,3 +3,4 @@ Referenced by issue #102732, Bricks texture in Texture Node Editor has incorrect
 Referenced by issue #102482, GN: Crash with Shift+A when editing files containing node group assets
 Referenced by issue #102364, grash with geometry node Network after transitioning from 3.3.1 to 3.4 and 3.5
 Referenced by issue #102371, undo history no longer accessible via shortcut
+Referenced by issue #102340, Geometry Node: Crash on adding image or video file in node group
