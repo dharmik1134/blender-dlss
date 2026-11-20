@@ -1,2 +1,3 @@
 Referenced by issue #113689, Regression: UI: Assertion for node tree zoom out
 Referenced by issue #113665, Color Attributes linked between unliked object data when using sculpt mode
+Referenced by issue #113660, Bevel operator Width breaks if set to Percent Width Type and pressing `A`
