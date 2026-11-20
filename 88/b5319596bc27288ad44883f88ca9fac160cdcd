@@ -18,3 +18,4 @@ Referenced by issue #147534, Spam clicking some values on NodeGroup inputs, gets
 Referenced by issue #147535, Regression: Add Rest Position toggle only shows when shapekeys list is not empty
 Referenced by issue #147524, Nodes: Double click on slider arrow on group node triggers entering node-group
 Referenced by issue #147506, 5.0 crashes upon opening
+Referenced by issue #147510, Regression: Crash in Spreadsheet Editor drawing
