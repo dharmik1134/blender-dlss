@@ -44,3 +44,4 @@ Referenced by issue #89237, Blender always crashes while baking in combined and 
 Referenced by issue #89206, Ray Visibility parameters in Object Properties (Cycles) are broken
 Referenced by issue #89153, Follow Path for empty works only in negative values
 Referenced by issue #89154, NO FUNCIONA EL CUENTA GOTAS eyedropper
+Referenced by issue #89090, Inaccuracies in the subdivision surface modifier (vertex positions)
