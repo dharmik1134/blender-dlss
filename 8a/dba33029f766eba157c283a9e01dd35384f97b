@@ -11,3 +11,4 @@ Referenced by commit 5ec945e363c, Fix #154974: impossible to set UV maps in modi
 Referenced by commit ca0884abb08, Fix: Mesh: Active/default color attribute and UV map not set when created via Python
 Referenced by commit 176482edcc4, Tests: glTF: Add new test for attribtes / vertex color
 Referenced by commit 4ccc711695e, Fix: Mesh validation bugs from AttributeStorage switch
+Referenced by commit 516ce320700, Fix #153286: Koro benchmark scene fails with particle color from emitter
