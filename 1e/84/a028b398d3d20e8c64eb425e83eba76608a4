@@ -3,3 +3,4 @@ Referenced by issue #115704, Crash when using switch mode (transfer mode) on emp
 Referenced by issue #115546, N hot key
 Referenced by issue #115548, Regression: Geometry Nodes: Edges of Vertex Node is not deterministic
 Referenced by issue #115540, Regression: Nodes: Some nodes difficult to resize after socket picking change
+Referenced by issue #112794, Mesh: add index-independent test for mesh equality
