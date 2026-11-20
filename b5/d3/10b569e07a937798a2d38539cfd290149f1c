@@ -6,3 +6,4 @@ Referenced by issue #82601, Installing Application Template Doesn't Install Temp
 Referenced by issue #82587, Bad naming on F-curve visibility option in User Preferences > Animation
 Referenced by issue #82588, Box Select selects keyframes when they are hidden by "Only Show Selected Curve Keyframes"
 Referenced by issue #82564, crash dynamic topology smooth
+Referenced by issue #82432, 2.92 Pen Pressure is broken
