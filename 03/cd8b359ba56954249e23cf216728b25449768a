@@ -1,3 +1,4 @@
 Referenced by issue #128563, Transform: Simplify and specialize event handling
 Referenced by issue #124206, USD: Export animation skips first frame
 Referenced by issue #121662, EEVEE Next: Red outline around objects when Face Orientation enabled
+Referenced by issue #121634, Blender runs extremely slowly in Mac Studio
