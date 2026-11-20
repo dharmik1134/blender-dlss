@@ -4,3 +4,4 @@ Referenced by issue #79868, Regression: Non closed surfaces will trigger see thr
 Referenced by issue #79761, VSE - Theme space>Window color is hard coded
 Referenced by issue #79648, stack_overflow exception while rendering with viewport render on
 Referenced by issue #79597, Crash when sculpting on geometry and dyntopo enabled
+Referenced by issue #78987, VSE 2.0: Default media display
