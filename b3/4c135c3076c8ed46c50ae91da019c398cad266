@@ -11,3 +11,4 @@ Referenced by issue #133812, After selecting a strip color, strip info UI disapp
 Referenced by issue #133680, Poor wireframe quality in Edit mode for NURBS Surface
 Referenced by issue #133681, OpenEXR file sizes are significantly larger than expected
 Referenced by issue #133632, Users can modify the Smooth by Angle node group, and Blender continues to use it.
+Referenced by issue #133633, Smooth by Angle node group can be edited such that it causes Blender to crash
