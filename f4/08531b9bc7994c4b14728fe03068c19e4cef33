@@ -7,3 +7,4 @@ Referenced by issue #129551, Assigning a shortcut a sculpt brush in the tools pa
 Referenced by issue #129539, Python: Active Layer and Active Layer Group do not always generate a callback message when changed
 Referenced by issue #129542, Python: Layers and Layer Groups properties never generate a callback message when changed
 Referenced by issue #129543, Creating a New Layer Group should desselect the active layer or group and select the new group
+Referenced by issue #129527, 3D Brush Cursor strength visualization does not update if `use_unified_strength` is active
