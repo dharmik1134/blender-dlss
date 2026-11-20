@@ -9,3 +9,4 @@ Referenced by issue #124164, Regression: Playback of a VDB sequence uses a very 
 Referenced by issue #124165, Crash when renaming an object and opeing an asset browser from a python script
 Referenced by issue #124166, Crash when switching workspace, renaming an object and switching back from a python script with an asset selected
 Referenced by issue #124167, Crash when switching an area to asset browser and back and creating a new file
+Referenced by issue #124138, Cycles: While in viewport render, changing materials randomly results in curves rendering black
