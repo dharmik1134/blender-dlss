@@ -1,1 +1,2 @@
 Referenced by issue #123508, Shade Auto Smooth returns No Asset Found at Path
+Referenced by issue #122691, NameError: name 'bl_info' is not defined
