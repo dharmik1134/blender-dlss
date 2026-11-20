@@ -1,2 +1,3 @@
 Referenced by issue #75732, Not fully rendering images with both CPU & GPU enabled with CUDA
 Referenced by issue #73442, Material Preview and Render Preview Wireframe culling not working when "In Front" is toggled
+Referenced by issue #73432, Subdivision creasing inconsistent
