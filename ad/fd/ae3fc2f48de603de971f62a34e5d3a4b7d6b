@@ -4,3 +4,4 @@ Referenced by issue #63071, Harden normals in bevel modifier alters mesh when ch
 Referenced by issue #62993, Hair particles: rekeying, cut tool, subdividing do not interpolate existing weights (breaking simulation)
 Referenced by issue #63002, Grease Pencil Occlusion
 Referenced by issue #62983, Blender 2.8 Crash while connecting Shader nodes in Shader editor
+Referenced by issue #62984, Backtrace when importing FBX file from the Unity asset store
