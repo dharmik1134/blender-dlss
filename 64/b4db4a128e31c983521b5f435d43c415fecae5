@@ -6,3 +6,4 @@ Referenced by issue #147954, Spring Cycles benchmark scene suffers from GPU occu
 Referenced by issue #147937, Higher resource usage and decreased FPS in Vulkan vs OpenGL using a simple file
 Referenced by issue #147921, Cycles: WDAS cloud benchmark files renders significantly slower in Blender 5.0 on some GPUs
 Referenced by issue #147907, Manually toggling `NodeGeometryViewerItem.auto_remove` crashes Blender
+Referenced by issue #147902, Set Mesh Normal causes shading artifacts on n-gons when direction matches face orientation
