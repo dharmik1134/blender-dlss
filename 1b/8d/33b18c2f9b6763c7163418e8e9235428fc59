@@ -9,3 +9,4 @@ Referenced by issue #96181, Audio not working
 Referenced by issue #93563, Subdividing with overlapping tri and quad crashes Blender
 Referenced by issue #93361, Some Overlays are not rendered in Viewport Render (Text Info incl object name, Statistics, 3D Cursor)
 Referenced by issue #92981, Optix GPU Memory Leak
+Referenced by issue #92695, Too easily crash Blender: Duplicate a Math Multiply and insert can be Big x Big easily causes not-responding crash
