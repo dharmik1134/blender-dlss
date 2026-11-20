@@ -12,3 +12,4 @@ Referenced by issue #163467, Fix #162455: Geometry nodes bool attribute needs co
 Referenced by issue #162998, Regression: Modifier Panel no longer allows Dragging Select on Multiple Sockets
 Referenced by issue #163000, Geometry Nodes: materials linked through GN properties leak data owners on file save
 Referenced by issue #162455, Linked geometry nodes modifiers ignore "Default Attribute"
+Referenced by issue #162064, Regression: Geometry Nodes: "Layer Selection" using separate geometry node doesn't work in 5.2
