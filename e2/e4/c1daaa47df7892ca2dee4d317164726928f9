@@ -2,3 +2,4 @@ Referenced by issue #103824, output_node.inputs.new() crash blender
 Referenced by issue #98629, Float curve
 Referenced by issue #96835, Regression: GPencil: In edit mode "Tweak Tool: Left Mouse Select & Move" does not work correctly
 Referenced by issue #96839, HIP on Vega 64 crashes the graphics driver
+Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
