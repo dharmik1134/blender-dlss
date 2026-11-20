@@ -4,3 +4,4 @@ Referenced by issue #59567, CTD when clicking on "Add a view layer" - button
 Referenced by issue #59573, Deleting an object, blender crashes
 Referenced by issue #59558, deleting an object causes a crash
 Referenced by issue #59560, Blender 2.8 Beta Crash
+Referenced by issue #59562, Crash when deleting anything in object mode
