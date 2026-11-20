@@ -4,3 +4,4 @@ Referenced by issue #92710, Blender crash FBX separate P
 Referenced by issue #92705, Geometry nodes, dotted background missing in the alternative themes
 Referenced by issue #92690, Blender 3.1 Asset Browser dragging material crashes blender
 Referenced by issue #92677, VSE do not hear audio when playing in edit mode
+Referenced by issue #92683, UI: Physics properties, materials properties, object data properties, object constraint properties tabs cannot be accessed.
