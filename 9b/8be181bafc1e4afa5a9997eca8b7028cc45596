@@ -7,3 +7,4 @@ Referenced by issue #137957, Grid snapping doesn't work while zoomed out in orth
 Referenced by issue #137939, Collection Exporter properties no longer respond to Undo
 Referenced by issue #137942, Layers in linked grease pencil objects can be modified
 Referenced by issue #137944, Grease Pencil data blocks both can and can not have a library override applied to them
+Referenced by issue #137924, Modeling: Manifold boolean solver hardly handle flipped normals
