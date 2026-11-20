@@ -7,3 +7,4 @@ Referenced by issue #131133, Viewport Navigation Gizmo sometimes doesn't display
 Referenced by issue #131134, EEVEE Next decreases in performance as a animation is played on repeat
 Referenced by issue #131107, Hard Crash when doing Grease Pencil Surface Reproject
 Referenced by issue #131111, Vulkan: Clipping bounds (alt-b) overlay are not drawn/leads to black artifacts
+Referenced by issue #131105, Adding primitive from Extra curve objects addon crashes Blender
