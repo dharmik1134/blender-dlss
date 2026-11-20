@@ -1,2 +1,3 @@
 Referenced by issue #102930, GPencil: Blender crash when file open
 Referenced by issue #102848, Crash when attempting to change parameters of "Mask From Cavity" while in local view.
+Referenced by issue #102812, Length of color attribute incorrect when queried by index
