@@ -7,3 +7,4 @@ Referenced by issue #124162, Crash when viewing properties space data in Data AP
 Referenced by issue #124163, Crash when closing window whose data is visible in Data API
 Referenced by issue #124164, Regression: Playback of a VDB sequence uses a very large amount of memory
 Referenced by issue #124165, Crash when renaming an object and opeing an asset browser from a python script
+Referenced by issue #124166, Crash when switching workspace, renaming an object and switching back from a python script with an asset selected
