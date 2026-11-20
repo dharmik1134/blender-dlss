@@ -2,3 +2,4 @@ Referenced by issue #91398, Camera BG jitter offset (regression)
 Referenced by issue #88681, Armature combined with subdivision incorrect normals
 Referenced by issue #71878, Crash when deleting last face using adaptive subdivision in render shading mode
 Referenced by issue #71879, Select expand/contract from face mode to edge mode doesnt flush to faces if there are zero edges selected after contraction
+Referenced by issue #71882, Offset Edge Slide doesn't switch selection mode correctly
