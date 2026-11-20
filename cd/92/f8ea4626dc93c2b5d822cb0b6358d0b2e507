@@ -7,3 +7,4 @@ Referenced by issue #63041, Eevee - crash when placing cursor during baking of i
 Referenced by issue #63046, Crashing loading .blend file with missing paint tool slots
 Referenced by issue #63047, Camera with negative scale works only in Cycles Rendered view
 Referenced by issue #63048, blender 2.8 - loop cut error
+Referenced by issue #63037, Dialog accelerator keys don't work when a button is highlighted
