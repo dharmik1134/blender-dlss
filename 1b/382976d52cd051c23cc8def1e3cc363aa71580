@@ -1,1 +1,2 @@
 Referenced by commit 32854dfd622, Fix: Vulkan: Crash closing a window that has child windows
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
