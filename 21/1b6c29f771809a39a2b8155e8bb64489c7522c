@@ -1,1 +1,2 @@
 Referenced by issue #99061, Variable triangulation causes popping of vertex data (like UV) on deforming meshes
+Referenced by issue #98175, Tangent space normal mapped normals change inappropriately with deformation
