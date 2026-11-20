@@ -49,3 +49,4 @@ Referenced by issue #100163, Regression: Eevee: Displacement maps affected by th
 Referenced by issue #100105, Missing note in the documentation about contexts in application handlers
 Referenced by issue #100094, Undo is causing consistent crashing
 Referenced by issue #100060, open project appear Red Screen，Cannot adjust material
+Referenced by issue #100042, Vertex groups created with Geometry Nodes are not processed by subsequent modifiers
