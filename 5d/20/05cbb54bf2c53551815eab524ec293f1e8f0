@@ -2,3 +2,4 @@ Referenced by commit 608d9b5aa1f, UI: Add shortcuts for constraint panels
 Referenced by commit 053e0c0af37, UI: Add shortcuts for shader effect panels
 Referenced by issue #78666, Non-Uniform scaling of hair emitters results in incorrect Cycles renders
 Referenced by issue #78547, Black line appears for a moment while drawing in grease pencil
+Referenced by issue #78326, Add shortcuts for modifier panels
