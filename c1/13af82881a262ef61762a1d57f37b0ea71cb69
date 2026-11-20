@@ -75,3 +75,4 @@ Referenced by issue #79645, Even when you use compositor ouput, Blender simultan
 Referenced by issue #79627, Blender displays wrong image, when opening a second different image with the same name as the first.
 Referenced by issue #79607, Viewport rendering artifacts from newly added objects
 Referenced by issue #79610, Subdivide modifier before Armature causes crash when weight painting grease pencil in Blender 2.83.4 LTS
+Referenced by issue #79611, Edit and add mesh not working
