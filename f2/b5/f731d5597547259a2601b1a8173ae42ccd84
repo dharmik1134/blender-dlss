@@ -7,3 +7,4 @@ Referenced by issue #78312, Right Click->Assign Shortcut fails for Tab key
 Referenced by issue #78306, Weight Transfer Operator target mesh doesn't update when transforming bones
 Referenced by issue #78170, Mantaflow Crash | Whitewater Particles Baking
 Referenced by issue #78160, New Eevee Motion Blur does not work for Follow Path animation
+Referenced by issue #78134, GPencil: interpolation tool crash
