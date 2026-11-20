@@ -1,1 +1,2 @@
 Referenced by commit a783d2754e6, Refactor: avoid unnecessary PyObject argument passing for operator calls
+Referenced by commit 9afe6f3b519, Fix #155928: Undo argument can no longer be passed to the operator
