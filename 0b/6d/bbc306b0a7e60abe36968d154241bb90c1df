@@ -2,3 +2,4 @@ Referenced by issue #62047, New wireframes missing fresnel effect
 Referenced by issue #61701, Orthographic Viewpoints Hidden Grid
 Referenced by issue #61378, Eevee: Random attribute in 'Object info' node malfunctions when object with particle system is link duplicated
 Referenced by issue #61380, Geometry normal node incorrect for backfacing faces in Eevee
+Referenced by issue #61381, Geometry normal node incorrect for backfacing faces in Eevee
