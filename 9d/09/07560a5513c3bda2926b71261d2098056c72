@@ -1,1 +1,2 @@
 Referenced by commit 8b610723b6d, Fix tooltip showing button label redundantly (regression)
+Referenced by issue #123735, Regression: Tooltip missing from open URL preset operator
