@@ -1,1 +1,2 @@
 Referenced by commit 039ea7a5f72, Fix: Attributes: Missing w component addition for float4 type
+Referenced by issue #164295, Geometry Nodes: Store Named Attribute node doesn't handle several Data Types properly
