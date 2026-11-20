@@ -25,3 +25,4 @@ Referenced by issue #147704, SDF Union Boolean is malfunctioning if it contains 
 Referenced by issue #147705, Bone in-between slider is drawn on top of the header.
 Referenced by issue #147693, Tooltips can obscure the button you're hovering over
 Referenced by issue #147694, Blender crashes when opening a specific  file
+Referenced by issue #147678, Unsupported/Unlisted nodes can be created from menu-inputs in the compoositor
