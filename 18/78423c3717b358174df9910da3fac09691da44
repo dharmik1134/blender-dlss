@@ -1,2 +1,3 @@
 Referenced by commit e1dcfa16e13, Deps: KTX and OpenImageIO fixes for 5.3
 Referenced by issue #165824, Deps: KTX and OpenImageIO fixes for 5.3
+Referenced by issue #165459, Cycles MetalRT: bright square blocks on Apple M5 Max with instanced (subsurface) objects, avoided by CYCLES_METALRT_EXTENDED_LIMITS=1
