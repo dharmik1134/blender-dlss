@@ -1,2 +1,3 @@
 Referenced by issue #166213, [GLTF2] Material texture coordinate exported as -1 when no UV map exist when specs define field as >= 0
 Referenced by issue #165671, Blender crashes in shader editor on saving
+Referenced by issue #165659, Blender crashes loading a file when an addon has a custom draw function
