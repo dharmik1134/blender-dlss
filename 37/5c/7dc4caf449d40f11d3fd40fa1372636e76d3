@@ -30,3 +30,4 @@ Referenced by issue #79386, Crash on Sierra after rendering & switching render e
 Referenced by issue #79282, Importing some video files into Video Sequencer causes a crash
 Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable dyntopo with zoom
 Referenced by issue #79029, 2.83 Mantaflow Smoke Simulation doesn't match 2.82 with Same Object Size when it's smaller than a particular value
+Referenced by issue #78942, Area light motion autosetting issue
