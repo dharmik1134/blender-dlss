@@ -1,1 +1,2 @@
 Referenced by commit 18635b604cf, Fix missing update for `blender_theme_as_c` script after BE removal.
+Referenced by issue #125759, Deprecate and Remove Big-Endian Support
