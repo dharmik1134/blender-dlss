@@ -79,3 +79,4 @@ Referenced by issue #128047, FBX exports mapping node with wrong type
 Referenced by issue #128037, Add Primitive tools have wrong size parameter values in the Redo panel
 Referenced by issue #128028, Shadows in EEVEE are not refreshing during playback of Image Sequences
 Referenced by issue #128014, Library override Render with a mask (only on viewport) doesn't have to render the mask
+Referenced by issue #127987, EEVEE some times turn the principled BSDF shaders in black
