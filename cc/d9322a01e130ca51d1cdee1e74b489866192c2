@@ -1,3 +1,4 @@
 Referenced by issue #163193, Regression 5.2.1: crash in Texture Paint on Vulkan / freeze on OpenGL (worked in 5.1.1)
 Referenced by issue #162523, Intel Arc Windows OpenGL: EEVEE: Mipmaps broken for large textures
 Referenced by issue #162198, Fix #161954, #163193: Blender runs out VRAM when painting large images
+Referenced by issue #148670, Vulkan: Pixel overlay shader breaking on EEVEE
