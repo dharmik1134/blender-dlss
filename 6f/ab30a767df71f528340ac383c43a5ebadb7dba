@@ -3,3 +3,4 @@ Referenced by issue #150341, UI: Can not select UIList item by clicking in reado
 Referenced by issue #147776, Cropping misaligned when proxy_render_size is not 100%
 Referenced by issue #142784, Grease Pencil's NURBS stroke is rendered incorrectly
 Referenced by issue #142674, Evaluation of objects with shared mesh
+Referenced by issue #141885, Redo panel doesn't show the complete operator name
