@@ -1,3 +1,4 @@
 Referenced by issue #90825, Viewport Texture Size Limit causes lags when uv editing with textured viewport on the side
 Referenced by issue #85525, Moving a parent object with its children to another collection does not move the entire hierarchy
 Referenced by issue #85527, Geometry from Geometry Nodes can't be applied or exported.
+Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
