@@ -41,3 +41,4 @@ Referenced by issue #77849, Modifier  Subdivision Surface  freezes Blender
 Referenced by issue #77772, Font broken
 Referenced by issue #77662, viewport looking rose
 Referenced by issue #77529, cloth object connected to 2 rigid bodies does not animate correctly
+Referenced by issue #77514, The view layer adjustment doesn't seem to work at all on grease pencil objects.
