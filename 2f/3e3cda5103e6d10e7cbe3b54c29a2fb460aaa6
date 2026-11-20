@@ -1,2 +1,3 @@
 Referenced by issue #114369, Pen pressure not detected by Blender on Hyprland
 Referenced by issue #113254, Regression: Lights with textures don't display the textures if the size is above 0.0
+Referenced by issue #113255, Freestyle: Lineset "Fill Range by selection" operator fails with python error
