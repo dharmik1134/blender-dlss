@@ -31,3 +31,4 @@ Referenced by issue #141800, Regression: ASAN `heap-use-after-free` when showing
 Referenced by issue #141718, Broken USD skeletal animation rotations because of quaternion discontinuity
 Referenced by issue #141723, macOS: Unwanted character ‘c’ inserted into Text Editor after mouse release selection
 Referenced by issue #141505, Modifying UVs in Geometry Nodes changes their order after applying the modifier
+Referenced by issue #141082, Crash During Overlap Check
