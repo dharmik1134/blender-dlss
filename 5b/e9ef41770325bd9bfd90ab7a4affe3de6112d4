@@ -27,3 +27,4 @@ Referenced by issue #87964, Focus Selected Objects in Outliner in Blender not wo
 Referenced by issue #87874, Blender Safes corrupted files that won't open again
 Referenced by issue #86803, enum_items not working with dynamic EnumProperty
 Referenced by issue #86775, Bone name cannot begin with "cs"
+Referenced by issue #86522, Blender hair to unreal alembic crash caused by length vertex group
