@@ -4,3 +4,4 @@ Referenced by issue #129310, Glare Threshold max is too low
 Referenced by issue #129256, Weight Paint Graphic Glitches in "Material Preview"-Mode
 Referenced by issue #129239, GPv3: Initializing vertex_color via Python turns all points white
 Referenced by issue #129242, Camera background set to `View as render` renders a layer back in the stack
+Referenced by issue #129216, Fake User tag removed when duplicating collection
