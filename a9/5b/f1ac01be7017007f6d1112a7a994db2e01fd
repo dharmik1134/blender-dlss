@@ -72,3 +72,4 @@ Referenced by issue #103507, Light Groups World Environment anomaly
 Referenced by issue #103428, Glitch on shaded view
 Referenced by issue #103413, Removal of an attribute with same name as Vertex Group removes the Vertex Group instead of the Attribute
 Referenced by issue #103418, Crash on applying subdivision modifier
+Referenced by issue #103409, Bone Heat Weighting: failed... error hapens or not, depending on the character size or number of polygons,
