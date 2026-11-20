@@ -1,1 +1,2 @@
 Referenced by commit 67e5edbaa3c, Fix: Incorrect translation search for modifier error messages
+Referenced by issue #76498, Refactoring: Rename BKE modifiers funtions
