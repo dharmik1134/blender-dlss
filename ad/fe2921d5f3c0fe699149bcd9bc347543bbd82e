@@ -43,3 +43,4 @@ Referenced by issue #158469, Eevee material preview bug
 Referenced by issue #158404, After disabling the visibility of my armature in 3D viewer and rendering modes, I can no longer re-enable it. Past animations work, but I can't redisplay the armature, and the edit mode has disappeared.
 Referenced by issue #158392, AnimData action cannot be set when Strip action is being tweaked
 Referenced by issue #158393, Shapekey UI table assigns too much space for the value of the shapekey
+Referenced by issue #158368, Array + instance + parent + edit mode = crash
