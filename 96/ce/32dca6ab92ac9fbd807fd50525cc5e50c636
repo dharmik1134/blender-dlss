@@ -1,2 +1,3 @@
 Referenced by issue #71605, bpy.ops.sculpt.dynamic_topology_toggle causes a SegFault from Python in background mode
 Referenced by issue #71609, 2.81/2.82 Resizing bone length to 0 gets it irreversibly stuck to that size
+Referenced by issue #71590, Cancelling the File browser after having cancelled the render view shows the render view
