@@ -1,3 +1,4 @@
 Referenced by issue #108366, Instanced Metaball Collection Issue
 Referenced by issue #105397, Geometry Nodes: cycling through outputs with viewer node does not work with geometry output
 Referenced by issue #105224, Panning with NDOF device in Shader Editor changes colors in RGB node
+Referenced by issue #105148, Regression: Memory leak during rendering
