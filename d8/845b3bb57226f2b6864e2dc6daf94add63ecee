@@ -84,3 +84,4 @@ Referenced by issue #137966, oneAPI can not render when using large textures
 Referenced by issue #137963, Trying to Ctrl+F2 rename a Sequence Strip results in errors
 Referenced by issue #137938, Linked Grease pencil keyframes wiped after file close/reopen
 Referenced by issue #137916, Artefacts when drawing with Grease Pencil on Image Reference with EEVEE renderer
+Referenced by issue #137918, Baking Multiple Lineart modifiers crashes Blender
