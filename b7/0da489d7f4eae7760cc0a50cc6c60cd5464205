@@ -17,3 +17,4 @@ Referenced by issue #160949, The driver did not drive the values correctly after
 Referenced by issue #160951, Bone symmetry can cause the values of bone constraints action target to reverse
 Referenced by issue #160935, Grease Pencil disappears when it overlaps with another one with a holdout material
 Referenced by issue #160908, Shear for MetaBall Not Working
+Referenced by issue #160881, Inconsistencies in compositor's data-types
