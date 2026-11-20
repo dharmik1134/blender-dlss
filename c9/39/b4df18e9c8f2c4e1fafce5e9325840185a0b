@@ -9,3 +9,4 @@ Referenced by issue #73780, Python throws exception when opening Online Manual /
 Referenced by issue #73766, The flame of the Mantaflow Domains disappears when you make an append of the baked object.
 Referenced by issue #73770, Mantaflow is unable to bake fluid simulations on non-ASCII file paths
 Referenced by issue #73773, "Only Insert Needed" option in conjunction with keying set causes "Unable to Keyframe" warning message
+Referenced by issue #73754, Smoke darkening/miscoloration with multiple inflow objects
