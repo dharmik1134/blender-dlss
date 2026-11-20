@@ -9,3 +9,4 @@ Referenced by issue #62622, Blender 2.8 - viewport does not show changes in anim
 Referenced by issue #62614, Eevee - adding new scene using 'Copy Settings' produces new scene but with the default settings
 Referenced by issue #62597, Torus - Crash when changing parameters
 Referenced by issue #62605, AddonBug
+Referenced by issue #61897, crashing trying to open big file
