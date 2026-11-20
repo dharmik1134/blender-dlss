@@ -3,3 +3,4 @@ Referenced by issue #62340, Materials not showing up at all
 Referenced by issue #61816, Array Modifer crashes Blender when Merge, Adjust Edit Cage, Start/End Cap, and Edit Mode are enabled
 Referenced by issue #61725, Edge selection wrong with Intel HD 3000 on macOS
 Referenced by issue #61715, Materials not being displayed
+Referenced by issue #61699, Background doesn't render in EEVEE in the rendered mode
