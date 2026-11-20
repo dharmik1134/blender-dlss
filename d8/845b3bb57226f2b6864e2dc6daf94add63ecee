@@ -87,3 +87,4 @@ Referenced by issue #137916, Artefacts when drawing with Grease Pencil on Image 
 Referenced by issue #137918, Baking Multiple Lineart modifiers crashes Blender
 Referenced by issue #137920, Blender 4.4.1 Artefacts with Cyrrilic text and default Font
 Referenced by issue #137913, Crash Blender 4.4.1 when I Fill converted "Text" to Grease Pencil
+Referenced by issue #137896, Spline IK parameters missing
