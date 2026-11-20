@@ -6,3 +6,4 @@ Referenced by issue #89284, Grease pencil: top bar draw tool settings don't appe
 Referenced by issue #89286, GP transparent layer doesn't blend with background object
 Referenced by issue #89289, "Edit Mesh: partial updates" related crash in add-on
 Referenced by issue #89100, Curve to Mesh does not work when using Mesh to Curve node with profile input.
+Referenced by issue #86133, Rules based row filtering for attribute spreadsheet
