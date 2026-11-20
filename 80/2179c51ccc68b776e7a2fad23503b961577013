@@ -24,3 +24,4 @@ Referenced by issue #147981, BoolTool addon Error 5.0.0 5.1.0a but was work in 4
 Referenced by issue #147565, Crash on performing "Library override" on a linked collection within scene with more then one "View Layer".
 Referenced by issue #147066, Crashing
 Referenced by issue #146912, Surface Deform modifier complains about target mesh having "invalid polygons". I don't see anything wrong with the polygons.
+Referenced by issue #146374, Blender 4.5.3 crashes on rx 5700 xt cycles
