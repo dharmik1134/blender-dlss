@@ -47,3 +47,4 @@ Referenced by issue #77432, Mantaflow Liquid not work when "Data File Format" is
 Referenced by issue #77344, matrix_world not updated for a Follow Path constrained object when rendered with Eevee from the command line
 Referenced by issue #77310, Snap problem in edit mode
 Referenced by issue #77314, Glare node bug when using NLM denoising
+Referenced by issue #77301, EEVEE: Depth of Field not working properly in ReflectionPlane
