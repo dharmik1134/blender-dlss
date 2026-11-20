@@ -1,3 +1,4 @@
 Referenced by issue #83117, Bezier curves behavior change
 Referenced by issue #82116, After baking, images don't update in image editor.
 Referenced by issue #82093, Can't Sample the correct color from non-color images
+Referenced by issue #82064, Image Editor Clone Tool: texture draws behind main texture
