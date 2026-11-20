@@ -1,2 +1,3 @@
 Referenced by issue #85102, Windows console shows the error in keymap
 Referenced by issue #84930, Pressing Tab while renaming in UI List doesn't scroll past the end
+Referenced by issue #84877, Blender Fails to Enter Rendered View with Cycles on GPU
