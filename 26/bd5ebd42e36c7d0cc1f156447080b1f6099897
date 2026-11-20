@@ -49,3 +49,4 @@ Referenced by issue #73020, "Assign Material Slot"-Shortcut is created in the wr
 Referenced by issue #73022, Material Properties: Shortcut assignment for the "New" button does not relate to the interface.
 Referenced by issue #73005, 2.81 outline side scroll bar missing inf full screen mode
 Referenced by issue #72956, Edge Bevel does not work properly with non-uniform object scale
+Referenced by issue #72869, Keyed Particles don't render as expected
