@@ -9,3 +9,4 @@ Referenced by issue #135541, Fix #135097: BLF Control Characters in When Wrappin
 Referenced by issue #135516, EEVEE - Shadows Break with Subdivision Surface and Vulkan (RDNA2 only?)
 Referenced by issue #135519, only the attribute called "uv" becomes not working in cycle
 Referenced by issue #135520, Crash in edit mesh > view > frame selected, if a GN modifier has a Curve to Mesh node
+Referenced by issue #135497, "Center View to Mouse" Operation takes Retopology shading offset into account.
