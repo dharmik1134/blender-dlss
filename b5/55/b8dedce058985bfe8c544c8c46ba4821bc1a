@@ -1,2 +1,3 @@
 Referenced by commit bae1c243cec, Build: hide USD symbols, make Blender symbols visible again
 Referenced by issue #75372, When adding a mesh in edit mode, it is not visible in sculpt mode.
+Referenced by issue #75330, Bone Edit: Select Linked Crashes
