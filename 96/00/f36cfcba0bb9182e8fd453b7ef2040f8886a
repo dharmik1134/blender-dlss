@@ -3,3 +3,4 @@ Referenced by issue #95058, Texture Paint LAG when using Graphics Tablet in Blen
 Referenced by issue #94768, Video Sequencer Preview with Prefetch Frames crashes inside Meta Strip
 Referenced by issue #93479, 3.0 Potential candidates for corrective releases
 Referenced by issue #91944, Switching in and out of local view in rendered mode in Cycles can cause a crash in heavy scenes
+Referenced by issue #44415, Shape keys get out of sync with Basis shape (when using UNDO in basis modification or manipulating basis via python)
