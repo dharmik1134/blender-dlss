@@ -1,2 +1,3 @@
 Referenced by issue #75597, Viewport flashes with some variants of studio lighting
 Referenced by issue #75579, Subdivision Surface Modifier slow when animation started with EEVEE
+Referenced by issue #75567, Paint Mask Selection wireframe is broken when the mesh is subdivided by either `Subdivision` or `Multires` modifiers
