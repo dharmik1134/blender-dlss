@@ -1,3 +1,4 @@
 Referenced by commit df75d3e664b, Fix: Delete basis removes all shape key
 Referenced by issue #143187, Tree View: Previous ViewItem remains selected after certain operations
 Referenced by issue #142946, Fix: Delete basis removes all shape key
+Referenced by issue #142871, Regression: Two cursors visible when panning area header while hovering over input field
