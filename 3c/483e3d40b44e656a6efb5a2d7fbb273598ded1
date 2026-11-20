@@ -1,0 +1,1 @@
+Referenced by issue #137340, Going into editmode with a different UV layer for active/render triggers an assert because the active layer is not in the cd_used bitflag
