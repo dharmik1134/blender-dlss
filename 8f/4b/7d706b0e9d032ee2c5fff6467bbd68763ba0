@@ -1,3 +1,4 @@
 Referenced by issue #61048, Undo projection paint multiple times crashes
 Referenced by issue #61035, Draw manager crash opening file with curves
 Referenced by issue #55978, Floating viewport panel changes size when resizing unrelated panel
+Referenced by issue #55399, Double undo in sculpt mode after lasso mask. Follow up for  Maniphest T55033
