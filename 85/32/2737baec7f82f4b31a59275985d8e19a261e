@@ -10,3 +10,4 @@ Referenced by issue #65030, Blender 2.8: Effects don't affect Grease Pencil
 Referenced by issue #64998, Multi window spin tool crash
 Referenced by issue #64999, FBX export fails with empty material slot
 Referenced by issue #65000, Specific File with Dynamic paint hangs on render (but renders on deleting dynamic paint canvas object)
+Referenced by issue #65001, Artifacts when adding light (cycles)
