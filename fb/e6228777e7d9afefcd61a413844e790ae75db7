@@ -53,3 +53,4 @@ Referenced by issue #163689, Drivers on Group Input Sockets Shift Incorrectly Wh
 Referenced by issue #163634, New Edge/Face from Vertices gives wrong result on mesh island
 Referenced by issue #163591, Particle Emitter Subframes do not work on Emitters with Geometry Nodes
 Referenced by issue #163597, Improper Rendering of Volumetrics until "Indirect Light" Clamp Altered
+Referenced by issue #163585, Motion blur issue
