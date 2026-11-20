@@ -4,3 +4,4 @@ Referenced by issue #149134, Unexpected shadows in EEVEE when hair curves inters
 Referenced by issue #139967, AMD Vega: Enabling the "Emission" pass or AOV index in Eevee causes visible wireframe/triangulation artifacts in the final render.
 Referenced by issue #137485, EEVEE: Remove shadow ray horizon clipping
 Referenced by issue #137022, EEVEE: Shadows on reflection planes render incorrectly.
+Referenced by issue #136594, 4.5 regression, EEVEE smooth normals can leak light in some situations
