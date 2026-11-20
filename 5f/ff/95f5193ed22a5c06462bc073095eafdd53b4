@@ -6,3 +6,4 @@ Referenced by issue #129625, Fix #129518: GPv3: Crash entering edit mode with lo
 Referenced by issue #129526, Fix #129353: GPv3: Crash when using Catmul-Rom curve type
 Referenced by issue #129334, Sculpt: Multires face material index is inconsistent across "sculpt" levels
 Referenced by issue #129326, Outliner 'Show Active' expands tree elements to show all modifier references
+Referenced by issue #129327, minimum stretch with importance weight UV unwrap method causes error
