@@ -1,0 +1,1 @@
+Referenced by commit 04293f67367, Fix: RNA_property_enum_step leaks memory on empty enum
