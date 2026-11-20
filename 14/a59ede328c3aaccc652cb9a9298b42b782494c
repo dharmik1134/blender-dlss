@@ -1,3 +1,4 @@
 Referenced by commit 51b0fc1df9a, Fix: GPU: Depth-stencil attachment clear ignores stencil
 Referenced by commit 0a17b49dd24, Fix #154833: Title bar colors are broken with CSD on Linux
 Referenced by issue #154840, Fix #154833: Title bar colors are broken on Linux
+Referenced by issue #154833, Title bar colors are broken on Linux
