@@ -4,3 +4,4 @@ Referenced by issue #71627, Linux wake from sleep the viewport shading window is
 Referenced by issue #71603, Missing sculpt slider in multires modifier
 Referenced by issue #71589, Mask area not visible in sculpting mode
 Referenced by issue #71594, Adding a new view layer enables the visibility of all collections
+Referenced by issue #71552, Material view and Eevee Rendered View display glitch when scene contains hair particle systems with high amount of instances
