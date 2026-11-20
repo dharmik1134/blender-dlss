@@ -5,3 +5,4 @@ Referenced by issue #64409, EEVEE: Mixed SSS shader's visual effect is getting l
 Referenced by issue #64399, Blender crashes when trying to enter edit mode on instanced objects
 Referenced by issue #64384, Crash when switching to wireframe on tree_creature blend from the website
 Referenced by issue #64363, Texture node in EEVEE makes shader pink in lookDev and render view mode
+Referenced by issue #64344, (Resolved in 2.80 f877022956df) rig is causing blender to crash.
