@@ -3,3 +3,4 @@ Referenced by issue #73125, Crash when opening a file containing a Line Style
 Referenced by issue #73042, Crash after deleting mesh objects while in rendered viewport (Cycles GPU - OpenCL)
 Referenced by issue #72660, Alembic caches are not properly updated by drivers
 Referenced by issue #70432, Workbench animation renders are extremely slow (2.79: <25m, 2.80: 6-8 hours)
+Referenced by issue #68370, Cryptomatte buffers broken with more than 16 enabled passes (Linux only?)
