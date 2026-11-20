@@ -20,3 +20,4 @@ Referenced by issue #59501, Eevee doesn't use integer node sockets
 Referenced by issue #59483, GP Additive Drawing mode doesnt work with shapes
 Referenced by issue #59487, Viewport Render - Crash
 Referenced by issue #59014, Black 3D / Corrupted viewport with Intel HD and Windows 8.1 / Windows 7
+Referenced by issue #53544, undo on bones in pose mode selects all channels in graph editor
