@@ -1,1 +1,2 @@
 Referenced by commit 50145e531de, Fix #156810: Restore local scissor clipping for curve and scope widgets
+Referenced by issue #157436, Node Editor Drawing: Artifacts flickering at specific zoom levels
