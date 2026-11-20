@@ -1,1 +1,2 @@
 Referenced by commit 05406fb7ace, Fix: Wrong depsgraph relation in compositor depsgraph
+Referenced by issue #158056, Fix: Wrong depsgraph relation in compositor depsgraph
