@@ -2,3 +2,4 @@ Referenced by issue #166228, 3D Viewport performance regression when 20,000 obje
 Referenced by issue #160020, The UV editor's grid snapping function has issues with the rotate tool.
 Referenced by issue #158566, Crash w/ Vertex Slide + Proportional Editing if multiple objects are in Edit Mode
 Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
+Referenced by issue #157838, Crash when using the "Curve" stroke method for 2D sculpting. (Grease Pencil)
