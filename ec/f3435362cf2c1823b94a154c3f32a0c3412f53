@@ -17,3 +17,4 @@ Referenced by issue #101201, Regression: Missing filter from outliner header in 
 Referenced by issue #101188, Regression: Fluid Physics not working
 Referenced by issue #101186, Rendered Nishita Sun Becomes Black
 Referenced by issue #101045, Deleting a baked action results in an error
+Referenced by issue #100985, Crash on sculpt mask brush when Multiresolution modifier is copied from another object (fixed in 3.4, request to backport)
