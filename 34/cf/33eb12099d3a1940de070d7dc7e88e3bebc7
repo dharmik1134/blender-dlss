@@ -2,3 +2,4 @@ Referenced by issue #91942, RTX4000 not recognized as optix-capable
 Referenced by issue #91926, Geometry Nodes: Attribute Capture crash in specific circumstances
 Referenced by issue #91927, Eevee/Cycles motion blur not taking into account Time Remamaping in VSE
 Referenced by issue #91928, Blender crashes when opening  properties panel in VSE Preview
+Referenced by issue #91921, Renaming of Object Data Properties becomes difficult or impossible with bad mesh performance
