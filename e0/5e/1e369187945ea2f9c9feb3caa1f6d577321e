@@ -67,3 +67,4 @@ Referenced by issue #99728, Unable to change default presets
 Referenced by issue #99729, UI bug in preset window after repeated remove
 Referenced by issue #99674, Python Accessing Viewer Node results in Darker Image Than Render
 Referenced by issue #99656, Crash when adding materials
+Referenced by issue #99657, Loop Cut tool issue
