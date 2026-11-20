@@ -9,3 +9,4 @@ Referenced by issue #65754, imported .obj file fails to show if it contains no f
 Referenced by issue #65725, crash during multiple undo
 Referenced by issue #65730, Excluding and then Including a collection in the Outliner resets object visibility
 Referenced by issue #65731, Unit conversion in data fields doesn't work
+Referenced by issue #65699, GPencil Weight Painting unresponsive
