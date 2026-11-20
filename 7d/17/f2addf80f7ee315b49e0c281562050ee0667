@@ -4,3 +4,4 @@ Referenced by issue #91794, Keymap priorities are different
 Referenced by issue #91253, Pose Bone Selection, Slow Since 2.8
 Referenced by issue #91038, Property changes get reset when changing parameters of previously added primitive
 Referenced by issue #91025, Frequent crashes when performing minor adjustments with rigid body constraints
+Referenced by issue #91028, Rigid body Bounciness parameter not functioning
