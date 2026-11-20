@@ -1,2 +1,3 @@
 Referenced by issue #99453, Regression: Crash on calling menu search
 Referenced by issue #99296, Crash with Geometry Nodes changing UVs and Edit Mode
+Referenced by issue #95038, Change defaults for Normalize All Vertex Groups operator
