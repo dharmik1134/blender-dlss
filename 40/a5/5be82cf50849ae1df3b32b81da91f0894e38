@@ -5,3 +5,4 @@ Referenced by issue #70788, smoke sim not updating properly - depsgraph issue
 Referenced by issue #70746, Weight paint gradient broken
 Referenced by issue #70737, Text Objects' Normals flipped and Topology broken between rB54a9649e2636 and rB40a55be82cf5
 Referenced by issue #70677, Annotation converted to grease pencil remains unselectable and uneditable until another object is added to or removed from the scene
+Referenced by issue #70678, smoke sim glitch in solidmode
