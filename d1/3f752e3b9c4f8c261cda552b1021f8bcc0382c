@@ -26,3 +26,4 @@ Referenced by issue #165592, Viewport Render Inconsistency, Flickering happens o
 Referenced by issue #165580, Redo panel for quick fur operator has no effect
 Referenced by issue #165546, The Object Lineart properties are missing the overridable flag
 Referenced by issue #165549, Individual node previews do not show unless Viewer Node is connected
+Referenced by issue #165525, Blender 5.2.2 LTS crashes when using Ctrl+Z (Undo) in Outliner or DMX Panel
