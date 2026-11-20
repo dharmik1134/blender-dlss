@@ -1,2 +1,3 @@
 Referenced by issue #74880, Pie menu inaccurate
 Referenced by issue #74843,  Snap tool: shift+s -> Selection to cursor (keep offset) doesn't work in object
+Referenced by issue #73929, In editing mode, when "in Front" is on, Annotations are not drawn on the surface
