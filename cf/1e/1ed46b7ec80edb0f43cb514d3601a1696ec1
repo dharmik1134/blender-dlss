@@ -13,3 +13,4 @@ Referenced by issue #128245, No data in the internal clipboard to paste - keyfra
 Referenced by issue #127925, photographer.use_elevation - user horizontal coordinate after turn on can't be turn off
 Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
 Referenced by issue #127142, Blender adds Grease Pencil Objects to Scene when appending IDs with annotations (e.g. in their shader editor)
+Referenced by issue #124617, Same copybuffer is used by each blender version
