@@ -43,3 +43,4 @@ Referenced by issue #112581, The stoypencil addon "Edit" and "Back to VSE" butto
 Referenced by issue #112493, Frame select tool can't select all obj in 3d view
 Referenced by issue #112465, Autosaves not written anymore, writting crash files instead
 Referenced by issue #112458, Theme > Shader Editor, Sidebar > Alpha value does not work
+Referenced by issue #112416, Can't setting camera.
