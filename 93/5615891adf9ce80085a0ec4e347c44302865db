@@ -1,3 +1,4 @@
 Referenced by commit 58cdc6b96c2, Cleanup: Use LegacyMeshInterpolator in mask modifier
 Referenced by commit d45b8b0b257, Cleanup: Mesh: Use LegacyMeshInterpolator in mesh_mirror.cc
 Referenced by issue #152786, Cleanup: Use LegacyMeshInterpolator in mask modifier
+Referenced by issue #150098, Cleanup: Mesh: Use LegacyMeshInterpolator in mesh_mirror.cc
