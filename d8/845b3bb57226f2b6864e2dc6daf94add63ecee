@@ -85,3 +85,4 @@ Referenced by issue #137963, Trying to Ctrl+F2 rename a Sequence Strip results i
 Referenced by issue #137938, Linked Grease pencil keyframes wiped after file close/reopen
 Referenced by issue #137916, Artefacts when drawing with Grease Pencil on Image Reference with EEVEE renderer
 Referenced by issue #137918, Baking Multiple Lineart modifiers crashes Blender
+Referenced by issue #137920, Blender 4.4.1 Artefacts with Cyrrilic text and default Font
