@@ -8,3 +8,4 @@ Referenced by issue #85892, Cycles: using Adaptive Sampling with Progressive Ref
 Referenced by issue #85865, Crash when selecting Image texture node
 Referenced by issue #85871, Brushes: Weird behavior in all modes that use brushes
 Referenced by issue #85844, Stylus pressure splike on first dab
+Referenced by issue #85851, First press of the pen gives wrong result
