@@ -1,2 +1,3 @@
 Referenced by issue #95908, render slots are not tied to the render
 Referenced by issue #95837, Regression: GPU memory accumulation in Cycles render
+Referenced by issue #95809, Image editor no longer reflecting changes of the node tree
