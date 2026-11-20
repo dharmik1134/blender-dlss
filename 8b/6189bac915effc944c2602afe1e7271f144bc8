@@ -2,3 +2,4 @@ Referenced by issue #157816, [5.1.1] Texture Paint - Paint Mask - Unable to pain
 Referenced by issue #156634, Texture Paint Normal Falloff is wrong
 Referenced by issue #155940, Memory leak when toggling edit mode on a mesh with multiresolution modifier
 Referenced by issue #154046, Select linked all in edit mode crash.
+Referenced by issue #154049, Blender Crashes When Adjusting “Triangles to Quads” Redo Panel Settings with All Faces Selected on a Specific Mesh
