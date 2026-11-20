@@ -23,3 +23,4 @@ Referenced by issue #67496, physics can't work when i'm rendering animation in c
 Referenced by issue #67466, Material button crash bug
 Referenced by issue #67381, selections and shortcuts
 Referenced by issue #67358, Compositor Disabled Node Config -> SegFault
+Referenced by issue #67301, Hair particles: rekeying resets particles weight.
