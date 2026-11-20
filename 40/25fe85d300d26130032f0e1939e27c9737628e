@@ -1,2 +1,3 @@
 Referenced by issue #161697, Crash when trying to paint a texture
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
+Referenced by issue #154707, Offset and Linking issues when asset-dropping Instance Collection Empty Assets using Append Import Method
