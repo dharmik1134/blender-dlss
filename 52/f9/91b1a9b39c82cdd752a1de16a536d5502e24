@@ -3,3 +3,4 @@ Referenced by issue #109211, Scale Constraint side effect when parenting
 Referenced by issue #109082, Add-ons: LoopTools, Loft doesn't seem to do it right
 Referenced by issue #109050, FreeStyle not matching lines in compositing nodetree
 Referenced by issue #109003, Movie masking problem
+Referenced by issue #108164, Sculpt: Expand mask by topology doesn't invert the mask
