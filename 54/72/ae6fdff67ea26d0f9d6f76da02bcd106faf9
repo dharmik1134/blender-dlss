@@ -1,3 +1,4 @@
 Referenced by issue #73724, Exporting GLB with Modifier Applied will kill the shapekeys animation
 Referenced by issue #73234, Undo/redo with local collection crashes
 Referenced by issue #73214, Armature Object's "Display As" does nothing
+Referenced by issue #73209, hide visibility on collection doesn't work in some cases
