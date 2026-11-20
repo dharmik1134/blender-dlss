@@ -1,2 +1,3 @@
 Referenced by issue #64898, The program being crashed after clicking on the "Material" tag
 Referenced by issue #64160, Crashes to desktop when using Alt+R in weight painting mode.
+Referenced by issue #62699, automatic incremental saving doesn't annotate properly
