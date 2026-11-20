@@ -23,3 +23,4 @@ Referenced by issue #147260, marking freestyle face isnt being saved
 Referenced by issue #147261, Blender 5.0 Reproducible crash when deleting object with the new Array modifier
 Referenced by issue #147264, Immediate Crash when Switching to some specific workspace
 Referenced by issue #147254, Intel Arc Vulkan: User interface artifacts
+Referenced by issue #147236, GN Tools Crashes -  input values modification
