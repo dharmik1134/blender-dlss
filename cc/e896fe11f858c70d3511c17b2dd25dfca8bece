@@ -1,1 +1,2 @@
 Referenced by issue #129324, Grease Pencil - Merge Down operator causes layer order to change
+Referenced by issue #129308, Saving cryptomatte pass to file output node (EXR) via GPU compositor not keeping metadata.
