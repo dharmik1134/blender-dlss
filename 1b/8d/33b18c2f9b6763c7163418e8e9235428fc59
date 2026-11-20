@@ -47,3 +47,4 @@ Referenced by issue #90337, Viewport Shading can't perform properly
 Referenced by issue #90319, Grease Pencil Sculpting not work although in active Layer
 Referenced by issue #90323, Some UI elements are missing
 Referenced by issue #90330, Flickering Mesh Faces When editing After changing to AMD graphics card
+Referenced by issue #90331, Cycles OptiX Crashes - Stuck at intailizing kernal stage
