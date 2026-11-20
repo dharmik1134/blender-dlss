@@ -15,3 +15,4 @@ Referenced by issue #58689, Glass Material Blend Mode Crash
 Referenced by issue #58619, Blender 2.80 beta UV editing mesh disappearing
 Referenced by issue #58621, Wrong colors with some float TIFF files
 Referenced by issue #58613, 'Follow Track' constraint | F-Curve doesn't work
+Referenced by issue #58572, Restrict Viewport Render keyframes from 2.79b do not correctly import into 2.8
