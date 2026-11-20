@@ -2,3 +2,4 @@ Referenced by issue #112461, Regression: bpy.utils.register_class() "can't run i
 Referenced by issue #112183, Selecting a policy element does not take into account the prefix
 Referenced by issue #111896, Regression: Crash for entering into Armature Edit Mode
 Referenced by issue #111897, new compositor node previews cause entire tree to be recalculated when enabling/disabling.
+Referenced by issue #111901, Opening a 4.0.0a .blend in 3.6.2 breaks 3D Viewport UI
