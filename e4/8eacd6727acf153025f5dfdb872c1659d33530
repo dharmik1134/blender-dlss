@@ -6,3 +6,4 @@ Referenced by issue #122571, eevee next - sub surface scattering difference to l
 Referenced by issue #122533, EEVEE-Next: shadow problems with rotated point lights
 Referenced by issue #122535, EVEE "next" render not displaying volume shading correctly as compared to viewport
 Referenced by issue #122536, GPv3 Fill makes weird artefacts
+Referenced by issue #122523, Crash on a faceless mesh if two viewports are showing it (one with Overlays disabled)
