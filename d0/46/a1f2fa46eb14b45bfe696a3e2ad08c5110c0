@@ -6,3 +6,4 @@ Referenced by issue #92016, Crash when undo the operator which contains load img
 Referenced by issue #91785, new Knife tool. Angle constraint stucks at «9» input
 Referenced by issue #91755, Eevee not rendering any of the texture nodes in Principled BSDF inputs.
 Referenced by issue #91757, Generated UV texture coordinates produces no texture coordinates in Eevee
+Referenced by issue #91746, EEVEE - procedural textures produce pink (no texture) result if vector input has nothing plugged in.
