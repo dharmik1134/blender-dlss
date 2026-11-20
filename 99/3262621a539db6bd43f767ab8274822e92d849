@@ -1,0 +1,1 @@
+Referenced by issue #133545, Vertex snaps to geometry that's being instanced on it in `Mesh Edit` mode.
