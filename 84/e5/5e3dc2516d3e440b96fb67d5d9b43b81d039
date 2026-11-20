@@ -2,3 +2,4 @@ Referenced by issue #98456, Eydropper selection of custom bone shape do not work
 Referenced by issue #98394, crash when scaling multiple objects
 Referenced by issue #98328, Node groups from assets cannot be refreshed automatically
 Referenced by issue #98331, Invalid value in cuMem
+Referenced by issue #98320, GPencil: Crash with Length and Build Modifiers
