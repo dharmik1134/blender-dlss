@@ -3,3 +3,4 @@ Referenced by issue #138553, VSE: Adding a strip to empty timeline should not ch
 Referenced by issue #138426, Allowing execution of Python drivers doesn't work until the file is saved and reopened
 Referenced by issue #138416, Light leaking through the vertices of objects
 Referenced by issue #138423, Some drivers remain active after deletion
+Referenced by issue #138413, Changes to local Brush AssetMetaData from Asset Browser doesn't push undo step
