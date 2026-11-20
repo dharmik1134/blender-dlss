@@ -1,3 +1,4 @@
 Referenced by commit bef15f0ec17, Fix #145633: Revert "Fix #144526: Crash on exit with Video_Editing template"
 Referenced by issue #146096, Fix #145633: Revert "Fix #144526: Crash on exit with Video_Editing template"
 Referenced by issue #145633, Blender freezes when closing Blender after using the GPU compositor
+Referenced by issue #144944, Blender freezes when closing it while a Cycles render is active
