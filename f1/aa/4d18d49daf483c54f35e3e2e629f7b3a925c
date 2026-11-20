@@ -13,3 +13,4 @@ Referenced by issue #77553, Holding Ctrl+Alt+Left Mouse Button Crashes Blender
 Referenced by issue #77171, Userprefs not saved when setting StringProperty of subtype='DIR_PATH' with directory browser
 Referenced by issue #77008, API, Changing part of evaluated object.original resets all attributes
 Referenced by issue #76833, Eyedropper in object selection box doesn't work
+Referenced by issue #76547, my grease pencil has a line bug
