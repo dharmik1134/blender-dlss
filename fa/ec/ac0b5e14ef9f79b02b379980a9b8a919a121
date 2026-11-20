@@ -6,3 +6,4 @@ Referenced by issue #62911, 3D text can't switch shade flat
 Referenced by issue #62886, Error in Transformation when the object has Constraint
 Referenced by issue #62892, EEVEE HDRI lightning glitch
 Referenced by issue #62872, Grease pencil extrude generates broken vertex weights
+Referenced by issue #62876, Camera's background image invisible in wireframe mode
