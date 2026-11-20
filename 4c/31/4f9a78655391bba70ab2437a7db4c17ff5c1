@@ -1,2 +1,3 @@
 Referenced by issue #124138, Cycles: While in viewport render, changing materials randomly results in curves rendering black
 Referenced by issue #124128, EEVEE: Color banding on dithered materials
+Referenced by issue #124011, EEVEE: Glass and Refraction get a diffuse tint when Ray Tracing is on with subprocess shader compilation
