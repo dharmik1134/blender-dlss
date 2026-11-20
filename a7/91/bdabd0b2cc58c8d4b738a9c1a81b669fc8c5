@@ -90,3 +90,4 @@ Referenced by issue #92518, IDProps mismatch (pyRNA-defined vs. custom props) ca
 Referenced by issue #92519, Blender Crash
 Referenced by issue #92520, Multiscatter GGX is bugged
 Referenced by issue #92524, Sculpt: Stylus has inverted strength.
+Referenced by issue #92510, 'Mirror Vertex Group' operator doesn't apply to selected Vertex Group
