@@ -12,3 +12,4 @@ Referenced by issue #107403, motion tracking detect features distance ignores ex
 Referenced by issue #107331, Multires, ApplyBase, Crash
 Referenced by issue #107282, Multires Operators Causes a Delayed Crash - 3.5.1 rc
 Referenced by issue #106925, 3.5.1 (Metal GPU Backend) Cycles Viewport intensely flashes on AMD FirePro D500 macOS Monterey
+Referenced by issue #106258, 3.5: Candidates for corrective releases
