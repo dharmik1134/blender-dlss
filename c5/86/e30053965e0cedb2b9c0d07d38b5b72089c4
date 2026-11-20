@@ -12,3 +12,4 @@ Referenced by issue #46215, Explode modifier on texured object
 Referenced by issue #46217, Baked normal artifacts
 Referenced by issue #46221, Mixed shader Glass and Transparent displayed as solid in render, prerender as wished.
 Referenced by issue #46201, Popup menus on post_load handlers crash blender.
+Referenced by issue #46206, Unable to UNDO, moving to layers require manual clicking on the OK button, which isn't what it used to be
