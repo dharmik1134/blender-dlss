@@ -8,3 +8,4 @@ Referenced by issue #131534, Adding Items To "Add To Quick Favorites" From The "
 Referenced by issue #131538, Blender does not provide parameters to configure the look of Node editor
 Referenced by issue #131497, Output name of Noise Texture node in Shader editor is wrong
 Referenced by issue #131474, Image editor background is not drawn correctly
+Referenced by issue #131478, Sculpt: Undo don't revert multi-res modifier, sometimes crashes
