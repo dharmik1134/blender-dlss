@@ -1,3 +1,4 @@
 Referenced by issue #53035, Switching to "Paint" closes Blender
 Referenced by issue #52998, Disabled Menu Entries with layout.enabled = False can still be executed with generic inbuilt shortcuts
 Referenced by issue #52977, Parent bone name disappeared in the UI in pose mode
+Referenced by issue #52935, Impossible to build blender on mac
