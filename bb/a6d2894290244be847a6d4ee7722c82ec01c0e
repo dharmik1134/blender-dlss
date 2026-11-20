@@ -1,2 +1,3 @@
 Referenced by issue #103321, Regression: NodeSocket.node is None on Node.copy
 Referenced by issue #102368, Blender 3.4 - VSE sequencer & Preview panel DO NOT SHOW TOOLS
+Referenced by issue #102343, crash when add node
