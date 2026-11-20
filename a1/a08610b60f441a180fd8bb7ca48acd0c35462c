@@ -3,3 +3,4 @@ Referenced by issue #111899, Regression: Transfer Mesh Data operator set to Cust
 Referenced by issue #110429, Geometry Nodes: Realize Instances node does not take size into account for radius
 Referenced by issue #110426, Regression: Deadlock on render start
 Referenced by issue #110283, Geometry Nodes: Crash for open simulation cache for curves component
+Referenced by issue #110166, Crash on trying to rename 'Objects' category in Library Overrides display mode
