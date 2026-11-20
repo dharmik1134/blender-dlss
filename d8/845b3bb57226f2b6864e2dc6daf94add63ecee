@@ -50,3 +50,4 @@ Referenced by issue #138267, On mac os i dont see axis and names of armature obj
 Referenced by issue #138259, Strong light source in world shading produces weird volume sampling behavior
 Referenced by issue #138251, Objects Appear Black in Render Mode - Blender 4.4.1
 Referenced by issue #138242, Unknown UI Panel Jumped Out
+Referenced by issue #138228, Vulkan: Crash when resizing UI areas with OpenVDB object in the scene (Solid view only)
