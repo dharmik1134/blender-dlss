@@ -24,3 +24,4 @@ Referenced by issue #65207, All Objecks turn white and black in lookdev mode and
 Referenced by issue #65186, Metaball dupliverts not rendered in Eevee
 Referenced by issue #65187, [Grease Pencil] Overlay, subtract, multiply and divide Layer Blend modes don't blend right
 Referenced by issue #65194, Impossible to type certain characters while editing a text object (3D viewport, edit mode)
+Referenced by issue #65195, error in mesh view in sculpt mode
