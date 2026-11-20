@@ -6,3 +6,4 @@ Referenced by issue #155595, UI Blender 5.1 properties editor bug
 Referenced by issue #155511, EEVEE: Rendered Motion Blur is shorter than Viewport
 Referenced by issue #155498, Alpha channel behaves differently with Mix node when connected from other Image Texture node
 Referenced by issue #155401, GPU Denoising unavailable (greyed out) and falling back to CPU in Blender v4.5.7
+Referenced by issue #155376, Overlay Grid visible around objects through other objects (more noticeable in low light conditions)
