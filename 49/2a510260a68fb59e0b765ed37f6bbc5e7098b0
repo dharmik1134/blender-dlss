@@ -1,2 +1,3 @@
 Referenced by commit eb408203928, Fix #164123: Prevent crash when renaming panel toggle inputs
 Referenced by issue #164136, Fix #164123: Prevent crash when renaming panel toggle inputs
+Referenced by issue #164123, Nodes: renaming input after renaming parent panel toggle crashes
