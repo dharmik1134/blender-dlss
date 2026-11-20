@@ -5,3 +5,4 @@ Referenced by issue #58655, Missing tool function with LMB select
 Referenced by issue #58640, Round corner in edge crease of subdivided surfaces
 Referenced by issue #58632, Particle don't update rotation settings
 Referenced by issue #58566, Blender 2.8 with 2.7X input method shortcut inconsistencies
+Referenced by issue #58050, Crash when moving, rotating an object with Soft Body physics enabled (not baked)
