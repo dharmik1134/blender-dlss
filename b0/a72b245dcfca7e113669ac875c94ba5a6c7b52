@@ -24,3 +24,4 @@ Referenced by issue #147609, Vector properties in the user interface, cannot hav
 Referenced by issue #147479, Curve Radius - Spline Parameter not working
 Referenced by issue #146932, Scale Interface behavior does apply to Text Editor, Outliner
 Referenced by issue #146829, Vertices not maintaining their normals when duplicated or separated
+Referenced by issue #146682, VSE: "Swap Data" breaks strip alignment, then crashes
