@@ -2,3 +2,4 @@ Referenced by issue #123335, Regression: Sculpt: Expand Face Set By Topology bro
 Referenced by issue #119361, Regression: face sets drawing does not work with multires
 Referenced by issue #116532, Sculpt: Performance regression when using Cloth Filter
 Referenced by issue #116096, Nodes & Python API : Multi-input sockets add links in wrong order
+Referenced by issue #116068, Loop cut crash
