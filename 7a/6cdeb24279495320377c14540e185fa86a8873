@@ -8,3 +8,4 @@ Referenced by issue #102710, Cycles: Input 'Random Per Island' in Mesh with 'Aut
 Referenced by issue #102711, Regression: Geometry Node: Split edges lost materials
 Referenced by issue #102700, Regression: Viewer node crash on empty by non-null mesh after join geometry with attribute output on viewer
 Referenced by issue #102684, Grease Pencil: Crash when trying to sculpt on object with Dot Dash modifier
+Referenced by issue #102662, NLA-Strip Corrupted after reopening file with library override
