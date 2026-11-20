@@ -1,2 +1,3 @@
 Referenced by issue #125006, Purge Unused crashes if mouse not moved away from popup before confirm delete with enter key
 Referenced by issue #123425, EEVEE Sun have low resolution shadow in orthographic view
+Referenced by issue #122975, Regression: Blender hangs when trying to draw a medium size scene
