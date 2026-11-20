@@ -2,3 +2,4 @@ Referenced by issue #126430, Only some viewports are updating fully on shader re
 Referenced by issue #126434, Blender crashes after playing animation button for particles system (Boids)
 Referenced by issue #126377, Eevee Next Interior Reflections with many Limitations
 Referenced by issue #126338, PLY Import Node imported attributes does not have the same type in the header of the PLY
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
