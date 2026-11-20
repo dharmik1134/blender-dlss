@@ -1,1 +1,2 @@
 Referenced by issue #101243, Not freed memory blocks
+Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
