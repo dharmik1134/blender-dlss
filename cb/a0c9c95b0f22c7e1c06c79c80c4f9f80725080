@@ -1,1 +1,2 @@
 Referenced by commit 864a89ad80c, Fix: Data transfer overflow when color attributes differ in type
+Referenced by commit 683883252f3, Fix #165940: Data transfer crash with out of range UV or color index
