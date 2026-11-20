@@ -5,3 +5,4 @@ Referenced by issue #141824, problems with transferring objects (mesh) between p
 Referenced by issue #141148, Nodes auto interference is broken
 Referenced by issue #140958, Crach when use addon MeshMachine
 Referenced by issue #140925, Crashes, when moving vertices in edit mod with a boolean, bevel, mirror modifier (see video) latest built
+Referenced by issue #140926, Crash edit mode, while moving vertices with a boolean bevel and mirror modifier (see video)
