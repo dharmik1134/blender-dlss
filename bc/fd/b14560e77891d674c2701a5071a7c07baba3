@@ -96,3 +96,4 @@ Referenced by issue #100532, Fake Dependency Cycle: 'Disable in Viewport' depend
 Referenced by issue #100512,  Boundary Strokes(temporary to fill) don't work with fill tool when using Alt+LMB
 Referenced by issue #100497, VSE SRT tools/operators dont show/work in "Sequencer & Preview" mode
 Referenced by issue #100502, GPencil: Primitive drawing tools apply offset incorrectly when using `Stroke` mode
+Referenced by issue #100505, Memory leak with no actions at all.
