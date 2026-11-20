@@ -34,3 +34,4 @@ Referenced by issue #117023, Color RGB/HSV values are different in Image Editor 
 Referenced by issue #116979, multiple strokes GP modifer is missing vertex group influence option
 Referenced by issue #116963, Windows: window jitter issue near taskbar with NVIDIA GPU
 Referenced by issue #116929, Geometry nodes simulation stops when modifying a Group Input value and doing CTRL-Z during the simulation
+Referenced by issue #116930, Knife tool: "Occlude Geometry" doesn't change when cut through option is enabled.
