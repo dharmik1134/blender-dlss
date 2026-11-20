@@ -1,2 +1,3 @@
 Referenced by issue #161154, Crash having `relative_asset_identifier` property selected in Outliner's Data API view and changing sculpting brush
 Referenced by issue #161128, Remote asset library can cause files to be downloaded outside the asset library cache on Windows
+Referenced by issue #161105, Crash clicking on deleted brush asset from asset library using root-relative path on Windows
