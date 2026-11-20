@@ -34,3 +34,4 @@ Referenced by issue #164071, wm.search_menu and wm.search_operator no longer hig
 Referenced by issue #164051, Texture set to 'extend' on texture panel is extended weirdly to the top and right.
 Referenced by issue #164027, Bevel Modifier Vertex + Edge vs Edge + Vertex different results with Vertex
 Referenced by issue #163990, Blender crashes when opening file
+Referenced by issue #163978, rectangle artifacts unbiased emissive volume
