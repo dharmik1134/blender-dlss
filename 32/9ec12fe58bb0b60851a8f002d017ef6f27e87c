@@ -5,3 +5,4 @@ Referenced by issue #166638, Editing meshes with a smooth corrective modifier ca
 Referenced by issue #166185, Refactor: Mesh: Clarify and simplify mesh BMesh access
 Referenced by issue #166152, Refactor: Mesh: Clarify and simplify mesh BMesh access
 Referenced by issue #165413, Segmentation Fault Crash on Snap Operators for Mesh to Curve to Mesh Geometry Nodes Objects
+Referenced by issue #164980, Fix: Crash transforming in edit mode with On Cage modifiers
