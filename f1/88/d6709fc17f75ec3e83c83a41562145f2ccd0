@@ -1,1 +1,2 @@
 Referenced by issue #110900, LibOverride: keep some anim data from liboverride when it exists in both IDs.
+Referenced by issue #110067, Library Override: Change handling of Animation Data when it exists in both liboverride and linked reference IDs
