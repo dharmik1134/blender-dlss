@@ -1,2 +1,3 @@
 Referenced by issue #99851, Regression: Subdivide Curve nodes sets radius to 0 on multiple bezier splines
 Referenced by issue #99854, Crash on (curve) Alembic file import
+Referenced by issue #99840, Hair curve conversion bug added in Blender 3.3α
