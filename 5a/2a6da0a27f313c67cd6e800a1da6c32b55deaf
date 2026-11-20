@@ -9,3 +9,4 @@ Referenced by issue #137596, GPv3: Interpolate Tool doesn't work with Bézier ty
 Referenced by issue #137581, Blender crashing on startup
 Referenced by issue #137570, crashlog
 Referenced by issue #137564, 'Material Preview mode' doesn't update automatically after changes in 'Viewport Shading'
+Referenced by issue #137565, `bpy.data.libraries.write()` ignores asset metadata
