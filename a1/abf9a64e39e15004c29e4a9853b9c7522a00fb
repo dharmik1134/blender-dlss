@@ -8,3 +8,4 @@ Referenced by issue #145295, Crash if not finding the linked data after relocati
 Referenced by issue #144403, Adding Custom Normal Data Followed by Separating Vertices or Edges from Mesh Causes Blender to Become Unresponsive
 Referenced by issue #144371, Animation & Overrides; Keyframe insertion should result in warning/error?
 Referenced by issue #144373, Removing and then redefining override causes a crash.
+Referenced by issue #144364, Bones have incorrect rest pose until entering edit mode
