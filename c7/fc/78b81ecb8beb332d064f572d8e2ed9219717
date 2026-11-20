@@ -69,3 +69,4 @@ Referenced by issue #111098, When "orbit around selection" is enabled, the camer
 Referenced by issue #111090, Regression: Selection is broken in edit mode with on cage enabled when using armature modifier
 Referenced by issue #111008, CommandBuffer Failed: cycles_metal_prefix_sum
 Referenced by issue #110997, Cycles cash with lib override boolean modifier with object outside of root collection.
+Referenced by issue #110972, Strange Cycles Area Light artifact when using Motion Blur in animation
