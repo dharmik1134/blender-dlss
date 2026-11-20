@@ -11,3 +11,4 @@ Referenced by issue #71532, Hair Particles Not Adopting The Colour Of The Surfac
 Referenced by issue #71517, Undo when sculpting with dyntopo ON, turns off dyntopo if brush changed
 Referenced by issue #71519, rotating hdri images even very low res ones is really slow in this version
 Referenced by issue #71520, Custom brush icon file don´t work (Sculpt Mode)
+Referenced by issue #71524, Boolean Modifier - Difference (Subtract) Operation Broken
