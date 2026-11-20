@@ -5,3 +5,4 @@ Referenced by issue #161732, Blender 5.2 Mesh Level Exact Boolean Difference cau
 Referenced by issue #161363, Crash when switching to Weight Paint on a mesh with a geometry nodes modifier
 Referenced by issue #160584, Inputs get disconnected when swapping a switch node with an index switch node
 Referenced by issue #160347, Error when connecting menus to dangling reroutes
+Referenced by issue #160337, CYCLES - hdri environment reflections appearing in areas of a shadow catcher that are reflecting 3d geometry
