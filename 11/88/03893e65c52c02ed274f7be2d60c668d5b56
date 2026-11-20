@@ -3,3 +3,4 @@ Referenced by issue #94115, Selecting current action in Undo History Undoes all 
 Referenced by issue #93892, Change bone name cause vertex group not working until select another vertex group
 Referenced by issue #91507, Blender crashes if user right clicks on confirm button ('Save Startup File' dialog)
 Referenced by issue #90332, Convex Hull crash blender
+Referenced by issue #89981, adding a custom AOV doesn't show the output on the compositors render layer node.
