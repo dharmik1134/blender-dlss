@@ -1,1 +1,2 @@
 Referenced by commit 65870821da6, Fix: OBJ import unused parameter warning
+Referenced by issue #100155, Unchecking “Load UI” when opening a file has no effect when the same file is already open
