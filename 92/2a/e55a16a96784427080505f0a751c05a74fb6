@@ -11,3 +11,4 @@ Referenced by issue #94815, Drag to add node search prioritizes wrong node type
 Referenced by issue #94810, Blender 3.1.0 crashes on startup
 Referenced by issue #94812, "Passes" disappear in "Render Layers" node in compositor
 Referenced by issue #94797, Crash when playing animation in eevee rendered view
+Referenced by issue #94733, Geometry nodes. Low performance case with instancing
