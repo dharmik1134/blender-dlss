@@ -1,3 +1,4 @@
 Referenced by issue #127635, sculpt mode crash when object has 'material_index' attribute and 'Multires' modifier
 Referenced by issue #127637, broken undo in sculpt mode when 'Shape Keys' are modified on a mesh with 'Multires' modifier
 Referenced by issue #127621, Blender Crash in render mode viewport with Vulkan.
+Referenced by issue #127619, Vulkan: NVIDIA Artefacts in viewport and graph editor gizmo/overlay
