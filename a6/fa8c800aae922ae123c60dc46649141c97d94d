@@ -4,3 +4,4 @@ Referenced by issue #149990, Bundle nodes redirect to incorrect online manual li
 Referenced by issue #149989, undo not working in pose mode and giving weird effects
 Referenced by issue #149962, Active material List is not Alphabetical when you check the sorting button
 Referenced by issue #149963, VSE Text Strip Changes Location Unexpectedly After Editing and Playback
+Referenced by issue #149966, Viewport Overlays → Statistics show incorrect objects counts for Surface, Metaball, Text, Collection Instances
