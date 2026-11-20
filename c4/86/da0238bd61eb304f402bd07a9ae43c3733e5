@@ -2,3 +2,4 @@ Referenced by issue #99661, Regression: Converting curve object to mesh makes ob
 Referenced by issue #98693, Regression: Issue with subdivision subsurface modifier and >= 8 levels
 Referenced by issue #97872, Regression: Annotation lines lost AA
 Referenced by issue #97771, Regression: light gizmos not working (Windows + NVidia)
+Referenced by issue #97759, Edit mode: primitive tool snapping works wrong
