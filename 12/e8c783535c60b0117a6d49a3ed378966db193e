@@ -1,2 +1,3 @@
 Referenced by issue #91970, Ambient Occlussion Messed Up.
 Referenced by issue #91931, Crash when saving the file without an active camera
+Referenced by issue #91914, Object Info node random socket doesn't recognize instances from array modifier
