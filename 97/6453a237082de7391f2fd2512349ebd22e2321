@@ -1,2 +1,3 @@
 Referenced by issue #152521, Zooming holding Control + Middle Mouse Button in UV editor now forces snapping
 Referenced by issue #150671, Advect Grid only works in negative or positive direction
+Referenced by issue #150661, UI is still loaded when load UI is disabled and you're switching from a startup file to a seperate file
