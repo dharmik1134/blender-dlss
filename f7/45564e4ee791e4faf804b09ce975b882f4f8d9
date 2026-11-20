@@ -1,3 +1,4 @@
 Referenced by commit fc9224d8657, Fix: "Curve" keymap active in the Image Editor
 Referenced by commit 79a60b48168, Fix #126155: Misleading UILayout.template_palette docs
 Referenced by commit 512f631af64, Fix T43826: Sculpt grab anchored fails
+Referenced by issue #160504, Fix: "Curve" keymap active in the Image Editor
