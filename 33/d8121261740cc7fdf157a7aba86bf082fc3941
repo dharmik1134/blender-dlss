@@ -7,3 +7,4 @@ Referenced by issue #134311, Crash when reading `context.selected_objects` after
 Referenced by issue #134164, Strange behaviour of Align Rotation to Vector with Normals node
 Referenced by issue #133644, Different Menu Switch Nodes in Groups does not work
 Referenced by issue #133238, Eevee Volume Shadow is having different result according to view angle
+Referenced by issue #133168, The “cycle edge” function in the knife tool does not work. The “Measure” function only shows correct values for one edge.
