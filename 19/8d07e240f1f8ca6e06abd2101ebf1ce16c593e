@@ -1,1 +1,2 @@
 Referenced by issue #139016, 4.2LTS: Fix #129225: Crash in modifiers & constraints with invalid enum values
+Referenced by issue #132924, `FileNotFoundError: [WinError 206] The filename or extension is too long` while installing extension with packed wheels
