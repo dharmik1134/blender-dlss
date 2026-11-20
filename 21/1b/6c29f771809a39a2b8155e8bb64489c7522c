@@ -78,3 +78,4 @@ Referenced by issue #78216, Sound plays as if a strip isn't cut and slided in vi
 Referenced by issue #78197, CLICK_DRAG loop_multi_select KMI conflicting with PRESS loop_select
 Referenced by issue #78203, Eevee render passes error
 Referenced by issue #78205, Material preview with eevee render engine shows pink color regardless of material settings.
+Referenced by issue #78186, dyntopo tab disappears when specific brush selected
