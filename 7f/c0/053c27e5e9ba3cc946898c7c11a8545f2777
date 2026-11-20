@@ -4,3 +4,4 @@ Referenced by issue #77299, Denoising combined with Adaptive Sampling is blurrin
 Referenced by issue #77302, 2.9 Copy/Pasting value in Armature Edit mode crashes blender
 Referenced by issue #77304, Lasso selection
 Referenced by issue #77295, Snapping in edit mode only works for non-selected polys/verts/edges
+Referenced by issue #77173, UI warnings contrast worsened from 2.82 to 2.83
