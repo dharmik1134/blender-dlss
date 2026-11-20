@@ -1,3 +1,4 @@
 Referenced by issue #55822, [2.8]  Crash when selecting materials
 Referenced by issue #55823, [2.8] Crash with Curve modifier
 Referenced by issue #55824, [2.8] Crash when opening files.
+Referenced by issue #55797, Crash while trying to open a file
