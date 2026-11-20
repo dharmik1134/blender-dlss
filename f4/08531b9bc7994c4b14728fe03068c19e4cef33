@@ -1,3 +1,4 @@
 Referenced by issue #130047, GN: Viewer ignores attribute
 Referenced by issue #130003, GN: Socket subtype "Angle" ignores min and max values use radians in the modifier panel
 Referenced by issue #129992, Face-select causes flickering in Eevee render mode
+Referenced by issue #129889, Rebaking an eevee volume probe produces significant lighting changes
