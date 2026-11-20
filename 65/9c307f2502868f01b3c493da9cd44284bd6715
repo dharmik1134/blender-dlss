@@ -4,3 +4,4 @@ Referenced by issue #109098, Unexpected bone rotation behaviour
 Referenced by issue #109072, VSE: Find Missing Files Operator 2 little UI issues
 Referenced by issue #109025, Optix - Out of GPU memory in RTX 4090 but not in RTX 3090/3080
 Referenced by issue #108653, Selection in File Browser
+Referenced by issue #108550, Black objects are not rendered to be completely black
