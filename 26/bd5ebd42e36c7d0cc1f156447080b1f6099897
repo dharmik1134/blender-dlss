@@ -95,3 +95,4 @@ Referenced by issue #72270, "Add library override" for Armature data (bone root)
 Referenced by issue #72250, Edge Index display not showing after "Select Boundary Loops" from a face selection
 Referenced by issue #72255, Video import file path error when importing video from recursive directory, using "Add -> Movie" menu option
 Referenced by issue #72239, Blender crashes with message i965: Failed to submit batchbuffer: Input/output error
+Referenced by issue #72241, Error importing OBJ with NURBS curve
