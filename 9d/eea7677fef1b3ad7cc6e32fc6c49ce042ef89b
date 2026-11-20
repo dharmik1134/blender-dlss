@@ -1,2 +1,3 @@
 Referenced by issue #138832, Side panel shows a background line in the rigtht edge
 Referenced by issue #138834, IO: FBX importer sets the pivots incorrectly (for mirrored objects)
+Referenced by issue #138835, Transform and IK constraint are conflicting
