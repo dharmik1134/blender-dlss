@@ -1,2 +1,3 @@
 Referenced by issue #119527, Regression: Inconsistent x-ray wireframe edge thickness on symmetrical mesh
 Referenced by issue #118078, No left click & drag select available for UV editing in 4.1 beta
+Referenced by issue #118016, OIDN denoising always occurs on CPU for GPU+CPU render
