@@ -12,3 +12,4 @@ Referenced by issue #58556, Terminal error when adding axis to point light
 Referenced by issue #58530, 2.8: Jumping out of edit-mode by clicking on other object or collection doesn't work
 Referenced by issue #58517, Multiview not working with OpenGL render using scene settings
 Referenced by issue #58519, Cycle render crashes when using multiview
+Referenced by issue #58524, Cycles Compute Device only shows "none".
