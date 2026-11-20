@@ -40,3 +40,4 @@ Referenced by issue #133004, Accumulating error in Geometry Nodes quaternion Mat
 Referenced by issue #132200, GPU is LITERALY about to melt over 100° if u have picked 4D in texture generator which have plugged to a bump node
 Referenced by issue #132137, Instant Crash when switching to Wireframe View in Object Mode
 Referenced by issue #132028, Missing search field in Outliner > Library Overrides > Hierarchies
+Referenced by issue #131555, Can not rename objects !
