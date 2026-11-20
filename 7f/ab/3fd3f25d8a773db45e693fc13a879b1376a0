@@ -1,2 +1,3 @@
 Referenced by commit 4d24a009f7e, Fix #151819: EEVEE: Wrong lightprobe selection in planar captures
 Referenced by issue #151857, Fix #151819: EEVEE: Wrong lightprobe selection in planar captures
+Referenced by issue #122359, Huge difference in reflections with EEVEE Next light probes
