@@ -5,3 +5,4 @@ Referenced by issue #73273, Selecting pose brush (sculpt mode) in given file cra
 Referenced by issue #73280, Weight paint expands far from brush radius to another vertexes (regression)
 Referenced by issue #73265, Grease Pencil Delete Active Frame operator throws error to console when first frame
 Referenced by issue #73252, Crash with links and Make proxy
+Referenced by issue #73253, Clipping Border Crashes Blender
