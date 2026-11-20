@@ -1,2 +1,3 @@
 Referenced by issue #100891, blender3.3 HIP performance down 30% on Windows
 Referenced by issue #100086, GPencil: Bezier curve edit controls not updated after smoothing
+Referenced by issue #100016, USD: 2 minor memory leaks in the import workflow
