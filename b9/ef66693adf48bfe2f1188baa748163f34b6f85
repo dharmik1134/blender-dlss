@@ -1,2 +1,3 @@
 Referenced by issue #119910, Menu Switch getting error when there are common inputs
 Referenced by issue #119862, Poly Build: 4.1.0 RC - Blender crashes when deleted all faces, trying to create a first vertex
+Referenced by issue #119813, Regression: Cycles fresnel emission in Principled BSDF produces triangle artifacts
