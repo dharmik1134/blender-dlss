@@ -11,3 +11,4 @@ Referenced by issue #64574, Blender 2.8. After current today update. Weird mesh 
 Referenced by issue #64431, Viewports should go out of localview when switching scenes
 Referenced by issue #64400, x-axis mirror for edit mode and pose mode is the same
 Referenced by issue #64390, Timeline frame crash
+Referenced by issue #64391, Adding a "generate" modifier to a curve object leads to a crash
