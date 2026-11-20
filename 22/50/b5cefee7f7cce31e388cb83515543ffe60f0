@@ -2,3 +2,4 @@ Referenced by commit 2771dfd5632, UI: Revert design changes to data-block select
 Referenced by commit 960a0b892c0, Fix T84101: Duplicate operator not available for some data-block selectors
 Referenced by commit 27fcaa61733, Cleanup: Move functions to new ED (editor) operators file & general cleanup
 Referenced by issue #163622, ID loses Fake User after Shift+Unlink in the ID template
+Referenced by issue #84587, Node editor unlinking issue with duplicate nodes
