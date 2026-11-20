@@ -5,3 +5,4 @@ Referenced by issue #151581, Grease Pencil: Right clicking in weight paint mode 
 Referenced by issue #151584, Dope Sheet: Switching active animation channel doesn't deselect selected grease pencil layers
 Referenced by issue #151505, Shadow mapping of sun light does not take the camera's clipping distance into account.
 Referenced by issue #151474, Node wrangler lazy mix gives error
+Referenced by issue #151334, Blender 5.1.0 Alpha - Wayland Crash
