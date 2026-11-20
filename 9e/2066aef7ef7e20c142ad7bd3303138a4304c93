@@ -89,3 +89,4 @@ Referenced by issue #163556, Regression: Switch Node Linkage is showing a Solid 
 Referenced by issue #163536, STL export does not work since 5.2LTS
 Referenced by issue #163520, "Grid to Mesh" node flips mesh when grid comes from a "Field to Grid" node.
 Referenced by issue #163510, Application templates launched from CMD can't find extensions site packages
+Referenced by issue #163497, IK Bug? Or just bad tutorials?
