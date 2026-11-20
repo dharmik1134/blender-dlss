@@ -3,3 +3,4 @@ Referenced by commit 7519586ec09, Fix #140693: Crash on enabling override in fil
 Referenced by issue #143998, Fix #143775: Cryptomatte: Precision issues with matte output
 Referenced by issue #143775, Cryptomatte: Precision issues with matte output
 Referenced by issue #140729, Fix #140693: Crash on enabling override in file output color settings
+Referenced by issue #140693, Switching to override in color mangement setting when saving image causes crash
