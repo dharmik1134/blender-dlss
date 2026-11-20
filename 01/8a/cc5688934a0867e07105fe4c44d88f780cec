@@ -2,3 +2,4 @@ Referenced by issue #98216, OpenEXR: No difference in file size between ZIP, DWA
 Referenced by issue #98211, sequencer operator not working properly
 Referenced by issue #98175, Tangent space normal mapped normals change inappropriately with deformation
 Referenced by issue #98152, Named Attribute Node Changes Data Type When Calling an Non-Existent Attribute
+Referenced by issue #98135, Blender 3.2 beta crash when adding material slot on certain files/objects
