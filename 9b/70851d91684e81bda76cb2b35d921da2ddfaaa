@@ -1,1 +1,2 @@
 Referenced by commit 36130d55849, Fix #136837: Mesh incorrectly renders smooth with GPU subdivision in some cases
+Referenced by commit ebe7259c658, Fix #136670: Missing update after UV editor selection
