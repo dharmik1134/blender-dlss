@@ -1,2 +1,3 @@
 Referenced by issue #87003, Parent with child containing particle emitter can't be moved on frame 1 keyframe
 Referenced by issue #87004, Object -> Mirror breaks Geometry Nodes boolean node
+Referenced by issue #87006, Geometry Node: Changing modifier input values with python no cause update
