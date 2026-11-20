@@ -65,3 +65,4 @@ Referenced by issue #121728, Crash when use "copy to selected" on some rigify ty
 Referenced by issue #121721, Blender Eevee Compositor Crash with Line Art & Motion Blur
 Referenced by issue #121714, does not import mesh lines correctly from files .dae
 Referenced by issue #121677, Turning on a collection moves objects unexpectedly outside of undo history
+Referenced by issue #121628, Particle System and negative frames
