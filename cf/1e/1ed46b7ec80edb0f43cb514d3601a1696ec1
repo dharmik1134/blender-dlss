@@ -36,3 +36,4 @@ Referenced by issue #116331, UV central face dot disappear (or change location) 
 Referenced by issue #116195, Crash – Switching from cycles to viewport shading.
 Referenced by issue #115957, Cycles GPU rendering with AMD card: very dark world/bounce lighting
 Referenced by issue #115843, hair sculpt collision doesn't work well with real scale human head.
+Referenced by issue #115823, Global Undo isn't global
