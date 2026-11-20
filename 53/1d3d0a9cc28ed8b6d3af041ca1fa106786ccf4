@@ -1,1 +1,2 @@
 Referenced by issue #144528, Cycles renders volumes incorrectly when used with the Transform Geometry node's Rotation input
+Referenced by issue #143810, VSE: Placing playhead within freeze frame does not play audio correctly
