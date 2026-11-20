@@ -5,3 +5,4 @@ Referenced by issue #82897, Blender is using the single list layout instead of t
 Referenced by issue #82903, Exact Boolean with Incorrect Result - multiprecision/float round trips not exact
 Referenced by issue #82905, Multires Subdivide Randomly Creates Spikes
 Referenced by issue #82881, Weight paint gradient tool paint mask deselect after viewport left click
+Referenced by issue #82769, Crash rendering particle animation with particle caches [disk cache works though]
