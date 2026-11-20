@@ -6,3 +6,4 @@ Referenced by issue #98514, WARN (bpy.rna)  current value '3' matches no enum in
 Referenced by issue #98484, Crash when switched from Solid mode to Material Preview Mode
 Referenced by issue #98480, Video recorded on Apple devices displays upside down
 Referenced by issue #98454, Geometry Nodes: Vertices from Subdivided Curve to Mesh geometry don't inherit Integer Attributes
+Referenced by issue #98459, Edit mode vertex_weight_paste does not copy to unassigned vertices
