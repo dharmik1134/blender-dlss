@@ -20,3 +20,4 @@ Referenced by issue #124496, Blender 4.2.0 Beta Eevee transmission refraction cu
 Referenced by issue #124437, Separated object doesn't inherit the material (if material is linked to the object instead of its mesh)
 Referenced by issue #124425, Geometry nodes instancing on armature is broken, unstable point distribution when animated
 Referenced by issue #124386, EEVEE NEXT bug: Area light produce wrong shadows / light bleeding if the size isn't VERY small.
+Referenced by issue #124391, Blender Crash with Complex Geometry Nodes Group
