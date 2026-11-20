@@ -5,3 +5,4 @@ Referenced by issue #147159, Crash selecting brush asset from current file after
 Referenced by issue #145655, Shape Keys impossible to select
 Referenced by issue #145635, Tree View: Selection not working
 Referenced by issue #145567, UI: Allow renaming view items in popups
+Referenced by issue #145447, Crash when double clicking on a Grease Pencil Layer in the top panel menu
