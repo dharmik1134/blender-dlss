@@ -7,3 +7,4 @@ Referenced by issue #113849, Animation player crashes upon launch
 Referenced by issue #113851, Regression: Viscoelastic Springs does not work
 Referenced by issue #113837, UV space for area lights not working macOS (Intel)
 Referenced by issue #113826, Statistics overlays jitters when using blf
+Referenced by issue #113810, Frame Range Metadata doesn't work when you want to burn it into image
