@@ -1,2 +1,3 @@
 Referenced by issue #63316, Alpha Hashed breaks SSR unless it's halfway transparent
 Referenced by issue #62740, Maximise Area and Toggle Full Screen Area does not work at all in Mac OS Mojave
+Referenced by issue #62694, 3D View - precise scaling are shifting scaling origin
