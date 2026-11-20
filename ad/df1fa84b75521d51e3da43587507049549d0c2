@@ -1,3 +1,4 @@
 Referenced by issue #124523, GPv3: Occlusion not working in workbench with overlays disabled
 Referenced by issue #124270, Missing "Import Images as Plane" Add-On
 Referenced by issue #124211, Float Curve node generates NAN's if the handle type is Vector
+Referenced by issue #124212, Edit mode undo crash after recent fix
