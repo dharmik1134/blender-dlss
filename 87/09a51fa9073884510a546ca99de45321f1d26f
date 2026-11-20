@@ -1,2 +1,3 @@
 Referenced by issue #103463, Regression: Repeating last (shift + r) in node editor crashes blender
 Referenced by issue #103417, Regression: Submenus in toolbar are empty
+Referenced by issue #103293, Grease Pencil Multiframe Scale affects stroke thickness inversely
