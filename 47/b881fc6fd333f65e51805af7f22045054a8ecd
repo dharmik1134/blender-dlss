@@ -5,3 +5,4 @@ Referenced by issue #139659, Cycles + motion blur randomly breaks the Simulation
 Referenced by issue #139663, Geometry Nodes : muted nodes can still change value types and affect the result
 Referenced by issue #139652, Motion blur not rendering sub-frame steps with Simulation nodes
 Referenced by issue #139656, FBX: new importer does not set normal map color space to Non-Color
+Referenced by issue #139642, 对集合实例进行实例化后再镜像时的异常旋转问题
