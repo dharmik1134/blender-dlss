@@ -9,3 +9,4 @@ Referenced by issue #145736, GP3 - Moving to layer tool doesnt work if the the t
 Referenced by issue #145715, VSE: from 4.5 right click select doesn't work with Blade Tool
 Referenced by issue #145681, Blender crashes when unlinking indirectly used objects from the Outliner
 Referenced by issue #145686, Intel Arc Linux OpenGL: EEVEE camera_stereo_perspective test failing
+Referenced by issue #145667, Compositor transform with nearest interpolation broken with Intel Arc Linux Vulkan
