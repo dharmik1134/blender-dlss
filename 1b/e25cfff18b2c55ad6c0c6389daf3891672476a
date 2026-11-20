@@ -5,3 +5,4 @@ Referenced by issue #121213, Cannot render image
 Referenced by issue #118491, Blender 4.0.2 : Crashes when re-opening a file
 Referenced by issue #118128, Surface deform doesn't work in library override after reloading file with developers extras enabled.
 Referenced by issue #115619, UX Issue - Linked Action
+Referenced by issue #114744, OPTIX Viewport denoiser does not work after switching from Solid to Rendered view an arbitrary number of times.
