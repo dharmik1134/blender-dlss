@@ -6,3 +6,4 @@ Referenced by issue #114133, Laggy blender interface
 Referenced by issue #114091, The new node search menus don't show node groups with a dot at the start of their names
 Referenced by issue #114093, Python Command No Longer Working in 4.0 Beta (tool_set_by_id)
 Referenced by issue #114077, Curve to Mesh node creates duplicate edges
+Referenced by issue #114080, I18n: Khmer script not rendered in the UI
