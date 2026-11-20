@@ -1,1 +1,2 @@
 Referenced by issue #145311, Cycles: Switch to HIP SDK 6.4.2 on Windows
+Referenced by issue #139836, Cycles: Revert non-essential kernel changes to fix HIP bugs
