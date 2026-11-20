@@ -72,3 +72,4 @@ Referenced by issue #67697, 3dview header fails to update in second main window 
 Referenced by issue #67698, Scene Full/Link Copy Fails
 Referenced by issue #67700, The Viewport Display setting of Particles affect the Render result with Eevee
 Referenced by issue #67702, computer turned off
+Referenced by issue #67683, Material
