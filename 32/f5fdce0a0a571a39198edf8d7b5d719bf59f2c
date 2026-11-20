@@ -87,3 +87,4 @@ Referenced by issue #136720, Automatic rigging fails with some armatures for no 
 Referenced by issue #136721, Autosave is broken
 Referenced by issue #136560, Grease Pencil: Darkened outline on texture stamp brush when layer use multiply blending mode
 Referenced by issue #136541, Blender bug report
+Referenced by issue #136543, Report message from previous run persists in successive run of the same operator
