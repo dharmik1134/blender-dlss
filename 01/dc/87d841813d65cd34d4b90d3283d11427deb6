@@ -2,3 +2,4 @@ Referenced by issue #137258, Failure to start with enabled Vulkan display graphi
 Referenced by issue #137168, Cycles: adaptive subdivision in 4.5a is less detailed compared to 4.4
 Referenced by issue #137169, Nodes: Errors in "Panel Toggle" subpanel poll if first item in a panel is another panel
 Referenced by issue #137139, Inexplicable flash back
+Referenced by issue #137130, Slider slow, erratic or not working with pen tablet
