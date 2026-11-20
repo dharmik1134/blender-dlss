@@ -13,3 +13,4 @@ Referenced by issue #78270, Mantaflow - Noise Bake with Adaptive Domain Crashes 
 Referenced by issue #78259, Proportional Edit does not work in particle editing
 Referenced by issue #78241, Cycles crashes when using adaptive sampling and after rendering
 Referenced by issue #78242, Sculpt - smear brush crash
+Referenced by issue #78246, Blender will not save enabled Normal, Color, and Emission passes
