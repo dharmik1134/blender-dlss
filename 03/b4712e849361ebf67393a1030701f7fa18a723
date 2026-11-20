@@ -1,1 +1,2 @@
 Referenced by commit 12b8e6f26bf, Fix: Potential crash (race condition) when deleting asset libraries
+Referenced by commit bf2f4670537, Fix: Asset browser loading stuck with invalid remote libary
