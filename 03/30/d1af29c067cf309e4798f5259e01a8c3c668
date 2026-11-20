@@ -43,3 +43,4 @@ Referenced by issue #82462, Eevee's AO shades even outside of the distance
 Referenced by issue #82409, Sculpted models in Solid or Wireframe viewports do not update in other Material or Rendered viewports when changes are undone (Undo). This can cause a desync that the artist may not notice until it's too late.
 Referenced by issue #82375, Save File Window
 Referenced by issue #82364, Keyframe indicator in location menu stays yellow when deleting channel in Graph Editor until changing a frame
+Referenced by issue #82307, Blender 2.9 render crash using rx480 (OpenCL)
