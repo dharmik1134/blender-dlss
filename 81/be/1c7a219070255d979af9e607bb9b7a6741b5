@@ -1,3 +1,4 @@
 Referenced by issue #43774, Snap to Cursor (Offset) doesn't work well with Active Element Pivot
 Referenced by issue #43685, Pointiness bug with multiple Subsurf modifier
 Referenced by issue #43695, Link/Append crashes Blender
+Referenced by issue #43680, Vertex Slide crashes Blender
