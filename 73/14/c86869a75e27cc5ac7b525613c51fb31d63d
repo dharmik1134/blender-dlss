@@ -5,3 +5,4 @@ Referenced by issue #119935, Regression: 4.1 & 4.2 Alpha - bpy.ops.mesh.attribut
 Referenced by issue #119919, Blue sun can't lit a red cube on a green plane
 Referenced by issue #119925, Mask "Opacity", "Restrict View" and "Restrict Render" keyframes missing when reload the file.
 Referenced by issue #119907, Active curve vertex/spline not visualizing properly
+Referenced by issue #119903, 4.2.0 broken on Intel Mac, it fails to compile library. Cycles > GPU Compute, Mac Pro, Monterey 12.7.4
