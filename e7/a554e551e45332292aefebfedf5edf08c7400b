@@ -3,3 +3,4 @@ Referenced by issue #109583, Regression: Crash on COW delete of shared custom da
 Referenced by issue #103878, Regression: Crash when try recover last session
 Referenced by issue #103871, Sculpting doesn't tag depsgraph for update without modifiers on sculpted object
 Referenced by issue #103754, Connecting Curve To Points > Rotation crashes Blender with an access violation
+Referenced by issue #94698, Halo artifacts with volumetrics in the "Diffuse Indirect" and "Transmission Indirect" passes
