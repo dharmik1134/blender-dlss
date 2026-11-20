@@ -1,1 +1,2 @@
 Referenced by commit fa38b8e7d0a, Fix #163842: File-browser dir stuck editing if it contained `/` on WIN32
+Referenced by issue #164538, Fix #163842: File-browser dir stuck editing if it contained `/` on WIN32
