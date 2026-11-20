@@ -3,3 +3,4 @@ Referenced by issue #63893, Drivers Mini Menu: Target Sampling doesn't work
 Referenced by issue #63896, Removing Drivers (in python) Leads to Crash
 Referenced by issue #63854, Grease Pencil strokes appear too thick in the viewport when using texture mode
 Referenced by issue #63765, Value's driver not working with expression based on that same value.
+Referenced by issue #63752, Eevee instancer shadows not updating
