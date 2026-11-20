@@ -1,1 +1,2 @@
 Referenced by commit facb17b0e3b, Cleanup: BLI ENUM_OPERATORS cleanup/robustness
+Referenced by commit 83e91485d09, GPU: Fix NOT ~ operator for eGPUSamplerState
