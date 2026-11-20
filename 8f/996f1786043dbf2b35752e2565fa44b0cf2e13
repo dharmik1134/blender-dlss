@@ -1,2 +1,3 @@
 Referenced by issue #131194, Crash when loading blend files with complicated geometry node setup
 Referenced by issue #128143, Sculpt: Face Set Paint brush does not relax the borders with Shift key anymore.
+Referenced by issue #127356, Sculpt Mode: Mask Expand doesn't snap to Face Sets
