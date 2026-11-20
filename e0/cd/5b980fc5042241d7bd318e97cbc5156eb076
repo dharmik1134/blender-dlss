@@ -2,3 +2,4 @@ Referenced by issue #72582, Weird error in "linked file" read
 Referenced by issue #72553, Cycles, inconsistent power units between mesh light and rectangle area light
 Referenced by issue #72554, Viewport x-ray shading slider flipped
 Referenced by issue #72555, Brush Radius/Size and Strength not linked on header tools settings when Unified Brush is active.
+Referenced by issue #72542, Collisions in Mantaflow with Inverted Normals
