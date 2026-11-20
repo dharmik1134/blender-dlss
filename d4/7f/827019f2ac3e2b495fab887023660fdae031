@@ -4,3 +4,4 @@ Referenced by issue #62807, Combine two meshes to one mesh, Lost UV。
 Referenced by issue #62810, Workbench Anti-Aliasing behavior inverted
 Referenced by issue #62780, Window blink black when Toggle window fullscreen  switch back
 Referenced by issue #62769, no option in bone object data to show motion paths for single bone
+Referenced by issue #62779, Can't driver from node, Can't get value from nodegroup
