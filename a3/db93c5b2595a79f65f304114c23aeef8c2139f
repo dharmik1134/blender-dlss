@@ -57,3 +57,4 @@ Referenced by issue #156946, FBX importer (non-Legacy) "explodes" the model
 Referenced by issue #156913, I can't use any other brush except the default one
 Referenced by issue #156887, fancy zones - windows completely squished, not usable
 Referenced by issue #156800, Grease Pencil Gradient Tool Not Working
+Referenced by issue #156750, GPv3 extreme aliasing when zoomed out
