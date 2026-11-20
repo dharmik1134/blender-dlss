@@ -1,2 +1,3 @@
 Referenced by issue #103787, Regression: UV Relax Brush tears apart UVs
 Referenced by issue #103779, Geometry Nodes: Sample UV Surface node is slow when UV Map is large
+Referenced by issue #103785, GeoNodes: Attributes inputs aren't overridable
