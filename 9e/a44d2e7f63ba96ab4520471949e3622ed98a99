@@ -9,3 +9,4 @@ Referenced by issue #155670, Duplicated scenes are marked as unused data, leadin
 Referenced by issue #155605, Precision control of camera focal length is not avaliable if the adjustment is started from context menu
 Referenced by issue #155606, Adjust perspective focal length and orthographic lens scale from context menu are backwards
 Referenced by issue #155611, Crash Node Tool In Sculpt mode
+Referenced by issue #155612, Incomplete path to colorspace settings in Info Editor/tooltips.
