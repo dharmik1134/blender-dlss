@@ -1,3 +1,4 @@
 Referenced by issue #148328, View 3D Material Datablock show_datablock_in_modifier warn in system console
 Referenced by issue #148065, Hiding collection with SHIFT+2 does not work
 Referenced by issue #147978, Custom properties for child bones in parent-child relationships created in Blender 4.5 disappear in Blender 5.0 Beta
+Referenced by issue #147973, Optix render doesn't work
