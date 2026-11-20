@@ -2,3 +2,4 @@ Referenced by commit 218317b8b9b, Fix #147381: VSE preview shows incorrect trans
 Referenced by commit 6d1c30fad7c, Fix: VSE preview wrong ImBuf variable used
 Referenced by commit 47925fcb694, Cleanup: VSE scopes drawing number typo
 Referenced by commit cd70b9d7308, Fix #138637: EXR Sequencer preview is broken
+Referenced by issue #147892, Fix #147381: VSE preview shows incorrect transparency for masks
