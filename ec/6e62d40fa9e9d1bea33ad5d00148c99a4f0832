@@ -40,3 +40,4 @@ Referenced by issue #161355, Clicking on Material Type socket exposed from Geome
 Referenced by issue #161362, Crash when accessing ImagePreview.bl_rna.properties["image_preview"].is_overridable
 Referenced by issue #161344, Full screen launch issue.
 Referenced by issue #161337, Blender Crashes when i try to connect a node in geometry nodes
+Referenced by issue #161342, Crash when attempting to render with the EEVEE engine
