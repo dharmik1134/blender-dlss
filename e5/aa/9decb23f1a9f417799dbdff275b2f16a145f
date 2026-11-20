@@ -6,3 +6,4 @@ Referenced by issue #81364, Edge Slide operator destroys entire UV map
 Referenced by issue #81327, Poly Build tool not creating expected geo
 Referenced by issue #81334, viewport drawing with gpu module
 Referenced by issue #81315, As motion blur steps increase, OptiX deviates from CUDA and CPU rendering in high motion blur scenes.
+Referenced by issue #81187, Assigning more than one material messes object up
