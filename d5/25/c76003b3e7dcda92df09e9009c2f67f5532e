@@ -18,3 +18,4 @@ Referenced by issue #65213, Shader Editor has a significant delay after opening 
 Referenced by issue #65218, Crash during Weight Paint mode when switching view modes after zoom
 Referenced by issue #65199, Hair render not working with Mirror and Particle Edit
 Referenced by issue #65200, Crash by hiting "tab" after sculpting with dyntopo.
+Referenced by issue #65203, Modifier Subdivision Surface Lag
