@@ -1,1 +1,2 @@
 Referenced by commit ddd83226b8f, Cycles tests: Remove outdated comment
+Referenced by issue #135191, Edit mode overlay shows z-fighting with some modifiers in solid, material, render view.
