@@ -1,0 +1,1 @@
+Referenced by issue #89649, Alembic is exporting objects with geometry nodes as empty objects.
