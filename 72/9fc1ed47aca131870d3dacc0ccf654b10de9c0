@@ -2,3 +2,4 @@ Referenced by issue #142773, Broken Surface Deform Modifiers Past 4.1.0
 Referenced by issue #141712, blender 4.5 beta ctrl z spend too much time especially in big scene than other version
 Referenced by issue #141615, Blender stops working during animation rendering
 Referenced by issue #141590, Compositor Kuwahara node allows negative size for blur radius
+Referenced by issue #141574, Bump node Filter input totally breaks if Float Mix node attached
