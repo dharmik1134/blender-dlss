@@ -1,1 +1,2 @@
 Referenced by commit 4901f384007, Fix: GPU: Crash in `pygpu_batch_draw`
+Referenced by issue #144700, gpu.state.line_width_set() Does not work in vulkan.
