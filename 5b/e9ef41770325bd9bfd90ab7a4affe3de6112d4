@@ -73,3 +73,4 @@ Referenced by issue #85678, Translating in the opposite direction
 Referenced by issue #85679, Blender crashes when rendering when using Cycles, and Eevee.
 Referenced by issue #85659, Blender crash while editing materials
 Referenced by issue #85663, Error on adding Voronoi texture to mesh object
+Referenced by issue #85648, macOS: addons fail to import due to Python 3.9 libraries linking against libz.dylib
