@@ -1,2 +1,3 @@
 Referenced by commit fbe82a46101, Fix: Topology and Boundary automask can mask entire mesh incorrectly
 Referenced by issue #165454, Fix: Topology and Boundary automask can mask entire mesh incorrectly
+Referenced by issue #165351, New 3D brush overshoots on some geometries
