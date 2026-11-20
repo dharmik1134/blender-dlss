@@ -1,1 +1,2 @@
 Referenced by issue #80776, Cannot switch between Slots of Render Result
+Referenced by issue #80694, bpy.ops.script.reload() seg fault
