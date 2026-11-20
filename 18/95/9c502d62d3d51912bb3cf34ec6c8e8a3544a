@@ -1,2 +1,3 @@
 Referenced by issue #94612, Shadows glitches when volumes intersect shadow catcher grounds
 Referenced by issue #92743, Render border outside view OptiX denoising crash
+Referenced by issue #92262, immediate crash when tweaking the repeat value of a smooth modifier which is placed after a geometry node network.
