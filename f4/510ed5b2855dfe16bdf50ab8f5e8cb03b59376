@@ -1,2 +1,3 @@
 Referenced by commit 321ca2ee4cb, Fix #153473: edge loop selection not cycling to boundary
 Referenced by issue #157022, WM: Prevent Selection Operators From Overriding Operator Repeat
+Referenced by issue #152796, BMesh: Add option for where to delimit boundary loops
