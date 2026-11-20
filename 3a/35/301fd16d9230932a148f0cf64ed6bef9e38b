@@ -6,3 +6,4 @@ Referenced by issue #73043, Principled BSDF denoising albedo not working well fo
 Referenced by issue #72970, [Mantaflow] When changing the domain settings, the current frame of the scene is set to 1
 Referenced by issue #72971, [Mantaflow] FLIP particles not visible
 Referenced by issue #72972, [Mantaflow] Unable to disable secondary particles individually
+Referenced by issue #72975, [Mantaflow] Mesh generation bug
