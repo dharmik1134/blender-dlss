@@ -5,3 +5,4 @@ Referenced by issue #72414, Sculpting Grab brush pre-highlit not displayed
 Referenced by issue #72403, Denoising Data not accessible with python API
 Referenced by issue #72405, DISPLAY F9 EXTRACT MASK
 Referenced by issue #72387, Floating point exception (crash) when switching to Edit mode
+Referenced by issue #72389, Pivot Bone Constraint - wrong offset and pivot
