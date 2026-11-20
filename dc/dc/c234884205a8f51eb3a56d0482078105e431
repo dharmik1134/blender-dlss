@@ -7,3 +7,4 @@ Referenced by issue #74572, Adaptive sampling breaks value Shader AOV's
 Referenced by issue #74568, sun shadow problem in orthographic view
 Referenced by issue #74550, node editors are not remembering their own position
 Referenced by issue #74554, Rendering an animation overwrites existing files
+Referenced by issue #74547, Image texture with this specific configuration cause a crash in EEVEE or material preview
