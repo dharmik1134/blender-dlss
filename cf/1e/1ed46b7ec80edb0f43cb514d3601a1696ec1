@@ -93,3 +93,4 @@ Referenced by issue #114418, Slot designation in shader editor doesn't update wh
 Referenced by issue #114423, I am not able to import CAD DXF File format.
 Referenced by issue #114394, Colors in theme do not match in Shader Editor
 Referenced by issue #114398, Moving objects out of linked overriden collections copies them without user notification!
+Referenced by issue #114402, Hard crash when attempting to make objects in an overriden linked collection local.
