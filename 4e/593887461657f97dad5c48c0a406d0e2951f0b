@@ -3,3 +3,4 @@ Referenced by issue #151819, Reflection Plane Probe incorrectly shows the outsid
 Referenced by issue #151778, `template_popup_confirm`'s Cancel button requires two clicks to dismiss panel popup
 Referenced by issue #151764, python builtin shader `POLYLINE_UNIFORM_COLOR` problem
 Referenced by issue #151767, Node Wrangler: Swap links causes node to link to itself
+Referenced by issue #151740, Crash cleaning up undo steps for single vert object
