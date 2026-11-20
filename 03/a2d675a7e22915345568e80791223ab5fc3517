@@ -1,1 +1,2 @@
 Referenced by issue #146349, 3D cursor does not snap to locations behind viewport
+Referenced by issue #143674, Pose bone transform has much worse CPU performance compared to older versions
