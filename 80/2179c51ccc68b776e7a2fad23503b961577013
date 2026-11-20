@@ -35,3 +35,4 @@ Referenced by issue #145429, Nested Linked Rig crashes Blender - Error: Cannot s
 Referenced by issue #145339, Blender 4.5.1 crashes on startup with SharedMemory : handle_: File exists (Linux Mint 22.1)
 Referenced by issue #145203, Switching armatures in pose mode fails when behind mesh
 Referenced by issue #145031, Workbench render with matcap lighting becomes whitened after one frame
+Referenced by issue #144990, Correct face attribute distorts uv badly on given simple example
