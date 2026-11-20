@@ -1,2 +1,3 @@
 Referenced by commit 4aa6d778c98, Fix crash de-selecting UV edge loops in edge-selection mode
 Referenced by issue #136817, UV Sync select progress
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
