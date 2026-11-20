@@ -13,3 +13,4 @@ Referenced by issue #64635, UIList filter_items doesn't reorder properly
 Referenced by issue #64625, Eevee dark edges on 8bit sRGB textures
 Referenced by issue #64626, Normal Map node & Skin Modifier Crash Blender when entering edit mode while rendering in EEVEE
 Referenced by issue #64613, Transforming along an axis in an alternative orientation while in edit mode is broken (it ignores user settings)
+Referenced by issue #64615, Texture Paint Overlay Visual Glitch
