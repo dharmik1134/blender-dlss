@@ -6,3 +6,4 @@ Referenced by issue #135353, GPv3: Simplify Stroke being applied to all strokes 
 Referenced by issue #135193, VSE: Playhead plays outside of range
 Referenced by issue #135012, 'Scale Along Normals' flashing EVEN THICKNESS states, impossible to control
 Referenced by issue #134992, HIPRT on Linux always fails to build BLAS if Blender is installed in a directory that contains spaces
+Referenced by issue #134975, HIPRT fails to render hair - Windows RDNA1
