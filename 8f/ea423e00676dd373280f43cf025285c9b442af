@@ -1,3 +1,4 @@
 Referenced by commit 3a39f9575e3, Fix: error displaying 3D text for v1.70 blend files
 Referenced by commit 50d3516fe50, Fix #139177: Realize Instances Node results in empty curves
 Referenced by issue #139177, Realize Instances Node regression
+Referenced by issue #139137, Fix #139133: Crash entering edit mode for curve/text objects
