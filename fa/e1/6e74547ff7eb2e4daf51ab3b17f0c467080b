@@ -1,3 +1,4 @@
 Referenced by issue #125011, Scrubbing on Video Sequencer does not produce sound if scrbbing spans only a few frames
 Referenced by issue #124767, VSE cache not updated for moved strips
 Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
+Referenced by issue #118997, EEVEE-Next: White glare appears with ray tracing denoising
