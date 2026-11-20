@@ -7,3 +7,4 @@ Referenced by issue #76703, GPencil: Parenting doesn't synchronize in a viewport
 Referenced by issue #76690, [Mantaflow] Incorrect particles count
 Referenced by issue #76691, [Mantaflow] the number of particles increases over time
 Referenced by issue #76694, [Mantaflow] cache is deleted at changing upres factor
+Referenced by issue #76697, [Mantaflow] mesh generation does not account for some particles
