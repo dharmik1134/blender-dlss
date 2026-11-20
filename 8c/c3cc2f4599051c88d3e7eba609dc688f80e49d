@@ -12,3 +12,4 @@ Referenced by issue #148715, Viewport lagging when moving boolean obejct on a me
 Referenced by issue #148716, Blender 5.0 Beta rendering crashes when opening multiple Blenders
 Referenced by issue #148717, Period before a node group's name doesn't hide it from add menu
 Referenced by issue #148649, Fix #146255: Scrub region numbers don't appear with lines
+Referenced by issue #146920, Crash using Lattice on object with linked mesh data
