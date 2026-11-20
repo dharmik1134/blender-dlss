@@ -50,3 +50,4 @@ Referenced by issue #112617, Intel GPUs: Crash on initializing Eevee rendered vi
 Referenced by issue #112620, Comb Issue in Hair Sculpting mode
 Referenced by issue #112574, Duplicate Curve Object created a Duplicate Linked Instance instead.
 Referenced by issue #112557, DAE "Import Units" option not working properly
+Referenced by issue #112561, Passing any geometry through the simulation zone remove it's material.
