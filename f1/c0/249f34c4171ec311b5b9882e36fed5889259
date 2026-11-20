@@ -5,3 +5,4 @@ Referenced by commit 97f4e076c7f, Fix: USD & Alembic importers might not initial
 Referenced by commit 352d55b1c88, Mesh: Avoid saving redundant generic material index attribute
 Referenced by commit ecf3287533c, Fix T100822: Merging objects does not assign materials correctly
 Referenced by commit 6ee34319147, Fix: Use of deprecated field in legacy MFace conversion
+Referenced by issue #105577, Python API allows setting negative material indices
