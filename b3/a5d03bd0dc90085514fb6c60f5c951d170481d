@@ -7,3 +7,4 @@ Referenced by issue #137496, Sculpt: Weird behavior with mask and undo in Dyntop
 Referenced by issue #137449, Crash when drawing face sets in sculpt mode with dyntopo
 Referenced by issue #137434, Collada export ignoring textures
 Referenced by issue #137436, Vulkan: bright HDRI seams
+Referenced by issue #137439, Vulkan causes GPU to reset
