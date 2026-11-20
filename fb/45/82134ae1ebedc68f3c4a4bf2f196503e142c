@@ -1,2 +1,3 @@
 Referenced by commit 51da664fa18, Fix broken merge in fb45821, was missing changes from cc64872.
 Referenced by issue #53850, 3D manipulators unselectable while “Lock to Cursor” is turned on
+Referenced by issue #53683, 2.79a release
