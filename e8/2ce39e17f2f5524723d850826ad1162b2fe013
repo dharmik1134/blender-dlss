@@ -5,3 +5,4 @@ Referenced by issue #131346, blender 4.3 sculpt mode  lasso cut effect too slow 
 Referenced by issue #130864, Snap stays enabled,
 Referenced by issue #130049, blender 4.3beta bsurfaces plugins do not work again
 Referenced by issue #129965, Snapping stays activated afterwards when using snap base (B)
+Referenced by issue #129840, Sculpt: Various Mesh Filter modes do not work with hidden elements
