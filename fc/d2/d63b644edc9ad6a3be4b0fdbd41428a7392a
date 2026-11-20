@@ -4,3 +4,4 @@ Referenced by issue #90714, sculpt mode tools acting very strangely.
 Referenced by issue #90704, tooltips are losing the last 10 or so characters of the bl_description or property descriptions, no matter how long the bl description is, it's only the last 10 or so that are missing.
 Referenced by issue #90694, python image functions such as scale, resolution etc don't work on multilayer exr.
 Referenced by issue #90673, group category is visible in the compositor n panel when there are no groups selected
+Referenced by issue #90658, Using center of gizmo for translation is inconsistent based on viewing angle.
