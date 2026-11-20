@@ -1,2 +1,3 @@
 Referenced by issue #96781, Regression: Blender crash when using a particle system + grease pencil line art modifier
 Referenced by issue #94115, Selecting current action in Undo History Undoes all the History
+Referenced by issue #93892, Change bone name cause vertex group not working until select another vertex group
