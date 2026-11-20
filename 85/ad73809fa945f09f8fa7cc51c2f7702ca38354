@@ -1,2 +1,3 @@
 Referenced by issue #144537, crash
 Referenced by issue #141697, Crash
+Referenced by issue #141659, Setting sequence channel to a negative index causes crash in 4.2 LTS
