@@ -5,3 +5,4 @@ Referenced by issue #106194, move, rotation, dimension scale are not working in 
 Referenced by issue #105927, Normal maps do not work properly Eevee and Cycles
 Referenced by issue #105923, User Tooltips shortcuts don't show when spacebar action is set to "Search"
 Referenced by issue #105654, Python: Large memory leak if an operator modifies certain properties during the "load_post" handler
+Referenced by issue #105363, Node editor. Scaling nodes, parented to frame gives weird result
