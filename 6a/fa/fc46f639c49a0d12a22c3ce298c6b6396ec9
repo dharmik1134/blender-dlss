@@ -8,3 +8,4 @@ Referenced by issue #89417, Only one instance shown if object being instanced co
 Referenced by issue #89356, Blender crashes if AMD GPU is set on Compute mode.
 Referenced by issue #89340, Dimensions reported by Add Primitive Tools do not match actual dimensions.
 Referenced by issue #89327, Geometry nodes: Cube and Ico Sphere mesh primitives lack UVs
+Referenced by issue #89329, Geometry nodes UI:  Icosphere mesh primitive can be set to 0
