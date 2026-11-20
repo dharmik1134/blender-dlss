@@ -5,3 +5,4 @@ Referenced by issue #112014, Regression: Crash when creating compositor node gro
 Referenced by issue #112009, Regression: Mesh boolean node with difference not working like it did in Blender 3.5
 Referenced by issue #111613, Gesture selection does not deselect on nothing if collection is hidden
 Referenced by issue #111619, 4.0.0-alpha Transparent mesh in 3D view > Object mode > Solid preview
+Referenced by issue #111608, Joining objects can create more customdata layers (e.g. UVMaps) than allowed, can eat huge amounts of RAM, bloats the filesize
