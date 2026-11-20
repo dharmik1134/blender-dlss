@@ -4,3 +4,4 @@ Referenced by issue #102343, crash when add node
 Referenced by issue #102346, Regression: Viewport Walk Navigation : mouse escapes window if it moves too fast
 Referenced by issue #102336, Regression: Enabling Dynamic Topology Causes Crash on Plane Mesh
 Referenced by issue #102339, Distribute points in volume node causes lock-up with low spacing values
+Referenced by issue #102318, Regression: Smoothing a Mesh in Edit Mode Causes Segmentation Fault
