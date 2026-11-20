@@ -6,3 +6,4 @@ Referenced by issue #155658, Clone from paint slot doesn't work properly
 Referenced by issue #155664, Buggy Bar appears at top of the UI when performing actions such as importing/exporting/rendering
 Referenced by issue #155649, Playback stutters when animation is paused
 Referenced by issue #155651, The "Curve Data" panel in Sidebar is not translated for GP objects
+Referenced by issue #155653, Material Preview does not show texture in the viewport with Vulkan
