@@ -1,1 +1,2 @@
 Referenced by issue #143999, PyAPI: Setting active_shape_key_index=-1 is a bit inconsistent
+Referenced by issue #129230, Slow Cursor movement during transformation on WAYLAND with scale > 100%
