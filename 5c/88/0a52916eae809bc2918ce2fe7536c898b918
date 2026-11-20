@@ -2,3 +2,4 @@ Referenced by issue #130147, GPv3: Undoing a stroke_material_set causes a crash 
 Referenced by issue #130057, Regression: Asset Shelf : Custom click drag operator no longer work in 4.3
 Referenced by issue #130059, Rigify UI bug on selected bone in pose mode (Rigify type submenu)
 Referenced by issue #130060, Rigify generates rig with twisted bendy bones.
+Referenced by issue #130061, While in pose mode, pressing alt+e will disable wireframe overlay
