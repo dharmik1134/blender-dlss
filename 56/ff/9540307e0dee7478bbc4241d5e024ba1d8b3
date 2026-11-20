@@ -4,3 +4,4 @@ Referenced by issue #93882, graph editor's only selected toggle doesn't work wit
 Referenced by issue #93811, Unable to create manual curve to mesh UV with spline parameter
 Referenced by issue #93742, Certain Float Curve clipping values (e.g. `Min Y -1` together with `Min X 0` & `Max X 0`) break the UI
 Referenced by issue #93667, Blender crashes with Ctrl+Z and Ctrl+S
+Referenced by issue #93664, geometry excluded from viewport via viewport clipping settings are still calculated resulting in no performance gain (which is one of the main uses of viewport clipping)
