@@ -7,3 +7,4 @@ Referenced by issue #84823, Adding more inputs to the File Output node and then 
 Referenced by issue #84832, Wintab completely broken using multi monitor setup and latest 2.92 beta and 2.93 alpha and Huion WH1409 v2
 Referenced by issue #84814, Changing viewport studio lighting not working
 Referenced by issue #84817, node editor: "reset default value" in groups dosen't respect user value.
+Referenced by issue #84650,  CPU render + OptiX denoiser leaves empty tiles unprocessed (Blender from Master)
