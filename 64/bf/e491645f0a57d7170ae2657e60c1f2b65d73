@@ -7,3 +7,4 @@ Referenced by issue #119873, crash when baking instanced collections with non-me
 Referenced by issue #119847, add-ons/Development/ Edit Operator Source Recursion error with blender 4
 Referenced by issue #119841, Eevee: mipmaps only "kick in" at much larger distance since 4.1
 Referenced by issue #119831, Vertex weights menu cannot be operated by mouse dragging
+Referenced by issue #119834, Curve with geometry nodes not visible in Edit Mode even though "Display modifier in Edit Mode" is off
