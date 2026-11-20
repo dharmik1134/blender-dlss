@@ -9,3 +9,4 @@ Referenced by issue #119544, Regression: On Cage display mode of Armature modifi
 Referenced by issue #115510, Regression: Poly Build does not update snapped geometry
 Referenced by issue #115169, Loop Cut overlay broken with Mirror Bisect Modifier
 Referenced by issue #111396, Revert "Fix #107185: Edit mode or existing attribute break rest position"
+Referenced by issue #110925, mirror modifier and subdivision surface.on_cage enabled crashes blender
