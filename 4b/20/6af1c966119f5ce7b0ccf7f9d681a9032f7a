@@ -22,3 +22,4 @@ Referenced by issue #57581, User Preferences Crash issue
 Referenced by issue #57566, Blender 2.8 crashes with the new multires. WITH_OPENSUBDIV_MODIFIER ON
 Referenced by issue #57501, BUG - SELECTION
 Referenced by issue #57452, bug when using sculpt mode and using multi resolution
+Referenced by issue #57406, meshediting-bug seen in object-mode
