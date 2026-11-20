@@ -3,3 +3,4 @@ Referenced by issue #159581, Menus cannot be animated in the node editor
 Referenced by issue #156975, Menu Switch node value can be copied as a Driver but not assigned a driver
 Referenced by issue #151486, 5.0 Regression: Menu switch node can't be animated
 Referenced by issue #145113, Regression: Menu Error is not automatically resolved after fixing
+Referenced by issue #145103, Completely Wrong Socket in Use Inference logic for unknown reason
