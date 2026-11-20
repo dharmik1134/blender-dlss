@@ -46,3 +46,4 @@ Referenced by issue #79030, Crash on default scene in look dev and eve
 Referenced by issue #79013, Blender crashes: OpenVDB math::Transform::read throws exception.
 Referenced by issue #79023, black screen/artifacts/AO only - OpenCL rendering
 Referenced by issue #79004, Volume Absorption Renders Differently in Cycles when using CPU vs GPU
+Referenced by issue #78993, Adding Camera freezes Blender
