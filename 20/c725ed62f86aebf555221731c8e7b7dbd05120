@@ -1,1 +1,2 @@
 Referenced by issue #66757, CUDA error: Misaligned address in cuCtxSynchronize(), line 1800
+Referenced by issue #61905, Pose logic exhibiting div-by-zero behaviour
