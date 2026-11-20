@@ -1,3 +1,4 @@
 Referenced by commit 36f1336e38b, Fix #121041: Node tools asset list missing on startup
 Referenced by issue #121251, Node Tools are not loaded into the interface when a blend file is loaded
 Referenced by issue #121131, Rigify foot roll broken in 4.2
+Referenced by issue #120699, Assets: Speed up iterating over asset libraries
