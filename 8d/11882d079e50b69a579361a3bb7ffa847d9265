@@ -2,3 +2,4 @@ Referenced by commit aecf5ea3c71, Revert "Fix #128257: Crash when using Set Vert
 Referenced by issue #131983, Revert "Fix #128257: Crash when using Set Vertex Colors with no brush"
 Referenced by issue #128536, Add-on: 2 broken versions of rigify in add-on shelf
 Referenced by issue #128528, 3D cursor orientation setting broken
+Referenced by issue #128414, Compositor: Crash on file reopen
