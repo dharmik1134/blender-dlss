@@ -1,0 +1,1 @@
+Referenced by issue #159083, TexturePoolImpl (Vulkan): Texture from pool reused with different usage flag lead to Assert
