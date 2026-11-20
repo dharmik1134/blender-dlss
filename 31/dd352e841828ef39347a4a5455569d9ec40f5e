@@ -1,1 +1,2 @@
 Referenced by commit 48bb6eca3a8, Fix #155555: Subdiv: Avoid redundant processing of vertex groups
+Referenced by commit 19801f7c880, Fix #152277: Shading errors with harden normals in bevel operator
