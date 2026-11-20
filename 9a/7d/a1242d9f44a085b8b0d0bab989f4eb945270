@@ -3,3 +3,4 @@ Referenced by issue #82473, Blender 2.92 Alpha – Hybrid Rendering using Adapti
 Referenced by issue #82474, Blender 2.92 Alpha – Hybrid Rendering using Adaptive Sampling will cause broken CPU tiles when GPU is finished
 Referenced by issue #82478, Snapping with rotation enabled does not work with complex geometries
 Referenced by issue #82458, Cycles - Volume Empty Object - rendered with inside view
+Referenced by issue #82461, Crash when importing numpy.
