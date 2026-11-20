@@ -6,3 +6,4 @@ Referenced by issue #61574, Eevee dynamic paint auto refresh
 Referenced by issue #61584, Cycles will crash Blender/cause reboot in GPU mode
 Referenced by issue #61567, Objects lose physics attributes on moving to a New Collection
 Referenced by issue #61571, crash when you try to copy material nodes in material node group
+Referenced by issue #60905, Crash when using Smooth Tool
