@@ -19,3 +19,4 @@ Referenced by issue #64430, Removing objects from sub-collection doesn't update 
 Referenced by issue #64432, Weight paint mode with Bones in pose mode won't work
 Referenced by issue #64434, Save System Info in Help Menu error
 Referenced by issue #64436, Weightpainting doesn't work anymore
+Referenced by issue #64417, New Viewport Anti-Aliasing preference conversion selects wrong AA level.
