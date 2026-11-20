@@ -1,2 +1,3 @@
 Referenced by issue #103289, Cycles: Cycles Alpha Representation is incorrect on some PNG files when loaded from disk compared to packed in the file
 Referenced by issue #103284, Files saved with the Sobol Burley sampling pattern will continue to use the Sobol Burley sampling pattern in later versions of Blender
+Referenced by issue #103234, Regression: Grease pencil: applying armature does not work. It is now similar to removing the armature modifier
