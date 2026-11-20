@@ -1,3 +1,4 @@
 Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any value causes Steam to Segfault. Blender hard locks when relaunching Steam.
 Referenced by issue #147569, No option «Shade autosmooth» for curves in the Object menu
 Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when other face sets are hidden
+Referenced by issue #145896, Glare Node from 4.5.x LTS will immediately crash 4.2.x LTS once you switch to Compositor Editor.
