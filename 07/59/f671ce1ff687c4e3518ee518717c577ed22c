@@ -75,3 +75,4 @@ Referenced by issue #101825, Persistent Data not working - same amount of VRam i
 Referenced by issue #101806, Blender Sculpting Lagging if using Pen on Tablet Screen (Huion Kamvas 22+)
 Referenced by issue #101782, Cycles: Compositor File Output BW Color Option Issue (again)
 Referenced by issue #101756, Curve edit mode normal overlay glitch
+Referenced by issue #101747, Random crashes with GPU subdivision on some NVidea GPUs
