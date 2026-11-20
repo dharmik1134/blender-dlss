@@ -81,3 +81,4 @@ Referenced by issue #114536, File forward compatibility 4.0 to 3.6.5 - Redo pane
 Referenced by issue #114529, Custom Split Normals can look bad after posing mesh (Stretching areas)
 Referenced by issue #114517, Blank File View
 Referenced by issue #114497, Blender crashes on materials and shading
+Referenced by issue #114498, Cycles F82 tint handling
