@@ -7,3 +7,4 @@ Referenced by issue #129140, Editing mesh through Corrective Smooth results in d
 Referenced by issue #129128, I cannot use a material named "red" in geometry nodes "set material" node
 Referenced by issue #129116, Line stroke preview gizmo(?) not seen in 4.3
 Referenced by issue #129086, Texture Paint mode blocks many types of undo
+Referenced by issue #129088, GPv3: Inconsistent Python return value of fill_opacity
