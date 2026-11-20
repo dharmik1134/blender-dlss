@@ -8,3 +8,4 @@ Referenced by issue #166539, Fix: Convert free custom normals to tangent space w
 Referenced by issue #166136, Fix: Assert in XPBD solver with lambda attribute named like builtin
 Referenced by issue #166125, Fix: Memory corruption interpolating curves with attribute name clash
 Referenced by issue #166127, Fix: Dynamic Paint vertex colors not written with one output layer
+Referenced by issue #166101, Fix: Memory corruption realizing instances with attribute name clash
