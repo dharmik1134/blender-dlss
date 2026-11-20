@@ -1,1 +1,2 @@
 Referenced by commit 95847f6ac7c, Fix T43159: Copying of linked datablocks using relpath leads to invalid paths in new copies.
+Referenced by issue #43159, Relative filepaths may be broken by Image.copy()
