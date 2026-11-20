@@ -3,3 +3,4 @@ Referenced by commit ce41fbaefaa, Revert "Fix #135848: Selection-Next: Backface 
 Referenced by issue #159102, Pose bone selection cycling order dictated by creation order instead of view distance
 Referenced by issue #159103, Fix #159102: Pose bone selection cycling order wrong
 Referenced by issue #140614, Edit bone selection cycling order dictated by creation order instead of users viewpoint
+Referenced by issue #135923, Library Overrides break action constraints
