@@ -61,3 +61,4 @@ Referenced by issue #67124, New objects align to world cannot be set once change
 Referenced by issue #67110, (Eevee) Bloom is not displayed when rendering with transparent background
 Referenced by issue #67101, Archipack does not load
 Referenced by issue #67102, Grease Pencil Python Command (bpy.ops.material.new()) doesn't work
+Referenced by issue #67104, a click through gizmos to select an object behind is not working again.
