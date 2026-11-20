@@ -5,3 +5,4 @@ Referenced by issue #90889, Wintab temporarily lacks pressure when switching win
 Referenced by issue #90880, EDIT_MESH object invisible to scene.raycast in Blender 3.0
 Referenced by issue #90854, Normal maps broken in master... again
 Referenced by issue #90862, Outliner: Wrong icon for non-py file-types
+Referenced by issue #90840, Can't duplicate or copy (Ctrl-C) object from linked file
