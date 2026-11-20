@@ -1,1 +1,2 @@
 Referenced by issue #156860, Renaming UV maps causes them to disappear (or crash Blender)
+Referenced by issue #156651, GeoNodes: Failed assertion in `build_reference_sets_outside_of_zones()`
