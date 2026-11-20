@@ -3,3 +3,4 @@ Referenced by issue #143510, Manifold Difference GeoNode breaks EEVEE Volumes wi
 Referenced by issue #143450, Bevel & Join Geometry crash
 Referenced by issue #143455, Regression: Blender crashes when Modifier dependency cycle is detected
 Referenced by issue #143334, Blender Crashes When Editing Hair Curves
+Referenced by issue #143323, Attribute node (Type: View Layer) is not updated during playback in EEVEE when nothing is animated
