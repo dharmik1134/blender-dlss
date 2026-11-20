@@ -1,1 +1,2 @@
 Referenced by issue #165952, Cycles: Viewport texture cache eviction does not occur if scene is fast to render
+Referenced by issue #165955, Cycles statistics for used texture cache only prints information for the last rendered tile when tiled rendering is used
