@@ -2,3 +2,4 @@ Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashe
 Referenced by issue #124216, 'Control Points > Hooks > Remove Hook' crashes Blender when the curve has a geonodes modifier
 Referenced by issue #124103, Build error when using WITH_USD but not WITH_HYDRA
 Referenced by issue #123983, Library overrides on custom property named the same as a "regular" property on an ID not created/preserved on reload
+Referenced by issue #123969, EEVEE (next) denoising is blurring too much
