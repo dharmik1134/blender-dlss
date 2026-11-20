@@ -41,3 +41,4 @@ Referenced by issue #151840, OSL: Material index cannot be retrieved via trace()
 Referenced by issue #151829, Regression: Newly created Action data incorrectly initializes with User Count 2 (Duplicate & Make Single User) in 4.5.5
 Referenced by issue #151760, Asset Browser operators resets Pose Asset preview
 Referenced by issue #151595, User theme is not used in imported settings
+Referenced by issue #151518, Sculpt Mask brush do not respect the falloff method.
