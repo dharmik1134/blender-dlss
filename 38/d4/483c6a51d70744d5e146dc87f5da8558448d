@@ -13,3 +13,4 @@ Referenced by issue #67818, Armature automatically switches to Object Mode after
 Referenced by issue #67807, Array modifier Fit Curve Not behaving as expected
 Referenced by issue #67794, Crash when importing a normal map
 Referenced by issue #67738, constant crash
+Referenced by issue #67742, Displacement node does not displace mesh as intended
