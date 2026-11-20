@@ -12,3 +12,4 @@ Referenced by issue #70045, EEVEE viewport error when using volume and lights (w
 Referenced by issue #69988, crash when merging windows/closing file
 Referenced by issue #69991, Is the keymap switching working correctly?
 Referenced by issue #69993, instanceing does not work on the vertex made of subdivision
+Referenced by issue #69984, Sculpt Mode: Display ➔ Curve Alpha doesn't display curves other than Custom
