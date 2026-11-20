@@ -2,3 +2,4 @@ Referenced by issue #91835, Adding animation data on instanced objects crashes t
 Referenced by issue #90820, Adding Rigid Body to an object with linked copies crashes Blender
 Referenced by issue #90646, Sequencer hangs after transforming strips
 Referenced by issue #90423, Cycles - Render Pass contains black pixels with no values
+Referenced by issue #89630, FBX/OBJ Import - Show Backfaces makes object look wrong and is ON by default.
