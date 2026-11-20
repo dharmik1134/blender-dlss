@@ -52,3 +52,4 @@ Referenced by issue #98972, Regression: 3.2 EEVEE Bloom Pass Outputs Final Image
 Referenced by issue #98862, Performance drop when changing the pose of an armatured mesh duplicated using geometry nodes
 Referenced by issue #98865, 3.2 eevee bad performance
 Referenced by issue #98825, Regression: Eevee shader compilation error
+Referenced by issue #98815, Physics does not work when link same collection and configure same riggied body world to other scenes  ( sometime crash too)
