@@ -19,3 +19,4 @@ Referenced by issue #107852, GPU Subdivision Causes Artifacts in Mesh Analysis O
 Referenced by issue #107604, Crash when shading
 Referenced by issue #105788, Light show wireframe on alembic animation, and light pass throught some places of the mesh
 Referenced by issue #105563, [Question] I want to know how to reflect addon.
+Referenced by issue #105479, When creating a face set from "Face Set from Edit Mode Selection", it may not be created correctly.
