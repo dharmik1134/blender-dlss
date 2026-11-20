@@ -26,3 +26,4 @@ Referenced by issue #78224, Multiple Material Error
 Referenced by issue #78088, GPencil: Reference Image is Shown Instead of Strokes & Fills
 Referenced by issue #77728, A deleted default cube is back and is now sentient.
 Referenced by issue #77235, Eevee: Ghosting artifacts in volume object
+Referenced by issue #77188, Bevel modifier with an odd number of bevel segments along material border causes strange material assignment
