@@ -1,2 +1,3 @@
 Referenced by issue #77231, Hair creates doule particles despite even distribution.
 Referenced by issue #77232, Particle->Mirror produces no result [due to `Topology Mirror` failing]
+Referenced by issue #76902, face sets checkbox broken
