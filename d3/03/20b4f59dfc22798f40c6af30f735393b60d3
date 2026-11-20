@@ -5,3 +5,4 @@ Referenced by issue #85514, regression: After first search field is prefilled wi
 Referenced by issue #85515, Edit mode. Hidden wire shading late update
 Referenced by issue #85480, Inconsistent tool selection and tool settings for different layouts
 Referenced by issue #85477, Mesh Deform Does not work on Edited mesh
+Referenced by issue #85461, Mesh. Skin modifier shows nothing in viewport, when mesh do not have root.
