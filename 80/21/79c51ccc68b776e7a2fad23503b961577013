@@ -89,3 +89,4 @@ Referenced by issue #141777, Blender crashes on exit closing a non-focused windo
 Referenced by issue #141750, Input image is scaled down in compositor in Blender 4.4 (fixed in 4.5 Vulkan)
 Referenced by issue #141738, Vulcan: Reference image causes object to be colored black
 Referenced by issue #141730, Sculpt Brush Asset viewer disappears when increasing thumb size
+Referenced by issue #141708, The number of undos when engraving with a multi-level precision modifier is only a few or a dozen times
