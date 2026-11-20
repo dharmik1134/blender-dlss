@@ -1,2 +1,3 @@
 Referenced by issue #165007, 4.5 LTS: crash when a scene is removed in the Python call that opened a file (bpy.data.scenes.remove after wm.open_mainfile, with a window)
 Referenced by issue #164961, clicking new on materials loads for a long time
+Referenced by issue #161905, [Multiresolution] .btx file get silently packed when switching to Edit mode and back
