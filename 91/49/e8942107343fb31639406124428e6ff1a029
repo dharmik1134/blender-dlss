@@ -14,3 +14,4 @@ Referenced by issue #59503, Blender 2.8 Appending Collections Crash
 Referenced by issue #59505, Knife tool cut preview line becomes black.
 Referenced by issue #59508, Object invisible when adding screw modifier to single vertex
 Referenced by issue #59510, Crash when rendering in EEVEE
+Referenced by issue #59498, Tool button layout not saved
