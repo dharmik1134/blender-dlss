@@ -2,3 +2,4 @@ Referenced by issue #77529, cloth object connected to 2 rigid bodies does not an
 Referenced by issue #77356, Texture with alpha channel doesn't preview correctly.
 Referenced by issue #77298, Can't bake texture with multiple objects.
 Referenced by issue #77259, Glitchy triangle-like pixelated highlight of faces in edit mode.
+Referenced by issue #77247, extrude dissolve and intersect is leaving behind verts on ngons.
