@@ -5,3 +5,4 @@ Referenced by issue #121017, Regression: Crash when scrubbing on the timeline
 Referenced by issue #119239, Regression: Crash when using extrude mesh geometry node
 Referenced by issue #119202, Regression: Python API: 'bpy.ops.screen.area_close' crashes in Blender 4.1
 Referenced by issue #117022, Regression: Sculpt: Face Set glitch for Undo
+Referenced by issue #116251, Text Object: Not supported symbols is triangulated with wrong settings
