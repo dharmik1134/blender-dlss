@@ -7,3 +7,4 @@ Referenced by commit b30a2fe3f4e, Fix T44322: Crash when trying to render spotli
 Referenced by issue #155073, Fix #154959: Output Stereo Playblast as video in Stereo 3D broken
 Referenced by issue #97735, Stereo Convergence Plane Distance value is arbitrarily limited when mouse is used to increment it beyond a point.
 Referenced by issue #97716, In stereo interlaced mode the brush cursor is shown in mono
+Referenced by issue #97708, Blender forgets stereo settings
