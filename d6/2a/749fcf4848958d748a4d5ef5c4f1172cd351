@@ -5,3 +5,4 @@ Referenced by issue #65647, EEVEE: Contact shadows "Softness" settings darkens a
 Referenced by issue #65513, view2d.zoom does not work in the UV view when bound to alt+RMB
 Referenced by issue #65493, Duplicate-and-Rotate breaks Duplicate-and-Move redo panel
 Referenced by issue #65490, Toggling "Linked" checkbox in redo panel makes all future Duplicate operations into Duplicate Linked
+Referenced by issue #65492, Slots select dropdown in shader editor is too narrow
