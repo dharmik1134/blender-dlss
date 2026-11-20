@@ -7,3 +7,4 @@ Referenced by issue #160085, Crash exporting grease pencil PDF from an unexpecte
 Referenced by issue #160086, Crash exporting PLY/STL with a nurbs surface
 Referenced by issue #160091, Crash calling object.subdivision_set
 Referenced by issue #160092, Crash calling object.light_linking_blocker_collection_new after creating fluid simulation
+Referenced by issue #160093, Crash calling curve.spin on nurbs surfaces & mixed selection
