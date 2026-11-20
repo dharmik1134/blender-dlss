@@ -63,3 +63,4 @@ Referenced by issue #73673, Outliner: No way to delete hierarchy for selected ob
 Referenced by issue #73662, Outliner filtering by selected - unselected parented objects are visible
 Referenced by issue #73668, "Show menu" isn't respected on save as default
 Referenced by issue #73655, Eevee black screen on first frame
+Referenced by issue #73656, Fill tool with unified strength checked not working as with unified strength unchecked
