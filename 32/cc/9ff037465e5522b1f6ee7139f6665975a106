@@ -5,3 +5,4 @@ Referenced by issue #92730, ray cast hit position and attribute position return 
 Referenced by issue #92661, set material node makes instances dissapear
 Referenced by issue #92538, Curve resample causes crash (Geometrynodes)
 Referenced by issue #92542, Viewport render still cannot render "non-antialiased" Outline overlay.
+Referenced by issue #92526, Cycles Viewport Denoising Appears Red
