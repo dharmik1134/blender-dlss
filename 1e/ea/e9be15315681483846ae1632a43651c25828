@@ -3,3 +3,4 @@ Referenced by issue #90728, Scale object with Transform Orientation - Cursor: in
 Referenced by issue #90731, bpy.ops.screen.area_join not working anymore
 Referenced by issue #90710, OpenGL 3.3 error with a RTX 3060 updated
 Referenced by issue #90717, Solidify modifiers error
+Referenced by issue #90691, Eevee camera clipping inconsistent when using child of constraint on an armature.
