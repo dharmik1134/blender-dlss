@@ -10,3 +10,4 @@ Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #153569, UI: Preferences window glitch
 Referenced by issue #152299, Geometry Nodes: In point-cloud preview mode, mesh point selection is acting weird.
 Referenced by issue #152289, Bevel Material Index behaves differently when using geometry nodes.
+Referenced by issue #152264, Vulkan backend crashes while baking and moving viewport with large scene
