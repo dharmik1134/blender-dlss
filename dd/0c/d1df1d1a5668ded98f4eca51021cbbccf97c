@@ -3,3 +3,4 @@ Referenced by issue #107391, The viewport operation stutters inexplicably
 Referenced by issue #107169, Alpha mistakenly affected other channels when using Combine Color node in Compositor
 Referenced by issue #106991, screen flikering
 Referenced by issue #106955, My blender model is too slow and gitchy as soon as i add armature makes me feel frustrated and want to quit
+Referenced by issue #106934, curve + geonodes + mirror modifier crash
