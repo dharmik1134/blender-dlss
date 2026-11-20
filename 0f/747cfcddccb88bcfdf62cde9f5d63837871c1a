@@ -2,3 +2,4 @@ Referenced by issue #160662, Eevee Supports 13 Attributes in 5.2 down from 14
 Referenced by issue #160631, Empty remote asset library gets stuck in loading state and does not correctly refresh
 Referenced by issue #160632, GN Bevel Crash
 Referenced by issue #160606, Anim In-Between slider numeric input issue
+Referenced by issue #160589, Crash evaluating a lattice deforming a distant object (CLANG only)
