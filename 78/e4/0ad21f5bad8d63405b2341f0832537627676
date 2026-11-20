@@ -8,3 +8,4 @@ Referenced by issue #79113, Artifacts with Screen Space Reflections in Eevee Vie
 Referenced by issue #79115, Crash on loop cut
 Referenced by issue #79116, GPU Cycles (OpenCL) casting shadow where it should be transparent -- if hair is also rendered in the scene
 Referenced by issue #79101, Blender crash thene change
+Referenced by issue #79106, Blender crash on loop cut
