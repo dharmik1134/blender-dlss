@@ -18,3 +18,4 @@ Referenced by issue #90785, VSE placement of some elements is off by 1 px
 Referenced by issue #90752, Blender popup windows open on the wrong screen
 Referenced by issue #89045, VSE playback periodically refuses to work (Pulseaudio, OpenAL seems fine)
 Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
+Referenced by issue #88089, PulseAudio: Animation playback in viewport corrupts sound output on linux
