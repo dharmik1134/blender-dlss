@@ -6,3 +6,4 @@ Referenced by issue #132381, Fix: Handle null Action during armature export
 Referenced by issue #132156, Selection of camera, while in camera view, fails if camera has scale <0.5
 Referenced by issue #131534, Adding Items To "Add To Quick Favorites" From The "Overlays" Pulldown And Then Invoking Crashes Blender To Desktop
 Referenced by issue #131538, Blender does not provide parameters to configure the look of Node editor
+Referenced by issue #131497, Output name of Noise Texture node in Shader editor is wrong
