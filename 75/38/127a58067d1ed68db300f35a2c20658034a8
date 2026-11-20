@@ -7,3 +7,4 @@ Referenced by issue #109811, AMD HIP with 7900XTX crashes using Cycles in Blende
 Referenced by issue #109781, Keyframes on values of linked data
 Referenced by issue #109782, Mesh editing overlays when `Shape Key Edit Mode` and `Add Rest Position` are enabled
 Referenced by issue #109691, Regression: Edge Crease behaves differently between Complex and Simple Solidify
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
