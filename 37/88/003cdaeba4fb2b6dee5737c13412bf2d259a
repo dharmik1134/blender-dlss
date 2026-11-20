@@ -8,3 +8,4 @@ Referenced by issue #93558, Navigation Flickering - Tablet Input
 Referenced by issue #93560, Regression: Crash when undoing Image Paint when showing Material tab in Properties Editor
 Referenced by issue #93552, Mesh blinking (like X-ray enable/disable) while adding edge loop
 Referenced by issue #93530, Adding custom thumbnail in Asset Browser Crashes
+Referenced by issue #93537, Blender 3.0 Geometry Nodes breaks UV channels
