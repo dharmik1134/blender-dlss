@@ -53,3 +53,4 @@ Referenced by issue #116213, Cycles: Caustics issue
 Referenced by issue #116076, Object Properties / Visibility buttons output true as false and false as true. Checked in the console.
 Referenced by issue #115896, Attribute colour issue in sculpt mode and using remesh.
 Referenced by issue #115874, Boolean
+Referenced by issue #115881, Rendering: Blender "silently" switches to the wrong color management if config is missing
