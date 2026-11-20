@@ -10,3 +10,4 @@ Referenced by issue #163878, 3 Dimension default values not respected when calli
 Referenced by issue #163740, Geometry Nodes modifier name missing for animated properties in the Graph Editor
 Referenced by issue #163467, Fix #162455: Geometry nodes bool attribute needs correct default input type
 Referenced by issue #162998, Regression: Modifier Panel no longer allows Dragging Select on Multiple Sockets
+Referenced by issue #163000, Geometry Nodes: materials linked through GN properties leak data owners on file save
