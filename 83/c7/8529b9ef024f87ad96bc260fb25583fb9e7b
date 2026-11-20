@@ -4,3 +4,4 @@ Referenced by issue #79964, Hiding faces in edit mode does not hide them in scul
 Referenced by issue #79965, Stateful behavior with ID.evaluated_get(..) and Object.to_mesh(preserve_all_data_layers=True, ..)
 Referenced by issue #79970, Camera Animation Breaks EEVEE Motion Blur (Two Steps or More)
 Referenced by issue #79956, Multi object editing activates on deselected objects
+Referenced by issue #79940, VSE Editor crash when opening a different scene as a strip
