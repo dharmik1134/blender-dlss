@@ -1,2 +1,3 @@
 Referenced by issue #147357, `make update` in github mirror clone  now requires user to type github username and password
 Referenced by issue #147363, Assert when adding the new (GN) array modifier
+Referenced by issue #147364, Segfault when adding 'Scatter on surface' modifier on default cube (debug build, 5.0 alpha)
