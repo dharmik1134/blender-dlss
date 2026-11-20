@@ -3,3 +3,4 @@ Referenced by commit 1e92530aa21, Fix #146963: VSE compositor modifier Strip mas
 Referenced by commit 929110db049, Fix: Remove unused "Active Modifier Outline" setting
 Referenced by issue #147571, Cleanup: Remove unused color balance modifier draw function
 Referenced by issue #146967, Fix #146963: VSE compositor modifier Strip mask input field disappearing
+Referenced by issue #146092, Fix: Remove unused "Active Modifier Outline" setting
