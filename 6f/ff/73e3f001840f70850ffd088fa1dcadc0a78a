@@ -2,3 +2,4 @@ Referenced by issue #73451, File open dialog size larger than screen resolution
 Referenced by issue #73355, Multires: Missing updates are not communicated in the UI
 Referenced by issue #73357, Import (OBJ, FBX) fails
 Referenced by issue #73362, Tweak Tool not working if IC Keymap is chosen
+Referenced by issue #53043, Artefacts on render passes Shadow and Diffuse Direct when rendering image texture with zero value in a channel
