@@ -1,2 +1,3 @@
 Referenced by issue #115775, Crash converting non-mesh objects with bpy.data.meshes.new_from_object()
 Referenced by issue #115378, basic feature for assign vertices to grup not works when I deselect and select again
+Referenced by issue #115298, Sculpt mask gets removed with undo involving mode change
