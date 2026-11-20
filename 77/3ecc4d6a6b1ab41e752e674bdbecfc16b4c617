@@ -1,2 +1,3 @@
 Referenced by commit 54f380d1dab, Fix #150961: Grease Pencil: Right handle align problem
 Referenced by issue #151003, Fix #150961: Grease Pencil Right handle aligned problem
+Referenced by issue #150961, Grease Pencil: Setting Curve Handles to 'Align' not working as expected
