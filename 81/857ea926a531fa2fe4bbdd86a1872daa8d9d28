@@ -6,3 +6,4 @@ Referenced by issue #154215, Regression: Ortho grid always behind geometry
 Referenced by issue #154216, 3D Viewport grid fades near geometry, making it hard to gauge depth
 Referenced by issue #154205, Colour attribute does not transfer to hair properly in 5.1 on some objects
 Referenced by issue #154198, Objects with custom normals are different in 5.1
+Referenced by issue #154191, Blender 5.1 Beta builds are marked as being "modified"
