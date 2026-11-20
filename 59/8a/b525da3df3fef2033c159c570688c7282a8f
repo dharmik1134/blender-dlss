@@ -2,3 +2,4 @@ Referenced by issue #75378, Blender 2.83 Alpha crashes on clicking an appended p
 Referenced by issue #75325, Crash after removing a "target" from any search button [e.g.UVMap node] and clicking again on the same button
 Referenced by issue #74627, Material Buttons missing from other workspaces (low)
 Referenced by issue #74632, Crash when scrolling mouse-wheel up on an expanded popup
+Referenced by issue #74584, Exiting out of the File browser before the content loads crashes Blender.
