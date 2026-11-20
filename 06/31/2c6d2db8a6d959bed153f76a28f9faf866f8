@@ -28,3 +28,4 @@ Referenced by issue #67279, VSE "show all" zooms out to void when preview is use
 Referenced by issue #67243, frequently stops working on rendering.
 Referenced by issue #67230, Lost Pixels at the edges
 Referenced by issue #67221, Auto-offset in VSE doesn't refresh audio
+Referenced by issue #67228, GPU is not compatible Macbook Pro Mid 2015 (MJLT2 Model) | for AMD Radeon R9 M370X GPU
