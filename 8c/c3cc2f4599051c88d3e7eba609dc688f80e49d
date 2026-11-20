@@ -7,3 +7,4 @@ Referenced by issue #148766, In X-ray mode, viewport display of selected mesh sh
 Referenced by issue #148750, Crash entering new node group in compositor if a "Missing Data-Block" Node Group node is present.
 Referenced by issue #148752, 5.0 OSL Camera Depth of Field artifacts
 Referenced by issue #148754, UI workspace sanity tests corrupt memory and crash
+Referenced by issue #148735, Vulkan crash on render while in rendered mode
