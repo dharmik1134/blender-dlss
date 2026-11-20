@@ -3,3 +3,4 @@ Referenced by issue #103848, In the Array modifier, Caps Start and Caps End are 
 Referenced by issue #103688, Modifier Subdivision Simple bug
 Referenced by issue #103679, Set Origin operation is missing in object context menu for point cloud and curves
 Referenced by issue #103680, Affects only origins does not work for Text objects
+Referenced by issue #103403, Regression: Area lamps ignore the Shadow Catcher property on objects in light group passes
