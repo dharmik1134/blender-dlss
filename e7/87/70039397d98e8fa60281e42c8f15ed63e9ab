@@ -5,3 +5,4 @@ Referenced by issue #65099, Procedural texture doesnt follow an empty in Eevee
 Referenced by issue #65079, Camera causes Blender to crash when hitting render (Eevee and Cycles).
 Referenced by issue #65059, Shift Ctrl Alt LMB / Ctrl Alt LMB in an empty scene closes / crashes Blender
 Referenced by issue #65050, knife tool snapping indicator not visible
+Referenced by issue #65020, Image Textures appears as solid colour in Lookdev and Shaded modes
