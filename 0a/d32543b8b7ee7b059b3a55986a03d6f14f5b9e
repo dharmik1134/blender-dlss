@@ -5,3 +5,4 @@ Referenced by issue #149159, Unexpected behavior with map range and SDF grid nod
 Referenced by issue #149100, Grease Pencil Fill Guides are too thick when working with real world scale
 Referenced by issue #149090, GN warnings in modifier panel are not readable if the text is too long
 Referenced by issue #149074, Numbers in Color node changes unexpectedly.
+Referenced by issue #149077, Spreadsheet Editor: Tooltip for integers adds 'bytes'
