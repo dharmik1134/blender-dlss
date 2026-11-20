@@ -57,3 +57,4 @@ Referenced by issue #111541, Tiled Compositor: Lens Distortion node outputs blac
 Referenced by issue #111498, Working on a mesh that has a high multires subdivision causes blender to build Up memory even on lower levels.
 Referenced by issue #111499, Lattice modifier: Unable to drop object in name field
 Referenced by issue #111477, Real Time Compositor Doesn't Work with Image Viewer
+Referenced by issue #111409, SIGFPE when using HIP rendering in Cycles with a Vega GPU
