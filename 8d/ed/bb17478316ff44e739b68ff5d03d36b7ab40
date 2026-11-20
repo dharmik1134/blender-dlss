@@ -5,3 +5,4 @@ Referenced by issue #76033, Video Sequence Editor crash with prefetch and meta s
 Referenced by issue #76037, Image as Planes don't render on the sequencer 2.83
 Referenced by issue #76025, Flip/recalc steep normals produces wrong result (gimbal lock?)
 Referenced by issue #76032, Conflicting operations on shortcut Ctrl-M
+Referenced by issue #75999, Can't change Metaball Resolution lower than 5mm
