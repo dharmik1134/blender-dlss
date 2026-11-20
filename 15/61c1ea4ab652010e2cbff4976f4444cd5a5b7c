@@ -2,3 +2,4 @@ Referenced by commit 5c951f2efee, Fix #162455: Geometry nodes bool attribute nee
 Referenced by commit 0ef16753fef, Fix #159881: Auto Smooth operator redo UI broken
 Referenced by commit b68a2f3921f, Fix #158280: Node Tools: Menu inputs broken since recent refactor
 Referenced by commit 0d8debaa747, Nodes: Add versioning for interface socket indentifier sanitization
+Referenced by commit be63ad7b6b3, Fix: Geometry Nodes: Color input soft limits are broken
