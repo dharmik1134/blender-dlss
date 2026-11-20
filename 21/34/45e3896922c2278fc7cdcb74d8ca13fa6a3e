@@ -1,1 +1,2 @@
 Referenced by issue #81027, Multires objects in sculpt mode can't be linked via collections
+Referenced by issue #66614, Text objects: 'Truncate' overflow handling of text frames is broken when using non-top alignement.
