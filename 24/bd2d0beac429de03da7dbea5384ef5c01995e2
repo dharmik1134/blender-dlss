@@ -1,2 +1,3 @@
 Referenced by issue #102757, The ID property in the material gets strange results
 Referenced by issue #102750, Auto IK stops working with more than one rig
+Referenced by issue #102678, Transformation Orientation: View, does not translate in "z" space correctly if the object is not perfectly centered in viewport
