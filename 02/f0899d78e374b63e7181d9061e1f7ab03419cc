@@ -55,3 +55,4 @@ Referenced by issue #166675, quit crash
 Referenced by issue #166678, Geometry nodes viewer crash with edge angle node + mesh grid primitive
 Referenced by issue #166681, the problem with Ctrl z
 Referenced by issue #166683, blender crash
+Referenced by issue #166664, Crash removing a scene while scrubbing the timeline (ED_scene_replace_active_for_deletion)
