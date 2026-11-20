@@ -7,3 +7,4 @@ Referenced by issue #91614, Blender 3.00 Alpha after Cycles X merge: AO node no 
 Referenced by issue #91579, Click and drag on the right panel tabs will call active tool (Tweak, Box Select etc)
 Referenced by issue #91576, Attribute node set for Normals (N) not working
 Referenced by issue #91565, Geometry nodes: Material selection passed through Switch do not work anymore
+Referenced by issue #91566, When Geometry nodes fields enabled, Point instances node (and many other legacy) are hidden
