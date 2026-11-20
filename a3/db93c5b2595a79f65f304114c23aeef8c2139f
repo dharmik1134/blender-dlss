@@ -49,3 +49,4 @@ Referenced by issue #157238, 5.0, 5.1 (vulkan) are 50% less performant for armat
 Referenced by issue #157223, Blender 5.0.1 crashes frequently, causing the computer to hang or reboot. The files I'm working on often become unusable when this happens.
 Referenced by issue #157225, Playhead shows wrong frame number with time stretching
 Referenced by issue #157087, Linked materials break in geo nodes bake if linked file is relocated
+Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
