@@ -3,3 +3,4 @@ Referenced by issue #74671, Grease Pencil 2.82 version file crashing Blender 2.8
 Referenced by issue #74667, Pressing "g" several times makes it crash.
 Referenced by issue #74669, Rendering this .blend file in Eevee produces transparency artifacts
 Referenced by issue #73626, Crash While Scrubbing Viewport render of fire sim
+Referenced by issue #67076, Crash when playback preview rendering volume in cycles possibly due to overload
