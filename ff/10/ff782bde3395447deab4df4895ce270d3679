@@ -1,1 +1,2 @@
 Referenced by issue #70544, Mesh extracted from Mask crash Blender when using Dyntopo. Also doesn't work with Remesher
+Referenced by issue #70485, Pose Brush isn't very accurate. There's a possible solution?
