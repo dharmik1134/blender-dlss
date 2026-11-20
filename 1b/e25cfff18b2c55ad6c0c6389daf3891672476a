@@ -12,3 +12,4 @@ Referenced by issue #113967, Good morning, is there an easy way to add an "infin
 Referenced by issue #112928, Blender taking wrong background color for View - > Viewport Render Image
 Referenced by issue #112647, When using a principled volume material with low density value, saved image is translucent.
 Referenced by issue #112634, Viewport rendering have no obvious way to cancel
+Referenced by issue #112586, VSE can't load multi-layer EXR files
