@@ -3,3 +3,4 @@ Referenced by issue #147079, Compositor's color mix node does not tile the image
 Referenced by issue #142828, Geometry Nodes: Dynamic sockets input fields are always visible
 Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes crash
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
+Referenced by issue #141725, EEVEE View Layers Functionality Broken
