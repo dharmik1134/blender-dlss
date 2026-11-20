@@ -11,3 +11,4 @@ Referenced by issue #76697, [Mantaflow] mesh generation does not account for som
 Referenced by issue #76685, Force field can't expand smoke evenly.
 Referenced by issue #76687, [Mantaflow] low domain transformation performance
 Referenced by issue #76688, [Mantaflow] voxel shape changes to cuboid upon resizing domain
+Referenced by issue #76667, Render error not shown in VSE
