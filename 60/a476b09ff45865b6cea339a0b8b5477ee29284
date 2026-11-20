@@ -1,3 +1,4 @@
 Referenced by issue #163694, Compositor Crash when viewing certain nodes
 Referenced by issue #161194, 5.1 regression: Texture panel UV no longer implicitly uses UV map
 Referenced by issue #161055, 5.1 regression: loading 2.93 model causes null dereference mix_attr on subdivision
+Referenced by issue #161052, Fix #161049: Vulkan assertion failure when closing/hiding the splash screen
