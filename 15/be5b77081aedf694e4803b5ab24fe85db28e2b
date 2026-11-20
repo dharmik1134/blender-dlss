@@ -12,3 +12,4 @@ Referenced by issue #129247, GPv3: removing material changes matertial of existi
 Referenced by issue #129252, Grease Pencil: Drawing with Brush tool with below 1.0 Strength results in all following boxes drawn with Box tool not having a fill
 Referenced by issue #129253, GPv3: Convert to Curve not working
 Referenced by issue #129240, UV Projection glitch when rotating
+Referenced by issue #129241, Asset browser: Reset value changes display mode to vertical list
