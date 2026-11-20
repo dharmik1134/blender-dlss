@@ -4,3 +4,4 @@ Referenced by issue #127611, Linked material's node tree can be modified by Copy
 Referenced by issue #127616, Modifiers can be added to linked (non-overridden) objects using Copy to Selected (and can't be undone)
 Referenced by issue #127620, Shade Smooth/Auto Smooth/Flat is disabled for non-editable liboverride objects, but not linked objects
 Referenced by issue #127604, Materials can be unlinked from liboverride objects through outliner (and can't be undone)
+Referenced by issue #127605, Materials can be assigned to liboverride objects (and can't be undone)
