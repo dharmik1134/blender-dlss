@@ -26,3 +26,4 @@ Referenced by issue #140115, Vulkan crash during sculpting
 Referenced by issue #140104, Linked materials can be overridden from the outliner when they shouldn't
 Referenced by issue #140105, crash after moving in viewport in Eevee with lot of instances
 Referenced by issue #140106, Vulkan: Mouse input lagging using X11
+Referenced by issue #140109, Grease Pencil - Lasso Erase does not delete single points
