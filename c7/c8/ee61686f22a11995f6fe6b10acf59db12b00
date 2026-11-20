@@ -1,3 +1,4 @@
 Referenced by issue #73518, Normals overlay - keeps staying visible for hidden mesh parts.
 Referenced by issue #73521, Self-referencing driver works in viewport, but not in render.
 Referenced by issue #73517, X-Ray Mode - visualization through mesh issue on value =1
+Referenced by issue #73501, Curve object with an Array modifier will crash
