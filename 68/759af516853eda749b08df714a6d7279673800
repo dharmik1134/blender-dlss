@@ -2,3 +2,4 @@ Referenced by commit 11d2f488823, Fix #141887: Crash/assert hit after reading Gr
 Referenced by commit 07b070404a8, Fix: Grease Pencil: Problem removing last layer with attributes
 Referenced by commit 123267933ca, Fix #141430: Crash with viewer node on invalid domain
 Referenced by issue #166130, Fix: Curves: Out of bounds read writing NURBS attributes with custom knots
+Referenced by issue #143753, Grease Pencil: Assert when opening 4.5 blend file in 5.0
