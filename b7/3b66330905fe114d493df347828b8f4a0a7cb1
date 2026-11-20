@@ -4,3 +4,4 @@ Referenced by issue #122913, EEVEE | invisible mask
 Referenced by issue #122893, Extensions: error when dragging extension to install
 Referenced by issue #122896, Knife inverts snaping position on edges when mesh is close
 Referenced by issue #122877, EEVEE-Next: Crashes when setting extreme values to Clip Start/End
+Referenced by issue #122861, 扩展,插件全部不显示.但它们确定又启动了.
