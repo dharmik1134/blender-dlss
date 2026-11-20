@@ -5,3 +5,4 @@ Referenced by issue #72900, Viewport: When Show Gizmos is disable every mouse mo
 Referenced by issue #72901, Not possible to link a "Vector math" node using operation "Dot product" to another node in python .
 Referenced by issue #72887, Crash when issuing an undo operation immediately after linking a collection when an outliner's display mode is set to "Blender File"
 Referenced by issue #72856, EEVEE transparency problem with mtpaint PNG
+Referenced by issue #71495, Some Textures with AnimData not visible in Dopesheet in any context
