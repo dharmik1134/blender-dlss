@@ -1,1 +1,2 @@
 Referenced by issue #90147, Object with surface deform modifier and particle system on alembic leads to halt if mblur is enabled (fix needs backporting to 2.93 LTS)
+Referenced by issue #89736, Persistent data, motion blur, and geometry displacement results in glitchy meshes during rendering
