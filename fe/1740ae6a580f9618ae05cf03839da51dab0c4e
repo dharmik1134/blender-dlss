@@ -4,3 +4,4 @@ Referenced by issue #90615, Outliner: None of context menu options are working i
 Referenced by issue #90617, VSE: Inconsistent Alt+Hide/Unhide behaviour
 Referenced by issue #90591, VSE: Illogicalities and inconsistencies in exposing VSE Toolbars and their Toolbar Settings in the default Video Editing Workspace template.
 Referenced by issue #90592, VSE: Using Preview as Backdrop will make the vertical scrollbar use insane values
+Referenced by issue #90582, VSE: Splitting a speed strip with an f-curve, doesn't split the f-curve
