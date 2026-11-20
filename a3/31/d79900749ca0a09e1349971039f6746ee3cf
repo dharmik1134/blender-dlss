@@ -3,3 +3,4 @@ Referenced by issue #75949, Interface: Collection Manager
 Referenced by issue #75914, Debug assert is triggered when using the Knife tool
 Referenced by issue #75919, Undo system: Debug assert while undoing several operations
 Referenced by issue #75909, small memleak in headless build.
+Referenced by issue #75625, MacOS: Blender quits but with Problem Error Report: "Blender quit unexpectedly"
