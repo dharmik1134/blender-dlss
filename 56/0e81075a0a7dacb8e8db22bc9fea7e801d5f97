@@ -7,3 +7,4 @@ Referenced by issue #141430, Geometry Nodes: Crashes viewing curve tangent on in
 Referenced by issue #141397, Drivers: Keyframe points cannot be inserted if Driver is created via Python
 Referenced by issue #141399, space_sequencer.py, line 676: AttributeError: 'NoneType' object has no attribute 'type'
 Referenced by issue #141388, Cycles: Difference CPU/GPU in handling dividing by zero when texture dependent
+Referenced by issue #141369, Crash transforming in object mode
