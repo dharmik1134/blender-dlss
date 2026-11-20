@@ -89,3 +89,4 @@ Referenced by issue #100034, Glitches with new AMD drivers (Adrenalin 22.7.1 or 
 Referenced by issue #100039, Crash when changing material properties with very complex materials
 Referenced by issue #100021, Blender crashes when switching to Material Shader view with a liquid simulation
 Referenced by issue #100011, Blender randomly crash on different simple tasks
+Referenced by issue #100006, Pose Mode: Wireframe viewport display of a bone should not be associated with custom shape
