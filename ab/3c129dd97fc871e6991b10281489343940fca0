@@ -3,3 +3,4 @@ Referenced by issue #140419, EEVEE "High Quality Normals" option prevents edges 
 Referenced by issue #140148, Fix: 'By Active Tool' Filter shows no brushes in asset shelf
 Referenced by issue #140120, Multiplane Scrape sculpting messes up mesh surface
 Referenced by issue #140016, HIP-RT and HIP have issues with Radeon 8060S (RDNA3.5 gfx1151) 'Strix Halo' on Linux 6.14
+Referenced by issue #139981, Geometry Nodes Volume Transform Crash on Bad Matrix
