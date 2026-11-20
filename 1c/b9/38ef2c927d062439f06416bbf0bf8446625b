@@ -13,3 +13,4 @@ Referenced by issue #73058, VeiwPort is slowdown after using the panel
 Referenced by issue #73042, Crash after deleting mesh objects while in rendered viewport (Cycles GPU - OpenCL)
 Referenced by issue #73046, [Workbench] Wireframe rendering error (overlapping parts of wireframes don't render at all)
 Referenced by issue #73050, Crashes in View Object Type
+Referenced by issue #71354, Eevee world volume corrupted render on macOS
