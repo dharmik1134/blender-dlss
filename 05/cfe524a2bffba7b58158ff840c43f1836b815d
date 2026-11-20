@@ -20,3 +20,4 @@ Referenced by issue #153202, Regression: Modifier: mask - smooth parameter is no
 Referenced by issue #153165, Tree View: incorrect selection state after undo in shape key tree
 Referenced by issue #153171, Creating a new Brush Asset automatically enables Catalogs
 Referenced by issue #153156, Sculpt Undo test failure / Crash
+Referenced by issue #153143, Combine Color Node only allows RBG
