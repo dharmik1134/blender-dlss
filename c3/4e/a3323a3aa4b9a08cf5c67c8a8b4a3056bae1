@@ -9,3 +9,4 @@ Referenced by issue #94546, Math node clamp scrolls value between 0 (soft min) a
 Referenced by issue #94534, Geometry nodes. Deleting one free input crashes blender (only this file)
 Referenced by issue #94518, metaball vanishes & changes name then Blender crashed
 Referenced by issue #94470, Point density texture rendering differently from command line
+Referenced by issue #94464, Blender Video texture not refreshing
