@@ -9,3 +9,4 @@ Referenced by issue #127259, Regression: Sculpt: Hovering with pose brush on den
 Referenced by issue #125787, Textures don't load for brushes when using "Use Relative Paths" option
 Referenced by issue #124762, Fix #124647: UV editing console error due to missing enum
 Referenced by issue #124736, UI: Remove unused brush tool icons
+Referenced by issue #124719, Opening a testfile triggers an 'unreachable' assert in suclpt/paint code
