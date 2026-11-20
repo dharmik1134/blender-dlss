@@ -2,3 +2,4 @@ Referenced by issue #121549, Bone custom shape using mesh with loose edges can d
 Referenced by issue #121310, Setting "Fake User" status cannot be undone (e.g. undonig "Mark Asset" leaves behind "Fake User" status)
 Referenced by issue #121280, Layout panel sub-background color can overflow popup region
 Referenced by issue #121262, Subdivision on a curve does not take into account Handle Type of neighboring points
+Referenced by issue #121265, Normals of faceless vertices are not displayed anymore
