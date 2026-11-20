@@ -67,3 +67,4 @@ Referenced by issue #148946, Blender crashed af
 Referenced by issue #148947, When opening a Blender file saved with this version (4.5.3), Blender crashes.
 Referenced by issue #148923, Stencil Overlay in Texture Paint not updating when switching brushes
 Referenced by issue #148885, Bug
+Referenced by issue #148879, The "#frame" driver does'nt work properly in camera's background images section  at the OFFSET field
