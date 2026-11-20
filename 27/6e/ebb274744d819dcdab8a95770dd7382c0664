@@ -5,3 +5,4 @@ Referenced by issue #91545, Few manipulations with material name delete asset ic
 Referenced by issue #91553, Crash on Dope Sheet Editor load
 Referenced by issue #91533, Regression: Visual bug when using the object gizmos
 Referenced by issue #91543, Crash on file open (VSE)
+Referenced by issue #90919, Compositor: Add OpenImageDenoising prefiltering option to Denoising node.
