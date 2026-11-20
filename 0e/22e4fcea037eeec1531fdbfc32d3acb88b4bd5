@@ -16,3 +16,4 @@ Referenced by issue #132617, unresponsive bones
 Referenced by issue #132397, install: HTTP error (403) access token may be incorrect, reading 'https://extensions.blender.org/api/v1/extensions/'!
 Referenced by issue #132195, Cannot insert keyframe on attribute from Python
 Referenced by issue #132164, Baking motion path to active camera ignores camera's lens
+Referenced by issue #132120, `bpy.types.VIEW3D_MT_empty_add` Error when appending menu
