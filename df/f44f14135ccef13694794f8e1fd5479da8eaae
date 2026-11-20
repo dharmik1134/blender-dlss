@@ -4,3 +4,4 @@ Referenced by issue #141204, AMD Linux: some GPU compositor tests fail when batc
 Referenced by issue #141195, Vulkan AMD Windows: Unable to render implicit volume scene
 Referenced by issue #141198, AMD EEVEE OpenGL Linux: DOF is incorrect at low resolutions
 Referenced by issue #141187, Blender 4.5, latest Beta Release, Fails to start after install
+Referenced by issue #141173, Intel Arc OpenGL: GPU compositor infill is inconsistent
