@@ -5,3 +5,4 @@ Referenced by issue #122980, Object "Display as wire" displays as solid mesh in 
 Referenced by issue #122973, Shader Subprocesses aren't closed if Blender crashes
 Referenced by issue #122978, Node Wrangler Ctrl+Shift+LMB ("view" node) doesn't do anything.
 Referenced by issue #122967, Blender Compositor Scale node Render size Fit and Crop Bug
+Referenced by issue #122955, Freeze in 4.2 Beta
