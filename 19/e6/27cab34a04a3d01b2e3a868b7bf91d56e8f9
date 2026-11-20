@@ -71,3 +71,4 @@ Referenced by issue #39602, BGE crashes when "fliping trough" physics for object
 Referenced by issue #39604, using SetParent disables timeOffset
 Referenced by issue #39610, Shared mesh used for Mesh Deform causes crash
 Referenced by issue #39584, Effects strips render black
+Referenced by issue #39591, Blender crashes when playing back rendered Animation in version 2.7
