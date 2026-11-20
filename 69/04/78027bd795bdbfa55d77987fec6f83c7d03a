@@ -7,3 +7,4 @@ Referenced by issue #60963, Hair dynamics: hair dynamics not rendered in animati
 Referenced by issue #60965, Texture Painting is slow / lags with large brush size
 Referenced by issue #60953, Normal Map Tangent Space stopped working with Object Texture Coordinate
 Referenced by issue #60954, Texture Paint behaving weird on Ctrl + Z sometimes
+Referenced by issue #60944, Annotate tool doesn't switch to eraser mode when using tablet stylus eraser
