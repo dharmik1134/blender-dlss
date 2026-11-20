@@ -1,1 +1,2 @@
 Referenced by issue #146350, Crash when using "reverse colors"
+Referenced by issue #126565, Regression: Corrupted output when changing render regions in script with cycles without denoising
