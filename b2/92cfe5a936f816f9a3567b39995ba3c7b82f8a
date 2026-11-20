@@ -84,3 +84,4 @@ Referenced by issue #102925, RDNA2 HIP LINUX crashes GPU when rendering default 
 Referenced by issue #102926, Crash: Geometry nodes, Set spline resolution to negative will crash Blender
 Referenced by issue #102913, Freestyle does not produce any result on sufficiently large files but takes an extremely long time to render
 Referenced by issue #102917, M1 + mac os Ventura- Subsurface scattering Bug
+Referenced by issue #102920, Muted node only passes through on last connected ouput of type
