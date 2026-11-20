@@ -9,3 +9,4 @@ Referenced by issue #87959, Crash/Close randomly.
 Referenced by issue #87726, Split kernel error: failed to load kernel_lamp_emission on 2.93+
 Referenced by issue #87514, Close Tab
 Referenced by issue #87370, Bad weight deform of a Automatic Weight character
+Referenced by issue #86801, Randomize transform not working in edit mode
