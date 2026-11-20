@@ -1,3 +1,4 @@
 Referenced by issue #113296, Viewport lag when using Mouse Deth option
 Referenced by issue #113233, There are no up and down arrows in the group panel in 4.0
 Referenced by issue #113234, motor constraint isn't working
+Referenced by issue #113238, Regression: Crash with a custom socket in interface of a custom tree
