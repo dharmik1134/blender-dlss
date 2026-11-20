@@ -2,3 +2,4 @@ Referenced by issue #166260, FBX: Importing a file made with Blender yields seve
 Referenced by issue #166209, Cycles: shading seam at a sharp edge with a baked tangent-space normal map
 Referenced by issue #166203, Crash: Entering edit mode on a mesh with geometry nodes
 Referenced by issue #166164, Project Settings lack temporary editor display type preference
+Referenced by issue #165658, Tests: Paint: Add UI-simulated regression tests for brush strokes
