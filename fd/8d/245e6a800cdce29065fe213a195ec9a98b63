@@ -13,3 +13,4 @@ Referenced by issue #77868, Remesh Voxel Size can be much to small by default (l
 Referenced by issue #77864, specular values bake dim
 Referenced by issue #77835, Flip Region operator is not discoverable in 2.90
 Referenced by issue #77830, Crash in VR Session when opening the Material Tab
+Referenced by issue #76555, Library Overrides: Usability issues/paper-cuts
