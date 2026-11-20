@@ -1,3 +1,4 @@
 Referenced by commit 2edb8ab7394, Revert "Cleanup: remove redundant WITH_GHOST_WAYLAND check"
 Referenced by issue #101471, Regression: Crash in Solidify Modifier with complex flat boundary mode
 Referenced by issue #101414, Regression: Smart UV Project is broken on 3.4
+Referenced by issue #101416, After activating the real-time composer Blender closes 😟
