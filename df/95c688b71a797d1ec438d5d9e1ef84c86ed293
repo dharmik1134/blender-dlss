@@ -6,3 +6,4 @@ Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certai
 Referenced by issue #160776, The Screw modifier does not process curves output from the GeometryNodes modifier.
 Referenced by issue #160766, Crash deleting object in outliner if it is also showing a shape key
 Referenced by issue #160767, Crash expanding linked mesh with shape key in outliner library overrides hierarchies view
+Referenced by issue #160749, Transformation values in viewport do not update if scene is used in VSE
