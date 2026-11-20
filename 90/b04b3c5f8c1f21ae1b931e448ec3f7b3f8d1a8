@@ -7,3 +7,4 @@ Referenced by issue #142399, When Subdiv is enabled, the size in dimension remai
 Referenced by issue #142285, 3D cursor placement ignores objects, which have their selection restricted
 Referenced by issue #140001, When loading or updating a texture, the model displays blank until you interact with the viewport
 Referenced by issue #139884, Blender 4.5b - Customized filtering of UIList in Python is not working anymore
+Referenced by issue #139856, 4.5 Elipse mask size inconsistency with 4.4.3, size was clamped at image width
