@@ -4,3 +4,4 @@ Referenced by issue #90599, Cycles viewport Render doesn't update studiolights
 Referenced by issue #90563, Grease pencil: top panel brush settings do not appear immediately
 Referenced by issue #90571, Mesh > Cleanup > Merge by distance...crash!
 Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up -> Merge By Distance in Edit Mode
+Referenced by issue #90543, Can't use the object picker from 'Edit Driver' popup
