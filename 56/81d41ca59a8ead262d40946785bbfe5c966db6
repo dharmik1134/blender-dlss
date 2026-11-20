@@ -1,0 +1,1 @@
+Referenced by issue #145818, Python API: GPU module compute shader local group size defaults to -1 instead of 1 on Vulkan/OpenGL
