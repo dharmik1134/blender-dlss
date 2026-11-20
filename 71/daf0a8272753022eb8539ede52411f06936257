@@ -1,1 +1,2 @@
 Referenced by issue #166760, Snap Base doesnt take own Instanced Collection Info into Account
+Referenced by issue #166719, Snap Base ignores the instance transform when the base is set on the moved collection instance's own geometry
