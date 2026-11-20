@@ -7,3 +7,4 @@ Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
 Referenced by issue #161954, Blender crash when painting (clone tool)
 Referenced by issue #161018, Crash using Stencil mapping in Texture Paint
 Referenced by issue #160913, Blender crash on opening file or pasting because 1 certain object with smooth by angle
+Referenced by issue #160332, EEVEE: Render motion blur with particles in 5.2 beta
