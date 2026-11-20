@@ -1,2 +1,3 @@
 Referenced by issue #79862, bpy.ops.console.insert() cant be used with 'INVOKE_DEFAULT'
 Referenced by issue #79816, bpy.context.scene.statistics no longer exists in the Python API
+Referenced by issue #79819, Crash with OSL shader when checking results from getmessage trace "geom:name"
