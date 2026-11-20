@@ -1,3 +1,4 @@
 Referenced by issue #39474, Particle Ageing (via Math Node) does not map correctly to ColorRamp Fac
 Referenced by issue #39268, CUDA error for big scenes
 Referenced by issue #39255, cycles does not render on GPU
+Referenced by issue #39261, high resolution smoke doesn't collide properly with animated objects
