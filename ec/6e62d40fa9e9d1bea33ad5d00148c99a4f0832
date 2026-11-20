@@ -74,3 +74,4 @@ Referenced by issue #160948, GLTF2 exporter cannot handle custom properties crea
 Referenced by issue #160904, Crash in image_view_pan_modal when render view is cancelled and the area type changes during active image-editor modal handling
 Referenced by issue #160912, Multiply layer in the VSE clips the alphaed area from other layers
 Referenced by issue #160888, Moving a mesh vertex with Vertex Slide (GG) while preserving the existing UV layout unexpectedly welds separate UV vertices
+Referenced by issue #160838, Blender 5.1.2 (Cycles) - Animated Shutter Speed Doesn't yield expected results
