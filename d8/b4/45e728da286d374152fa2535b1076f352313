@@ -1,2 +1,3 @@
 Referenced by issue #91087, Crash with lineArt modifier and Armature
 Referenced by issue #91092, Render crash
+Referenced by issue #90902, Rendering with render region active doesn't work / crashes while saving the result
