@@ -1,3 +1,4 @@
 Referenced by commit 29c66dab88c, Restore 'writable' handling in `bpy_class_call`.
 Referenced by issue #140332, Blender crashes running certain python code in background
 Referenced by issue #138064, Querying a `CollectionProperty` in poll-style methods attempts to create new `bpy_struct` instead of returning existing entry
+Referenced by issue #137077, Bmesh in 4.4.0: Significant performance loss (~ 40%)
