@@ -21,3 +21,4 @@ Referenced by issue #88489, Animation: Interpolation Ease In and Ease Out names 
 Referenced by issue #88492, Invalid or library object as input - The object is linked from outer file (No sense for linked files) Blender Active Asset Type
 Referenced by issue #88428, Draw mode - separation in Grease Pencil coping layers that are empty
 Referenced by issue #88416, Transfer UV-Maps failed with error message
+Referenced by issue #88046, crash on startup 2.92
