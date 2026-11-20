@@ -1,1 +1,2 @@
 Referenced by commit cf55a0acdc1, ImBuf: remove ".tx" extension from the list of supported images
+Referenced by commit 0710ec485e4, Cleanup: Remove unused IMB tile cache code (part 2)
