@@ -11,3 +11,4 @@ Referenced by issue #145703, Vertex Slide - Limited to one "edge direction"
 Referenced by issue #145691, Captured attribute not propagated to Set Mesh Normal
 Referenced by issue #145682, UI elements treat PropertyGroup w/ `name: StringProperty(get=some_getter)` inconsistently
 Referenced by issue #145670, The Aspect X/Y format does not adjust the apperence of the final render in the image editor
+Referenced by issue #145675, Crash when opening old file with undefined node
