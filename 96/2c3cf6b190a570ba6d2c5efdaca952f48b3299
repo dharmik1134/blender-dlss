@@ -2,3 +2,4 @@ Referenced by issue #110210, Regression: Nodes: Hide Value option doesn't work o
 Referenced by issue #104920, Regessin: Crash when creating node group from script node
 Referenced by issue #104278, Crash in geometrynode doversion code when opening Sprite production file
 Referenced by issue #104132, Regression: Vertex colors/attributes no longer displaying in Solid shading
+Referenced by issue #104086, Cycles render time regression with Intel oneAPI
