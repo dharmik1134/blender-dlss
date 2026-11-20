@@ -1,1 +1,2 @@
 Referenced by issue #139715, Duplicate collection while some object in edit mode makes instances.
+Referenced by issue #136747, GLTF Exporter throws `RuntimeError: Error: Could not write image: No error` for this specific image png file but not for others
