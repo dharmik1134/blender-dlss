@@ -6,3 +6,4 @@ Referenced by issue #65881, Can't scrobble playhead during playback in animation
 Referenced by issue #65842, Hair particles disappear forever from viewport when its name is clicked at the list of particle systems.
 Referenced by issue #65807, Axis are blurred when you make a big Zoom-In
 Referenced by issue #65798, DXF import snap fail
+Referenced by issue #65801, Cycles GPU - Viewport rendering not working
