@@ -7,3 +7,4 @@ Referenced by issue #71718, Memory Leak in Collada Importer
 Referenced by issue #71707, Crash snapping edge to edge
 Referenced by issue #71698, Method `Node.free` is not called for nested `ShaderNodeCustomGroup` when parent `ShaderNodeTree` is removed
 Referenced by issue #71700, blender crashes when trying to rebake dynamics
+Referenced by issue #71691, Wrong Deformation when using Curve Modifier
