@@ -35,3 +35,4 @@ Referenced by issue #112613, Outliner Floating window Drag & Drop to Geometry No
 Referenced by issue #112614, Outliner Floating window Drag & Drop to Modifier stack input
 Referenced by issue #112612, Save UI Settings not respected when Floating windows from Python
 Referenced by issue #112600, Blocky VDB shadows.
+Referenced by issue #112570, Python: bpy.data.meshes.new_from_object() doesn't duplicate Shape Keys
