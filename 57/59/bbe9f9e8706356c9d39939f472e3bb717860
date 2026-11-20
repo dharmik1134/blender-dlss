@@ -5,3 +5,4 @@ Referenced by issue #89473, Creation of GN modifiers clutters scene with unused 
 Referenced by issue #89462, Reroute node can not be moved with mouse after creation
 Referenced by issue #89465, Mouse loose control after switching window. Windows Ink
 Referenced by issue #89470, Any GN node after Point Instance destroys UVs on all GN geometry
+Referenced by issue #89449, UI: File Browser Preview Image not responsive to click
