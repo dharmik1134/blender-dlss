@@ -10,3 +10,4 @@ Referenced by issue #75627, tablet key remapping
 Referenced by issue #75610, Outliner select hierarchy parent and children drag'n'drop into another collection works incorrectly
 Referenced by issue #75612, Keying menu drawing causes crash
 Referenced by issue #75613, In front setting not working at the Viewport Display (Multiple versions of Blender)
+Referenced by issue #75614, Crash when Navigation Controls are off
