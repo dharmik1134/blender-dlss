@@ -5,3 +5,4 @@ Referenced by issue #93573, Regression: Selection outline of curves in edit mode
 Referenced by issue #93521, Single point NURBS crash in resample node
 Referenced by issue #93440, Viewport performance drops drastically after switching from atributte visualization to solid view
 Referenced by issue #93430, Custom node sockets don't get relinked when dropping a node on an existing link
+Referenced by issue #93431, Asset Browser: Crash on add Empty or collection instance
