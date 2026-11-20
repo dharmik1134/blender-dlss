@@ -1,3 +1,4 @@
 Referenced by issue #40962, The new Ashikhmen Shirley shader; firefly explosion with very small lamps regardless of power.
 Referenced by issue #40896, Major shading errors when mixing a rough refractive shader with a transparent shader according to IOR
 Referenced by issue #40887, Can't build on OSX after some recent commits.
+Referenced by issue #40864, Cycles; use of color ramp node in latest builds will always crash after save and reload.
