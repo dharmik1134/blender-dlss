@@ -7,3 +7,4 @@ Referenced by issue #86979, Viewport: Sculpt Vertex colors appear and disappear 
 Referenced by issue #86980, Sculpting: Multiresolution visual issue with smooth brush
 Referenced by issue #86973, Grease Pencil export SVG / PDF - can create Incorrect Strokes, Layer order and Error
 Referenced by issue #86974, Height and width without overlap (. . .)
+Referenced by issue #86975, GPencil: Interpolate wrong stroke order
