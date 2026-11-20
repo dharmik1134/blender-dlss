@@ -1,2 +1,3 @@
 Referenced by issue #85492, Particles System not rendering in Blender 2.93 / 2.92 beta
 Referenced by issue #83807, Smooth brush deletes vertices
+Referenced by issue #83808, Sculpt mode lags after loading the file if it was saved zoomed in
