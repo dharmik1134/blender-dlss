@@ -52,3 +52,4 @@ Referenced by issue #113579, Object-Visibility “Show in Viewports/Renders" che
 Referenced by issue #113568, Edit Mesh Crashes Blender
 Referenced by issue #113557, daemon
 Referenced by issue #113544, Saved image does not follow scene color management
+Referenced by issue #113549, Hair curves can have zero points (leading to glitches and crashes)
