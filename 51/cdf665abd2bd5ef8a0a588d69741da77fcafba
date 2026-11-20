@@ -1,2 +1,3 @@
 Referenced by issue #119797, Regression: Black block appears when using some parameters of the Multifractal Noise Texture
 Referenced by issue #119754, Regression: Crash enabling 'display in edit mode' on boolean mod
+Referenced by issue #119708, Active camera node forces update when unused
