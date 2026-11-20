@@ -2,3 +2,4 @@ Referenced by issue #70128, TexturePainting: does not paint on faces where a ver
 Referenced by issue #70129, Object.display_type "Solid" behaves the same as "Textured"
 Referenced by issue #70134, White output with Eevee render and 2.81.12, tho Cycles did render successfully.
 Referenced by issue #70119, Problem with selecting some faces
+Referenced by issue #70123, Crash: Add a circle in the viewport
