@@ -3,3 +3,4 @@ Referenced by issue #64453, Blender 2.8. Critical bug. Workbench shadows broken 
 Referenced by issue #64031, UV Sculpting doesn't work in 2.8
 Referenced by issue #64005, Grease Pencil: Clamping pixels does not always work
 Referenced by issue #63997, Weird z-fight during weight paint
+Referenced by issue #63999, Filepath property won't open filebrowser from a popover
