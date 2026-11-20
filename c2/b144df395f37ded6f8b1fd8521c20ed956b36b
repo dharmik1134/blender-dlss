@@ -49,3 +49,4 @@ Referenced by issue #80161, Particles apears in preview but DO NOT apear in the 
 Referenced by issue #80163, Magenta (Pink) color in Eevee
 Referenced by issue #80140, Blender 2.83.5 Circular Image Reference error when you bake
 Referenced by issue #80122, Black screen after export
+Referenced by issue #80125, Constraint missing after save and reopen the blend file (fixed in 2.90 - request to backport to LTS)
