@@ -38,3 +38,4 @@ Referenced by issue #98129, UDIMs can't get a single image out of the set
 Referenced by issue #98050, Can't Select Anything Edit Mode
 Referenced by issue #97947, USD will fail to export without file extension
 Referenced by issue #97958, Subdivision Surface Modifier causing Blender to Crash when applied to ANY mesh
+Referenced by issue #97926, RigidBody simulation creates ERRATIC motion between frames
