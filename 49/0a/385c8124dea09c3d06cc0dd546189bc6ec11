@@ -15,3 +15,4 @@ Referenced by issue #62140, line segment disappears when using extrude of predef
 Referenced by issue #62123, Normals make consistent do not work proper way with flat polys
 Referenced by issue #62125, snapping not working if invisible object is between you and the target
 Referenced by issue #62111, Blender hangs switching to Edit Mode with Material Panel visible
+Referenced by issue #62112, Blender miscounts object faces
