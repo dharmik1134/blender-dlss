@@ -22,3 +22,4 @@ Referenced by issue #126347, Blender 4.1 crashing on macbook
 Referenced by issue #125954, Impossible to save image from Blender with Alpha
 Referenced by issue #125733, Blender crash when i open viewport shading
 Referenced by issue #125260, Weight Paint Overlay does not show up in Material Preview
+Referenced by issue #125160, Grease pencil strokes disappear when moving between layers if created with add object line art operator
