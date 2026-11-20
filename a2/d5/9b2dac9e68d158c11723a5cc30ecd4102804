@@ -43,3 +43,4 @@ Referenced by issue #100304, Particle System editing causes Blender to crash on 
 Referenced by issue #100291, Alpha bug on Principaled BSDF with GPU
 Referenced by issue #100278, EEVEE AOV blank if not attached or too distantly connected to material output node
 Referenced by issue #100267, Crash when adding an empty volume in EEVEE
+Referenced by issue #100248, Persistent data" not applied when object is "Linked"
