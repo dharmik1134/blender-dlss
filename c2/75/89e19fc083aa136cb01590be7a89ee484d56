@@ -42,3 +42,4 @@ Referenced by issue #46041, 2 GPU cards (GTX 980 and GTX 980 TI) cause crashes
 Referenced by issue #46018, Inset and scale problems with faces
 Referenced by issue #46026, Brush Select ( " C "  ) bug - additionaly selects random vertices on any given mesh
 Referenced by issue #46009, Render view not updated when Images Draw Method is GLSL
+Referenced by issue #46005, Incorrect output with "Display: Keep UI"
