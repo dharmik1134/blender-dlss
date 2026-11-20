@@ -3,3 +3,4 @@ Referenced by issue #65326, OBJ import is broken
 Referenced by issue #65328, Offset on Outliner when Outliner header gains focus
 Referenced by issue #65329, Cursor not updating when switching tools using shortcuts
 Referenced by issue #65330, Blender crash when double click on face with subsurf modifier
+Referenced by issue #65332, Texture Image Node's Color Space Are Linked When Using Duplicates Of The Same Texture.
