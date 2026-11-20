@@ -43,3 +43,4 @@ Referenced by issue #150041, Group Sockets Not Working Properly
 Referenced by issue #150049, Cycles BVH2 + Subsurface Scattering + Motion Blur + Armature Animation + Spatial Splits = Blocky, Partially Transparent Render
 Referenced by issue #150030, Cycles fails to bake a texture when using GPU accelerated HIP
 Referenced by issue #150038, Repository error
+Referenced by issue #150020, Unable to change the name of destination files
