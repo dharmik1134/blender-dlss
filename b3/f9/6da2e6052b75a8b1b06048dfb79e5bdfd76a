@@ -1,2 +1,3 @@
 Referenced by issue #65717, Alembic (camera - also mesh) import scale issue
 Referenced by issue #65276, Blender Crashes when presing F12 (or selecting from the Render Menu "Render Image"
+Referenced by issue #65229, Adjust Last Operation leads to crash after using Undo History
