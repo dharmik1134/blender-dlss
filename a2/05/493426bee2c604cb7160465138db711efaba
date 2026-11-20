@@ -20,3 +20,4 @@ Referenced by issue #58648, Timeline scroll is set to RMB
 Referenced by issue #58658, Texture coordinate from another object seems does not work render/lookdev modes
 Referenced by issue #58636, "Repeat Image" button in UV/Image Editor not working
 Referenced by issue #58639, Mouse wheel not responding when under side panels/tool shelf
+Referenced by issue #58647, Micro freezing when GPU usage 0-3% on a Hi_dpi screen (4k monitor in my case)
