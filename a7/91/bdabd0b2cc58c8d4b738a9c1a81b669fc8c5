@@ -11,3 +11,4 @@ Referenced by issue #94579, Access to image data depend on UI mode
 Referenced by issue #94532, Blender 3.0 very slow with rx 5700XT
 Referenced by issue #94066, Deleting this specific scene causes Blender 2.93.5 to instantly crash
 Referenced by issue #93799, Outliner: Remap Users crash (for `ID Type` `Object`)
+Referenced by issue #93710, Renderings vom 2.9 LTS produce different results than 3.0
