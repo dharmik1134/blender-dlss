@@ -25,3 +25,4 @@ Referenced by issue #92912, vertex groups get lost when opening a 3.0 file in Bl
 Referenced by issue #92083, Crash when renaming bone if parented to curve
 Referenced by issue #91532, File format is not supported in file and File written by newer Blender binary (300.11), expect loss of data!
 Referenced by issue #90746, Vertex Group Missing When opening blend file saved in 3.0, on a lower blender version
+Referenced by issue #90441, File that was saved in 3.0 and after opened in 2.93.X will lose his vertex group data
