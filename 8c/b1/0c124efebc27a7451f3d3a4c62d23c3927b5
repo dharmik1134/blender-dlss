@@ -23,3 +23,4 @@ Referenced by issue #75811, GPencil: Sculpting with Subdivide modifier doesn't w
 Referenced by issue #75813, Displace Modifier with global texture Coodinates i slow
 Referenced by issue #75795, error: `srgbTarget' redeclared
 Referenced by issue #75729, Fluid: No Obstacle after resume baking
+Referenced by issue #75675, Image editor assert when image is unlinked [with setting users to zero]
