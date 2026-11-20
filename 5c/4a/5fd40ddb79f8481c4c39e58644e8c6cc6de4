@@ -1,2 +1,3 @@
 Referenced by issue #95175, Moving reroute nodes with click-drag behaves unpredictably
 Referenced by issue #95162, GPU subdivision renders flat faces if there are other modifiers in the stack
+Referenced by issue #95164, Math nodes output incorrect results. Unstable calculation
