@@ -12,3 +12,4 @@ Referenced by issue #147837, 5.0 Fast Gaussian Blur uses VRAM
 Referenced by issue #147846, Cycles: Viewport volume step rate no longer updates live
 Referenced by issue #147818, Unable to deselect items in the Shape Keys list
 Referenced by issue #147823, Story Tools: Solid mode shading too dark in Sequencer preview
+Referenced by issue #147813, filtering options  in the shape keys panel is missing
