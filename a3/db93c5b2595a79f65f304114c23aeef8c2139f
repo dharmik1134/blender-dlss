@@ -5,3 +5,4 @@ Referenced by issue #165006, Subdivision Surface: UV maps of the result differ f
 Referenced by issue #165007, 4.5 LTS: crash when a scene is removed in the Python call that opened a file (bpy.data.scenes.remove after wm.open_mainfile, with a window)
 Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, screen=None) crashes Blender
 Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
+Referenced by issue #164325, Child objects parented to an Empty (Plain Axes) do not correctly reflect the rotation inherited from their parent.
