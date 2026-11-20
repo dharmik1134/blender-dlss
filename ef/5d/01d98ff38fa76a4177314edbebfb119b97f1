@@ -5,3 +5,4 @@ Referenced by issue #94936, GPU subdivision option with subdivision surface modi
 Referenced by issue #94921, Subdivision: GPU option does not take into account Auto smooth angle
 Referenced by issue #94918, Subdivision: EEVEE/Workbench with GPU option uses viewport level instead of render
 Referenced by issue #94919, Subdivision: different shading with GPU option enabled
+Referenced by issue #94881, Subdivision: GPU Subdivision shows corrupt geometry on high polycount objects
