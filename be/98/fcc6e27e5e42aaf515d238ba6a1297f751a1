@@ -1,3 +1,4 @@
 Referenced by issue #75971, Text Object Overlays disappear when Fill Mode is set to None (regression from 2.81a)
 Referenced by issue #59626, Renaming in outliner doesn't update icons position
 Referenced by issue #59387, Simple Crash
+Referenced by issue #59273, Text object disappears when Fill Mode set to None
