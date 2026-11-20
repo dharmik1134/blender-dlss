@@ -5,3 +5,4 @@ Referenced by issue #86413, Creating the 'position' attribute with type 'float' 
 Referenced by issue #86414, Showing hints for nodes disconnected to output group node
 Referenced by issue #86416, Crash in node menu of the texture properties
 Referenced by issue #86402, EXCEPTION_ACESS_VIOLATION due to a point separate node?
+Referenced by issue #86403, Texture Displacement wired Artifacts and Grid
