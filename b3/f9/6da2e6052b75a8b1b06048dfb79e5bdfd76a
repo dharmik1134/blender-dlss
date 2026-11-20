@@ -10,3 +10,4 @@ Referenced by issue #65107, 2.8 Object is removed from scene entirely when disab
 Referenced by issue #65078, crash when hit render button
 Referenced by issue #65079, Camera causes Blender to crash when hitting render (Eevee and Cycles).
 Referenced by issue #65083, Lights in EEVEE cast "black light"
+Referenced by issue #65068, Object renders in pink color on Evee and LookDev mode
