@@ -5,3 +5,4 @@ Referenced by issue #151993, Blender crashed after joining two meshes
 Referenced by issue #151711, Switching to the same work space in two different windows overwrites one of the workspaces
 Referenced by issue #151620, Volumetric artifacts with direct light clamping
 Referenced by issue #151621, Volumetric artifacts for overlapping volumes
+Referenced by issue #151617, Wind and cloth animation crash
