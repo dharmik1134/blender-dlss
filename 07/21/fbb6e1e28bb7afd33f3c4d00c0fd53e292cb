@@ -1,3 +1,4 @@
 Referenced by issue #81065, Applying Subdivision/Multires Modifier De-merges UV's
 Referenced by issue #80659, Ctrl-mousewheel over the mode-button (object interaction mode) does nothing
 Referenced by issue #80651, Material tab disappears
+Referenced by issue #80652, All extrude type active tools do not respect the global proportional editing toggle
