@@ -1,3 +1,4 @@
 Referenced by issue #102823, Grease Pencil stroke does not appear until mouse up on Mac
 Referenced by issue #102625, Grease Pencil Fill Tool not working on super-simple closed area
 Referenced by issue #102554, Regression: Crash when Use Nodes is enabled after enabling the viewport compositor
+Referenced by issue #102530, Suzanna primitive have assymetrical UV with symmetrical topology
