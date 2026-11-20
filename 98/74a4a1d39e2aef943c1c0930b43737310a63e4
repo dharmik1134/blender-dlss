@@ -1,3 +1,4 @@
 Referenced by commit a3611e6faaa, Fix: invalid return value from 9874a4a1d39e2aef943c1c0930b43737310a63e4
 Referenced by issue #152181, Geometry Nodes: Random Value node produce wrong result due to custom ID on part of geometry
 Referenced by issue #151987, Geometry nodes 'Bake' Node doesn't support Object Sockets
+Referenced by issue #149784, 5.0: Candidates for corrective releases
