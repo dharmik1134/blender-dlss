@@ -10,3 +10,4 @@ Referenced by issue #157593, Regression: Image texture drawn with offset in imag
 Referenced by issue #157456, Crash on load in GPU_create_secondary_context
 Referenced by issue #157438, Cycles: Custom mesh normals are not respected without shade smooth
 Referenced by issue #157436, Node Editor Drawing: Artifacts flickering at specific zoom levels
+Referenced by issue #157329, Blender 5.2a GPU compositor crash when render pass is removed
