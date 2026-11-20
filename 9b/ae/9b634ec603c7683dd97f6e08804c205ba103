@@ -22,3 +22,4 @@ Referenced by issue #65279, Grease Pencil error in opacity values of layers with
 Referenced by issue #65281, The viewport eevee does not update at some angles with Principled Volume in World
 Referenced by issue #65282, Left corner menu dosent work
 Referenced by issue #65283, Rainbow fuzz
+Referenced by issue #65263, Outliner doesn't display selected object if its parented to something else
