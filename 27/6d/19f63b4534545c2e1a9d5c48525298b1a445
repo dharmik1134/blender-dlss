@@ -1,2 +1,3 @@
 Referenced by issue #82464, Bevel assign vertex to another vertex group (BUG)
 Referenced by issue #82335, Ctrl - P Parenting is broken
+Referenced by issue #82316, Problem parenting mesh to bone after duplicating bones.  Doesn't happen on 2.90.1
