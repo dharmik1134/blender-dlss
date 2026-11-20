@@ -6,3 +6,4 @@ Referenced by issue #64268, Solid Shading Mode: Shadow Bug (AMD A9-9420 RADEON R
 Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now causes Blender to crash
 Referenced by issue #64226, Weight paint - non uniform behaviour
 Referenced by issue #64217, Blender 2.80 UI bug
+Referenced by issue #64139, Crash when loading file
