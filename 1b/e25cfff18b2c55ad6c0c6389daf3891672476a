@@ -37,3 +37,4 @@ Referenced by issue #109563, Alpha Channel from Mesh is not rendered when used i
 Referenced by issue #109551, Segfault on Linux when running third-party Python library function
 Referenced by issue #109519, Orbit Around Selection in Edit Mode is not working after 3.6.0 update
 Referenced by issue #109506, Uinput middle click not recognized
+Referenced by issue #109412, When Blender calls a python function thtrough a DLL, Blender crashes.
