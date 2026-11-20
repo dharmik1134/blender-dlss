@@ -88,3 +88,4 @@ Referenced by issue #120953, Eevee render crash with motionblur and geometry nod
 Referenced by issue #120924, Objects getting transformed together when origin is at same position
 Referenced by issue #120914, Extremely slow rendering on GPU-Cycles - nVidia drivers problem?
 Referenced by issue #120916, Blender crashes loading project.
+Referenced by issue #120917, Viewport shading
