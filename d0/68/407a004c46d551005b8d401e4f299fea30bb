@@ -6,3 +6,4 @@ Referenced by issue #117456, GPv3 with GeoNode: Set Mesh Line's Resolution to 0 
 Referenced by issue #117459, smooth shading isn't working in edit mode unless saving to custom split normals
 Referenced by issue #117328, GPU Rendering Issue
 Referenced by issue #117329, Smoke Simulation from fluid domain Guide not showing in Solid view or Render view but does in Material Preview
+Referenced by issue #117300, EXCEPTION_ACCESS_VIOLATION | Crash in blender 4.1.0
