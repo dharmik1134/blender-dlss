@@ -2,3 +2,4 @@ Referenced by issue #88665, Impossible to weight paint certain vertices
 Referenced by issue #70109, Crash with the Data Transfer Modifier (with any 'Edge Data' option)
 Referenced by issue #69484, Some Passes turn off when reopening a file despite saving
 Referenced by issue #69445, Can't zoom on 2D canvases by moving mouse left or right with ctrl+mmb
+Referenced by issue #69288, Release confirms setting affects the node editors
