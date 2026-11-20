@@ -46,3 +46,4 @@ Referenced by issue #97695, Blocky artifacts in Cycles, when rendering thin VDB 
 Referenced by issue #97670, Pose library converter disabled
 Referenced by issue #97679, MeshVertex.co contains incorrect data after calling ShapeKey.normals_polygon_get()
 Referenced by issue #97645, not possible to make multiple fabrics with different properties collide
+Referenced by issue #97647, Hair Children Particles not stitching to the surface
