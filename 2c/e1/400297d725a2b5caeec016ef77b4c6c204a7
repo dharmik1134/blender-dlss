@@ -4,3 +4,4 @@ Referenced by issue #85444, Sculpt remesh produced large N-gon
 Referenced by issue #85445, Addon: Add mesh extra objects. Wrong shading (showing vertices on surface with skin modifier)
 Referenced by issue #85447, I am unable to switch between "turntable" and "trackball" modes of navigation
 Referenced by issue #85413, Curve modifier produces different results with same curve shape (Besier VS NURBS)
+Referenced by issue #85418, Materials/slots context menu. Copy to selected do nothing
