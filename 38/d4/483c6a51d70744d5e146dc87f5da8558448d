@@ -92,3 +92,4 @@ Referenced by issue #67448, Shader node float precision issue cause different re
 Referenced by issue #67449, OpenGL: Failed to find immediate register.
 Referenced by issue #67450, Undo breaks lattice
 Referenced by issue #67441, User Interface (Hitbox mis-aligned)
+Referenced by issue #67442, Modifier re-evaluation makes editing dimensions unreliable
