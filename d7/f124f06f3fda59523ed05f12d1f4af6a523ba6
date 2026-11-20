@@ -1,1 +1,2 @@
 Referenced by commit da9f586748f, Fix #104061: Python GPU module unusable after too early import
+Referenced by commit 8fa8cea8e01, Fix PyGPU: return NULL instead of PyNone on error
