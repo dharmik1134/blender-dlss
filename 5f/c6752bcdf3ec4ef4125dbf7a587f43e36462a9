@@ -4,3 +4,4 @@ Referenced by issue #161049, Vulkan assertion failure when closing/hiding the sp
 Referenced by issue #161051, Assert when clicking in viewport
 Referenced by issue #161014, Vulkan assertion failure when rendering points with Python shader
 Referenced by issue #161015, Assertion failure when baking the new cloth simulation modifier on the default cube
+Referenced by issue #161020, Grease pencil: Incorrect error message when trying to fill on a hidden layer
