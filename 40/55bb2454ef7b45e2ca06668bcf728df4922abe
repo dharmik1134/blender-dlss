@@ -3,3 +3,4 @@ Referenced by issue #157485, Crash loading geometry_nodes `large_nested_field_te
 Referenced by issue #156857, Frame Rate Exceeds cap during playback
 Referenced by issue #156860, Renaming UV maps causes them to disappear (or crash Blender)
 Referenced by issue #156852, Compositor does not update render result if render is not visible
+Referenced by issue #156810, Nodes Drawing: RGB Curves node draws outside of node
