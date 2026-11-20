@@ -1,2 +1,3 @@
 Referenced by issue #115715, Boolean Modifier works like as if object is in original transform when bool object is also in original transform.
 Referenced by issue #114336, when opening a .blend in 4.1 that was created in 3.6, Blender hard crashes when changing the cycles viewport render pass from the viewport shading menu
+Referenced by issue #114234, Regression: Compositor render layer node's outputs no longer update when modified from python
