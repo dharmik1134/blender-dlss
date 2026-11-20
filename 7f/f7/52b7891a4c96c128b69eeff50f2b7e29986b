@@ -1,2 +1,3 @@
 Referenced by commit 413bf5d9358, Geometry Nodes: Deduplicate internal fields before evaluation
 Referenced by issue #157374, Geometry Nodes: Deduplicate internal fields before evaluation
+Referenced by issue #107582, Geometry Node: Error resetting simulations nodes using node wrangler
