@@ -5,3 +5,4 @@ Referenced by issue #69444, VSE Scene with audio with input Sequencer only works
 Referenced by issue #69332, Crash : attempting to reset a a custom property that has a string value crashes Blender
 Referenced by issue #69320, threaded sculpt only using 1 thread on 12 core system.
 Referenced by issue #69147, Object properties - Viewport Display - Solid View
+Referenced by issue #69156, Blender crash when baking rigid body world
