@@ -1,2 +1,3 @@
 Referenced by issue #109523, Regression: Vertex Weight Mix crash on apply/undo when mesh has shape keys
 Referenced by issue #104358, Regression: Blender crash in weight paint mode and vertex select checked and then weights -> fix deforms
+Referenced by issue #103011, Regression: Boolean modifier create uncorrect weight attribute for bevel modifier
