@@ -1,1 +1,2 @@
 Referenced by commit 68d146d57df, Fix error in WM_capabilities_flag (all capabilities were set)
+Referenced by issue #106158, WIP: GHOST: replace callbacks with a capability flag
