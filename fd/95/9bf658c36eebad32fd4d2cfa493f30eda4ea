@@ -1,3 +1,4 @@
 Referenced by issue #73665, wrong array  offset value
 Referenced by issue #73603, Render Workspace/Image Editor background has the same color as panel headers.
 Referenced by issue #73607, Show_gizmo throws errors if executed outside of the 3D View
+Referenced by issue #73522, 2.83: no icons
