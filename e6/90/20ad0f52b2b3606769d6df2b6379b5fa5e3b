@@ -8,3 +8,4 @@ Referenced by issue #95004, Shadowcatcher only applied to active and not selecte
 Referenced by issue #94991, [Sculpt] Multires Displacement Smear Crash
 Referenced by issue #94993, [Sculpt] Mesh Filter Relax brushes crashes
 Referenced by issue #94961, The inverted mask expand in sculpt mode doesn't work properly
+Referenced by issue #94951, Crash when snapping.
