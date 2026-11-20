@@ -19,3 +19,4 @@ Referenced by issue #123605, Material can't be applied
 Referenced by issue #122900, Can not remove physics modifiers from selected objects in one go
 Referenced by issue #121913, n.bl_rna.properties['distance'].is_hidden always False.
 Referenced by issue #121809, Origin can't be changed for Empty with image
+Referenced by issue #121412, Proxy building fails for those videos which doesn't scale down to an even number width and/or height
