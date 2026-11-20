@@ -6,3 +6,4 @@ Referenced by issue #55843, Blender 2.8 consistent Crash
 Referenced by issue #55833, al abrir la pestaña de materiales se cierra
 Referenced by issue #55835, Green Scale doesnt work with transfrom selected
 Referenced by issue #55819, render crashes Blender
+Referenced by issue #55820, crash on "maximize window" (win32)
