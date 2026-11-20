@@ -18,3 +18,4 @@ Referenced by issue #157620, Alembic color attribute does not export correctly i
 Referenced by issue #157626, No menu pops up when right-clicking on the 3D viewport or on any parameter or property.
 Referenced by issue #157593, Regression: Image texture drawn with offset in image editor
 Referenced by issue #157578, Alt Drag Node Modal does not restore linked noodles when cancelled
+Referenced by issue #157570, Crash undoing SVG as grease pencil import after renaming a object
