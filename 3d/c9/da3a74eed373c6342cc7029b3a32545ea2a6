@@ -32,3 +32,4 @@ Referenced by issue #64328, Faceless edges don't have color.
 Referenced by issue #64334, TKEY error message on timeline
 Referenced by issue #64316, Scene strip headless render problem
 Referenced by issue #64318, Update of material icons during animation 2x performance penalty (1/2 speed or worse).
+Referenced by issue #64320, Joining objects with facemaps
