@@ -1,2 +1,3 @@
 Referenced by issue #93081, Cycles rendering artefacts when camera placed inside volumetric material
 Referenced by issue #92873, incorrect texture mapping in Cycles
+Referenced by issue #92880, Compositor crashing when rendering
