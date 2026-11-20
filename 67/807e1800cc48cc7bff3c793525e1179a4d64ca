@@ -11,3 +11,4 @@ Referenced by issue #152059, Draw UI List elements do not scale proportionally w
 Referenced by issue #151981, Constant freezing, work loss
 Referenced by issue #151582, Lineart grease pencil stops to work, when object is inside another geometry (fog/glass)
 Referenced by issue #151470, Unable to start/use Blender
+Referenced by issue #151475, my scene animation renders alright in the render shader, and crashes during rendering
