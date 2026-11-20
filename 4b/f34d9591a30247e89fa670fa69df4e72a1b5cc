@@ -3,3 +3,4 @@ Referenced by commit ed93044f70e, Fix #138206: Pasting nodes is ignoring offset 
 Referenced by commit c52da69dfb5, Fix #135643: Node ungroup operator doesn't move frame nodes
 Referenced by issue #158100, Fix #151152: Nodes: Insert now shifts separate nodes inside frame instead shifting whole frame
 Referenced by issue #151152, Regression: Node insert now shifts separate nodes inside frame instead shifting whole frame
+Referenced by issue #139330, Geometry Nodes: Frame layout causes big offset inside new node group
