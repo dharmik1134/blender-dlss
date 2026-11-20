@@ -11,3 +11,4 @@ Referenced by issue #127437, Crashes switching to Shading workspace with non-def
 Referenced by issue #127420, Confusing Geometry Nodes Timeline Naming
 Referenced by issue #127396, Sculpt Mode: Invert Mask only done on part of the mesh
 Referenced by issue #127398, Sculpt Mode: Transform tools are broken with non-uniform object scaling
+Referenced by issue #127399, Missing brush visualization when using Shift to smooth
