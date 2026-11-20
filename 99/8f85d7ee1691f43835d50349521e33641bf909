@@ -1,3 +1,4 @@
 Referenced by commit b4a0541e635, Fix #158571: Cycles viewport local camera focal length ignored
 Referenced by commit 42904f28046, Fix: Cycles issue renderig dupli motion blur after recent refactor
 Referenced by issue #158766, Fix #158571: Cycles viewport local camera focal length ignored
+Referenced by issue #158571, Cycles does not respect local viewport camera focal length
