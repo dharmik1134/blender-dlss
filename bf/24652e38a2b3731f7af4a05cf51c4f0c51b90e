@@ -1,1 +1,2 @@
 Referenced by issue #106494, Crash: WSL background rendering eevee  crashes without more info
+Referenced by issue #104244, Shading is broken with Custom Normals + Triangulate Modifier
