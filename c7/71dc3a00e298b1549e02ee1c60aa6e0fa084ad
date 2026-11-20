@@ -1,1 +1,2 @@
 Referenced by issue #136206, UI: Division by zero exception opening a enum menu
+Referenced by issue #136188, ASAN error (invalid read) when clicking Menu socket button in modifier
