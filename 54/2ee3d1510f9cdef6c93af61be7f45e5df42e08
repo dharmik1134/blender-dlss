@@ -1,2 +1,3 @@
 Referenced by commit 15a1fc99bae, Fix #163150: False straight line detection in Grease Pencil plane normal
 Referenced by issue #163189, Fix #163150: False straight line detection in Grease Pencil plane normal
+Referenced by issue #163150, Very garbled import of specific SVG curve to Grease Pencil in 5.2, seems to work better in 5.1
