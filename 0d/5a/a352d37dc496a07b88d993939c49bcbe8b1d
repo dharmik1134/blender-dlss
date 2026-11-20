@@ -1,2 +1,3 @@
 Referenced by issue #81007, Origin dot for last active object remains after unselecting all
 Referenced by issue #81008, Outline Width preference abnormal behaviour
+Referenced by issue #81010, Outline color for collection instances is different (dimming, also no indication for "Active")
