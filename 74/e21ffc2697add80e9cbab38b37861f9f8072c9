@@ -13,3 +13,4 @@ Referenced by issue #148990, bmesh (from object mode) selection state (flushing?
 Referenced by issue #148991, Timeline UI: Start/End labels break with 4-digit frames
 Referenced by issue #148993, Array caps disappear with certain modifier combinations
 Referenced by issue #148980, macOS: Value slider gets stuck while dragging
+Referenced by issue #148984, Installing an extension that requires an access token, without providing one, doesn't provide any helpful errors
