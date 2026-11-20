@@ -1,3 +1,4 @@
 Referenced by issue #165218, Trying to move or disconnect Viewer Node in this Scene causes a crash
 Referenced by issue #165130, Themes: Text Item color has an Alpha Value, but it doesn't have any effect
 Referenced by issue #165113, Shader Light Node
+Referenced by issue #165028, GPU Compositor: Qualcomm GPUs produce wrong result for Matrix SVD node with Vulkan
