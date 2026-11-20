@@ -1,1 +1,2 @@
 Referenced by issue #103861, GeoNodes: Easy crash due to no soft/hard limit on Distribute Points in Volume node
+Referenced by issue #103865, GeoNodes: Setting modifier input value through Python makes it no longer overridable
