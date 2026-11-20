@@ -1,1 +1,2 @@
 Referenced by issue #93845, Blender now freezes when long  (loop-like) geometry nodes chains are evaluated
+Referenced by issue #93005, Shadow Catcher doesnt work on duplis
