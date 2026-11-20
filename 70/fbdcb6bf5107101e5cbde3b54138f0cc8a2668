@@ -3,3 +3,4 @@ Referenced by issue #91284, Mouse-over tooltips do not show when scene is playin
 Referenced by issue #91285, VSE: Erroneous tooltip for "Slip Strip Contents" menu operator
 Referenced by issue #91004, VSE: Missing meta update
 Referenced by issue #91007, VSE: Double-digit channel number labels combine badly at distant zoom rates
+Referenced by issue #90959, crash on point instance socket mouse over
