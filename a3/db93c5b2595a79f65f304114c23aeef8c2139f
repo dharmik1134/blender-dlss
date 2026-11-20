@@ -38,3 +38,4 @@ Referenced by issue #158371, (amd) Blender crashing when going to cycles
 Referenced by issue #158333, Blender 5.0.1 crashes in UV editor during align rotation after unwrap
 Referenced by issue #157851, Excessive CPU usage following Windows Updates KB5084068 and KB5073724
 Referenced by issue #157795, GPV3 Occasionally found displaying material preview
+Referenced by issue #157782, Texture as a Displacement Map Has Interpolation Artifacts On GPU
