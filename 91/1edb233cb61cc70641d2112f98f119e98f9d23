@@ -2,3 +2,4 @@ Referenced by commit d1852aa5440, Fix: Node Wrangler: Socket retrieval issues in
 Referenced by commit 8cdfc4b8286, Fix: Node Wrangler: Socket retrieval issues in `Change Factor` operator
 Referenced by commit 98f8f23151d, Fix: Node Wrangler: Various `Change Factor` issues
 Referenced by issue #165574, Fix: Node Wrangler: Socket retrieval issues in `Change Factor` operator
+Referenced by issue #164967, Fix: Node Wrangler: Various `Change Factor` issues
