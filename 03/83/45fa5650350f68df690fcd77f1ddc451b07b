@@ -1,1 +1,2 @@
 Referenced by issue #89899, BLI_assert failed: BKE_id_defgroup_list_get()
+Referenced by issue #89905, Retrieving evaluated mesh when realizing geometry nodes instances can fail
