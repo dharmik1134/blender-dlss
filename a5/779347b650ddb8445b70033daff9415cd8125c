@@ -1,1 +1,2 @@
 Referenced by issue #127635, sculpt mode crash when object has 'material_index' attribute and 'Multires' modifier
+Referenced by issue #127637, broken undo in sculpt mode when 'Shape Keys' are modified on a mesh with 'Multires' modifier
