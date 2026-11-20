@@ -77,3 +77,4 @@ Referenced by issue #100626, Regression: Tiled rendering is not applied to textu
 Referenced by issue #100611, Crash when changing Viewlayer
 Referenced by issue #100594, IK constraints that are disabled or have influence set to zero, result in jerky movement of the bones until the IK constraint or target are deleted.
 Referenced by issue #100595, Line Art Thickness doesn't consider Render Resolution Percentage
+Referenced by issue #100596, Line Art doesn't render from Sequencer Perspective
