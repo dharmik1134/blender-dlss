@@ -13,3 +13,4 @@ Referenced by issue #76687, [Mantaflow] low domain transformation performance
 Referenced by issue #76688, [Mantaflow] voxel shape changes to cuboid upon resizing domain
 Referenced by issue #76667, Render error not shown in VSE
 Referenced by issue #76668, The Denoise Node Turns the Rendered Image into Pure Black at the Resolution of 1920 *1920
+Referenced by issue #76669, Dope Sheet Editor, crash right clicking on a Mask channel
