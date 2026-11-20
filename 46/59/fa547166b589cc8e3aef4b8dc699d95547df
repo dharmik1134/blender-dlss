@@ -11,3 +11,4 @@ Referenced by issue #71993, Tiny white/black squares appear on the object, in 3D
 Referenced by issue #71994, Failed to cmake on x64 with MSVC
 Referenced by issue #71995, Texture Paint workspace crash with new (empty) scene
 Referenced by issue #71986, Alembic: object constraints animation no longer exported
+Referenced by issue #71988, 2.82 - Weird bulge with new bevel in simple cases.
