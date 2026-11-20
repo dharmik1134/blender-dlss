@@ -1,1 +1,2 @@
 Referenced by issue #103728, Saving grayscale images involves only red channel data from RGB.
+Referenced by issue #82156, Object with Copy Rotation Constraints translates when being parented
