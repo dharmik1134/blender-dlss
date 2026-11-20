@@ -1,0 +1,1 @@
+Referenced by issue #105713, Running an Application Template together with `--factory-startup` does not execute handlers
