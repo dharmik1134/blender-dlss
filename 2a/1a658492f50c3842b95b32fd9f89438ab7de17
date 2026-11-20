@@ -1,1 +1,2 @@
 Referenced by commit b2e40159809, Fix: unescaped node group name in Python expression when swapping nodes
+Referenced by commit c35de6f92d5, I18n: Translate labels using node UI function from node_add_menu.py
