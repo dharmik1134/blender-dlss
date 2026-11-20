@@ -9,3 +9,4 @@ Referenced by issue #78162, double line on objects
 Referenced by issue #78146, Scroll bar use crashes blender
 Referenced by issue #78148, Python Clip_Editor tracking script not run
 Referenced by issue #78098, Segmentation fault in `ED_info_stats_string` during redo
+Referenced by issue #78045, CTL-ALT-S does nothing in pose mode, crashes when called from the menu
