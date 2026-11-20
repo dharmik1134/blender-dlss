@@ -93,3 +93,4 @@ Referenced by issue #120898, Mouse cursor becomes very tiny in 3D view
 Referenced by issue #120896, Float value UI switches between period and comma delimeters
 Referenced by issue #120852, Armature mode change pie menu only appears in edit mode
 Referenced by issue #120837, 'Reset to Default Value' not working with NodeGroups
+Referenced by issue #120818, The application crashes when sculpting
