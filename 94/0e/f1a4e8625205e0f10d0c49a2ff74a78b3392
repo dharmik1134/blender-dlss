@@ -1,2 +1,3 @@
 Referenced by issue #82648, Grease Pencil drawing next to objects using 3D cursor and View mode previews
 Referenced by issue #81025, New boolean solver produces unwanted vertices
+Referenced by issue #80935, Unpredictable behavior of Incremental snapping when the 3D Cursor is enabled as a pivot point
