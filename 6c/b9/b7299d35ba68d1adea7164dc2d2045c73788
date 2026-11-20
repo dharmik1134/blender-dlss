@@ -3,3 +3,4 @@ Referenced by issue #124637, Regression: Some nodes has wider spacing between so
 Referenced by issue #121606, Memory leak triggered with Object->Quick Effects->Quick Fur
 Referenced by issue #121432, Collection Export: Panels malfunction if multiple export operators of the same type are used
 Referenced by issue #121378, Can't snap "parent empty" to "children geometry" (with Affect Only Parent activated)
+Referenced by issue #121343, Regression: EEVEE - Next Raytraced refraction doesn't work correctly
