@@ -6,3 +6,4 @@ Referenced by issue #85969, Gpu crashes while cycle rendering
 Referenced by issue #85950, Crash blender on "boolean modificator" after "WeightedNormal modificator" with checked AutoSmooth object data propierties
 Referenced by issue #85959, Eevee DOF with "Jitter Camera" broken
 Referenced by issue #85941, Blurry objects on orthographic mode
+Referenced by issue #85937, Most shader nodes not working in 2.93 EEVEE
