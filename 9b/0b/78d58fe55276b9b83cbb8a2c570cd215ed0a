@@ -1,3 +1,4 @@
 Referenced by issue #91403, VSE: 'Jump to endpoint' function (screen.frame_jump) in metastrip uses project bounds instead of meta bounds
 Referenced by issue #91405, VSE: Block artefacts in WEBM video on preview or export
 Referenced by issue #91407, Fields in Geometry node deactivates "Add:Points" submenu
+Referenced by issue #91402, VSE: Deleting a newly-split sound strip in meta will drop audio for the other split strip on otherwise stripless frames only
