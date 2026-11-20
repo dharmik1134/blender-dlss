@@ -3,3 +3,4 @@ Referenced by issue #65707, Adding any shader to world other than "Background" c
 Referenced by issue #65615, Old/inconsistent behaviour for select tool (press/drag acts as click)
 Referenced by issue #65620, Sculpting brush size jumping
 Referenced by issue #65621, Wireframe partially disappear with shrinking camera limit in ortho-view
+Referenced by issue #65580, Current Grease Pencil Noise Modifier is broken, or does not appear to be useful
