@@ -43,3 +43,4 @@ Referenced by issue #76978, Error When i try to import DAZ scene (DUF)
 Referenced by issue #76929, Sculpt mode & dyntopo causing crashes
 Referenced by issue #76803, Boolean Operations on two Objects
 Referenced by issue #76530, Hide masked + undo producing visual artifacts
+Referenced by issue #76097, Simulations don't take animated gravity into account
