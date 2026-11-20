@@ -1,2 +1,3 @@
 Referenced by issue #97627, Regression: BLI_findstring encountering segfault when script calls bpy.ops.wm.save_as_mainfile
 Referenced by issue #97507, Crash when adding multiple Adjustment layers and then deleting one of them
+Referenced by issue #97497, NLA strip names are not properly contained within the strip bounds
