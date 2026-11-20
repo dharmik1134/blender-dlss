@@ -4,3 +4,4 @@ Referenced by issue #108062, Mesh suddenly become metallic
 Referenced by issue #99076, material_slot_remove_unused operator cannot operate on a specific object(s) using a context override
 Referenced by issue #97548, Phantom select
 Referenced by issue #93741, Error importing OBJ or STL
+Referenced by issue #92289, Cursor Selection Issues
