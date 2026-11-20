@@ -7,3 +7,4 @@ Referenced by issue #135539, 4.4. Beta Grease Pencil Stroke placement not workin
 Referenced by issue #135540, "Menu Search" gives a crash
 Referenced by issue #135541, Fix #135097: BLF Control Characters in When Wrapping
 Referenced by issue #135516, EEVEE - Shadows Break with Subdivision Surface and Vulkan (RDNA2 only?)
+Referenced by issue #135519, only the attribute called "uv" becomes not working in cycle
