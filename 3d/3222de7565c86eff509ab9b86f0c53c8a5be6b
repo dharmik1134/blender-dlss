@@ -5,3 +5,4 @@ Referenced by issue #160649, Grease Pencil initial subdivision
 Referenced by issue #160570, Using macOS stage manager breaks Blender if opened in full screen mode
 Referenced by issue #160533, VSE: Scene strips set to "Camera" input only include audio if corresponding "Sequencer" strip present
 Referenced by issue #160308, Crash on dragging asset from library to viewport
+Referenced by issue #160276, Node Groups don't auto-connect when dropped on a noodle, if they have certain socket types
