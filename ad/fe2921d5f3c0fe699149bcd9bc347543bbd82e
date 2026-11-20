@@ -5,3 +5,4 @@ Referenced by issue #162132, Geometry Nodes: Conditional Group Input UI (hidden/
 Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
 Referenced by issue #161864, Confusing workflow lightlink using UIlist
 Referenced by issue #161301, Cycles: Lights producing motion blur even when there is no relative motion
+Referenced by issue #160952, GP: Hiding One Material Hides Others & Creates Visual Artifacts
