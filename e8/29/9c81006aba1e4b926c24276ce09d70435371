@@ -38,3 +38,4 @@ Referenced by issue #50610, Cycles black render with adaptive subdivision and no
 Referenced by issue #50615, Node Editor> Compositor > Texture Node : Crashes Blender
 Referenced by issue #50597, Gizmo position is wrong for meshes with modifiers/shapekeys
 Referenced by issue #50601, File Browser open  to slowly
+Referenced by issue #50578, Image Preview for Scene strips in the Video Sequence Editor doesn't update accurately when Scenes use Linked Libraries
