@@ -1,2 +1,3 @@
 Referenced by issue #88292, Ambient occlusion node doesn't apply to beveled edges
 Referenced by issue #88059, Mesh converted from a curve gets weirdly mirrored
+Referenced by issue #88047, Python API - Scale parameter isn't taken into account when adding certain primitives
