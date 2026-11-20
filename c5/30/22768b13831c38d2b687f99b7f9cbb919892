@@ -4,3 +4,4 @@ Referenced by issue #85695, Crash when creating Hair Particle System
 Referenced by issue #85698, Blender crashes when rendering with OpenCL
 Referenced by issue #85671, OCIO crash/abort using Filmic Medium Contrast
 Referenced by issue #85587, Grease Pencil crash selecting multiple frames with Multiframe enabled
+Referenced by issue #85589, No RMB selection from latest builds from master
