@@ -1,2 +1,3 @@
 Referenced by commit e7214cbd31a, Fix: missed point_cloud for node tools and more aggressive renaming
 Referenced by commit 6be8dd16e77, Fix (experimental) Point Cloud properties editor not showing
+Referenced by issue #134927, Fix: missed point_cloud for node tools and more aggressive renaming
