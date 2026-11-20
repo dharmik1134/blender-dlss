@@ -1,2 +1,3 @@
 Referenced by commit 60e74d1ef7b, UV: restore axis alignment support for Smart UV Project
 Referenced by commit 5d991998800, Fix T83084: Smart UV Project inverts the resulting UVs
+Referenced by commit 05a2382c084, Fix T82540: Smart UV project ignores seams
