@@ -71,3 +71,4 @@ Referenced by issue #54133, Crash when baking normals with Cycles from object wi
 Referenced by issue #54112, Curve resolution_u param is ignored when it's set before curve.splines.new()
 Referenced by issue #54089, Pass Index in Object Info node does not refresh in Node Tree on change for Object Index
 Referenced by issue #54095, Smoke colour (flame_smoke_color) ignored
+Referenced by issue #54096, Subdivision Surface + Boolean Modifiers + Transform = crash
