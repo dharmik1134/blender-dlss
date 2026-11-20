@@ -68,3 +68,4 @@ Referenced by issue #152479, Calling bpy.ops.brush.asset_load_preview() from pyt
 Referenced by issue #152372, Depth of field
 Referenced by issue #152379, Ошибка
 Referenced by issue #152190, make a avatar
+Referenced by issue #152189, Arabic characters are broken apart
