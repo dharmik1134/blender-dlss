@@ -50,3 +50,4 @@ Referenced by issue #144079, Grease Pencil objects have incorrect shortcut keys 
 Referenced by issue #143895, Copying keyframe doesn't paste position data
 Referenced by issue #143778, Elevated Viewport latency on Vulkan
 Referenced by issue #143751, installing matcap files return error
+Referenced by issue #143664, Panel pins disappear when changing editor type / save-load
