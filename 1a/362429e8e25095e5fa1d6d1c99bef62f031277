@@ -15,3 +15,4 @@ Referenced by issue #134068, VSE: Statusbar is missing info on Alt key for Selec
 Referenced by issue #134043, Cycles render procedural frame offset doesn't match up between transformation and shape keys
 Referenced by issue #134047, Cycles render procedural does not update deforming meshes in viewport playback
 Referenced by issue #134039, Cycles render engine procedural results in unfreed memory
+Referenced by issue #134011, Regression: Nurb and Curve selection/color drawing broken
