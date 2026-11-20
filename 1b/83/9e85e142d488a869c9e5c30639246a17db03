@@ -11,3 +11,4 @@ Referenced by issue #63889, Blender freezes for 5 seconds when I change values i
 Referenced by issue #63884, Grease Pencil in Draw mode - greyed out color prop in Brush panel in the Properties editor in Tools Tab
 Referenced by issue #63887, Undo takes 5 seconds, even on simple scenes.
 Referenced by issue #63888, Can't resize Mask Circles in Motion Tracking
+Referenced by issue #63870, Blender 2.8 crashes when adding a second particle system
