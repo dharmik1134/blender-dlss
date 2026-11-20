@@ -1,3 +1,4 @@
 Referenced by issue #77368, Eevee slower than cycles when using a lot of particles or collection instances
 Referenced by issue #77208, Tablet - Huion : pen pressure working for texture paint but not working for scult mode
 Referenced by issue #77149, Relations and Extras are still visible when hiding object
+Referenced by issue #77125, Does not render with the GPU nvidia 1050ti
