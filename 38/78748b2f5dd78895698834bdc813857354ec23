@@ -6,3 +6,4 @@ Referenced by issue #146077, Compositor nodes: Full copy of the scene references
 Referenced by issue #146080, Mask Editor: transform gizmos do not shown correctly
 Referenced by issue #146051, Shader: Repeat Zone index seems to be mixed in nested zone
 Referenced by issue #146057, GPU compositor: Convolve node crash
+Referenced by issue #146044, Unable to click node in the right column of GN editor.
