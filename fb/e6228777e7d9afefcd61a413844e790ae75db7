@@ -9,3 +9,4 @@ Referenced by issue #165874, Realizing certain collection assets floods the RAM
 Referenced by issue #165834, Materials with animation datablocks slow down 3D rendered viewport animation playback
 Referenced by issue #165737, Particle emitters sharing an animated parent cause intermittent child transform errors during animation rendering
 Referenced by issue #165711, UV Editor: When using Fixed Grid, it stops covering the whole Tile after 3,000
+Referenced by issue #165682, Exponent characters, like ², raises an exception when exporting the scene as glTF file
