@@ -1,1 +1,2 @@
 Referenced by issue #151249, Clip start caused a rendering error: "llegal address in CUDA queue copy_from_device".
+Referenced by issue #144918, Cycles: Blender 5.0 regression in the "all light types in volume" test for oneAPI execution
