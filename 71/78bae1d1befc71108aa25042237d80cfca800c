@@ -2,3 +2,4 @@ Referenced by issue #155158, Regression: Vertex Paint: Sample color doesn't upda
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #153569, UI: Preferences window glitch
 Referenced by issue #152691, File Explorer doesn't recognize .toml files
+Referenced by issue #152669, A volume shader on a point cloud in EEVEE crashes Blender
