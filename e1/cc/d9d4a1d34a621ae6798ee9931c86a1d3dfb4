@@ -61,3 +61,4 @@ Referenced by issue #109621, Blender 3.6.0 - Vertex Snap not snapping through me
 Referenced by issue #109569, EXCEPTION_ACCESS_VIOLATION  - v3.5.1
 Referenced by issue #109566, magic uv addon
 Referenced by issue #109528, Bake actions operator converting F-curves to linear
+Referenced by issue #109532, Regression: Blender creates unexpected selection areas when using Select Box or Select Lasso which can lead to crashes
