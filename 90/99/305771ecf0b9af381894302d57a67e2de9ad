@@ -8,3 +8,4 @@ Referenced by issue #62871, Move rotate scale not working while in draw mode.
 Referenced by issue #62762, Crash: Objects remain in edit mode when collection is hidden, breaking undo
 Referenced by issue #62763, Blender 2.8.  Transparent areas of N and T pop-up viewports menus prevents to navigate inside viewport.
 Referenced by issue #62755, Blender 2.8. 'Pickers' doesn't work[supports] between windows [any new windows]. Windows focusing problem.
+Referenced by issue #62746, Blender 2.8. Autosnapping to vertexes doesn't work with  sliding vertex by edge.
