@@ -1,3 +1,4 @@
 Referenced by issue #153899, Edge Vertices node returning wrong values after Fill Curve node (Geometry Nodes)
 Referenced by issue #148531, Shader Editor + Geometry Nodes: Unexpected curve offset after "Reset Curve" in "Vector Curves" node
 Referenced by issue #148129, Bone Collections "Select" button doesn't work in Pose Mode (Blender 5 beta)
+Referenced by issue #147531, GP: Dots strokes display issue with Bezier curves & Vector points
