@@ -7,3 +7,4 @@ Referenced by issue #79127, python: crash on scene.ray_cast in frame_change_post
 Referenced by issue #79113, Artifacts with Screen Space Reflections in Eevee Viewport
 Referenced by issue #79115, Crash on loop cut
 Referenced by issue #79116, GPU Cycles (OpenCL) casting shadow where it should be transparent -- if hair is also rendered in the scene
+Referenced by issue #79101, Blender crash thene change
