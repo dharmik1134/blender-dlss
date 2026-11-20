@@ -1,2 +1,3 @@
 Referenced by issue #75552, Glass rendering black
 Referenced by issue #75030, Wireframe overlay overlaps selected edges in ortho mode hiding the selection
+Referenced by issue #74956, Merging vertex with custom normals ends with a angled vertex normals
