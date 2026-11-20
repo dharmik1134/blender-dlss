@@ -2,3 +2,4 @@ Referenced by issue #85867, Blender doesn't recognize my second monitor.
 Referenced by issue #85030, Cycles adaptive subdivision pre-subdivides the mesh with the "hidden" render levels setting
 Referenced by issue #85016, Performance regression when rendering at very high resolution CPU+GPU - Cycles
 Referenced by issue #85003, Blue on cropped part of image when Sequencer color space is Linear
+Referenced by issue #84990, Proportional Editing falloff drawing for masks in MCE is broken
