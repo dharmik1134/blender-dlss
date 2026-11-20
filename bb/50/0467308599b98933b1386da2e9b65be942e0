@@ -7,3 +7,4 @@ Referenced by issue #88533, TEXT outer and inner edge problem with letters. Vert
 Referenced by issue #88036, graphical error when applying image as texture
 Referenced by issue #87959, Crash/Close randomly.
 Referenced by issue #87726, Split kernel error: failed to load kernel_lamp_emission on 2.93+
+Referenced by issue #87514, Close Tab
