@@ -1,2 +1,3 @@
 Referenced by commit b80f4bc9927, Fix: GPU vertex buffer copy_sub bounds and Vulkan copy parameters
 Referenced by commit 077277194d6, Fix: Metal vertex buffer read writes past the end of the destination
+Referenced by issue #162754, Fix: Metal vertex buffer read writes past the end of the destination
