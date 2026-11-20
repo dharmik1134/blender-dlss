@@ -6,3 +6,4 @@ Referenced by issue #163825, Fix #163762: Mesh merge doesn't propagate multires 
 Referenced by issue #163762, "Multires modifier returned error, skipping apply"
 Referenced by issue #156529, Fix #155985: Mesh merge doesn't propagate legacy particle system data
 Referenced by issue #155985, 5.1 breaks legacy hair simulation grooms when object has "Mirror" modifier and hair uses "Use Modifier Stack"
+Referenced by issue #151065, Fix #151029: Merge by distance crash after recent refactor
