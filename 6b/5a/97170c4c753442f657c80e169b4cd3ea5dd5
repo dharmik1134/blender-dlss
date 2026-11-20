@@ -1,1 +1,2 @@
 Referenced by issue #120061, Error when cancelling the deletion of a file from the File Browser
+Referenced by issue #120063, The File browser creates an OS delete file dialogue per deleted file instead of grouping them
