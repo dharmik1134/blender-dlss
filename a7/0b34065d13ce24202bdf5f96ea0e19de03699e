@@ -1,2 +1,3 @@
 Referenced by commit 0acc19621ee, Fix: Cycles: oneAPI: Kernel features truncated when loading kernels
 Referenced by issue #166468, Fix: Cycles: oneAPI: Kernel features truncated when loading kernels
+Referenced by issue #164296, Fix: Cycles: Performance regression due to 64bit kernel feature flag
