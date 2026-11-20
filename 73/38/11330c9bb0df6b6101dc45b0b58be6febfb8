@@ -1,1 +1,2 @@
 Referenced by issue #64362, Viewport shading fails when a newly added primitive (from custom script) is modified in the redo panel
+Referenced by issue #64284, Mirroed Collection Intances have flipped normals/face orientation.
