@@ -7,3 +7,4 @@ Referenced by issue #70353, Crash by clicking on Shading Tab
 Referenced by issue #70354, Strange mesh position
 Referenced by issue #70359, Can't transform object, only the pivot/origin
 Referenced by issue #70362, Viewer node not showing basic color in preview.
+Referenced by issue #58683, Toolbar buttons change color and icons become off-centered after using the Reload Scripts operator
