@@ -2,3 +2,4 @@ Referenced by issue #66174, Blender crashing tweaking shaders
 Referenced by issue #66072, Grease Pencil "stroke placement:surface" uses "stroke placement:stroke"s target parameters
 Referenced by issue #66074, number short cut for select brush does not work
 Referenced by issue #66061, Eevee HDRI with low cubemap size sensitive to small rotations
+Referenced by issue #66067, Bevel corrupts UVs
