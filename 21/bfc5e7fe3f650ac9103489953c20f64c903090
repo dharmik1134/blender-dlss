@@ -74,3 +74,4 @@ Referenced by issue #113226, Crash when baking texture (with GN modifier) - fixe
 Referenced by issue #113207, Blender freezing when exporting model as FBX
 Referenced by issue #113209, Graph Editor: "Only selected keyframes Handles" option does not work
 Referenced by issue #113198, Regression: Python error while importing bvh file
+Referenced by issue #113189, Lag when moving geometry with bevel
