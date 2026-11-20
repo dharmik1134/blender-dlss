@@ -6,3 +6,4 @@ Referenced by issue #160007, Intel Arc OpenGL Linux: Crash running EEVEE `true_d
 Referenced by issue #160008, Intel Arc OpenGL: Crash rendering barbershop scene in EEVEE
 Referenced by issue #160009, Intel Vulkan Linux: fails raycast tests
 Referenced by issue #160002, Intel Arc A750 Vulkan: EEVEE rendering artifacts at smaller viewport sizes
+Referenced by issue #159972, RDNA3 OpenGL Linux: EEVEE fails ray_portal BSDF test
