@@ -1,2 +1,3 @@
 Referenced by issue #125687, Grease Pencil shapes don't show preview before committing
 Referenced by issue #120579, Rergression: Capture Attribute inside a Node Group + Mix Node is not working correctly
+Referenced by issue #120399, Hidden socket in the Viewer is not shown when `Shift Ctrl`
