@@ -24,3 +24,4 @@ Referenced by issue #38768, new "audio" button in 2.70 release does not 'mixdown
 Referenced by issue #38770, Vertex slide does not work on Blender 2.7 test build or newer versions
 Referenced by issue #38771, 2 times slower BVH construction / render time with Hair system
 Referenced by issue #38776, Mr.
+Referenced by issue #38756, Vertex Slide crippled functionality
