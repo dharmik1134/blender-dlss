@@ -9,3 +9,4 @@ Referenced by issue #129840, Sculpt: Various Mesh Filter modes do not work with 
 Referenced by issue #129228, GPv3: Stroke color is not correct when using SOLID shading
 Referenced by issue #129161, Snap turning on after transform.
 Referenced by issue #128900, Applying a geonodes modifier that implements baking destroys the vertex groups.
+Referenced by issue #128903, Key duplication in the dopesheet editor enables snapping in 3D viewport
