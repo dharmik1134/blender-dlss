@@ -91,3 +91,4 @@ Referenced by issue #45540, Node editor-autorender is out
 Referenced by issue #45542, Blender quits without warning when trying to render with AMD OpenCL
 Referenced by issue #45527, BMP import issue / crash on Ubuntu, but not on OSX
 Referenced by issue #45529, Texture Compositor node composition artifact (random pixels)
+Referenced by issue #45492, segfault in CustomData_get_layer
