@@ -93,3 +93,4 @@ Referenced by issue #160602, Missing Vertex Group
 Referenced by issue #160587, Closing geometry nodes panels is registered as Unknown Action
 Referenced by issue #160580, Un-animateable properties have keyframe icons next to them
 Referenced by issue #160582, VSE Text gets cut off when anchoring to the left or the right.
+Referenced by issue #160571, Inputs disconnecting when changing the input type of compare node
