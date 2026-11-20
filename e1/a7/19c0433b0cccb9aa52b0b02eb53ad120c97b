@@ -1,3 +1,4 @@
 Referenced by issue #89707, Geometry Nodes do not respect  the "Indirect Only" view layer setting
 Referenced by issue #89655, Regression: Cycles. Total bounces do not limit bounces at all
 Referenced by issue #89583, Particles do not react to collision objects anymore
+Referenced by issue #89545, Weight / Vertex paint mode "Show Wireframe" is not working
