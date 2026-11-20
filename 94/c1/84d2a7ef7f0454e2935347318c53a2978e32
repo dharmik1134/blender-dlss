@@ -1,1 +1,2 @@
 Referenced by issue #124490, EEVEE render has rectangular spots
+Referenced by issue #124234, setting up texture coordinate node for a bumb map and connecting the object, camera oder window output will result in not rendering the rest of the nodes after it in Cycles
