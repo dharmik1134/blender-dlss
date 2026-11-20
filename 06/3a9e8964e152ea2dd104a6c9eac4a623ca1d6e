@@ -3,3 +3,4 @@ Referenced by commit 1c50dd8bb8c, Revert "Fix: Cycles: inconsistent normal check
 Referenced by issue #138632, Cycles: Fix inconsistency in Ng handling between Microfacets and other closures
 Referenced by issue #115414, Cycles shading artifacts with metallic materials on round surfaces
 Referenced by issue #115022, Bevels Shader cause Fresnel issue on AMD GPU
+Referenced by issue #112596, Regression: Slower rendering performance
