@@ -1,2 +1,3 @@
 Referenced by commit 2907227db2c, Fix T103880: Crash with Line Art Grease-Pencil modifier
 Referenced by commit 382b06c80ca, Fix T85691: attributes used by geometry nodes were removed automatically
+Referenced by issue #159613, Crash adding scene line-art with empty camera
