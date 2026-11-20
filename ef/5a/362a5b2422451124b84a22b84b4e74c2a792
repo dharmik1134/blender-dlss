@@ -1,3 +1,4 @@
 Referenced by issue #91532, File format is not supported in file and File written by newer Blender binary (300.11), expect loss of data!
 Referenced by issue #91109, Blender crashing when windows is hibernated or sleep in render process.
 Referenced by issue #90644, Inconsistency on toggling triangulate option of Decimate modifier
+Referenced by issue #90641, Wireframe overlay doesn't work as expected (does not hide edges of coplanar faces)
