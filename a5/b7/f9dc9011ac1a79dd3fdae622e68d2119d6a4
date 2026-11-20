@@ -12,3 +12,4 @@ Referenced by issue #94751, The ground created by Setup Tracking Scene is no lon
 Referenced by issue #94752, Issue rendering Stereo 360 Top/Bottom on Blender 3.0.0
 Referenced by issue #94683, Missing vertex-group menu dropdown
 Referenced by issue #94615, Blender 3.0 consistently crashes when RSS nears 5GiB on Linux (easy to trigger with video playback)
+Referenced by issue #94302, Chain Lenght to "2" of IK bone constraint not working when a Pole target is adding
