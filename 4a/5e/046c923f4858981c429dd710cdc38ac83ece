@@ -18,3 +18,4 @@ Referenced by issue #67099, Setting Shader Color to #B3FF4A causes Value + Alpha
 Referenced by issue #67105, Camera Background Images - drag and drop image in camera view doesn't show image
 Referenced by issue #67106, Camera Background Images - cannot select objects with Depth set to Front in Solid View
 Referenced by issue #66675, Tooltip urgently needed for Preferences editor button to avoid user data loss with factory-defaults.
+Referenced by issue #65756, Weird transparency bug Alpha Blend [EEVEE]
