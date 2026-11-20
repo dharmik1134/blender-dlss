@@ -8,3 +8,4 @@ Referenced by issue #152121, Blender 5.0 dependency cycle on pose bone visibilit
 Referenced by issue #147617, Rigging: "Hide" driver reset
 Referenced by issue #145974, Anim: Remove `PBONE_SELECTABLE` macro
 Referenced by issue #144925, Refactor: Remove usage of std::deque
+Referenced by issue #144447, Fix #144364: Incorrect RNA update function called for Bones
