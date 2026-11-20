@@ -5,3 +5,4 @@ Referenced by issue #71174, Dependency graph cycles report only in the console
 Referenced by issue #71141, 2.81 Voronoi node stuck between two states with specific settings in EEVEE
 Referenced by issue #71130, Alembic split normal export issue
 Referenced by issue #71112, UI: support 'activate_init' for popups which refresh
+Referenced by issue #71102, Missing - "Import X3D Extensible 3D (.x3d/.wrl)"
