@@ -1,2 +1,3 @@
 Referenced by issue #75014, Wrong cursor in Blender 2.83 Edit Mode
 Referenced by issue #74992, Blender freezes when I try to stop the render kernel loading process in the viewport (OptiX backend)
+Referenced by issue #74969, Grease Pencil: Edit mode crashes 2.83 (unstable alpha)
