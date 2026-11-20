@@ -4,3 +4,4 @@ Referenced by issue #77298, Can't bake texture with multiple objects.
 Referenced by issue #77259, Glitchy triangle-like pixelated highlight of faces in edit mode.
 Referenced by issue #77247, extrude dissolve and intersect is leaving behind verts on ngons.
 Referenced by issue #77239, Snap 3D cursor in edit mode doesn't work.
+Referenced by issue #77243, Creating custom orientation fails in seemingly random situations
