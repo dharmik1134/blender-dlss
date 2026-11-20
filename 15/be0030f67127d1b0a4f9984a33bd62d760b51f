@@ -1,3 +1,4 @@
 Referenced by issue #129892, VSE retiming selection is broken (onlywith Left Mouse select user Preference?)
 Referenced by issue #128948, Regression: Crash due to switching node editor contexts in some addons
 Referenced by issue #128938, Crash on duplicate particle system
+Referenced by issue #128940, Crease Sharp Brush move topology when draw back toward view
