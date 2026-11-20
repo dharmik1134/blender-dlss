@@ -8,3 +8,4 @@ Referenced by issue #108104, Regression: Surface Deform modifier bind to object 
 Referenced by issue #107629, Regression: Docstrings in the Python Console no longer list enum items
 Referenced by issue #107272, Sample color operator options no longer shown
 Referenced by issue #105228, Particle Info Node does not return particle information in light nodes
+Referenced by issue #105218, "Repeat Last Command" crash Blender if the command is "Apply modifier"
