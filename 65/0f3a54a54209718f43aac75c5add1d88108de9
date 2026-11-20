@@ -1,2 +1,3 @@
 Referenced by issue #166320, Crash when invoking menu search in window title bar
 Referenced by issue #164818, Crash in temp_override after bpy.ops.ed.undo() called from Python during a VR (OpenXR) session
+Referenced by issue #164684, Grease Pencil vertex colors are not shown in the VR (OpenXR)
