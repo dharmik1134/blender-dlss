@@ -5,3 +5,4 @@ Referenced by issue #94166, Geometry Nodes: set handle position node crashed in 
 Referenced by issue #94134, vertex count effects cloth simulations to an inexplicable degree, making the entire system incomprehensible.
 Referenced by issue #94078, Wrong Bound Box calculated for curves
 Referenced by issue #94063, Blender 3.0 drivers in constraint gone missing. But the driver but still works
+Referenced by issue #94056, new cycles shading artefacts in todays build
