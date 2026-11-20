@@ -6,3 +6,4 @@ Referenced by issue #70573, Crash on enter Cycles render preview with Scene worl
 Referenced by issue #70577, Cyles Branched Pathtracing integrator changes diffuse colours of objects
 Referenced by issue #70578, Cycles: MIS is broken in branched pathtracing integrator
 Referenced by issue #70560, Large cones are created with double vertices (even though the radius is zero)
+Referenced by issue #70561, black render of mirrored object - cycles
