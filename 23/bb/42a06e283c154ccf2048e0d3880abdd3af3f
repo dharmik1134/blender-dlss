@@ -4,3 +4,4 @@ Referenced by issue #76003, VR scene inspection - rendering artifacts on geometr
 Referenced by issue #75947, No indication to user upon entry to edit mode in 2.83
 Referenced by issue #75938, MatCap inverts if Viewport Display Metallic and Roughness are set below certain threshold
 Referenced by issue #75943, EEVEE can't show reflections from hdri - blender v2.83.13 beta
+Referenced by issue #75933, Opening the Preferences/Render window replaces the current opened window with the other interface
