@@ -1,2 +1,3 @@
 Referenced by issue #136345, Error text at startup: `Win32 Error# (6): The handle is invalid.`
 Referenced by issue #136319, Cycles: Additional transparent intersections from spatial splitting contributes to transparent hit count
+Referenced by issue #135783, "No OpenGL vendor detected." when submitting Compositor jobs to farm / command line
