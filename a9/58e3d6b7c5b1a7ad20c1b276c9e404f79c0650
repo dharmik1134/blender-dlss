@@ -24,3 +24,4 @@ Referenced by issue #154735, Fix #154706: OBJ import UV maps are not active
 Referenced by issue #154706, Imported OBJs will have their UV maps disabled in 5.1
 Referenced by issue #154577, Fix #154133: UV editor doesn't display procedurally created UV maps
 Referenced by issue #154196, Fix #154133: UVs from Store Named Attributes node missing
+Referenced by issue #154190, Fix #154189: Transfer Mesh Data UVs are not set active
