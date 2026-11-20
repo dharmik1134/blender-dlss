@@ -7,3 +7,4 @@ Referenced by issue #44069, Calling LibLoad and LibFree multiple times on a file
 Referenced by issue #43800, KX_Camera.getScreenVect() returns incorrect results if called after camera has been moved on the same frame.
 Referenced by issue #43558, Brush fails in some perspectives and in certain distances from the object.
 Referenced by issue #43476, 2.73 crashes on startup
+Referenced by issue #43454, Brush changes the tone color to choose a texture.
