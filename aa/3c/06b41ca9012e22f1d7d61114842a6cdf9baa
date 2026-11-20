@@ -1,2 +1,3 @@
 Referenced by commit 1768bd2c331, Fix T37617: "Add plane" was adding a 2*2 grid
 Referenced by issue #37649, Default UVMap from planes is 90° CW rotated.
+Referenced by issue #37573, Adding grid primitive slow for many subdivisions
