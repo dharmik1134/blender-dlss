@@ -1,3 +1,4 @@
 Referenced by issue #150296, Malloc: double free for ptr
 Referenced by issue #149679, All Layers reorder inside groups when merging any layers down
 Referenced by issue #149571, GPU/CPU subdivision discrepancies
+Referenced by issue #149496, EEVEE: Bump node bump strength in EEVEE is stronger than in Cycles
