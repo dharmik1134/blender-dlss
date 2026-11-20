@@ -3,3 +3,4 @@ Referenced by commit 150e0553daf, Fix T86853: Critical bug in write code of Cach
 Referenced by commit 71363dd79c4, Cleanup: Alembic, replace `ABC_INLINE` with `BLI_INLINE`
 Referenced by issue #163174, Fix: Anim: Cache File Dopesheet mode was broken for 10 years
 Referenced by issue #86853, Corrupted Blend file with overridden MeshSequenceCache
+Referenced by issue #48075, Alembic Basic IO
