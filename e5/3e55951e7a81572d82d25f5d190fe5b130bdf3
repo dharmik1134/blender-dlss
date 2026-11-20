@@ -85,3 +85,4 @@ Referenced by issue #112329, Object propertie tab > Relations > Parent. ( unexpe
 Referenced by issue #112313, Set parent to > Keep transform without inverse. - Don't work with animation.
 Referenced by issue #112322, Sound is buggy when playing back negative frames
 Referenced by issue #112304, Geometry Node Crash
+Referenced by issue #112305, Grease pencil line art from linked collection moves with offset when transformed
