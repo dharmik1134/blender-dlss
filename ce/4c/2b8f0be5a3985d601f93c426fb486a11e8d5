@@ -1,0 +1,1 @@
+Referenced by issue #79222, Crash on assert in DepsgraphNodeBuilder::add_operation_node
