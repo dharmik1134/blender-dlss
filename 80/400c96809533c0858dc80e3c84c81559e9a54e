@@ -1,3 +1,4 @@
 Referenced by issue #150016, Remesh converts vertex groups to regular attributes
 Referenced by issue #148693, Raw color transform 'looks' switch to filmic log
 Referenced by issue #148531, Shader Editor + Geometry Nodes: Unexpected curve offset after "Reset Curve" in "Vector Curves" node
+Referenced by issue #148534, Curve Widgets fail to draw when their min and max clipping values are the same
