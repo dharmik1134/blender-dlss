@@ -2,3 +2,4 @@ Referenced by issue #68649, Improve communication of auto-save behavior by addin
 Referenced by issue #67906, Empty dropdowns in Hooks menu on vertex hooking
 Referenced by issue #67667, animated children don't follow parent coordinates if objects were aligned to a rotated 3d cursor during creation.
 Referenced by issue #67354, EEVEE SSS producing odd results
+Referenced by issue #67235, !!Crash!! when Masking Picture in MovieClip Editor
