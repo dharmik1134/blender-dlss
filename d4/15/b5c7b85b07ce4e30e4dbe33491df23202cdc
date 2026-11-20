@@ -11,3 +11,4 @@ Referenced by issue #59204, Measure tool crashed Blender
 Referenced by issue #59206, Crash when editing an instancing object with modifier and cage display enabled
 Referenced by issue #59207, Material suddenly became emissive, but not for all objects using it
 Referenced by issue #59209, While rendering animation, physics simulations are not applied in render.
+Referenced by issue #59195, 2.80 Particle info node give erratic result
