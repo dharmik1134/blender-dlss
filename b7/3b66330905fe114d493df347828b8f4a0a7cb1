@@ -2,3 +2,4 @@ Referenced by issue #123118, USD Export - "Convert World" does not work if "Sele
 Referenced by issue #122932, EEVEE: Changing light probes volume pool messes up shading
 Referenced by issue #122913, EEVEE | invisible mask
 Referenced by issue #122893, Extensions: error when dragging extension to install
+Referenced by issue #122896, Knife inverts snaping position on edges when mesh is close
