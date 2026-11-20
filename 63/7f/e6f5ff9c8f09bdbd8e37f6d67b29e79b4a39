@@ -4,3 +4,4 @@ Referenced by issue #97115, Cycles CUDA not rendering image whilst viewport shad
 Referenced by issue #97042, Blender crashes when added subdivision modifier to any mesh
 Referenced by issue #97025, bmesh.from_object() - SystemError: More keyword list entries (5) than format specifiers (4)
 Referenced by issue #97031, Renderissue with instances scaled to zero on any axis
+Referenced by issue #97001, GP: relative offset of Array modifier don't work properly only make 2m offset for 1.0 as factor in any axis
