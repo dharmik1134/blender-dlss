@@ -5,3 +5,4 @@ Referenced by issue #106373, Blender crashes when using temp_override on 'UV' ar
 Referenced by issue #106319, Freezing when opened, Metal shader compilation error
 Referenced by issue #106200, Colort Attribute Node doesn't work with Bump Node. (EEVEE)
 Referenced by issue #106147, Blender hangs on first startup
+Referenced by issue #106112, 3.4.1 vertex color adjustment by mask
