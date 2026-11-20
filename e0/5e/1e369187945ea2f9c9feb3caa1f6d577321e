@@ -38,3 +38,4 @@ Referenced by issue #100379, Regression: Sculpting using alpha brushes is slower
 Referenced by issue #100374, Hidden sockets produce loop in parent error
 Referenced by issue #100349, Camera to View and zoom does not function with orthographic cameras
 Referenced by issue #100310, Unexpected behaviour with Curve to Mesh geometry node's profile curve orientation
+Referenced by issue #100288, Dragging  NLA strips on the same track crashes
