@@ -1,2 +1,3 @@
 Referenced by issue #97015, Undo incorrectly frees all the ImBufs of tiled images
 Referenced by issue #91611, Eevee Light Limitation failing to render at well under light limit
+Referenced by issue #91576, Attribute node set for Normals (N) not working
