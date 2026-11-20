@@ -4,3 +4,4 @@ Referenced by issue #142538, EEVEE and Cycles default shaders are different
 Referenced by issue #141830, rended
 Referenced by issue #141612, Rigged Curve Crashes Animating Root Scale to Zero with Geometry Nodes Mesh Boolean
 Referenced by issue #141556, Multires 'Apply Base' breaks the mesh
+Referenced by issue #141535, Loading rigged character crashes
