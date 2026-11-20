@@ -1,3 +1,4 @@
 Referenced by commit e6064b2be37, Fix #134818: macOS: Hidden mouse grab not keeping mouse in window
 Referenced by commit 230744d6fd9, Revert "Fix T102346: Mouse escapes window during walk navigation"
 Referenced by commit 9fd6dae7939, Fix T102346: Mouse escapes window during walk navigation
+Referenced by issue #148007, Fix #134818: macOS: Hidden mouse grab not keeping mouse in window
