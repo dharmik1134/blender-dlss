@@ -1,2 +1,3 @@
 Referenced by commit 7e6d592b83e, Fix #164336: VSE blending and effects not performed in sequencer space
 Referenced by commit 8c78c7528ad, Fix crash caused by uninitialized memory use in the sequencer
+Referenced by issue #164450, Fix: VSE: Various colorspace issues
