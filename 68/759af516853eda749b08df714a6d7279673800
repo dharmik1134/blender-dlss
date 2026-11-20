@@ -7,3 +7,4 @@ Referenced by issue #143720, Blender Project Instant Crash Upon Opening
 Referenced by issue #142327, Fix #141887: Crash/assert hit after reading Grease Pencil
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
 Referenced by issue #141721, Nodes: 'Set Curve Resolution' broken with particular node setup
+Referenced by issue #141460, Fix #141430: Crash with viewer node on invalid domain
