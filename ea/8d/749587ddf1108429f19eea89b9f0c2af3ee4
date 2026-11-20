@@ -13,3 +13,4 @@ Referenced by issue #94615, Blender 3.0 consistently crashes when RSS nears 5GiB
 Referenced by issue #94599, Crash Debug Build: Delete created image with Python.
 Referenced by issue #94585, Asset Browser - Mark Asset as collection crashes Blender.
 Referenced by issue #94594, Error spam in console when Spreadsheet Editor is open
+Referenced by issue #75844, Blend modes are broken
