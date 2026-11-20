@@ -42,3 +42,4 @@ Referenced by issue #42189, Unable to select some objects in View3D (when close)
 Referenced by issue #42170, BI World doesn't update itself if its HDR texture is modified in the node editor
 Referenced by issue #42159, Enabling VBOs in Preferences crashes Blender on exit
 Referenced by issue #42160, CUDA error: ILLEGAL_ADDRESS in cuCtxSynchronize()
+Referenced by issue #42161, Texture Paint mode incompatible with Material, Wireframe, Bounding Box view port Shading and causes Blender to crash.
