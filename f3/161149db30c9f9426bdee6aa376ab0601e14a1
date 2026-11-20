@@ -1,2 +1,3 @@
 Referenced by commit 9afae799e43, Fix #138537: Baking to Color Attribute not possible without UV Map
 Referenced by issue #138537, "No UV map found in the evaluated object" when baking intro Vertex Color Attribute
+Referenced by issue #138542, Fix #138537: Baking to Color Attribute not possible without UV Map
