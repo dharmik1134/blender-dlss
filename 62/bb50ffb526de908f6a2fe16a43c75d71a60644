@@ -4,3 +4,4 @@ Referenced by commit 584bfa79c93, Fix: Cycles: GPU path state out of bounds afte
 Referenced by issue #166776, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
 Referenced by issue #166724, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
 Referenced by issue #166679, Fix #166544: Cycles: Metal crash when volume stack size shrinks
+Referenced by issue #166666, Cycles stops working when toggling off a volume cube while the viewport is inside
