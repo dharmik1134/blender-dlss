@@ -5,3 +5,4 @@ Referenced by issue #97002, Reversed order on multi-input sockets when duplicati
 Referenced by issue #97006, Cycles not working / crashing driver for Vega 64 on Windows
 Referenced by issue #96992, MNEE caustics are treated as "direct light" when they should be "indirect light"
 Referenced by issue #96998, Blender 3.2.0 Alpha crashes on startup
+Referenced by issue #96978, Objects that emit light do not appear in light groups.
