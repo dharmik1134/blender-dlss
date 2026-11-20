@@ -4,3 +4,4 @@ Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #122981, EEVEE Next, particle info age and lifetime not supported?
 Referenced by issue #122790, EEVEE Next volumes visible through other geometry in render and viewport
 Referenced by issue #122779, Illegal address error with OptiX OSL with specific materials
+Referenced by issue #122783, Wrong file extension for gltf in the File Path field in the collection exporter
