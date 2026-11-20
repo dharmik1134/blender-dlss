@@ -2,3 +2,4 @@ Referenced by issue #98077, System out of GPU memory with Optix in Blender 3.3 A
 Referenced by issue #97796, Regression: alpha clipped materials render fuzzy (exactly like alpha hashed materials)
 Referenced by issue #97586, Unassigned Materials Deleting from File
 Referenced by issue #97289, Linked collection assets disappear
+Referenced by issue #97277, Regression: Tweak drag transforming is broken for masks (RMB select)
