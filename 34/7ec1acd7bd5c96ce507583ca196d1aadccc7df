@@ -1,2 +1,3 @@
 Referenced by commit 3d40d6e1884, Fix #128999: Smooth Surface brush doesn't update viewport
 Referenced by commit f241c150426, Cleanup: Sculpt: Simplify threaded node iteration
+Referenced by commit 3ca97f8c5c7, Fix #127671: Multiplane scrape causes parts of mesh to disappear
