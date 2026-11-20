@@ -64,3 +64,4 @@ Referenced by issue #156694, Rendering File Output Anamorph with Mulit-Layer EXR
 Referenced by issue #156532, bpy.app.icons.release() causes a crash when executed inside an extension
 Referenced by issue #156471, Blender 5.1: Random Crashes (that also crash the desktop)
 Referenced by issue #156404, Displacement Node doesnt look like the manual states
+Referenced by issue #156376, Geometry Nodes Realise Instances in Blender 5.1 make mess up with UV coordinates.
