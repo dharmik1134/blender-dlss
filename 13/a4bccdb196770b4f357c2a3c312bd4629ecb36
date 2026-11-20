@@ -6,3 +6,4 @@ Referenced by issue #91729, Cycles Illegal address on CUDA/OptiX GPU when overcl
 Referenced by issue #91614, Blender 3.00 Alpha after Cycles X merge: AO node no longer affects volumes
 Referenced by issue #91579, Click and drag on the right panel tabs will call active tool (Tweak, Box Select etc)
 Referenced by issue #91576, Attribute node set for Normals (N) not working
+Referenced by issue #91565, Geometry nodes: Material selection passed through Switch do not work anymore
