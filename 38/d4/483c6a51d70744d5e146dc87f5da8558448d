@@ -62,3 +62,4 @@ Referenced by issue #67507, Set origin on armature moves incorrectly parented ob
 Referenced by issue #67508, Selecting Vertices Edges and Faces not working in any solid shading mode/Constant Chrashes rendered mode (Evee and Cycles)
 Referenced by issue #67511, GPU Kernels Bug
 Referenced by issue #67512, Bind Camera to Markers (Ctrl + B) in Timeline View not working Properly
+Referenced by issue #67497, Missing addon 'export to after fx'
