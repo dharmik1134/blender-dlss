@@ -1,2 +1,3 @@
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #152309, Geometry node's viewer node leaves afterimage in solid view when selecting other object
+Referenced by issue #152277, Shading errors with harden normals in bevel operator
