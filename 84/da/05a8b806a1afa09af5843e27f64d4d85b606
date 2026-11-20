@@ -28,3 +28,4 @@ Referenced by issue #91996, Linked Instances Across Scenes have unreliable updat
 Referenced by issue #91903, Transformation orientation Hotkey does not work with all gizmos
 Referenced by issue #91908, Apply Transformations returns origin point to world center
 Referenced by issue #91695, Grid particles emitted from a volume behave strangely
+Referenced by issue #91575, Incorrect change of Rotation in child object
