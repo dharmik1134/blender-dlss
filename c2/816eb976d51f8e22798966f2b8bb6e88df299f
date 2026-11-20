@@ -8,3 +8,4 @@ Referenced by issue #129311, 4.2 ~ 4.3 ~ F2 ADDON / EXTENSION FORCES EDIT MODE U
 Referenced by issue #129302, Blender can deadlock if `Operator.poll_message_set` was called with a string
 Referenced by issue #129284, Missing names in repeat node
 Referenced by issue #129275, Regression: extrude to verts from a single point not working!
+Referenced by issue #129279, Shading: Volumetric textures in OptiX OSL have different default texture coordinates
