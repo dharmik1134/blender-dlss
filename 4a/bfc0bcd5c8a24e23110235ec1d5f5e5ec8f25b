@@ -7,3 +7,4 @@ Referenced by issue #83897, Select box and select lasso randomly include backfac
 Referenced by issue #83720, Selecting Grease Pencil object slows down the Blender (object mode)
 Referenced by issue #83576, Light is not working
 Referenced by issue #83432, GPU render fails with Cycles
+Referenced by issue #82992, Grease pencil eyedropper doesn't sample correct vertex color.
