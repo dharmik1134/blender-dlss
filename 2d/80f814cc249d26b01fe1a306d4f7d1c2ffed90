@@ -2,3 +2,4 @@ Referenced by commit 218f23935c5, Fix: Failed assert for evaluated lengths of si
 Referenced by commit 060c5a7fa2c, Cleanup: Remove unnecessary logic for resample curves node
 Referenced by issue #102144, Regression: Specific Geometry Nodes tree (involving curve nodes) crashes with specific input mesh
 Referenced by issue #101160, Regression: deleting a point in a (cyclic) nurbs curve permanently converts to poly, subdividing as well
+Referenced by issue #98917, Regression: Curve to Mesh node crashes blender if there is a single vertice curve
