@@ -94,3 +94,4 @@ Referenced by issue #99492, GPencil: Cached grease pencil objects renders up to 
 Referenced by issue #99472, Geonode: Join kills uv map
 Referenced by issue #99473, usd export fails on windows mapped drive
 Referenced by issue #99487, Asking for user input in bpy script crashes blender
+Referenced by issue #99462, Deleting Missing Libraries Crashes Blender
