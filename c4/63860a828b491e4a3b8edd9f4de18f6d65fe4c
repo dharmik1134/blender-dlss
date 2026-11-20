@@ -5,3 +5,4 @@ Referenced by issue #140240, Regresion: Buttons overlaps each other in color nod
 Referenced by issue #140224, Geometry Nodes: "Group ID" in link-drag search for Merge Layers node not working
 Referenced by issue #140216, Adding a "Split" Node crashes Blender
 Referenced by issue #140201, Vulkan performance is 6 fps
+Referenced by issue #140198, Node editor background black and pixelated after going fullscreen with hidden panels
