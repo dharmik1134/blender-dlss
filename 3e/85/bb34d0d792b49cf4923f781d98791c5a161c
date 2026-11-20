@@ -51,3 +51,4 @@ Referenced by issue #83639, Motion blur doesn't render properly on geo with alem
 Referenced by issue #83616, Feature tips
 Referenced by issue #83617, VDB Sequence with Offset Viewport Rendering Loop
 Referenced by issue #83619, 'Region Overlap' not working in Dope Sheet, Curve Editors.
+Referenced by issue #83625, Naming Vertex Color attribute as "snout, Snout" causes shader error.
