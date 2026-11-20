@@ -12,3 +12,4 @@ Referenced by issue #105438, Grease Pencil TimeOffset modifier work incorrectly
 Referenced by issue #105262, Undeletable bookmarks on missing directory
 Referenced by issue #105224, Panning with NDOF device in Shader Editor changes colors in RGB node
 Referenced by issue #105024, Blender 3.5.0 Beta - Curve - Wrong Dimensions
+Referenced by issue #104916, Unable to override library asset materials properly
