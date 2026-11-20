@@ -91,3 +91,4 @@ Referenced by issue #128526, Some Blender shortcuts are not showing up in the me
 Referenced by issue #128504, USD: ALab demo scene crashes when attempting to load just the "Proxy" display purpose
 Referenced by issue #128510, Shading tab crashes Blender every time, but no other tab does
 Referenced by issue #128511, Wacom tablet bug on sliding properties
+Referenced by issue #128497, 2d animation shows up highly-aliased (just on PopOS)
