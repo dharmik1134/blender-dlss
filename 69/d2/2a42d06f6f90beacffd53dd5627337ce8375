@@ -10,3 +10,4 @@ Referenced by issue #116371, EEVEE Legacy: Alpha blend and Backface Culling caus
 Referenced by issue #116373, Regression 4.1 alpha: foreach_get crash
 Referenced by issue #116347, GP3: Grease Pencil 3 geometry is not considered for viewport selection in object mode
 Referenced by issue #116348, Geometry Nodes: Crash when adding data socket to Bake node after baking
+Referenced by issue #116349, GPv3: `Connected Only` option not working for proportional editing in edit mode
