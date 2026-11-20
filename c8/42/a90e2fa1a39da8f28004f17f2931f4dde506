@@ -30,3 +30,4 @@ Referenced by issue #93459, Eevee motion blur artifact render f12
 Referenced by issue #93442, Cancel Building proxies without video Crashes
 Referenced by issue #93443, Failure to display objects in xray mode with in front
 Referenced by issue #93437, Slow startup during "register_class(...):"
+Referenced by issue #93424, Image & node lines not showing
