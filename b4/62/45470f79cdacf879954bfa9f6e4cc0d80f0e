@@ -15,3 +15,4 @@ Referenced by issue #63824, Object Mode and Edit Mode Counts as History when Und
 Referenced by issue #63806, SurfaceDeform Modifier doesn't render correctly when using Shape Keys
 Referenced by issue #63809, Self-intersection knife ignores some self-intersections
 Referenced by issue #63812, bpy.ops.object.transform_apply no working after physics simulation
+Referenced by issue #63801, Blender 2.80 - Intel HD Graphics Glitch: Reference Image "cover" objects instead of appearing under them.
