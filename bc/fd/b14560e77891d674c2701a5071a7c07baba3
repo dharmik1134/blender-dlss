@@ -40,3 +40,4 @@ Referenced by issue #100825, UI panels are blackedout and preference panel is bu
 Referenced by issue #100803, Smoke artefacts when baking smoke simulation based on particles
 Referenced by issue #100818, Arrow keys work like tilde
 Referenced by issue #100793, Blender infinitely freezes after audio clip ends
+Referenced by issue #100796, Curve to mesh wont work depending on transform for Bezier type
