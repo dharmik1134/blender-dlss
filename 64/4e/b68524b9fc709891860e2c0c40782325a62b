@@ -9,3 +9,4 @@ Referenced by issue #94136, Cycles: No Hair Shadows with Transparent BSDF
 Referenced by issue #94118, Mesh Sequence Cache still reading UV data from alembic file even if it's turn off
 Referenced by issue #94123, Freezing or Crash Upon Deletion of Linked Library.
 Referenced by issue #93949, save_as_mainfile will crash if context has no screen
+Referenced by issue #93479, 3.0 Potential candidates for corrective releases
