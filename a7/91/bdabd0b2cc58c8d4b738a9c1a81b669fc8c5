@@ -32,3 +32,4 @@ Referenced by issue #93103, Crash on Changing Repeat value to -1 in Corrective S
 Referenced by issue #93096, Display Vertex Normals does not take weighted normals into account.
 Referenced by issue #93081, Cycles rendering artefacts when camera placed inside volumetric material
 Referenced by issue #93087, Vertex groups with identical names can exist, and when they do, a lot of things break.
+Referenced by issue #93070, Corrupt Viewport with x-ray + in front display
