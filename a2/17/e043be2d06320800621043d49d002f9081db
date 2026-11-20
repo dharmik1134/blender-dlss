@@ -10,3 +10,4 @@ Referenced by issue #90843, VSE: Middle region of a strip with selected edge(s) 
 Referenced by issue #90835, VSE: With "Hold offset" snap on, invisible snap-to frame appears one frame from left edge of certain strip types
 Referenced by issue #90836, VSE: Multiple invisible snap lines (with "Hold offset" snap option turned on)
 Referenced by issue #90822, VSE: Sound strips without valid source shrink to 0 length on project frame rate selection
+Referenced by issue #90826, VSE: No simultaneous strip snapping on left & right side [and right side favoured]
