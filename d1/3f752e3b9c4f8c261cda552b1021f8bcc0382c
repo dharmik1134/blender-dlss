@@ -57,3 +57,4 @@ Referenced by issue #165111, Cycles Metal: data race in `path_cache_get()` crash
 Referenced by issue #165119, F key for facing not working properly
 Referenced by issue #165110, Crash (use after free) removing a view layer while a compositor job for it is pending
 Referenced by issue #165100, Segfault reading a python-defined property whose PropertyGroup was unregistered
+Referenced by issue #165064, Crash once I switch from object to edit mode on a Rig
