@@ -1,3 +1,4 @@
 Referenced by commit a561bcbc9b4, Fix: Crash adding attribute to evaluated mesh in edit mode
 Referenced by issue #166540, Fix: Crash adding attribute to evaluated mesh in edit mode
 Referenced by issue #166236, Limit location constraint "Affect Transform" doesn't work in custom space mode
+Referenced by issue #166214, Creating new collections in outliner places them at top level instead of active collection
