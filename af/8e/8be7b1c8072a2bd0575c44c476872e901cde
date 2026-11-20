@@ -2,3 +2,4 @@ Referenced by issue #69182, Auto-Smooth does not work on Alembic meshes without 
 Referenced by issue #69165, Changing bbone_easein/out outside of Edit Mode crashes Blender
 Referenced by issue #69167, VSE - "Render Audio" exports only one audio strip in some cases
 Referenced by issue #69149, Volumetrics Doesn't Apply to other meshes created with the Array Modifier
+Referenced by issue #69156, Blender crash when baking rigid body world
