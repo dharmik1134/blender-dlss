@@ -3,3 +3,4 @@ Referenced by issue #93104, Tilda key turns off
 Referenced by issue #91889, Blender-3.0 (git) boolean issue
 Referenced by issue #90786, Geometry nodes: editor do not refresh immediately if GN modifier clicked out of icon.
 Referenced by issue #90423, Cycles - Render Pass contains black pixels with no values
+Referenced by issue #89855, Geo-Nodes Atrribute fill destrois object info
