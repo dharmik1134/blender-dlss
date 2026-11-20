@@ -1,1 +1,2 @@
 Referenced by issue #166297, Crash when deleting root view layer while 'Render Layers' node in Scene Effect references a different view layer (in composited viewport)
+Referenced by issue #166299, No Transform Axis Line When Using Certain Transform Settings
