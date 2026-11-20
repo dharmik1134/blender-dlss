@@ -16,3 +16,4 @@ Referenced by issue #94302, Chain Lenght to "2" of IK bone constraint not workin
 Referenced by issue #94270, Blender crashes if switched to camera viewport with active video as background in preview mode
 Referenced by issue #94237, VSE: Any video with 854x480 dimensions have a glitch on its left edge in both preview and render output
 Referenced by issue #94197, Boolean Apply Clearing custom data layers (bevel weight Weight / Vgroup Data)
+Referenced by issue #94187, Creating meshes after removing previous meshes result in an BKE_object_data_is_in_editmode error
