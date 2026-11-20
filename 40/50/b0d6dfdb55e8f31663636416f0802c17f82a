@@ -8,3 +8,4 @@ Referenced by issue #114251, Regression: Compare Node Angle gets auto disconnect
 Referenced by issue #114162, Can't Display right Dimension after Subdivision.
 Referenced by issue #114141, Crash when extrude with E key
 Referenced by issue #113820, Blender Crash when undo GP2 to GP3 conversion
+Referenced by issue #113773, Repeat zone does not propagate anonymous attributes from outside
