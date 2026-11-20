@@ -4,3 +4,4 @@ Referenced by issue #65652, Instance meshes + Multiresolution = kill blender
 Referenced by issue #65581, Latest Blender 2.8 Beta Crashes on Startup (MacOS)
 Referenced by issue #65585, Knife Tool fail if camera is too close to the object and mouse away from object
 Referenced by issue #65569, Material with blend mode «alpha blend» ignores volumetric depth when rendering (Eevee)
+Referenced by issue #65557, Delay refresh option in armatures is broken
