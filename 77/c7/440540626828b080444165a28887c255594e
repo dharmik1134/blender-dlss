@@ -1,1 +1,2 @@
 Referenced by issue #72149, curve geometry extrude does not respect scale.
+Referenced by issue #72103, Optix Viewport Render cancels when deleting an object
