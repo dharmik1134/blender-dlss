@@ -1,2 +1,3 @@
 Referenced by issue #80183, 'Align Rotation to Target' normal direction broken with 'Edge Center' snapping
 Referenced by issue #80037, [2.83.5/2.90 beta] Artifacts and invisible faces when assigning multiple materials
+Referenced by issue #79964, Hiding faces in edit mode does not hide them in sculpt mode
