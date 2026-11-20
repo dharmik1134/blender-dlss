@@ -1,2 +1,3 @@
 Referenced by issue #163833, Blender 5.2.1 Muting nodegroups in compositor crashes blender with Vulkan
 Referenced by issue #163057, GPU: Vulkan: Invalid usage of VkImageViewUsageCreateInfo leads to crash on Intel Windows
+Referenced by issue #163049, Alt clicking a file icon when the path is set to `//` does not open windows file explorer to the correct location
