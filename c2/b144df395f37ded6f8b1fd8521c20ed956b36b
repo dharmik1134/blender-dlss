@@ -69,3 +69,4 @@ Referenced by issue #80025, Blender crash in sculpt mode when I set multiresolut
 Referenced by issue #80027, All UI text vanishes when abusively changing themes presets and opening windows in full screen mode
 Referenced by issue #80010, Output color preferences changes automatically from RGBA to RGB when changing to a non alpha format
 Referenced by issue #80012, Bevel Shader node Samples value has too low hardcoded limit
+Referenced by issue #80014, Blender header principal menu is hided when make render
