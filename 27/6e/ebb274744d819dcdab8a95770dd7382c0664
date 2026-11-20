@@ -4,3 +4,4 @@ Referenced by issue #91631, Blender crashes on importing 4k footage in vse
 Referenced by issue #91545, Few manipulations with material name delete asset icon of material.
 Referenced by issue #91553, Crash on Dope Sheet Editor load
 Referenced by issue #91533, Regression: Visual bug when using the object gizmos
+Referenced by issue #91543, Crash on file open (VSE)
