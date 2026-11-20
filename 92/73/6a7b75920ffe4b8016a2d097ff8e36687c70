@@ -7,3 +7,4 @@ Referenced by issue #69860, High poly meshes perform poorly with planer decimate
 Referenced by issue #69866, Blender Crashes while using Quadriflow while preserving curvature
 Referenced by issue #69851, The toggle state for certain render passes is not being saved.
 Referenced by issue #69853, fully broken scenes., by drag an object only the pivot point moves
+Referenced by issue #69855, Wireframes & 3d Cursor Bug.
