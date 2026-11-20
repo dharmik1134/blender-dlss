@@ -1,2 +1,3 @@
 Referenced by issue #101192, python script - newly created object isn't in ViewLayer so cannot select
 Referenced by issue #101132, Eevee-Next crash when rendering an object
+Referenced by issue #101122, Console won't close after opening Blender
