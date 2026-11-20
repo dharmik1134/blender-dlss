@@ -22,3 +22,4 @@ Referenced by issue #149864, VSE 5.0 - Numpad 0 goes to the current frame of the
 Referenced by issue #149867, VSE 5.0 - If Playback > Sync is set to "Sync to Audio," playhead and video do not move after pressing play. Only audio plays.
 Referenced by issue #149854, [Vulkan] Viewport shading/Eevee lag and stutter in 5.0.0 RC
 Referenced by issue #149855, Metallic BSDF: Mismatch between F82 Tint and Physical Conductor after switching working color space
+Referenced by issue #149856, Cycles GPU: Octree Volumetric materials do not properly update in the viewport
