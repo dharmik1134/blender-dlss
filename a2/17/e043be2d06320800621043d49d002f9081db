@@ -6,3 +6,4 @@ Referenced by issue #90964, VSE: Mouse cursor over invisible (i.e. marker-less) 
 Referenced by issue #90887, PulseAudio breaks animation playback in new scene (no imported sound involved) LTS backport, 3.0 is fine
 Referenced by issue #90872, Dopesheet mangles keyframes
 Referenced by issue #90855, VSE: Preview uses proxy (not project) dims for pixel-based X/Y position translations in "Effect strip" section of Transform strip (but always renders correctly)
+Referenced by issue #90843, VSE: Middle region of a strip with selected edge(s) should not be treated as a selected region open to mouse drag grab
