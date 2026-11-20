@@ -1,2 +1,3 @@
 Referenced by issue #70694, Cycles : Motion blur bug
 Referenced by issue #70685, Building options lead to broken BVH in Cycles
+Referenced by issue #70596, Material bug in export OBJ
