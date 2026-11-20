@@ -11,3 +11,4 @@ Referenced by issue #62457, Blender crashes when any mesh is disabled in renders
 Referenced by issue #62437, Cycles zoom laggy with renderborder
 Referenced by issue #62446, Mouse cursor disappears on Grease Pencil stroke
 Referenced by issue #62367, Blender 2.8 - Black Viewport
+Referenced by issue #62255, Blender defaults to "OpenAL Soft" in sound settings, regardless of saved preferences
