@@ -44,3 +44,4 @@ Referenced by issue #161342, Crash when attempting to render with the EEVEE engi
 Referenced by issue #161327, GLTF Import nukes normals on points and lines.
 Referenced by issue #161277, Can Not Resize Multi Frames Together
 Referenced by issue #161269, Inconsistent transform when jumping on timeline with this file - dependency issue?
+Referenced by issue #161257, Movie Clip as camera background does not update correctly when Frame Offset changes
