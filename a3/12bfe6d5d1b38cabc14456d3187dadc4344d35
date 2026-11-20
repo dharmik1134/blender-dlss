@@ -1,3 +1,4 @@
 Referenced by issue #130090, Interactions with Action strip linked to Grease Pencil object cause Blender to crash
 Referenced by issue #130083, Convert to Grease Pencil not working
 Referenced by issue #130066, Grease Pencil history evaluation crash with a record of joined GP objects
+Referenced by issue #130045, Grease Pencil Length modifier behaviour issue
