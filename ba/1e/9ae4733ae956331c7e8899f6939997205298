@@ -9,3 +9,4 @@ Referenced by issue #71769, The plus icon is on the left and no effect when you 
 Referenced by issue #71767, crash , blender 2.82, with the new splash screen blend file : The Junk shop.
 Referenced by issue #71749, Shrink Wrap Modifier: Default shrink wrap surface constraint option yield inert results on objects with overlapping vertices and same topology
 Referenced by issue #71752, Error Render + FreeStyle
+Referenced by issue #71716, Blender 2.82 Alpha exits unexpectedly
