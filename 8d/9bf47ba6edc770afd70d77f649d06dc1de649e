@@ -1,3 +1,4 @@
 Referenced by commit 8b1f2dfc45d, UI: Prevent automatic mode switching in certain scenarios
 Referenced by issue #142284, UI: Prevent automatic mode switching in certain scenarios
 Referenced by issue #142152, Sculpt: Remove visibility check for entering Sculpt Mode
+Referenced by issue #141827, Blender crashes switching to sculpt mode on a hidden mesh
