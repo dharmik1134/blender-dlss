@@ -2,3 +2,4 @@ Referenced by issue #67842, Bevel and skin modifier results in intersecting geom
 Referenced by issue #67675, Lost selection when remove face from vertex group
 Referenced by issue #67665, "Affect Alpha" in Texture Paint mode doesn't work as expected
 Referenced by issue #67640, armature doesnt work properly while Rig constraits are enabled
+Referenced by issue #67645, Crash - Changing between Texture Paint and Edit
