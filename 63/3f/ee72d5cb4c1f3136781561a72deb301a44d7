@@ -1,1 +1,2 @@
 Referenced by issue #76427, Edit mesh undo-push hangs WITH_TBB=OFF
+Referenced by issue #67118, bpy.ops.wm.save_as_mainfile does not work as expected on MacOS when run from script
