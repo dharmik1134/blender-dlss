@@ -1,2 +1,3 @@
 Referenced by issue #140297, Improve Blender resilience to blendfile DNA data corruption.
 Referenced by issue #140299, Improve Blender resilience to blendfile DNA data corruption.
+Referenced by issue #137870, ASAN-reported heap buffer overflows resulting from missing file loading checks
