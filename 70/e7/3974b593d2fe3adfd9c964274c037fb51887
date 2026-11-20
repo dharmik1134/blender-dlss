@@ -9,3 +9,4 @@ Referenced by issue #86468, Upload settings from previous version breaks languag
 Referenced by issue #86450, Random User Interface Colour Change (2.91+ Regression?)
 Referenced by issue #86448, EEVEE SSR Refraction Depth regression
 Referenced by issue #86429, EEVEE ambient occlusion is broken
+Referenced by issue #86427, Boolean Modifier "Exact" solver does not apply target object material to created faces
