@@ -1,1 +1,2 @@
 Referenced by issue #107248, Compositor ACCESS VIOLATION when updating datablocks from handlers
+Referenced by issue #107238, NLA hold forward extrapolation incorrectly holds backwards
