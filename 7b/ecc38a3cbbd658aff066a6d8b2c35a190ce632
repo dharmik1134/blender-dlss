@@ -1,2 +1,3 @@
 Referenced by commit a0370d2fe3d, Fix: Vulkan: Performance regression text drawing
 Referenced by issue #147168, Regression showing status bar text since 4.5 (OpenGL only)
+Referenced by issue #146958, Fix: Vulkan: Performance regression text drawing
