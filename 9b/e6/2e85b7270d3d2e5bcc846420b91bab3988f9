@@ -50,3 +50,4 @@ Referenced by issue #122077, Zooming on Viewport with Trackpad on Mac Uncontroll
 Referenced by issue #122040, Rendering Stuck in "Initialize" Phase Intermittently During Animation Rendering in Blender 4.0.2 on macOS
 Referenced by issue #121996, Surface Deform Behaving strangely
 Referenced by issue #121964, Ply Importer error
+Referenced by issue #121934, Obj maps with obj files are not loading
