@@ -12,3 +12,4 @@ Referenced by issue #101705, Regression: assert and crash on Connecting empty re
 Referenced by issue #101626, object info node breaks parenting even when muted or not connected to anything.
 Referenced by issue #101627, Eevee Incorrect rendering of the volume
 Referenced by issue #101628, new reroutes become children of existing far off frames
+Referenced by issue #101575, viewer node overlay doesn't save with saved file
