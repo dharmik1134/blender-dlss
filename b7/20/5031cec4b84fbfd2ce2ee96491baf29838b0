@@ -95,3 +95,4 @@ Referenced by issue #91443, Multiple image files imported as animation are stran
 Referenced by issue #91450, OSX Video Editing: frame_set() jumps back
 Referenced by issue #91433, invalid value in cuMemcpy
 Referenced by issue #91438, "Industry Compatible" keymap is missing view3d.view_center_pick and adding it doesn't do anything
+Referenced by issue #91439, Crushing a background texture to 0 produces different raytrace behaviors based on the nodes being used despite identical image output
