@@ -2,3 +2,4 @@ Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on
 Referenced by issue #107603, Regression: Light tree stack overflow crash with emission materials
 Referenced by issue #107579, Light clamping from Normal or Bump maps near shadow terminator in Cycles
 Referenced by issue #107567, CRASH Merge by distance node with OR connected to Selection
+Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
