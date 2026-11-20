@@ -66,3 +66,4 @@ Referenced by issue #103588, no se ve la interfaz
 Referenced by issue #103580, Blender Crash when Keyframing Visibility of Object.
 Referenced by issue #103560, reporting a bug
 Referenced by issue #103565, Cycles CUDA bug when rendering volumes
+Referenced by issue #103552, Regression: Blender crashes when texture painting (caused by applied boolean exact modifer)
