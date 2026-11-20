@@ -15,3 +15,4 @@ Referenced by issue #80729, Crash during execution of python script (bpy.context
 Referenced by issue #80610, I cant see my object
 Referenced by issue #80252, problem with copy and paste and colectio enable/disable
 Referenced by issue #80219, VSE: "Render Audio" is missing a progress indicator
+Referenced by issue #80218, Shader editor: nodes moved with G key added to frames based on cursor position
