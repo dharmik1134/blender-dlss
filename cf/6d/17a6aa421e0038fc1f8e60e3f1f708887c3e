@@ -7,3 +7,4 @@ Referenced by issue #85048, Cycles Sculpt Vertex Color crash or wrong render
 Referenced by issue #85054, UNDO/REDO system is broken(Python handlers are swapped)
 Referenced by issue #85033, Blender 2.83 crashes opening a file saved in 2.93alpha
 Referenced by issue #85034, Sculpt: Shift + R (voxel grid preview) exits Sculpt Mode if the object has a Multires modifier
+Referenced by issue #85023, Cycles OptiX portal area light toggle error
