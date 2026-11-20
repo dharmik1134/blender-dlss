@@ -1,1 +1,2 @@
 Referenced by commit ba291976b22, Fix #143399: Vertex Paint subtract blend mode can cause artifacts
+Referenced by commit 9e44e975c18, Fix #142006: Grease Pencil color jitter settings not transferred
