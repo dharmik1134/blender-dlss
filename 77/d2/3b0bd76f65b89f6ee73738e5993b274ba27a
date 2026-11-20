@@ -84,3 +84,4 @@ Referenced by issue #75178, Reversing frames on video sequencer don't play them 
 Referenced by issue #75164, Problem in visualization with wire meshes
 Referenced by issue #75147, Object Tracker Constraint - Improper scale/placement, objects won't follow if tracks scaled in movie clip editior
 Referenced by issue #75128, Select Linked works incorrectly
+Referenced by issue #75107, Naming Inconsistency - Frame Selected / View Selected
