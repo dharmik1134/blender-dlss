@@ -2,3 +2,4 @@ Referenced by issue #100906, Regression: Lag in sculpt mode when navigating arou
 Referenced by issue #100872, Crash when creating geometry nodes in a for-loop with Python
 Referenced by issue #100167, Zero Density Shiny Volume render result broken.
 Referenced by issue #100119, Regression: Light object's parametric vector distorted in blender 3.4
+Referenced by issue #99276, Semi transparent render results saved to tiff or png looks significantly different
