@@ -38,3 +38,4 @@ Referenced by issue #117515, Geometry Nodes: Overcalculation of Face Count outpu
 Referenced by issue #117490, FreeSnow addon error
 Referenced by issue #117268, Blender Crash On startUp
 Referenced by issue #117040, Instanced Lights in Geometry Nodes Disappear After Material Replacement
+Referenced by issue #116994, The old hair particle system, when rendered, the hair gets smoothed out.
