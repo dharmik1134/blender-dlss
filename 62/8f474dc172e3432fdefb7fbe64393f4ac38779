@@ -1,0 +1,1 @@
+Referenced by issue #145090, Calling 'ShowWindow' in the WinAPI crashes on Vulkan backend
