@@ -1,2 +1,3 @@
 Referenced by commit 3e146dd43a7, Fix #165667: Crash dropping extension in blender
 Referenced by issue #165730, Fix #165667: Crash dropping extension in blender
+Referenced by issue #165667, If you drag the “Install” button from the Blender Extension into Blender from any browser, both Blender and the browser will crash.
