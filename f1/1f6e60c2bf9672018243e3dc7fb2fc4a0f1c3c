@@ -1,3 +1,4 @@
 Referenced by commit 6560a6a5e0e, Fix #159717: Bake of empty instances crashes expecting GeometrySet
 Referenced by commit 80391448bc7, Fix: Geometry Nodes: Baking single string value does not work
 Referenced by issue #166087, Crash when Delete Hierarchy on a Collection referenced by Geometry Nodes Bake
+Referenced by issue #159771, Fix #159717: Bake of empty instances crashes expecting GeometrySet
