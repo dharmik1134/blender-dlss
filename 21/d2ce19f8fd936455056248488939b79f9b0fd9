@@ -11,3 +11,4 @@ Referenced by issue #147452, Blender 5.0 segfault when assigning shortcut in geo
 Referenced by issue #147437, VSE: Story tools scene selector makes fades work inconsistently
 Referenced by issue #147442, Manifold boolean crashes when duplicating cutter [4.5x only]
 Referenced by issue #147429, Geometry Nodes: `Set Spline Resolution` breaks curves outside of selection
+Referenced by issue #147431, Node Editor: 'Join in Named Frame' missing from menus
