@@ -6,3 +6,4 @@ Referenced by issue #153229, Driver for bone property disappears when pose bone 
 Referenced by issue #152416, Fix #152121: Blender 5.0 dependency cycle on pose bone visibility
 Referenced by issue #152121, Blender 5.0 dependency cycle on pose bone visibility
 Referenced by issue #147617, Rigging: "Hide" driver reset
+Referenced by issue #145974, Anim: Remove `PBONE_SELECTABLE` macro
