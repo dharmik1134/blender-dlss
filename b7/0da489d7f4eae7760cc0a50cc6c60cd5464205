@@ -80,3 +80,4 @@ Referenced by issue #158841, Fenster in Blender
 Referenced by issue #158837, Light Tree causes light flicker in Cycles
 Referenced by issue #158791, Blender 5.1 crashes on exit
 Referenced by issue #158798, Undoing an action on a strip type then trying to access a python variable referencing it causes crash
+Referenced by issue #158789, Topbar and rightbar completely black
