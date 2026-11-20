@@ -8,3 +8,4 @@ Referenced by issue #120593, Blender 4.2 Dyntopo sculpt fist stroke performance 
 Referenced by issue #120579, Rergression: Capture Attribute inside a Node Group + Mix Node is not working correctly
 Referenced by issue #120574, Broken animation when saving file with NLA tweak mode entered
 Referenced by issue #120549, Blender 4.2 Geometry Broken bug
+Referenced by issue #120494, Poor redo panel performance when using a big asset library
