@@ -1,2 +1,3 @@
 Referenced by issue #99655, VSE: fade in/ fade out effect in master is broken
 Referenced by issue #98176, Can't hold down alt to colour pick with the Paint Brush Tool inside Sculpt Mode
+Referenced by issue #98178, Swapping colour swatches with a keybind in Sculpt Mode immediately flips the swatches back, which is not how it works in other Modes like Texture Paint Mode
