@@ -1,2 +1,3 @@
 Referenced by commit f96afde3bd2, Fix T79544: No sound in video sequencer preview.
 Referenced by issue #79544, No sound in video sequencer preview
+Referenced by issue #79222, Crash on assert in DepsgraphNodeBuilder::add_operation_node
