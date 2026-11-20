@@ -9,3 +9,4 @@ Referenced by issue #84702, Crash with attribute color ramp node
 Referenced by issue #84704, "POINT CLOUD OBJECT" AND "ADD OBJECT TOOL" DISAPPEARED
 Referenced by issue #84707, Wrong icon for Movie Clip Editor
 Referenced by issue #84711, Blender crashes when using Optix denoiser in Render (GPU+CPU)
+Referenced by issue #84695, Cycles GPU Crash: Blender 2.80 - Spring Demo File
