@@ -39,3 +39,4 @@ Referenced by issue #79507, 日本語化したときの問題
 Referenced by issue #79510, Face/s get transparent by assigning a material color
 Referenced by issue #79514, macOS: mirroring sidecar display shows empty child windows
 Referenced by issue #79496, Data Transfer Modifier is not copying UVs
+Referenced by issue #79501, Japanese garbled problem
