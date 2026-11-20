@@ -1,1 +1,2 @@
 Referenced by issue #158372, Crash when changing image properties while material preview is generating
+Referenced by issue #140001, When loading or updating a texture, the model displays blank until you interact with the viewport
