@@ -1,2 +1,3 @@
 Referenced by issue #161943, Rendering with HIP causes pthread_create crash when using ROCm runtime 7.14 and 10.0.0
 Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
+Referenced by issue #155850, Image Coordinates issue when cropped by viewport area in active camera view
