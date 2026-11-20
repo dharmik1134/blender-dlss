@@ -31,3 +31,4 @@ Referenced by issue #83286, bug
 Referenced by issue #83106, Mesh become Transparent in Cycles with HDRI
 Referenced by issue #83029, VSE movie strips: time delatation with sawtooth curve - possibly source timestamp deviations?
 Referenced by issue #82992, Grease pencil eyedropper doesn't sample correct vertex color.
+Referenced by issue #82947, bpy.context.window_manager.progress_end() does not properly change the icon back to its original state. (seems to do nothing)
