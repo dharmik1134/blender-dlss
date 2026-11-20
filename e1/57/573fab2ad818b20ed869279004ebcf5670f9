@@ -11,3 +11,4 @@ Referenced by issue #79891, Using python handlers introduces artifacts with EEVE
 Referenced by issue #79870, Blender 2.90 HDRI
 Referenced by issue #79859, MacOS EEVEE 2.90 crash on second render
 Referenced by issue #79533, Crash when opening file
+Referenced by issue #77683, Crash when trying to bake texture
