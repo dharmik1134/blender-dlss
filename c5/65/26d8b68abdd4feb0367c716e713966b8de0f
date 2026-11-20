@@ -5,3 +5,4 @@ Referenced by issue #73128, Extremely slow vertex paint, depending on mesh polyc
 Referenced by issue #73129, Sculpt mode: freezes after each stroke
 Referenced by issue #73123, Eevee Reflection Plane glitches when zoomed into and fades the edges of the view while doing so as well (2.8x)
 Referenced by issue #73111, Bake data of fluid causes crash of Blender
+Referenced by issue #72969, Pose Brush causing Blender to crash in the latest build
