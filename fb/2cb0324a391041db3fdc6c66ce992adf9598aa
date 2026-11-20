@@ -1,2 +1,3 @@
 Referenced by issue #100676, Edge Slide and Vertex slide do not allow manual enetring numbers outside range [0,1] even with clamp off
 Referenced by issue #100250, Decimate modifier gives different result on every evaluation
+Referenced by issue #96935, OIDN silently runs out of memory
