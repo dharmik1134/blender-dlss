@@ -72,3 +72,4 @@ Referenced by issue #153464, Unsync mode:  hiding UV island in 3d vertex mode re
 Referenced by issue #153471, Regression 4.5->5.0 onwards: Adding drivers to linked objects via Python no longer possible
 Referenced by issue #153451, Node Wrangler Preview Node shortcut fails in Shader Editor (Blender 4.4 - 5.0)
 Referenced by issue #153436, My Blender file is suddenly unable to open, system show "Blender has stopped working"
+Referenced by issue #153432, Ambient Occlusion render bug in Cycles
