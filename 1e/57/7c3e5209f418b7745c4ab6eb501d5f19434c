@@ -1,3 +1,4 @@
 Referenced by issue #128551, render view  with Cropped render region result in line offset / distortion with GPU compositor set to GPU
 Referenced by issue #128533, GPv3: Crash in sculpt mode after undo
 Referenced by issue #128534, Python error when using Object - Transform - Align Objects
+Referenced by issue #128537, Error when entering Cycles rendered mode - OptiX OSL
