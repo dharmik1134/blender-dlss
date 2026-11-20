@@ -5,3 +5,4 @@ Referenced by issue #78346, Crash with Assign Shortcut (if operator_context = EX
 Referenced by issue #78302, Mantaflow Smoke Simulation is stretched or renders single colors in cycles.
 Referenced by issue #78264, Auto Render stops working after rendering manually
 Referenced by issue #78265, Auto Render changes the workspace each time you edit object
+Referenced by issue #78211, Zoom to Mouse Position is broken in Node Editor (with Trackpad, macOS)
