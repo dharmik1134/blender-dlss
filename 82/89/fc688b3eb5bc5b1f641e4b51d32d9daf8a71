@@ -71,3 +71,4 @@ Referenced by issue #78493, Crash playing animation with rigid body
 Referenced by issue #78445, Material not showing up when added to object
 Referenced by issue #78449, Crash (Seg Fault) When Rendering Grease Pencil Stroke on Render Farm
 Referenced by issue #78439, Blender 2.83.1 on MacOSX 10.12.6 quits when switching the viewport shading to Material preview or Render preview
+Referenced by issue #78422, 'Child of' constraint for bones.
