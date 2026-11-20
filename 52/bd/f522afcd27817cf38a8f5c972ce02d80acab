@@ -6,3 +6,4 @@ Referenced by issue #70193, Grid floor disappears for orthographic camera with l
 Referenced by issue #70194, VSE: 'Prefetch frames' causes excessive CPU usage whenever there is animation on a strip (freezes when tweaking animation [Graph Editor, Dopesheet, typing in new values])
 Referenced by issue #70196, Viewport rotation frozen at startup due to config and startup/blend state
 Referenced by issue #70180, Batch Rename dialog gets added backslash (escapes valid characters)
+Referenced by issue #70181, Render window
