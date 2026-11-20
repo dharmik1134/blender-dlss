@@ -70,3 +70,4 @@ Referenced by issue #166644, Blender crash on start up
 Referenced by issue #166646, Blender 5.3 crashing
 Referenced by issue #166647, Blender crashes randomly during UV editing
 Referenced by issue #166649, Can't open Blender
+Referenced by issue #166650, Compositor: Scale node produces resolution mismatch
