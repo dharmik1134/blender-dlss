@@ -51,3 +51,4 @@ Referenced by issue #116176, Motion Blur with shape key and alembic files
 Referenced by issue #116173, Extremely slow performance on hair simulations
 Referenced by issue #116151, STL and OBJ not exporting correctly
 Referenced by issue #116138, Hidden Bones cant be active (thus cant be accessed in Outliner)
+Referenced by issue #116113, Thickness brush in Grease Pencil keeps reverting to add effect
