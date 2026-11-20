@@ -60,3 +60,4 @@ Referenced by issue #45818, Crash When Using Cycles
 Referenced by issue #45824, Pie menus doesnt display EnumProperties icons (It did on 2.72)
 Referenced by issue #45806, Crash with the node editor
 Referenced by issue #45795, Non-symetrical bevel issue on edge of inseted face
+Referenced by issue #45771, Camera fly mode is broken on OSX
