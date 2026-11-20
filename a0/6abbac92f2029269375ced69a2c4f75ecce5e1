@@ -5,3 +5,4 @@ Referenced by issue #92721, Alt Cursor Access option broken
 Referenced by issue #92722, Error when saving new render preset
 Referenced by issue #92706, Grease Pencil interpolation do not respect stroke direction
 Referenced by issue #92645, OSL: Blender crashes when activating object with OSL material (still)
+Referenced by issue #81785, Implementation: Modal Key Manipulation Operators
