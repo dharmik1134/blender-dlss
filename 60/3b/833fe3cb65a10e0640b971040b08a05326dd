@@ -21,3 +21,4 @@ Referenced by issue #124065, Dyntopo Draw Face Set changes base mesh color on fi
 Referenced by issue #124066, Dyntopo Draw Face Set ignores mask values
 Referenced by issue #124044, EEVEE: Crash with motion blur - Linux/Mesa/RX7000
 Referenced by issue #124029, Can't add drivers to library overridable linked object attributes
+Referenced by issue #124034, Lightning doesn't work despite being enabled - possibly view layer/collection issue
