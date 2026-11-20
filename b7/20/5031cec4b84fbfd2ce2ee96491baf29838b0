@@ -72,3 +72,4 @@ Referenced by issue #91630, Snap target(snap with) is sync between 3d view edito
 Referenced by issue #91617, eevee with motion blur and time remapping fail render animation
 Referenced by issue #91607, GPencil:  Tint modifier "apply" removes the effect
 Referenced by issue #91568, Hair particle distribution can be extremely slow
+Referenced by issue #91569, Hair Particle Viewport Display on Amount settings look like in the final render in EEVEE. (Cycles work fine)
