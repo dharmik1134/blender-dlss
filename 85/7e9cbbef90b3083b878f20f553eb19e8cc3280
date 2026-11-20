@@ -1,2 +1,3 @@
 Referenced by issue #133969, Grease Pencil: Crazyspace handling broken for bezier strokes (e.g. Weight painting a posed  stroke doesn't take armature deformation into account, many other tools as well)
 Referenced by issue #133953, Cycles oneAPI renders textures blank
+Referenced by issue #133941, Grease Pencil - Selecting strokes with Python is not updated in 3D View
