@@ -27,3 +27,4 @@ Referenced by issue #67903, GPU Cycles Render Devices Error
 Referenced by issue #67886, Filter icons missing in the outliner even when enabled in the filter dropdown.
 Referenced by issue #67892, particle crash
 Referenced by issue #67879, "Outline selected" not working properly
+Referenced by issue #67866, Slow Subdivision performance in edit mode
