@@ -22,3 +22,4 @@ Referenced by issue #93373, tweak option deselect on nothing
 Referenced by issue #93338, Curve Guide force field causes crash
 Referenced by issue #93315, glColor stated in python reference but is not in OpenGL Wrapper
 Referenced by issue #93298, Rigid body crossing cloth
+Referenced by issue #93284, Python custom empty scale overwrite to 1,1,1
