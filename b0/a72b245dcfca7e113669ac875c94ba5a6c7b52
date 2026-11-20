@@ -33,3 +33,4 @@ Referenced by issue #146484, VSE layer order crash
 Referenced by issue #146465, Nodes modifier does not update/recalculate after python-API change of input socket value
 Referenced by issue #146391, Child losses parent when the parenting in a chain.
 Referenced by issue #146358, Memory spikes, Blender grinds to a halt when simulating hair particle physicc (legacy hair systems)
+Referenced by issue #146301, GREASE PENCIL Join multiple GP
