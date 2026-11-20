@@ -2,3 +2,4 @@ Referenced by commit 50d50337f52, Fix #156996: String To Curves node Truncate mo
 Referenced by commit e7c3ccbf8c3, Fix: Nodes: wrong subversion check in recent commit
 Referenced by issue #157037, Fix #156996: String To Curves node Truncate mode has no Height input
 Referenced by issue #156996, Geometry Nodes: String To Curves node Truncate mode has no Height input
+Referenced by issue #154517, Geometry Nodes: Depsgraph error after loading a String-to-Curves node
