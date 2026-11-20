@@ -4,3 +4,4 @@ Referenced by issue #101118, Regression: Crash in Solidify modifier when adjusti
 Referenced by issue #101055, Move To Line Begin and Reset View operators in the console editor conflict when pressing Home key
 Referenced by issue #101013, Active material not retained when reordering material slots
 Referenced by issue #101019, Build error MacOS 12.5.1 & Blender 3.4 master // Intel MacOS
+Referenced by issue #101004, Regression: Segfault when CTRL key hit
