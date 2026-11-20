@@ -1,2 +1,3 @@
 Referenced by issue #109713, Regression: It is not possible to edit all objects with linked data at the same time
 Referenced by issue #100959, Node editor: Memory leak when moving node with Alt
+Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
