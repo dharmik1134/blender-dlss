@@ -61,3 +61,4 @@ Referenced by issue #112479, Importing a Reference or Background Image & Changin
 Referenced by issue #112467, Blender Instantly Crashes When Rendering Cycles Or Clicking Wrong Setting
 Referenced by issue #112453, Addons in custom scripts path do not get loaded without restarting blender
 Referenced by issue #112457, Sphere/Cylinder Projection Pole Fan setting not applied if loops are not aligned
+Referenced by issue #112459, Wrong count of drones in takeoff
