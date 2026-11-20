@@ -1,1 +1,2 @@
 Referenced by issue #123270, Blender Crash during Optix Denoise
+Referenced by issue #123265, Object "Display As Wire" not work in Viewport with shading.type == 'RENDERED'
