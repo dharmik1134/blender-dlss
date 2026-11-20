@@ -4,3 +4,4 @@ Referenced by issue #111582, Regression: Delete Geometry node can't show vertice
 Referenced by issue #111297, Crash on setting preview image for asset when File Browser is set to 'Maximized Area'
 Referenced by issue #108578, Regression: Crash on detaching noddle with click-drag
 Referenced by issue #108580, Collision on Properties is very badly LAG
+Referenced by issue #108573, Grease Pencil eraser acts as though full pressure was applied when tablet stylus is released
