@@ -24,3 +24,4 @@ Referenced by issue #46299, File Browser Crash while listing big folders in prev
 Referenced by issue #46276, Multiple Track To bone constraint not working in BGE
 Referenced by issue #46223, Open EXR multiview image sequences crash Blender 2.75a and 2.76rc
 Referenced by issue #46217, Baked normal artifacts
+Referenced by issue #46221, Mixed shader Glass and Transparent displayed as solid in render, prerender as wished.
