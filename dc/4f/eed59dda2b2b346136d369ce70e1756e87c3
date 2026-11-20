@@ -3,3 +3,4 @@ Referenced by issue #83397, Drivers on hide_viewport and hide_render are not sho
 Referenced by issue #83380, Audio sync issue with speed control and pitch in VSE
 Referenced by issue #83361, UV Editor does not draw pinned selected UVs as pinned
 Referenced by issue #83354, Linked Datablock File Name Occludes Linked Datablock Name
+Referenced by issue #83355, Driven or keyed states no longer visible on shapekey sliders
