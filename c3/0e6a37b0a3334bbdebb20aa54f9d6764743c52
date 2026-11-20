@@ -8,3 +8,4 @@ Referenced by issue #141252, Drawing anything using grease pencil causes crash
 Referenced by issue #141115, Geometry nodes New Volume Nodes Crash Blender After connect math in simulation Nodes
 Referenced by issue #141101, Refactor: Transform: Unify logic of "orient_axis" and "constraint_axis"
 Referenced by issue #141095, VSE: Resizing the timeline moves around the video thumbnails
+Referenced by issue #141084, VSE equalizer modifier creates crackles in audio when rendered (playback is fine)
