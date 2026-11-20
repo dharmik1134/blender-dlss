@@ -1,3 +1,4 @@
 Referenced by issue #97449, GPU subdivision: Crash on adding subdivision surface modifier
 Referenced by issue #96756, Crash when rendering a second time after saving the image to disk
 Referenced by issue #96717, Merging with  the curve to mesh node destroys the vertex colors
+Referenced by issue #96696, Windows IME: Duplicated character when entering some symbols while in Chinese full width character mode.
