@@ -29,3 +29,4 @@ Referenced by issue #138909, Ctrl+Tab in graph editor does not send you back to 
 Referenced by issue #138716, Texture Image Colorspace Automatic Switch
 Referenced by issue #138717, Orthographic camera movement while auto depth is enabled is odd
 Referenced by issue #138669, Face dots visible outside Clipped Region
+Referenced by issue #138618, Cannot change color of flame using Attribute Color and Color Ramp into Principled Volume of Smoke Domain Material of fire emitter
