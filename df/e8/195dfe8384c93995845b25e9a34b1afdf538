@@ -12,3 +12,4 @@ Referenced by issue #76906, Cache frame range does not go down to 0 in the "Scen
 Referenced by issue #76909, GPencil: Layers with mask(s) are not visible when "in front" option is checked
 Referenced by issue #76890, Performace regression in Blender 2.83 and Blender 2.90 compared with Blender 2.82a
 Referenced by issue #76894, Mesh cage appears outside of Clipping Region in Edit mode in Material and Render preview
+Referenced by issue #76130, Not possible to render smoke simulation in created view layer
