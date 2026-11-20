@@ -35,3 +35,4 @@ Referenced by issue #129443, bpy.ops.paint.sample_color has a ‘merge’ parame
 Referenced by issue #129420, Cycles Light Tree: Artifact on the principled volume shader when sun angle is "0"
 Referenced by issue #129407, Exporting glb file with full backing, and a step different than 1, crashes
 Referenced by issue #129393, Python API: Can not assign bpy.types.Collection as PointerProperty
+Referenced by issue #129383, macOS HiDPi: dragging to the right in the animation player while in full screen doesn't go to the final frame of the video
