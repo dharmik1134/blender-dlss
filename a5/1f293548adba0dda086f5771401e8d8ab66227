@@ -71,3 +71,4 @@ Referenced by issue #128127, Modeling: Dissolve Edge produces wrong result.
 Referenced by issue #128082, Shading: VAT texture per instance animation offset not working
 Referenced by issue #127937, Extensions should provide and option to list required wheels instead of bundling them
 Referenced by issue #127874, Disabling Render causes Rigid Body passive object to render unexpected result
+Referenced by issue #127862, Driver's Breaking from 4.1 to 4.2
