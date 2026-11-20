@@ -43,3 +43,4 @@ Referenced by issue #91975, Weight painting symmetry issues
 Referenced by issue #91948, Lucas Ebbinghaus (Blender is running sluggish and slow after roughly 20 minutes  of run time.
 Referenced by issue #91941, "Whole Character" keying set not working properly with autokey enabled
 Referenced by issue #91929, Crashing randomly
+Referenced by issue #91918, crash on export / import / file saving (xcb)
