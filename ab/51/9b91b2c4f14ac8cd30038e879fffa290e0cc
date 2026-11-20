@@ -18,3 +18,4 @@ Referenced by issue #70558, Eevee: unneccesary viewport re-renders triggered by 
 Referenced by issue #70559, Inset faces tool is fairly inaccurate
 Referenced by issue #70546, QuadriFlow's Preserve Sharp option creates triangle holes
 Referenced by issue #70547, Visual glitches in edit mode after applying Subdivision Surface to torus mesh
+Referenced by issue #70548, Voxel Remesher eventually breaks QuadriFlow usability by creating non-manifolds
