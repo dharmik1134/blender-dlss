@@ -2,3 +2,4 @@ Referenced by issue #99683, too many vertices,fish miss the C select net.
 Referenced by issue #99525, Subdivion Modifier
 Referenced by issue #99519, Microsoft Store Blender 3.2 config folder not in appdata\roaming folder
 Referenced by issue #99192, Animation workspace: Switching between tabs causes viewport to change
+Referenced by issue #99138, Regression: Principled volume in world shader density with texture does not work anymore since 3.2 (Eevee)
