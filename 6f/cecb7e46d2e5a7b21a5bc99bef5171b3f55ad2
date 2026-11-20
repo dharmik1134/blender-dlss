@@ -1,2 +1,3 @@
 Referenced by commit 22206a15928, Fix #110571: Property option 'TEXTEDIT_UPDATE' no longer updates
 Referenced by commit ac764d2498b, Fix: missing type casts after recent c++ conversion
+Referenced by commit ae5682fa105, Fix errors with built options disabled PyAPI C++ refactor
