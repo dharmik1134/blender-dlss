@@ -1,2 +1,3 @@
 Referenced by issue #144322, Geometry Node: Socket structure type infered error.
 Referenced by issue #144280, Viewport Doesn't Update when Applying Pose Asset of Object Level Transforms to an Armature
+Referenced by issue #144288, Poselib Blend Pose Operator Errant Behavior when Dealing with Custom Prop Float Keys
