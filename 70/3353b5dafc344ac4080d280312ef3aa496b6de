@@ -3,3 +3,4 @@ Referenced by issue #125583, Image Plane - Drop Image in Orthographic view not v
 Referenced by issue #120071, Blender 4.1.0 takes a very long time loading a geometry node group with a large number of reroute nodes
 Referenced by issue #119886, Regression: Tilt stops working at CurveToMesh Node
 Referenced by issue #119364, Regression: Geometry Nodes instance object display mode error
+Referenced by issue #119348, Regression: Python: Objects loaded from blend files have default matrices before depsgraph update
