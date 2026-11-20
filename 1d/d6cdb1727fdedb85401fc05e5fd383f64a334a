@@ -1,3 +1,4 @@
 Referenced by issue #129504, Sculpt - Smear brush lags with small sized brushes | Blender version 4.3+
 Referenced by issue #129518, 4.3 Blender Beta crashing when moving drawn grease pencil strokes
 Referenced by issue #129458, Grease pencil "Stroke Depth Order" setting ignored for geometry node output
+Referenced by issue #129445, Unexpected behaviour of matrix attribute inheritance from edge to point domain.
