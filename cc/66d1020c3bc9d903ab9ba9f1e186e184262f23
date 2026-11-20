@@ -78,3 +78,4 @@ Referenced by issue #98599, Dynamic Hair doesn't properly render from cached sim
 Referenced by issue #98586, Bottom keyframes don't show but it shows in the graph editor.
 Referenced by issue #98594, Changing UV smoothing mode in Subdivision Surface in geometry node does not refresh UV Editor View
 Referenced by issue #98575, Issues with HDRIs and render result pixel values that exceed half float limits
+Referenced by issue #98565, Regression: Error in console for unknown/unused BRUSH_PAINT icon
