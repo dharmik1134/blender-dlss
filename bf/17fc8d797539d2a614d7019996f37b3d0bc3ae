@@ -1,3 +1,4 @@
 Referenced by commit aa3ffca8dc9, Fix #119247: Curves: Extra point in evaluated spline of Curves geometry
 Referenced by issue #119346, Fix #119247: Curves: Extra point in evaluated spline of Curves geometry
 Referenced by issue #119304, Assertion triggered when exporting an STL file
+Referenced by issue #119247, Regression: Curves: Extra point in evaluated spline of Curves geometry
