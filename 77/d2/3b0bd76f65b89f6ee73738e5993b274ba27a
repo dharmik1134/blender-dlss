@@ -66,3 +66,4 @@ Referenced by issue #75574, Instant crash: averaging custom normals on model wit
 Referenced by issue #75536, particle_battle_crash
 Referenced by issue #75498, Projected falloff in sculpt mode displaces vertices in wrong direction
 Referenced by issue #75505, Blender crashes when exploring a folder filled with .hdri images
+Referenced by issue #75486, Blender UI dimming slightly while scrolling
