@@ -2,3 +2,4 @@ Referenced by issue #98722, EEVEE: Mixing between a fully transparent and holdou
 Referenced by issue #98663, Crash when rendering with cryptomatte enable
 Referenced by issue #98664, Issue refreshing image sequence when saving
 Referenced by issue #98565, Regression: Error in console for unknown/unused BRUSH_PAINT icon
+Referenced by issue #98551, Array modifier doesn't work on Z axis with plane meshes
