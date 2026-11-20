@@ -2,3 +2,4 @@ Referenced by issue #87688, Crash when current frame is used as driver
 Referenced by issue #87673, shiney objects objects are black in evee
 Referenced by issue #87656, Hitting 'Save' (command-s) sometimes crashes blender 2.93 and 3.0
 Referenced by issue #87648, Cancelling changes in geometry nodes results in 3D viewport incorrectly displaying the object
+Referenced by issue #87568, Problem with the world background strength
