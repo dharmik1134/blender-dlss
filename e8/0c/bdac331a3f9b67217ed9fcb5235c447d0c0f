@@ -17,3 +17,4 @@ Referenced by issue #65528, Armature with bbone keyframes from 2.79, can't trans
 Referenced by issue #65531,  Blender 2.8 internal error app freezes
 Referenced by issue #65533, Dyntopo Constant Detail crash
 Referenced by issue #65515, Blender 2.8 - prop_search UI alignement with  use_property_split is glitching
+Referenced by issue #65520, Assigning Material a second time crashes Blender
