@@ -1,3 +1,4 @@
 Referenced by issue #150556, Multires mesh with wireframe mode and hidden faces results in corrupt display
 Referenced by issue #147009, Weight Painting: Normalize All fails with ERROR All groups are locked
 Referenced by issue #143753, Grease Pencil: Assert when opening 4.5 blend file in 5.0
+Referenced by issue #143739, Curves Edit Mode: Redo duplicate move broken
