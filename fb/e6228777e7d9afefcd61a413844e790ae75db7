@@ -92,3 +92,4 @@ Referenced by issue #162997, Cycles viewport stutters when cursor wrapping occur
 Referenced by issue #163001, Naming and moving bone collection deactivates it
 Referenced by issue #163004, regression: numpy.array(Matrix) is no longer c-contiguous in 5.1+
 Referenced by issue #162989, shift+click on a folder icon doesnt open the OS file browser when you have suffix for the file name in the address (ex: "S:\WIP\client\vid1" )
+Referenced by issue #162991, EEVEE: Zero-Radius lights create a specular highlight on Zero-Roughness surfaces
