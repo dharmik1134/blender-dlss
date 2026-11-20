@@ -2,3 +2,4 @@ Referenced by issue #82615, in sculpt mode is impossible to cancel the -Extract 
 Referenced by issue #82613, Applying mirror modifier doesn't work with mesh-deform data
 Referenced by issue #82540, UV Smart Project works wrong
 Referenced by issue #82542, 2.91 Boundary brush crash
+Referenced by issue #81651, New boolean - wrong result if part of mesh is hidden in Edit mode
