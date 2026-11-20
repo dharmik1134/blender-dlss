@@ -32,3 +32,4 @@ Referenced by issue #65969, Dyntopo checkbox
 Referenced by issue #65970, Blender crashes on Screw Modifier
 Referenced by issue #65955, Grease Pencil: drawing shapes on surface causes intense viewport flickering
 Referenced by issue #65959, Alembic import issue with multiple materials on a mesh
+Referenced by issue #65944, ColoRamp value change from 0.501 to higher value results in slowdown and shading error
