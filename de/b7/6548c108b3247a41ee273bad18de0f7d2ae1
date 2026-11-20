@@ -4,3 +4,4 @@ Referenced by issue #79764, Rigid body primitive capsule is broken
 Referenced by issue #79549, Blender is crashing opening files made in previous few builds
 Referenced by issue #79544, No sound in video sequencer preview
 Referenced by issue #78520, EEVEE viewport isn't updating when adding or connecting new nodes to a material.
+Referenced by issue #74763, Mantaflow: Animating smoke color affects existing smoke
