@@ -8,3 +8,4 @@ Referenced by issue #149663, Modeling: Bug using snapping when there are other o
 Referenced by issue #149653, The "Face Orientation" function doesn't work fine.
 Referenced by issue #149636, Preferences window glitching
 Referenced by issue #149615, Objects can't be linked to scene if they are linked to .blend file through collection
+Referenced by issue #149617, Collection will be added to scene twice if it is appended, deleted, then linked under certain conditions
