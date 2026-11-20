@@ -5,3 +5,4 @@ Referenced by issue #99816, Renaming Atrribute in the data panel does not accont
 Referenced by issue #99819, Edit Bone Name = Crash
 Referenced by issue #99820, Missing library / broken link warning does not go away when the broken link resolved and reloaded
 Referenced by issue #99821, shift control left mouse click on mac does not open viewer node in shader nodes anymore
+Referenced by issue #99794, Regression: Unwrap fails with a single selected face
