@@ -16,3 +16,4 @@ Referenced by issue #62748, Blender won't let me choose any object for editing
 Referenced by issue #62731, Blender crashes after opening material tab.
 Referenced by issue #62733, Material Alpha Hashed and Clip can't Transparent Contact shadows
 Referenced by issue #62738, transparent alpha planes not effected by depth of field
+Referenced by issue #62637, Can't move hidden objects into collections with hotkey M
