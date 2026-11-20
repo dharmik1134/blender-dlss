@@ -18,3 +18,4 @@ Referenced by issue #65410, Sculpting using node texture brush and 'Threaded Scu
 Referenced by issue #65411, Change sculpt mode to other workspace or draw mode get wrong displace mesh
 Referenced by issue #65414, install_deps.sh script fails to download boost from source forge.
 Referenced by issue #65415, Material preview noise
+Referenced by issue #65383, UI graphics glitches on macOS with Intel HD 4000
