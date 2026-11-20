@@ -47,3 +47,4 @@ Referenced by issue #47756, RGB Curves node kills HDR values?
 Referenced by issue #47763, 2.77 RC2 (Fluid) Particle Baking slower compared to 2.67b.
 Referenced by issue #47746, Improper or Sub-optimal Lighting Results with Clamp Direct (Cycles)
 Referenced by issue #47751, Blender 2.77+2.77~rc1~1456489967
+Referenced by issue #47753, [BI] 2.77 World texture has no reaction to parented camera rotation
