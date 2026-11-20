@@ -1,3 +1,4 @@
 Referenced by issue #157200, Blender 5.2a tooltip Bug!?
 Referenced by issue #157158, Crash when opening up pre-5.2 files
 Referenced by issue #157138, Wayland: Cursor disappears when interacting with 3D viewport directly after launch
+Referenced by issue #157048, Assertion failure in BindSpaceStorageBuffers::get with Vulkan backend
