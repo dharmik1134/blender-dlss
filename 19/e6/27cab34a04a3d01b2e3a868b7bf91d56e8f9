@@ -12,3 +12,4 @@ Referenced by issue #41406, Smear bug
 Referenced by issue #41335, Blender hair clamp error with texture map to density
 Referenced by issue #41171, Hang on switch to edit mode
 Referenced by issue #41078, Warped UV Layout
+Referenced by issue #41065, Audio decoding fails on some video container formats
