@@ -59,3 +59,4 @@ Referenced by issue #112489, Regression, Edge split node doesn't split edges wit
 Referenced by issue #112476, object monitor and menu bar flickers when i move move my cursor
 Referenced by issue #112479, Importing a Reference or Background Image & Changing the Depth
 Referenced by issue #112467, Blender Instantly Crashes When Rendering Cycles Or Clicking Wrong Setting
+Referenced by issue #112453, Addons in custom scripts path do not get loaded without restarting blender
