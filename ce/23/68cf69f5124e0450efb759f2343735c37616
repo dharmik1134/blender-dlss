@@ -6,3 +6,4 @@ Referenced by issue #69211, Outliner doesnt preserve selected or active state wh
 Referenced by issue #69191, Alembic Import: Visibility
 Referenced by issue #69193, Moving origin of Empty Objects Crash Blender
 Referenced by issue #69122, bpy.ops.screen.area_join() crash
+Referenced by issue #69095, Having Cache Tab open crashes blender
