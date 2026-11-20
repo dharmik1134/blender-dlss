@@ -12,3 +12,4 @@ Referenced by issue #128646, GPv3 API : multiple problem using `stroke.select` w
 Referenced by issue #128633, Using gizmo to adjust image empties does not immediately update the corresponding values in its properties
 Referenced by issue #128635, Snake Hook Brush doesn't take texture into consideration
 Referenced by issue #128636, Vulkan crashes on startup
+Referenced by issue #128624, Vulkan: Auto depth doesn't work properly
