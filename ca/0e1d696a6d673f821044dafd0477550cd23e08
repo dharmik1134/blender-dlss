@@ -1,1 +1,2 @@
 Referenced by commit 05caad5ac73, Fix: Vulkan: Missing layout transitions of layered attachments
+Referenced by issue #165788, Fix: Vulkan: Missing layout transitions of layered attachments
