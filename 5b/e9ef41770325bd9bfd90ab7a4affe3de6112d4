@@ -94,3 +94,4 @@ Referenced by issue #85544, Inset Boundary Not Working When Turned Off
 Referenced by issue #85524, on Mac: while doing "Blender 2.9 Beginner Tutorial - Part 1" on YouTube I get "Segmentation fault: 11"
 Referenced by issue #85528, Material crash
 Referenced by issue #85531, Blender crashes when changing scenes
+Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
