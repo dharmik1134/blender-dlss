@@ -6,3 +6,4 @@ Referenced by issue #116031, EEVEE Next: Nishita sky does not work
 Referenced by issue #115925, Accessing material panel after switching to EEVEE Next crashes Blender
 Referenced by issue #115909, Walk Navigation: Up and Down is interrupted by WASD
 Referenced by issue #115899, Regression: Semi-transparent gap between node header and node content
+Referenced by issue #115857, Crash after adding UV Project modifier after realizing instances
