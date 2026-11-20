@@ -3,3 +3,4 @@ Referenced by issue #62450, Undo crash after hiding object in edit mode
 Referenced by issue #62439, No particle position updates when rendering animation using cycles + motion blur + center on frame
 Referenced by issue #62425, Header collapsed instead of the Top Bar
 Referenced by issue #62416, Wrong color distribution on the UV-strech map
+Referenced by issue #62417, Poorly visible mouse cursor in Edit Mode when activated High Dynamic Range (HDR) and Wide Color Gamut (WCG)  in Windows 10.
