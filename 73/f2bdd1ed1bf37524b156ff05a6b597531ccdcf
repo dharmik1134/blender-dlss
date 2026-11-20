@@ -4,3 +4,4 @@ Referenced by issue #127281, Sculpt: Crash with cloth brush on multires level 7
 Referenced by issue #127279, Sculpt: Some parts of mesh can't be sculpted on 6 level of multires
 Referenced by issue #127280, Sculpt: Crash on some brushes with 6 level multires
 Referenced by issue #127259, Regression: Sculpt: Hovering with pose brush on dense mesh freezes Blender
+Referenced by issue #127260, Sculpt: Crash when using cloth brush on dense plane
