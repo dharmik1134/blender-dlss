@@ -39,3 +39,4 @@ Referenced by issue #112835, Exploding mesh in render
 Referenced by issue #112742, Color Space override in file output node does not override scene colors
 Referenced by issue #112724, APPLINK OBSELETE VS 3D COAT TEXTURA
 Referenced by issue #112720, Software crash switching to Material Preview
+Referenced by issue #112683, context.annotation_data isn't set to nullptr when the last annotation layer is deleted
