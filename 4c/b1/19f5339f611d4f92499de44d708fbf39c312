@@ -4,3 +4,4 @@ Referenced by issue #104898, Gpencil: Rotation in texture Mapping modifier don't
 Referenced by issue #104899, Gpencil: rotation of dots or square line type (stroke  material) act weird if we add subdivision modifier
 Referenced by issue #104864, GPencil: Sculpt Automasking broken
 Referenced by issue #104841, Cycle no longer takes into account the Sharp in blender 3.5 Beta
+Referenced by issue #104824, GPencil: natural drawing building with 1 subdivision make animation slower too much that must be
