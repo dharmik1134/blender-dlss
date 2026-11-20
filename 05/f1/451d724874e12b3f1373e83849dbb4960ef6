@@ -12,3 +12,4 @@ Referenced by issue #64560, Properties Editor - Missing properties when pinning 
 Referenced by issue #64561, Bump Node in Cycles (Normal input) - strange result after 2.80.61
 Referenced by issue #64541, Color EXR in bump node crash Cycles
 Referenced by issue #64543, Viewport render doesn't apply AA from Workbench
+Referenced by issue #64544, Boolean modifier difference not working properly, when plane's vertex is on the other mesh's edge.
