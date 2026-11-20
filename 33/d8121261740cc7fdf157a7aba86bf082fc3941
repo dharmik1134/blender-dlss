@@ -58,3 +58,4 @@ Referenced by issue #131889, Grease Pencil select strokes by Material in Point S
 Referenced by issue #131890, blender keeps crashing when I go into sculting mode.
 Referenced by issue #131880, Front Faces only creates artifacts with multress modifier
 Referenced by issue #131858, Lost transparency when using transparent BSDF and save the rendered image
+Referenced by issue #131859, Extensions: "Access is denied" on Windows when uninstalling specific extension
