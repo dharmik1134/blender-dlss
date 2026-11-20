@@ -3,3 +3,4 @@ Referenced by issue #156987, Cleanup: quite "unused variable" warning
 Referenced by issue #156892, Regression: EEVEE with Vulkan when rendering complex shaders
 Referenced by issue #156840, Free Style, Edge Type Section Doesn't Work Correctly
 Referenced by issue #137983, Release note tools: List of bug fixes per release override
+Referenced by issue #122181, Rotating in 5 degree increments returns a non-integer amount
