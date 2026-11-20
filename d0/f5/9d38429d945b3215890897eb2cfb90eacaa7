@@ -2,3 +2,4 @@ Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused b
 Referenced by issue #85298, Cycles: Noisy image output is drastically different than the Combined image even with no denoising in use
 Referenced by issue #85259, Multiscatter GGX artefacts for rough glass
 Referenced by issue #85265, Bevel harden normals affects value of the random per island geometry node
+Referenced by issue #85225, A.N.T. Landscape broken mesh generation
