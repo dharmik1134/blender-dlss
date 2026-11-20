@@ -8,3 +8,4 @@ Referenced by issue #91755, Eevee not rendering any of the texture nodes in Prin
 Referenced by issue #91757, Generated UV texture coordinates produces no texture coordinates in Eevee
 Referenced by issue #91746, EEVEE - procedural textures produce pink (no texture) result if vector input has nothing plugged in.
 Referenced by issue #91729, Cycles Illegal address on CUDA/OptiX GPU when overclocking GPU Core Clock
+Referenced by issue #91733, error Cycles X when trying to render images with volumetric and shadow catcher object
