@@ -1,3 +1,4 @@
 Referenced by issue #102211, Hold Split in video sequence editor is unpredictable
 Referenced by issue #102149, Problem with Hard Split function in Video Sequencer
 Referenced by issue #101447, VSE: Hard cut does not cut correctly cut strip when speed factor is greater than 1 or differing framerates
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
