@@ -51,3 +51,4 @@ Referenced by issue #128982, Regression: Icons don't display on custom nodes any
 Referenced by issue #128965, App Closing on Me
 Referenced by issue #128954, Effect strip does not blend with its children
 Referenced by issue #128935, Crash on setting preview range to selected with no keyframes selected
+Referenced by issue #128911, render crash
