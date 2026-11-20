@@ -3,3 +3,4 @@ Referenced by issue #85519, Smooth brush don't work properly
 Referenced by issue #84739, Crash with curve brush in sculpt mode
 Referenced by issue #84702, Crash with attribute color ramp node
 Referenced by issue #84650,  CPU render + OptiX denoiser leaves empty tiles unprocessed (Blender from Master)
+Referenced by issue #84645, Mouse pointer moves when clicking selector
