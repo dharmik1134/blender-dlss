@@ -2,3 +2,4 @@ Referenced by issue #87631, Segfault on undo-ing mode switching and bone duplica
 Referenced by issue #82386, Snap + Axis lock gives unexpected results
 Referenced by issue #82337, 3D viewport Grid in does not adapt to Cycles mesh displacement
 Referenced by issue #82336, Generated and UV texture coordinates not generated when no surface output is connected
+Referenced by issue #82321, Parenting dont work .
