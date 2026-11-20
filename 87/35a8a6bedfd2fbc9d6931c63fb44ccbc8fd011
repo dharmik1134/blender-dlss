@@ -3,3 +3,4 @@ Referenced by issue #123943, "page_up"and"page_down" no longer sorts key frame c
 Referenced by issue #123583, sculpt mode face sets no longer visible in material preview mode
 Referenced by issue #123327, Regression: ACCESS VIOLATION for operators using class properties
 Referenced by issue #123146, EEVEE-Next: Mesh see-through in edit mode with orthographic material preview and render preview
+Referenced by issue #122786, Multiresolution > Apply Base produces garbled meshes
