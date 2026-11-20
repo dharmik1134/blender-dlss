@@ -1,2 +1,3 @@
 Referenced by issue #85750, Camera background movieclips are not visible if "Viewport Shading" is set to "Rendered"
 Referenced by issue #85709, Offscreen rendering with bgl.glEnable(bgl.GL_DEPTH_TEST) results in black images (affects Windows only)
+Referenced by issue #85698, Blender crashes when rendering with OpenCL
