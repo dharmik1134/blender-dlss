@@ -1,3 +1,4 @@
 Referenced by commit 42643cec76b, Modifiers: keep active state in "Copy Modifiers to Selected Objects"
 Referenced by issue #157712, Modifiers: keep active state in "Copy Modifiers to Selected Objects"
 Referenced by issue #121286, UI: Add Modifiers submenu to 3D view header
+Referenced by issue #119905, Unable to copy Hook modifiers via API
