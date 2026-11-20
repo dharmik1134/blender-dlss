@@ -1,2 +1,3 @@
 Referenced by issue #112793, FBX not importing some shapekeys
 Referenced by issue #112715, blender4.0.  Hard edge around light source when increasing light radius inside principled volume shader (cycles)
+Referenced by issue #112675, Workbench shadows disappear and reappear depending on what's selected.
