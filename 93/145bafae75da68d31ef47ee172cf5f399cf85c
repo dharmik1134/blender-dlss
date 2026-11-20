@@ -6,3 +6,4 @@ Referenced by issue #164054, Selecing objects in the 3D Viewport does not desele
 Referenced by issue #164056, Curve Sculpt Mode: Density brush overlay is broken (HDR)
 Referenced by issue #164046, Objects with library override do not receive updates to linked material slot list
 Referenced by issue #164034, Python gpu: Inconsistency in storage_buf API
+Referenced by issue #162362, Compositor: Track CPU/GPU float precision mismatches
