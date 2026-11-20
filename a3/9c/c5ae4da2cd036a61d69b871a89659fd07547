@@ -1,2 +1,3 @@
 Referenced by issue #77559, Scale to zero in object mode unable to select
 Referenced by issue #77488, Crash on duplicated workspace window
+Referenced by issue #77448, Camera Solver Constraint not working (2.83.0 and 2.90.0)
