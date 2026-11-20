@@ -15,3 +15,4 @@ Referenced by issue #97100, Color Attribute tab: Type and domain don't scale cor
 Referenced by issue #97102, Bloom not visible after saving on transparent areas
 Referenced by issue #97103, Bevel when part of mesh is hidden results sometimes in wrong selection of vertices
 Referenced by issue #97092, LightGroups & big render resolution results in Hardware failure & macOS crash incl. reboot
+Referenced by issue #97076, Crash on Mac version 12.3.1 when setting 'Material Preview' mode
