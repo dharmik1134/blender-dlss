@@ -5,3 +5,4 @@ Referenced by issue #141899, Crash in 'VKResourceStateTracker::get_buffer_and_in
 Referenced by issue #141901, White outline appears around objects overlapping with Empty Image background
 Referenced by issue #141903, Blender doesn't show the rendering sampling status
 Referenced by issue #141874, Blender crashes on Start up
+Referenced by issue #141777, Blender crashes on exit closing a non-focused window (OpenGL backend + Wayland?)
