@@ -9,3 +9,4 @@ Referenced by issue #59783, convert GP stroke to geometry is not working
 Referenced by issue #59785, Curve modifier does not update in realtime in object mode
 Referenced by issue #59771, Lights not rendering in final animation
 Referenced by issue #59772, No anti-aliasing when rendering freestyle with eevee
+Referenced by issue #59597, Blender 2.80 (sub 39): Crashes at Shading tab
