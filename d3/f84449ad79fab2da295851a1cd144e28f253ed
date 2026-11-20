@@ -13,3 +13,4 @@ Referenced by issue #141602, Custom normals affect Shrinkwrap position
 Referenced by issue #140445, [Geometry Nodes] - Set Mesh Normal removes sharpness information on all mesh data, even joined, unaffected Geometry
 Referenced by issue #139259, Free custom normals on face domain doesn't work with Cycles
 Referenced by issue #137167, Fix #137145: Crash when enabling Auto Normalize in Weight Paint mode
+Referenced by issue #137145, Crash when enabling Auto Normalize in Weight Paint mode
