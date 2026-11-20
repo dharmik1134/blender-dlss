@@ -16,3 +16,4 @@ Referenced by issue #140721, FBX Export doesnt store Rest/Bindpostions/Stance
 Referenced by issue #140719, Default Preset protection interacts with custom Presets, leading to them not being deletable.
 Referenced by issue #140287, Keyframe Snapping Outside of Timeline Editor "Preview Range" glitches Graph Editor's Normalized curves
 Referenced by issue #139693, Crash when trying to open preferences
+Referenced by issue #139694, Crashing/shutting down when open Preferences
