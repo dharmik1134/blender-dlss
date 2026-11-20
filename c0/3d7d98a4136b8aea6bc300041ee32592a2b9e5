@@ -30,3 +30,4 @@ Referenced by issue #129762, can no longer open a file without a crash report
 Referenced by issue #129726, Selecting multiple UV islands at once hangs
 Referenced by issue #129647, Python API: Can to achieve the Grease Pencil Annotation functionality in Blender 4.3 with new API
 Referenced by issue #129653, Uneven distance of either measurement or moving
+Referenced by issue #129598, Geometry Nodes: Bad alignment of float4x4 in Resample Curve node cause the crash
