@@ -2,3 +2,4 @@ Referenced by issue #149192, Baking in 5.0 Beta
 Referenced by issue #148817, New Group Nodes Share Identical Type and bl_idname in Blender 5.x
 Referenced by issue #148804, Movie Clip editor overlay is disabled by default
 Referenced by issue #148769, Grease Pencil Fill Tool "Unable to fill closed areas" when reference is on different layer (Despite Advanced->Layers being set to 'Visible')
+Referenced by issue #148776, Lag when using Radius/Depth/Size slider in add object context menu
