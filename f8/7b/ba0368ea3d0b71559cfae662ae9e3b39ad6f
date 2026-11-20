@@ -6,3 +6,4 @@ Referenced by issue #65372, Can't turn off Freestyle line anti-aliasing in Eevee
 Referenced by issue #65374, Disabling "Show Emitter," still displays emitter object in render preview (Cycles & Eevee)
 Referenced by issue #65364, Corrupted mesh display on macOS
 Referenced by issue #65218, Crash during Weight Paint mode when switching view modes after zoom
+Referenced by issue #62282, Multires: normals not updating when using smooth shading
