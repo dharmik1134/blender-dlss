@@ -2,3 +2,4 @@ Referenced by issue #101393, Regression: Vertex Crease operator does not create 
 Referenced by issue #101383, Certain world shader node crashes Blender on EEVEE render/preview
 Referenced by issue #101359, Search menu slow to load
 Referenced by issue #101361, Regression: Collapsed multi-input sockets not collapsing noodles
+Referenced by issue #101340, Regression: Crease values are lost after some modifiers
