@@ -9,3 +9,4 @@ Referenced by issue #152909, EEVEE: Raytracing Doesn't Render At 1 Sample (No Wa
 Referenced by issue #152860, EEVEE Shadows Drop in Resolution per Distance
 Referenced by issue #152861, EEVEE Renderer starts to pixelate when Focal Length Exceeds #
 Referenced by issue #152567, Decimal point fails on first input with Microsoft Chinese Input (IME)
+Referenced by issue #152537, Many tooltips are only translated when the 'Interface' checkbox is checked (not 'Tooltips')
