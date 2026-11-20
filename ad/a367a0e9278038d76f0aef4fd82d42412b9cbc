@@ -6,3 +6,4 @@ Referenced by issue #147488, Surface deform modifier breaks when you add a colli
 Referenced by issue #132967, Geometry Nodes 4.3.1 Named Atribute read fails between two meshes
 Referenced by issue #130929, Fix #130606: Crash when switching workspace
 Referenced by issue #130649, Fix #130606: Crash when switching workspace
+Referenced by issue #129948, Fix #129871: converting linked text to mesh results in empty mesh
