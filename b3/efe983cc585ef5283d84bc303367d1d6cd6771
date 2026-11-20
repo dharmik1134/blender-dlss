@@ -32,3 +32,4 @@ Referenced by issue #150110, Terrible "logistics" of collection exporters
 Referenced by issue #150100, Cannot Edit File Save as Name
 Referenced by issue #150096, Problems with the compositor in Blender 4.5.4
 Referenced by issue #150080, Sculpting mesh deformed by bendy bones behaves unpredictably.
+Referenced by issue #150087, Blender freezes when you call the operator Select Overlap in UV Editor
