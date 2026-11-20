@@ -97,3 +97,4 @@ Referenced by issue #110967, 3.6 FBX exporter loses material data on meshes whic
 Referenced by issue #110942, Can't open .blend file with 3.6.1
 Referenced by issue #110951, Geometry node Mesh to Curve removes active state of active Color Attribute
 Referenced by issue #110934, There is no "vertex color" node
+Referenced by issue #110905, Cycles: Persistent Data option corrupt geometry nodes instance meshes with changed normals
