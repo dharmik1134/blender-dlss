@@ -1,1 +1,2 @@
 Referenced by commit faa17d90727, Fix #166082: leaving full-screen lost maximized state on Wayland
+Referenced by issue #166211, Fix #166082: toggling out of full-screen lost maximized state
