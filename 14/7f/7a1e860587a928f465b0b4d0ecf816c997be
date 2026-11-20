@@ -1,2 +1,3 @@
 Referenced by issue #47890, Masking vertices in weight paint doesn't work with subsurf
 Referenced by issue #47517, "Show Weights" in Edit mode does not work in conjunction with a "Vertex Weight Proximity" Modifier
+Referenced by issue #47385, Subsurf texture display broken in weight paint mode
