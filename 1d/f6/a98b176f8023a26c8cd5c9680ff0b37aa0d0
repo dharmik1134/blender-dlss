@@ -11,3 +11,4 @@ Referenced by issue #62236, Blender Crash when Painting Through Texture Paint Wi
 Referenced by issue #62222, Round objects with too many subdivisions become invisible in wireframe mode
 Referenced by issue #62226, Extremely often crashes with EVEE/shaderToColor/Emissive
 Referenced by issue #62209, TexturePaint -> Texture Slot can not be selected
+Referenced by issue #62199, Incorrect bpy.data.screens[..] behavior
