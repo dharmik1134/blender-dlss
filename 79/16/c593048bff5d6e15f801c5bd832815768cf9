@@ -2,3 +2,4 @@ Referenced by issue #84475, Outliner doesn't update after adding a mesh with a s
 Referenced by issue #84419, subdivision surface with UV smooth "keep corners" destroys UV/seams
 Referenced by issue #84255, blender crashes often (in nvoglv64.dll) when switching Z pie menu Wireframe
 Referenced by issue #84216, Drawing a paintcurve [vertexpaint / weightpaint] fails
+Referenced by issue #84208, Drawing a paintcurve [all paintmodes] asserts
