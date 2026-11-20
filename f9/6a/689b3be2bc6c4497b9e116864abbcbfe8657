@@ -3,3 +3,4 @@ Referenced by issue #75925, Menu Search: Skin Resize missing from menus.
 Referenced by issue #75873, Blender 2.90 alpha crashes at startup
 Referenced by issue #75875, MixRGB Color Burn and Color Dodge break HDRs even when Fac=0
 Referenced by issue #75876, Changing value affects hue & saturation in 3D view gradient color sliders
+Referenced by issue #75860, Faulty selection when zoomed-out
