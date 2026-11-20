@@ -1,3 +1,4 @@
 Referenced by commit f9c7c8fdcbd, Fix #146670: Disabled key-map items lost when loading old preferences
 Referenced by commit 4c3e91e5f56, Fix T96520 Node editor: Tweak fails with unselected nodes
 Referenced by commit d4bdf219296, Fix T96701: RMB select fails to show gizmo on mouse button release
+Referenced by commit fb875786987, Fix T96255: Node socket fails to drag
