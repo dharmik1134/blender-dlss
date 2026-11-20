@@ -81,3 +81,4 @@ Referenced by issue #160789, Moving Material down in slot causes blender to cras
 Referenced by issue #160779, Scatter On Surface Modifier: "Scatter On Instances" Not Working In Conjunction With A Distribution Mask
 Referenced by issue #160781, Geometry Nodes Crash choosing which Instances to generate as Grease Pencil Layers.
 Referenced by issue #160745, Python: tessellate_polygon() returns wrong vertex indices
+Referenced by issue #160749, Transformation values in viewport do not update if scene is used in VSE
