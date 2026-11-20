@@ -1,1 +1,2 @@
 Referenced by issue #98583, Appending a particle system pulls in an unused collection
+Referenced by issue #98558, Regression: Crash when using island selection in UV editor
