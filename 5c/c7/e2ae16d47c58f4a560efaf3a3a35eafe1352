@@ -1,1 +1,2 @@
 Referenced by issue #75919, Undo system: Debug assert while undoing several operations
+Referenced by issue #74262, Cycles render hangs on Linux and AMD Radeon RX 5700 XT
