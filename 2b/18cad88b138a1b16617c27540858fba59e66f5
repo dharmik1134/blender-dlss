@@ -51,3 +51,4 @@ Referenced by issue #134207, Slide Relax brush has changed behavior in Blender 4
 Referenced by issue #134182, Tweaking NLA strip causes datablock to disappear (when "Include Missing NLA" is off)
 Referenced by issue #134165, Inaccurate description of material.new() operator
 Referenced by issue #134120, Rigid body crash when updating simulation in render depsgraph
+Referenced by issue #134116, x
