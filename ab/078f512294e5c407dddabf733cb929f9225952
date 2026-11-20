@@ -4,3 +4,4 @@ Referenced by issue #145401, New Curves will lose some of the original material 
 Referenced by issue #145402, Cyclic New Curve type is rendered Non-Cyclic in Cycle
 Referenced by issue #145388, Pose Library Add-on (Built-in): Cannot browse directories when opening a new file with Armature object selected
 Referenced by issue #145351, Cycles Volume: Negative values and bright spots
+Referenced by issue #145353, Linear Cubic Volume interpolation not consistent (Cycles, Volume)
