@@ -71,3 +71,4 @@ Referenced by issue #67066, Failed to open a new window
 Referenced by issue #67069, Hair particle  disconnect and then reconnect results in mess in children hairs
 Referenced by issue #67070, Particle Texture Mapping Coordinates
 Referenced by issue #67072, uv sphere turned block?
+Referenced by issue #67075, API/BPY: visible_get() throws an exception if the object is Excluded from View Layer
