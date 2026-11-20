@@ -1,1 +1,2 @@
 Referenced by commit 32d4623f446, Cleanup: alias: use const, remove unused variable.
+Referenced by issue #141186, File open dialog resolves symlinks to their final location
