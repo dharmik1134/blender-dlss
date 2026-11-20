@@ -36,3 +36,4 @@ Referenced by issue #112913, OBJ Exports a single curve with depth as multiple o
 Referenced by issue #112922, Bevel + Weld modifer Crash
 Referenced by issue #112880, Blender lockup/stops responding on Pop!_OS 22.04
 Referenced by issue #112856, Nodes: Can't select Reroute nodes
+Referenced by issue #112838, Regression: Crashes default cube scene when rendering
