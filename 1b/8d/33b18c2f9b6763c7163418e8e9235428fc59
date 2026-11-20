@@ -89,3 +89,4 @@ Referenced by issue #90097, Blender crashing after opening .blend file.
 Referenced by issue #90086, Different AO results between apple M1 and intel
 Referenced by issue #90064, Library override and shapekey bug?
 Referenced by issue #90069, Bake's Ray Distance only considers one side of the face
+Referenced by issue #90053, Cycles rendering world origin extremely slow when using hair particle system with density maps (no, really!)
