@@ -2,3 +2,4 @@ Referenced by issue #129194, EEVEE NEXT: Motion Blur artifacts with  certain geo
 Referenced by issue #129173, Color Attribute pallet option doesn't show on menu click, only in Tool Options
 Referenced by issue #129162, High idle CPU usage with PulseAudio in Linux
 Referenced by issue #129142, GPv3: Select box tool only selecting one handle of Bezier type curves
+Referenced by issue #129143, GPv3: Click-selecting points or handles or Bezier typed curves doesn't work.
