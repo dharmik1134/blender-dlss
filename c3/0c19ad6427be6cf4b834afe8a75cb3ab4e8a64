@@ -4,3 +4,4 @@ Referenced by issue #135523, Pose Mode Motion Paths is not honouring Selected Ke
 Referenced by issue #135503, bug with wipe transition in VSE
 Referenced by issue #135471, FILL TOOL not fiiling propelly
 Referenced by issue #135462, Blender seems to freeze when importing a large configuration file from a previous version
+Referenced by issue #135439, NLA: Grease Pencil Layers Groups don't get visibility enabled by NLA strips
