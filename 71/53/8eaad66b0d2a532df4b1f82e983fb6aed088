@@ -10,3 +10,4 @@ Referenced by issue #70983, multiresolution modifier artifacts at 4 subdivision 
 Referenced by issue #70986, NLA strip Animated Influence does not respect Default Interpolation
 Referenced by issue #70987, Shift Click on Hide in outliner cause Blender 2.81 to crash
 Referenced by issue #70988, Ambient Occlusion black artefact issues when moving object too far in 3d space
+Referenced by issue #70864, Edit-mesh separate by loose parts stuck indefinitely
