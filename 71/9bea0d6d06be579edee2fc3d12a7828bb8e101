@@ -5,3 +5,4 @@ Referenced by issue #84744, Toggling between Material Preview and Rendered mode 
 Referenced by issue #84702, Crash with attribute color ramp node
 Referenced by issue #84675, Batch Rendering Crashes if EEVEE set in scene
 Referenced by issue #84677, NLM denoiser with large tiles causes instant crash and exit.
+Referenced by issue #84663, Blending Vertex Color when baking to it on UV seams (Bug or missing feature)
