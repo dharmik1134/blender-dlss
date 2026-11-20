@@ -1,2 +1,3 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #153034, Viewport Render Region Cropping (Broken Again)
+Referenced by issue #153002, Crash: opening a file with a mirror object set in the animation panel of the sidebar
