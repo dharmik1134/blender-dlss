@@ -4,3 +4,4 @@ Referenced by issue #75758, Fluid: Outflow geometry is not working
 Referenced by issue #75692, Addon: Collection manager, keymap conflict with edit mode
 Referenced by issue #75693, [ Grease Pencil ] Hiding vertices in edit mode will hide layer visibility instead
 Referenced by issue #75694, Backdrop boundbox not updated when backimage_move is running
+Referenced by issue #75695, [ Grease Pencil ] Drawing with mouse does not work
