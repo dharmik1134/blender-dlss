@@ -4,3 +4,4 @@ Referenced by issue #141631, Changing the grid size with the add cube tool is un
 Referenced by issue #141436, Intel Windows OpenGL: Dilate node feather mode does not work
 Referenced by issue #141440, Doesn't open properly
 Referenced by issue #141430, Geometry Nodes: Crashes viewing curve tangent on invalid domain
+Referenced by issue #141406, Node Tools: Grease Pencil unchecked once Wait for Click is disabled
