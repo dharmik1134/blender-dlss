@@ -10,3 +10,4 @@ Referenced by issue #145943, Regression in Blender 4.4+ on Windows: subprocess.P
 Referenced by issue #145709, EEVEE incorrectly mixes two instances of the same video with different settings
 Referenced by issue #145474, fbx exporter "all animations" export option doesn't export some slotted animation
 Referenced by issue #145389, box select not working
+Referenced by issue #144831, Slow Viewport
