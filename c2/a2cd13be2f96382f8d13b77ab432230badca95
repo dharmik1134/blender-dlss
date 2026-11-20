@@ -1,3 +1,4 @@
 Referenced by issue #70959, Place 3D cursor bug
 Referenced by issue #70960, Add Constraint (with Targets) hotkey not working in Object Mode
 Referenced by issue #70961, Adding an Object and Grab moves the Plane
+Referenced by issue #70962, Render image / render animation crash with OptiX enabled (works with CUDA)
