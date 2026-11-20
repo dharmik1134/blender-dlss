@@ -1,1 +1,2 @@
 Referenced by commit 38b62279b88, Fix: assert opening a file from an unsaved session
+Referenced by issue #164058, Modifier Gizmos fight with active tool gizmos
