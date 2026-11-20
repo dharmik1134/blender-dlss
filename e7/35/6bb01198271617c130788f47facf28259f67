@@ -4,3 +4,4 @@ Referenced by issue #66445, UV Editor: Face fill in edge mode not consistent wit
 Referenced by issue #66446, UV Editor: "Deselect on Nothing" property not working for uv.select operator
 Referenced by issue #66436, EEVEE: User preference settings (anisotropy, texture size limit) affect rendering
 Referenced by issue #66375, Principled Hair differences with Embree ON
+Referenced by issue #66359, Face dot display in UV editor is incorrectly linked to vertex size in theme settings.
