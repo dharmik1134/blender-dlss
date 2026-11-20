@@ -1,3 +1,4 @@
 Referenced by commit 4c46a098242, Fix constrain plane not being set in tranform code
 Referenced by issue #95345, Extrude with Axis constraints
 Referenced by issue #82777, Current transform orientation not taken into account when using 'Align to transform orientation' AGAIN
+Referenced by issue #82416, API regression (2.83.5 -> 2.90.1)
