@@ -1,3 +1,4 @@
 Referenced by commit c93198d62c6, Fix: Swap functionality not implemented for Typed Bundle node operator
 Referenced by issue #158838, EEVEE: Performance regression Linux/AMD in shader balls
 Referenced by issue #158134, Benchmark tool: unclear error message when configured with Blender symlink
+Referenced by issue #158136, ThemeCommonAnim.channels_selected and ThemeProperties.active_modifier error when using light theme
