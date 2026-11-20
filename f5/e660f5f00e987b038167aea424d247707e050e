@@ -6,3 +6,4 @@ Referenced by issue #129135, Sculpt: Automask topology option affecting outside 
 Referenced by issue #129140, Editing mesh through Corrective Smooth results in distortion after exiting Edit Mode
 Referenced by issue #129128, I cannot use a material named "red" in geometry nodes "set material" node
 Referenced by issue #129116, Line stroke preview gizmo(?) not seen in 4.3
+Referenced by issue #129086, Texture Paint mode blocks many types of undo
