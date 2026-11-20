@@ -1,1 +1,2 @@
 Referenced by commit 5a6034654c8, Fix #117547: RBD Bake to Keyframes no longer working
+Referenced by issue #123245, NLA stack no longer correctly evaluates top layer during animation creation
