@@ -2,3 +2,4 @@ Referenced by issue #95798, changing the selected render slot's pass results in 
 Referenced by issue #95767, cloth collisions broken with other cloths
 Referenced by issue #95702, increasing passepartout restarts viewport render
 Referenced by issue #95703, overlays extras option being ignored
+Referenced by issue #95704, Pivots drawn in 'Affect Only Origins' being drawn for instances of selected objects
