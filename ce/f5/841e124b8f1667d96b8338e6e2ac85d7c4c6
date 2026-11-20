@@ -14,3 +14,4 @@ Referenced by issue #103393, Cycles render time regression with AMD GPUs on macO
 Referenced by issue #103395, Node: Incorrect node socket indexing when connecting with python
 Referenced by issue #103397, MacOS Metal GPU backend: Vector UI control not visible
 Referenced by issue #103398, MacOS Metal GPU backend: Icon scaling isn't interpolated correctly
+Referenced by issue #103399, MacOS Metal GPU backend: Viewpoint Gizmo flickers when the window is resized
