@@ -71,3 +71,4 @@ Referenced by issue #142483, Regression: Incorrect subdivision surface interpola
 Referenced by issue #142450, GN socket names get stripped of the panel's name they fall under from the front
 Referenced by issue #142433, VSE: Audio crackling while scrubbing audio
 Referenced by issue #142382, Composition view port grid Glitch error
+Referenced by issue #142302, Cycles bakes wrong normal from transparent area of decal.
