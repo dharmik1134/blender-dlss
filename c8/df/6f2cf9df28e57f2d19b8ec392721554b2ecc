@@ -9,3 +9,4 @@ Referenced by issue #70119, Problem with selecting some faces
 Referenced by issue #70120, Hotkeys on tooltips missing
 Referenced by issue #70122, Crash: Quadflow Remesh
 Referenced by issue #70107, Blender crashes using Irradiance Volume with Curve inside
+Referenced by issue #70112, the spotlight cone, if enabled, prevents the selection of objects
