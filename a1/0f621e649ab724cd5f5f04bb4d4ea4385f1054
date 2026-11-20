@@ -19,3 +19,4 @@ Referenced by issue #138143, If current/active object disabled in viewport, you 
 Referenced by issue #138030, Blender viewport freezing when using EEVEE in any way.
 Referenced by issue #137984, Sculpt mode crash with certain mesh
 Referenced by issue #137967, System Reboots Instantly When Using GPU Rendering with Cycles (No BSOD)
+Referenced by issue #137708, Bone name undo doesn't update vertex group names in edit mode
