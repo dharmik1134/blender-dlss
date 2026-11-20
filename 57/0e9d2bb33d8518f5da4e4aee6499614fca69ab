@@ -1,2 +1,3 @@
 Referenced by issue #137902, Manifold Boolean: If objects transforms aren't applied manifold boolean doubles it
 Referenced by issue #137723, Fix #137712: Modeling: Violation of weak comparison for vertex weight
+Referenced by issue #137712, Problem in comparison function
