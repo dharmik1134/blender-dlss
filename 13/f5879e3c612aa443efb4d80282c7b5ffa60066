@@ -1,3 +1,4 @@
 Referenced by issue #131434, UI: add "Donate" and "What's New" to Quick Setup splashscreen
 Referenced by issue #113119, UV Editor: Visual bug when editing UV map on a mesh with multiple UV maps
 Referenced by issue #113106, Regression: Can't make node tree links in Python script
+Referenced by issue #113059, Wayland: the file selector shrinks each time it's displayed under KDE
