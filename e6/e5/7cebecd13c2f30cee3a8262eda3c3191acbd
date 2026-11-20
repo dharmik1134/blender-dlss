@@ -8,3 +8,4 @@ Referenced by issue #103225, GPencil: Line Art modifier generates no strokes fro
 Referenced by issue #103228, EEVEE NEXT: Memory leak when switching render type
 Referenced by issue #103208, Geometry Node: Multi input socket cause crash if change type of connected socket
 Referenced by issue #103209, Blender hangs when switching viewport shading to cycles
+Referenced by issue #103186, Crash with Geometry Nodes
