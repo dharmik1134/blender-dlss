@@ -4,3 +4,4 @@ Referenced by issue #65788, Edge Slide slows to crawl with Subsurf Display Modif
 Referenced by issue #65789, Stamping tool does not work in 2D object paint mode
 Referenced by issue #65781, Collections created with hotkey do not show in outliner
 Referenced by issue #65763, Sequencer OpenGL Render : Annotations not rendered with python command but is rendered using UI button
+Referenced by issue #65764, Binding camera to a marker creates new marker instead of using the one that's active (2.8)
