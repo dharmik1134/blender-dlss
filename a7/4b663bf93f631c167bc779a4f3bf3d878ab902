@@ -1,3 +1,4 @@
 Referenced by issue #141112, Plane Probe is cut off in camera view if Shift X/Y in certain way
 Referenced by issue #141085, Microdisplacement crashes on dicing now in almost all cases since a recent bugfix
 Referenced by issue #141078, Vulkan: Crash uploading a object with many vertices to the GPU
+Referenced by issue #141080, Vulkan: Meshes can disappear when running out of memory
