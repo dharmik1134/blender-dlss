@@ -5,3 +5,4 @@ Referenced by issue #140860, Sudden stop
 Referenced by issue #140833, Blender crashes when doing a loop cut
 Referenced by issue #140763, Crash on undo with HIP-RT enabled
 Referenced by issue #140760, When executing a asset library geometry node tool in sculpt mode, boolean modifiers on seperate objects are evaluated
+Referenced by issue #140741, Jittery viewport performance when using Vulkan backend on wayland
