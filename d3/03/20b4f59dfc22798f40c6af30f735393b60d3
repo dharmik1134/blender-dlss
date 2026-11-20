@@ -12,3 +12,4 @@ Referenced by issue #85454, Eevee: Second SSS shader does not work in Mix node
 Referenced by issue #85428, selecting, expanding/collapsing stops working in outliner
 Referenced by issue #85420, Moving handles via position parameter - attribute color ramp node
 Referenced by issue #85421, Blender 2.91/2/3 freeze/crash with multiple cards (Viewport Shading only)
+Referenced by issue #85380, Crash on opening a specific file
