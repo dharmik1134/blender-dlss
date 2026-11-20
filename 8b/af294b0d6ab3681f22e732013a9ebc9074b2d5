@@ -2,3 +2,4 @@ Referenced by issue #149008, Node wrangler doesn't recognize texture files in 5 
 Referenced by issue #148571, `layout.emboss='NONE'` doesn't work with `layout.popover` icons elements in 5.0
 Referenced by issue #148263, Sample UV Surface's cost timing is depending on sample uv's size?
 Referenced by issue #148251, Grease Pencil: Resample Curve node no longer works
+Referenced by issue #144919, Opening child windows hangs in GNOME-49.0 (fixed in 49.1)
