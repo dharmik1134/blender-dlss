@@ -6,3 +6,4 @@ Referenced by issue #140444, Unable to use W key in Sculpt Mode if Left Click Se
 Referenced by issue #140445, [Geometry Nodes] - Set Mesh Normal removes sharpness information on all mesh data, even joined, unaffected Geometry
 Referenced by issue #140431, Crash when changing material node values
 Referenced by issue #140432, All bpy color space conversions return (0, 0, 0) for Palette colours
+Referenced by issue #140422, Can't zoom in UV editor when the image is only 1x1
