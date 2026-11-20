@@ -1,3 +1,4 @@
 Referenced by issue #98538, Geometry input node breaks after adding Displacement Texture in Shader Editor
 Referenced by issue #98528, Build error macOS intel: (error: cannot increment expression of enum type 'AttributeDomain')
 Referenced by issue #98536, Geometry Nodes, Duplicate Elements, Selection chooses the wrong edge elements
+Referenced by issue #98526, Regression: GPU Subdivision Surface Produces Artifacts
