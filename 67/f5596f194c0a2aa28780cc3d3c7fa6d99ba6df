@@ -1,3 +1,4 @@
 Referenced by issue #100906, Regression: Lag in sculpt mode when navigating around an object with modifiers
 Referenced by issue #98908, Selection tools "intersect" option ignores off-screen content
 Referenced by issue #98891, Surface Deform modifier ignores shapekeys
+Referenced by issue #98866, subdivion modifier crash on cage mode (EDIT MODE)
