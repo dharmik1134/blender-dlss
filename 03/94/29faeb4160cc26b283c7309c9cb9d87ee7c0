@@ -1,2 +1,3 @@
 Referenced by commit 6865aab133d, Cleanup: quiet unused parameter warning in lambda function
 Referenced by issue #102299, Mesh disappearing in sculpt mode if certain modifiers are disabled.
+Referenced by issue #101502, Regression: Artifacts/crash when sculpting with Dyntopo
