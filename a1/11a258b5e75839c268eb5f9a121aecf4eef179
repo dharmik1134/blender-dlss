@@ -1,2 +1,3 @@
 Referenced by issue #145440, Incorrect option names in "Add IK to Bone" popover
 Referenced by issue #144958, Python: Modifying Workspaces via Python and 'Reporting an Error' Crashes Blender
+Referenced by issue #144817, Constraint icon doesn't turn red after deleting Target object
