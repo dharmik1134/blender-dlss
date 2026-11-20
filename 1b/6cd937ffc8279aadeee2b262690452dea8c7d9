@@ -7,3 +7,4 @@ Referenced by issue #116072, Line Art Modifier not  working with an open curve
 Referenced by issue #115978, FCurve extrapolation ignored in whenever anything is present in the NLA
 Referenced by issue #115929, CMake: Fix Compiling Shader Builder on macOS
 Referenced by issue #115915, Very strange constraint jiggling not present in blender 3.6.3
+Referenced by issue #115816, removing shortcuts in the f3 menu doesn't work
