@@ -1,3 +1,4 @@
 Referenced by commit adc30c4b3ce, Fix #165582: Filmic guard denormalizes to zero on ARM64.
 Referenced by commit 3c69eb17e23, Fix #163192: Memory leak on WM_exit after recent commit
 Referenced by issue #165889, Fix #165582: Filmic guard denormalizes to zero on ARM64.
+Referenced by issue #165582, Vulkan: Filmic view transform does not display certain colours properly on Qualcomm GPU
