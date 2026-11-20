@@ -5,3 +5,4 @@ Referenced by issue #60728, Eevee doesn't render sequenced textures
 Referenced by issue #60693, Messy Shading of Multiple-Faced Flat Surfaces in Workbench Matcap Rendered View
 Referenced by issue #60696, Crash on Cycles render at end of render
 Referenced by issue #60699, EEVEE Diffuse ignores world material
+Referenced by issue #60683, Repeatable Software Crash during BAKE Ambient Occlusion operation in Cycles Render Mode
