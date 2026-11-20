@@ -1,3 +1,4 @@
 Referenced by issue #91337, Solidify creating points at incorrect angles using complex option with flat option
 Referenced by issue #91309, Knife project not working in 2.93.4/5 & 3.0
 Referenced by issue #91315, Angle input fields fail to accept units when scene rotation units are set to radians
+Referenced by issue #91303, Geometry Nodes Fields Use Two "Position" Nodes Connected to the Same "Vector Math" Node Crashes Blender
