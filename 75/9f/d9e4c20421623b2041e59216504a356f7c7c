@@ -1,3 +1,4 @@
 Referenced by issue #88399, Cycles rendering - Missing CUDA kernal (??)
 Referenced by issue #88361, Edits to Basis shapekey not propagating to relative shapekeys properly upon undo.
 Referenced by issue #88333, 2.7x interface ctrl tab breaks/inconsistent in weight paint
+Referenced by issue #88314, GPU rendering just stopped working
