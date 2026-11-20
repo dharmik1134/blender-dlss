@@ -1,1 +1,2 @@
 Referenced by issue #118710, Crash when realtime compositor is displayed and a Map UV node is used in the compositor graph while rendering with EEVEE
+Referenced by issue #118711, Crash when using a specific node setup in compositor and displaying the realtime compositor
