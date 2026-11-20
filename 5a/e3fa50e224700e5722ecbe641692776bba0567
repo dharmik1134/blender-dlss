@@ -1,1 +1,2 @@
 Referenced by issue #109873, Cycles Denoising normal has strange artifacts on materials with subsurface scattering and metallic enabled
+Referenced by issue #102340, Geometry Node: Crash on adding image or video file in node group
