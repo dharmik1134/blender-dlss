@@ -3,3 +3,4 @@ Referenced by commit c35de6f92d5, I18n: Translate labels using node UI function 
 Referenced by commit 945590c1d97, Fix: un-escaped strings for node operators/UI
 Referenced by issue #166231, Fix: unescaped node group name in Python expression when swapping nodes
 Referenced by issue #147582, I18n: Translate labels using node UI function from node_add_menu.py
+Referenced by issue #146821, Geometry Node Menu Issue
