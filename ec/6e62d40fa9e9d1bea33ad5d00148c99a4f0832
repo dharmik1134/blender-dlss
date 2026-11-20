@@ -78,3 +78,4 @@ Referenced by issue #160838, Blender 5.1.2 (Cycles) - Animated Shutter Speed Doe
 Referenced by issue #160823, Enabling or disabling the **Light Tree** affects caustic brightness.
 Referenced by issue #160810, A linked object overriden material is ignored when linked again.
 Referenced by issue #160789, Moving Material down in slot causes blender to crash
+Referenced by issue #160779, Scatter On Surface Modifier: "Scatter On Instances" Not Working In Conjunction With A Distribution Mask
