@@ -14,3 +14,4 @@ Referenced by issue #147540, OSL Camera Failed to load OptiX OSL shadeops kernel
 Referenced by issue #147541, node groups created in 5.0 is Broken when imported as a modifier
 Referenced by issue #147542, Curve Sculpt Mode: Cage overlay is Z-fighting with the curve
 Referenced by issue #147544, Crash drawing while playing back sequencer with 'Sync Scene Time' set
+Referenced by issue #147534, Spam clicking some values on NodeGroup inputs, gets you inside the Node Group
