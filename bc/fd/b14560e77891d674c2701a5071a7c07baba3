@@ -86,3 +86,4 @@ Referenced by issue #100583, Library Override breaks materials dependent on arma
 Referenced by issue #100574, Adding keyframes to Quaternions in NLA's full stack tweak mode
 Referenced by issue #100575, no local transform in just this one file
 Referenced by issue #100560, Loading .blend file created in a previous version of blender causes blender to crash
+Referenced by issue #100561, Toolbar and Sidebar not working correctly
