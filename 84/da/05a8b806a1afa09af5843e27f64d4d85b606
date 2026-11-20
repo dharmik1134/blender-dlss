@@ -94,3 +94,4 @@ Referenced by issue #89794, Wrong shading with non-uniformly scaled objects
 Referenced by issue #89778, The program crashes when texturing
 Referenced by issue #89767, Modifiers after physics ones shouldn't invalidate cache
 Referenced by issue #89769, Object gizmo in Gimbal doesn't reflect the locked status of rotation
+Referenced by issue #89759, Baking normals discards Mirror modifier
