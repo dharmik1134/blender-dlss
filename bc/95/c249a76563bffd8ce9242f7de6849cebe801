@@ -3,3 +3,4 @@ Referenced by issue #157712, Modifiers: keep active state in "Copy Modifiers to 
 Referenced by issue #121286, UI: Add Modifiers submenu to 3D view header
 Referenced by issue #119905, Unable to copy Hook modifiers via API
 Referenced by issue #87232, Crash when evaluating object with unsupported modifier
+Referenced by issue #82945, Crash when dragging modifiers in Outliner
