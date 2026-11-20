@@ -1,1 +1,2 @@
 Referenced by commit b33e372d02d, Nodes: ensure tree topology cache is up to date before iterating sockets
+Referenced by issue #145894, Blender freezes on saving/loading of blend files with complex liboverride trees
