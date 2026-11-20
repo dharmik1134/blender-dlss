@@ -4,3 +4,4 @@ Referenced by issue #132035, Custom bone shapes using curves display incorrectly
 Referenced by issue #132036, Optix OSL Failed to Load using Nvidia Quadro M5000
 Referenced by issue #132015, Compositor: Re-exporting EXR does not export cryptomatte (compresses the pass and metadata)
 Referenced by issue #131959, VSE: Clicking in timeline frame scrubber range resets frame to beginning [4.4, Mac)
+Referenced by issue #130759, Code Quality Project: USD
