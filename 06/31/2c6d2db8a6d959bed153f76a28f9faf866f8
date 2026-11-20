@@ -53,3 +53,4 @@ Referenced by issue #67131, Need Safeguard to keep EEVEE from crashing when a fi
 Referenced by issue #67132, Loop Cut Crash
 Referenced by issue #67134, Frame Number indicator error in Drivers editor
 Referenced by issue #67136, unable to find right path
+Referenced by issue #67137, Render can not be cancelled and crashes
