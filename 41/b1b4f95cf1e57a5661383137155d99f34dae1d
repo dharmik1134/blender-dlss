@@ -1,1 +1,2 @@
 Referenced by issue #134289, Export -> Grease Pencil as SVG crashes Blender with procedurally generated GP object
+Referenced by issue #134277, 4.4 Disabled collections from view layer remain active, resulting in new objects being added to a disabled collection
