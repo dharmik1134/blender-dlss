@@ -5,3 +5,4 @@ Referenced by issue #61522, Eevee: Point lights can cause rendering artifacts th
 Referenced by issue #61477, Freestyle not updating in animation
 Referenced by issue #61468, Hotkey setting things
 Referenced by issue #61470, Color Issue
+Referenced by issue #61471, Blender 2.8: Shader node - Linking to Materiel Output/Volume causes a crash of Blender
