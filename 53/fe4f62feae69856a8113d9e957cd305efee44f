@@ -1,3 +1,4 @@
 Referenced by issue #142176, Fix #128169: Memory leak in bpy.data.meshes.new_from_object
 Referenced by issue #95923, GPencil: Array modifier constant offset works even if disabled if object offset is enabled
 Referenced by issue #95869, when the zooming in on the image editor removes meta data from the bottom left corner of the image.  No meta data burnt into the image even if saving before zooming (while it's still on screen).
+Referenced by issue #95814, OptiX Denoiser created a horizontal yellow ribbon
