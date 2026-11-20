@@ -1,1 +1,2 @@
 Referenced by commit 40edb84dcf4, Revert "Fix T77564: VSE (and compositor background) lost stereoscopy preview"
+Referenced by issue #79929, Cycles OpenImageDenoise makes Blender crash on MacOS
