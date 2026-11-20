@@ -1,1 +1,2 @@
 Referenced by commit 3905cdd89a7, Fix #143455: crash in Grease Pencil Shrinkwrap modifier when there is a dependency cycle
+Referenced by issue #143757, Fix #143455: crash in Grease Pencil Shrinkwrap modifier when there is a dependency cycle
