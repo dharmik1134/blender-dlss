@@ -6,3 +6,4 @@ Referenced by issue #84824, Add Object Tool : When Base Origin and Height Origin
 Referenced by issue #84812, GPU Compute with OpenCL in Cycles: Crash or Freeze
 Referenced by issue #84817, node editor: "reset default value" in groups dosen't respect user value.
 Referenced by issue #84803, Attribute Randomize node stops Attribute Math node altering scale
+Referenced by issue #84808, Face snapping (move object) enables with CTRL even though object is strictly in ROTATE mode
