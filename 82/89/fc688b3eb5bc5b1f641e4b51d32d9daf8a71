@@ -69,3 +69,4 @@ Referenced by issue #78485, Multiple Smoke Flow Colors Rendering Black when Flow
 Referenced by issue #78488, Menu disapearing in workspace
 Referenced by issue #78493, Crash playing animation with rigid body
 Referenced by issue #78445, Material not showing up when added to object
+Referenced by issue #78449, Crash (Seg Fault) When Rendering Grease Pencil Stroke on Render Farm
