@@ -6,3 +6,4 @@ Referenced by issue #55903, Crash Bug:  Adjusting the Energy of a Sun Light cras
 Referenced by issue #55884, Blender crashes after selecting one of the options for color at World tab
 Referenced by issue #55887, Crashed on Shading selection
 Referenced by issue #55888, Blender 2.8 eevee crashes when I try to increase shadow cube size and hit render
+Referenced by issue #55879, Render preset. crash
