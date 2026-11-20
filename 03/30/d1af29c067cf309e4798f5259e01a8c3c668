@@ -20,3 +20,4 @@ Referenced by issue #85137, Frame all not working/ viewport is unable to zoom ou
 Referenced by issue #84843, Random flashing coloured lights
 Referenced by issue #84664, Crash/Assert with two modifiers that require normals data [e.g. DataTransfer]
 Referenced by issue #84617, Export to FBX error
+Referenced by issue #84504, Crash on smoke simulation when rendering
