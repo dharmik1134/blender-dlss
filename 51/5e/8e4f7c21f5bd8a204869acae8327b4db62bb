@@ -1,2 +1,3 @@
 Referenced by issue #85229, Enabling Normal option for Orientation not working
 Referenced by issue #77206, G + MMB Doesn't work in Graph Editor if the transform orientation is set to 'Local'
+Referenced by issue #77166, Transforming bone with constraint does not follow mouse position
