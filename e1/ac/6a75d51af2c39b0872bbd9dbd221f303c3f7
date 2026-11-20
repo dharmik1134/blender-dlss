@@ -8,3 +8,4 @@ Referenced by issue #139076, Vulkan and OpenGL different reactions to hitting At
 Referenced by issue #139079, Crash when changing scene
 Referenced by issue #139084, Using any key when using any input method with a switch between this language and English causes a crash
 Referenced by issue #139013, HIP RT crash when copying materials to multiple objects
+Referenced by issue #138185, Cycles OptiX OSL camera errors with basic camera example
