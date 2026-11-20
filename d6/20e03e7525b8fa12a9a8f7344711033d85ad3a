@@ -1,1 +1,2 @@
 Referenced by commit bfea9f30c4f, Fix: Animation playback wrongly reported as playing during pre-callback
+Referenced by issue #163472, Fix: Animation playback wrongly reported as playing during pre-callback
