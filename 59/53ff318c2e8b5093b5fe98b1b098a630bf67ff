@@ -5,3 +5,4 @@ Referenced by issue #150022, Transform Orientations & Pivot Point toolbar & Menu
 Referenced by issue #149802, Popups dont dissapear when mouse moves away in 5.0
 Referenced by issue #148501, Temporary pop-up interface menus do not automatically close when the cursor moves outside of it
 Referenced by issue #147477, Sequencer: crash with sequencer in sequencer
+Referenced by issue #144809, UI: Menu: Option to keep menus open until dismissed
