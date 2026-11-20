@@ -1,1 +1,2 @@
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
+Referenced by issue #41840, bpy.context.object.collision.thickness_inner has no effect.
