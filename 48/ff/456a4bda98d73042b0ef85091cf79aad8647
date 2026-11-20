@@ -9,3 +9,4 @@ Referenced by issue #97369, Blender crashes when Windows file viewer is opened
 Referenced by issue #97359, Solidify in Complex mode prevents display of materials assigned to generated geometry
 Referenced by issue #97363, Edges duplicated with Duplicate Elements node not displayed in the viewport
 Referenced by issue #96875, Grease pencil, envelope modifier. Can`t select points (edit mode), when modifier enabled.
+Referenced by issue #80906, GPencil – Unwanted Dots In Strokes
