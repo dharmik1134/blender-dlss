@@ -78,3 +78,4 @@ Referenced by issue #113189, Lag when moving geometry with bevel
 Referenced by issue #113169, Unable to render bigger scenes in macOS Sonoma
 Referenced by issue #113105, macOS Steam version Blender installed on case-sensitive filesystem cannot start from steam library
 Referenced by issue #113023, Grease Pencil: Texture Brush Alpha Issue
+Referenced by issue #112993, Scene Strips do not prefetch
