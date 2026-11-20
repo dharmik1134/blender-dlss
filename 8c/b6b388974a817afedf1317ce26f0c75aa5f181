@@ -20,3 +20,4 @@ Referenced by issue #155975, crashes upon rendering
 Referenced by issue #155751, Crash at start up after adding second GPU
 Referenced by issue #155583, Blender has stopped working
 Referenced by issue #155088, 4.5.0 and newer crash without error message if a PropertyGroup tries to write itself from update method
+Referenced by issue #155067, Error
