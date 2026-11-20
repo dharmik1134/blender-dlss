@@ -8,3 +8,4 @@ Referenced by issue #122305, Segmentation fault while generating Python API docu
 Referenced by issue #122269, In node editor, cannot drag a connection past halfway-point of screen (fixed in GNOME-46.2)
 Referenced by issue #122276, Crash when searching for a Collection Instance (Add > Collection Instance)
 Referenced by issue #122262, Shadows bug
+Referenced by issue #122264, Cursor stuck in viewport shading selection under specific conditions
