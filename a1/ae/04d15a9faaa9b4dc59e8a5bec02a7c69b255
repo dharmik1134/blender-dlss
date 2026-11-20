@@ -17,3 +17,4 @@ Referenced by issue #61023, Workbench shading bugs out when using partially tran
 Referenced by issue #61009,  'Open Recent' remembers 'Load UI' setting from last file opening
 Referenced by issue #60992, Can't choose an object when trying to bevel a bezier curve
 Referenced by issue #60713, EEVEE crashes during shader compilation
+Referenced by issue #60660, TEXTURE PAINT tab BUG- Undo a simple PAINT operation using CTRL-Z and it removes entire TEXTURE IMAGE-Workarounds and Thorough Steps to Repeatability BELOW.
