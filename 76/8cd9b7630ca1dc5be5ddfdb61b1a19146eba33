@@ -4,3 +4,4 @@ Referenced by issue #116432, Compositor: Crash when changing source of image whi
 Referenced by issue #116144, Geometry Nodes: Active Camera does not work first time
 Referenced by issue #116141, Performance Regression: Doing sculpt strokes on high-poly meshes freezes Blender
 Referenced by issue #116130, Mirrored custom normals broken again
+Referenced by issue #116122, Frame Selected/All operators incorrectly frame view
