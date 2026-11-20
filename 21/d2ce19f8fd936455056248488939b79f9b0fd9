@@ -7,3 +7,4 @@ Referenced by issue #147476, Crash pressing F3 after assigning shortcut to node 
 Referenced by issue #147484, OpenGL: Crash when opening new window while rendering with EEVEE
 Referenced by issue #147469, Hard Crash when Modifying Addon Keymaps
 Referenced by issue #147464, 'Curve to Tube' node from the 'Essentials Library' assumes curves have a radius attribute, resulting in infinitely thin curves
+Referenced by issue #147452, Blender 5.0 segfault when assigning shortcut in geometry nodes
