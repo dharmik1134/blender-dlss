@@ -50,3 +50,4 @@ Referenced by issue #75686, Animating scene audio volume doesn't work
 Referenced by issue #75673, Blender Closes when selecting the Context MATERIAL button
 Referenced by issue #75341, Blender 2.81 and blender 2.82a crash when I click on Edit -> Preferences -> System
 Referenced by issue #75219, GPencil – Move to New Layer Does Not Move
+Referenced by issue #74906, Glitchy view after Undo in Sculpt mode with hidden mesh.
