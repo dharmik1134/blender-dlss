@@ -1,2 +1,3 @@
 Referenced by issue #70644, Eevee refractions don't work anymore
 Referenced by issue #70636, Brush resizing got locked to 1 axis.
+Referenced by issue #70588, Playing animation (after deleting rigid body obj) crashes blender.
