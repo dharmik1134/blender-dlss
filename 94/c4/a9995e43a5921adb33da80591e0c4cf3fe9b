@@ -1,2 +1,3 @@
 Referenced by issue #89376, Material Assign Node will cause Objects losing its original UV; Geometry Nodes
 Referenced by issue #89261, addons cause an EXCEPTION_ACCESS_VIOLATION possibly from mesh edit optimizations.
+Referenced by issue #89233, Geometry Nodes: Remove Attribute throws wrong warning for Curves
