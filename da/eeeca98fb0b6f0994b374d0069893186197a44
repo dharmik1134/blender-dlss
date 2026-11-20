@@ -4,3 +4,4 @@ Referenced by issue #165230, Regression: rendering to the current directory (fil
 Referenced by issue #164531, Light linking in instances doesn't work in EEVEE
 Referenced by issue #164219, Node editor: SHIFT-D and ALT-D are the same operator
 Referenced by issue #163701, Crash: viewport garbage collector reads a freed object through an inactive-scene depsgraph
+Referenced by issue #163510, Application templates launched from CMD can't find extensions site packages
