@@ -1,1 +1,2 @@
 Referenced by issue #131874, Crash in compositor when unlinking scene from Render Layers node with a render pass connected to a viewer node
+Referenced by issue #131826, Playback of a added sound file to a speaker objects via python only works after another object gets added and sound datablock of first object gets reselected in the UI
