@@ -1,1 +1,2 @@
 Referenced by issue #84586, Use-after-free when expanding hierarchy in Outliner after deleting NLA track
+Referenced by issue #84532, Crash when painting a rigged model while it is playing an animation
