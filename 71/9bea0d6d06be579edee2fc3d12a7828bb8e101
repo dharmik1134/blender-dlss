@@ -4,3 +4,4 @@ Referenced by issue #84739, Crash with curve brush in sculpt mode
 Referenced by issue #84744, Toggling between Material Preview and Rendered mode does not refresh the 3D viewport
 Referenced by issue #84702, Crash with attribute color ramp node
 Referenced by issue #84675, Batch Rendering Crashes if EEVEE set in scene
+Referenced by issue #84677, NLM denoiser with large tiles causes instant crash and exit.
