@@ -1,2 +1,3 @@
 Referenced by issue #151943, Focus mode does not hide FPS counter in video sequencer
 Referenced by issue #142903, Blender crashes on rendering (only ARM architecture)
+Referenced by issue #142815, bl_ui_units_x can not reduce popover width
