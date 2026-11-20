@@ -2,3 +2,4 @@ Referenced by issue #131215, snapping to grid disabled when toogle x-ray
 Referenced by issue #130374, Black artefacts in semitransparent billboard stack
 Referenced by issue #130178, Grease pencil 3: when "Auto lock inactive layers" in on strokes can't be moved to other layers
 Referenced by issue #130180, Geometry Nodes: Dial gizmo radius using world space when screen space is off
+Referenced by issue #130182, Grease pencil 3: When making new layers .001 isn't added to the name in the creation box automatically
