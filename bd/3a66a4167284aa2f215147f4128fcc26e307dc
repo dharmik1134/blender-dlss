@@ -1,0 +1,1 @@
+Referenced by commit 4dba0113fdf, Fix #140396: bmesh.ops.dissolve_edges fails to dissolve vertices
