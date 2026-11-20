@@ -1,0 +1,1 @@
+Referenced by commit adc30c4b3ce, Fix #165582: Filmic guard denormalizes to zero on ARM64.
