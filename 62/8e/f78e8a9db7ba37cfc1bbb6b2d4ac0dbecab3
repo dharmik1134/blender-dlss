@@ -1,2 +1,3 @@
 Referenced by commit 4047d046943, Fix: Typo in type qualifier for gpu_matrix checkmat function
 Referenced by issue #164657, Fix: Typo in type qualifier for gpu_matrix checkmat function
+Referenced by issue #49450, replace OpenGL legacy matrix stacks
