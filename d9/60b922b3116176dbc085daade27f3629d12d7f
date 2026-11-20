@@ -3,3 +3,4 @@ Referenced by issue #122526, Pie menu performs multiple actions at the same time
 Referenced by issue #122399, blender 4.2 crash when saving the rended picture
 Referenced by issue #122328, blender 4.2 crash when saving the rended picture
 Referenced by issue #122305, Segmentation fault while generating Python API documents
+Referenced by issue #122241, "Apply selected as rest pose" not working
