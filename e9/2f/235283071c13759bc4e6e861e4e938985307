@@ -33,3 +33,4 @@ Referenced by issue #52173, snapping
 Referenced by issue #52146, hair not are simulateable and not editable in eevee.
 Referenced by issue #52131, particle hair not doing dynamic, just being static when enabled dynamic.
 Referenced by issue #52106, Render window don't close from Windows taskbar thumbnail
+Referenced by issue #52095, Blender 2.78.5/2.79 - Cannot switch to OpenCL render.
