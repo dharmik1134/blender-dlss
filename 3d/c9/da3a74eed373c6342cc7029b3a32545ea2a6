@@ -44,3 +44,4 @@ Referenced by issue #64299, Viewport - If Render Engine is Cycles when turning o
 Referenced by issue #64300, Unparenting after transforming in an operator fails to update the depsgraph when using Redo Last
 Referenced by issue #64301, In Wireframe and Solid views, unchecking the Display menu, objects also disappear from viewport
 Referenced by issue #64303, Box select doesn't work for selecting handles in graph editor
+Referenced by issue #64284, Mirroed Collection Intances have flipped normals/face orientation.
