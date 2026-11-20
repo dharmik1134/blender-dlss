@@ -1,0 +1,1 @@
+Referenced by commit 5d8ad130c9b, Fix: memory leak in BLI_getenv on WIN32
