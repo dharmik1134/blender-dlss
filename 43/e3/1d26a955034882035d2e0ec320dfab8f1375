@@ -1,1 +1,2 @@
 Referenced by issue #97988, Regression: EEVEE: Render Animation preview shows black screen instead of rendered images
+Referenced by issue #97927, bpy.utils.units.to_string uses wrong units for velocity, acceleration, lens length, and power
