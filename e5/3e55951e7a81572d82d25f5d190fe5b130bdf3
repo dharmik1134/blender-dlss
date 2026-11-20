@@ -43,3 +43,4 @@ Referenced by issue #112683, context.annotation_data isn't set to nullptr when t
 Referenced by issue #112689, Copying a render to clipboard from image editor doesn't respect color management
 Referenced by issue #112678, Regression: Crashes when uses preview or final render modes
 Referenced by issue #112653, The plus sign in the generated Blender uv grid is not perfectly centered.
+Referenced by issue #112642, When double clicking to selecting text the first characters aren't selected
