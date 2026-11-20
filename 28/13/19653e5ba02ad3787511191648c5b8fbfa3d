@@ -8,3 +8,4 @@ Referenced by issue #77646, Invisible voxel size grid
 Referenced by issue #77650, cycles render device option greyed out when GPU is selected/ GPU option selectable with Render Devices set to "None"
 Referenced by issue #77619, Reflection Plane is not working
 Referenced by issue #77614, Default Clear Render Region Shortcut (Ctrl + Alt + B) does not work
+Referenced by issue #77606, Sculptmode - non brush tools [e.g. cloth filter] - NoneType has no attribute brush error with hovering over Dyntopo
