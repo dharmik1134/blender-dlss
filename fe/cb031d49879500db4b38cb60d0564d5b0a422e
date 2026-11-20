@@ -1,1 +1,2 @@
 Referenced by issue #161871, Crash after deleting compositor/shader node that is opened in Outliner's Data API view
+Referenced by issue #161439, Fix #161438: Exception thrown in custom property type change.
