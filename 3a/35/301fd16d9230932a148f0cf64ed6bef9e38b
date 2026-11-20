@@ -13,3 +13,4 @@ Referenced by issue #72948, Smooth active tool gizmo vibrates
 Referenced by issue #72949, [Mantaflow] initial velocity ignored in the emission object
 Referenced by issue #72957, Crash using Eye dropper in Edit mode with X-ray
 Referenced by issue #72958, Crash when rendering in Cycles
+Referenced by issue #72943, PBVH task scheduler performance issues
