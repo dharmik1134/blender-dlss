@@ -4,3 +4,4 @@ Referenced by issue #142330, Render Window created as main window with separate 
 Referenced by issue #142259, Crash when skipping outside of simulation cache with Vector Display enabled.
 Referenced by issue #142245, Crash adding subsurf with invalid material indices
 Referenced by issue #142186, Multiresolution: Smooth Mask filter creates patterns
+Referenced by issue #137983, Release note tools: List of bug fixes per release override
