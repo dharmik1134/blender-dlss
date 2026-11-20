@@ -1,2 +1,3 @@
 Referenced by issue #66318, copy rotation in copy attribute should keep the same type of rotation (as quaternion)
 Referenced by issue #66309, select circle tool not working correctly
+Referenced by issue #66248, Crashes after a few seconds of sculpting
