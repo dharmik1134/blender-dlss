@@ -1,1 +1,2 @@
 Referenced by issue #150061, HIP RT Crash on Render in Linux
+Referenced by issue #150055, Cycles HIP RT + Subsurface Scattering + Motion Blur + Object Animation = Dark, Oversaturated, Partially Transparent Render
