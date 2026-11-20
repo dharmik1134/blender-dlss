@@ -5,3 +5,4 @@ Referenced by issue #131373, Object selection in viewport is messed up
 Referenced by issue #131376, Vertex cursor in sculpt mode is shifted with Vulkan
 Referenced by issue #131363, Curves ignore Surface Object Setting
 Referenced by issue #129162, High idle CPU usage with PulseAudio in Linux
+Referenced by issue #123012, Cycles: Improve the coverage of automated regression tests
