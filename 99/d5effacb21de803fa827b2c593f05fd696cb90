@@ -2,3 +2,4 @@ Referenced by commit 4d9233bfa55, Revert "Release: Start of Blender 5.1 Beta"
 Referenced by issue #154128, Cycles normal map rendering is wrong on some objects
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #154078, Image/UV editor pivot pie menu missing entries
+Referenced by issue #154080, Image editor missing border and background grid
