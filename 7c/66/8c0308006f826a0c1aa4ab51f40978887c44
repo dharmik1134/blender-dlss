@@ -2,3 +2,4 @@ Referenced by issue #139501, Scene strip rendering flushes user edits
 Referenced by issue #139256, Geometry Nodes: For-Each-Element zone sets wrong default curve type
 Referenced by issue #139223, Sculpt Mode: Crash with specific Auto-Masking combination
 Referenced by issue #139207, Geometry Nodes: "Default Input" setting does not work
+Referenced by issue #139182, Invalid Material Index. Impossible to delete material slot
