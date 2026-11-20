@@ -2,3 +2,4 @@ Referenced by commit a86c05e5068, Geometry Nodes: Add Minimum stretch unwrap opt
 Referenced by commit 77b523d3179, Fix #128920: Crash calculating geometry nodes that use UV unwrap
 Referenced by issue #149324, [4.5 LTS] Unwrap last operation not working.
 Referenced by issue #127894, WIP: Slim UV unwrap (PR 114545 update)
+Referenced by issue #114545, The SLIM UV unwrap algorithm implementation for Blender 4.x
