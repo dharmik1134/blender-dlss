@@ -8,3 +8,4 @@ Referenced by issue #90872, Dopesheet mangles keyframes
 Referenced by issue #90855, VSE: Preview uses proxy (not project) dims for pixel-based X/Y position translations in "Effect strip" section of Transform strip (but always renders correctly)
 Referenced by issue #90843, VSE: Middle region of a strip with selected edge(s) should not be treated as a selected region open to mouse drag grab
 Referenced by issue #90835, VSE: With "Hold offset" snap on, invisible snap-to frame appears one frame from left edge of certain strip types
+Referenced by issue #90836, VSE: Multiple invisible snap lines (with "Hold offset" snap option turned on)
