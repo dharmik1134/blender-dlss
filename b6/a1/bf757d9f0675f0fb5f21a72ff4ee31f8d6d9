@@ -1,3 +1,4 @@
 Referenced by issue #90861, Black blocks will appear on the edges of transparent materials in the AO channel. The higher the sample, the larger the range
 Referenced by issue #90837, Blender 3 alpha - Asset Library doesn't take the current active camera to generate the thumbnail (WINDOWS 10)
 Referenced by issue #90839, Having too much hair particles creates visual glitches
+Referenced by issue #90820, Adding Rigid Body to an object with linked copies crashes Blender
