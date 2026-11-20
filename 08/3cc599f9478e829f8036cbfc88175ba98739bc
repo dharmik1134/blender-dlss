@@ -3,3 +3,4 @@ Referenced by issue #147214, Asset import option "Append (reuse data)" is gone.
 Referenced by issue #147196, VSE Compositor Modifier: Mix Color node applies alpha of Input A to Input B
 Referenced by issue #147095, Recalling Localized Pack Library after undo causes Crash
 Referenced by issue #147076, Crash when changing object dimensions
+Referenced by issue #147079, Compositor's color mix node does not tile the image B anymore
