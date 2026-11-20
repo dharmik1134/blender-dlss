@@ -1,1 +1,2 @@
 Referenced by issue #154124, Fix #154086: Clear node type idname if storage data is lost
+Referenced by issue #153317, Input/Output type of custom node tree Reroute node can not be changed
