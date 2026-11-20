@@ -37,3 +37,4 @@ Referenced by issue #102687, Unnecessary truncation of parameter names in nodes
 Referenced by issue #102674, Renders saved in 16bit have color banding artifacts
 Referenced by issue #102679, Copy Rotation Constraint unexpectedly have numerical instability
 Referenced by issue #102658, Crash when I enable items in my collection
+Referenced by issue #102639, Blender starts-up extremely slow, as well as opens project in the same slow way?
