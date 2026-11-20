@@ -3,3 +3,4 @@ Referenced by issue #73083, (Crash) Adding a curve and modifying it causes unexp
 Referenced by issue #73086, Eevee: strange discrepancy in handling of 32 bit floating point textures
 Referenced by issue #73062, Custom properties misaligned.
 Referenced by issue #73055, Crash inserting keyframes for shapekeys
+Referenced by issue #73059, Object color is set to white when inside a linked collection
