@@ -94,3 +94,4 @@ Referenced by issue #99985, image import error and move interface in object mode
 Referenced by issue #99981, Data transfer (face corner/normals) only works properly if the source mesh is bigger than the target mesh
 Referenced by issue #99968, Flipping in Limit Rotation Constraint
 Referenced by issue #99970, Difference in rendering alpha between CUDA/Optix and HIP
+Referenced by issue #99971, Blender 3.2.1 Recent Files List Not Updating
