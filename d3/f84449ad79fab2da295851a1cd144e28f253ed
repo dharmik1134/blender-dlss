@@ -5,3 +5,4 @@ Referenced by issue #143708, Broken Normals when realizing Instances with Geomet
 Referenced by issue #143450, Bevel & Join Geometry crash
 Referenced by issue #143368, Bevel Modifier Outputs different results with custom normals
 Referenced by issue #143333, Regression: Custom bone shapes does not include the subdivision surface modifier
+Referenced by issue #142892, Fix #142087: Use true normals in solidify modifier
