@@ -6,3 +6,4 @@ Referenced by issue #158992, Crash when opening another blend file with "Current
 Referenced by issue #158915, GPU Compositor errors in background renders
 Referenced by issue #158783, VSE crash using Split, Delete and Shift+S
 Referenced by issue #158731, UI Icons Fail to Load Properly in OpenGL Backend
+Referenced by issue #158734, Crash when deleting a light probe while baking
