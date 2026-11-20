@@ -13,3 +13,4 @@ Referenced by issue #99895, compositor displace node can't move an object's pixe
 Referenced by issue #99823, panormic camera inverts the vector pass when rendering with Cycles.
 Referenced by issue #99445, picker isn't working on cryptomatte matte id picker
 Referenced by issue #99359, compositor scopes become unavailable in the compositor workspace if the layout workspace is left in texture paint mode.
+Referenced by issue #99282, Regression: Object invisible in Sculpt Mode when using >8 color attributes
