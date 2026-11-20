@@ -5,3 +5,4 @@ Referenced by issue #115065, Regression: Clicking Brush Blending Mode in Vertex 
 Referenced by issue #115046, Crash when updating Custom Property via PyAPI
 Referenced by issue #115049, EEVEE: AOVs without anti aliasing has miss colored pixels at mesh intersections
 Referenced by issue #115053, Ghost parented collections
+Referenced by issue #115023, Changing the mix node operation in the compositor crashes Blender
