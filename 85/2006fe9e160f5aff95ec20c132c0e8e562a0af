@@ -1,3 +1,4 @@
 Referenced by issue #164540, Alt+Shift+LMB on Compositor Nodes won't link it to the Group Output as in Other Editor
 Referenced by issue #164455, Text Selection Highlight Issues in 5.3
 Referenced by issue #164401, Crash in default scene after switching workspaces (VKUniformBuffer::ensure_updated)
+Referenced by issue #164388, Fix #164257: Continue Console selection with Shift-click
