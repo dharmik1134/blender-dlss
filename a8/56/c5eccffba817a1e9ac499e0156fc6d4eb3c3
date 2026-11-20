@@ -8,3 +8,4 @@ Referenced by issue #70642, Bake All Dynamics not baking hair particles
 Referenced by issue #70648, Boolean behavior - doesn't work depending on the size of objects and polycount (affected by applied transforms)
 Referenced by issue #70627, Crash when using Mesh>Normals>Point To Target
 Referenced by issue #70632, Clear parent and keep transformation broken when changing scale of parent in non-uniform manner before and after parenting.
+Referenced by issue #70626, VSE: Slip Strip Operator Doesn't Register Transformation on Confirm
