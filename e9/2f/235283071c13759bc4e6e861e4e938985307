@@ -48,3 +48,4 @@ Referenced by issue #51851, Blender crashing halfway through CPU rendering in Bl
 Referenced by issue #51841, Z and Y axis become same axis (Gimbal Lock?)
 Referenced by issue #51819, Inset, extrue, bevel operation is slow on highpoly meshes
 Referenced by issue #51791, Point Density doesn't work on GPU
+Referenced by issue #51805, Point Density with overlapping volumes doesn't work on GPU
