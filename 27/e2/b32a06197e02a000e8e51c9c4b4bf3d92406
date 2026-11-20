@@ -1,3 +1,4 @@
 Referenced by issue #107913, Hard Crash Opening Blender File With Library Overrides
 Referenced by issue #104586, Regression: Blender 3.5: Hair: Cycles render passes GlossDir, GlossInd, GlossCol, TransDir, TransInd, and TransCol
 Referenced by issue #104363, Regression: Assert on rendering spot light gizmo for old file
+Referenced by issue #104333, Quick Smoke crash guide February 3, 2023
