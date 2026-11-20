@@ -1,3 +1,4 @@
 Referenced by commit 9dd2d7bd75f, Fix: VSE snapping with edge panning
 Referenced by commit e040aea7bfa, Transform: Use more general approach to node view update
 Referenced by issue #126471, Fix: VSE snapping with edge panning
+Referenced by issue #100633, Node Editor: Edge scrolling breaks node snapping
