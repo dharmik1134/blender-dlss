@@ -1,1 +1,2 @@
 Referenced by commit 4ba6f3e4a24, Fix #161868: Crash when deleting invalid shapekey on blendfile read.
+Referenced by issue #163372, Deleting a Material used by Geometry Nodes "Set Material" Node
