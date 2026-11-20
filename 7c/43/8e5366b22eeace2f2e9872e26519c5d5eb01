@@ -7,3 +7,4 @@ Referenced by issue #60597, Material Shader Crashes Cycles
 Referenced by issue #60365, Select multiple with shift drag not working properly in the Snapping window (ctrl-shift-tab)
 Referenced by issue #60176, Tool shortcut assignment via right click on tool is not permanent
 Referenced by issue #60127, particles texture mapping coordinates objects
+Referenced by issue #60122, crash during bone creation
