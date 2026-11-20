@@ -8,3 +8,4 @@ Referenced by issue #59321, Front View in Wireframe causes instant crash
 Referenced by issue #59193, Crash with SIGSEGV in DEG::DepsgraphRelationBuilder::build_rigidbody(Scene*) () while running python script in 2.80b
 Referenced by issue #59180, Crashing
 Referenced by issue #59135, 2.80 Rigid Bodies not affected by force fields
+Referenced by issue #59097, Pose Library - Fake users and Appending can´t merge pose library
