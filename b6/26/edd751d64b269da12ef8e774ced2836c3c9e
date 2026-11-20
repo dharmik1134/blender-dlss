@@ -4,3 +4,4 @@ Referenced by issue #95838, Mirror expand with asymmetric objects
 Referenced by issue #95843, Undo after remeshing or dyntopo creates a flat shading on normals
 Referenced by issue #95827, Vertex groups display incorrectly with GPU Subdivision
 Referenced by issue #95831, gpu.shader.from_builtin('3D_POLYLINE_UNIFORM_COLOR')   BUG
+Referenced by issue #81785, Implementation: Modal Key Manipulation Operators
