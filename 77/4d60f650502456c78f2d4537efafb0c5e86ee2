@@ -12,3 +12,4 @@ Referenced by issue #159941, AMD Vega Vulkan: Freeze/Crash in barbershop scene
 Referenced by issue #159942, AMD Vega Vulkan: Blender crashes with `--debug-gpu`
 Referenced by issue #159895, Barbershop interior renders differently with OSL enabled
 Referenced by issue #159876, Significant performance regression in EEVEE benchmarks
+Referenced by issue #159877, Principled BSDF thinfilm test looks different between OptiX OSL and other backends
