@@ -1,3 +1,4 @@
 Referenced by issue #96116, Image editor does not update when you add additional UDIM tiles
 Referenced by issue #95752, blender crashes when editing two objects at once
 Referenced by issue #95756, Crash when inserting a new node after linking a geometry nodes modifier to another object
+Referenced by issue #95619, Random per Island splits mesh based on sharp edges
