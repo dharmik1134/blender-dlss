@@ -1,3 +1,4 @@
 Referenced by commit 1104c69a0ed, Fix #146153: Sculpt tools do not work after duplicating scene
 Referenced by commit 47362112a68, Fix #145305: Crash on loading file from 1.7x
 Referenced by issue #146199, Fix #146153: Sculpt tools do not work after duplicating scene
+Referenced by issue #146153, Duplicating Scene is leading to broken (Asset) Tools
