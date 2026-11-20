@@ -5,3 +5,4 @@ Referenced by issue #150226, Blender Crashes When I Click Shader Tab or Object M
 Referenced by issue #150161, Unable to add essentials asset nodes with python api
 Referenced by issue #150166, VSE: Rendering a still preview while using proxies produces a broken image
 Referenced by issue #150125, API bpy.ops.render.render() uses wrong frame range
+Referenced by issue #150114, Cycles hangs and stuck on sample 0
