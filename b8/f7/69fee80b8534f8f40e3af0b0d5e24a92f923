@@ -1,2 +1,3 @@
 Referenced by issue #70719,  Voxel remesher's Preserve volume won't work with lower scene unit scale.
 Referenced by issue #70720,  Elastic deform brush won't work with lower scene unit scale.
+Referenced by issue #64901, 2.80 –– Nesting collection instances could clutter object display.
