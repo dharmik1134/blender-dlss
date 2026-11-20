@@ -1,1 +1,2 @@
 Referenced by issue #70508, Wrong snapping default in Node Editor
+Referenced by issue #69052, si_desc_reset_buffer_offset: Assertion `old_buf_va <= old_desc_va' failed.
