@@ -12,3 +12,4 @@ Referenced by issue #122264, Cursor stuck in viewport shading selection under sp
 Referenced by issue #122250, CUTLASS error when rendering second image
 Referenced by issue #122253, Unreadable OpenEXR output file
 Referenced by issue #122196, Missing faces in rendering Eeevee (Next) + Cycles
+Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
