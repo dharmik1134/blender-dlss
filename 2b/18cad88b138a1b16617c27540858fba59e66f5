@@ -48,3 +48,4 @@ Referenced by issue #134278, bpy.ops.mesh.attribute_set() Crashes Blender!
 Referenced by issue #134279, Can not set a Bool attribute in edit mode but Float works perfectly
 Referenced by issue #134222, Geometry Nodes Curve to Mesh "Fill Caps" not working properly
 Referenced by issue #134207, Slide Relax brush has changed behavior in Blender 4.3
+Referenced by issue #134182, Tweaking NLA strip causes datablock to disappear (when "Include Missing NLA" is off)
