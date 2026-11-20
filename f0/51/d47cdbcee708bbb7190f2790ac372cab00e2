@@ -7,3 +7,4 @@ Referenced by issue #73554, Smoke not rendering
 Referenced by issue #73539, "In Front" option makes Face Selection highlight disappear and Edge Selection highlights pixelated and hard to see.
 Referenced by issue #73540, Standard UI theme initialization error?
 Referenced by issue #72003, Sidebar does not update pinned panels in other tabs
+Referenced by issue #70900, Viewport 3d is not updated with VSE driver
