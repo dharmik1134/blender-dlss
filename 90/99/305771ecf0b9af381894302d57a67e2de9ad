@@ -5,3 +5,4 @@ Referenced by issue #63141, Alembic Sequences Do Not Play Back When Scrubbing Th
 Referenced by issue #63124, Non-Object fcurve channels always selected in dopesheet (e.g. World and Shader Nodetree actions)
 Referenced by issue #62867, dynatopo does not work with anchor, drag, drag dot stroke types
 Referenced by issue #62871, Move rotate scale not working while in draw mode.
+Referenced by issue #62762, Crash: Objects remain in edit mode when collection is hidden, breaking undo
