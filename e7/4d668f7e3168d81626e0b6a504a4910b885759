@@ -1,3 +1,4 @@
 Referenced by commit 8f1f6a1c39e, Cleanup: Remove unnecesary namespace prefix
 Referenced by commit 1ded38f06b5, Cleanup: Remove BLI_ prefix for kdtree code
 Referenced by issue #151217, Cleanup: Remove BLI_ prefix for kdtree code
+Referenced by issue #151218, Cleanup: Remove unnecesary namespace prefix
