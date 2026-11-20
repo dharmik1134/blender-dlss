@@ -9,3 +9,4 @@ Referenced by issue #89533, Cannot double click and open any folder anymore
 Referenced by issue #89521, CUDA error with Optix denoising on shared CPU+GPU rendering (The error is appearing on 2.9 LTS, but not on Stable 3.0)
 Referenced by issue #89518, Regression (3.0) Edit mode, edge subdivision produce tris
 Referenced by issue #89497, Folders and files clicking in files browser don't work
+Referenced by issue #89498, Blender file view- can not traverse through directory structure or open files in icon (thumbnail) view
