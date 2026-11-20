@@ -3,3 +3,4 @@ Referenced by issue #150545, Grease Pencil - Stroke -> Move to layer not working
 Referenced by issue #150492, Vertex Group and Color Attribute isn't made active if converted/created from attributes panel
 Referenced by issue #150483, Joining objects doesn't propagate all of active mesh's properties to the resulting mesh.
 Referenced by issue #150335, False Selections with Grease Pencil Pen Tool
+Referenced by issue #150323, Blender fails on rendeing a scene with HIP-RT enabled
