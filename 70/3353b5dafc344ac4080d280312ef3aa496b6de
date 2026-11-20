@@ -5,3 +5,4 @@ Referenced by issue #119886, Regression: Tilt stops working at CurveToMesh Node
 Referenced by issue #119364, Regression: Geometry Nodes instance object display mode error
 Referenced by issue #119348, Regression: Python: Objects loaded from blend files have default matrices before depsgraph update
 Referenced by issue #119342, Toolbar resize cursor appears when hoovering well outside of the toolbar edge
+Referenced by issue #119345, Sculpting draw sharp toolbar icon does not correspond to its default subtract direction
