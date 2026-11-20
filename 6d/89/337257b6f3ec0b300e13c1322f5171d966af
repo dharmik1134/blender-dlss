@@ -2,3 +2,4 @@ Referenced by issue #60350, Removed objects that are still in the outliner will 
 Referenced by issue #59978, Object wireframe clips through mesh when working at smaller scales than default
 Referenced by issue #59944, Python template operator_mesh_uv.py fails with an error
 Referenced by issue #59884, Rigidbody Calculate Mass Sets Mass to 0
+Referenced by issue #59874, Cycles CPU 25% load only during rendering
