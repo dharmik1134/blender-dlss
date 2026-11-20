@@ -2,3 +2,4 @@ Referenced by issue #87776, Framerate detection uses decimals in base when shoul
 Referenced by issue #87740, Mouse No Effect in Scene; Build 3.0 April 21 Build
 Referenced by issue #87741, Crash to Desktop 3X in WireFrame Mode
 Referenced by issue #87702, Generating one point with Line node in End Points mode
+Referenced by issue #87686, Persitent Data option does not update hair particles on animated objects
