@@ -1,2 +1,3 @@
 Referenced by issue #146333, Error On Calling "show_region_asset_shelf" With Shortcut
 Referenced by issue #145979, Cycles and Eevee differs on "Agx Base sRGB" under "linear 709" working space
+Referenced by issue #145980, “ACES 2.0 sRGB” color space being hidden
