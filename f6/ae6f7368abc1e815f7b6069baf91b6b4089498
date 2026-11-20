@@ -11,3 +11,4 @@ Referenced by issue #159155, Incorrect interpolation between Grease Pencil point
 Referenced by issue #159161, Windows NVidia Vulkan: some materials render black in EEVEE
 Referenced by issue #159143, Capture Attribute passing into Cloth Dynamics seems Broken.
 Referenced by issue #159151, Library Overrides: Node-groups allow creating a library override and editing though it's not fully supported
+Referenced by issue #159124, macOS: Dark fringes around high brightness HDR objects
