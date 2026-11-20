@@ -1,1 +1,2 @@
 Referenced by issue #69182, Auto-Smooth does not work on Alembic meshes without normals
+Referenced by issue #69165, Changing bbone_easein/out outside of Edit Mode crashes Blender
