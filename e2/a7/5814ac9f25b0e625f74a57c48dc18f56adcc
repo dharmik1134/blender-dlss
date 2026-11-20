@@ -3,3 +3,4 @@ Referenced by issue #108817, Geometry Nodes: Extrude Mesh node set to "Vertices"
 Referenced by issue #108534, Maximum number of attributes that can be used with eevee shading needs to be documented
 Referenced by issue #108376, Diamond socket when copy pasting nodes from Geometry Nodes Editor to Shader Editor
 Referenced by issue #108384, Regression: Normal issue when using weighted normal modifier with keep sharp option on.
+Referenced by issue #108344, Regression: Blur Attribute node works incorrectly with Instance Domain
