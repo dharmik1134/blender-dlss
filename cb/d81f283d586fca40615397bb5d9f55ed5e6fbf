@@ -14,3 +14,4 @@ Referenced by issue #117063, Importing FBX exported from UE5 forces scene FPS to
 Referenced by issue #116765, X-Ray mode not working in Geometry Nodes tab.
 Referenced by issue #116763, Accessing  curve points positions, in draw_handler + geo node mod  == huge lag.
 Referenced by issue #116685, The program does not start.
+Referenced by issue #116686, Delay during basic operations
