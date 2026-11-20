@@ -14,3 +14,4 @@ Referenced by issue #69802, border select is viewscale sensitiv, objects do not 
 Referenced by issue #69804, New transform tools in sculpt mode works weird if origin is not in world center 0,0,0.
 Referenced by issue #69791, Crash - new file browser
 Referenced by issue #69793, Sculpt mode: Tool parameters like "brush strength" e.g. can't be undone
+Referenced by issue #69785, Crash - select + drag on empty space
