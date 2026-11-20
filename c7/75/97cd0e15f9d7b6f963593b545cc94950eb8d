@@ -24,3 +24,4 @@ Referenced by issue #98759, Blender freezes after script and select shortest pat
 Referenced by issue #98628, No manual entry for "Pass index"
 Referenced by issue #98540, Scripting workspace: Info header is hidden
 Referenced by issue #98541, Stacked Nodes' connection lines wrong drawing order
+Referenced by issue #98467, Mantaflow not caching if path contains characters with accent
