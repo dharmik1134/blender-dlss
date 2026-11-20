@@ -69,3 +69,4 @@ Referenced by issue #153605, Blender Crashes after opening Sub Tab (like prefenc
 Referenced by issue #153575, bpy.data.libraries.write with path_remap='RELATIVE_ALL' does not recalculate existing relative paths
 Referenced by issue #153520, Crashing on Macbook when I do anything, I cannot use blender on my mac at all
 Referenced by issue #153464, Unsync mode:  hiding UV island in 3d vertex mode results in 3d selection which is not equal to initial UV selection.
+Referenced by issue #153471, Regression 4.5->5.0 onwards: Adding drivers to linked objects via Python no longer possible
