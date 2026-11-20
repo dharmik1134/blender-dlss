@@ -1,2 +1,3 @@
 Referenced by commit b4028ee28fc, Fix #137395: Vulkan: Memory reset to early
 Referenced by issue #137439, Vulkan causes GPU to reset
+Referenced by issue #137395, Vulkan: UI flickering with area resize
