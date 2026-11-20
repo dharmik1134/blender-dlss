@@ -7,3 +7,4 @@ Referenced by issue #166356, Cycles: Lamp with MIS Breaks Transparency when Insi
 Referenced by issue #166357, Byte Color attribute is not transferred correctly, through 'Curve to Mesh' node.
 Referenced by issue #166339, 3D viewport snap targets change when setting a custom snap base
 Referenced by issue #166313, Strange rendering of noise grain in object coordinates
+Referenced by issue #166290, HDR luminance values appears to get clamped to SDR values under kde plasma
