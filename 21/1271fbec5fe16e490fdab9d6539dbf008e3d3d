@@ -9,3 +9,4 @@ Referenced by issue #126218, The Mac version of Blender exits when performing th
 Referenced by issue #126225, Objects displayed as Wire occlude objects behind when Face Orientation is on
 Referenced by issue #126201, Frames are layered on top of each other separated by a scanline when exporting video with PNG video codec
 Referenced by issue #126126, Subdivision surface makes objects disappear from viewport
+Referenced by issue #120950, Regression: Graph Editor: broken f-curve line
