@@ -3,3 +3,4 @@ Referenced by issue #163255, On Factory Setting, Ctrl+V paste in GN Node Editor 
 Referenced by issue #163256, Regression: Fill Curve N-gon is broken for 5.2
 Referenced by issue #162998, Regression: Modifier Panel no longer allows Dragging Select on Multiple Sockets
 Referenced by issue #162897, Grease Pencil Layer Selection ignored in Group Input
+Referenced by issue #162905, Grease Pencil is not Shown in Geometry Nodes Viewer
