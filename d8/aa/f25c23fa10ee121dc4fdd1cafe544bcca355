@@ -1,2 +1,3 @@
 Referenced by commit 22fec7b1a4a, Remove deprecated and long unused members of struct Light
 Referenced by issue #70249, Marbling effect on Eevee and subsurface scattering...
+Referenced by issue #68471, Shadow System Refactor
