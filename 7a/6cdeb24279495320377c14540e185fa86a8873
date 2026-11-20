@@ -11,3 +11,4 @@ Referenced by issue #102684, Grease Pencil: Crash when trying to sculpt on objec
 Referenced by issue #102662, NLA-Strip Corrupted after reopening file with library override
 Referenced by issue #102668, Region overlap doesn't work on every editor
 Referenced by issue #102653, `insert_keyframe` takes too long, appears to run in linear time over the number of existing keyframes
+Referenced by issue #102654, Optix: Motion Blur seems to glitch out while rendering
