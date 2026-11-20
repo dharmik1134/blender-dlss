@@ -45,3 +45,4 @@ Referenced by issue #145796, Cycles persistent data is not freed when switching 
 Referenced by issue #145788, Colormanagement affects (technical) viewport render passes (e.g. Normals, Diffuse color) when "Scene lights" enebled
 Referenced by issue #145742, Drag-and-drop image from outliner to geometry nodes socket renames the other image
 Referenced by issue #145738, Eevee (Very Slow Performance) - Compiles and calculates nodes that are not connected or being used
+Referenced by issue #145681, Blender crashes when unlinking indirectly used objects from the Outliner
