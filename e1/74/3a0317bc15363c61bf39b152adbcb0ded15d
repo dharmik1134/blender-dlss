@@ -94,3 +94,4 @@ Referenced by issue #125533, Blender crashes on open in i3-window manager
 Referenced by issue #125508, Presets selection and themes broken since 4.1
 Referenced by issue #125514, Add/Mix Shaders Cause Artifacting in EEVEE Next
 Referenced by issue #125501, Can't change fps in blender viewport no matter what I do
+Referenced by issue #125377, Cannot Import Python Modules from PYTHONPATH Environment variable in 4.2
