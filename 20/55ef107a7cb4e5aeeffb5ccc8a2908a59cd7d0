@@ -6,3 +6,4 @@ Referenced by issue #92258, Crash! Calling a modal operator from a load_post han
 Referenced by issue #92240, Transform Node Applied to Input Geometry Affects Unrelated Branches
 Referenced by issue #92243, Geonodes. Crush when using Instance on Points with String to Curve
 Referenced by issue #92247, Set Spline Cyclic leaves a segment Gap - Geometry Nodes
+Referenced by issue #92248, Curves disappear( remove) when using join geometry.
