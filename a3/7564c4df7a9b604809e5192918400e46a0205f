@@ -84,3 +84,4 @@ Referenced by issue #153059, Vertex groups fail on procedural geometry
 Referenced by issue #153061, GP Gradient Tool Will not automatically create new keyframes
 Referenced by issue #153038, Blender VSE has no direct way to render the sequencer when there are scene strips in the sequencer and "Sync Scene Time" is active
 Referenced by issue #153032, VSE Sequencer “Sync Scene Time” does not update active scene when playback is started from Properties (Strip / Strip Modifiers tab)
+Referenced by issue #152995, Outliner not updating when adding certain object types to linked scene
