@@ -42,3 +42,4 @@ Referenced by issue #63445, Object with drivers and hooks changes scale when swi
 Referenced by issue #63446, Object with drivers and hooks crashes blender when switching to rendered view
 Referenced by issue #63448, dragging in Image changes the resolution to square
 Referenced by issue #63427, Annotations don't work with 2.79 settings
+Referenced by issue #63377, "Principled Volume" node not working anymore in EEVEE.
