@@ -1,1 +1,2 @@
 Referenced by commit 7307f3b4856, Fix T43706: Creating a directory in the file browser (by typing it in the file path) crashes Blender
+Referenced by issue #43694, Hair Clumps Point to Scene Center When Density is Texture-Controlled
