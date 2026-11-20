@@ -20,3 +20,4 @@ Referenced by issue #45459, Edge Length with Separate Units Displayed As 1m 100c
 Referenced by issue #45443, Render passes are not browsing via framebuffer menu
 Referenced by issue #45387, bgl.glScissor() clipping problems
 Referenced by issue #45376, viewport doesn't refreshes animated colors in node groups
+Referenced by issue #45381, Crash Blender 2.75 in Win7x64amd card
