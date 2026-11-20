@@ -10,3 +10,4 @@ Referenced by issue #51900, Crash after pressing "F" multiple times.
 Referenced by issue #51880, blender error: "File format is not supported in file"
 Referenced by issue #51644, Crash upon Startup
 Referenced by issue #51554, OpenCL Textures exceed available single buffer allocation memory limit
+Referenced by issue #51313, blender crashes after adding texture node to compositing tree
