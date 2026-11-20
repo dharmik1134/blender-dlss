@@ -3,3 +3,4 @@ Referenced by commit bb3f0f54014, Fix #147182: Duplicating workspace sequencer_s
 Referenced by commit 7147227a401, Python API: Make context.tool_settings never null
 Referenced by commit 29d18c45e4e, Fix #145890: Crash using playhead snapping in VSE in new scene
 Referenced by commit 423203c0fbe, Fix: PyDocs: Missing `tool_settings` in `context_type_map`
+Referenced by issue #160809, Fix #160596: Crash stopping playback after deleting the view-layer
