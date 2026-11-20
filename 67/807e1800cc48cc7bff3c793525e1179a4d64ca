@@ -62,3 +62,4 @@ Referenced by issue #148997, X-Symmetry used in RNA access to bone properties (s
 Referenced by issue #148980, macOS: Value slider gets stuck while dragging
 Referenced by issue #148982, Append Link greyed out - cannot be used - in blender 4.5.3 LTS
 Referenced by issue #148961, Blender Crash after activating VDM Brush Baker & Trying to save the VDM Brush
+Referenced by issue #148959, Python crash on `bpy` module cleanup
