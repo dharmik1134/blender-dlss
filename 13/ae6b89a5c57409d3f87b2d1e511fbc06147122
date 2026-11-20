@@ -1,1 +1,2 @@
 Referenced by commit 510da8b46bf, Fix: Grease Pencil: Fill tool create only fills by default (hide stroke)
+Referenced by issue #157921, Fix: Grease Pencil: Creates only fills by default (hide stroke)
