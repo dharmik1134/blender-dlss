@@ -10,3 +10,4 @@ Referenced by issue #140176, Blender 4.5 beta crashed {Crash log added)
 Referenced by issue #140178, Vulkan: Crash manipulating points in edit mode.
 Referenced by issue #140179, Blender 4.5 Beta Vulkan crashing with complex procedural materials.
 Referenced by issue #140162, Sculpt Brush Falloff `Sphere` and `Root` mode removes the polygons outside of the brush radius
+Referenced by issue #140163, Crash when I play around my file from 4.4.0
