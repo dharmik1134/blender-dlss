@@ -6,3 +6,4 @@ Referenced by issue #102520, Regerssion: Search menu not working correctly in no
 Referenced by issue #101711, Regression: Geometry Node: Delete points created from curve will broken radius attribute
 Referenced by issue #101424, Regression: Node search menu exposes an empty node group
 Referenced by issue #101341, Node editor: Add driver to socket slots list?
+Referenced by issue #101316, Workbench texture mode does not work if the material was set by Geometry Nodes
