@@ -24,3 +24,4 @@ Referenced by issue #63546, Blender 2.8. Bug with camera (blind)? (I'm not sure)
 Referenced by issue #63547, Attempt to Render With EEVEE Crashing Low End Machine
 Referenced by issue #63532, EEVEE Volume-Lighting does not work anymore at Blender 2.80b (build from 10. April 2019)
 Referenced by issue #63537, Double clicking particle system name (to rename) deletes pre-calculated particle animation.
+Referenced by issue #63523, Emission Particle Viewport Display Bugs
