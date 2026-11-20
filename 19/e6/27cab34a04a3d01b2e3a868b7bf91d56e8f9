@@ -97,3 +97,4 @@ Referenced by issue #39465, scrolled down textures properties tab messes up when
 Referenced by issue #39448, Background Image as a Video is missing options from previous versions like frame offset...
 Referenced by issue #39452, UV Map Memory Leak
 Referenced by issue #39453, Bug in "Explode" effect
+Referenced by issue #39454, Cuda error on Branched Path Tracing mode.
