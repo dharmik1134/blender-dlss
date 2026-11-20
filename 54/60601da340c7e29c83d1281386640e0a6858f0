@@ -3,3 +3,4 @@ Referenced by issue #148683, temp_data().images.load fails to handle relative pa
 Referenced by issue #148665, String to Curves - Triangle Fill Crash
 Referenced by issue #148606, Compositor still uses alpha channel to add transparency to channel packed images
 Referenced by issue #148164, toggle pole on rigify doesn't work as it should
+Referenced by issue #148114, Double clicking node group anywhere goes inside group
