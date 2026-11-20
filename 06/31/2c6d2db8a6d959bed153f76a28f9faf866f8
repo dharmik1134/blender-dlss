@@ -55,3 +55,4 @@ Referenced by issue #67134, Frame Number indicator error in Drivers editor
 Referenced by issue #67136, unable to find right path
 Referenced by issue #67137, Render can not be cancelled and crashes
 Referenced by issue #67139, Hair particle system altering display percentage crashes Blender.
+Referenced by issue #67121, Smoke simulation won't render correctly or at all before reopening the scene
