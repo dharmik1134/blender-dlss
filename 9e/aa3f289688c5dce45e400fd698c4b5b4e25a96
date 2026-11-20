@@ -5,3 +5,4 @@ Referenced by issue #166045, Integer Socket in Shader Node Group input passes al
 Referenced by issue #165915, Image editor's viewer mode no longer updates during animation rendering
 Referenced by issue #165909, constant crashes linked to vulkan ,, on 5.2.3.  and 5.3.0 Beta
 Referenced by issue #165815, Claude MCP process !
+Referenced by issue #165805, Forced collection auto-rename in 5.3
