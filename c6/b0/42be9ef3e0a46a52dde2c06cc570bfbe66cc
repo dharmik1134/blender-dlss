@@ -40,3 +40,4 @@ Referenced by issue #45272, Blender 2.75 last relase crash immediately after the
 Referenced by issue #45276, dirty shutdown
 Referenced by issue #45279, "Set Stereo 3D" doesn't work properly
 Referenced by issue #45264, UI Theme Changes don't update automatically on value changes.
+Referenced by issue #45267, Disabling 'Use Material Caching' causes Blender to crash when calling LibLoad
