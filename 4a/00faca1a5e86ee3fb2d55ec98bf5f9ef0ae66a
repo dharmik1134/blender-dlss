@@ -6,3 +6,4 @@ Referenced by issue #92297, Unable to edit Text object once Library Overrides is
 Referenced by issue #92300, Some delete menu options show but can't be used. The top delete title should allow us to delete anything instead of just being a title.
 Referenced by issue #92302, Incremental Rotation of Parts might be broken
 Referenced by issue #92303, Can't move collections and objects to another collection at the same time
+Referenced by issue #92293, Graph Editor Modifiers UI Bug
