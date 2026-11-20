@@ -2,3 +2,4 @@ Referenced by commit 6278ab59bcd, Revert "UI: Open file browser in fullscreen by
 Referenced by issue #70184, PBR metalic - anisotropy option crashes blender,when chosing image texture
 Referenced by issue #70038, Vertex Paint ➔ Paint menu ➔ Smooth Vertex Colors could be improved
 Referenced by issue #70045, EEVEE viewport error when using volume and lights (with animation)
+Referenced by issue #70046, Linked Instanced collections are not being displayed in the viewport with Local collections enabled
