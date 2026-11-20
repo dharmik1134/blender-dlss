@@ -8,3 +8,4 @@ Referenced by issue #59894, Mesh is exaggerating armature movements
 Referenced by issue #59886, Sticky drawing of transform widget
 Referenced by issue #59876, Crashed in texture painting in old file
 Referenced by issue #59877, Object Info node does not return random value in EEVEE
+Referenced by issue #59878, 2.80 - Crash on Middle Mouse Button while in Edit Mode after Adding Materials and Mirror Modifier
