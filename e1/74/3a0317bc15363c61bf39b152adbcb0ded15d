@@ -37,3 +37,4 @@ Referenced by issue #133999, Unable to edit NLA start/end frame on library overr
 Referenced by issue #133521, Can not add driver or paste driver
 Referenced by issue #133480, Grease Pencil: Missing animation data conversion from 4.1 to 4.3 on opacity modifier
 Referenced by issue #133004, Accumulating error in Geometry Nodes quaternion Math
+Referenced by issue #132200, GPU is LITERALY about to melt over 100° if u have picked 4D in texture generator which have plugged to a bump node
