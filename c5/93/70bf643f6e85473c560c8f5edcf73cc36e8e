@@ -6,3 +6,4 @@ Referenced by issue #60722, Decimate modifier not working in operator settings
 Referenced by issue #60687, First vertex group not selecting properly
 Referenced by issue #60673, No compatible GPUs found with GTX 1080 in High Sierra
 Referenced by issue #60666, Blender crash when remove data lights
+Referenced by issue #60651, Adding new workspaces from old startup files fails
