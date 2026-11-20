@@ -5,3 +5,4 @@ Referenced by issue #93996, Geometry Nodes: Switch node broken when boolean fiel
 Referenced by issue #93978, increasing pixel size now reduces performance rather than improving it.
 Referenced by issue #93969, Geometry Nodes: Performance regression and node tree evaluation difference
 Referenced by issue #93976, cycles viewport is extremely unresponsive in camera mode compared to non-camera mode.
+Referenced by issue #93977, cycles viewport becomes extremely slow if overlays are enabled
