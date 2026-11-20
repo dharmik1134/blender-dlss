@@ -3,3 +3,4 @@ Referenced by commit ccaadc266d5, Fix: VSE: Retiming movement jumps back and for
 Referenced by issue #163208, Fix: VSE: Crash when setting speed where retiming key is not clamped properly
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #153707, Why remove Material on Setting Blend Mode (Alpha Blend)
+Referenced by issue #153702, Separate Bundle node doesn’t show items after using Get Bundle Item or Store Bundle Item nodes
