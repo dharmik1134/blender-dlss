@@ -1,3 +1,4 @@
 Referenced by issue #127602, Sculpt: Crash with multiresolution modifier on imported mesh
 Referenced by issue #127227, Image Editor mask proportional editing has image-aspect-distorted editing circle
 Referenced by issue #127170, Unhandled OpenVDB exception when using Volume to Mesh node
+Referenced by issue #127130, Snake Hook brush applies twist continuously
