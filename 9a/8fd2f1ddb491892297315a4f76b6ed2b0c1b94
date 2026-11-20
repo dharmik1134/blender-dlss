@@ -2,3 +2,4 @@ Referenced by issue #114359, Addons with gpu rendering may not work in 4.0.0
 Referenced by issue #108342, Regression: Cycles: Light group does not work
 Referenced by issue #108303, Sculpt brush settings panel missing the label for auto-masking
 Referenced by issue #108131, 3.6.0 crashes on Mac Pro Intel with AMD GPUs on Cycles / GPU Compute (macOS Monterey)
+Referenced by issue #107410, Crash when rendering a specific 4k scene with Cycles Metal
