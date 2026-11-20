@@ -1,2 +1,3 @@
 Referenced by issue #118807, WIP: Fix #103824: CompositorNodeOutputFile inputs.new() crash
 Referenced by issue #102611, No longer able to remove file output input sockets from python.
+Referenced by issue #102593, Geometry nodes/Text Object: negative space character width
