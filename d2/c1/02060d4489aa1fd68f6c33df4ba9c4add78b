@@ -1,2 +1,3 @@
 Referenced by issue #85831, Strange EEVEE flickering and lack of clarity
 Referenced by issue #82632, CUDA+CPU in cycles with Adaptative Sampling causes wrong tiles.
+Referenced by issue #82503, Add Support of PointCaches to Library Overrides
