@@ -4,3 +4,4 @@ Referenced by issue #92465, Node Editor: Show Overlays always enables on object 
 Referenced by issue #92450, Cycles Transparent Shading BUG
 Referenced by issue #92451, Operator Search Crash!!!
 Referenced by issue #92444, Byte vertex colors are sometimes interpolated in sRGB, sometimes linear
+Referenced by issue #92446, Geometry Nodes: Show Overlays and Wire Colors Bug, Resets to Default.
