@@ -1,1 +1,2 @@
 Referenced by commit 2f22f7e0518, Fix: Strips are added to wrong position when dragging movies
+Referenced by issue #148985, Blender 5.0 crashes after adding a new Strip to Sequence Editor from Python
