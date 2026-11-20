@@ -31,3 +31,4 @@ Referenced by issue #147683, UX Regression: New pop-up dismissal causes workflow
 Referenced by issue #147684, Glitchy tooltip with `Keep Menu Open` option
 Referenced by issue #147640, Blender will crash immediately if Vulkan is selected as backed.
 Referenced by issue #147213, All of Blender runs slowly with Vulkan
+Referenced by issue #144736, Crash on visibility toggle with HIP-RT in rendered view
