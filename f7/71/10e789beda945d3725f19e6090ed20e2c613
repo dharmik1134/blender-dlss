@@ -1,2 +1,3 @@
 Referenced by issue #47361, Pointiness bake artifact when using selected to active
 Referenced by issue #47362, Massive loss of speed in new builds with Ambient Occlusion and Branched Path Tracing.
+Referenced by issue #47363, Numpy  complex numbers division bug on Win  10
