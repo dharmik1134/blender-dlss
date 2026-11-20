@@ -60,3 +60,4 @@ Referenced by issue #152021, Software crash while cleaning  non-manifold element
 Referenced by issue #151963, bug
 Referenced by issue #151886, vulkan crash on save with material view enabled
 Referenced by issue #151812, Object renders incorrectly when being rotated by a empty away from the origin, while using motion blur
+Referenced by issue #151814, crash
