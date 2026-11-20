@@ -3,3 +3,4 @@ Referenced by commit 59cd616534b, UI: Update rest of UI code for increased butto
 Referenced by issue #100321, Regression: Extrude Tool XYZ Handles overlap on orthographic view and small world scale
 Referenced by issue #97969, Some curve instances are not converted to mesh
 Referenced by issue #97965, Vertex weight visualization and selection possible issues
+Referenced by issue #97953, Float to Integer Rounding Error After Power and Logathirm
