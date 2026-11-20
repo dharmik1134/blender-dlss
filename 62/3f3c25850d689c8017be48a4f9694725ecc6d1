@@ -14,3 +14,4 @@ Referenced by issue #145670, The Aspect X/Y format does not adjust the apperence
 Referenced by issue #145675, Crash when opening old file with undefined node
 Referenced by issue #145661, Geometry Nodes output not visible in viewport，can render
 Referenced by issue #145651, GPU: Memoryleak drawing node links
+Referenced by issue #145594, Compositor color tests failing on Windows
