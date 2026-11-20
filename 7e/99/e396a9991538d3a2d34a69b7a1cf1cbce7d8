@@ -6,3 +6,4 @@ Referenced by issue #74059, align new object to world doesn't work, it always al
 Referenced by issue #73940, Tangent space normal maps render incorrectly with mirror modifier
 Referenced by issue #73823, transluscent bsdf appears in environment pass when transparent glass is enabled
 Referenced by issue #73757, Optix with denoise cuda error
+Referenced by issue #73742, Grease Pencils Strokes and Annotations are Broken/Invisible
