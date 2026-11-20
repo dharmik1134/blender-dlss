@@ -84,3 +84,4 @@ Referenced by issue #73508, arrow icon is viewed pixel broken
 Referenced by issue #73480, incorrect image autosizing when importing it to video sequencer
 Referenced by issue #73449, Object Wireframe Display And Object Selection Problem
 Referenced by issue #73444, RX 580 Start Crashing on GPU Compute Cycles
+Referenced by issue #73424, 3D and 2D views have subtle noise or grain.
