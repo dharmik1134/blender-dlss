@@ -1,3 +1,4 @@
 Referenced by commit ee8e1959463, Nodes: allow identifier lookup in nodes which use dynamic declarations now
 Referenced by commit da6867ca3bf, Cleanup: Use dynamic declaration for sample curve node
 Referenced by commit f7383cfe9b0, Geometry Nodes: use dynamic declaration for switch node
+Referenced by commit b24610053fb, Fix: crash when using attribute search in Named Attribute node
