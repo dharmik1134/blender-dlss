@@ -93,3 +93,4 @@ Referenced by issue #101587, CUDA ERROR AT RAMDOM TIMES
 Referenced by issue #101590, Geo Node - Creating input socket via script crashes Blender
 Referenced by issue #101566, boolean modifier not working, showing error
 Referenced by issue #101567, Wrong Normal After Mix Shader Eevee
+Referenced by issue #101571, In Isometric sideview - default ("R") 1 Axis Rotation microchanges the other 2 axis rotations
