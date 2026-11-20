@@ -39,3 +39,4 @@ Referenced by issue #77758, hang problem
 Referenced by issue #77528, AAC audio is always mono and 200% volume in rendered video.
 Referenced by issue #77235, Eevee: Ghosting artifacts in volume object
 Referenced by issue #77078, viewport rendering doesnt respect isolation mode any more.
+Referenced by issue #76978, Error When i try to import DAZ scene (DUF)
