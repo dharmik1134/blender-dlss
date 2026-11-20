@@ -8,3 +8,4 @@ Referenced by issue #141806, NVIDIA Vulkan: Blender 4.5 crash on startup with MS
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
 Referenced by issue #141795, broken view
 Referenced by issue #141798, Vertex color information for an object is inaccessible in the shader when adaptive subdivision is on.
+Referenced by issue #141800, Regression: ASAN `heap-use-after-free` when showing node warning tooltip in geometry nodes while playing animation
