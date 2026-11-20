@@ -12,3 +12,4 @@ Referenced by issue #140465, bmesh.ops.delete() - no longer works
 Referenced by issue #140469, Workspace Tab Bar Becomes Inaccessible – UI Overlap Bug
 Referenced by issue #140451, BMesh operators called from python are fully broken.
 Referenced by issue #140443, 4.5 Crash on startup, failed to read '' file.
+Referenced by issue #140427, 4.5 VSE - scene strips with sequencer input crash Blender when prefetch frames option is on
