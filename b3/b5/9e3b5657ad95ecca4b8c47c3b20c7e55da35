@@ -5,3 +5,4 @@ Referenced by issue #69504, FBX export is broken in 2.81
 Referenced by issue #69505, First selected object in Outliner is active one, while it is the last selected one that becomes active in 3DView
 Referenced by issue #69465, 2.81 randomly crashing during rotate/scale object with array modifier
 Referenced by issue #69468, Collections Holdout Button in Outliner Is Ignored by Eevee
+Referenced by issue #69458, Selection bug from camera view
