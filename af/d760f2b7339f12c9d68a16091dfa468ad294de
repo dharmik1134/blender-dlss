@@ -1,2 +1,3 @@
 Referenced by commit 5ccdc2a19cd, Fix #139422: macOS: Counteract OS scrolling axis change when using shift
 Referenced by issue #154420, macOS 4.5+ trackpad zooming with Multi-touch Gestures off includes glitchy horizontal movements
+Referenced by issue #148122, Fix #139422: macOS: Counteract OS scrolling axis change when using shift
