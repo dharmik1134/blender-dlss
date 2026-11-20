@@ -2,3 +2,4 @@ Referenced by issue #165831, Crash in seq::cache_settings_changed when setting S
 Referenced by issue #165761, Operator material_slot_remove_unused() fails poll on objects with no material slots (regression since 5.0)
 Referenced by issue #165230, Regression: rendering to the current directory (filename-only) broken
 Referenced by issue #165006, Subdivision Surface: UV maps of the result differ from evaluation to evaluation (data race when UVs at a vertex are nearly, but not exactly, equal)
+Referenced by issue #165007, 4.5 LTS: crash when a scene is removed in the Python call that opened a file (bpy.data.scenes.remove after wm.open_mainfile, with a window)
