@@ -4,3 +4,4 @@ Referenced by issue #142779, Regression: Grease Pencil: Fill Tool crash with HOL
 Referenced by issue #139776, Crash when using Fillet Curve node on Grease Pencil converted to curves in Geometry Nodes
 Referenced by issue #139553, EEVEE Vulkan raytracing denoising pink propagation
 Referenced by issue #139289, Curves data in wireframe mode is displayed as an Empty
+Referenced by issue #139282, 4.5 Alpha Launch bug
