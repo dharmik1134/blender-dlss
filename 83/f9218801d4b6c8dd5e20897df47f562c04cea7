@@ -5,3 +5,4 @@ Referenced by issue #104080, Face deselect doesn't work on the UV editor.
 Referenced by issue #104082, OSL Bevel/AO Node not working with GPU Optix
 Referenced by issue #104068, Regression: Trim Tools: "Use Cursor for Depth" uses wrong depth when using extrude mode "Fixed" (which is default now)
 Referenced by issue #104044, Regression: UVMap channels order breaks after scene reload
+Referenced by issue #104054, Armature Symmetrize silently does nothing when no bones are selected
