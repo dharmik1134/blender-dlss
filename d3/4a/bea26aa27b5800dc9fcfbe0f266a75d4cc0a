@@ -1,1 +1,2 @@
 Referenced by issue #106844, 3.6.0 OpenGL GPU Backend broken on macOS Intel (Big Sur and Monterey)
+Referenced by issue #106743, Regression: Crash on saving mesh result of geometry nodes
