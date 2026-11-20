@@ -1,0 +1,1 @@
+Referenced by issue #166893, sound.mixdown (WAV/PCM) duplicates the final PCM block and can abort with "filling the audio frame failed with ffmpeg"
