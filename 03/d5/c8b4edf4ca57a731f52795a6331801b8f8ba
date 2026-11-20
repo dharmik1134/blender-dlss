@@ -9,3 +9,4 @@ Referenced by issue #89564, Curve based rig broken since 2.93
 Referenced by issue #89521, CUDA error with Optix denoising on shared CPU+GPU rendering (The error is appearing on 2.9 LTS, but not on Stable 3.0)
 Referenced by issue #89484, "Remove Empty Animation Data" in NLA doesn't update Outliner
 Referenced by issue #89446, Glitch in Frames after rendering at least 3 frames in an animation
+Referenced by issue #88481, view2d operator poll fails after calling bpy.ops.screen.screen_full_area()
