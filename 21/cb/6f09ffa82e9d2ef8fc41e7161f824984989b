@@ -17,3 +17,4 @@ Referenced by issue #80217, Crash when appending object using operator called fr
 Referenced by issue #80206, Dark artifacts when overlapping alpha planes in cycles
 Referenced by issue #80178, Mesh circle is not shown in object mode
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
+Referenced by issue #80135, Duplicate doesn't preserve active spline
