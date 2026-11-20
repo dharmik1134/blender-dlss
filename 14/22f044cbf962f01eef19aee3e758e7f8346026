@@ -3,3 +3,4 @@ Referenced by commit 9c9cd5d2d0f, Fix #161196: Modifier edit and cage visibility
 Referenced by commit 53c556d261b, Fix #160339: Edit mode crash with array modifier
 Referenced by issue #166401, Crashes displaying UV editor on instanced object
 Referenced by issue #162548, Fix #161785: Multires modifier toggle deletes sculpt deformation
+Referenced by issue #161953, Entering edit-mode with a shape-key asserts
