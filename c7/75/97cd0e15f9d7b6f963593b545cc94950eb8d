@@ -8,3 +8,4 @@ Referenced by issue #102308, Grease Pencil depth merge is broken when multiple G
 Referenced by issue #101970, broken image importing
 Referenced by issue #101328, When i export FBX it have error. WinError 233
 Referenced by issue #100896, The problem is in the export to unreal 4.27 for Aximmetry. I'm using the send2ue_2.1.3 plugin
+Referenced by issue #100793, Blender infinitely freezes after audio clip ends
