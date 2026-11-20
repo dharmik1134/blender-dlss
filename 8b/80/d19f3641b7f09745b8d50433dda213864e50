@@ -68,3 +68,4 @@ Referenced by issue #90774, Move still previous Collection related
 Referenced by issue #90749, Cycles : Viewport passes do not change automatically in viewport upon selection in dropdown list
 Referenced by issue #90751, Grease Pencil [crash]
 Referenced by issue #90752, Blender popup windows open on the wrong screen
+Referenced by issue #90599, Cycles viewport Render doesn't update studiolights
