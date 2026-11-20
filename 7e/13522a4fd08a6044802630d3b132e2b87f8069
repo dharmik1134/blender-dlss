@@ -3,3 +3,4 @@ Referenced by issue #118096, displacement node outputs incorrect result when the
 Referenced by issue #118085, bpy.data.scenes["Scene"].node_tree.execution_mode returns incorrect value if experimental compositor disabled whilst in full frame or gpu mode
 Referenced by issue #118087, Regression: Weird spacing of tabs in the Properties editor
 Referenced by issue #118088, Regression: Huge indentation gap in some UI areas
+Referenced by issue #118066, File tooltips in File Browser show up inconsistently across Display Modes
