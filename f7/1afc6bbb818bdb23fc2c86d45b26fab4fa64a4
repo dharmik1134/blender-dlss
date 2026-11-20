@@ -3,3 +3,4 @@ Referenced by issue #132909, assigning the short cut ctrl-left array to frame of
 Referenced by issue #132830, Regresion: Mouse cursor updated to default in gemetry node input
 Referenced by issue #132831, Geometry Nodes: Leak deleting simulation nodes
 Referenced by issue #132828, Grease Pencil 3 - Smoothing points broken on closed shapes
+Referenced by issue #132807, Grease Pencil 3 - Joining strokes removes selection
