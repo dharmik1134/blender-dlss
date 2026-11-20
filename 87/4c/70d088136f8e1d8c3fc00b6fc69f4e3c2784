@@ -4,3 +4,4 @@ Referenced by issue #88026, Repeated switch to Rendered viewport mode causes cra
 Referenced by issue #88030, Edge Slide additional options (error in idprops commit)
 Referenced by issue #88018, 2.93 EEVEE ScreenSpace Reflections - Trace Precision Factor - Faded Reflections (Reflections Not Fully Reaching The Upper Surface of Objects ''
 Referenced by issue #88025, Random crash on picking an object
+Referenced by issue #87786, GeometryNodes, render engines does not properly reads "material_index" attribute in object mode
