@@ -1,2 +1,3 @@
 Referenced by issue #134197, Fix: Geometry Nodes: heap-use-after-free
 Referenced by issue #114109, Blender scene crashing when importing USD asset exported with maya
+Referenced by issue #114053, Sculpt Mode visibility broken after undo
