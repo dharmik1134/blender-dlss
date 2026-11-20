@@ -2,3 +2,4 @@ Referenced by issue #88567, Cryptomatte only works for the first View Layer
 Referenced by issue #88503, Geometry nodes: Crash when using attribute proximity on mesh primitives when moving/rotating/scaling object
 Referenced by issue #88507, PulseAudio: Audio Files Don't Play in Video Sequencer
 Referenced by issue #88488, Video editor, does not apply transparent background
+Referenced by issue #87357, Geometry Nodes: Crash after linking node group which had socket removed with python
