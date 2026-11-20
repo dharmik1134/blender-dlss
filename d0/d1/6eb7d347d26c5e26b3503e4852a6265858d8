@@ -6,3 +6,4 @@ Referenced by issue #76168, Workbench shadows behind a culled backface are inver
 Referenced by issue #76149, Sun direction for sky texture is reset after selecting Render Image
 Referenced by issue #76152, Shortcut Underline in menu under wrong letter or unclear
 Referenced by issue #76155, 'Object lost data' on copy-pasting
+Referenced by issue #74346, VSE: Prefetching doesn't work properly with property animations
