@@ -1,1 +1,2 @@
 Referenced by issue #159104, Draw: Fix gpu::Texture from TexturePool compatibility check
+Referenced by issue #158259, Wireframe display behaves weirdly while weightpainting.
