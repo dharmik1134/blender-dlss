@@ -1,2 +1,3 @@
 Referenced by issue #65793, Volume voxels visible in compositing (Cycles)
 Referenced by issue #63963, Transform Tool no longer functions in 2.8
+Referenced by issue #63533, Bevel tool: Different beheavior if previous transformations (Scale) are perfomed on Object Mode or Edit Mode
