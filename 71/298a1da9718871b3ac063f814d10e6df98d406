@@ -3,3 +3,4 @@ Referenced by issue #77232, Particle->Mirror produces no result [due to `Topolog
 Referenced by issue #76902, face sets checkbox broken
 Referenced by issue #76837, Blender closing when clicking TAB after I hide object
 Referenced by issue #76801, Renaming bone in pose mode doesn't redraw the viewport names
+Referenced by issue #76774, VSE crash when moving playhead into a "sequence" scene
