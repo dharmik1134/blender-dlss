@@ -111,9 +111,8 @@
 
 namespace blender {
 
-// TODO(Tri): Expand
+using std::min;
 using std::max;
-
 using bke::bNodeTreeZone;
 using bke::bNodeTreeZones;
 using ed::space_node::NestedTreePreviews;
@@ -1085,18 +1084,11 @@ static void tag_final_panel(bNode &node, const Span<FlatNodeItem> items)
   }
 }
 
-// TODO(Tri): Follow the new formula
-// static float node_corner_radius(const rctf &rect)
-// {
-//   const float roundness = ui::theme::theme_get()->space_node.node_roundness;
-//   const float short_side = min_ff(BLI_rctf_size_x(&rect), BLI_rctf_size_y(&rect));
-//   return min_ff(BASIS_RAD * roundness / 0.2f, 0.5f * short_side);
-// }
 static float node_corner_radius()
 {
   const float roundness = ui::theme::theme_get()->space_node.node_roundness;
-  /* Same formula as relative_corner_radius(), using a typical node short side (~100 units). */
-  return ui::relative_corner_radius(roundness, 100.0f);
+  /* Clamp the radius to the header height. */
+  return min_ff(ui::relative_corner_radius(roundness, 100.0f, 0.0f), 0.5f * NODE_DY);
 }
 
 static float node_bottom_padding()
@@ -1326,13 +1318,13 @@ static void node_update_basis(const bContext &C,
     node_update_basis_from_socket_lists(tree_draw_ctx, C, ntree, node, block, loc.x, dy);
   }
 
-  // TODO(Tri): Comment here...
+  /* Extra space below the last row so it clears the rounded bottom corners (blur only). */
   dy -= node_bottom_padding();
 
   node.runtime->draw_bounds.xmin = loc.x;
   node.runtime->draw_bounds.xmax = loc.x + NODE_WIDTH(node);
   node.runtime->draw_bounds.ymax = loc.y;
-  node.runtime->draw_bounds.ymin = min_ff(dy, loc.y - 2 * NODE_DY); // 
+  node.runtime->draw_bounds.ymin = min_ff(dy, loc.y - 2 * NODE_DY);
 
   /* Set the block bounds to clip mouse events from underlying nodes.
    * Add a margin for sockets on each side. */
@@ -2834,10 +2826,8 @@ static ColorTheme4f node_header_color_get(const bNodeTree &ntree,
                                           const int color_id)
 {
   ColorTheme4f color_header;
-  /* Use node backdrop alpha for node header, blend between 0.55 - 1.0. */
-  ColorTheme4f color_alpha;
-  ui::theme::get_color_4fv(TH_NODE, color_alpha);
-  const float alpha = 0.55f + color_alpha.a * (1.0f - 0.55f);
+  const float header_alpha = ui::theme::theme_get()->space_node.node_header_alpha;
+  const float alpha = header_alpha;
 
   /* The base color of the node header. */
   if (node_undefined_or_unsupported(ntree, node)) {
@@ -2949,15 +2939,15 @@ static void node_draw_basis(const bContext &C,
 
   const rctf &rct = node.runtime->draw_bounds;
 
+  // !!!(Tri): The undefined-node warning color is always opaque, so blurring it only wastes a pass which should be fine
   /* Backdrop blur behind translucent nodes. */
-  { // !!!(Tri): The undefined-node warning color is always opaque, so blurring it only wastes a pass which should be fine
+  {
     float body_alpha;
     {
       float c[4];
       ui::theme::get_color_4fv(TH_NODE, c);
       body_alpha = (node.flag & SELECT) ? node_selected_alpha(c[3]) : c[3];
     }
-    // if (!(node.flag & (SELECT | NODE_CUSTOM_COLOR)) && body_color[3] < 1.0f) { // Restrict cond: doesn't blur selected
     if (body_alpha < 1.0f) {
       const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
       const float px_scale = float(BLI_rcti_size_x(&px)) /
@@ -3008,6 +2998,8 @@ static void node_draw_basis(const bContext &C,
   const float padding = 0.5f;
   const float corner_radius = node_corner_radius() + padding;
   const float outline_width = U.pixelsize;
+  // const bool blur_enabled = ui::theme::theme_get()->space_node.overlap_blur.enable;
+
   /* Header. */
   {
     /* Add some padding to prevent transparent gaps with the outline. */
@@ -4359,14 +4351,14 @@ static void node_draw_impl(const bContext &C,
       node_draw_collapsed(C, tree_draw_ctx, v2d, snode, ntree, node, block);
     }
     else {
-      node_draw_basis(C, tree_draw_ctx, v2d, snode, ntree, node, block); // !!!
+      node_draw_basis(C, tree_draw_ctx, v2d, snode, ntree, node, block);
     }
   }
 }
 
 /* Draws a node, then records its rect for the backdrop blur. Opaque nodes are recorded too,
  * since they change what later (overlapping) nodes capture. */
-static void node_draw(const bContext &C, // !!!: Main
+static void node_draw(const bContext &C,
                       TreeDrawContext &tree_draw_ctx,
                       ARegion &region,
                       const SpaceNode &snode,
@@ -4515,7 +4507,7 @@ static void node_draw_zones_and_frames(const ARegion &region,
   ui::view2d_scale_get(&v2d, &scale, nullptr);
   float line_width = 1.0f * scale;
   float viewport[4] = {};
-  GPU_viewport_size_get_f(viewport); //
+  GPU_viewport_size_get_f(viewport);
 
   const auto get_theme_id = [&](const int zone_i) {
     const bNode *node = zones->zones[zone_i]->output_node();
@@ -4685,7 +4677,7 @@ static std::optional<float2> find_visible_center_of_link(const View2D &v2d,
     /* Set a high cost when the point is close to a socket. The distance to the center still has to
      * be taken account though. Otherwise there is bad behavior when both sockets are close to the
      * point. */
-    const float distance_to_socket = std::min(math::distance(p, start), math::distance(p, end));
+    const float distance_to_socket = min(math::distance(p, start), math::distance(p, end));
     if (distance_to_socket < required_socket_distance) {
       return 1e5f + distance_to_center;
     }
@@ -4774,7 +4766,7 @@ static void draw_link_errors(const bContext &C,
   ColorTheme4f bg_color, alert_color;
   ui::theme::get_color_4fv(TH_REDALERT, bg_color);
   ui::theme::get_color_4fv(TH_REDALERT, alert_color);
-  alert_color.a = std::min(alert_color.a + 0.4f, 0.8f);
+  alert_color.a = min(alert_color.a + 0.4f, 0.8f);
   ui::theme::get_color_blend_3f(TH_REDALERT, TH_NODE, 1.0f - alert_color.a, bg_color);
   bg_color.a = 1.0f;
   draw_roundbox_corner_set(ui::CNR_ALL);
@@ -4944,7 +4936,7 @@ static Map<const bNode *, const bNode *> find_menu_switch_sources_for_index_swit
   return result;
 }
 
-static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree) //
+static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
 {
   SpaceNode *snode = CTX_wm_space_node(&C);
   ntree.ensure_topology_cache();
@@ -5030,7 +5022,7 @@ void node_draw_space(const bContext &C, ARegion &region)
   /* Setup off-screen buffers. */
   GPUViewport *viewport = WM_draw_region_get_viewport(&region);
 
-  gpu::FrameBuffer *framebuffer_overlay = GPU_viewport_framebuffer_overlay_get(viewport); //
+  gpu::FrameBuffer *framebuffer_overlay = GPU_viewport_framebuffer_overlay_get(viewport);
   GPU_framebuffer_bind_no_srgb(framebuffer_overlay);
 
   ui::view2d_view_ortho(&v2d);

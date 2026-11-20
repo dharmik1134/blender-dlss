@@ -633,7 +633,6 @@ class USERPREF_PT_edit_node_editor(EditingPanel, CenterAlignMixIn, Panel):
 
         round_row = row.row()
         round_row.active = edit.node_use_insert_offset and theme_area.overlap_blur.show_blur
-        round_row.prop(theme_area, "node_roundness")
 
         layout.prop(edit, "node_preview_resolution", text="Preview Resolution")
 

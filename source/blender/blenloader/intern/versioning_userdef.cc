@@ -487,6 +487,10 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     btheme->space_node.node_roundness = 0.25f;
   }
 
+  if (!USER_VERSION_ATLEAST(504, 9)) {
+    btheme->space_node.node_header_alpha = 0.75f;
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
