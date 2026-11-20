@@ -3,3 +3,4 @@ Referenced by issue #92993, Blender 3.0 Geometry nodes unable to Apply
 Referenced by issue #92966, Smooth vertex color does not work
 Referenced by issue #92937, Geometry in the group input becomes unavailable if it's not the first input.
 Referenced by issue #92939, Blender crash when drop hidden object to the viewport
+Referenced by issue #92946, View audio waveform in sequenser, not scalable
