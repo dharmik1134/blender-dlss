@@ -39,3 +39,4 @@ Referenced by issue #73269, Alembic does not import children of cameras correctl
 Referenced by issue #73258, Changing parameters of all selected objects with ALT key is conflicted by "Emulate 3 Button Mouse"
 Referenced by issue #73244, "Solid" Viewport Noise / Grain
 Referenced by issue #73194, Character with accent can't be assigned as a shortcut
+Referenced by issue #73177, Disabling boolean modifier in viewport still causes slowdown in animation playback
