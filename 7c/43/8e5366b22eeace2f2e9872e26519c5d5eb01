@@ -18,3 +18,4 @@ Referenced by issue #59988, Transform values not able to be typed in
 Referenced by issue #59989, not abler to type in folder names when trying to save work either
 Referenced by issue #59981, Brush radius doesn't show when opening a file that's been saved in Sculpt Mode
 Referenced by issue #59982, EEVEE - Distance Bump/Normal's Spec dancing - animated camera
+Referenced by issue #59985, Crash after selecting default material for brush in default 2D Animation setup
