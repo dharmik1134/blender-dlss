@@ -1,3 +1,4 @@
 Referenced by issue #75546, Blender 2.83 white screen on startup
 Referenced by issue #72661, Pose Mode [Fade Geometry] doesn't use bone xray
 Referenced by issue #72006, Sculpt size pressure corrupts mesh when using a tablet, crash/hang after remesh
+Referenced by issue #71988, 2.82 - Weird bulge with new bevel in simple cases.
