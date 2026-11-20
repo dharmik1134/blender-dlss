@@ -9,3 +9,4 @@ Referenced by issue #107629, Regression: Docstrings in the Python Console no lon
 Referenced by issue #107272, Sample color operator options no longer shown
 Referenced by issue #105228, Particle Info Node does not return particle information in light nodes
 Referenced by issue #105218, "Repeat Last Command" crash Blender if the command is "Apply modifier"
+Referenced by issue #103972, Regression: Crash when setting cloth simulation rest shape key with subdivision modifier
