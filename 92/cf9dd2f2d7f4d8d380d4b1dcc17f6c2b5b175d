@@ -1,2 +1,3 @@
 Referenced by commit be43077b1be, Fix: crash printing integers in IDP_reprN
 Referenced by commit 3cf1c795ff3, Fix assertion when creating an override of a enum custom property.
+Referenced by issue #148109, Fix: crash printing integers in IDP_reprN
