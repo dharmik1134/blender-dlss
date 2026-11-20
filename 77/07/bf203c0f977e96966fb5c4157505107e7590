@@ -6,3 +6,4 @@ Referenced by issue #60685, Blender crashes when I switch form object mode to pa
 Referenced by issue #60574, Outline do not follow camera in workbench render sequence
 Referenced by issue #60546, keyframe hair particle timing
 Referenced by issue #60529, laggy behaviour after subdiv. modifier
+Referenced by issue #60521, Keyframe viewable objects not working correctly
