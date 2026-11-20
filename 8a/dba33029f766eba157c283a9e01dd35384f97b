@@ -30,3 +30,4 @@ Referenced by issue #155846, regression: mesh attributes are not initialized to 
 Referenced by issue #155830, Freestyle Edge Types Not Working Correctly
 Referenced by issue #155792, Complex Solidify from previous version crashes 5.1.0
 Referenced by issue #155641, Fix #155611: Crash when using position node tool in Sculpt Mode
+Referenced by issue #155611, Crash Node Tool In Sculpt mode
