@@ -8,3 +8,4 @@ Referenced by issue #89029, Baking to Vertex colors causes Blender shutdown/cras
 Referenced by issue #88705, Hard crash with Geometry Nodes + Cycles
 Referenced by issue #88698, Active tool has no options in properties pannel.
 Referenced by issue #88674, Undo 3 steps at once in edit mode.
+Referenced by issue #88655, PyAPI: template_modifiers doesn't work in the viewport
