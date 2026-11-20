@@ -77,3 +77,4 @@ Referenced by issue #45658, linked library object loses particle settings
 Referenced by issue #45644, bpy.utils.smpte_from_frame drops frames
 Referenced by issue #45628, Bump or displacement turns to black
 Referenced by issue #45617, map UV node produces image artifacts
+Referenced by issue #45611, Dupliframes last object Z-fighting
