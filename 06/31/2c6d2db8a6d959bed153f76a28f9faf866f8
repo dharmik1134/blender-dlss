@@ -37,3 +37,4 @@ Referenced by issue #67192, Keyboard event handling fails to handle multiple Win
 Referenced by issue #67194, Edge length is not working for object mode modifications
 Referenced by issue #67181, Sequencer: Only the first dragged and dropped movie strip will have audio below - the following will not.
 Referenced by issue #67166, Activating contact shadow for big objects cause visual artifacts
+Referenced by issue #67169, 'Explode' Quick Effect Cycles render glitch frames
