@@ -2,3 +2,4 @@ Referenced by issue #77584, Segfault with bmesh API on a mesh with a shape key
 Referenced by issue #77514, The view layer adjustment doesn't seem to work at all on grease pencil objects.
 Referenced by issue #77452, Decimate modifier unexpected result
 Referenced by issue #77429, Blender Crashes when switch from object to edit in Eevee.
+Referenced by issue #77315, Selection Highlighting (Outline Selected) not working in complex scene
