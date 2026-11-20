@@ -2,3 +2,4 @@ Referenced by issue #62451, Vertex Selection Does Not Work In Linux (Blender 2.8
 Referenced by issue #62452, Connected Face selection behaves inconsistently
 Referenced by issue #61816, Array Modifer crashes Blender when Merge, Adjust Edit Cage, Start/End Cap, and Edit Mode are enabled
 Referenced by issue #61820, Crash While Cycles Rendering
+Referenced by issue #61812, Bone positions are reset when I insert a keyframe in other bones (If the bones have keyframes previous)
