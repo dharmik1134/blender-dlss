@@ -1,3 +1,4 @@
 Referenced by commit 4033f6e6dfc, I18n: Translate tooltip with default context if description specified
 Referenced by commit c5593464ad5, Fix #152537: Tooltips are translated with wrong translation option
 Referenced by issue #154587, I18n: Translate and disambiguate a few messages
+Referenced by issue #152537, Many tooltips are only translated when the 'Interface' checkbox is checked (not 'Tooltips')
