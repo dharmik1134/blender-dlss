@@ -1,2 +1,3 @@
 Referenced by issue #88276, Geo nodes: not able to separate position attribute from curve
 Referenced by issue #88277, View from camera unexpectedly black
+Referenced by issue #88284, Speed of update geometry in viewport down when nodes/modifiers have boolean with empty collection
