@@ -1,3 +1,4 @@
 Referenced by issue #121719, Regression: Sound does not play unless playback starts within span of sound strip
 Referenced by issue #115938, Regression: UI: the “j” in the Front of Text Input Field is Hidden when Using “Segoe UI” Font
 Referenced by issue #112811, Nodes: Node Panels cannot be toggled by mouse dragging as usual panels
+Referenced by issue #112761, Regression: Box select no longer works with tweak tool in VSE
