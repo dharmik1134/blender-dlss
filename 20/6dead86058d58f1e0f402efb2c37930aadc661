@@ -6,3 +6,4 @@ Referenced by issue #101547, Grease Pencil: Multiframe editing doesn't update pr
 Referenced by issue #101548, Grease Pencil: New lines in Multiframe editing appear as Onion skinning overlay
 Referenced by issue #101549, Grease Pencil: When updating viewport with Multiframe enabled it will force Onion Skinning overlay on
 Referenced by issue #101550, Transfer Mode operator doesn't update outliner selection
+Referenced by issue #101535, Inverted vertex group is unusable with Geometry Nodes
