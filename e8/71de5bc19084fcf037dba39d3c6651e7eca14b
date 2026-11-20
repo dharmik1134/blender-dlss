@@ -2,3 +2,4 @@ Referenced by issue #153398, Crash when using threads in python (the supported w
 Referenced by issue #129695, Node Wrangler Color Space for Normal Map
 Referenced by issue #121877, USD export to cinema 4d not able to export UV layouts
 Referenced by issue #121468, Grease pencil line art won't render in Cycles with the memory "use tiling" option on
+Referenced by issue #120547, Serpens error
