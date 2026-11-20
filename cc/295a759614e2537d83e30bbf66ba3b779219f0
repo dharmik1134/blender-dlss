@@ -5,3 +5,4 @@ Referenced by issue #135767, Grease Pencil: Separate by layer clears material us
 Referenced by issue #132007, Sculpt Mode: Mask overlay flashes when using 'Center View to Mouse' with a pen
 Referenced by issue #131977, Memory leak after remeshing in sculpt mode
 Referenced by issue #131967, Eevee: Wireframe objects not visible through transparent object, "In Front" also not working
+Referenced by issue #131959, VSE: Clicking in timeline frame scrubber range resets frame to beginning [4.4, Mac)
