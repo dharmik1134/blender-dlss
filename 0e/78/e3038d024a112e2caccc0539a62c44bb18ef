@@ -1,3 +1,4 @@
 Referenced by issue #69662, Volumetric effects not working
 Referenced by issue #65834, Circle Select in edit mode seems to be locked to the local view axes of the first selection click/stroke (can't properly select while rotating the camera with a 3D mouse)
 Referenced by issue #63657, Text Editor Viewport: horizontal scrollbar missing
+Referenced by issue #63490, Draw brush
