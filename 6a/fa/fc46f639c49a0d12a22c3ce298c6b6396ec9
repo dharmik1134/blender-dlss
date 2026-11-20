@@ -11,3 +11,4 @@ Referenced by issue #89327, Geometry nodes: Cube and Ico Sphere mesh primitives 
 Referenced by issue #89329, Geometry nodes UI:  Icosphere mesh primitive can be set to 0
 Referenced by issue #89330, Regression: Exact Boolean Fails On Simple Model
 Referenced by issue #89303, UVs do not always show up in UV editor
+Referenced by issue #89176, Blender Crash in weight paint mode when wireframe overlay is activated on a mesh with Solidify Modifier
