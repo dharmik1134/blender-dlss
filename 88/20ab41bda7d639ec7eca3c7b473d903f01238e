@@ -1,0 +1,1 @@
+Referenced by commit 4bee1e1c8c3, Fix broken logic in lib_query that could lead to NULL id_owner pointer.
