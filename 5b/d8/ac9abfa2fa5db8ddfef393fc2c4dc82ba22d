@@ -22,3 +22,4 @@ Referenced by issue #59042, Subdivision mangling texture UVs and Vertex Colors i
 Referenced by issue #58896, OBJ file import fails for objects with vertex groups defined when polygroups option is selected
 Referenced by issue #58681, Blender 2.8 beta "no hair connected"
 Referenced by issue #58524, Cycles Compute Device only shows "none".
+Referenced by issue #58251, Blender ignores linked meshes when rendering in Cycles
