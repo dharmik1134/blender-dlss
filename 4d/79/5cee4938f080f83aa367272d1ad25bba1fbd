@@ -10,3 +10,4 @@ Referenced by issue #60051, Grease Pencil Stroke on Stroke Placement and Viewpor
 Referenced by issue #60034, broken mesh view while using bendy bones with deformed mesh
 Referenced by issue #60043, macOS viewport lagging
 Referenced by issue #60028, Inconsistent alpha on toolbar/properties regions
+Referenced by issue #60030, select pattern fails in some type/mode combinations
