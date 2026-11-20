@@ -1,1 +1,2 @@
 Referenced by commit 5242f442a58, Fix crashes accessing freed memory from the material clipboard
+Referenced by issue #108571, Regression: OBJ Import crashes
