@@ -30,3 +30,4 @@ Referenced by issue #58709, Slowdown FPS with subsurf in last daily build (4th D
 Referenced by issue #58711, Viewport doesn't show or render vertex painted alpha.
 Referenced by issue #58690, Display overlays button does not hide bones
 Referenced by issue #58694, Wrong result when using normal map and face normal is flipped (Eevee)
+Referenced by issue #58681, Blender 2.8 beta "no hair connected"
