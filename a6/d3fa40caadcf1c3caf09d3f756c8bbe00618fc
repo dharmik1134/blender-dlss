@@ -1,3 +1,4 @@
 Referenced by issue #140710, 5.0 PENCIL
 Referenced by issue #140564, Blender ALPHA 5.0.0 crashes while trying to export render as OpenEXR MultiLayer
 Referenced by issue #140535, "move between collections" highlight feedback doesn't always show
+Referenced by issue #140530, Grease Pencil: Crash when drawing a stroke
