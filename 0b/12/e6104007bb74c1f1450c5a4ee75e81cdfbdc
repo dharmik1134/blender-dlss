@@ -1,1 +1,2 @@
 Referenced by issue #42318, 2.72(a) crash on unwrap of subdivided mesh
+Referenced by issue #39004, Laplacian Deform incorrect with > 10K faces
