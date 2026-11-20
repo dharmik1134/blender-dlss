@@ -2,3 +2,4 @@ Referenced by issue #91043, Modifier self applying
 Referenced by issue #89916, Vertex groups vanishing / deleting from objects (2.93)
 Referenced by issue #89723, the source value on the initial velocity liquid simulation crashes blender
 Referenced by issue #89700, Proportional editing doesn't work with loop slide
+Referenced by issue #89644, image datablocks report 1 user if they've ever been opened in the image editor but have no actual users.
