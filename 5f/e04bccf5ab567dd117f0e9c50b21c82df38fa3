@@ -1,2 +1,3 @@
 Referenced by commit 7fff4f5f386, Cleanup: quite "unused variable" warning
 Referenced by issue #156987, Cleanup: quite "unused variable" warning
+Referenced by issue #156892, Regression: EEVEE with Vulkan when rendering complex shaders
