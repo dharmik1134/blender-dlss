@@ -22,3 +22,4 @@ Referenced by issue #42089, The function of "project" in  "shrinkwrap" of modifi
 Referenced by issue #42063, UV layout face orientation adversely effects how the texture appears when rendered.
 Referenced by issue #42048, Keyframes missing when animating particle system blend texture parameters
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
+Referenced by issue #42016, link render layer with visible bug
