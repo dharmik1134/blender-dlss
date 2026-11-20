@@ -4,3 +4,4 @@ Referenced by issue #99452, Crash. Geometry nodes. Object with Uv unwrap node wh
 Referenced by issue #99453, Regression: Crash on calling menu search
 Referenced by issue #99444, UI Accessibility: The color of grid emphasis lines is not light/dark enough to see easily. A color setting for accessibility would fix this.
 Referenced by issue #99383, Regression: Crash in sculpting with color filter
+Referenced by issue #99313, Crash when importing a file using python from the command line with an asset browser open
