@@ -1,2 +1,3 @@
 Referenced by issue #99754, "bl_ui/space_toolsystem_common.py"  keep showing attribute error
 Referenced by issue #99583, Missing update for interpolation option in particle edit mode.
+Referenced by issue #99371, Crash when multiple materials are assigned to a mesh
