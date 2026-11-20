@@ -51,3 +51,4 @@ Referenced by issue #138259, Strong light source in world shading produces weird
 Referenced by issue #138251, Objects Appear Black in Render Mode - Blender 4.4.1
 Referenced by issue #138242, Unknown UI Panel Jumped Out
 Referenced by issue #138228, Vulkan: Crash when resizing UI areas with OpenVDB object in the scene (Solid view only)
+Referenced by issue #138229, "Stored Views", "Authentication" add-ons throw exception after upgrading from 4.2.9 to 4.4.1
