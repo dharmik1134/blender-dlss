@@ -13,3 +13,4 @@ Referenced by issue #135440, Fix #135432: Cycles world light and shadow catcher 
 Referenced by issue #135309, Fix: Cycles performance regression after refactor for light objects
 Referenced by issue #135194, MetalRT Deleting the last object in a scene leaves it visible in the viewport
 Referenced by issue #135086, Cycles: Object ray visibility is ignored during NEE if the light tree is off
+Referenced by issue #135087, Cycles: Some light properties do not update in the viewport in real time
