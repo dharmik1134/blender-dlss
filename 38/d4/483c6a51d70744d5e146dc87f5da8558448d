@@ -22,3 +22,4 @@ Referenced by issue #67680, VSE crash
 Referenced by issue #67662, Viewport graphics glitch in Eevee on macOS
 Referenced by issue #67664, crashes when I undo cut on hair particles
 Referenced by issue #67668, Blender crashes on Viewport Shading with  Intel(R) HD Graphics 4600 Intel 4.3.0
+Referenced by issue #67669, Increasing Cylinder Vertices Increases amount of Cylinders
