@@ -1,2 +1,3 @@
 Referenced by issue #132876, Assert when attempting to use more than 32767 instances in viewport
 Referenced by issue #132789, Grease pencil: Simplify modifier -> Sample mode Sharp Threshold parameter has no effect
+Referenced by issue #81542, Threshold of the 'Select Similar' operator (Shift G) is very limited at large scales.
