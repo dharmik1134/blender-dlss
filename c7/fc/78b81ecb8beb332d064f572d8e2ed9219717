@@ -41,3 +41,4 @@ Referenced by issue #112444, Eyedropper can't pick colors from pop-up windows
 Referenced by issue #112403, Cycles can not render parent particle hair, while Eevee can.
 Referenced by issue #112404, Changing the seed value is not working for particle children hair
 Referenced by issue #112230, Transfer shape key is only working for meshes
+Referenced by issue #112191, Pack UV's crashes blender
