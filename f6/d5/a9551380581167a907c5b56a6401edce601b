@@ -1,2 +1,3 @@
 Referenced by issue #74018, CRLF vs LF mismatches errors when patching OpenCollada in "make deps"
 Referenced by issue #73998, Grease Pencil - Brushes in "2D Animation" and "General" templates not in sync
+Referenced by issue #73973, Grease Pencil - Zooming in 2D canvas causes "Fill" tool to malfunction
