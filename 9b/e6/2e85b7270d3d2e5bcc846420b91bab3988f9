@@ -57,3 +57,4 @@ Referenced by issue #121841, Image Separate/Combine XYZ to File Output with EXR 
 Referenced by issue #121705, modifier is disabled skipping apply
 Referenced by issue #121707, Delete not working
 Referenced by issue #121631, Textures do not reload when changed in photoshop or Gimp etc
+Referenced by issue #121575, Erratic behavior with particle lifetime randomness and motion blur when rendering in stereo 3D
