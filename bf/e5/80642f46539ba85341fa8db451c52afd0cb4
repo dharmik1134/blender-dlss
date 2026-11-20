@@ -6,3 +6,4 @@ Referenced by issue #67645, Crash - Changing between Texture Paint and Edit
 Referenced by issue #67646, eevee - unconnected Subsurface Scattering node makes whole material not working
 Referenced by issue #67624, view mapped annotations ignoring camera shift
 Referenced by issue #67607, RC2 crashes when switching from "Sculpting" to "Layout" workspace
+Referenced by issue #67617, Crash at almost every switch from sculpt to object edit tab.
