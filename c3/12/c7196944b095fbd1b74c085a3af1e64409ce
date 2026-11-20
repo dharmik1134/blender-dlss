@@ -1,2 +1,3 @@
 Referenced by issue #93201, Random Value node works wrong with Value to String node
 Referenced by issue #93092, Incomplete Animation Rendering of MultiLayer EXR composition
+Referenced by issue #92971, Glitch only in Cycles using GeoNodes
