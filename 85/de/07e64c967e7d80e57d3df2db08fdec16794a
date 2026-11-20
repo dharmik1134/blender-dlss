@@ -12,3 +12,4 @@ Referenced by issue #75654, Mouse clicks no longer work for a Huion Tablet
 Referenced by issue #75663, X-Ray view becomes distorted while editing vertex weights
 Referenced by issue #75642, Linked rig is missing animation frames only when I render
 Referenced by issue #75630, blender crashes on start + random
+Referenced by issue #75640, If "Auto IK" is checked FK arm and leg controls become locked if moving. (Rigify) (Windows)
