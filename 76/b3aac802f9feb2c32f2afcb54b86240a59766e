@@ -5,3 +5,4 @@ Referenced by issue #75920, Add object - Align to 3D cursor not working
 Referenced by issue #75908, Making changes to your vertex painted sculpt in Sculpt Mode creates rendering artefacts in the colours relative to your camera position
 Referenced by issue #75910, Face Orientation overlays not working when object has the "Show in Front" option enabled.
 Referenced by issue #75911, Crash when switching to sculpt mode with multiresolution modifier is enabled
+Referenced by issue #75912, Workbench Render Problem
