@@ -19,3 +19,4 @@ Referenced by issue #65990, UV Layout Export  error with 'Modified' checked.
 Referenced by issue #65991, Cycles - Volume rendering fails when Film Transparent is on
 Referenced by issue #65992, Trying to edit a bezier curve with solidify and bevel modifiers causes instant crash
 Referenced by issue #65993, Cycles - Volume rendering fails with Principle Volume Shader, when Film Transparent is on
+Referenced by issue #65972, Crashes while enterting edit mode for joined bezier curves
