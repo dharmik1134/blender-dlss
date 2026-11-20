@@ -1,3 +1,4 @@
 Referenced by issue #75487, Crash on loading specific .blend file
 Referenced by issue #75489, Crash on deleting current workspace from the outliner
 Referenced by issue #75480, Instant crash when opening any node editor
+Referenced by issue #74964, Stereo 3D anaglyph and interlace not working
