@@ -1,2 +1,3 @@
 Referenced by commit 5fed3aec4a0, VSE: Fix crash when scene strip is added to meta
 Referenced by issue #91012, VSE: Scene strip doesn't play audio
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
