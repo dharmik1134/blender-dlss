@@ -16,3 +16,4 @@ Referenced by issue #65326, OBJ import is broken
 Referenced by issue #65318, Part of model clipped away in solid mode
 Referenced by issue #65296, Crash when activating the "LookDev" shading mode while video capture software is running in the background
 Referenced by issue #65286, Fly mode hotkeys not working
+Referenced by issue #65288, Blender crashes when adding a Reflection Plane and set to Render shading mode at Eevee
