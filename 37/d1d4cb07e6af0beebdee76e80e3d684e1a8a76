@@ -4,3 +4,4 @@ Referenced by issue #110863, VSE: "Speed Factor" property for Sound strips shoul
 Referenced by issue #110861, VSE: Locking a channel/strip doesn't block all timing operators
 Referenced by issue #110835, VSE: Blade tool in Hard mode performs a Soft split (+ UI inconsistencies)
 Referenced by issue #109932, VSE: Some "Select Grouped" operators don't work as expected
+Referenced by issue #109923, VSE: Retime tool not available in "Sequencer & Preview" mode
