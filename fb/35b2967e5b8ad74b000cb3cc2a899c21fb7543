@@ -3,3 +3,4 @@ Referenced by issue #152114, Metastrip length increases when moved
 Referenced by issue #151807, Cycles Mantaflow Domain Scaling Crash
 Referenced by issue #151330, Crash When Resizing Views
 Referenced by issue #151327, Crash accessing `MeshUVLoopLayer`'s `pin` property
+Referenced by issue #151256, Grease pencil: Sculpt crash
