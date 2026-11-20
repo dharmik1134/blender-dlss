@@ -2,3 +2,4 @@ Referenced by commit 447fae562bb, Fix: Geometry Nodes: `Quick Fur` only hides no
 Referenced by commit c31386f6fc8, Fix: Geometry Nodes: `Quick Fur` only hides node group selector for last object
 Referenced by issue #165023, Fix: Geometry Nodes: `Quick Fur` only hides node group selector for last object
 Referenced by issue #164968, Fix: Geometry Nodes: `Quick Fur` only hides node group selector for last object
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
