@@ -29,3 +29,4 @@ Referenced by issue #135897, Freeze/hang while playing audio with audaspace
 Referenced by issue #135696, Alembic: Imported curve objects have incorrect motion blur
 Referenced by issue #135688, NLA Action Strips set to Reverse do not display keyframes properly when editing in Graph Editor.
 Referenced by issue #135657, Frustrating - Smooth By Angle modifier and default shading mode for all objects are incompatible. Required shading mode has a different name from the modifier.
+Referenced by issue #135478, Object properties is not exported with .fbx, but works with other formats
