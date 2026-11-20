@@ -45,3 +45,4 @@ Referenced by issue #163931, Blender gp crashes on stroke drawn
 Referenced by issue #163866, OptiX_ERROR_INTERNAL_ERROR during optixDeviceContextCreate on RTX 3080 (Windows 11)
 Referenced by issue #163832, Sudden Crash
 Referenced by issue #163767, Selecting object in Dope/Graph/Timeline doesn't work
+Referenced by issue #163748, GP When merging two layers, strokes with fill settings will become unfilled
