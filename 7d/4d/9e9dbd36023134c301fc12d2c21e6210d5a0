@@ -2,3 +2,4 @@ Referenced by issue #59621, Blender 2.8: Applying more than one material on a me
 Referenced by issue #59487, Viewport Render - Crash
 Referenced by issue #59352, Make Vertex Parent - the constrained object shifts after parenting
 Referenced by issue #59316, Blender 2.8 toggling collection visibility causes instant crashes after extensive use of edit mode
+Referenced by issue #59317, principled volume bsdf a always a cube shape
