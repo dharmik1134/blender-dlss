@@ -2,3 +2,4 @@ Referenced by issue #87631, Segfault on undo-ing mode switching and bone duplica
 Referenced by issue #81926, Sculpt: Box Mask operator (from menu and shortcut) does nothing
 Referenced by issue #81929, Sculpt: Mask operators missing drawing update on meshes with shapekeys/modifiers
 Referenced by issue #81874, Box Select Keyframes doesnt set an active keyframe
+Referenced by issue #81820, difference in rendering of alpha material between 2.90 and 2.91 (Eevee)
