@@ -3,3 +3,4 @@ Referenced by commit 382b06c80ca, Fix T85691: attributes used by geometry nodes 
 Referenced by issue #159613, Crash adding scene line-art with empty camera
 Referenced by issue #90175, Properties Editor - Materials Tab -  Lineart Panel - dysfunctional decorators
 Referenced by issue #86822, context.collection not available in Object/Object Data Properties
+Referenced by issue #86645, Executing "Operator Cheat Sheet" Crashes Blender
