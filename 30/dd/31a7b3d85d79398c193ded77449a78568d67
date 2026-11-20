@@ -1,3 +1,4 @@
 Referenced by issue #91352, Playback gets stuck when audio output device is connected/disconnected
 Referenced by issue #85552, Blender crash on Drag drop
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
+Referenced by issue #84796, Particle Edit Comb Box Select tool wrongly show Comb tool settings
