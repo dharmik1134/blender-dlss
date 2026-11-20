@@ -3,3 +3,4 @@ Referenced by issue #146966, Blender crash while joining 2 objects with CTRL+J (
 Referenced by issue #146945, 5.0 isnt creating the principal shader and output nodes on new material created via script
 Referenced by issue #146946, Node wrangler resetting closure input causes crash
 Referenced by issue #146843, 5.0: Normalize All Vertex Groups claims all groups are locked when they aren't.
+Referenced by issue #146813, AO With Shader To RGB in Eevee Breaks Scene (Everything Goes Pink) 5.0 Alpha and 4.5.4 RC
