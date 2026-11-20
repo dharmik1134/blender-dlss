@@ -54,3 +54,4 @@ Referenced by issue #100199, NaN pixels rendered on the GlossDir pass.
 Referenced by issue #100176, Material View port Slow
 Referenced by issue #100179, Rotate Euler geometry node in Axis Angle has a misleading º hint in the Angle field; input socket needs radians
 Referenced by issue #100166, Diffuse Light pass not working as expected in 3.2 Eevee with 'shader to RGB'
+Referenced by issue #100170, i have made a hand which raises thru a fluid object, but every time when i want to change the looks in real color view. it crashes? what am i doing or is wrong?
