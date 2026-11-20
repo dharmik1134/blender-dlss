@@ -2,3 +2,4 @@ Referenced by issue #63028, Transform constraints not working with rigid body si
 Referenced by issue #62580, Blender 2.8. Shadow glitch in viewport (and same in Workbench render at once)
 Referenced by issue #62530, Blender 2.8. Outliner filtering by selected/visible/active - don't applied to collections themself (folders)
 Referenced by issue #62537, True displacement in Cycles Render Experimental Feature Set is tilted
+Referenced by issue #62518, Mesh objects are invisible if you open this file with the "load UI" option unchecked
