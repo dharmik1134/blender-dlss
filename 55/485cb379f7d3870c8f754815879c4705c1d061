@@ -80,3 +80,4 @@ Referenced by issue #106197, Extra face dots in UV Layout editor (GPU subdivisio
 Referenced by issue #106198, Realize instances node affects UVs (texture coordinate)
 Referenced by issue #106192, Connecting weight paint vertex group into "Density Max" crashes Blender.
 Referenced by issue #106184, Blender GUI partially black. Application unusable.
+Referenced by issue #106168, Material appears as black when 2 objects intersect.
