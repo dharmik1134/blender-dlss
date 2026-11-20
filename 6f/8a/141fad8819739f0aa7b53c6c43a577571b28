@@ -6,3 +6,4 @@ Referenced by issue #56002, Blender 2.8 alpha - Shader to RGB is not present whe
 Referenced by issue #55980, Crash when switch to render view Eevee that has environment
 Referenced by issue #55970, Metaball editing crashes Blender
 Referenced by issue #55971, [2.8] Crash when switching refraction on LookDev display with World HDRI and no node-background
+Referenced by issue #55972, crash when extruding armature
