@@ -1,2 +1,3 @@
 Referenced by commit 2307978eb93, Fix: Collection duplicate error when nothing is selected
 Referenced by issue #156138, Fix: Collection duplicate error when nothing is selected
+Referenced by issue #152590, collection_duplicate operator gives "No active collection" error
