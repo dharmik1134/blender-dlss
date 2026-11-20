@@ -4,3 +4,4 @@ Referenced by issue #79202, 'Show Instancer' option for Viewport hides the mesh 
 Referenced by issue #79128, Switching to edit mode on mesh object with viewport display "wire" or "bounds" causes crash.
 Referenced by issue #79066, Entering Edit Mode when Viewport Display set as Wire or Bounds leads to crash
 Referenced by issue #79069, Crash Entering Edit Mode
+Referenced by issue #79054, Cloth Brush with Stroke Method set to Anchored leads to crash
