@@ -7,3 +7,4 @@ Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up
 Referenced by issue #90543, Can't use the object picker from 'Edit Driver' popup
 Referenced by issue #90532, Seg fault crash with various edit functions
 Referenced by issue #90538, Deleting components in Edit mode leads to Blender crashes
+Referenced by issue #88811, Render crash when using Python API to modify object Attribute data in frame_change_pre handler
