@@ -1,3 +1,4 @@
 Referenced by issue #155815, Regression: Crash when selecting a Pose Mode bone on a rig during animation playback
 Referenced by issue #154482, Scripted Expression for Driver is Valid - And then it isn't
 Referenced by issue #154393, Crashes when rotating a bone with no rotation mode
+Referenced by issue #154248, Can’t drop asset from custom asset shelf if view scrolled
