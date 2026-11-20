@@ -1,2 +1,3 @@
 Referenced by commit 8ead4990d33, Fix T47676: Broken default values for particle brush strength.
 Referenced by issue #47676, Blender 2.77 RC - Particle Hair Mode Issue
+Referenced by issue #47649, Point light not working properly inside a volume while rendering with GPU
