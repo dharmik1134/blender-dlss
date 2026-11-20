@@ -6,3 +6,4 @@ Referenced by issue #62444, GreasePencil lasso acts as eraser in draw mode
 Referenced by issue #62330, Physics Crash With Source: Final Collision Setting
 Referenced by issue #62317, Switching between active cameras doesnt update camera shift in Viewport
 Referenced by issue #62239, Entering Particle Edit Mode crashes blender.
+Referenced by issue #62232, Crash moving around the veiwport in wireframe
