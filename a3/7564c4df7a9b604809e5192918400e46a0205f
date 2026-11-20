@@ -24,3 +24,4 @@ Referenced by issue #158052, Sudden crash while Sculpting a model with rig.
 Referenced by issue #157837, Regression: Import svg as Grease Pencil loses parts of the curve.
 Referenced by issue #157696, UI doesn't allow setting negative frame numbers in Grease Pencil Time Offset Modifier
 Referenced by issue #157417, Activating "Self Intersection" on Boolean modifier crashes blender (n = 10/10 times)
+Referenced by issue #157318, Cycles sampling pattern default changed from Blue-Noise to Classic in 5.x
