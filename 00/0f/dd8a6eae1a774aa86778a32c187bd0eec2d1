@@ -3,3 +3,4 @@ Referenced by issue #76689, Armature layers not indicating the existence of bone
 Referenced by issue #76548, Motion Path Ends at 100 frames instead of set number.
 Referenced by issue #76411, Grease Pencil - Fill texture blending with material color, don't work as expected
 Referenced by issue #76412, Crash, when ALEMBIC Input File internally has changed
+Referenced by issue #76415, GPencil: Undo/Redo Causes Instant Crash without Errors or Warning.
