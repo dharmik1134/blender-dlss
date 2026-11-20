@@ -1,3 +1,4 @@
 Referenced by issue #101954, Regression: Geometry Node: Delete hair curves from end and set radius form sample nearest surface create incorrect shifting of radius on viewport render
 Referenced by issue #100959, Node editor: Memory leak when moving node with Alt
 Referenced by issue #98516, Sculpting mode brush radius scene menu "F" key can not smoothly enlarge the brush radius
+Referenced by issue #98505, Blender 3.3.0 Alpha Crashing when mixing 3D with Grease Pencil and Duplicating material
