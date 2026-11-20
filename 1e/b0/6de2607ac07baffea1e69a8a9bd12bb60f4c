@@ -61,3 +61,4 @@ Referenced by issue #90638, Inconsistent object data behavior when link-duplicat
 Referenced by issue #90622, snap tool
 Referenced by issue #90609, Can't export as FBX
 Referenced by issue #90612, User interface bug when importing something with the File Browser with the Status bar hidden.
+Referenced by issue #90616, Mix Shaders with three principled shaders
