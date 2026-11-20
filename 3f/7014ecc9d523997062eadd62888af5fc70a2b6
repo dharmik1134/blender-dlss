@@ -1,2 +1,3 @@
 Referenced by commit 0f48b37aae0, Revert moving all shader nodes to c++
 Referenced by issue #93918, Geometry nodes. Scale instances with gradient/field input produce zero scale.
+Referenced by issue #93920, Geometry nodes. Socket state stucks in single value state
