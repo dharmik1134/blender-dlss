@@ -1,3 +1,4 @@
 Referenced by commit 2308c316a34, Fix: Wrong parameter used after recent default value addition
 Referenced by issue #164004, Keying Sets: Shortcut K adds any UI Button to the Keying Set.
 Referenced by issue #163858, Fix: Wrong parameter used after recent default value addition
+Referenced by issue #163844, Linked node groups do not show up in add menu
