@@ -5,3 +5,4 @@ Referenced by issue #143775, Cryptomatte: Precision issues with matte output
 Referenced by issue #140729, Fix #140693: Crash on enabling override in file output color settings
 Referenced by issue #140693, Switching to override in color mangement setting when saving image causes crash
 Referenced by issue #139769, ERROR (gpu.shader): OCIO_Display FragShader:4.4.3 and 4.5.0 have some error with ACEs 2.0 OCIO Configs from Academy Software Foundation But ACES 1.3 worked fine.
+Referenced by issue #138868, Regression: Slow start up on when using certain external ocio config files
