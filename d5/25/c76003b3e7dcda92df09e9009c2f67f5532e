@@ -10,3 +10,4 @@ Referenced by issue #65241,  missing information on screen when using Bevel tool
 Referenced by issue #65244, Can't add Emission shader in World shaders even though it is supported for Volumetrics
 Referenced by issue #65245, Weird ghosting with Volumetrics on in Eevee
 Referenced by issue #65231, Null audio device and AV Sync halts playback
+Referenced by issue #65239, 'Display In front' aka X Ray is missing from Blender 2.8 LookDev (Material View), only available in solid view
