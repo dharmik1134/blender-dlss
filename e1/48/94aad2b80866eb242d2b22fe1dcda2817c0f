@@ -6,3 +6,4 @@ Referenced by issue #81054, Keymap issues
 Referenced by issue #81064, Channel numbers becomes unreadable with extreme zoom
 Referenced by issue #81033, Eevee Light Artifacts World Volume - Video
 Referenced by issue #81036, Changing the shading of unselected objects in Edit Mode
+Referenced by issue #81024, Transform in edit mode can use conflicting space coordinates (global vs view space)
