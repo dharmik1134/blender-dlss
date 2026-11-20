@@ -1,3 +1,4 @@
 Referenced by issue #141514, Cryptomatte object picking is broken when multi-window is present on Wayland
 Referenced by issue #141473, Geometry Nodes: Bake Node does not respect upstream Active Camera Node when active camera switches
 Referenced by issue #141475, Blender crashes when a bake is attempted on a grease pencil object with two line art modifiers
+Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
