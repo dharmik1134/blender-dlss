@@ -5,3 +5,4 @@ Referenced by issue #123929, Mesh Object referenced by Geometry Nodes loses link
 Referenced by issue #123935, Grease Pencil Layer available in Domain Size and Viewer nodes
 Referenced by issue #123937, cycles | recalculate images texture
 Referenced by issue #123938, Extensions: Dragging extension URLs to install an extension results in an error message
+Referenced by issue #123924, A Group Node is not shown in the dropdown list for Unknown Reason
