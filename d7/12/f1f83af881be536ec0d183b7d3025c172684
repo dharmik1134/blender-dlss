@@ -17,3 +17,4 @@ Referenced by issue #76045, Gizmo line_width does not work in latest version
 Referenced by issue #76053, Rigid Body properties disappears after deleting rigid body constraint object and undoing
 Referenced by issue #76040, Cosmetic bug in Splash Screen
 Referenced by issue #75850, Liquid simulation, cache type "Replay", doesn't recognize objects created after Domain creation, doesn't update
+Referenced by issue #74416, Background image and Xray mode produces checkered pattern
