@@ -1,2 +1,3 @@
 Referenced by commit ea6671a6309, Fix for aligned handles in masking and curve objects
 Referenced by issue #40186, can't change aligned handle length when pared with free/ vector curve handle
+Referenced by issue #38594, Incorrect behaviour when editing aligned handles in curve editor
