@@ -9,3 +9,4 @@ Referenced by issue #105912, Regression: edge crease lost after a texture paint 
 Referenced by issue #105779, WIP: Mesh: Store active and default UV map with strings
 Referenced by issue #102772, Regression: creases lost with two subsurf modifier
 Referenced by issue #101393, Regression: Vertex Crease operator does not create vertex crease layer
+Referenced by issue #101400, Edge Crease Data disappears after certain modifiers
