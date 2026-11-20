@@ -1,3 +1,4 @@
 Referenced by issue #153732, Curves Info > Intercept broken under EEVEE in specific circumstances
 Referenced by issue #148436, Usd hair import displaced from original position
 Referenced by issue #145300, in 5.0, Value in Value node has an offset to the right
+Referenced by issue #145306, Regression: 5.0 Geometry Viewer Node is broken in 3D Viewport
