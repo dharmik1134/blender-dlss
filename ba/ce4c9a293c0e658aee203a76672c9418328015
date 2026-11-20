@@ -1,3 +1,4 @@
 Referenced by commit 71df15de04d, Fix #121265: Normals of faceless vertices are not displayed
 Referenced by commit 48f77b6c240, Fix #120313: Paint mode vertex selection overlay skips vertices
 Referenced by commit 9132679f1b6, Fix #119571: Weight paint vertex selection invisible
+Referenced by commit c3f1bacc806, Fix #118798: Weight paint overlay broken
