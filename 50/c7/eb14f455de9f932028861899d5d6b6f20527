@@ -10,3 +10,4 @@ Referenced by issue #103337, Regression: Infinite drag in the 3D viewport someti
 Referenced by issue #103321, Regression: NodeSocket.node is None on Node.copy
 Referenced by issue #103327, Cycles GPU crash when switching to Rendered 3DViewport --MacOS 13.1--
 Referenced by issue #103328, Inconsistency between CPU and OptiX GPU when using OSL hash function
+Referenced by issue #102967, 3.4: Potential candidates for corrective releases
