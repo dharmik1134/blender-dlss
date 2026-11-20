@@ -14,3 +14,4 @@ Referenced by issue #77296, Image viewer shows colour banding when the denoise n
 Referenced by issue #77226, Eyedropper does not work from another blender instance
 Referenced by issue #76301, Crash when selecting face sets in vertex paint mode on macos
 Referenced by issue #71354, Eevee world volume corrupted render on macOS
+Referenced by issue #58162, Object/color picker only works within the same window
