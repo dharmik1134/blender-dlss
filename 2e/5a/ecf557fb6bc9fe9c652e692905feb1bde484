@@ -5,3 +5,4 @@ Referenced by issue #95042, 2022.1.19 Rendering 30000x24000 crash after denoise 
 Referenced by issue #95044, New object exporter not save as right name
 Referenced by issue #95039, Blender quitting on startup (macos)
 Referenced by issue #94987, Dragged node links are invisible
+Referenced by issue #94202, crash or error when using GPUFrameBuffer.read_color(... data=data)
