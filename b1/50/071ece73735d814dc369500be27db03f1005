@@ -1,3 +1,4 @@
 Referenced by issue #81406, auto line width is changing the transform lines to be massive with resolution scales larger than one.
 Referenced by issue #81288, 'Delimit' in 'Select Linked' works unexpectedly when editing multiple objects
 Referenced by issue #81298, Incorrect rendering in cycles with skin modifier
+Referenced by issue #81280, Vector Math node does not mute properly in Cycles
