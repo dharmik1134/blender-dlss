@@ -1,2 +1,3 @@
 Referenced by commit c6a48aecc85, Fix #146233: Dyntopo sample detail size crashes with cursor not on mesh
 Referenced by commit 58e55ef023f, Fix #126293: Crash when moving mouse after enabling Dyntopo
+Referenced by issue #146249, Fix #146233: Dyntopo sample detail size crashes with cursor not on mesh
