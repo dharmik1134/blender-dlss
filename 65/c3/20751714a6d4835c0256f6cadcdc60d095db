@@ -3,3 +3,4 @@ Referenced by issue #45790, Parented camera moves the parent object when manipul
 Referenced by issue #45743, Stencil of Material Textures Influence does not work definitely.
 Referenced by issue #45747, Make proxy is not working with new depsgraph
 Referenced by issue #45748, Bump node : height input value bug
+Referenced by issue #45749, Segfault (missing MTFace cdlayer from SubSurf DM).
