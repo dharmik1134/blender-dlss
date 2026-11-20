@@ -1,2 +1,3 @@
 Referenced by issue #123618, wireframe not to work in viewport render
 Referenced by issue #123032, Orientation bug when changing Action Editor action
+Referenced by issue #123018, EEVEE: Ambient Occlusion leaks more light than before
