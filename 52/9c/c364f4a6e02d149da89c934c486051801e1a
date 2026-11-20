@@ -1,1 +1,2 @@
 Referenced by issue #54112, Curve resolution_u param is ignored when it's set before curve.splines.new()
+Referenced by issue #54096, Subdivision Surface + Boolean Modifiers + Transform = crash
