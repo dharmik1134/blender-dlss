@@ -92,3 +92,4 @@ Referenced by issue #72281, Crash deleting vertices in Rendered mode (Cycles) wi
 Referenced by issue #72263, outliner.show_active seems busted
 Referenced by issue #72265, Point density texture Animation crashes blender
 Referenced by issue #72270, "Add library override" for Armature data (bone root) crash blender
+Referenced by issue #72250, Edge Index display not showing after "Select Boundary Loops" from a face selection
