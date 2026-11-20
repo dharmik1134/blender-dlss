@@ -67,3 +67,4 @@ Referenced by issue #115969, incorrect bone offset causes dae animation corrupti
 Referenced by issue #115953, Crash when using Geometry Node Mesh Boolean Union
 Referenced by issue #115939, Hotkeys attributes are not converted to newer version
 Referenced by issue #115917, Snow rig (cloudrig / rigify) from Blender Studio gets deformed after linking ► library override ► reopen file
+Referenced by issue #115902, Undo while Playing Animation causes Simulation Zone to Break
