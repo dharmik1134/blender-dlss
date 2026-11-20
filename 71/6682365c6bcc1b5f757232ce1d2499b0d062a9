@@ -1,0 +1,1 @@
+Referenced by issue #91359, placing a modifier after a cloth sim modifier, deletes cloth sims playback cache unnecessarily.
