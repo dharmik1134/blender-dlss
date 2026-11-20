@@ -9,3 +9,4 @@ Referenced by issue #87715, Eevee:  Holdout options not available in Outliner Co
 Referenced by issue #87708, Scene Line Art  problem when used with Grease Pencil objects.
 Referenced by issue #87682, Boolean Modifier on Exact mode crashes blender
 Referenced by issue #87669, UV Editor and Image Edito:- Assigning shortcuts to Annotate tools go in wrong section of keymap
+Referenced by issue #86900, LineArt; Crahes when I reopen a file
