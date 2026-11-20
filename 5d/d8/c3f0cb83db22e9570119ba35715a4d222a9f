@@ -2,3 +2,4 @@ Referenced by issue #66263, bloom alpha in the final render is not working.
 Referenced by issue #66270, Toggling translations in preferences changes font aliasing/hinting algorithm.
 Referenced by issue #66237, Clip start and end is not universal to Modeling, Sculpting, Texture Paint and Shading view settings.
 Referenced by issue #66228, Object Mode Bright White With Orange Cube
+Referenced by issue #66213, problem encountered while operating shading tab.
