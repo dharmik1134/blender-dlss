@@ -10,3 +10,4 @@ Referenced by issue #89521, CUDA error with Optix denoising on shared CPU+GPU re
 Referenced by issue #89518, Regression (3.0) Edit mode, edge subdivision produce tris
 Referenced by issue #89497, Folders and files clicking in files browser don't work
 Referenced by issue #89498, Blender file view- can not traverse through directory structure or open files in icon (thumbnail) view
+Referenced by issue #89487, Crash adding Rigid Body to object with shared mesh data
