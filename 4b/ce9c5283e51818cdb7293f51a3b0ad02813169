@@ -1,1 +1,2 @@
 Referenced by issue #88418, Duplicating a passive body can make the child meshes not update
+Referenced by issue #87614, Grease pencil materials render as black
