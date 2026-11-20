@@ -1,3 +1,4 @@
 Referenced by issue #129968, Anim: Orange feedback (animating a keyed property) is lost when NLA
 Referenced by issue #62597, Torus - Crash when changing parameters
 Referenced by issue #59655, "Assigned" Vertex Group Has Extra Faces When "Selected"
+Referenced by issue #59151, Bevel modifier has bad input width for percent
