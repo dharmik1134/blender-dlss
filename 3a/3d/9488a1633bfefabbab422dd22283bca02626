@@ -8,3 +8,4 @@ Referenced by issue #104920, Regessin: Crash when creating node group from scrip
 Referenced by issue #103878, Regression: Crash when try recover last session
 Referenced by issue #103880, Regression: Grease Pencil : multiple Line Art modifiers cause crashes
 Referenced by issue #103883, Autosaved blender 3.5 files are corrupted and crash blender  --MacOS13.1 INTEL
+Referenced by issue #103874, Nodes: Different mouse drag effect for float properties
