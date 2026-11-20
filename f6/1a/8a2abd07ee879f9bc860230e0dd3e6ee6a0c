@@ -5,3 +5,4 @@ Referenced by issue #70749, Zooming with MacBook Pro trackpad zooms to random lo
 Referenced by issue #70750, Hair Strand or Strip only shows in Eevee for the viewport
 Referenced by issue #70725, No crash reports on windows machines
 Referenced by issue #70708, Transform Orientation - Normal and Pivot Point - Individual Origins with Move Tool values bug
+Referenced by issue #70710, Alembic cache of Cloth Sim unaffected by Smooth/Flat shading.
