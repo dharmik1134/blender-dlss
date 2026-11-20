@@ -1,1 +1,2 @@
 Referenced by issue #144508, The operation of adjusting the position of the shader node has a probability of becoming a box selection
+Referenced by issue #141802, Subdiv UI drawing spams terminal with "RNA_pointer_get: Scene.cycles not found"
