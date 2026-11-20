@@ -48,3 +48,4 @@ Referenced by issue #91921, Renaming of Object Data Properties becomes difficult
 Referenced by issue #91923, Save/Apply as Shape Key ignores active shape keys
 Referenced by issue #91906, Render in Image Editor looks always pixelated (Macbook Air M1)
 Referenced by issue #91887, "Long Hair" children pulled to world origin when using Texture (2.93.4 regression)
+Referenced by issue #91891, Viewer node pixels do not update when running blender in background-mode
