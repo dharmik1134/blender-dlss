@@ -20,3 +20,4 @@ Referenced by issue #138088, Vulkan: Missing Anti-Aliasing on the RGB Wheel
 Referenced by issue #137202, Blender crashes after rendering 1362 images
 Referenced by issue #137045, Textures Exporting Wrong
 Referenced by issue #136940, EXCEPTION_ACCESS_VIOLATION crash error when adding brush asset through Python from the commandline
+Referenced by issue #136892, Impossible to add brush texture in Blender 4.3 using Python script
