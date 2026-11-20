@@ -5,3 +5,4 @@ Referenced by issue #121194, EEVEE-Next: Shadow Terminator Artifacts
 Referenced by issue #120970, Disabling GN modifier in viewport does not disable viewer nodes anymore
 Referenced by issue #120955, Realize instances destroys volume instances
 Referenced by issue #120947, EEVEE-Next: Shadow rendering bug
+Referenced by issue #120919, EEVEE-Next: Crash Intel iGPU UHD620 (probe remap)
