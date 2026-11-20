@@ -19,3 +19,4 @@ Referenced by issue #104866, Outliner: Unexpected behavior when duplicating obje
 Referenced by issue #104845, MP3 will not play in VSE
 Referenced by issue #104770, Broken displacement after multires modifier bake
 Referenced by issue #104685, Texture paint | Painting higher values than the brush texture
+Referenced by issue #104646, Shadow Caustics viewport render crashing computer
