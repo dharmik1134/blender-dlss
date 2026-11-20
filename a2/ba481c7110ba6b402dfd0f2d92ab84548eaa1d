@@ -12,3 +12,4 @@ Referenced by issue #124566, Compositor normal node's output is not computed whi
 Referenced by issue #124567, Combining two Shader to RGB nodes destroys the Normals AOV
 Referenced by issue #124571, Blender 4.2 (Release Candidate) closes down when entering the Rendered and Material viewports
 Referenced by issue #124558, Regression: Crash when unhiding node options while no output socket is exposed
+Referenced by issue #124565, Regression: Environment pass is not rendered (or rendered black) with 4.2 EEVEE
