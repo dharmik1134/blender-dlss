@@ -1,1 +1,2 @@
 Referenced by issue #152018, Crash at exit when setting long names to objects
+Referenced by issue #151996, Built-in HDRIs have the incorrect saturation after changing the working space
