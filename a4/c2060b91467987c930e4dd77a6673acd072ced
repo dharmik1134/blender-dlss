@@ -2,3 +2,4 @@ Referenced by issue #98004, Blender crash when switching to Material Preview in 
 Referenced by issue #98006, Crash when opening material preview
 Referenced by issue #98007, Vertex colors broken
 Referenced by issue #97950, Crash on startup on older CPUs, due to unsupported instruction in USD libraries
+Referenced by issue #97545, EEVEE Viewport Shading crash (3.2.0 Alpha)
