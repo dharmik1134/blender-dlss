@@ -1,1 +1,2 @@
 Referenced by commit ce3429f9d41, Fix: VSE: Data-blocks used by a compositor strip keep a phantom user
+Referenced by commit 8ba41179d0a, Fix: VSE: Crash reading a corrupt file with a compositor strip
