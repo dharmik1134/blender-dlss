@@ -10,3 +10,4 @@ Referenced by issue #63676, Switching between animation editors - area.ui_type =
 Referenced by issue #63648, Lennard-Jones-Field Self Effect not working properly
 Referenced by issue #63596, Keyframed group inputs bound to index not property
 Referenced by issue #63578, cycles auto smooth rendering
+Referenced by issue #63561, Blender crashes and exits while rendering complex model
