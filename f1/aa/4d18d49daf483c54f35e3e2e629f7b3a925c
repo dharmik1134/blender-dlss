@@ -88,3 +88,4 @@ Referenced by issue #73424, 3D and 2D views have subtle noise or grain.
 Referenced by issue #73431, Undo Crashes Blender
 Referenced by issue #73417, Cycles GPU/CPU render difference with more than 64 transparent bounces and coplanar faces
 Referenced by issue #73404, Crash when using added hair particles
+Referenced by issue #73386, Macbook pro crash/freeze from small tasks on Blender
