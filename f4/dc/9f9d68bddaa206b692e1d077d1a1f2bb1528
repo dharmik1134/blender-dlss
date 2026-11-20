@@ -70,3 +70,4 @@ Referenced by issue #64443, No Cycles GPU rendering available using current Debi
 Referenced by issue #64037, Blender 3d UV [draw other objects doesn't work]
 Referenced by issue #63876, Constraints not applied to duplicated instances (Instancing -> Faces feature)
 Referenced by issue #63853, Unicode paths results in "No such file or directory"
+Referenced by issue #63595, Generated texture coordinates missing when switching from solid to rendered mode
