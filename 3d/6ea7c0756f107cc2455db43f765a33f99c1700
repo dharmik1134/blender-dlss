@@ -1,1 +1,2 @@
 Referenced by commit 81cf923fe3d, Fix #141735: "Join as Shapes" operator too restrictive
+Referenced by issue #141892, Fix #141890: Join as Shapes should rebuild depsgraph relations
