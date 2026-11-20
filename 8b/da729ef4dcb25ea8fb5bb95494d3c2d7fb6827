@@ -87,3 +87,4 @@ Referenced by issue #111064, Things moving out of place on rendering animation, 
 Referenced by issue #111066, Why blender showing system is out of gpu and shared host memory Again and again
 Referenced by issue #111058, Cloth sim frame zero glitch
 Referenced by issue #111060, Back side of rotate gizmo appears when approaching small object
+Referenced by issue #111039, Texture paint Backface culling option does not work if symmetry is enabled
