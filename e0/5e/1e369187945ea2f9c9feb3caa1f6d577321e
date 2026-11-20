@@ -66,3 +66,4 @@ Referenced by issue #99726, 2 "Final" entries in Render Presets
 Referenced by issue #99728, Unable to change default presets
 Referenced by issue #99729, UI bug in preset window after repeated remove
 Referenced by issue #99674, Python Accessing Viewer Node results in Darker Image Than Render
+Referenced by issue #99656, Crash when adding materials
