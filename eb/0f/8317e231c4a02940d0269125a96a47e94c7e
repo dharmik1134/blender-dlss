@@ -1,3 +1,4 @@
 Referenced by issue #97915, Regression: Blender doesn't translate viewpoint menu items
 Referenced by issue #96487, Crash when dynamically resampling splines using Spline Length (Point Count) + 1
 Referenced by issue #96324, Regression: Resizing an image is not correctly reflected in the image editor until the UI is updated
+Referenced by issue #96213, Crash when texture painting across multiple materials
