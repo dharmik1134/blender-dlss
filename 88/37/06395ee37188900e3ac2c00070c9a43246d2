@@ -1,2 +1,3 @@
 Referenced by issue #69382, Crash - Regression - GPU Intel HD 4000 - Blender 2.81
 Referenced by issue #69357, Auto-Depth Causing Viewport Lag
+Referenced by issue #69366, switching from EEVEE to Cycles freezes blender and requires blender to be closed from the task bar.
