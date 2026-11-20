@@ -1,1 +1,2 @@
 Referenced by commit 7d21a4c5a00, Fix: EEVEE: Materials with many samplers render wrong textures
+Referenced by issue #166006, Fix: EEVEE: Materials with many samplers render wrong textures
