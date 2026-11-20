@@ -76,3 +76,4 @@ Referenced by issue #148793, Is (this object) neither a linked object nor an ins
 Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any value causes Steam to Segfault. Blender hard locks when relaunching Steam.
 Referenced by issue #148798, Immediate Crash on Launch (Ubuntu, Wayland)
 Referenced by issue #148779, Material doesn't save when assigned to a linked asset
+Referenced by issue #148772, Sculpt mode Grab Active Vertex overlay does not show up with OpenGL on some devices.
