@@ -1,1 +1,2 @@
 Referenced by commit 160c5e7b442, Fix: Compositor: Crash in Movie Distortion node with extreme distortions (again)
+Referenced by commit 5741e28770b, Revert "Fix: Compositor: Crash in Movie Distortion node with extreme distortions"
