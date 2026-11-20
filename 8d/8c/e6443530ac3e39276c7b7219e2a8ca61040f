@@ -5,3 +5,4 @@ Referenced by issue #93092, Incomplete Animation Rendering of MultiLayer EXR com
 Referenced by issue #92907, geometrical node(transform node) is working very differently.
 Referenced by issue #92750, Regression: Sculpt Vertex Colors shown as black
 Referenced by issue #92733, Trying to move a completely locked bone, prints an error in the console
+Referenced by issue #92540, Open EXR issue in compositor - shadow, ao, depth not rendering from image sequence.  Seems fine from render layers, and additional passes can be read in image viewer, but can't be recalled from saved exr files.  Worked fine yesterday. Windows update bo...
