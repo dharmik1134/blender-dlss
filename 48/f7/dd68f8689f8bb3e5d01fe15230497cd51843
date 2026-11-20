@@ -4,3 +4,4 @@ Referenced by issue #49887, Middle Mouse button for Rotate 3D view does not work
 Referenced by issue #49649, Goal Strength parameter in “Soft Body Goal” works differently in 2.76+ versions
 Referenced by issue #49214, Crash Blender 2.77 in Win7x64amd card
 Referenced by issue #48778, Hard crash using OSL scripts
+Referenced by issue #48020, When using keying sets, the toggling "all items" in the array target only goes from the index value down, instead of keying all
