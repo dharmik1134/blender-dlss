@@ -5,3 +5,4 @@ Referenced by issue #136286, VSE: Play head resets to beginning after deleting c
 Referenced by issue #136271, Blender 4.4.0 - Using a very low-resolution image with a linear interpolation displays a Moiré pattern in the `Bump` node with EEVEE
 Referenced by issue #136262, Compositor: Different results across GPUs/CPU when using Convert Color Space that produce NaNs
 Referenced by issue #136228, Blender 4.5 Alpha - With EEVEE, switching Viewport Shading from Material Preview to Rendered view doesn't update automatically
+Referenced by issue #136186, Hidden Curve Object With Modifiers crashes Blender when used as Custom Object for Rig
