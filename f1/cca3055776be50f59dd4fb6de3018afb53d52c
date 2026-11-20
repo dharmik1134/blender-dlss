@@ -35,3 +35,4 @@ Referenced by issue #156206, ``` os: Windows os_version: 10.0.26100 python_versi
 Referenced by issue #156125, Blender Hang (660s) - Aligning Intraoss Multi-units on macOS M1
 Referenced by issue #156102, View error (error or bug like mirror when starting Blender)
 Referenced by issue #156047, Crash during startup of Blender 5.1.0 but 5.0 works | Old laptop - Win 10
+Referenced by issue #156013, error when switching from render to material preview and the object from the material browser asset is not rendered
