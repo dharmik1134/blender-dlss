@@ -1,2 +1,3 @@
 Referenced by issue #166484, Geometry Nodes: Material index assignment issues
 Referenced by issue #166483, Bevel node on mesh extruded edge line deletes the internal edges
+Referenced by issue #166459, Geometry Nodes `Rename Attribute` Node does not update active/default layer names
