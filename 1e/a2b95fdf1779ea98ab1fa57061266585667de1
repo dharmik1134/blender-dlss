@@ -1,3 +1,4 @@
 Referenced by issue #149398, Updated film grain compositor node posterizes render at large grain sizes
 Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and is affected by unconnected input)
 Referenced by issue #148977, After modifying a geomtry node gizmo, in some situations the wrong gizmo will be activated
+Referenced by issue #148842, Sky texture node: sun elevation - wrong default value
