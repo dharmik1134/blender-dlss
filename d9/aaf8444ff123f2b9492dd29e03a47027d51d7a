@@ -1,2 +1,3 @@
 Referenced by issue #158064, instant access violation when using the f3 search menu to launch operators with inadequate poll functions.
 Referenced by issue #157952, menus draw incorrectly if they contain multiple items per row
+Referenced by issue #157575, when using a key modifier, any other tool assigned that shortcut still executes even if a second key is pressed whilst it's still held.
