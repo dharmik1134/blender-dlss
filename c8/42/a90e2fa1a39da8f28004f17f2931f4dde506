@@ -27,3 +27,4 @@ Referenced by issue #93463, Cycles: Changing certain settings with `Persistent D
 Referenced by issue #93465, Error at Blender Modifers
 Referenced by issue #93450, Base Color Node not available
 Referenced by issue #93459, Eevee motion blur artifact render f12
+Referenced by issue #93442, Cancel Building proxies without video Crashes
