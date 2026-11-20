@@ -4,3 +4,4 @@ Referenced by issue #62713, Paste Normal Vectors
 Referenced by issue #62338, Cannot parent to an object to a vertex- crashes immediately
 Referenced by issue #62339, Grease pencil FILL breaks the display options bar near the top - like tolerance.
 Referenced by issue #62333, Weight Paint Mode Crashes Randomly When Switching To It (75% of the time)
+Referenced by issue #62315, Crash when armature made parent of Suzanne with Automatic weights or envelope weights
