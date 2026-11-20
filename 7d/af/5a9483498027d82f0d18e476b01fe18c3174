@@ -4,3 +4,4 @@ Referenced by issue #122905, Line Mask toggles snapping mode to on when CTRL is 
 Referenced by issue #122883, GPv3: Crash when converting GPv3 with mesh output via geometry nodes to Curves object
 Referenced by issue #122875, newest alpha version: add-on list is completely empty
 Referenced by issue #122862, 4.2beta,4.3AlphaMaterial and Rendering Issues
+Referenced by issue #122857, Extensions: Silently fail to install Atomic Blender PDB
