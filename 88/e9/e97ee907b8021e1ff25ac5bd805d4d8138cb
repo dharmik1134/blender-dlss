@@ -2,3 +2,4 @@ Referenced by issue #94870, Randomize Transform + Affect Only Origins, not worki
 Referenced by issue #93782, Naming attribute in multiple geometry nodes modifier causes blender to crash
 Referenced by issue #93591, Geometry Nodes: Random Integer min and max values half as frequent
 Referenced by issue #93559, crash on color managment setting
+Referenced by issue #93546, Weirdly filled non-cyclic curve
