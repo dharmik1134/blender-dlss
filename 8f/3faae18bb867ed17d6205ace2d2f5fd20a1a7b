@@ -5,3 +5,4 @@ Referenced by issue #107242, when disabling IK mode, visually keyed bones move t
 Referenced by issue #106946, splitting an nla track prevents adding new keyframes outside of the clips bounds in tweak mode
 Referenced by issue #106703, Boolean Slice mistake.
 Referenced by issue #106640, using the mouse wheel on a node editor freezes blender briefly and zoom in and out stutters as a result.
+Referenced by issue #106633, can't edit uv map from an unreal exported fbx
