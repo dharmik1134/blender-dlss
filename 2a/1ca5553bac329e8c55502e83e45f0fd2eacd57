@@ -4,3 +4,4 @@ Referenced by issue #160341, Viewport compositing: image dimensions from Image I
 Referenced by issue #160212, Crash in 5.1 with node group input with new "pixel" subtype (no Forward compatibility)
 Referenced by issue #160020, The UV editor's grid snapping function has issues with the rotate tool.
 Referenced by issue #159994, Subsurface Random Walk method produces significantly stronger scattering than Random Walk (Legacy) at the same Scale, and the default Scale value is 10× smaller
+Referenced by issue #159993, Compositor: Nodes breakage with "Undefined Socket Type" in 5.1.2 after saving in 5.2
