@@ -7,3 +7,4 @@ Referenced by issue #159994, Subsurface Random Walk method produces significantl
 Referenced by issue #159993, Compositor: Nodes breakage with "Undefined Socket Type" in 5.1.2 after saving in 5.2
 Referenced by issue #159975, Unreachable code error when using Essentials 'Film Grain' node group
 Referenced by issue #159971, Geometry Nodes: Switch node fails with list index
+Referenced by issue #159660, Compositor: Crashes when previewing
