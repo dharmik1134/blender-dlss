@@ -1,2 +1,3 @@
 Referenced by commit e3a15b72dc3, Revert "Refactor: Paint: Avoid defaulting to Texture2D"
 Referenced by issue #163488, Setting compositor group input node's 'mute' property doesn't work.
+Referenced by issue #163397, WIP: Refactor: Paint: Avoid defaulting to Texture2D
