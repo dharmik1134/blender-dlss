@@ -1,1 +1,2 @@
 Referenced by issue #106439, Baked Normal Map Is Not Equal To The Original Normal Map.
+Referenced by issue #97263, Texture Paint does not paint in 3D Viewport if the camera is close to the geometry
