@@ -18,3 +18,4 @@ Referenced by issue #62288, Bug when scaling an object in the Sculpt workspace
 Referenced by issue #62272, Scene custom properties crash
 Referenced by issue #62273, blender crashes when removing doubles
 Referenced by issue #62280, Driver expressions that use functions injected by an addon no longer work.
+Referenced by issue #62259, RGB Curves behave differently in Cycles  and Eevee
