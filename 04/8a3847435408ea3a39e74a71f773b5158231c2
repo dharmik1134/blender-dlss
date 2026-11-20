@@ -1,1 +1,2 @@
 Referenced by commit d37db8cbae1, Fix: GPU: Shader Tool: Nameless forward declaration args fail to compile
+Referenced by commit 4f2b3f2c479, Fix: GPU: Shader Tool: Virtual call check skipped for inlined calls
