@@ -10,3 +10,4 @@ Referenced by issue #71700, blender crashes when trying to rebake dynamics
 Referenced by issue #71691, Wrong Deformation when using Curve Modifier
 Referenced by issue #71667, smooth mask in sculpt produces artifacts.
 Referenced by issue #71672, Can't change spline type to bezier
+Referenced by issue #71674, In weight painting mode switching bones make weights invisible
