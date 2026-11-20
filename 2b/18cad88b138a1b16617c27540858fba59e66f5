@@ -7,3 +7,4 @@ Referenced by issue #145203, Switching armatures in pose mode fails when behind 
 Referenced by issue #145143, Crash upon choosing new file template
 Referenced by issue #144467, Blender is adding an extra frame to FBX animations when imported.
 Referenced by issue #144270, Edge slide misbehaves when sliding towards triangle
+Referenced by issue #143599, EEVEE: HDRI lighting does not illuminate correctly compared to previous version
