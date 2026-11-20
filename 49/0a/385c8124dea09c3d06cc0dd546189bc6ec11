@@ -19,3 +19,4 @@ Referenced by issue #62112, Blender miscounts object faces
 Referenced by issue #62114, Wireframe mode selection: selects backside objects when clicking frontside object in 3d-window
 Referenced by issue #62107, Proportional editing menu disappears after I delete object
 Referenced by issue #62030, Wirefame , random crash
+Referenced by issue #61886, Blender crashes when creating new file using shortcut Cntrl N
