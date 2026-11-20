@@ -14,3 +14,4 @@ Referenced by issue #91357, Curve geometry bug
 Referenced by issue #91320, Bisect straight line gesture features dont work ("Flip" / "Snap" option)
 Referenced by issue #91299, "Repeat" property of NLA action strips not updated when splitting
 Referenced by issue #91247, Armature offsets when using bone constraint - Follow Path
+Referenced by issue #91224, Materials don't support more than 8 Attributes
