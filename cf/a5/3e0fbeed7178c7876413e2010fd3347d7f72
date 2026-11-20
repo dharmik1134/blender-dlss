@@ -41,3 +41,4 @@ Referenced by issue #93602, Struct of Arrays Refactor for Mesh Vertices
 Referenced by issue #92288, High memory consumption on instances in some cases (in 2.93 to render in Cycles, in 3.1 worse: also on file load)
 Referenced by issue #91186, Move mesh vertex normals out of MVert
 Referenced by issue #90598, Sculpting produces weird shading artifacts
+Referenced by issue #79701, Subdiv Modifier produces bad normals when a high quality value is set
