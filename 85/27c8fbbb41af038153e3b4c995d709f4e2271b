@@ -1,2 +1,3 @@
 Referenced by issue #154191, Blender 5.1 Beta builds are marked as being "modified"
 Referenced by issue #154133, UVs from Store Named Attributes node cannot be previewed in UV/Image Editors (e.g. curve objects converted to meshes in geometry nodes)
+Referenced by issue #154090, CUDA error when when quickly changing from viewport render to solid mode.
