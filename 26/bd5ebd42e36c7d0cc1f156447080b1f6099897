@@ -58,3 +58,4 @@ Referenced by issue #72781, Image Empties spontaneously stop rendering
 Referenced by issue #72787, Crash after opening system configuration
 Referenced by issue #72769, Every object disappearing infrequently in Material Preview
 Referenced by issue #72742, smoke keeps caching even after setting smoke simulation end at a certain frame
+Referenced by issue #72751, Timeline crash from overridden scene
