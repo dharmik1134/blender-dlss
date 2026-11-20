@@ -33,3 +33,4 @@ Referenced by issue #147718, Bevel Accuracy Issues
 Referenced by issue #147654, [4.5.3 LTS] Ambient Occlusion material node causing lockup/crash
 Referenced by issue #147142, Vulkan not being able to handle image mesh planes
 Referenced by issue #147108, Performance issues when sliding local network image sequence strip in Sequencer
+Referenced by issue #146897, Material only shows magenta on Linux. In Windows it's fine.
