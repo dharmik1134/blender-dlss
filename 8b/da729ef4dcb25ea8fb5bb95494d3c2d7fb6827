@@ -61,3 +61,4 @@ Referenced by issue #111648, GTLF always imports objects into root Scene Collect
 Referenced by issue #111560, Node appearance needs full output names to be intuitively functional, see image
 Referenced by issue #111546, Cant Use hardware HIP acceleration on Radeon RX 6800XT
 Referenced by issue #111467, Asset Browser only lets you search for one tag
+Referenced by issue #111326, line art modifier visibility(updating) issue.
