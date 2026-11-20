@@ -10,3 +10,4 @@ Referenced by issue #154867, Dithered Alpha not correctly multiplying in composi
 Referenced by issue #154873, Blended Alpha material doesn't apply shadow option from Ray Visibility till Alpha is set back to 1
 Referenced by issue #154681, Pointclouds and Raycast crash
 Referenced by issue #154665, Compositor > File Output Node: Socket name missing in filename with "Multi-Layer EXR" file format
+Referenced by issue #154672, Bone Custom Shape Wire Width property adjustment arrows "unresponsive"
