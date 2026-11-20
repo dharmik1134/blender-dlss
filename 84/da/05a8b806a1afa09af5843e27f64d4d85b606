@@ -42,3 +42,4 @@ Referenced by issue #90992, I am noticing alot of red that shouldn't be here in 
 Referenced by issue #90993, I am noticing red and green haze over in viewport. I am not in rendered mode. I am using viewport shading. I think it is tied to the X and Y axis, probobly just not displaying properly.
 Referenced by issue #90870, VSE UI: Overlay Source text displays nothing & default Overlay text design considerations
 Referenced by issue #90856, 'Copy to Selected' is disabled for Font making batch changing font impossible
+Referenced by issue #90823, VSE: Invisible and reversed transitions
