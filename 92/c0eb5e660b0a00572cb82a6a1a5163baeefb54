@@ -1,1 +1,2 @@
 Referenced by issue #136531, Cycles: Light not updating in viewport when emission sampling is None
+Referenced by issue #135086, Cycles: Object ray visibility is ignored during NEE if the light tree is off
