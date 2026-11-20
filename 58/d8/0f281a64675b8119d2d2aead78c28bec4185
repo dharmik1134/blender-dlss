@@ -1,2 +1,3 @@
 Referenced by issue #138149, Vulkan: Regression in playback speed.
 Referenced by issue #137883, Refactor: add "filepath" property to CollectionExport to avoid hacks
+Referenced by issue #137697, Catmull Rom spline type fails to set curve_type atribute
