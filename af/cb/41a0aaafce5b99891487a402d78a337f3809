@@ -2,3 +2,4 @@ Referenced by issue #78756, [UV Editor] Display as White actually displaying as 
 Referenced by issue #78757, [UV Editor] Can't select face through one face - always selects face between
 Referenced by issue #78746, Slow EXR multilayers
 Referenced by issue #78735, Face sets boundary automasking not working with Multires.
+Referenced by issue #78736, Material keyframes [on nodes] not showing up on Dope Sheet  (or any other Animation Screen) if the nodes are unselected [Selected Only option]
