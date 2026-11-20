@@ -9,3 +9,4 @@ Referenced by issue #83576, Light is not working
 Referenced by issue #83432, GPU render fails with Cycles
 Referenced by issue #82992, Grease pencil eyedropper doesn't sample correct vertex color.
 Referenced by issue #82957, Discrepancy in statistics reported by the 3d print addon, between 2.83.9 and 2.90.1
+Referenced by issue #82927, Randomize needs click before showing up
