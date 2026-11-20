@@ -3,3 +3,4 @@ Referenced by issue #63399, Obj exporter does not respect "Apply Modifiers" sett
 Referenced by issue #63402, Annotations don't move with the Canvas in UV editor or Image editor
 Referenced by issue #63345, changing scene and applying modifiers
 Referenced by issue #63356, Small object are not selected with Box Select tool
+Referenced by issue #63301, Surface deform doesn't works
