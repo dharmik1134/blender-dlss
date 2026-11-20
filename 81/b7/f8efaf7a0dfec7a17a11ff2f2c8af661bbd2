@@ -1,3 +1,4 @@
 Referenced by issue #73281, Eevee renders full frame and cut it  instead region rendering
 Referenced by issue #73282, Simplify brush collapses faces despite «subdivide only» mode
 Referenced by issue #73272, Fire + Smoke broken in Linux
+Referenced by issue #73273, Selecting pose brush (sculpt mode) in given file crashes blender
