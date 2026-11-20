@@ -13,3 +13,4 @@ Referenced by issue #93826, closes blender automatically
 Referenced by issue #93827, closes blender automatically
 Referenced by issue #93756, Regression: Hiding all points of a spline in curve edit mode does not hide splines
 Referenced by issue #93719, Pose Mode - No selection after Dope Sheet edit
+Referenced by issue #93678, 2.93 to 3.0 incomplete lighting & slower renders in Cycles X with low sample counts
