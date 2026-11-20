@@ -1,3 +1,4 @@
 Referenced by issue #83603, Change Brush size does not show Falloff gradient anymore
 Referenced by issue #70358, Poor performance with QuadriFlow on high density meshes, eats RAM, and refuses to cancel when pressing Esc
 Referenced by issue #70336, Trying to render on the GPU with tiles larger than a few hundred makes Blender crash
+Referenced by issue #70342, QuadriFlow with the new symmetry option creates holes at the center
