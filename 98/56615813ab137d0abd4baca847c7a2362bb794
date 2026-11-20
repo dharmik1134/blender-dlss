@@ -2,3 +2,4 @@ Referenced by commit 2de6dc844ff, Fix: Wrong sculpt paint of byte attributes wit
 Referenced by issue #149952, Fix: Wrong sculpt paint of byte attributes with wide gamut working space
 Referenced by issue #149954, Fix: Wrong sculpt paint of byte attributes with wide gamut working space
 Referenced by issue #146019, Benchmark: Victor fails on Intel GPU with memory error
+Referenced by issue #145797, Vulkan: Wrong Rendering Tiles are displayed in the Blender Render window
