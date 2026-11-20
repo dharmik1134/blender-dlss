@@ -13,3 +13,4 @@ Referenced by issue #75336, 3D viewport "shakes" after Windows update 1909 on ex
 Referenced by issue #75337, Texture mismatch in solid mode with color as texture selected
 Referenced by issue #75339, Cycles CUDA error:  Illegal address in cuCtxSynchronize()
 Referenced by issue #75340, Select Circle tool selection bug
+Referenced by issue #75323, Scene strips are not cached
