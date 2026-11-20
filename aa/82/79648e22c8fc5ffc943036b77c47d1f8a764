@@ -1,3 +1,4 @@
 Referenced by issue #79303, Image texture node crashes EEVEE when connected to a shader output
 Referenced by issue #79200, Entering Edit Mode on an object with a particle system and show_instancer_for_viewport False crashes Blender
 Referenced by issue #79202, 'Show Instancer' option for Viewport hides the mesh in edit mode
+Referenced by issue #79128, Switching to edit mode on mesh object with viewport display "wire" or "bounds" causes crash.
