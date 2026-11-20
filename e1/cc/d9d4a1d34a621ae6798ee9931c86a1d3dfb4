@@ -64,3 +64,4 @@ Referenced by issue #109528, Bake actions operator converting F-curves to linear
 Referenced by issue #109532, Regression: Blender creates unexpected selection areas when using Select Box or Select Lasso which can lead to crashes
 Referenced by issue #109515, Doesn't let me import certain fbx file
 Referenced by issue #109507, Blender 3.6. Python. Crash after 'bpy.ops.uv.pack_islands()' execution. Silent pack API is required
+Referenced by issue #109481, There can be infinite camera markers on one keyframe, active camera can't be uniquely determined.
