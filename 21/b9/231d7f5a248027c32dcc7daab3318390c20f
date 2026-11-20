@@ -3,3 +3,4 @@ Referenced by issue #139828, Proportional editing with "connected only" ignores 
 Referenced by issue #102031, Wrong connected proportional editing behaviour
 Referenced by issue #89968, Regression: Strange crease when using proportional editing with the "connected only" option turned on (edge selected)
 Referenced by issue #87808, 2.93 - Proportional Edit Connected Mode with hidden geometry
+Referenced by issue #84686, Regression: Adding a keyframe to the Mapping shader node fails
