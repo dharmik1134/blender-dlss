@@ -53,3 +53,4 @@ Referenced by issue #130400, Not opening New file opening previous project in ne
 Referenced by issue #130402, UI: Alert messages in tooltips don't have red color in custom themes with white tooltip boxes
 Referenced by issue #130386, Canceling install extension crashing blender
 Referenced by issue #130394, Weird shadow behavior in version 4.2.3 - EEVEE
+Referenced by issue #130354, Greatly reduced playback performance with unconnected Scene Time node present in the tree
