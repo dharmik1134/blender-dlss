@@ -1,3 +1,4 @@
 Referenced by issue #104217, Shader Editor header always shows active slot info even when pinned
 Referenced by issue #104166, Assets: Mark as Asset doesn't call ui redraw for node editor
 Referenced by issue #104132, Regression: Vertex colors/attributes no longer displaying in Solid shading
+Referenced by issue #103086, Asset Node Group: Crash
