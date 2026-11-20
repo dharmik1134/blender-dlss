@@ -11,3 +11,4 @@ Referenced by issue #73770, Mantaflow is unable to bake fluid simulations on non
 Referenced by issue #73773, "Only Insert Needed" option in conjunction with keying set causes "Unable to Keyframe" warning message
 Referenced by issue #73754, Smoke darkening/miscoloration with multiple inflow objects
 Referenced by issue #73758, Cycles - Inconsistent Motion blur based on interpolation mode
+Referenced by issue #73760, Alpha in image texture node broken in Eevee
