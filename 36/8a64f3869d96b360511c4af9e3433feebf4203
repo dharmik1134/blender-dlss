@@ -1,1 +1,2 @@
 Referenced by issue #140439, Regression: heap-use-after-free if you use Edit Source on Overlay settings
+Referenced by issue #140372, Regression: UI: Widgets are gone if partially not visible by left side
