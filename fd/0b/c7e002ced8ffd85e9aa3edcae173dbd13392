@@ -1,1 +1,2 @@
 Referenced by commit 12865caf4f3, Alembic depsgraph: explicitly add ANIMATION -> CACHE dependency
+Referenced by issue #72660, Alembic caches are not properly updated by drivers
