@@ -1,3 +1,4 @@
 Referenced by commit 43d1685bc31, Fix #151083: Separate by Material breaks custom normals
 Referenced by commit 61b8397174c, Modeling: remove unused Knife cut operator
 Referenced by commit f3c32a36bcf, Fix #103562: preserve custom normals in BM_mesh_triangulate
+Referenced by issue #151125, Fix #151083: Separate by Material breaks custom normals
