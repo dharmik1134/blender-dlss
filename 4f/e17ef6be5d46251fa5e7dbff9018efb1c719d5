@@ -1,1 +1,2 @@
 Referenced by issue #162101, Setting pointer modifier input with python doesn't set up depsgraph dependency
+Referenced by issue #162079, Crash: Render Sequence Preview in Sequencer when Compositor modifier is added to Scene Strip
