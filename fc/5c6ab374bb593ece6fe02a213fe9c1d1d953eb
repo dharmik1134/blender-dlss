@@ -4,3 +4,4 @@ Referenced by issue #155985, 5.1 breaks legacy hair simulation grooms when objec
 Referenced by issue #152976, UI: Crash Ctrl middle mouse wheel cycling certain pointer buttons (Scene "camera", Boolean modifier "object", ...)
 Referenced by issue #151799, VSE: Snap line does not draw
 Referenced by issue #149088, Fix #148891: Cycles OSL shader update issues
+Referenced by issue #148891, Cycles OSL: Surface becomes black in the viewport when updating shader
