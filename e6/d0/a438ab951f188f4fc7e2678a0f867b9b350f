@@ -1,2 +1,3 @@
 Referenced by issue #74722, The highlighted material in the material properties panel is no longer updated to reflect which material is applied to the currently selected face
 Referenced by issue #74671, Grease Pencil 2.82 version file crashing Blender 2.83
+Referenced by issue #74667, Pressing "g" several times makes it crash.
