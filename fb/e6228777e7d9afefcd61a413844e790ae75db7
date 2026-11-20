@@ -26,3 +26,4 @@ Referenced by issue #164998, Dynamic Cloth stretching when posed with armature
 Referenced by issue #164636, HDR not working on Ubuntu 26 LTS
 Referenced by issue #164629, UI: Scrolling is broken when preferences are opened by keyboard shortcut
 Referenced by issue #164591, Non connected Scene Time Node affects performance
+Referenced by issue #164500, using a baked to "still" geo from simulation node is slow in viewport
