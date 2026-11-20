@@ -6,3 +6,4 @@ Referenced by issue #65859, Lamp data color not replaced when using nodes in cyc
 Referenced by issue #65860, Cutting links in shader editor dont work
 Referenced by issue #65868, sculpting with exr background realtime refresh error
 Referenced by issue #65847, 2.79: Relationship Lines Not Visible for Stick/B-Bone/Envelope & Wire Bone Types
+Referenced by issue #65849, Eevee - Objects in front of SSS (Subsurface Scattering) shaded objects cause bluish dispersion
