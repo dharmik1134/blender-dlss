@@ -2,3 +2,4 @@ Referenced by issue #92466, Crash snapping to text objects with XRay shading
 Referenced by issue #92377, Crash when keying Renderability
 Referenced by issue #92305, Cycles X: Camera-visible lamps are not affected by holdout
 Referenced by issue #92255, Christensen-Burley rendering differences on scaled objects
+Referenced by issue #92235, Object Mode Transfer not working for Duplicated collection bones in Pose Mode
