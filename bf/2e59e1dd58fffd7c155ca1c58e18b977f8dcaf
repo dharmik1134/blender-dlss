@@ -3,3 +3,4 @@ Referenced by issue #123724, EXR data files are always stored as full precision
 Referenced by issue #123482, Eevee Next non-jittered Shadow Accuracy
 Referenced by issue #123452, blender freezes if asset library has multiple definitions of catalog with differing paths
 Referenced by issue #123454, Scale sculpt tool works incorrectly if object is scaled in Object Mode
+Referenced by issue #123413, EEVEE-Next: Complex files with many lights crash when entering rendered view
