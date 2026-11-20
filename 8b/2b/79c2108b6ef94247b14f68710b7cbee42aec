@@ -12,3 +12,4 @@ Referenced by issue #65567, Blender Lags
 Referenced by issue #65568, Cloth sim: Sewing and Self Collision issue
 Referenced by issue #65570, Driver not interpreted correctly during (eevee) render
 Referenced by issue #65558, Crash on adding linked scene to Video Sequence Editor
+Referenced by issue #65560, Adding collections through the object panel does not add the object to the outliner
