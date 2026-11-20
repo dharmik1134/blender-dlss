@@ -1,1 +1,2 @@
 Referenced by issue #44748, particle is not displayed definitely when I use a new dependence graph.
+Referenced by issue #44749, When the operation to an object in the circulation dependence is stopped in RMB, it is not restored to the original state definitely.
