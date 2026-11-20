@@ -10,3 +10,4 @@ Referenced by issue #94067, Material disappear in material preview node after pl
 Referenced by issue #94068, Material disappear in material preview node after pluging a bunch of textures combined.
 Referenced by issue #93896, Vertex group (memory access?) change after applying modifier
 Referenced by issue #93733, EEVEE: Blender Crashes when rendering specific File
+Referenced by issue #93699, calling operator via gizmo with ALT key pressed no longer works
