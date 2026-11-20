@@ -9,3 +9,4 @@ Referenced by issue #161785, Multires viewport display toggle deletes sculpt def
 Referenced by issue #161363, Crash when switching to Weight Paint on a mesh with a geometry nodes modifier
 Referenced by issue #161224, Fix #161196: Modifier edit and cage visibility issues
 Referenced by issue #160991, Assert when entering edit mode with shapekey
+Referenced by issue #160535, Crash transforming vertices with geometry nodes, a deform modifier and "Cage" enabled
