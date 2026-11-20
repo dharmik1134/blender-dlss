@@ -82,3 +82,4 @@ Referenced by issue #132473, Ridiculous slow getting Indexs with 2k (120ms!!!) G
 Referenced by issue #132474, Ridiculous slow getting Indexs, 2k verts (120ms+) Geomtry Nodes
 Referenced by issue #132441, Python GPU shaders don't work with old preferences
 Referenced by issue #132442, Dragging Unused Float Custom Property Causes Vertex Distortion with Location Partial "Add Driver" Setup
+Referenced by issue #132404, Material Properties option Settings -> Backface Culling -> Camera does not do anything.
