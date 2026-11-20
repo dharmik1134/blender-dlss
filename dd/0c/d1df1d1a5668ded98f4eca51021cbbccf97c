@@ -6,3 +6,4 @@ Referenced by issue #106955, My blender model is too slow and gitchy as soon as 
 Referenced by issue #106934, curve + geonodes + mirror modifier crash
 Referenced by issue #106381, Grayscale TGA image renders incorrectly in the linear colorspace
 Referenced by issue #106373, Blender crashes when using temp_override on 'UV' area with transform.translate, transform.resize
+Referenced by issue #106354, Operators in vertexpaint and weightpaint (incl. the gradient tool) affect hidden (in editmode) parts of the mesh
