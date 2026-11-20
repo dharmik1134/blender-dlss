@@ -95,3 +95,4 @@ Referenced by issue #84775, Eevee random flickering lights when rendering
 Referenced by issue #84776, Knife can't snap on flat plane verts (like default plane and Front view)
 Referenced by issue #84780, "Layout" workspace in attached file seems corrupted. The option to split panel is gone, and menus open but don't close!
 Referenced by issue #84781, CUDA illegal address in cuStreamSynchronize
+Referenced by issue #84783, crashes when Mac wakes up
