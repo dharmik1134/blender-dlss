@@ -1,2 +1,3 @@
 Referenced by commit 223f0481382, Fix annotations placement option in the Movie Clip editor
 Referenced by issue #96781, Regression: Blender crash when using a particle system + grease pencil line art modifier
+Referenced by issue #91263, Crash when selecting a folder in folder browser
