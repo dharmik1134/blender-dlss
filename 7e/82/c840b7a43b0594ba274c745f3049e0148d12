@@ -5,3 +5,4 @@ Referenced by issue #93155, Rendering window is displaying wrongly result during
 Referenced by issue #93143, Name Search 'Filter' in Animation Editors does not filter object names
 Referenced by issue #93129, Vertex Paint Viewport Overlays stencil mask not working
 Referenced by issue #93130, View/Frame Selected (Vertex Paint mode) not working
+Referenced by issue #93102, Principled hair BSDF shading incorrect when input is connected
