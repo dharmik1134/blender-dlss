@@ -9,3 +9,4 @@ Referenced by issue #111804, Hidden sockets add padding to group nodes.
 Referenced by issue #111811, Regression: Crash during open of Charge open movie project
 Referenced by issue #111633, Geometry Nodes: Crash for few nesting in zones
 Referenced by issue #111594, Objects for Workbench render don't showing in Viewport
+Referenced by issue #111583, Reopening a file doesn't keep 3D viewport header "tool settings" section hidden
