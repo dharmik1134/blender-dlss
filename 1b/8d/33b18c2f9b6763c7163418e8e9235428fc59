@@ -76,3 +76,4 @@ Referenced by issue #90207, Problem seeing vertices/edges in edit mode with orth
 Referenced by issue #90209, Eevee Alpha Blend artifacts in lookdev and VR with Viewport Denoising enabled
 Referenced by issue #90159, Inconsistent display of active filters for file import/export file dialogs.
 Referenced by issue #90166, Library override crashing
+Referenced by issue #90147, Object with surface deform modifier and particle system on alembic leads to halt if mblur is enabled (fix needs backporting to 2.93 LTS)
