@@ -4,3 +4,4 @@ Referenced by issue #66574,  10-15  SECONDS BLENDER 2.8 UI FREEZE REGARDLESS OF 
 Referenced by issue #66575, WHEN THERE ARE MANY LIGHTS IN THE SCENE FORGOTTEN TO BE TURNED OFF RENDER VISIBILITY IN OUTLINER - RENDER CRASHESS
 Referenced by issue #66561, Eevee render bug
 Referenced by issue #66552, Bugs and usability of the Add Driver workflow
+Referenced by issue #66515, Loaded OpenEXR file is displayed all black in 2.80. Looks fine in 2.79
