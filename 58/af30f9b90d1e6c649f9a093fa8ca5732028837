@@ -11,3 +11,4 @@ Referenced by issue #149892, Fix #149870: Corrects inverted view aligned rotatio
 Referenced by issue #149870, View aligned rotation gizmo seems to be inverted
 Referenced by issue #141780, Images rotate bacwards
 Referenced by issue #141782, Fix #141780: Images rotate bacwards in VSE
+Referenced by issue #141614, Crash canceling the rotation of custom normals (if not all vertices are selected)
