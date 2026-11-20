@@ -2,3 +2,4 @@ Referenced by issue #101375, Blender 3.0.0 -VS- 3.3.1 nodes flame fire September
 Referenced by issue #101376, OpenColorIO Error: Error could not read OCIO profile (Blender 3.3 and newer versions) (Path with Unicode characters)
 Referenced by issue #101357, No field in theme editor for "World" channel in NLA editor window
 Referenced by issue #101354, Regression: baking procedural texture in more than 2048 pixels fails
+Referenced by issue #101355, cursor can't go bellow N planel in painting or sculpting mode!
