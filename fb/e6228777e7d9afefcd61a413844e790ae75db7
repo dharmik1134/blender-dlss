@@ -49,3 +49,4 @@ Referenced by issue #163748, GP When merging two layers, strokes with fill setti
 Referenced by issue #163743, Add Image/Sequence to the sequencer - lenght option not functional
 Referenced by issue #163705, The mesh problem in the UV editor
 Referenced by issue #163707, Compositor GPU crash: Channel Key → Color Spill → Viewer with Blank Image (Blender 5.2.0)
+Referenced by issue #163689, Drivers on Group Input Sockets Shift Incorrectly When New Inputs Are Inserted and Reordered (Index‑Based Misassignment)
