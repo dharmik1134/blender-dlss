@@ -6,3 +6,4 @@ Referenced by issue #150700, Fix #150431: String properties of subtype "BYTE_STR
 Referenced by issue #150431, String properties of subtype "BYTE_STRING" insert extra null terminator
 Referenced by issue #146975, Fix #146802: Py-defined property min/max handling is broken.
 Referenced by issue #146802, Property min/max constraints broken in 5.0 Alpha
+Referenced by issue #145562, Crash Fixed - Is it valid to pass `nullptr` to `RNA_property_string_set` ?
