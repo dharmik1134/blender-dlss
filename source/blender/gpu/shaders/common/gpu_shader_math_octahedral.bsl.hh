@@ -6,7 +6,7 @@
 
 /**
  * Octahedral mapping of directions to the [0..1] square.
- * Upper hemisphere map to the inner diamond, lower one is folded into the corners.
+ * Upper hemisphere maps to the inner diamond, lower one is folded into the corners.
  *
  * References:
  *
