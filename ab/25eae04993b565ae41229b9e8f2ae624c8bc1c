@@ -76,3 +76,4 @@ Referenced by issue #145831, Randomly file Explorer disappears from just clickin
 Referenced by issue #145827, material pasted reversed with blenderkit
 Referenced by issue #145818, Python API: GPU module compute shader local group size defaults to -1 instead of 1 on Vulkan/OpenGL
 Referenced by issue #145801, Scene pinning doesn't work if you have any popped up window (Shift + Drag)
+Referenced by issue #145806, "Add Retiming Key" on scene strip cause crash
