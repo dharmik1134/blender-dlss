@@ -1,1 +1,2 @@
 Referenced by issue #134633, VSE -> selecting multiple strips -> change start frame and confirm with alt-return won't change all selected strips, just active
+Referenced by issue #134462, Image node: Changing source to `Generated` then back to image unloads the image
