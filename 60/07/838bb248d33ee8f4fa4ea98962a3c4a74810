@@ -2,3 +2,4 @@ Referenced by issue #120761, Sculpt Hide Tool doesn't hide all adjacent faces wh
 Referenced by issue #119997, Regression: Baked Normal Map From Multiresolution Produces Strange Result on edges with crease
 Referenced by issue #116404, Boolean bad topology result
 Referenced by issue #116384, Regression: Geometry Nodes: Can't rename repeat zone in/outputs
+Referenced by issue #116380, Geometry Nodes: Pinning node editor context clashes with switching to Tool mode
