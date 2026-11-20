@@ -6,3 +6,4 @@ Referenced by issue #78482, Selection is covered by unselected geometry in ortho
 Referenced by issue #78452, crash while switching camera in animation rendering (only when motion blur is on in eevee render settings )
 Referenced by issue #78458, EEVEE render crashes on default scene
 Referenced by issue #78460, Generated Texture Coordinate Node not working as intended in EEVEE
+Referenced by issue #78451, Crash on editing custom float property
