@@ -1,1 +1,2 @@
 Referenced by issue #90798, calc_loop_triangles is not updated after joining objects
+Referenced by issue #90807, (Fields branch) Align rotation to vector node can cause a crash
