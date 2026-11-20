@@ -1,3 +1,4 @@
 Referenced by issue #151039, Material preview matcap doesn't rotate
 Referenced by issue #151022, Mesh validate out of bounds write (asserts in debug builds)
 Referenced by issue #149784, 5.0: Candidates for corrective releases
+Referenced by issue #137983, Release note tools: List of bug fixes per release override
