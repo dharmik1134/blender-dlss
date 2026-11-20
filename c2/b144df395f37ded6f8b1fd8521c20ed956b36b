@@ -57,3 +57,4 @@ Referenced by issue #80077, Joining with an object scaled to zero on one axis wi
 Referenced by issue #80083, Ambient Occlusion shader Max samples value can be set above 16
 Referenced by issue #80064, Mask Editing: Adding mask curve points (CTRL+LMB) doesn't work around certain points
 Referenced by issue #80066, Dyntopo menu disappears after using "box hide" brush in sculpt mode (fixed in 2.90 and 2.91 - request to backport to LTS)
+Referenced by issue #80069, crashing and lagging
