@@ -2,3 +2,4 @@ Referenced by issue #119797, Regression: Black block appears when using some par
 Referenced by issue #113052, No immediate update when opening/closing material panels from the properties
 Referenced by issue #113040, Node tools: in curves sculpt mode, changing values in redo panel refresh asset browser
 Referenced by issue #113017, 4.1 alpha Python error
+Referenced by issue #113008, Right clicking on the 3D viewport header (not trasparent) doesn't show header context menu.
