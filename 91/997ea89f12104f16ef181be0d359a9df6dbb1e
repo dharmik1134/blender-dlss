@@ -4,3 +4,4 @@ Referenced by issue #154846, Fix #152944:  Crash: repeatedly opening a Blender R
 Referenced by issue #152944, Crash: repeatedly opening a Blender Render window and closing it crashes Blender when using OpenGL
 Referenced by issue #150685, Can't Open Save/Load Window
 Referenced by issue #148516, Fix #148479: Allow Preferences to Open in Maximized Area
+Referenced by issue #148479, PreferencesView.preferences_display_type set to Maximized Area is ignored
