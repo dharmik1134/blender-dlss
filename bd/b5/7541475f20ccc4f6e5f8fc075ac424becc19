@@ -15,3 +15,4 @@ Referenced by issue #101359, Search menu slow to load
 Referenced by issue #101249, Regression: Nodegroups don't show up in node search anymore
 Referenced by issue #101259, Geometry Nodes in searching pulls nodes from other node add-ons
 Referenced by issue #101238, LuxCore nodes are exposed in search menus of other node systems
+Referenced by issue #101245, Regression: Node Editor: Crash On Typing or Scrolling In Add Search
