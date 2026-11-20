@@ -19,3 +19,4 @@ Referenced by issue #54348, dissolving bone in armature edit mode changes armatu
 Referenced by issue #54352, Crash when launch animation
 Referenced by issue #54355, Python Version in  Blender 2.79 and 2.79a
 Referenced by issue #54342, Skin modifier crashes Blender
+Referenced by issue #54328, Sequencer - hard cut (shift k), is broken
