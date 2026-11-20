@@ -60,3 +60,4 @@ Referenced by issue #72769, Every object disappearing infrequently in Material P
 Referenced by issue #72742, smoke keeps caching even after setting smoke simulation end at a certain frame
 Referenced by issue #72751, Timeline crash from overridden scene
 Referenced by issue #72735, Missing developer extras
+Referenced by issue #72739, Error instantiating bpy.types.VertexStringProperties
