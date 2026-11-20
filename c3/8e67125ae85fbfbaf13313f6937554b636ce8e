@@ -1,3 +1,4 @@
 Referenced by commit ccdf24e4d6a, Fix #159731: Regression: Node: incorrect cursor insertion position
 Referenced by issue #159786, Fix #159731: Regression: Node: incorrect cursor insertion position
 Referenced by issue #159731, Regression: Node: incorrect cursor insertion position when clicking number input fields
+Referenced by issue #158751, JPEG export fails with long CryptoMatte manifest (with length > 65533 bytes)
