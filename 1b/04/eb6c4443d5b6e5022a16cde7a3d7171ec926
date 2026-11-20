@@ -4,3 +4,4 @@ Referenced by issue #81671, Particle Angular velocity doesn't work
 Referenced by issue #81635, Grid not showing in perspesctive projection
 Referenced by issue #81636, Shift+click works incorrectly after deleting all brushes
 Referenced by issue #81626, Jagged spikes on font with bevel
+Referenced by issue #81617, Experimental Features: Some features still (partially) available (hotkeys, menu entries) even if feature is disabled (e.g. sculpting hotkey "D" to switch meshes)
