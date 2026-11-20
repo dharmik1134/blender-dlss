@@ -1,3 +1,4 @@
 Referenced by commit af6bd4bba47, UI: Support refreshing sub-menus
 Referenced by commit 3f1a36263f3, UI: Support refreshing sub-menus
 Referenced by commit eac3d37ab14, Fix #107422: Mesh context menus do not open with the last used option
+Referenced by commit 1f3be45f1fb, Fix T102242: Underline shortcut keys not working/appearing in sub-menu
