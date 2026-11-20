@@ -65,3 +65,4 @@ Referenced by issue #78526, Blender 2.83 crashes on startup
 Referenced by issue #78509, CRYPTOMATTE has missing with compression
 Referenced by issue #78517, 'Crop Image size' in 'Crop' node removes helpful compositor transform widget
 Referenced by issue #78500, Application Template: script.reload() doesn't reload app template
+Referenced by issue #78485, Multiple Smoke Flow Colors Rendering Black when Flow Behavior is set to Geometry
