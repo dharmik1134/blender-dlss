@@ -3,3 +3,4 @@ Referenced by issue #63036, Eevee Shading Corrupted in Scene (Non corrupt when l
 Referenced by issue #62801, EEVEE shows no transparency of a glass shader (Principled BDSF - transmission) except enviroment texture.
 Referenced by issue #62618, Sculpt brush size not accurate in perspective sculpting
 Referenced by issue #62598, bug on modifier
+Referenced by issue #62575, Curve with taper object updates vertex locations only once per session
