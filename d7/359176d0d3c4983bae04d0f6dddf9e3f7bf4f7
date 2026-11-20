@@ -6,3 +6,4 @@ Referenced by issue #158131, Shader to RGB output results in black when connecte
 Referenced by issue #157855, Property panel. Quick Ctrl+Wheel roll over the list/options rolls tabs instead list items.
 Referenced by issue #157318, Cycles sampling pattern default changed from Blue-Noise to Classic in 5.x
 Referenced by issue #157313, Crash after not touching file for a while
+Referenced by issue #157168, Missing update when modifying an input which has an unconnected reroute socket
