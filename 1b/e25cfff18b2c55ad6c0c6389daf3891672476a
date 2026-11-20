@@ -82,3 +82,4 @@ Referenced by issue #107901, crash
 Referenced by issue #107893, Geometry node Attribute statistics produce wrong Variance
 Referenced by issue #107876, Blender Mantaflow gas fire and smoke simulation - Adaptive Domain moves problem!
 Referenced by issue #107805, Wrong context override crashes Blender
+Referenced by issue #107792, Diffuse Direct, Indirect Bake to Vertex Color Artefacts
