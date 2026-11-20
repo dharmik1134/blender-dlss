@@ -1,3 +1,4 @@
 Referenced by issue #88931, Crashing with cycle after shift from preview to rendered and image in unknow reason after move project form b.2.92 to 2.93
 Referenced by issue #88727, Boolean modifier difference not working properly on plane's with vertex
 Referenced by issue #88606, Sequencer preview not updated after change of color space of video
+Referenced by issue #88502, Blender crashing when opening by .blend or after open .blend file
