@@ -12,3 +12,4 @@ Referenced by issue #112991, Crash when switching renderer from Hydra Storm
 Referenced by issue #112963, EEVEE: Specular and coat abnormally rising in strength the lower the roughness
 Referenced by issue #112958, SSS broken in EEVEE Next
 Referenced by issue #108043, VSE: cursor for retiming stuck with undo/redo
+Referenced by issue #104969, Blender does not create debug and crash logs
