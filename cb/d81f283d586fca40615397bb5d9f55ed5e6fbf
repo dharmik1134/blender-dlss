@@ -8,3 +8,4 @@ Referenced by issue #132367, Time-wasting denoising occurs when cancelling tiled
 Referenced by issue #119424, Files missing from 'Open Recent'
 Referenced by issue #117400, The to_quaternion matrix method produces a result that is different from previous versions of blender
 Referenced by issue #117348, function appended to bpy.app.handlers.load_post doesn't run on startup file
+Referenced by issue #117118, Merging mirrored object with clipping checked
