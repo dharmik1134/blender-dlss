@@ -5,3 +5,4 @@ Referenced by issue #52704, Ctrl+P Automatic Weights Freezes Blender
 Referenced by issue #52694, Frequent crashes when toggling edit mode with subsurf
 Referenced by issue #52671, Flipped names don't weight properly with Mirror Modifier
 Referenced by issue #52678, Blender crashes rotating grease pencil strokes when the frame is locked
+Referenced by issue #52660, CUDA error: Not found in cuModuleGetTexRef(&texref, cuModule, bind_name.c_str()). line 710
