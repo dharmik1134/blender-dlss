@@ -1,1 +1,2 @@
 Referenced by commit b0d37b42673, Fix #128074: Edit Mesh being occluded for snapping even in Xray
+Referenced by commit f5f05c99c97, Fix: Snap with 'Backface Culling' skipping edges and vertices of faces in edit mode
