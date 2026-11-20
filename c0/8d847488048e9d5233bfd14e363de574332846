@@ -1,2 +1,3 @@
 Referenced by commit bc94036a76b, GPU: Remove unused GPU debugging command line options
 Referenced by commit 8cbfc4c76ed, Fix T79816: Restore scene.statistics() BPY function
+Referenced by commit 83c78529b9e, Fix T79816: Restore scene.statistics() BPY function
