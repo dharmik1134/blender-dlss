@@ -14,3 +14,4 @@ Referenced by issue #58838, Alt A - does not work in main screen (I need it for 
 Referenced by issue #58833, Display modifier in edit mode. Works only with material color type.
 Referenced by issue #58804, Animated textures used in materials are not working correctly in EEVEE.
 Referenced by issue #58782, Onion Skin not working
+Referenced by issue #58789, Bevel modifier does not bevel: Edge Data - Mean Bevel Weight
