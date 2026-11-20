@@ -1,1 +1,2 @@
 Referenced by issue #113988, Issue with weight painting a mesh (with a displacement modifier that results in non-manifold geometry) in Blender 4.0
+Referenced by issue #112596, Regression: Slower rendering performance
