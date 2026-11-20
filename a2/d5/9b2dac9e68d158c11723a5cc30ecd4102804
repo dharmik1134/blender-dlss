@@ -68,3 +68,4 @@ Referenced by issue #100124, Surface Subdivision problem
 Referenced by issue #100125, shader to RGB node doesn't work correctly in blender3.2
 Referenced by issue #100131, Bug? Overriden collections become non-editable
 Referenced by issue #100114, Library Override: NLA tracks renaming not allowed
+Referenced by issue #100116, Regression: Empty volume crash Blender 3.2.1 under EEVEE
