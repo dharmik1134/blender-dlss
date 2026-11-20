@@ -9,3 +9,4 @@ Referenced by issue #147337, View Pie shortcut not working on macOS Tahoe 26.0.1
 Referenced by issue #147339, Some Nodes are not Supported by Volume Grid and there's No Warning
 Referenced by issue #147334, Missing linked node groups don't have output sockets
 Referenced by issue #147317, Crash when running `ui_test_undo.view3d_mesh_particle_edit_mode_simple` test
+Referenced by issue #147249, Vulkan: EEVEE reflections randomly turn pink
