@@ -12,3 +12,4 @@ Referenced by issue #61314, crash when drawing images, fonts etc using icon_valu
 Referenced by issue #61315, Blender 2.80 crashes at start up
 Referenced by issue #61316, Blender crashes when opening Materials Tab
 Referenced by issue #61305, bug on material properties panel
+Referenced by issue #61306, Blender 2.8 close with a default cube, and material is clicked
