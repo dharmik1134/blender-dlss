@@ -26,3 +26,4 @@ Referenced by issue #157696, UI doesn't allow setting negative frame numbers in 
 Referenced by issue #157417, Activating "Self Intersection" on Boolean modifier crashes blender (n = 10/10 times)
 Referenced by issue #157318, Cycles sampling pattern default changed from Blue-Noise to Classic in 5.x
 Referenced by issue #157232, no stl support
+Referenced by issue #157235, No STL Support
