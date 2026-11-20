@@ -4,3 +4,4 @@ Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certai
 Referenced by issue #159926, FPS is capped at 60
 Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking header color
 Referenced by issue #159306, A single undo does not remove assets dragged into the 3D Viewport
+Referenced by issue #159125, Render crash in 5.2
