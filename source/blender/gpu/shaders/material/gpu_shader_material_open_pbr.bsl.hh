@@ -6,6 +6,13 @@
 
 #include "gpu_shader_material_open_pbr_util.bsl.hh"
 
+struct Base {
+  packed_float3 tint;
+  float weight;
+  float metalness;
+  float diffuse_roughness;
+};
+
 float openpbr_specular_ior(const Specular specular, const Coat coat)
 {
   float specular_ior = specular.ior;
@@ -87,10 +94,10 @@ float3 openpbr_eval_gloss(const KernelGlobals &kg,
 
 [[node]]
 void node_bsdf_open_pbr(const float float_weight,                             // #0
-                        float base_weight,                                    // #1
-                        float4 base_color,                                    // #2
-                        float base_metalness,                                 // #3
-                        float base_diffuse_roughness,                         // #4
+                        const float base_weight,                              // #1
+                        const float4 base_color,                              // #2
+                        const float base_metalness,                           // #3
+                        const float base_diffuse_roughness,                   // #4
                         const float specular_weight,                          // #5
                         const float4 specular_color,                          // #6
                         const float specular_roughness,                       // #7
@@ -136,10 +143,11 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   constexpr float CLOSURE_EPS = 1e-5f;
   /* Clamp parameters. OpenPBR Surface Specification, Section 5. */
   /* Base. */
-  base_weight = saturate(base_weight);
-  base_color = saturate(base_color);
-  base_metalness = saturate(base_metalness);
-  base_diffuse_roughness = saturate(base_diffuse_roughness);
+  Base base;
+  base.tint = saturate(base_color.rgb);
+  base.weight = saturate(base_weight);
+  base.metalness = saturate(base_metalness);
+  base.diffuse_roughness = saturate(base_diffuse_roughness);
 
   /* Specular. */
   Specular specular;
@@ -207,7 +215,7 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   [[maybe_unused]] float3 T = geometry_tangent;
 
   /* Adjust parameters. */
-  const float3 weighted_base_color = base_weight * base_color.rgb;
+  base.tint = base.weight * base.tint;
   specular.ior = openpbr_specular_ior(specular, coat);
   const float3 V = coordinate_impl(kg, sd, sd.P, sd.N).incoming;
   const float NV = dot(N, V);
@@ -217,20 +225,20 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   ClosureDiffuse diffuse_data = {.color = float3(0.0f), .N = N};
   ClosureReflection reflection_data;
   ClosureOrenNayar oren_nayar_data = {
-      .color = float3(0.0f), .N = N, .roughness = base_diffuse_roughness};
+      .color = float3(0.0f), .N = N, .roughness = base.diffuse_roughness};
 
   weight = openpbr_eval_transparency(kg, sd, weight, geometry_opacity);
   weight = openpbr_eval_fuzz(kg, sd, weight, coat, fuzz, N, V);
   weight = openpbr_eval_coat(kg, sd, weight, coat, V);
   weight = openpbr_eval_emission(kg, sd, weight, emission_color.rgb, emission_luminance);
   weight = openpbr_eval_metal(
-      kg, weight, weighted_base_color, specular, base_metalness, NV, multiggx, reflection_data);
+      kg, weight, base.tint, specular, base.metalness, NV, multiggx, reflection_data);
   weight = openpbr_eval_translucent(
       kg, sd, weight, specular, transmission, N, NV, geometry_thin_walled, reflection_data);
   weight = openpbr_eval_gloss(kg, sd, weight, specular, N, NV, reflection_data);
   weight = openpbr_eval_subsurface(
       kg, sd, weight, subsurface, geometry_thin_walled, N, NV, diffuse_data, oren_nayar_data);
-  openpbr_eval_diffuse(kg, sd, weight, weighted_base_color, NV, diffuse_data, oren_nayar_data);
+  openpbr_eval_diffuse(kg, sd, weight, base.tint, NV, diffuse_data, oren_nayar_data);
 
   /* TODO(fclem): EEVEE implementation leaking. */
   result = CLOSURE_DEFAULT;
