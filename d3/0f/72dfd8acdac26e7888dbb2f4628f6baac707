@@ -25,3 +25,4 @@ Referenced by issue #65976, Incorrect button/icon state for viewport render mode
 Referenced by issue #65977, domain not replaced by fluid if 'Final Resolution' set higher than 310
 Referenced by issue #65980, Crash on certain model with Boolean operations
 Referenced by issue #65981, Selecting/Moving Beveled, Modifier'd Curve Vertex -> Crash
+Referenced by issue #65982, Image editor window obscures editor window on blend file loading
