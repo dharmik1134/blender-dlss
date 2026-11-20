@@ -6,3 +6,4 @@ Referenced by issue #62427, Multires: changing between simple and catmull-clark 
 Referenced by issue #62429, Baking from thin object makes margin inside UV island too
 Referenced by issue #62430, Crash after rendering complete
 Referenced by issue #62434, EEVEE not using correct World Output node
+Referenced by issue #62419, Auto DPI not working on Linux / MATE
