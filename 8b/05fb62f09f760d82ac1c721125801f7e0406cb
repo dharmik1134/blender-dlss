@@ -6,3 +6,4 @@ Referenced by issue #146945, 5.0 isnt creating the principal shader and output n
 Referenced by issue #146953, Focus Mode doesn't show Asset Shelf tabs when region is visible
 Referenced by issue #146954, Geometry Nodes Viewer drawing issue (leaves ghosting geometry, missing immediate update when switching other object)
 Referenced by issue #146942, Double click to get out of a nodegroup works in any "context"
+Referenced by issue #146916, False Warning of Loaded a pre-2.50 blend file if a file is PACKed
