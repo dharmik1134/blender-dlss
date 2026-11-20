@@ -29,3 +29,4 @@ Referenced by issue #92332, When I saved file and pressed Forest.blend in save m
 Referenced by issue #92325, smooth tool not working
 Referenced by issue #92309, Blender closes without error during animation rendering.
 Referenced by issue #92284, Texture painting data get lost on Blender crash despite autosave and manual file saving
+Referenced by issue #92285, Save Copy - Does not maintain state of packed + edited images
