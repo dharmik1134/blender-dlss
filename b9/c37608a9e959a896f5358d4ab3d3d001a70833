@@ -1,2 +1,3 @@
 Referenced by commit ef268c78933, Build: Fix build of library dependencies on Linux aarch64
 Referenced by commit a1b21a35038, CMake: harvest nanovdb from its new location
+Referenced by commit 75a9830d84f, install_deps: Update USD to 22.03.
