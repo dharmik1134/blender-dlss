@@ -2,3 +2,4 @@ Referenced by issue #93913, Mist pass bug with subsurface scattering material
 Referenced by issue #93579, 'full copy' references existing geometry nodes rather than creating new duplicates
 Referenced by issue #93357, Crash at attempting to open Search menu
 Referenced by issue #93342, Some Geometry Nodes Have Wrong Simplified Chinese Translation
+Referenced by issue #93326, Grease pencil crashes on high precision fill
