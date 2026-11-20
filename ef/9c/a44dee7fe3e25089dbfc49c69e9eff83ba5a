@@ -35,3 +35,4 @@ Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
 Referenced by issue #104031, Save a project without an active camera crash Blender
 Referenced by issue #104000, python site-packages are not recognized after install (bug on linux / workes fine on Windows)
 Referenced by issue #103902, Crash when rendering animation
+Referenced by issue #103847, Crash using latest Version 3.4.1
