@@ -2,3 +2,4 @@ Referenced by commit 38df935c098, Fix T84646: Compositor: In Blender 292 "Set Al
 Referenced by issue #101601, Regression: Cryptomatte doesn't show all objects available
 Referenced by issue #87060, Render result is too opaque
 Referenced by issue #84646, Compositor: In Blender 292 "Set Alpha" node is undefined
+Referenced by issue #84386, Compositing / Image Editor Alpha Broken
