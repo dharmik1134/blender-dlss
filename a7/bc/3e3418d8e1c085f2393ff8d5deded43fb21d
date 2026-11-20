@@ -3,3 +3,4 @@ Referenced by issue #131749, "Close Area" and "Duplicate Area into New Window" t
 Referenced by issue #131751, Crash when closing area from header menu using ASAN or Page Heap (`heap-use-after-free`)
 Referenced by issue #131729, batch_for_shader - ValueError: Unknown attribute 'pos' with builtin shader
 Referenced by issue #131699, Cursor does not change as it moves away from light gizmo if the cursor is on a transform gizmo
+Referenced by issue #93199, Crash when playing metaball particle animation in rendered view (cycles)
