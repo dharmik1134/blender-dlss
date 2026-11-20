@@ -21,3 +21,4 @@ Referenced by issue #80433, Incomplete liqud mesh using modular cache type
 Referenced by issue #80420, texture bug
 Referenced by issue #80421, Python API : Wrong color space with bpy.ops.image.save_as()
 Referenced by issue #80385, Grease Pencil Bug? Everything White
+Referenced by issue #80284, Blender won't append this armature
