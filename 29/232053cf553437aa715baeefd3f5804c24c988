@@ -8,3 +8,4 @@ Referenced by issue #159673, File Browser Area - Open Folder on Image doesn't wo
 Referenced by issue #159657, Bouncing issue with the new cloth dynamics geometry nodes in 5.2 Beta
 Referenced by issue #159660, Compositor: Crashes when previewing
 Referenced by issue #159661, Freestyle Edge Marks Removed on Saving and Reloading .blend File
+Referenced by issue #159630, Thin wall transmission doesn't pass furnace test when roughness > 0
