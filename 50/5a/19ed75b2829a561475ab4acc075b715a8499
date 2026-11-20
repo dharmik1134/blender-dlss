@@ -11,3 +11,4 @@ Referenced by issue #75405, Crash when increasing text object bevel depth
 Referenced by issue #75409, Grease Pencil 2.83 Thin Lines are hard to see
 Referenced by issue #75414, Color Balance Adjustment Layer "escapes" its mask when parameters are extreme
 Referenced by issue #75389, Example file in 2.83 manual crashes blender versions newer than 2.79
+Referenced by issue #75396, Cycles – Rendering with "Adaptive Sampling" Produces Artifacts
