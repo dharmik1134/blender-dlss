@@ -1,2 +1,3 @@
 Referenced by issue #105449, Selection error in full screen viewport.
 Referenced by issue #105450, Curves selection from box select elsewhere
+Referenced by issue #105379, Partial UV selection working incorrectly with Metal backend
