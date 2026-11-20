@@ -1,2 +1,3 @@
 Referenced by issue #140099, VSE: Add preference for matching scene framerate to movie
 Referenced by issue #139939, Driver Timeout when switching to Material Preview
+Referenced by issue #139484, Geometry Nodes: Weird Simulation Result if Simulation Range Start is less than or equal to 0
