@@ -6,3 +6,4 @@ Referenced by issue #76799, Crash from undoing the copy-pasting of multiple data
 Referenced by issue #76751, Decimate is not working properly at low angles
 Referenced by issue #76746, Alembic: Wrong result when exporting and importing curves
 Referenced by issue #76725, Elastic Deform brush becomes extremely slow when Dyntopo is active
+Referenced by issue #76712, Texture with alpha renders differently in Eevee and Cycles
