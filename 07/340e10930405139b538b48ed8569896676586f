@@ -1,2 +1,3 @@
 Referenced by issue #134494, GP Tint Modifier not working using Gradients
 Referenced by issue #134489, GP edit mode stoke simplify is working on selected strokes for Fixed and Merge modes
+Referenced by issue #134418, Regression: Double clicking a file crashes Blender if load UI is off
