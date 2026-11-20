@@ -1,2 +1,3 @@
 Referenced by issue #77249, Operators that create library data without being flaged to UNDO crash when undoing
 Referenced by issue #76951, Particle system texture added via API not working ['blend_type' when created using the interface is MULTIPLY, whereas when created through API, its value is MIX]
+Referenced by issue #76934, Cycles viewport render glitch with fullscreen window
