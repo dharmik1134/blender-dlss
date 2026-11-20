@@ -2,3 +2,4 @@ Referenced by issue #81800, Datablock pin not working for bone constrains
 Referenced by issue #81793, Sticky Suzanne datablock in my startup file
 Referenced by issue #81794, Color Ramp Element position stepping is unusable
 Referenced by issue #81768, Uncheck Save Copy freezes on next render - Mutex is still locked
+Referenced by issue #81754, addongs that use blf to draw text causes blenders statistics and text info overlays to jump about erratically when moving the mouse of ui elements or changing workspace after resizing font
