@@ -1,3 +1,4 @@
 Referenced by issue #105078, Regression: Memory leak in animation filters
 Referenced by issue #101695, F4 file context menu fails to load
 Referenced by issue #101685, c++ obj importer has wrong materials on objects
+Referenced by issue #101658, ParticleInstance modifier can create NAN vertex coordinates (leading to crashes elsewhere)
