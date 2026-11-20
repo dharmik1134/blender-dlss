@@ -11,3 +11,4 @@ Referenced by issue #115556, when there will be the specific particle system .. 
 Referenced by issue #114723, Render не видит слой визуализации. Сделал проект в нем не как не работает render. В других файлах работает.
 Referenced by issue #114695, array modifier
 Referenced by issue #114685, Grease pencil time offset modifier doesn't work if the animation is 1 frame long.
+Referenced by issue #114495, subdivision modifier create artefacts when rendering with motion blur in Cycles
