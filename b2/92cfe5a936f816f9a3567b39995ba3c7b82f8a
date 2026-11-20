@@ -34,3 +34,4 @@ Referenced by issue #103828, I can't put texture in environment by nodes (doesn'
 Referenced by issue #103707, UV Select Overlap incorrectly detects some faces as overlaps
 Referenced by issue #103581, llegal address in CuDA queue copy_from device (integrator_shade_volume integrator queued paths array)
 Referenced by issue #103527, Asset Browser appending disfunctional file
+Referenced by issue #103509, Line Art doesn't exclude object's instanced by geo node
