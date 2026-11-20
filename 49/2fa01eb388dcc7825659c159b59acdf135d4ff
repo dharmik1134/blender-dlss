@@ -3,3 +3,4 @@ Referenced by issue #139773, Mesh to Grease Pencil object conversion does not ha
 Referenced by issue #139750, Crash when open an old blend file with missing linked Geometry nodes group
 Referenced by issue #139752, Camera Info node missing updates
 Referenced by issue #139745, Blender 4.5 latest crash when edit objet
+Referenced by issue #139736, Geometry nodes Set Curve Radius doesn't work
