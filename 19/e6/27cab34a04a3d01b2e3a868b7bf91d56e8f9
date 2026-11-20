@@ -83,3 +83,4 @@ Referenced by issue #39538, Metaballs make blender crash in ubuntu
 Referenced by issue #39542, Possible memory leak when using particles and force fields
 Referenced by issue #39524, Backface culling is always on in Textured view in BI
 Referenced by issue #39528, Particle Emission Cyclic Glitch when Parented
+Referenced by issue #39533, switching orthographic view in to perspective
