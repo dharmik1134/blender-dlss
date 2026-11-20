@@ -56,3 +56,4 @@ Referenced by issue #163597, Improper Rendering of Volumetrics until "Indirect L
 Referenced by issue #163585, Motion blur issue
 Referenced by issue #163562, Memory leak with automasking
 Referenced by issue #163503, Crash in BKE_view_layer_copy_data during partial library write of a Scene (bpy.data.libraries.write)
+Referenced by issue #163478, File Explorer: main pane unresponsive to clicks, Ctrl+O sometimes doesn't open File View (intermittent)
