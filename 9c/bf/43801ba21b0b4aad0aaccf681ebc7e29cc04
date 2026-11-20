@@ -1,3 +1,4 @@
 Referenced by issue #80086, Blender 2.9 Eevee motion blur doesn't take in account subframes when calculates its position
 Referenced by issue #79475, Smooth Brush not updating in viewport when the model uses smooth shading
 Referenced by issue #79375, Bridge: uses an unpredictable direction between loops placed side-by-side
+Referenced by issue #79325, [2.90.0 Beta] Sculpt in Multires gets slow after rebuild BVH.
