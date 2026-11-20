@@ -97,3 +97,4 @@ Referenced by issue #125501, Can't change fps in blender viewport no matter what
 Referenced by issue #125377, Cannot Import Python Modules from PYTHONPATH Environment variable in 4.2
 Referenced by issue #125340, Memory leak when using GPencil Line Art modifier on certain frames
 Referenced by issue #125276, EEVEE and EEVEE NEXT clip reflections if you use higher render sizes
+Referenced by issue #125253, Joined Meshes cannot be used as a Boolean modifier Operand
