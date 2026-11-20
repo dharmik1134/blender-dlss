@@ -16,3 +16,4 @@ Referenced by issue #99772, Shader color affects Shadow Pass in Cycles
 Referenced by issue #99468, One of the rigs won't export in a .gltf file
 Referenced by issue #99320, Boolean objects randomly appears during playback / render
 Referenced by issue #99184, When applying or exporting an object with geometry nodes the Instance on Points disappear
+Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
