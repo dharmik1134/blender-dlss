@@ -3,3 +3,4 @@ Referenced by issue #73046, [Workbench] Wireframe rendering error (overlapping p
 Referenced by issue #72445, Instant crash with Cycle, Displacement and open shading language
 Referenced by issue #72031, crash when exporting or importing hotkeys
 Referenced by issue #72022, Workbench Render always paints Grease Pencil objects above the rest.
+Referenced by issue #72003, Sidebar does not update pinned panels in other tabs
