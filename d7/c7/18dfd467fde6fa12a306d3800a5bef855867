@@ -1,2 +1,3 @@
 Referenced by issue #120087, Regression: Clicking on a node selects the node below it after duplication.
 Referenced by issue #120091, Viewport rotation point breaks in curve sculpt mode if enable Orbit Around Selection
+Referenced by issue #120046, 4.2.0 broken on Intel Mac Pro, AMD D500 GPU. Cycles > GPU Compute
