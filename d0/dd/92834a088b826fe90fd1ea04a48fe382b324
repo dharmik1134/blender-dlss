@@ -73,3 +73,4 @@ Referenced by issue #115867, In the v4.0 user manual some of the Section links (
 Referenced by issue #115847, Regression: Inssue Geometry in dysplay render preview and final render
 Referenced by issue #115834, Subdivision surface modifier makes mesh invisible in all display modes with the exception of render display mode
 Referenced by issue #115826, Quick Smoke/Liquid crashes Blender
+Referenced by issue #115829, Regression: userpref.blend file are not complatible between macOS and Windows
