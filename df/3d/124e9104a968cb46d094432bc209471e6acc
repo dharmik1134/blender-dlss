@@ -1,3 +1,4 @@
 Referenced by issue #81703, GPU kernel crash on adding Volume
 Referenced by issue #81692, Particle nodes system: starting/playing animation crash
 Referenced by issue #81672, Array modifier default merge distance is 0.1m (typo)
+Referenced by issue #81660, (Mantaflow) Glitch in smoke simulation with wind force
