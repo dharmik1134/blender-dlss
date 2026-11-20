@@ -1,3 +1,4 @@
 Referenced by issue #46088, Diffuse shading of area lamp is not displayed in 3DView(GLSL mode)
 Referenced by issue #46066, can't bake normal map with "bake from multires"
 Referenced by issue #46067, Edit mode crash
+Referenced by issue #46062, VSE: cutting meta-strip crashes blender
