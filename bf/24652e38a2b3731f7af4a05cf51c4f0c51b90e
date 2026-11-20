@@ -9,3 +9,4 @@ Referenced by issue #103882, blender crashed while working on a project .
 Referenced by issue #103506, Crash on rendering animation
 Referenced by issue #103512, not responding
 Referenced by issue #103483, Working window without bacground
+Referenced by issue #103403, Regression: Area lamps ignore the Shadow Catcher property on objects in light group passes
