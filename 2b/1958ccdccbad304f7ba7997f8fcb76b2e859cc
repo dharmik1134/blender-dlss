@@ -1,3 +1,4 @@
 Referenced by issue #163955, Cycles GPU: Viewport does not update when moving object
 Referenced by issue #160804, Asset Shelf and Browser Cause Crash
 Referenced by issue #160635, VSE Regression: Using Frame Overlay the Display Modes are broken
+Referenced by issue #160149, GP: Delaunay fill works on Poly strokes only
