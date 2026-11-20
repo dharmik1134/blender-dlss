@@ -1,3 +1,4 @@
 Referenced by issue #114734, Select menu with Mesh Object in Edit Mode - layout.template_node_operator_asset_menu_items not showing
 Referenced by issue #114620, Tooltip in quadview does not appear at mouse location
 Referenced by issue #114622, Asset update problem with the Add Menu in Geometry Nodes editor
+Referenced by issue #114623, Regression: Added node group position has large offset
