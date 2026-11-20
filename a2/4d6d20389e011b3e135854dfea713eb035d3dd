@@ -5,3 +5,4 @@ Referenced by issue #162939, "Grab Planar Cloth" brush mode crashes blender when
 Referenced by issue #161829, Fix #161820: Grab Planar Cloth brush crashes when used off mesh
 Referenced by issue #161817, Fix #161761: Tablet eraser not recognized in mesh paint modes
 Referenced by issue #161820, Blender crashes when using the grab planar cloth brush on nothing.
+Referenced by issue #157083, Fix #157071: Sculpt brush toggle doesn't reset in certain situations
