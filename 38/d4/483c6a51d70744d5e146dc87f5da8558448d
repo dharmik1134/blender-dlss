@@ -53,3 +53,4 @@ Referenced by issue #67546, Color picker eyedropper button not working from a po
 Referenced by issue #67526, Only one brush showing in "Browse Brush to be linked" menu
 Referenced by issue #67531, Rigging - Armature - Faulty Mirror
 Referenced by issue #67534, Segmentation fault when opening .blend file in 2.80rc2 that works fine in 2.79b
+Referenced by issue #67535, VSE crash and failure to update
