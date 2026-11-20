@@ -1,2 +1,3 @@
 Referenced by issue #163918, Dynamic Paint Wetmap Drip effect generates artifacts on non-planar surfaces.
 Referenced by issue #163810, Regression: EEVEE performance drop for T98989
+Referenced by issue #163493, Ambient Occlusion Pass seems to cause crash or freeze only when rendering shadow caustics
