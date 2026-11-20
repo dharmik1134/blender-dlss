@@ -1,2 +1,3 @@
 Referenced by issue #87630, Boolean crash.. I think.
 Referenced by issue #87055, Applying a mirror modifier with bisect enabled on object with a multires modifier prevents saving file and crashes blender afterwards
+Referenced by issue #87002, Using "E" Key Modifier Hotkey for "gpencil.draw" only draws for a second
