@@ -12,3 +12,4 @@ Referenced by issue #152567, Decimal point fails on first input with Microsoft C
 Referenced by issue #152537, Many tooltips are only translated when the 'Interface' checkbox is checked (not 'Tooltips')
 Referenced by issue #152521, Zooming holding Control + Middle Mouse Button in UV editor now forces snapping
 Referenced by issue #152523, The grid is not displayed correctly in the Blender 5.1 UV editor.
+Referenced by issue #152525, Compositor: Crash when previewing node if node tree is pinned
