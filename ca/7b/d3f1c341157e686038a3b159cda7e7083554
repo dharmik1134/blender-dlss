@@ -1,2 +1,3 @@
 Referenced by issue #73333, Paint modes: polygon selection in X-ray mode do not select back faces
 Referenced by issue #73334, Vertex paint + x-ray + polygon selection mode = weird shading
+Referenced by issue #73335, Distance line for spotlight is always 40m, despite the value of custom distance
