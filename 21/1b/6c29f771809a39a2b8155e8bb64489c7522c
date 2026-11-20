@@ -95,3 +95,4 @@ Referenced by issue #78137, F3 search related bug.
 Referenced by issue #78141, Child (text) of a parent (uv sphere) influenced by physics (ball roll on a slope) follows the parent on the 3D viewport but not on the final rendering (.png)
 Referenced by issue #78121, Blender Crashes when "Material Preview-Mode" or "Render Preview-Mode" is activated, else textures are purple
 Referenced by issue #78122, Custom Properties stop working
+Referenced by issue #78124, Bug with transparency on camera background image
