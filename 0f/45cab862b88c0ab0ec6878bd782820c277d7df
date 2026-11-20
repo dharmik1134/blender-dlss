@@ -27,3 +27,4 @@ Referenced by issue #86444, BLENDER 2.91 CRASHING WHEN USING RIGID BODY PHYSICS 
 Referenced by issue #86277, Hair particles move erratically when dynamics turned off. hair does not move when dynamics on.
 Referenced by issue #86239, Show All edges and Wireframe not working
 Referenced by issue #86061, View jumps around inconsistently when mouse cursor is over objects while 'Lock to 3D Cursor' is checked on
+Referenced by issue #85973, Hair Particles on object change material depending on other objects' hair particle visibility
