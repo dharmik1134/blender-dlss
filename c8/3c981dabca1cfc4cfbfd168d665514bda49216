@@ -1,1 +1,2 @@
 Referenced by issue #135846, Undo when skinning undos the last operation instead of the last brush stroke
+Referenced by issue #134928, Vulkan - Reopen the Prefrences window when it is minimized crash the Blender
